@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { CheckboxIndicator, CheckboxRoot } from '@sectile/vue/checkbox';
+import { CheckboxIndicator, CheckboxRoot } from '@sectile/vue/checkbox'
 
 const options = [
   { label: 'Read-only notifications', readonly: true, disabled: false },
   { label: 'Disabled notifications', readonly: false, disabled: true },
-];
+]
 </script>
 
 <template>

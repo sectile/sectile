@@ -1,6 +1,6 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import { normalizeMutationResult } from './result-normalization.mjs';
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { normalizeMutationResult } from './result-normalization.mjs'
 
 test('gives legacy target positioning failures a specific failure code', () => {
   const result = normalizeMutationResult({
@@ -17,11 +17,11 @@ test('gives legacy target positioning failures a specific failure code', () => {
       { sample: 2, code: 'exception', severity: 'fatal', message: 'Could not position row 50000 in the viewport.' },
       { sample: 3, code: 'timeout', message: 'The screen did not settle.' },
     ],
-  });
+  })
 
-  assert.deepEqual(result.samples.map((sample) => sample.outcome), ['clean', 'failed', 'failed']);
-  assert.deepEqual(result.samples[1].failureCodes, ['target-position']);
-  assert.equal(result.failedSamples, 2);
-  assert.equal(result.failures[0].code, 'target-position');
-  assert.equal(result.failures[0].severity, 'fatal');
-});
+  assert.deepEqual(result.samples.map((sample) => sample.outcome), ['clean', 'failed', 'failed'])
+  assert.deepEqual(result.samples[1].failureCodes, ['target-position'])
+  assert.equal(result.failedSamples, 2)
+  assert.equal(result.failures[0].code, 'target-position')
+  assert.equal(result.failures[0].severity, 'fatal')
+})

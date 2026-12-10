@@ -3,11 +3,11 @@ import {
   type Result,
   type SectileError,
   type StableID,
-} from '../../shared.js';
-import type { CoreErrorCode } from '../../error-code.js';
-import { failResult as fail, okResult as ok } from '../../result.js';
+} from '../../shared.js'
+import type { CoreErrorCode } from '../../error-code.js'
+import { failResult as fail, okResult as ok } from '../../result.js'
 
-export { fail, ok };
+export { fail, ok }
 
 type SafeCeilingName =
   | 'columnCount'
@@ -28,7 +28,7 @@ type SafeCeilingName =
   | 'maxTokens'
   | 'precision'
   | 'siblingCount'
-  | 'total';
+  | 'total'
 
 const safeCeilingErrorCodes: Readonly<Record<SafeCeilingName, CoreErrorCode>> = Object.freeze({
   columnCount: 'invalid-column-count',
@@ -50,17 +50,17 @@ const safeCeilingErrorCodes: Readonly<Record<SafeCeilingName, CoreErrorCode>> = 
   precision: 'invalid-precision',
   siblingCount: 'invalid-sibling-count',
   total: 'invalid-total',
-});
+})
 
-const canonicalOwners = new WeakMap<object, object>();
+const canonicalOwners = new WeakMap<object, object>()
 
 export function bindCanonicalState<State extends object>(owner: object, state: State): State {
-  canonicalOwners.set(state, owner);
-  return state;
+  canonicalOwners.set(state, owner)
+  return state
 }
 
 export function hasCanonicalState(owner: object, state: object): boolean {
-  return canonicalOwners.get(state) === owner;
+  return canonicalOwners.get(state) === owner
 }
 
 export function memoizeWeak<Key extends object, Value>(
@@ -68,11 +68,11 @@ export function memoizeWeak<Key extends object, Value>(
   key: Key,
   create: (key: Key) => Value,
 ): Value {
-  const cached = cache.get(key);
-  if (cached !== undefined) return cached;
-  const value = create(key);
-  cache.set(key, value);
-  return value;
+  const cached = cache.get(key)
+  if (cached !== undefined) return cached
+  const value = create(key)
+  cache.set(key, value)
+  return value
 }
 
 export function memoizeWeakPair<Owner extends object, Key extends object, Value>(
@@ -81,16 +81,16 @@ export function memoizeWeakPair<Owner extends object, Key extends object, Value>
   key: Key,
   create: (owner: Owner, key: Key) => Value,
 ): Value {
-  let owned = cache.get(owner);
+  let owned = cache.get(owner)
   if (owned === undefined) {
-    owned = new WeakMap();
-    cache.set(owner, owned);
+    owned = new WeakMap()
+    cache.set(owner, owned)
   }
-  const cached = owned.get(key);
-  if (cached !== undefined) return cached;
-  const value = create(owner, key);
-  owned.set(key, value);
-  return value;
+  const cached = owned.get(key)
+  if (cached !== undefined) return cached
+  const value = create(owner, key)
+  owned.set(key, value)
+  return value
 }
 
 export function resourceError<Code extends string = CoreErrorCode>(
@@ -103,21 +103,21 @@ export function resourceError<Code extends string = CoreErrorCode>(
     code,
     message,
     ...(details === undefined ? {} : { details }),
-  };
+  }
 }
 
 export function isWellFormedUTF16(value: string): boolean {
   for (let index = 0; index < value.length; index += 1) {
-    const code = value.charCodeAt(index);
+    const code = value.charCodeAt(index)
     if (code >= 0xd800 && code <= 0xdbff) {
-      const next = value.charCodeAt(index + 1);
-      if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
-      index += 1;
+      const next = value.charCodeAt(index + 1)
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return false
+      index += 1
     } else if (code >= 0xdc00 && code <= 0xdfff) {
-      return false;
+      return false
     }
   }
-  return true;
+  return true
 }
 
 export function validateStableID(
@@ -125,13 +125,13 @@ export function validateStableID(
   maxIDCodeUnits: number = DEFAULT_MAX_ID_CODE_UNITS,
 ): SectileError | null {
   if (typeof id === 'number') {
-    if (Number.isSafeInteger(id) && !Object.is(id, -0)) return null;
+    if (Number.isSafeInteger(id) && !Object.is(id, -0)) return null
     return {
       class: 'construction',
       code: 'invalid-id-type',
       message: 'Numeric stable IDs must be safe integers other than negative zero.',
       details: { id },
-    };
+    }
   }
   if (typeof id !== 'string') {
     return {
@@ -139,7 +139,7 @@ export function validateStableID(
       code: 'invalid-id-type',
       message: 'Stable IDs must be strings or safe integers.',
       details: { receivedType: typeof id },
-    };
+    }
   }
   if (!Number.isSafeInteger(maxIDCodeUnits) || maxIDCodeUnits < 1) {
     return {
@@ -147,14 +147,14 @@ export function validateStableID(
       code: 'invalid-max-id-code-units',
       message: 'maxIDCodeUnits must be a positive safe integer.',
       details: { maxIDCodeUnits },
-    };
+    }
   }
   if (id.length === 0) {
     return {
       class: 'construction',
       code: 'empty-id',
       message: 'Stable IDs must not be empty.',
-    };
+    }
   }
   if (!isWellFormedUTF16(id)) {
     return {
@@ -162,7 +162,7 @@ export function validateStableID(
       code: 'ill-formed-id',
       message: 'Stable IDs must be well-formed UTF-16 strings.',
       details: { id },
-    };
+    }
   }
   if (id.length > maxIDCodeUnits) {
     return {
@@ -170,14 +170,14 @@ export function validateStableID(
       code: 'id-code-unit-ceiling-exceeded',
       message: 'Stable ID exceeds maxIDCodeUnits.',
       details: { idCodeUnits: id.length, maxIDCodeUnits },
-    };
+    }
   }
-  return null;
+  return null
 }
 
 export function isStableID(value: unknown): value is StableID {
   return typeof value === 'string'
-    || (typeof value === 'number' && Number.isSafeInteger(value) && !Object.is(value, -0));
+    || (typeof value === 'number' && Number.isSafeInteger(value) && !Object.is(value, -0))
 }
 
 export function validateSafeCeiling(
@@ -191,29 +191,29 @@ export function validateSafeCeiling(
       code: safeCeilingErrorCodes[name],
       message: `${name} must be a safe integer greater than or equal to ${minimum}.`,
       details: { [name]: value },
-    };
+    }
   }
-  return null;
+  return null
 }
 
 export function normalizeMaxScan(maxScan: number | undefined): number | SectileError {
-  if (maxScan === undefined) return Number.MAX_SAFE_INTEGER;
+  if (maxScan === undefined) return Number.MAX_SAFE_INTEGER
   if (!Number.isSafeInteger(maxScan) || maxScan < 0) {
     return resourceError(
       'invalid-scan-ceiling',
       'maxScan must be a non-negative safe integer.',
       { maxScan },
-    );
+    )
   }
-  return maxScan;
+  return maxScan
 }
 
 export function freezeArray<T>(values: readonly T[]): readonly T[] {
-  return Object.freeze([...values]);
+  return Object.freeze([...values])
 }
 
 export function assertNever(value: never): never {
-  throw new Error(`Internal invariant breach: unexpected value ${String(value)}`);
+  throw new Error(`Internal invariant breach: unexpected value ${String(value)}`)
 }
 
 export function validateUniqueIDs<ID extends StableID>(
@@ -221,24 +221,24 @@ export function validateUniqueIDs<ID extends StableID>(
   maxIDCodeUnits: number,
   indexByID?: Map<ID, number>,
 ): Result<readonly ID[]> {
-  const snapshot: ID[] = [];
-  const seen = indexByID ?? new Map<ID, number>();
-  const size = ids.length;
+  const snapshot: ID[] = []
+  const seen = indexByID ?? new Map<ID, number>()
+  const size = ids.length
   for (let index = 0; index < size; index += 1) {
-    const id = ids[index];
+    const id = ids[index]
     if (id === undefined) {
-      return fail('construction', 'invalid-id-type', 'Stable IDs must be strings.', { index });
+      return fail('construction', 'invalid-id-type', 'Stable IDs must be strings.', { index })
     }
-    const idError = validateStableID(id, maxIDCodeUnits);
-    if (idError !== null) return { ok: false, error: idError };
+    const idError = validateStableID(id, maxIDCodeUnits)
+    if (idError !== null) return { ok: false, error: idError }
     if (seen.has(id)) {
       return fail('construction', 'duplicate-id', 'Stable identities must be unique.', {
         id,
         index,
-      });
+      })
     }
-    seen.set(id, index);
-    snapshot.push(id);
+    seen.set(id, index)
+    snapshot.push(id)
   }
-  return ok(Object.freeze(snapshot));
+  return ok(Object.freeze(snapshot))
 }

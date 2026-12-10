@@ -1,719 +1,719 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import { Window } from 'happy-dom';
-import { createMenu, tryCreateMenu } from '../.verification-dist/menu.js';
-import { createMenuModel } from '@sectile/core/menu';
-import { createMenuButton, tryCreateMenuButton } from '../.verification-dist/menu-button.js';
-import { createContextMenu } from '../.verification-dist/context-menu.js';
-import { readPositionSourceRegistryDiagnostics } from '../.verification-dist/overlay/position/engine.js';
-import { createMenubar } from '../.verification-dist/menubar.js';
-import { createNavigationMenu } from '../.verification-dist/navigation-menu.js';
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { Window } from 'happy-dom'
+import { createMenu, tryCreateMenu } from '../.verification-dist/menu.js'
+import { createMenuModel } from '@sectile/core/menu'
+import { createMenuButton, tryCreateMenuButton } from '../.verification-dist/menu-button.js'
+import { createContextMenu } from '../.verification-dist/context-menu.js'
+import { readPositionSourceRegistryDiagnostics } from '../.verification-dist/overlay/position/engine.js'
+import { createMenubar } from '../.verification-dist/menubar.js'
+import { createNavigationMenu } from '../.verification-dist/navigation-menu.js'
 
 test('inline menus claim Escape only when a submenu is open', async () => {
   for (const create of [createMenu, createMenubar, createNavigationMenu]) {
-    const { window, root, file, child, submenu } = menuDOM(600, 400);
-    const menu = create({ root, items: [{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }], defaultHighlightedValue: 'file' });
-    const escape = element => element.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    const { window, root, file, child, submenu } = menuDOM(600, 400)
+    const menu = create({ root, items: [{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }], defaultHighlightedValue: 'file' })
+    const escape = element => element.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     try {
-      menu.setItemAttributes(file, 'file'); menu.setItemAttributes(child, 'open'); menu.setSubmenuAttributes(submenu, 'file');
-      const closed = menu.getSnapshot();
-      assert.equal(escape(file), true);
-      assert.equal(menu.getSnapshot(), closed);
-      menu.handleEvent('open-submenu');
-      await settlePosition(window);
-      assert.equal(escape(child), false);
-      assert.deepEqual(menu.getSnapshot().state.openPath, []);
-      assert.equal(escape(file), true);
-    } finally { menu.destroy(); window.close(); }
+      menu.setItemAttributes(file, 'file'); menu.setItemAttributes(child, 'open'); menu.setSubmenuAttributes(submenu, 'file')
+      const closed = menu.getSnapshot()
+      assert.equal(escape(file), true)
+      assert.equal(menu.getSnapshot(), closed)
+      menu.handleEvent('open-submenu')
+      await settlePosition(window)
+      assert.equal(escape(child), false)
+      assert.deepEqual(menu.getSnapshot().state.openPath, [])
+      assert.equal(escape(file), true)
+    } finally { menu.destroy(); window.close() }
   }
-});
+})
 
 test('submenu release restores a preexisting SSR control relationship', () => {
-  const root = new FakeElement(), anchor = new FakeElement(), panel = new FakeElement();
-  anchor.setAttribute('aria-controls', 'server-panel'); panel.id = 'server-panel'; panel.setAttribute('id', 'server-panel');
-  const menu = createMenubar({ root, items: [{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }] });
+  const root = new FakeElement(), anchor = new FakeElement(), panel = new FakeElement()
+  anchor.setAttribute('aria-controls', 'server-panel'); panel.id = 'server-panel'; panel.setAttribute('id', 'server-panel')
+  const menu = createMenubar({ root, items: [{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }] })
   try {
-    menu.setItemAttributes(anchor, 'file'); menu.setSubmenuAttributes(panel, 'file');
-    assert.equal(menu.getSubmenuID('file'), 'server-panel');
-    menu.setSubmenuAttributes(undefined, 'file'); assert.equal(anchor.getAttribute('aria-controls'), 'server-panel');
-    assert.equal(menu.getSubmenuID('file'), undefined);
-    assert.equal(panel.id, 'server-panel');
-    menu.setSubmenuAttributes(panel, 'file'); anchor.setAttribute('aria-controls', 'external-panel'); menu.refresh();
-    assert.equal(anchor.getAttribute('aria-controls'), 'server-panel');
-    menu.setSubmenuAttributes(undefined, 'file'); assert.equal(anchor.getAttribute('aria-controls'), 'external-panel');
-  } finally { menu.disconnect(); }
-});
+    menu.setItemAttributes(anchor, 'file'); menu.setSubmenuAttributes(panel, 'file')
+    assert.equal(menu.getSubmenuID('file'), 'server-panel')
+    menu.setSubmenuAttributes(undefined, 'file'); assert.equal(anchor.getAttribute('aria-controls'), 'server-panel')
+    assert.equal(menu.getSubmenuID('file'), undefined)
+    assert.equal(panel.id, 'server-panel')
+    menu.setSubmenuAttributes(panel, 'file'); anchor.setAttribute('aria-controls', 'external-panel'); menu.refresh()
+    assert.equal(anchor.getAttribute('aria-controls'), 'server-panel')
+    menu.setSubmenuAttributes(undefined, 'file'); assert.equal(anchor.getAttribute('aria-controls'), 'external-panel')
+  } finally { menu.disconnect() }
+})
 
 test('menubar horizontal keys cross root branches atomically and Tab preserves native traversal', async () => {
   for (const direction of ['ltr', 'rtl']) {
-    const before = readPositionSourceRegistryDiagnostics(), { window, root, file, child, submenu } = menuDOM(600, 400);
-    const make = tag => window.document.createElement(tag), edit = make('button'), undo = make('button'), recent = make('button'), deep = make('button'), editPanel = make('div'), nested = make('div');
-    root.replaceChildren(file, edit, submenu, editPanel); submenu.replaceChildren(child, recent, nested); nested.append(deep); editPanel.append(undo);
+    const before = readPositionSourceRegistryDiagnostics(), { window, root, file, child, submenu } = menuDOM(600, 400)
+    const make = tag => window.document.createElement(tag), edit = make('button'), undo = make('button'), recent = make('button'), deep = make('button'), editPanel = make('div'), nested = make('div')
+    root.replaceChildren(file, edit, submenu, editPanel); submenu.replaceChildren(child, recent, nested); nested.append(deep); editPanel.append(undo)
     const menu = createMenubar({ root, direction, items: [{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }, { id: 'recent', parentID: 'file' },
-      { id: 'deep', parentID: 'recent' }, { id: 'edit', parentID: null }, { id: 'undo', parentID: 'edit' }], defaultHighlightedValue: 'file' });
-    const key = (element, name, init = {}) => { const event = new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init }); element.dispatchEvent(event); return event; };
-    const forward = direction === 'ltr' ? 'ArrowRight' : 'ArrowLeft', back = direction === 'ltr' ? 'ArrowLeft' : 'ArrowRight';
-    for (const [element, id] of [[file, 'file'], [child, 'open'], [recent, 'recent'], [deep, 'deep'], [edit, 'edit'], [undo, 'undo']]) menu.setItemAttributes(element, id);
-    menu.setSubmenuAttributes(submenu, 'file'); menu.setSubmenuAttributes(nested, 'recent'); menu.setSubmenuAttributes(editPanel, 'edit');
+      { id: 'deep', parentID: 'recent' }, { id: 'edit', parentID: null }, { id: 'undo', parentID: 'edit' }], defaultHighlightedValue: 'file' })
+    const key = (element, name, init = {}) => { const event = new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init }); element.dispatchEvent(event); return event }
+    const forward = direction === 'ltr' ? 'ArrowRight' : 'ArrowLeft', back = direction === 'ltr' ? 'ArrowLeft' : 'ArrowRight'
+    for (const [element, id] of [[file, 'file'], [child, 'open'], [recent, 'recent'], [deep, 'deep'], [edit, 'edit'], [undo, 'undo']]) menu.setItemAttributes(element, id)
+    menu.setSubmenuAttributes(submenu, 'file'); menu.setSubmenuAttributes(nested, 'recent'); menu.setSubmenuAttributes(editPanel, 'edit')
     try {
-      file.focus(); key(file, 'Enter'); await settlePosition(window); assert.equal(window.document.activeElement === child, true);
-      key(child, forward); await settlePosition(window); assert.equal(window.document.activeElement === edit, true);
-      assert.deepEqual(menu.getSnapshot().state.openPath, ['edit']); assert.equal(submenu.hidden, true); assert.equal(editPanel.hidden, false);
-      key(edit, 'ArrowDown'); await settlePosition(window); key(undo, back); await settlePosition(window);
-      assert.equal(window.document.activeElement === file, true); assert.deepEqual(menu.getSnapshot().state.openPath, ['file']);
-      key(file, ' '); await settlePosition(window); key(child, 'ArrowDown'); await settlePosition(window); key(recent, forward); await settlePosition(window);
-      assert.equal(window.document.activeElement === deep, true); key(deep, back); await settlePosition(window);
-      assert.equal(window.document.activeElement === recent, true); assert.deepEqual(menu.getSnapshot().state.openPath, ['file']);
-      assert.equal(key(recent, 'Tab', { shiftKey: true }).defaultPrevented, false); assert.deepEqual(menu.getSnapshot().state.openPath, []);
-      assert.equal(window.document.activeElement === file, true); assert.equal(submenu.hidden, true);
-    } finally { menu.disconnect(); }
-    await settlePosition(window); assert.deepEqual(readPositionSourceRegistryDiagnostics(), before);
+      file.focus(); key(file, 'Enter'); await settlePosition(window); assert.equal(window.document.activeElement === child, true)
+      key(child, forward); await settlePosition(window); assert.equal(window.document.activeElement === edit, true)
+      assert.deepEqual(menu.getSnapshot().state.openPath, ['edit']); assert.equal(submenu.hidden, true); assert.equal(editPanel.hidden, false)
+      key(edit, 'ArrowDown'); await settlePosition(window); key(undo, back); await settlePosition(window)
+      assert.equal(window.document.activeElement === file, true); assert.deepEqual(menu.getSnapshot().state.openPath, ['file'])
+      key(file, ' '); await settlePosition(window); key(child, 'ArrowDown'); await settlePosition(window); key(recent, forward); await settlePosition(window)
+      assert.equal(window.document.activeElement === deep, true); key(deep, back); await settlePosition(window)
+      assert.equal(window.document.activeElement === recent, true); assert.deepEqual(menu.getSnapshot().state.openPath, ['file'])
+      assert.equal(key(recent, 'Tab', { shiftKey: true }).defaultPrevented, false); assert.deepEqual(menu.getSnapshot().state.openPath, [])
+      assert.equal(window.document.activeElement === file, true); assert.equal(submenu.hidden, true)
+    } finally { menu.disconnect() }
+    await settlePosition(window); assert.deepEqual(readPositionSourceRegistryDiagnostics(), before)
   }
-});
+})
 
 test('menu button trigger arrows admit Core opening and endpoint focus and release their listener', () => {
-  const { window, root, trigger, file, child } = menuDOM(600, 400);
-  const menu = createMenuButton({ root, trigger, position: false, items: [{ id: 'first', parentID: null }, { id: 'last', parentID: null }] });
-  menu.setItemAttributes(file, 'first'); menu.setItemAttributes(child, 'last');
-  const key = (name, init = {}) => { const event = new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init }); trigger.dispatchEvent(event); return event; };
+  const { window, root, trigger, file, child } = menuDOM(600, 400)
+  const menu = createMenuButton({ root, trigger, position: false, items: [{ id: 'first', parentID: null }, { id: 'last', parentID: null }] })
+  menu.setItemAttributes(file, 'first'); menu.setItemAttributes(child, 'last')
+  const key = (name, init = {}) => { const event = new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init }); trigger.dispatchEvent(event); return event }
   try {
-    assert.equal(key('ArrowDown', { ctrlKey: true }).defaultPrevented, false); assert.equal(menu.getSnapshot().state.open, false);
-    assert.equal(key('ArrowDown').defaultPrevented, true); assert.equal(menu.getSnapshot().state.cursor.current, 'first');
-    menu.handleEvent('close-popup'); assert.equal(key('ArrowUp').defaultPrevented, true); assert.equal(menu.getSnapshot().state.cursor.current, 'last');
-    const tab = new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }); child.dispatchEvent(tab);
-    assert.equal(tab.defaultPrevented, false); assert.equal(menu.getSnapshot().state.open, false);
-    assert.notEqual(window.document.activeElement, trigger, 'Tab leaves focus traversal to the browser rather than returning to the trigger');
-  } finally { menu.disconnect(); }
-  assert.equal(key('ArrowDown').defaultPrevented, false);
-  const refused = createMenuButton({ root, trigger, position: false, open: false, items: [{ id: 'first', parentID: null }] });
-  try { key('ArrowDown'); assert.equal(refused.getSnapshot().state.open, false); assert.equal(refused.getSnapshot().state.cursor.current, null); }
-  finally { refused.disconnect(); }
-});
+    assert.equal(key('ArrowDown', { ctrlKey: true }).defaultPrevented, false); assert.equal(menu.getSnapshot().state.open, false)
+    assert.equal(key('ArrowDown').defaultPrevented, true); assert.equal(menu.getSnapshot().state.cursor.current, 'first')
+    menu.handleEvent('close-popup'); assert.equal(key('ArrowUp').defaultPrevented, true); assert.equal(menu.getSnapshot().state.cursor.current, 'last')
+    const tab = new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }); child.dispatchEvent(tab)
+    assert.equal(tab.defaultPrevented, false); assert.equal(menu.getSnapshot().state.open, false)
+    assert.notEqual(window.document.activeElement, trigger, 'Tab leaves focus traversal to the browser rather than returning to the trigger')
+  } finally { menu.disconnect() }
+  assert.equal(key('ArrowDown').defaultPrevented, false)
+  const refused = createMenuButton({ root, trigger, position: false, open: false, items: [{ id: 'first', parentID: null }] })
+  try { key('ArrowDown'); assert.equal(refused.getSnapshot().state.open, false); assert.equal(refused.getSnapshot().state.cursor.current, null) }
+  finally { refused.disconnect() }
+})
 
 test('menu keyboard input admits its actual focused registered item before interpreting the first key', async () => {
   for (const create of [createMenu, createMenuButton]) {
-    const { window, root, trigger, file, child, submenu } = menuDOM(600, 400);
+    const { window, root, trigger, file, child, submenu } = menuDOM(600, 400)
     const menu = create({ root, trigger, position: false, defaultOpen: true,
       items: [{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }, { id: 'edit', parentID: null }],
-    });
-    menu.setItemAttributes(file, 'file'); menu.setItemAttributes(child, 'open'); menu.setSubmenuAttributes(submenu, 'file');
+    })
+    menu.setItemAttributes(file, 'file'); menu.setItemAttributes(child, 'open'); menu.setSubmenuAttributes(submenu, 'file')
     try {
-      assert.equal(menu.getSnapshot().state.cursor.current, null);
-      file.focus(); file.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
-      assert.deepEqual(menu.getSnapshot().state.openPath, ['file']);
-      assert.equal(menu.getSnapshot().state.cursor.current, 'open');
-      await settlePosition(window);
-      assert.equal(window.document.activeElement === child, true, 'the admitted branch focuses its child');
-    } finally { menu.destroy(); window.close(); }
+      assert.equal(menu.getSnapshot().state.cursor.current, null)
+      file.focus(); file.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+      assert.deepEqual(menu.getSnapshot().state.openPath, ['file'])
+      assert.equal(menu.getSnapshot().state.cursor.current, 'open')
+      await settlePosition(window)
+      assert.equal(window.document.activeElement === child, true, 'the admitted branch focuses its child')
+    } finally { menu.destroy(); window.close() }
   }
-});
+})
 
 test('navigation leaf anchors keep native activation keys and cancel disabled navigation', () => {
-  const { window, root } = menuDOM(600, 400), link = window.document.createElement('a'), blocked = window.document.createElement('a'), invoked = [];
-  link.href = '#docs'; blocked.href = '#blocked'; blocked.setAttribute('role', 'link'); root.replaceChildren(link, blocked);
+  const { window, root } = menuDOM(600, 400), link = window.document.createElement('a'), blocked = window.document.createElement('a'), invoked = []
+  link.href = '#docs'; blocked.href = '#blocked'; blocked.setAttribute('role', 'link'); root.replaceChildren(link, blocked)
   const menu = createNavigationMenu({ root, items: [{ id: 'docs', parentID: null }, { id: 'blocked', parentID: null }],
-    defaultHighlightedValue: 'docs', disabledItems: ['blocked'], onInvoke: id => invoked.push(id) });
-  menu.setItemAttributes(link, 'docs'); menu.setItemAttributes(blocked, 'blocked');
-  assert.equal(blocked.getAttribute('role'), 'link');
-  const key = (element, name) => { const event = new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }); element.dispatchEvent(event); return event; };
+    defaultHighlightedValue: 'docs', disabledItems: ['blocked'], onInvoke: id => invoked.push(id) })
+  menu.setItemAttributes(link, 'docs'); menu.setItemAttributes(blocked, 'blocked')
+  assert.equal(blocked.getAttribute('role'), 'link')
+  const key = (element, name) => { const event = new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }); element.dispatchEvent(event); return event }
   try {
-    link.focus(); assert.equal(key(link, 'Enter').defaultPrevented, false); assert.equal(key(link, ' ').defaultPrevented, false); assert.deepEqual(invoked, []);
+    link.focus(); assert.equal(key(link, 'Enter').defaultPrevented, false); assert.equal(key(link, ' ').defaultPrevented, false); assert.deepEqual(invoked, [])
     // Simulated DOM does not synthesize the browser's Enter click.
-    const click = new window.MouseEvent('click', { bubbles: true, cancelable: true }); link.dispatchEvent(click);
-    assert.equal(click.defaultPrevented, false); assert.deepEqual(invoked, ['docs']);
-    blocked.focus(); assert.equal(key(blocked, 'Enter').defaultPrevented, true);
-    const rejected = new window.MouseEvent('click', { bubbles: true, cancelable: true }); blocked.dispatchEvent(rejected);
-    assert.equal(rejected.defaultPrevented, true); assert.deepEqual(invoked, ['docs']);
-  } finally { menu.disconnect(); }
-});
+    const click = new window.MouseEvent('click', { bubbles: true, cancelable: true }); link.dispatchEvent(click)
+    assert.equal(click.defaultPrevented, false); assert.deepEqual(invoked, ['docs'])
+    blocked.focus(); assert.equal(key(blocked, 'Enter').defaultPrevented, true)
+    const rejected = new window.MouseEvent('click', { bubbles: true, cancelable: true }); blocked.dispatchEvent(rejected)
+    assert.equal(rejected.defaultPrevented, true); assert.deepEqual(invoked, ['docs'])
+  } finally { menu.disconnect() }
+})
 
 test('inline bars translate submenu arrows and return Core-admitted focus to the visible owner', async () => {
   for (const create of [createMenubar, createNavigationMenu]) {
-    const before = readPositionSourceRegistryDiagnostics(), { window, root, file, child, submenu } = menuDOM(600, 400);
-    const last = window.document.createElement('button'), edit = window.document.createElement('button'), invoked = [];
-    root.append(edit, submenu); submenu.append(child, last);
+    const before = readPositionSourceRegistryDiagnostics(), { window, root, file, child, submenu } = menuDOM(600, 400)
+    const last = window.document.createElement('button'), edit = window.document.createElement('button'), invoked = []
+    root.append(edit, submenu); submenu.append(child, last)
     const menu = create({ root, items: [{ id: 'file', parentID: null }, { id: 'edit', parentID: null },
-      { id: 'open', parentID: 'file' }, { id: 'last', parentID: 'file' }], defaultHighlightedValue: 'file', disabledItems: ['open'], onInvoke: id => invoked.push(id) });
-    const key = (element, name) => element.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
-    menu.setItemAttributes(file, 'file'); menu.setItemAttributes(edit, 'edit'); menu.setItemAttributes(child, 'open'); menu.setItemAttributes(last, 'last'); menu.setSubmenuAttributes(submenu, 'file');
+      { id: 'open', parentID: 'file' }, { id: 'last', parentID: 'file' }], defaultHighlightedValue: 'file', disabledItems: ['open'], onInvoke: id => invoked.push(id) })
+    const key = (element, name) => element.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
+    menu.setItemAttributes(file, 'file'); menu.setItemAttributes(edit, 'edit'); menu.setItemAttributes(child, 'open'); menu.setItemAttributes(last, 'last'); menu.setSubmenuAttributes(submenu, 'file')
     try {
-      file.focus(); key(file, 'ArrowDown'); await settlePosition(window); assert.equal(window.document.activeElement === child, true);
-      key(child, 'Enter'); assert.deepEqual(invoked, []);
-      key(child, 'ArrowDown'); await settlePosition(window); assert.equal(window.document.activeElement === last, true);
-      assert.equal(menu.handleEvent('close-submenu'),true);assert.deepEqual(menu.getSnapshot().state.openPath,[]);
-      await settlePosition(window);assert.equal(window.document.activeElement,file);
-      key(file,'ArrowDown');await settlePosition(window);key(child,'ArrowDown');await settlePosition(window);
-      key(last, 'Enter'); assert.deepEqual(invoked, ['last']); assert.equal(menu.getSnapshot().state.cursor.current, 'file');
-      assert.equal(window.document.activeElement === file, true); assert.deepEqual(menu.getSnapshot().state.openPath, []);
-      edit.focus(); key(edit, 'ArrowLeft'); assert.equal(menu.getSnapshot().state.cursor.current, 'file'); assert.equal(window.document.activeElement === file, true);
-    } finally { menu.disconnect(); }
-    await settlePosition(window); assert.deepEqual(readPositionSourceRegistryDiagnostics(), before);
+      file.focus(); key(file, 'ArrowDown'); await settlePosition(window); assert.equal(window.document.activeElement === child, true)
+      key(child, 'Enter'); assert.deepEqual(invoked, [])
+      key(child, 'ArrowDown'); await settlePosition(window); assert.equal(window.document.activeElement === last, true)
+      assert.equal(menu.handleEvent('close-submenu'),true);assert.deepEqual(menu.getSnapshot().state.openPath,[])
+      await settlePosition(window);assert.equal(window.document.activeElement,file)
+      key(file,'ArrowDown');await settlePosition(window);key(child,'ArrowDown');await settlePosition(window)
+      key(last, 'Enter'); assert.deepEqual(invoked, ['last']); assert.equal(menu.getSnapshot().state.cursor.current, 'file')
+      assert.equal(window.document.activeElement === file, true); assert.deepEqual(menu.getSnapshot().state.openPath, [])
+      edit.focus(); key(edit, 'ArrowLeft'); assert.equal(menu.getSnapshot().state.cursor.current, 'file'); assert.equal(window.document.activeElement === file, true)
+    } finally { menu.disconnect() }
+    await settlePosition(window); assert.deepEqual(readPositionSourceRegistryDiagnostics(), before)
   }
-});
+})
 
 test('menu factories borrow a prepared Core model for branch projection and invocation', () => {
-  const model = createMenuModel([{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }]);
+  const model = createMenuModel([{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }])
   for (const create of [createMenu, createMenuButton, createMenubar, createNavigationMenu]) {
-    const root = new FakeElement(), branch = new FakeElement(), leaf = new FakeElement(); let invoked;
-    const connection = create({ root, model, defaultHighlightedValue: 'file', onInvoke: id => { invoked = id; },
-      ...(create === createMenuButton ? { trigger: new FakeElement(), defaultOpen: true, position: false } : {}) });
+    const root = new FakeElement(), branch = new FakeElement(), leaf = new FakeElement(); let invoked
+    const connection = create({ root, model, defaultHighlightedValue: 'file', onInvoke: id => { invoked = id },
+      ...(create === createMenuButton ? { trigger: new FakeElement(), defaultOpen: true, position: false } : {}) })
     try {
-      connection.setItemAttributes(branch, 'file'); connection.setItemAttributes(leaf, 'open');
-      assert.equal(branch.getAttribute('aria-haspopup'), create === createNavigationMenu ? null : 'menu'); connection.handleEvent('open-submenu');
-      assert.equal(branch.getAttribute('aria-expanded'), 'true'); connection.handleEvent('invoke'); assert.equal(invoked, 'open');
-    } finally { connection.disconnect(); }
-    assert.ok([...root.listeners.values()].every(listeners => listeners.size === 0));
+      connection.setItemAttributes(branch, 'file'); connection.setItemAttributes(leaf, 'open')
+      assert.equal(branch.getAttribute('aria-haspopup'), create === createNavigationMenu ? null : 'menu'); connection.handleEvent('open-submenu')
+      assert.equal(branch.getAttribute('aria-expanded'), 'true'); connection.handleEvent('invoke'); assert.equal(invoked, 'open')
+    } finally { connection.disconnect() }
+    assert.ok([...root.listeners.values()].every(listeners => listeners.size === 0))
   }
-});
+})
 test('menu rejects competing definitions before acquiring host resources', () => {
-  const root = new FakeElement(), items = [{ id: 'file', parentID: null }], model = createMenuModel(items);
-  const result = tryCreateMenu({ root, items, model });
-  assert.equal(result.ok, false); assert.equal(result.error.code, 'dom.menu-definition-ambiguous');
-  assert.equal(root.listeners.size, 0); assert.equal(root.attributes.size, 0);
-});
+  const root = new FakeElement(), items = [{ id: 'file', parentID: null }], model = createMenuModel(items)
+  const result = tryCreateMenu({ root, items, model })
+  assert.equal(result.ok, false); assert.equal(result.error.code, 'dom.menu-definition-ambiguous')
+  assert.equal(root.listeners.size, 0); assert.equal(root.attributes.size, 0)
+})
 
 test('DOM menu button owns trigger, nested popup path, and invocation', () => {
-  const root = new FakeElement();
-  const trigger = new FakeElement();
-  const file = new FakeElement();
-  const open = new FakeElement();
-  let invoked = null;
+  const root = new FakeElement()
+  const trigger = new FakeElement()
+  const file = new FakeElement()
+  const open = new FakeElement()
+  let invoked = null
   const menu = createMenuButton({
     root,
     trigger,
     items: [{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }],
-    onInvoke: (id) => { invoked = id; },
-  });
+    onInvoke: (id) => { invoked = id },
+  })
 
-  menu.setItemAttributes(file, 'file');
-  menu.setItemAttributes(open, 'open');
-  menu.handleEvent('open-popup');
-  menu.handleEvent('open-submenu');
-  menu.handleEvent('invoke');
+  menu.setItemAttributes(file, 'file')
+  menu.setItemAttributes(open, 'open')
+  menu.handleEvent('open-popup')
+  menu.handleEvent('open-submenu')
+  menu.handleEvent('invoke')
 
-  assert.equal(invoked, 'open');
-  assert.equal(trigger.attributes.get('aria-expanded'), 'false');
-});
+  assert.equal(invoked, 'open')
+  assert.equal(trigger.attributes.get('aria-expanded'), 'false')
+})
 
 test('retained menu moves preserve only current focus and release cancelled or retired captures', () => {
   for (const create of [createMenuButton, createContextMenu]) {
-    const before = readPositionSourceRegistryDiagnostics(), { window, root, trigger, file } = menuDOM(600, 400);
-    const first = window.document.createElement('section'), second = window.document.createElement('section'), outside = window.document.createElement('button');
-    window.document.body.append(first, second, outside); first.append(root);
-    const menu = create({ root, trigger, position: false, defaultOpen: true, defaultHighlightedValue: 'file', items: [{ id: 'file', parentID: null }] });
-    menu.setItemAttributes(file, 'file');
-    const move = () => { const target = root.parentNode === first ? second : first; root.remove(); target.append(root); file.blur(); };
+    const before = readPositionSourceRegistryDiagnostics(), { window, root, trigger, file } = menuDOM(600, 400)
+    const first = window.document.createElement('section'), second = window.document.createElement('section'), outside = window.document.createElement('button')
+    window.document.body.append(first, second, outside); first.append(root)
+    const menu = create({ root, trigger, position: false, defaultOpen: true, defaultHighlightedValue: 'file', items: [{ id: 'file', parentID: null }] })
+    menu.setItemAttributes(file, 'file')
+    const move = () => { const target = root.parentNode === first ? second : first; root.remove(); target.append(root); file.blur() }
     try {
-      const snapshot = menu.getSnapshot();
+      const snapshot = menu.getSnapshot()
       for (let cycle = 0; cycle < 3; cycle++) {
-        file.focus(); menu.prepareMove(); move(); menu.completeMove();
-        assert.equal(window.document.activeElement === file, true); assert.equal(menu.getSnapshot() === snapshot, true);
+        file.focus(); menu.prepareMove(); move(); menu.completeMove()
+        assert.equal(window.document.activeElement === file, true); assert.equal(menu.getSnapshot() === snapshot, true)
       }
-      file.focus(); menu.prepareMove(); move(); outside.focus(); menu.completeMove();
-      assert.equal(window.document.activeElement === outside, true, 'newer external focus wins');
-      file.focus(); menu.prepareMove(); move(); menu.completeMove(false); menu.completeMove();
-      assert.equal(window.document.activeElement === file, false, 'cancellation does not replay focus');
-      file.focus(); menu.prepareMove(); move(); menu.handleEvent('close-popup'); menu.handleEvent('open-popup'); file.blur(); menu.completeMove();
-      assert.equal(window.document.activeElement === file, false, 'new opening rejects a stale capture');
-      file.focus(); menu.prepareMove(); move(); menu.suspend(); menu.completeMove();
-      assert.equal(window.document.activeElement === file, false); menu.resume();
-      file.focus(); menu.prepareMove(); move(); menu.disconnect(); menu.completeMove();
-      assert.equal(window.document.activeElement === file, false);
-      assert.deepEqual(readPositionSourceRegistryDiagnostics(), before);
-    } finally { menu.destroy(); window.close(); }
+      file.focus(); menu.prepareMove(); move(); outside.focus(); menu.completeMove()
+      assert.equal(window.document.activeElement === outside, true, 'newer external focus wins')
+      file.focus(); menu.prepareMove(); move(); menu.completeMove(false); menu.completeMove()
+      assert.equal(window.document.activeElement === file, false, 'cancellation does not replay focus')
+      file.focus(); menu.prepareMove(); move(); menu.handleEvent('close-popup'); menu.handleEvent('open-popup'); file.blur(); menu.completeMove()
+      assert.equal(window.document.activeElement === file, false, 'new opening rejects a stale capture')
+      file.focus(); menu.prepareMove(); move(); menu.suspend(); menu.completeMove()
+      assert.equal(window.document.activeElement === file, false); menu.resume()
+      file.focus(); menu.prepareMove(); move(); menu.disconnect(); menu.completeMove()
+      assert.equal(window.document.activeElement === file, false)
+      assert.deepEqual(readPositionSourceRegistryDiagnostics(), before)
+    } finally { menu.destroy(); window.close() }
   }
-});
+})
 
 test('a deferred pointer opening focuses its trigger only while the captured focus still owns the interaction', () => {
-  const { window, root, trigger, file } = menuDOM(500, 300);
-  const outside = window.document.createElement('button');
-  window.document.body.append(outside);
+  const { window, root, trigger, file } = menuDOM(500, 300)
+  const outside = window.document.createElement('button')
+  window.document.body.append(outside)
   const menu = createMenuButton({ root, trigger, open: false, position: false,
     items: [{ id: 'file', parentID: null }],
-  });
-  menu.setItemAttributes(file, 'file');
-  const click = () => trigger.dispatchEvent(new window.MouseEvent('click', { detail: 1, bubbles: true }));
+  })
+  menu.setItemAttributes(file, 'file')
+  const click = () => trigger.dispatchEvent(new window.MouseEvent('click', { detail: 1, bubbles: true }))
   try {
-    click();
-    assert.notEqual(window.document.activeElement, trigger);
-    menu.syncControlledValue(true);
-    assert.equal(window.document.activeElement, trigger);
-    menu.syncControlledValue(false);
+    click()
+    assert.notEqual(window.document.activeElement, trigger)
+    menu.syncControlledValue(true)
+    assert.equal(window.document.activeElement, trigger)
+    menu.syncControlledValue(false)
 
-    trigger.blur();
-    click();
-    outside.focus();
-    menu.syncControlledValue(true);
-    assert.equal(window.document.activeElement, outside);
-    menu.syncControlledValue(false);
+    trigger.blur()
+    click()
+    outside.focus()
+    menu.syncControlledValue(true)
+    assert.equal(window.document.activeElement, outside)
+    menu.syncControlledValue(false)
 
-    click();
-    menu.syncControlledValue(false);
-    menu.syncControlledValue(true);
-    assert.equal(window.document.activeElement, outside);
-  } finally { menu.destroy(); window.close(); }
-});
+    click()
+    menu.syncControlledValue(false)
+    menu.syncControlledValue(true)
+    assert.equal(window.document.activeElement, outside)
+  } finally { menu.destroy(); window.close() }
+})
 
 test('controlled popup focus returns only after an accepted close without replacing newer focus', () => {
   for (const create of [createMenuButton, createContextMenu]) {
-    const { window, root, trigger, file } = menuDOM(500, 300);
-    const requests = [], outside = window.document.createElement('button');
-    window.document.body.append(outside);
+    const { window, root, trigger, file } = menuDOM(500, 300)
+    const requests = [], outside = window.document.createElement('button')
+    window.document.body.append(outside)
     const menu = create({ root, trigger, open: true, position: false,
       items: [{ id: 'file', parentID: null }], defaultHighlightedValue: 'file',
       onOpenChange: value => requests.push(value),
-    });
-    menu.setItemAttributes(file, 'file');
+    })
+    menu.setItemAttributes(file, 'file')
     try {
-      file.focus(); menu.handleEvent('close-popup');
-      assert.equal(menu.getSnapshot().state.open, true);
-      assert.equal(window.document.activeElement, file, 'a proposal does not move focus');
-      menu.syncControlledValue(false);
-      assert.equal(window.document.activeElement, trigger, 'accepted close returns focus');
-      menu.syncControlledValue(true); file.focus(); menu.handleEvent('close-popup');
-      outside.focus(); menu.syncControlledValue(false);
-      assert.equal(window.document.activeElement, outside, 'late acknowledgement respects newer focus');
-      menu.syncControlledValue(true); file.focus();
-      const tab = new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
-      file.dispatchEvent(tab); menu.syncControlledValue(false);
-      assert.equal(tab.defaultPrevented, false);
-      assert.notEqual(window.document.activeElement, trigger, 'Tab does not return to the trigger');
-      menu.syncControlledValue(true); file.focus(); menu.handleEvent('close-popup');
-      menu.suspend(); menu.syncControlledValue(false); outside.focus(); menu.resume();
-      assert.equal(window.document.activeElement, outside, 'suspension discards a pending return');
-      assert.deepEqual(requests, [false, false, false, false]);
-    } finally { menu.destroy(); outside.remove(); root.remove(); trigger.remove(); window.close(); }
+      file.focus(); menu.handleEvent('close-popup')
+      assert.equal(menu.getSnapshot().state.open, true)
+      assert.equal(window.document.activeElement, file, 'a proposal does not move focus')
+      menu.syncControlledValue(false)
+      assert.equal(window.document.activeElement, trigger, 'accepted close returns focus')
+      menu.syncControlledValue(true); file.focus(); menu.handleEvent('close-popup')
+      outside.focus(); menu.syncControlledValue(false)
+      assert.equal(window.document.activeElement, outside, 'late acknowledgement respects newer focus')
+      menu.syncControlledValue(true); file.focus()
+      const tab = new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+      file.dispatchEvent(tab); menu.syncControlledValue(false)
+      assert.equal(tab.defaultPrevented, false)
+      assert.notEqual(window.document.activeElement, trigger, 'Tab does not return to the trigger')
+      menu.syncControlledValue(true); file.focus(); menu.handleEvent('close-popup')
+      menu.suspend(); menu.syncControlledValue(false); outside.focus(); menu.resume()
+      assert.equal(window.document.activeElement, outside, 'suspension discards a pending return')
+      assert.deepEqual(requests, [false, false, false, false])
+    } finally { menu.destroy(); outside.remove(); root.remove(); trigger.remove(); window.close() }
   }
-});
+})
 
 test('menu reconstruction validates initial submenu navigation through Core', () => {
   const options = { root: new FakeElement(), trigger: new FakeElement(), defaultOpen: true,
     items: [{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }],
     defaultOpenPath: ['file'], defaultHighlightedValue: 'open', position: false,
-  };
-  const menu = createMenuButton(options);
-  assert.deepEqual(menu.state.openPath, ['file']); assert.equal(menu.state.cursor.current, 'open'); menu.destroy();
-  const invalid = tryCreateMenuButton({ ...options, defaultOpenPath: ['open'] });
-  assert.equal(invalid.ok, false); assert.equal(invalid.error.code, 'invalid-menu-open-path');
-});
+  }
+  const menu = createMenuButton(options)
+  assert.deepEqual(menu.state.openPath, ['file']); assert.equal(menu.state.cursor.current, 'open'); menu.destroy()
+  const invalid = tryCreateMenuButton({ ...options, defaultOpenPath: ['open'] })
+  assert.equal(invalid.ok, false); assert.equal(invalid.error.code, 'invalid-menu-open-path')
+})
 
 test('menu families suspend actual root and submenu work while retaining registration and drain callback failures', async () => {
   for (const create of [createMenu, createMenuButton, createContextMenu, createMenubar, createNavigationMenu]) {
-    const before = readPositionSourceRegistryDiagnostics(), { window, root, trigger, file, child, submenu } = menuDOM(500, 300);
-    let failUpdate = false;
-    const failure = new Error('Menu projection failed'), requests = [];
+    const before = readPositionSourceRegistryDiagnostics(), { window, root, trigger, file, child, submenu } = menuDOM(500, 300)
+    let failUpdate = false
+    const failure = new Error('Menu projection failed'), requests = []
     const menu = create({ root, trigger, open: true,
       items: [{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }],
       defaultOpenPath: ['file'], defaultHighlightedValue: 'open',
-      onOpenChange: value => requests.push(value), onUpdate: () => { if (failUpdate) throw failure; },
-    });
-    menu.setItemAttributes(file, 'file'); menu.setItemAttributes(child, 'open'); menu.setSubmenuAttributes(submenu, 'file');
+      onOpenChange: value => requests.push(value), onUpdate: () => { if (failUpdate) throw failure },
+    })
+    menu.setItemAttributes(file, 'file'); menu.setItemAttributes(child, 'open'); menu.setSubmenuAttributes(submenu, 'file')
     try {
-      await settlePosition(window); assert.notDeepEqual(readPositionSourceRegistryDiagnostics(), before);
-      trigger.focus(); root.inert = true; menu.handleEvent({ type: 'focus', id: 'open' });
-      const snapshot = menu.getSnapshot();
+      await settlePosition(window); assert.notDeepEqual(readPositionSourceRegistryDiagnostics(), before)
+      trigger.focus(); root.inert = true; menu.handleEvent({ type: 'focus', id: 'open' })
+      const snapshot = menu.getSnapshot()
       for (let cycle = 0; cycle < 3; cycle++) {
-        menu.suspend(); menu.suspend(); root.inert = false;
-        assert.equal(menu.getSnapshot(), snapshot); assert.equal(menu.getActive(), false);
-        assert.equal(root.hidden, true); assert.equal(submenu.hidden, true);
-        assert.deepEqual(readPositionSourceRegistryDiagnostics(), before);
-        root.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-        menu.refresh(); menu.refresh('file'); await settlePosition(window);
-        assert.equal(menu.getSnapshot(), snapshot); assert.deepEqual(readPositionSourceRegistryDiagnostics(), before);
-        menu.resume(); menu.resume(); await settlePosition(window);
-        assert.equal(menu.getActive(), true); assert.equal(root.hidden, false); assert.equal(submenu.hidden, false);
-        assert.equal(document.activeElement, trigger, 'suspended pending focus is not replayed');
-        assert.equal(file.getAttribute('aria-controls'), submenu.id); assert.equal(child.tabIndex, 0);
-        assert.notDeepEqual(readPositionSourceRegistryDiagnostics(), before);
+        menu.suspend(); menu.suspend(); root.inert = false
+        assert.equal(menu.getSnapshot(), snapshot); assert.equal(menu.getActive(), false)
+        assert.equal(root.hidden, true); assert.equal(submenu.hidden, true)
+        assert.deepEqual(readPositionSourceRegistryDiagnostics(), before)
+        root.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+        menu.refresh(); menu.refresh('file'); await settlePosition(window)
+        assert.equal(menu.getSnapshot(), snapshot); assert.deepEqual(readPositionSourceRegistryDiagnostics(), before)
+        menu.resume(); menu.resume(); await settlePosition(window)
+        assert.equal(menu.getActive(), true); assert.equal(root.hidden, false); assert.equal(submenu.hidden, false)
+        assert.equal(document.activeElement, trigger, 'suspended pending focus is not replayed')
+        assert.equal(file.getAttribute('aria-controls'), submenu.id); assert.equal(child.tabIndex, 0)
+        assert.notDeepEqual(readPositionSourceRegistryDiagnostics(), before)
       }
-      assert.deepEqual(requests, []);
-      failUpdate = true; assert.throws(() => menu.suspend(), error => error === failure);
-      assert.equal(menu.getActive(), false); assert.deepEqual(readPositionSourceRegistryDiagnostics(), before);
-      assert.throws(() => menu.resume(), error => error === failure);
-      assert.equal(menu.getActive(), false); assert.deepEqual(readPositionSourceRegistryDiagnostics(), before);
-      failUpdate = false; menu.resume(); await settlePosition(window);
-      failUpdate = true; assert.throws(() => menu.disconnect(), error => error === failure);
-      menu.resume(); menu.refresh(); menu.setSubmenuAttributes(submenu, 'file'); menu.setItemAttributes(child, 'open');
-      assert.equal(menu.getActive(), false); assert.deepEqual(readPositionSourceRegistryDiagnostics(), before);
-      assert.equal(file.getAttribute('aria-controls'), null); assert.equal(submenu.id, ''); assert.equal(child.tabIndex, -1);
-      assert.deepEqual(requests, []);
-    } finally { failUpdate = false; menu.destroy(); window.close(); }
+      assert.deepEqual(requests, [])
+      failUpdate = true; assert.throws(() => menu.suspend(), error => error === failure)
+      assert.equal(menu.getActive(), false); assert.deepEqual(readPositionSourceRegistryDiagnostics(), before)
+      assert.throws(() => menu.resume(), error => error === failure)
+      assert.equal(menu.getActive(), false); assert.deepEqual(readPositionSourceRegistryDiagnostics(), before)
+      failUpdate = false; menu.resume(); await settlePosition(window)
+      failUpdate = true; assert.throws(() => menu.disconnect(), error => error === failure)
+      menu.resume(); menu.refresh(); menu.setSubmenuAttributes(submenu, 'file'); menu.setItemAttributes(child, 'open')
+      assert.equal(menu.getActive(), false); assert.deepEqual(readPositionSourceRegistryDiagnostics(), before)
+      assert.equal(file.getAttribute('aria-controls'), null); assert.equal(submenu.id, ''); assert.equal(child.tabIndex, -1)
+      assert.deepEqual(requests, [])
+    } finally { failUpdate = false; menu.destroy(); window.close() }
   }
-});
+})
 
 test('DOM menu item registration performs constant projection work per flat item', () => {
   for (const size of [64, 512, 2_048]) {
-    const root = new FakeElement();
-    const items = Array.from({ length: size }, (_, index) => ({ id: `item-${index}`, parentID: null }));
-    const elements = items.map(() => new CountingElement());
-    const menu = createMenu({ root, items });
+    const root = new FakeElement()
+    const items = Array.from({ length: size }, (_, index) => ({ id: `item-${index}`, parentID: null }))
+    const elements = items.map(() => new CountingElement())
+    const menu = createMenu({ root, items })
 
-    for (let index = 0; index < size; index += 1) menu.setItemAttributes(elements[index], items[index].id);
+    for (let index = 0; index < size; index += 1) menu.setItemAttributes(elements[index], items[index].id)
 
-    const projectionWrites = elements.reduce((total, element) => total + element.projectionWrites, 0);
-    assert.equal(projectionWrites, size * 2, `size ${size}`);
-    menu.disconnect();
+    const projectionWrites = elements.reduce((total, element) => total + element.projectionWrites, 0)
+    assert.equal(projectionWrites, size * 2, `size ${size}`)
+    menu.disconnect()
   }
-});
+})
 
 test('DOM menu families register submenu surfaces with linear projection and no registry scans', () => {
   for (const create of [createMenu, createMenuButton, createMenubar, createNavigationMenu]) {
     for (const size of [16, 128, 1_024]) {
-      const items = Array.from({ length: size }, (_, id) => [{ id }, { id: `child-${id}`, parentID: id }]).flat();
-      const root = new CountingElement();
-      const menu = create({ root, trigger: new FakeElement(), items, defaultOpen: true, position: false });
-      const hosts = items.map(() => new CountingElement());
-      const surfaces = Array.from({ length: size }, () => new CountingElement());
-      hosts.forEach((element, index) => menu.setItemAttributes(element, items[index].id));
-      hosts.forEach((element) => { element.projectionWrites = 0; });
-      root.projectionWrites = 0;
-      const before = menu.getSnapshot();
-      const iterate = Map.prototype[Symbol.iterator];
-      let entriesVisited = 0;
+      const items = Array.from({ length: size }, (_, id) => [{ id }, { id: `child-${id}`, parentID: id }]).flat()
+      const root = new CountingElement()
+      const menu = create({ root, trigger: new FakeElement(), items, defaultOpen: true, position: false })
+      const hosts = items.map(() => new CountingElement())
+      const surfaces = Array.from({ length: size }, () => new CountingElement())
+      hosts.forEach((element, index) => menu.setItemAttributes(element, items[index].id))
+      hosts.forEach((element) => { element.projectionWrites = 0 })
+      root.projectionWrites = 0
+      const before = menu.getSnapshot()
+      const iterate = Map.prototype[Symbol.iterator]
+      let entriesVisited = 0
       Map.prototype[Symbol.iterator] = function* () {
-        for (const entry of iterate.call(this)) { entriesVisited += 1; yield entry; }
-      };
-      try {
-        surfaces.forEach((element, id) => menu.setSubmenuAttributes(element, id));
-        assert.equal(entriesVisited, 0, 'registration probes ownership indexes, not existing registries');
-        assert.equal(root.projectionWrites, 0, 'submenu registration does not republish root state');
-        assert.equal(menu.getSnapshot(), before);
-        assert.ok(hosts.reduce((sum, element) => sum + element.projectionWrites, 0) <= size * 5);
-        assert.ok(surfaces.reduce((sum, element) => sum + element.projectionWrites, 0) <= size * 4);
-        for (let id = 0; id < size; id += 1) {
-          assert.equal(hosts[id * 2 + 1].projectionWrites, 0, 'unrelated leaf projection is untouched');
-          assert.equal(hosts[id * 2].getAttribute('aria-controls'), surfaces[id].id);
-          assert.equal(surfaces[id].hidden, true);
-          assert.equal(surfaces[id].dataset.level, '1');
-        }
-        hosts.forEach((element) => { element.projectionWrites = 0; });
-        surfaces.forEach((element) => { element.projectionWrites = 0; });
-        surfaces.forEach((element, id) => menu.setSubmenuAttributes(element, id));
-        assert.equal(hosts.reduce((sum, element) => sum + element.projectionWrites, 0), 0);
-        assert.equal(surfaces.reduce((sum, element) => sum + element.projectionWrites, 0), 0);
-        assert.equal(entriesVisited, 0);
-      } finally {
-        Map.prototype[Symbol.iterator] = iterate;
-        menu.destroy();
+        for (const entry of iterate.call(this)) { entriesVisited += 1; yield entry }
       }
-      surfaces.forEach((element) => { assert.equal(element.id, ''); assert.equal(element.hidden, false); });
-      assert.ok([...root.listeners.values()].every((listeners) => listeners.size === 0));
+      try {
+        surfaces.forEach((element, id) => menu.setSubmenuAttributes(element, id))
+        assert.equal(entriesVisited, 0, 'registration probes ownership indexes, not existing registries')
+        assert.equal(root.projectionWrites, 0, 'submenu registration does not republish root state')
+        assert.equal(menu.getSnapshot(), before)
+        assert.ok(hosts.reduce((sum, element) => sum + element.projectionWrites, 0) <= size * 5)
+        assert.ok(surfaces.reduce((sum, element) => sum + element.projectionWrites, 0) <= size * 4)
+        for (let id = 0; id < size; id += 1) {
+          assert.equal(hosts[id * 2 + 1].projectionWrites, 0, 'unrelated leaf projection is untouched')
+          assert.equal(hosts[id * 2].getAttribute('aria-controls'), surfaces[id].id)
+          assert.equal(surfaces[id].hidden, true)
+          assert.equal(surfaces[id].dataset.level, '1')
+        }
+        hosts.forEach((element) => { element.projectionWrites = 0 })
+        surfaces.forEach((element) => { element.projectionWrites = 0 })
+        surfaces.forEach((element, id) => menu.setSubmenuAttributes(element, id))
+        assert.equal(hosts.reduce((sum, element) => sum + element.projectionWrites, 0), 0)
+        assert.equal(surfaces.reduce((sum, element) => sum + element.projectionWrites, 0), 0)
+        assert.equal(entriesVisited, 0)
+      } finally {
+        Map.prototype[Symbol.iterator] = iterate
+        menu.destroy()
+      }
+      surfaces.forEach((element) => { assert.equal(element.id, ''); assert.equal(element.hidden, false) })
+      assert.ok([...root.listeners.values()].every((listeners) => listeners.size === 0))
     }
   }
-});
+})
 
 test('submenu ownership transfers restore old attributes and leave one live branch', () => {
   for (const create of [createMenu, createMenuButton, createMenubar, createNavigationMenu]) {
-    const root = new FakeElement();
-    const a = new FakeElement(), b = new FakeElement(), shared = new FakeElement(), replacement = new FakeElement();
-    shared.hidden = true; shared.setAttribute('hidden', 'until-found');
+    const root = new FakeElement()
+    const a = new FakeElement(), b = new FakeElement(), shared = new FakeElement(), replacement = new FakeElement()
+    shared.hidden = true; shared.setAttribute('hidden', 'until-found')
     const menu = create({ root, trigger: new FakeElement(), defaultOpen: true, position: false,
       items: [{ id: 0 }, { id: 'leaf-a', parentID: 0 }, { id: '0' }, { id: 'leaf-b', parentID: '0' }],
-    });
+    })
     try {
-      menu.setItemAttributes(a, 0); menu.setItemAttributes(b, '0');
+      menu.setItemAttributes(a, 0); menu.setItemAttributes(b, '0')
       for (let cycle = 0; cycle < 32; cycle += 1) {
-        menu.setSubmenuAttributes(shared, 0);
-        const firstID = shared.id;
-        assert.equal(a.getAttribute('aria-controls'), firstID);
-        menu.setSubmenuAttributes(shared, '0');
-        assert.equal(a.getAttribute('aria-controls'), null);
-        assert.notEqual(shared.id, firstID);
-        assert.equal(b.getAttribute('aria-controls'), shared.id);
-        menu.setSubmenuAttributes(replacement, '0');
-        assert.equal(shared.id, '');
-        assert.equal(shared.getAttribute('hidden'), 'until-found');
-        menu.setSubmenuAttributes(undefined, '0');
-        menu.setSubmenuAttributes(undefined, '0');
-        assert.equal(replacement.id, '');
-        assert.equal(b.getAttribute('aria-controls'), null);
+        menu.setSubmenuAttributes(shared, 0)
+        const firstID = shared.id
+        assert.equal(a.getAttribute('aria-controls'), firstID)
+        menu.setSubmenuAttributes(shared, '0')
+        assert.equal(a.getAttribute('aria-controls'), null)
+        assert.notEqual(shared.id, firstID)
+        assert.equal(b.getAttribute('aria-controls'), shared.id)
+        menu.setSubmenuAttributes(replacement, '0')
+        assert.equal(shared.id, '')
+        assert.equal(shared.getAttribute('hidden'), 'until-found')
+        menu.setSubmenuAttributes(undefined, '0')
+        menu.setSubmenuAttributes(undefined, '0')
+        assert.equal(replacement.id, '')
+        assert.equal(b.getAttribute('aria-controls'), null)
       }
-      menu.send({ type: 'focus', id: 0 }); menu.send('open-submenu');
-      menu.setSubmenuAttributes(shared, 0);
-      assert.equal(shared.hidden, false, 'late registration uses the already-open canonical branch');
-      assert.equal(a.getAttribute('aria-expanded'), 'true');
-      menu.setSubmenuAttributes(replacement, '0');
-      assert.equal(replacement.hidden, true, 'sibling surface does not inherit another branch state');
-      shared.id = 'consumer-id'; shared.setAttribute('id', 'consumer-id');
-      a.setAttribute('aria-controls', 'consumer-control');
-      menu.setSubmenuAttributes(undefined, 0);
-      assert.equal(shared.id, 'consumer-id');
-      assert.equal(a.getAttribute('aria-controls'), 'consumer-control');
-    } finally { menu.destroy(); }
+      menu.send({ type: 'focus', id: 0 }); menu.send('open-submenu')
+      menu.setSubmenuAttributes(shared, 0)
+      assert.equal(shared.hidden, false, 'late registration uses the already-open canonical branch')
+      assert.equal(a.getAttribute('aria-expanded'), 'true')
+      menu.setSubmenuAttributes(replacement, '0')
+      assert.equal(replacement.hidden, true, 'sibling surface does not inherit another branch state')
+      shared.id = 'consumer-id'; shared.setAttribute('id', 'consumer-id')
+      a.setAttribute('aria-controls', 'consumer-control')
+      menu.setSubmenuAttributes(undefined, 0)
+      assert.equal(shared.id, 'consumer-id')
+      assert.equal(a.getAttribute('aria-controls'), 'consumer-control')
+    } finally { menu.destroy() }
   }
-});
+})
 
 test('DOM menu item replacement preserves one host owner and unregisters the previous host', () => {
-  const root = new FakeElement();
-  const shared = new FakeElement();
-  const replacement = new FakeElement();
+  const root = new FakeElement()
+  const shared = new FakeElement()
+  const replacement = new FakeElement()
   const menu = createMenu({
     root,
     items: [{ id: 'a', parentID: null }, { id: 'b', parentID: null }],
     disabledItems: ['b'],
-  });
+  })
 
-  menu.setItemAttributes(shared, 'a');
-  menu.setItemAttributes(shared, 'b');
-  root.emit('click', { target: shared });
-  assert.equal(menu.getSnapshot().state.cursor.current, 'b');
+  menu.setItemAttributes(shared, 'a')
+  menu.setItemAttributes(shared, 'b')
+  root.emit('click', { target: shared })
+  assert.equal(menu.getSnapshot().state.cursor.current, 'b')
 
-  menu.handleEvent('first');
-  menu.setItemAttributes(replacement, 'b');
-  root.emit('click', { target: shared });
-  assert.equal(menu.getSnapshot().state.cursor.current, 'a');
-  root.emit('click', { target: replacement });
-  assert.equal(menu.getSnapshot().state.cursor.current, 'b');
+  menu.handleEvent('first')
+  menu.setItemAttributes(replacement, 'b')
+  root.emit('click', { target: shared })
+  assert.equal(menu.getSnapshot().state.cursor.current, 'a')
+  root.emit('click', { target: replacement })
+  assert.equal(menu.getSnapshot().state.cursor.current, 'b')
 
-  menu.setItemAttributes(undefined, 'b');
-  menu.handleEvent('first');
-  root.emit('click', { target: replacement });
-  assert.equal(menu.getSnapshot().state.cursor.current, 'a');
-  menu.disconnect();
-});
+  menu.setItemAttributes(undefined, 'b')
+  menu.handleEvent('first')
+  root.emit('click', { target: replacement })
+  assert.equal(menu.getSnapshot().state.cursor.current, 'a')
+  menu.disconnect()
+})
 
 test('DOM menu transitions project only changed cursor hosts at 1k, 10k, and 100k items', () => {
   for (const size of [1_000, 10_000, 100_000]) {
-    const root = new FakeElement();
-    const items = Array.from({ length: size }, (_, id) => ({ id }));
-    const tabWrites = [];
+    const root = new FakeElement()
+    const items = Array.from({ length: size }, (_, id) => ({ id }))
+    const tabWrites = []
     const elements = items.map(({ id }) => {
-      const element = new CountingElement();
-      let tabIndex = -1;
+      const element = new CountingElement()
+      let tabIndex = -1
       Object.defineProperty(element, 'tabIndex', {
         get: () => tabIndex,
-        set: (value) => { tabIndex = value; tabWrites.push([id, value]); },
-      });
-      return element;
-    });
-    const invoked = [];
-    const menu = createMenu({ root, items, defaultHighlightedValue: 0, onInvoke: (id) => invoked.push(id) });
+        set: (value) => { tabIndex = value; tabWrites.push([id, value]) },
+      })
+      return element
+    })
+    const invoked = []
+    const menu = createMenu({ root, items, defaultHighlightedValue: 0, onInvoke: (id) => invoked.push(id) })
     try {
-      elements.forEach((element, id) => menu.setItemAttributes(element, id));
-      elements.forEach((element) => { element.projectionWrites = 0; });
-      tabWrites.length = 0;
-      menu.send('next');
-      assert.deepEqual(tabWrites, [[0, -1], [1, 0]]);
-      tabWrites.length = 0;
-      menu.send('previous');
-      assert.deepEqual(tabWrites, [[1, -1], [0, 0]]);
-      tabWrites.length = 0;
-      menu.send('first');
-      assert.deepEqual(tabWrites, []);
-      root.emit('click', { target: elements.at(-1), composedPath: () => [elements.at(-1), root] });
-      assert.deepEqual(invoked, [size - 1]);
-      assert.deepEqual([...tabWrites], [[0, -1], [size - 1, 0], [size - 1, -1], [0, 0], [0, -1], [size - 1, 0]]);
-      menu.refresh(null);
-      assert.equal(elements.reduce((sum, element) => sum + element.projectionWrites, 0), 0);
-      assert.equal(menu.state.cursor.current, size - 1, 'an inline leaf remains the visible focus owner after invocation');
-    } finally { menu.destroy(); }
+      elements.forEach((element, id) => menu.setItemAttributes(element, id))
+      elements.forEach((element) => { element.projectionWrites = 0 })
+      tabWrites.length = 0
+      menu.send('next')
+      assert.deepEqual(tabWrites, [[0, -1], [1, 0]])
+      tabWrites.length = 0
+      menu.send('previous')
+      assert.deepEqual(tabWrites, [[1, -1], [0, 0]])
+      tabWrites.length = 0
+      menu.send('first')
+      assert.deepEqual(tabWrites, [])
+      root.emit('click', { target: elements.at(-1), composedPath: () => [elements.at(-1), root] })
+      assert.deepEqual(invoked, [size - 1])
+      assert.deepEqual([...tabWrites], [[0, -1], [size - 1, 0], [size - 1, -1], [0, 0], [0, -1], [size - 1, 0]])
+      menu.refresh(null)
+      assert.equal(elements.reduce((sum, element) => sum + element.projectionWrites, 0), 0)
+      assert.equal(menu.state.cursor.current, size - 1, 'an inline leaf remains the visible focus owner after invocation')
+    } finally { menu.destroy() }
   }
-});
+})
 
 test('DOM menu path deltas match full reconciliation without visiting unrelated submenus', () => {
   const items = [{ id: 'a' }, { id: 'nested', parentID: 'a' }, { id: 'leaf', parentID: 'nested' },
-    { id: 'sibling', parentID: 'a' }, { id: 'b' }, { id: 'b-leaf', parentID: 'b' }];
-  for (let index = 0; index < 64; index += 1) items.push({ id: `other-${index}` }, { id: `child-${index}`, parentID: `other-${index}` });
+    { id: 'sibling', parentID: 'a' }, { id: 'b' }, { id: 'b-leaf', parentID: 'b' }]
+  for (let index = 0; index < 64; index += 1) items.push({ id: `other-${index}` }, { id: `child-${index}`, parentID: `other-${index}` })
   const create = () => {
-    const root = new FakeElement();
-    const trigger = new FakeElement();
-    const elements = new Map(items.map(({ id }) => [id, new CountingElement()]));
-    const surfaces = new Map();
-    const touched = new Set();
-    const menu = createMenuButton({ root, trigger, items, position: false });
-    for (const [id, element] of elements) menu.setItemAttributes(element, id);
+    const root = new FakeElement()
+    const trigger = new FakeElement()
+    const elements = new Map(items.map(({ id }) => [id, new CountingElement()]))
+    const surfaces = new Map()
+    const touched = new Set()
+    const menu = createMenuButton({ root, trigger, items, position: false })
+    for (const [id, element] of elements) menu.setItemAttributes(element, id)
     for (const id of ['a', 'nested', 'b', ...Array.from({ length: 64 }, (_, index) => `other-${index}`)]) {
-      const surface = new FakeElement();
-      let hidden = false;
+      const surface = new FakeElement()
+      let hidden = false
       Object.defineProperty(surface, 'hidden', {
-        get: () => { touched.add(id); return hidden; },
-        set: (value) => { touched.add(id); hidden = value; },
-      });
-      surfaces.set(id, surface);
-      menu.setSubmenuAttributes(surface, id);
+        get: () => { touched.add(id); return hidden },
+        set: (value) => { touched.add(id); hidden = value },
+      })
+      surfaces.set(id, surface)
+      menu.setSubmenuAttributes(surface, id)
     }
-    return { menu, root, trigger, elements, surfaces, touched };
-  };
-  const actual = create();
-  const reference = create();
+    return { menu, root, trigger, elements, surfaces, touched }
+  }
+  const actual = create()
+  const reference = create()
   try {
     for (const event of ['open-popup', 'open-submenu', 'open-submenu', 'close-submenu',
       { type: 'focus', id: 'b' }, 'open-submenu', 'close-popup', 'open-popup']) {
-      actual.touched.clear();
-      actual.menu.send(event);
-      assert.ok([...actual.touched].every((id) => !id.startsWith('other-')), 'unrelated position/visibility owners are untouched');
-      reference.menu.send(event);
-      reference.menu.refresh();
-      assert.deepEqual(actual.menu.getSnapshot(), reference.menu.getSnapshot());
-      assert.equal(actual.root.hidden, reference.root.hidden);
-      assert.deepEqual(actual.trigger.attributes, reference.trigger.attributes);
+      actual.touched.clear()
+      actual.menu.send(event)
+      assert.ok([...actual.touched].every((id) => !id.startsWith('other-')), 'unrelated position/visibility owners are untouched')
+      reference.menu.send(event)
+      reference.menu.refresh()
+      assert.deepEqual(actual.menu.getSnapshot(), reference.menu.getSnapshot())
+      assert.equal(actual.root.hidden, reference.root.hidden)
+      assert.deepEqual(actual.trigger.attributes, reference.trigger.attributes)
       for (const [id, element] of actual.elements) {
-        const expected = reference.elements.get(id);
-        assert.equal(element.tabIndex, expected.tabIndex, id);
+        const expected = reference.elements.get(id)
+        assert.equal(element.tabIndex, expected.tabIndex, id)
         for (const attribute of ['role', 'aria-expanded', 'aria-disabled', 'aria-haspopup']) {
-          assert.equal(element.getAttribute(attribute), expected.getAttribute(attribute), `${id}: ${attribute}`);
+          assert.equal(element.getAttribute(attribute), expected.getAttribute(attribute), `${id}: ${attribute}`)
         }
         if (actual.surfaces.has(id)) {
-          assert.equal(element.getAttribute('aria-controls'), actual.surfaces.get(id).id);
-          assert.equal(actual.surfaces.get(id).hidden, reference.surfaces.get(id).hidden, id);
+          assert.equal(element.getAttribute('aria-controls'), actual.surfaces.get(id).id)
+          assert.equal(actual.surfaces.get(id).hidden, reference.surfaces.get(id).hidden, id)
         }
       }
     }
-  } finally { actual.menu.destroy(); reference.menu.destroy(); }
-});
+  } finally { actual.menu.destroy(); reference.menu.destroy() }
+})
 
 test('DOM menu controlled publication and explicit host refresh preserve ownership and callback order', () => {
-  const root = new FakeElement();
-  const trigger = new FakeElement();
-  const first = new FakeElement();
-  const second = new FakeElement();
-  const trace = [];
-  let disabled = false;
+  const root = new FakeElement()
+  const trigger = new FakeElement()
+  const first = new FakeElement()
+  const second = new FakeElement()
+  const trace = []
+  let disabled = false
   const menu = createMenuButton({ root, trigger, open: false, position: false,
     items: [{ id: 'first' }, { id: 'second' }], policies: { disabled: (id) => disabled && id === 'second' },
-    onOpenChange: (open) => { trace.push(`change:${open}`); menu.syncControlledValue(open); },
+    onOpenChange: (open) => { trace.push(`change:${open}`); menu.syncControlledValue(open) },
     onUpdate: () => trace.push(`update:${menu.state.cursor.current}`),
-    onInvoke: (id) => { trace.push(`invoke:${id}`); assert.equal(root.hidden, true); assert.equal(second.tabIndex, -1); },
-  });
-  menu.setItemAttributes(first, 'first'); menu.setItemAttributes(second, 'second');
+    onInvoke: (id) => { trace.push(`invoke:${id}`); assert.equal(root.hidden, true); assert.equal(second.tabIndex, -1) },
+  })
+  menu.setItemAttributes(first, 'first'); menu.setItemAttributes(second, 'second')
   try {
-    menu.send('open-popup');
-    assert.equal(first.tabIndex, 0);
-    menu.send('next');
-    assert.equal(first.tabIndex, -1); assert.equal(second.tabIndex, 0);
-    trace.length = 0;
-    menu.send('invoke');
-    assert.deepEqual(trace, ['change:false', 'update:null', 'invoke:second', 'update:null']);
-    disabled = true;
-    second.setAttribute('role', 'presentation');
-    menu.refresh();
-    assert.equal(second.getAttribute('role'), 'menuitem');
-    assert.equal(second.getAttribute('aria-disabled'), 'true');
-  } finally { menu.destroy(); }
-});
+    menu.send('open-popup')
+    assert.equal(first.tabIndex, 0)
+    menu.send('next')
+    assert.equal(first.tabIndex, -1); assert.equal(second.tabIndex, 0)
+    trace.length = 0
+    menu.send('invoke')
+    assert.deepEqual(trace, ['change:false', 'update:null', 'invoke:second', 'update:null'])
+    disabled = true
+    second.setAttribute('role', 'presentation')
+    menu.refresh()
+    assert.equal(second.getAttribute('role'), 'menuitem')
+    assert.equal(second.getAttribute('aria-disabled'), 'true')
+  } finally { menu.destroy() }
+})
 
 test('DOM menu click routing follows path depth at 1k, 10k, and 100k registrations', () => {
-  const { window } = menuDOM(500, 300);
+  const { window } = menuDOM(500, 300)
   for (const size of [1_000, 10_000, 100_000]) {
-    const root = new FakeElement();
-    const items = Array.from({ length: size }, (_, id) => ({ id, parentID: null }));
-    const elements = items.map(() => new FakeElement());
-    const descendant = window.document.createElement('span');
-    const unmatched = window.document.createElement('span');
-    let containsCalls = 0;
-    let invoked;
-    const menu = createMenu({ root, items, onInvoke: (id) => { invoked = id; } });
+    const root = new FakeElement()
+    const items = Array.from({ length: size }, (_, id) => ({ id, parentID: null }))
+    const elements = items.map(() => new FakeElement())
+    const descendant = window.document.createElement('span')
+    const unmatched = window.document.createElement('span')
+    let containsCalls = 0
+    let invoked
+    const menu = createMenu({ root, items, onInvoke: (id) => { invoked = id } })
     const contains = function (target) {
-      containsCalls += 1;
-      return this === elements.at(-1) && target === descendant;
-    };
-    for (let index = 0; index < size; index += 1) {
-      elements[index].contains = contains;
-      menu.setItemAttributes(elements[index], index);
+      containsCalls += 1
+      return this === elements.at(-1) && target === descendant
     }
-    const click = [...root.listeners.get('click')][0];
+    for (let index = 0; index < size; index += 1) {
+      elements[index].contains = contains
+      menu.setItemAttributes(elements[index], index)
+    }
+    const click = [...root.listeners.get('click')][0]
     try {
       for (const matched of [false, true]) {
-        const target = matched ? descendant : unmatched;
+        const target = matched ? descendant : unmatched
         // A registered host beyond the root is never eligible for this listener.
-        const path = matched ? [target, elements.at(-1), root] : [target, root, elements[0]];
-        let steps = 0;
-        let reads = 0;
+        const path = matched ? [target, elements.at(-1), root] : [target, root, elements[0]]
+        let steps = 0
+        let reads = 0
         path[Symbol.iterator] = function* () {
-          for (let index = 0; index < this.length; index += 1) { steps += 1; yield this[index]; }
-        };
-        const before = menu.getSnapshot();
-        root.emit('click', { target, composedPath() { reads += 1; return path; } });
-        assert.equal(reads, 1, `size ${size}: one composed path read`);
-        assert.equal(steps, 2, `size ${size}: routing stops at the item or root`);
-        assert.equal(containsCalls, 0, `size ${size}: no registered-item scan`);
-        if (matched) assert.equal(invoked, size - 1);
-        else assert.equal(menu.getSnapshot(), before, 'unmatched routing dispatches no transition');
+          for (let index = 0; index < this.length; index += 1) { steps += 1; yield this[index] }
+        }
+        const before = menu.getSnapshot()
+        root.emit('click', { target, composedPath() { reads += 1; return path } })
+        assert.equal(reads, 1, `size ${size}: one composed path read`)
+        assert.equal(steps, 2, `size ${size}: routing stops at the item or root`)
+        assert.equal(containsCalls, 0, `size ${size}: no registered-item scan`)
+        if (matched) assert.equal(invoked, size - 1)
+        else assert.equal(menu.getSnapshot(), before, 'unmatched routing dispatches no transition')
       }
-      menu.destroy();
-      const before = menu.getSnapshot();
-      click({ target: elements[0], composedPath: () => [elements[0], root] });
-      assert.equal(menu.getSnapshot(), before, 'stale handlers cannot use cleared registrations');
-      assert.equal(root.listeners.get('click').size, 0);
-    } finally { menu.destroy(); }
+      menu.destroy()
+      const before = menu.getSnapshot()
+      click({ target: elements[0], composedPath: () => [elements[0], root] })
+      assert.equal(menu.getSnapshot(), before, 'stale handlers cannot use cleared registrations')
+      assert.equal(root.listeners.get('click').size, 0)
+    } finally { menu.destroy() }
   }
-});
+})
 
 test('DOM menu click routing uses exact live ownership through replacement and unregister', () => {
-  const root = new FakeElement();
-  const shared = new FakeElement();
-  const replacement = new FakeElement();
-  const text = { parentNode: shared };
-  shared.parentNode = root;
-  replacement.parentNode = root;
-  const invoked = [];
-  const menu = createMenu({ root, items: [{ id: 0 }, { id: '0' }], onInvoke: (id) => invoked.push(id) });
+  const root = new FakeElement()
+  const shared = new FakeElement()
+  const replacement = new FakeElement()
+  const text = { parentNode: shared }
+  shared.parentNode = root
+  replacement.parentNode = root
+  const invoked = []
+  const menu = createMenu({ root, items: [{ id: 0 }, { id: '0' }], onInvoke: (id) => invoked.push(id) })
   const click = (target, composedPath) => {
-    menu.handleEvent('open-popup');
-    root.emit('click', { target, ...(composedPath === undefined ? {} : { composedPath }) });
-  };
+    menu.handleEvent('open-popup')
+    root.emit('click', { target, ...(composedPath === undefined ? {} : { composedPath }) })
+  }
   try {
-    menu.setItemAttributes(shared, 0);
-    click(text);
-    assert.deepEqual(invoked, [0]);
-    menu.setItemAttributes(shared, '0');
-    click(text, () => []);
-    assert.deepEqual(invoked, [0, '0']);
-    menu.setItemAttributes(replacement, '0');
-    click(text);
-    assert.deepEqual(invoked, [0, '0'], 'a replaced host no longer owns its old ID');
-    click(replacement);
-    assert.deepEqual(invoked, [0, '0', '0']);
-    menu.setItemAttributes(undefined, '0');
-    click(replacement);
-    click(null);
-    assert.deepEqual(invoked, [0, '0', '0']);
-  } finally { menu.destroy(); }
-});
+    menu.setItemAttributes(shared, 0)
+    click(text)
+    assert.deepEqual(invoked, [0])
+    menu.setItemAttributes(shared, '0')
+    click(text, () => [])
+    assert.deepEqual(invoked, [0, '0'])
+    menu.setItemAttributes(replacement, '0')
+    click(text)
+    assert.deepEqual(invoked, [0, '0'], 'a replaced host no longer owns its old ID')
+    click(replacement)
+    assert.deepEqual(invoked, [0, '0', '0'])
+    menu.setItemAttributes(undefined, '0')
+    click(replacement)
+    click(null)
+    assert.deepEqual(invoked, [0, '0', '0'])
+  } finally { menu.destroy() }
+})
 
 test('DOM menu descendant routing preserves submenu and disabled-item commands', () => {
-  const { window, root, trigger, file, child, submenu } = menuDOM(500, 300);
+  const { window, root, trigger, file, child, submenu } = menuDOM(500, 300)
   // Nested registered hosts must resolve to the closest host, not insertion order.
-  const disabled = window.document.createElement('button');
-  const disabledText = window.document.createTextNode('Disabled');
-  disabled.append(disabledText);
-  root.append(disabled);
-  const label = window.document.createElement('span');
-  file.prepend(label);
-  const leafLabel = window.document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  child.append(leafLabel);
-  const invoked = [];
+  const disabled = window.document.createElement('button')
+  const disabledText = window.document.createTextNode('Disabled')
+  disabled.append(disabledText)
+  root.append(disabled)
+  const label = window.document.createElement('span')
+  file.prepend(label)
+  const leafLabel = window.document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  child.append(leafLabel)
+  const invoked = []
   const menu = createMenuButton({
     root, trigger, position: false,
     items: [{ id: 'file' }, { id: 'open', parentID: 'file' }, { id: 'disabled' }],
     disabledItems: ['disabled'], onInvoke: (id) => invoked.push(id),
-  });
-  menu.setItemAttributes(file, 'file');
-  menu.setItemAttributes(child, 'open');
-  menu.setItemAttributes(disabled, 'disabled');
-  menu.setSubmenuAttributes(submenu, 'file');
-  const click = (target) => target.dispatchEvent(new window.MouseEvent('click', { bubbles: true, composed: true }));
+  })
+  menu.setItemAttributes(file, 'file')
+  menu.setItemAttributes(child, 'open')
+  menu.setItemAttributes(disabled, 'disabled')
+  menu.setSubmenuAttributes(submenu, 'file')
+  const click = (target) => target.dispatchEvent(new window.MouseEvent('click', { bubbles: true, composed: true }))
   try {
-    menu.send('open-popup');
-    click(disabledText);
-    assert.equal(menu.state.cursor.current, 'disabled');
-    assert.deepEqual(invoked, []);
-    click(label);
-    assert.deepEqual(menu.state.openPath, ['file']);
-    assert.equal(menu.state.cursor.current, 'open');
-    click(leafLabel);
-    assert.deepEqual(invoked, ['open']);
-    assert.equal(menu.state.open, false);
-  } finally { menu.destroy(); }
-});
+    menu.send('open-popup')
+    click(disabledText)
+    assert.equal(menu.state.cursor.current, 'disabled')
+    assert.deepEqual(invoked, [])
+    click(label)
+    assert.deepEqual(menu.state.openPath, ['file'])
+    assert.equal(menu.state.cursor.current, 'open')
+    click(leafLabel)
+    assert.deepEqual(invoked, ['open'])
+    assert.equal(menu.state.open, false)
+  } finally { menu.destroy() }
+})
 
 test('DOM menu button owns disabled, edge, typeahead, and controlled open state', () => {
-  let now = 0;
-  let external = false;
-  let menu;
-  const root = new FakeElement();
-  const trigger = new FakeElement();
-  const disabled = new FakeElement();
+  let now = 0
+  let external = false
+  let menu
+  const root = new FakeElement()
+  const trigger = new FakeElement()
+  const disabled = new FakeElement()
   menu = createMenuButton({
     root,
     trigger,
@@ -721,159 +721,159 @@ test('DOM menu button owns disabled, edge, typeahead, and controlled open state'
     disabledItems: ['beta'],
     open: external,
     typeahead: { textValue: (id) => id, now: () => now },
-    onOpenChange: (open) => { external = open; queueMicrotask(() => menu.syncControlledValue(external)); },
-  });
+    onOpenChange: (open) => { external = open; queueMicrotask(() => menu.syncControlledValue(external)) },
+  })
 
-  menu.setItemAttributes(disabled, 'beta');
-  assert.equal(disabled.attributes.get('aria-disabled'), 'true');
-  menu.handleEvent('open-popup');
-  menu.syncControlledValue(true);
-  menu.handleEvent('last');
-  assert.equal(menu.getSnapshot().state.cursor.current, 'build');
-  root.emit('keydown', { key: 'a', altKey: false, ctrlKey: false, metaKey: false, preventDefault() {} });
-  assert.equal(menu.getSnapshot().state.cursor.current, 'alpha');
-  now = 600;
-  root.emit('keydown', { key: 'b', altKey: false, ctrlKey: false, metaKey: false, preventDefault() {} });
-  assert.equal(menu.getSnapshot().state.cursor.current, 'beta');
-  menu.handleEvent('invoke');
-  assert.equal(menu.getSnapshot().state.open, true);
-});
+  menu.setItemAttributes(disabled, 'beta')
+  assert.equal(disabled.attributes.get('aria-disabled'), 'true')
+  menu.handleEvent('open-popup')
+  menu.syncControlledValue(true)
+  menu.handleEvent('last')
+  assert.equal(menu.getSnapshot().state.cursor.current, 'build')
+  root.emit('keydown', { key: 'a', altKey: false, ctrlKey: false, metaKey: false, preventDefault() {} })
+  assert.equal(menu.getSnapshot().state.cursor.current, 'alpha')
+  now = 600
+  root.emit('keydown', { key: 'b', altKey: false, ctrlKey: false, metaKey: false, preventDefault() {} })
+  assert.equal(menu.getSnapshot().state.cursor.current, 'beta')
+  menu.handleEvent('invoke')
+  assert.equal(menu.getSnapshot().state.open, true)
+})
 
 test('DOM menu owns hidden submenu surfaces and collision-safe placement', async () => {
   const { window, root, trigger, file, child, submenu } = menuDOM(500, 300, {
     file: { left: 400, right: 480, top: 120, bottom: 160, width: 80, height: 40 },
     submenu: { left: 0, right: 140, top: 0, bottom: 120, width: 140, height: 120 },
-  });
+  })
   const menu = createMenuButton({
     root,
     trigger,
     items: [{ id: 'file', parentID: null }, { id: 'new', parentID: 'file' }],
-  });
+  })
 
-  menu.setItemAttributes(file, 'file');
-  menu.setItemAttributes(child, 'new');
-  menu.setSubmenuAttributes(submenu, 'file');
-  assert.equal(submenu.hidden, true);
-  assert.equal(submenu.getAttribute('role'), 'menu');
-  assert.equal(file.getAttribute('aria-controls'), submenu.id);
+  menu.setItemAttributes(file, 'file')
+  menu.setItemAttributes(child, 'new')
+  menu.setSubmenuAttributes(submenu, 'file')
+  assert.equal(submenu.hidden, true)
+  assert.equal(submenu.getAttribute('role'), 'menu')
+  assert.equal(file.getAttribute('aria-controls'), submenu.id)
 
-  menu.handleEvent('open-popup');
-  menu.handleEvent('open-submenu');
-  await settlePosition(window);
-  assert.equal(submenu.hidden, false);
-  assert.equal(submenu.dataset.side, 'left');
-  assert.equal(submenu.dataset.align, 'start');
-  assert.equal(submenu.style.left, '252px');
-  assert.equal(submenu.style.top, '120px');
+  menu.handleEvent('open-popup')
+  menu.handleEvent('open-submenu')
+  await settlePosition(window)
+  assert.equal(submenu.hidden, false)
+  assert.equal(submenu.dataset.side, 'left')
+  assert.equal(submenu.dataset.align, 'start')
+  assert.equal(submenu.style.left, '252px')
+  assert.equal(submenu.style.top, '120px')
 
-  window.innerWidth = 800;
-  window.dispatchEvent(new window.Event('resize'));
-  await settlePosition(window);
-  assert.equal(submenu.dataset.side, 'right');
-  assert.equal(submenu.dataset.align, 'start');
-  assert.equal(submenu.style.left, '488px');
-});
+  window.innerWidth = 800
+  window.dispatchEvent(new window.Event('resize'))
+  await settlePosition(window)
+  assert.equal(submenu.dataset.side, 'right')
+  assert.equal(submenu.dataset.align, 'start')
+  assert.equal(submenu.style.left, '488px')
+})
 
 test('DOM menu button positions its popup without occupying trigger layout', async () => {
   const { window, root, trigger } = menuDOM(500, 300, {
     root: { left: 0, right: 180, top: 0, bottom: 120, width: 180, height: 120 },
     trigger: { left: 100, right: 180, top: 60, bottom: 100, width: 80, height: 40 },
-  });
+  })
   const menu = createMenuButton({
     root,
     trigger,
     items: [{ id: 'new', parentID: null }],
-  });
+  })
 
-  assert.equal(root.hidden, true);
-  menu.handleEvent('open-popup');
-  await settlePosition(window);
+  assert.equal(root.hidden, true)
+  menu.handleEvent('open-popup')
+  await settlePosition(window)
 
-  assert.equal(root.hidden, false);
-  assert.equal(root.dataset.side, 'bottom');
-  assert.equal(root.dataset.align, 'center');
-  assert.equal(root.style.position, 'absolute');
-  assert.equal(root.style.left, '50px');
-  assert.equal(root.style.top, '108px');
-});
+  assert.equal(root.hidden, false)
+  assert.equal(root.dataset.side, 'bottom')
+  assert.equal(root.dataset.align, 'center')
+  assert.equal(root.style.position, 'absolute')
+  assert.equal(root.style.left, '50px')
+  assert.equal(root.style.top, '108px')
+})
 
 test('DOM menubar opens its top-level submenu below the horizontal item', async () => {
   const { window, root, file, child, submenu } = menuDOM(500, 300, {
     file: { left: 100, right: 180, top: 60, bottom: 100, width: 80, height: 40 },
     submenu: { left: 0, right: 140, top: 0, bottom: 120, width: 140, height: 120 },
-  });
+  })
   const menubar = createMenubar({
     root,
     items: [{ id: 'file', parentID: null }, { id: 'new', parentID: 'file' }],
     defaultHighlightedValue: 'file',
-  });
+  })
 
-  menubar.setItemAttributes(file, 'file');
-  menubar.setItemAttributes(child, 'new');
-  menubar.setSubmenuAttributes(submenu, 'file');
-  assert.equal(file.dataset.level, '0');
-  assert.equal(child.dataset.level, '1');
-  assert.equal(submenu.dataset.level, '1');
-  menubar.handleEvent('open-submenu');
-  await settlePosition(window);
+  menubar.setItemAttributes(file, 'file')
+  menubar.setItemAttributes(child, 'new')
+  menubar.setSubmenuAttributes(submenu, 'file')
+  assert.equal(file.dataset.level, '0')
+  assert.equal(child.dataset.level, '1')
+  assert.equal(submenu.dataset.level, '1')
+  menubar.handleEvent('open-submenu')
+  await settlePosition(window)
 
-  assert.equal(submenu.hidden, false);
-  assert.equal(submenu.dataset.side, 'bottom');
-  assert.equal(submenu.dataset.align, 'start');
-  assert.equal(submenu.style.left, '100px');
-  assert.equal(submenu.style.top, '108px');
-});
+  assert.equal(submenu.hidden, false)
+  assert.equal(submenu.dataset.side, 'bottom')
+  assert.equal(submenu.dataset.align, 'start')
+  assert.equal(submenu.style.left, '100px')
+  assert.equal(submenu.style.top, '108px')
+})
 
 test('DOM menus reverse horizontal navigation and submenu placement in RTL', async () => {
   const { window, root, file, child, submenu } = menuDOM(800, 300, {
     file: { left: 400, right: 480, top: 60, bottom: 100, width: 80, height: 40 },
     submenu: { left: 0, right: 140, top: 0, bottom: 120, width: 140, height: 120 },
-  });
+  })
   const menu = createMenubar({
     root,
     direction: 'rtl',
     items: [{ id: 'file', parentID: null }, { id: 'edit', parentID: null }, { id: 'new', parentID: 'file' }],
     defaultHighlightedValue: 'edit',
-  });
-  file.style.direction = 'rtl';
+  })
+  file.style.direction = 'rtl'
 
-  menu.setItemAttributes(file, 'file');
-  menu.setItemAttributes(child, 'new');
-  menu.setSubmenuAttributes(submenu, 'file');
-  root.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-  assert.equal(menu.getSnapshot().state.cursor.current, 'file');
-  menu.handleEvent('open-submenu');
-  await settlePosition(window);
-  assert.equal(submenu.dataset.align, 'end');
-  assert.equal(submenu.style.left, '340px');
-  assert.equal(root.getAttribute('dir'), 'rtl');
-});
+  menu.setItemAttributes(file, 'file')
+  menu.setItemAttributes(child, 'new')
+  menu.setSubmenuAttributes(submenu, 'file')
+  root.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+  assert.equal(menu.getSnapshot().state.cursor.current, 'file')
+  menu.handleEvent('open-submenu')
+  await settlePosition(window)
+  assert.equal(submenu.dataset.align, 'end')
+  assert.equal(submenu.style.left, '340px')
+  assert.equal(root.getAttribute('dir'), 'rtl')
+})
 
 test('DOM navigation menu preserves native navigation roles and toggles panels', () => {
-  const root = new FakeElement();
-  const products = new FakeElement();
-  const overview = new FakeElement();
-  const panel = new FakeElement();
+  const root = new FakeElement()
+  const products = new FakeElement()
+  const overview = new FakeElement()
+  const panel = new FakeElement()
   const navigation = createNavigationMenu({
     root,
     items: [{ id: 'products', parentID: null }, { id: 'overview', parentID: 'products' }],
     defaultHighlightedValue: 'products',
     label: 'Primary',
-  });
+  })
 
-  navigation.setItemAttributes(products, 'products');
-  navigation.setItemAttributes(overview, 'overview');
-  navigation.setSubmenuAttributes(panel, 'products');
-  assert.equal(root.attributes.get('role'), 'navigation');
-  assert.equal(products.attributes.has('role'), false);
-  assert.equal(panel.hidden, true);
+  navigation.setItemAttributes(products, 'products')
+  navigation.setItemAttributes(overview, 'overview')
+  navigation.setSubmenuAttributes(panel, 'products')
+  assert.equal(root.attributes.get('role'), 'navigation')
+  assert.equal(products.attributes.has('role'), false)
+  assert.equal(panel.hidden, true)
 
-  navigation.handleEvent('open-submenu');
-  assert.equal(panel.hidden, false);
-  assert.equal(panel.attributes.has('role'), false);
-  navigation.handleEvent('escape');
-  assert.equal(panel.hidden, true);
-});
+  navigation.handleEvent('open-submenu')
+  assert.equal(panel.hidden, false)
+  assert.equal(panel.attributes.has('role'), false)
+  navigation.handleEvent('escape')
+  assert.equal(panel.hidden, true)
+})
 
 test('pointer clicks retain the branch cursor at every depth across DOM menu profiles', () => {
   const profiles = [
@@ -882,248 +882,248 @@ test('pointer clicks retain the branch cursor at every depth across DOM menu pro
     ['NavigationMenu', createNavigationMenu, false],
     ['MenuButton', createMenuButton, true],
     ['ContextMenu', createContextMenu, true],
-  ];
-  const items = [{ id: 'file', parentID: null }, { id: 'export', parentID: 'file' }, { id: 'pdf', parentID: 'export' }];
+  ]
+  const items = [{ id: 'file', parentID: null }, { id: 'export', parentID: 'file' }, { id: 'pdf', parentID: 'export' }]
   for (const [name, create, popup] of profiles) {
-    const root = new FakeElement();
-    const file = new FakeElement();
-    const exportItem = new FakeElement();
-    const pdf = new FakeElement();
-    const menu = create({ root, items, ...(popup ? { trigger: new FakeElement(), defaultOpen: true, position: false } : {}) });
-    const click = (target, detail = 1) => root.emit('click', { detail, composedPath: () => [target, root] });
+    const root = new FakeElement()
+    const file = new FakeElement()
+    const exportItem = new FakeElement()
+    const pdf = new FakeElement()
+    const menu = create({ root, items, ...(popup ? { trigger: new FakeElement(), defaultOpen: true, position: false } : {}) })
+    const click = (target, detail = 1) => root.emit('click', { detail, composedPath: () => [target, root] })
     try {
-      menu.setItemAttributes(file, 'file');
-      menu.setItemAttributes(exportItem, 'export');
-      menu.setItemAttributes(pdf, 'pdf');
+      menu.setItemAttributes(file, 'file')
+      menu.setItemAttributes(exportItem, 'export')
+      menu.setItemAttributes(pdf, 'pdf')
 
-      click(file);
-      assert.deepEqual(menu.state.openPath, ['file'], name);
-      assert.equal(menu.state.cursor.current, 'file', name);
+      click(file)
+      assert.deepEqual(menu.state.openPath, ['file'], name)
+      assert.equal(menu.state.cursor.current, 'file', name)
 
-      click(exportItem);
-      assert.deepEqual(menu.state.openPath, ['file', 'export'], name);
-      assert.equal(menu.state.cursor.current, 'export', name);
+      click(exportItem)
+      assert.deepEqual(menu.state.openPath, ['file', 'export'], name)
+      assert.equal(menu.state.cursor.current, 'export', name)
 
-      click(exportItem);
-      assert.deepEqual(menu.state.openPath, ['file'], name);
-      click(exportItem, 0);
-      assert.deepEqual(menu.state.openPath, ['file', 'export'], name);
-      assert.equal(menu.state.cursor.current, 'pdf', name);
-    } finally { menu.destroy(); }
+      click(exportItem)
+      assert.deepEqual(menu.state.openPath, ['file'], name)
+      click(exportItem, 0)
+      assert.deepEqual(menu.state.openPath, ['file', 'export'], name)
+      assert.equal(menu.state.cursor.current, 'pdf', name)
+    } finally { menu.destroy() }
   }
-});
+})
 
 test('standalone menu roots preserve consumer-authored hidden state', () => {
-  const root = new FakeElement();
-  root.setAttribute('hidden', 'until-found');
-  root.hidden = true;
-  const menu = createMenu({ root, items: [{ id: 'file', parentID: null }] });
+  const root = new FakeElement()
+  root.setAttribute('hidden', 'until-found')
+  root.hidden = true
+  const menu = createMenu({ root, items: [{ id: 'file', parentID: null }] })
 
-  assert.equal(root.getAttribute('hidden'), 'until-found');
-  assert.equal(root.hidden, true);
-  menu.suspend(); menu.resume();
-  assert.equal(root.getAttribute('hidden'), 'until-found');
-  menu.disconnect();
-  assert.equal(root.getAttribute('hidden'), 'until-found');
-});
+  assert.equal(root.getAttribute('hidden'), 'until-found')
+  assert.equal(root.hidden, true)
+  menu.suspend(); menu.resume()
+  assert.equal(root.getAttribute('hidden'), 'until-found')
+  menu.disconnect()
+  assert.equal(root.getAttribute('hidden'), 'until-found')
+})
 
 test('menu button restores its exact hidden baseline without overwriting a later consumer change', () => {
-  const root = new FakeElement();
-  const trigger = new FakeElement();
-  root.setAttribute('hidden', 'until-found');
-  root.hidden = true;
-  const menu = createMenuButton({ root, trigger, items: [{ id: 'file', parentID: null }] });
+  const root = new FakeElement()
+  const trigger = new FakeElement()
+  root.setAttribute('hidden', 'until-found')
+  root.hidden = true
+  const menu = createMenuButton({ root, trigger, items: [{ id: 'file', parentID: null }] })
 
-  assert.equal(root.getAttribute('hidden'), '');
-  menu.handleEvent('open-popup');
-  assert.equal(root.getAttribute('hidden'), null);
-  menu.disconnect();
-  assert.equal(root.getAttribute('hidden'), 'until-found');
+  assert.equal(root.getAttribute('hidden'), '')
+  menu.handleEvent('open-popup')
+  assert.equal(root.getAttribute('hidden'), null)
+  menu.disconnect()
+  assert.equal(root.getAttribute('hidden'), 'until-found')
 
-  const consumerRoot = new FakeElement();
-  const consumerMenu = createMenuButton({ root: consumerRoot, trigger: new FakeElement(), items: [{ id: 'file', parentID: null }] });
-  assert.equal(consumerRoot.getAttribute('hidden'), '');
-  consumerRoot.setAttribute('hidden', 'until-found');
-  consumerRoot.hidden = true;
-  consumerMenu.disconnect();
-  assert.equal(consumerRoot.getAttribute('hidden'), 'until-found');
-});
+  const consumerRoot = new FakeElement()
+  const consumerMenu = createMenuButton({ root: consumerRoot, trigger: new FakeElement(), items: [{ id: 'file', parentID: null }] })
+  assert.equal(consumerRoot.getAttribute('hidden'), '')
+  consumerRoot.setAttribute('hidden', 'until-found')
+  consumerRoot.hidden = true
+  consumerMenu.disconnect()
+  assert.equal(consumerRoot.getAttribute('hidden'), 'until-found')
+})
 
 test('menu visibility management can be delegated to the renderer', () => {
-  const root = new FakeElement();
-  const trigger = new FakeElement();
-  const file = new FakeElement();
-  const child = new FakeElement();
-  const submenu = new FakeElement();
-  root.setAttribute('hidden', 'until-found'); root.hidden = true;
-  submenu.setAttribute('hidden', 'until-found'); submenu.hidden = true;
+  const root = new FakeElement()
+  const trigger = new FakeElement()
+  const file = new FakeElement()
+  const child = new FakeElement()
+  const submenu = new FakeElement()
+  root.setAttribute('hidden', 'until-found'); root.hidden = true
+  submenu.setAttribute('hidden', 'until-found'); submenu.hidden = true
   const menu = createMenuButton({
     root, trigger, manageVisibility: false,
     items: [{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }],
-  });
+  })
 
-  menu.setItemAttributes(file, 'file');
-  menu.setItemAttributes(child, 'open');
-  menu.setSubmenuAttributes(submenu, 'file');
-  menu.handleEvent('open-popup');
-  menu.handleEvent('open-submenu');
-  assert.equal(root.getAttribute('hidden'), 'until-found');
-  assert.equal(submenu.getAttribute('hidden'), 'until-found');
-  menu.handleEvent('close-popup');
-  menu.refresh();
-  assert.equal(root.getAttribute('hidden'), 'until-found');
-  assert.equal(submenu.getAttribute('hidden'), 'until-found');
-  menu.disconnect();
-});
+  menu.setItemAttributes(file, 'file')
+  menu.setItemAttributes(child, 'open')
+  menu.setSubmenuAttributes(submenu, 'file')
+  menu.handleEvent('open-popup')
+  menu.handleEvent('open-submenu')
+  assert.equal(root.getAttribute('hidden'), 'until-found')
+  assert.equal(submenu.getAttribute('hidden'), 'until-found')
+  menu.handleEvent('close-popup')
+  menu.refresh()
+  assert.equal(root.getAttribute('hidden'), 'until-found')
+  assert.equal(submenu.getAttribute('hidden'), 'until-found')
+  menu.disconnect()
+})
 
 test('renderer-owned menu visibility defers focus until the surface is visible', async () => {
-  const { window, root, trigger, file, child, submenu } = menuDOM(500, 300);
-  root.hidden = true;
-  submenu.hidden = true;
+  const { window, root, trigger, file, child, submenu } = menuDOM(500, 300)
+  root.hidden = true
+  submenu.hidden = true
   const menu = createMenuButton({
     root, trigger, manageVisibility: false, position: false,
     items: [{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }],
-  });
-  menu.setItemAttributes(file, 'file');
-  menu.setItemAttributes(child, 'open');
-  menu.setSubmenuAttributes(submenu, 'file');
-  trigger.focus();
+  })
+  menu.setItemAttributes(file, 'file')
+  menu.setItemAttributes(child, 'open')
+  menu.setSubmenuAttributes(submenu, 'file')
+  trigger.focus()
 
-  menu.handleEvent('open-popup');
-  assert.equal(document.activeElement, trigger);
-  root.hidden = false;
-  menu.refresh();
-  assert.equal(document.activeElement, file);
+  menu.handleEvent('open-popup')
+  assert.equal(document.activeElement, trigger)
+  root.hidden = false
+  menu.refresh()
+  assert.equal(document.activeElement, file)
 
-  menu.handleEvent('open-submenu');
-  assert.equal(document.activeElement, file);
-  submenu.hidden = false;
-  menu.refresh();
-  assert.equal(document.activeElement, file);
-  await settlePosition(window);
-  assert.equal(document.activeElement, child);
-  menu.disconnect();
-});
+  menu.handleEvent('open-submenu')
+  assert.equal(document.activeElement, file)
+  submenu.hidden = false
+  menu.refresh()
+  assert.equal(document.activeElement, file)
+  await settlePosition(window)
+  assert.equal(document.activeElement, child)
+  menu.disconnect()
+})
 
 test('controlled menu focus waits for owner acceptance and survives renderer refreshes', () => {
-  const { root, trigger, file } = menuDOM(500, 300);
+  const { root, trigger, file } = menuDOM(500, 300)
   const menu = createMenuButton({
     root, trigger, open: false, manageVisibility: false, position: false,
     items: [{ id: 'file', parentID: null }],
-  });
-  menu.setItemAttributes(file, 'file');
-  trigger.focus();
-  assert.equal(menu.send('open-popup'), true);
-  menu.refresh();
-  assert.equal(menu.state.open, false);
-  assert.equal(menu.state.cursor.current, null);
-  assert.equal(document.activeElement, trigger);
+  })
+  menu.setItemAttributes(file, 'file')
+  trigger.focus()
+  assert.equal(menu.send('open-popup'), true)
+  menu.refresh()
+  assert.equal(menu.state.open, false)
+  assert.equal(menu.state.cursor.current, null)
+  assert.equal(document.activeElement, trigger)
 
-  root.inert = true;
-  assert.equal(menu.syncControlledValue(true).ok, true);
-  assert.equal(menu.state.cursor.current, 'file');
-  assert.equal(document.activeElement, trigger);
-  root.inert = false;
-  menu.refresh();
-  assert.equal(document.activeElement, file);
-  assert.equal(file.tabIndex, 0);
-  menu.destroy();
-});
+  root.inert = true
+  assert.equal(menu.syncControlledValue(true).ok, true)
+  assert.equal(menu.state.cursor.current, 'file')
+  assert.equal(document.activeElement, trigger)
+  root.inert = false
+  menu.refresh()
+  assert.equal(document.activeElement, file)
+  assert.equal(file.tabIndex, 0)
+  menu.destroy()
+})
 
 test('controlled menu rejection clears the pending host focus request', () => {
-  const { root, trigger, file } = menuDOM(500, 300);
+  const { root, trigger, file } = menuDOM(500, 300)
   const menu = createMenuButton({
     root, trigger, open: false, position: false,
     items: [{ id: 'file', parentID: null }],
-  });
-  menu.setItemAttributes(file, 'file');
-  trigger.focus();
-  menu.send('open-popup');
-  menu.syncControlledValue(false);
-  menu.syncControlledValue(true);
-  menu.refresh();
-  assert.equal(menu.state.cursor.current, null);
-  assert.equal(document.activeElement, trigger);
-  menu.destroy();
-});
+  })
+  menu.setItemAttributes(file, 'file')
+  trigger.focus()
+  menu.send('open-popup')
+  menu.syncControlledValue(false)
+  menu.syncControlledValue(true)
+  menu.refresh()
+  assert.equal(menu.state.cursor.current, null)
+  assert.equal(document.activeElement, trigger)
+  menu.destroy()
+})
 
 test('positioned menu disposal cancels a pending focus handoff', async () => {
-  const { window, root, trigger, file } = menuDOM(500, 300);
-  const menu = createMenuButton({ root, trigger, items: [{ id: 'file', parentID: null }] });
-  menu.setItemAttributes(file, 'file');
-  trigger.focus();
-  menu.send('open-popup');
-  assert.equal(document.activeElement, trigger);
-  menu.destroy();
-  await settlePosition(window);
-  assert.equal(document.activeElement, trigger);
-});
+  const { window, root, trigger, file } = menuDOM(500, 300)
+  const menu = createMenuButton({ root, trigger, items: [{ id: 'file', parentID: null }] })
+  menu.setItemAttributes(file, 'file')
+  trigger.focus()
+  menu.send('open-popup')
+  assert.equal(document.activeElement, trigger)
+  menu.destroy()
+  await settlePosition(window)
+  assert.equal(document.activeElement, trigger)
+})
 
 test('menu unregister restores submenu visibility and generated ID ownership', () => {
-  const root = new FakeElement();
-  const trigger = new FakeElement();
-  const file = new FakeElement();
-  const child = new FakeElement();
-  const submenu = new FakeElement();
-  submenu.setAttribute('hidden', 'until-found');
-  submenu.hidden = true;
+  const root = new FakeElement()
+  const trigger = new FakeElement()
+  const file = new FakeElement()
+  const child = new FakeElement()
+  const submenu = new FakeElement()
+  submenu.setAttribute('hidden', 'until-found')
+  submenu.hidden = true
   const menu = createMenuButton({
     root, trigger,
     items: [{ id: 'file', parentID: null }, { id: 'open', parentID: 'file' }],
-  });
+  })
 
-  menu.setItemAttributes(file, 'file');
-  menu.setItemAttributes(child, 'open');
-  menu.setSubmenuAttributes(submenu, 'file');
-  const generated = submenu.id;
-  assert.notEqual(generated, '');
-  assert.equal(file.getAttribute('aria-controls'), generated);
-  assert.equal(submenu.getAttribute('hidden'), '');
+  menu.setItemAttributes(file, 'file')
+  menu.setItemAttributes(child, 'open')
+  menu.setSubmenuAttributes(submenu, 'file')
+  const generated = submenu.id
+  assert.notEqual(generated, '')
+  assert.equal(file.getAttribute('aria-controls'), generated)
+  assert.equal(submenu.getAttribute('hidden'), '')
 
-  menu.setSubmenuAttributes(undefined, 'file');
-  assert.equal(file.getAttribute('aria-controls'), null);
-  assert.equal(submenu.getAttribute('hidden'), 'until-found');
-  assert.equal(submenu.id, '');
-  menu.setItemAttributes(undefined, 'file');
-  menu.disconnect();
-});
+  menu.setSubmenuAttributes(undefined, 'file')
+  assert.equal(file.getAttribute('aria-controls'), null)
+  assert.equal(submenu.getAttribute('hidden'), 'until-found')
+  assert.equal(submenu.id, '')
+  menu.setItemAttributes(undefined, 'file')
+  menu.disconnect()
+})
 
 class FakeView {
-  listeners = new Map();
-  constructor(innerWidth, innerHeight) { this.innerWidth = innerWidth; this.innerHeight = innerHeight; }
-  addEventListener(type, listener) { const set = this.listeners.get(type) ?? new Set(); set.add(listener); this.listeners.set(type, set); }
-  removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener); }
-  emit(type) { for (const listener of this.listeners.get(type) ?? []) listener(); }
+  listeners = new Map()
+  constructor(innerWidth, innerHeight) { this.innerWidth = innerWidth; this.innerHeight = innerHeight }
+  addEventListener(type, listener) { const set = this.listeners.get(type) ?? new Set(); set.add(listener); this.listeners.set(type, set) }
+  removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener) }
+  emit(type) { for (const listener of this.listeners.get(type) ?? []) listener() }
 }
 
 test('navigation menu root arrows move between roots and carry an open panel', () => {
-  const { window, root } = menuDOM(600, 400);
+  const { window, root } = menuDOM(600, 400)
   const menu = createNavigationMenu({ root, items: [
     { id: 'products', parentID: null }, { id: 'overview', parentID: 'products' },
     { id: 'docs', parentID: null }, { id: 'guides', parentID: 'docs' },
-  ], defaultHighlightedValue: 'docs' });
-  const key = (name) => root.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+  ], defaultHighlightedValue: 'docs' })
+  const key = (name) => root.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
   try {
-    menu.handleEvent({ type: 'open-submenu', focus: false });
-    key('ArrowUp');
-    assert.equal(menu.getSnapshot().state.cursor.current, 'products');
-    assert.deepEqual(menu.getSnapshot().state.openPath, ['products']);
-    key('ArrowRight');
-    assert.equal(menu.getSnapshot().state.cursor.current, 'docs');
-    assert.deepEqual(menu.getSnapshot().state.openPath, ['docs']);
-  } finally { menu.disconnect(); }
-});
+    menu.handleEvent({ type: 'open-submenu', focus: false })
+    key('ArrowUp')
+    assert.equal(menu.getSnapshot().state.cursor.current, 'products')
+    assert.deepEqual(menu.getSnapshot().state.openPath, ['products'])
+    key('ArrowRight')
+    assert.equal(menu.getSnapshot().state.cursor.current, 'docs')
+    assert.deepEqual(menu.getSnapshot().state.openPath, ['docs'])
+  } finally { menu.disconnect() }
+})
 
 function menuDOM(width, height, rects = {}) {
-  const window = new Window({ url: 'https://sectile.dev/' });
-  window.requestAnimationFrame = (callback) => setTimeout(() => callback(0), 0);
-  window.cancelAnimationFrame = (handle) => clearTimeout(handle);
-  window.innerWidth = width;
-  window.innerHeight = height;
+  const window = new Window({ url: 'https://sectile.dev/' })
+  window.requestAnimationFrame = (callback) => setTimeout(() => callback(0), 0)
+  window.cancelAnimationFrame = (handle) => clearTimeout(handle)
+  window.innerWidth = width
+  window.innerHeight = height
   Object.defineProperties(window.document.documentElement, {
     clientWidth: { configurable: true, get: () => window.innerWidth },
     clientHeight: { configurable: true, get: () => window.innerHeight },
-  });
+  })
   Object.assign(globalThis, {
     window,
     document: window.document,
@@ -1132,53 +1132,53 @@ function menuDOM(width, height, rects = {}) {
     HTMLElement: window.HTMLElement,
     ResizeObserver: window.ResizeObserver,
     getComputedStyle: window.getComputedStyle.bind(window),
-  });
+  })
   const make = (name) => {
-    const element = window.document.createElement(name === 'trigger' || name === 'file' || name === 'child' ? 'button' : 'div');
-    const rect = rects[name] ?? { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
-    element.getBoundingClientRect = () => ({ ...rect, x: rect.left, y: rect.top, toJSON() {} });
+    const element = window.document.createElement(name === 'trigger' || name === 'file' || name === 'child' ? 'button' : 'div')
+    const rect = rects[name] ?? { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }
+    element.getBoundingClientRect = () => ({ ...rect, x: rect.left, y: rect.top, toJSON() {} })
     Object.defineProperties(element, {
       offsetWidth: { configurable: true, value: rect.width },
       offsetHeight: { configurable: true, value: rect.height },
-    });
-    return element;
-  };
-  const root = make('root'); const trigger = make('trigger'); const file = make('file'); const child = make('child'); const submenu = make('submenu');
-  file.append(child, submenu);
-  root.append(file);
-  window.document.body.append(trigger, root);
-  return { window, root, trigger, file, child, submenu };
+    })
+    return element
+  }
+  const root = make('root'); const trigger = make('trigger'); const file = make('file'); const child = make('child'); const submenu = make('submenu')
+  file.append(child, submenu)
+  root.append(file)
+  window.document.body.append(trigger, root)
+  return { window, root, trigger, file, child, submenu }
 }
 
 async function settlePosition(window) {
-  await new Promise((resolve) => setTimeout(resolve, 10));
+  await new Promise((resolve) => setTimeout(resolve, 10))
 }
 
 class FakeElement {
-  attributes = new Map();
-  dataset = {};
-  hidden = false;
-  id = '';
-  listeners = new Map();
-  style = {};
-  tabIndex = -1;
+  attributes = new Map()
+  dataset = {}
+  hidden = false
+  id = ''
+  listeners = new Map()
+  style = {}
+  tabIndex = -1
   constructor(rect = undefined, view = null) {
-    this.rect = rect ?? { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
-    this.ownerDocument = view === null ? undefined : { defaultView: view };
+    this.rect = rect ?? { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }
+    this.ownerDocument = view === null ? undefined : { defaultView: view }
   }
-  setAttribute(name, value) { this.attributes.set(name, String(value)); }
-  getAttribute(name) { return this.attributes.get(name) ?? null; }
-  removeAttribute(name) { this.attributes.delete(name); }
-  addEventListener(type, listener) { const set = this.listeners.get(type) ?? new Set(); set.add(listener); this.listeners.set(type, set); }
-  removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener); }
-  emit(type, event = {}) { for (const listener of this.listeners.get(type) ?? []) listener(event); }
-  contains(target) { return target === this; }
+  setAttribute(name, value) { this.attributes.set(name, String(value)) }
+  getAttribute(name) { return this.attributes.get(name) ?? null }
+  removeAttribute(name) { this.attributes.delete(name) }
+  addEventListener(type, listener) { const set = this.listeners.get(type) ?? new Set(); set.add(listener); this.listeners.set(type, set) }
+  removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener) }
+  emit(type, event = {}) { for (const listener of this.listeners.get(type) ?? []) listener(event) }
+  contains(target) { return target === this }
   focus() {}
-  getBoundingClientRect() { return this.rect; }
+  getBoundingClientRect() { return this.rect }
 }
 
 class CountingElement extends FakeElement {
-  projectionWrites = 0;
-  setAttribute(name, value) { this.projectionWrites += 1; super.setAttribute(name, value); }
-  removeAttribute(name) { this.projectionWrites += 1; super.removeAttribute(name); }
+  projectionWrites = 0
+  setAttribute(name, value) { this.projectionWrites += 1; super.setAttribute(name, value) }
+  removeAttribute(name) { this.projectionWrites += 1; super.removeAttribute(name) }
 }

@@ -3,7 +3,7 @@ import type {
   TabularDOMRowSelectionAnchor,
   TabularDOMColumnSizeState,
   TabularDOMColumnResizeHandleOptions,
-} from '../tabular.contracts.js';
+} from '../tabular.contracts.js'
 import type {
   GridDOMEditorOptions,
   GridDOMCellOptions,
@@ -22,7 +22,7 @@ import type {
   GridDOMSelectionControlOptions,
   GridDOMBulkSelectionControlOptions,
   GridDOMDisclosureOptions,
-} from './data-grid.contracts.js';
+} from './data-grid.contracts.js'
 import type {
   TabularCellAddress,
   TabularRowID,
@@ -32,22 +32,22 @@ import type {
   TabularColumnID,
   TabularResult,
   TabularViewResponse,
-} from '@sectile/tabular';
+} from '@sectile/tabular'
 import {
   BindingScope,
   bindEvent,
   clearAttributes,
-} from '../bindings/scope.js';
+} from '../bindings/scope.js'
 import {
   ColumnSizeStore,
   setColumnInlineSize,
   bindColumnResizeHandle,
-} from '../bindings/columns.js';
+} from '../bindings/columns.js'
 import {
   currentView,
   resolveHeaderReference,
   sortTriggerAttributes,
-} from '../projection.js';
+} from '../projection.js'
 import {
   type GridDOMRowLookup,
   projectedGridRows,
@@ -58,49 +58,49 @@ import {
   gridCellAttributes,
   gridRowDisclosureAttributes,
   gridEditorAttributes,
-} from './data-grid.attributes.js';
+} from './data-grid.attributes.js'
 import {
   validateRegistrationGeneration,
   domFailure,
   ok,
-} from '../tabular.result.js';
+} from '../tabular.result.js'
 import {
   cellKey,
   setEditorAttributes,
   readEditorValue,
-} from '../bindings/editor.js';
+} from '../bindings/editor.js'
 import {
   queryWithSort,
   queryWithFilter,
-} from '../tabular.query.js';
+} from '../tabular.query.js'
 import {
   setRowSelectionControlAttributes,
   rowSelected,
   rowSelectionActivation,
   bindRowSelectionActivation,
   prepareBulkSelectionBinding,
-} from '../bindings/selection.js';
+} from '../bindings/selection.js'
 
 interface GridDOMEditorRegistration {
-  readonly element: TabularDOMEditorElement;
-  readonly options: GridDOMEditorOptions;
-  composing: boolean;
-  commit: () => boolean;
+  readonly element: TabularDOMEditorElement
+  readonly options: GridDOMEditorOptions
+  composing: boolean
+  commit: () => boolean
 }
 
-type GridDOMCellRegistration = readonly [key: string, element: HTMLElement, options: GridDOMCellOptions];
+type GridDOMCellRegistration = readonly [key: string, element: HTMLElement, options: GridDOMCellOptions]
 
-const NO_ROWS: ReadonlyMap<TabularRowID | TabularGroupID, GridDOMRowLookup> = new Map();
-const NO_COLUMNS: ReadonlyMap<TabularColumnID, number> = new Map();
-const ROW_ATTRIBUTES = ['aria-rowindex', 'aria-disabled', 'aria-selected', 'aria-level', 'aria-expanded', 'aria-posinset', 'aria-setsize'] as const;
-const CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-selected', 'aria-disabled', 'tabindex', 'aria-readonly'] as const;
-const HEADER_ATTRIBUTES = ['role', 'data-header-node-id', 'id', 'aria-colindex', 'aria-colspan', 'aria-rowspan', 'aria-sort'] as const;
+const NO_ROWS: ReadonlyMap<TabularRowID | TabularGroupID, GridDOMRowLookup> = new Map()
+const NO_COLUMNS: ReadonlyMap<TabularColumnID, number> = new Map()
+const ROW_ATTRIBUTES = ['aria-rowindex', 'aria-disabled', 'aria-selected', 'aria-level', 'aria-expanded', 'aria-posinset', 'aria-setsize'] as const
+const CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-selected', 'aria-disabled', 'tabindex', 'aria-readonly'] as const
+const HEADER_ATTRIBUTES = ['role', 'data-header-node-id', 'id', 'aria-colindex', 'aria-colspan', 'aria-rowspan', 'aria-sort'] as const
 
 function projectAttributes(element: HTMLElement, attributes: Readonly<Record<string, string | number | undefined>>, names: readonly string[]): void {
   for (const name of names) {
-    const value = attributes[name];
-    if (value === undefined) element.removeAttribute(name);
-    else element.setAttribute(name, String(value));
+    const value = attributes[name]
+    if (value === undefined) element.removeAttribute(name)
+    else element.setAttribute(name, String(value))
   }
 }
 
@@ -111,7 +111,7 @@ type BaseGridEvent =
   | { readonly type: 'set-row-selection-range'; readonly anchorRowID: TabularRowID; readonly rowID: TabularRowID; readonly selected: boolean }
   | { readonly type: 'set-row-selection'; readonly selection: TabularRowSelection }
   | { readonly type: 'select-all-matching' }
-  | { readonly type: 'set-query'; readonly query: TabularSnapshot['state']['query'] };
+  | { readonly type: 'set-query'; readonly query: TabularSnapshot['state']['query'] }
 
 export class DOMTabularGrid<
   Event,
@@ -119,471 +119,471 @@ export class DOMTabularGrid<
   State extends GridDOMState,
   Projection extends GridDOMProjection,
 > {
-  public readonly controller: GridDOMController<Event, Command, State, Projection>;
-  readonly #options: GridDOMConnectionOptions<GridDOMController<Event, Command, State, Projection>, Command>;
-  readonly #tree: boolean;
-  readonly #ownsController: boolean;
-  readonly #scope = new BindingScope();
-  readonly #columnSizes: ColumnSizeStore;
-  readonly #rows = new Map<string, { readonly element: HTMLElement; readonly options: GridDOMRowOptions }>();
-  readonly #cells = new Map<string, GridDOMCellRegistration>();
-  readonly #cellsByRow = new Map<TabularRowID, Set<GridDOMCellRegistration>>();
-  readonly #cellOwners = new WeakMap<HTMLElement, GridDOMCellRegistration>();
-  readonly #editors = new Map<string, GridDOMEditorRegistration>();
-  readonly #sparseProjectedCellColumns = new WeakMap<GridDOMRow, ReadonlySet<TabularColumnID>>();
-  readonly #refreshers = new Set<() => void>();
-  readonly #unsubscribeCommands: () => void;
-  #projectedRowsByID = NO_ROWS;
-  #projectedColumnIndexes = NO_COLUMNS;
-  #projectedRows: readonly GridDOMRow[] | null = null;
-  #projectedColumnGeneration: number | null = null;
-  #projectedColumnSchemaRevision: number | null = null;
-  #pendingCell: GridRevealCellCommand | null = null;
-  #pendingRow: GridRevealRowCommand | null = null;
-  #projectionGeneration: number;
-  #selectionAnchor: TabularDOMRowSelectionAnchor | null = null;
-  #appliedProjection: Projection | null;
-  #appliedColumnSizes: TabularDOMColumnSizeState | null;
-  #appliedView: ReturnType<typeof currentView>;
+  public readonly controller: GridDOMController<Event, Command, State, Projection>
+  readonly #options: GridDOMConnectionOptions<GridDOMController<Event, Command, State, Projection>, Command>
+  readonly #tree: boolean
+  readonly #ownsController: boolean
+  readonly #scope = new BindingScope()
+  readonly #columnSizes: ColumnSizeStore
+  readonly #rows = new Map<string, { readonly element: HTMLElement; readonly options: GridDOMRowOptions }>()
+  readonly #cells = new Map<string, GridDOMCellRegistration>()
+  readonly #cellsByRow = new Map<TabularRowID, Set<GridDOMCellRegistration>>()
+  readonly #cellOwners = new WeakMap<HTMLElement, GridDOMCellRegistration>()
+  readonly #editors = new Map<string, GridDOMEditorRegistration>()
+  readonly #sparseProjectedCellColumns = new WeakMap<GridDOMRow, ReadonlySet<TabularColumnID>>()
+  readonly #refreshers = new Set<() => void>()
+  readonly #unsubscribeCommands: () => void
+  #projectedRowsByID = NO_ROWS
+  #projectedColumnIndexes = NO_COLUMNS
+  #projectedRows: readonly GridDOMRow[] | null = null
+  #projectedColumnGeneration: number | null = null
+  #projectedColumnSchemaRevision: number | null = null
+  #pendingCell: GridRevealCellCommand | null = null
+  #pendingRow: GridRevealRowCommand | null = null
+  #projectionGeneration: number
+  #selectionAnchor: TabularDOMRowSelectionAnchor | null = null
+  #appliedProjection: Projection | null
+  #appliedColumnSizes: TabularDOMColumnSizeState | null
+  #appliedView: ReturnType<typeof currentView>
 
   public constructor(
     options: GridDOMConnectionOptions<GridDOMController<Event, Command, State, Projection>, Command>,
     tree: boolean,
     ownsController: boolean,
   ) {
-    this.#options = options;
-    this.controller = options.controller;
-    this.#tree = tree;
-    this.#ownsController = ownsController;
-    this.#columnSizes = new ColumnSizeStore(options);
-    this.#appliedProjection = this.getProjection();
-    this.#appliedColumnSizes = this.getColumnSizeState();
-    this.#appliedView = currentView(this.#semanticSnapshot());
-    this.#projectionGeneration = this.#appliedProjection.generation;
-    this.#unsubscribeCommands = this.controller.subscribeCommands((command) => options.onCommand?.(command));
-    bindEvent(this.#scope, options.root, 'keydown', (event) => this.#keydown(event));
-    bindEvent(this.#scope, options.root, 'focusin', (event) => this.#focusTarget(event.target));
-    bindEvent(this.#scope, options.root, 'click', (event) => this.#focusTarget(event.target));
-    this.setGridAttributes();
+    this.#options = options
+    this.controller = options.controller
+    this.#tree = tree
+    this.#ownsController = ownsController
+    this.#columnSizes = new ColumnSizeStore(options)
+    this.#appliedProjection = this.getProjection()
+    this.#appliedColumnSizes = this.getColumnSizeState()
+    this.#appliedView = currentView(this.#semanticSnapshot())
+    this.#projectionGeneration = this.#appliedProjection.generation
+    this.#unsubscribeCommands = this.controller.subscribeCommands((command) => options.onCommand?.(command))
+    bindEvent(this.#scope, options.root, 'keydown', (event) => this.#keydown(event))
+    bindEvent(this.#scope, options.root, 'focusin', (event) => this.#focusTarget(event.target))
+    bindEvent(this.#scope, options.root, 'click', (event) => this.#focusTarget(event.target))
+    this.setGridAttributes()
   }
 
-  public getSnapshot(): State { return this.controller.getSnapshot(); }
-  public getProjection(): Projection { return this.controller.getProjection(); }
-  public getColumnSizeState(): TabularDOMColumnSizeState { return this.#columnSizes.getState(); }
+  public getSnapshot(): State { return this.controller.getSnapshot() }
+  public getProjection(): Projection { return this.controller.getProjection() }
+  public getColumnSizeState(): TabularDOMColumnSizeState { return this.#columnSizes.getState() }
 
   public syncControlledValues(values: GridDOMControlledValues): TabularResult<State> {
-    const sizes = this.#columnSizes.synchronize(values.columnSizes);
-    if (!sizes.ok) return sizes as TabularResult<State>;
-    const { columnSizes: _columnSizes, ...semantic } = values;
-    const result = this.controller.syncControlledValues(semantic);
-    if (result.ok) this.#updated();
-    return result;
+    const sizes = this.#columnSizes.synchronize(values.columnSizes)
+    if (!sizes.ok) return sizes as TabularResult<State>
+    const { columnSizes: _columnSizes, ...semantic } = values
+    const result = this.controller.syncControlledValues(semantic)
+    if (result.ok) this.#updated()
+    return result
   }
 
   public synchronizeView(response: TabularViewResponse): TabularResult<State> {
-    const result = this.controller.synchronizeView(response);
-    if (result.ok) this.#updated();
-    return result;
+    const result = this.controller.synchronizeView(response)
+    if (result.ok) this.#updated()
+    return result
   }
 
   public requestView(): TabularResult<State> {
-    const result = this.controller.requestView();
-    if (result.ok) this.#updated();
-    return result;
+    const result = this.controller.requestView()
+    if (result.ok) this.#updated()
+    return result
   }
 
   public abandonRequest(requestID: number): TabularResult<State> {
-    const result = this.controller.abandonRequest(requestID);
-    if (result.ok) this.#updated();
-    return result;
+    const result = this.controller.abandonRequest(requestID)
+    if (result.ok) this.#updated()
+    return result
   }
 
   public handleEvent(event: Event): boolean {
-    if (!this.#scope.active) return false;
-    const result = this.controller.dispatch(event);
-    if (result.ok) this.#updated();
-    return result.ok;
+    if (!this.#scope.active) return false
+    const result = this.controller.dispatch(event)
+    if (result.ok) this.#updated()
+    return result.ok
   }
 
   public setGridAttributes(element: HTMLElement = this.#options.root): void {
-    const attributes = gridRootAttributes(this.#semanticSnapshot(), this.getProjection(), this.#tree);
-    element.setAttribute('role', String(attributes['role']));
-    element.setAttribute('data-scope', this.#tree ? 'data-tree-grid' : 'data-grid');
-    element.setAttribute('data-part', 'root');
-    projectAttributes(element, attributes, ['aria-rowcount', 'aria-colcount', 'tabindex']);
+    const attributes = gridRootAttributes(this.#semanticSnapshot(), this.getProjection(), this.#tree)
+    element.setAttribute('role', String(attributes['role']))
+    element.setAttribute('data-scope', this.#tree ? 'data-tree-grid' : 'data-grid')
+    element.setAttribute('data-part', 'root')
+    projectAttributes(element, attributes, ['aria-rowcount', 'aria-colcount', 'tabindex'])
   }
 
   public setColumnHeaderAttributes(element: HTMLElement, options: GridDOMColumnHeaderOptions): void {
-    const snapshot = this.#semanticSnapshot();
-    const resolved = resolveHeaderReference(snapshot, options);
-    element.setAttribute('data-part', 'column-header');
-    projectAttributes(element, gridColumnHeaderAttributes(snapshot, resolved, this.#options.idPrefix), HEADER_ATTRIBUTES);
-    const columnID = resolved.metric?.columnID ?? null;
-    if (columnID !== null) setColumnInlineSize(element, columnID, this.#columnSizes.getState());
+    const snapshot = this.#semanticSnapshot()
+    const resolved = resolveHeaderReference(snapshot, options)
+    element.setAttribute('data-part', 'column-header')
+    projectAttributes(element, gridColumnHeaderAttributes(snapshot, resolved, this.#options.idPrefix), HEADER_ATTRIBUTES)
+    const columnID = resolved.metric?.columnID ?? null
+    if (columnID !== null) setColumnInlineSize(element, columnID, this.#columnSizes.getState())
   }
 
   public setRowAttributes(element: HTMLElement, options: GridDOMRowOptions): void {
-    const projection = this.getProjection();
-    this.#ensureProjectedRows(projection.rows);
-    this.#setRowAttributes(element, options, projection, this.#projectedRowsByID.get(options.rowID));
+    const projection = this.getProjection()
+    this.#ensureProjectedRows(projection.rows)
+    this.#setRowAttributes(element, options, projection, this.#projectedRowsByID.get(options.rowID))
   }
 
   public setCellAttributes(element: HTMLElement, options: GridDOMCellOptions): void {
-    const projection = this.getProjection();
-    this.#ensureProjectedRows(projection.rows);
-    this.#ensureProjectedColumns(projection, this.#semanticSnapshot());
-    this.#setCellAttributes(element, options, projection, this.#projectedRowsByID.get(options.cell.rowID), this.#projectedColumnIndexes.get(options.cell.columnID));
+    const projection = this.getProjection()
+    this.#ensureProjectedRows(projection.rows)
+    this.#ensureProjectedColumns(projection, this.#semanticSnapshot())
+    this.#setCellAttributes(element, options, projection, this.#projectedRowsByID.get(options.cell.rowID), this.#projectedColumnIndexes.get(options.cell.columnID))
   }
 
   public registerRow(element: HTMLElement, options: GridDOMRowOptions): TabularResult<() => void> {
-    const projection = this.getProjection();
-    const valid = validateRegistrationGeneration(projection.generation, options);
-    if (!valid.ok) return valid;
-    this.#ensureProjectedRows(projection.rows);
-    const row = this.#projectedRowsByID.get(options.rowID);
-    if (row === undefined) return domFailure('profile-view-mismatch', 'Registered grid row is not projected.', { rowID: options.rowID });
-    const current = this.#rows.get(options.rowID);
-    if (current !== undefined && current.element !== element) return domFailure('profile-view-mismatch', 'Grid row is already registered.', { rowID: options.rowID });
-    this.#rows.set(options.rowID, { element, options });
-    this.#setRowAttributes(element, options, projection, row);
-    if (this.#pendingRow?.rowID === options.rowID && this.#pendingRow.expectedProjectionGeneration === projection.generation) this.#pendingRow = null;
-    return ok(this.#scope.retain(() => { if (this.#rows.get(options.rowID)?.element === element) this.#rows.delete(options.rowID); }));
+    const projection = this.getProjection()
+    const valid = validateRegistrationGeneration(projection.generation, options)
+    if (!valid.ok) return valid
+    this.#ensureProjectedRows(projection.rows)
+    const row = this.#projectedRowsByID.get(options.rowID)
+    if (row === undefined) return domFailure('profile-view-mismatch', 'Registered grid row is not projected.', { rowID: options.rowID })
+    const current = this.#rows.get(options.rowID)
+    if (current !== undefined && current.element !== element) return domFailure('profile-view-mismatch', 'Grid row is already registered.', { rowID: options.rowID })
+    this.#rows.set(options.rowID, { element, options })
+    this.#setRowAttributes(element, options, projection, row)
+    if (this.#pendingRow?.rowID === options.rowID && this.#pendingRow.expectedProjectionGeneration === projection.generation) this.#pendingRow = null
+    return ok(this.#scope.retain(() => { if (this.#rows.get(options.rowID)?.element === element) this.#rows.delete(options.rowID) }))
   }
 
   public registerCell(element: HTMLElement, options: GridDOMCellOptions): TabularResult<() => void> {
-    const projection = this.getProjection();
-    const valid = validateRegistrationGeneration(projection.generation, options);
-    if (!valid.ok) return valid;
-    this.#ensureProjectedRows(projection.rows);
-    this.#ensureProjectedColumns(projection, this.#semanticSnapshot());
-    const row = this.#projectedRowsByID.get(options.cell.rowID);
-    const columnIndex = this.#projectedColumnIndexes.get(options.cell.columnID);
-    if (row === undefined || columnIndex === undefined || !this.#rowHasCell(row[0], options.cell.columnID)) return domFailure('profile-view-mismatch', 'Registered grid cell is not projected.', { cell: options.cell });
-    const key = cellKey(options.cell);
-    const current = this.#cells.get(key);
-    if (current !== undefined && current[1] !== element) return domFailure('profile-view-mismatch', 'Grid cell is already registered.', { cell: options.cell });
-    const owner = this.#cellOwners.get(element);
-    if (owner !== undefined) this.#removeCell(owner);
-    const registration: GridDOMCellRegistration = [key, element, options];
-    this.#cells.set(key, registration);
-    let rowCells = this.#cellsByRow.get(options.cell.rowID);
+    const projection = this.getProjection()
+    const valid = validateRegistrationGeneration(projection.generation, options)
+    if (!valid.ok) return valid
+    this.#ensureProjectedRows(projection.rows)
+    this.#ensureProjectedColumns(projection, this.#semanticSnapshot())
+    const row = this.#projectedRowsByID.get(options.cell.rowID)
+    const columnIndex = this.#projectedColumnIndexes.get(options.cell.columnID)
+    if (row === undefined || columnIndex === undefined || !this.#rowHasCell(row[0], options.cell.columnID)) return domFailure('profile-view-mismatch', 'Registered grid cell is not projected.', { cell: options.cell })
+    const key = cellKey(options.cell)
+    const current = this.#cells.get(key)
+    if (current !== undefined && current[1] !== element) return domFailure('profile-view-mismatch', 'Grid cell is already registered.', { cell: options.cell })
+    const owner = this.#cellOwners.get(element)
+    if (owner !== undefined) this.#removeCell(owner)
+    const registration: GridDOMCellRegistration = [key, element, options]
+    this.#cells.set(key, registration)
+    let rowCells = this.#cellsByRow.get(options.cell.rowID)
     if (rowCells === undefined) {
-      rowCells = new Set();
-      this.#cellsByRow.set(options.cell.rowID, rowCells);
+      rowCells = new Set()
+      this.#cellsByRow.set(options.cell.rowID, rowCells)
     }
-    rowCells.add(registration);
-    this.#cellOwners.set(element, registration);
-    this.#setCellAttributes(element, options, projection, row, columnIndex);
-    const pending = this.#pendingCell;
+    rowCells.add(registration)
+    this.#cellOwners.set(element, registration)
+    this.#setCellAttributes(element, options, projection, row, columnIndex)
+    const pending = this.#pendingCell
     if (pending !== null && cellKey(pending.cell) === key && pending.expectedProjectionGeneration === projection.generation) {
-      this.#pendingCell = null;
-      queueMicrotask(() => { if (this.#scope.active) element.focus({ preventScroll: true }); });
+      this.#pendingCell = null
+      queueMicrotask(() => { if (this.#scope.active) element.focus({ preventScroll: true }) })
     }
     return ok(this.#scope.retain(() => {
-      this.#removeCell(registration);
-    }));
+      this.#removeCell(registration)
+    }))
   }
 
   #removeCell(registration: GridDOMCellRegistration): void {
-    const [key, element, options] = registration;
-    if (this.#cells.get(key) !== registration) return;
-    this.#cells.delete(key);
-    if (this.#cellOwners.get(element) === registration) this.#cellOwners.delete(element);
-    const cells = this.#cellsByRow.get(options.cell.rowID);
-    cells?.delete(registration);
-    if (cells?.size === 0) this.#cellsByRow.delete(options.cell.rowID);
+    const [key, element, options] = registration
+    if (this.#cells.get(key) !== registration) return
+    this.#cells.delete(key)
+    if (this.#cellOwners.get(element) === registration) this.#cellOwners.delete(element)
+    const cells = this.#cellsByRow.get(options.cell.rowID)
+    cells?.delete(registration)
+    if (cells?.size === 0) this.#cellsByRow.delete(options.cell.rowID)
   }
 
   public bindSortTrigger(element: HTMLElement, options: GridDOMSortTriggerOptions): () => void {
-    element.setAttribute('data-part', 'sort-trigger');
-    element.setAttribute('data-column-id', options.columnID);
+    element.setAttribute('data-part', 'sort-trigger')
+    element.setAttribute('data-column-id', options.columnID)
     const update = (): void => {
-      projectAttributes(element, sortTriggerAttributes(this.#semanticSnapshot(), options.columnID), ['aria-pressed']);
-    };
+      projectAttributes(element, sortTriggerAttributes(this.#semanticSnapshot(), options.columnID), ['aria-pressed'])
+    }
     const dispose = bindEvent(this.#scope, element, 'click', () => {
-      const query = this.#semanticSnapshot().state.query;
-      const current = query.sort.find((entry) => entry.columnID === options.columnID)?.direction;
-      const direction = current === undefined ? 'ascending' : current === 'ascending' ? 'descending' : null;
-      this.handleEvent({ type: 'set-query', query: queryWithSort(query, options.columnID, options.comparator, direction) } as Event);
-    });
-    this.#refreshers.add(update);
-    update();
-    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update); });
+      const query = this.#semanticSnapshot().state.query
+      const current = query.sort.find((entry) => entry.columnID === options.columnID)?.direction
+      const direction = current === undefined ? 'ascending' : current === 'ascending' ? 'descending' : null
+      this.handleEvent({ type: 'set-query', query: queryWithSort(query, options.columnID, options.comparator, direction) } as Event)
+    })
+    this.#refreshers.add(update)
+    update()
+    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
   }
 
   public bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: GridDOMFilterControlOptions): () => void {
-    element.setAttribute('data-part', 'filter-control');
-    if (options.scope === 'column') element.setAttribute('data-column-id', options.columnID);
+    element.setAttribute('data-part', 'filter-control')
+    if (options.scope === 'column') element.setAttribute('data-column-id', options.columnID)
     return bindEvent(this.#scope, element, 'input', () => {
-      const query = this.#semanticSnapshot().state.query;
+      const query = this.#semanticSnapshot().state.query
       this.handleEvent({
         type: 'set-query',
         query: queryWithFilter(query, options.id, options.scope, options.predicate, element.value, options.scope === 'column' ? options.columnID : undefined),
-      } as Event);
-    });
+      } as Event)
+    })
   }
 
   public bindRowSelectionControl(element: HTMLElement, options: GridDOMSelectionControlOptions): () => void {
-    if (element.tagName === 'INPUT') (element as HTMLInputElement).type = 'checkbox';
-    element.setAttribute('data-part', 'row-selection-control');
-    element.setAttribute('data-row-id', options.rowID);
+    if (element.tagName === 'INPUT') (element as HTMLInputElement).type = 'checkbox'
+    element.setAttribute('data-part', 'row-selection-control')
+    element.setAttribute('data-row-id', options.rowID)
     const update = (): void => {
-      const selection = this.getProjection().rowSelection;
-      setRowSelectionControlAttributes(element, rowSelected(selection, options.rowID), options.disabled === true);
-    };
+      const selection = this.getProjection().rowSelection
+      setRowSelectionControlAttributes(element, rowSelected(selection, options.rowID), options.disabled === true)
+    }
     const activate = (shiftKey: boolean): void => {
-      if (options.disabled === true) return;
-      const projection = this.getProjection();
+      if (options.disabled === true) return
+      const projection = this.getProjection()
       const activation = rowSelectionActivation(
         projection.rowSelection,
         projection.generation,
         this.#selectionAnchor,
         options.rowID,
         shiftKey,
-      );
-      if (this.handleEvent(activation.event as Event)) this.#selectionAnchor = activation.anchor;
+      )
+      if (this.handleEvent(activation.event as Event)) this.#selectionAnchor = activation.anchor
       else if (activation.event.type === 'set-row-selection-range') {
-        const fallback = rowSelectionActivation(projection.rowSelection, projection.generation, null, options.rowID, false);
-        if (this.handleEvent(fallback.event as Event)) this.#selectionAnchor = fallback.anchor;
+        const fallback = rowSelectionActivation(projection.rowSelection, projection.generation, null, options.rowID, false)
+        if (this.handleEvent(fallback.event as Event)) this.#selectionAnchor = fallback.anchor
       }
-    };
-    const disposers = bindRowSelectionActivation(this.#scope, element, activate);
-    this.#refreshers.add(update);
-    update();
-    return this.#scope.retain(() => { for (const dispose of disposers) dispose(); this.#refreshers.delete(update); });
+    }
+    const disposers = bindRowSelectionActivation(this.#scope, element, activate)
+    this.#refreshers.add(update)
+    update()
+    return this.#scope.retain(() => { for (const dispose of disposers) dispose(); this.#refreshers.delete(update) })
   }
 
   public bindBulkSelectionControl(element: HTMLElement, options: GridDOMBulkSelectionControlOptions): () => void {
-    const { update, dispose } = prepareBulkSelectionBinding(this.#scope, element, options, () => this.#semanticSnapshot(), event => this.handleEvent(event as Event));
-    this.#refreshers.add(update);
-    update();
-    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update); });
+    const { update, dispose } = prepareBulkSelectionBinding(this.#scope, element, options, () => this.#semanticSnapshot(), event => this.handleEvent(event as Event))
+    this.#refreshers.add(update)
+    update()
+    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
   }
 
   public bindRowDisclosure(element: HTMLElement, options: GridDOMDisclosureOptions): () => void {
-    element.setAttribute('data-part', 'row-disclosure');
-    element.setAttribute('data-row-id', options.rowID);
+    element.setAttribute('data-part', 'row-disclosure')
+    element.setAttribute('data-row-id', options.rowID)
     const update = (): void => {
-      projectAttributes(element, gridRowDisclosureAttributes(this.getProjection(), options.rowID, options.disabled), ['aria-expanded', 'aria-disabled']);
-    };
+      projectAttributes(element, gridRowDisclosureAttributes(this.getProjection(), options.rowID, options.disabled), ['aria-expanded', 'aria-disabled'])
+    }
     const dispose = bindEvent(this.#scope, element, 'click', () => {
-      if (!this.#tree || options.disabled === true) return;
-      const open = !this.getProjection().expansion.expandedRowIDs.includes(options.rowID);
-      this.handleEvent({ type: 'set-row-expanded', rowID: options.rowID, open } as Event);
-    });
-    this.#refreshers.add(update);
-    update();
-    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update); });
+      if (!this.#tree || options.disabled === true) return
+      const open = !this.getProjection().expansion.expandedRowIDs.includes(options.rowID)
+      this.handleEvent({ type: 'set-row-expanded', rowID: options.rowID, open } as Event)
+    })
+    this.#refreshers.add(update)
+    update()
+    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
   }
 
   public bindEditor(element: TabularDOMEditorElement, options: GridDOMEditorOptions): () => void {
-    const key = cellKey(options.cell);
-    const registration: GridDOMEditorRegistration = { element, options, composing: false, commit: () => false };
-    this.#editors.set(key, registration);
-    setEditorAttributes(element, options, 'editor');
+    const key = cellKey(options.cell)
+    const registration: GridDOMEditorRegistration = { element, options, composing: false, commit: () => false }
+    this.#editors.set(key, registration)
+    setEditorAttributes(element, options, 'editor')
     const update = (): void => {
-      const attributes = gridEditorAttributes(this.getSnapshot().edit, options.cell, options.disabled);
-      const active = attributes['hidden'] === undefined;
-      element.hidden = !active;
-      element.tabIndex = Number(attributes['tabindex']);
-      element.setAttribute('data-state', active ? 'editing' : 'idle');
-    };
+      const attributes = gridEditorAttributes(this.getSnapshot().edit, options.cell, options.disabled)
+      const active = attributes['hidden'] === undefined
+      element.hidden = !active
+      element.tabIndex = Number(attributes['tabindex'])
+      element.setAttribute('data-state', active ? 'editing' : 'idle')
+    }
     const commit = (): boolean => {
-      if (registration.composing || options.disabled === true || options.readOnly === true) return false;
-      const edit = this.getSnapshot().edit;
-      if (edit.kind !== 'editing' || cellKey(edit.cell) !== key) return false;
-      const value = readEditorValue(element, options.parseValue);
-      element.setAttribute('aria-invalid', String(!value.ok));
-      return value.ok && this.handleEvent({ type: 'commit-edit', value: value.value } as Event);
-    };
-    registration.commit = commit;
+      if (registration.composing || options.disabled === true || options.readOnly === true) return false
+      const edit = this.getSnapshot().edit
+      if (edit.kind !== 'editing' || cellKey(edit.cell) !== key) return false
+      const value = readEditorValue(element, options.parseValue)
+      element.setAttribute('aria-invalid', String(!value.ok))
+      return value.ok && this.handleEvent({ type: 'commit-edit', value: value.value } as Event)
+    }
+    registration.commit = commit
     const keydown = (event: KeyboardEvent): void => {
-      if (event.isComposing || registration.composing) return;
+      if (event.isComposing || registration.composing) return
       if (event.key === 'Escape') {
-        event.stopPropagation();
-        if (this.handleEvent({ type: 'cancel-edit', reason: 'escape' } as Event)) event.preventDefault();
+        event.stopPropagation()
+        if (this.handleEvent({ type: 'cancel-edit', reason: 'escape' } as Event)) event.preventDefault()
       } else if (event.key === 'Enter' && !(element.tagName === 'TEXTAREA' && event.shiftKey)) {
-        event.stopPropagation();
-        if (commit()) event.preventDefault();
+        event.stopPropagation()
+        if (commit()) event.preventDefault()
       }
-    };
-    const input = (): void => element.setAttribute('aria-invalid', 'false');
-    const blur = (): void => { if (options.commitOnBlur === true && this.getSnapshot().edit.kind === 'editing') commit(); };
-    const compositionStart = (): void => { registration.composing = true; };
-    const compositionEnd = (): void => { registration.composing = false; };
+    }
+    const input = (): void => element.setAttribute('aria-invalid', 'false')
+    const blur = (): void => { if (options.commitOnBlur === true && this.getSnapshot().edit.kind === 'editing') commit() }
+    const compositionStart = (): void => { registration.composing = true }
+    const compositionEnd = (): void => { registration.composing = false }
     const disposers = [
       bindEvent(this.#scope, element, 'keydown', keydown),
       bindEvent(this.#scope, element, 'input', input),
       bindEvent(this.#scope, element, 'blur', blur),
       bindEvent(this.#scope, element, 'compositionstart', compositionStart),
       bindEvent(this.#scope, element, 'compositionend', compositionEnd),
-    ];
-    if (options.commitOnChange === true) disposers.push(bindEvent(this.#scope, element, 'change', () => { commit(); }));
-    this.#refreshers.add(update);
-    update();
+    ]
+    if (options.commitOnChange === true) disposers.push(bindEvent(this.#scope, element, 'change', () => { commit() }))
+    this.#refreshers.add(update)
+    update()
     return this.#scope.retain(() => {
-      for (const dispose of disposers) dispose();
-      this.#refreshers.delete(update);
-      if (this.#editors.get(key) === registration) this.#editors.delete(key);
-    });
+      for (const dispose of disposers) dispose()
+      this.#refreshers.delete(update)
+      if (this.#editors.get(key) === registration) this.#editors.delete(key)
+    })
   }
 
   public bindColumnResizeHandle(element: HTMLElement, options: TabularDOMColumnResizeHandleOptions): () => void {
-    return bindColumnResizeHandle(this.#scope, element, this.#columnSizes, options, this.#refreshers, () => this.#updated());
+    return bindColumnResizeHandle(this.#scope, element, this.#columnSizes, options, this.#refreshers, () => this.#updated())
   }
 
   public requestRevealCell(cell: TabularCellAddress, expectedProjectionGeneration: number = this.getProjection().generation): boolean {
-    if (!this.#scope.active) return false;
-    const projection = this.getProjection();
-    if (expectedProjectionGeneration !== projection.generation || !this.#hasCell(projection, cell)) return false;
-    const command = Object.freeze({ type: 'request-reveal-cell' as const, cell: Object.freeze({ ...cell }), expectedProjectionGeneration });
-    if (this.#pendingCell !== null && cellKey(this.#pendingCell.cell) === cellKey(cell) && this.#pendingCell.expectedProjectionGeneration === expectedProjectionGeneration) return true;
-    this.#pendingCell = command;
-    this.#options.onCommand?.(command);
-    return true;
+    if (!this.#scope.active) return false
+    const projection = this.getProjection()
+    if (expectedProjectionGeneration !== projection.generation || !this.#hasCell(projection, cell)) return false
+    const command = Object.freeze({ type: 'request-reveal-cell' as const, cell: Object.freeze({ ...cell }), expectedProjectionGeneration })
+    if (this.#pendingCell !== null && cellKey(this.#pendingCell.cell) === cellKey(cell) && this.#pendingCell.expectedProjectionGeneration === expectedProjectionGeneration) return true
+    this.#pendingCell = command
+    this.#options.onCommand?.(command)
+    return true
   }
 
   public requestRevealRow(rowID: TabularRowID, expectedProjectionGeneration: number = this.getProjection().generation): boolean {
-    if (!this.#tree || !this.#scope.active) return false;
-    const projection = this.getProjection();
-    if (expectedProjectionGeneration !== projection.generation) return false;
-    this.#ensureProjectedRows(projection.rows);
-    if (!this.#projectedRowsByID.has(rowID)) return false;
-    const command = Object.freeze({ type: 'request-reveal-row' as const, rowID, expectedProjectionGeneration });
-    if (this.#pendingRow?.rowID === rowID && this.#pendingRow.expectedProjectionGeneration === expectedProjectionGeneration) return true;
-    this.#pendingRow = command;
-    this.#options.onCommand?.(command);
-    return true;
+    if (!this.#tree || !this.#scope.active) return false
+    const projection = this.getProjection()
+    if (expectedProjectionGeneration !== projection.generation) return false
+    this.#ensureProjectedRows(projection.rows)
+    if (!this.#projectedRowsByID.has(rowID)) return false
+    const command = Object.freeze({ type: 'request-reveal-row' as const, rowID, expectedProjectionGeneration })
+    if (this.#pendingRow?.rowID === rowID && this.#pendingRow.expectedProjectionGeneration === expectedProjectionGeneration) return true
+    this.#pendingRow = command
+    this.#options.onCommand?.(command)
+    return true
   }
 
   public focusCurrent(): void {
-    if (!this.#scope.active) return;
-    const current = this.getProjection().cursor.current;
+    if (!this.#scope.active) return
+    const current = this.getProjection().cursor.current
     if (current === null) {
-      this.#options.root.focus({ preventScroll: true });
-      return;
+      this.#options.root.focus({ preventScroll: true })
+      return
     }
-    const edit = this.getSnapshot().edit;
-    const editorRegistration = edit.kind === 'editing' ? this.#editors.get(cellKey(edit.cell)) : undefined;
-    const editor = editorRegistration?.options.disabled === true ? undefined : editorRegistration?.element;
+    const edit = this.getSnapshot().edit
+    const editorRegistration = edit.kind === 'editing' ? this.#editors.get(cellKey(edit.cell)) : undefined
+    const editor = editorRegistration?.options.disabled === true ? undefined : editorRegistration?.element
     if (editor !== undefined) {
       queueMicrotask(() => {
-        if (!this.#scope.active || this.getSnapshot().edit.kind !== 'editing') return;
-        editor.focus({ preventScroll: true });
-        if ('select' in editor && typeof editor.select === 'function') editor.select();
-      });
-      return;
+        if (!this.#scope.active || this.getSnapshot().edit.kind !== 'editing') return
+        editor.focus({ preventScroll: true })
+        if ('select' in editor && typeof editor.select === 'function') editor.select()
+      })
+      return
     }
-    const element = this.#cells.get(cellKey(current))?.[1];
+    const element = this.#cells.get(cellKey(current))?.[1]
     if (element !== undefined) {
-      this.#pendingCell = null;
-      queueMicrotask(() => { if (this.#scope.active) element.focus({ preventScroll: true }); });
-    } else this.requestRevealCell(current);
+      this.#pendingCell = null
+      queueMicrotask(() => { if (this.#scope.active) element.focus({ preventScroll: true }) })
+    } else this.requestRevealCell(current)
   }
 
   public refresh(force = true): void {
-    if (!this.#scope.active) return;
-    const projection = this.getProjection();
-    const snapshot = this.#semanticSnapshot();
-    const previous = this.#appliedProjection ?? projection;
-    const sizes = this.getColumnSizeState();
-    const view = currentView(snapshot);
-    const generation = projection.generation;
+    if (!this.#scope.active) return
+    const projection = this.getProjection()
+    const snapshot = this.#semanticSnapshot()
+    const previous = this.#appliedProjection ?? projection
+    const sizes = this.getColumnSizeState()
+    const view = currentView(snapshot)
+    const generation = projection.generation
     if (generation !== this.#projectionGeneration) {
-      this.#projectionGeneration = generation;
-      this.#pendingCell = null;
-      this.#pendingRow = null;
-      this.#selectionAnchor = null;
+      this.#projectionGeneration = generation
+      this.#pendingCell = null
+      this.#pendingRow = null
+      this.#selectionAnchor = null
     }
-    const rowsChanged = previous.rows !== projection.rows;
-    const columnsChanged = previous.columns !== projection.columns || this.#appliedView?.columnSchema !== view?.columnSchema;
-    if (force || rowsChanged || columnsChanged || this.#appliedView !== view) this.setGridAttributes();
-    this.#ensureProjectedRows(projection.rows);
-    this.#ensureProjectedColumns(projection, snapshot);
+    const rowsChanged = previous.rows !== projection.rows
+    const columnsChanged = previous.columns !== projection.columns || this.#appliedView?.columnSchema !== view?.columnSchema
+    if (force || rowsChanged || columnsChanged || this.#appliedView !== view) this.setGridAttributes()
+    this.#ensureProjectedRows(projection.rows)
+    this.#ensureProjectedColumns(projection, snapshot)
     if (force || rowsChanged) {
-      for (const registration of this.#rows.values()) this.#setRowAttributes(registration.element, registration.options, projection, this.#projectedRowsByID.get(registration.options.rowID), force);
+      for (const registration of this.#rows.values()) this.#setRowAttributes(registration.element, registration.options, projection, this.#projectedRowsByID.get(registration.options.rowID), force)
     }
-    const projectCells = force || rowsChanged || columnsChanged || sizes !== this.#appliedColumnSizes;
+    const projectCells = force || rowsChanged || columnsChanged || sizes !== this.#appliedColumnSizes
     if (projectCells) {
-      for (const registration of this.#cells.values()) this.#setCellAttributes(registration[1], registration[2], projection, this.#projectedRowsByID.get(registration[2].cell.rowID), this.#projectedColumnIndexes.get(registration[2].cell.columnID), force);
+      for (const registration of this.#cells.values()) this.#setCellAttributes(registration[1], registration[2], projection, this.#projectedRowsByID.get(registration[2].cell.rowID), this.#projectedColumnIndexes.get(registration[2].cell.columnID), force)
     } else {
-      this.#refreshCursor(previous.cursor.current, projection.cursor.current);
+      this.#refreshCursor(previous.cursor.current, projection.cursor.current)
     }
     // The root entry follows whether a current cell exists.
     if ((previous.cursor.current === null) !== (projection.cursor.current === null)) {
-      this.#options.root.tabIndex = projection.cursor.current === null ? 0 : -1;
+      this.#options.root.tabIndex = projection.cursor.current === null ? 0 : -1
     }
     if (!force && !rowsChanged && previous.rowSelection !== projection.rowSelection) {
-      this.#refreshSelection(previous.rowSelection, projection.rowSelection, !projectCells);
+      this.#refreshSelection(previous.rowSelection, projection.rowSelection, !projectCells)
     }
-    this.#appliedProjection = projection;
-    this.#appliedColumnSizes = sizes;
-    this.#appliedView = view;
-    for (const refresh of this.#refreshers) refresh();
+    this.#appliedProjection = projection
+    this.#appliedColumnSizes = sizes
+    this.#appliedView = view
+    for (const refresh of this.#refreshers) refresh()
   }
 
   #refreshCursor(previous: TabularCellAddress | null, next: TabularCellAddress | null): void {
     if (previous === next || (previous !== null && next !== null
-      && previous.rowID === next.rowID && previous.columnID === next.columnID)) return;
-    const before = previous === null ? undefined : this.#cells.get(cellKey(previous));
-    const after = next === null ? undefined : this.#cells.get(cellKey(next));
-    if (before !== undefined) before[1].tabIndex = -1;
-    if (after !== undefined) after[1].tabIndex = 0;
+      && previous.rowID === next.rowID && previous.columnID === next.columnID)) return
+    const before = previous === null ? undefined : this.#cells.get(cellKey(previous))
+    const after = next === null ? undefined : this.#cells.get(cellKey(next))
+    if (before !== undefined) before[1].tabIndex = -1
+    if (after !== undefined) after[1].tabIndex = 0
   }
 
   #refreshSelection(previous: TabularRowSelection, next: TabularRowSelection, updateCells: boolean): void {
     const update = (rowID: TabularRowID): void => {
-      if (this.#projectedRowsByID.get(rowID)?.[0].row.kind !== 'leaf') return;
-      const selected = rowSelected(next, rowID);
-      if (selected === rowSelected(previous, rowID)) return;
-      const value = String(selected);
-      this.#rows.get(rowID)?.element.setAttribute('aria-selected', value);
-      const cells = this.#cellsByRow.get(rowID);
+      if (this.#projectedRowsByID.get(rowID)?.[0].row.kind !== 'leaf') return
+      const selected = rowSelected(next, rowID)
+      if (selected === rowSelected(previous, rowID)) return
+      const value = String(selected)
+      this.#rows.get(rowID)?.element.setAttribute('aria-selected', value)
+      const cells = this.#cellsByRow.get(rowID)
       if (updateCells && cells !== undefined) {
-        for (const registration of cells) registration[1].setAttribute('aria-selected', value);
+        for (const registration of cells) registration[1].setAttribute('aria-selected', value)
       }
-    };
-    if (previous.kind !== next.kind) {
-      for (const id of this.#rows.keys()) update(id);
-      if (updateCells) for (const id of this.#cellsByRow.keys()) if (!this.#rows.has(id)) update(id);
-      return;
     }
-    const before = previous.kind === 'explicit-rows' ? previous.rowIDs : previous.excludedRowIDs;
-    const after = next.kind === 'explicit-rows' ? next.rowIDs : next.excludedRowIDs;
-    for (const id of before) update(id);
-    for (const id of after) update(id);
+    if (previous.kind !== next.kind) {
+      for (const id of this.#rows.keys()) update(id)
+      if (updateCells) for (const id of this.#cellsByRow.keys()) if (!this.#rows.has(id)) update(id)
+      return
+    }
+    const before = previous.kind === 'explicit-rows' ? previous.rowIDs : previous.excludedRowIDs
+    const after = next.kind === 'explicit-rows' ? next.rowIDs : next.excludedRowIDs
+    for (const id of before) update(id)
+    for (const id of after) update(id)
   }
 
   public disconnect(): void {
-    if (!this.#scope.active) return;
-    this.#scope.disconnect();
-    this.#unsubscribeCommands();
-    this.#rows.clear();
-    this.#cells.clear();
-    this.#cellsByRow.clear();
-    this.#editors.clear();
-    this.#projectedRowsByID = NO_ROWS;
-    this.#projectedColumnIndexes = NO_COLUMNS;
-    this.#projectedRows = null;
-    this.#projectedColumnGeneration = null;
-    this.#projectedColumnSchemaRevision = null;
-    this.#appliedProjection = null;
-    this.#appliedColumnSizes = null;
-    this.#appliedView = null;
-    this.#refreshers.clear();
-    this.#pendingCell = null;
-    this.#pendingRow = null;
-    this.#selectionAnchor = null;
-    clearAttributes(this.#options.root, ['role', 'data-scope', 'data-part', 'aria-rowcount', 'aria-colcount', 'tabindex']);
-    if (this.#ownsController) this.controller.dispose();
+    if (!this.#scope.active) return
+    this.#scope.disconnect()
+    this.#unsubscribeCommands()
+    this.#rows.clear()
+    this.#cells.clear()
+    this.#cellsByRow.clear()
+    this.#editors.clear()
+    this.#projectedRowsByID = NO_ROWS
+    this.#projectedColumnIndexes = NO_COLUMNS
+    this.#projectedRows = null
+    this.#projectedColumnGeneration = null
+    this.#projectedColumnSchemaRevision = null
+    this.#appliedProjection = null
+    this.#appliedColumnSizes = null
+    this.#appliedView = null
+    this.#refreshers.clear()
+    this.#pendingCell = null
+    this.#pendingRow = null
+    this.#selectionAnchor = null
+    clearAttributes(this.#options.root, ['role', 'data-scope', 'data-part', 'aria-rowcount', 'aria-colcount', 'tabindex'])
+    if (this.#ownsController) this.controller.dispose()
   }
 
   #updated(): void {
-    const focused = this.#options.root.ownerDocument.activeElement;
-    const ownsFocus = this.#ownsFocusTarget(focused);
-    this.refresh(false);
-    this.#options.onSnapshotChange?.(this.getSnapshot());
-    if (ownsFocus) this.focusCurrent();
+    const focused = this.#options.root.ownerDocument.activeElement
+    const ownsFocus = this.#ownsFocusTarget(focused)
+    this.refresh(false)
+    this.#options.onSnapshotChange?.(this.getSnapshot())
+    if (ownsFocus) this.focusCurrent()
   }
 
   #setRowAttributes(
@@ -593,13 +593,13 @@ export class DOMTabularGrid<
     lookup: GridDOMRowLookup | undefined,
     identity = true,
   ): void {
-    const attributes = gridRowAttributes(projection, lookup, this.#tree, options.disabled);
+    const attributes = gridRowAttributes(projection, lookup, this.#tree, options.disabled)
     if (identity) {
-      element.setAttribute('role', String(attributes['role']));
-      element.setAttribute('data-part', 'row');
-      element.setAttribute('data-row-id', options.rowID);
+      element.setAttribute('role', String(attributes['role']))
+      element.setAttribute('data-part', 'row')
+      element.setAttribute('data-row-id', options.rowID)
     }
-    projectAttributes(element, attributes, ROW_ATTRIBUTES);
+    projectAttributes(element, attributes, ROW_ATTRIBUTES)
   }
 
   #setCellAttributes(
@@ -610,129 +610,129 @@ export class DOMTabularGrid<
     columnIndex: number | undefined,
     identity = true,
   ): void {
-    const attributes = gridCellAttributes(projection, options.cell, rowLookup, columnIndex, options.disabled);
+    const attributes = gridCellAttributes(projection, options.cell, rowLookup, columnIndex, options.disabled)
     if (identity) {
-      element.setAttribute('role', String(attributes['role']));
-      element.setAttribute('data-part', 'cell');
-      element.setAttribute('data-row-id', options.cell.rowID);
-      element.setAttribute('data-column-id', options.cell.columnID);
+      element.setAttribute('role', String(attributes['role']))
+      element.setAttribute('data-part', 'cell')
+      element.setAttribute('data-row-id', options.cell.rowID)
+      element.setAttribute('data-column-id', options.cell.columnID)
     }
-    projectAttributes(element, attributes, CELL_ATTRIBUTES);
-    setColumnInlineSize(element, options.cell.columnID, this.#columnSizes.getState());
+    projectAttributes(element, attributes, CELL_ATTRIBUTES)
+    setColumnInlineSize(element, options.cell.columnID, this.#columnSizes.getState())
   }
 
   #ensureProjectedRows(rows: readonly GridDOMRow[]): void {
-    if (this.#projectedRows === rows) return;
-    this.#projectedRows = rows;
-    this.#projectedRowsByID = projectedGridRows(rows, this.#tree);
+    if (this.#projectedRows === rows) return
+    this.#projectedRows = rows
+    this.#projectedRowsByID = projectedGridRows(rows, this.#tree)
   }
 
   #ensureProjectedColumns(projection: Projection, snapshot: TabularSnapshot): void {
     // A row-only view replacement keeps generation and schema revision but
     // re-creates column state; it retains the equivalent column index.
-    const schemaRevision = snapshot.state.acceptedViewState.kind === 'none' ? null : snapshot.state.columnSchemaRevision;
-    if (this.#projectedColumnGeneration === projection.generation && this.#projectedColumnSchemaRevision === schemaRevision) return;
-    this.#projectedColumnGeneration = projection.generation;
-    this.#projectedColumnSchemaRevision = schemaRevision;
-    this.#projectedColumnIndexes = projectedGridColumns(projection, snapshot);
+    const schemaRevision = snapshot.state.acceptedViewState.kind === 'none' ? null : snapshot.state.columnSchemaRevision
+    if (this.#projectedColumnGeneration === projection.generation && this.#projectedColumnSchemaRevision === schemaRevision) return
+    this.#projectedColumnGeneration = projection.generation
+    this.#projectedColumnSchemaRevision = schemaRevision
+    this.#projectedColumnIndexes = projectedGridColumns(projection, snapshot)
   }
 
-  #semanticSnapshot(): TabularSnapshot { return this.getSnapshot().tabular; }
+  #semanticSnapshot(): TabularSnapshot { return this.getSnapshot().tabular }
   #rowHasCell(row: GridDOMRow, columnID: TabularColumnID): boolean {
-    if (row.cells.length === 0) return false;
-    if (row.cells.length === this.#projectedColumnIndexes.size) return true;
-    let columns = this.#sparseProjectedCellColumns.get(row);
+    if (row.cells.length === 0) return false
+    if (row.cells.length === this.#projectedColumnIndexes.size) return true
+    let columns = this.#sparseProjectedCellColumns.get(row)
     if (columns === undefined) {
-      columns = new Set(row.cells.map((cell) => cell.columnID));
-      this.#sparseProjectedCellColumns.set(row, columns);
+      columns = new Set(row.cells.map((cell) => cell.columnID))
+      this.#sparseProjectedCellColumns.set(row, columns)
     }
-    return columns.has(columnID);
+    return columns.has(columnID)
   }
   #hasCell(projection: Projection, cell: TabularCellAddress): boolean {
-    this.#ensureProjectedRows(projection.rows);
-    this.#ensureProjectedColumns(projection, this.#semanticSnapshot());
-    const row = this.#projectedRowsByID.get(cell.rowID);
-    return row !== undefined && this.#projectedColumnIndexes.has(cell.columnID) && this.#rowHasCell(row[0], cell.columnID);
+    this.#ensureProjectedRows(projection.rows)
+    this.#ensureProjectedColumns(projection, this.#semanticSnapshot())
+    const row = this.#projectedRowsByID.get(cell.rowID)
+    return row !== undefined && this.#projectedColumnIndexes.has(cell.columnID) && this.#rowHasCell(row[0], cell.columnID)
   }
   /** The first enabled registered cell in projected row and column order; scanned only on root entry. */
   #firstAvailableCell(): HTMLElement | undefined {
-    const projection = this.getProjection();
-    this.#ensureProjectedRows(projection.rows);
-    this.#ensureProjectedColumns(projection, this.#semanticSnapshot());
-    let first: HTMLElement | undefined, firstRow = Infinity, firstColumn = Infinity;
+    const projection = this.getProjection()
+    this.#ensureProjectedRows(projection.rows)
+    this.#ensureProjectedColumns(projection, this.#semanticSnapshot())
+    let first: HTMLElement | undefined, firstRow = Infinity, firstColumn = Infinity
     for (const [, element, options] of this.#cells.values()) {
-      if (options.disabled === true) continue;
-      const row = this.#projectedRowsByID.get(options.cell.rowID)?.[1];
-      const column = this.#projectedColumnIndexes.get(options.cell.columnID);
-      if (row === undefined || column === undefined) continue;
-      const columnOrder = Math.abs(column);
+      if (options.disabled === true) continue
+      const row = this.#projectedRowsByID.get(options.cell.rowID)?.[1]
+      const column = this.#projectedColumnIndexes.get(options.cell.columnID)
+      if (row === undefined || column === undefined) continue
+      const columnOrder = Math.abs(column)
       if (row < firstRow || (row === firstRow && columnOrder < firstColumn)) {
-        first = element; firstRow = row; firstColumn = columnOrder;
+        first = element; firstRow = row; firstColumn = columnOrder
       }
     }
-    return first;
+    return first
   }
   #findCell(target: EventTarget | null): GridDOMCellRegistration | null {
-    let node = target as Node | null;
+    let node = target as Node | null
     while (node !== null) {
-      const registration = this.#cellOwners.get(node as HTMLElement);
-      if (registration !== undefined && this.#cells.get(registration[0]) === registration) return registration;
-      if (node === this.#options.root) break;
-      node = node.parentNode;
+      const registration = this.#cellOwners.get(node as HTMLElement)
+      if (registration !== undefined && this.#cells.get(registration[0]) === registration) return registration
+      if (node === this.#options.root) break
+      node = node.parentNode
     }
-    return null;
+    return null
   }
   #ownsFocusTarget(target: EventTarget | null): boolean {
-    if (target === this.#options.root) return true;
-    const registration = this.#findCell(target);
-    return registration !== null && (registration[1] === target || this.#editors.get(registration[0])?.element === target);
+    if (target === this.#options.root) return true
+    const registration = this.#findCell(target)
+    return registration !== null && (registration[1] === target || this.#editors.get(registration[0])?.element === target)
   }
   #focusTarget(target: EventTarget | null): void {
     // The root only forwards focus: Tab entry without a cursor lands on the
     // first available cell, and a pointer focus on the root returns to the cursor.
     if (target === this.#options.root) {
-      if (this.getProjection().cursor.current === null) this.#firstAvailableCell()?.focus();
-      else this.focusCurrent();
-      return;
+      if (this.getProjection().cursor.current === null) this.#firstAvailableCell()?.focus()
+      else this.focusCurrent()
+      return
     }
-    const registration = this.#findCell(target)?.[2] ?? null;
-    if (registration === null || registration.disabled === true) return;
-    const current = this.getProjection().cursor.current;
-    if (current !== null && cellKey(current) === cellKey(registration.cell)) return;
-    this.handleEvent({ type: 'focus-cell', cell: registration.cell } as Event);
+    const registration = this.#findCell(target)?.[2] ?? null
+    if (registration === null || registration.disabled === true) return
+    const current = this.getProjection().cursor.current
+    if (current !== null && cellKey(current) === cellKey(registration.cell)) return
+    this.handleEvent({ type: 'focus-cell', cell: registration.cell } as Event)
   }
   #keydown(event: KeyboardEvent): void {
-    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
-    const direction = event.key === 'ArrowLeft' ? 'left' : event.key === 'ArrowRight' ? 'right' : event.key === 'ArrowUp' ? 'up' : event.key === 'ArrowDown' ? 'down' : null;
-    const ownsFocus = this.#ownsFocusTarget(event.target);
+    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
+    const direction = event.key === 'ArrowLeft' ? 'left' : event.key === 'ArrowRight' ? 'right' : event.key === 'ArrowUp' ? 'up' : event.key === 'ArrowDown' ? 'down' : null
+    const ownsFocus = this.#ownsFocusTarget(event.target)
     // Cell actions retain native activation while arrow keys leave their action
     // and return to grid navigation. Other embedded inputs own their keys.
-    if (!ownsFocus && (direction === null || (event.target as HTMLElement | null)?.tagName !== 'BUTTON')) return;
-    const edit = this.getSnapshot().edit;
+    if (!ownsFocus && (direction === null || (event.target as HTMLElement | null)?.tagName !== 'BUTTON')) return
+    const edit = this.getSnapshot().edit
     if (edit.kind === 'editing') {
       if (event.key === 'Escape') {
-        if (this.handleEvent({ type: 'cancel-edit', reason: 'escape' } as Event)) event.preventDefault();
+        if (this.handleEvent({ type: 'cancel-edit', reason: 'escape' } as Event)) event.preventDefault()
       } else if (event.key === 'Enter') {
-        if (this.#editors.get(cellKey(edit.cell))?.commit() === true) event.preventDefault();
+        if (this.#editors.get(cellKey(edit.cell))?.commit() === true) event.preventDefault()
       }
-      return;
+      return
     }
     if (event.key === 'Enter' || event.key === 'F2') {
-      if (this.handleEvent({ type: 'begin-edit' } as Event)) event.preventDefault();
-      return;
+      if (this.handleEvent({ type: 'begin-edit' } as Event)) event.preventDefault()
+      return
     }
     if (direction !== null) {
       if (this.handleEvent({ type: 'move-cell', direction } as Event)) {
-        if (!ownsFocus) this.focusCurrent();
-        event.preventDefault();
+        if (!ownsFocus) this.focusCurrent()
+        event.preventDefault()
       }
-      return;
+      return
     }
-    if (event.key !== ' ') return;
-    const projection = this.getProjection();
-    const current = projection.cursor.current;
-    this.#ensureProjectedRows(projection.rows);
-    const row = current === null ? undefined : this.#projectedRowsByID.get(current.rowID)?.[0].row;
-    if (row?.kind === 'leaf' && this.handleEvent({ type: 'toggle-row-selection', rowID: row.id } as Event)) event.preventDefault();
+    if (event.key !== ' ') return
+    const projection = this.getProjection()
+    const current = projection.cursor.current
+    this.#ensureProjectedRows(projection.rows)
+    const row = current === null ? undefined : this.#projectedRowsByID.get(current.rowID)?.[0].row
+    if (row?.kind === 'leaf' && this.handleEvent({ type: 'toggle-row-selection', rowID: row.id } as Event)) event.preventDefault()
   }
 }

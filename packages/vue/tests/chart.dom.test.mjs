@@ -1,8 +1,8 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import { createTestWindow } from './happy-dom.mjs';
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createTestWindow } from './happy-dom.mjs'
 
-const browserWindow = createTestWindow({ url: 'https://sectile.dev/chart' });
+const browserWindow = createTestWindow({ url: 'https://sectile.dev/chart' })
 Object.assign(globalThis, {
   window: browserWindow,
   document: browserWindow.document,
@@ -18,15 +18,15 @@ Object.assign(globalThis, {
   WheelEvent: browserWindow.WheelEvent,
   MutationObserver: browserWindow.MutationObserver,
   ResizeObserver: browserWindow.ResizeObserver,
-});
+})
 browserWindow.HTMLElement.prototype.getBoundingClientRect = () => ({
   x: 0, y: 0, left: 0, top: 0, right: 400, bottom: 300,
   width: 400, height: 300, toJSON() {},
-});
+})
 
-const { createApp, createSSRApp, h, nextTick, shallowRef } = await import('vue');
-const { renderToString } = await import('@vue/server-renderer');
-const { createChartController } = await import('@sectile/chart/controller');
+const { createApp, createSSRApp, h, nextTick, shallowRef } = await import('vue')
+const { renderToString } = await import('@vue/server-renderer')
+const { createChartController } = await import('@sectile/chart/controller')
 const {
   ChartAxisView,
   ChartCartesian,
@@ -47,26 +47,26 @@ const {
   useChartAxisSelector,
   useChartLayerSelector,
   useChartSelector,
-} = await import('../.verification-dist/chart.js');
+} = await import('../.verification-dist/chart.js')
 
 const initial = Object.freeze([
   Object.freeze({ id: 1, month: new Date(0), revenue: 12 }),
   Object.freeze({ id: '2', month: 1_000, revenue: 18 }),
-]);
+])
 const controlledChartDefinition = {
   coordinate: { kind: 'cartesian', axes: [
     { id: 'x', orientation: 'x', scale: 'temporal', field: 'month' },
     { id: 'y', orientation: 'y', scale: 'linear', field: 'revenue' },
   ] },
   layers: [{ id: 'series', kind: 'line', data: initial, xAxis: 'x', yAxis: 'y' }],
-};
+}
 
 function controlledChartDeclarations() {
   return h(ChartCartesian, null, () => [
     h(ChartXAxis, { id: 'x', scale: 'temporal', field: 'month' }, () => h(ChartAxisView)),
     h(ChartYAxis, { id: 'y', scale: 'linear', field: 'revenue' }),
     h(ChartLine, { id: 'series', data: initial, xAxis: 'x', yAxis: 'y' }),
-  ]);
+  ])
 }
 
 function mockRenderer(projections) {
@@ -76,21 +76,21 @@ function mockRenderer(projections) {
     getDiagnostics: () => ({ mode: 'canvas2d', uploadedBytes: 0, drawCalls: 1, liveResources: 1 }),
     flush() {},
     disconnect() {},
-  };
+  }
 }
 
 test('declarative ChartRoot batches layer replacement and inherits axis scope for controls', async () => {
-  const data = shallowRef(initial);
-  const accessibilityLabel = shallowRef('Revenue chart');
-  const projections = [];
-  let controller = null;
-  let rootComponent = null;
-  const host = document.createElement('div');
-  document.body.append(host);
+  const data = shallowRef(initial)
+  const accessibilityLabel = shallowRef('Revenue chart')
+  const projections = []
+  let controller = null
+  let rootComponent = null
+  const host = document.createElement('div')
+  document.body.append(host)
   const app = createApp({
-    render: () => h(ChartRoot, { ref: (value) => { rootComponent = value; }, dom: { renderer: mockRenderer(projections), accessibilityLabel: accessibilityLabel.value } }, {
+    render: () => h(ChartRoot, { ref: (value) => { rootComponent = value }, dom: { renderer: mockRenderer(projections), accessibilityLabel: accessibilityLabel.value } }, {
       default: (slot) => {
-        controller = slot.controller;
+        controller = slot.controller
         return [
           h(ChartCartesian, null, () => [
             h(ChartXAxis, { id: 7, scale: 'temporal', field: 'month', label: 'Month' }, () => [
@@ -106,77 +106,77 @@ test('declarative ChartRoot batches layer replacement and inherits axis scope fo
             h(ChartNavigation, { axes: [7], drag: 'pan', wheel: 'native', keyboard: true }),
           ]),
           h(ChartPlot, null, () => h(ChartRenderer)),
-        ];
+        ]
       },
     }),
-  });
-  app.mount(host);
-  await nextTick(); await nextTick();
-  assert.ok(controller);
-  assert.equal(controller.getDefinition().axes[0].id, 7);
-  assert.equal(controller.getSnapshot().state.view.axes[0].axisID, 7);
-  assert.ok(host.querySelector('canvas') instanceof HTMLCanvasElement);
-  assert.equal(host.querySelector('[data-part="root"]').getAttribute('aria-label'), 'Revenue chart');
-  assert.ok(host.querySelector('[data-chart-overlay="axes"]'));
-  const priorGeneration = controller.getModel().generation;
-  const priorDiagnostics = rootComponent.getDeclarationDiagnostics();
-  assert.equal(priorDiagnostics.registeredRecords, 7);
+  })
+  app.mount(host)
+  await nextTick(); await nextTick()
+  assert.ok(controller)
+  assert.equal(controller.getDefinition().axes[0].id, 7)
+  assert.equal(controller.getSnapshot().state.view.axes[0].axisID, 7)
+  assert.ok(host.querySelector('canvas') instanceof HTMLCanvasElement)
+  assert.equal(host.querySelector('[data-part="root"]').getAttribute('aria-label'), 'Revenue chart')
+  assert.ok(host.querySelector('[data-chart-overlay="axes"]'))
+  const priorGeneration = controller.getModel().generation
+  const priorDiagnostics = rootComponent.getDeclarationDiagnostics()
+  assert.equal(priorDiagnostics.registeredRecords, 7)
 
-  data.value = Object.freeze([...initial, Object.freeze({ id: 3, month: 2_000, revenue: 24 })]);
-  await nextTick(); await nextTick();
-  assert.equal(controller.getModel().generation, priorGeneration + 1);
-  assert.equal(controller.getDefinition().diagnostics.resolvedDatums, 3);
-  const nextDiagnostics = rootComponent.getDeclarationDiagnostics();
-  assert.equal(nextDiagnostics.publications, priorDiagnostics.publications + 1);
-  assert.equal(nextDiagnostics.readRecords, 7);
-  assert.equal(projections.length, 1, 'declaration publication leaves painting to the requested frame');
-  await new Promise((resolve) => browserWindow.requestAnimationFrame(resolve));
-  assert.equal(projections.length, 2);
-  accessibilityLabel.value = 'Quarterly revenue chart';
-  await nextTick();
-  assert.equal(host.querySelector('[data-part="root"]').getAttribute('aria-label'), 'Quarterly revenue chart');
-  app.unmount(); host.remove();
-});
+  data.value = Object.freeze([...initial, Object.freeze({ id: 3, month: 2_000, revenue: 24 })])
+  await nextTick(); await nextTick()
+  assert.equal(controller.getModel().generation, priorGeneration + 1)
+  assert.equal(controller.getDefinition().diagnostics.resolvedDatums, 3)
+  const nextDiagnostics = rootComponent.getDeclarationDiagnostics()
+  assert.equal(nextDiagnostics.publications, priorDiagnostics.publications + 1)
+  assert.equal(nextDiagnostics.readRecords, 7)
+  assert.equal(projections.length, 1, 'declaration publication leaves painting to the requested frame')
+  await new Promise((resolve) => browserWindow.requestAnimationFrame(resolve))
+  assert.equal(projections.length, 2)
+  accessibilityLabel.value = 'Quarterly revenue chart'
+  await nextTick()
+  assert.equal(host.querySelector('[data-part="root"]').getAttribute('aria-label'), 'Quarterly revenue chart')
+  app.unmount(); host.remove()
+})
 
 test('ChartRoot publishes shallow render styles without rebuilding data or projections', async () => {
-  const prior = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'getContext');
-  let draws = 0, exposed, queries = 0; const errors = [], style = shallowRef({ color: [1, 0, 0, 1], lineWidth: 3 });
-  const context = { setTransform() { draws++; }, clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {} };
-  Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { configurable: true, value: kind => kind === '2d' ? context : null });
-  const host = document.createElement('div'); document.body.append(host);
-  const app = createApp({ render: () => h(ChartRoot, { ref: value => { exposed = value; }, onError: error => errors.push(String(error)),
-    dom: { renderer: 'canvas2d', renderStyle: style.value } }, { default: () => [controlledChartDeclarations(), h(ChartPlot, null, () => h(ChartRenderer))] }) });
+  const prior = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'getContext')
+  let draws = 0, exposed, queries = 0; const errors = [], style = shallowRef({ color: [1, 0, 0, 1], lineWidth: 3 })
+  const context = { setTransform() { draws++ }, clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {} }
+  Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { configurable: true, value: kind => kind === '2d' ? context : null })
+  const host = document.createElement('div'); document.body.append(host)
+  const app = createApp({ render: () => h(ChartRoot, { ref: value => { exposed = value }, onError: error => errors.push(String(error)),
+    dom: { renderer: 'canvas2d', renderStyle: style.value } }, { default: () => [controlledChartDeclarations(), h(ChartPlot, null, () => h(ChartRenderer))] }) })
   try {
-    app.mount(host); await nextTick(); await nextTick(); assert.deepEqual(errors, []);
-    assert.equal(draws, 1); assert.equal(context.lineWidth, 3); const datumPaint = context.strokeStyle;
-    const owner = exposed.controller, diagnostics = exposed.getDeclarationDiagnostics(), project = owner.project.bind(owner);
-    owner.project = input => { queries++; return project(input); };
-    style.value.lineWidth = 9; await nextTick(); assert.equal(draws, 1, 'deep edits do not publish'); assert.equal(context.lineWidth, 3);
-    style.value = { color: [0, 1, 0, 1], lineWidth: 6 }; await nextTick(); assert.equal(context.lineWidth, 6);
-    assert.equal(context.strokeStyle, datumPaint, 'canonical datum colors remain authoritative over fallback paint');
-    assert.equal(draws, 2); assert.equal(queries, 0); assert.ok(exposed.controller === owner);
-    assert.deepEqual(exposed.getDeclarationDiagnostics(), diagnostics);
-    style.value = { lineWidth: 0 }; await nextTick(); assert.equal(errors.length, 1); assert.equal(draws, 2);
-    style.value = undefined; await nextTick(); assert.equal(draws, 3); assert.equal(queries, 0);
-    assert.notEqual(context.lineWidth, 6); assert.equal(context.strokeStyle, datumPaint);
-    const retained = exposed; app.unmount(); assert.equal(retained.controller, null); assert.equal(host.querySelector('[data-chart-overlay]'), null);
+    app.mount(host); await nextTick(); await nextTick(); assert.deepEqual(errors, [])
+    assert.equal(draws, 1); assert.equal(context.lineWidth, 3); const datumPaint = context.strokeStyle
+    const owner = exposed.controller, diagnostics = exposed.getDeclarationDiagnostics(), project = owner.project.bind(owner)
+    owner.project = input => { queries++; return project(input) }
+    style.value.lineWidth = 9; await nextTick(); assert.equal(draws, 1, 'deep edits do not publish'); assert.equal(context.lineWidth, 3)
+    style.value = { color: [0, 1, 0, 1], lineWidth: 6 }; await nextTick(); assert.equal(context.lineWidth, 6)
+    assert.equal(context.strokeStyle, datumPaint, 'canonical datum colors remain authoritative over fallback paint')
+    assert.equal(draws, 2); assert.equal(queries, 0); assert.ok(exposed.controller === owner)
+    assert.deepEqual(exposed.getDeclarationDiagnostics(), diagnostics)
+    style.value = { lineWidth: 0 }; await nextTick(); assert.equal(errors.length, 1); assert.equal(draws, 2)
+    style.value = undefined; await nextTick(); assert.equal(draws, 3); assert.equal(queries, 0)
+    assert.notEqual(context.lineWidth, 6); assert.equal(context.strokeStyle, datumPaint)
+    const retained = exposed; app.unmount(); assert.equal(retained.controller, null); assert.equal(host.querySelector('[data-chart-overlay]'), null)
   } finally {
-    if (host.firstChild) app.unmount(); host.remove();
-    if (prior) Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', prior); else delete HTMLCanvasElement.prototype.getContext;
+    if (host.firstChild) app.unmount(); host.remove()
+    if (prior) Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', prior); else delete HTMLCanvasElement.prototype.getContext
   }
-});
+})
 
 test('ChartRoot warns when controlled ownership shape changes without a remount', async () => {
-  const selection = shallowRef(undefined);
-  const activeDatum = shallowRef(undefined);
-  const cursor = shallowRef(undefined);
-  const view = shallowRef(undefined);
-  const warnings = [];
-  const originalWarn = console.warn;
-  let controller = null;
-  const host = document.createElement('div');
-  document.body.append(host);
-  console.warn = (message) => warnings.push(String(message));
+  const selection = shallowRef(undefined)
+  const activeDatum = shallowRef(undefined)
+  const cursor = shallowRef(undefined)
+  const view = shallowRef(undefined)
+  const warnings = []
+  const originalWarn = console.warn
+  let controller = null
+  const host = document.createElement('div')
+  document.body.append(host)
+  console.warn = (message) => warnings.push(String(message))
   const app = createApp({
     render: () => h(ChartRoot, {
       modelValue: selection.value,
@@ -185,114 +185,114 @@ test('ChartRoot warns when controlled ownership shape changes without a remount'
       view: view.value,
     }, {
       default: (slot) => {
-        controller = slot.controller ?? controller;
-        return controlledChartDeclarations();
+        controller = slot.controller ?? controller
+        return controlledChartDeclarations()
       },
     }),
-  });
+  })
   try {
-    app.mount(host);
-    await nextTick(); await nextTick();
-    selection.value = { type: 'points', ids: [1] };
-    activeDatum.value = null;
-    cursor.value = null;
-    view.value = null;
-    await nextTick(); await nextTick();
-    assert.equal(warnings.length, 4);
+    app.mount(host)
+    await nextTick(); await nextTick()
+    selection.value = { type: 'points', ids: [1] }
+    activeDatum.value = null
+    cursor.value = null
+    view.value = null
+    await nextTick(); await nextTick()
+    assert.equal(warnings.length, 4)
     for (const property of ['modelValue', 'activeDatum', 'cursor', 'view']) {
-      assert.ok(warnings.some((message) => message.includes(`cannot switch ${property}`)), property);
+      assert.ok(warnings.some((message) => message.includes(`cannot switch ${property}`)), property)
     }
-    controller.dispatch({ type: 'set-cursor', id: '2' });
-    assert.equal(controller.getSnapshot().state.cursor, '2', 'ownership remains uncontrolled after the unsupported switch');
+    controller.dispatch({ type: 'set-cursor', id: '2' })
+    assert.equal(controller.getSnapshot().state.cursor, '2', 'ownership remains uncontrolled after the unsupported switch')
   } finally {
-    console.warn = originalWarn;
-    app.unmount();
-    host.remove();
+    console.warn = originalWarn
+    app.unmount()
+    host.remove()
   }
-});
+})
 
 test('ChartRoot publishes every controlled request after the generic command callback', async () => {
-  const seed = createChartController({ definition: controlledChartDefinition, viewCapabilities: [{ axisID: 'x' }] });
-  const selection = shallowRef({ type: 'points', ids: [1] });
-  const activeDatum = shallowRef(1);
-  const cursor = shallowRef(1);
-  const view = shallowRef(seed.getSnapshot().state.view);
-  seed.dispose();
-  const observed = [];
-  let controller = null;
+  const seed = createChartController({ definition: controlledChartDefinition, viewCapabilities: [{ axisID: 'x' }] })
+  const selection = shallowRef({ type: 'points', ids: [1] })
+  const activeDatum = shallowRef(1)
+  const cursor = shallowRef(1)
+  const view = shallowRef(seed.getSnapshot().state.view)
+  seed.dispose()
+  const observed = []
+  let controller = null
   const ownerValue = (slice) => slice === 'activeDatum' ? activeDatum.value
     : slice === 'cursor' ? cursor.value
-      : slice === 'selection' ? selection.value : view.value;
+      : slice === 'selection' ? selection.value : view.value
   const committedValue = (slice) => slice === 'activeDatum' ? controller.getSnapshot().state.activeDatum
     : slice === 'cursor' ? controller.getSnapshot().state.cursor
-      : slice === 'selection' ? controller.getSnapshot().state.selection : controller.getSnapshot().state.view;
+      : slice === 'selection' ? controller.getSnapshot().state.selection : controller.getSnapshot().state.view
   const recordChange = (slice, requested) => observed.push({
     phase: 'change', slice, requested, owner: ownerValue(slice), committed: committedValue(slice),
-  });
-  const host = document.createElement('div');
-  document.body.append(host);
+  })
+  const host = document.createElement('div')
+  document.body.append(host)
   const app = createApp({
     render: () => h(ChartRoot, {
       modelValue: selection.value,
       activeDatum: activeDatum.value,
       cursor: cursor.value,
       view: view.value,
-      'onUpdate:modelValue': (next) => { selection.value = next; recordChange('selection', next); },
-      'onUpdate:activeDatum': (next) => { activeDatum.value = next; recordChange('activeDatum', next); },
-      'onUpdate:cursor': (next) => { cursor.value = next; recordChange('cursor', next); },
-      'onUpdate:view': (next) => { view.value = next; recordChange('view', next); },
+      'onUpdate:modelValue': (next) => { selection.value = next; recordChange('selection', next) },
+      'onUpdate:activeDatum': (next) => { activeDatum.value = next; recordChange('activeDatum', next) },
+      'onUpdate:cursor': (next) => { cursor.value = next; recordChange('cursor', next) },
+      'onUpdate:view': (next) => { view.value = next; recordChange('view', next) },
       onCommand: (command) => {
         const slice = command.type === 'active-change-requested' ? 'activeDatum'
           : command.type === 'cursor-change-requested' ? 'cursor'
             : command.type === 'selection-change-requested' ? 'selection'
-              : command.type === 'view-change-requested' ? 'view' : null;
-        if (slice === null) return;
+              : command.type === 'view-change-requested' ? 'view' : null
+        if (slice === null) return
         const requested = command.type === 'selection-change-requested' ? command.selection
-          : command.type === 'view-change-requested' ? command.view : command.id;
-        observed.push({ phase: 'command', slice, requested, owner: ownerValue(slice), committed: committedValue(slice) });
+          : command.type === 'view-change-requested' ? command.view : command.id
+        observed.push({ phase: 'command', slice, requested, owner: ownerValue(slice), committed: committedValue(slice) })
       },
     }, {
       default: (slot) => {
-        controller = slot.controller ?? controller;
-        return controlledChartDeclarations();
+        controller = slot.controller ?? controller
+        return controlledChartDeclarations()
       },
     }),
-  });
-  app.mount(host);
-  await nextTick(); await nextTick();
-  assert.ok(controller);
+  })
+  app.mount(host)
+  await nextTick(); await nextTick()
+  assert.ok(controller)
 
   const scenarios = [
     { slice: 'activeDatum', event: { type: 'set-active', id: '2' } },
     { slice: 'cursor', event: { type: 'set-cursor', id: '2' } },
     { slice: 'selection', event: { type: 'set-selection', selection: { type: 'points', ids: ['2'] } } },
     { slice: 'view', event: { type: 'zoom-axis-view', axisID: 'x', factor: 2, phase: 'settled' } },
-  ];
+  ]
   for (const scenario of scenarios) {
-    observed.length = 0;
-    const beforeOwner = ownerValue(scenario.slice);
-    const beforeCommitted = committedValue(scenario.slice);
-    const result = controller.dispatch(scenario.event);
-    assert.equal(result.ok, true);
+    observed.length = 0
+    const beforeOwner = ownerValue(scenario.slice)
+    const beforeCommitted = committedValue(scenario.slice)
+    const result = controller.dispatch(scenario.event)
+    assert.equal(result.ok, true)
     assert.deepEqual(observed.map(({ phase, slice }) => [phase, slice]), [
       ['command', scenario.slice], ['change', scenario.slice],
-    ]);
-    assert.deepEqual(observed[0].owner, beforeOwner);
-    assert.deepEqual(observed[0].committed, beforeCommitted);
-    assert.deepEqual(observed[1].owner, observed[1].requested);
-    assert.deepEqual(observed[1].committed, beforeCommitted);
-    await nextTick(); await nextTick();
-    assert.deepEqual(committedValue(scenario.slice), ownerValue(scenario.slice));
+    ])
+    assert.deepEqual(observed[0].owner, beforeOwner)
+    assert.deepEqual(observed[0].committed, beforeCommitted)
+    assert.deepEqual(observed[1].owner, observed[1].requested)
+    assert.deepEqual(observed[1].committed, beforeCommitted)
+    await nextTick(); await nextTick()
+    assert.deepEqual(committedValue(scenario.slice), ownerValue(scenario.slice))
   }
 
-  app.unmount();
-  host.remove();
-});
+  app.unmount()
+  host.remove()
+})
 
 test('direct gestures require a declared visible or external control alternative', async () => {
-  const errors = [];
-  const host = document.createElement('div');
-  document.body.append(host);
+  const errors = []
+  const host = document.createElement('div')
+  document.body.append(host)
   const app = createApp({
     render: () => h(ChartRoot, { onError: (error) => errors.push(error) }, () => [
       h(ChartCartesian, null, () => [
@@ -303,54 +303,54 @@ test('direct gestures require a declared visible or external control alternative
       ]),
       h(ChartPlot, null, () => h(ChartRenderer)),
     ]),
-  });
-  app.mount(host);
-  await nextTick();
-  assert.equal(errors.length, 1);
-  assert.match(String(errors[0]), /ChartViewControls|ChartExternalViewControls/);
-  app.unmount(); host.remove();
-});
+  })
+  app.mount(host)
+  await nextTick()
+  assert.equal(errors.length, 1)
+  assert.match(String(errors[0]), /ChartViewControls|ChartExternalViewControls/)
+  app.unmount(); host.remove()
+})
 
 test('external Chart controls admit gestures and release their declaration without owning application controls', async (t) => {
-  const enabled = shallowRef(true), errors = [], projections = [];
-  let exposed, controller, mounted = false;
-  const host = document.createElement('div'); document.body.append(host);
+  const enabled = shallowRef(true), errors = [], projections = []
+  let exposed, controller, mounted = false
+  const host = document.createElement('div'); document.body.append(host)
   const app = createApp({ render: () => h('div', [
     h('button', { onClick: () => controller.dispatch({ type: 'zoom-axis-view', axisID: 'x', factor: 2, phase: 'settled' }) }, 'External zoom'),
-    h(ChartRoot, { ref: value => { if (value) exposed = value; },
+    h(ChartRoot, { ref: value => { if (value) exposed = value },
       dom: { renderer: mockRenderer(projections) }, onError: error => errors.push(error) }, {
       default: state => {
-        controller = state.controller;
+        controller = state.controller
         return [controlledChartDeclarations(), h(ChartNavigation, { axes: ['x'], drag: enabled.value ? 'pan' : 'none' }),
-          enabled.value ? h(ChartExternalViewControls) : null, h(ChartPlot, null, () => h(ChartRenderer))];
+          enabled.value ? h(ChartExternalViewControls) : null, h(ChartPlot, null, () => h(ChartRenderer))]
       },
     }),
-  ]) });
-  t.after(() => { if (mounted) app.unmount(); host.remove(); });
-  app.mount(host); mounted = true; await nextTick(); await nextTick();
-  assert.deepEqual(errors, []); assert.ok(controller);
-  const owner = controller, diagnostics = exposed.getDeclarationDiagnostics();
-  const before = owner.getSnapshot().state.view;
-  host.querySelector('button').click(); await nextTick(); await nextTick();
-  assert.notDeepEqual(owner.getSnapshot().state.view, before, 'the application-owned control changes the real chart view');
-  assert.equal(host.querySelectorAll('button').length, 1, 'the external declaration creates no competing controls');
-  enabled.value = false; await nextTick(); await nextTick();
-  assert.deepEqual(errors, []); assert.equal(controller, owner);
-  assert.equal(exposed.getDeclarationDiagnostics().registeredRecords, diagnostics.registeredRecords - 1);
-  enabled.value = true; await nextTick(); await nextTick();
-  assert.deepEqual(errors, []); assert.equal(controller, owner);
-  assert.equal(exposed.getDeclarationDiagnostics().registeredRecords, diagnostics.registeredRecords);
-  app.unmount(); mounted = false;
-  assert.equal(exposed.getDeclarationDiagnostics().registeredRecords, 0);
-  assert.ok(host.querySelector('button') === null, 'the application unmount owns the external button lifetime');
-});
+  ]) })
+  t.after(() => { if (mounted) app.unmount(); host.remove() })
+  app.mount(host); mounted = true; await nextTick(); await nextTick()
+  assert.deepEqual(errors, []); assert.ok(controller)
+  const owner = controller, diagnostics = exposed.getDeclarationDiagnostics()
+  const before = owner.getSnapshot().state.view
+  host.querySelector('button').click(); await nextTick(); await nextTick()
+  assert.notDeepEqual(owner.getSnapshot().state.view, before, 'the application-owned control changes the real chart view')
+  assert.equal(host.querySelectorAll('button').length, 1, 'the external declaration creates no competing controls')
+  enabled.value = false; await nextTick(); await nextTick()
+  assert.deepEqual(errors, []); assert.equal(controller, owner)
+  assert.equal(exposed.getDeclarationDiagnostics().registeredRecords, diagnostics.registeredRecords - 1)
+  enabled.value = true; await nextTick(); await nextTick()
+  assert.deepEqual(errors, []); assert.equal(controller, owner)
+  assert.equal(exposed.getDeclarationDiagnostics().registeredRecords, diagnostics.registeredRecords)
+  app.unmount(); mounted = false
+  assert.equal(exposed.getDeclarationDiagnostics().registeredRecords, 0)
+  assert.ok(host.querySelector('button') === null, 'the application unmount owns the external button lifetime')
+})
 
 test('ChartRoot surfaces later DOM projection failures through its existing onError contract', async () => {
-  const data = shallowRef(Object.freeze([{ id: 1, x: 0, y: 0 }]));
-  const projections = [];
-  const errors = [];
-  const host = document.createElement('div');
-  document.body.append(host);
+  const data = shallowRef(Object.freeze([{ id: 1, x: 0, y: 0 }]))
+  const projections = []
+  const errors = []
+  const host = document.createElement('div')
+  document.body.append(host)
   const app = createApp({
     render: () => h(ChartRoot, {
       dom: {
@@ -366,23 +366,23 @@ test('ChartRoot surfaces later DOM projection failures through its existing onEr
       ]),
       h(ChartPlot, null, () => h(ChartRenderer)),
     ]),
-  });
+  })
 
-  app.mount(host);
-  await nextTick(); await nextTick();
-  assert.equal(errors.length, 0);
-  assert.equal(projections.length, 1);
+  app.mount(host)
+  await nextTick(); await nextTick()
+  assert.equal(errors.length, 0)
+  assert.equal(projections.length, 1)
 
-  data.value = Object.freeze([{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }]);
-  await nextTick(); await nextTick();
-  await new Promise((resolve) => browserWindow.requestAnimationFrame(resolve));
-  assert.equal(errors.length, 1);
-  assert.equal(errors[0].code, 'chart-projection-ceiling-exceeded');
-  assert.equal(projections.length, 1, 'the last successful visual projection is preserved');
+  data.value = Object.freeze([{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }])
+  await nextTick(); await nextTick()
+  await new Promise((resolve) => browserWindow.requestAnimationFrame(resolve))
+  assert.equal(errors.length, 1)
+  assert.equal(errors[0].code, 'chart-projection-ceiling-exceeded')
+  assert.equal(projections.length, 1, 'the last successful visual projection is preserved')
 
-  app.unmount();
-  host.remove();
-});
+  app.unmount()
+  host.remove()
+})
 
 test('granular provider selectors publish only their selected changes and release on unmount', async () => {
   const controller = createChartController({
@@ -393,35 +393,35 @@ test('granular provider selectors publish only their selected changes and releas
       ] },
       layers: [{ id: 'series', kind: 'line', data: [{ id: 1, x: 0, y: 0 }], xAxis: 'x', yAxis: 'y' }],
     },
-  });
-  const renders = { cursor: 0, layer: 0, axis: 0 };
-  const CursorProbe = { setup() { const value = useChartSelector((state) => state?.cursor); return () => { renders.cursor += 1; return String(value.value); }; } };
-  const LayerProbe = { setup() { const value = useChartLayerSelector('series', (layer) => layer?.kind); return () => { renders.layer += 1; return String(value.value); }; } };
-  const AxisProbe = { setup() { const value = useChartAxisSelector('x', (axis) => axis?.scale); return () => { renders.axis += 1; return String(value.value); }; } };
-  const host = document.createElement('div');
-  document.body.append(host);
-  const app = createApp({ render: () => h(ChartProvider, { controller }, () => [h(CursorProbe), h(LayerProbe), h(AxisProbe)]) });
-  app.mount(host);
-  await nextTick();
-  assert.deepEqual(renders, { cursor: 1, layer: 1, axis: 1 });
-  controller.dispatch({ type: 'set-cursor', id: 1 });
-  await nextTick();
-  assert.deepEqual(renders, { cursor: 2, layer: 1, axis: 1 });
-  app.unmount();
-  controller.dispatch({ type: 'set-cursor', id: null });
-  await nextTick();
-  assert.deepEqual(renders, { cursor: 2, layer: 1, axis: 1 });
-  controller.dispose(); host.remove();
-});
+  })
+  const renders = { cursor: 0, layer: 0, axis: 0 }
+  const CursorProbe = { setup() { const value = useChartSelector((state) => state?.cursor); return () => { renders.cursor += 1; return String(value.value) } } }
+  const LayerProbe = { setup() { const value = useChartLayerSelector('series', (layer) => layer?.kind); return () => { renders.layer += 1; return String(value.value) } } }
+  const AxisProbe = { setup() { const value = useChartAxisSelector('x', (axis) => axis?.scale); return () => { renders.axis += 1; return String(value.value) } } }
+  const host = document.createElement('div')
+  document.body.append(host)
+  const app = createApp({ render: () => h(ChartProvider, { controller }, () => [h(CursorProbe), h(LayerProbe), h(AxisProbe)]) })
+  app.mount(host)
+  await nextTick()
+  assert.deepEqual(renders, { cursor: 1, layer: 1, axis: 1 })
+  controller.dispatch({ type: 'set-cursor', id: 1 })
+  await nextTick()
+  assert.deepEqual(renders, { cursor: 2, layer: 1, axis: 1 })
+  app.unmount()
+  controller.dispatch({ type: 'set-cursor', id: null })
+  await nextTick()
+  assert.deepEqual(renders, { cursor: 2, layer: 1, axis: 1 })
+  controller.dispose(); host.remove()
+})
 
 test('ChartRoot hydrates deterministic structure before creating renderer resources', async () => {
-  const projections = [];
-  const renderer = mockRenderer(projections);
-  let hydratedController = null;
+  const projections = []
+  const renderer = mockRenderer(projections)
+  let hydratedController = null
   const component = {
     render: () => h(ChartRoot, { dom: { renderer } }, {
       default: (slot) => {
-        hydratedController = slot.controller;
+        hydratedController = slot.controller
         return [
           h(ChartCartesian, null, () => [
             h(ChartXAxis, { id: 'x', scale: 'linear' }),
@@ -429,26 +429,26 @@ test('ChartRoot hydrates deterministic structure before creating renderer resour
             h(ChartLine, { id: 'series', data: [{ id: 1, x: 0, y: 0 }], xAxis: 'x', yAxis: 'y' }),
           ]),
           h(ChartPlot, null, () => h(ChartRenderer)),
-        ];
+        ]
       },
     }),
-  };
-  const html = await renderToString(createSSRApp(component));
-  assert.equal(projections.length, 0);
-  assert.match(html, /data-part="root"/);
-  assert.match(html, /data-part="plot"/);
-  assert.match(html, /data-part="renderer"/);
+  }
+  const html = await renderToString(createSSRApp(component))
+  assert.equal(projections.length, 0)
+  assert.match(html, /data-part="root"/)
+  assert.match(html, /data-part="plot"/)
+  assert.match(html, /data-part="renderer"/)
 
-  const host = document.createElement('div');
-  host.innerHTML = html;
-  document.body.append(host);
-  const app = createSSRApp(component);
-  app.mount(host);
-  await nextTick(); await nextTick();
-  assert.ok(hydratedController);
-  assert.ok(projections.length >= 1);
-  app.unmount(); host.remove();
-});
+  const host = document.createElement('div')
+  host.innerHTML = html
+  document.body.append(host)
+  const app = createSSRApp(component)
+  app.mount(host)
+  await nextTick(); await nextTick()
+  assert.ok(hydratedController)
+  assert.ok(projections.length >= 1)
+  app.unmount(); host.remove()
+})
 
 test('two roots synchronize axis-domain views only through consumer-owned controlled state', async () => {
   const definition = {
@@ -457,36 +457,36 @@ test('two roots synchronize axis-domain views only through consumer-owned contro
       { id: 'y', orientation: 'y', scale: 'linear' },
     ] },
     layers: [{ id: 'series', kind: 'line', data: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 10, y: 10 }], xAxis: 'x', yAxis: 'y' }],
-  };
-  const seed = createChartController({ definition, viewCapabilities: [{ axisID: 'x' }] });
-  const view = shallowRef(seed.getSnapshot().state.view);
-  seed.dispose();
-  const controllers = [];
+  }
+  const seed = createChartController({ definition, viewCapabilities: [{ axisID: 'x' }] })
+  const view = shallowRef(seed.getSnapshot().state.view)
+  seed.dispose()
+  const controllers = []
   const chart = (index) => h(ChartRoot, {
     view: view.value,
-    'onUpdate:view': (next) => { view.value = next; },
+    'onUpdate:view': (next) => { view.value = next },
   }, {
     default: (slot) => {
-      controllers[index] = slot.controller;
+      controllers[index] = slot.controller
       return h(ChartCartesian, null, () => [
         h(ChartXAxis, { id: 'x', scale: 'linear' }, () => h(ChartAxisView)),
         h(ChartYAxis, { id: 'y', scale: 'linear' }),
         h(ChartLine, { id: 'series', data: definition.layers[0].data, xAxis: 'x', yAxis: 'y' }),
-      ]);
+      ])
     },
-  });
-  const host = document.createElement('div');
-  document.body.append(host);
-  const app = createApp({ render: () => h('div', [chart(0), chart(1)]) });
-  app.mount(host);
-  await nextTick(); await nextTick();
-  controllers[0].dispatch({ type: 'zoom-axis-view', axisID: 'x', factor: 2, phase: 'settled' });
-  await nextTick(); await nextTick();
-  assert.deepEqual(controllers[0].getSnapshot().state.view, view.value);
-  assert.deepEqual(controllers[1].getSnapshot().state.view, view.value);
+  })
+  const host = document.createElement('div')
+  document.body.append(host)
+  const app = createApp({ render: () => h('div', [chart(0), chart(1)]) })
+  app.mount(host)
+  await nextTick(); await nextTick()
+  controllers[0].dispatch({ type: 'zoom-axis-view', axisID: 'x', factor: 2, phase: 'settled' })
+  await nextTick(); await nextTick()
+  assert.deepEqual(controllers[0].getSnapshot().state.view, view.value)
+  assert.deepEqual(controllers[1].getSnapshot().state.view, view.value)
   assert.deepEqual(
     controllers[0].getSnapshot().state.view.axes[0].visible,
     controllers[1].getSnapshot().state.view.axes[0].visible,
-  );
-  app.unmount(); host.remove();
-});
+  )
+  app.unmount(); host.remove()
+})

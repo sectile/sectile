@@ -1,4 +1,4 @@
-import type { Result, StableID } from './shared.js';
+import type { Result, StableID } from './shared.js'
 import {
   clearSelection as clearSelectionInternal,
   createSelectionState as createSelectionStateInternal,
@@ -6,27 +6,27 @@ import {
   selectInterval as selectIntervalInternal,
   selectOne as selectOneInternal,
   toggleMultipleSelection as toggleMultipleSelectionInternal,
-} from './internal/state/selection.state.js';
+} from './internal/state/selection.state.js'
 
-export type SelectionMode = 'single' | 'multiple';
+export type SelectionMode = 'single' | 'multiple'
 
 export interface SelectionDomain<ID extends StableID = StableID> {
-  readonly size: number;
-  contains(id: ID): boolean;
-  at(index: number): ID | null;
-  indexOf(id: ID): number | null;
+  readonly size: number
+  contains(id: ID): boolean
+  at(index: number): ID | null
+  indexOf(id: ID): number | null
 }
 
 export interface SelectionState<ID extends StableID = StableID> {
-  readonly selected: readonly ID[];
-  readonly anchor: ID | null;
-  readonly size: number;
-  has(id: ID): boolean;
+  readonly selected: readonly ID[]
+  readonly anchor: ID | null
+  readonly size: number
+  has(id: ID): boolean
 }
 
 export interface SelectionSnapshotInput<ID extends StableID = StableID> {
-  readonly selected?: readonly ID[];
-  readonly anchor?: ID | null;
+  readonly selected?: readonly ID[]
+  readonly anchor?: ID | null
 }
 
 export function createSelectionState<ID extends StableID>(
@@ -34,7 +34,7 @@ export function createSelectionState<ID extends StableID>(
   mode: SelectionMode,
   input: SelectionSnapshotInput<ID> = {},
 ): Result<SelectionState<ID>> {
-  return createSelectionStateInternal(domain, mode, input);
+  return createSelectionStateInternal(domain, mode, input)
 }
 
 export function reconcileSelection<ID extends StableID>(
@@ -42,7 +42,7 @@ export function reconcileSelection<ID extends StableID>(
   domain: SelectionDomain<ID>,
   mode: SelectionMode,
 ): Result<SelectionState<ID>> {
-  return reconcileSelectionInternal(state, domain, mode);
+  return reconcileSelectionInternal(state, domain, mode)
 }
 
 export function selectOne<ID extends StableID>(
@@ -50,7 +50,7 @@ export function selectOne<ID extends StableID>(
   id: ID,
   domain: SelectionDomain<ID>,
 ): SelectionState<ID> {
-  return selectOneInternal(state, id, domain);
+  return selectOneInternal(state, id, domain)
 }
 
 export function toggleMultipleSelection<ID extends StableID>(
@@ -58,13 +58,13 @@ export function toggleMultipleSelection<ID extends StableID>(
   id: ID,
   domain: SelectionDomain<ID>,
 ): SelectionState<ID> {
-  return toggleMultipleSelectionInternal(state, id, domain);
+  return toggleMultipleSelectionInternal(state, id, domain)
 }
 
 export function clearSelection<ID extends StableID>(
   state: SelectionState<ID>,
 ): SelectionState<ID> {
-  return clearSelectionInternal(state);
+  return clearSelectionInternal(state)
 }
 
 export function selectInterval<ID extends StableID>(
@@ -74,5 +74,5 @@ export function selectInterval<ID extends StableID>(
   domain: SelectionDomain<ID>,
   additive: boolean,
 ): SelectionState<ID> {
-  return selectIntervalInternal(state, anchor, extent, domain, additive);
+  return selectIntervalInternal(state, anchor, extent, domain, additive)
 }

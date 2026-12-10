@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { createTimeValue, formatTimeValue } from '@sectile/temporal/time-field';
-import { createTimeRange, type TimeRange } from '@sectile/temporal/time-range-field';
+import { ref } from 'vue'
+import { createTimeValue, formatTimeValue } from '@sectile/temporal/time-field'
+import { createTimeRange, type TimeRange } from '@sectile/temporal/time-range-field'
 import {
   TimeRangeFieldEndInput,
   TimeRangeFieldRoot,
   TimeRangeFieldStartInput,
-} from '@sectile/vue/temporal/time-range-field';
-const window = ref<TimeRange | null>(createTimeRange(createTimeValue(9), createTimeValue(12)));
+} from '@sectile/vue/temporal/time-range-field'
+const window = ref<TimeRange | null>(createTimeRange(createTimeValue(9), createTimeValue(12)))
 </script>
 
 <template>

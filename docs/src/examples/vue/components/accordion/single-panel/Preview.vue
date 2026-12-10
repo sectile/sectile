@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   AccordionContent,
   AccordionHeader,
@@ -7,10 +7,10 @@ import {
   AccordionRoot,
   AccordionTrigger,
   type AccordionValue,
-} from '@sectile/vue/accordion';
+} from '@sectile/vue/accordion'
 
-const sections = ['Delivery', 'Returns'];
-const open = ref<AccordionValue>('Delivery');
+const sections = ['Delivery', 'Returns']
+const open = ref<AccordionValue>('Delivery')
 </script>
 
 <template>

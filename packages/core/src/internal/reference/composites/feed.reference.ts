@@ -1,10 +1,10 @@
-import type { FeedCommand, FeedEvent, FeedState, FeedUpdate } from '../../../feed.js';
-import type { StableID } from '../../../shared.js';
-import type { Sequence } from '../../../structures/sequence.js';
+import type { FeedCommand, FeedEvent, FeedState, FeedUpdate } from '../../../feed.js'
+import type { StableID } from '../../../shared.js'
+import type { Sequence } from '../../../structures/sequence.js'
 
 export type ReferenceFeedResult<ID extends StableID> =
   | { readonly ok: true; readonly value: FeedUpdate<ID> }
-  | { readonly ok: false; readonly errorClass: string; readonly errorCode: string };
+  | { readonly ok: false; readonly errorClass: string; readonly errorCode: string }
 
 export function createReferenceFeedState<ID extends StableID>(
   current: ID | null = null,
@@ -23,7 +23,7 @@ export function createReferenceFeedState<ID extends StableID>(
     size,
     total,
     pending,
-  });
+  })
 }
 
 export function applyReferenceFeedEvent<ID extends StableID>(
@@ -40,12 +40,12 @@ export function applyReferenceFeedEvent<ID extends StableID>(
       state.start,
       state.size,
       state.total,
-    ));
+    ))
   }
   if (event === 'request-before' || event === 'request-after') {
-    if (state.pending !== null) return accepted(state);
-    const direction = event === 'request-before' ? 'before' : 'after';
-    const requestGeneration = state.requestGeneration + 1;
+    if (state.pending !== null) return accepted(state)
+    const direction = event === 'request-before' ? 'before' : 'after'
+    const requestGeneration = state.requestGeneration + 1
     return accepted(
       createReferenceFeedState(
         state.cursor.current,
@@ -63,18 +63,18 @@ export function applyReferenceFeedEvent<ID extends StableID>(
         revision: state.revision,
         requestGeneration,
       }],
-    );
+    )
   }
-  const ids = items.ids;
-  let id: ID | null;
+  const ids = items.ids
+  let id: ID | null
   if (typeof event === 'object') {
-    if (!ids.includes(event.id)) return rejected('feed-target-unavailable');
-    id = event.id;
+    if (!ids.includes(event.id)) return rejected('feed-target-unavailable')
+    id = event.id
   } else if (state.cursor.current === null) {
-    id = event === 'next' ? ids[0] ?? null : ids.at(-1) ?? null;
+    id = event === 'next' ? ids[0] ?? null : ids.at(-1) ?? null
   } else {
-    const index = ids.indexOf(state.cursor.current);
-    id = ids[index + (event === 'next' ? 1 : -1)] ?? state.cursor.current;
+    const index = ids.indexOf(state.cursor.current)
+    id = ids[index + (event === 'next' ? 1 : -1)] ?? state.cursor.current
   }
   return id === null || id === state.cursor.current
     ? accepted(state)
@@ -89,16 +89,16 @@ export function applyReferenceFeedEvent<ID extends StableID>(
           state.total,
         ),
         [{ type: 'focus', id }],
-      );
+      )
 }
 
 function accepted<ID extends StableID>(
   state: FeedState<ID>,
   commands: readonly FeedCommand<ID>[] = [],
 ): ReferenceFeedResult<ID> {
-  return { ok: true, value: { state, commands } };
+  return { ok: true, value: { state, commands } }
 }
 
 function rejected<ID extends StableID>(errorCode: string): ReferenceFeedResult<ID> {
-  return { ok: false, errorClass: 'transition-rejection', errorCode };
+  return { ok: false, errorClass: 'transition-rejection', errorCode }
 }

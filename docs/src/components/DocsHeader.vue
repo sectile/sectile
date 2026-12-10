@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import DocsRouteLink from './DocsRouteLink.vue';
-import { useTemplateRef } from 'vue';
-import { DisclosureTrigger } from '@sectile/vue/disclosure';
-import DocsButton from './DocsButton.vue';
-defineProps<{ activeHost: { id: 'vue' | 'dom'; label: string }; menuOpen: boolean }>();
-const menuButton = useTemplateRef<InstanceType<typeof DocsButton>>('menuButton');
-defineExpose({ focusMenu: () => menuButton.value?.focus() });
+import DocsRouteLink from './DocsRouteLink.vue'
+import { useTemplateRef } from 'vue'
+import { DisclosureTrigger } from '@sectile/vue/disclosure'
+import DocsButton from './DocsButton.vue'
+defineProps<{ activeHost: { id: 'vue' | 'dom'; label: string }; menuOpen: boolean }>()
+const menuButton = useTemplateRef<InstanceType<typeof DocsButton>>('menuButton')
+defineExpose({ focusMenu: () => menuButton.value?.focus() })
 </script>
 
 <template>

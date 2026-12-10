@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   WindowSplitterHandle,
   WindowSplitterPane,
   WindowSplitterRoot,
-} from '@sectile/vue/window-splitter';
+} from '@sectile/vue/window-splitter'
 
-const percentage = ref('50');
+const percentage = ref('50')
 </script>
 
 <template>

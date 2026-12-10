@@ -3,14 +3,14 @@ import {
   type VNodeChild,
   h,
   mergeProps,
-} from 'vue';
-import { type PrimitiveAs, Primitive } from '../primitive.js';
-import type { FormPartProps } from './form.contracts.js';
+} from 'vue'
+import { type PrimitiveAs, Primitive } from '../primitive.js'
+import type { FormPartProps } from './form.contracts.js'
 
 export const partProps = {
   as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
   asChild: { type: Boolean, default: false },
-};
+}
 
 export function renderFieldPart(
   props: FormPartProps,
@@ -24,5 +24,5 @@ export function renderFieldPart(
     asChild: props.asChild,
     'data-scope': 'form',
     'data-part': part,
-  }), { default: () => slots.default?.() });
+  }), { default: () => slots.default?.() })
 }

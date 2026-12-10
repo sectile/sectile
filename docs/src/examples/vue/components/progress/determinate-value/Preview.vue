@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { ProgressIndicator, ProgressRoot, ProgressTrack } from '@sectile/vue/progress';
-const completed = ref(25);
+import { ref } from 'vue'
+import { ProgressIndicator, ProgressRoot, ProgressTrack } from '@sectile/vue/progress'
+const completed = ref(25)
 </script>
 
 <template>

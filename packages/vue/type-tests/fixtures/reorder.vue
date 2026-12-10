@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { TreeReorderRoot, TreeReorderItem, TreeReorderDropTarget, SequenceReorderRoot } from '@sectile/vue/reorder';
-const nodes = [{ id: 'left', parentID: null }, { id: 'right', parentID: null }, { id: 'a', parentID: 'left' }] as const;
-const accept = (value: readonly ('left' | 'right' | 'a')[]): number => value.length;
-const acceptSequence = (value: readonly ('a' | 'b')[]): number => value.length;
+import { TreeReorderRoot, TreeReorderItem, TreeReorderDropTarget, SequenceReorderRoot } from '@sectile/vue/reorder'
+const nodes = [{ id: 'left', parentID: null }, { id: 'right', parentID: null }, { id: 'a', parentID: 'left' }] as const
+const accept = (value: readonly ('left' | 'right' | 'a')[]): number => value.length
+const acceptSequence = (value: readonly ('a' | 'b')[]): number => value.length
 </script>
 <template>
   <TreeReorderRoot :nodes="nodes" layout="columns" @update:nodes="value => accept(value.map(node => node.id))">

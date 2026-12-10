@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot } from '@sectile/vue/radio-group';
+import { ref } from 'vue'
+import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot } from '@sectile/vue/radio-group'
 
-const options = ['Standard', 'Express', 'Overnight'];
-const delivery = ref('Standard');
+const options = ['Standard', 'Express', 'Overnight']
+const delivery = ref('Standard')
 </script>
 
 <template>

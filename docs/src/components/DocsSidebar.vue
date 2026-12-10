@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import DocsSidebarLink from './DocsSidebarLink.vue';
-import DocsSidebarGroup from './DocsSidebarGroup.vue';
-import { areas, areaPath, examplesFor } from '../examples/catalog.js';
-import { currentPath, currentRoute, routes } from '../router.js';
-defineProps<{ activeHost: { id: 'vue' | 'dom'; label: string }; menuOpen: boolean }>();
-const componentRoutes = routes.filter(route => route.kind === 'component');
-const guideRoutes = routes.filter(route => route.kind === 'guide');
+import DocsSidebarLink from './DocsSidebarLink.vue'
+import DocsSidebarGroup from './DocsSidebarGroup.vue'
+import { areas, areaPath, examplesFor } from '../examples/catalog.js'
+import { currentPath, currentRoute, routes } from '../router.js'
+defineProps<{ activeHost: { id: 'vue' | 'dom'; label: string }; menuOpen: boolean }>()
+const componentRoutes = routes.filter(route => route.kind === 'component')
+const guideRoutes = routes.filter(route => route.kind === 'guide')
 </script>
 
 <template>

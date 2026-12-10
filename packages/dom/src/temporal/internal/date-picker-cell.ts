@@ -1,17 +1,17 @@
 export interface CalendarGridAttributesOptions {
   /** Effective accessible name; omit it to keep an author-supplied name. */
-  readonly label?: string;
-  readonly disabled?: boolean;
+  readonly label?: string
+  readonly disabled?: boolean
   /** Whether the highlighted date can receive focus; otherwise the grid is the Tab entry. */
-  readonly highlightedAvailable: boolean;
+  readonly highlightedAvailable: boolean
 }
 export interface CalendarCellAttributesOptions {
-  readonly selected: boolean;
-  readonly highlighted: boolean;
+  readonly selected: boolean
+  readonly highlighted: boolean
   /** Whether the picker is disabled or the date is unavailable. */
-  readonly disabled: boolean;
+  readonly disabled: boolean
 }
-type CalendarAttributeRecord = Readonly<Record<string, string | number | undefined>>;
+type CalendarAttributeRecord = Readonly<Record<string, string | number | undefined>>
 
 /** Accessibility attributes day-picker connections project on their grid, for server rendering and hydration. */
 export function getCalendarGridAttributes(options: CalendarGridAttributesOptions): CalendarAttributeRecord {
@@ -19,7 +19,7 @@ export function getCalendarGridAttributes(options: CalendarGridAttributesOptions
     role: 'grid', 'aria-label': options.label,
     'aria-disabled': options.disabled === true ? 'true' : undefined,
     tabindex: options.disabled !== true && !options.highlightedAvailable ? 0 : -1,
-  });
+  })
 }
 
 /** Accessibility attributes day-picker connections project on one date cell, for server rendering and hydration. */
@@ -28,7 +28,7 @@ export function getCalendarCellAttributes(options: CalendarCellAttributesOptions
     role: 'gridcell', 'aria-selected': String(options.selected),
     'aria-disabled': String(options.disabled),
     tabindex: !options.disabled && options.highlighted ? 0 : -1,
-  });
+  })
 }
 
 /** Projects one day cell; `available` is the date policy result and `rootDisabled` the picker's disabled state. */
@@ -36,31 +36,31 @@ export function setDatePickerCellAttributes(
   element: HTMLElement,
   options: { readonly selected: boolean; readonly highlighted: boolean; readonly available: boolean; readonly rootDisabled: boolean | undefined },
 ): void {
-  const disabled = options.rootDisabled === true || !options.available;
-  const attributes = getCalendarCellAttributes({ selected: options.selected, highlighted: options.highlighted, disabled });
-  element.setAttribute('role', 'gridcell');
-  element.setAttribute('aria-selected', attributes['aria-selected'] as string);
-  element.setAttribute('aria-disabled', attributes['aria-disabled'] as string);
-  if ('disabled' in element) (element as HTMLElement & { disabled: boolean }).disabled = disabled;
-  if (options.available) delete element.dataset['unavailable'];
-  else element.dataset['unavailable'] = '';
-  element.tabIndex = attributes['tabindex'] as number;
+  const disabled = options.rootDisabled === true || !options.available
+  const attributes = getCalendarCellAttributes({ selected: options.selected, highlighted: options.highlighted, disabled })
+  element.setAttribute('role', 'gridcell')
+  element.setAttribute('aria-selected', attributes['aria-selected'] as string)
+  element.setAttribute('aria-disabled', attributes['aria-disabled'] as string)
+  if ('disabled' in element) (element as HTMLElement & { disabled: boolean }).disabled = disabled
+  if (options.available) delete element.dataset['unavailable']
+  else element.dataset['unavailable'] = ''
+  element.tabIndex = attributes['tabindex'] as number
 }
 
 export function setDatePickerCellAvailability(element: HTMLElement, available: boolean): void {
-  element.setAttribute('aria-disabled', String(!available));
-  if ('disabled' in element) (element as HTMLElement & { disabled: boolean }).disabled = !available;
-  if (available) delete element.dataset['unavailable'];
-  else element.dataset['unavailable'] = '';
+  element.setAttribute('aria-disabled', String(!available))
+  if ('disabled' in element) (element as HTMLElement & { disabled: boolean }).disabled = !available
+  if (available) delete element.dataset['unavailable']
+  else element.dataset['unavailable'] = ''
 }
 
 export function setDatePickerGridFocusEntry(grid: HTMLElement, highlightedAvailable: boolean, disabled?: boolean): void {
-  grid.tabIndex = getCalendarGridAttributes({ highlightedAvailable, ...(disabled === undefined ? {} : { disabled }) })['tabindex'] as number;
+  grid.tabIndex = getCalendarGridAttributes({ highlightedAvailable, ...(disabled === undefined ? {} : { disabled }) })['tabindex'] as number
 }
 
 export function focusDatePickerEntry(grid: HTMLElement): void {
   const entry = grid.tabIndex === 0
     ? grid
-    : grid.querySelector<HTMLElement>('[tabindex="0"]');
-  entry?.focus();
+    : grid.querySelector<HTMLElement>('[tabindex="0"]')
+  entry?.focus()
 }

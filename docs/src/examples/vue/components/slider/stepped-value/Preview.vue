@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from '@sectile/vue/slider';
-const volume = ref('40');
+import { ref } from 'vue'
+import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from '@sectile/vue/slider'
+const volume = ref('40')
 </script>
 
 <template>

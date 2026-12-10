@@ -1,27 +1,27 @@
-import type { FormErrorCode, FormResult as Result } from '../../error.js';
-import { exceeded } from '../construction/construction.limits.js';
-import { fail, ok } from '../form.result.js';
-import type { Command, Event, Field, FieldInput, FieldMeta, Issue, IssueSource, ReinitializeOptions, State, SubmissionFailure, Update, ValidationIntent, ValidationTrigger } from './state.contracts.js';
-import { tryCreateFormState } from './create.js';
-import { collectIssueFieldIDs, deriveWithIncrementalIssueProjection, deriveWithIssueProjection, projectRelatedIssues } from './projection.js';
-import { firstIssueFocusField, isFormSubmissionRequested, orderedIssues } from './state.query.js';
-import { fieldWithIssues, issueOutputNodes, normalizeField, normalizeIssues, reserveIssueRelations, sameField, sameIssues, snapshotFieldInput, snapshotIssueInputs } from './records.js';
-import { createSubmissionState, createValidationState, normalizeSubmissionFailure, requireSubmissionGeneration, requireValidationGeneration } from './status.js';
-import { createFieldStore, getStoredField, materializeFields, replaceStoredFields } from './storage/fields.js';
-import { createIssueStore, emptyIssues, removeIssues } from './storage/issues.js';
-import { deriveState, fieldStoreOf, issueStoreOf, states } from './storage/snapshot.js';
-import type { StableID } from '@sectile/core';
-import { tryNormalizeStableIDs, validateStableID } from '@sectile/core/identity';
-import { createMachineUpdate, type MachineUpdate } from '@sectile/core/revision';
+import type { FormErrorCode, FormResult as Result } from '../../error.js'
+import { exceeded } from '../construction/construction.limits.js'
+import { fail, ok } from '../form.result.js'
+import type { Command, Event, Field, FieldInput, FieldMeta, Issue, IssueSource, ReinitializeOptions, State, SubmissionFailure, Update, ValidationIntent, ValidationTrigger } from './state.contracts.js'
+import { tryCreateFormState } from './create.js'
+import { collectIssueFieldIDs, deriveWithIncrementalIssueProjection, deriveWithIssueProjection, projectRelatedIssues } from './projection.js'
+import { firstIssueFocusField, isFormSubmissionRequested, orderedIssues } from './state.query.js'
+import { fieldWithIssues, issueOutputNodes, normalizeField, normalizeIssues, reserveIssueRelations, sameField, sameIssues, snapshotFieldInput, snapshotIssueInputs } from './records.js'
+import { createSubmissionState, createValidationState, normalizeSubmissionFailure, requireSubmissionGeneration, requireValidationGeneration } from './status.js'
+import { createFieldStore, getStoredField, materializeFields, replaceStoredFields } from './storage/fields.js'
+import { createIssueStore, emptyIssues, removeIssues } from './storage/issues.js'
+import { deriveState, fieldStoreOf, issueStoreOf, states } from './storage/snapshot.js'
+import type { StableID } from '@sectile/core'
+import { tryNormalizeStableIDs, validateStableID } from '@sectile/core/identity'
+import { createMachineUpdate, type MachineUpdate } from '@sectile/core/revision'
 
-type CoreUpdate<ID extends StableID> = MachineUpdate<State<ID>, Command<ID>>;
+type CoreUpdate<ID extends StableID> = MachineUpdate<State<ID>, Command<ID>>
 
 export function setFormFieldMeta<ID extends StableID>(
   state: State<ID>,
   id: ID,
   meta: FieldMeta,
 ): Result<Update<ID>> {
-  return applyFormEvent(state, { type: 'set-field-meta', id, meta });
+  return applyFormEvent(state, { type: 'set-field-meta', id, meta })
 }
 
 export function replaceFormFieldIssues<ID extends StableID>(
@@ -30,7 +30,7 @@ export function replaceFormFieldIssues<ID extends StableID>(
   source: IssueSource,
   issues: readonly Issue<ID>[],
 ): Result<Update<ID>> {
-  return applyFormEvent(state, { type: 'replace-field-issues', id, source, issues });
+  return applyFormEvent(state, { type: 'replace-field-issues', id, source, issues })
 }
 
 export function upsertFormFieldIssue<ID extends StableID>(
@@ -38,7 +38,7 @@ export function upsertFormFieldIssue<ID extends StableID>(
   id: ID,
   issue: Issue<ID>,
 ): Result<Update<ID>> {
-  return applyFormEvent(state, { type: 'upsert-field-issue', id, issue });
+  return applyFormEvent(state, { type: 'upsert-field-issue', id, issue })
 }
 
 export function removeFormFieldIssue<ID extends StableID>(
@@ -46,7 +46,7 @@ export function removeFormFieldIssue<ID extends StableID>(
   id: ID,
   issueId: StableID,
 ): Result<Update<ID>> {
-  return applyFormEvent(state, { type: 'remove-field-issue', id, issueId });
+  return applyFormEvent(state, { type: 'remove-field-issue', id, issueId })
 }
 
 export function clearFormFieldIssues<ID extends StableID>(
@@ -54,7 +54,7 @@ export function clearFormFieldIssues<ID extends StableID>(
   id: ID,
   source?: IssueSource,
 ): Result<Update<ID>> {
-  return applyFormEvent(state, { type: 'clear-field-issues', id, ...(source === undefined ? {} : { source }) });
+  return applyFormEvent(state, { type: 'clear-field-issues', id, ...(source === undefined ? {} : { source }) })
 }
 
 export function applyFormEvent<ID extends StableID>(
@@ -62,44 +62,44 @@ export function applyFormEvent<ID extends StableID>(
   event: Event<ID>,
 ): Result<Update<ID>> {
   if (!states.has(state)) {
-    const current = tryCreateFormState(state);
+    const current = tryCreateFormState(state)
     if (!current.ok) {
-      return fail('transition-rejection', current.error.code, current.error.message);
+      return fail('transition-rejection', current.error.code, current.error.message)
     }
-    state = current.value;
+    state = current.value
   }
 
-  if (event === 'reset') return reset(state);
+  if (event === 'reset') return reset(state)
   if (typeof event === 'object' && event !== null) {
-    if (event.type === 'register-field') return registerField(state, event.field);
-    if (event.type === 'unregister-field') return unregisterField(state, event.id);
-    if (event.type === 'set-field-meta') return setFieldMeta(state, event.id, event.meta);
+    if (event.type === 'register-field') return registerField(state, event.field)
+    if (event.type === 'unregister-field') return unregisterField(state, event.id)
+    if (event.type === 'set-field-meta') return setFieldMeta(state, event.id, event.meta)
     if (event.type === 'replace-field-issues') {
-      return replaceFieldIssues(state, event.id, event.source, event.issues);
+      return replaceFieldIssues(state, event.id, event.source, event.issues)
     }
-    if (event.type === 'upsert-field-issue') return upsertFieldIssue(state, event.id, event.issue);
-    if (event.type === 'remove-field-issue') return removeFieldIssue(state, event.id, event.issueId);
-    if (event.type === 'clear-field-issues') return clearFieldIssues(state, event.id, event.source);
-    if (event.type === 'reorder-fields') return reorderFields(state, event.ids);
-    if (event.type === 'field-value-changed') return fieldValueChanged(state, event.id);
-    if (event.type === 'set-configuration-blocked') return setConfigurationBlocked(state, event.blocked);
+    if (event.type === 'upsert-field-issue') return upsertFieldIssue(state, event.id, event.issue)
+    if (event.type === 'remove-field-issue') return removeFieldIssue(state, event.id, event.issueId)
+    if (event.type === 'clear-field-issues') return clearFieldIssues(state, event.id, event.source)
+    if (event.type === 'reorder-fields') return reorderFields(state, event.ids)
+    if (event.type === 'field-value-changed') return fieldValueChanged(state, event.id)
+    if (event.type === 'set-configuration-blocked') return setConfigurationBlocked(state, event.blocked)
     if (event.type === 'replace-issues') {
       if (event.source === 'configuration') {
-        return fail('transition-rejection', 'form-issue-source-mismatch', 'Use the configuration transition to change the configuration issue.');
+        return fail('transition-rejection', 'form-issue-source-mismatch', 'Use the configuration transition to change the configuration issue.')
       }
       if (event.generation !== undefined) {
-        const currentGeneration = requireValidationGeneration(state, event.generation);
-        if (!currentGeneration.ok) return currentGeneration;
+        const currentGeneration = requireValidationGeneration(state, event.generation)
+        if (!currentGeneration.ok) return currentGeneration
       }
-      return replaceIssues(state, event.source, event.issues);
+      return replaceIssues(state, event.source, event.issues)
     }
-    if (event.type === 'validation-invalidated') return invalidateValidation(state);
-    if (event.type === 'reinitialize') return reinitialize(state, event.options);
+    if (event.type === 'validation-invalidated') return invalidateValidation(state)
+    if (event.type === 'reinitialize') return reinitialize(state, event.options)
     if (event.type === 'validation-started') {
-      return startValidation(state, event.trigger, event.intent);
+      return startValidation(state, event.trigger, event.intent)
     }
     if (event.type === 'validation-completed') {
-      return completeValidation(state, event.trigger, event.intent, event.generation);
+      return completeValidation(state, event.trigger, event.intent, event.generation)
     }
     if (event.type === 'submit-failed') {
       return submitFailed(
@@ -107,17 +107,17 @@ export function applyFormEvent<ID extends StableID>(
         event.generation,
         event.failure ?? null,
         event.issues ?? [],
-      );
+      )
     }
     if (event.type === 'submit-started') {
-      const currentGeneration = requireSubmissionGeneration(state, event.generation);
-      if (!currentGeneration.ok) return currentGeneration;
+      const currentGeneration = requireSubmissionGeneration(state, event.generation)
+      if (!currentGeneration.ok) return currentGeneration
       if (!isFormSubmissionRequested(state, event.generation)) {
         return fail(
           'transition-rejection',
           'form-submit-not-requested',
           'Form submission can start only after a valid submit request.',
-        );
+        )
       }
       return update(deriveState(state, {
         submission: createSubmissionState(
@@ -126,19 +126,19 @@ export function applyFormEvent<ID extends StableID>(
           state.submission.count,
           null,
         ),
-      }));
+      }))
     }
     if (event.type === 'submit-succeeded') {
-      const currentGeneration = requireSubmissionGeneration(state, event.generation);
-      if (!currentGeneration.ok) return currentGeneration;
+      const currentGeneration = requireSubmissionGeneration(state, event.generation)
+      if (!currentGeneration.ok) return currentGeneration
       if (state.submission.status !== 'submitting') {
         return fail(
           'transition-rejection',
           'form-submit-not-pending',
           'Form submission can succeed only while pending.',
-        );
+        )
       }
-      const cleared = withoutIssueSource(state, 'server');
+      const cleared = withoutIssueSource(state, 'server')
       return update(deriveState(cleared, {
         submission: createSubmissionState(
           cleared.submission.generation,
@@ -146,67 +146,67 @@ export function applyFormEvent<ID extends StableID>(
           cleared.submission.count,
           null,
         ),
-      }));
+      }))
     }
   }
   return fail(
     'transition-rejection',
     'form-event-invalid',
     'Form event must be reset or a recognized event object.',
-  );
+  )
 }
 
 function registerField<ID extends StableID>(
   state: State<ID>,
   input: FieldInput<ID>,
 ): Result<Update<ID>> {
-  const captured = snapshotFieldInput(input);
-  if (!captured.ok) return transitionError(captured);
-  const fieldInput = captured.value;
-  const store = fieldStoreOf(state);
-  const current = getStoredField(store, fieldInput.id);
-  const budget = reserveIssueReplacement(state, fieldInput.issues ?? [], issueOutputNodes(current?.issues ?? []), current === undefined ? 1 : 0);
-  if (!budget.ok) return budget;
-  const normalized = normalizeField(fieldInput);
-  if (!normalized.ok) return transitionError(normalized);
-  const ownership = validateFieldIssueOwnership(state, normalized.value, fieldInput.id);
-  if (!ownership.ok) return ownership;
-  if (current !== undefined && sameField(current, normalized.value)) return update(state);
-  const currentFields = materializeFields(store);
+  const captured = snapshotFieldInput(input)
+  if (!captured.ok) return transitionError(captured)
+  const fieldInput = captured.value
+  const store = fieldStoreOf(state)
+  const current = getStoredField(store, fieldInput.id)
+  const budget = reserveIssueReplacement(state, fieldInput.issues ?? [], issueOutputNodes(current?.issues ?? []), current === undefined ? 1 : 0)
+  if (!budget.ok) return budget
+  const normalized = normalizeField(fieldInput)
+  if (!normalized.ok) return transitionError(normalized)
+  const ownership = validateFieldIssueOwnership(state, normalized.value, fieldInput.id)
+  if (!ownership.ok) return ownership
+  if (current !== undefined && sameField(current, normalized.value)) return update(state)
+  const currentFields = materializeFields(store)
   if (current !== undefined) {
     const next = deriveWithIssueProjection(
       state,
       currentFields.map((field) => field.id === fieldInput.id ? normalized.value : field),
       state.issues,
-    );
-    return update(afterIssueMutation(state, next));
+    )
+    return update(afterIssueMutation(state, next))
   }
   const next = deriveWithIssueProjection(
     state,
     [...currentFields, normalized.value],
     state.issues,
-  );
-  return invalidateValidation(afterIssueMutation(state, next));
+  )
+  return invalidateValidation(afterIssueMutation(state, next))
 }
 
 function unregisterField<ID extends StableID>(
   state: State<ID>,
   id: ID,
 ): Result<Update<ID>> {
-  const store = fieldStoreOf(state);
+  const store = fieldStoreOf(state)
   if (!store.indexByID.has(id)) {
     return fail(
       'transition-rejection',
       'form-field-id-missing',
       'The Form field to unregister does not exist.',
-    );
+    )
   }
   const next = deriveWithIssueProjection(
     state,
     materializeFields(store).filter((field) => field.id !== id),
     state.issues,
-  );
-  return invalidateValidation(afterIssueMutation(state, next));
+  )
+  return invalidateValidation(afterIssueMutation(state, next))
 }
 
 function setFieldMeta<ID extends StableID>(
@@ -223,11 +223,11 @@ function setFieldMeta<ID extends StableID>(
       'transition-rejection',
       'form-field-meta-invalid',
       'Form field metadata must use a string or null name and boolean flags.',
-    );
+    )
   }
-  const store = fieldStoreOf(state);
-  const current = getStoredField(store, id);
-  if (current === undefined) return missingField();
+  const store = fieldStoreOf(state)
+  const current = getStoredField(store, id)
+  if (current === undefined) return missingField()
   const next = Object.freeze({
     id: current.id,
     name: meta.name === undefined ? current.name : meta.name?.trim() || null,
@@ -236,13 +236,13 @@ function setFieldMeta<ID extends StableID>(
     valid: current.valid,
     issues: current.issues,
     relatedIssues: current.relatedIssues,
-  });
-  if (sameField(current, next)) return update(state);
+  })
+  if (sameField(current, next)) return update(state)
   return update(deriveState(
     state,
     {},
     replaceStoredFields(store, new Map([[id, next]])),
-  ));
+  ))
 }
 
 function replaceFieldIssues<ID extends StableID>(
@@ -251,35 +251,35 @@ function replaceFieldIssues<ID extends StableID>(
   source: IssueSource,
   input: readonly Issue<ID>[],
 ): Result<Update<ID>> {
-  const captured = snapshotIssueInputs(input);
-  if (!captured.ok) return transitionError(captured);
-  const issueInput = captured.value;
-  const store = fieldStoreOf(state);
-  const current = getStoredField(store, id);
-  if (current === undefined) return missingField();
-  const budget = reserveIssueReplacement(state, issueInput, issueOutputNodes(current.issues, source));
-  if (!budget.ok) return budget;
+  const captured = snapshotIssueInputs(input)
+  if (!captured.ok) return transitionError(captured)
+  const issueInput = captured.value
+  const store = fieldStoreOf(state)
+  const current = getStoredField(store, id)
+  if (current === undefined) return missingField()
+  const budget = reserveIssueReplacement(state, issueInput, issueOutputNodes(current.issues, source))
+  if (!budget.ok) return budget
   if (issueInput.some((issue) => issue.source !== source)) {
     return fail(
       'transition-rejection',
       'form-issue-source-mismatch',
       'Every replacement issue must match the requested source.',
-    );
+    )
   }
-  const normalized = normalizeIssues(issueInput, id);
-  if (!normalized.ok) return transitionError(normalized);
+  const normalized = normalizeIssues(issueInput, id)
+  if (!normalized.ok) return transitionError(normalized)
   if (normalized.value.some((issue) => current.issues.some(
     (candidate) => candidate.id === issue.id && candidate.source !== source,
-  ))) return duplicateIssueID();
+  ))) return duplicateIssueID()
   const issues = Object.freeze([
     ...current.issues.filter((issue) => issue.source !== source),
     ...normalized.value,
-  ]);
-  const next = fieldWithIssues(current, issues);
-  const ownership = validateFieldIssueOwnership(state, next, id);
-  if (!ownership.ok) return ownership;
-  if (sameField(current, next)) return update(state);
-  return replaceOneField(state, id, next);
+  ])
+  const next = fieldWithIssues(current, issues)
+  const ownership = validateFieldIssueOwnership(state, next, id)
+  if (!ownership.ok) return ownership
+  if (sameField(current, next)) return update(state)
+  return replaceOneField(state, id, next)
 }
 
 function upsertFieldIssue<ID extends StableID>(
@@ -287,26 +287,26 @@ function upsertFieldIssue<ID extends StableID>(
   id: ID,
   input: Issue<ID>,
 ): Result<Update<ID>> {
-  const captured = snapshotIssueInputs([input]);
-  if (!captured.ok) return transitionError(captured);
-  const issueInput = captured.value[0]!;
-  const store = fieldStoreOf(state);
-  const current = getStoredField(store, id);
-  if (current === undefined) return missingField();
-  const index = current.issues.findIndex((candidate) => candidate.id === issueInput.id);
-  const budget = reserveIssueReplacement(state, captured.value, index < 0 ? 0 : issueOutputNodes([current.issues[index]!]));
-  if (!budget.ok) return budget;
-  const normalized = normalizeIssues(captured.value, id);
-  if (!normalized.ok) return transitionError(normalized);
-  const issue = normalized.value[0]!;
-  const issues = [...current.issues];
-  if (index < 0) issues.push(issue);
-  else issues[index] = issue;
-  const next = fieldWithIssues(current, Object.freeze(issues));
-  const ownership = validateFieldIssueOwnership(state, next, id);
-  if (!ownership.ok) return ownership;
-  if (sameField(current, next)) return update(state);
-  return replaceOneField(state, id, next);
+  const captured = snapshotIssueInputs([input])
+  if (!captured.ok) return transitionError(captured)
+  const issueInput = captured.value[0]!
+  const store = fieldStoreOf(state)
+  const current = getStoredField(store, id)
+  if (current === undefined) return missingField()
+  const index = current.issues.findIndex((candidate) => candidate.id === issueInput.id)
+  const budget = reserveIssueReplacement(state, captured.value, index < 0 ? 0 : issueOutputNodes([current.issues[index]!]))
+  if (!budget.ok) return budget
+  const normalized = normalizeIssues(captured.value, id)
+  if (!normalized.ok) return transitionError(normalized)
+  const issue = normalized.value[0]!
+  const issues = [...current.issues]
+  if (index < 0) issues.push(issue)
+  else issues[index] = issue
+  const next = fieldWithIssues(current, Object.freeze(issues))
+  const ownership = validateFieldIssueOwnership(state, next, id)
+  if (!ownership.ok) return ownership
+  if (sameField(current, next)) return update(state)
+  return replaceOneField(state, id, next)
 }
 
 function removeFieldIssue<ID extends StableID>(
@@ -319,17 +319,17 @@ function removeFieldIssue<ID extends StableID>(
       'transition-rejection',
       'form-issue-invalid',
       'Form issue identifiers must be valid stable IDs.',
-    );
+    )
   }
-  const store = fieldStoreOf(state);
-  const current = getStoredField(store, id);
-  if (current === undefined) return missingField();
-  if (!current.issues.some((issue) => issue.id === issueId)) return update(state);
+  const store = fieldStoreOf(state)
+  const current = getStoredField(store, id)
+  if (current === undefined) return missingField()
+  if (!current.issues.some((issue) => issue.id === issueId)) return update(state)
   return replaceOneField(
     state,
     id,
     fieldWithIssues(current, Object.freeze(current.issues.filter((issue) => issue.id !== issueId))),
-  );
+  )
 }
 
 function clearFieldIssues<ID extends StableID>(
@@ -337,14 +337,14 @@ function clearFieldIssues<ID extends StableID>(
   id: ID,
   source?: IssueSource,
 ): Result<Update<ID>> {
-  const store = fieldStoreOf(state);
-  const current = getStoredField(store, id);
-  if (current === undefined) return missingField();
+  const store = fieldStoreOf(state)
+  const current = getStoredField(store, id)
+  if (current === undefined) return missingField()
   const issues = source === undefined
     ? Object.freeze([]) as readonly Issue<ID>[]
-    : Object.freeze(current.issues.filter((issue) => issue.source !== source));
-  if (issues.length === current.issues.length) return update(state);
-  return replaceOneField(state, id, fieldWithIssues(current, issues));
+    : Object.freeze(current.issues.filter((issue) => issue.source !== source))
+  if (issues.length === current.issues.length) return update(state)
+  return replaceOneField(state, id, fieldWithIssues(current, issues))
 }
 
 function replaceOneField<ID extends StableID>(
@@ -352,46 +352,46 @@ function replaceOneField<ID extends StableID>(
   id: ID,
   field: Field<ID>,
 ): Result<Update<ID>> {
-  const current = getStoredField(fieldStoreOf(state), id)!;
-  const affected = collectIssueFieldIDs([...current.issues, ...field.issues]);
-  affected.add(id);
+  const current = getStoredField(fieldStoreOf(state), id)!
+  const affected = collectIssueFieldIDs([...current.issues, ...field.issues])
+  affected.add(id)
   const allIssues = Object.freeze([
     ...state.allIssues.filter((issue) => issue.fieldId !== id),
     ...field.issues,
-  ]);
+  ])
   const next = deriveWithIncrementalIssueProjection(
     state,
     new Map([[id, field]]),
     state.issues,
     allIssues,
     affected,
-  );
-  return update(afterIssueMutation(state, next));
+  )
+  return update(afterIssueMutation(state, next))
 }
 
 function reorderFields<ID extends StableID>(
   state: State<ID>,
   ids: readonly ID[],
 ): Result<Update<ID>> {
-  const store = fieldStoreOf(state);
+  const store = fieldStoreOf(state)
   if (ids.length !== store.size) {
     return fail(
       'transition-rejection',
       'form-field-order-invalid',
       'Form field order must contain every registered field exactly once.',
-    );
+    )
   }
-  const normalized = tryNormalizeStableIDs(ids);
-  if (!normalized.ok) return invalidFieldOrder();
-  const fields: Field<ID>[] = [];
+  const normalized = tryNormalizeStableIDs(ids)
+  if (!normalized.ok) return invalidFieldOrder()
+  const fields: Field<ID>[] = []
   for (const id of normalized.value) {
-    const field = getStoredField(store, id);
-    if (field === undefined) return invalidFieldOrder();
-    fields.push(field);
+    const field = getStoredField(store, id)
+    if (field === undefined) return invalidFieldOrder()
+    fields.push(field)
   }
-  const current = materializeFields(store);
-  if (current.every((field, index) => field.id === fields[index]!.id)) return update(state);
-  return update(deriveWithIssueProjection(state, fields, state.issues));
+  const current = materializeFields(store)
+  if (current.every((field, index) => field.id === fields[index]!.id)) return update(state)
+  return update(deriveWithIssueProjection(state, fields, state.issues))
 }
 
 function replaceIssues<ID extends StableID>(
@@ -399,8 +399,8 @@ function replaceIssues<ID extends StableID>(
   source: IssueSource,
   inputIssues: readonly Issue<ID>[],
 ): Result<Update<ID>> {
-  const captured = snapshotIssueInputs(inputIssues);
-  return captured.ok ? replaceIssuesCaptured(state, source, captured.value) : transitionError(captured);
+  const captured = snapshotIssueInputs(inputIssues)
+  return captured.ok ? replaceIssuesCaptured(state, source, captured.value) : transitionError(captured)
 }
 
 function replaceIssuesCaptured<ID extends StableID>(
@@ -409,143 +409,143 @@ function replaceIssuesCaptured<ID extends StableID>(
   issueInput: readonly Issue<ID>[],
 ): Result<Update<ID>> {
   if (source !== 'configuration') {
-    const budget = reserveIssueReplacement(state, issueInput, issueOutputNodes(issueStoreOf(state).allBySource.get(source) ?? []));
-    if (!budget.ok) return budget;
+    const budget = reserveIssueReplacement(state, issueInput, issueOutputNodes(issueStoreOf(state).allBySource.get(source) ?? []))
+    if (!budget.ok) return budget
   }
   if (issueInput.some((issue) => issue.source !== source)) {
     return fail(
       'transition-rejection',
       'form-issue-source-mismatch',
       'Every replacement issue must match the requested source.',
-    );
+    )
   }
-  const normalized = normalizeIssues(issueInput, undefined);
-  if (!normalized.ok) return transitionError(normalized);
-  const store = fieldStoreOf(state);
-  const incomingByField = new Map<ID, Issue<ID>[]>();
-  const globalIncoming: Issue<ID>[] = [];
+  const normalized = normalizeIssues(issueInput, undefined)
+  if (!normalized.ok) return transitionError(normalized)
+  const store = fieldStoreOf(state)
+  const incomingByField = new Map<ID, Issue<ID>[]>()
+  const globalIncoming: Issue<ID>[] = []
   for (const issue of normalized.value) {
-    const owner = issue.fieldId;
+    const owner = issue.fieldId
     if (owner === undefined || !store.indexByID.has(owner)) {
-      globalIncoming.push(issue);
-      continue;
+      globalIncoming.push(issue)
+      continue
     }
-    let fieldIssues = incomingByField.get(owner);
+    let fieldIssues = incomingByField.get(owner)
     if (fieldIssues === undefined) {
-      fieldIssues = [];
-      incomingByField.set(owner, fieldIssues);
+      fieldIssues = []
+      incomingByField.set(owner, fieldIssues)
     }
-    fieldIssues.push(issue);
+    fieldIssues.push(issue)
   }
   const collision = validateSourceReplacementOwnership(
     state,
     source,
     normalized.value,
-  );
-  if (!collision.ok) return collision;
-  const affected = new Set<ID>(store.fieldIDsBySource.get(source)?.values() ?? []);
-  for (const id of incomingByField.keys()) affected.add(id);
-  const replacements = new Map<ID, Field<ID>>();
+  )
+  if (!collision.ok) return collision
+  const affected = new Set<ID>(store.fieldIDsBySource.get(source)?.values() ?? [])
+  for (const id of incomingByField.keys()) affected.add(id)
+  const replacements = new Map<ID, Field<ID>>()
   for (const id of affected) {
-    const current = getStoredField(store, id);
-    if (current === undefined) continue;
+    const current = getStoredField(store, id)
+    if (current === undefined) continue
     const fieldIssues = Object.freeze([
       ...current.issues.filter((issue) => issue.source !== source),
       ...(incomingByField.get(id) ?? []),
-    ]);
-    const next = fieldWithIssues(current, fieldIssues);
-    if (!sameField(current, next)) replacements.set(id, next);
+    ])
+    const next = fieldWithIssues(current, fieldIssues)
+    if (!sameField(current, next)) replacements.set(id, next)
   }
-  const issueStore = issueStoreOf(state);
+  const issueStore = issueStoreOf(state)
   const globalIssues = Object.freeze([
     ...issueStore.values.filter((issue) => issue.source !== source),
     ...globalIncoming,
-  ]);
+  ])
   if (replacements.size === 0 && sameIssues(issueStore.values, globalIssues)) {
-    return update(state);
+    return update(state)
   }
-  const previousSourceIssues = issueStore.allBySource.get(source) ?? emptyIssues;
+  const previousSourceIssues = issueStore.allBySource.get(source) ?? emptyIssues
   const relationAffected = collectIssueFieldIDs([
     ...previousSourceIssues as readonly Issue<ID>[],
     ...normalized.value,
-  ]);
-  for (const id of affected) relationAffected.add(id);
+  ])
+  for (const id of affected) relationAffected.add(id)
   const allIssues = Object.freeze([
     ...issueStore.allValues.filter((issue) => issue.source !== source),
     ...normalized.value,
-  ]);
+  ])
   const next = deriveWithIncrementalIssueProjection(
     state,
     replacements,
     globalIssues,
     allIssues,
     relationAffected,
-  );
-  return update(afterIssueMutation(state, next));
+  )
+  return update(afterIssueMutation(state, next))
 }
 
 function setConfigurationBlocked<ID extends StableID>(state: State<ID>, blocked: boolean): Result<Update<ID>> {
   if (typeof blocked !== 'boolean') {
-    return fail('transition-rejection', 'form-state-input-invalid', 'The configuration blocker must be a boolean.');
+    return fail('transition-rejection', 'form-state-input-invalid', 'The configuration blocker must be a boolean.')
   }
-  const issues = issueStoreOf(state);
-  if (issues.bySource.has('configuration') === blocked) return update(state);
-  const replacement: Issue<ID>[] = [];
+  const issues = issueStoreOf(state)
+  if (issues.bySource.has('configuration') === blocked) return update(state)
+  const replacement: Issue<ID>[] = []
   if (blocked) {
-    const prefix = 'sectile-form-configuration';
-    let id = prefix;
-    for (let suffix = 1; issues.allByID.get(id) !== undefined; suffix += 1) id = `${prefix}-${suffix}`;
-    replacement.push({ id, message: 'This form is unavailable. Please contact support.', source: 'configuration' });
+    const prefix = 'sectile-form-configuration'
+    let id = prefix
+    for (let suffix = 1; issues.allByID.get(id) !== undefined; suffix += 1) id = `${prefix}-${suffix}`
+    replacement.push({ id, message: 'This form is unavailable. Please contact support.', source: 'configuration' })
   }
-  const next = replaceIssuesCaptured(state, 'configuration', replacement);
-  return next.ok ? invalidateValidation(next.value.state) : next;
+  const next = replaceIssuesCaptured(state, 'configuration', replacement)
+  return next.ok ? invalidateValidation(next.value.state) : next
 }
 
 function invalidateValidation<ID extends StableID>(
   state: State<ID>,
 ): Result<Update<ID>> {
-  if (state.validation.status === 'idle') return update(state);
+  if (state.validation.status === 'idle') return update(state)
   return update(deriveState(state, {
     validation: createValidationState(state.validation.generation, 'idle', null, null),
-  }));
+  }))
 }
 
 function fieldValueChanged<ID extends StableID>(
   state: State<ID>,
   id: ID,
 ): Result<Update<ID>> {
-  const fields = fieldStoreOf(state);
-  if (!fields.indexByID.has(id)) return missingField();
-  const issueStore = issueStoreOf(state);
-  const relatedIssueIDs = issueStore.serverIssueIDsByField.get(id);
+  const fields = fieldStoreOf(state)
+  if (!fields.indexByID.has(id)) return missingField()
+  const issueStore = issueStoreOf(state)
+  const relatedIssueIDs = issueStore.serverIssueIDsByField.get(id)
   if (relatedIssueIDs === undefined || relatedIssueIDs.length === 0) {
-    return invalidateValidation(state);
+    return invalidateValidation(state)
   }
-  const removed = new Set(relatedIssueIDs);
-  const affected = new Set<ID>();
-  let removesGlobalIssue = false;
+  const removed = new Set(relatedIssueIDs)
+  const affected = new Set<ID>()
+  let removesGlobalIssue = false
   for (const issueID of relatedIssueIDs) {
-    const issue = issueStore.allByID.get(issueID);
-    if (issue === undefined) continue;
-    if (issueStore.byID.has(issueID)) removesGlobalIssue = true;
-    if (issue.fieldId !== undefined) affected.add(issue.fieldId);
-    for (const relatedID of issue.relatedFieldIds ?? []) affected.add(relatedID);
+    const issue = issueStore.allByID.get(issueID)
+    if (issue === undefined) continue
+    if (issueStore.byID.has(issueID)) removesGlobalIssue = true
+    if (issue.fieldId !== undefined) affected.add(issue.fieldId)
+    for (const relatedID of issue.relatedFieldIds ?? []) affected.add(relatedID)
   }
-  const replacements = new Map<ID, Field<ID>>();
+  const replacements = new Map<ID, Field<ID>>()
   for (const affectedID of affected) {
-    const field = getStoredField(fields, affectedID);
-    if (field === undefined) continue;
+    const field = getStoredField(fields, affectedID)
+    if (field === undefined) continue
     replacements.set(affectedID, fieldWithIssues(
       field,
       Object.freeze(field.issues.filter((issue) => !removed.has(issue.id))),
       Object.freeze(field.relatedIssues.filter((issue) => !removed.has(issue.id))),
-    ));
+    ))
   }
-  const nextFields = replaceStoredFields(fields, replacements);
+  const nextFields = replaceStoredFields(fields, replacements)
   const globalIssues = removesGlobalIssue
     ? Object.freeze(issueStore.values.filter((issue) => !removed.has(issue.id)))
-    : issueStore.values;
-  const nextIssues = removeIssues(issueStore, removed, globalIssues);
+    : issueStore.values
+  const nextIssues = removeIssues(issueStore, removed, globalIssues)
   const submission = state.submission.status === 'failed'
     && state.submission.failure === null
     && !nextIssues.allBySource.has('server')
@@ -555,13 +555,13 @@ function fieldValueChanged<ID extends StableID>(
         state.submission.count,
         null,
       )
-    : state.submission;
+    : state.submission
   return update(deriveState(state, {
     validation: state.validation.status === 'idle'
       ? state.validation
       : createValidationState(state.validation.generation, 'idle', null, null),
     submission,
-  }, nextFields, nextIssues));
+  }, nextFields, nextIssues))
 }
 
 function startValidation<ID extends StableID>(
@@ -574,24 +574,24 @@ function startValidation<ID extends StableID>(
       'transition-rejection',
       'form-validation-during-submit',
       'Form validation cannot start while submission is pending.',
-    );
+    )
   }
   if (state.validation.generation === Number.MAX_SAFE_INTEGER) {
     return fail(
       'resource-rejection',
       'form-validation-generation-exhausted',
       'Form validation generation cannot advance beyond the safe-integer ceiling.',
-    );
+    )
   }
-  const submission = intent === 'submission';
+  const submission = intent === 'submission'
   if (submission && state.submission.count === Number.MAX_SAFE_INTEGER) {
     return fail(
       'resource-rejection',
       'form-submit-count-invalid',
       'Form submit count cannot advance beyond the safe-integer ceiling.',
-    );
+    )
   }
-  const current = submission ? withoutIssueSource(state, 'server') : state;
+  const current = submission ? withoutIssueSource(state, 'server') : state
   return update(deriveState(current, {
     validation: createValidationState(
       current.validation.generation + 1,
@@ -607,7 +607,7 @@ function startValidation<ID extends StableID>(
         null,
       ),
     } : {}),
-  }));
+  }))
 }
 
 function completeValidation<ID extends StableID>(
@@ -616,8 +616,8 @@ function completeValidation<ID extends StableID>(
   intent: ValidationIntent,
   generation: number,
 ): Result<Update<ID>> {
-  const currentGeneration = requireValidationGeneration(state, generation);
-  if (!currentGeneration.ok) return currentGeneration;
+  const currentGeneration = requireValidationGeneration(state, generation)
+  if (!currentGeneration.ok) return currentGeneration
   if (
     state.validation.status !== 'validating'
     || state.validation.trigger !== trigger
@@ -627,7 +627,7 @@ function completeValidation<ID extends StableID>(
       'transition-rejection',
       'form-validation-not-pending',
       'Form validation can complete only for the active validation run.',
-    );
+    )
   }
   const completed = deriveState(state, {
     validation: createValidationState(
@@ -636,8 +636,8 @@ function completeValidation<ID extends StableID>(
       trigger,
       intent,
     ),
-  });
-  if (intent !== 'submission') return update(completed);
+  })
+  if (intent !== 'submission') return update(completed)
 
   if (completed.valid) {
     if (completed.submission.generation === Number.MAX_SAFE_INTEGER) {
@@ -645,9 +645,9 @@ function completeValidation<ID extends StableID>(
         'resource-rejection',
         'form-submission-generation-exhausted',
         'Form submission generation cannot advance beyond the safe-integer ceiling.',
-      );
+      )
     }
-    const submissionGeneration = completed.submission.generation + 1;
+    const submissionGeneration = completed.submission.generation + 1
     return update(
       deriveState(completed, {
         submission: createSubmissionState(
@@ -658,21 +658,21 @@ function completeValidation<ID extends StableID>(
         ),
       }),
       [{ type: 'submit-requested', generation: submissionGeneration }],
-    );
+    )
   }
-  const allIssues = orderedIssues(completed);
-  const firstInvalid = firstIssueFocusField(fieldStoreOf(completed), allIssues);
-  const commands: Command<ID>[] = [];
+  const allIssues = orderedIssues(completed)
+  const firstInvalid = firstIssueFocusField(fieldStoreOf(completed), allIssues)
+  const commands: Command<ID>[] = []
   if (trigger === 'submit' && firstInvalid !== undefined) {
-    commands.push({ type: 'focus-field', id: firstInvalid.id });
+    commands.push({ type: 'focus-field', id: firstInvalid.id })
   }
   if (allIssues.length > 0) {
     commands.push({
       type: 'announce-summary',
       issueIds: Object.freeze(allIssues.map((issue) => issue.id)),
-    });
+    })
   }
-  return update(completed, commands);
+  return update(completed, commands)
 }
 
 function submitFailed<ID extends StableID>(
@@ -681,38 +681,38 @@ function submitFailed<ID extends StableID>(
   failureInput: SubmissionFailure | null,
   issues: readonly Issue<ID>[],
 ): Result<Update<ID>> {
-  const validation = state.validation;
-  const currentGeneration = requireSubmissionGeneration(state, generation);
-  if (!currentGeneration.ok) return currentGeneration;
+  const validation = state.validation
+  const currentGeneration = requireSubmissionGeneration(state, generation)
+  if (!currentGeneration.ok) return currentGeneration
   if (state.submission.status !== 'submitting') {
     return fail(
       'transition-rejection',
       'form-submit-not-pending',
       'Form submission can fail only while pending.',
-    );
+    )
   }
-  const captured = snapshotIssueInputs(issues);
-  if (!captured.ok) return transitionError(captured);
-  const issueInput = captured.value;
+  const captured = snapshotIssueInputs(issues)
+  if (!captured.ok) return transitionError(captured)
+  const issueInput = captured.value
   if (issueInput.some((issue) => issue.source !== 'server')) {
     return fail(
       'transition-rejection',
       'form-submit-issue-source-invalid',
       'Submit failure issues must use the server source.',
-    );
+    )
   }
-  const failure = normalizeSubmissionFailure(failureInput);
-  if (!failure.ok) return transitionError(failure);
+  const failure = normalizeSubmissionFailure(failureInput)
+  if (!failure.ok) return transitionError(failure)
   if (failure.value === null && issueInput.length === 0) {
     return fail(
       'transition-rejection',
       'form-submit-failure-empty',
       'A failed Form submission requires a failure message or server issue.',
-    );
+    )
   }
-  const replaced = replaceIssuesCaptured(state, 'server', issueInput);
-  if (!replaced.ok) return replaced;
-  const issueState = replaced.value.state;
+  const replaced = replaceIssuesCaptured(state, 'server', issueInput)
+  if (!replaced.ok) return replaced
+  const issueState = replaced.value.state
   const failed = deriveState(issueState, {
     ...(issueInput.length === 0 ? {} : {
       validation: createValidationState(
@@ -728,21 +728,21 @@ function submitFailed<ID extends StableID>(
       issueState.submission.count,
       failure.value,
     ),
-  });
-  const ordered = orderedIssues(failed);
-  const firstInvalid = firstIssueFocusField(fieldStoreOf(failed), ordered);
-  const commands: Command<ID>[] = [];
-  if (firstInvalid !== undefined) commands.push({ type: 'focus-field', id: firstInvalid.id });
+  })
+  const ordered = orderedIssues(failed)
+  const firstInvalid = firstIssueFocusField(fieldStoreOf(failed), ordered)
+  const commands: Command<ID>[] = []
+  if (firstInvalid !== undefined) commands.push({ type: 'focus-field', id: firstInvalid.id })
   if (ordered.length > 0) {
     commands.push({
       type: 'announce-summary',
       issueIds: Object.freeze(ordered.map((issue) => issue.id)),
-    });
+    })
   }
   if (failure.value !== null && ordered.length === 0) {
-    commands.push({ type: 'announce-submission-failure' });
+    commands.push({ type: 'announce-submission-failure' })
   }
-  return update(failed, commands);
+  return update(failed, commands)
 }
 
 function reset<ID extends StableID>(state: State<ID>): Result<Update<ID>> {
@@ -753,39 +753,39 @@ function reset<ID extends StableID>(state: State<ID>): Result<Update<ID>> {
     valid: true,
     issues: Object.freeze([]) as readonly Issue<ID>[],
     relatedIssues: Object.freeze([]) as readonly Issue<ID>[],
-  }));
-  const fieldStore = createFieldStore(fields);
+  }))
+  const fieldStore = createFieldStore(fields)
   return update(
     deriveState(state, {
       validation: createValidationState(state.validation.generation, 'idle', null, null),
       submission: createSubmissionState(state.submission.generation, 'idle', 0, null),
     }, fieldStore, createIssueStore(issueStoreOf(state).bySource.get('configuration') ?? [], fieldStore)),
     fields.map((field) => ({ type: 'reset-field', id: field.id })),
-  );
+  )
 }
 
 function reinitialize<ID extends StableID>(
   state: State<ID>,
   options: ReinitializeOptions = {},
 ): Result<Update<ID>> {
-  const preserveTouched = options.preserve?.touched === true;
-  const preserveValidation = options.preserve?.validation === true;
-  const preserveSubmission = options.preserve?.submission === true;
+  const preserveTouched = options.preserve?.touched === true
+  const preserveValidation = options.preserve?.validation === true
+  const preserveSubmission = options.preserve?.submission === true
   const keepIssue = (issue: Issue<ID>): boolean => (
     issue.source === 'form' || issue.source === 'field' || issue.source === 'configuration'
       ? true
       : issue.source === 'server' ? preserveSubmission : preserveValidation
-  );
+  )
   const fields = materializeFields(fieldStoreOf(state)).map((field) => {
-    const issues = Object.freeze(field.issues.filter(keepIssue));
+    const issues = Object.freeze(field.issues.filter(keepIssue))
     return fieldWithIssues(Object.freeze({
       ...field,
       touched: preserveTouched ? field.touched : false,
       dirty: false,
-    }), issues, Object.freeze([]));
-  });
-  const globalIssues = Object.freeze(state.issues.filter(keepIssue));
-  const projectedFields = createFieldStore(projectRelatedIssues(fields, globalIssues));
+    }), issues, Object.freeze([]))
+  })
+  const globalIssues = Object.freeze(state.issues.filter(keepIssue))
+  const projectedFields = createFieldStore(projectRelatedIssues(fields, globalIssues))
   return update(deriveState(state, {
     validation: preserveValidation
       ? state.validation
@@ -793,49 +793,49 @@ function reinitialize<ID extends StableID>(
     submission: preserveSubmission
       ? state.submission
       : createSubmissionState(state.submission.generation, 'idle', 0, null),
-  }, projectedFields, createIssueStore(globalIssues, projectedFields)));
+  }, projectedFields, createIssueStore(globalIssues, projectedFields)))
 }
 
 function reserveIssueReplacement<ID extends StableID>(state: State<ID>, input: readonly Issue<ID>[], removedNodes: number, addedFields = 0): Result<number> {
-  if (!Array.isArray(input)) return fail('transition-rejection', 'form-state-input-invalid', 'Form issues must be an array.');
-  const current = states.get(state)!;
+  if (!Array.isArray(input)) return fail('transition-rejection', 'form-state-input-invalid', 'Form issues must be an array.')
+  const current = states.get(state)!
   // The owner-managed configuration issue has one slot outside the application issue budget.
-  const configurationNodes = current.issues.bySource.get('configuration')?.length ?? 0;
-  const retained = current.fields.size + current.issues.outputNodes - configurationNodes - removedNodes + addedFields;
-  if (input.length > current.maxOutputNodes - retained) return exceeded('form-output-node-ceiling-exceeded', retained + input.length, current.maxOutputNodes);
-  const result = reserveIssueRelations(input, retained + input.length, current.maxOutputNodes);
-  return !result.ok && result.error.class !== 'resource-rejection' ? transitionError(result) : result;
+  const configurationNodes = current.issues.bySource.get('configuration')?.length ?? 0
+  const retained = current.fields.size + current.issues.outputNodes - configurationNodes - removedNodes + addedFields
+  if (input.length > current.maxOutputNodes - retained) return exceeded('form-output-node-ceiling-exceeded', retained + input.length, current.maxOutputNodes)
+  const result = reserveIssueRelations(input, retained + input.length, current.maxOutputNodes)
+  return !result.ok && result.error.class !== 'resource-rejection' ? transitionError(result) : result
 }
 
 function withoutIssueSource<ID extends StableID>(
   state: State<ID>,
   source: IssueSource,
 ): State<ID> {
-  const store = fieldStoreOf(state);
-  const issueStore = issueStoreOf(state);
-  if (!issueStore.allBySource.has(source)) return state;
+  const store = fieldStoreOf(state)
+  const issueStore = issueStoreOf(state)
+  if (!issueStore.allBySource.has(source)) return state
   const globalIssues = Object.freeze(
     issueStore.values.filter((issue) => issue.source !== source),
-  );
+  )
   const directFields = materializeFields(store).map((field) => fieldWithIssues(
     field,
     Object.freeze(field.issues.filter((issue) => issue.source !== source)),
     Object.freeze([]),
-  ));
-  const fields = createFieldStore(projectRelatedIssues(directFields, globalIssues));
-  const next = deriveState(state, {}, fields, createIssueStore(globalIssues, fields));
-  return afterIssueMutation(state, next);
+  ))
+  const fields = createFieldStore(projectRelatedIssues(directFields, globalIssues))
+  const next = deriveState(state, {}, fields, createIssueStore(globalIssues, fields))
+  return afterIssueMutation(state, next)
 }
 
 function afterIssueMutation<ID extends StableID>(
   previous: State<ID>,
   next: State<ID>,
 ): State<ID> {
-  if (next === previous) return next;
+  if (next === previous) return next
   const validation = previous.validation.status === 'idle'
     || previous.validation.status === 'validating'
     ? previous.validation
-    : createValidationState(previous.validation.generation, 'idle', null, null);
+    : createValidationState(previous.validation.generation, 'idle', null, null)
   const submission = previous.submission.status === 'failed'
     && previous.submission.failure === null
     && !issueStoreOf(next).allBySource.has('server')
@@ -845,8 +845,8 @@ function afterIssueMutation<ID extends StableID>(
         previous.submission.count,
         null,
       )
-    : previous.submission;
-  return deriveState(next, { validation, submission });
+    : previous.submission
+  return deriveState(next, { validation, submission })
 }
 
 function validateFieldIssueOwnership<ID extends StableID>(
@@ -854,15 +854,15 @@ function validateFieldIssueOwnership<ID extends StableID>(
   field: Field<ID>,
   replacingOwner: ID,
 ): Result<true> {
-  const store = fieldStoreOf(state);
-  const globalIssues = issueStoreOf(state).byID;
+  const store = fieldStoreOf(state)
+  const globalIssues = issueStoreOf(state).byID
   for (const issue of field.issues) {
-    const owner = store.issueOwnerByID.get(issue.id);
+    const owner = store.issueOwnerByID.get(issue.id)
     if (globalIssues.has(issue.id) || (owner !== undefined && owner !== replacingOwner)) {
-      return duplicateIssueID();
+      return duplicateIssueID()
     }
   }
-  return ok(true);
+  return ok(true)
 }
 
 function validateSourceReplacementOwnership<ID extends StableID>(
@@ -870,22 +870,22 @@ function validateSourceReplacementOwnership<ID extends StableID>(
   source: IssueSource,
   issues: readonly Issue<ID>[],
 ): Result<true> {
-  const store = fieldStoreOf(state);
-  const global = issueStoreOf(state);
+  const store = fieldStoreOf(state)
+  const global = issueStoreOf(state)
   for (const issue of issues) {
     if (global.byID.has(issue.id)) {
-      const existing = global.byID.get(issue.id);
-      if (existing?.source !== source) return duplicateIssueID();
+      const existing = global.byID.get(issue.id)
+      if (existing?.source !== source) return duplicateIssueID()
     }
-    const owner = store.issueOwnerByID.get(issue.id);
+    const owner = store.issueOwnerByID.get(issue.id)
     if (owner !== undefined) {
       const existing = getStoredField(store, owner)?.issues.find(
         (candidate) => candidate.id === issue.id,
-      );
-      if (existing?.source !== source) return duplicateIssueID();
+      )
+      if (existing?.source !== source) return duplicateIssueID()
     }
   }
-  return ok(true);
+  return ok(true)
 }
 
 function duplicateIssueID<T = never>(): Result<T> {
@@ -893,7 +893,7 @@ function duplicateIssueID<T = never>(): Result<T> {
     'transition-rejection',
     'form-issue-id-duplicate',
     'Form issue identifiers must be unique.',
-  );
+  )
 }
 
 function missingField<T = never>(): Result<T> {
@@ -901,7 +901,7 @@ function missingField<T = never>(): Result<T> {
     'transition-rejection',
     'form-field-id-missing',
     'The Form field does not exist.',
-  );
+  )
 }
 
 function update<ID extends StableID>(
@@ -911,7 +911,7 @@ function update<ID extends StableID>(
   return createMachineUpdate<State<ID>, Command<ID>, FormErrorCode>(
     state,
     commands,
-  ) as Result<CoreUpdate<ID>>;
+  ) as Result<CoreUpdate<ID>>
 }
 
 function invalidFieldOrder(): Result<never> {
@@ -919,12 +919,12 @@ function invalidFieldOrder(): Result<never> {
     'transition-rejection',
     'form-field-order-invalid',
     'Form field order must contain every registered field exactly once.',
-  );
+  )
 }
 
 function transitionError<T>(result: Result<T>): Result<never> {
   if (result.ok) {
-    return fail('internal-invariant', 'form-result-unexpected', 'Expected a failed result.');
+    return fail('internal-invariant', 'form-result-unexpected', 'Expected a failed result.')
   }
-  return fail('transition-rejection', result.error.code, result.error.message);
+  return fail('transition-rejection', result.error.code, result.error.message)
 }

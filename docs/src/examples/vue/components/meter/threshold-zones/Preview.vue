@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { MeterIndicator, MeterRoot, MeterTrack } from '@sectile/vue/meter';
-const capacity = ref(40);
+import { ref } from 'vue'
+import { MeterIndicator, MeterRoot, MeterTrack } from '@sectile/vue/meter'
+const capacity = ref(40)
 </script>
 
 <template>

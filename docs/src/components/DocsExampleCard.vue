@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { components, componentPath, examplePath, type ExampleDefinition } from '../examples/catalog.js';
-import DocsRouteLink from './DocsRouteLink.vue';
-import DocsExampleThumbnail from './DocsExampleThumbnail.vue';
-const props = defineProps<{ example: ExampleDefinition; componentIndex?: boolean; count: number }>();
-const destination = computed(() => props.componentIndex ? componentPath(props.example.subject) : examplePath(props.example));
-const description = computed(() => props.componentIndex ? components.find(entry => entry.subject === props.example.subject)?.description : props.example.description);
+import { computed } from 'vue'
+import { components, componentPath, examplePath, type ExampleDefinition } from '../examples/catalog.js'
+import DocsRouteLink from './DocsRouteLink.vue'
+import DocsExampleThumbnail from './DocsExampleThumbnail.vue'
+const props = defineProps<{ example: ExampleDefinition; componentIndex?: boolean; count: number }>()
+const destination = computed(() => props.componentIndex ? componentPath(props.example.subject) : examplePath(props.example))
+const description = computed(() => props.componentIndex ? components.find(entry => entry.subject === props.example.subject)?.description : props.example.description)
 </script>
 
 <template>

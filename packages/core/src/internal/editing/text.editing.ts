@@ -1,122 +1,122 @@
-import { unwrap } from '../../result.js';
-import type { ErrorClass, Result } from '../../shared.js';
-import { fail, isWellFormedUTF16, ok } from '../kernel/foundation.js';
-import { createMachineUpdate } from '../kernel/machine.js';
+import { unwrap } from '../../result.js'
+import type { ErrorClass, Result } from '../../shared.js'
+import { fail, isWellFormedUTF16, ok } from '../kernel/foundation.js'
+import { createMachineUpdate } from '../kernel/machine.js'
 
-export type TextSelectionDirection = 'none' | 'forward' | 'backward';
+export type TextSelectionDirection = 'none' | 'forward' | 'backward'
 
 export interface TextSelectionInput {
-  readonly anchorCodeUnitOffset: number;
-  readonly focusCodeUnitOffset: number;
+  readonly anchorCodeUnitOffset: number
+  readonly focusCodeUnitOffset: number
 }
 
 export interface TextSelection extends TextSelectionInput {
-  readonly startCodeUnitOffset: number;
-  readonly endCodeUnitOffset: number;
-  readonly direction: TextSelectionDirection;
+  readonly startCodeUnitOffset: number
+  readonly endCodeUnitOffset: number
+  readonly direction: TextSelectionDirection
 }
 
 export interface TextSnapshot {
-  readonly text: string;
-  readonly selection: TextSelection;
+  readonly text: string
+  readonly selection: TextSelection
 }
 
 export interface TextQueryOptions {
-  readonly trigger: string;
-  readonly maxQueryCodeUnits: number;
-  readonly allowInline?: boolean;
+  readonly trigger: string
+  readonly maxQueryCodeUnits: number
+  readonly allowInline?: boolean
 }
 export interface TextQuery {
-  readonly trigger: string;
-  readonly query: string;
-  readonly startCodeUnitOffset: number;
-  readonly endCodeUnitOffset: number;
+  readonly trigger: string
+  readonly query: string
+  readonly startCodeUnitOffset: number
+  readonly endCodeUnitOffset: number
 }
 
 export interface TextComposition {
-  readonly baseline: TextSnapshot;
-  readonly startCodeUnitOffset: number;
-  readonly endCodeUnitOffset: number;
-  readonly composingText: string;
+  readonly baseline: TextSnapshot
+  readonly startCodeUnitOffset: number
+  readonly endCodeUnitOffset: number
+  readonly composingText: string
 }
 
 export interface TextEditingState {
-  readonly snapshot: TextSnapshot;
-  readonly composition: TextComposition | null;
+  readonly snapshot: TextSnapshot
+  readonly composition: TextComposition | null
 }
 
 export function sameTextEditingState(
   left: TextEditingState,
   right: TextEditingState,
 ): boolean {
-  if (!sameSnapshot(left.snapshot, right.snapshot)) return false;
+  if (!sameSnapshot(left.snapshot, right.snapshot)) return false
   if (left.composition === null || right.composition === null) {
-    return left.composition === right.composition;
+    return left.composition === right.composition
   }
   return (
     sameSnapshot(left.composition.baseline, right.composition.baseline) &&
     left.composition.startCodeUnitOffset === right.composition.startCodeUnitOffset &&
     left.composition.endCodeUnitOffset === right.composition.endCodeUnitOffset &&
     left.composition.composingText === right.composition.composingText
-  );
+  )
 }
 
 export type TextEvent =
   | { readonly type: 'select'; readonly selection: TextSelectionInput }
   | {
-      readonly type: 'replace';
-      readonly startCodeUnitOffset: number;
-      readonly endCodeUnitOffset: number;
-      readonly text: string;
-      readonly selection: TextSelectionInput;
+      readonly type: 'replace'
+      readonly startCodeUnitOffset: number
+      readonly endCodeUnitOffset: number
+      readonly text: string
+      readonly selection: TextSelectionInput
     }
   | {
-      readonly type: 'composition-start';
-      readonly startCodeUnitOffset: number;
-      readonly endCodeUnitOffset: number;
-      readonly text: string;
-      readonly selection: TextSelectionInput;
+      readonly type: 'composition-start'
+      readonly startCodeUnitOffset: number
+      readonly endCodeUnitOffset: number
+      readonly text: string
+      readonly selection: TextSelectionInput
     }
   | {
-      readonly type: 'composition-update';
-      readonly text: string;
-      readonly selection: TextSelectionInput;
+      readonly type: 'composition-update'
+      readonly text: string
+      readonly selection: TextSelectionInput
     }
   | { readonly type: 'composition-commit' }
-  | { readonly type: 'composition-cancel' };
+  | { readonly type: 'composition-cancel' }
 
 export interface TextUpdate {
-  readonly state: TextEditingState;
-  readonly commands: readonly never[];
+  readonly state: TextEditingState
+  readonly commands: readonly never[]
 }
 
-type TextErrorClass = Extract<ErrorClass, 'construction' | 'transition-rejection'>;
+type TextErrorClass = Extract<ErrorClass, 'construction' | 'transition-rejection'>
 
-const canonicalTextStates = new WeakSet<object>();
-const textQueryWhitespace = /\s/u;
+const canonicalTextStates = new WeakSet<object>()
+const textQueryWhitespace = /\s/u
 
 export function isWellFormedPlainText(text: string): boolean {
-  return typeof text === 'string' && isWellFormedUTF16(text);
+  return typeof text === 'string' && isWellFormedUTF16(text)
 }
 
 export function isTextCodeUnitBoundary(text: string, offset: number): boolean {
-  if (!isWellFormedPlainText(text) || !Number.isSafeInteger(offset)) return false;
-  if (offset < 0 || offset > text.length) return false;
-  return isKnownTextCodeUnitBoundary(text, offset);
+  if (!isWellFormedPlainText(text) || !Number.isSafeInteger(offset)) return false
+  if (offset < 0 || offset > text.length) return false
+  return isKnownTextCodeUnitBoundary(text, offset)
 }
 
 export function createTextSnapshot(
   text: string,
   selection: TextSelectionInput,
 ): TextSnapshot {
-  return unwrap(tryCreateTextSnapshot(text, selection));
+  return unwrap(tryCreateTextSnapshot(text, selection))
 }
 
 export function tryCreateTextSnapshot(
   text: string,
   selection: TextSelectionInput,
 ): Result<TextSnapshot> {
-  return createSnapshot(text, selection, 'construction');
+  return createSnapshot(text, selection, 'construction')
 }
 
 export function createTextEditingState(
@@ -126,7 +126,7 @@ export function createTextEditingState(
     focusCodeUnitOffset: 0,
   },
 ): TextEditingState {
-  return unwrap(tryCreateTextEditingState(text, selection));
+  return unwrap(tryCreateTextEditingState(text, selection))
 }
 
 export function tryCreateTextEditingState(
@@ -136,70 +136,70 @@ export function tryCreateTextEditingState(
     focusCodeUnitOffset: 0,
   },
 ): Result<TextEditingState> {
-  const snapshot = createSnapshot(text, selection, 'construction');
-  return snapshot.ok ? ok(stateFromSnapshot(snapshot.value)) : snapshot;
+  const snapshot = createSnapshot(text, selection, 'construction')
+  return snapshot.ok ? ok(stateFromSnapshot(snapshot.value)) : snapshot
 }
 
 export function normalizeTextEditingState(
   state: TextEditingState,
 ): Result<TextEditingState> {
-  return normalizeEditingState(state, 'construction');
+  return normalizeEditingState(state, 'construction')
 }
 
 /** Project the current token without scanning an already canonical text source. */
 export function findTextQuery(state: TextEditingState, options: TextQueryOptions): Result<TextQuery | null> {
-  if (!isObject(options)) return fail('construction', 'invalid-text-query-options', 'Text query options must be an object.');
-  const { trigger, maxQueryCodeUnits, allowInline = false } = options;
+  if (!isObject(options)) return fail('construction', 'invalid-text-query-options', 'Text query options must be an object.')
+  const { trigger, maxQueryCodeUnits, allowInline = false } = options
   if (typeof trigger !== 'string' || trigger.length === 0 || !isWellFormedPlainText(trigger) || textQueryWhitespace.test(trigger)
     || !Number.isSafeInteger(maxQueryCodeUnits) || maxQueryCodeUnits < 0 || typeof allowInline !== 'boolean') {
-    return fail('construction', 'invalid-text-query-options', 'Text queries require a plain nonwhitespace trigger, nonnegative UTF-16 query ceiling and boolean inline policy.');
+    return fail('construction', 'invalid-text-query-options', 'Text queries require a plain nonwhitespace trigger, nonnegative UTF-16 query ceiling and boolean inline policy.')
   }
-  const normalized = normalizeEditingState(state, 'construction');
-  if (!normalized.ok) return normalized;
-  const current = normalized.value, { text, selection } = current.snapshot;
-  if (current.composition !== null || selection.anchorCodeUnitOffset !== selection.focusCodeUnitOffset) return ok(null);
-  const end = selection.focusCodeUnitOffset;
-  let floor = Math.max(0, end - maxQueryCodeUnits - trigger.length);
-  if (!isKnownTextCodeUnitBoundary(text, floor)) floor++;
-  let start = end;
+  const normalized = normalizeEditingState(state, 'construction')
+  if (!normalized.ok) return normalized
+  const current = normalized.value, { text, selection } = current.snapshot
+  if (current.composition !== null || selection.anchorCodeUnitOffset !== selection.focusCodeUnitOffset) return ok(null)
+  const end = selection.focusCodeUnitOffset
+  let floor = Math.max(0, end - maxQueryCodeUnits - trigger.length)
+  if (!isKnownTextCodeUnitBoundary(text, floor)) floor++
+  let start = end
   // Copy only bounded characters: a query must not borrow a slice of the full source.
-  const units: string[] = [];
+  const units: string[] = []
   while (start > floor) {
-    const unit = text.charAt(start - 1);
-    if (textQueryWhitespace.test(unit)) break;
-    units.push(unit); start--;
+    const unit = text.charAt(start - 1)
+    if (textQueryWhitespace.test(unit)) break
+    units.push(unit); start--
   }
-  if (!allowInline && start > 0 && !textQueryWhitespace.test(text.charAt(start - 1))) return ok(null);
-  const token = units.reverse().join('');
-  const offset = allowInline ? token.lastIndexOf(trigger) : token.startsWith(trigger) ? 0 : -1;
-  if (offset < 0) return ok(null);
-  const query = token.slice(offset + trigger.length);
-  if (query.length > maxQueryCodeUnits) return ok(null);
-  return ok(Object.freeze({ trigger, query, startCodeUnitOffset: start + offset, endCodeUnitOffset: end }));
+  if (!allowInline && start > 0 && !textQueryWhitespace.test(text.charAt(start - 1))) return ok(null)
+  const token = units.reverse().join('')
+  const offset = allowInline ? token.lastIndexOf(trigger) : token.startsWith(trigger) ? 0 : -1
+  if (offset < 0) return ok(null)
+  const query = token.slice(offset + trigger.length)
+  if (query.length > maxQueryCodeUnits) return ok(null)
+  return ok(Object.freeze({ trigger, query, startCodeUnitOffset: start + offset, endCodeUnitOffset: end }))
 }
 
 export function applyTextEvent(
   state: TextEditingState,
   event: TextEvent,
 ): Result<TextUpdate> {
-  const normalized = normalizeEditingState(state, 'transition-rejection');
-  if (!normalized.ok) return normalized;
+  const normalized = normalizeEditingState(state, 'transition-rejection')
+  if (!normalized.ok) return normalized
   if (!isObject(event) || typeof event.type !== 'string') {
     return fail(
       'transition-rejection',
       'invalid-text-event',
       'Text event must be a supported discriminated event object.',
-    );
+    )
   }
 
-  let next: Result<TextEditingState>;
+  let next: Result<TextEditingState>
   switch (event.type) {
     case 'select': {
-      const snapshot = createSnapshot(normalized.value.snapshot.text, event.selection, 'transition-rejection', true);
+      const snapshot = createSnapshot(normalized.value.snapshot.text, event.selection, 'transition-rejection', true)
       next = snapshot.ok
         ? ok(sameSnapshot(normalized.value.snapshot, snapshot.value) ? normalized.value : textEditingState(snapshot.value, normalized.value.composition))
-        : snapshot;
-      break;
+        : snapshot
+      break
     }
     case 'replace':
       next = replaceTextState(
@@ -208,8 +208,8 @@ export function applyTextEvent(
         event.endCodeUnitOffset,
         event.text,
         event.selection,
-      );
-      break;
+      )
+      break
     case 'composition-start':
       next = startTextComposition(
         normalized.value,
@@ -217,31 +217,31 @@ export function applyTextEvent(
         event.endCodeUnitOffset,
         event.text,
         event.selection,
-      );
-      break;
+      )
+      break
     case 'composition-update':
       next = updateTextComposition(
         normalized.value,
         event.text,
         event.selection,
-      );
-      break;
+      )
+      break
     case 'composition-commit':
-      next = commitTextComposition(normalized.value);
-      break;
+      next = commitTextComposition(normalized.value)
+      break
     case 'composition-cancel':
-      next = cancelTextComposition(normalized.value);
-      break;
+      next = cancelTextComposition(normalized.value)
+      break
     default:
       return fail(
         'transition-rejection',
         'invalid-text-event',
         'Text event type is not supported.',
-      );
+      )
   }
   return next.ok
     ? createMachineUpdate<TextEditingState, never>(next.value)
-    : next;
+    : next
 }
 
 export function slicePlainText(
@@ -249,10 +249,10 @@ export function slicePlainText(
   startCodeUnitOffset: number,
   endCodeUnitOffset: number,
 ): Result<string> {
-  const range = validateRange(text, startCodeUnitOffset, endCodeUnitOffset, 'construction');
+  const range = validateRange(text, startCodeUnitOffset, endCodeUnitOffset, 'construction')
   return range.ok
     ? ok(text.slice(startCodeUnitOffset, endCodeUnitOffset))
-    : range;
+    : range
 }
 
 export function replacePlainText(
@@ -267,7 +267,7 @@ export function replacePlainText(
     endCodeUnitOffset,
     replacement,
     'construction',
-  );
+  )
 }
 
 export function replaceTextState(
@@ -282,7 +282,7 @@ export function replaceTextState(
       'transition-rejection',
       'composition-active',
       'Stable replacement requires composition to be inactive.',
-    );
+    )
   }
   const replaced = replaceChecked(
     state.snapshot.text,
@@ -291,11 +291,11 @@ export function replaceTextState(
     replacement,
     'transition-rejection',
     canonicalTextStates.has(state),
-  );
-  if (!replaced.ok) return replaced;
-  const snapshot = createSnapshot(replaced.value, selection, 'transition-rejection', true);
-  if (!snapshot.ok) return snapshot;
-  return ok(sameSnapshot(state.snapshot, snapshot.value) ? state : stateFromSnapshot(snapshot.value));
+  )
+  if (!replaced.ok) return replaced
+  const snapshot = createSnapshot(replaced.value, selection, 'transition-rejection', true)
+  if (!snapshot.ok) return snapshot
+  return ok(sameSnapshot(state.snapshot, snapshot.value) ? state : stateFromSnapshot(snapshot.value))
 }
 
 export function startTextComposition(
@@ -310,7 +310,7 @@ export function startTextComposition(
       'transition-rejection',
       'composition-active',
       'A text composition is already active.',
-    );
+    )
   }
   const projected = replaceChecked(
     state.snapshot.text,
@@ -319,17 +319,17 @@ export function startTextComposition(
     composingText,
     'transition-rejection',
     canonicalTextStates.has(state),
-  );
-  if (!projected.ok) return projected;
-  const snapshot = createSnapshot(projected.value, selection, 'transition-rejection', true);
-  if (!snapshot.ok) return snapshot;
+  )
+  if (!projected.ok) return projected
+  const snapshot = createSnapshot(projected.value, selection, 'transition-rejection', true)
+  if (!snapshot.ok) return snapshot
   const composition = freezeComposition({
     baseline: state.snapshot,
     startCodeUnitOffset,
     endCodeUnitOffset,
     composingText,
-  });
-  return ok(textEditingState(snapshot.value, composition));
+  })
+  return ok(textEditingState(snapshot.value, composition))
 }
 
 export function updateTextComposition(
@@ -337,13 +337,13 @@ export function updateTextComposition(
   composingText: string,
   selection: TextSelectionInput,
 ): Result<TextEditingState> {
-  const current = state.composition;
+  const current = state.composition
   if (current === null) {
     return fail(
       'transition-rejection',
       'composition-inactive',
       'Text composition update requires an active composition.',
-    );
+    )
   }
   const projected = replaceChecked(
     current.baseline.text,
@@ -352,12 +352,12 @@ export function updateTextComposition(
     composingText,
     'transition-rejection',
     canonicalTextStates.has(state),
-  );
-  if (!projected.ok) return projected;
-  const snapshot = createSnapshot(projected.value, selection, 'transition-rejection', true);
-  if (!snapshot.ok) return snapshot;
-  const composition = freezeComposition({ ...current, composingText });
-  return ok(textEditingState(snapshot.value, composition));
+  )
+  if (!projected.ok) return projected
+  const snapshot = createSnapshot(projected.value, selection, 'transition-rejection', true)
+  if (!snapshot.ok) return snapshot
+  const composition = freezeComposition({ ...current, composingText })
+  return ok(textEditingState(snapshot.value, composition))
 }
 
 export function commitTextComposition(state: TextEditingState): Result<TextEditingState> {
@@ -366,9 +366,9 @@ export function commitTextComposition(state: TextEditingState): Result<TextEditi
       'transition-rejection',
       'composition-inactive',
       'Text composition commit requires an active composition.',
-    );
+    )
   }
-  return ok(stateFromSnapshot(state.snapshot));
+  return ok(stateFromSnapshot(state.snapshot))
 }
 
 export function cancelTextComposition(state: TextEditingState): Result<TextEditingState> {
@@ -377,9 +377,9 @@ export function cancelTextComposition(state: TextEditingState): Result<TextEditi
       'transition-rejection',
       'composition-inactive',
       'Text composition cancel requires an active composition.',
-    );
+    )
   }
-  return ok(stateFromSnapshot(state.composition.baseline));
+  return ok(stateFromSnapshot(state.composition.baseline))
 }
 
 function createSnapshot(
@@ -389,66 +389,66 @@ function createSnapshot(
   textIsCanonical = false,
 ): Result<TextSnapshot> {
   if (!textIsCanonical && !isWellFormedPlainText(text)) {
-    return fail(errorClass, 'ill-formed-text', 'Plain text must be a well-formed UTF-16 string.');
+    return fail(errorClass, 'ill-formed-text', 'Plain text must be a well-formed UTF-16 string.')
   }
   if (!isObject(selection)) {
     return fail(
       errorClass,
       'invalid-text-selection',
       'Text selection must provide anchor and focus code-unit offsets.',
-    );
+    )
   }
-  const anchor = selection.anchorCodeUnitOffset;
-  const focus = selection.focusCodeUnitOffset;
+  const anchor = selection.anchorCodeUnitOffset
+  const focus = selection.focusCodeUnitOffset
   const anchorError = validateOffset(
     text,
     anchor,
     'anchorCodeUnitOffset',
     errorClass,
-  );
-  if (anchorError !== null) return anchorError;
+  )
+  if (anchorError !== null) return anchorError
   const focusError = validateOffset(
     text,
     focus,
     'focusCodeUnitOffset',
     errorClass,
-  );
-  if (focusError !== null) return focusError;
+  )
+  if (focusError !== null) return focusError
   const textSelection: TextSelection = Object.freeze({
     anchorCodeUnitOffset: anchor,
     focusCodeUnitOffset: focus,
     startCodeUnitOffset: Math.min(anchor, focus),
     endCodeUnitOffset: Math.max(anchor, focus),
     direction: anchor === focus ? 'none' : anchor < focus ? 'forward' : 'backward',
-  });
-  return ok(Object.freeze({ text, selection: textSelection }));
+  })
+  return ok(Object.freeze({ text, selection: textSelection }))
 }
 
 function normalizeEditingState(
   state: TextEditingState,
   errorClass: TextErrorClass,
 ): Result<TextEditingState> {
-  if (isObject(state) && canonicalTextStates.has(state)) return ok(state);
+  if (isObject(state) && canonicalTextStates.has(state)) return ok(state)
   if (!isObject(state)) {
-    return fail(errorClass, 'invalid-text-state', 'Text editing state must be an object.');
+    return fail(errorClass, 'invalid-text-state', 'Text editing state must be an object.')
   }
-  const snapshot = normalizeSnapshot(state.snapshot, errorClass);
-  if (!snapshot.ok) return snapshot;
-  const composition = state.composition;
-  if (composition === null) return ok(stateFromSnapshot(snapshot.value));
+  const snapshot = normalizeSnapshot(state.snapshot, errorClass)
+  if (!snapshot.ok) return snapshot
+  const composition = state.composition
+  if (composition === null) return ok(stateFromSnapshot(snapshot.value))
   if (!isObject(composition)) {
     return fail(
       errorClass,
       'invalid-text-composition',
       'Text composition must be null or a composition snapshot.',
-    );
+    )
   }
-  const baselineInput = composition.baseline;
-  const startCodeUnitOffset = composition.startCodeUnitOffset;
-  const endCodeUnitOffset = composition.endCodeUnitOffset;
-  const composingText = composition.composingText;
-  const baseline = normalizeSnapshot(baselineInput, errorClass);
-  if (!baseline.ok) return baseline;
+  const baselineInput = composition.baseline
+  const startCodeUnitOffset = composition.startCodeUnitOffset
+  const endCodeUnitOffset = composition.endCodeUnitOffset
+  const composingText = composition.composingText
+  const baseline = normalizeSnapshot(baselineInput, errorClass)
+  if (!baseline.ok) return baseline
   const projected = replaceChecked(
     baseline.value.text,
     startCodeUnitOffset,
@@ -456,14 +456,14 @@ function normalizeEditingState(
     composingText,
     errorClass,
     true,
-  );
-  if (!projected.ok) return projected;
+  )
+  if (!projected.ok) return projected
   if (projected.value !== snapshot.value.text) {
     return fail(
       errorClass,
       'inconsistent-composition-snapshot',
       'Text composition snapshot must equal its baseline replacement.',
-    );
+    )
   }
   return ok(textEditingState(
     snapshot.value,
@@ -473,7 +473,7 @@ function normalizeEditingState(
       endCodeUnitOffset,
       composingText,
     }),
-  ));
+  ))
 }
 
 function normalizeSnapshot(
@@ -481,9 +481,9 @@ function normalizeSnapshot(
   errorClass: TextErrorClass,
 ): Result<TextSnapshot> {
   if (!isObject(snapshot)) {
-    return fail(errorClass, 'invalid-text-snapshot', 'Text snapshot must be an object.');
+    return fail(errorClass, 'invalid-text-snapshot', 'Text snapshot must be an object.')
   }
-  return createSnapshot(snapshot.text, snapshot.selection, errorClass);
+  return createSnapshot(snapshot.text, snapshot.selection, errorClass)
 }
 
 function replaceChecked(
@@ -496,18 +496,18 @@ function replaceChecked(
 ): Result<string> {
   const range = sourceIsCanonical
     ? validateKnownTextRange(text, startCodeUnitOffset, endCodeUnitOffset, errorClass)
-    : validateRange(text, startCodeUnitOffset, endCodeUnitOffset, errorClass);
-  if (!range.ok) return range;
+    : validateRange(text, startCodeUnitOffset, endCodeUnitOffset, errorClass)
+  if (!range.ok) return range
   if (!isWellFormedPlainText(replacement)) {
     return fail(
       errorClass,
       'ill-formed-replacement',
       'Replacement text must be a well-formed UTF-16 string.',
-    );
+    )
   }
   return ok(
     text.slice(0, startCodeUnitOffset) + replacement + text.slice(endCodeUnitOffset),
-  );
+  )
 }
 
 function validateRange(
@@ -517,9 +517,9 @@ function validateRange(
   errorClass: TextErrorClass,
 ): Result<true> {
   if (!isWellFormedPlainText(text)) {
-    return fail(errorClass, 'ill-formed-text', 'Plain text must be a well-formed UTF-16 string.');
+    return fail(errorClass, 'ill-formed-text', 'Plain text must be a well-formed UTF-16 string.')
   }
-  return validateKnownTextRange(text, startCodeUnitOffset, endCodeUnitOffset, errorClass);
+  return validateKnownTextRange(text, startCodeUnitOffset, endCodeUnitOffset, errorClass)
 }
 
 function validateKnownTextRange(
@@ -528,19 +528,19 @@ function validateKnownTextRange(
   endCodeUnitOffset: number,
   errorClass: TextErrorClass,
 ): Result<true> {
-  const startError = validateOffset(text, startCodeUnitOffset, 'startCodeUnitOffset', errorClass);
-  if (startError !== null) return startError;
-  const endError = validateOffset(text, endCodeUnitOffset, 'endCodeUnitOffset', errorClass);
-  if (endError !== null) return endError;
+  const startError = validateOffset(text, startCodeUnitOffset, 'startCodeUnitOffset', errorClass)
+  if (startError !== null) return startError
+  const endError = validateOffset(text, endCodeUnitOffset, 'endCodeUnitOffset', errorClass)
+  if (endError !== null) return endError
   if (startCodeUnitOffset > endCodeUnitOffset) {
     return fail(
       errorClass,
       'invalid-text-range',
       'Text replacement start must not exceed its end.',
       { startCodeUnitOffset, endCodeUnitOffset },
-    );
+    )
   }
-  return ok(true);
+  return ok(true)
 }
 
 function validateOffset(
@@ -555,7 +555,7 @@ function validateOffset(
       'invalid-text-offset',
       `${name} must be a safe UTF-16 code-unit offset within the text.`,
       { [name]: offset, codeUnitLength: text.length },
-    );
+    )
   }
   if (!isKnownTextCodeUnitBoundary(text, offset)) {
     return fail(
@@ -563,26 +563,26 @@ function validateOffset(
       'surrogate-boundary',
       `${name} must not split a UTF-16 surrogate pair.`,
       { [name]: offset },
-    );
+    )
   }
-  return null;
+  return null
 }
 
 function stateFromSnapshot(snapshot: TextSnapshot): TextEditingState {
-  return textEditingState(snapshot, null);
+  return textEditingState(snapshot, null)
 }
 
 function textEditingState(
   snapshot: TextSnapshot,
   composition: TextComposition | null,
 ): TextEditingState {
-  const state = Object.freeze({ snapshot, composition });
-  canonicalTextStates.add(state);
-  return state;
+  const state = Object.freeze({ snapshot, composition })
+  canonicalTextStates.add(state)
+  return state
 }
 
 function freezeComposition(composition: TextComposition): TextComposition {
-  return Object.freeze(composition);
+  return Object.freeze(composition)
 }
 
 function sameSnapshot(left: TextSnapshot, right: TextSnapshot): boolean {
@@ -590,22 +590,22 @@ function sameSnapshot(left: TextSnapshot, right: TextSnapshot): boolean {
     left.text === right.text &&
     left.selection.anchorCodeUnitOffset === right.selection.anchorCodeUnitOffset &&
     left.selection.focusCodeUnitOffset === right.selection.focusCodeUnitOffset
-  );
+  )
 }
 
 function isHighSurrogate(code: number): boolean {
-  return code >= 0xd800 && code <= 0xdbff;
+  return code >= 0xd800 && code <= 0xdbff
 }
 
 function isLowSurrogate(code: number): boolean {
-  return code >= 0xdc00 && code <= 0xdfff;
+  return code >= 0xdc00 && code <= 0xdfff
 }
 
 function isKnownTextCodeUnitBoundary(text: string, offset: number): boolean {
-  if (offset === 0 || offset === text.length) return true;
-  return !(isHighSurrogate(text.charCodeAt(offset - 1)) && isLowSurrogate(text.charCodeAt(offset)));
+  if (offset === 0 || offset === text.length) return true
+  return !(isHighSurrogate(text.charCodeAt(offset - 1)) && isLowSurrogate(text.charCodeAt(offset)))
 }
 
 function isObject(value: unknown): value is object {
-  return typeof value === 'object' && value !== null;
+  return typeof value === 'object' && value !== null
 }

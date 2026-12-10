@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   SpinButtonDecrement,
   SpinButtonIncrement,
   SpinButtonInput,
   SpinButtonRoot,
-} from '@sectile/vue/spin-button';
-const quantity = ref('3');
+} from '@sectile/vue/spin-button'
+const quantity = ref('3')
 </script>
 
 <template>

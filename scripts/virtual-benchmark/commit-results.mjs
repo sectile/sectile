@@ -1,39 +1,39 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { resolve } from 'node:path';
-import { normalizeMutationResult } from './result-normalization.mjs';
-import { assertCompatibleSource, mergeRuns } from './source-metadata.mjs';
-import { root as repoRoot } from '../lib/repository.mjs';
+import { readFile, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { resolve } from 'node:path'
+import { normalizeMutationResult } from './result-normalization.mjs'
+import { assertCompatibleSource, mergeRuns } from './source-metadata.mjs'
+import { root as repoRoot } from '../lib/repository.mjs'
 
-const packageRoot = resolve(repoRoot, 'benchmarks/virtual-ecosystem');
-const args = process.argv.slice(2);
-const baselineOnly = args.includes('--baseline-only');
-const mergeBaseline = args.includes('--merge-baseline');
-const mergeMutations = args.includes('--merge-mutations');
-const inputPath = resolve(args.find((argument) => !argument.startsWith('--')) ?? resolve(tmpdir(), 'sectile-virtual-benchmark.json'));
-const fullRawOutputPath = resolve(packageRoot, 'results/chrome-151-macos-arm64.json');
-const baselineRawOutputPath = resolve(packageRoot, 'results/chrome-151-macos-arm64-baseline.json');
-const layoutRawOutputPath = resolve(packageRoot, 'results/chrome-151-macos-arm64-layouts.json');
-const incomingReport = JSON.parse(await readFile(inputPath, 'utf8'));
+const packageRoot = resolve(repoRoot, 'benchmarks/virtual-ecosystem')
+const args = process.argv.slice(2)
+const baselineOnly = args.includes('--baseline-only')
+const mergeBaseline = args.includes('--merge-baseline')
+const mergeMutations = args.includes('--merge-mutations')
+const inputPath = resolve(args.find((argument) => !argument.startsWith('--')) ?? resolve(tmpdir(), 'sectile-virtual-benchmark.json'))
+const fullRawOutputPath = resolve(packageRoot, 'results/chrome-151-macos-arm64.json')
+const baselineRawOutputPath = resolve(packageRoot, 'results/chrome-151-macos-arm64-baseline.json')
+const layoutRawOutputPath = resolve(packageRoot, 'results/chrome-151-macos-arm64-layouts.json')
+const incomingReport = JSON.parse(await readFile(inputPath, 'utf8'))
 if ([baselineOnly, mergeBaseline, mergeMutations].filter(Boolean).length > 1) {
-  throw new Error('--baseline-only, --merge-baseline, and --merge-mutations are mutually exclusive.');
+  throw new Error('--baseline-only, --merge-baseline, and --merge-mutations are mutually exclusive.')
 }
 const previousReport = mergeBaseline || mergeMutations
   ? JSON.parse(await readFile(fullRawOutputPath, 'utf8'))
-  : undefined;
+  : undefined
 if (previousReport !== undefined) {
-  assertCompatibleConditions(previousReport, incomingReport);
-  assertCompatibleSource(previousReport, incomingReport);
+  assertCompatibleConditions(previousReport, incomingReport)
+  assertCompatibleSource(previousReport, incomingReport)
 }
 if (baselineOnly && incomingReport.mutationResults.length !== 0) {
-  throw new Error('A baseline-only report must not contain mutation results.');
+  throw new Error('A baseline-only report must not contain mutation results.')
 }
-if (baselineOnly) assertCompleteBaselineReport(incomingReport);
+if (baselineOnly) assertCompleteBaselineReport(incomingReport)
 if (mergeMutations && incomingReport.mutationResults.length === 0) {
-  throw new Error('A mutation merge report must contain at least one mutation result.');
+  throw new Error('A mutation merge report must contain at least one mutation result.')
 }
-const normalizedIncoming = normalizeReport(incomingReport);
-const normalizedPrevious = previousReport === undefined ? undefined : normalizeReport(previousReport);
+const normalizedIncoming = normalizeReport(incomingReport)
+const normalizedPrevious = previousReport === undefined ? undefined : normalizeReport(previousReport)
 const report = baselineOnly
   ? normalizedIncoming
   : mergeBaseline
@@ -68,26 +68,26 @@ const report = baselineOnly
         source: normalizedIncoming.source,
         runs: mergeRuns(normalizedPrevious, normalizedIncoming),
       }
-  : normalizedIncoming;
+  : normalizedIncoming
 const conditions = {
   ...report.conditions,
   mutations: {
     ...report.conditions.mutations,
     recovery: 'every frame after the mutation becomes observable is checked; recovery within 200ms is responsive, recovery from 200ms through 500ms is slow, and no correct frame within 500ms is a hard failure; an unchanged incorrect layout can fail earlier at the stable-failure threshold',
   },
-};
+}
 
 const rawReport = {
   ...report,
   conditions,
-};
-const layoutBundle = await readJsonIfExists(layoutRawOutputPath);
-const layoutReports = layoutBundle?.reports ?? [];
-for (const layoutReport of layoutReports) assertCompatibleSource(rawReport, layoutReport);
-const layoutBaselineResults = layoutReports.flatMap((layoutReport) => layoutReport.layoutResults ?? []);
-const layoutBaselineFailures = layoutReports.flatMap((layoutReport) => layoutReport.layoutFailures ?? []);
-const layoutMutationResults = layoutReports.flatMap((layoutReport) => layoutReport.layoutMutationResults ?? []);
-const benchmarkRuns = mergeRuns(report, ...layoutReports);
+}
+const layoutBundle = await readJsonIfExists(layoutRawOutputPath)
+const layoutReports = layoutBundle?.reports ?? []
+for (const layoutReport of layoutReports) assertCompatibleSource(rawReport, layoutReport)
+const layoutBaselineResults = layoutReports.flatMap((layoutReport) => layoutReport.layoutResults ?? [])
+const layoutBaselineFailures = layoutReports.flatMap((layoutReport) => layoutReport.layoutFailures ?? [])
+const layoutMutationResults = layoutReports.flatMap((layoutReport) => layoutReport.layoutMutationResults ?? [])
+const benchmarkRuns = mergeRuns(report, ...layoutReports)
 
 const baselineResults = report.baselineResults.map((result) => ({
   runIds: result.runIds,
@@ -118,7 +118,7 @@ const baselineResults = report.baselineResults.map((result) => ({
   completedRounds: result.completedRounds,
   plannedRounds: result.plannedRounds,
   earlyStopReason: result.earlyStopReason,
-}));
+}))
 
 const baselineFailures = (report.baselineFailures ?? []).map((failure) => ({
   runIds: [...new Set((report.baselineFailures ?? [])
@@ -134,11 +134,11 @@ const baselineFailures = (report.baselineFailures ?? []).map((failure) => ({
   message: failure.message,
 })).filter((failure, index, failures) => failures.findIndex((candidate) => (
   candidate.rowProfile === failure.rowProfile && candidate.mode === failure.mode && candidate.library === failure.library
-)) === index);
+)) === index)
 
 const mutationReport = baselineOnly
   ? normalizeReport(JSON.parse(await readFile(fullRawOutputPath, 'utf8')))
-  : report;
+  : report
 const mutationResults = mutationReport.mutationResults.map((result) => ({
   runIds: result.runIds,
   rowProfile: result.rowProfile,
@@ -168,42 +168,42 @@ const mutationResults = mutationReport.mutationResults.map((result) => ({
   earlyStopReason: result.earlyStopReason ?? null,
   heightHandling: result.heightHandling,
   failureCodes: [...new Set(result.failures.map((failure) => failure.code))],
-}));
+}))
 
 await writeFile(
   baselineOnly ? baselineRawOutputPath : fullRawOutputPath,
   `${JSON.stringify(rawReport, null, 2)}\n`,
   'utf8',
-);
+)
 
-console.log(`Wrote ${baselineOnly ? baselineRawOutputPath : fullRawOutputPath}`);
+console.log(`Wrote ${baselineOnly ? baselineRawOutputPath : fullRawOutputPath}`)
 
 function mergeMutationResults(previousResults, incomingResults) {
-  const incomingByKey = new Map(incomingResults.map((result) => [mutationKey(result), result]));
-  const merged = previousResults.map((result) => incomingByKey.get(mutationKey(result)) ?? result);
-  const previousKeys = new Set(previousResults.map(mutationKey));
+  const incomingByKey = new Map(incomingResults.map((result) => [mutationKey(result), result]))
+  const merged = previousResults.map((result) => incomingByKey.get(mutationKey(result)) ?? result)
+  const previousKeys = new Set(previousResults.map(mutationKey))
   for (const result of incomingResults) {
-    if (!previousKeys.has(mutationKey(result))) merged.push(result);
+    if (!previousKeys.has(mutationKey(result))) merged.push(result)
   }
-  return merged;
+  return merged
 }
 
 function mergeBaselineResults(previousResults, incomingResults) {
-  const incomingByKey = new Map(incomingResults.map((result) => [baselineKey(result), result]));
-  const merged = previousResults.map((result) => incomingByKey.get(baselineKey(result)) ?? result);
-  const previousKeys = new Set(previousResults.map(baselineKey));
+  const incomingByKey = new Map(incomingResults.map((result) => [baselineKey(result), result]))
+  const merged = previousResults.map((result) => incomingByKey.get(baselineKey(result)) ?? result)
+  const previousKeys = new Set(previousResults.map(baselineKey))
   for (const result of incomingResults) {
-    if (!previousKeys.has(baselineKey(result))) merged.push(result);
+    if (!previousKeys.has(baselineKey(result))) merged.push(result)
   }
-  return merged;
+  return merged
 }
 
 function baselineKey(result) {
-  return `${result.rowProfile}\u0000${result.mode}\u0000${result.library}`;
+  return `${result.rowProfile}\u0000${result.mode}\u0000${result.library}`
 }
 
 function mutationKey(result) {
-  return `${result.rowProfile}\u0000${result.library}\u0000${result.sizeMode}\u0000${result.operation}\u0000${result.location}`;
+  return `${result.rowProfile}\u0000${result.library}\u0000${result.sizeMode}\u0000${result.operation}\u0000${result.location}`
 }
 
 function assertCompatibleConditions(previous, incoming) {
@@ -212,31 +212,31 @@ function assertCompatibleConditions(previous, incoming) {
     itemCount: previous.conditions?.itemCount,
     contentCorpusVersion: previous.conditions?.contentCorpusVersion,
     viewport: previous.conditions?.viewport,
-  });
+  })
   const incomingKey = JSON.stringify({
     protocolVersion: incoming.protocolVersion,
     itemCount: incoming.conditions?.itemCount,
     contentCorpusVersion: incoming.conditions?.contentCorpusVersion,
     viewport: incoming.conditions?.viewport,
-  });
+  })
   if (previousKey !== incomingKey) {
-    throw new Error('Cannot merge benchmark reports from different protocols or geometry conditions. Run and commit the complete suite.');
+    throw new Error('Cannot merge benchmark reports from different protocols or geometry conditions. Run and commit the complete suite.')
   }
 }
 
 function normalizeReport(report) {
-  const profile = report.conditions?.rowProfile ?? 'uniform';
+  const profile = report.conditions?.rowProfile ?? 'uniform'
   const rowProfiles = {
     ...(report.conditions?.rowProfiles ?? {}),
     [profile]: profileConditions(report.conditions),
-  };
+  }
   return {
     ...report,
     baselineResults: (report.baselineResults ?? []).map((result) => ({ rowProfile: result.rowProfile ?? profile, ...result })),
     baselineFailures: (report.baselineFailures ?? []).map((result) => ({ rowProfile: result.rowProfile ?? profile, ...result })),
     mutationResults: (report.mutationResults ?? []).map((result) => normalizeMutationResult({ rowProfile: result.rowProfile ?? profile, ...result })),
     conditions: { ...report.conditions, rowProfile: profile, rowProfiles },
-  };
+  }
 }
 
 function profileConditions(conditions = {}) {
@@ -251,28 +251,28 @@ function profileConditions(conditions = {}) {
       maximum: conditions.actualRowHeight ?? 72,
       distinct: 1,
     },
-  };
+  }
 }
 
 function mergeProfileConditions(previous, incoming) {
-  return { ...(previous.conditions.rowProfiles ?? {}), ...(incoming.conditions.rowProfiles ?? {}) };
+  return { ...(previous.conditions.rowProfiles ?? {}), ...(incoming.conditions.rowProfiles ?? {}) }
 }
 
 function assertCompleteBaselineReport(report) {
   const profiles = new Set([
     ...(report.baselineResults ?? []).map((result) => result.rowProfile),
     ...(report.baselineFailures ?? []).map((failure) => failure.rowProfile),
-  ]);
+  ])
   if (!profiles.has('uniform') || !profiles.has('heterogeneous')) {
-    throw new Error('A committed baseline report must contain both row profiles. Merge both baseline shards first.');
+    throw new Error('A committed baseline report must contain both row profiles. Merge both baseline shards first.')
   }
 }
 
 async function readJsonIfExists(path) {
   try {
-    return JSON.parse(await readFile(path, 'utf8'));
+    return JSON.parse(await readFile(path, 'utf8'))
   } catch (error) {
-    if (error?.code === 'ENOENT') return undefined;
-    throw error;
+    if (error?.code === 'ENOENT') return undefined
+    throw error
   }
 }

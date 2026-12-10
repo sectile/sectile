@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Primitive } from '@sectile/vue/primitive';
+import { Primitive } from '@sectile/vue/primitive'
 </script>
 
 <template><Primitive as="section" class="docs-prose-section"><slot /></Primitive></template>

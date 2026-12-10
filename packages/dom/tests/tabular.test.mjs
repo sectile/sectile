@@ -1,18 +1,18 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import { readFile } from 'node:fs/promises';
-import { Window } from 'happy-dom';
-import { createClientTabularSource, resolveClientTabularRequest } from '@sectile/tabular/source';
-import { createDataTreeGridVirtualAdapter } from '@sectile/tabular/virtual';
-import { createDataTable, getDataTableCellAttributes, getDataTableHeaderCellAttributes } from '../.verification-dist/tabular/data-table.js';
-import { createDataGrid, getTabularGridColumnHeaderAttributes, tryCreateDataGrid } from '../.verification-dist/tabular/data-grid.js';
-import { createDataTreeGrid } from '../.verification-dist/tabular/data-tree-grid.js';
-import manifest from '../package.json' with { type: 'json' };
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFile } from 'node:fs/promises'
+import { Window } from 'happy-dom'
+import { createClientTabularSource, resolveClientTabularRequest } from '@sectile/tabular/source'
+import { createDataTreeGridVirtualAdapter } from '@sectile/tabular/virtual'
+import { createDataTable, getDataTableCellAttributes, getDataTableHeaderCellAttributes } from '../.verification-dist/tabular/data-table.js'
+import { createDataGrid, getTabularGridColumnHeaderAttributes, tryCreateDataGrid } from '../.verification-dist/tabular/data-grid.js'
+import { createDataTreeGrid } from '../.verification-dist/tabular/data-tree-grid.js'
+import manifest from '../package.json' with { type: 'json' }
 
 const columns = [
   { id: 'name', label: 'Name', capabilities: ['sort', 'filter', 'edit'], headerNodeID: 'header:name' },
   { id: 'score', label: 'Score', capabilities: ['sort'], headerNodeID: 'header:score' },
-];
+]
 
 function clientResponse(controller, records = [
   { id: 'r1', name: 'Alpha', score: 1 },
@@ -23,21 +23,21 @@ function clientResponse(controller, records = [
     columnSchema,
     getRowID: (record) => record.id,
     getValue: (record, columnID) => record[columnID],
-  });
+  })
   const request = controller.getSnapshot().state?.requestState.pendingRequest
-    ?? controller.getSnapshot().tabular.state.requestState.pendingRequest;
-  assert.notEqual(request, null);
-  const response = resolveClientTabularRequest(source, request);
-  assert.equal(response.ok, true);
-  return response.value;
+    ?? controller.getSnapshot().tabular.state.requestState.pendingRequest
+  assert.notEqual(request, null)
+  const response = resolveClientTabularRequest(source, request)
+  assert.equal(response.ok, true)
+  return response.value
 }
 
 function treeResponse(controller, rows = [
   { kind: 'group', id: 'group:a', parentGroupID: null, depth: 0, expanded: true, cells: { name: 'A', score: 1 } },
   { kind: 'leaf', id: 'r1', cells: { name: 'Alpha', score: 1 } },
 ], viewRevision = 1) {
-  const request = controller.getSnapshot().tabular.state.requestState.pendingRequest;
-  assert.notEqual(request, null);
+  const request = controller.getSnapshot().tabular.state.requestState.pendingRequest
+  assert.notEqual(request, null)
   return {
     protocolVersion: 1,
     requestID: request.requestID,
@@ -51,136 +51,136 @@ function treeResponse(controller, rows = [
     rows,
     columnSchema: { revision: 0, columns, headers: [] },
     removedRowIDs: [],
-  };
+  }
 }
 
 function shiftClick(window, element) {
-  element.dispatchEvent(new window.MouseEvent('click', { bubbles: true, shiftKey: true }));
+  element.dispatchEvent(new window.MouseEvent('click', { bubbles: true, shiftKey: true }))
 }
 
 test('DOM tabular header ids stay unique per table when each connection has its own id prefix', () => {
-  const window = new Window();
-  const document = window.document;
+  const window = new Window()
+  const document = window.document
   const tables = ['first', 'second'].map((idPrefix) => {
-    const table = document.createElement('table');
-    document.body.append(table);
-    const connection = createDataTable({ columns, table, idPrefix });
-    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true);
-    const header = document.createElement('th');
-    const row = document.createElement('tr');
-    const cell = document.createElement('td');
-    row.append(cell);
-    table.append(header, row);
-    connection.setHeaderCellAttributes(header, { columnID: 'name' });
-    assert.equal(connection.registerRow(row, { rowID: 'r1' }).ok, true);
-    assert.equal(connection.registerCell(cell, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true);
-    const snapshot = connection.getSnapshot();
-    assert.equal(getDataTableHeaderCellAttributes(snapshot, { columnID: 'name', idPrefix }).id, header.id);
-    assert.equal(getDataTableCellAttributes(snapshot, { cell: { rowID: 'r1', columnID: 'name' }, idPrefix }).headers, header.id);
-    return { connection, header, cell };
-  });
-  assert.deepEqual(tables.map(({ header }) => header.id), ['first-header-s%3Aheader%3Aname', 'second-header-s%3Aheader%3Aname']);
-  assert.deepEqual(tables.map(({ header, cell }) => cell.getAttribute('headers') === header.id), [true, true]);
+    const table = document.createElement('table')
+    document.body.append(table)
+    const connection = createDataTable({ columns, table, idPrefix })
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+    const header = document.createElement('th')
+    const row = document.createElement('tr')
+    const cell = document.createElement('td')
+    row.append(cell)
+    table.append(header, row)
+    connection.setHeaderCellAttributes(header, { columnID: 'name' })
+    assert.equal(connection.registerRow(row, { rowID: 'r1' }).ok, true)
+    assert.equal(connection.registerCell(cell, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true)
+    const snapshot = connection.getSnapshot()
+    assert.equal(getDataTableHeaderCellAttributes(snapshot, { columnID: 'name', idPrefix }).id, header.id)
+    assert.equal(getDataTableCellAttributes(snapshot, { cell: { rowID: 'r1', columnID: 'name' }, idPrefix }).headers, header.id)
+    return { connection, header, cell }
+  })
+  assert.deepEqual(tables.map(({ header }) => header.id), ['first-header-s%3Aheader%3Aname', 'second-header-s%3Aheader%3Aname'])
+  assert.deepEqual(tables.map(({ header, cell }) => cell.getAttribute('headers') === header.id), [true, true])
 
-  const root = document.createElement('div');
-  document.body.append(root);
-  const grid = createDataGrid({ columns, root, idPrefix: 'third' });
-  assert.equal(grid.synchronizeView(clientResponse(grid.controller)).ok, true);
-  const columnHeader = document.createElement('div');
-  root.append(columnHeader);
-  grid.setColumnHeaderAttributes(columnHeader, { columnID: 'name' });
-  assert.equal(columnHeader.id, 'third-header-s%3Aheader%3Aname');
-  const context = { profile: 'data-grid', snapshot: grid.getSnapshot(), projection: grid.getProjection() };
-  assert.equal(getTabularGridColumnHeaderAttributes(context, { columnID: 'name', idPrefix: 'third' }).id, columnHeader.id);
+  const root = document.createElement('div')
+  document.body.append(root)
+  const grid = createDataGrid({ columns, root, idPrefix: 'third' })
+  assert.equal(grid.synchronizeView(clientResponse(grid.controller)).ok, true)
+  const columnHeader = document.createElement('div')
+  root.append(columnHeader)
+  grid.setColumnHeaderAttributes(columnHeader, { columnID: 'name' })
+  assert.equal(columnHeader.id, 'third-header-s%3Aheader%3Aname')
+  const context = { profile: 'data-grid', snapshot: grid.getSnapshot(), projection: grid.getProjection() }
+  assert.equal(getTabularGridColumnHeaderAttributes(context, { columnID: 'name', idPrefix: 'third' }).id, columnHeader.id)
 
-  for (const { connection } of tables) connection.disconnect();
-  grid.disconnect();
-});
+  for (const { connection } of tables) connection.disconnect()
+  grid.disconnect()
+})
 
 test('DOM DataTable preserves native structure, form output, and disposable registration', () => {
-  const window = new Window();
-  const document = window.document;
-  const form = document.createElement('form');
-  const table = document.createElement('table');
-  form.append(table);
-  document.body.append(form);
-  const commands = [];
-  const connection = createDataTable({ columns, table, onCommand: (command) => commands.push(command) });
-  assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true);
+  const window = new Window()
+  const document = window.document
+  const form = document.createElement('form')
+  const table = document.createElement('table')
+  form.append(table)
+  document.body.append(form)
+  const commands = []
+  const connection = createDataTable({ columns, table, onCommand: (command) => commands.push(command) })
+  assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
 
-  const header = document.createElement('th');
-  connection.setHeaderCellAttributes(header, { columnID: 'name' });
-  assert.equal(header.id, 'sectile-tabular-header-s%3Aheader%3Aname');
-  assert.equal(header.getAttribute('data-header-node-id'), 'header:name');
+  const header = document.createElement('th')
+  connection.setHeaderCellAttributes(header, { columnID: 'name' })
+  assert.equal(header.id, 'sectile-tabular-header-s%3Aheader%3Aname')
+  assert.equal(header.getAttribute('data-header-node-id'), 'header:name')
 
-  const row = document.createElement('tr');
-  const cell = document.createElement('td');
-  row.append(cell);
-  table.append(row);
-  assert.equal(connection.registerRow(row, { rowID: 'r1' }).ok, true);
-  const registered = connection.registerCell(cell, { cell: { rowID: 'r1', columnID: 'name' } });
-  assert.equal(registered.ok, true);
-  assert.equal(table.hasAttribute('role'), false);
-  assert.equal(cell.getAttribute('headers'), 'sectile-tabular-header-s%3Aheader%3Aname');
+  const row = document.createElement('tr')
+  const cell = document.createElement('td')
+  row.append(cell)
+  table.append(row)
+  assert.equal(connection.registerRow(row, { rowID: 'r1' }).ok, true)
+  const registered = connection.registerCell(cell, { cell: { rowID: 'r1', columnID: 'name' } })
+  assert.equal(registered.ok, true)
+  assert.equal(table.hasAttribute('role'), false)
+  assert.equal(cell.getAttribute('headers'), 'sectile-tabular-header-s%3Aheader%3Aname')
 
-  const selection = document.createElement('input');
-  const styledSelection = document.createElement('button');
-  const bulkSelection = document.createElement('button');
-  row.append(selection);
-  row.append(styledSelection);
-  row.append(bulkSelection);
-  const unbind = connection.bindSelectionControl(selection, { rowID: 'r1' });
-  const unbindStyled = connection.bindSelectionControl(styledSelection, { rowID: 'r2' });
-  const unbindBulk = connection.bindBulkSelectionControl(bulkSelection, { target: { kind: 'all-matching' } });
-  assert.equal(styledSelection.getAttribute('role'), 'checkbox');
-  assert.equal(styledSelection.getAttribute('aria-checked'), 'false');
-  styledSelection.click();
-  assert.equal(styledSelection.getAttribute('aria-checked'), 'true');
-  styledSelection.click();
-  assert.equal(styledSelection.getAttribute('aria-checked'), 'false');
-  assert.equal(bulkSelection.getAttribute('role'), 'checkbox');
-  assert.equal(bulkSelection.getAttribute('aria-checked'), 'false');
-  assert.equal(bulkSelection.getAttribute('data-state'), 'unchecked');
-  selection.click();
-  assert.deepEqual(connection.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1'] });
-  assert.equal(bulkSelection.getAttribute('aria-checked'), 'mixed');
-  assert.equal(bulkSelection.getAttribute('data-state'), 'indeterminate');
-  assert.equal(selection.hasAttribute('name'), false, 'row selection is not form data');
-  bulkSelection.click();
-  assert.equal(bulkSelection.getAttribute('aria-checked'), 'true');
-  assert.equal(bulkSelection.getAttribute('data-state'), 'checked');
-  bulkSelection.click();
-  assert.equal(bulkSelection.getAttribute('aria-checked'), 'false');
-  assert.equal(bulkSelection.getAttribute('data-state'), 'unchecked');
-  assert.deepEqual(connection.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: [] });
+  const selection = document.createElement('input')
+  const styledSelection = document.createElement('button')
+  const bulkSelection = document.createElement('button')
+  row.append(selection)
+  row.append(styledSelection)
+  row.append(bulkSelection)
+  const unbind = connection.bindSelectionControl(selection, { rowID: 'r1' })
+  const unbindStyled = connection.bindSelectionControl(styledSelection, { rowID: 'r2' })
+  const unbindBulk = connection.bindBulkSelectionControl(bulkSelection, { target: { kind: 'all-matching' } })
+  assert.equal(styledSelection.getAttribute('role'), 'checkbox')
+  assert.equal(styledSelection.getAttribute('aria-checked'), 'false')
+  styledSelection.click()
+  assert.equal(styledSelection.getAttribute('aria-checked'), 'true')
+  styledSelection.click()
+  assert.equal(styledSelection.getAttribute('aria-checked'), 'false')
+  assert.equal(bulkSelection.getAttribute('role'), 'checkbox')
+  assert.equal(bulkSelection.getAttribute('aria-checked'), 'false')
+  assert.equal(bulkSelection.getAttribute('data-state'), 'unchecked')
+  selection.click()
+  assert.deepEqual(connection.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1'] })
+  assert.equal(bulkSelection.getAttribute('aria-checked'), 'mixed')
+  assert.equal(bulkSelection.getAttribute('data-state'), 'indeterminate')
+  assert.equal(selection.hasAttribute('name'), false, 'row selection is not form data')
+  bulkSelection.click()
+  assert.equal(bulkSelection.getAttribute('aria-checked'), 'true')
+  assert.equal(bulkSelection.getAttribute('data-state'), 'checked')
+  bulkSelection.click()
+  assert.equal(bulkSelection.getAttribute('aria-checked'), 'false')
+  assert.equal(bulkSelection.getAttribute('data-state'), 'unchecked')
+  assert.deepEqual(connection.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: [] })
 
   const stale = connection.registerCell(document.createElement('td'), {
     cell: { rowID: 'r1', columnID: 'name' },
     expectedProjectionGeneration: connection.getProjection().generation + 1,
-  });
-  assert.equal(stale.ok, false);
-  assert.equal(stale.error.code, 'stale-revision');
-  registered.value();
-  registered.value();
-  unbind();
-  unbind();
-  unbindStyled();
-  unbindStyled();
-  unbindBulk();
-  unbindBulk();
-  connection.disconnect();
-  connection.disconnect();
-  assert.equal(table.hasAttribute('data-scope'), false);
-  assert.equal(commands.some((command) => command.type === 'request-view'), false);
-});
+  })
+  assert.equal(stale.ok, false)
+  assert.equal(stale.error.code, 'stale-revision')
+  registered.value()
+  registered.value()
+  unbind()
+  unbind()
+  unbindStyled()
+  unbindStyled()
+  unbindBulk()
+  unbindBulk()
+  connection.disconnect()
+  connection.disconnect()
+  assert.equal(table.hasAttribute('data-scope'), false)
+  assert.equal(commands.some((command) => command.type === 'request-view'), false)
+})
 
 test('DOM DataTable retains one projected-row index across registration refresh and cell registration', () => {
   for (const size of [100, 500, 1_000]) {
-    const window = new Window();
-    const document = window.document;
-    const table = document.createElement('table');
-    const projectionColumns = [{ id: 'value' }];
-    const records = Array.from({ length: size }, (_, index) => ({ id: `r${index}`, value: index }));
+    const window = new Window()
+    const document = window.document
+    const table = document.createElement('table')
+    const projectionColumns = [{ id: 'value' }]
+    const records = Array.from({ length: size }, (_, index) => ({ id: `r${index}`, value: index }))
     const connection = createDataTable({
       columns: projectionColumns,
       table,
@@ -190,238 +190,238 @@ test('DOM DataTable retains one projected-row index across registration refresh 
           window: { revision: 0, requestGeneration: 0, start: 0, size, total: null, pending: null },
         },
       },
-    });
+    })
     const response = clientResponse(connection.controller, records, {
       revision: 0, columns: projectionColumns, headers: [],
-    });
-    assert.equal(connection.synchronizeView(response).ok, true);
-    const projectedRows = connection.getProjection().rows;
-    assert.equal(projectedRows.length, size);
+    })
+    assert.equal(connection.synchronizeView(response).ok, true)
+    const projectedRows = connection.getProjection().rows
+    assert.equal(projectedRows.length, size)
 
-    const originalFind = Array.prototype.find;
-    const originalSet = Map.prototype.set;
-    let projectedRowPredicates = 0;
-    let projectedRowIndexWrites = 0;
+    const originalFind = Array.prototype.find
+    const originalSet = Map.prototype.set
+    let projectedRowPredicates = 0
+    let projectedRowIndexWrites = 0
     Array.prototype.find = function(predicate, thisArg) {
-      if (this !== projectedRows) return originalFind.call(this, predicate, thisArg);
+      if (this !== projectedRows) return originalFind.call(this, predicate, thisArg)
       return originalFind.call(this, (value, index, array) => {
-        projectedRowPredicates += 1;
-        return predicate.call(thisArg, value, index, array);
-      });
-    };
+        projectedRowPredicates += 1
+        return predicate.call(thisArg, value, index, array)
+      })
+    }
     Map.prototype.set = function(key, value) {
       if (value !== null && typeof value === 'object' && value.id === key && (value.kind === 'leaf' || value.kind === 'group')) {
-        projectedRowIndexWrites += 1;
+        projectedRowIndexWrites += 1
       }
-      return originalSet.call(this, key, value);
-    };
+      return originalSet.call(this, key, value)
+    }
     try {
-      const elements = [];
+      const elements = []
       for (let index = 0; index < size; index += 1) {
-        const row = document.createElement('tr');
-        const cell = document.createElement('td');
-        elements.push({ row, cell });
-        assert.equal(connection.registerRow(row, { rowID: `r${index}` }).ok, true);
+        const row = document.createElement('tr')
+        const cell = document.createElement('td')
+        elements.push({ row, cell })
+        assert.equal(connection.registerRow(row, { rowID: `r${index}` }).ok, true)
       }
-      connection.refresh();
+      connection.refresh()
       for (let index = 0; index < size; index += 1) {
-        assert.equal(connection.registerCell(elements[index].cell, { cell: { rowID: `r${index}`, columnID: 'value' } }).ok, true);
+        assert.equal(connection.registerCell(elements[index].cell, { cell: { rowID: `r${index}`, columnID: 'value' } }).ok, true)
       }
     } finally {
-      Array.prototype.find = originalFind;
-      Map.prototype.set = originalSet;
+      Array.prototype.find = originalFind
+      Map.prototype.set = originalSet
     }
-    assert.equal(projectedRowPredicates, 0, `projected row scan at size ${size}`);
-    assert.equal(projectedRowIndexWrites, size, `row index writes at size ${size}`);
+    assert.equal(projectedRowPredicates, 0, `projected row scan at size ${size}`)
+    assert.equal(projectedRowIndexWrites, size, `row index writes at size ${size}`)
 
-    assert.equal(connection.requestView().ok, true);
+    assert.equal(connection.requestView().ok, true)
     const replacement = clientResponse(connection.controller, [{ id: 'replacement', value: 1 }], {
       revision: 0, columns: projectionColumns, headers: [],
-    });
-    let replacementIndexWrites = 0;
+    })
+    let replacementIndexWrites = 0
     Map.prototype.set = function(key, value) {
       if (value !== null && typeof value === 'object' && value.id === key && (value.kind === 'leaf' || value.kind === 'group')) {
-        replacementIndexWrites += 1;
+        replacementIndexWrites += 1
       }
-      return originalSet.call(this, key, value);
-    };
-    try {
-      assert.equal(connection.synchronizeView({ ...replacement, viewRevision: 2 }).ok, true);
-    } finally {
-      Map.prototype.set = originalSet;
+      return originalSet.call(this, key, value)
     }
-    assert.equal(replacementIndexWrites, 1);
-    const stale = connection.registerRow(document.createElement('tr'), { rowID: 'r0' });
-    assert.equal(stale.ok, false);
-    assert.equal(stale.error.code, 'profile-view-mismatch');
-    assert.equal(connection.registerRow(document.createElement('tr'), { rowID: 'replacement' }).ok, true);
-    connection.disconnect();
+    try {
+      assert.equal(connection.synchronizeView({ ...replacement, viewRevision: 2 }).ok, true)
+    } finally {
+      Map.prototype.set = originalSet
+    }
+    assert.equal(replacementIndexWrites, 1)
+    const stale = connection.registerRow(document.createElement('tr'), { rowID: 'r0' })
+    assert.equal(stale.ok, false)
+    assert.equal(stale.error.code, 'profile-view-mismatch')
+    assert.equal(connection.registerRow(document.createElement('tr'), { rowID: 'replacement' }).ok, true)
+    connection.disconnect()
   }
-});
+})
 
 test('DOM DataTable retains one column and header projection across cell registration and refresh', () => {
   for (const size of [25, 100, 200]) {
-    const window = new Window();
-    const document = window.document;
-    const table = document.createElement('table');
-    const projectionColumns = Array.from({ length: size }, (_, index) => ({ id: `c${index}`, headerNodeID: `h${index}` }));
-    const record = Object.fromEntries([['id', 'r0'], ...projectionColumns.map((column, index) => [column.id, index])]);
-    const connection = createDataTable({ columns: projectionColumns, table });
+    const window = new Window()
+    const document = window.document
+    const table = document.createElement('table')
+    const projectionColumns = Array.from({ length: size }, (_, index) => ({ id: `c${index}`, headerNodeID: `h${index}` }))
+    const record = Object.fromEntries([['id', 'r0'], ...projectionColumns.map((column, index) => [column.id, index])])
+    const connection = createDataTable({ columns: projectionColumns, table })
     assert.equal(connection.synchronizeView(clientResponse(connection.controller, [record], {
       revision: 0, columns: projectionColumns, headers: [],
-    })).ok, true);
-    const cells = projectionColumns.map(() => document.createElement('td'));
-    const filter = Array.prototype.filter;
-    const set = Map.prototype.set;
-    const initialOrder = connection.getSnapshot().state.columnState.order;
-    let rawColumnFilterInputs = 0;
-    let columnIndexWrites = 0;
-    let headerMetricWrites = 0;
+    })).ok, true)
+    const cells = projectionColumns.map(() => document.createElement('td'))
+    const filter = Array.prototype.filter
+    const set = Map.prototype.set
+    const initialOrder = connection.getSnapshot().state.columnState.order
+    let rawColumnFilterInputs = 0
+    let columnIndexWrites = 0
+    let headerMetricWrites = 0
     Array.prototype.filter = function(...args) {
-      if (this === initialOrder) rawColumnFilterInputs += this.length;
-      return filter.apply(this, args);
-    };
+      if (this === initialOrder) rawColumnFilterInputs += this.length
+      return filter.apply(this, args)
+    }
     Map.prototype.set = function(key, value) {
-      if (typeof key === 'string' && key.startsWith('c') && typeof value === 'number') columnIndexWrites += 1;
-      if (value !== null && typeof value === 'object' && 'headerNodeID' in value && 'columnIndex' in value && 'colSpan' in value) headerMetricWrites += 1;
-      return set.call(this, key, value);
-    };
+      if (typeof key === 'string' && key.startsWith('c') && typeof value === 'number') columnIndexWrites += 1
+      if (value !== null && typeof value === 'object' && 'headerNodeID' in value && 'columnIndex' in value && 'colSpan' in value) headerMetricWrites += 1
+      return set.call(this, key, value)
+    }
     try {
       for (let index = 0; index < size; index += 1) {
-        assert.equal(connection.registerCell(cells[index], { cell: { rowID: 'r0', columnID: `c${index}` } }).ok, true);
+        assert.equal(connection.registerCell(cells[index], { cell: { rowID: 'r0', columnID: `c${index}` } }).ok, true)
       }
-      assert.equal(rawColumnFilterInputs, 0, `registration rescanned semantic column order at size ${size}`);
-      assert.equal(columnIndexWrites, size, `registration rebuilt column index at size ${size}`);
-      assert.equal(headerMetricWrites, size * 2, `registration rebuilt header metrics at size ${size}`);
-      connection.refresh();
+      assert.equal(rawColumnFilterInputs, 0, `registration rescanned semantic column order at size ${size}`)
+      assert.equal(columnIndexWrites, size, `registration rebuilt column index at size ${size}`)
+      assert.equal(headerMetricWrites, size * 2, `registration rebuilt header metrics at size ${size}`)
+      connection.refresh()
       for (let index = 0; index < size; index += 1) {
-        const header = document.createElement('th');
-        connection.setHeaderCellAttributes(header, { columnID: `c${index}` });
-        assert.equal(header.id, `sectile-tabular-header-s%3Ah${index}`);
+        const header = document.createElement('th')
+        connection.setHeaderCellAttributes(header, { columnID: `c${index}` })
+        assert.equal(header.id, `sectile-tabular-header-s%3Ah${index}`)
       }
-      assert.equal(rawColumnFilterInputs, 0, `stable projection rescanned semantic column order at size ${size}`);
-      assert.equal(columnIndexWrites, size, `stable projection rebuilt column index at size ${size}`);
-      assert.equal(headerMetricWrites, size * 2, `stable projection rebuilt header metrics at size ${size}`);
+      assert.equal(rawColumnFilterInputs, 0, `stable projection rescanned semantic column order at size ${size}`)
+      assert.equal(columnIndexWrites, size, `stable projection rebuilt column index at size ${size}`)
+      assert.equal(headerMetricWrites, size * 2, `stable projection rebuilt header metrics at size ${size}`)
     } finally {
-      Array.prototype.filter = filter;
-      Map.prototype.set = set;
+      Array.prototype.filter = filter
+      Map.prototype.set = set
     }
 
-    assert.equal(connection.requestView().ok, true);
-    const equivalentColumns = projectionColumns.map((column) => ({ ...column }));
+    assert.equal(connection.requestView().ok, true)
+    const equivalentColumns = projectionColumns.map((column) => ({ ...column }))
     const equivalentResponse = clientResponse(connection.controller, [record], {
       revision: 0, columns: equivalentColumns, headers: [],
-    });
-    let equivalentHeaderMetricWrites = 0;
+    })
+    let equivalentHeaderMetricWrites = 0
     Map.prototype.set = function(key, value) {
-      if (value !== null && typeof value === 'object' && 'headerNodeID' in value && 'columnIndex' in value && 'colSpan' in value) equivalentHeaderMetricWrites += 1;
-      return set.call(this, key, value);
-    };
-    try {
-      assert.equal(connection.synchronizeView({ ...equivalentResponse, viewRevision: 2 }).ok, true);
-    } finally {
-      Map.prototype.set = set;
+      if (value !== null && typeof value === 'object' && 'headerNodeID' in value && 'columnIndex' in value && 'colSpan' in value) equivalentHeaderMetricWrites += 1
+      return set.call(this, key, value)
     }
-    assert.equal(equivalentHeaderMetricWrites, 0, `row-only view replacement rebuilt DOM header metrics at size ${size}`);
+    try {
+      assert.equal(connection.synchronizeView({ ...equivalentResponse, viewRevision: 2 }).ok, true)
+    } finally {
+      Map.prototype.set = set
+    }
+    assert.equal(equivalentHeaderMetricWrites, 0, `row-only view replacement rebuilt DOM header metrics at size ${size}`)
 
-    const reversed = projectionColumns.map((column) => column.id).reverse();
+    const reversed = projectionColumns.map((column) => column.id).reverse()
     assert.equal(connection.controller.dispatch({
       type: 'set-column-state',
       columnState: { order: reversed, hidden: [], pinnedStart: [], pinnedEnd: [] },
-    }).ok, true);
-    connection.getProjection();
-    const changedOrder = connection.getSnapshot().state.columnState.order;
-    let invalidationFilterInputs = 0;
-    let invalidationIndexWrites = 0;
-    let invalidationHeaderMetricWrites = 0;
+    }).ok, true)
+    connection.getProjection()
+    const changedOrder = connection.getSnapshot().state.columnState.order
+    let invalidationFilterInputs = 0
+    let invalidationIndexWrites = 0
+    let invalidationHeaderMetricWrites = 0
     Array.prototype.filter = function(...args) {
-      if (this === changedOrder) invalidationFilterInputs += this.length;
-      return filter.apply(this, args);
-    };
+      if (this === changedOrder) invalidationFilterInputs += this.length
+      return filter.apply(this, args)
+    }
     Map.prototype.set = function(key, value) {
-      if (typeof key === 'string' && key.startsWith('c') && typeof value === 'number') invalidationIndexWrites += 1;
-      if (value !== null && typeof value === 'object' && 'headerNodeID' in value && 'columnIndex' in value && 'colSpan' in value) invalidationHeaderMetricWrites += 1;
-      return set.call(this, key, value);
-    };
+      if (typeof key === 'string' && key.startsWith('c') && typeof value === 'number') invalidationIndexWrites += 1
+      if (value !== null && typeof value === 'object' && 'headerNodeID' in value && 'columnIndex' in value && 'colSpan' in value) invalidationHeaderMetricWrites += 1
+      return set.call(this, key, value)
+    }
     try {
-      connection.refresh();
-      assert.equal(invalidationFilterInputs, 0, `DOM column change rescanned semantic order at size ${size}`);
-      assert.equal(invalidationIndexWrites, size, `column change did not rebuild index exactly once at size ${size}`);
-      assert.equal(invalidationHeaderMetricWrites, size * 2, `column change did not rebuild header metrics exactly once at size ${size}`);
-      connection.refresh();
-      assert.equal(invalidationFilterInputs, 0, `stable refresh rescanned semantic order after invalidation at size ${size}`);
-      assert.equal(invalidationIndexWrites, size, `stable refresh rebuilt index after invalidation at size ${size}`);
-      assert.equal(invalidationHeaderMetricWrites, size * 2, `stable refresh rebuilt header metrics after invalidation at size ${size}`);
+      connection.refresh()
+      assert.equal(invalidationFilterInputs, 0, `DOM column change rescanned semantic order at size ${size}`)
+      assert.equal(invalidationIndexWrites, size, `column change did not rebuild index exactly once at size ${size}`)
+      assert.equal(invalidationHeaderMetricWrites, size * 2, `column change did not rebuild header metrics exactly once at size ${size}`)
+      connection.refresh()
+      assert.equal(invalidationFilterInputs, 0, `stable refresh rescanned semantic order after invalidation at size ${size}`)
+      assert.equal(invalidationIndexWrites, size, `stable refresh rebuilt index after invalidation at size ${size}`)
+      assert.equal(invalidationHeaderMetricWrites, size * 2, `stable refresh rebuilt header metrics after invalidation at size ${size}`)
     } finally {
-      Array.prototype.filter = filter;
-      Map.prototype.set = set;
+      Array.prototype.filter = filter
+      Map.prototype.set = set
     }
 
-    assert.equal(connection.requestView().ok, true);
-    const replacementColumns = projectionColumns.map((column, index) => ({ ...column, headerNodeID: `next-h${index}` }));
+    assert.equal(connection.requestView().ok, true)
+    const replacementColumns = projectionColumns.map((column, index) => ({ ...column, headerNodeID: `next-h${index}` }))
     const replacementResponse = clientResponse(connection.controller, [record], {
       revision: 1, columns: replacementColumns, headers: [],
-    });
-    let schemaReplacementHeaderMetricWrites = 0;
+    })
+    let schemaReplacementHeaderMetricWrites = 0
     Map.prototype.set = function(key, value) {
-      if (value !== null && typeof value === 'object' && 'headerNodeID' in value && 'columnIndex' in value && 'colSpan' in value) schemaReplacementHeaderMetricWrites += 1;
-      return set.call(this, key, value);
-    };
-    try {
-      assert.equal(connection.synchronizeView({ ...replacementResponse, viewRevision: 3 }).ok, true);
-    } finally {
-      Map.prototype.set = set;
+      if (value !== null && typeof value === 'object' && 'headerNodeID' in value && 'columnIndex' in value && 'colSpan' in value) schemaReplacementHeaderMetricWrites += 1
+      return set.call(this, key, value)
     }
-    assert.equal(schemaReplacementHeaderMetricWrites, size * 2, `schema replacement did not rebuild DOM header metrics exactly once at size ${size}`);
-    assert.equal(cells[0].getAttribute('headers'), 'sectile-tabular-header-s%3Anext-h0');
-    connection.disconnect();
+    try {
+      assert.equal(connection.synchronizeView({ ...replacementResponse, viewRevision: 3 }).ok, true)
+    } finally {
+      Map.prototype.set = set
+    }
+    assert.equal(schemaReplacementHeaderMetricWrites, size * 2, `schema replacement did not rebuild DOM header metrics exactly once at size ${size}`)
+    assert.equal(cells[0].getAttribute('headers'), 'sectile-tabular-header-s%3Anext-h0')
+    connection.disconnect()
   }
-});
+})
 
 test('DOM DataTable header metrics follow contiguous projected intervals after legal reorder hide and pin', () => {
-  const window = new Window();
-  const document = window.document;
-  const table = document.createElement('table');
-  document.body.append(table);
-  const groupedColumns = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const window = new Window()
+  const document = window.document
+  const table = document.createElement('table')
+  document.body.append(table)
+  const groupedColumns = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
   const headers = [
     { kind: 'group', id: 'group:ab', children: [
       { kind: 'column', id: 'header:a', columnID: 'a' },
       { kind: 'column', id: 'header:b', columnID: 'b' },
     ] },
     { kind: 'column', id: 'header:c', columnID: 'c' },
-  ];
-  const connection = createDataTable({ columns: groupedColumns, headers, table });
+  ]
+  const connection = createDataTable({ columns: groupedColumns, headers, table })
   const response = clientResponse(connection.controller, [
     { id: 'r1', a: 1, b: 2, c: 3 },
-  ], { revision: 0, columns: groupedColumns, headers });
-  assert.equal(connection.synchronizeView(response).ok, true);
+  ], { revision: 0, columns: groupedColumns, headers })
+  assert.equal(connection.synchronizeView(response).ok, true)
 
   const reordered = connection.controller.dispatch({
     type: 'set-column-state',
     columnState: { order: ['b', 'a', 'c'], hidden: [], pinnedStart: [], pinnedEnd: [] },
-  });
-  assert.equal(reordered.ok, true);
-  const group = document.createElement('th');
-  const leafB = document.createElement('th');
-  connection.setHeaderCellAttributes(group, { headerNodeID: 'group:ab' });
-  connection.setHeaderCellAttributes(leafB, { columnID: 'b' });
-  assert.equal(group.colSpan, 2);
-  assert.equal(leafB.id, 'sectile-tabular-header-s%3Aheader%3Ab');
+  })
+  assert.equal(reordered.ok, true)
+  const group = document.createElement('th')
+  const leafB = document.createElement('th')
+  connection.setHeaderCellAttributes(group, { headerNodeID: 'group:ab' })
+  connection.setHeaderCellAttributes(leafB, { columnID: 'b' })
+  assert.equal(group.colSpan, 2)
+  assert.equal(leafB.id, 'sectile-tabular-header-s%3Aheader%3Ab')
 
   const projected = connection.controller.dispatch({
     type: 'set-column-state',
     columnState: { order: ['b', 'a', 'c'], hidden: ['a'], pinnedStart: ['b'], pinnedEnd: [] },
-  });
-  assert.equal(projected.ok, true);
-  const projectedGroup = document.createElement('th');
-  const projectedC = document.createElement('th');
-  connection.setHeaderCellAttributes(projectedGroup, { headerNodeID: 'group:ab' });
-  connection.setHeaderCellAttributes(projectedC, { columnID: 'c' });
-  assert.equal(projectedGroup.colSpan, 1);
-  assert.equal(projectedC.id, 'sectile-tabular-header-s%3Aheader%3Ac');
-  connection.disconnect();
-});
+  })
+  assert.equal(projected.ok, true)
+  const projectedGroup = document.createElement('th')
+  const projectedC = document.createElement('th')
+  connection.setHeaderCellAttributes(projectedGroup, { headerNodeID: 'group:ab' })
+  connection.setHeaderCellAttributes(projectedC, { columnID: 'c' })
+  assert.equal(projectedGroup.colSpan, 1)
+  assert.equal(projectedC.id, 'sectile-tabular-header-s%3Aheader%3Ac')
+  connection.disconnect()
+})
 
 test('DOM Tabular checkbox controls select and clear visible leaf ranges from one anchor', () => {
   const records = [
@@ -429,277 +429,277 @@ test('DOM Tabular checkbox controls select and clear visible leaf ranges from on
     { id: 'r2', name: 'Beta', score: 2 },
     { id: 'r3', name: 'Gamma', score: 3 },
     { id: 'r4', name: 'Delta', score: 4 },
-  ];
+  ]
 
-  const tableWindow = new Window();
-  const table = createDataTable({ columns, table: tableWindow.document.createElement('table') });
-  assert.equal(table.synchronizeView(clientResponse(table.controller, records)).ok, true);
+  const tableWindow = new Window()
+  const table = createDataTable({ columns, table: tableWindow.document.createElement('table') })
+  assert.equal(table.synchronizeView(clientResponse(table.controller, records)).ok, true)
   const tableControls = records.map((record) => {
-    const element = tableWindow.document.createElement('button');
-    table.bindSelectionControl(element, { rowID: record.id });
-    return element;
-  });
-  tableControls[0].click();
-  shiftClick(tableWindow, tableControls[3]);
-  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1', 'r2', 'r3', 'r4'] });
-  tableControls[1].click();
-  shiftClick(tableWindow, tableControls[3]);
-  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1'] });
-  assert.equal(table.requestView().ok, true);
-  const reordered = clientResponse(table.controller, [...records].reverse());
-  assert.equal(table.synchronizeView({ ...reordered, viewRevision: 2 }).ok, true);
-  shiftClick(tableWindow, tableControls[2]);
-  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1', 'r3'] });
-  const shiftSpace = new tableWindow.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true, shiftKey: true });
-  tableControls[1].dispatchEvent(shiftSpace);
-  assert.equal(shiftSpace.defaultPrevented, true);
-  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1', 'r3', 'r2'] });
-  table.disconnect();
+    const element = tableWindow.document.createElement('button')
+    table.bindSelectionControl(element, { rowID: record.id })
+    return element
+  })
+  tableControls[0].click()
+  shiftClick(tableWindow, tableControls[3])
+  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1', 'r2', 'r3', 'r4'] })
+  tableControls[1].click()
+  shiftClick(tableWindow, tableControls[3])
+  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1'] })
+  assert.equal(table.requestView().ok, true)
+  const reordered = clientResponse(table.controller, [...records].reverse())
+  assert.equal(table.synchronizeView({ ...reordered, viewRevision: 2 }).ok, true)
+  shiftClick(tableWindow, tableControls[2])
+  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1', 'r3'] })
+  const shiftSpace = new tableWindow.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true, shiftKey: true })
+  tableControls[1].dispatchEvent(shiftSpace)
+  assert.equal(shiftSpace.defaultPrevented, true)
+  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1', 'r3', 'r2'] })
+  table.disconnect()
 
-  const gridWindow = new Window();
-  const grid = createDataGrid({ columns, root: gridWindow.document.createElement('div') });
-  assert.equal(grid.synchronizeView(clientResponse(grid.controller, records)).ok, true);
+  const gridWindow = new Window()
+  const grid = createDataGrid({ columns, root: gridWindow.document.createElement('div') })
+  assert.equal(grid.synchronizeView(clientResponse(grid.controller, records)).ok, true)
   const gridControls = records.map((record) => {
-    const element = gridWindow.document.createElement('button');
-    grid.bindRowSelectionControl(element, { rowID: record.id });
-    return element;
-  });
-  gridControls[0].click();
-  shiftClick(gridWindow, gridControls[3]);
-  assert.deepEqual(grid.getSnapshot().tabular.state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1', 'r2', 'r3', 'r4'] });
-  grid.disconnect();
+    const element = gridWindow.document.createElement('button')
+    grid.bindRowSelectionControl(element, { rowID: record.id })
+    return element
+  })
+  gridControls[0].click()
+  shiftClick(gridWindow, gridControls[3])
+  assert.deepEqual(grid.getSnapshot().tabular.state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1', 'r2', 'r3', 'r4'] })
+  grid.disconnect()
 
-  const treeWindow = new Window();
+  const treeWindow = new Window()
   const treeRows = [
     { kind: 'group', id: 'group:a', parentGroupID: null, depth: 0, expanded: true, cells: { name: 'A', score: 3 } },
     { kind: 'leaf', id: 'r1', cells: { name: 'Alpha', score: 1 } },
     { kind: 'leaf', id: 'r2', cells: { name: 'Beta', score: 2 } },
     { kind: 'leaf', id: 'r3', cells: { name: 'Gamma', score: 3 } },
-  ];
-  const tree = createDataTreeGrid({ columns, root: treeWindow.document.createElement('div') });
-  assert.equal(tree.synchronizeView(treeResponse(tree.controller, treeRows)).ok, true);
-  const firstLeaf = treeWindow.document.createElement('button');
-  const lastLeaf = treeWindow.document.createElement('button');
-  tree.bindRowSelectionControl(firstLeaf, { rowID: 'r1' });
-  tree.bindRowSelectionControl(lastLeaf, { rowID: 'r3' });
-  firstLeaf.click();
-  shiftClick(treeWindow, lastLeaf);
-  assert.deepEqual(tree.getSnapshot().tabular.state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1', 'r2', 'r3'] });
-  tree.disconnect();
-});
+  ]
+  const tree = createDataTreeGrid({ columns, root: treeWindow.document.createElement('div') })
+  assert.equal(tree.synchronizeView(treeResponse(tree.controller, treeRows)).ok, true)
+  const firstLeaf = treeWindow.document.createElement('button')
+  const lastLeaf = treeWindow.document.createElement('button')
+  tree.bindRowSelectionControl(firstLeaf, { rowID: 'r1' })
+  tree.bindRowSelectionControl(lastLeaf, { rowID: 'r3' })
+  firstLeaf.click()
+  shiftClick(treeWindow, lastLeaf)
+  assert.deepEqual(tree.getSnapshot().tabular.state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1', 'r2', 'r3'] })
+  tree.disconnect()
+})
 
 test('DOM Tabular generic checkbox controls own Space while native controls keep one activation path', () => {
-  const window = new Window();
-  const table = createDataTable({ columns, table: window.document.createElement('table') });
-  assert.equal(table.synchronizeView(clientResponse(table.controller)).ok, true);
-  const generic = window.document.createElement('div');
-  table.bindSelectionControl(generic, { rowID: 'r1' });
-  assert.equal(generic.tabIndex, 0);
-  const space = new window.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
-  generic.dispatchEvent(space);
-  assert.equal(space.defaultPrevented, true);
-  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1'] });
+  const window = new Window()
+  const table = createDataTable({ columns, table: window.document.createElement('table') })
+  assert.equal(table.synchronizeView(clientResponse(table.controller)).ok, true)
+  const generic = window.document.createElement('div')
+  table.bindSelectionControl(generic, { rowID: 'r1' })
+  assert.equal(generic.tabIndex, 0)
+  const space = new window.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
+  generic.dispatchEvent(space)
+  assert.equal(space.defaultPrevented, true)
+  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1'] })
 
-  const native = window.document.createElement('button');
-  table.bindSelectionControl(native, { rowID: 'r2' });
-  const nativeSpace = new window.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
-  native.dispatchEvent(nativeSpace);
-  assert.equal(nativeSpace.defaultPrevented, false);
-  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1'] });
-  native.click();
-  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1', 'r2'] });
+  const native = window.document.createElement('button')
+  table.bindSelectionControl(native, { rowID: 'r2' })
+  const nativeSpace = new window.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
+  native.dispatchEvent(nativeSpace)
+  assert.equal(nativeSpace.defaultPrevented, false)
+  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1'] })
+  native.click()
+  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1', 'r2'] })
 
-  const bulk = window.document.createElement('div');
-  table.bindBulkSelectionControl(bulk, { target: { kind: 'all-matching' } });
-  assert.equal(bulk.tabIndex, 0);
-  bulk.dispatchEvent(new window.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
-  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: [] });
-  table.disconnect();
-});
+  const bulk = window.document.createElement('div')
+  table.bindBulkSelectionControl(bulk, { target: { kind: 'all-matching' } })
+  assert.equal(bulk.tabIndex, 0)
+  bulk.dispatchEvent(new window.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
+  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: [] })
+  table.disconnect()
+})
 
 test('DOM tabular grids preserve query and nested native-control focus ownership', async () => {
   for (const create of [createDataGrid, createDataTreeGrid]) {
-    const window = new Window(), document = window.document;
-    const root = document.createElement('div'), outside = document.createElement('input'), inside = document.createElement('input');
-    document.body.append(outside, root); root.append(inside);
-    const connection = create({ columns, root });
+    const window = new Window(), document = window.document
+    const root = document.createElement('div'), outside = document.createElement('input'), inside = document.createElement('input')
+    document.body.append(outside, root); root.append(inside)
+    const connection = create({ columns, root })
     try {
-      assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true);
+      assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
       const cells = ['r1', 'r2'].map(rowID => {
-        const cell = document.createElement('div'); root.append(cell);
-        assert.equal(connection.registerCell(cell, { cell: { rowID, columnID: 'name' } }).ok, true);
-        return cell;
-      });
+        const cell = document.createElement('div'); root.append(cell)
+        assert.equal(connection.registerCell(cell, { cell: { rowID, columnID: 'name' } }).ok, true)
+        return cell
+      })
       for (const [index, input] of [outside, inside].entries()) {
-        connection.bindFilterControl(input, { scope: 'global', id: 'search', predicate: 'contains' });
-        input.focus(); input.value = `search${index}`;
-        input.dispatchEvent(new window.InputEvent('input', { bubbles: true }));
-        await Promise.resolve();
-        assert.equal(document.activeElement === input, true, 'query dispatch retains the actual input, not the grid cursor');
+        connection.bindFilterControl(input, { scope: 'global', id: 'search', predicate: 'contains' })
+        input.focus(); input.value = `search${index}`
+        input.dispatchEvent(new window.InputEvent('input', { bubbles: true }))
+        await Promise.resolve()
+        assert.equal(document.activeElement === input, true, 'query dispatch retains the actual input, not the grid cursor')
         assert.equal(connection.synchronizeView(treeResponse(connection.controller, [
           { kind: 'leaf', id: 'r1', cells: { name: 'Alpha', score: 1 } },
           { kind: 'leaf', id: 'r2', cells: { name: 'Beta', score: 2 } },
-        ], index + 2)).ok, true);
-        await Promise.resolve();
-        assert.equal(document.activeElement === input, true, 'accepted source publication retains query focus');
+        ], index + 2)).ok, true)
+        await Promise.resolve()
+        assert.equal(document.activeElement === input, true, 'accepted source publication retains query focus')
       }
-      const selection = document.createElement('input'); cells[0].append(selection);
-      connection.bindRowSelectionControl(selection, { rowID: 'r1' });
-      selection.focus(); await Promise.resolve();
+      const selection = document.createElement('input'); cells[0].append(selection)
+      connection.bindRowSelectionControl(selection, { rowID: 'r1' })
+      selection.focus(); await Promise.resolve()
       assert.equal(document.activeElement === selection, true, JSON.stringify({
         criterion: 'cursor publication retains native descendant focus', profile: create === createDataGrid ? 'grid' : 'treegrid',
         activeTag: document.activeElement?.tagName, activeRole: document.activeElement?.getAttribute('role'),
         activeIsCell: cells.includes(document.activeElement), connected: selection.isConnected, disabled: selection.disabled,
-      }));
-      const space = new window.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
-      selection.dispatchEvent(space);
-      assert.equal(space.defaultPrevented, false, 'the native checkbox owns its Space activation');
-      selection.click(); await Promise.resolve();
-      assert.equal(document.activeElement === selection, true, 'accepted row selection retains native focus');
-      assert.deepEqual(connection.getProjection().rowSelection, { kind: 'explicit-rows', rowIDs: ['r1'] });
-      assert.equal(connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r1', columnID: 'name' } }), true);
-      connection.focusCurrent(); await Promise.resolve();
-      assert.equal(document.activeElement === cells[0], true, 'explicit grid focus still takes effect');
-      cells[0].dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-      await Promise.resolve();
-      assert.equal(document.activeElement === cells[1], true, 'owned keyboard navigation still restores its target');
-    } finally { connection.disconnect(); await window.happyDOM.close(); }
+      }))
+      const space = new window.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
+      selection.dispatchEvent(space)
+      assert.equal(space.defaultPrevented, false, 'the native checkbox owns its Space activation')
+      selection.click(); await Promise.resolve()
+      assert.equal(document.activeElement === selection, true, 'accepted row selection retains native focus')
+      assert.deepEqual(connection.getProjection().rowSelection, { kind: 'explicit-rows', rowIDs: ['r1'] })
+      assert.equal(connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r1', columnID: 'name' } }), true)
+      connection.focusCurrent(); await Promise.resolve()
+      assert.equal(document.activeElement === cells[0], true, 'explicit grid focus still takes effect')
+      cells[0].dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+      await Promise.resolve()
+      assert.equal(document.activeElement === cells[1], true, 'owned keyboard navigation still restores its target')
+    } finally { connection.disconnect(); await window.happyDOM.close() }
   }
-});
+})
 
 test('DOM DataGrid projects ARIA, emits one reveal, restores focus, and tears down listeners', async () => {
-  const window = new Window();
-  const document = window.document;
-  const root = document.createElement('div');
-  root.tabIndex = 0;
-  document.body.append(root);
-  const commands = [];
-  const connection = createDataGrid({ columns, root, onCommand: (command) => commands.push(command) });
-  assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true);
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  root.tabIndex = 0
+  document.body.append(root)
+  const commands = []
+  const connection = createDataGrid({ columns, root, onCommand: (command) => commands.push(command) })
+  assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
 
-  const header = document.createElement('div');
-  connection.setColumnHeaderAttributes(header, { columnID: 'name' });
-  assert.equal(header.id, 'sectile-tabular-header-s%3Aheader%3Aname');
-  assert.equal(header.getAttribute('aria-colindex'), '1');
+  const header = document.createElement('div')
+  connection.setColumnHeaderAttributes(header, { columnID: 'name' })
+  assert.equal(header.id, 'sectile-tabular-header-s%3Aheader%3Aname')
+  assert.equal(header.getAttribute('aria-colindex'), '1')
 
-  const first = document.createElement('div');
-  root.append(first);
-  assert.equal(connection.registerCell(first, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true);
-  first.focus();
-  assert.deepEqual(connection.getSnapshot().cursor.current, { rowID: 'r1', columnID: 'name' });
-  root.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-  assert.deepEqual(connection.getSnapshot().cursor.current, { rowID: 'r2', columnID: 'name' });
-  const reveals = commands.filter((command) => command.type === 'request-reveal-cell');
-  assert.equal(reveals.length, 1);
-  connection.focusCurrent();
-  assert.equal(commands.filter((command) => command.type === 'request-reveal-cell').length, 1);
+  const first = document.createElement('div')
+  root.append(first)
+  assert.equal(connection.registerCell(first, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true)
+  first.focus()
+  assert.deepEqual(connection.getSnapshot().cursor.current, { rowID: 'r1', columnID: 'name' })
+  root.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+  assert.deepEqual(connection.getSnapshot().cursor.current, { rowID: 'r2', columnID: 'name' })
+  const reveals = commands.filter((command) => command.type === 'request-reveal-cell')
+  assert.equal(reveals.length, 1)
+  connection.focusCurrent()
+  assert.equal(commands.filter((command) => command.type === 'request-reveal-cell').length, 1)
 
-  const second = document.createElement('div');
-  root.append(second);
+  const second = document.createElement('div')
+  root.append(second)
   assert.equal(connection.registerCell(second, {
     cell: { rowID: 'r2', columnID: 'name' },
     expectedProjectionGeneration: connection.getProjection().generation,
-  }).ok, true);
-  await Promise.resolve();
-  assert.equal(document.activeElement, second);
-  assert.equal(root.getAttribute('role'), 'grid');
-  assert.equal(second.getAttribute('role'), 'gridcell');
-  assert.equal(second.tabIndex, 0);
-  assert.equal(connection.requestRevealCell({ rowID: 'r1', columnID: 'name' }, connection.getProjection().generation - 1), false);
+  }).ok, true)
+  await Promise.resolve()
+  assert.equal(document.activeElement, second)
+  assert.equal(root.getAttribute('role'), 'grid')
+  assert.equal(second.getAttribute('role'), 'gridcell')
+  assert.equal(second.tabIndex, 0)
+  assert.equal(connection.requestRevealCell({ rowID: 'r1', columnID: 'name' }, connection.getProjection().generation - 1), false)
 
-  const writes = [];
+  const writes = []
   for (const [element, id] of [[first, 'r1'], [second, 'r2']]) {
-    const set = element.setAttribute.bind(element);
-    element.setAttribute = (key, value) => { writes.push([id, key]); set(key, value); };
+    const set = element.setAttribute.bind(element)
+    element.setAttribute = (key, value) => { writes.push([id, key]); set(key, value) }
   }
-  assert.equal(connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r1', columnID: 'name' } }), true);
-  assert.equal(first.tabIndex, 0);
-  assert.equal(second.tabIndex, -1);
-  assert.deepEqual(writes.filter(([, key]) => key !== 'tabindex'), []);
-  writes.length = 0;
-  assert.equal(connection.handleEvent({ type: 'toggle-row-selection', rowID: 'r1' }), true);
-  assert.deepEqual(writes, [['r1', 'aria-selected']]);
-  assert.equal(connection.handleEvent({ type: 'toggle-row-selection', rowID: 'r1' }), true);
+  assert.equal(connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r1', columnID: 'name' } }), true)
+  assert.equal(first.tabIndex, 0)
+  assert.equal(second.tabIndex, -1)
+  assert.deepEqual(writes.filter(([, key]) => key !== 'tabindex'), [])
+  writes.length = 0
+  assert.equal(connection.handleEvent({ type: 'toggle-row-selection', rowID: 'r1' }), true)
+  assert.deepEqual(writes, [['r1', 'aria-selected']])
+  assert.equal(connection.handleEvent({ type: 'toggle-row-selection', rowID: 'r1' }), true)
 
-  const bulkSelection = document.createElement('button');
-  const styledSelection = document.createElement('button');
-  root.append(styledSelection);
-  root.append(bulkSelection);
-  connection.bindRowSelectionControl(styledSelection, { rowID: 'r1' });
-  assert.equal(styledSelection.getAttribute('role'), 'checkbox');
-  assert.equal(styledSelection.getAttribute('aria-checked'), 'false');
-  styledSelection.click();
-  assert.equal(styledSelection.getAttribute('aria-checked'), 'true');
-  styledSelection.click();
-  assert.equal(styledSelection.getAttribute('aria-checked'), 'false');
-  connection.bindBulkSelectionControl(bulkSelection, { target: { kind: 'all-matching' } });
-  assert.equal(bulkSelection.getAttribute('aria-checked'), 'false');
-  connection.handleEvent({ type: 'toggle-row-selection', rowID: 'r1' });
-  assert.equal(bulkSelection.getAttribute('aria-checked'), 'mixed');
-  bulkSelection.click();
-  assert.equal(bulkSelection.getAttribute('aria-checked'), 'true');
-  bulkSelection.click();
-  assert.equal(bulkSelection.getAttribute('aria-checked'), 'false');
+  const bulkSelection = document.createElement('button')
+  const styledSelection = document.createElement('button')
+  root.append(styledSelection)
+  root.append(bulkSelection)
+  connection.bindRowSelectionControl(styledSelection, { rowID: 'r1' })
+  assert.equal(styledSelection.getAttribute('role'), 'checkbox')
+  assert.equal(styledSelection.getAttribute('aria-checked'), 'false')
+  styledSelection.click()
+  assert.equal(styledSelection.getAttribute('aria-checked'), 'true')
+  styledSelection.click()
+  assert.equal(styledSelection.getAttribute('aria-checked'), 'false')
+  connection.bindBulkSelectionControl(bulkSelection, { target: { kind: 'all-matching' } })
+  assert.equal(bulkSelection.getAttribute('aria-checked'), 'false')
+  connection.handleEvent({ type: 'toggle-row-selection', rowID: 'r1' })
+  assert.equal(bulkSelection.getAttribute('aria-checked'), 'mixed')
+  bulkSelection.click()
+  assert.equal(bulkSelection.getAttribute('aria-checked'), 'true')
+  bulkSelection.click()
+  assert.equal(bulkSelection.getAttribute('aria-checked'), 'false')
 
-  const revision = connection.getSnapshot().revision;
-  connection.disconnect();
-  root.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
-  assert.equal(connection.getSnapshot().revision, revision);
-  assert.equal(root.hasAttribute('role'), false);
-});
+  const revision = connection.getSnapshot().revision
+  connection.disconnect()
+  root.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
+  assert.equal(connection.getSnapshot().revision, revision)
+  assert.equal(root.hasAttribute('role'), false)
+})
 
 test('DOM DataGrid keeps one Tab stop on the root until a cell becomes current', async () => {
-  const window = new Window();
-  const document = window.document;
-  const root = document.createElement('div');
-  document.body.append(root);
-  const connection = createDataGrid({ columns, root });
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  const connection = createDataGrid({ columns, root })
   try {
-    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true);
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
     // Registered out of visual order, with the first projected cell disabled.
-    const cells = {};
+    const cells = {}
     for (const [rowID, columnID, disabled] of [['r2', 'name'], ['r1', 'score'], ['r1', 'name', true]]) {
-      const element = document.createElement('div');
-      root.append(element);
-      assert.equal(connection.registerCell(element, { cell: { rowID, columnID }, disabled }).ok, true);
-      cells[`${rowID}:${columnID}`] = element;
+      const element = document.createElement('div')
+      root.append(element)
+      assert.equal(connection.registerCell(element, { cell: { rowID, columnID }, disabled }).ok, true)
+      cells[`${rowID}:${columnID}`] = element
     }
-    assert.equal(connection.getProjection().cursor.current, null);
-    assert.equal(root.getAttribute('tabindex'), '0');
-    assert.ok(Object.values(cells).every((cell) => cell.getAttribute('tabindex') === '-1'));
+    assert.equal(connection.getProjection().cursor.current, null)
+    assert.equal(root.getAttribute('tabindex'), '0')
+    assert.ok(Object.values(cells).every((cell) => cell.getAttribute('tabindex') === '-1'))
 
-    root.focus();
-    await Promise.resolve();
-    assert.equal(document.activeElement, cells['r1:score']);
-    assert.deepEqual(connection.getProjection().cursor.current, { rowID: 'r1', columnID: 'score' });
-    assert.equal(root.getAttribute('tabindex'), '-1');
-    assert.equal(cells['r1:score'].getAttribute('tabindex'), '0');
+    root.focus()
+    await Promise.resolve()
+    assert.equal(document.activeElement, cells['r1:score'])
+    assert.deepEqual(connection.getProjection().cursor.current, { rowID: 'r1', columnID: 'score' })
+    assert.equal(root.getAttribute('tabindex'), '-1')
+    assert.equal(cells['r1:score'].getAttribute('tabindex'), '0')
 
     // A pointer focus on the root returns to the current cell instead of staying there.
-    cells['r2:name'].focus();
-    root.focus();
-    await Promise.resolve();
-    assert.equal(document.activeElement, cells['r2:name']);
+    cells['r2:name'].focus()
+    root.focus()
+    await Promise.resolve()
+    assert.equal(document.activeElement, cells['r2:name'])
   } finally {
-    connection.disconnect();
-    assert.equal(root.hasAttribute('tabindex'), false);
-    await window.happyDOM.close();
+    connection.disconnect()
+    assert.equal(root.hasAttribute('tabindex'), false)
+    await window.happyDOM.close()
   }
-});
+})
 
 test('DOM DataGrid retains indexed row and column projection across dense cell registration and refresh', () => {
   for (const [rowCount, columnCount] of [[10, 20], [20, 40], [40, 80]]) {
-    const window = new Window();
-    const document = window.document;
-    const root = document.createElement('div');
+    const window = new Window()
+    const document = window.document
+    const root = document.createElement('div')
     const projectionColumns = Array.from({ length: columnCount }, (_, index) => ({
       id: `c${index}`,
       capabilities: index % 2 === 0 ? ['edit'] : [],
-    }));
+    }))
     const records = Array.from({ length: rowCount }, (_, rowIndex) => Object.fromEntries([
       ['id', `r${rowIndex}`],
       ...projectionColumns.map((column, columnIndex) => [column.id, rowIndex * columnCount + columnIndex]),
-    ]));
+    ]))
     const connection = createDataGrid({
       columns: projectionColumns,
       root,
@@ -709,172 +709,172 @@ test('DOM DataGrid retains indexed row and column projection across dense cell r
           window: { revision: 0, requestGeneration: 0, start: 0, size: rowCount, total: null, pending: null },
         },
       },
-    });
+    })
     assert.equal(connection.synchronizeView(clientResponse(connection.controller, records, {
       revision: 0, columns: projectionColumns, headers: [],
-    })).ok, true);
+    })).ok, true)
 
-    const projection = connection.getProjection();
-    const accepted = connection.getSnapshot().tabular.state.acceptedViewState;
-    assert.notEqual(accepted.kind, 'none');
-    const schemaColumns = accepted.view.columnSchema.columns;
-    const rowCellDomains = new Set(projection.rows.map((row) => row.cells));
-    const columnPartitions = new Set([projection.columns.start, projection.columns.center, projection.columns.end]);
-    const some = Array.prototype.some;
-    const find = Array.prototype.find;
-    const findIndex = Array.prototype.findIndex;
-    const filter = Array.prototype.filter;
-    const indexOf = Array.prototype.indexOf;
-    const iterator = Array.prototype[Symbol.iterator];
-    let rowDomainScans = 0;
-    let cellDomainScans = 0;
-    let schemaDomainScans = 0;
-    let columnDomainScans = 0;
-    let columnDomainIterations = 0;
+    const projection = connection.getProjection()
+    const accepted = connection.getSnapshot().tabular.state.acceptedViewState
+    assert.notEqual(accepted.kind, 'none')
+    const schemaColumns = accepted.view.columnSchema.columns
+    const rowCellDomains = new Set(projection.rows.map((row) => row.cells))
+    const columnPartitions = new Set([projection.columns.start, projection.columns.center, projection.columns.end])
+    const some = Array.prototype.some
+    const find = Array.prototype.find
+    const findIndex = Array.prototype.findIndex
+    const filter = Array.prototype.filter
+    const indexOf = Array.prototype.indexOf
+    const iterator = Array.prototype[Symbol.iterator]
+    let rowDomainScans = 0
+    let cellDomainScans = 0
+    let schemaDomainScans = 0
+    let columnDomainScans = 0
+    let columnDomainIterations = 0
     const classify = (receiver) => {
-      if (receiver === projection.rows) rowDomainScans += 1;
-      else if (rowCellDomains.has(receiver)) cellDomainScans += 1;
-      else if (receiver === schemaColumns) schemaDomainScans += 1;
-    };
-    Array.prototype.some = function(...args) { classify(this); return some.apply(this, args); };
-    Array.prototype.find = function(...args) { classify(this); return find.apply(this, args); };
-    Array.prototype.findIndex = function(...args) { classify(this); return findIndex.apply(this, args); };
-    Array.prototype.filter = function(...args) { classify(this); return filter.apply(this, args); };
+      if (receiver === projection.rows) rowDomainScans += 1
+      else if (rowCellDomains.has(receiver)) cellDomainScans += 1
+      else if (receiver === schemaColumns) schemaDomainScans += 1
+    }
+    Array.prototype.some = function(...args) { classify(this); return some.apply(this, args) }
+    Array.prototype.find = function(...args) { classify(this); return find.apply(this, args) }
+    Array.prototype.findIndex = function(...args) { classify(this); return findIndex.apply(this, args) }
+    Array.prototype.filter = function(...args) { classify(this); return filter.apply(this, args) }
     Array.prototype.indexOf = function(...args) {
-      if (columnPartitions.has(this)) columnDomainScans += 1;
-      return indexOf.apply(this, args);
-    };
+      if (columnPartitions.has(this)) columnDomainScans += 1
+      return indexOf.apply(this, args)
+    }
     Array.prototype[Symbol.iterator] = function(...args) {
-      if (columnPartitions.has(this)) columnDomainIterations += 1;
-      return iterator.apply(this, args);
-    };
-    const cells = [];
+      if (columnPartitions.has(this)) columnDomainIterations += 1
+      return iterator.apply(this, args)
+    }
+    const cells = []
     try {
       for (let rowIndex = 0; rowIndex < rowCount; rowIndex += 1) {
         for (let columnIndex = 0; columnIndex < columnCount; columnIndex += 1) {
-          const element = document.createElement('div');
-          cells.push(element);
+          const element = document.createElement('div')
+          cells.push(element)
           assert.equal(connection.registerCell(element, {
             cell: { rowID: `r${rowIndex}`, columnID: `c${columnIndex}` },
-          }).ok, true);
+          }).ok, true)
         }
       }
-      connection.refresh();
+      connection.refresh()
     } finally {
-      Array.prototype.some = some;
-      Array.prototype.find = find;
-      Array.prototype.findIndex = findIndex;
-      Array.prototype.filter = filter;
-      Array.prototype.indexOf = indexOf;
-      Array.prototype[Symbol.iterator] = iterator;
+      Array.prototype.some = some
+      Array.prototype.find = find
+      Array.prototype.findIndex = findIndex
+      Array.prototype.filter = filter
+      Array.prototype.indexOf = indexOf
+      Array.prototype[Symbol.iterator] = iterator
     }
-    assert.equal(rowDomainScans, 0, `row domain rescanned at ${rowCount}x${columnCount}`);
-    assert.equal(cellDomainScans, 0, `row cell domain rescanned at ${rowCount}x${columnCount}`);
-    assert.equal(schemaDomainScans, 0, `schema domain rescanned at ${rowCount}x${columnCount}`);
-    assert.equal(columnDomainScans, 0, `column domain searched at ${rowCount}x${columnCount}`);
-    assert.equal(columnDomainIterations, 0, `column partitions recopied at ${rowCount}x${columnCount}`);
-    const last = cells.at(-1);
-    assert.equal(last.getAttribute('aria-rowindex'), String(rowCount));
-    assert.equal(last.getAttribute('aria-colindex'), String(columnCount));
-    assert.equal(last.getAttribute('aria-readonly'), String((columnCount - 1) % 2 !== 0));
-    connection.disconnect();
+    assert.equal(rowDomainScans, 0, `row domain rescanned at ${rowCount}x${columnCount}`)
+    assert.equal(cellDomainScans, 0, `row cell domain rescanned at ${rowCount}x${columnCount}`)
+    assert.equal(schemaDomainScans, 0, `schema domain rescanned at ${rowCount}x${columnCount}`)
+    assert.equal(columnDomainScans, 0, `column domain searched at ${rowCount}x${columnCount}`)
+    assert.equal(columnDomainIterations, 0, `column partitions recopied at ${rowCount}x${columnCount}`)
+    const last = cells.at(-1)
+    assert.equal(last.getAttribute('aria-rowindex'), String(rowCount))
+    assert.equal(last.getAttribute('aria-colindex'), String(columnCount))
+    assert.equal(last.getAttribute('aria-readonly'), String((columnCount - 1) % 2 !== 0))
+    connection.disconnect()
   }
-});
+})
 
 test('DOM Tabular Grid resolves cell event targets by ancestry without registry scans', () => {
   for (const size of [1_000, 10_000]) {
-    const window = new Window();
-    const document = window.document;
-    const root = document.createElement('div');
-    document.body.append(root);
-    const projectionColumns = Array.from({ length: size }, (_, index) => ({ id: `c${index}` }));
-    const record = Object.fromEntries([['id', 'r0'], ...projectionColumns.map((column, index) => [column.id, index])]);
-    const connection = createDataGrid({ columns: projectionColumns, root });
+    const window = new Window()
+    const document = window.document
+    const root = document.createElement('div')
+    document.body.append(root)
+    const projectionColumns = Array.from({ length: size }, (_, index) => ({ id: `c${index}` }))
+    const record = Object.fromEntries([['id', 'r0'], ...projectionColumns.map((column, index) => [column.id, index])])
+    const connection = createDataGrid({ columns: projectionColumns, root })
     assert.equal(connection.synchronizeView(clientResponse(connection.controller, [record], {
       revision: 0, columns: projectionColumns, headers: [],
-    })).ok, true);
+    })).ok, true)
 
-    const cells = [];
-    const fragment = document.createDocumentFragment();
-    let releaseLast;
+    const cells = []
+    const fragment = document.createDocumentFragment()
+    let releaseLast
     for (let index = 0; index < size; index += 1) {
-      const cell = document.createElement('div');
-      cells.push(cell);
-      fragment.append(cell);
-      const registered = connection.registerCell(cell, { cell: { rowID: 'r0', columnID: `c${index}` } });
-      assert.equal(registered.ok, true);
-      if (index === size - 1) releaseLast = registered.value;
+      const cell = document.createElement('div')
+      cells.push(cell)
+      fragment.append(cell)
+      const registered = connection.registerCell(cell, { cell: { rowID: 'r0', columnID: `c${index}` } })
+      assert.equal(registered.ok, true)
+      if (index === size - 1) releaseLast = registered.value
     }
-    root.append(fragment);
-    const lastCell = cells.at(-1);
-    const target = document.createElement('input');
-    lastCell.append(target);
+    root.append(fragment)
+    const lastCell = cells.at(-1)
+    const target = document.createElement('input')
+    lastCell.append(target)
 
-    const contains = cells.map((cell) => cell.contains);
-    let containsCalls = 0;
+    const contains = cells.map((cell) => cell.contains)
+    let containsCalls = 0
     for (let index = 0; index < cells.length; index += 1) {
       cells[index].contains = function(...args) {
-        containsCalls += 1;
-        return contains[index].apply(this, args);
-      };
+        containsCalls += 1
+        return contains[index].apply(this, args)
+      }
     }
     try {
-      target.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-      assert.deepEqual(connection.getSnapshot().cursor.current, { rowID: 'r0', columnID: `c${size - 1}` });
+      target.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+      assert.deepEqual(connection.getSnapshot().cursor.current, { rowID: 'r0', columnID: `c${size - 1}` })
       for (let iteration = 0; iteration < 20; iteration += 1) {
-        target.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+        target.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
       }
-      target.dispatchEvent(new window.FocusEvent('focusin', { bubbles: true }));
-      lastCell.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+      target.dispatchEvent(new window.FocusEvent('focusin', { bubbles: true }))
+      lastCell.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
     } finally {
-      for (let index = 0; index < cells.length; index += 1) cells[index].contains = contains[index];
+      for (let index = 0; index < cells.length; index += 1) cells[index].contains = contains[index]
     }
-    assert.equal(containsCalls, 0, `registered-cell contains scan at ${size} cells`);
+    assert.equal(containsCalls, 0, `registered-cell contains scan at ${size} cells`)
 
-    assert.equal(typeof releaseLast, 'function');
-    releaseLast();
-    cells[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-    assert.deepEqual(connection.getSnapshot().cursor.current, { rowID: 'r0', columnID: 'c0' });
-    target.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-    assert.deepEqual(connection.getSnapshot().cursor.current, { rowID: 'r0', columnID: 'c0' });
+    assert.equal(typeof releaseLast, 'function')
+    releaseLast()
+    cells[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+    assert.deepEqual(connection.getSnapshot().cursor.current, { rowID: 'r0', columnID: 'c0' })
+    target.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+    assert.deepEqual(connection.getSnapshot().cursor.current, { rowID: 'r0', columnID: 'c0' })
 
-    const replacement = document.createElement('div');
-    const replacementTarget = document.createElement('button');
-    replacement.append(replacementTarget);
-    root.append(replacement);
-    const registeredReplacement = connection.registerCell(replacement, { cell: { rowID: 'r0', columnID: `c${size - 1}` } });
-    assert.equal(registeredReplacement.ok, true);
-    replacementTarget.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-    assert.deepEqual(connection.getSnapshot().cursor.current, { rowID: 'r0', columnID: `c${size - 1}` });
-    connection.disconnect();
+    const replacement = document.createElement('div')
+    const replacementTarget = document.createElement('button')
+    replacement.append(replacementTarget)
+    root.append(replacement)
+    const registeredReplacement = connection.registerCell(replacement, { cell: { rowID: 'r0', columnID: `c${size - 1}` } })
+    assert.equal(registeredReplacement.ok, true)
+    replacementTarget.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+    assert.deepEqual(connection.getSnapshot().cursor.current, { rowID: 'r0', columnID: `c${size - 1}` })
+    connection.disconnect()
   }
 
-  const window = new Window();
-  const document = window.document;
-  const root = document.createElement('div');
-  document.body.append(root);
-  const tree = createDataTreeGrid({ columns, root });
-  assert.equal(tree.synchronizeView(treeResponse(tree.controller)).ok, true);
-  const cell = document.createElement('div');
-  const target = document.createElement('button');
-  cell.append(target);
-  root.append(cell);
-  assert.equal(tree.registerCell(cell, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true);
-  let containsCalls = 0;
-  const contains = cell.contains;
-  cell.contains = function(...args) { containsCalls += 1; return contains.apply(this, args); };
-  target.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-  assert.deepEqual(tree.getSnapshot().cursor.current, { rowID: 'r1', columnID: 'name' });
-  assert.equal(containsCalls, 0);
-  tree.disconnect();
-});
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  const tree = createDataTreeGrid({ columns, root })
+  assert.equal(tree.synchronizeView(treeResponse(tree.controller)).ok, true)
+  const cell = document.createElement('div')
+  const target = document.createElement('button')
+  cell.append(target)
+  root.append(cell)
+  assert.equal(tree.registerCell(cell, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true)
+  let containsCalls = 0
+  const contains = cell.contains
+  cell.contains = function(...args) { containsCalls += 1; return contains.apply(this, args) }
+  target.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+  assert.deepEqual(tree.getSnapshot().cursor.current, { rowID: 'r1', columnID: 'name' })
+  assert.equal(containsCalls, 0)
+  tree.disconnect()
+})
 
 test('ISSUE-157: DOM DataTreeGrid preserves canonical context cell membership through Virtual composition', () => {
-  const window = new Window();
-  const document = window.document;
-  const root = document.createElement('div');
-  document.body.append(root);
-  const commands = [];
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  const commands = []
   const tree = createDataTreeGrid({
     columns,
     root,
@@ -890,85 +890,85 @@ test('ISSUE-157: DOM DataTreeGrid preserves canonical context cell membership th
         window: { revision: 0, requestGeneration: 0, start: 1, size: 1, total: null, pending: null },
       },
     },
-  });
+  })
   const rows = [
     { kind: 'group', id: 'group:a', parentGroupID: null, depth: 0, expanded: true, contextOnly: true, cells: { name: 'A', score: 3 } },
     { kind: 'leaf', id: 'r1', cells: { name: 'Alpha', score: 1 } },
-  ];
-  assert.equal(tree.synchronizeView(treeResponse(tree.controller, rows)).ok, true);
-  const projection = tree.getProjection();
-  assert.deepEqual(projection.rows.map(({ rowID, cells }) => [rowID, cells.length]), [['group:a', 0], ['r1', 2]]);
+  ]
+  assert.equal(tree.synchronizeView(treeResponse(tree.controller, rows)).ok, true)
+  const projection = tree.getProjection()
+  assert.deepEqual(projection.rows.map(({ rowID, cells }) => [rowID, cells.length]), [['group:a', 0], ['r1', 2]])
 
-  const contextCell = { rowID: 'group:a', columnID: 'name' };
-  const leafCell = { rowID: 'r1', columnID: 'name' };
-  const projectedCellArrays = new Set(projection.rows.map((row) => row.cells));
-  const originals = Object.fromEntries(['find', 'findIndex', 'some', 'includes'].map((name) => [name, Array.prototype[name]]));
-  let rowCellScans = 0;
+  const contextCell = { rowID: 'group:a', columnID: 'name' }
+  const leafCell = { rowID: 'r1', columnID: 'name' }
+  const projectedCellArrays = new Set(projection.rows.map((row) => row.cells))
+  const originals = Object.fromEntries(['find', 'findIndex', 'some', 'includes'].map((name) => [name, Array.prototype[name]]))
+  let rowCellScans = 0
   for (const name of Object.keys(originals)) {
     Array.prototype[name] = function(...args) {
-      if (projectedCellArrays.has(this)) rowCellScans += 1;
-      return originals[name].apply(this, args);
-    };
+      if (projectedCellArrays.has(this)) rowCellScans += 1
+      return originals[name].apply(this, args)
+    }
   }
-  let releaseLeaf;
+  let releaseLeaf
   try {
-    const phantom = document.createElement('div');
-    root.append(phantom);
-    const rejected = tree.registerCell(phantom, { cell: contextCell });
-    assert.equal(rejected.ok, false);
-    assert.equal(rejected.error.code, 'profile-view-mismatch');
-    assert.equal(phantom.hasAttribute('role'), false);
-    assert.equal(phantom.hasAttribute('data-row-id'), false);
-    assert.equal(tree.requestRevealCell(contextCell), false);
+    const phantom = document.createElement('div')
+    root.append(phantom)
+    const rejected = tree.registerCell(phantom, { cell: contextCell })
+    assert.equal(rejected.ok, false)
+    assert.equal(rejected.error.code, 'profile-view-mismatch')
+    assert.equal(phantom.hasAttribute('role'), false)
+    assert.equal(phantom.hasAttribute('data-row-id'), false)
+    assert.equal(tree.requestRevealCell(contextCell), false)
 
-    const leaf = document.createElement('div');
-    root.append(leaf);
-    const registered = tree.registerCell(leaf, { cell: leafCell });
-    assert.equal(registered.ok, true);
-    releaseLeaf = registered.value;
-    assert.equal(leaf.getAttribute('role'), 'gridcell');
-    assert.equal(tree.requestRevealCell(leafCell), true);
-    assert.equal(commands.some((command) => command.type === 'request-reveal-cell' && command.cell.rowID === 'r1'), true);
+    const leaf = document.createElement('div')
+    root.append(leaf)
+    const registered = tree.registerCell(leaf, { cell: leafCell })
+    assert.equal(registered.ok, true)
+    releaseLeaf = registered.value
+    assert.equal(leaf.getAttribute('role'), 'gridcell')
+    assert.equal(tree.requestRevealCell(leafCell), true)
+    assert.equal(commands.some((command) => command.type === 'request-reveal-cell' && command.cell.rowID === 'r1'), true)
   } finally {
-    for (const [name, method] of Object.entries(originals)) Array.prototype[name] = method;
+    for (const [name, method] of Object.entries(originals)) Array.prototype[name] = method
   }
-  assert.equal(rowCellScans, 0);
-  releaseLeaf?.();
+  assert.equal(rowCellScans, 0)
+  releaseLeaf?.()
 
   const virtual = createDataTreeGridVirtualAdapter({
     projection,
     rowExtents: { kind: 'uniform', extent: { kind: 'exact', value: 24 } },
     columnExtents: { kind: 'uniform', extent: { kind: 'exact', value: 80 } },
-  });
-  const queried = virtual.strategy.tryQuery(virtual.state, { viewport: { x: 0, y: 0, width: 160, height: 48 } });
-  assert.equal(queried.ok, true);
-  const regions = new Map(virtual.state.regions.map((region) => [region.id, region]));
-  assert.equal(virtual.state.regions.some((region) => region.row === 'group:a'), false);
+  })
+  const queried = virtual.strategy.tryQuery(virtual.state, { viewport: { x: 0, y: 0, width: 160, height: 48 } })
+  assert.equal(queried.ok, true)
+  const regions = new Map(virtual.state.regions.map((region) => [region.id, region]))
+  assert.equal(virtual.state.regions.some((region) => region.row === 'group:a'), false)
   for (const placement of queried.value.placements) {
-    const region = regions.get(placement.id);
-    assert.notEqual(region, undefined);
-    assert.notEqual(region.row, 'group:a');
-    const element = document.createElement('div');
-    root.append(element);
-    const registered = tree.registerCell(element, { cell: { rowID: region.row, columnID: region.column } });
-    assert.equal(registered.ok, true);
-    registered.value();
+    const region = regions.get(placement.id)
+    assert.notEqual(region, undefined)
+    assert.notEqual(region.row, 'group:a')
+    const element = document.createElement('div')
+    root.append(element)
+    const registered = tree.registerCell(element, { cell: { rowID: region.row, columnID: region.column } })
+    assert.equal(registered.ok, true)
+    registered.value()
   }
-  assert.equal(tree.registerCell(document.createElement('div'), { cell: contextCell }).ok, false);
-  tree.disconnect();
-});
+  assert.equal(tree.registerCell(document.createElement('div'), { cell: contextCell }).ok, false)
+  tree.disconnect()
+})
 
 test('DOM DataGrid lookup invalidation rebuilds only changed projection domains', () => {
-  const rowCount = 12;
-  const columnCount = 12;
-  const window = new Window();
-  const document = window.document;
-  const root = document.createElement('div');
-  const projectionColumns = Array.from({ length: columnCount }, (_, index) => ({ id: `c${index}`, capabilities: ['edit'] }));
+  const rowCount = 12
+  const columnCount = 12
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  const projectionColumns = Array.from({ length: columnCount }, (_, index) => ({ id: `c${index}`, capabilities: ['edit'] }))
   const records = Array.from({ length: rowCount }, (_, rowIndex) => Object.fromEntries([
     ['id', `r${rowIndex}`],
     ...projectionColumns.map((column, columnIndex) => [column.id, rowIndex * columnCount + columnIndex]),
-  ]));
+  ]))
   const connection = createDataGrid({
     columns: projectionColumns,
     root,
@@ -978,88 +978,88 @@ test('DOM DataGrid lookup invalidation rebuilds only changed projection domains'
         window: { revision: 0, requestGeneration: 0, start: 0, size: rowCount, total: null, pending: null },
       },
     },
-  });
+  })
   assert.equal(connection.synchronizeView(clientResponse(connection.controller, records, {
     revision: 0, columns: projectionColumns, headers: [],
-  })).ok, true);
-  const first = document.createElement('div');
-  assert.equal(connection.registerCell(first, { cell: { rowID: 'r0', columnID: 'c0' } }).ok, true);
+  })).ok, true)
+  const first = document.createElement('div')
+  assert.equal(connection.registerCell(first, { cell: { rowID: 'r0', columnID: 'c0' } }).ok, true)
 
-  assert.equal(connection.controller.requestView().ok, true);
+  assert.equal(connection.controller.requestView().ok, true)
   const rowOnlyResponse = clientResponse(connection.controller, records.map((record) => ({ ...record })), {
     revision: 0, columns: projectionColumns.map((column) => ({ ...column })), headers: [],
-  });
-  assert.equal(connection.controller.synchronizeView({ ...rowOnlyResponse, viewRevision: 2 }).ok, true);
-  connection.getProjection();
-  const set = Map.prototype.set;
-  let rowWrites = 0;
-  let columnWrites = 0;
+  })
+  assert.equal(connection.controller.synchronizeView({ ...rowOnlyResponse, viewRevision: 2 }).ok, true)
+  connection.getProjection()
+  const set = Map.prototype.set
+  let rowWrites = 0
+  let columnWrites = 0
   Map.prototype.set = function(key, value) {
-    if (Array.isArray(value) && value.length === 4 && value[0]?.rowID === key) rowWrites += 1;
-    if (typeof key === 'string' && key.startsWith('c') && typeof value === 'number') columnWrites += 1;
-    return set.call(this, key, value);
-  };
-  try {
-    connection.refresh();
-    connection.refresh();
-  } finally {
-    Map.prototype.set = set;
+    if (Array.isArray(value) && value.length === 4 && value[0]?.rowID === key) rowWrites += 1
+    if (typeof key === 'string' && key.startsWith('c') && typeof value === 'number') columnWrites += 1
+    return set.call(this, key, value)
   }
-  assert.equal(rowWrites, rowCount, 'row-only view replacement should rebuild row lookup exactly once');
-  assert.equal(columnWrites, 0, 'row-only view replacement should retain the equivalent column index');
+  try {
+    connection.refresh()
+    connection.refresh()
+  } finally {
+    Map.prototype.set = set
+  }
+  assert.equal(rowWrites, rowCount, 'row-only view replacement should rebuild row lookup exactly once')
+  assert.equal(columnWrites, 0, 'row-only view replacement should retain the equivalent column index')
 
-  const reversed = projectionColumns.map((column) => column.id).reverse();
+  const reversed = projectionColumns.map((column) => column.id).reverse()
   assert.equal(connection.controller.dispatch({
     type: 'set-column-state',
     columnState: { order: reversed, hidden: [], pinnedStart: [], pinnedEnd: [] },
-  }).ok, true);
-  connection.getProjection();
-  rowWrites = 0;
-  columnWrites = 0;
+  }).ok, true)
+  connection.getProjection()
+  rowWrites = 0
+  columnWrites = 0
   Map.prototype.set = function(key, value) {
-    if (Array.isArray(value) && value.length === 4 && value[0]?.rowID === key) rowWrites += 1;
-    if (typeof key === 'string' && key.startsWith('c') && typeof value === 'number') columnWrites += 1;
-    return set.call(this, key, value);
-  };
-  try {
-    connection.refresh();
-    connection.refresh();
-  } finally {
-    Map.prototype.set = set;
+    if (Array.isArray(value) && value.length === 4 && value[0]?.rowID === key) rowWrites += 1
+    if (typeof key === 'string' && key.startsWith('c') && typeof value === 'number') columnWrites += 1
+    return set.call(this, key, value)
   }
-  assert.equal(rowWrites, rowCount, 'column reorder should refresh row projections exactly once');
-  assert.equal(columnWrites, columnCount, 'column reorder should rebuild the column index exactly once');
-  assert.equal(first.getAttribute('aria-colindex'), String(columnCount));
+  try {
+    connection.refresh()
+    connection.refresh()
+  } finally {
+    Map.prototype.set = set
+  }
+  assert.equal(rowWrites, rowCount, 'column reorder should refresh row projections exactly once')
+  assert.equal(columnWrites, columnCount, 'column reorder should rebuild the column index exactly once')
+  assert.equal(first.getAttribute('aria-colindex'), String(columnCount))
 
   assert.equal(connection.controller.dispatch({
     type: 'set-column-state',
     columnState: { order: reversed, hidden: ['c0'], pinnedStart: [], pinnedEnd: [] },
-  }).ok, true);
-  connection.refresh();
-  const hidden = connection.registerCell(document.createElement('div'), { cell: { rowID: 'r0', columnID: 'c0' } });
-  assert.equal(hidden.ok, false);
-  assert.equal(hidden.error.code, 'profile-view-mismatch');
-  assert.equal(connection.requestRevealCell({ rowID: 'r0', columnID: 'c0' }), false);
-  assert.equal(first.hasAttribute('aria-colindex'), false);
+  }).ok, true)
+  connection.refresh()
+  const hidden = connection.registerCell(document.createElement('div'), { cell: { rowID: 'r0', columnID: 'c0' } })
+  assert.equal(hidden.ok, false)
+  assert.equal(hidden.error.code, 'profile-view-mismatch')
+  assert.equal(connection.requestRevealCell({ rowID: 'r0', columnID: 'c0' }), false)
+  assert.equal(first.hasAttribute('aria-colindex'), false)
 
-  assert.equal(connection.requestView().ok, true);
-  const readonlyColumns = projectionColumns.map((column) => ({ ...column, capabilities: [] }));
-  const schemaResponse = clientResponse(connection.controller, records, { revision: 1, columns: readonlyColumns, headers: [] });
-  assert.equal(connection.synchronizeView({ ...schemaResponse, viewRevision: 3 }).ok, true);
-  const editable = document.createElement('div');
-  assert.equal(connection.registerCell(editable, { cell: { rowID: 'r0', columnID: 'c1' } }).ok, true);
-  assert.equal(editable.getAttribute('aria-readonly'), 'true');
-  connection.disconnect();
-});
+  assert.equal(connection.requestView().ok, true)
+  const readonlyColumns = projectionColumns.map((column) => ({ ...column, capabilities: [] }))
+  const schemaResponse = clientResponse(connection.controller, records, { revision: 1, columns: readonlyColumns, headers: [] })
+  assert.equal(connection.synchronizeView({ ...schemaResponse, viewRevision: 3 }).ok, true)
+  const editable = document.createElement('div')
+  assert.equal(connection.registerCell(editable, { cell: { rowID: 'r0', columnID: 'c1' } }).ok, true)
+  assert.equal(editable.getAttribute('aria-readonly'), 'true')
+  connection.disconnect()
+})
 
 test('DOM DataTreeGrid retains sibling metadata across row registration and refresh', () => {
   for (const size of [100, 500, 1_000]) {
-    const window = new Window();
-    const document = window.document;
-    const root = document.createElement('div');
+    const window = new Window()
+    const document = window.document
+    const root = document.createElement('div')
     const rows = Array.from({ length: size }, (_, index) => ({
       kind: 'leaf', id: `r${index}`, cells: { name: `Row ${index}`, score: index },
-    }));
+    }))
     const connection = createDataTreeGrid({
       columns,
       root,
@@ -1069,414 +1069,414 @@ test('DOM DataTreeGrid retains sibling metadata across row registration and refr
           window: { revision: 0, requestGeneration: 0, start: 0, size, total: null, pending: null },
         },
       },
-    });
-    assert.equal(connection.synchronizeView(treeResponse(connection.controller, rows)).ok, true);
-    const projection = connection.getProjection();
-    const filter = Array.prototype.filter;
-    const findIndex = Array.prototype.findIndex;
-    const some = Array.prototype.some;
-    let rowDomainScans = 0;
-    const count = (receiver) => { if (receiver === projection.rows) rowDomainScans += 1; };
-    Array.prototype.filter = function(...args) { count(this); return filter.apply(this, args); };
-    Array.prototype.findIndex = function(...args) { count(this); return findIndex.apply(this, args); };
-    Array.prototype.some = function(...args) { count(this); return some.apply(this, args); };
-    const elements = [];
+    })
+    assert.equal(connection.synchronizeView(treeResponse(connection.controller, rows)).ok, true)
+    const projection = connection.getProjection()
+    const filter = Array.prototype.filter
+    const findIndex = Array.prototype.findIndex
+    const some = Array.prototype.some
+    let rowDomainScans = 0
+    const count = (receiver) => { if (receiver === projection.rows) rowDomainScans += 1 }
+    Array.prototype.filter = function(...args) { count(this); return filter.apply(this, args) }
+    Array.prototype.findIndex = function(...args) { count(this); return findIndex.apply(this, args) }
+    Array.prototype.some = function(...args) { count(this); return some.apply(this, args) }
+    const elements = []
     try {
       for (let index = 0; index < size; index += 1) {
-        const element = document.createElement('div');
-        elements.push(element);
-        assert.equal(connection.registerRow(element, { rowID: `r${index}` }).ok, true);
+        const element = document.createElement('div')
+        elements.push(element)
+        assert.equal(connection.registerRow(element, { rowID: `r${index}` }).ok, true)
       }
-      connection.refresh();
+      connection.refresh()
     } finally {
-      Array.prototype.filter = filter;
-      Array.prototype.findIndex = findIndex;
-      Array.prototype.some = some;
+      Array.prototype.filter = filter
+      Array.prototype.findIndex = findIndex
+      Array.prototype.some = some
     }
-    assert.equal(rowDomainScans, 0, `tree row domain rescanned at ${size} siblings`);
-    assert.equal(elements[0].getAttribute('aria-setsize'), String(size));
-    assert.equal(elements[0].getAttribute('aria-posinset'), '1');
-    assert.equal(elements.at(-1).getAttribute('aria-posinset'), String(size));
+    assert.equal(rowDomainScans, 0, `tree row domain rescanned at ${size} siblings`)
+    assert.equal(elements[0].getAttribute('aria-setsize'), String(size))
+    assert.equal(elements[0].getAttribute('aria-posinset'), '1')
+    assert.equal(elements.at(-1).getAttribute('aria-posinset'), String(size))
 
-    assert.equal(connection.controller.requestView().ok, true);
-    assert.equal(connection.controller.synchronizeView(treeResponse(connection.controller, rows.map((row) => ({ ...row })), 2)).ok, true);
-    connection.getProjection();
-    const set = Map.prototype.set;
-    let rowLookupWrites = 0;
+    assert.equal(connection.controller.requestView().ok, true)
+    assert.equal(connection.controller.synchronizeView(treeResponse(connection.controller, rows.map((row) => ({ ...row })), 2)).ok, true)
+    connection.getProjection()
+    const set = Map.prototype.set
+    let rowLookupWrites = 0
     Map.prototype.set = function(key, value) {
-      if (Array.isArray(value) && value.length === 4 && value[0]?.rowID === key) rowLookupWrites += 1;
-      return set.call(this, key, value);
-    };
-    try {
-      connection.refresh();
-      connection.refresh();
-    } finally {
-      Map.prototype.set = set;
+      if (Array.isArray(value) && value.length === 4 && value[0]?.rowID === key) rowLookupWrites += 1
+      return set.call(this, key, value)
     }
-    assert.equal(rowLookupWrites, size, `tree hierarchy lookup should rebuild exactly once at ${size} siblings`);
-    connection.disconnect();
+    try {
+      connection.refresh()
+      connection.refresh()
+    } finally {
+      Map.prototype.set = set
+    }
+    assert.equal(rowLookupWrites, size, `tree hierarchy lookup should rebuild exactly once at ${size} siblings`)
+    connection.disconnect()
   }
-});
+})
 
 test('DOM DataTreeGrid projects hierarchy, disclosure, row reveal, and invalid-part failures', () => {
-  const window = new Window();
-  const document = window.document;
-  const root = document.createElement('div');
-  document.body.append(root);
-  const commands = [];
-  const connection = createDataTreeGrid({ columns, root, onCommand: (command) => commands.push(command) });
-  assert.equal(connection.synchronizeView(treeResponse(connection.controller)).ok, true);
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  const commands = []
+  const connection = createDataTreeGrid({ columns, root, onCommand: (command) => commands.push(command) })
+  assert.equal(connection.synchronizeView(treeResponse(connection.controller)).ok, true)
 
-  const groupRow = document.createElement('div');
-  root.append(groupRow);
-  assert.equal(connection.registerRow(groupRow, { rowID: 'group:a' }).ok, true);
-  assert.equal(root.getAttribute('role'), 'treegrid');
-  assert.equal(groupRow.getAttribute('aria-level'), '1');
-  assert.equal(groupRow.getAttribute('aria-expanded'), 'true');
+  const groupRow = document.createElement('div')
+  root.append(groupRow)
+  assert.equal(connection.registerRow(groupRow, { rowID: 'group:a' }).ok, true)
+  assert.equal(root.getAttribute('role'), 'treegrid')
+  assert.equal(groupRow.getAttribute('aria-level'), '1')
+  assert.equal(groupRow.getAttribute('aria-expanded'), 'true')
 
-  const disclosure = document.createElement('button');
-  groupRow.append(disclosure);
-  connection.bindRowDisclosure(disclosure, { rowID: 'group:a' });
-  disclosure.click();
-  assert.deepEqual(connection.getSnapshot().tabular.state.expansion, ['group:a']);
-  assert.equal(commands.some((command) => command.type === 'request-view'), true);
-  assert.equal(connection.requestRevealRow('r1'), true);
-  assert.equal(commands.at(-1).type, 'request-reveal-row');
-  assert.equal(commands.at(-1).expectedProjectionGeneration, connection.getProjection().generation);
+  const disclosure = document.createElement('button')
+  groupRow.append(disclosure)
+  connection.bindRowDisclosure(disclosure, { rowID: 'group:a' })
+  disclosure.click()
+  assert.deepEqual(connection.getSnapshot().tabular.state.expansion, ['group:a'])
+  assert.equal(commands.some((command) => command.type === 'request-view'), true)
+  assert.equal(connection.requestRevealRow('r1'), true)
+  assert.equal(commands.at(-1).type, 'request-reveal-row')
+  assert.equal(commands.at(-1).expectedProjectionGeneration, connection.getProjection().generation)
 
-  const missing = connection.registerRow(document.createElement('div'), { rowID: 'missing' });
-  assert.equal(missing.ok, false);
-  assert.equal(missing.error.code, 'profile-view-mismatch');
-  connection.disconnect();
-  assert.equal(root.hasAttribute('role'), false);
-});
+  const missing = connection.registerRow(document.createElement('div'), { rowID: 'missing' })
+  assert.equal(missing.ok, false)
+  assert.equal(missing.error.code, 'profile-view-mismatch')
+  connection.disconnect()
+  assert.equal(root.hasAttribute('role'), false)
+})
 
 test('DOM Tabular column sizes preserve controlled ownership and validate host input', () => {
-  const window = new Window();
-  const root = window.document.createElement('div');
-  window.document.body.append(root);
-  const tracked = new Map(['pointermove', 'pointerup', 'pointercancel'].map(type => [type, new Set()]));
-  const add = window.addEventListener, remove = window.removeEventListener;
+  const window = new Window()
+  const root = window.document.createElement('div')
+  window.document.body.append(root)
+  const tracked = new Map(['pointermove', 'pointerup', 'pointercancel'].map(type => [type, new Set()]))
+  const add = window.addEventListener, remove = window.removeEventListener
   window.addEventListener = function(type, listener, options) {
-    tracked.get(type)?.add(listener); return add.call(this, type, listener, options);
-  };
+    tracked.get(type)?.add(listener); return add.call(this, type, listener, options)
+  }
   window.removeEventListener = function(type, listener, options) {
-    tracked.get(type)?.delete(listener); return remove.call(this, type, listener, options);
-  };
-  const listeners = () => [...tracked.values()].reduce((total, entries) => total + entries.size, 0);
-  const invalid = tryCreateDataGrid({ columns, root, defaultColumnSizes: { name: 0 } });
-  assert.equal(invalid.ok, false);
-  assert.equal(invalid.error.code, 'invalid-column-definition');
+    tracked.get(type)?.delete(listener); return remove.call(this, type, listener, options)
+  }
+  const listeners = () => [...tracked.values()].reduce((total, entries) => total + entries.size, 0)
+  const invalid = tryCreateDataGrid({ columns, root, defaultColumnSizes: { name: 0 } })
+  assert.equal(invalid.ok, false)
+  assert.equal(invalid.error.code, 'invalid-column-definition')
 
-  const proposals = [];
+  const proposals = []
   const connection = createDataGrid({
     columns,
     root,
     columnSizes: { name: 100 },
     onColumnSizesChange: (state) => proposals.push(state),
-  });
-  const handle = window.document.createElement('div');
-  root.append(handle);
-  const release = connection.bindColumnResizeHandle(handle, { columnID: 'name', minSize: 50, maxSize: 150, step: 12 });
-  assert.equal(handle.getAttribute('aria-valuemin'), '50');
-  assert.equal(handle.getAttribute('aria-valuemax'), '150');
-  assert.equal(handle.getAttribute('aria-valuenow'), '100');
-  handle.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-  assert.equal(connection.getColumnSizeState().values.name, 100);
-  assert.equal(proposals.at(-1).values.name, 112);
-  assert.equal(handle.getAttribute('aria-valuenow'), '100');
-  handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, clientX: 10, bubbles: true }));
-  assert.equal(window.document.activeElement, handle, 'pointer activation gives keyboard resizing the same native target');
-  assert.equal(listeners(), 3);
-  window.dispatchEvent(new window.PointerEvent('pointermove', { clientX: 30 }));
-  window.dispatchEvent(new window.PointerEvent('pointerup'));
-  assert.equal(listeners(), 0);
-  assert.equal(proposals.at(-1).values.name, 120);
-  assert.equal(handle.getAttribute('aria-valuenow'), '100');
-  assert.equal(connection.syncControlledValues({ columnSizes: { name: 120 } }).ok, true);
-  assert.equal(connection.getColumnSizeState().values.name, 120);
-  assert.equal(handle.getAttribute('aria-valuenow'), '120');
-  assert.equal(connection.syncControlledValues({ columnSizes: { name: 149 } }).ok, true);
-  handle.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-  assert.equal(proposals.at(-1).values.name, 150);
-  assert.equal(connection.syncControlledValues({ columnSizes: { name: 51 } }).ok, true);
-  handle.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
-  assert.equal(proposals.at(-1).values.name, 50);
-  assert.equal(connection.syncControlledValues({ columnSizes: { name: 120 } }).ok, true);
+  })
+  const handle = window.document.createElement('div')
+  root.append(handle)
+  const release = connection.bindColumnResizeHandle(handle, { columnID: 'name', minSize: 50, maxSize: 150, step: 12 })
+  assert.equal(handle.getAttribute('aria-valuemin'), '50')
+  assert.equal(handle.getAttribute('aria-valuemax'), '150')
+  assert.equal(handle.getAttribute('aria-valuenow'), '100')
+  handle.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+  assert.equal(connection.getColumnSizeState().values.name, 100)
+  assert.equal(proposals.at(-1).values.name, 112)
+  assert.equal(handle.getAttribute('aria-valuenow'), '100')
+  handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, clientX: 10, bubbles: true }))
+  assert.equal(window.document.activeElement, handle, 'pointer activation gives keyboard resizing the same native target')
+  assert.equal(listeners(), 3)
+  window.dispatchEvent(new window.PointerEvent('pointermove', { clientX: 30 }))
+  window.dispatchEvent(new window.PointerEvent('pointerup'))
+  assert.equal(listeners(), 0)
+  assert.equal(proposals.at(-1).values.name, 120)
+  assert.equal(handle.getAttribute('aria-valuenow'), '100')
+  assert.equal(connection.syncControlledValues({ columnSizes: { name: 120 } }).ok, true)
+  assert.equal(connection.getColumnSizeState().values.name, 120)
+  assert.equal(handle.getAttribute('aria-valuenow'), '120')
+  assert.equal(connection.syncControlledValues({ columnSizes: { name: 149 } }).ok, true)
+  handle.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+  assert.equal(proposals.at(-1).values.name, 150)
+  assert.equal(connection.syncControlledValues({ columnSizes: { name: 51 } }).ok, true)
+  handle.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
+  assert.equal(proposals.at(-1).values.name, 50)
+  assert.equal(connection.syncControlledValues({ columnSizes: { name: 120 } }).ok, true)
   for (let pointerId = 1; pointerId <= 16; pointerId++) {
-    const before = proposals.length;
-    handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, clientX: 10, pointerId }));
-    assert.equal(listeners(), 3);
-    window.dispatchEvent(new window.PointerEvent('pointermove', { clientX: 30, pointerId: pointerId + 100 }));
-    window.dispatchEvent(new window.PointerEvent('pointerup', { pointerId: pointerId + 100 }));
-    assert.equal(proposals.length, before, 'another pointer cannot move or end the active resize');
-    assert.equal(listeners(), 3);
-    window.dispatchEvent(new window.PointerEvent('pointermove', { clientX: 30, pointerId }));
-    assert.equal(proposals.length, before + 1);
-    window.dispatchEvent(new window.PointerEvent('pointerup', { pointerId }));
-    assert.equal(listeners(), 0);
-    window.dispatchEvent(new window.PointerEvent('pointermove', { clientX: 40, pointerId }));
-    assert.equal(proposals.length, before + 1, 'completed sessions cannot emit stale changes');
+    const before = proposals.length
+    handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, clientX: 10, pointerId }))
+    assert.equal(listeners(), 3)
+    window.dispatchEvent(new window.PointerEvent('pointermove', { clientX: 30, pointerId: pointerId + 100 }))
+    window.dispatchEvent(new window.PointerEvent('pointerup', { pointerId: pointerId + 100 }))
+    assert.equal(proposals.length, before, 'another pointer cannot move or end the active resize')
+    assert.equal(listeners(), 3)
+    window.dispatchEvent(new window.PointerEvent('pointermove', { clientX: 30, pointerId }))
+    assert.equal(proposals.length, before + 1)
+    window.dispatchEvent(new window.PointerEvent('pointerup', { pointerId }))
+    assert.equal(listeners(), 0)
+    window.dispatchEvent(new window.PointerEvent('pointermove', { clientX: 40, pointerId }))
+    assert.equal(proposals.length, before + 1, 'completed sessions cannot emit stale changes')
   }
-  handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 30 }));
-  handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 31 }));
-  assert.equal(listeners(), 3, 'a new gesture replaces the old window listeners');
-  window.dispatchEvent(new window.PointerEvent('pointercancel', { pointerId: 31 }));
-  assert.equal(listeners(), 0);
-  handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 40 }));
-  release();
-  assert.equal(listeners(), 0, 'retiring the handle ends an active drag');
-  const retired = proposals.length;
-  window.dispatchEvent(new window.PointerEvent('pointermove', { clientX: 80, pointerId: 40 }));
-  assert.equal(proposals.length, retired);
-  connection.bindColumnResizeHandle(handle, { columnID: 'name' });
-  handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 50 }));
-  connection.disconnect();
-  assert.equal(listeners(), 0, 'disconnect ends an active drag');
-  window.addEventListener = add; window.removeEventListener = remove;
-});
+  handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 30 }))
+  handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 31 }))
+  assert.equal(listeners(), 3, 'a new gesture replaces the old window listeners')
+  window.dispatchEvent(new window.PointerEvent('pointercancel', { pointerId: 31 }))
+  assert.equal(listeners(), 0)
+  handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 40 }))
+  release()
+  assert.equal(listeners(), 0, 'retiring the handle ends an active drag')
+  const retired = proposals.length
+  window.dispatchEvent(new window.PointerEvent('pointermove', { clientX: 80, pointerId: 40 }))
+  assert.equal(proposals.length, retired)
+  connection.bindColumnResizeHandle(handle, { columnID: 'name' })
+  handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 50 }))
+  connection.disconnect()
+  assert.equal(listeners(), 0, 'disconnect ends an active drag')
+  window.addEventListener = add; window.removeEventListener = remove
+})
 
 test('DOM Tabular resize cannot acquire window listeners after synchronous focus retirement', () => {
   for (const retirement of ['handle', 'connection']) {
-    const window = new Window(), root = window.document.createElement('div'), handle = window.document.createElement('button');
-    window.document.body.append(root); root.append(handle);
-    let acquired = 0;
-    const add = window.addEventListener;
+    const window = new Window(), root = window.document.createElement('div'), handle = window.document.createElement('button')
+    window.document.body.append(root); root.append(handle)
+    let acquired = 0
+    const add = window.addEventListener
     window.addEventListener = function(type, listener, options) {
-      if (['pointermove', 'pointerup', 'pointercancel'].includes(type)) acquired++;
-      return add.call(this, type, listener, options);
-    };
-    const proposals = [], connection = createDataGrid({ root, columns, onColumnSizesChange: value => proposals.push(value) });
-    const release = connection.bindColumnResizeHandle(handle, { columnID: 'name' });
-    handle.addEventListener('focus', () => { if (retirement === 'handle') release(); else connection.disconnect(); }, { once: true });
-    handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 1, clientX: 10 }));
-    assert.equal(acquired, 0);
-    window.dispatchEvent(new window.PointerEvent('pointermove', { pointerId: 1, clientX: 30 }));
-    assert.equal(proposals.length, 0);
-    connection.disconnect(); root.remove(); window.addEventListener = add;
+      if (['pointermove', 'pointerup', 'pointercancel'].includes(type)) acquired++
+      return add.call(this, type, listener, options)
+    }
+    const proposals = [], connection = createDataGrid({ root, columns, onColumnSizesChange: value => proposals.push(value) })
+    const release = connection.bindColumnResizeHandle(handle, { columnID: 'name' })
+    handle.addEventListener('focus', () => { if (retirement === 'handle') release(); else connection.disconnect() }, { once: true })
+    handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 1, clientX: 10 }))
+    assert.equal(acquired, 0)
+    window.dispatchEvent(new window.PointerEvent('pointermove', { pointerId: 1, clientX: 30 }))
+    assert.equal(proposals.length, 0)
+    connection.disconnect(); root.remove(); window.addEventListener = add
   }
-});
+})
 
 for (const [name, create] of [['DataTable', createDataTable], ['DataGrid', createDataGrid], ['DataTreeGrid', createDataTreeGrid]]) {
   test(`DOM ${name} automatic resize samples its leaf allocation at activation, not per move`, () => {
-    const window = new Window(), table = name === 'DataTable';
-    const root = window.document.createElement(table ? 'table' : 'div');
-    const header = window.document.createElement(table ? 'th' : 'div');
-    const handle = window.document.createElement('button');
+    const window = new Window(), table = name === 'DataTable'
+    const root = window.document.createElement(table ? 'table' : 'div')
+    const header = window.document.createElement(table ? 'th' : 'div')
+    const handle = window.document.createElement('button')
     if (table) {
-      const head = window.document.createElement('thead'), row = window.document.createElement('tr');
-      root.append(head); head.append(row); row.append(header);
-    } else root.append(header);
-    header.append(handle); window.document.body.append(root);
-    let width = 180, measurements = 0;
-    header.getBoundingClientRect = () => { measurements++; return new window.DOMRect(0, 0, width, 32); };
-    const proposals = [];
-    const connection = create({ columns, ...(table ? { table: root } : { root }), columnSizes: {}, onColumnSizesChange: value => proposals.push(value) });
-    if (table) connection.setHeaderCellAttributes(header, { columnID: 'name' });
-    else connection.setColumnHeaderAttributes(header, { columnID: 'name' });
-    const release = connection.bindColumnResizeHandle(handle, { columnID: 'name', minSize: 50, maxSize: 300 });
+      const head = window.document.createElement('thead'), row = window.document.createElement('tr')
+      root.append(head); head.append(row); row.append(header)
+    } else root.append(header)
+    header.append(handle); window.document.body.append(root)
+    let width = 180, measurements = 0
+    header.getBoundingClientRect = () => { measurements++; return new window.DOMRect(0, 0, width, 32) }
+    const proposals = []
+    const connection = create({ columns, ...(table ? { table: root } : { root }), columnSizes: {}, onColumnSizesChange: value => proposals.push(value) })
+    if (table) connection.setHeaderCellAttributes(header, { columnID: 'name' })
+    else connection.setColumnHeaderAttributes(header, { columnID: 'name' })
+    const release = connection.bindColumnResizeHandle(handle, { columnID: 'name', minSize: 50, maxSize: 300 })
     try {
-      assert.equal(handle.getAttribute('aria-valuenow'), '180');
-      const initial = measurements;
-      handle.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-      assert.equal(proposals.at(-1).values.name, 188, 'first right action grows the allocated column, not the minimum');
-      assert.equal(measurements, initial + 1);
-      assert.equal(handle.getAttribute('aria-valuenow'), '180', 'refusal retains the actual allocation');
-      handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 1, clientX: 10 }));
-      const started = measurements;
+      assert.equal(handle.getAttribute('aria-valuenow'), '180')
+      const initial = measurements
+      handle.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+      assert.equal(proposals.at(-1).values.name, 188, 'first right action grows the allocated column, not the minimum')
+      assert.equal(measurements, initial + 1)
+      assert.equal(handle.getAttribute('aria-valuenow'), '180', 'refusal retains the actual allocation')
+      handle.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, pointerId: 1, clientX: 10 }))
+      const started = measurements
       for (let index = 0; index < 5; index++) {
-        window.dispatchEvent(new window.PointerEvent('pointermove', { pointerId: 1, clientX: 20 + index }));
-        assert.equal(proposals.at(-1).values.name, 190 + index);
+        window.dispatchEvent(new window.PointerEvent('pointermove', { pointerId: 1, clientX: 20 + index }))
+        assert.equal(proposals.at(-1).values.name, 190 + index)
       }
-      assert.equal(measurements, started, 'drag samples one starting allocation; move/refresh adds no layout reads');
-      window.dispatchEvent(new window.PointerEvent('pointerup', { pointerId: 1 }));
-      assert.equal(connection.syncControlledValues({ columnSizes: { name: 220 } }).ok, true);
-      const explicit = measurements;
-      handle.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-      assert.equal(proposals.at(-1).values.name, 228);
-      assert.equal(measurements, explicit, 'explicit owner sizes bypass measurement');
-      width = 0;
-      assert.equal(connection.syncControlledValues({ columnSizes: {} }).ok, true);
-      assert.equal(handle.getAttribute('aria-valuenow'), '50');
-      const unavailable = measurements;
-      assert.equal(connection.syncControlledValues({ columnSizes: {} }).ok, true);
-      assert.equal(measurements, unavailable, 'unavailable geometry also has one cached fallback between activations');
-      width = 210;
-      handle.dispatchEvent(new window.FocusEvent('focus'));
-      assert.equal(handle.getAttribute('aria-valuenow'), '210');
-      width = 240;
-      handle.dispatchEvent(new window.FocusEvent('focus'));
-      assert.equal(handle.getAttribute('aria-valuenow'), '240', 'new activation refreshes an automatic allocation');
-      header.setAttribute('aria-colspan', '2');
-      const grouped = measurements;
-      handle.dispatchEvent(new window.FocusEvent('focus'));
-      assert.equal(handle.getAttribute('aria-valuenow'), '50');
-      assert.equal(measurements, grouped, 'a spanning group is not one column allocation');
-      release(); header.removeAttribute('aria-colspan');
-      handle.dispatchEvent(new window.FocusEvent('focus'));
-      assert.equal(measurements, grouped, 'retired handles no longer measure on focus');
-    } finally { release(); connection.disconnect(); root.remove(); }
-  });
+      assert.equal(measurements, started, 'drag samples one starting allocation; move/refresh adds no layout reads')
+      window.dispatchEvent(new window.PointerEvent('pointerup', { pointerId: 1 }))
+      assert.equal(connection.syncControlledValues({ columnSizes: { name: 220 } }).ok, true)
+      const explicit = measurements
+      handle.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+      assert.equal(proposals.at(-1).values.name, 228)
+      assert.equal(measurements, explicit, 'explicit owner sizes bypass measurement')
+      width = 0
+      assert.equal(connection.syncControlledValues({ columnSizes: {} }).ok, true)
+      assert.equal(handle.getAttribute('aria-valuenow'), '50')
+      const unavailable = measurements
+      assert.equal(connection.syncControlledValues({ columnSizes: {} }).ok, true)
+      assert.equal(measurements, unavailable, 'unavailable geometry also has one cached fallback between activations')
+      width = 210
+      handle.dispatchEvent(new window.FocusEvent('focus'))
+      assert.equal(handle.getAttribute('aria-valuenow'), '210')
+      width = 240
+      handle.dispatchEvent(new window.FocusEvent('focus'))
+      assert.equal(handle.getAttribute('aria-valuenow'), '240', 'new activation refreshes an automatic allocation')
+      header.setAttribute('aria-colspan', '2')
+      const grouped = measurements
+      handle.dispatchEvent(new window.FocusEvent('focus'))
+      assert.equal(handle.getAttribute('aria-valuenow'), '50')
+      assert.equal(measurements, grouped, 'a spanning group is not one column allocation')
+      release(); header.removeAttribute('aria-colspan')
+      handle.dispatchEvent(new window.FocusEvent('focus'))
+      assert.equal(measurements, grouped, 'retired handles no longer measure on focus')
+    } finally { release(); connection.disconnect(); root.remove() }
+  })
 }
 
 test('DOM DataTable native editor emits parsed commit intent and suppresses IME commits', () => {
-  const window = new Window();
-  const table = window.document.createElement('table');
-  const commands = [];
-  const connection = createDataTable({ columns, table, onCommand: (command) => commands.push(command) });
-  assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true);
-  const editor = window.document.createElement('input');
-  table.append(editor);
+  const window = new Window()
+  const table = window.document.createElement('table')
+  const commands = []
+  const connection = createDataTable({ columns, table, onCommand: (command) => commands.push(command) })
+  assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+  const editor = window.document.createElement('input')
+  table.append(editor)
   const unbind = connection.bindEditor(editor, {
     cell: { rowID: 'r1', columnID: 'name' },
     parseValue: (value) => value === 'invalid'
       ? { ok: false, error: { class: 'transition-rejection', code: 'profile-view-mismatch', message: 'Rejected editor value.' } }
       : { ok: true, value: Number(value) },
-  });
+  })
 
-  editor.value = '12';
-  editor.dispatchEvent(new window.CompositionEvent('compositionstart', { bubbles: true }));
-  editor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }));
-  assert.equal(commands.some((command) => command.type === 'request-value-commit'), false);
-  editor.dispatchEvent(new window.CompositionEvent('compositionend', { bubbles: true }));
-  editor.value = 'invalid';
-  editor.dispatchEvent(new window.Event('change', { bubbles: true }));
-  assert.equal(editor.getAttribute('aria-invalid'), 'true');
-  assert.equal(commands.some((command) => command.type === 'request-value-commit'), false);
-  editor.value = '12';
-  editor.dispatchEvent(new window.Event('change', { bubbles: true }));
-  assert.deepEqual(commands.at(-1), { type: 'request-value-commit', cell: { rowID: 'r1', columnID: 'name' }, value: 12 });
-  unbind();
-  unbind();
-  connection.disconnect();
-});
+  editor.value = '12'
+  editor.dispatchEvent(new window.CompositionEvent('compositionstart', { bubbles: true }))
+  editor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }))
+  assert.equal(commands.some((command) => command.type === 'request-value-commit'), false)
+  editor.dispatchEvent(new window.CompositionEvent('compositionend', { bubbles: true }))
+  editor.value = 'invalid'
+  editor.dispatchEvent(new window.Event('change', { bubbles: true }))
+  assert.equal(editor.getAttribute('aria-invalid'), 'true')
+  assert.equal(commands.some((command) => command.type === 'request-value-commit'), false)
+  editor.value = '12'
+  editor.dispatchEvent(new window.Event('change', { bubbles: true }))
+  assert.deepEqual(commands.at(-1), { type: 'request-value-commit', cell: { rowID: 'r1', columnID: 'name' }, value: 12 })
+  unbind()
+  unbind()
+  connection.disconnect()
+})
 
 for (const commitOnChange of [false, true]) test(`DOM DataGrid editor coordinates begin, validation, IME, commit, and teardown (change=${commitOnChange})`, async () => {
-  const window = new Window();
-  const root = window.document.createElement('div');
-  window.document.body.append(root);
-  const commands = [];
-  const connection = createDataGrid({ columns, root, onCommand: (command) => commands.push(command) });
-  assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true);
-  const cell = window.document.createElement('div');
-  const editor = window.document.createElement('input');
-  editor.setAttribute('aria-label', 'Edit member name');
-  cell.append(editor);
-  root.append(cell);
-  assert.equal(connection.registerCell(cell, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true);
+  const window = new Window()
+  const root = window.document.createElement('div')
+  window.document.body.append(root)
+  const commands = []
+  const connection = createDataGrid({ columns, root, onCommand: (command) => commands.push(command) })
+  assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+  const cell = window.document.createElement('div')
+  const editor = window.document.createElement('input')
+  editor.setAttribute('aria-label', 'Edit member name')
+  cell.append(editor)
+  root.append(cell)
+  assert.equal(connection.registerCell(cell, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true)
   const unbind = connection.bindEditor(editor, {
     cell: { rowID: 'r1', columnID: 'name' },
     commitOnChange,
     parseValue: (value) => value.length === 0
       ? { ok: false, error: { class: 'transition-rejection', code: 'profile-view-mismatch', message: 'Value is required.' } }
       : { ok: true, value },
-  });
-  assert.equal(editor.getAttribute('aria-label'), 'Edit member name');
-  cell.focus();
-  root.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
-  await Promise.resolve();
-  assert.equal(connection.getSnapshot().edit.kind, 'editing');
-  assert.equal(window.document.activeElement, editor);
-  assert.equal(commands.some((command) => command.type === 'begin-edit'), true);
+  })
+  assert.equal(editor.getAttribute('aria-label'), 'Edit member name')
+  cell.focus()
+  root.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'F2', bubbles: true }))
+  await Promise.resolve()
+  assert.equal(connection.getSnapshot().edit.kind, 'editing')
+  assert.equal(window.document.activeElement, editor)
+  assert.equal(commands.some((command) => command.type === 'begin-edit'), true)
 
-  editor.value = 'IME';
-  editor.dispatchEvent(new window.CompositionEvent('compositionstart', { bubbles: true }));
-  editor.dispatchEvent(new window.Event('change', { bubbles: true }));
-  editor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }));
-  assert.equal(connection.getSnapshot().edit.kind, 'editing');
-  editor.dispatchEvent(new window.CompositionEvent('compositionend', { bubbles: true }));
-  editor.value = '';
-  editor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  assert.equal(editor.getAttribute('aria-invalid'), 'true');
-  assert.equal(connection.getSnapshot().edit.kind, 'editing');
-  editor.value = 'Gamma';
-  editor.dispatchEvent(new window.Event('input', { bubbles: true }));
-  editor.dispatchEvent(new window.Event('change', { bubbles: true }));
-  assert.equal(connection.getSnapshot().edit.kind, commitOnChange ? 'navigation' : 'editing');
-  if (!commitOnChange) editor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  await Promise.resolve();
-  assert.equal(connection.getSnapshot().edit.kind, 'navigation');
-  assert.deepEqual(commands.at(-1), { type: 'commit-edit', cell: { rowID: 'r1', columnID: 'name' }, value: 'Gamma' });
-  const commits = commands.filter(command => command.type === 'commit-edit').length;
-  editor.dispatchEvent(new window.Event('change', { bubbles: true }));
-  assert.equal(commands.filter(command => command.type === 'commit-edit').length, commits, 'late change on an idle editor cannot commit again');
-  assert.equal(connection.handleEvent({ type: 'begin-edit', cell: { rowID: 'r2', columnID: 'name' } }), true);
-  editor.dispatchEvent(new window.Event('change', { bubbles: true }));
-  assert.equal(commands.filter(command => command.type === 'commit-edit').length, commits, 'change from another editor cannot commit the active cell');
-  assert.deepEqual(connection.getSnapshot().edit.cell, { rowID: 'r2', columnID: 'name' });
+  editor.value = 'IME'
+  editor.dispatchEvent(new window.CompositionEvent('compositionstart', { bubbles: true }))
+  editor.dispatchEvent(new window.Event('change', { bubbles: true }))
+  editor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }))
+  assert.equal(connection.getSnapshot().edit.kind, 'editing')
+  editor.dispatchEvent(new window.CompositionEvent('compositionend', { bubbles: true }))
+  editor.value = ''
+  editor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  assert.equal(editor.getAttribute('aria-invalid'), 'true')
+  assert.equal(connection.getSnapshot().edit.kind, 'editing')
+  editor.value = 'Gamma'
+  editor.dispatchEvent(new window.Event('input', { bubbles: true }))
+  editor.dispatchEvent(new window.Event('change', { bubbles: true }))
+  assert.equal(connection.getSnapshot().edit.kind, commitOnChange ? 'navigation' : 'editing')
+  if (!commitOnChange) editor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  await Promise.resolve()
+  assert.equal(connection.getSnapshot().edit.kind, 'navigation')
+  assert.deepEqual(commands.at(-1), { type: 'commit-edit', cell: { rowID: 'r1', columnID: 'name' }, value: 'Gamma' })
+  const commits = commands.filter(command => command.type === 'commit-edit').length
+  editor.dispatchEvent(new window.Event('change', { bubbles: true }))
+  assert.equal(commands.filter(command => command.type === 'commit-edit').length, commits, 'late change on an idle editor cannot commit again')
+  assert.equal(connection.handleEvent({ type: 'begin-edit', cell: { rowID: 'r2', columnID: 'name' } }), true)
+  editor.dispatchEvent(new window.Event('change', { bubbles: true }))
+  assert.equal(commands.filter(command => command.type === 'commit-edit').length, commits, 'change from another editor cannot commit the active cell')
+  assert.deepEqual(connection.getSnapshot().edit.cell, { rowID: 'r2', columnID: 'name' })
 
-  const count = commands.length;
-  unbind();
-  connection.disconnect();
-  editor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  assert.equal(commands.length, count);
-});
+  const count = commands.length
+  unbind()
+  connection.disconnect()
+  editor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  assert.equal(commands.length, count)
+})
 
 test('DOM grid emits removed-cell cancellation before moving focus', async () => {
-  const window = new Window();
-  const root = window.document.createElement('div');
-  window.document.body.append(root);
-  const timeline = [];
-  const connection = createDataGrid({ columns, root, onCommand: (command) => timeline.push(command.type) });
-  assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true);
-  const first = window.document.createElement('div');
-  const second = window.document.createElement('div');
-  const editor = window.document.createElement('input');
-  first.append(editor);
-  root.append(first, second);
-  assert.equal(connection.registerCell(first, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true);
-  assert.equal(connection.registerCell(second, { cell: { rowID: 'r2', columnID: 'name' } }).ok, true);
-  connection.bindEditor(editor, { cell: { rowID: 'r1', columnID: 'name' } });
-  second.addEventListener('focus', () => timeline.push('focus-fallback'));
-  first.focus();
-  connection.handleEvent({ type: 'begin-edit' });
-  await Promise.resolve();
-  timeline.length = 0;
-  assert.equal(connection.requestView().ok, true);
-  const response = clientResponse(connection.controller, [{ id: 'r2', name: 'Beta', score: 2 }]);
-  const synchronized = connection.synchronizeView({ ...response, viewRevision: 2, removedRowIDs: ['r1'] });
-  assert.equal(synchronized.ok, true, JSON.stringify(synchronized));
-  assert.deepEqual(connection.getSnapshot().edit, { kind: 'navigation' });
-  await Promise.resolve();
-  assert.ok(timeline.indexOf('cancel-edit') >= 0);
-  assert.ok(timeline.indexOf('focus-fallback') > timeline.indexOf('cancel-edit'));
-  connection.disconnect();
-});
+  const window = new Window()
+  const root = window.document.createElement('div')
+  window.document.body.append(root)
+  const timeline = []
+  const connection = createDataGrid({ columns, root, onCommand: (command) => timeline.push(command.type) })
+  assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true)
+  const first = window.document.createElement('div')
+  const second = window.document.createElement('div')
+  const editor = window.document.createElement('input')
+  first.append(editor)
+  root.append(first, second)
+  assert.equal(connection.registerCell(first, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true)
+  assert.equal(connection.registerCell(second, { cell: { rowID: 'r2', columnID: 'name' } }).ok, true)
+  connection.bindEditor(editor, { cell: { rowID: 'r1', columnID: 'name' } })
+  second.addEventListener('focus', () => timeline.push('focus-fallback'))
+  first.focus()
+  connection.handleEvent({ type: 'begin-edit' })
+  await Promise.resolve()
+  timeline.length = 0
+  assert.equal(connection.requestView().ok, true)
+  const response = clientResponse(connection.controller, [{ id: 'r2', name: 'Beta', score: 2 }])
+  const synchronized = connection.synchronizeView({ ...response, viewRevision: 2, removedRowIDs: ['r1'] })
+  assert.equal(synchronized.ok, true, JSON.stringify(synchronized))
+  assert.deepEqual(connection.getSnapshot().edit, { kind: 'navigation' })
+  await Promise.resolve()
+  assert.ok(timeline.indexOf('cancel-edit') >= 0)
+  assert.ok(timeline.indexOf('focus-fallback') > timeline.indexOf('cancel-edit'))
+  connection.disconnect()
+})
 
 test('DOM DataTreeGrid uses the shared explicit editor contract', async () => {
-  const window = new Window();
-  const root = window.document.createElement('div');
-  window.document.body.append(root);
-  const commands = [];
-  const connection = createDataTreeGrid({ columns, root, onCommand: (command) => commands.push(command) });
-  assert.equal(connection.synchronizeView(treeResponse(connection.controller)).ok, true);
-  const cell = window.document.createElement('div');
-  const editor = window.document.createElement('input');
-  cell.append(editor);
-  root.append(cell);
-  assert.equal(connection.registerCell(cell, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true);
-  connection.bindEditor(editor, { cell: { rowID: 'r1', columnID: 'name' } });
-  cell.focus();
-  root.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  await Promise.resolve();
-  assert.equal(connection.getSnapshot().edit.kind, 'editing');
-  editor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-  assert.equal(connection.getSnapshot().edit.kind, 'navigation');
-  assert.equal(commands.at(-1).reason, 'escape');
-  connection.disconnect();
-});
+  const window = new Window()
+  const root = window.document.createElement('div')
+  window.document.body.append(root)
+  const commands = []
+  const connection = createDataTreeGrid({ columns, root, onCommand: (command) => commands.push(command) })
+  assert.equal(connection.synchronizeView(treeResponse(connection.controller)).ok, true)
+  const cell = window.document.createElement('div')
+  const editor = window.document.createElement('input')
+  cell.append(editor)
+  root.append(cell)
+  assert.equal(connection.registerCell(cell, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true)
+  connection.bindEditor(editor, { cell: { rowID: 'r1', columnID: 'name' } })
+  cell.focus()
+  root.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  await Promise.resolve()
+  assert.equal(connection.getSnapshot().edit.kind, 'editing')
+  editor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  assert.equal(connection.getSnapshot().edit.kind, 'navigation')
+  assert.equal(commands.at(-1).reason, 'escape')
+  connection.disconnect()
+})
 
 test('DOM Tabular profiles remain Virtual-free behind the aggregate subpath', async () => {
-  assert.deepEqual(Object.keys(manifest.exports['./tabular']).sort(), ['default', 'import', 'types']);
-  assert.equal(manifest.exports['./data-table'], undefined);
-  assert.equal(manifest.exports['./data-grid'], undefined);
-  assert.equal(manifest.exports['./data-tree-grid'], undefined);
+  assert.deepEqual(Object.keys(manifest.exports['./tabular']).sort(), ['default', 'import', 'types'])
+  assert.equal(manifest.exports['./data-table'], undefined)
+  assert.equal(manifest.exports['./data-grid'], undefined)
+  assert.equal(manifest.exports['./data-tree-grid'], undefined)
   for (const name of ['data-table', 'data-grid', 'data-tree-grid']) {
-    const source = await readFile(new URL(`../.verification-dist/tabular/${name}.js`, import.meta.url), 'utf8');
-    assert.doesNotMatch(source, /@sectile\/virtual|\.\/virtual/u);
+    const source = await readFile(new URL(`../.verification-dist/tabular/${name}.js`, import.meta.url), 'utf8')
+    assert.doesNotMatch(source, /@sectile\/virtual|\.\/virtual/u)
   }
-  const root = await import('../.verification-dist/index.js');
-  assert.equal(root.createDataTable, undefined);
-  assert.equal(root.createDataGrid, undefined);
-  assert.equal(root.createDataTreeGrid, undefined);
-});
+  const root = await import('../.verification-dist/index.js')
+  assert.equal(root.createDataTable, undefined)
+  assert.equal(root.createDataGrid, undefined)
+  assert.equal(root.createDataTreeGrid, undefined)
+})

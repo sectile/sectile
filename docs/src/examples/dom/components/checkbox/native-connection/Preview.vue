@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
-import { mountExample } from './example.js';
+import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { mountExample } from './example.js'
 
-const root = useTemplateRef<HTMLElement>('root');
-let cleanup: (() => void) | undefined;
+const root = useTemplateRef<HTMLElement>('root')
+let cleanup: (() => void) | undefined
 
 onMounted(() => {
-  if (root.value !== null) cleanup = mountExample(root.value);
-});
+  if (root.value !== null) cleanup = mountExample(root.value)
+})
 
-onBeforeUnmount(() => cleanup?.());
+onBeforeUnmount(() => cleanup?.())
 </script>
 
 <template>

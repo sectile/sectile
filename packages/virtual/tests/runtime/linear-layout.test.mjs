@@ -1,10 +1,10 @@
 /* Law evidence: VRT-01 VRT-02 VRT-03 VRT-04 VRT-05 VRT-06 VRT-07 */
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import { createCollectionWindowState } from '@sectile/core/collection-window';
-import { createSequence } from '@sectile/core/sequence';
-import { createExtentIndex, createUniformExtentIndex } from '../../.verification-dist/indexes/extent-index.js';
-import { trackRange } from '../../.verification-dist/layout/track.js';
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createCollectionWindowState } from '@sectile/core/collection-window'
+import { createSequence } from '@sectile/core/sequence'
+import { createExtentIndex, createUniformExtentIndex } from '../../.verification-dist/indexes/extent-index.js'
+import { trackRange } from '../../.verification-dist/layout/track.js'
 import {
   applyLinearMeasurements,
   applyLinearPatch,
@@ -20,7 +20,7 @@ import {
   tryCreateLinearLayout,
   tryLinearScrollTarget,
   trySetLinearCrossExtent,
-} from '../../.verification-dist/layout/linear-layout.js';
+} from '../../.verification-dist/layout/linear-layout.js'
 import {
   applyGridMeasurements,
   applyTrackGridMutation,
@@ -33,7 +33,7 @@ import {
   tryTrackGridScrollTarget,
   snapshotTrackGridLayout,
   trackGridRegionRect,
-} from '../../.verification-dist/layout/grid/track-grid-layout.js';
+} from '../../.verification-dist/layout/grid/track-grid-layout.js'
 import {
   applyMasonryMeasurements,
   applyMasonryMutation,
@@ -44,7 +44,7 @@ import {
   snapshotMasonryLayout,
   tryApplyMasonryMeasurements,
   tryMasonryScrollTarget,
-} from '../../.verification-dist/layout/masonry/masonry-layout.js';
+} from '../../.verification-dist/layout/masonry/masonry-layout.js'
 import {
   applySpatialMeasurements,
   applySpatialMutation,
@@ -56,222 +56,222 @@ import {
   tryApplySpatialMeasurements,
   tryRestoreSpatialLayout,
   trySpatialScrollTarget,
-} from '../../.verification-dist/layout/spatial-layout.js';
+} from '../../.verification-dist/layout/spatial-layout.js'
 
-const estimated = (value) => ({ kind: 'estimated', value });
-const exact = (value) => ({ kind: 'exact', value });
+const estimated = (value) => ({ kind: 'estimated', value })
+const exact = (value) => ({ kind: 'exact', value })
 const domain = (size, prefix = 'item') => createSequence(
   Array.from({ length: size }, (_, index) => `${prefix}-${index}`),
   { maxItems: Math.max(size + 16, 1) },
-);
+)
 
-const viewport = { x: 0, y: 0, width: 500, height: 500 };
+const viewport = { x: 0, y: 0, width: 500, height: 500 }
 
 function roundTrip(snapshot, restore, query) {
-  const transferred = structuredClone(snapshot);
-  assert.deepEqual(query(restore(transferred)), query(restore(snapshot)));
+  const transferred = structuredClone(snapshot)
+  assert.deepEqual(query(restore(transferred)), query(restore(snapshot)))
 }
 
 test('VRT-01: render placements contain visible placements across axes and flows', () => {
-  const state = createLinearLayout(domain(100), createExtentIndex(Array(100).fill(estimated(10))), { crossExtent: 100 });
-  const plan = queryLinearLayout(state, { viewport: { x: 0, y: 250, width: 100, height: 100 }, overscan: 50 });
-  assert.deepEqual(plan.placements.map(({ index }) => index), Array.from({ length: 20 }, (_, index) => index + 20));
-  assert.deepEqual(plan.placements.filter(({ visible }) => visible).map(({ index }) => index), Array.from({ length: 10 }, (_, index) => index + 25));
+  const state = createLinearLayout(domain(100), createExtentIndex(Array(100).fill(estimated(10))), { crossExtent: 100 })
+  const plan = queryLinearLayout(state, { viewport: { x: 0, y: 250, width: 100, height: 100 }, overscan: 50 })
+  assert.deepEqual(plan.placements.map(({ index }) => index), Array.from({ length: 20 }, (_, index) => index + 20))
+  assert.deepEqual(plan.placements.filter(({ visible }) => visible).map(({ index }) => index), Array.from({ length: 10 }, (_, index) => index + 25))
 
   const horizontalReverse = createLinearLayout(domain(3), createExtentIndex([exact(10), exact(20), exact(30)]), {
     axis: 'horizontal', flow: 'reverse', gap: 2, crossExtent: 40,
-  });
-  assert.deepEqual(queryLinearLayout(horizontalReverse, { viewport: { x: 0, y: 0, width: 64, height: 40 } }).placements.map(({ index, rect }) => [index, rect.x]), [[0, 54], [1, 32], [2, 0]]);
-});
+  })
+  assert.deepEqual(queryLinearLayout(horizontalReverse, { viewport: { x: 0, y: 0, width: 64, height: 40 } }).placements.map(({ index, rect }) => [index, rect.x]), [[0, 54], [1, 32], [2, 0]])
+})
 
 test('linear layouts preserve mixed primitive identities through the shared strategy', () => {
   const mixed = createLinearLayout(
     createSequence([1, '1', -1, '-1']),
     createExtentIndex(Array(4).fill(exact(10))),
     { crossExtent: 20 },
-  );
-  const plan = queryLinearLayout(mixed, { viewport: { x: 0, y: 0, width: 20, height: 40 } });
-  assert.deepEqual(plan.placements.map(({ id }) => id), [1, '1', -1, '-1']);
-  assert.equal(linearLayoutStrategyFor(), linearLayoutStrategyFor());
-});
+  )
+  const plan = queryLinearLayout(mixed, { viewport: { x: 0, y: 0, width: 20, height: 40 } })
+  assert.deepEqual(plan.placements.map(({ id }) => id), [1, '1', -1, '-1'])
+  assert.equal(linearLayoutStrategyFor(), linearLayoutStrategyFor())
+})
 
 test('prefetch keeps the complete base window when speculative rows exceed their budget', () => {
-  const state = createLinearLayout(domain(100_000), createUniformExtentIndex(100_000, exact(1)), { crossExtent: 100 });
-  const input = { viewport: { x: 0, y: 1000, width: 100, height: 50 }, overscan: 20 };
-  const base = queryLinearLayout(state, input);
-  const within = queryLinearLayout(state, { ...input, prefetch: { overscan: { bottom: 40 }, maxItems: 20 } });
-  const exceeds = queryLinearLayout(state, { ...input, prefetch: { overscan: { bottom: 800 }, maxItems: 20 } });
-  assert.equal(within.placements.length, base.placements.length + 20);
-  assert.deepEqual(within.anchor, base.anchor);
-  assert.deepEqual(exceeds, base);
-});
+  const state = createLinearLayout(domain(100_000), createUniformExtentIndex(100_000, exact(1)), { crossExtent: 100 })
+  const input = { viewport: { x: 0, y: 1000, width: 100, height: 50 }, overscan: 20 }
+  const base = queryLinearLayout(state, input)
+  const within = queryLinearLayout(state, { ...input, prefetch: { overscan: { bottom: 40 }, maxItems: 20 } })
+  const exceeds = queryLinearLayout(state, { ...input, prefetch: { overscan: { bottom: 800 }, maxItems: 20 } })
+  assert.equal(within.placements.length, base.placements.length + 20)
+  assert.deepEqual(within.anchor, base.anchor)
+  assert.deepEqual(exceeds, base)
+})
 
 test('grid, masonry and spatial fall back to their full base plan at a dense speculative edge', () => {
-  const size = 2_000;
-  const rows = createUniformExtentIndex(size, exact(1));
-  const columns = createUniformExtentIndex(1, exact(100));
-  const grid = createDenseTrackGridLayout(rows, columns, domain(size).ids);
+  const size = 2_000
+  const rows = createUniformExtentIndex(size, exact(1))
+  const columns = createUniformExtentIndex(1, exact(100))
+  const grid = createDenseTrackGridLayout(rows, columns, domain(size).ids)
   const masonry = createMasonryLayout(domain(size), createExtentIndex(Array.from({ length: size }, (_, index) => exact(1 + index % 2))), {
     laneCount: 1, laneExtent: 100, measurementPolicy: 'preserve-lanes',
-  });
+  })
   const spatial = createSpatialLayout(Array.from({ length: size }, (_, id) => ({
     id, rect: { x: 0, y: id === 0 ? 0 : 100, width: 100, height: 1 },
-  })));
-  const viewport = { x: 0, y: 0, width: 100, height: 50 };
-  const prefetch = { overscan: { bottom: 300 }, maxItems: 8 };
+  })))
+  const viewport = { x: 0, y: 0, width: 100, height: 50 }
+  const prefetch = { overscan: { bottom: 300 }, maxItems: 8 }
   for (const [state, query] of [[grid, queryTrackGridLayout], [masonry, queryMasonryLayout], [spatial, querySpatialLayout]]) {
-    assert.deepEqual(query(state, { viewport, prefetch }), query(state, { viewport }));
+    assert.deepEqual(query(state, { viewport, prefetch }), query(state, { viewport }))
   }
-});
+})
 
 test('a large observed shrink requests a bounded contiguous range for the next measurement batch', () => {
-  const strategy = linearLayoutStrategyFor();
+  const strategy = linearLayoutStrategyFor()
   for (const flow of ['forward', 'reverse']) {
-    const state = createLinearLayout(domain(2000), createUniformExtentIndex(2000, estimated(450)), { crossExtent: 100, flow });
-    const viewport = { x: 0, y: 450_030, width: 100, height: 286 };
-    const existing = queryLinearLayout(state, { viewport });
-    const moved = { ...viewport, y: viewport.y + 800 };
-    assert.deepEqual(strategy.tryAnchor(state, moved), { ok: true, value: queryLinearLayout(state, { viewport: moved }).anchor });
-    let reads = 0;
+    const state = createLinearLayout(domain(2000), createUniformExtentIndex(2000, estimated(450)), { crossExtent: 100, flow })
+    const viewport = { x: 0, y: 450_030, width: 100, height: 286 }
+    const existing = queryLinearLayout(state, { viewport })
+    const moved = { ...viewport, y: viewport.y + 800 }
+    assert.deepEqual(strategy.tryAnchor(state, moved), { ok: true, value: queryLinearLayout(state, { viewport: moved }).anchor })
+    let reads = 0
     const measurement = applyLinearMeasurements(state, {
       generation: state.generation,
-      measurements: [{ index: existing.placements[0].index, get extent() { reads++; return exact(20); } }],
+      measurements: [{ index: existing.placements[0].index, get extent() { reads++; return exact(20) } }],
       anchor: existing.anchor,
-    });
-    assert.equal(reads, 1);
-    const repairedViewport = { ...viewport, y: viewport.y + measurement.scrollDelta.y };
-    const next = queryLinearLayout(measurement.state, { viewport: repairedViewport, measurementRepair: measurement.measurementRepair });
-    const ordinary = queryLinearLayout(measurement.state, { viewport: repairedViewport });
-    assert.deepEqual(next.anchor, ordinary.anchor);
-    assert.ok(next.placements.length >= 15 && next.placements.length <= 64);
-    assert.equal(next.placements.at(-1).index - next.placements[0].index + 1, next.placements.length);
-    const covered = { ...viewport, y: viewport.y + 40, height: 80 };
-    assert.deepEqual(strategy.tryAnchor(state, covered), { ok: true, value: queryLinearLayout(state, { viewport: covered }).anchor });
+    })
+    assert.equal(reads, 1)
+    const repairedViewport = { ...viewport, y: viewport.y + measurement.scrollDelta.y }
+    const next = queryLinearLayout(measurement.state, { viewport: repairedViewport, measurementRepair: measurement.measurementRepair })
+    const ordinary = queryLinearLayout(measurement.state, { viewport: repairedViewport })
+    assert.deepEqual(next.anchor, ordinary.anchor)
+    assert.ok(next.placements.length >= 15 && next.placements.length <= 64)
+    assert.equal(next.placements.at(-1).index - next.placements[0].index + 1, next.placements.length)
+    const covered = { ...viewport, y: viewport.y + 40, height: 80 }
+    assert.deepEqual(strategy.tryAnchor(state, covered), { ok: true, value: queryLinearLayout(state, { viewport: covered }).anchor })
   }
-});
+})
 
 test('anchor-only queries preserve fractional track boundaries in both axes and flows', () => {
-  const strategy = linearLayoutStrategyFor();
-  const extents = createExtentIndex([0.1, 0.2, 0.3, 0.4, 0.5].map(exact));
+  const strategy = linearLayoutStrategyFor()
+  const extents = createExtentIndex([0.1, 0.2, 0.3, 0.4, 0.5].map(exact))
   for (const flow of ['forward', 'reverse']) {
     for (const axis of ['vertical', 'horizontal']) {
-      const state = createLinearLayout(domain(5), extents, { flow, axis, gap: 0.1, crossExtent: 10 });
+      const state = createLinearLayout(domain(5), extents, { flow, axis, gap: 0.1, crossExtent: 10 })
       for (const offset of [0, 0.3, 0.9, 1.3, 1.4]) {
         const viewport = axis === 'vertical' ? { x: 0, y: offset, width: 10, height: 0.2 }
-          : { x: offset, y: 0, width: 0.2, height: 10 };
-        assert.deepEqual(strategy.tryAnchor(state, viewport), { ok: true, value: queryLinearLayout(state, { viewport }).anchor });
+          : { x: offset, y: 0, width: 0.2, height: 10 }
+        assert.deepEqual(strategy.tryAnchor(state, viewport), { ok: true, value: queryLinearLayout(state, { viewport }).anchor })
       }
     }
   }
-});
+})
 
 test('linear prefetch budgets every placement when entering from outside the cross axis', () => {
-  const extents = createUniformExtentIndex(1000, exact(20));
+  const extents = createUniformExtentIndex(1000, exact(20))
   for (const axis of ['vertical', 'horizontal']) {
-    const state = createLinearLayout(domain(1000), extents, { axis, crossExtent: 100 });
+    const state = createLinearLayout(domain(1000), extents, { axis, crossExtent: 100 })
     const viewport = axis === 'vertical' ? { x: 100, y: 20, width: 50, height: 600 }
-      : { x: 20, y: 100, width: 600, height: 50 };
-    const overscan = axis === 'vertical' ? { left: 20 } : { top: 20 };
-    const base = queryLinearLayout(state, { viewport });
-    assert.equal(base.placements.length, 0);
-    assert.deepEqual(queryLinearLayout(state, { viewport, prefetch: { overscan, maxItems: 4 } }), base);
-    const entered = queryLinearLayout(state, { viewport, prefetch: { overscan, maxItems: 30 } });
-    assert.equal(entered.placements.length, 30);
+      : { x: 20, y: 100, width: 600, height: 50 }
+    const overscan = axis === 'vertical' ? { left: 20 } : { top: 20 }
+    const base = queryLinearLayout(state, { viewport })
+    assert.equal(base.placements.length, 0)
+    assert.deepEqual(queryLinearLayout(state, { viewport, prefetch: { overscan, maxItems: 4 } }), base)
+    const entered = queryLinearLayout(state, { viewport, prefetch: { overscan, maxItems: 30 } })
+    assert.equal(entered.placements.length, 30)
   }
-});
+})
 
 test('linear prefetch preserves ordinary placement arithmetic at fractional boundaries', () => {
-  const state = createLinearLayout(domain(6), createExtentIndex([0, 0.4, 0.3, 0, 0.5, 0.5].map(exact)), { gap: 0.1, crossExtent: 4 });
-  const viewport = { x: 0, y: 0.8999999999999999, width: 0.8, height: 0.8 };
-  const base = queryLinearLayout(state, { viewport });
-  const expanded = queryLinearLayout(state, { viewport, prefetch: { overscan: { top: 0.5 }, maxItems: 4 } });
-  assert.ok(expanded.placements.length > base.placements.length);
-  assert.deepEqual(expanded.anchor, base.anchor);
-  assert.deepEqual(expanded.placements.filter(item => item.visible), base.placements);
-});
+  const state = createLinearLayout(domain(6), createExtentIndex([0, 0.4, 0.3, 0, 0.5, 0.5].map(exact)), { gap: 0.1, crossExtent: 4 })
+  const viewport = { x: 0, y: 0.8999999999999999, width: 0.8, height: 0.8 }
+  const base = queryLinearLayout(state, { viewport })
+  const expanded = queryLinearLayout(state, { viewport, prefetch: { overscan: { top: 0.5 }, maxItems: 4 } })
+  assert.ok(expanded.placements.length > base.placements.length)
+  assert.deepEqual(expanded.anchor, base.anchor)
+  assert.deepEqual(expanded.placements.filter(item => item.visible), base.placements)
+})
 
 test('linear cross extent changes are constant-time state transitions with stable no-ops', () => {
   const state = createLinearLayout(
     domain(3),
     createExtentIndex(Array(3).fill(exact(10))),
     { crossExtent: 20 },
-  );
-  assert.equal(setLinearCrossExtent(state, 20), state);
+  )
+  assert.equal(setLinearCrossExtent(state, 20), state)
 
-  const resized = setLinearCrossExtent(state, 80);
-  assert.equal(resized.generation, state.generation + 1);
-  assert.equal(resized.domain, state.domain);
-  assert.equal(resized.extents, state.extents);
-  assert.equal(resized.crossExtent, 80);
+  const resized = setLinearCrossExtent(state, 80)
+  assert.equal(resized.generation, state.generation + 1)
+  assert.equal(resized.domain, state.domain)
+  assert.equal(resized.extents, state.extents)
+  assert.equal(resized.crossExtent, 80)
   const plan = queryLinearLayout(resized, {
     viewport: { x: 0, y: 0, width: 80, height: 30 },
-  });
-  assert.deepEqual(plan.contentSize, { width: 80, height: 30 });
-  assert.deepEqual(plan.placements.map(({ rect }) => rect.width), [80, 80, 80]);
+  })
+  assert.deepEqual(plan.contentSize, { width: 80, height: 30 })
+  assert.deepEqual(plan.placements.map(({ rect }) => rect.width), [80, 80, 80])
 
-  const invalid = trySetLinearCrossExtent(resized, Number.NaN);
-  assert.equal(invalid.ok, false);
-  assert.equal(invalid.error.code, 'virtual-layout-geometry-invalid');
-});
+  const invalid = trySetLinearCrossExtent(resized, Number.NaN)
+  assert.equal(invalid.ok, false)
+  assert.equal(invalid.error.code, 'virtual-layout-geometry-invalid')
+})
 
 test('VRT-07: serializable snapshots restore every strategy with identical observations', () => {
   const linear = createLinearLayout(
     domain(4, 'linear'),
     createExtentIndex([exact(10), estimated(20), exact(30), exact(40)], { maxItems: 17 }),
     { gap: 2, crossExtent: 100, flow: 'reverse' },
-  );
+  )
   roundTrip(
     snapshotLinearLayout(linear),
     restoreLinearLayout,
     (state) => queryLinearLayout(state, { viewport }),
-  );
+  )
 
   const masonry = createMasonryLayout(
     domain(5, 'masonry'),
     createExtentIndex([exact(20), exact(10), exact(40), exact(30), exact(15)], { maxItems: 19 }),
     { laneCount: 2, laneExtent: 80, laneGap: 5, itemGap: 3 },
-  );
+  )
   roundTrip(
     snapshotMasonryLayout(masonry),
     restoreMasonryLayout,
     (state) => queryMasonryLayout(state, { viewport }),
-  );
+  )
 
   const spatial = createSpatialLayout([
     { id: 'back', rect: { x: 10, y: 5, width: 50, height: 20 }, zIndex: -1 },
     { id: 'front', rect: { x: 20, y: 10, width: 15, height: 30 }, zIndex: 2 },
-  ], { maxItems: 11 });
+  ], { maxItems: 11 })
   roundTrip(
     snapshotSpatialLayout(spatial),
     restoreSpatialLayout,
     (state) => querySpatialLayout(state, { viewport }),
-  );
+  )
 
   const grid = createTrackGridLayout(
     createExtentIndex([exact(20), exact(30)], { maxItems: 7 }),
     createExtentIndex([exact(40), exact(50), exact(60)], { maxItems: 9 }),
     [{ id: 'merged', row: 0, column: 1, rowSpan: 2, columnSpan: 2 }],
     { rowGap: 2, columnGap: 3, rowFlow: 'reverse', maxRegions: 8 },
-  );
+  )
   roundTrip(
     snapshotTrackGridLayout(grid),
     restoreTrackGridLayout,
     (state) => queryTrackGridLayout(state, { viewport }),
-  );
+  )
 
-  const longID = 'x'.repeat(1_100);
+  const longID = 'x'.repeat(1_100)
   const resourceAware = createLinearLayout(
     createSequence([longID], { maxItems: 9, maxIDCodeUnits: 1_200 }),
     createExtentIndex([exact(20)]),
     { crossExtent: 100 },
-  );
-  const resourceSnapshot = snapshotLinearLayout(resourceAware);
-  const resourceRestored = restoreLinearLayout(structuredClone(resourceSnapshot));
-  assert.equal(resourceSnapshot.schemaVersion, 1);
-  assert.equal(resourceSnapshot.kind, 'linear');
-  assert.equal(resourceRestored.domain.maxItems, 9);
-  assert.equal(resourceRestored.domain.maxIDCodeUnits, 1_200);
-  assert.equal(resourceRestored.domain.at(0), longID);
+  )
+  const resourceSnapshot = snapshotLinearLayout(resourceAware)
+  const resourceRestored = restoreLinearLayout(structuredClone(resourceSnapshot))
+  assert.equal(resourceSnapshot.schemaVersion, 1)
+  assert.equal(resourceSnapshot.kind, 'linear')
+  assert.equal(resourceRestored.domain.maxItems, 9)
+  assert.equal(resourceRestored.domain.maxIDCodeUnits, 1_200)
+  assert.equal(resourceRestored.domain.at(0), longID)
 
   const invalid = tryRestoreSpatialLayout({
     schemaVersion: 1,
@@ -279,22 +279,22 @@ test('VRT-07: serializable snapshots restore every strategy with identical obser
     items: [],
     maxItems: 0,
     generation: -1,
-  });
-  assert.equal(invalid.ok, false);
-  assert.equal(invalid.error.code, 'virtual-layout-snapshot-invalid');
-});
+  })
+  assert.equal(invalid.ok, false)
+  assert.equal(invalid.error.code, 'virtual-layout-snapshot-invalid')
+})
 
 test('VRT-02, VRT-03: measurements preserve the anchor and reject stale generations', () => {
-  const state = createLinearLayout(domain(100), createExtentIndex(Array(100).fill(estimated(10))), { crossExtent: 100 });
-  const plan = queryLinearLayout(state, { viewport: { x: 0, y: 250, width: 100, height: 100 } });
+  const state = createLinearLayout(domain(100), createExtentIndex(Array(100).fill(estimated(10))), { crossExtent: 100 })
+  const plan = queryLinearLayout(state, { viewport: { x: 0, y: 250, width: 100, height: 100 } })
   const changed = applyLinearMeasurements(state, {
     generation: plan.generation,
     anchor: plan.anchor,
     measurements: [{ index: 0, extent: exact(15) }],
-  });
-  assert.deepEqual(changed.scrollDelta, { x: 0, y: 5 });
-  assert.equal(tryApplyLinearMeasurements(changed.state, { generation: plan.generation, measurements: [] }).ok, false);
-});
+  })
+  assert.deepEqual(changed.scrollDelta, { x: 0, y: 5 })
+  assert.equal(tryApplyLinearMeasurements(changed.state, { generation: plan.generation, measurements: [] }).ok, false)
+})
 
 test('ISSUE-099: unchanged measurements preserve state, generation, and current work', () => {
   const cases = [
@@ -336,252 +336,252 @@ test('ISSUE-099: unchanged measurements preserve state, generation, and current 
       ),
       knowledge: [{ axis: 'row', index: 0, extent: exact(10) }],
     },
-  ];
+  ]
 
   for (const fixture of cases) {
     const noOp = fixture.apply(fixture.state, {
       generation: fixture.state.generation,
       measurements: fixture.noOp,
-    });
-    assert.equal(noOp.ok, true);
-    assert.equal(noOp.value.state, fixture.state);
-    assert.equal(noOp.value.state.generation, fixture.state.generation);
-    assert.deepEqual(noOp.value.scrollDelta, { x: 0, y: 0 });
+    })
+    assert.equal(noOp.ok, true)
+    assert.equal(noOp.value.state, fixture.state)
+    assert.equal(noOp.value.state.generation, fixture.state.generation)
+    assert.deepEqual(noOp.value.scrollDelta, { x: 0, y: 0 })
 
     const followup = fixture.apply(noOp.value.state, {
       generation: fixture.state.generation,
       measurements: fixture.changed,
-    });
-    assert.equal(followup.ok, true);
-    assert.equal(followup.value.state.generation, fixture.state.generation + 1);
+    })
+    assert.equal(followup.ok, true)
+    assert.equal(followup.value.state.generation, fixture.state.generation + 1)
 
     const mixed = fixture.apply(fixture.state, {
       generation: fixture.state.generation,
       measurements: fixture.mixed,
-    });
-    assert.equal(mixed.ok, true);
-    assert.notEqual(mixed.value.state, fixture.state);
-    assert.equal(mixed.value.state.generation, fixture.state.generation + 1);
+    })
+    assert.equal(mixed.ok, true)
+    assert.notEqual(mixed.value.state, fixture.state)
+    assert.equal(mixed.value.state.generation, fixture.state.generation + 1)
 
     const knowledge = fixture.apply(fixture.knowledgeState, {
       generation: fixture.knowledgeState.generation,
       measurements: fixture.knowledge,
-    });
-    assert.equal(knowledge.ok, true);
-    assert.notEqual(knowledge.value.state, fixture.knowledgeState);
-    assert.equal(knowledge.value.state.generation, fixture.knowledgeState.generation + 1);
+    })
+    assert.equal(knowledge.ok, true)
+    assert.notEqual(knowledge.value.state, fixture.knowledgeState)
+    assert.equal(knowledge.value.state.generation, fixture.knowledgeState.generation + 1)
   }
-});
+})
 
 test('ISSUE-091: built-in measurements capture one anchor for the full transition', () => {
   const changingBatch = (generation, measurements, first, second) => {
-    let reads = 0;
-    const batch = { generation, measurements };
+    let reads = 0
+    const batch = { generation, measurements }
     Object.defineProperty(batch, 'anchor', {
       enumerable: true,
       get() {
-        reads += 1;
-        return reads === 1 ? first : second;
+        reads += 1
+        return reads === 1 ? first : second
       },
-    });
-    return { batch, reads: () => reads };
-  };
-  const point = { x: 0, y: 0 };
+    })
+    return { batch, reads: () => reads }
+  }
+  const point = { x: 0, y: 0 }
 
-  const linear = createLinearLayout(domain(2), createExtentIndex([exact(10), exact(10)]), { crossExtent: 100 });
+  const linear = createLinearLayout(domain(2), createExtentIndex([exact(10), exact(10)]), { crossExtent: 100 })
   const linearBatch = changingBatch(
     linear.generation,
     [{ index: 0, extent: exact(10) }],
     { id: 'item-0', viewportOffset: point },
     { id: 'item-1', viewportOffset: { x: 0, y: 10 } },
-  );
-  const linearResult = tryApplyLinearMeasurements(linear, linearBatch.batch);
-  assert.equal(linearResult.ok, true);
-  assert.equal(linearBatch.reads(), 1);
-  assert.deepEqual(linearResult.value.scrollDelta, { x: 0, y: 0 });
+  )
+  const linearResult = tryApplyLinearMeasurements(linear, linearBatch.batch)
+  assert.equal(linearResult.ok, true)
+  assert.equal(linearBatch.reads(), 1)
+  assert.deepEqual(linearResult.value.scrollDelta, { x: 0, y: 0 })
 
-  const masonry = createMasonryLayout(domain(2), createExtentIndex([exact(10), exact(10)]), { laneCount: 1, laneExtent: 100 });
+  const masonry = createMasonryLayout(domain(2), createExtentIndex([exact(10), exact(10)]), { laneCount: 1, laneExtent: 100 })
   const masonryBatch = changingBatch(
     masonry.generation,
     [{ index: 0, extent: exact(10) }],
     { id: 'item-0', viewportOffset: point },
     { id: 'item-1', viewportOffset: { x: 0, y: 10 } },
-  );
-  const masonryResult = tryApplyMasonryMeasurements(masonry, masonryBatch.batch);
-  assert.equal(masonryResult.ok, true);
-  assert.equal(masonryBatch.reads(), 1);
-  assert.deepEqual(masonryResult.value.scrollDelta, { x: 0, y: 0 });
+  )
+  const masonryResult = tryApplyMasonryMeasurements(masonry, masonryBatch.batch)
+  assert.equal(masonryResult.ok, true)
+  assert.equal(masonryBatch.reads(), 1)
+  assert.deepEqual(masonryResult.value.scrollDelta, { x: 0, y: 0 })
 
   const grid = createTrackGridLayout(
     createExtentIndex([exact(10), exact(10)]),
     createExtentIndex([exact(10)]),
     [{ id: 'a', row: 0, column: 0 }, { id: 'b', row: 1, column: 0 }],
-  );
+  )
   const gridBatch = changingBatch(
     grid.generation,
     [{ axis: 'row', index: 0, extent: exact(10) }],
     { id: 'a', viewportOffset: point },
     { id: 'b', viewportOffset: { x: 0, y: 10 } },
-  );
-  const gridResult = tryApplyGridMeasurements(grid, gridBatch.batch);
-  assert.equal(gridResult.ok, true);
-  assert.equal(gridBatch.reads(), 1);
-  assert.deepEqual(gridResult.value.scrollDelta, { x: 0, y: 0 });
+  )
+  const gridResult = tryApplyGridMeasurements(grid, gridBatch.batch)
+  assert.equal(gridResult.ok, true)
+  assert.equal(gridBatch.reads(), 1)
+  assert.deepEqual(gridResult.value.scrollDelta, { x: 0, y: 0 })
 
   const spatial = createSpatialLayout([
     { id: 'a', rect: { x: 0, y: 0, width: 10, height: 10 } },
     { id: 'b', rect: { x: 0, y: 20, width: 10, height: 10 } },
-  ]);
+  ])
   const spatialBatch = changingBatch(
     spatial.generation,
     [{ id: 'b', rect: { x: 0, y: 20, width: 20, height: 10 } }],
     { id: 'a', viewportOffset: point },
     { id: 'b', viewportOffset: { x: 0, y: 20 } },
-  );
-  const spatialResult = tryApplySpatialMeasurements(spatial, spatialBatch.batch);
-  assert.equal(spatialResult.ok, true);
-  assert.equal(spatialBatch.reads(), 1);
-  assert.deepEqual(spatialResult.value.scrollDelta, { x: 0, y: 0 });
-});
+  )
+  const spatialResult = tryApplySpatialMeasurements(spatial, spatialBatch.batch)
+  assert.equal(spatialResult.ok, true)
+  assert.equal(spatialBatch.reads(), 1)
+  assert.deepEqual(spatialResult.value.scrollDelta, { x: 0, y: 0 })
+})
 
 test('VRT-04: sequence patches preserve surviving viewport anchors', () => {
-  const state = createLinearLayout(domain(10), createExtentIndex(Array(10).fill(exact(10))), { crossExtent: 100 });
-  const plan = queryLinearLayout(state, { viewport: { x: 0, y: 50, width: 100, height: 30 } });
+  const state = createLinearLayout(domain(10), createExtentIndex(Array(10).fill(exact(10))), { crossExtent: 100 })
+  const plan = queryLinearLayout(state, { viewport: { x: 0, y: 50, width: 100, height: 30 } })
   const changed = applyLinearPatch(state, {
     patch: { type: 'splice', index: 0, deleteCount: 0, inserted: ['inserted'] },
     insertedExtents: [exact(20)],
-  }, plan.anchor);
-  assert.equal(changed.state.domain.at(0), 'inserted');
-  assert.deepEqual(changed.scrollDelta, { x: 0, y: 20 });
-});
+  }, plan.anchor)
+  assert.equal(changed.state.domain.at(0), 'inserted')
+  assert.deepEqual(changed.scrollDelta, { x: 0, y: 20 })
+})
 
 test('VRT-04: deleting the active anchor preserves the next surviving row', () => {
-  const state = createLinearLayout(domain(10), createExtentIndex(Array(10).fill(exact(10))), { crossExtent: 100 });
-  const plan = queryLinearLayout(state, { viewport: { x: 0, y: 50, width: 100, height: 30 } });
-  assert.equal(plan.anchor.id, 'item-5');
+  const state = createLinearLayout(domain(10), createExtentIndex(Array(10).fill(exact(10))), { crossExtent: 100 })
+  const plan = queryLinearLayout(state, { viewport: { x: 0, y: 50, width: 100, height: 30 } })
+  assert.equal(plan.anchor.id, 'item-5')
   const changed = applyLinearPatch(state, {
     patch: { type: 'splice', index: 5, deleteCount: 1, inserted: [] },
-  }, plan.anchor);
-  assert.deepEqual(changed.scrollDelta, { x: 0, y: -10 });
-  assert.equal(changed.state.domain.at(5), 'item-6');
-});
+  }, plan.anchor)
+  assert.deepEqual(changed.scrollDelta, { x: 0, y: -10 })
+  assert.equal(changed.state.domain.at(5), 'item-6')
+})
 
 test('VRT-05: target scrolling returns an explicit two-dimensional offset', () => {
-  const state = createLinearLayout(domain(20), createExtentIndex(Array(20).fill(exact(10))), { crossExtent: 100 });
-  assert.deepEqual(linearScrollTarget(state, 'item-15', { x: 0, y: 0, width: 100, height: 50 }, 'center'), { x: 0, y: 130 });
-});
+  const state = createLinearLayout(domain(20), createExtentIndex(Array(20).fill(exact(10))), { crossExtent: 100 })
+  assert.deepEqual(linearScrollTarget(state, 'item-15', { x: 0, y: 0, width: 100, height: 50 }, 'center'), { x: 0, y: 130 })
+})
 
 test('ISSUE-084: built-in scroll targets share the query viewport geometry boundary', () => {
-  const linear = createLinearLayout(domain(1), createExtentIndex([exact(10)]), { crossExtent: 10 });
-  const masonry = createMasonryLayout(domain(1), createExtentIndex([exact(10)]), { laneCount: 1, laneExtent: 10 });
-  const spatial = createSpatialLayout([{ id: 'spatial', rect: { x: 0, y: 0, width: 10, height: 10 } }]);
+  const linear = createLinearLayout(domain(1), createExtentIndex([exact(10)]), { crossExtent: 10 })
+  const masonry = createMasonryLayout(domain(1), createExtentIndex([exact(10)]), { laneCount: 1, laneExtent: 10 })
+  const spatial = createSpatialLayout([{ id: 'spatial', rect: { x: 0, y: 0, width: 10, height: 10 } }])
   const grid = createTrackGridLayout(
     createExtentIndex([exact(10)]),
     createExtentIndex([exact(10)]),
     [{ id: 'cell', row: 0, column: 0 }],
-  );
+  )
   const invalidViewports = [
     { x: Number.NaN, y: 0, width: 10, height: 10 },
     { x: 0, y: 0, width: 10, height: -1 },
-  ];
+  ]
   const direct = [
     (viewport) => tryLinearScrollTarget(linear, 'item-0', viewport),
     (viewport) => tryMasonryScrollTarget(masonry, 'item-0', viewport),
     (viewport) => trySpatialScrollTarget(spatial, 'spatial', viewport),
     (viewport) => tryTrackGridScrollTarget(grid, 'cell', viewport),
-  ];
+  ]
   for (const viewport of invalidViewports) {
     for (const invoke of direct) {
-      const result = invoke(viewport);
-      assert.equal(result.ok, false);
-      assert.equal(result.error.code, 'virtual-layout-geometry-invalid');
+      const result = invoke(viewport)
+      assert.equal(result.ok, false)
+      assert.equal(result.error.code, 'virtual-layout-geometry-invalid')
     }
-    const strategyResult = linearLayoutStrategyFor().tryScrollTarget(linear, 'item-0', viewport);
-    assert.equal(strategyResult.ok, false);
-    assert.equal(strategyResult.error.code, 'virtual-layout-geometry-invalid');
+    const strategyResult = linearLayoutStrategyFor().tryScrollTarget(linear, 'item-0', viewport)
+    assert.equal(strategyResult.ok, false)
+    assert.equal(strategyResult.error.code, 'virtual-layout-geometry-invalid')
   }
 
-  const validViewport = { x: 0, y: 0, width: 10, height: 10 };
+  const validViewport = { x: 0, y: 0, width: 10, height: 10 }
   for (const invoke of direct) {
-    const result = invoke(validViewport);
-    assert.equal(result.ok, true);
-    assert.equal(Number.isFinite(result.value.x) && Number.isFinite(result.value.y), true);
+    const result = invoke(validViewport)
+    assert.equal(result.ok, true)
+    assert.equal(Number.isFinite(result.value.x) && Number.isFinite(result.value.y), true)
   }
-});
+})
 
 test('ISSUE-079: linear layouts only consume finite canonical extent aggregates', () => {
-  const halfMaximum = Number.MAX_VALUE / 2;
+  const halfMaximum = Number.MAX_VALUE / 2
   const state = createLinearLayout(
     domain(2),
     createExtentIndex([exact(halfMaximum), exact(halfMaximum)]),
     { crossExtent: 100 },
-  );
-  const viewport = { x: 0, y: 0, width: 100, height: 50 };
-  const plan = queryLinearLayout(state, { viewport });
-  assert.equal(Number.isFinite(plan.contentSize.height), true);
-  const target = linearScrollTarget(state, 'item-1', viewport, 'end');
-  assert.equal(Number.isFinite(target.y), true);
-});
+  )
+  const viewport = { x: 0, y: 0, width: 100, height: 50 }
+  const plan = queryLinearLayout(state, { viewport })
+  assert.equal(Number.isFinite(plan.contentSize.height), true)
+  const target = linearScrollTarget(state, 'item-1', viewport, 'end')
+  assert.equal(Number.isFinite(target.y), true)
+})
 
 test('ISSUE-081: finite gaps cannot publish non-finite Linear or Track Grid geometry', () => {
-  const extents = createExtentIndex([exact(1), exact(1), exact(1)]);
-  const linear = tryCreateLinearLayout(domain(3), extents, { gap: 1e308, crossExtent: 10 });
-  assert.equal(linear.ok, false);
-  assert.equal(linear.error.code, 'virtual-layout-geometry-invalid');
+  const extents = createExtentIndex([exact(1), exact(1), exact(1)])
+  const linear = tryCreateLinearLayout(domain(3), extents, { gap: 1e308, crossExtent: 10 })
+  assert.equal(linear.ok, false)
+  assert.equal(linear.error.code, 'virtual-layout-geometry-invalid')
 
-  const grid = tryCreateTrackGridLayout(extents, createExtentIndex([exact(1)]), [], { rowGap: 1e308 });
-  assert.equal(grid.ok, false);
-  assert.equal(grid.error.code, 'virtual-layout-geometry-invalid');
+  const grid = tryCreateTrackGridLayout(extents, createExtentIndex([exact(1)]), [], { rowGap: 1e308 })
+  assert.equal(grid.ok, false)
+  assert.equal(grid.error.code, 'virtual-layout-geometry-invalid')
 
-  const boundaryGap = Number.MAX_VALUE / 2;
-  const boundaryLinear = tryCreateLinearLayout(domain(3), extents, { gap: boundaryGap, crossExtent: 10 });
-  assert.equal(boundaryLinear.ok, true);
-  const linearPlan = queryLinearLayout(boundaryLinear.value, { viewport: { x: 0, y: 0, width: 10, height: 1 } });
-  assert.equal(Number.isFinite(linearPlan.contentSize.height), true);
+  const boundaryGap = Number.MAX_VALUE / 2
+  const boundaryLinear = tryCreateLinearLayout(domain(3), extents, { gap: boundaryGap, crossExtent: 10 })
+  assert.equal(boundaryLinear.ok, true)
+  const linearPlan = queryLinearLayout(boundaryLinear.value, { viewport: { x: 0, y: 0, width: 10, height: 1 } })
+  assert.equal(Number.isFinite(linearPlan.contentSize.height), true)
 
-  const boundaryGrid = tryCreateTrackGridLayout(extents, createExtentIndex([exact(1)]), [], { rowGap: boundaryGap });
-  assert.equal(boundaryGrid.ok, true);
-  const gridPlan = queryTrackGridLayout(boundaryGrid.value, { viewport: { x: 0, y: 0, width: 1, height: 1 } });
-  assert.equal(Number.isFinite(gridPlan.contentSize.height), true);
-});
+  const boundaryGrid = tryCreateTrackGridLayout(extents, createExtentIndex([exact(1)]), [], { rowGap: boundaryGap })
+  assert.equal(boundaryGrid.ok, true)
+  const gridPlan = queryTrackGridLayout(boundaryGrid.value, { viewport: { x: 0, y: 0, width: 1, height: 1 } })
+  assert.equal(Number.isFinite(gridPlan.contentSize.height), true)
+})
 
 test('VRT-06: data loading remains a generation-bound collection-window concern', () => {
-  const state = createLinearLayout(domain(100), createExtentIndex(Array(100).fill(exact(10))), { crossExtent: 100 });
-  const plan = queryLinearLayout(state, { viewport: { x: 0, y: 500, width: 100, height: 50 }, overscan: 20 });
-  const collection = createCollectionWindowState({ start: 50, size: 5, total: 100 });
-  assert.deepEqual(collectionWindowEventForLinearPlan(plan, collection, domain(5, 'loaded')), { ok: true, value: { type: 'request-window', direction: 'after', anchor: 'loaded-4' } });
-});
+  const state = createLinearLayout(domain(100), createExtentIndex(Array(100).fill(exact(10))), { crossExtent: 100 })
+  const plan = queryLinearLayout(state, { viewport: { x: 0, y: 500, width: 100, height: 50 }, overscan: 20 })
+  const collection = createCollectionWindowState({ start: 50, size: 5, total: 100 })
+  assert.deepEqual(collectionWindowEventForLinearPlan(plan, collection, domain(5, 'loaded')), { ok: true, value: { type: 'request-window', direction: 'after', anchor: 'loaded-4' } })
+})
 
 test('ISSUE-080: non-zero-gap track ranges preserve full safe-integer cardinalities', () => {
-  const sizes = [2 ** 32 - 1, 2 ** 32, 2 ** 32 + 1];
+  const sizes = [2 ** 32 - 1, 2 ** 32, 2 ** 32 + 1]
   for (const size of sizes) {
-    const rows = createUniformExtentIndex(size, exact(1), { maxItems: size });
-    const columns = createUniformExtentIndex(1, exact(1), { maxItems: 1 });
-    const state = createTrackGridLayout(rows, columns, [], { rowGap: 1 });
-    const first = queryTrackGridLayout(state, { viewport: { x: 0, y: 0, width: 1, height: 1 } });
-    assert.deepEqual(first.rowRange, { start: 0, end: 1 });
+    const rows = createUniformExtentIndex(size, exact(1), { maxItems: size })
+    const columns = createUniformExtentIndex(1, exact(1), { maxItems: 1 })
+    const state = createTrackGridLayout(rows, columns, [], { rowGap: 1 })
+    const first = queryTrackGridLayout(state, { viewport: { x: 0, y: 0, width: 1, height: 1 } })
+    assert.deepEqual(first.rowRange, { start: 0, end: 1 })
 
-    const tailStart = 2 * (size - 1);
-    const tail = queryTrackGridLayout(state, { viewport: { x: 0, y: tailStart, width: 1, height: 1 } });
-    assert.deepEqual(tail.rowRange, { start: size - 1, end: size });
+    const tailStart = 2 * (size - 1)
+    const tail = queryTrackGridLayout(state, { viewport: { x: 0, y: tailStart, width: 1, height: 1 } })
+    assert.deepEqual(tail.rowRange, { start: size - 1, end: size })
   }
 
-  const size = 2 ** 40 + 1;
-  const source = createUniformExtentIndex(size, exact(1), { maxItems: size });
-  let offsetReads = 0;
-  let extentReads = 0;
+  const size = 2 ** 40 + 1
+  const source = createUniformExtentIndex(size, exact(1), { maxItems: size })
+  let offsetReads = 0
+  let extentReads = 0
   const counted = {
     size: source.size,
     totalExtent: source.totalExtent,
-    offsetAt(index) { offsetReads += 1; return source.offsetAt(index); },
-    extentAt(index) { extentReads += 1; return source.extentAt(index); },
-  };
-  const tailStart = 2 * (size - 1);
-  assert.deepEqual(trackRange(counted, 1, 'forward', tailStart, tailStart + 1), { start: size - 1, end: size });
-  const stepCeiling = Math.ceil(Math.log2(size)) + 1;
-  assert.ok(offsetReads <= stepCeiling * 2, { offsetReads, stepCeiling });
-  assert.ok(extentReads <= stepCeiling, { extentReads, stepCeiling });
-});
+    offsetAt(index) { offsetReads += 1; return source.offsetAt(index) },
+    extentAt(index) { extentReads += 1; return source.extentAt(index) },
+  }
+  const tailStart = 2 * (size - 1)
+  assert.deepEqual(trackRange(counted, 1, 'forward', tailStart, tailStart + 1), { start: size - 1, end: size })
+  const stepCeiling = Math.ceil(Math.log2(size)) + 1
+  assert.ok(offsetReads <= stepCeiling * 2, { offsetReads, stepCeiling })
+  assert.ok(extentReads <= stepCeiling, { extentReads, stepCeiling })
+})
 
 test('VRT-01, VRT-05: sparse track grids project merged, reversed, two-dimensional regions', () => {
   const grid = createTrackGridLayout(
@@ -592,120 +592,120 @@ test('VRT-01, VRT-05: sparse track grids project merged, reversed, two-dimension
       { id: 'value', row: 2, column: 2 },
     ],
     { rowGap: 2, columnGap: 3, rowFlow: 'reverse' },
-  );
-  assert.deepEqual(trackGridRegionRect(grid, 'title'), { x: 0, y: 74, width: 113, height: 20 });
-  const plan = queryTrackGridLayout(grid, { viewport: { x: 40, y: 0, width: 100, height: 100 } });
-  assert.deepEqual(plan.rowRange, { start: 0, end: 3 });
-  assert.deepEqual(plan.placements.map(({ id }) => id), ['title', 'value']);
-});
+  )
+  assert.deepEqual(trackGridRegionRect(grid, 'title'), { x: 0, y: 74, width: 113, height: 20 })
+  const plan = queryTrackGridLayout(grid, { viewport: { x: 40, y: 0, width: 100, height: 100 } })
+  assert.deepEqual(plan.rowRange, { start: 0, end: 3 })
+  assert.deepEqual(plan.placements.map(({ id }) => id), ['title', 'value'])
+})
 
 test('VRT-02, VRT-03, VRT-04: grid measurements and track splices preserve explicit anchors', () => {
   const grid = createTrackGridLayout(
     createExtentIndex([exact(20), estimated(20), exact(20)]),
     createExtentIndex([exact(50)]),
     [{ id: 'anchor', row: 2, column: 0 }],
-  );
+  )
   const measured = applyGridMeasurements(grid, {
     generation: 0,
     anchor: { id: 'anchor', viewportOffset: { x: 0, y: 0 } },
     measurements: [{ axis: 'row', index: 0, extent: exact(30) }],
-  });
-  assert.deepEqual(measured.scrollDelta, { x: 0, y: 10 });
+  })
+  assert.deepEqual(measured.scrollDelta, { x: 0, y: 10 })
   const inserted = applyTrackGridMutation(measured.state, {
     type: 'splice-tracks', axis: 'row', index: 0, deleteCount: 0, inserted: [exact(5)],
-  }, { id: 'anchor', viewportOffset: { x: 0, y: 0 } });
-  assert.deepEqual(trackGridRegionRect(inserted.state, 'anchor'), { x: 0, y: 55, width: 50, height: 20 });
-  assert.deepEqual(inserted.scrollDelta, { x: 0, y: 5 });
-});
+  }, { id: 'anchor', viewportOffset: { x: 0, y: 0 } })
+  assert.deepEqual(trackGridRegionRect(inserted.state, 'anchor'), { x: 0, y: 55, width: 50, height: 20 })
+  assert.deepEqual(inserted.scrollDelta, { x: 0, y: 5 })
+})
 
 test('VRT-01, VRT-05: masonry queries balanced lanes across axes and reverse flow', () => {
   const masonry = createMasonryLayout(
     domain(4),
     createExtentIndex([exact(40), exact(20), exact(30), exact(50)]),
     { laneCount: 2, laneExtent: 100, laneGap: 10, itemGap: 5, flow: 'reverse' },
-  );
-  assert.deepEqual(masonryRectAt(masonry, 'item-0'), { x: 0, y: 55, width: 100, height: 40 });
-  assert.deepEqual(masonryRectAt(masonry, 'item-3'), { x: 0, y: 0, width: 100, height: 50 });
-  assert.deepEqual(queryMasonryLayout(masonry, { viewport: { x: 105, y: 0, width: 105, height: 60 } }).placements.map(({ id }) => id), ['item-2']);
-});
+  )
+  assert.deepEqual(masonryRectAt(masonry, 'item-0'), { x: 0, y: 55, width: 100, height: 40 })
+  assert.deepEqual(masonryRectAt(masonry, 'item-3'), { x: 0, y: 0, width: 100, height: 50 })
+  assert.deepEqual(queryMasonryLayout(masonry, { viewport: { x: 105, y: 0, width: 105, height: 60 } }).placements.map(({ id }) => id), ['item-2'])
+})
 
 test('ISSUE-090: masonry repair starts from the extent snapshot actually committed', () => {
   const masonry = createMasonryLayout(
     domain(3),
     createExtentIndex([exact(10), exact(10), exact(10)]),
     { laneCount: 1, laneExtent: 100 },
-  );
-  let indexReads = 0;
-  let extentReads = 0;
+  )
+  let indexReads = 0
+  let extentReads = 0
   const measured = tryApplyMasonryMeasurements(masonry, {
     generation: masonry.generation,
     measurements: [{
-      get index() { indexReads += 1; return indexReads === 1 ? 0 : 2; },
-      get extent() { extentReads += 1; return extentReads === 1 ? exact(30) : exact(10); },
+      get index() { indexReads += 1; return indexReads === 1 ? 0 : 2 },
+      get extent() { extentReads += 1; return extentReads === 1 ? exact(30) : exact(10) },
     }],
-  });
-  assert.equal(measured.ok, true);
-  assert.deepEqual([indexReads, extentReads], [1, 1]);
-  assert.deepEqual(measured.value.state.extents.extentAt(0), exact(30));
-  assert.deepEqual(masonryRectAt(measured.value.state, 'item-1'), { x: 0, y: 30, width: 100, height: 10 });
-  assert.deepEqual(masonryRectAt(measured.value.state, 'item-2'), { x: 0, y: 40, width: 100, height: 10 });
+  })
+  assert.equal(measured.ok, true)
+  assert.deepEqual([indexReads, extentReads], [1, 1])
+  assert.deepEqual(measured.value.state.extents.extentAt(0), exact(30))
+  assert.deepEqual(masonryRectAt(measured.value.state, 'item-1'), { x: 0, y: 30, width: 100, height: 10 })
+  assert.deepEqual(masonryRectAt(measured.value.state, 'item-2'), { x: 0, y: 40, width: 100, height: 10 })
 
   const unreadable = tryApplyMasonryMeasurements(masonry, {
     generation: masonry.generation,
     measurements: [{
-      get index() { throw new Error('index getter failed'); },
+      get index() { throw new Error('index getter failed') },
       extent: exact(20),
     }],
-  });
-  assert.equal(unreadable.ok, false);
-  assert.equal(unreadable.error.code, 'extent-index-update-invalid');
-});
+  })
+  assert.equal(unreadable.ok, false)
+  assert.equal(unreadable.error.code, 'extent-index-update-invalid')
+})
 
 test('VRT-02, VRT-03, VRT-04: masonry measurements and responsive geometry preserve anchors', () => {
   const masonry = createMasonryLayout(
     domain(4),
     createExtentIndex([exact(40), estimated(20), exact(30), exact(50)]),
     { laneCount: 2, laneExtent: 100, itemGap: 5 },
-  );
+  )
   const measured = applyMasonryMeasurements(masonry, {
     generation: 0,
     anchor: { id: 'item-3', viewportOffset: { x: 0, y: 0 } },
     measurements: [{ index: 1, extent: exact(60) }],
-  });
-  assert.deepEqual(measured.scrollDelta, { x: 100, y: 20 });
+  })
+  assert.deepEqual(measured.scrollDelta, { x: 100, y: 20 })
   const responsive = applyMasonryMutation(measured.state, {
     type: 'geometry', laneCount: 1, laneExtent: 200,
-  }, { id: 'item-3', viewportOffset: { x: 0, y: 0 } });
-  assert.deepEqual(masonryRectAt(responsive.state, 'item-3'), { x: 0, y: 145, width: 200, height: 50 });
-});
+  }, { id: 'item-3', viewportOffset: { x: 0, y: 0 } })
+  assert.deepEqual(masonryRectAt(responsive.state, 'item-3'), { x: 0, y: 145, width: 200, height: 50 })
+})
 
 test('VRT-01, VRT-05: spatial BVH queries overlapping regions in deterministic paint order', () => {
   const spatial = createSpatialLayout([
     { id: 'back', rect: { x: 0, y: 0, width: 100, height: 100 }, zIndex: 2 },
     { id: 'front', rect: { x: 50, y: 50, width: 20, height: 20 }, zIndex: 1 },
     { id: 'far', rect: { x: 1_000, y: 1_000, width: 50, height: 50 } },
-  ]);
-  const plan = querySpatialLayout(spatial, { viewport: { x: 40, y: 40, width: 40, height: 40 } });
-  assert.deepEqual(plan.placements.map(({ id }) => id), ['front', 'back']);
-  assert.deepEqual(plan.contentSize, { width: 1_050, height: 1_050 });
-});
+  ])
+  const plan = querySpatialLayout(spatial, { viewport: { x: 40, y: 40, width: 40, height: 40 } })
+  assert.deepEqual(plan.placements.map(({ id }) => id), ['front', 'back'])
+  assert.deepEqual(plan.contentSize, { width: 1_050, height: 1_050 })
+})
 
 test('VRT-02, VRT-03, VRT-04: spatial measurement and updates preserve identity anchors', () => {
   const spatial = createSpatialLayout([
     { id: 'anchor', rect: { x: 10, y: 20, width: 40, height: 40 } },
     { id: 'remove', rect: { x: 100, y: 100, width: 20, height: 20 } },
-  ]);
+  ])
   const measured = applySpatialMeasurements(spatial, {
     generation: 0,
     anchor: { id: 'anchor', viewportOffset: { x: 0, y: 0 } },
     measurements: [{ id: 'anchor', rect: { x: 15, y: 30, width: 50, height: 60 } }],
-  });
-  assert.deepEqual(measured.scrollDelta, { x: 5, y: 10 });
+  })
+  assert.deepEqual(measured.scrollDelta, { x: 5, y: 10 })
   const updated = applySpatialMutation(measured.state, {
     type: 'update',
     remove: ['remove'],
     upsert: [{ id: 'added', rect: { x: 200, y: 300, width: 10, height: 10 } }],
-  });
-  assert.deepEqual(updated.state.domain.ids, ['anchor', 'added']);
-  assert.deepEqual(spatialRectAt(updated.state, 'added'), { x: 200, y: 300, width: 10, height: 10 });
-});
+  })
+  assert.deepEqual(updated.state.domain.ids, ['anchor', 'added'])
+  assert.deepEqual(spatialRectAt(updated.state, 'added'), { x: 200, y: 300, width: 10, height: 10 })
+})

@@ -1,26 +1,26 @@
-import { defineComponent, h, shallowRef, watch, type AllowedComponentProps, type ComponentCustomProps, type PropType, type ShallowUnwrapRef, type SlotsType, type VNodeChild, type VNodeProps } from 'vue';
-import type { StableID } from '@sectile/core';
-import type { VirtualCollectionPartAttributes } from './virtual-collection.js';
-import { createSpatialLayout, spatialLayoutStrategy, type SpatialItem, type SpatialLayoutState, type SpatialMeasurement, type SpatialMutation, type SpatialPlacement } from '@sectile/virtual/spatial-layout';
-import { type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutStrategy, type VirtualMeasurementResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual';
-import { VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerRootExpose, type VirtualizerRootSlotProps } from './virtual-core.runtime.js';
-import { createVirtualCollectionExpose, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionInitialization, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemSlotProps } from './virtual-collection.js';
+import { defineComponent, h, shallowRef, watch, type AllowedComponentProps, type ComponentCustomProps, type PropType, type ShallowUnwrapRef, type SlotsType, type VNodeChild, type VNodeProps } from 'vue'
+import type { StableID } from '@sectile/core'
+import type { VirtualCollectionPartAttributes } from './virtual-collection.js'
+import { createSpatialLayout, spatialLayoutStrategy, type SpatialItem, type SpatialLayoutState, type SpatialMeasurement, type SpatialMutation, type SpatialPlacement } from '@sectile/virtual/spatial-layout'
+import { type VirtualInsets, type VirtualLayoutPlan, type VirtualLayoutStrategy, type VirtualMeasurementResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual'
+import { VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerRootExpose, type VirtualizerRootSlotProps } from './virtual-core.runtime.js'
+import { createVirtualCollectionExpose, renderHighLevelItems, updatePreparedVirtualCollection, useVirtualCollectionInitialization, virtualCollectionRootStyle, type PreparedVirtualCollection, type VirtualCollectionBaseProps, type VirtualCollectionIDResolver, type VirtualCollectionItemAttributes, type VirtualCollectionItemSlotProps } from './virtual-collection.js'
 
 export type VirtualSpatialRectResolver<Value> = {
-  bivarianceHack(value: Value, index: number): VirtualRect;
-}['bivarianceHack'];
+  bivarianceHack(value: Value, index: number): VirtualRect
+}['bivarianceHack']
 export type VirtualSpatialZIndexResolver<Value> = number | {
-  bivarianceHack(value: Value, index: number): number;
-}['bivarianceHack'];
-export type VirtualSpatialSizeOwnership = 'declared' | 'mounted';
+  bivarianceHack(value: Value, index: number): number
+}['bivarianceHack']
+export type VirtualSpatialSizeOwnership = 'declared' | 'mounted'
 
 export interface VirtualSpatialProps<Value = unknown, ID extends StableID = StableID>
   extends VirtualCollectionBaseProps<Value, ID> {
-  readonly getRect: VirtualSpatialRectResolver<Value>;
-  readonly getZIndex?: VirtualSpatialZIndexResolver<Value>;
-  readonly sizeOwnership: VirtualSpatialSizeOwnership;
+  readonly getRect: VirtualSpatialRectResolver<Value>
+  readonly getZIndex?: VirtualSpatialZIndexResolver<Value>
+  readonly sizeOwnership: VirtualSpatialSizeOwnership
   /** Initialize after mount when no initial viewport is supplied. */
-  readonly deferInitialLayout?: boolean;
+  readonly deferInitialLayout?: boolean
 }
 
 export type VirtualSpatialPublicProps<Value = unknown, ID extends StableID = StableID> =
@@ -29,27 +29,27 @@ export type VirtualSpatialPublicProps<Value = unknown, ID extends StableID = Sta
   & AllowedComponentProps
   & ComponentCustomProps
   & {
-    readonly onStateChange?: (state: SpatialLayoutState<ID>) => unknown;
-    readonly onPlanChange?: (plan: VirtualLayoutPlan<ID>) => unknown;
-    readonly onError?: VirtualizerErrorHandler;
-  };
+    readonly onStateChange?: (state: SpatialLayoutState<ID>) => unknown
+    readonly onPlanChange?: (plan: VirtualLayoutPlan<ID>) => unknown
+    readonly onError?: VirtualizerErrorHandler
+  }
 
 export interface VirtualSpatialSlotProps<Value = unknown, ID extends StableID = StableID>
   extends VirtualCollectionItemSlotProps<Value, ID> {
-  readonly placement: SpatialPlacement<ID>;
-  readonly zIndex: number;
+  readonly placement: SpatialPlacement<ID>
+  readonly zIndex: number
 }
 
 export interface VirtualSpatialComponent {
   new <Value = unknown, ID extends StableID = StableID>(props: VirtualSpatialPublicProps<Value, ID>): {
-    $props: VirtualSpatialPublicProps<Value, ID>;
+    $props: VirtualSpatialPublicProps<Value, ID>
     $slots: {
-      header?: () => VNodeChild;
-      item?: (props: VirtualSpatialSlotProps<Value, ID>) => VNodeChild;
-      empty?: () => VNodeChild;
-      footer?: () => VNodeChild;
-    };
-  } & ShallowUnwrapRef<import('./virtual-collection.js').VirtualCollectionExpose<SpatialLayoutState<ID>, ID>>;
+      header?: () => VNodeChild
+      item?: (props: VirtualSpatialSlotProps<Value, ID>) => VNodeChild
+      empty?: () => VNodeChild
+      footer?: () => VNodeChild
+    }
+  } & ShallowUnwrapRef<import('./virtual-collection.js').VirtualCollectionExpose<SpatialLayoutState<ID>, ID>>
 }
 
 
@@ -79,32 +79,32 @@ const VirtualSpatialRuntime = /* @__PURE__ */ defineComponent({
     error: (_error: Parameters<VirtualizerErrorHandler>[0]): boolean => true,
   },
   slots: Object as SlotsType<{
-    header: () => VNodeChild;
-    item: (props: VirtualSpatialSlotProps<unknown>) => VNodeChild;
-    empty: () => VNodeChild;
-    footer: () => VNodeChild;
+    header: () => VNodeChild
+    item: (props: VirtualSpatialSlotProps<unknown>) => VNodeChild
+    empty: () => VNodeChild
+    footer: () => VNodeChild
   }>,
   setup(props, { attrs, emit, expose, slots }) {
     const initialViewport = props.initialViewport === undefined
       ? undefined
-      : Object.freeze({ ...props.initialViewport });
-    const sizeOwnership = props.sizeOwnership;
+      : Object.freeze({ ...props.initialViewport })
+    const sizeOwnership = props.sizeOwnership
     const { pending, prepared, initialState, activeState } = useVirtualCollectionInitialization(
       props,
       props.deferInitialLayout && initialViewport === undefined,
       (collection, items) => createVirtualSpatialState(collection, items, props),
-    );
-    const root = shallowRef<VirtualizerRootExpose>();
+    )
+    const root = shallowRef<VirtualizerRootExpose>()
     const measure = sizeOwnership === 'mounted'
       ? (({ element, placement, state }) => {
-          const bounds = element.getBoundingClientRect();
-          if (bounds.width <= 0 || bounds.height <= 0) return null;
-          const current = (state as SpatialLayoutState<StableID>).items.at(placement.index);
-          if (current === undefined) return null;
+          const bounds = element.getBoundingClientRect()
+          if (bounds.width <= 0 || bounds.height <= 0) return null
+          const current = (state as SpatialLayoutState<StableID>).items.at(placement.index)
+          if (current === undefined) return null
           if (
             current.rect.width === bounds.width
             && current.rect.height === bounds.height
-          ) return null;
+          ) return null
           return Object.freeze({
             id: placement.id,
             rect: Object.freeze({
@@ -113,19 +113,19 @@ const VirtualSpatialRuntime = /* @__PURE__ */ defineComponent({
               width: bounds.width,
               height: bounds.height,
             }),
-          });
+          })
         }) satisfies VirtualMeasurementResolver<SpatialLayoutState<StableID>, StableID, SpatialMeasurement<StableID>>
-      : undefined;
+      : undefined
 
     watch(
       () => [props.items, props.getID, props.getRect, props.getZIndex] as const,
       (current, previous) => {
-        if (pending.value) return;
-        const exposed = root.value;
-        if (exposed === undefined) return;
-        const next = updatePreparedVirtualCollection(prepared.value, props.items, props.getID);
-        const state = exposed.state as SpatialLayoutState<StableID>;
-        const resolverChanged = current[2] !== previous[2] || current[3] !== previous[3];
+        if (pending.value) return
+        const exposed = root.value
+        if (exposed === undefined) return
+        const next = updatePreparedVirtualCollection(prepared.value, props.items, props.getID)
+        const state = exposed.state as SpatialLayoutState<StableID>
+        const resolverChanged = current[2] !== previous[2] || current[3] !== previous[3]
         const valuePatch = next.valueChange === null
           ? null
           : Object.freeze({
@@ -135,8 +135,8 @@ const VirtualSpatialRuntime = /* @__PURE__ */ defineComponent({
                 next.valueChange.index,
                 next.valueChange.index + next.valueChange.count,
               )),
-            });
-        const collectionPatch = next.change ?? valuePatch;
+            })
+        const collectionPatch = next.change ?? valuePatch
         const result = resolverChanged || collectionPatch === null
           ? resolverChanged
             ? exposed.mutate(Object.freeze({
@@ -167,33 +167,33 @@ const VirtualSpatialRuntime = /* @__PURE__ */ defineComponent({
                 state,
                 sizeOwnership,
               ),
-            }) satisfies SpatialMutation<StableID>);
+            }) satisfies SpatialMutation<StableID>)
         if (result === null) {
-          prepared.value = next;
-          return;
+          prepared.value = next
+          return
         }
-        if (result.ok) prepared.value = next;
+        if (result.ok) prepared.value = next
       },
       { flush: 'post' },
-    );
+    )
 
-    let sizeOwnershipWarningShown = false;
+    let sizeOwnershipWarningShown = false
     watch(
       () => props.sizeOwnership,
       (value) => {
-        if (sizeOwnershipWarningShown || value === sizeOwnership) return;
-        sizeOwnershipWarningShown = true;
+        if (sizeOwnershipWarningShown || value === sizeOwnership) return
+        sizeOwnershipWarningShown = true
         console.warn(
           '[Sectile] Remount VirtualSpatial to change sizeOwnership.',
-        );
+        )
       },
       { flush: 'sync' },
-    );
+    )
 
     const phase = () => (pending.value ? props.items.length : prepared.value.domain.size) === 0
       ? 'empty' as const
-      : pending.value ? 'bootstrap' as const : 'ready' as const;
-    expose(createVirtualCollectionExpose(root, initialState, phase));
+      : pending.value ? 'bootstrap' as const : 'ready' as const
+    expose(createVirtualCollectionExpose(root, initialState, phase))
 
     return (): VNodeChild => h(VirtualizerRoot, {
       ...attrs,
@@ -221,7 +221,7 @@ const VirtualSpatialRuntime = /* @__PURE__ */ defineComponent({
           : h(VirtualizerHeader, props.partAttributes?.header ?? {}, { default: () => slots['header']?.() }),
         h(VirtualizerSurface, { ...props.partAttributes?.surface, as: props.contentAs }, {
           default: () => {
-            if (pending.value) return props.items.length === 0 ? slots['empty']?.() : undefined;
+            if (pending.value) return props.items.length === 0 ? slots['empty']?.() : undefined
             return renderHighLevelItems(
               'virtual-spatial',
               placements,
@@ -231,43 +231,43 @@ const VirtualSpatialRuntime = /* @__PURE__ */ defineComponent({
               props.itemAttributes,
               sizeOwnership === 'mounted' ? 'none' : 'both',
               (value, id, index, placement) => {
-                const spatialPlacement = placement as SpatialPlacement<StableID>;
+                const spatialPlacement = placement as SpatialPlacement<StableID>
                 return slots['item']?.({
                   value,
                   id,
                   index,
                   placement: spatialPlacement,
                   zIndex: spatialPlacement.zIndex,
-                });
+                })
               },
               slots['empty'],
-            );
+            )
           },
         }),
         slots['footer'] === undefined
           ? null
           : h(VirtualizerFooter, props.partAttributes?.footer ?? {}, { default: () => slots['footer']?.() }),
       ],
-    });
+    })
   },
-});
+})
 
-export const VirtualSpatial = VirtualSpatialRuntime as typeof VirtualSpatialRuntime & VirtualSpatialComponent;
+export const VirtualSpatial = VirtualSpatialRuntime as typeof VirtualSpatialRuntime & VirtualSpatialComponent
 
 
 function createVirtualSpatialState(
   prepared: PreparedVirtualCollection<unknown, StableID>,
   items: readonly unknown[],
   props: Readonly<{
-    getRect: VirtualSpatialRectResolver<unknown>;
-    getZIndex: VirtualSpatialZIndexResolver<unknown>;
-    maxItems: number;
+    getRect: VirtualSpatialRectResolver<unknown>
+    getZIndex: VirtualSpatialZIndexResolver<unknown>
+    maxItems: number
   }>,
 ): SpatialLayoutState<StableID> {
   return createSpatialLayout(createSpatialItems(prepared, items, props), {
     maxItems: props.maxItems,
     domain: prepared.domain,
-  });
+  })
 }
 
 
@@ -275,35 +275,35 @@ function createSpatialItems(
   prepared: PreparedVirtualCollection<unknown, StableID>,
   items: readonly unknown[],
   props: Readonly<{
-    getRect: VirtualSpatialRectResolver<unknown>;
-    getZIndex: VirtualSpatialZIndexResolver<unknown>;
+    getRect: VirtualSpatialRectResolver<unknown>
+    getZIndex: VirtualSpatialZIndexResolver<unknown>
   }>,
 ): readonly SpatialItem<StableID>[] {
-  return createSpatialItemsRange(prepared, items, props, 0, prepared.domain.size);
+  return createSpatialItemsRange(prepared, items, props, 0, prepared.domain.size)
 }
 
 function createSpatialItemsRange(
   prepared: PreparedVirtualCollection<unknown, StableID>,
   items: readonly unknown[],
   props: Readonly<{
-    getRect: VirtualSpatialRectResolver<unknown>;
-    getZIndex: VirtualSpatialZIndexResolver<unknown>;
+    getRect: VirtualSpatialRectResolver<unknown>
+    getZIndex: VirtualSpatialZIndexResolver<unknown>
   }>,
   start: number,
   count: number,
 ): readonly SpatialItem<StableID>[] {
-  const spatialItems = Array<SpatialItem<StableID>>(count);
+  const spatialItems = Array<SpatialItem<StableID>>(count)
   for (let localIndex = 0; localIndex < count; localIndex += 1) {
-    const index = start + localIndex;
+    const index = start + localIndex
     spatialItems[localIndex] = {
       id: prepared.domain.at(index)!,
       rect: props.getRect(items[index], index),
       zIndex: typeof props.getZIndex === 'number'
         ? props.getZIndex
         : props.getZIndex(items[index], index),
-    };
+    }
   }
-  return spatialItems;
+  return spatialItems
 }
 
 function preserveMountedSpatialSizes(
@@ -311,10 +311,10 @@ function preserveMountedSpatialSizes(
   state: SpatialLayoutState<StableID>,
   sizeOwnership: VirtualSpatialSizeOwnership,
 ): readonly SpatialItem<StableID>[] {
-  if (sizeOwnership !== 'mounted') return items;
+  if (sizeOwnership !== 'mounted') return items
   return items.map((item) => {
-    const previousIndex = state.domain.indexOf(item.id);
-    const previous = previousIndex === null ? undefined : state.items.at(previousIndex);
+    const previousIndex = state.domain.indexOf(item.id)
+    const previous = previousIndex === null ? undefined : state.items.at(previousIndex)
     return previous === undefined
       ? item
       : {
@@ -324,6 +324,6 @@ function preserveMountedSpatialSizes(
             width: previous.rect.width,
             height: previous.rect.height,
           },
-        };
-  });
+        }
+  })
 }

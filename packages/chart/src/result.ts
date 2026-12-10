@@ -1,4 +1,4 @@
-import type { CoreErrorCode, Result, SectileError } from '@sectile/core';
+import type { CoreErrorCode, Result, SectileError } from '@sectile/core'
 
 export type ChartOwnErrorCode =
   | 'chart-accessor-invalid'
@@ -37,8 +37,8 @@ export type ChartOwnErrorCode =
   | 'chart-temporal-invalid'
   | 'chart-tick-ceiling-exceeded'
   | 'chart-view-invalid'
-  | 'chart-view-transform-invalid';
+  | 'chart-view-transform-invalid'
 
-export type ChartErrorCode = CoreErrorCode | ChartOwnErrorCode;
-export type ChartError<Code extends ChartErrorCode = ChartErrorCode> = SectileError<Code>;
-export type ChartResult<T, Code extends ChartErrorCode = ChartErrorCode> = Result<T, Code>;
+export type ChartErrorCode = CoreErrorCode | ChartOwnErrorCode
+export type ChartError<Code extends ChartErrorCode = ChartErrorCode> = SectileError<Code>
+export type ChartResult<T, Code extends ChartErrorCode = ChartErrorCode> = Result<T, Code>

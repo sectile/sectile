@@ -16,8 +16,8 @@ export type {
   OrderedSeriesDatum,
   PointChartDatum,
   RadialSegmentDatum,
-} from './internal/model/model.contracts.js';
-export { DEFAULT_CHART_LIMITS } from './internal/model/model.limits.js';
+} from './internal/model/model.contracts.js'
+export { DEFAULT_CHART_LIMITS } from './internal/model/model.limits.js'
 export {
   applyChartPatch,
   createChartModel,
@@ -28,4 +28,4 @@ export {
   tryCreateChartModel,
   tryReplaceChartLayer,
   tryReplaceChartModel,
-} from './internal/model/model.state.js';
+} from './internal/model/model.state.js'

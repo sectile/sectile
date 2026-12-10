@@ -1,14 +1,14 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import { unwrap } from '@sectile/core/result';
-import { createTextController as createDOMTextController } from '@sectile/dom/text';
-import { createTextEditingState } from '@sectile/core/text';
-import { createTextController as createTerminalTextController } from '@sectile/terminal/text';
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { unwrap } from '@sectile/core/result'
+import { createTextController as createDOMTextController } from '@sectile/dom/text'
+import { createTextEditingState } from '@sectile/core/text'
+import { createTextController as createTerminalTextController } from '@sectile/terminal/text'
 
 test('DOM and terminal text controllers produce equivalent replacement traces', () => {
-  const initial = createTextEditingState('a😀b', selection(4));
-  const DOMController = unwrap(createDOMTextController({ defaultValue: initial }));
-  const terminalController = unwrap(createTerminalTextController({ defaultValue: initial }));
+  const initial = createTextEditingState('a😀b', selection(4))
+  const DOMController = unwrap(createDOMTextController({ defaultValue: initial }))
+  const terminalController = unwrap(createTerminalTextController({ defaultValue: initial }))
   assert.deepEqual(
     observe(DOMController.handleTextInput({
       type: 'beforeinput',
@@ -25,16 +25,16 @@ test('DOM and terminal text controllers produce equivalent replacement traces', 
       endCodeUnitOffset: 3,
       selection: selection(2),
     })),
-  );
-});
+  )
+})
 
 test('DOM and terminal text controllers remain equivalent across 20,000 edits', () => {
-  const DOMController = unwrap(createDOMTextController());
-  const terminalController = unwrap(createTerminalTextController());
-  let previousLength = 0;
+  const DOMController = unwrap(createDOMTextController())
+  const terminalController = unwrap(createTerminalTextController())
+  let previousLength = 0
   for (let index = 0; index < 10_000; index += 1) {
-    const text = index % 2 === 0 ? 'a😀' : '한글';
-    const nextSelection = selection(text.length);
+    const text = index % 2 === 0 ? 'a😀' : '한글'
+    const nextSelection = selection(text.length)
     assert.deepEqual(
       observe(DOMController.handleTextInput({
         type: 'beforeinput',
@@ -51,10 +51,10 @@ test('DOM and terminal text controllers remain equivalent across 20,000 edits', 
         endCodeUnitOffset: previousLength,
         selection: nextSelection,
       })),
-    );
-    previousLength = text.length;
+    )
+    previousLength = text.length
   }
-});
+})
 
 function observe(result) {
   return result.ok
@@ -64,9 +64,9 @@ function observe(result) {
         state: result.snapshot.state,
         commands: result.commands,
       }
-    : { ok: false, revision: result.snapshot.revision, error: result.error.code };
+    : { ok: false, revision: result.snapshot.revision, error: result.error.code }
 }
 
 function selection(offset) {
-  return { anchorCodeUnitOffset: offset, focusCodeUnitOffset: offset };
+  return { anchorCodeUnitOffset: offset, focusCodeUnitOffset: offset }
 }

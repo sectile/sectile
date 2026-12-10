@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import type { ExampleDefinition } from '../examples/catalog.js';
-import DocsExampleCard from './DocsExampleCard.vue';
-const props = defineProps<{ examples: readonly ExampleDefinition[]; componentIndex?: boolean }>();
+import { computed } from 'vue'
+import type { ExampleDefinition } from '../examples/catalog.js'
+import DocsExampleCard from './DocsExampleCard.vue'
+const props = defineProps<{ examples: readonly ExampleDefinition[]; componentIndex?: boolean }>()
 const entries = computed(() => props.componentIndex
   ? props.examples.filter((example, index, all) => all.findIndex(entry => entry.subject === example.subject) === index)
-  : props.examples);
+  : props.examples)
 </script>
 
 <template>

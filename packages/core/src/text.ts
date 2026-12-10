@@ -24,7 +24,7 @@ export {
   type TextQuery,
   type TextQueryOptions,
   type TextUpdate,
-} from './internal/editing/text.editing.js';
+} from './internal/editing/text.editing.js'
 
-export { tryCreateTextEditingState } from './internal/editing/text.editing.js';
-export { tryCreateTextSnapshot } from './internal/editing/text.editing.js';
+export { tryCreateTextEditingState } from './internal/editing/text.editing.js'
+export { tryCreateTextSnapshot } from './internal/editing/text.editing.js'

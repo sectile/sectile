@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { createDateValue, formatDateValue, type DateValue } from '@sectile/temporal/date-field';
+import { ref } from 'vue'
+import { createDateValue, formatDateValue, type DateValue } from '@sectile/temporal/date-field'
 import {
   MonthPickerRoot,
   MonthPickerContent,
@@ -10,10 +10,10 @@ import {
   MonthPickerNextYear,
   MonthPickerTrigger,
   MonthPickerInput,
-} from '@sectile/vue/temporal/month-picker';
+} from '@sectile/vue/temporal/month-picker'
 
-const reference = createDateValue(2026, 10, 3);
-const selected = ref<DateValue | null>(createDateValue(2026, 10, 1));
+const reference = createDateValue(2026, 10, 3)
+const selected = ref<DateValue | null>(createDateValue(2026, 10, 1))
 const monthNames = [
   'Jan',
   'Feb',
@@ -27,7 +27,7 @@ const monthNames = [
   'Oct',
   'Nov',
   'Dec',
-];
+]
 </script>
 
 <template>

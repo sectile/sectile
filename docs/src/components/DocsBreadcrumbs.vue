@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import DocsRouteLink from './DocsRouteLink.vue';
-defineProps<{ items: readonly { to: string; label: string }[] }>();
+import DocsRouteLink from './DocsRouteLink.vue'
+defineProps<{ items: readonly { to: string; label: string }[] }>()
 </script>
 
 <template>

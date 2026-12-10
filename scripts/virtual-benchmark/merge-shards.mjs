@@ -1,19 +1,19 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { assertCompatibleSource, mergeRuns } from './source-metadata.mjs';
+import { readFile, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { assertCompatibleSource, mergeRuns } from './source-metadata.mjs'
 
-const [outputArgument, ...inputArguments] = process.argv.slice(2);
+const [outputArgument, ...inputArguments] = process.argv.slice(2)
 if (outputArgument === undefined || inputArguments.length === 0) {
-  throw new Error('Usage: pnpm merge-shards <output.json> <input.json...>');
+  throw new Error('Usage: pnpm merge-shards <output.json> <input.json...>')
 }
 
-const outputPath = resolve(outputArgument);
+const outputPath = resolve(outputArgument)
 const reports = await Promise.all(inputArguments.map(async (input) => (
   JSON.parse(await readFile(resolve(input), 'utf8'))
-)));
+)))
 for (const report of reports.slice(1)) {
-  assertCompatible(reports[0], report);
-  assertCompatibleSource(reports[0], report);
+  assertCompatible(reports[0], report)
+  assertCompatibleSource(reports[0], report)
 }
 if (reports[0].conditions.family !== undefined && reports[0].conditions.family !== 'list') {
   const merged = {
@@ -25,12 +25,12 @@ if (reports[0].conditions.family !== undefined && reports[0].conditions.family !
     layoutResults: mergeUnique(reports.flatMap((report) => report.layoutResults ?? []), layoutBaselineKey),
     layoutFailures: mergeUnique(reports.flatMap((report) => report.layoutFailures ?? []), layoutBaselineKey),
     layoutMutationResults: mergeUnique(reports.flatMap((report) => report.layoutMutationResults ?? []), layoutMutationKey),
-  };
-  await writeFile(outputPath, `${JSON.stringify(merged, null, 2)}\n`, 'utf8');
-  console.log(`Wrote ${outputPath}`);
-  process.exit(0);
+  }
+  await writeFile(outputPath, `${JSON.stringify(merged, null, 2)}\n`, 'utf8')
+  console.log(`Wrote ${outputPath}`)
+  process.exit(0)
 }
-const mergedBaseline = mergeBaselineReports(reports);
+const mergedBaseline = mergeBaselineReports(reports)
 
 const merged = {
   ...reports[0],
@@ -55,93 +55,93 @@ const merged = {
   baselineFailures: mergedBaseline.failures,
   baselineSamples: mergedBaseline.samples,
   mutationResults: mergeMutationResults(reports.flatMap((report) => report.mutationResults ?? [])),
-};
+}
 
-await writeFile(outputPath, `${JSON.stringify(merged, null, 2)}\n`, 'utf8');
-console.log(`Wrote ${outputPath}`);
+await writeFile(outputPath, `${JSON.stringify(merged, null, 2)}\n`, 'utf8')
+console.log(`Wrote ${outputPath}`)
 
 function mergeMutationResults(results) {
-  const groups = new Map();
+  const groups = new Map()
   for (const result of results) {
-    const key = mutationKey(result);
-    const group = groups.get(key) ?? [];
-    group.push(result);
-    groups.set(key, group);
+    const key = mutationKey(result)
+    const group = groups.get(key) ?? []
+    group.push(result)
+    groups.set(key, group)
   }
-  return [...groups.values()].map(mergeMutationGroup);
+  return [...groups.values()].map(mergeMutationGroup)
 }
 
 function mergeBaselineReports(reports) {
-  const groups = new Map();
+  const groups = new Map()
   for (const report of reports) {
-    const resultByKey = new Map((report.baselineResults ?? []).map((result) => [baselineKey(result), result]));
-    const failuresByKey = new Map();
+    const resultByKey = new Map((report.baselineResults ?? []).map((result) => [baselineKey(result), result]))
+    const failuresByKey = new Map()
     for (const failure of report.baselineFailures ?? []) {
-      const key = baselineKey(failure);
-      const failures = failuresByKey.get(key) ?? [];
-      failures.push(failure);
-      failuresByKey.set(key, failures);
+      const key = baselineKey(failure)
+      const failures = failuresByKey.get(key) ?? []
+      failures.push(failure)
+      failuresByKey.set(key, failures)
     }
     for (const key of new Set([...resultByKey.keys(), ...failuresByKey.keys()])) {
-      const entries = groups.get(key) ?? [];
+      const entries = groups.get(key) ?? []
       entries.push({
         result: resultByKey.get(key),
         failures: failuresByKey.get(key) ?? [],
         samples: report.baselineSamples?.[key.replaceAll('\u0000', ':')] ?? [],
         rounds: report.conditions.baseline?.rounds ?? 0,
-      });
-      groups.set(key, entries);
+      })
+      groups.set(key, entries)
     }
   }
 
-  const results = [];
-  const failures = [];
-  const samples = {};
-  let rounds = 0;
+  const results = []
+  const failures = []
+  const samples = {}
+  let rounds = 0
   for (const [key, entries] of groups) {
-    const mergedSamples = [];
-    let roundOffset = 0;
+    const mergedSamples = []
+    let roundOffset = 0
     for (const entry of entries) {
-      for (const sample of entry.samples) mergedSamples.push({ ...sample, round: Number(sample.round) + roundOffset });
-      for (const failure of entry.failures) failures.push({ ...failure, round: Number(failure.round) + roundOffset });
-      roundOffset += entry.rounds;
+      for (const sample of entry.samples) mergedSamples.push({ ...sample, round: Number(sample.round) + roundOffset })
+      for (const failure of entry.failures) failures.push({ ...failure, round: Number(failure.round) + roundOffset })
+      roundOffset += entry.rounds
     }
-    rounds = Math.max(rounds, roundOffset);
-    samples[key.replaceAll('\u0000', ':')] = mergedSamples;
+    rounds = Math.max(rounds, roundOffset)
+    samples[key.replaceAll('\u0000', ':')] = mergedSamples
     if (entries.every((entry) => entry.result !== undefined)) {
       results.push(entries.length === 1
         ? entries[0].result
-        : aggregateBaselineResults(entries.map((entry) => entry.result), mergedSamples));
+        : aggregateBaselineResults(entries.map((entry) => entry.result), mergedSamples))
     }
   }
-  return { results, failures, samples, rounds };
+  return { results, failures, samples, rounds }
 }
 
 function mergeRowProfiles(reports) {
-  const profiles = {};
+  const profiles = {}
   for (const report of reports) {
-    Object.assign(profiles, report.conditions.rowProfiles ?? {});
-    const profile = report.conditions.rowProfile;
-    if (profile === undefined) continue;
+    Object.assign(profiles, report.conditions.rowProfiles ?? {})
+    const profile = report.conditions.rowProfile
+    if (profile === undefined) continue
     profiles[profile] = {
       commonEstimateHeight: report.conditions.commonEstimateHeight,
       contentCorpusVersion: report.conditions.contentCorpusVersion,
       contentVariants: report.conditions.contentVariants,
       heightDistribution: report.conditions.heightDistribution,
-    };
+    }
   }
-  return profiles;
+  return profiles
 }
 
 function aggregateBaselineResults(results, samples) {
-  const template = results[0];
-  const elapsed = samples.map((sample) => sample.elapsedMs).sort((left, right) => left - right);
-  const lowerBounds = samples.map((sample) => sample.lowerBoundMs).sort((left, right) => left - right);
-  const probes = samples.map((sample) => sample.probeMs).sort((left, right) => left - right);
-  const checks = samples.map((sample) => sample.checks).sort((left, right) => left - right);
-  const heightErrors = samples.map((sample) => sample.totalHeightErrorPercent).sort((left, right) => left - right);
-  const scrollMedian = percentile(elapsed, 0.5);
-  const deviations = elapsed.map((value) => Math.abs(value - scrollMedian)).sort((left, right) => left - right);
+  const template = results[0]
+  const elapsed = samples.map((sample) => sample.elapsedMs).sort((left, right) => left - right)
+  const lowerBounds = samples.map((sample) => sample.lowerBoundMs).sort((left, right) => left - right)
+  const probes = samples.map((sample) => sample.probeMs).sort((left, right) => left - right)
+  const checks = samples.map((sample) => sample.checks).sort((left, right) => left - right)
+  const heightErrors = samples.map((sample) => sample.totalHeightErrorPercent).sort((left, right) => left - right)
+  const scrollMedian = percentile(elapsed, 0.5)
+  const deviations = elapsed.map((value) => Math.abs(value - scrollMedian)).sort((left, right) => left - right)
   return {
     ...template,
     runIds: unique(results.flatMap((result) => result.runIds ?? [])),
@@ -175,29 +175,29 @@ function aggregateBaselineResults(results, samples) {
     earlyStopReason: results.every((result) => result.earlyStopReason === 'stable-statistics')
       ? 'stable-statistics'
       : null,
-  };
+  }
 }
 
 function mergedMutationRounds(reports) {
   const keySets = reports.map((report) => (
     [...new Set((report.mutationResults ?? []).map(mutationKey))].sort().join('\n')
-  ));
-  const sameShard = keySets[0] !== '' && keySets.every((keys) => keys === keySets[0]);
+  ))
+  const sameShard = keySets[0] !== '' && keySets.every((keys) => keys === keySets[0])
   if (sameShard) {
-    return reports.reduce((total, report) => total + (report.conditions.mutations?.rounds ?? 0), 0);
+    return reports.reduce((total, report) => total + (report.conditions.mutations?.rounds ?? 0), 0)
   }
-  return Math.max(...reports.map((report) => report.conditions.mutations?.rounds ?? 0));
+  return Math.max(...reports.map((report) => report.conditions.mutations?.rounds ?? 0))
 }
 
 function mergeMutationConditions(reports) {
-  const rounds = mergedMutationRounds(reports);
+  const rounds = mergedMutationRounds(reports)
   const keySets = reports.map((report) => (
     [...new Set((report.mutationResults ?? []).map(mutationKey))].sort().join('\n')
-  ));
-  const sameShard = keySets[0] !== '' && keySets.every((keys) => keys === keySets[0]);
+  ))
+  const sameShard = keySets[0] !== '' && keySets.every((keys) => keys === keySets[0])
   const maximumSamples = sameShard
     ? reports.reduce((total, report) => total + (report.conditions.mutations?.maximumSamplesPerScenario ?? report.conditions.mutations?.samplesPerScenario ?? 0), 0)
-    : Math.max(...reports.map((report) => report.conditions.mutations?.maximumSamplesPerScenario ?? report.conditions.mutations?.samplesPerScenario ?? 0));
+    : Math.max(...reports.map((report) => report.conditions.mutations?.maximumSamplesPerScenario ?? report.conditions.mutations?.samplesPerScenario ?? 0))
   return {
     ...reports[0].conditions.mutations,
     adaptiveSampling: reports.every((report) => report.conditions.mutations?.adaptiveSampling === true),
@@ -207,39 +207,39 @@ function mergeMutationConditions(reports) {
       : reports[0].conditions.mutations?.batchSizes,
     samplesPerScenario: maximumSamples,
     maximumSamplesPerScenario: maximumSamples,
-  };
+  }
 }
 
 function mergeMutationGroup(results) {
-  const template = results[0];
-  const samples = [];
-  const failures = [];
-  const plannedSamples = results.reduce((total, result) => total + (result.plannedSamples ?? result.totalSamples ?? 0), 0);
+  const template = results[0]
+  const samples = []
+  const failures = []
+  const plannedSamples = results.reduce((total, result) => total + (result.plannedSamples ?? result.totalSamples ?? 0), 0)
   for (const result of results) {
-    const offset = samples.length;
+    const offset = samples.length
     for (const sample of result.samples ?? []) {
-      samples.push({ ...sample, sample: offset + Number(sample.sample) });
+      samples.push({ ...sample, sample: offset + Number(sample.sample) })
     }
     for (const failure of result.failures ?? []) {
-      failures.push({ ...failure, sample: offset + Number(failure.sample) });
+      failures.push({ ...failure, sample: offset + Number(failure.sample) })
     }
   }
   const elapsed = samples
     .map((sample) => sample.elapsedMs)
     .filter((value) => typeof value === 'number')
-    .sort((left, right) => left - right);
+    .sort((left, right) => left - right)
   const recoveries = samples
     .filter((sample) => sample.outcome === 'recovered' && typeof sample.elapsedMs === 'number')
     .map((sample) => sample.elapsedMs)
-    .sort((left, right) => left - right);
-  const minimumP95Samples = 30;
+    .sort((left, right) => left - right)
+  const minimumP95Samples = 30
   const earlyStopReason = results.some((result) => result.earlyStopReason === 'interactive-budget')
     ? 'interactive-budget'
     : results.some((result) => result.earlyStopReason === 'reproducible-failure')
       ? 'reproducible-failure'
       : results.some((result) => result.earlyStopReason === 'stable-statistics')
         ? 'stable-statistics'
-        : null;
+        : null
   return {
     ...template,
     runIds: unique(results.flatMap((result) => result.runIds ?? [])),
@@ -257,14 +257,14 @@ function mergeMutationGroup(results) {
     earlyStopReason,
     samples,
     failures,
-  };
+  }
 }
 
 function assertCompatible(left, right) {
-  const leftGeometry = compatibilityKey(left);
-  const rightGeometry = compatibilityKey(right);
+  const leftGeometry = compatibilityKey(left)
+  const rightGeometry = compatibilityKey(right)
   if (leftGeometry !== rightGeometry) {
-    throw new Error('Cannot merge benchmark shards with different protocols or geometry.');
+    throw new Error('Cannot merge benchmark shards with different protocols or geometry.')
   }
 }
 
@@ -275,43 +275,43 @@ function compatibilityKey(report) {
     itemCount: report.conditions.itemCount,
     viewport: report.conditions.viewport,
     contentCorpusVersion: report.conditions.contentCorpusVersion,
-  });
+  })
 }
 
 function baselineKey(result) {
-  return `${result.rowProfile}:${result.mode}:${result.library}`;
+  return `${result.rowProfile}:${result.mode}:${result.library}`
 }
 
 function mutationKey(result) {
-  return `${result.rowProfile}:${result.library}:${result.sizeMode}:${result.operation}:${result.location}`;
+  return `${result.rowProfile}:${result.library}:${result.sizeMode}:${result.operation}:${result.location}`
 }
 
 function layoutBaselineKey(result) {
-  return `${result.family}\u0000${result.mode}\u0000${result.library}`;
+  return `${result.family}\u0000${result.mode}\u0000${result.library}`
 }
 
 function layoutMutationKey(result) {
-  return `${layoutBaselineKey(result)}\u0000${result.operation}\u0000${result.location}`;
+  return `${layoutBaselineKey(result)}\u0000${result.operation}\u0000${result.location}`
 }
 
 function mergeUnique(values, keyFor) {
-  const merged = new Map();
+  const merged = new Map()
   for (const value of values) {
-    const key = keyFor(value);
-    if (merged.has(key)) throw new Error(`Cannot merge duplicate layout condition ${key.replaceAll('\u0000', ':')} without raw samples.`);
-    merged.set(key, value);
+    const key = keyFor(value)
+    if (merged.has(key)) throw new Error(`Cannot merge duplicate layout condition ${key.replaceAll('\u0000', ':')} without raw samples.`)
+    merged.set(key, value)
   }
-  return [...merged.values()];
+  return [...merged.values()]
 }
 
 function percentile(sorted, ratio) {
-  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * ratio) - 1))] ?? 0;
+  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * ratio) - 1))] ?? 0
 }
 
 function round(value) {
-  return Number(value.toFixed(3));
+  return Number(value.toFixed(3))
 }
 
 function unique(values) {
-  return [...new Set(values)];
+  return [...new Set(values)]
 }

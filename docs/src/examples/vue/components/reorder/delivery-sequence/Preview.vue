@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { SequenceReorderItem, SequenceReorderRoot } from '@sectile/vue/reorder';
+import { ref } from 'vue'
+import { SequenceReorderItem, SequenceReorderRoot } from '@sectile/vue/reorder'
 
-const order = ref<readonly string[]>(['reception', 'warehouse', 'office']);
+const order = ref<readonly string[]>(['reception', 'warehouse', 'office'])
 const labels: Record<string, string> = {
   reception: 'Reception',
   warehouse: 'Warehouse',
   office: 'Office',
-};
+}
 </script>
 
 <template>

@@ -6,12 +6,12 @@
  * enclosing owner such as a dismissible layer still receives Escape.
  */
 export function cancelDraftOnEscape(event: KeyboardEvent, draft: boolean, cancel: () => unknown): void {
-  if (!draft) return;
-  event.preventDefault();
-  cancel();
+  if (!draft) return
+  event.preventDefault()
+  cancel()
 }
 
 /** Focus loss commits a field draft and restores the committed value when the owner refuses it. */
 export function settleDraftOnBlur(commit: () => boolean, cancel: () => unknown): void {
-  if (!commit()) cancel();
+  if (!commit()) cancel()
 }

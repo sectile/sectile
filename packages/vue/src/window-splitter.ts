@@ -1,16 +1,16 @@
-import { computed, defineComponent, getCurrentInstance, h, mergeProps, type PropType, type SlotsType, type VNodeChild } from 'vue';
-import { Primitive, type PrimitiveAs } from './primitive.js';
+import { computed, defineComponent, getCurrentInstance, h, mergeProps, type PropType, type SlotsType, type VNodeChild } from 'vue'
+import { Primitive, type PrimitiveAs } from './primitive.js'
 import {
   SliderRoot,
   SliderThumb,
   SliderTrack,
   type SliderRootProps,
   type SliderSlotProps,
-} from './slider.js';
-import { providePartContract } from './internal/part-contract.js';
+} from './slider.js'
+import { providePartContract } from './internal/part-contract.js'
 
-export type WindowSplitterRootProps = Omit<SliderRootProps, 'readonly' | 'role'>;
-export type WindowSplitterValueFormatter = NonNullable<WindowSplitterRootProps['formatValue']>;
+export type WindowSplitterRootProps = Omit<SliderRootProps, 'readonly' | 'role'>
+export type WindowSplitterValueFormatter = NonNullable<WindowSplitterRootProps['formatValue']>
 export interface WindowSplitterPaneProps { readonly side: 'before' | 'after'; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 
 export const WindowSplitterRoot = defineComponent({
@@ -27,20 +27,20 @@ export const WindowSplitterRoot = defineComponent({
   emits: { 'update:modelValue': (_value: string): boolean => true },
   slots: Object as SlotsType<{ default: (props: SliderSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
-    const instance = getCurrentInstance()!;
-    providePartContract('window-splitter', { thumb: 'handle' });
+    const instance = getCurrentInstance()!
+    providePartContract('window-splitter', { thumb: 'handle' })
     const constraintStyle = computed(() => {
-      const minimum = percentage(props.min, 'min');
-      const maximum = percentage(props.max, 'max');
-      if (minimum >= maximum) throw new TypeError('WindowSplitterRoot min must be less than max.');
+      const minimum = percentage(props.min, 'min')
+      const maximum = percentage(props.max, 'max')
+      if (minimum >= maximum) throw new TypeError('WindowSplitterRoot min must be less than max.')
       return props.orientation === 'horizontal'
         ? { position: 'absolute', insetBlock: '0', insetInlineStart: `${minimum}%`, insetInlineEnd: `${100 - maximum}%`, pointerEvents: 'none' }
-        : { position: 'absolute', insetInline: '0', insetBlockStart: `${minimum}%`, insetBlockEnd: `${100 - maximum}%`, pointerEvents: 'none' };
-    });
+        : { position: 'absolute', insetInline: '0', insetBlockStart: `${minimum}%`, insetBlockEnd: `${100 - maximum}%`, pointerEvents: 'none' }
+    })
     return (): VNodeChild => {
-      const currentConstraintStyle = constraintStyle.value;
-      const { name, form, ...behavior } = props;
-      const raw = instance.vnode.props;
+      const currentConstraintStyle = constraintStyle.value
+      const { name, form, ...behavior } = props
+      const raw = instance.vnode.props
       return h(SliderRoot, mergeProps(attrs, behavior, {
         ...(name !== undefined || (raw && Object.hasOwn(raw, 'name')) ? { name } : {}),
         ...(form !== undefined || (raw && Object.hasOwn(raw, 'form')) ? { form } : {}),
@@ -49,7 +49,7 @@ export const WindowSplitterRoot = defineComponent({
         'onUpdate:modelValue': (value: string) => emit('update:modelValue', value),
       }), {
         default: (state: SliderSlotProps) => {
-          if (props.asChild) return slots['default']?.(state);
+          if (props.asChild) return slots['default']?.(state)
           return h(Primitive, {
             as: props.as,
             style: {
@@ -66,14 +66,14 @@ export const WindowSplitterRoot = defineComponent({
               }),
               slots['default']?.(state),
             ],
-          });
+          })
         },
-      });
-    };
+      })
+    }
   },
-});
+})
 
-export type WindowSplitterValueChangeHandler = (value: string) => void;
+export type WindowSplitterValueChangeHandler = (value: string) => void
 
 export const WindowSplitterPane = defineComponent({
   name: 'SectileWindowSplitterPane', inheritAttrs: false,
@@ -90,16 +90,16 @@ export const WindowSplitterPane = defineComponent({
           ? 'var(--sectile-window-splitter-percentage, var(--sectile-slider-percentage))'
           : 'calc(100% - var(--sectile-window-splitter-percentage, var(--sectile-slider-percentage)))',
       },
-    }), { default: slots['default'] });
+    }), { default: slots['default'] })
   },
-});
+})
 
-export const WindowSplitterHandle = SliderThumb;
+export const WindowSplitterHandle = SliderThumb
 
 function percentage(value: number | string, name: 'min' | 'max'): number {
-  const parsed = Number(value);
+  const parsed = Number(value)
   if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
-    throw new TypeError(`WindowSplitterRoot ${name} must be a percentage from 0 through 100.`);
+    throw new TypeError(`WindowSplitterRoot ${name} must be a percentage from 0 through 100.`)
   }
-  return parsed;
+  return parsed
 }

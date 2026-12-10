@@ -1,42 +1,42 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, useTemplateRef } from 'vue';
-import { PopoverClose, PopoverContent, PopoverPortal, PopoverRoot, PopoverTitle } from '@sectile/vue/popover';
+import { computed, ref, shallowRef, useTemplateRef } from 'vue'
+import { PopoverClose, PopoverContent, PopoverPortal, PopoverRoot, PopoverTitle } from '@sectile/vue/popover'
 
-const fields = ['Status', 'Owner'] as const;
-const controls = useTemplateRef<HTMLElement>('controls');
-const panel = useTemplateRef<HTMLElement>('panel');
-const exclusions = computed(() => controls.value ? [controls.value] : []);
-const open = ref(false);
-const active = ref<typeof fields[number]>('Status');
-const anchor = shallowRef<HTMLElement | null>(null);
-const initialFocus = ref(false);
-let pendingFocus: HTMLElement | undefined;
+const fields = ['Status', 'Owner'] as const
+const controls = useTemplateRef<HTMLElement>('controls')
+const panel = useTemplateRef<HTMLElement>('panel')
+const exclusions = computed(() => controls.value ? [controls.value] : [])
+const open = ref(false)
+const active = ref<typeof fields[number]>('Status')
+const anchor = shallowRef<HTMLElement | null>(null)
+const initialFocus = ref(false)
+let pendingFocus: HTMLElement | undefined
 
 function setOpen(value: boolean) {
-  open.value = value;
-  if (!value) pendingFocus = undefined;
+  open.value = value
+  if (!value) pendingFocus = undefined
 }
 
 function activate(field: typeof fields[number], event: MouseEvent) {
-  const trigger = event.currentTarget;
-  if (!(trigger instanceof HTMLElement)) return;
+  const trigger = event.currentTarget
+  if (!(trigger instanceof HTMLElement)) return
   if (open.value && anchor.value === trigger) {
-    setOpen(false);
-    return;
+    setOpen(false)
+    return
   }
-  const keyboard = event.detail === 0;
-  if (!open.value) initialFocus.value = keyboard;
-  pendingFocus = keyboard ? trigger : undefined;
-  active.value = field;
-  anchor.value = trigger;
-  setOpen(true);
+  const keyboard = event.detail === 0
+  if (!open.value) initialFocus.value = keyboard
+  pendingFocus = keyboard ? trigger : undefined
+  active.value = field
+  anchor.value = trigger
+  setOpen(true)
 }
 
 function onAnchorPositioned(positioned: HTMLElement) {
   if (open.value && positioned === pendingFocus && positioned === anchor.value) {
-    pendingFocus = undefined;
-    const content = panel.value;
-    if (content?.ownerDocument.activeElement === positioned) content.focus({ preventScroll: true });
+    pendingFocus = undefined
+    const content = panel.value
+    if (content?.ownerDocument.activeElement === positioned) content.focus({ preventScroll: true })
   }
 }
 </script>

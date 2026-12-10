@@ -1,4 +1,4 @@
-<script setup lang="ts">defineProps<{ label: string }>();</script>
+<script setup lang="ts">defineProps<{ label: string }>()</script>
 <template><div class="docs-sidebar__group"><p class="docs-sidebar__label">{{ label }}</p><slot /></div></template>
 <style scoped>
 .docs-sidebar__group + .docs-sidebar__group { margin-top: var(--docs-space-6); }

@@ -1,1 +1,1 @@
-export * from './collection/projection.js';
+export * from './collection/projection.js'

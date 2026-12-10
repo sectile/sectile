@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue';
-import { useFullscreen } from '@sectile/vue/fullscreen';
+import { useTemplateRef } from 'vue'
+import { useFullscreen } from '@sectile/vue/fullscreen'
 
-const element = useTemplateRef<HTMLElement>('viewer');
-const { snapshot, error, enter, exit } = useFullscreen({ element });
+const element = useTemplateRef<HTMLElement>('viewer')
+const { snapshot, error, enter, exit } = useFullscreen({ element })
 </script>
 
 <template>

@@ -1,60 +1,60 @@
 import {
   computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide,
   shallowReactive, shallowReadonly, shallowRef, toRaw, watch, type PropType, type SlotsType, type VNodeChild,
-} from 'vue';
-import { tryCreateGrid, type Grid, type GridPosition } from '@sectile/core/grid';
+} from 'vue'
+import { tryCreateGrid, type Grid, type GridPosition } from '@sectile/core/grid'
 import {
   createGridControl, getGridCellAttributes, getGridRootAttributes,
   type GridConnection, type GridEditMode, type GridPolicies,
-} from '@sectile/dom/grid';
-import { Primitive, type PrimitiveAs } from './primitive.js';
+} from '@sectile/dom/grid'
+import { Primitive, type PrimitiveAs } from './primitive.js'
 import {
   invalidateItemProjection,
   reconcileCollectionState,
   sameIDs,
   type ItemProjection,
-} from './internal/collection.js';
-import { useControlledStateInvariant } from './internal/controlled-state.js';
+} from './internal/collection.js'
+import { useControlledStateInvariant } from './internal/controlled-state.js'
 
 export interface GridRootProps {
-  readonly rows: readonly (readonly (string | null)[])[];
-  readonly modelValue?: string | null;
-  readonly defaultValue?: string | null;
-  readonly highlightedValue?: string | null;
-  readonly defaultHighlightedValue?: string | null;
-  readonly editMode?: GridEditMode;
-  readonly defaultEditMode?: GridEditMode;
-  readonly disabledItems?: readonly string[];
-  readonly disabled?: boolean;
-  readonly?: boolean;
-  readonly label?: string;
-  readonly policies?: GridPolicies<string>;
-  readonly as?: PrimitiveAs;
-  readonly asChild?: boolean;
+  readonly rows: readonly (readonly (string | null)[])[]
+  readonly modelValue?: string | null
+  readonly defaultValue?: string | null
+  readonly highlightedValue?: string | null
+  readonly defaultHighlightedValue?: string | null
+  readonly editMode?: GridEditMode
+  readonly defaultEditMode?: GridEditMode
+  readonly disabledItems?: readonly string[]
+  readonly disabled?: boolean
+  readonly?: boolean
+  readonly label?: string
+  readonly policies?: GridPolicies<string>
+  readonly as?: PrimitiveAs
+  readonly asChild?: boolean
 }
 export interface GridRootSlotProps { readonly value: string | null; readonly highlightedValue: string | null; readonly editMode: GridEditMode; readonly disabled: boolean; readonly: boolean }
 export interface GridCellSlotProps extends GridRootSlotProps { readonly value: string; readonly selected: boolean; readonly highlighted: boolean; readonly disabled: boolean }
 export interface GridPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 
 interface Context {
-  readonly state: GridRootSlotProps;
-  readonly itemProjection: ItemProjection;
-  isItemDisabled(id: string): boolean;
-  positionOf(id: string): GridPosition | null;
-  registerCell(element: HTMLElement | undefined, id: string, disabled: boolean): void;
+  readonly state: GridRootSlotProps
+  readonly itemProjection: ItemProjection
+  isItemDisabled(id: string): boolean
+  positionOf(id: string): GridPosition | null
+  registerCell(element: HTMLElement | undefined, id: string, disabled: boolean): void
 }
 interface GridConnectionOwner {
-  readonly rows: readonly (readonly (string | null)[])[];
-  readonly disabledItems: readonly string[];
-  readonly disabled: boolean;
-  readonly readonly: boolean;
-  readonly label: string | undefined;
-  readonly eligible: GridPolicies<string>['eligible'];
-  readonly boundary: GridPolicies<string>['boundary'];
-  readonly maxScan: number | undefined;
+  readonly rows: readonly (readonly (string | null)[])[]
+  readonly disabledItems: readonly string[]
+  readonly disabled: boolean
+  readonly readonly: boolean
+  readonly label: string | undefined
+  readonly eligible: GridPolicies<string>['eligible']
+  readonly boundary: GridPolicies<string>['boundary']
+  readonly maxScan: number | undefined
 }
-const key = Symbol('SectileGridRoot');
-const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false } };
+const key = Symbol('SectileGridRoot')
+const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false } }
 
 export const GridRoot = defineComponent({
   name: 'SectileGridRoot', inheritAttrs: false,
@@ -74,85 +74,85 @@ export const GridRoot = defineComponent({
   },
   slots: Object as SlotsType<{ default: (props: GridRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
-    const element = shallowRef<HTMLElement>(); const connection = shallowRef<GridConnection<string>>();
-    let connectionOwner: GridConnectionOwner | undefined;
-    let disabledItemSet = new Set(props.disabledItems);
-    const itemProjection = shallowReactive(new Map<string, true>());
+    const element = shallowRef<HTMLElement>(); const connection = shallowRef<GridConnection<string>>()
+    let connectionOwner: GridConnectionOwner | undefined
+    let disabledItemSet = new Set(props.disabledItems)
+    const itemProjection = shallowReactive(new Map<string, true>())
     const mutableState = shallowReactive({
       value: props.modelValue !== undefined ? props.modelValue : props.defaultValue,
       highlightedValue: props.highlightedValue !== undefined ? props.highlightedValue : props.defaultHighlightedValue,
       editMode: props.editMode ?? props.defaultEditMode,
       disabled: props.disabled,
       readonly: props.readonly,
-    });
-    const state: GridRootSlotProps = shallowReadonly(mutableState);
+    })
+    const state: GridRootSlotProps = shallowReadonly(mutableState)
     // One position index per rows identity keeps server-rendered cell coordinates O(1) per cell.
     const structure = computed((): Grid<string> | undefined => {
-      const result = tryCreateGrid(props.rows);
-      return result.ok ? result.value : undefined;
-    });
+      const result = tryCreateGrid(props.rows)
+      return result.ok ? result.value : undefined
+    })
     // A boolean keeps root rendering independent of ordinary highlight movement.
     const currentAvailable = computed(() => {
-      const current = mutableState.highlightedValue;
+      const current = mutableState.highlightedValue
       // Track the prop identity; the pre-flush connection watcher replaces disabledItemSet when it changes.
-      void props.disabledItems;
+      void props.disabledItems
       return current !== null && structure.value?.positionOf(current) != null
-        && !mutableState.disabled && !disabledItemSet.has(current);
-    });
+        && !mutableState.disabled && !disabledItemSet.has(current)
+    })
     const controlled = {
       value: useControlledStateInvariant('GridRoot', 'modelValue', () => props.modelValue),
       highlighted: useControlledStateInvariant('GridRoot', 'highlightedValue', () => props.highlightedValue),
       editMode: useControlledStateInvariant('GridRoot', 'editMode', () => props.editMode),
-    };
+    }
     const invalidateIdentityChange = (previous: string | null, next: string | null): void => {
-      if (previous === next) return;
-      invalidateItemProjection(itemProjection, previous);
-      invalidateItemProjection(itemProjection, next);
-    };
+      if (previous === next) return
+      invalidateItemProjection(itemProjection, previous)
+      invalidateItemProjection(itemProjection, next)
+    }
     const updateValue = (value: string | null): void => {
-      const previous = mutableState.value;
-      if (previous === value) return;
-      mutableState.value = value;
-      invalidateIdentityChange(previous, value);
-    };
+      const previous = mutableState.value
+      if (previous === value) return
+      mutableState.value = value
+      invalidateIdentityChange(previous, value)
+    }
     const updateHighlight = (value: string | null): void => {
-      const previous = mutableState.highlightedValue;
-      if (previous === value) return;
-      mutableState.highlightedValue = value;
-      invalidateIdentityChange(previous, value);
-    };
+      const previous = mutableState.highlightedValue
+      if (previous === value) return
+      mutableState.highlightedValue = value
+      invalidateIdentityChange(previous, value)
+    }
     const updateEditMode = (value: GridEditMode): void => {
-      if (mutableState.editMode !== value) mutableState.editMode = value;
-    };
+      if (mutableState.editMode !== value) mutableState.editMode = value
+    }
     const updateOwnerProjection = (owner: GridConnectionOwner): void => {
-      const nextDisabledItems = new Set(owner.disabledItems);
+      const nextDisabledItems = new Set(owner.disabledItems)
       if (mutableState.disabled === owner.disabled) {
-        for (const id of disabledItemSet) if (!nextDisabledItems.has(id)) invalidateItemProjection(itemProjection, id);
-        for (const id of nextDisabledItems) if (!disabledItemSet.has(id)) invalidateItemProjection(itemProjection, id);
-      } else mutableState.disabled = owner.disabled;
-      disabledItemSet = nextDisabledItems;
-      mutableState.readonly = owner.readonly;
-    };
+        for (const id of disabledItemSet) if (!nextDisabledItems.has(id)) invalidateItemProjection(itemProjection, id)
+        for (const id of nextDisabledItems) if (!disabledItemSet.has(id)) invalidateItemProjection(itemProjection, id)
+      } else mutableState.disabled = owner.disabled
+      disabledItemSet = nextDisabledItems
+      mutableState.readonly = owner.readonly
+    }
     const publishSnapshot = (snapshot: ReturnType<GridConnection<string>['getSnapshot']>['state']): void => {
-      updateValue(snapshot.selection.selected[0] ?? null);
-      updateHighlight(snapshot.cursor.current);
-      updateEditMode(snapshot.editMode);
-    };
-    const refreshParts = (): void => { if (element.value === undefined || connection.value === undefined) return; element.value.querySelectorAll<HTMLElement>('[data-sectile-grid-cell]').forEach((node) => { const id = node.dataset['sectileGridCell']; if (id !== undefined) connection.value?.setCellAttributes(node, id, { disabled: node.dataset['sectileGridItemDisabled'] !== undefined }); }); };
-    const refresh = (): void => { const snapshot = connection.value?.getSnapshot().state; if (snapshot !== undefined) publishSnapshot(snapshot); };
+      updateValue(snapshot.selection.selected[0] ?? null)
+      updateHighlight(snapshot.cursor.current)
+      updateEditMode(snapshot.editMode)
+    }
+    const refreshParts = (): void => { if (element.value === undefined || connection.value === undefined) return; element.value.querySelectorAll<HTMLElement>('[data-sectile-grid-cell]').forEach((node) => { const id = node.dataset['sectileGridCell']; if (id !== undefined) connection.value?.setCellAttributes(node, id, { disabled: node.dataset['sectileGridItemDisabled'] !== undefined }) }) }
+    const refresh = (): void => { const snapshot = connection.value?.getSnapshot().state; if (snapshot !== undefined) publishSnapshot(snapshot) }
     const connect = (): void => {
-      const nextOwner = snapshotGridConnectionOwner(props);
+      const nextOwner = snapshotGridConnectionOwner(props)
       if (
         connection.value !== undefined
         && connectionOwner !== undefined
         && sameGridConnectionOwner(connectionOwner, nextOwner)
-      ) return;
-      connection.value?.disconnect();
-      updateOwnerProjection(nextOwner);
-      if (element.value === undefined) return;
-      const items = nextOwner.rows.flatMap((row) => row.filter((id): id is string => id !== null));
-      const requestedValue = controlled.value ? props.modelValue as string | null : mutableState.value;
-      const requestedHighlight = controlled.highlighted ? props.highlightedValue as string | null : mutableState.highlightedValue;
+      ) return
+      connection.value?.disconnect()
+      updateOwnerProjection(nextOwner)
+      if (element.value === undefined) return
+      const items = nextOwner.rows.flatMap((row) => row.filter((id): id is string => id !== null))
+      const requestedValue = controlled.value ? props.modelValue as string | null : mutableState.value
+      const requestedHighlight = controlled.highlighted ? props.highlightedValue as string | null : mutableState.highlightedValue
       const reconciled = reconcileCollectionState(
         items,
         requestedValue === null ? [] : [requestedValue],
@@ -160,18 +160,18 @@ export const GridRoot = defineComponent({
         nextOwner.disabledItems,
         'single',
         { preserveNullCurrent: true },
-      );
-      const value = reconciled.selected[0] ?? null;
-      const requestedEditMode = controlled.editMode ? props.editMode as GridEditMode : mutableState.editMode;
+      )
+      const value = reconciled.selected[0] ?? null
+      const requestedEditMode = controlled.editMode ? props.editMode as GridEditMode : mutableState.editMode
       const editMode = reconciled.current === null && requestedEditMode === 'editing'
         ? 'navigation'
-        : requestedEditMode;
-      updateValue(value);
-      updateHighlight(reconciled.current);
-      updateEditMode(editMode);
-      if (controlled.value && requestedValue !== value) emit('update:modelValue', value);
-      if (controlled.highlighted && requestedHighlight !== reconciled.current) emit('update:highlightedValue', reconciled.current);
-      if (controlled.editMode && props.editMode !== editMode) emit('update:editMode', editMode);
+        : requestedEditMode
+      updateValue(value)
+      updateHighlight(reconciled.current)
+      updateEditMode(editMode)
+      if (controlled.value && requestedValue !== value) emit('update:modelValue', value)
+      if (controlled.highlighted && requestedHighlight !== reconciled.current) emit('update:highlightedValue', reconciled.current)
+      if (controlled.editMode && props.editMode !== editMode) emit('update:editMode', editMode)
       connection.value = createGridControl({
         root: element.value, rows: nextOwner.rows,
         ...(controlled.value ? { value } : { defaultValue: value }),
@@ -179,30 +179,30 @@ export const GridRoot = defineComponent({
         ...(controlled.editMode ? { editMode } : { defaultEditMode: editMode }),
         disabledItems: nextOwner.disabledItems, disabled: nextOwner.disabled, readOnly: nextOwner.readonly,
         ...(nextOwner.label === undefined ? {} : { label: nextOwner.label }), ...(props.policies === undefined ? {} : { policies: props.policies }),
-        onValueChange: (value) => { updateValue(value); emit('update:modelValue', value); }, onHighlightedValueChange: (value) => { updateHighlight(value); emit('update:highlightedValue', value); },
-        onEditModeChange: (value) => { updateEditMode(value); emit('update:editMode', value); }, onEditStart: (id) => emit('editStart', id),
+        onValueChange: (value) => { updateValue(value); emit('update:modelValue', value) }, onHighlightedValueChange: (value) => { updateHighlight(value); emit('update:highlightedValue', value) },
+        onEditModeChange: (value) => { updateEditMode(value); emit('update:editMode', value) }, onEditStart: (id) => emit('editStart', id),
         onEditCommit: (id) => emit('editCommit', id), onEditCancel: (id) => emit('editCancel', id), onUpdate: refresh,
-      });
-      connectionOwner = nextOwner;
-      refreshParts(); refresh();
-    };
+      })
+      connectionOwner = nextOwner
+      refreshParts(); refresh()
+    }
     provide<Context>(key, {
       state,
       itemProjection,
       isItemDisabled: (id) => disabledItemSet.has(id),
       positionOf: (id) => structure.value?.positionOf(id) ?? null,
       registerCell: (node, id, disabled) => connection.value?.setCellAttributes(node, id, { disabled }),
-    });
-    onMounted(connect); onBeforeUnmount(() => connection.value?.disconnect());
-    watch([() => props.rows, () => props.disabledItems, () => props.disabled, () => props.readonly, () => props.label, () => props.policies], connect);
+    })
+    onMounted(connect); onBeforeUnmount(() => connection.value?.disconnect())
+    watch([() => props.rows, () => props.disabledItems, () => props.disabled, () => props.readonly, () => props.label, () => props.policies], connect)
     watch([() => props.modelValue, () => props.highlightedValue, () => props.editMode], () => {
-      if (connection.value === undefined) return;
-      const result = connection.value.syncControlledValues({ ...(controlled.value ? { value: props.modelValue } : {}), ...(controlled.highlighted ? { highlightedValue: props.highlightedValue } : {}), ...(controlled.editMode ? { editMode: props.editMode } : {}) });
-      if (!result.ok) throw new TypeError(result.error.message);
-      publishSnapshot(result.value.state);
-    });
+      if (connection.value === undefined) return
+      const result = connection.value.syncControlledValues({ ...(controlled.value ? { value: props.modelValue } : {}), ...(controlled.highlighted ? { highlightedValue: props.highlightedValue } : {}), ...(controlled.editMode ? { editMode: props.editMode } : {}) })
+      if (!result.ok) throw new TypeError(result.error.message)
+      publishSnapshot(result.value.state)
+    })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
-      as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { element.value = node instanceof HTMLElement ? node : undefined; },
+      as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { element.value = node instanceof HTMLElement ? node : undefined },
       ...(structure.value === undefined ? { role: 'grid' } : getGridRootAttributes({
         rowCount: structure.value.rowCount, columnCount: structure.value.columnCount,
         disabled: state.disabled, readOnly: state.readonly, currentAvailable: currentAvailable.value,
@@ -210,46 +210,46 @@ export const GridRoot = defineComponent({
       'aria-label': props.label ?? attrs['aria-label'],
       'aria-disabled': state.disabled ? 'true' : undefined, 'aria-readonly': state.readonly ? 'true' : undefined,
       'data-scope': 'grid', 'data-part': 'root', 'data-edit-mode': state.editMode,
-    }), { default: () => slots['default']?.(state) });
+    }), { default: () => slots['default']?.(state) })
   },
-});
+})
 
-export type GridValueChangeHandler = (value: string | null) => void;
-export type GridHighlightedValueChangeHandler = (value: string | null) => void;
-export type GridEditModeChangeHandler = (value: GridEditMode) => void;
-export type GridEditStartHandler = (value: string) => void;
-export type GridEditCommitHandler = (value: string) => void;
-export type GridEditCancelHandler = (value: string) => void;
+export type GridValueChangeHandler = (value: string | null) => void
+export type GridHighlightedValueChangeHandler = (value: string | null) => void
+export type GridEditModeChangeHandler = (value: GridEditMode) => void
+export type GridEditStartHandler = (value: string) => void
+export type GridEditCommitHandler = (value: string) => void
+export type GridEditCancelHandler = (value: string) => void
 
-export const GridRow = defineComponent({ name: 'SectileGridRow', inheritAttrs: false, props: partProps, slots: Object as SlotsType<{ default: (props: GridRootSlotProps) => VNodeChild }>, setup(props, { attrs, slots }) { const root = useRoot('GridRow'); return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, role: 'row', 'data-scope': 'grid', 'data-part': 'row' }), { default: () => slots['default']?.(root.state) }); } });
+export const GridRow = defineComponent({ name: 'SectileGridRow', inheritAttrs: false, props: partProps, slots: Object as SlotsType<{ default: (props: GridRootSlotProps) => VNodeChild }>, setup(props, { attrs, slots }) { const root = useRoot('GridRow'); return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild, role: 'row', 'data-scope': 'grid', 'data-part': 'row' }), { default: () => slots['default']?.(root.state) }) } })
 
 export const GridCell = defineComponent({
   name: 'SectileGridCell', inheritAttrs: false,
   props: { value: { type: String, required: true }, disabled: { type: Boolean, default: false }, ...partProps },
   slots: Object as SlotsType<{ default: (props: GridCellSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
-    const root = useRoot('GridCell');
-    let registeredID = props.value;
+    const root = useRoot('GridCell')
+    let registeredID = props.value
     const register = (node: unknown): void => {
       if (registeredID !== props.value) {
-        root.registerCell(undefined, registeredID, false);
-        registeredID = props.value;
+        root.registerCell(undefined, registeredID, false)
+        registeredID = props.value
       }
-      root.registerCell(node instanceof HTMLElement ? node : undefined, registeredID, props.disabled);
-    };
-    onBeforeUnmount(() => root.registerCell(undefined, registeredID, false));
+      root.registerCell(node instanceof HTMLElement ? node : undefined, registeredID, props.disabled)
+    }
+    onBeforeUnmount(() => root.registerCell(undefined, registeredID, false))
     const state: GridCellSlotProps = Object.freeze({
-      get value() { return props.value; },
-      get selected() { root.itemProjection.get(props.value); return toRaw(root.state).value === props.value; },
-      get highlighted() { root.itemProjection.get(props.value); return toRaw(root.state).highlightedValue === props.value; },
-      get disabled() { root.itemProjection.get(props.value); return root.state.disabled || props.disabled || root.isItemDisabled(props.value); },
-      get highlightedValue() { return root.state.highlightedValue; },
-      get editMode() { return root.state.editMode; },
-      get readonly() { return root.state.readonly; },
-    });
+      get value() { return props.value },
+      get selected() { root.itemProjection.get(props.value); return toRaw(root.state).value === props.value },
+      get highlighted() { root.itemProjection.get(props.value); return toRaw(root.state).highlightedValue === props.value },
+      get disabled() { root.itemProjection.get(props.value); return root.state.disabled || props.disabled || root.isItemDisabled(props.value) },
+      get highlightedValue() { return root.state.highlightedValue },
+      get editMode() { return root.state.editMode },
+      get readonly() { return root.state.readonly },
+    })
     return (): VNodeChild => {
-      const position = root.positionOf(props.value);
-      const disabled = props.disabled || root.isItemDisabled(props.value);
+      const position = root.positionOf(props.value)
+      const disabled = props.disabled || root.isItemDisabled(props.value)
       return h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: register,
       ...(position === null
@@ -260,21 +260,21 @@ export const GridCell = defineComponent({
         })),
       'data-sectile-grid-cell': props.value, 'data-sectile-grid-item-disabled': props.disabled ? '' : undefined, 'data-scope': 'grid', 'data-part': 'cell', 'data-selected': state.selected ? '' : undefined,
       'data-highlighted': state.highlighted ? '' : undefined, 'data-disabled': state.disabled ? '' : undefined,
-    }), { default: () => slots['default']?.(state) });
-    };
+    }), { default: () => slots['default']?.(state) })
+    }
   },
-});
+})
 
-function useRoot(part: string): Context { const root = inject<Context>(key); if (root === undefined) throw new TypeError(`${part} must be used inside GridRoot.`); return root; }
+function useRoot(part: string): Context { const root = inject<Context>(key); if (root === undefined) throw new TypeError(`${part} must be used inside GridRoot.`); return root }
 
 function snapshotGridConnectionOwner(
   props: Readonly<{
-    rows: readonly (readonly (string | null)[])[];
-    disabledItems: readonly string[];
-    disabled: boolean;
-    readonly: boolean;
-    label: string | undefined;
-    policies: GridPolicies<string> | undefined;
+    rows: readonly (readonly (string | null)[])[]
+    disabledItems: readonly string[]
+    disabled: boolean
+    readonly: boolean
+    label: string | undefined
+    policies: GridPolicies<string> | undefined
   }>,
 ): GridConnectionOwner {
   return Object.freeze({
@@ -286,7 +286,7 @@ function snapshotGridConnectionOwner(
     eligible: props.policies?.eligible,
     boundary: props.policies?.boundary,
     maxScan: props.policies?.maxScan,
-  });
+  })
 }
 
 function sameGridConnectionOwner(
@@ -303,8 +303,8 @@ function sameGridConnectionOwner(
     || left.eligible !== right.eligible
     || left.boundary !== right.boundary
     || left.maxScan !== right.maxScan
-  ) return false;
-  return true;
+  ) return false
+  return true
 }
 
 function sameIDRows(
@@ -312,13 +312,13 @@ function sameIDRows(
   right: readonly (readonly (string | null)[])[],
 ): boolean {
   for (let row = 0; row < left.length; row += 1) {
-    const leftRow = left[row]!;
-    const rightRow = right[row]!;
-    if (leftRow.length !== rightRow.length) return false;
+    const leftRow = left[row]!
+    const rightRow = right[row]!
+    if (leftRow.length !== rightRow.length) return false
     for (let column = 0; column < leftRow.length; column += 1) {
-      if (leftRow[column] !== rightRow[column]) return false;
+      if (leftRow[column] !== rightRow[column]) return false
     }
   }
-  return true;
+  return true
 }
-export type { GridEditMode, GridPolicies };
+export type { GridEditMode, GridPolicies }

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { DisclosureRoot, DisclosureTrigger, DisclosureContent } from '@sectile/vue/disclosure';
-import DocsButton from './DocsButton.vue';
-import DocsIcon from './DocsIcon.vue';
+import { DisclosureRoot, DisclosureTrigger, DisclosureContent } from '@sectile/vue/disclosure'
+import DocsButton from './DocsButton.vue'
+import DocsIcon from './DocsIcon.vue'
 
-withDefaults(defineProps<{ modelValue?: boolean | undefined; defaultOpen?: boolean }>(), { modelValue: undefined, defaultOpen: false });
-defineEmits<{ 'update:modelValue': [open: boolean] }>();
+withDefaults(defineProps<{ modelValue?: boolean | undefined; defaultOpen?: boolean }>(), { modelValue: undefined, defaultOpen: false })
+defineEmits<{ 'update:modelValue': [open: boolean] }>()
 </script>
 
 <template>

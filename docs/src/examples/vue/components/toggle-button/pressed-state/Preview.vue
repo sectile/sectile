@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { ToggleButton } from '@sectile/vue/toggle-button';
+import { ref } from 'vue'
+import { ToggleButton } from '@sectile/vue/toggle-button'
 
-const pinned = ref(false);
+const pinned = ref(false)
 </script>
 
 <template>

@@ -1,8 +1,8 @@
-import type { ErrorClass } from '@sectile/core/result';
-import type { ChartErrorCode, ChartResult } from '../result.js';
+import type { ErrorClass } from '@sectile/core/result'
+import type { ChartErrorCode, ChartResult } from '../result.js'
 
 export function chartOK<T>(value: T): ChartResult<T> {
-  return { ok: true, value };
+  return { ok: true, value }
 }
 
 export function chartFail<T = never>(
@@ -19,5 +19,5 @@ export function chartFail<T = never>(
       message,
       ...(details === undefined ? {} : { details }),
     },
-  };
+  }
 }

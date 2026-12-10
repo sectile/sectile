@@ -1,8 +1,8 @@
-import { unwrap } from '@sectile/core/result';
-import { permitsInteraction } from '@sectile/core/interaction';
-import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './internal/temporal.result.js';
-import type { RevisionSnapshot } from '@sectile/core/revision';
-import { sameTextEditingState, type TextEditingState } from '@sectile/core/text';
+import { unwrap } from '@sectile/core/result'
+import { permitsInteraction } from '@sectile/core/interaction'
+import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './internal/temporal.result.js'
+import type { RevisionSnapshot } from '@sectile/core/revision'
+import { sameTextEditingState, type TextEditingState } from '@sectile/core/text'
 import {
   applyDateTimeFieldEvent,
   dateTimeFieldMaximum,
@@ -17,89 +17,89 @@ import {
   type DateTimeFieldState,
   type DateTimeValue,
   type DateTimeFieldFormat,
-} from '@sectile/temporal/date-time-field';
-import { type FacadeConnection } from '@sectile/core/adapter-runtime';
-import { setFieldValidity, setInteractionAttributes } from '../interaction/interaction.attributes.js';
-import { TemporalFieldBinding } from './internal/field-binding.js';
-import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement.js';
-import { nativeFieldSelectionEvent, synchronizeControlledFieldInput, synchronizeFieldInputSelection } from '../text/controlled-input.js';
-import { toTextEvent, type TextInput } from '../text.js';
-import { bindTemporalSubmit } from './internal/submit.js';
-import { getDateFieldPlaceholder } from './date-field.js';
-import { getTimeFieldPlaceholder } from './time-field.js';
+} from '@sectile/temporal/date-time-field'
+import { type FacadeConnection } from '@sectile/core/adapter-runtime'
+import { setFieldValidity, setInteractionAttributes } from '../interaction/interaction.attributes.js'
+import { TemporalFieldBinding } from './internal/field-binding.js'
+import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement.js'
+import { nativeFieldSelectionEvent, synchronizeControlledFieldInput, synchronizeFieldInputSelection } from '../text/controlled-input.js'
+import { toTextEvent, type TextInput } from '../text.js'
+import { bindTemporalSubmit } from './internal/submit.js'
+import { getDateFieldPlaceholder } from './date-field.js'
+import { getTimeFieldPlaceholder } from './time-field.js'
 
-export { formatDateTimeRange, formatDateTimeValue } from '@sectile/temporal/date-time-field';
-export type { DateTimeRange, DateTimeValue } from '@sectile/temporal/date-time-field';
+export { formatDateTimeRange, formatDateTimeValue } from '@sectile/temporal/date-time-field'
+export type { DateTimeRange, DateTimeValue } from '@sectile/temporal/date-time-field'
 
 export function getDateTimeFieldPlaceholder(format?: DateTimeFieldFormat): string {
-  if (format === undefined) return 'YYYY-MM-DDTHH:mm';
-  const date = getDateFieldPlaceholder(format.date), time = getTimeFieldPlaceholder(format.time);
-  return format.order[0] === 'date' ? date + format.separator + time : time + format.separator + date;
+  if (format === undefined) return 'YYYY-MM-DDTHH:mm'
+  const date = getDateFieldPlaceholder(format.date), time = getTimeFieldPlaceholder(format.time)
+  return format.order[0] === 'date' ? date + format.separator + time : time + format.separator + date
 }
 
 export interface DateTimeFieldOptions {
-  readonly input: HTMLInputElement;
-  readonly policies?: DateTimeFieldPolicies;
-  readonly value?: DateTimeValue | null;
-  readonly defaultValue?: DateTimeValue | null;
-  readonly inputState?: TextEditingState;
-  readonly defaultInputState?: TextEditingState;
-  readonly disabled?: boolean;
-  readonly readOnly?: boolean;
-  readonly required?: boolean;
-  readonly label?: string;
-  readonly native?: boolean;
-  readonly format?: DateTimeFieldFormat;
-  readonly prepareForm?: false;
-  readonly onValueChange?: (value: DateTimeValue | null) => boolean | void;
-  readonly onInputStateChange?: (value: TextEditingState, previousValue: TextEditingState) => void;
-  readonly onUpdate?: () => void;
+  readonly input: HTMLInputElement
+  readonly policies?: DateTimeFieldPolicies
+  readonly value?: DateTimeValue | null
+  readonly defaultValue?: DateTimeValue | null
+  readonly inputState?: TextEditingState
+  readonly defaultInputState?: TextEditingState
+  readonly disabled?: boolean
+  readonly readOnly?: boolean
+  readonly required?: boolean
+  readonly label?: string
+  readonly native?: boolean
+  readonly format?: DateTimeFieldFormat
+  readonly prepareForm?: false
+  readonly onValueChange?: (value: DateTimeValue | null) => boolean | void
+  readonly onInputStateChange?: (value: TextEditingState, previousValue: TextEditingState) => void
+  readonly onUpdate?: () => void
 }
 
-export type DateTimeFieldValueChangeHandler = NonNullable<DateTimeFieldOptions['onValueChange']>;
-export type DateTimeFieldInputStateChangeHandler = NonNullable<DateTimeFieldOptions['onInputStateChange']>;
-export type DateTimeFieldUpdateHandler = NonNullable<DateTimeFieldOptions['onUpdate']>;
+export type DateTimeFieldValueChangeHandler = NonNullable<DateTimeFieldOptions['onValueChange']>
+export type DateTimeFieldInputStateChangeHandler = NonNullable<DateTimeFieldOptions['onInputStateChange']>
+export type DateTimeFieldUpdateHandler = NonNullable<DateTimeFieldOptions['onUpdate']>
 
 export interface DateTimeFieldControlledValues {
-  readonly value?: DateTimeValue | null;
-  readonly inputState?: TextEditingState;
+  readonly value?: DateTimeValue | null
+  readonly inputState?: TextEditingState
 }
 
 export interface DateTimeFieldConnection {
-  getActive(): boolean;
-  suspend(): void;
-  resume(): void;
-  getSnapshot(): RevisionSnapshot<DateTimeFieldState>;
-  getText(): string;
-  getValue(): DateTimeValue | null;
-  syncControlledValues(values: DateTimeFieldControlledValues): DOMTemporalResult<RevisionSnapshot<DateTimeFieldState>>;
-  handleEvent(event: DateTimeFieldEvent): boolean;
-  prepareSubmission(): boolean;
-  replaceDraft(value: DateTimeValue | null): boolean;
-  refresh(): void;
-  disconnect(): void;
+  getActive(): boolean
+  suspend(): void
+  resume(): void
+  getSnapshot(): RevisionSnapshot<DateTimeFieldState>
+  getText(): string
+  getValue(): DateTimeValue | null
+  syncControlledValues(values: DateTimeFieldControlledValues): DOMTemporalResult<RevisionSnapshot<DateTimeFieldState>>
+  handleEvent(event: DateTimeFieldEvent): boolean
+  prepareSubmission(): boolean
+  replaceDraft(value: DateTimeValue | null): boolean
+  refresh(): void
+  disconnect(): void
 }
 
 export function createDateTimeField(
   options: DateTimeFieldOptions,
 ): FacadeConnection<DateTimeFieldConnection> {
-  return unwrap(tryCreateDateTimeField(options));
+  return unwrap(tryCreateDateTimeField(options))
 }
 
 export function tryCreateDateTimeField(
   options: DateTimeFieldOptions,
 ): DOMTemporalResult<FacadeConnection<DateTimeFieldConnection>> {
-  return createDOMTemporalFacadeConnection(options, construct);
+  return createDOMTemporalFacadeConnection(options, construct)
 }
 
 function construct(options: DateTimeFieldOptions): DOMTemporalResult<DateTimeFieldConnection> {
-  const valueControlled = options.value !== undefined;
-  const inputControlled = options.inputState !== undefined;
-  const format = options.native === true ? undefined : options.format;
+  const valueControlled = options.value !== undefined
+  const inputControlled = options.inputState !== undefined
+  const format = options.native === true ? undefined : options.format
   const policies = Object.freeze({
     ...options.policies,
     ...(options.required === undefined ? {} : { required: options.required }),
-  });
+  })
   const runtime = createDOMTemporalController<
     DateTimeFieldState,
     DateTimeFieldEvent,
@@ -119,29 +119,29 @@ function construct(options: DateTimeFieldOptions): DOMTemporalResult<DateTimeFie
     ),
     notify: (previous, proposed) => {
       if (!sameTextEditingState(previous.inputState, proposed.inputState)) {
-        options.onInputStateChange?.(proposed.inputState, previous.inputState);
+        options.onInputStateChange?.(proposed.inputState, previous.inputState)
       }
     },
     toEffect: (command) => command,
     interaction: options,
-  });
+  })
   return runtime.ok
     ? { ok: true, value: new DOMDateTimeField(options, runtime.value, valueControlled, inputControlled) }
-    : runtime;
+    : runtime
 }
 
 class DOMDateTimeField implements DateTimeFieldConnection {
-  readonly #options: DateTimeFieldOptions;
-  readonly #runtime: DOMTemporalController<DateTimeFieldState, DateTimeFieldEvent, DateTimeFieldCommand>;
-  readonly #valueControlled: boolean;
-  readonly #inputControlled: boolean;
-  readonly #binding: TemporalFieldBinding;
-  readonly #editable: boolean;
-  readonly #submission = bindTemporalSubmit(() => this.prepareSubmission());
+  readonly #options: DateTimeFieldOptions
+  readonly #runtime: DOMTemporalController<DateTimeFieldState, DateTimeFieldEvent, DateTimeFieldCommand>
+  readonly #valueControlled: boolean
+  readonly #inputControlled: boolean
+  readonly #binding: TemporalFieldBinding
+  readonly #editable: boolean
+  readonly #submission = bindTemporalSubmit(() => this.prepareSubmission())
 
   readonly #keydown = (event: KeyboardEvent): void => {
-    if (event.defaultPrevented || !this.getActive() || !this.#editable || this.#binding.isComposing || event.isComposing) return;
-    if (this.#options.native === true && (event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End')) return;
+    if (event.defaultPrevented || !this.getActive() || !this.#editable || this.#binding.isComposing || event.isComposing) return
+    if (this.#options.native === true && (event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End')) return
     const semantic = event.key === 'ArrowUp'
       ? 'increment-segment'
       : event.key === 'ArrowDown'
@@ -150,25 +150,25 @@ class DOMDateTimeField implements DateTimeFieldConnection {
           ? 'commit'
           : event.key === 'Escape'
             ? 'cancel'
-            : null;
-    if (semantic === null) return;
+            : null
+    if (semantic === null) return
     if (semantic === 'cancel') {
-      cancelDraftOnEscape(event, this.#hasDraft(), () => this.handleEvent('cancel'));
-      return;
+      cancelDraftOnEscape(event, this.#hasDraft(), () => this.handleEvent('cancel'))
+      return
     }
-    event.preventDefault();
-    if (this.#options.native !== true) this.#syncSelection();
-    this.handleEvent(semantic);
-  };
+    event.preventDefault()
+    if (this.#options.native !== true) this.#syncSelection()
+    this.handleEvent(semantic)
+  }
 
   readonly #blur = (): void => {
     if (this.getActive() && this.#editable && !this.#binding.isComposing && this.#hasDraft()) {
-      settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'));
+      settleDraftOnBlur(() => this.handleEvent('commit'), () => this.handleEvent('cancel'))
     }
-  };
+  }
   #hasDraft(): boolean {
-    const { value, format } = this.getSnapshot().state;
-    return this.#binding.hasDraft(value === null ? '' : formatDateTimeFieldValue(value, format));
+    const { value, format } = this.getSnapshot().state
+    return this.#binding.hasDraft(value === null ? '' : formatDateTimeFieldValue(value, format))
   }
 
   public constructor(
@@ -177,11 +177,11 @@ class DOMDateTimeField implements DateTimeFieldConnection {
     valueControlled: boolean,
     inputControlled: boolean,
   ) {
-    this.#options = options;
-    this.#runtime = runtime;
-    this.#valueControlled = valueControlled;
-    this.#inputControlled = inputControlled;
-    this.#editable = permitsInteraction({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }, 'mutate');
+    this.#options = options
+    this.#runtime = runtime
+    this.#valueControlled = valueControlled
+    this.#inputControlled = inputControlled
+    this.#editable = permitsInteraction({ disabled: options.disabled ?? false, readOnly: options.readOnly ?? false }, 'mutate')
     this.#binding = new TemporalFieldBinding({
       element: options.input,
       getState: () => this.getSnapshot().state.inputState,
@@ -191,23 +191,23 @@ class DOMDateTimeField implements DateTimeFieldConnection {
         maximum: () => dateTimeFieldMaximum(options.format),
         at: (text, offset, key) => dateTimeFieldNumericSegment(text, offset, options.format, key),
       } } : {}),
-    });
-    this.refresh();
+    })
+    this.refresh()
   }
-  public getActive(): boolean { return this.#binding.isActive; }
-  public suspend(): void { this.#submission(); this.#binding.suspend(); }
-  public resume(): void { this.#binding.resume(); try { if (this.getActive()) this.refresh(); } catch (error) { this.suspend(); throw error; } }
+  public getActive(): boolean { return this.#binding.isActive }
+  public suspend(): void { this.#submission(); this.#binding.suspend() }
+  public resume(): void { this.#binding.resume(); try { if (this.getActive()) this.refresh() } catch (error) { this.suspend(); throw error } }
 
   public getSnapshot(): RevisionSnapshot<DateTimeFieldState> {
-    return this.#runtime.getSnapshot();
+    return this.#runtime.getSnapshot()
   }
 
   public getText(): string {
-    return this.getSnapshot().state.inputState.snapshot.text;
+    return this.getSnapshot().state.inputState.snapshot.text
   }
 
   public getValue(): DateTimeValue | null {
-    return this.getSnapshot().state.value;
+    return this.getSnapshot().state.value
   }
 
   public syncControlledValues(
@@ -224,95 +224,95 @@ class DOMDateTimeField implements DateTimeFieldConnection {
           code: 'controlled-shape-mismatch',
           message: 'Controlled date-time field values must preserve their construction-time shape.',
         },
-      };
+      }
     }
-    const state = this.getSnapshot().state;
-    const value = this.#valueControlled ? values.value as DateTimeValue | null : state.value;
-    const admitted = tryCreateDateTimeFieldState(value, this.#inputControlled ? values.inputState : state.inputState, state.format);
-    if (!admitted.ok) return admitted;
-    const next = admitted.value.value;
+    const state = this.getSnapshot().state
+    const value = this.#valueControlled ? values.value as DateTimeValue | null : state.value
+    const admitted = tryCreateDateTimeFieldState(value, this.#inputControlled ? values.inputState : state.inputState, state.format)
+    if (!admitted.ok) return admitted
+    const next = admitted.value.value
     const inputState = this.#inputControlled
       ? values.inputState as TextEditingState
       : synchronizeControlledFieldInput(
         synchronizeFieldInputSelection(state.inputState, this.#options.input),
         state.value === null ? '' : formatDateTimeFieldValue(state.value, state.format),
         next === null ? '' : formatDateTimeFieldValue(next, state.format),
-      );
+      )
     const result = this.#runtime.replace(tryCreateDateTimeFieldState(
       next,
       inputState,
       state.format,
-    ));
+    ))
     if (result.ok) {
-      this.refresh();
-      this.#options.onUpdate?.();
+      this.refresh()
+      this.#options.onUpdate?.()
     }
-    return result;
+    return result
   }
 
   public handleEvent(event: DateTimeFieldEvent): boolean {
-    const previous = this.getSnapshot();
-    const result = this.#runtime.handle(event);
-    setFieldValidity(this.#options.input, result);
+    const previous = this.getSnapshot()
+    const result = this.#runtime.handle(event)
+    setFieldValidity(this.#options.input, result)
     if (result.ok) {
       for (const command of result.commands) {
         if (command.type === 'value-committed' && this.#options.onValueChange?.(command.value) === false) {
-          this.#runtime.replace({ ok: true, value: previous.state });
-          this.refresh();
-          setFieldValidity(this.#options.input, { ok: false, error: { message: 'The parent control rejected the date-time value.' } });
-          this.#options.onUpdate?.();
-          return false;
+          this.#runtime.replace({ ok: true, value: previous.state })
+          this.refresh()
+          setFieldValidity(this.#options.input, { ok: false, error: { message: 'The parent control rejected the date-time value.' } })
+          this.#options.onUpdate?.()
+          return false
         }
       }
-      this.refresh();
-      this.#options.onUpdate?.();
+      this.refresh()
+      this.#options.onUpdate?.()
     }
-    return result.ok;
+    return result.ok
   }
 
   public prepareSubmission(): boolean {
-    if (!this.getActive() || !this.#editable || this.#options.input.name === '') return true;
-    if (this.#binding.isComposing) return false;
-    const { format } = this.getSnapshot().state;
-    const text = format === undefined ? this.getText().trim() : this.getText();
-    if (text.trim() === '') return this.getValue() === null || this.handleEvent('commit') && this.getValue() === null;
-    const parsed = parseDateTimeFieldValue(text, format);
-    if (!parsed.ok) return this.handleEvent('commit');
-    const adopted = (): boolean => { const value = this.getValue(); return value !== null && compareDateTimeValues(value, parsed.value) === 0; };
-    return adopted() || this.handleEvent('commit') && adopted();
+    if (!this.getActive() || !this.#editable || this.#options.input.name === '') return true
+    if (this.#binding.isComposing) return false
+    const { format } = this.getSnapshot().state
+    const text = format === undefined ? this.getText().trim() : this.getText()
+    if (text.trim() === '') return this.getValue() === null || this.handleEvent('commit') && this.getValue() === null
+    const parsed = parseDateTimeFieldValue(text, format)
+    if (!parsed.ok) return this.handleEvent('commit')
+    const adopted = (): boolean => { const value = this.getValue(); return value !== null && compareDateTimeValues(value, parsed.value) === 0 }
+    return adopted() || this.handleEvent('commit') && adopted()
   }
 
   public replaceDraft(value: DateTimeValue | null): boolean {
-    if (this.#binding.isComposing) return false;
-    const update = this.#runtime.replace(tryCreateDateTimeFieldState(value, undefined, this.getSnapshot().state.format));
-    if (update.ok) { this.refresh(); this.#options.onUpdate?.(); }
-    return update.ok;
+    if (this.#binding.isComposing) return false
+    const update = this.#runtime.replace(tryCreateDateTimeFieldState(value, undefined, this.getSnapshot().state.format))
+    if (update.ok) { this.refresh(); this.#options.onUpdate?.() }
+    return update.ok
   }
 
   public refresh(): void {
-    const input = this.#options.input;
-    input.type = this.#options.native === true ? 'datetime-local' : 'text';
-    input.inputMode = this.#options.native === true ? '' : 'text';
-    const placeholder = this.#options.native === true ? '' : getDateTimeFieldPlaceholder(this.getSnapshot().state.format);
-    if (input.placeholder !== placeholder) input.placeholder = placeholder;
-    input.required = this.#options.required ?? this.#options.policies?.required ?? false;
-    setInteractionAttributes(input, this.#options, true, true);
-    if (this.#options.label !== undefined) input.setAttribute('aria-label', this.#options.label);
-    this.#binding.render();
-    if (this.#editable && this.#options.prepareForm !== false && this.getActive()) this.#submission(input.form);
+    const input = this.#options.input
+    input.type = this.#options.native === true ? 'datetime-local' : 'text'
+    input.inputMode = this.#options.native === true ? '' : 'text'
+    const placeholder = this.#options.native === true ? '' : getDateTimeFieldPlaceholder(this.getSnapshot().state.format)
+    if (input.placeholder !== placeholder) input.placeholder = placeholder
+    input.required = this.#options.required ?? this.#options.policies?.required ?? false
+    setInteractionAttributes(input, this.#options, true, true)
+    if (this.#options.label !== undefined) input.setAttribute('aria-label', this.#options.label)
+    this.#binding.render()
+    if (this.#editable && this.#options.prepareForm !== false && this.getActive()) this.#submission(input.form)
   }
 
   public disconnect(): void {
-    this.#submission();
-    this.#binding.disconnect();
+    this.#submission()
+    this.#binding.disconnect()
   }
 
   #text(input: TextInput): boolean {
-    const event = toTextEvent(input);
-    return event !== null && this.handleEvent({ type: 'text', event });
+    const event = toTextEvent(input)
+    return event !== null && this.handleEvent({ type: 'text', event })
   }
 
   #syncSelection(): void {
-    this.handleEvent({ type: 'text', event: nativeFieldSelectionEvent(this.#options.input) });
+    this.handleEvent({ type: 'text', event: nativeFieldSelectionEvent(this.#options.input) })
   }
 }

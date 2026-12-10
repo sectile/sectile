@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   TreeGridCell,
   TreeGridDisclosure,
   TreeGridEditor,
   TreeGridRoot,
   TreeGridRow,
-} from '@sectile/vue/tree-grid';
+} from '@sectile/vue/tree-grid'
 
 const rows = [
   { id: 'parcels', parentID: null, cells: ['group-name', 'group-status'] },
   { id: 'parcel-a', parentID: 'parcels', cells: ['a-name', 'a-status'] },
   { id: 'parcel-b', parentID: 'parcels', cells: ['b-name', 'b-status'] },
-];
+]
 const values = ref<Record<string, string>>({
   'group-name': 'Parcels',
   'group-status': '2 deliveries',
@@ -20,13 +20,13 @@ const values = ref<Record<string, string>>({
   'a-status': 'Ready',
   'b-name': 'Parcel B',
   'b-status': 'Packed',
-});
-const expanded = ref<readonly string[]>(['parcels']);
-const selected = ref<string | null>('a-name');
-const getCellValue = (id: string) => values.value[id] ?? '';
+})
+const expanded = ref<readonly string[]>(['parcels'])
+const selected = ref<string | null>('a-name')
+const getCellValue = (id: string) => values.value[id] ?? ''
 const setCellValue = (id: string, value: string) => {
-  values.value = { ...values.value, [id]: value };
-};
+  values.value = { ...values.value, [id]: value }
+}
 </script>
 
 <template>

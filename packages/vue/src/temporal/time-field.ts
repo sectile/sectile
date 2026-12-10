@@ -1,35 +1,35 @@
-import { type PropType } from 'vue';
-import { unwrap } from '@sectile/core/result';
-import { createTimeFieldState, formatTimeFieldValue, reformatTimeFieldState, type TimeFieldFormat, type TimeFieldPrecision } from '@sectile/temporal/time-field';
+import { type PropType } from 'vue'
+import { unwrap } from '@sectile/core/result'
+import { createTimeFieldState, formatTimeFieldValue, reformatTimeFieldState, type TimeFieldFormat, type TimeFieldPrecision } from '@sectile/temporal/time-field'
 import {
   createTimeField,
   formatTimeValue,
   getTimeFieldPlaceholder,
   type TimeFieldOptions,
   type TimeFieldConnection,
-} from '@sectile/dom/temporal/time-field';
-import { createNativeFieldComponent, type NativeFieldPresentation } from '../input/native-field.js';
-import { useTimePresentation } from './internal/time-presentation.js';
+} from '@sectile/dom/temporal/time-field'
+import { createNativeFieldComponent, type NativeFieldPresentation } from '../input/native-field.js'
+import { useTimePresentation } from './internal/time-presentation.js'
 
-export type TimeValue = NonNullable<TimeFieldOptions['value']>;
+export type TimeValue = NonNullable<TimeFieldOptions['value']>
 export interface TimeFieldProps {
-  readonly modelValue?: TimeValue | null;
-  readonly defaultValue?: TimeValue | null;
-  readonly policies?: TimeFieldOptions['policies'];
-  readonly disabled?: boolean;
-  readonly?: boolean;
-  readonly required?: boolean;
-  readonly label?: string;
-  readonly native?: boolean;
+  readonly modelValue?: TimeValue | null
+  readonly defaultValue?: TimeValue | null
+  readonly policies?: TimeFieldOptions['policies']
+  readonly disabled?: boolean
+  readonly?: boolean
+  readonly required?: boolean
+  readonly label?: string
+  readonly native?: boolean
   /** Custom editing precision; Provider defaults to lossless milliseconds. Native mode retains ISO behavior. */
-  readonly precision?: TimeFieldPrecision;
-  readonly format?: TimeFieldFormat;
+  readonly precision?: TimeFieldPrecision
+  readonly format?: TimeFieldFormat
 }
 
-type TimeFieldPolicies = NonNullable<TimeFieldOptions['policies']>;
+type TimeFieldPolicies = NonNullable<TimeFieldOptions['policies']>
 
 function rebase(value: TimeValue | null, inputState: Parameters<typeof createTimeFieldState>[1], previousFormat: TimeFieldFormat | undefined, format?: TimeFieldFormat) {
-  return unwrap(reformatTimeFieldState(createTimeFieldState(value, inputState, previousFormat), format)).inputState;
+  return unwrap(reformatTimeFieldState(createTimeFieldState(value, inputState, previousFormat), format)).inputState
 }
 
 export const TimeField = /* @__PURE__ */ createNativeFieldComponent<TimeValue, TimeFieldPolicies, TimeFieldFormat, Pick<TimeFieldProps, 'precision' | 'format'>>({
@@ -51,8 +51,8 @@ export const TimeField = /* @__PURE__ */ createNativeFieldComponent<TimeValue, T
     return useTimePresentation<NativeFieldPresentation<TimeValue, TimeFieldPolicies, TimeFieldFormat>>(props, format => {
       return { format, inputMode: format.dayPeriods === undefined ? 'numeric' : 'text', placeholder: getTimeFieldPlaceholder(format),
         formatValue: (value: TimeValue) => formatTimeFieldValue(value, format), create: options => createTimeField({ ...options, format }),
-        rebase: (value, inputState, previousFormat) => rebase(value, inputState, previousFormat, format) };
-    });
+        rebase: (value, inputState, previousFormat) => rebase(value, inputState, previousFormat, format) }
+    })
   },
-});
-export type TimeFieldValueChangeHandler = (value: TimeValue | null) => void;
+})
+export type TimeFieldValueChangeHandler = (value: TimeValue | null) => void

@@ -11,69 +11,69 @@ import {
   type PropType,
   type SlotsType,
   type VNodeChild,
-} from 'vue';
+} from 'vue'
 import {
   createDisclosureController,
   getDisclosureContentAttributes,
   getDisclosureTriggerAttributes,
   type DisclosureController,
-} from '@sectile/dom/disclosure';
-import { Primitive, type PrimitiveAs } from './primitive.js';
-import { useHostId } from './host-provider.js';
-import { useControlledStateInvariant } from './internal/controlled-state.js';
+} from '@sectile/dom/disclosure'
+import { Primitive, type PrimitiveAs } from './primitive.js'
+import { useHostId } from './host-provider.js'
+import { useControlledStateInvariant } from './internal/controlled-state.js'
 import {
   conditionalPresenceProps,
   presenceHidden,
   useConditionalPresence,
   useFoundReveal,
   type ConditionalPresenceProps,
-} from './presence/conditional-presence.js';
+} from './presence/conditional-presence.js'
 
 export interface DisclosureRootProps {
-  readonly modelValue?: boolean;
-  readonly defaultValue?: boolean;
-  readonly disabled?: boolean;
-  readonly?: boolean;
-  readonly contentId?: string;
-  readonly as?: PrimitiveAs;
-  readonly asChild?: boolean;
+  readonly modelValue?: boolean
+  readonly defaultValue?: boolean
+  readonly disabled?: boolean
+  readonly?: boolean
+  readonly contentId?: string
+  readonly as?: PrimitiveAs
+  readonly asChild?: boolean
 }
 
 export interface DisclosureSlotProps {
-  readonly open: boolean;
-  readonly disabled: boolean;
-  readonly: boolean;
+  readonly open: boolean
+  readonly disabled: boolean
+  readonly: boolean
 }
 
 export interface DisclosureTriggerProps {
-  readonly as?: PrimitiveAs;
-  readonly asChild?: boolean;
+  readonly as?: PrimitiveAs
+  readonly asChild?: boolean
 }
 
 export interface DisclosureContentProps extends ConditionalPresenceProps {
-  readonly as?: PrimitiveAs;
-  readonly asChild?: boolean;
+  readonly as?: PrimitiveAs
+  readonly asChild?: boolean
   /** Close with `hidden="until-found"` so find-in-page can request opening. */
-  readonly hiddenUntilFound?: boolean;
+  readonly hiddenUntilFound?: boolean
 }
 
 interface DisclosureContext {
-  readonly slotProps: ComputedRef<DisclosureSlotProps>;
-  readonly contentId: string;
-  toggle(): void;
-  open(): void;
+  readonly slotProps: ComputedRef<DisclosureSlotProps>
+  readonly contentId: string
+  toggle(): void
+  open(): void
 }
 
 interface DisclosureControllerProps {
-  readonly disabled: boolean;
-  readonly: boolean;
+  readonly disabled: boolean
+  readonly: boolean
 }
 
 interface DisclosureEmit {
-  (event: 'update:modelValue', value: boolean): void;
+  (event: 'update:modelValue', value: boolean): void
 }
 
-const disclosureContextKey = Symbol('SectileDisclosure');
+const disclosureContextKey = Symbol('SectileDisclosure')
 
 export const DisclosureRoot = defineComponent({
   name: 'SectileDisclosureRoot',
@@ -91,46 +91,46 @@ export const DisclosureRoot = defineComponent({
     'update:modelValue': (_value: boolean): boolean => true,
   },
   slots: Object as SlotsType<{
-    default: (props: DisclosureSlotProps) => VNodeChild;
+    default: (props: DisclosureSlotProps) => VNodeChild
   }>,
   setup(props, { attrs, emit, slots }) {
-    const controlled = useControlledStateInvariant('DisclosureRoot', 'modelValue', () => props.modelValue);
-    const generatedId = useHostId();
-    const contentId = props.contentId ?? `sectile-disclosure-${generatedId}`;
+    const controlled = useControlledStateInvariant('DisclosureRoot', 'modelValue', () => props.modelValue)
+    const generatedId = useHostId()
+    const contentId = props.contentId ?? `sectile-disclosure-${generatedId}`
     const controller = shallowRef(createController(
       controlled,
       controlled ? props.modelValue as boolean : props.defaultValue,
       props,
       emit,
-    ));
-    const snapshot = shallowRef(controller.value.getSnapshot());
-    const refresh = (): void => { snapshot.value = controller.value.getSnapshot(); };
+    ))
+    const snapshot = shallowRef(controller.value.getSnapshot())
+    const refresh = (): void => { snapshot.value = controller.value.getSnapshot() }
     const rebuild = (): void => {
-      const open = controlled ? props.modelValue as boolean : snapshot.value.state.open;
-      controller.value = createController(controlled, open, props, emit);
-      refresh();
-    };
+      const open = controlled ? props.modelValue as boolean : snapshot.value.state.open
+      controller.value = createController(controlled, open, props, emit)
+      refresh()
+    }
 
     watch(() => props.modelValue, (value) => {
-      if (!controlled || value === undefined) return;
-      const result = controller.value.syncControlledValue(value);
-      if (!result.ok) throw new TypeError(result.error.message);
-      snapshot.value = result.value;
-    });
-    watch([() => props.disabled, () => props.readonly], rebuild);
+      if (!controlled || value === undefined) return
+      const result = controller.value.syncControlledValue(value)
+      if (!result.ok) throw new TypeError(result.error.message)
+      snapshot.value = result.value
+    })
+    watch([() => props.disabled, () => props.readonly], rebuild)
 
     const slotProps = computed<DisclosureSlotProps>(() => Object.freeze({
       open: snapshot.value.state.open,
       disabled: props.disabled,
       readonly: props.readonly,
-    }));
+    }))
     const toggle = (): void => {
-      if (controller.value.handleEvent('toggle')) refresh();
-    };
+      if (controller.value.handleEvent('toggle')) refresh()
+    }
     const open = (): void => {
-      if (controller.value.handleEvent('open')) refresh();
-    };
-    provide<DisclosureContext>(disclosureContextKey, { slotProps, contentId, toggle, open });
+      if (controller.value.handleEvent('open')) refresh()
+    }
+    provide<DisclosureContext>(disclosureContextKey, { slotProps, contentId, toggle, open })
 
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as,
@@ -142,11 +142,11 @@ export const DisclosureRoot = defineComponent({
       'data-readonly': props.readonly ? '' : undefined,
     }), {
       default: () => slots['default']?.(slotProps.value),
-    });
+    })
   },
-});
+})
 
-export type DisclosureValueChangeHandler = (value: boolean) => void;
+export type DisclosureValueChangeHandler = (value: boolean) => void
 
 export const DisclosureTrigger = defineComponent({
   name: 'SectileDisclosureTrigger',
@@ -156,10 +156,10 @@ export const DisclosureTrigger = defineComponent({
     asChild: { type: Boolean, default: false },
   },
   slots: Object as SlotsType<{
-    default: (props: DisclosureSlotProps) => VNodeChild;
+    default: (props: DisclosureSlotProps) => VNodeChild
   }>,
   setup(props, { attrs, slots }) {
-    const context = useDisclosureContext('DisclosureTrigger');
+    const context = useDisclosureContext('DisclosureTrigger')
     const attributes = computed(() => getDisclosureTriggerAttributes(
       { open: context.slotProps.value.open },
       {
@@ -168,10 +168,10 @@ export const DisclosureTrigger = defineComponent({
         readOnly: context.slotProps.value.readonly,
         native: true,
       },
-    ));
+    ))
     const handleClick = (event: MouseEvent): void => {
-      if (!event.defaultPrevented) context.toggle();
-    };
+      if (!event.defaultPrevented) context.toggle()
+    }
     return (): VNodeChild => h(Primitive, mergeProps(
       attrs,
       attributes.value as unknown as Record<string, unknown>,
@@ -183,9 +183,9 @@ export const DisclosureTrigger = defineComponent({
       },
     ), {
       default: () => slots['default']?.(context.slotProps.value),
-    });
+    })
   },
-});
+})
 
 export const DisclosureContent = defineComponent({
   name: 'SectileDisclosureContent',
@@ -197,20 +197,20 @@ export const DisclosureContent = defineComponent({
     hiddenUntilFound: { type: Boolean, default: false },
   },
   slots: Object as SlotsType<{
-    default: (props: DisclosureSlotProps) => VNodeChild;
+    default: (props: DisclosureSlotProps) => VNodeChild
   }>,
   setup(props, { attrs, slots }) {
-    const context = useDisclosureContext('DisclosureContent');
-    const active = computed(() => context.slotProps.value.open);
-    const forcePresent = computed(() => props.forcePresent);
-    const presence = useConditionalPresence(active, forcePresent);
+    const context = useDisclosureContext('DisclosureContent')
+    const active = computed(() => context.slotProps.value.open)
+    const forcePresent = computed(() => props.forcePresent)
+    const presence = useConditionalPresence(active, forcePresent)
     const attributes = computed(() => getDisclosureContentAttributes(
       { open: context.slotProps.value.open },
       { id: context.contentId, hiddenUntilFound: props.hiddenUntilFound },
-    ));
-    useFoundReveal(presence.element, () => props.hiddenUntilFound, context.open, () => context.slotProps.value.open);
+    ))
+    useFoundReveal(presence.element, () => props.hiddenUntilFound, context.open, () => context.slotProps.value.open)
     return (): VNodeChild => {
-      const inactivePresent = !active.value && presence.present.value;
+      const inactivePresent = !active.value && presence.present.value
       return h(Primitive, mergeProps(
         attrs,
         attributes.value as unknown as Record<string, unknown>,
@@ -223,15 +223,15 @@ export const DisclosureContent = defineComponent({
         },
       ), {
         default: () => slots['default']?.(context.slotProps.value),
-      });
-    };
+      })
+    }
   },
-});
+})
 
 function useDisclosureContext(part: string): DisclosureContext {
-  const context = inject<DisclosureContext>(disclosureContextKey);
-  if (context === undefined) throw new TypeError(`${part} must be used inside DisclosureRoot.`);
-  return context;
+  const context = inject<DisclosureContext>(disclosureContextKey)
+  if (context === undefined) throw new TypeError(`${part} must be used inside DisclosureRoot.`)
+  return context
 }
 
 function createController(
@@ -245,7 +245,7 @@ function createController(
     disabled: props.disabled,
     readOnly: props.readonly,
     onOpenChange: (next) => emit('update:modelValue', next),
-  });
-  if (!result.ok) throw new TypeError(result.error.message);
-  return result.value;
+  })
+  if (!result.ok) throw new TypeError(result.error.message)
+  return result.value
 }

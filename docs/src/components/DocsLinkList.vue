@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import DocsLinkCard from './DocsLinkCard.vue';
-defineProps<{ items: readonly { to: string; title: string; description: string }[] }>();
+import DocsLinkCard from './DocsLinkCard.vue'
+defineProps<{ items: readonly { to: string; title: string; description: string }[] }>()
 </script>
 
 <template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { createDateValue, formatDateValue, type DateValue } from '@sectile/temporal/date-field';
-import { TemporalProvider } from '@sectile/vue/temporal/temporal-provider';
+import { ref } from 'vue'
+import { createDateValue, formatDateValue, type DateValue } from '@sectile/temporal/date-field'
+import { TemporalProvider } from '@sectile/vue/temporal/temporal-provider'
 import {
   CalendarCell,
   CalendarContent,
@@ -9,10 +9,10 @@ import {
   CalendarNextMonth,
   CalendarPreviousMonth,
   CalendarRoot,
-} from '@sectile/vue/temporal/calendar';
+} from '@sectile/vue/temporal/calendar'
 
-const reference = createDateValue(2026, 10, 3);
-const selected = ref<DateValue | null>(reference);
+const reference = createDateValue(2026, 10, 3)
+const selected = ref<DateValue | null>(reference)
 </script>
 
 <template>

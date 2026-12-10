@@ -5,12 +5,12 @@ export const PERFORMANCE_TYPES = Object.freeze([
   'transition',
   'projection',
   'primitive',
-]);
+])
 
-export const PERFORMANCE_EVIDENCE = Object.freeze(['timing', 'allocation', 'retention']);
-export const PERFORMANCE_SCALE_CLASSES = Object.freeze(['representative', 'scaling', 'stress']);
-export const PERFORMANCE_TIMING_PACKAGES = Object.freeze(['core', 'chart', 'tabular', 'virtual']);
-const DEFAULT_METRIC_EVIDENCE = Object.freeze(['timing', 'allocation']);
+export const PERFORMANCE_EVIDENCE = Object.freeze(['timing', 'allocation', 'retention'])
+export const PERFORMANCE_SCALE_CLASSES = Object.freeze(['representative', 'scaling', 'stress'])
+export const PERFORMANCE_TIMING_PACKAGES = Object.freeze(['core', 'chart', 'tabular', 'virtual'])
+const DEFAULT_METRIC_EVIDENCE = Object.freeze(['timing', 'allocation'])
 
 export const WORKLOAD_SCHEMA = Object.freeze({
   version: 20,
@@ -41,7 +41,7 @@ export const WORKLOAD_SCHEMA = Object.freeze({
       portableTimingBudget: false,
     }),
   ]),
-});
+})
 
 const METRIC_RULES = Object.freeze([
   rule(/^core:sequence:construct:/u, 'core', 'construct', 'sequence'),
@@ -90,7 +90,7 @@ const METRIC_RULES = Object.freeze([
   rule(/^chart:projection:(?:cached|clone|radial-sampled|semantic-bounded):/u, 'chart', 'projection', 'projection'),
   rule(/^chart:query:/u, 'chart', 'query', 'query'),
   rule(/^chart:view:/u, 'chart', 'transition', 'view', PERFORMANCE_EVIDENCE),
-]);
+])
 
 export function classifyPerformanceMetric(id, family, dimensions = {}) {
   if (id === 'runner:calibration' || family === 'runner') {
@@ -100,44 +100,44 @@ export function classifyPerformanceMetric(id, family, dimensions = {}) {
       domain: 'calibration',
       scale: 'representative',
       evidence: PERFORMANCE_EVIDENCE,
-    });
+    })
   }
-  const matching = METRIC_RULES.filter(({ pattern }) => pattern.test(id));
+  const matching = METRIC_RULES.filter(({ pattern }) => pattern.test(id))
   if (matching.length !== 1) {
-    throw new Error(`${id}: expected exactly one performance catalog rule, found ${matching.length}`);
+    throw new Error(`${id}: expected exactly one performance catalog rule, found ${matching.length}`)
   }
-  const selected = matching[0];
+  const selected = matching[0]
   return Object.freeze({
     owner: selected.owner,
     type: selected.type,
     domain: selected.domain,
     scale: performanceScaleClass(selected.owner, dimensions.size),
     evidence: selected.evidence,
-  });
+  })
 }
 
 export function performanceScaleClass(owner, size) {
-  if (!Number.isFinite(size)) return 'representative';
+  if (!Number.isFinite(size)) return 'representative'
   if (owner === 'chart') {
-    if (size >= 1_000_000) return 'stress';
-    if (size >= 100_000) return 'scaling';
-    return 'representative';
+    if (size >= 1_000_000) return 'stress'
+    if (size >= 100_000) return 'scaling'
+    return 'representative'
   }
-  if (size >= 10_000) return 'scaling';
-  return 'representative';
+  if (size >= 10_000) return 'scaling'
+  return 'representative'
 }
 
 export function performancePackageForFamily(family) {
-  if (family === 'runner') return null;
-  if (family.startsWith('core-')) return 'core';
-  if (family.startsWith('chart-')) return 'chart';
-  if (family.startsWith('tabular-')) return 'tabular';
-  if (family === 'virtual-layout') return 'virtual';
-  throw new Error(`unowned performance workload family: ${family}`);
+  if (family === 'runner') return null
+  if (family.startsWith('core-')) return 'core'
+  if (family.startsWith('chart-')) return 'chart'
+  if (family.startsWith('tabular-')) return 'tabular'
+  if (family === 'virtual-layout') return 'virtual'
+  throw new Error(`unowned performance workload family: ${family}`)
 }
 
 export function performanceExecutionMode(mode, quick) {
-  return quick && mode !== 'record' ? 'smoke' : mode;
+  return quick && mode !== 'record' ? 'smoke' : mode
 }
 
 export function normalizePerformanceSelection(selection = {}) {
@@ -147,69 +147,69 @@ export function normalizePerformanceSelection(selection = {}) {
     domains: Object.freeze([...new Set(selection.domains ?? [])].sort()),
     scales: normalizeValues(selection.scales, PERFORMANCE_SCALE_CLASSES, 'scale'),
     evidence: normalizeValues(selection.evidence, PERFORMANCE_EVIDENCE, 'evidence'),
-  });
+  })
 }
 
 export function performanceMetricSelected(metadata, selection) {
-  if (metadata.owner === 'runner') return true;
+  if (metadata.owner === 'runner') return true
   return selected(selection.owners, metadata.owner)
     && selected(selection.types, metadata.type)
     && selected(selection.domains, metadata.domain)
     && selected(selection.scales, metadata.scale)
-    && metadata.evidence.some((entry) => selected(selection.evidence, entry));
+    && metadata.evidence.some((entry) => selected(selection.evidence, entry))
 }
 
 export function performanceSelectionID(selection) {
-  const normalized = normalizePerformanceSelection(selection);
+  const normalized = normalizePerformanceSelection(selection)
   return [
     segment(normalized.owners, 'all-owners'),
     segment(normalized.types, 'all-types'),
     segment(normalized.domains, 'all-domains'),
     segment(normalized.scales, 'all-scales'),
     segment(normalized.evidence, 'all-evidence'),
-  ].join('__');
+  ].join('__')
 }
 
 export function performanceSelectionIsFull(selection) {
-  const normalized = normalizePerformanceSelection(selection);
+  const normalized = normalizePerformanceSelection(selection)
   return normalized.owners.length === 0
     && normalized.types.length === 0
     && normalized.domains.length === 0
     && normalized.scales.length === 0
-    && normalized.evidence.length === 0;
+    && normalized.evidence.length === 0
 }
 
 export function performanceSelectionCovers(candidate, requested) {
-  const normalizedCandidate = normalizePerformanceSelection(candidate);
-  const normalizedRequested = normalizePerformanceSelection(requested);
+  const normalizedCandidate = normalizePerformanceSelection(candidate)
+  const normalizedRequested = normalizePerformanceSelection(requested)
   return selectionAxisCovers(normalizedCandidate.owners, normalizedRequested.owners)
     && selectionAxisCovers(normalizedCandidate.types, normalizedRequested.types)
     && selectionAxisCovers(normalizedCandidate.domains, normalizedRequested.domains)
     && selectionAxisCovers(normalizedCandidate.scales, normalizedRequested.scales)
-    && selectionAxisCovers(normalizedCandidate.evidence, normalizedRequested.evidence);
+    && selectionAxisCovers(normalizedCandidate.evidence, normalizedRequested.evidence)
 }
 
 function rule(pattern, owner, type, domain, evidence = DEFAULT_METRIC_EVIDENCE) {
-  return Object.freeze({ pattern, owner, type, domain, evidence });
+  return Object.freeze({ pattern, owner, type, domain, evidence })
 }
 
 function normalizeValues(values, allowed, label) {
-  const normalized = [...new Set(values ?? [])].sort();
+  const normalized = [...new Set(values ?? [])].sort()
   for (const value of normalized) {
-    if (!allowed.includes(value)) throw new Error(`unknown performance ${label} ${value}; expected ${allowed.join(', ')}`);
+    if (!allowed.includes(value)) throw new Error(`unknown performance ${label} ${value}; expected ${allowed.join(', ')}`)
   }
-  return Object.freeze(normalized);
+  return Object.freeze(normalized)
 }
 
 function selected(values, value) {
-  return values.length === 0 || values.includes(value);
+  return values.length === 0 || values.includes(value)
 }
 
 function selectionAxisCovers(candidate, requested) {
-  if (requested.length === 0) return candidate.length === 0;
-  return candidate.length === 0 || requested.every((value) => candidate.includes(value));
+  if (requested.length === 0) return candidate.length === 0
+  return candidate.length === 0 || requested.every((value) => candidate.includes(value))
 }
 
 function segment(values, fallback) {
-  return values.length === 0 ? fallback : values.join('+');
+  return values.length === 0 ? fallback : values.join('+')
 }

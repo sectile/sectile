@@ -1,6 +1,6 @@
-import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type AllowedComponentProps, type Component, type ComponentCustomProps, type PropType, type ShallowUnwrapRef, type SlotsType, type VNodeArrayChildren, type VNodeChild, type VNodeProps } from 'vue';
-import type { StableID } from '@sectile/core';
-import { createSequence } from '@sectile/core/sequence';
+import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type AllowedComponentProps, type Component, type ComponentCustomProps, type PropType, type ShallowUnwrapRef, type SlotsType, type VNodeArrayChildren, type VNodeChild, type VNodeProps } from 'vue'
+import type { StableID } from '@sectile/core'
+import { createSequence } from '@sectile/core/sequence'
 import {
   createExactVirtualExtent,
   createVirtualExtent,
@@ -8,11 +8,11 @@ import {
   reconcileVirtualCollectionValueExtents,
   virtualSizePolicyRequiresMeasurement,
   type VirtualSizePolicy,
-} from '@sectile/virtual/collection';
-import { createExtentIndex, createUniformExtentIndex, type ExtentIndex } from '@sectile/virtual/extent-index';
-import { createLinearLayout, linearLayoutStrategyFor, setLinearCrossExtent, tryApplyLinearMeasurements, tryApplyLinearPatch, type LinearAxis, type LinearLayoutState, type LinearMeasurement } from '@sectile/virtual/linear-layout';
-import { type VirtualInsets, type VirtualLayoutPlan, type VirtualMeasurementResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual';
-import { asHTMLElement, VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerItemSize, type VirtualizerRootExpose, type VirtualizerRootProps, type VirtualizerRootSlotProps } from './virtual-core.runtime.js';
+} from '@sectile/virtual/collection'
+import { createExtentIndex, createUniformExtentIndex, type ExtentIndex } from '@sectile/virtual/extent-index'
+import { createLinearLayout, linearLayoutStrategyFor, setLinearCrossExtent, tryApplyLinearMeasurements, tryApplyLinearPatch, type LinearAxis, type LinearLayoutState, type LinearMeasurement } from '@sectile/virtual/linear-layout'
+import { type VirtualInsets, type VirtualLayoutPlan, type VirtualMeasurementResolver, type VirtualRect, type VirtualizerErrorHandler } from '@sectile/dom/virtual'
+import { asHTMLElement, VirtualizerFooter, VirtualizerHeader, VirtualizerRoot, VirtualizerSurface, type VirtualizerItemSize, type VirtualizerRootExpose, type VirtualizerRootProps, type VirtualizerRootSlotProps } from './virtual-core.runtime.js'
 import {
   constrainPreparedVirtualCollection,
   createVirtualCollectionExpose,
@@ -28,18 +28,18 @@ import {
   type VirtualCollectionIDResolver,
   type VirtualCollectionItemAttributes,
   type VirtualCollectionItemSlotProps,
-} from './virtual-collection.js';
+} from './virtual-collection.js'
 
-export type VirtualListItemAttributes<Value> = VirtualCollectionItemAttributes<Value>;
-export type VirtualListIDResolver<Value, ID extends StableID = StableID> = VirtualCollectionIDResolver<Value, ID>;
+export type VirtualListItemAttributes<Value> = VirtualCollectionItemAttributes<Value>
+export type VirtualListIDResolver<Value, ID extends StableID = StableID> = VirtualCollectionIDResolver<Value, ID>
 
 export interface VirtualListProps<Value = unknown, ID extends StableID = StableID>
   extends VirtualCollectionBaseProps<Value, ID> {
-  readonly sizePolicy: VirtualSizePolicy<Value>;
-  readonly axis?: LinearAxis;
-  readonly gap?: number;
+  readonly sizePolicy: VirtualSizePolicy<Value>
+  readonly axis?: LinearAxis
+  readonly gap?: number
   /** Initialize after mount when no initial viewport or measurement bootstrap is needed. */
-  readonly deferInitialLayout?: boolean;
+  readonly deferInitialLayout?: boolean
 }
 
 export type VirtualListPublicProps<Value = unknown, ID extends StableID = StableID> =
@@ -48,29 +48,29 @@ export type VirtualListPublicProps<Value = unknown, ID extends StableID = Stable
   & AllowedComponentProps
   & ComponentCustomProps
   & {
-    readonly onStateChange?: (state: LinearLayoutState<ID>) => unknown;
-    readonly onPlanChange?: (plan: VirtualLayoutPlan<ID>) => unknown;
-    readonly onError?: VirtualizerErrorHandler;
-  };
+    readonly onStateChange?: (state: LinearLayoutState<ID>) => unknown
+    readonly onPlanChange?: (plan: VirtualLayoutPlan<ID>) => unknown
+    readonly onError?: VirtualizerErrorHandler
+  }
 
 export interface VirtualListSlotProps<Value = unknown, ID extends StableID = StableID>
   extends VirtualCollectionItemSlotProps<Value, ID> {}
 
 export type VirtualListExpose<ID extends StableID = StableID> =
-  VirtualCollectionExpose<LinearLayoutState<ID>, ID>;
+  VirtualCollectionExpose<LinearLayoutState<ID>, ID>
 
 export interface VirtualListComponent {
   new <Value = unknown, ID extends StableID = StableID>(
     props: VirtualListPublicProps<Value, ID>,
   ): {
-    $props: VirtualListPublicProps<Value, ID>;
+    $props: VirtualListPublicProps<Value, ID>
     $slots: {
-      header?: () => VNodeChild;
-      item?: (props: VirtualListSlotProps<Value, ID>) => VNodeChild;
-      empty?: () => VNodeChild;
-      footer?: () => VNodeChild;
-    };
-  } & ShallowUnwrapRef<VirtualListExpose<ID>>;
+      header?: () => VNodeChild
+      item?: (props: VirtualListSlotProps<Value, ID>) => VNodeChild
+      empty?: () => VNodeChild
+      footer?: () => VNodeChild
+    }
+  } & ShallowUnwrapRef<VirtualListExpose<ID>>
 }
 
 
@@ -125,104 +125,104 @@ const VirtualListRuntime = /* @__PURE__ */ defineComponent({
     error: (_error: Parameters<VirtualizerErrorHandler>[0]): boolean => true,
   },
   slots: Object as SlotsType<{
-    header: () => VNodeChild;
-    item: (props: VirtualListSlotProps<unknown>) => VNodeChild;
-    empty: () => VNodeChild;
-    footer: () => VNodeChild;
+    header: () => VNodeChild
+    item: (props: VirtualListSlotProps<unknown>) => VNodeChild
+    empty: () => VNodeChild
+    footer: () => VNodeChild
   }>,
   setup(props, { attrs, emit, expose, slots }) {
-    const axis = props.axis;
-    const gap = props.gap;
-    const maxItems = props.maxItems;
-    const sizePolicy = props.sizePolicy;
+    const axis = props.axis
+    const gap = props.gap
+    const maxItems = props.maxItems
+    const sizePolicy = props.sizePolicy
     const initialViewport = props.initialViewport === undefined
       ? undefined
-      : Object.freeze({ ...props.initialViewport });
-    const deferInitialLayout = props.deferInitialLayout;
-    const measured = virtualSizePolicyRequiresMeasurement(sizePolicy);
-    const initialCrossExtent = crossExtentForViewport(axis, initialViewport);
+      : Object.freeze({ ...props.initialViewport })
+    const deferInitialLayout = props.deferInitialLayout
+    const measured = virtualSizePolicyRequiresMeasurement(sizePolicy)
+    const initialCrossExtent = crossExtentForViewport(axis, initialViewport)
     const { pending, prepared, initialState, activeState } = useVirtualCollectionInitialization(
       props,
       deferInitialLayout && initialViewport === undefined && !measured,
       (collection, items) => measured
         ? createEmptyVirtualListState({ axis, gap, maxItems, crossExtent: initialCrossExtent })
         : createVirtualListState(collection, items, { sizePolicy, axis, gap, maxItems, crossExtent: initialCrossExtent }),
-    );
-    const automaticEstimate = shallowRef<number>();
+    )
+    const automaticEstimate = shallowRef<number>()
     const bootstrapCount = shallowRef(
       measured && prepared.value.domain.size > 0
         ? 1
         : 0,
-    );
-    const bootstrapElements = new Map<number, HTMLElement>();
-    const bootstrapRefs = new Map<number, (value: unknown) => void>();
-    let bootstrapScheduled = false;
-    let disposed = false;
-    const root = shallowRef<VirtualizerRootExpose>();
+    )
+    const bootstrapElements = new Map<number, HTMLElement>()
+    const bootstrapRefs = new Map<number, (value: unknown) => void>()
+    let bootstrapScheduled = false
+    let disposed = false
+    const root = shallowRef<VirtualizerRootExpose>()
     const measure = sizePolicy.kind === 'fixed'
       ? undefined
-      : createVirtualListMeasurementResolver(axis);
+      : createVirtualListMeasurementResolver(axis)
     const isBootstrapping = (): boolean =>
       automaticEstimate.value === undefined
       && bootstrapCount.value > 0
-      && prepared.value.domain.size > 0;
+      && prepared.value.domain.size > 0
     const phase = () => (pending.value ? props.items.length : prepared.value.domain.size) === 0
       ? 'empty' as const
       : pending.value || isBootstrapping()
         ? 'bootstrap' as const
-        : 'ready' as const;
+        : 'ready' as const
     // The child receives this snapshot on its next render, after ready consumers
     // may already have published another source update.
-    const currentState = (): LinearLayoutState<StableID> => activeState.value;
+    const currentState = (): LinearLayoutState<StableID> => activeState.value
 
     const bootstrapItemRef = (index: number): ((value: unknown) => void) => {
-      const existing = bootstrapRefs.get(index);
-      if (existing !== undefined) return existing;
+      const existing = bootstrapRefs.get(index)
+      if (existing !== undefined) return existing
       const callback = (value: unknown): void => {
-        const element = asHTMLElement(value);
+        const element = asHTMLElement(value)
         if (element === null) {
-          bootstrapElements.delete(index);
-          if (bootstrapRefs.get(index) === callback) bootstrapRefs.delete(index);
-          return;
+          bootstrapElements.delete(index)
+          if (bootstrapRefs.get(index) === callback) bootstrapRefs.delete(index)
+          return
         }
-        bootstrapElements.set(index, element);
-        scheduleBootstrap();
-      };
-      bootstrapRefs.set(index, callback);
-      return callback;
-    };
+        bootstrapElements.set(index, element)
+        scheduleBootstrap()
+      }
+      bootstrapRefs.set(index, callback)
+      return callback
+    }
 
     const completeBootstrap = (): void => {
-      if (!isBootstrapping()) return;
-      const count = Math.min(bootstrapCount.value, prepared.value.domain.size);
-      const extents: number[] = [];
+      if (!isBootstrapping()) return
+      const count = Math.min(bootstrapCount.value, prepared.value.domain.size)
+      const extents: number[] = []
       for (let index = 0; index < count; index += 1) {
-        const element = bootstrapElements.get(index);
-        if (element === undefined) return;
-        const bounds = element.getBoundingClientRect();
-        const extent = axis === 'vertical' ? bounds.height : bounds.width;
-        if (!Number.isFinite(extent) || extent <= 0) return;
-        extents.push(extent);
+        const element = bootstrapElements.get(index)
+        if (element === undefined) return
+        const bounds = element.getBoundingClientRect()
+        const extent = axis === 'vertical' ? bounds.height : bounds.width
+        if (!Number.isFinite(extent) || extent <= 0) return
+        extents.push(extent)
       }
       const total = extents.reduce((sum, extent) => sum + extent, 0)
-        + gap * Math.max(0, extents.length - 1);
-      const viewport = root.value?.plan?.viewport;
+        + gap * Math.max(0, extents.length - 1)
+      const viewport = root.value?.plan?.viewport
       const viewportExtent = axis === 'vertical'
         ? viewport?.height ?? initialViewport?.height ?? 0
-        : viewport?.width ?? initialViewport?.width ?? 0;
-      const target = viewportExtent + bootstrapTrailingOverscanExtent(props.overscan, axis);
-      const average = extents.reduce((sum, extent) => sum + extent, 0) / extents.length;
+        : viewport?.width ?? initialViewport?.width ?? 0
+      const target = viewportExtent + bootstrapTrailingOverscanExtent(props.overscan, axis)
+      const average = extents.reduce((sum, extent) => sum + extent, 0) / extents.length
       if (target > total && count < prepared.value.domain.size) {
         bootstrapCount.value = Math.min(
           prepared.value.domain.size,
           Math.max(count + 1, Math.ceil((target + gap) / (average + gap))),
-        );
-        return;
+        )
+        return
       }
-      automaticEstimate.value = average;
-      bootstrapCount.value = 0;
-      bootstrapElements.clear();
-      bootstrapRefs.clear();
+      automaticEstimate.value = average
+      bootstrapCount.value = 0
+      bootstrapElements.clear()
+      bootstrapRefs.clear()
       activeState.value = createVirtualListState(
         prepared.value,
         props.items,
@@ -234,109 +234,109 @@ const VirtualListRuntime = /* @__PURE__ */ defineComponent({
           crossExtent: currentState().crossExtent,
         },
         average,
-      );
-    };
+      )
+    }
     function scheduleBootstrap(): void {
       if (
         disposed
         || bootstrapScheduled
         || automaticEstimate.value !== undefined
         || bootstrapCount.value === 0
-      ) return;
-      bootstrapScheduled = true;
+      ) return
+      bootstrapScheduled = true
       void nextTick(() => {
-        bootstrapScheduled = false;
-        if (!disposed) completeBootstrap();
-      });
+        bootstrapScheduled = false
+        if (!disposed) completeBootstrap()
+      })
     }
-    onMounted(scheduleBootstrap);
+    onMounted(scheduleBootstrap)
 
     watch(
       () => [props.items, props.getID] as const,
       () => {
-        if (pending.value) return;
+        if (pending.value) return
         const next = updatePreparedVirtualCollection(
           prepared.value,
           props.items,
           props.getID,
-        );
+        )
         if (
           virtualSizePolicyRequiresMeasurement(sizePolicy)
           && automaticEstimate.value === undefined
         ) {
-          prepared.value = next;
-          bootstrapCount.value = next.domain.size > 0 ? 1 : 0;
-          scheduleBootstrap();
-          return;
+          prepared.value = next
+          bootstrapCount.value = next.domain.size > 0 ? 1 : 0
+          scheduleBootstrap()
+          return
         }
-        let nextState = currentState();
-        const exposed = root.value?.state === nextState ? root.value : undefined;
+        let nextState = currentState()
+        const exposed = root.value?.state === nextState ? root.value : undefined
         const patch = reconcileVirtualCollectionExtents(
           nextState,
           next,
           sizePolicy,
           automaticEstimate.value,
-        );
+        )
         if (patch !== null) {
           const result = exposed === undefined
             ? tryApplyLinearPatch(nextState, patch)
-            : exposed.mutate(patch);
+            : exposed.mutate(patch)
           if (!result.ok) {
             if (exposed === undefined) {
               emit(
                 'error',
                 result.error as Parameters<VirtualizerErrorHandler>[0],
-              );
+              )
             }
-            return;
+            return
           }
-          nextState = result.value.state as LinearLayoutState<StableID>;
-          activeState.value = nextState;
+          nextState = result.value.state as LinearLayoutState<StableID>
+          activeState.value = nextState
         }
         const valueUpdates = reconcileVirtualCollectionValueExtents(
           nextState,
           next,
           sizePolicy,
           automaticEstimate.value,
-        );
+        )
         if (valueUpdates.length > 0) {
           const result = exposed === undefined
             ? tryApplyLinearMeasurements(nextState, {
                 generation: nextState.generation,
                 measurements: valueUpdates,
               })
-            : exposed.measure(valueUpdates);
+            : exposed.measure(valueUpdates)
           if (!result.ok) {
             if (exposed === undefined) {
               emit(
                 'error',
                 result.error as Parameters<VirtualizerErrorHandler>[0],
-              );
+              )
             }
-            return;
+            return
           }
-          nextState = result.value.state as LinearLayoutState<StableID>;
-          activeState.value = nextState;
+          nextState = result.value.state as LinearLayoutState<StableID>
+          activeState.value = nextState
         }
-        prepared.value = next;
+        prepared.value = next
       },
       { flush: 'sync' },
-    );
+    )
 
     const syncCrossExtent = (plan: VirtualLayoutPlan<StableID>): boolean => {
       const crossExtent = axis === 'vertical'
         ? plan.viewport.width
-        : plan.viewport.height;
-      const state = currentState();
-      const invalidate = sizePolicy.kind !== 'fixed';
-      const next = setLinearCrossExtent(state, crossExtent, invalidate);
-      if (Object.is(next, state)) return false;
-      activeState.value = next;
-      if (invalidate) root.value?.refreshItemMeasurements();
-      return true;
-    };
+        : plan.viewport.height
+      const state = currentState()
+      const invalidate = sizePolicy.kind !== 'fixed'
+      const next = setLinearCrossExtent(state, crossExtent, invalidate)
+      if (Object.is(next, state)) return false
+      activeState.value = next
+      if (invalidate) root.value?.refreshItemMeasurements()
+      return true
+    }
 
-    let constructionWarningShown = false;
+    let constructionWarningShown = false
     watch(
       () => [
         props.axis,
@@ -360,22 +360,22 @@ const VirtualListRuntime = /* @__PURE__ */ defineComponent({
             && props.deferInitialLayout === deferInitialLayout
             && sameVirtualRect(props.initialViewport, initialViewport)
           )
-        ) return;
-        constructionWarningShown = true;
+        ) return
+        constructionWarningShown = true
         console.warn(
           '[Sectile] VirtualList axis, gap, maxItems, sizePolicy, initialViewport, and deferInitialLayout are construction-time options. Remount the list to change them.',
-        );
+        )
       },
       { flush: 'sync' },
-    );
+    )
 
     onBeforeUnmount(() => {
-      disposed = true;
-      bootstrapElements.clear();
-      bootstrapRefs.clear();
-    });
+      disposed = true
+      bootstrapElements.clear()
+      bootstrapRefs.clear()
+    })
 
-    expose(createVirtualCollectionExpose(root, initialState, phase));
+    expose(createVirtualCollectionExpose(root, initialState, phase))
 
     return (): VNodeChild => h(VirtualizerRoot as Component, {
       ...attrs,
@@ -394,13 +394,13 @@ const VirtualListRuntime = /* @__PURE__ */ defineComponent({
       'data-virtual-layout': 'virtual-list',
       'data-phase': phase(),
       onStateChange: (value: object) => {
-        const state = value as LinearLayoutState<StableID>;
-        activeState.value = state;
-        emit('stateChange', state);
+        const state = value as LinearLayoutState<StableID>
+        activeState.value = state
+        emit('stateChange', state)
       },
       onPlanChange: (plan: VirtualLayoutPlan<StableID>) => {
-        if (syncCrossExtent(plan)) return;
-        emit('planChange', plan);
+        if (syncCrossExtent(plan)) return
+        emit('planChange', plan)
       },
       onError: (error: Parameters<VirtualizerErrorHandler>[0]) => emit('error', error),
     }, {
@@ -416,7 +416,7 @@ const VirtualListRuntime = /* @__PURE__ */ defineComponent({
             : {}),
         }, {
           default: () => {
-            if (pending.value) return props.items.length === 0 ? slots['empty']?.() : undefined;
+            if (pending.value) return props.items.length === 0 ? slots['empty']?.() : undefined
             return isBootstrapping()
               ? renderVirtualListBootstrapItems(
                 prepared.value,
@@ -447,24 +447,24 @@ const VirtualListRuntime = /* @__PURE__ */ defineComponent({
                   placement,
                 }),
                 slots['empty'],
-              );
+              )
           },
         }),
         slots['footer'] === undefined
           ? null
           : h(VirtualizerFooter, props.partAttributes?.footer ?? {}, { default: () => slots['footer']?.() }),
       ],
-    });
+    })
   },
-});
+})
 
-export const VirtualList = VirtualListRuntime as typeof VirtualListRuntime & VirtualListComponent;
+export const VirtualList = VirtualListRuntime as typeof VirtualListRuntime & VirtualListComponent
 
 export function createVirtualListMeasurementResolver(
   axis: LinearAxis,
 ): VirtualMeasurementResolver<LinearLayoutState<StableID>, StableID, LinearMeasurement> {
   return ({ element, placement, state }) =>
-    measureVirtualListElement(axis, placement.id, element, state);
+    measureVirtualListElement(axis, placement.id, element, state)
 }
 
 function measureVirtualListElement(
@@ -473,28 +473,28 @@ function measureVirtualListElement(
   element: HTMLElement,
   state: LinearLayoutState<StableID>,
 ): LinearMeasurement | null {
-  const index = state.domain.indexOf(id);
-  if (index === null) return null;
-  const bounds = element.getBoundingClientRect();
-  const value = axis === 'vertical' ? bounds.height : bounds.width;
-  if (!Number.isFinite(value) || value <= 0) return null;
-  const current = state.extents.extentAt(index);
-  if (current?.kind === 'exact' && Math.abs(current.value - value) < 0.01) return null;
+  const index = state.domain.indexOf(id)
+  if (index === null) return null
+  const bounds = element.getBoundingClientRect()
+  const value = axis === 'vertical' ? bounds.height : bounds.width
+  if (!Number.isFinite(value) || value <= 0) return null
+  const current = state.extents.extentAt(index)
+  if (current?.kind === 'exact' && Math.abs(current.value - value) < 0.01) return null
   return Object.freeze({
     index,
     extent: Object.freeze({ kind: 'exact' as const, value }),
-  });
+  })
 }
 
 export function createVirtualListState(
   prepared: PreparedVirtualCollection<unknown, StableID>,
   items: readonly unknown[],
   props: Readonly<{
-    sizePolicy: VirtualSizePolicy<unknown>;
-    axis: LinearAxis;
-    gap: number;
-    maxItems: number;
-    crossExtent: number;
+    sizePolicy: VirtualSizePolicy<unknown>
+    axis: LinearAxis
+    gap: number
+    maxItems: number
+    crossExtent: number
   }>,
   automaticEstimate?: number,
 ): LinearLayoutState<StableID> {
@@ -512,15 +512,15 @@ export function createVirtualListState(
       gap: props.gap,
       crossExtent: props.crossExtent,
     },
-  );
+  )
 }
 
 export function createEmptyVirtualListState(
   props: Readonly<{
-    axis: LinearAxis;
-    gap: number;
-    maxItems: number;
-    crossExtent: number;
+    axis: LinearAxis
+    gap: number
+    maxItems: number
+    crossExtent: number
   }>,
 ): LinearLayoutState<StableID> {
   return createLinearLayout(
@@ -533,17 +533,17 @@ export function createEmptyVirtualListState(
       gap: props.gap,
       crossExtent: props.crossExtent,
     },
-  );
+  )
 }
 
 export function bootstrapTrailingOverscanExtent(
   overscan: number | Partial<VirtualInsets>,
   axis: LinearAxis,
 ): number {
-  if (typeof overscan === 'number') return overscan;
+  if (typeof overscan === 'number') return overscan
   return axis === 'vertical'
     ? overscan.bottom ?? 0
-    : overscan.right ?? 0;
+    : overscan.right ?? 0
 }
 
 export function renderVirtualListBootstrapItems(
@@ -551,19 +551,19 @@ export function renderVirtualListBootstrapItems(
   items: readonly unknown[],
   count: number,
   props: Readonly<{
-    axis: LinearAxis;
-    gap: number;
-    crossExtent: number;
-    itemAs: string;
-    itemAttributes: VirtualListItemAttributes<unknown> | undefined;
+    axis: LinearAxis
+    gap: number
+    crossExtent: number
+    itemAs: string
+    itemAttributes: VirtualListItemAttributes<unknown> | undefined
   }>,
   render: ((props: VirtualListSlotProps<unknown, StableID>) => VNodeChild) | undefined,
   itemRef: (index: number) => (value: unknown) => void,
 ): VNodeArrayChildren {
   return Array.from({ length: Math.min(count, prepared.domain.size) }, (_unused, index) => {
-    const value = items[index];
-    const id = prepared.domain.at(index)!;
-    const attributes = props.itemAttributes?.(value, index) ?? {};
+    const value = items[index]
+    const id = prepared.domain.at(index)!
+    const attributes = props.itemAttributes?.(value, index) ?? {}
     const placement = Object.freeze({
       id,
       index,
@@ -571,13 +571,13 @@ export function renderVirtualListBootstrapItems(
         ? { x: 0, y: 0, width: props.crossExtent, height: 0 }
         : { x: 0, y: 0, width: 0, height: props.crossExtent }),
       visible: true,
-    });
-    const rendered = render?.({ value, id, index, placement });
+    })
+    const rendered = render?.({ value, id, index, placement })
     const children = rendered === undefined || rendered === null
       ? []
       : Array.isArray(rendered)
         ? rendered
-        : [rendered];
+        : [rendered]
     return h(props.itemAs, {
       ...attributes,
       key: id,
@@ -600,8 +600,8 @@ export function renderVirtualListBootstrapItems(
       'data-index': index,
       'data-visible': '',
       'data-bootstrap': '',
-    }, children as VNodeArrayChildren);
-  });
+    }, children as VNodeArrayChildren)
+  })
 }
 
 function createVirtualListExtentIndex(
@@ -612,13 +612,13 @@ function createVirtualListExtentIndex(
   automaticEstimate?: number,
 ): ExtentIndex {
   if (prepared.domain.size === 0) {
-    return createUniformExtentIndex(0, createExactVirtualExtent(0), { maxItems });
+    return createUniformExtentIndex(0, createExactVirtualExtent(0), { maxItems })
   }
   const shared = sizePolicy.kind === 'fixed'
     || sizePolicy.kind === 'measured'
     || (sizePolicy.kind === 'estimated' && typeof sizePolicy.estimate === 'number')
     ? createVirtualExtent(sizePolicy, items[0], 0, automaticEstimate)
-    : null;
+    : null
   return shared === null
     ? createExtentIndex(
         Array.from(
@@ -632,32 +632,32 @@ function createVirtualListExtentIndex(
         ),
         { maxItems },
       )
-    : createUniformExtentIndex(prepared.domain.size, shared, { maxItems });
+    : createUniformExtentIndex(prepared.domain.size, shared, { maxItems })
 }
 
 function linearItemSize(
   axis: LinearAxis,
   sizePolicy: VirtualSizePolicy<unknown>,
 ): VirtualizerItemSize {
-  if (sizePolicy.kind === 'fixed') return 'both';
-  return axis === 'vertical' ? 'width' : 'height';
+  if (sizePolicy.kind === 'fixed') return 'both'
+  return axis === 'vertical' ? 'width' : 'height'
 }
 
 function crossExtentForViewport(
   axis: LinearAxis,
   viewport: VirtualRect | undefined,
 ): number {
-  if (viewport === undefined) return 0;
-  return axis === 'vertical' ? viewport.width : viewport.height;
+  if (viewport === undefined) return 0
+  return axis === 'vertical' ? viewport.width : viewport.height
 }
 
 function sameVirtualRect(
   left: VirtualRect | undefined,
   right: VirtualRect | undefined,
 ): boolean {
-  if (left === undefined || right === undefined) return left === right;
+  if (left === undefined || right === undefined) return left === right
   return left.x === right.x
     && left.y === right.y
     && left.width === right.width
-    && left.height === right.height;
+    && left.height === right.height
 }

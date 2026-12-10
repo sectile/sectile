@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue';
-import { TemporalProvider, type TemporalFormatterOptions } from '@sectile/vue/temporal/temporal-provider';
-import { TimeField } from '@sectile/vue/temporal/time-field';
-import { DateTimeField } from '@sectile/vue/temporal/date-time-field';
-import { TimeRangeFieldRoot, TimeRangeFieldStartInput, TimeRangeFieldEndInput } from '@sectile/vue/temporal/time-range-field';
-import { DateTimeRangeFieldRoot, DateTimeRangeFieldStartInput, DateTimeRangeFieldEndInput } from '@sectile/vue/temporal/date-time-range-field';
-const formatting = shallowRef<TemporalFormatterOptions>({ locale: 'ko-KR', timeZone: 'Asia/Seoul' });
+import { shallowRef } from 'vue'
+import { TemporalProvider, type TemporalFormatterOptions } from '@sectile/vue/temporal/temporal-provider'
+import { TimeField } from '@sectile/vue/temporal/time-field'
+import { DateTimeField } from '@sectile/vue/temporal/date-time-field'
+import { TimeRangeFieldRoot, TimeRangeFieldStartInput, TimeRangeFieldEndInput } from '@sectile/vue/temporal/time-range-field'
+import { DateTimeRangeFieldRoot, DateTimeRangeFieldStartInput, DateTimeRangeFieldEndInput } from '@sectile/vue/temporal/date-time-range-field'
+const formatting = shallowRef<TemporalFormatterOptions>({ locale: 'ko-KR', timeZone: 'Asia/Seoul' })
 </script>
 
 <template>

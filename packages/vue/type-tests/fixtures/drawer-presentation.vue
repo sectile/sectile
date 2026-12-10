@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { shallowRef, useTemplateRef } from 'vue';
-import { DrawerRoot, DrawerContent } from '@sectile/vue/drawer';
-import type { DrawerRootProps, DrawerPresentation } from '@sectile/vue/drawer';
+import { shallowRef, useTemplateRef } from 'vue'
+import { DrawerRoot, DrawerContent } from '@sectile/vue/drawer'
+import type { DrawerRootProps, DrawerPresentation } from '@sectile/vue/drawer'
 
-const root = useTemplateRef<InstanceType<typeof DrawerRoot>>('root');
-const props = shallowRef<DrawerRootProps>({ presentation: 'inline', unmountOnExit: false });
-function acceptPlacement(placement: DrawerPresentation): string { return placement; }
-root.value?.requestClose();
+const root = useTemplateRef<InstanceType<typeof DrawerRoot>>('root')
+const props = shallowRef<DrawerRootProps>({ presentation: 'inline', unmountOnExit: false })
+function acceptPlacement(placement: DrawerPresentation): string { return placement }
+root.value?.requestClose()
 </script>
 
 <template>

@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   ComboboxContent,
   ComboboxEmpty,
   ComboboxInput,
   ComboboxItem,
   ComboboxRoot,
-} from '@sectile/vue/combobox';
+} from '@sectile/vue/combobox'
 const members = [
   { id: 'ada', label: 'Ada' },
   { id: 'grace', label: 'Grace' },
   { id: 'linus', label: 'Linus' },
-];
-const member = ref<string | null>(null);
-const search = ref('');
+]
+const member = ref<string | null>(null)
+const search = ref('')
 </script>
 
 <template>

@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   createDateRange,
   createDateValue,
   formatDateValue,
   type DateRange,
-} from '@sectile/temporal/date-field';
+} from '@sectile/temporal/date-field'
 import {
   DateRangeFieldEndInput,
   DateRangeFieldRoot,
   DateRangeFieldStartInput,
-} from '@sectile/vue/temporal/date-range-field';
+} from '@sectile/vue/temporal/date-range-field'
 const dates = ref<DateRange | null>(
   createDateRange(createDateValue(2026, 10, 3), createDateValue(2026, 10, 7)),
-);
+)
 </script>
 
 <template>

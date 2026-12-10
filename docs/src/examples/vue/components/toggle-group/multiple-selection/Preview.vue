@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { ToggleGroupItem, ToggleGroupRoot } from '@sectile/vue/toggle-group';
+import { ref } from 'vue'
+import { ToggleGroupItem, ToggleGroupRoot } from '@sectile/vue/toggle-group'
 
-const formats = ['bold', 'italic', 'underline', 'code'];
-const selected = ref<readonly string[]>(['bold']);
+const formats = ['bold', 'italic', 'underline', 'code']
+const selected = ref<readonly string[]>(['bold'])
 </script>
 
 <template>

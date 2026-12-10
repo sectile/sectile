@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   MultiThumbSliderRange,
   MultiThumbSliderRoot,
   MultiThumbSliderThumb,
   MultiThumbSliderTrack,
-} from '@sectile/vue/multi-thumb-slider';
-const thumbs = ['minimum', 'maximum'];
-const values = ref<readonly string[]>(['20', '80']);
+} from '@sectile/vue/multi-thumb-slider'
+const thumbs = ['minimum', 'maximum']
+const values = ref<readonly string[]>(['20', '80'])
 </script>
 
 <template>

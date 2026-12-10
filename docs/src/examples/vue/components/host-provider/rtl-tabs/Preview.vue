@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { HostProvider } from '@sectile/vue/host-provider';
-import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '@sectile/vue/tabs';
+import { ref } from 'vue'
+import { HostProvider } from '@sectile/vue/host-provider'
+import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '@sectile/vue/tabs'
 
-const direction = ref<'ltr' | 'rtl'>('rtl');
-const sections = ['Overview', 'Activity'];
-const selected = ref('Overview');
+const direction = ref<'ltr' | 'rtl'>('rtl')
+const sections = ['Overview', 'Activity']
+const selected = ref('Overview')
 </script>
 
 <template>

@@ -1,28 +1,28 @@
-import type { Result } from '@sectile/core';
+import type { Result } from '@sectile/core'
 import {
   createFacadeConnection,
   createSemanticController,
   type FacadeConnection,
   type SemanticController,
   type SemanticControllerOptions,
-} from '@sectile/core/adapter-runtime';
-import type { TemporalErrorCode } from '@sectile/temporal';
+} from '@sectile/core/adapter-runtime'
+import type { TemporalErrorCode } from '@sectile/temporal'
 
 interface DOMFacadeOptions {
-  readonly onUpdate?: () => void;
+  readonly onUpdate?: () => void
 }
 
 interface DOMSnapshotConnection {
-  getSnapshot(): { readonly state: unknown };
+  getSnapshot(): { readonly state: unknown }
 }
 
-export type DOMTemporalResult<T> = Result<T, TemporalErrorCode>;
-export type DOMTemporalController<State, Event, Effect> = SemanticController<State, Event, Effect, TemporalErrorCode>;
+export type DOMTemporalResult<T> = Result<T, TemporalErrorCode>
+export type DOMTemporalController<State, Event, Effect> = SemanticController<State, Event, Effect, TemporalErrorCode>
 
 export function createDOMTemporalController<State, Event, Command, Effect>(
   options: SemanticControllerOptions<State, Event, Command, Effect, TemporalErrorCode>,
 ): DOMTemporalResult<DOMTemporalController<State, Event, Effect>> {
-  return createSemanticController(options);
+  return createSemanticController(options)
 }
 
 export function createDOMTemporalFacadeConnection<
@@ -35,5 +35,5 @@ export function createDOMTemporalFacadeConnection<
   return createFacadeConnection<Options, Connection, TemporalErrorCode>(
     options,
     construct,
-  );
+  )
 }

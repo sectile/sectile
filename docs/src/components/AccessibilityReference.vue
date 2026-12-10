@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import DocsSection from './DocsSection.vue';
-import type { AccessibilityReference } from '../accessibility.js';
-import DocsTable from './DocsTable.vue';
+import DocsSection from './DocsSection.vue'
+import type { AccessibilityReference } from '../accessibility.js'
+import DocsTable from './DocsTable.vue'
 
-withDefaults(defineProps<{ reference: AccessibilityReference; id: string; level?: 2 | 3 }>(), { level: 2 });
+withDefaults(defineProps<{ reference: AccessibilityReference; id: string; level?: 2 | 3 }>(), { level: 2 })
 </script>
 
 <template>

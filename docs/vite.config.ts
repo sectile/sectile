@@ -1,5 +1,5 @@
-import vue from '@vitejs/plugin-vue';
-import { defineConfig } from 'vite';
+import vue from '@vitejs/plugin-vue'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   base: '/sectile/',
@@ -9,4 +9,4 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
   },
-});
+})

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   CascadeSelectRoot,
   CascadeSelectColumn,
@@ -7,24 +7,24 @@ import {
   CascadeSelectTrigger,
   CascadeSelectContent,
   CascadeSelectValue,
-} from '@sectile/vue/cascade-select';
+} from '@sectile/vue/cascade-select'
 
-const selected = ref<string | null>('seoul');
+const selected = ref<string | null>('seoul')
 const nodes = [
   { id: 'korea', parentID: null },
   { id: 'japan', parentID: null },
   { id: 'seoul', parentID: 'korea' },
   { id: 'busan', parentID: 'korea' },
   { id: 'tokyo', parentID: 'japan' },
-];
+]
 const labels: Record<string, string> = {
   korea: 'Korea',
   japan: 'Japan',
   seoul: 'Seoul',
   busan: 'Busan',
   tokyo: 'Tokyo',
-};
-const textValue = (id: string) => labels[id] ?? id;
+}
+const textValue = (id: string) => labels[id] ?? id
 </script>
 
 <template>

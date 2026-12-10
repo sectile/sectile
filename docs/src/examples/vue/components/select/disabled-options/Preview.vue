@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   SelectContent,
   SelectItem,
@@ -8,9 +8,9 @@ import {
   SelectTrigger,
   SelectValue,
   SelectViewport,
-} from '@sectile/vue/select';
-const methods = ['Standard', 'Express', 'Drone'];
-const method = ref<string | null>('Standard');
+} from '@sectile/vue/select'
+const methods = ['Standard', 'Express', 'Drone']
+const method = ref<string | null>('Standard')
 </script>
 
 <template>

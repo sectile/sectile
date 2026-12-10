@@ -1,127 +1,127 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import { readFile } from 'node:fs/promises';
-import domManifest from '@sectile/dom/package.json' with { type: 'json' };
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFile } from 'node:fs/promises'
+import domManifest from '@sectile/dom/package.json' with { type: 'json' }
 
-const readPackage = async (relativePath) => JSON.parse(await readFile(new URL(relativePath, import.meta.url), 'utf8'));
+const readPackage = async (relativePath) => JSON.parse(await readFile(new URL(relativePath, import.meta.url), 'utf8'))
 
 test('Vue exposes every public DOM component family', async () => {
   const [domPackage, vuePackage] = await Promise.all([
     domManifest,
     readPackage('../package.json'),
-  ]);
+  ])
   // Host infrastructure subpaths are not component families.
-  const ignored = new Set(['.', './package.json', './attributes', './stylesheet', './layout-basis', './layout-motion', './focus-visibility', './scroll-spy', './appearance', './layer-host', './form', './identity', './position', './presence', './tabular', './virtual', './temporal/format']);
-  const domSubpaths = Object.keys(domPackage.exports).filter((subpath) => !ignored.has(subpath));
-  const missing = domSubpaths.filter((subpath) => vuePackage.exports[subpath] === undefined);
+  const ignored = new Set(['.', './package.json', './attributes', './stylesheet', './layout-basis', './layout-motion', './focus-visibility', './scroll-spy', './appearance', './layer-host', './form', './identity', './position', './presence', './tabular', './virtual', './temporal/format'])
+  const domSubpaths = Object.keys(domPackage.exports).filter((subpath) => !ignored.has(subpath))
+  const missing = domSubpaths.filter((subpath) => vuePackage.exports[subpath] === undefined)
 
-  assert.deepEqual(missing, []);
-  assert.equal(vuePackage.exports['./presence'], undefined);
-  assert.equal(vuePackage.exports['./tabular'], undefined);
-  assert.notEqual(vuePackage.exports['./data-table'], undefined);
-  assert.notEqual(vuePackage.exports['./data-grid'], undefined);
-  assert.notEqual(vuePackage.exports['./data-tree-grid'], undefined);
-});
+  assert.deepEqual(missing, [])
+  assert.equal(vuePackage.exports['./presence'], undefined)
+  assert.equal(vuePackage.exports['./tabular'], undefined)
+  assert.notEqual(vuePackage.exports['./data-table'], undefined)
+  assert.notEqual(vuePackage.exports['./data-grid'], undefined)
+  assert.notEqual(vuePackage.exports['./data-tree-grid'], undefined)
+})
 
 test('Form is exposed only through its optional subpath', async () => {
-  const vuePackage = await readPackage('../package.json');
-  assert.equal(vuePackage.dependencies?.['@sectile/form'], undefined);
-  assert.match(vuePackage.peerDependencies?.['@sectile/form'] ?? '', /^workspace:\^\d+\.\d+\.\d+$/u);
-  assert.equal(vuePackage.peerDependenciesMeta?.['@sectile/form']?.optional, true);
+  const vuePackage = await readPackage('../package.json')
+  assert.equal(vuePackage.dependencies?.['@sectile/form'], undefined)
+  assert.match(vuePackage.peerDependencies?.['@sectile/form'] ?? '', /^workspace:\^\d+\.\d+\.\d+$/u)
+  assert.equal(vuePackage.peerDependenciesMeta?.['@sectile/form']?.optional, true)
 
-  const rootModule = await import('../.verification-dist/index.js');
-  assert.equal(rootModule.FormRoot, undefined);
-  assert.equal(rootModule.useFormControl, undefined);
-  assert.equal(rootModule.FileInputRoot, undefined);
-  assert.equal(rootModule.useFileUpload, undefined);
+  const rootModule = await import('../.verification-dist/index.js')
+  assert.equal(rootModule.FormRoot, undefined)
+  assert.equal(rootModule.useFormControl, undefined)
+  assert.equal(rootModule.FileInputRoot, undefined)
+  assert.equal(rootModule.useFileUpload, undefined)
 
-  const formModule = await import('../.verification-dist/form.js');
-  assert.equal(typeof formModule.FormRoot, 'object');
-  assert.equal(typeof formModule.useFormControl, 'function');
-  const fileModule = await import('../.verification-dist/form/file-input.js');
-  const uploadModule = await import('../.verification-dist/form/file-upload.js');
-  assert.equal(typeof uploadModule.useFileUpload, 'function');
-  for (const name of ['FileInputRoot', 'FileInputInput', 'FileInputTrigger', 'FileInputClear', 'FileInputDropzone']) assert.equal(typeof fileModule[name], 'object');
-});
+  const formModule = await import('../.verification-dist/form.js')
+  assert.equal(typeof formModule.FormRoot, 'object')
+  assert.equal(typeof formModule.useFormControl, 'function')
+  const fileModule = await import('../.verification-dist/form/file-input.js')
+  const uploadModule = await import('../.verification-dist/form/file-upload.js')
+  assert.equal(typeof uploadModule.useFileUpload, 'function')
+  for (const name of ['FileInputRoot', 'FileInputInput', 'FileInputTrigger', 'FileInputClear', 'FileInputDropzone']) assert.equal(typeof fileModule[name], 'object')
+})
 
 test('Chart is exposed only through its optional subpath', async () => {
-  const vuePackage = await readPackage('../package.json');
-  assert.equal(vuePackage.dependencies?.['@sectile/chart'], undefined);
-  assert.match(vuePackage.peerDependencies?.['@sectile/chart'] ?? '', /^workspace:\^\d+\.\d+\.\d+$/u);
-  assert.equal(vuePackage.peerDependenciesMeta?.['@sectile/chart']?.optional, true);
+  const vuePackage = await readPackage('../package.json')
+  assert.equal(vuePackage.dependencies?.['@sectile/chart'], undefined)
+  assert.match(vuePackage.peerDependencies?.['@sectile/chart'] ?? '', /^workspace:\^\d+\.\d+\.\d+$/u)
+  assert.equal(vuePackage.peerDependenciesMeta?.['@sectile/chart']?.optional, true)
 
-  const rootModule = await import('../.verification-dist/index.js');
-  assert.equal(rootModule.ChartRoot, undefined);
-  assert.equal(rootModule.useChart, undefined);
-  assert.equal(rootModule.createChartComponents, undefined);
+  const rootModule = await import('../.verification-dist/index.js')
+  assert.equal(rootModule.ChartRoot, undefined)
+  assert.equal(rootModule.useChart, undefined)
+  assert.equal(rootModule.createChartComponents, undefined)
 
-  const chartModule = await import('../.verification-dist/chart.js');
-  assert.equal(typeof chartModule.ChartRoot, 'object');
-  assert.equal(typeof chartModule.ChartLine, 'object');
-  assert.equal(typeof chartModule.useChart, 'function');
-  assert.equal(typeof chartModule.createChartComponents, 'function');
-  const chartSource = await readFile(new URL('../.verification-dist/chart.js', import.meta.url), 'utf8');
-  assert.match(chartSource, /@sectile\/chart/);
-  assert.match(chartSource, /@sectile\/dom\/chart/);
-});
+  const chartModule = await import('../.verification-dist/chart.js')
+  assert.equal(typeof chartModule.ChartRoot, 'object')
+  assert.equal(typeof chartModule.ChartLine, 'object')
+  assert.equal(typeof chartModule.useChart, 'function')
+  assert.equal(typeof chartModule.createChartComponents, 'function')
+  const chartSource = await readFile(new URL('../.verification-dist/chart.js', import.meta.url), 'utf8')
+  assert.match(chartSource, /@sectile\/chart/)
+  assert.match(chartSource, /@sectile\/dom\/chart/)
+})
 
 test('Tabular is exposed only through its optional subpath', async () => {
-  const vuePackage = await readPackage('../package.json');
-  assert.equal(vuePackage.dependencies?.['@sectile/tabular'], undefined);
-  assert.match(vuePackage.peerDependencies?.['@sectile/tabular'] ?? '', /^workspace:\^\d+\.\d+\.\d+$/u);
-  assert.equal(vuePackage.peerDependenciesMeta?.['@sectile/tabular']?.optional, true);
+  const vuePackage = await readPackage('../package.json')
+  assert.equal(vuePackage.dependencies?.['@sectile/tabular'], undefined)
+  assert.match(vuePackage.peerDependencies?.['@sectile/tabular'] ?? '', /^workspace:\^\d+\.\d+\.\d+$/u)
+  assert.equal(vuePackage.peerDependenciesMeta?.['@sectile/tabular']?.optional, true)
 
-  const rootModule = await import('../.verification-dist/index.js');
-  assert.equal(rootModule.useDataTable, undefined);
-  assert.equal(rootModule.useDataGrid, undefined);
-  assert.equal(rootModule.useDataTreeGrid, undefined);
+  const rootModule = await import('../.verification-dist/index.js')
+  assert.equal(rootModule.useDataTable, undefined)
+  assert.equal(rootModule.useDataGrid, undefined)
+  assert.equal(rootModule.useDataTreeGrid, undefined)
 
-  assert.equal(vuePackage.exports['./tabular'], undefined);
-  assert.equal(typeof (await import('../.verification-dist/tabular/data-table.js')).useDataTable, 'function');
-  assert.equal(typeof (await import('../.verification-dist/tabular/data-grid.js')).useDataGrid, 'function');
-  assert.equal(typeof (await import('../.verification-dist/tabular/data-tree-grid.js')).useDataTreeGrid, 'function');
-});
+  assert.equal(vuePackage.exports['./tabular'], undefined)
+  assert.equal(typeof (await import('../.verification-dist/tabular/data-table.js')).useDataTable, 'function')
+  assert.equal(typeof (await import('../.verification-dist/tabular/data-grid.js')).useDataGrid, 'function')
+  assert.equal(typeof (await import('../.verification-dist/tabular/data-tree-grid.js')).useDataTreeGrid, 'function')
+})
 
 test('virtualization is exposed only through its optional subpath', async () => {
-  const vuePackage = await readPackage('../package.json');
-  assert.equal(vuePackage.dependencies?.['@sectile/virtual'], undefined);
-  assert.match(vuePackage.peerDependencies?.['@sectile/virtual'] ?? '', /^workspace:\^\d+\.\d+\.\d+$/u);
-  assert.equal(vuePackage.peerDependenciesMeta?.['@sectile/virtual']?.optional, true);
+  const vuePackage = await readPackage('../package.json')
+  assert.equal(vuePackage.dependencies?.['@sectile/virtual'], undefined)
+  assert.match(vuePackage.peerDependencies?.['@sectile/virtual'] ?? '', /^workspace:\^\d+\.\d+\.\d+$/u)
+  assert.equal(vuePackage.peerDependenciesMeta?.['@sectile/virtual']?.optional, true)
 
-  const rootModule = await import('../.verification-dist/index.js');
-  assert.equal(rootModule.VirtualList, undefined);
-  assert.equal(rootModule.useVirtualizer, undefined);
+  const rootModule = await import('../.verification-dist/index.js')
+  assert.equal(rootModule.VirtualList, undefined)
+  assert.equal(rootModule.useVirtualizer, undefined)
 
-  assert.equal(vuePackage.exports['./virtual'], undefined);
-  assert.equal(typeof (await import('../.verification-dist/virtual-list.js')).VirtualList, 'object');
-  assert.equal(typeof (await import('../.verification-dist/virtual-core.js')).useVirtualizer, 'function');
-});
+  assert.equal(vuePackage.exports['./virtual'], undefined)
+  assert.equal(typeof (await import('../.verification-dist/virtual-list.js')).VirtualList, 'object')
+  assert.equal(typeof (await import('../.verification-dist/virtual-core.js')).useVirtualizer, 'function')
+})
 
 test('temporal controls are exposed only through their optional subpath', async () => {
-  const vuePackage = await readPackage('../package.json');
-  assert.equal(vuePackage.dependencies?.['@sectile/temporal'], undefined);
-  assert.match(vuePackage.peerDependencies?.['@sectile/temporal'] ?? '', /^workspace:\^\d+\.\d+\.\d+$/u);
-  assert.equal(vuePackage.peerDependenciesMeta?.['@sectile/temporal']?.optional, true);
+  const vuePackage = await readPackage('../package.json')
+  assert.equal(vuePackage.dependencies?.['@sectile/temporal'], undefined)
+  assert.match(vuePackage.peerDependencies?.['@sectile/temporal'] ?? '', /^workspace:\^\d+\.\d+\.\d+$/u)
+  assert.equal(vuePackage.peerDependenciesMeta?.['@sectile/temporal']?.optional, true)
 
-  const rootModule = await import('../.verification-dist/index.js');
-  assert.equal(rootModule.DateField, undefined);
-  assert.equal(rootModule.CalendarRoot, undefined);
-  assert.equal(rootModule.TemporalProvider, undefined);
+  const rootModule = await import('../.verification-dist/index.js')
+  assert.equal(rootModule.DateField, undefined)
+  assert.equal(rootModule.CalendarRoot, undefined)
+  assert.equal(rootModule.TemporalProvider, undefined)
 
-  assert.equal(vuePackage.exports['./temporal'], undefined);
-  assert.equal(typeof (await import('../.verification-dist/temporal/date-field.js')).DateField, 'object');
-  assert.equal(typeof (await import('../.verification-dist/temporal/calendar.js')).CalendarRoot, 'object');
-  assert.equal(typeof (await import('../.verification-dist/temporal/temporal-provider.js')).TemporalProvider, 'object');
-});
+  assert.equal(vuePackage.exports['./temporal'], undefined)
+  assert.equal(typeof (await import('../.verification-dist/temporal/date-field.js')).DateField, 'object')
+  assert.equal(typeof (await import('../.verification-dist/temporal/calendar.js')).CalendarRoot, 'object')
+  assert.equal(typeof (await import('../.verification-dist/temporal/temporal-provider.js')).TemporalProvider, 'object')
+})
 
 test('base Tabular profiles are complete and remain Virtual-free', async () => {
-  const vuePackage = await readPackage('../package.json');
+  const vuePackage = await readPackage('../package.json')
   for (const profile of ['data-table', 'data-grid', 'data-tree-grid']) {
-    const target = vuePackage.exports[`./${profile}`].import.replace('./dist/', '../.verification-dist/');
-    const source = await readFile(new URL(target, import.meta.url), 'utf8');
-    assert.doesNotMatch(source, /@sectile\/virtual|\.\/virtual\.js/);
-    const module = await import(target);
-    assert.equal(module[`${profile === 'data-table' ? 'DataTable' : profile === 'data-grid' ? 'DataGrid' : 'DataTreeGrid'}Loading`], undefined);
-    assert.equal(module[profile === 'data-table' ? 'useDataTableSource' : profile === 'data-grid' ? 'useDataGridSource' : 'useDataTreeGridSource'], undefined);
+    const target = vuePackage.exports[`./${profile}`].import.replace('./dist/', '../.verification-dist/')
+    const source = await readFile(new URL(target, import.meta.url), 'utf8')
+    assert.doesNotMatch(source, /@sectile\/virtual|\.\/virtual\.js/)
+    const module = await import(target)
+    assert.equal(module[`${profile === 'data-table' ? 'DataTable' : profile === 'data-grid' ? 'DataGrid' : 'DataTreeGrid'}Loading`], undefined)
+    assert.equal(module[profile === 'data-table' ? 'useDataTableSource' : profile === 'data-grid' ? 'useDataGridSource' : 'useDataTreeGridSource'], undefined)
   }
-});
+})

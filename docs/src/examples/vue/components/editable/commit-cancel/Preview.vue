@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   EditableArea,
   EditableCancelTrigger,
@@ -8,8 +8,8 @@ import {
   EditablePreview,
   EditableRoot,
   EditableSubmitTrigger,
-} from '@sectile/vue/editable';
-const name = ref('Reception delivery');
+} from '@sectile/vue/editable'
+const name = ref('Reception delivery')
 </script>
 
 <template>

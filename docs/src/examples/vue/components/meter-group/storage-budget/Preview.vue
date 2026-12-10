@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   MeterGroupIndicator,
   MeterGroupItem,
@@ -10,16 +10,16 @@ import {
   MeterGroupSegment,
   MeterGroupTrack,
   MeterGroupValueText,
-} from '@sectile/vue/meter-group';
+} from '@sectile/vue/meter-group'
 
 const items = ref([
   { id: 'documents', label: 'Documents', value: 24 },
   { id: 'media', label: 'Media', value: 36 },
-]);
+])
 function toggleMedia() {
   items.value = items.value.map((item) =>
     item.id === 'media' ? { ...item, value: item.value === 36 ? 48 : 36 } : item,
-  );
+  )
 }
 </script>
 

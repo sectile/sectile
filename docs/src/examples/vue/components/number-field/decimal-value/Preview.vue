@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { NumberField } from '@sectile/vue/number-field';
-const amount = ref<string | null>('12.5');
+import { ref } from 'vue'
+import { NumberField } from '@sectile/vue/number-field'
+const amount = ref<string | null>('12.5')
 </script>
 
 <template>

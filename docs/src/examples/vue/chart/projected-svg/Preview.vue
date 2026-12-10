@@ -1,29 +1,29 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue';
-import { useChart } from '@sectile/vue/chart';
-import type { ChartDefinition } from '@sectile/chart/definition';
+import { computed, ref, useId } from 'vue'
+import { useChart } from '@sectile/vue/chart'
+import type { ChartDefinition } from '@sectile/chart/definition'
 
-type Mode = 'line' | 'scatter' | 'bar' | 'heatmap' | 'pie' | 'donut';
+type Mode = 'line' | 'scatter' | 'bar' | 'heatmap' | 'pie' | 'donut'
 type Shape =
   | { kind: 'line'; points: string }
   | { kind: 'point'; x: number; y: number }
   | { kind: 'rectangle'; x: number; y: number; width: number; height: number; intensity: number }
-  | { kind: 'arc'; path: string };
-const mode = ref<Mode>('line');
-const revised = ref(false);
-const stepped = ref(false);
-const clipID = useId();
-const day = 86_400_000;
-const monday = Date.UTC(2026, 10, 30);
-const deployment = { start: monday + 1.5 * day, end: monday + 2.75 * day };
-const target = 20;
+  | { kind: 'arc'; path: string }
+const mode = ref<Mode>('line')
+const revised = ref(false)
+const stepped = ref(false)
+const clipID = useId()
+const day = 86_400_000
+const monday = Date.UTC(2026, 10, 30)
+const deployment = { start: monday + 1.5 * day, end: monday + 2.75 * day }
+const target = 20
 const deliveries = computed(() => [
   { id: 'mon', day: 1, label: 'Monday', count: 12 },
   { id: 'tue', day: 2, label: 'Tuesday', count: 18 },
   { id: 'wed', day: 3, label: 'Wednesday', count: revised.value ? 26 : 14 },
   { id: 'thu', day: 4, label: 'Thursday', count: 24 },
   { id: 'fri', day: 5, label: 'Friday', count: 20 },
-]);
+])
 const definition = computed<ChartDefinition<(typeof deliveries.value)[number], string>>(() => {
   if (mode.value === 'pie' || mode.value === 'donut')
     return {
@@ -38,7 +38,7 @@ const definition = computed<ChartDefinition<(typeof deliveries.value)[number], s
           ...(mode.value === 'donut' ? { innerRadius: 0.6 } : {}),
         },
       ],
-    };
+    }
   return {
     coordinate: {
       kind: 'cartesian',
@@ -86,62 +86,62 @@ const definition = computed<ChartDefinition<(typeof deliveries.value)[number], s
         ...(mode.value === 'heatmap' ? { valueField: 'count' } : {}),
       },
     ],
-  };
-});
-const chart = useChart({ definition, viewCapabilities: () => mode.value === 'line' ? [{ axisID: 'day', minimumSpan: day }] : [] });
+  }
+})
+const chart = useChart({ definition, viewCapabilities: () => mode.value === 'line' ? [{ axisID: 'day', minimumSpan: day }] : [] })
 const projection = computed(() => {
   // The snapshot invalidates drawing when the controller accepts a definition update.
-  void chart.snapshot.value;
+  void chart.snapshot.value
   return chart.controller.project({
     viewport: { width: 360, height: 220 },
     insets: { top: 16, right: 16, bottom: 16, left: 16 },
-  });
-});
-const layout = computed(() => projection.value.ok ? projection.value.value.layout : undefined);
+  })
+})
+const layout = computed(() => projection.value.ok ? projection.value.value.layout : undefined)
 const guides = computed(() => {
-  const current = layout.value;
-  if (current === undefined || mode.value !== 'line') return null;
-  const time = current.axes.find(({ axis }) => axis.id === 'day');
-  const count = current.axes.find(({ axis }) => axis.id === 'count');
-  if (time?.axis.domain.kind !== 'temporal' || count?.axis.domain.kind !== 'numeric') return null;
-  const { plot } = current;
-  const targetDomain = count.axis.domain;
-  const threshold = target >= targetDomain.minimum && target <= targetDomain.maximum ? count.scale.normalize(target) : null;
-  const start = Math.max(deployment.start, time.axis.domain.minimum);
-  const end = Math.min(deployment.end, time.axis.domain.maximum);
-  const x = start < end ? time.scale.normalize(start) : null;
-  const right = start < end ? time.scale.normalize(end) : null;
+  const current = layout.value
+  if (current === undefined || mode.value !== 'line') return null
+  const time = current.axes.find(({ axis }) => axis.id === 'day')
+  const count = current.axes.find(({ axis }) => axis.id === 'count')
+  if (time?.axis.domain.kind !== 'temporal' || count?.axis.domain.kind !== 'numeric') return null
+  const { plot } = current
+  const targetDomain = count.axis.domain
+  const threshold = target >= targetDomain.minimum && target <= targetDomain.maximum ? count.scale.normalize(target) : null
+  const start = Math.max(deployment.start, time.axis.domain.minimum)
+  const end = Math.min(deployment.end, time.axis.domain.maximum)
+  const x = start < end ? time.scale.normalize(start) : null
+  const right = start < end ? time.scale.normalize(end) : null
   return {
     plot,
     threshold,
     band: x === null || right === null ? null : { x, width: right - x, clipped: start !== deployment.start || end !== deployment.end },
-  };
-});
+  }
+})
 const shapes = computed(() => {
-  if (!projection.value.ok) return [];
+  if (!projection.value.ok) return []
   return projection.value.value.batches.flatMap<Shape>((batch) => {
     if (batch.type === 'polyline') {
       if (batch.draw !== undefined) {
-        const segments = batch.draw.segments;
+        const segments = batch.draw.segments
         return Array.from({ length: segments.length / 4 }, (_, index) => {
-          const at = index * 4;
-          return { kind: 'line' as const, points: `${segments[at]},${segments[at + 1]} ${segments[at + 2]},${segments[at + 3]}` };
-        });
+          const at = index * 4
+          return { kind: 'line' as const, points: `${segments[at]},${segments[at + 1]} ${segments[at + 2]},${segments[at + 3]}` }
+        })
       }
       return Array.from(batch.offsets.slice(0, -1), (start, index) => ({
         kind: 'line' as const,
         points: Array.from({ length: (batch.offsets[index + 1] ?? start) - start }, (_, offset) => {
-          const point = (start + offset) * 2;
-          return `${batch.positions[point]},${batch.positions[point + 1]}`;
+          const point = (start + offset) * 2
+          return `${batch.positions[point]},${batch.positions[point + 1]}`
         }).join(' '),
-      }));
+      }))
     }
     if (batch.type === 'point') {
       return Array.from(batch.identityIndices, (_, index) => ({
         kind: 'point' as const,
         x: batch.positions[index * 2] ?? 0,
         y: batch.positions[index * 2 + 1] ?? 0,
-      }));
+      }))
     }
     if (batch.type === 'rectangle') {
       return Array.from(batch.identityIndices, (_, index) => ({
@@ -151,7 +151,7 @@ const shapes = computed(() => {
         width: batch.rectangles[index * 4 + 2] ?? 0,
         height: batch.rectangles[index * 4 + 3] ?? 0,
         intensity: 1,
-      }));
+      }))
     }
     if (batch.type === 'cell') {
       return Array.from(batch.identityIndices, (_, index) => ({
@@ -161,29 +161,29 @@ const shapes = computed(() => {
         width: batch.cells[index * 5 + 2] ?? 0,
         height: batch.cells[index * 5 + 3] ?? 0,
         intensity: Math.max(0.25, Math.min(1, (batch.cells[index * 5 + 4] ?? 0) / 30)),
-      }));
+      }))
     }
     if (batch.type === 'arc') {
       return Array.from(batch.identityIndices, (_, index) => {
-        const offset = index * 6;
+        const offset = index * 6
         const [cx = 0, cy = 0, inner = 0, outer = 0, start = 0, end = 0] = batch.arcs.slice(
           offset,
           offset + 6,
-        );
+        )
         const point = (radius: number, angle: number) =>
-          `${cx + radius * Math.cos(angle)},${cy + radius * Math.sin(angle)}`;
-        const large = end - start > Math.PI ? 1 : 0;
-        const outside = `M ${point(outer, start)} A ${outer},${outer} 0 ${large} 1 ${point(outer, end)}`;
+          `${cx + radius * Math.cos(angle)},${cy + radius * Math.sin(angle)}`
+        const large = end - start > Math.PI ? 1 : 0
+        const outside = `M ${point(outer, start)} A ${outer},${outer} 0 ${large} 1 ${point(outer, end)}`
         const inside =
           inner > 0
             ? `L ${point(inner, end)} A ${inner},${inner} 0 ${large} 0 ${point(inner, start)}`
-            : `L ${cx},${cy}`;
-        return { kind: 'arc' as const, path: `${outside} ${inside} Z` };
-      });
+            : `L ${cx},${cy}`
+        return { kind: 'arc' as const, path: `${outside} ${inside} Z` }
+      })
     }
-    return [];
-  });
-});
+    return []
+  })
+})
 </script>
 
 <template>

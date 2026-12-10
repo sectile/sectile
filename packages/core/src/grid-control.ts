@@ -9,7 +9,7 @@ export {
   type GridState,
   type GridStateInput,
   type GridUpdate,
-} from './internal/composites/grid-control.composite.js';
+} from './internal/composites/grid-control.composite.js'
 
-export type { Grid } from './structures/grid.js';
-export type { Result, StableID } from './shared.js';
+export type { Grid } from './structures/grid.js'
+export type { Result, StableID } from './shared.js'

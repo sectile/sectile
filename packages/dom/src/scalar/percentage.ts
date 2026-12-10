@@ -1,5 +1,5 @@
-import { formatExactRatioPercentage, type ExactRatio } from '@sectile/core/range';
+import { formatExactRatioPercentage, type ExactRatio } from '@sectile/core/range'
 
 export function formatExactPercentage(ratio: ExactRatio): string {
-  return formatExactRatioPercentage(ratio);
+  return formatExactRatioPercentage(ratio)
 }

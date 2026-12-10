@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { createDateValue, formatDateValue, type DateValue } from '@sectile/temporal/date-field';
+import { ref } from 'vue'
+import { createDateValue, formatDateValue, type DateValue } from '@sectile/temporal/date-field'
 import {
   YearPickerRoot,
   YearPickerContent,
@@ -10,10 +10,10 @@ import {
   YearPickerNextPage,
   YearPickerTrigger,
   YearPickerInput,
-} from '@sectile/vue/temporal/year-picker';
+} from '@sectile/vue/temporal/year-picker'
 
-const reference = createDateValue(2026, 10, 3);
-const selected = ref<DateValue | null>(createDateValue(2026, 1, 1));
+const reference = createDateValue(2026, 10, 3)
+const selected = ref<DateValue | null>(createDateValue(2026, 1, 1))
 </script>
 
 <template>

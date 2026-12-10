@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Primitive } from '@sectile/vue/primitive';
-defineProps<{ headers: readonly string[]; rows: readonly (readonly string[])[] }>();
+import { Primitive } from '@sectile/vue/primitive'
+defineProps<{ headers: readonly string[]; rows: readonly (readonly string[])[] }>()
 </script>
 
 <template>

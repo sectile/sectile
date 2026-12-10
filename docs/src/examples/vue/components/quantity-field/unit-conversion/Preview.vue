@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { ref, useId } from 'vue';
+import { ref, useId } from 'vue'
 import {
   createStandardQuantityPolicies,
   QuantityFieldInput,
   QuantityFieldRoot,
   QuantityFieldUnitSelect,
-} from '@sectile/vue/quantity-field';
+} from '@sectile/vue/quantity-field'
 
-const policies = createStandardQuantityPolicies('metre', 'metric');
-const quantity = ref<{ value: string; unit: string } | null>({ value: '1.5', unit: 'metre' });
-const displayUnit = ref('centimetre');
-const inputID = useId();
+const policies = createStandardQuantityPolicies('metre', 'metric')
+const quantity = ref<{ value: string; unit: string } | null>({ value: '1.5', unit: 'metre' })
+const displayUnit = ref('centimetre')
+const inputID = useId()
 </script>
 
 <template>

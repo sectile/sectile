@@ -1,9 +1,9 @@
-import { validateStableID } from '@sectile/core/identity';
-import { failResult, okResult, type SectileError } from '@sectile/core/result';
-import type { TabularErrorCode, TabularLimits, TabularResult } from './tabular.contracts.js';
+import { validateStableID } from '@sectile/core/identity'
+import { failResult, okResult, type SectileError } from '@sectile/core/result'
+import type { TabularErrorCode, TabularLimits, TabularResult } from './tabular.contracts.js'
 
 export function ok<T>(value: T): TabularResult<T> {
-  return okResult<T, TabularErrorCode>(value);
+  return okResult<T, TabularErrorCode>(value)
 }
 
 export function fail<T = never>(
@@ -12,14 +12,14 @@ export function fail<T = never>(
   message: string,
   details?: Readonly<Record<string, unknown>>,
 ): TabularResult<T> {
-  return failResult<T, TabularErrorCode>(errorClass, code, message, details);
+  return failResult<T, TabularErrorCode>(errorClass, code, message, details)
 }
 
 export function nextRevision(value: number): TabularResult<number> {
-  const next = value + 1;
+  const next = value + 1
   return value >= 0 && Number.isSafeInteger(next)
     ? ok(next)
-    : fail('resource-rejection', 'revision-ceiling-reached', 'Revision exhausted.');
+    : fail('resource-rejection', 'revision-ceiling-reached', 'Revision exhausted.')
 }
 
 export function validateID(
@@ -27,15 +27,15 @@ export function validateID(
   label: string,
   limits: Pick<TabularLimits, 'maxIDCodeUnits'>,
 ): SectileError<TabularErrorCode> | null {
-  const error = validateStableID(value as string, limits.maxIDCodeUnits);
-  if (error === null) return null;
+  const error = validateStableID(value as string, limits.maxIDCodeUnits)
+  if (error === null) return null
   if (error.code !== 'id-code-unit-ceiling-exceeded') {
     return Object.freeze({
       class: 'construction',
       code: 'invalid-id',
       message: `${label} must be a non-empty well-formed string.`,
       details: Object.freeze({ label }),
-    });
+    })
   }
   return Object.freeze({
     class: 'resource-rejection',
@@ -46,5 +46,5 @@ export function validateID(
       actual: typeof value === 'string' ? value.length : 0,
       ceiling: limits.maxIDCodeUnits,
     }),
-  });
+  })
 }

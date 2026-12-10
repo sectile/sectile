@@ -7,20 +7,20 @@ import {
   hosts,
   type ExampleArea,
   type ExampleHost,
-} from './examples/catalog.ts';
+} from './examples/catalog.ts'
 
-export type DocsRouteKind = 'home' | 'host' | 'area' | 'example' | 'guide' | 'component';
+export type DocsRouteKind = 'home' | 'host' | 'area' | 'example' | 'guide' | 'component'
 
 export interface DocsRoute {
-  readonly path: string;
-  readonly label: string;
-  readonly title: string;
-  readonly kind: DocsRouteKind;
-  readonly host?: ExampleHost;
-  readonly area?: ExampleArea;
-  readonly exampleId?: string;
-  readonly guide?: 'getting-started' | 'styling' | 'state' | 'accessibility';
-  readonly subject?: string;
+  readonly path: string
+  readonly label: string
+  readonly title: string
+  readonly kind: DocsRouteKind
+  readonly host?: ExampleHost
+  readonly area?: ExampleArea
+  readonly exampleId?: string
+  readonly guide?: 'getting-started' | 'styling' | 'state' | 'accessibility'
+  readonly subject?: string
 }
 
 const hostRoutes: readonly DocsRoute[] = hosts.map((host) => ({
@@ -29,7 +29,7 @@ const hostRoutes: readonly DocsRoute[] = hosts.map((host) => ({
   title: `${host.label} documentation`,
   kind: 'host',
   host: host.id,
-}));
+}))
 
 const areaRoutes: readonly DocsRoute[] = hosts.flatMap((host) => areas.map((area) => ({
   path: `/${host.id}/${area.id}`,
@@ -38,7 +38,7 @@ const areaRoutes: readonly DocsRoute[] = hosts.flatMap((host) => areas.map((area
   kind: 'area' as const,
   host: host.id,
   area: area.id,
-})));
+})))
 
 const exampleRoutes: readonly DocsRoute[] = examples.map((example) => ({
   path: examplePath(example),
@@ -48,7 +48,7 @@ const exampleRoutes: readonly DocsRoute[] = examples.map((example) => ({
   host: example.host,
   area: example.area,
   exampleId: example.id,
-}));
+}))
 
 export const routes: readonly DocsRoute[] = [
   { path: '/', label: 'Overview', title: 'Sectile documentation', kind: 'home', host: 'vue' },
@@ -60,4 +60,4 @@ export const routes: readonly DocsRoute[] = [
   ...components.map((component): DocsRoute => ({ path: componentPath(component.subject), label: component.subject, title: component.subject, kind: 'component', host: 'vue', area: 'components', subject: component.subject })),
   ...areaRoutes,
   ...exampleRoutes,
-];
+]

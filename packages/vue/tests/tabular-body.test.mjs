@@ -1,24 +1,24 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import { createTestWindow } from './happy-dom.mjs';
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createTestWindow } from './happy-dom.mjs'
 
-const browserWindow = createTestWindow({ url: 'https://sectile.dev/' });
-Object.assign(globalThis, { window: browserWindow, document: browserWindow.document, Node: browserWindow.Node, Element: browserWindow.Element, HTMLElement: browserWindow.HTMLElement, HTMLTableElement: browserWindow.HTMLTableElement, HTMLTableCellElement: browserWindow.HTMLTableCellElement, HTMLInputElement: browserWindow.HTMLInputElement, HTMLSelectElement: browserWindow.HTMLSelectElement, HTMLTextAreaElement: browserWindow.HTMLTextAreaElement, SVGElement: browserWindow.SVGElement, Event: browserWindow.Event, MouseEvent: browserWindow.MouseEvent, KeyboardEvent: browserWindow.KeyboardEvent, AbortController: browserWindow.AbortController, MutationObserver: browserWindow.MutationObserver, ResizeObserver: browserWindow.ResizeObserver });
-const { createApp, h, nextTick, shallowRef } = await import('vue');
+const browserWindow = createTestWindow({ url: 'https://sectile.dev/' })
+Object.assign(globalThis, { window: browserWindow, document: browserWindow.document, Node: browserWindow.Node, Element: browserWindow.Element, HTMLElement: browserWindow.HTMLElement, HTMLTableElement: browserWindow.HTMLTableElement, HTMLTableCellElement: browserWindow.HTMLTableCellElement, HTMLInputElement: browserWindow.HTMLInputElement, HTMLSelectElement: browserWindow.HTMLSelectElement, HTMLTextAreaElement: browserWindow.HTMLTextAreaElement, SVGElement: browserWindow.SVGElement, Event: browserWindow.Event, MouseEvent: browserWindow.MouseEvent, KeyboardEvent: browserWindow.KeyboardEvent, AbortController: browserWindow.AbortController, MutationObserver: browserWindow.MutationObserver, ResizeObserver: browserWindow.ResizeObserver })
+const { createApp, h, nextTick, shallowRef } = await import('vue')
 const {
   useDataTable,
   createDataTableComponents,
-} = await import('../.verification-dist/tabular/data-table.js');
-const { CheckboxIndicator, CheckboxRoot } = await import('../.verification-dist/checkbox.js');
-const gridAPI = await import('../.verification-dist/tabular/data-grid.js');
-const treeGridAPI = await import('../.verification-dist/tabular/data-tree-grid.js');
+} = await import('../.verification-dist/tabular/data-table.js')
+const { CheckboxIndicator, CheckboxRoot } = await import('../.verification-dist/checkbox.js')
+const gridAPI = await import('../.verification-dist/tabular/data-grid.js')
+const treeGridAPI = await import('../.verification-dist/tabular/data-tree-grid.js')
 
-const columns = [{ id: 'name' }, { id: 'role' }];
+const columns = [{ id: 'name' }, { id: 'role' }]
 
 test('automatic Body renders accepted rows and supplies row identity to nested parts', async () => {
-  let source;
-  const selection = shallowRef({ kind: 'explicit-rows', rowIDs: [] });
-  const rowAttributes = shallowRef({ class: 'shipment-row', rowID: 'forged', 'data-row-id': 'forged', as: 'section', asChild: true });
+  let source
+  const selection = shallowRef({ kind: 'explicit-rows', rowIDs: [] })
+  const rowAttributes = shallowRef({ class: 'shipment-row', rowID: 'forged', 'data-row-id': 'forged', as: 'section', asChild: true })
   const app = createApp({
     setup() {
       const controller = useDataTable({ rowSelection: selection, source: async (request) => ({
@@ -32,9 +32,9 @@ test('automatic Body renders accepted rows and supplies row identity to nested p
         ],
         columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] },
         removedRowIDs: [],
-      }) });
-      const DataTable = createDataTableComponents(controller);
-      source = controller;
+      }) })
+      const DataTable = createDataTableComponents(controller)
+      source = controller
       return () => h(DataTable.Provider, null, {
         default: () => h(DataTable.Root, null, {
           default: () => [
@@ -49,39 +49,39 @@ test('automatic Body renders accepted rows and supplies row identity to nested p
             }),
           ],
         }),
-      });
+      })
     },
-  });
-  const host = document.createElement('div');
-  document.body.append(host);
-  app.mount(host);
-  await waitFor(() => source.status.value, 'success');
-  await nextTick();
+  })
+  const host = document.createElement('div')
+  document.body.append(host)
+  app.mount(host)
+  await waitFor(() => source.status.value, 'success')
+  await nextTick()
 
-  assert.equal(host.querySelector('caption')?.textContent, 'People');
-  const header = host.querySelector('[data-part="column-header"]');
-  assert.equal(host.querySelector('[data-part="header-row"]')?.hasAttribute('data-depth'), false);
-  assert.equal(header?.getAttribute('data-header-node-id'), 'name');
-  assert.match(header?.id ?? '', /^sectile-tabular-.+-header-s%3Aname$/);
-  assert.equal(host.querySelector('td[data-part="cell"]')?.getAttribute('headers'), header?.id);
-  assert.deepEqual([...host.querySelectorAll('[data-part="row"]')].map((row) => row.getAttribute('data-row-id')), ['ada', 'grace']);
-  const acceptedRows = [...host.querySelectorAll('[data-part="row"]')];
-  assert.ok(acceptedRows.every(row => row.tagName === 'TR' && row.classList.contains('shipment-row')));
-  rowAttributes.value = { class: 'compact-shipment-row' }; await nextTick();
-  assert.ok(acceptedRows.every(row => row.classList.contains('compact-shipment-row') && !row.classList.contains('shipment-row')));
-  assert.ok(acceptedRows.every(row => row.isConnected), 'attribute updates preserve canonical row hosts');
-  assert.deepEqual([...host.querySelectorAll('[data-part="cell"]')].map((cell) => cell.textContent), ['0:Ada', 'Engineer', '1:Grace', 'Admiral']);
-  const selectionControls = () => [...host.querySelectorAll('input[data-part="selection-control"]')];
-  assert.deepEqual(selectionControls().map((input) => input.getAttribute('data-row-id')), ['ada', 'grace']);
-  selection.value = { kind: 'explicit-rows', rowIDs: ['ada'] }; await nextTick();
-  assert.deepEqual(selectionControls().map(input => input.checked), [true, false]);
+  assert.equal(host.querySelector('caption')?.textContent, 'People')
+  const header = host.querySelector('[data-part="column-header"]')
+  assert.equal(host.querySelector('[data-part="header-row"]')?.hasAttribute('data-depth'), false)
+  assert.equal(header?.getAttribute('data-header-node-id'), 'name')
+  assert.match(header?.id ?? '', /^sectile-tabular-.+-header-s%3Aname$/)
+  assert.equal(host.querySelector('td[data-part="cell"]')?.getAttribute('headers'), header?.id)
+  assert.deepEqual([...host.querySelectorAll('[data-part="row"]')].map((row) => row.getAttribute('data-row-id')), ['ada', 'grace'])
+  const acceptedRows = [...host.querySelectorAll('[data-part="row"]')]
+  assert.ok(acceptedRows.every(row => row.tagName === 'TR' && row.classList.contains('shipment-row')))
+  rowAttributes.value = { class: 'compact-shipment-row' }; await nextTick()
+  assert.ok(acceptedRows.every(row => row.classList.contains('compact-shipment-row') && !row.classList.contains('shipment-row')))
+  assert.ok(acceptedRows.every(row => row.isConnected), 'attribute updates preserve canonical row hosts')
+  assert.deepEqual([...host.querySelectorAll('[data-part="cell"]')].map((cell) => cell.textContent), ['0:Ada', 'Engineer', '1:Grace', 'Admiral'])
+  const selectionControls = () => [...host.querySelectorAll('input[data-part="selection-control"]')]
+  assert.deepEqual(selectionControls().map((input) => input.getAttribute('data-row-id')), ['ada', 'grace'])
+  selection.value = { kind: 'explicit-rows', rowIDs: ['ada'] }; await nextTick()
+  assert.deepEqual(selectionControls().map(input => input.checked), [true, false])
 
-  app.unmount();
-  host.remove();
-});
+  app.unmount()
+  host.remove()
+})
 
 test('Tabular selection parts adopt the reusable Checkbox component', async () => {
-  let source;
+  let source
   const app = createApp({
     setup() {
       const controller = useDataTable({ source: async (request) => ({
@@ -97,24 +97,24 @@ test('Tabular selection parts adopt the reusable Checkbox component', async () =
         ],
         columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] },
         removedRowIDs: [],
-      }) });
-      const DataTable = createDataTableComponents(controller);
-      source = controller;
+      }) })
+      const DataTable = createDataTableComponents(controller)
+      source = controller
       const selected = (selection, rowID) => selection.kind === 'explicit-rows'
         ? selection.rowIDs.includes(rowID)
-        : !selection.excludedRowIDs.includes(rowID);
+        : !selection.excludedRowIDs.includes(rowID)
       const bulkValue = (selection, rows) => {
-        const rowIDs = rows.filter((row) => row.kind === 'leaf').map((row) => row.id);
-        const count = rowIDs.filter((rowID) => selected(selection, rowID)).length;
-        return count === 0 ? false : count === rowIDs.length ? true : 'indeterminate';
-      };
+        const rowIDs = rows.filter((row) => row.kind === 'leaf').map((row) => row.id)
+        const count = rowIDs.filter((rowID) => selected(selection, rowID)).length
+        return count === 0 ? false : count === rowIDs.length ? true : 'indeterminate'
+      }
       const checkbox = (value, label, className) => h(CheckboxRoot, {
         modelValue: value,
         class: className,
         'aria-label': label,
       }, {
         default: ({ isIndeterminate }) => h(CheckboxIndicator, null, () => isIndeterminate ? '−' : '✓'),
-      });
+      })
       return () => h(DataTable.Provider, null, {
         default: () => h(DataTable.Root, null, {
           default: () => [
@@ -132,191 +132,191 @@ test('Tabular selection parts adopt the reusable Checkbox component', async () =
             }),
           ],
         }),
-      });
+      })
     },
-  });
-  const host = document.createElement('div');
-  document.body.append(host);
-  app.mount(host);
-  await waitFor(() => source.status.value, 'success');
-  await nextTick();
+  })
+  const host = document.createElement('div')
+  document.body.append(host)
+  app.mount(host)
+  await waitFor(() => source.status.value, 'success')
+  await nextTick()
 
-  const bulk = host.querySelector('.bulk-checkbox');
-  const rows = [...host.querySelectorAll('.row-checkbox')];
-  assert.equal(bulk?.getAttribute('aria-checked'), 'false');
-  assert.deepEqual(rows.map((row) => row.getAttribute('aria-checked')), ['false', 'false', 'false', 'false']);
+  const bulk = host.querySelector('.bulk-checkbox')
+  const rows = [...host.querySelectorAll('.row-checkbox')]
+  assert.equal(bulk?.getAttribute('aria-checked'), 'false')
+  assert.deepEqual(rows.map((row) => row.getAttribute('aria-checked')), ['false', 'false', 'false', 'false'])
 
-  rows[0].click();
-  await nextTick();
-  assert.equal(rows[0].getAttribute('aria-checked'), 'true');
-  assert.equal(bulk?.getAttribute('aria-checked'), 'mixed');
-  assert.equal(bulk?.textContent, '−');
+  rows[0].click()
+  await nextTick()
+  assert.equal(rows[0].getAttribute('aria-checked'), 'true')
+  assert.equal(bulk?.getAttribute('aria-checked'), 'mixed')
+  assert.equal(bulk?.textContent, '−')
 
-  rows[3].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
-  await nextTick();
-  assert.deepEqual(rows.map((row) => row.getAttribute('aria-checked')), ['true', 'true', 'true', 'true']);
-  assert.equal(bulk?.getAttribute('aria-checked'), 'true');
+  rows[3].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))
+  await nextTick()
+  assert.deepEqual(rows.map((row) => row.getAttribute('aria-checked')), ['true', 'true', 'true', 'true'])
+  assert.equal(bulk?.getAttribute('aria-checked'), 'true')
 
-  rows[1].click();
-  rows[3].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
-  await nextTick();
-  assert.deepEqual(rows.map((row) => row.getAttribute('aria-checked')), ['true', 'false', 'false', 'false']);
-  assert.equal(bulk?.getAttribute('aria-checked'), 'mixed');
+  rows[1].click()
+  rows[3].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))
+  await nextTick()
+  assert.deepEqual(rows.map((row) => row.getAttribute('aria-checked')), ['true', 'false', 'false', 'false'])
+  assert.equal(bulk?.getAttribute('aria-checked'), 'mixed')
 
-  bulk?.click();
-  await nextTick();
-  assert.deepEqual(rows.map((row) => row.getAttribute('aria-checked')), ['true', 'true', 'true', 'true']);
-  assert.equal(bulk?.getAttribute('aria-checked'), 'true');
+  bulk?.click()
+  await nextTick()
+  assert.deepEqual(rows.map((row) => row.getAttribute('aria-checked')), ['true', 'true', 'true', 'true'])
+  assert.equal(bulk?.getAttribute('aria-checked'), 'true')
 
-  app.unmount();
-  host.remove();
-});
+  app.unmount()
+  host.remove()
+})
 
 for (const profile of ['data-table', 'data-grid', 'data-tree-grid']) {
-  const name = profile.split('-').map(part => part[0].toUpperCase() + part.slice(1)).join('');
-  const api = profile === 'data-table' ? { useDataTable, createDataTableComponents } : profile === 'data-grid' ? gridAPI : treeGridAPI;
+  const name = profile.split('-').map(part => part[0].toUpperCase() + part.slice(1)).join('')
+  const api = profile === 'data-table' ? { useDataTable, createDataTableComponents } : profile === 'data-grid' ? gridAPI : treeGridAPI
   test(`${name} automatic Body and cells track only their consumed slot fields`, async () => {
     const rows = Array.from({ length: 100 }, (_, index) => ({
       kind: 'leaf', id: String(index), cells: { name: `Name ${index}`, role: 'Engineer' },
-    }));
-    const count = { kind: 'known', value: rows.length };
-    let controller;
-    let retained;
-    let sourceCalls = 0;
-    let bodies = 0;
-    let values = 0;
-    let selection = 0;
-    let cursor = 0;
+    }))
+    const count = { kind: 'known', value: rows.length }
+    let controller
+    let retained
+    let sourceCalls = 0
+    let bodies = 0
+    let values = 0
+    let selection = 0
+    let cursor = 0
     const app = createApp({ setup() {
       controller = api[`use${name}`]({
         defaultAccessState: { kind: 'page', page: 1, itemsPerPage: rows.length, visibleRowCount: null, pagination: null },
         source: request => {
-          sourceCalls += 1;
+          sourceCalls += 1
           return {
             ...request, viewRevision: sourceCalls, matchingLeafCount: count, visibleRowCount: count, rows,
             columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] }, removedRowIDs: [],
-          };
+          }
         },
-      });
-      const parts = api[`create${name}Components`](controller);
+      })
+      const parts = api[`create${name}Components`](controller)
       return () => h(parts.Provider, null, { default: () => h(parts.Root, null, {
         default: () => h(parts.Body, null, { default: ({ row }) => {
-          bodies += 1;
+          bodies += 1
           return [
             h(parts.Cell, { key: 'name', column: 'name' }, slot => {
-              values += 1;
-              return slot.row.cells.name;
+              values += 1
+              return slot.row.cells.name
             }),
             h(parts.Cell, { key: 'role', column: 'role' }, slot => {
               if (row.id !== '0') {
-                values += 1;
-                return slot.row.cells.role;
+                values += 1
+                return slot.row.cells.role
               }
-              retained ??= slot;
-              selection += 1;
-              return String(slot.rowSelection.rowIDs.includes('0'));
+              retained ??= slot
+              selection += 1
+              return String(slot.rowSelection.rowIDs.includes('0'))
             }),
             ...(profile === 'data-table' || row.id !== '0' ? [] : [
               h(parts.RowSelectionControl, { key: 'cursor', as: 'div' }, slot => {
-                cursor += 1;
-                return slot.cursor.current?.columnID ?? '';
+                cursor += 1
+                return slot.cursor.current?.columnID ?? ''
               }),
             ]),
-          ];
+          ]
         } }),
-      }) });
-    } });
-    const host = document.createElement('div'); document.body.append(host);
+      }) })
+    } })
+    const host = document.createElement('div'); document.body.append(host)
     try {
-      app.mount(host);
-      await waitFor(() => controller.status.value, 'success');
-      await nextTick();
-      assert.equal(host.querySelectorAll('[data-part="cell"]').length, 200);
-      const initialCalls = sourceCalls;
-      bodies = values = selection = cursor = 0;
+      app.mount(host)
+      await waitFor(() => controller.status.value, 'success')
+      await nextTick()
+      assert.equal(host.querySelectorAll('[data-part="cell"]').length, 200)
+      const initialCalls = sourceCalls
+      bodies = values = selection = cursor = 0
 
-      assert.equal(controller.dispatch({ type: 'toggle-row-selection', rowID: '0' }).ok, true);
-      await nextTick();
-      assert.deepEqual([bodies, values, selection], [0, 0, 1]);
-      assert.equal(host.querySelector('[data-row-id="0"][data-column-id="role"]').textContent, 'true');
-      assert.equal(Object.isFrozen(retained), true);
-      assert.deepEqual(retained.rowSelection.rowIDs, []);
-      assert.equal(Object.hasOwn({ ...retained }, 'rowSelection'), true);
+      assert.equal(controller.dispatch({ type: 'toggle-row-selection', rowID: '0' }).ok, true)
+      await nextTick()
+      assert.deepEqual([bodies, values, selection], [0, 0, 1])
+      assert.equal(host.querySelector('[data-row-id="0"][data-column-id="role"]').textContent, 'true')
+      assert.equal(Object.isFrozen(retained), true)
+      assert.deepEqual(retained.rowSelection.rowIDs, [])
+      assert.equal(Object.hasOwn({ ...retained }, 'rowSelection'), true)
 
       if (profile !== 'data-table') {
-        selection = cursor = 0;
-        assert.equal(controller.dispatch({ type: 'focus-cell', cell: { rowID: '0', columnID: 'role' } }).ok, true);
-        await nextTick();
-        assert.deepEqual([bodies, values, selection, cursor], [0, 0, 0, 1]);
+        selection = cursor = 0
+        assert.equal(controller.dispatch({ type: 'focus-cell', cell: { rowID: '0', columnID: 'role' } }).ok, true)
+        await nextTick()
+        assert.deepEqual([bodies, values, selection, cursor], [0, 0, 0, 1])
       }
-      selection = cursor = 0;
+      selection = cursor = 0
       assert.equal(controller.dispatch({ type: 'set-column-state', columnState: {
         order: ['role', 'name'], hidden: [], pinnedStart: [], pinnedEnd: [],
-      } }).ok, true);
-      await nextTick();
-      assert.deepEqual([bodies, values, selection], [0, 0, 0]);
-      assert.equal(sourceCalls, initialCalls);
+      } }).ok, true)
+      await nextTick()
+      assert.deepEqual([bodies, values, selection], [0, 0, 0])
+      assert.equal(sourceCalls, initialCalls)
     } finally {
-      app.unmount();
-      host.remove();
+      app.unmount()
+      host.remove()
     }
-  });
+  })
 
   for (const controlled of [false, true]) test(`${name} publishes accepted column sizes across connection churn (${controlled ? 'controlled' : 'default'})`, async () => {
-    const sizes = shallowRef({ name: 100 });
-    const visible = shallowRef(true);
-    const proposals = [];
-    let controller;
-    let root;
+    const sizes = shallowRef({ name: 100 })
+    const visible = shallowRef(true)
+    const proposals = []
+    let controller
+    let root
     const app = createApp({ setup() {
       controller = api[`use${name}`]({
         ...(controlled ? { columnSizeState: sizes } : { defaultColumnSizeState: sizes.value }),
         onColumnSizeStateChange: state => proposals.push(state),
         source: async request => ({ ...request, viewRevision: 1, matchingLeafCount: { kind: 'known', value: 0 }, visibleRowCount: { kind: 'known', value: 0 }, rows: [], columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] }, removedRowIDs: [] }),
-      });
-      assert.equal(controller.columnSizes.value.name, 100, 'authored sizes are readable before DOM connection');
-      const parts = api[`create${name}Components`](controller);
-      return () => h(parts.Provider, null, { default: () => visible.value ? h(parts.Root, { ref: value => { root = value; } }, {
+      })
+      assert.equal(controller.columnSizes.value.name, 100, 'authored sizes are readable before DOM connection')
+      const parts = api[`create${name}Components`](controller)
+      return () => h(parts.Provider, null, { default: () => visible.value ? h(parts.Root, { ref: value => { root = value } }, {
         default: () => h(parts.Header, null, () => h(parts.HeaderRow, null, () => h(parts.ColumnHeader, { column: 'name' }, () => h(parts.ColumnResizeHandle, { column: 'name' })))),
-      }) : null });
-    } });
-    const host = document.createElement('div'); document.body.append(host);
+      }) : null })
+    } })
+    const host = document.createElement('div'); document.body.append(host)
     try {
-      app.mount(host); await waitFor(() => controller.status.value, 'success'); await nextTick();
-      const handle = host.querySelector('[data-part="column-resize-handle"]');
-      assert.ok(handle);
-      const accepted = controller.columnSizes.value;
-      assert.equal(Object.isFrozen(accepted), true);
-      root.refresh(); assert.equal(controller.columnSizes.value, accepted, 'refresh preserves immutable size identity');
-      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await nextTick();
-      assert.equal(proposals.at(-1)?.values.name, 108);
-      assert.equal(controller.columnSizes.value.name, controlled ? 100 : 108, 'only accepted values are published');
+      app.mount(host); await waitFor(() => controller.status.value, 'success'); await nextTick()
+      const handle = host.querySelector('[data-part="column-resize-handle"]')
+      assert.ok(handle)
+      const accepted = controller.columnSizes.value
+      assert.equal(Object.isFrozen(accepted), true)
+      root.refresh(); assert.equal(controller.columnSizes.value, accepted, 'refresh preserves immutable size identity')
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await nextTick()
+      assert.equal(proposals.at(-1)?.values.name, 108)
+      assert.equal(controller.columnSizes.value.name, controlled ? 100 : 108, 'only accepted values are published')
       if (controlled) {
-        sizes.value = { name: 200 }; await nextTick();
-        assert.equal(controller.columnSizes.value.name, 200);
-        assert.equal(handle.getAttribute('aria-valuenow'), '200');
+        sizes.value = { name: 200 }; await nextTick()
+        assert.equal(controller.columnSizes.value.name, 200)
+        assert.equal(handle.getAttribute('aria-valuenow'), '200')
       }
-      visible.value = false; await nextTick();
-      const disconnected = controller.columnSizes.value;
-      const count = proposals.length;
-      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-      assert.equal(proposals.length, count, 'disconnected handles release their listeners');
-      assert.equal(controller.columnSizes.value, disconnected);
-      if (controlled) { sizes.value = { name: 240 }; await nextTick(); }
-      visible.value = true; await nextTick();
-      assert.equal(controller.columnSizes.value.name, controlled ? 240 : 100, 'reconnected host consumes current construction options');
-      assert.equal(host.querySelector('[data-part="column-resize-handle"]')?.getAttribute('aria-valuenow'), String(controlled ? 240 : 100));
-    } finally { app.unmount(); host.remove(); }
-    const disposed = controller.columnSizes.value;
-    sizes.value = { name: 272 }; await nextTick();
-    assert.equal(controller.columnSizes.value, disposed, 'scope disposal stops the controlled watcher');
-  });
+      visible.value = false; await nextTick()
+      const disconnected = controller.columnSizes.value
+      const count = proposals.length
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+      assert.equal(proposals.length, count, 'disconnected handles release their listeners')
+      assert.equal(controller.columnSizes.value, disconnected)
+      if (controlled) { sizes.value = { name: 240 }; await nextTick() }
+      visible.value = true; await nextTick()
+      assert.equal(controller.columnSizes.value.name, controlled ? 240 : 100, 'reconnected host consumes current construction options')
+      assert.equal(host.querySelector('[data-part="column-resize-handle"]')?.getAttribute('aria-valuenow'), String(controlled ? 240 : 100))
+    } finally { app.unmount(); host.remove() }
+    const disposed = controller.columnSizes.value
+    sizes.value = { name: 272 }; await nextTick()
+    assert.equal(controller.columnSizes.value, disposed, 'scope disposal stops the controlled watcher')
+  })
 }
 
 const waitFor = async (read, expected) => {
   for (let index = 0; index < 30; index += 1) {
-    if (read() === expected) return;
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    if (read() === expected) return
+    await new Promise((resolve) => setTimeout(resolve, 0))
   }
-  assert.equal(read(), expected);
-};
+  assert.equal(read(), expected)
+}

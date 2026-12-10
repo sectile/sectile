@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue';
-import { HostProvider } from '@sectile/vue/host-provider';
+import { ref, useTemplateRef } from 'vue'
+import { HostProvider } from '@sectile/vue/host-provider'
 import {
   PopoverClose,
   PopoverContent,
@@ -9,10 +9,10 @@ import {
   PopoverRoot,
   PopoverTitle,
   PopoverTrigger,
-} from '@sectile/vue/popover';
+} from '@sectile/vue/popover'
 
-const destination = useTemplateRef<HTMLElement>('destination');
-const open = ref(false);
+const destination = useTemplateRef<HTMLElement>('destination')
+const open = ref(false)
 </script>
 
 <template>

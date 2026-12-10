@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { TextField } from '@sectile/vue/text';
+import { ref } from 'vue'
+import { TextField } from '@sectile/vue/text'
 
-const name = ref('Ada');
+const name = ref('Ada')
 </script>
 
 <template>

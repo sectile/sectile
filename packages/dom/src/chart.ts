@@ -19,12 +19,12 @@ export type {
   DOMChartLifecycleDiagnostics,
   DOMChartConnection,
   NormalizedChartRenderPolicy,
-} from './internal/chart/chart.contracts.js';
+} from './internal/chart/chart.contracts.js'
 export {
   detectChartRendererCapabilities,
   createChartRenderer,
   tryCreateChartRenderer,
   createDOMChart,
   tryCreateDOMChart,
-} from './internal/chart/create.js';
-export { normalizeDOMChartNavigation, tryNormalizeDOMChartNavigation } from './internal/chart/navigation-options.js';
+} from './internal/chart/create.js'
+export { normalizeDOMChartNavigation, tryNormalizeDOMChartNavigation } from './internal/chart/navigation-options.js'

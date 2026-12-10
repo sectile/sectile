@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from '@sectile/vue/tooltip';
+import { TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from '@sectile/vue/tooltip'
 </script>
 
 <template>

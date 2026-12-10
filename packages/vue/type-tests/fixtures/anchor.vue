@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useTemplateRef, type VNodeChild } from 'vue';
-import { Anchor, type AnchorProps } from '@sectile/vue/primitive';
-const props: AnchorProps = { href: '/docs', target: '_blank', current: 'page' };
-const anchor = useTemplateRef<InstanceType<typeof Anchor>>('anchor');
-function focus() { const element: HTMLAnchorElement | null = anchor.value?.element ?? null; element?.focus(); }
-function contentKind(value: VNodeChild): string { return typeof value; }
+import { useTemplateRef, type VNodeChild } from 'vue'
+import { Anchor, type AnchorProps } from '@sectile/vue/primitive'
+const props: AnchorProps = { href: '/docs', target: '_blank', current: 'page' }
+const anchor = useTemplateRef<InstanceType<typeof Anchor>>('anchor')
+function focus() { const element: HTMLAnchorElement | null = anchor.value?.element ?? null; element?.focus() }
+function contentKind(value: VNodeChild): string { return typeof value }
 </script>
 
 <template>

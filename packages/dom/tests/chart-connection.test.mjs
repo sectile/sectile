@@ -1,81 +1,81 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import { Window } from 'happy-dom';
-import { createChartController } from '@sectile/chart/controller';
-import { createChartRenderer, createDOMChart, tryCreateDOMChart, tryNormalizeDOMChartNavigation } from '../.verification-dist/chart.js';
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { Window } from 'happy-dom'
+import { createChartController } from '@sectile/chart/controller'
+import { createChartRenderer, createDOMChart, tryCreateDOMChart, tryNormalizeDOMChartNavigation } from '../.verification-dist/chart.js'
 
 function fixture(profile = 'point', data = [
   { id: 1, x: 0, y: 0 }, { id: '1', x: 1, y: 1 },
 ]) {
-  const window = new Window({ url: 'https://sectile.dev/chart' });
-  const root = window.document.createElement('div');
-  const canvas = window.document.createElement('canvas');
-  root.append(canvas);
-  window.document.body.append(root);
-  root.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100, toJSON() {} });
-  canvas.getBoundingClientRect = root.getBoundingClientRect;
-  const renders = [];
-  let disconnected = 0;
+  const window = new Window({ url: 'https://sectile.dev/chart' })
+  const root = window.document.createElement('div')
+  const canvas = window.document.createElement('canvas')
+  root.append(canvas)
+  window.document.body.append(root)
+  root.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100, toJSON() {} })
+  canvas.getBoundingClientRect = root.getBoundingClientRect
+  const renders = []
+  let disconnected = 0
   const renderer = {
     capabilities: { canvas2d: true, webgl2: false, asynchronousGPUTiming: false },
     render: (projection) => renders.push(projection),
     getDiagnostics: () => ({ mode: 'canvas2d', uploadedBytes: 0, drawCalls: 1, liveResources: 1 }),
     flush() {},
-    disconnect: () => { disconnected += 1; },
-  };
-  const controller = createChartController({ model: { layers: [{ id: 'points', profile, data }] } });
-  return { window, root, canvas, renderer, controller, renders, disconnected: () => disconnected };
+    disconnect: () => { disconnected += 1 },
+  }
+  const controller = createChartController({ model: { layers: [{ id: 'points', profile, data }] } })
+  return { window, root, canvas, renderer, controller, renders, disconnected: () => disconnected }
 }
 
 test('DOM Chart projects synchronously and exposes a bounded mixed-ID accessibility view', () => {
-  const value = fixture();
+  const value = fixture()
   const connection = createDOMChart({
     root: value.root,
     canvas: value.canvas,
     controller: value.controller,
     renderer: value.renderer,
     accessibilityLabel: 'Revenue chart',
-  });
-  assert.equal(value.renders.length, 1);
-  assert.deepEqual(connection.getViewport(), { width: 100, height: 100, devicePixelRatio: 1 });
-  assert.equal(value.root.getAttribute('role'), 'region');
-  assert.equal(value.root.getAttribute('aria-label'), 'Revenue chart');
-  const list = value.root.querySelector('[role="listbox"]');
-  assert.equal(list.getAttribute('aria-label'), 'Revenue chart');
-  connection.setAccessibilityLabel('Quarterly revenue chart');
-  assert.equal(value.root.getAttribute('aria-label'), 'Quarterly revenue chart');
-  assert.equal(list.getAttribute('aria-label'), 'Quarterly revenue chart');
-  connection.setAccessibilityLabel();
-  assert.equal(value.root.getAttribute('aria-label'), 'Chart');
-  assert.equal(list.getAttribute('aria-label'), 'Chart');
-  const options = [...value.root.querySelectorAll('[role="option"]')];
-  assert.equal(options.length, 2);
-  assert.notEqual(options[0].id, options[1].id);
-  assert.deepEqual(options.map((option) => option.getAttribute('aria-selected')), ['false', 'false']);
-  connection.disconnect();
-  assert.equal(value.root.hasAttribute('role'), false);
-  assert.equal(value.root.querySelector('[role="listbox"]'), null);
-  assert.equal(value.disconnected(), 0, 'borrowed renderer remains caller-owned');
-});
+  })
+  assert.equal(value.renders.length, 1)
+  assert.deepEqual(connection.getViewport(), { width: 100, height: 100, devicePixelRatio: 1 })
+  assert.equal(value.root.getAttribute('role'), 'region')
+  assert.equal(value.root.getAttribute('aria-label'), 'Revenue chart')
+  const list = value.root.querySelector('[role="listbox"]')
+  assert.equal(list.getAttribute('aria-label'), 'Revenue chart')
+  connection.setAccessibilityLabel('Quarterly revenue chart')
+  assert.equal(value.root.getAttribute('aria-label'), 'Quarterly revenue chart')
+  assert.equal(list.getAttribute('aria-label'), 'Quarterly revenue chart')
+  connection.setAccessibilityLabel()
+  assert.equal(value.root.getAttribute('aria-label'), 'Chart')
+  assert.equal(list.getAttribute('aria-label'), 'Chart')
+  const options = [...value.root.querySelectorAll('[role="option"]')]
+  assert.equal(options.length, 2)
+  assert.notEqual(options[0].id, options[1].id)
+  assert.deepEqual(options.map((option) => option.getAttribute('aria-selected')), ['false', 'false'])
+  connection.disconnect()
+  assert.equal(value.root.hasAttribute('role'), false)
+  assert.equal(value.root.querySelector('[role="listbox"]'), null)
+  assert.equal(value.disconnected(), 0, 'borrowed renderer remains caller-owned')
+})
 
 test('DOM Chart applies initial paint before the first owned or explicitly borrowed draw', () => {
   for (const borrowed of [false, true]) {
-    const value = fixture(), context = { setTransform() {}, clearRect() {}, beginPath() {}, arc() {}, fill() {} };
-    value.canvas.getContext = kind => kind === '2d' ? context : null;
-    const renderer = borrowed ? createChartRenderer(value.canvas, { mode: 'canvas2d' }) : 'canvas2d';
+    const value = fixture(), context = { setTransform() {}, clearRect() {}, beginPath() {}, arc() {}, fill() {} }
+    value.canvas.getContext = kind => kind === '2d' ? context : null
+    const renderer = borrowed ? createChartRenderer(value.canvas, { mode: 'canvas2d' }) : 'canvas2d'
     const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer,
-      renderStyle: { color: [1, 0, 0, 1] } });
-    try { assert.equal(context.fillStyle, 'rgba(255, 0, 0, 1)'); }
-    finally { connection.disconnect(); if (borrowed) renderer.disconnect(); value.controller.dispose(); value.window.happyDOM.abort(); }
-    assert.equal(connection.getRendererDiagnostics().liveResources, 0);
+      renderStyle: { color: [1, 0, 0, 1] } })
+    try { assert.equal(context.fillStyle, 'rgba(255, 0, 0, 1)') }
+    finally { connection.disconnect(); if (borrowed) renderer.disconnect(); value.controller.dispose(); value.window.happyDOM.abort() }
+    assert.equal(connection.getRendererDiagnostics().liveResources, 0)
   }
-  const value = fixture();
+  const value = fixture()
   try {
-    const result = tryCreateDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer, renderStyle: {} });
-    assert.equal(result.ok, false); assert.equal(value.renders.length, 0); assert.equal(value.disconnected(), 0);
-    assert.equal(value.root.querySelector('[role="listbox"]'), null);
-  } finally { value.controller.dispose(); value.window.happyDOM.abort(); }
-});
+    const result = tryCreateDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer, renderStyle: {} })
+    assert.equal(result.ok, false); assert.equal(value.renders.length, 0); assert.equal(value.disconnected(), 0)
+    assert.equal(value.root.querySelector('[role="listbox"]'), null)
+  } finally { value.controller.dispose(); value.window.happyDOM.abort() }
+})
 
 test('DOM Chart captures separate visual overlay owners and retains interaction', () => {
   for (const [initial, expected] of [
@@ -83,339 +83,339 @@ test('DOM Chart captures separate visual overlay owners and retains interaction'
     [{ grid: 'renderer', legend: 'renderer' }, ['axes']],
     [{ axes: 'renderer', grid: 'renderer', legend: 'renderer' }, []],
   ]) {
-    const value = fixture();
-    const options = { root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer };
-    assert.equal(tryCreateDOMChart({ ...options, overlay: { grid: 'external' } }).ok, false);
-    assert.equal(value.root.querySelector('svg'), null);
+    const value = fixture()
+    const options = { root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer }
+    assert.equal(tryCreateDOMChart({ ...options, overlay: { grid: 'external' } }).ok, false)
+    assert.equal(value.root.querySelector('svg'), null)
     const controller = createChartController({ definition: {
       coordinate: { kind: 'cartesian', axes: [
         { id: 'x', orientation: 'x', scale: 'linear', field: 'x' },
         { id: 'y', orientation: 'y', scale: 'linear', field: 'y' },
       ] },
       layers: [{ id: 'series', kind: 'scatter', xAxis: 'x', yAxis: 'y', data: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }] }],
-    } });
-    const overlay = { ...initial };
-    const connection = createDOMChart({ ...options, controller, overlay });
+    } })
+    const overlay = { ...initial }
+    const connection = createDOMChart({ ...options, controller, overlay })
     try {
-      Object.assign(overlay, { axes: 'dom', grid: 'dom', legend: 'dom' });
-      controller.dispatch({ type: 'set-active', id: 1 });
-      controller.dispatch({ type: 'set-cursor', id: 2 });
-      controller.dispatch({ type: 'set-selection', selection: { type: 'points', ids: [2] } });
-      connection.flush();
-      const svg = value.root.querySelector('svg');
-      assert.deepEqual([...svg.children].map((group) => group.getAttribute('data-chart-overlay')), [...expected, 'interaction']);
-      assert.equal(value.root.querySelectorAll('[data-chart-overlay="interaction-active"]').length, 1);
-      assert.equal(value.root.querySelectorAll('[data-chart-overlay="interaction-selection"]').length, 1);
-      assert.equal(value.root.querySelectorAll('[role="option"]').length, 2);
-      assert.equal(value.renders.at(-1).layout.axes.length, 2);
+      Object.assign(overlay, { axes: 'dom', grid: 'dom', legend: 'dom' })
+      controller.dispatch({ type: 'set-active', id: 1 })
+      controller.dispatch({ type: 'set-cursor', id: 2 })
+      controller.dispatch({ type: 'set-selection', selection: { type: 'points', ids: [2] } })
+      connection.flush()
+      const svg = value.root.querySelector('svg')
+      assert.deepEqual([...svg.children].map((group) => group.getAttribute('data-chart-overlay')), [...expected, 'interaction'])
+      assert.equal(value.root.querySelectorAll('[data-chart-overlay="interaction-active"]').length, 1)
+      assert.equal(value.root.querySelectorAll('[data-chart-overlay="interaction-selection"]').length, 1)
+      assert.equal(value.root.querySelectorAll('[role="option"]').length, 2)
+      assert.equal(value.renders.at(-1).layout.axes.length, 2)
     } finally {
-      connection.disconnect();
-      controller.dispose();
-      value.controller.dispose();
-      value.window.happyDOM.abort();
+      connection.disconnect()
+      controller.dispose()
+      value.controller.dispose()
+      value.window.happyDOM.abort()
     }
-    assert.equal(value.disconnected(), 0);
-    assert.equal(value.root.querySelector('svg'), null);
+    assert.equal(value.disconnected(), 0)
+    assert.equal(value.root.querySelector('svg'), null)
   }
-});
+})
 
 test('DOM Chart paint updates reuse the canonical projection and recover failed draws without queries', () => {
-  const value = fixture(); let queries = 0, measures = 0, publications = 0, draws = 0, fail = false;
-  const originalProject = value.controller.project.bind(value.controller);
-  value.controller.project = input => { queries++; return originalProject(input); };
-  const bounds = value.canvas.getBoundingClientRect;
-  value.canvas.getBoundingClientRect = () => { measures++; return bounds(); };
-  const context = { setTransform() {}, clearRect() {}, beginPath() {}, arc() {}, fill() {} };
-  value.canvas.getContext = kind => kind === '2d' ? context : null;
-  const renderer = createChartRenderer(value.canvas, { mode: 'canvas2d' }), draw = renderer.render.bind(renderer);
-  renderer.render = projection => { draws++; if (fail) throw Error('draw boundary'); draw(projection); };
+  const value = fixture(); let queries = 0, measures = 0, publications = 0, draws = 0, fail = false
+  const originalProject = value.controller.project.bind(value.controller)
+  value.controller.project = input => { queries++; return originalProject(input) }
+  const bounds = value.canvas.getBoundingClientRect
+  value.canvas.getBoundingClientRect = () => { measures++; return bounds() }
+  const context = { setTransform() {}, clearRect() {}, beginPath() {}, arc() {}, fill() {} }
+  value.canvas.getContext = kind => kind === '2d' ? context : null
+  const renderer = createChartRenderer(value.canvas, { mode: 'canvas2d' }), draw = renderer.render.bind(renderer)
+  renderer.render = projection => { draws++; if (fail) throw Error('draw boundary'); draw(projection) }
   const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer,
-    onProjectionChange: () => publications++ });
+    onProjectionChange: () => publications++ })
   try {
-    const projection = connection.getProjection(), before = [queries, measures, publications], firstDraws = draws;
-    const style = { color: [1, 0, 0, 1] };
-    assert.deepEqual(connection.setRenderStyle(style), { ok: true, value: true });
-    assert.equal(context.fillStyle, 'rgba(255, 0, 0, 1)'); assert.equal(draws, firstDraws + 1);
-    assert.ok(connection.getProjection() === projection); assert.deepEqual([queries, measures, publications], before);
-    assert.deepEqual(connection.setRenderStyle(style), { ok: true, value: false }); assert.equal(draws, firstDraws + 1);
-    assert.equal(connection.setRenderStyle({ color: [2, 0, 0, 1] }).ok, false); assert.equal(draws, firstDraws + 1);
-    fail = true; assert.equal(connection.setRenderStyle({ color: [0, 1, 0, 1] }).ok, false);
-    fail = false; assert.deepEqual(connection.setRenderStyle({ color: [0, 1, 0, 1] }), { ok: true, value: false });
-    assert.equal(context.fillStyle, 'rgba(0, 255, 0, 1)'); assert.deepEqual([queries, measures, publications], before);
-  } finally { connection.disconnect(); }
-  assert.equal(connection.setRenderStyle({}).ok, false);
-  assert.equal(renderer.getDiagnostics().liveResources, 1, 'borrowed renderer remains caller-owned'); renderer.disconnect();
-  assert.deepEqual(connection.getLifecycleDiagnostics(), { listeners: 0, observers: 0, frames: 0, timers: 0, subscriptions: 0, overlayNodes: 0 });
-  value.controller.dispose(); value.window.happyDOM.abort();
-});
+    const projection = connection.getProjection(), before = [queries, measures, publications], firstDraws = draws
+    const style = { color: [1, 0, 0, 1] }
+    assert.deepEqual(connection.setRenderStyle(style), { ok: true, value: true })
+    assert.equal(context.fillStyle, 'rgba(255, 0, 0, 1)'); assert.equal(draws, firstDraws + 1)
+    assert.ok(connection.getProjection() === projection); assert.deepEqual([queries, measures, publications], before)
+    assert.deepEqual(connection.setRenderStyle(style), { ok: true, value: false }); assert.equal(draws, firstDraws + 1)
+    assert.equal(connection.setRenderStyle({ color: [2, 0, 0, 1] }).ok, false); assert.equal(draws, firstDraws + 1)
+    fail = true; assert.equal(connection.setRenderStyle({ color: [0, 1, 0, 1] }).ok, false)
+    fail = false; assert.deepEqual(connection.setRenderStyle({ color: [0, 1, 0, 1] }), { ok: true, value: false })
+    assert.equal(context.fillStyle, 'rgba(0, 255, 0, 1)'); assert.deepEqual([queries, measures, publications], before)
+  } finally { connection.disconnect() }
+  assert.equal(connection.setRenderStyle({}).ok, false)
+  assert.equal(renderer.getDiagnostics().liveResources, 1, 'borrowed renderer remains caller-owned'); renderer.disconnect()
+  assert.deepEqual(connection.getLifecycleDiagnostics(), { listeners: 0, observers: 0, frames: 0, timers: 0, subscriptions: 0, overlayNodes: 0 })
+  value.controller.dispose(); value.window.happyDOM.abort()
+})
 
 test('DOM Chart reports unsupported or throwing borrowed paint updates without drawing or taking ownership', () => {
-  const value = fixture(), connection = createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer });
+  const value = fixture(), connection = createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer })
   try {
-    assert.equal(connection.setRenderStyle({ color: [1, 0, 0, 1] }).ok, false);
-    Object.defineProperty(value.renderer, 'setStyle', { get() { throw Error('external capability getter'); } });
-    assert.equal(connection.setRenderStyle({}).ok, false); assert.equal(value.renders.length, 1);
+    assert.equal(connection.setRenderStyle({ color: [1, 0, 0, 1] }).ok, false)
+    Object.defineProperty(value.renderer, 'setStyle', { get() { throw Error('external capability getter') } })
+    assert.equal(connection.setRenderStyle({}).ok, false); assert.equal(value.renders.length, 1)
   }
-  finally { connection.disconnect(); value.controller.dispose(); value.window.happyDOM.abort(); }
-  assert.equal(value.disconnected(), 0);
-});
+  finally { connection.disconnect(); value.controller.dispose(); value.window.happyDOM.abort() }
+  assert.equal(value.disconnected(), 0)
+})
 
 test('DOM Chart projection and overlay use the canvas viewport inside a larger root', () => {
-  const value = fixture();
-  let rootReads = 0, canvasReads = 0, resize;
+  const value = fixture()
+  let rootReads = 0, canvasReads = 0, resize
   value.window.ResizeObserver = class {
-    constructor(callback) { resize = callback; }
+    constructor(callback) { resize = callback }
     observe() {}
     disconnect() {}
-  };
+  }
   value.root.getBoundingClientRect = () => (rootReads += 1, {
     x: 10, y: 20, left: 10, top: 20, right: 130, bottom: 200,
     width: 120, height: 180, toJSON() {},
-  });
+  })
   let canvasRect = {
     x: 18, y: 64, left: 18, top: 64, right: 114, bottom: 176,
     width: 96, height: 112, toJSON() {},
-  };
-  value.canvas.getBoundingClientRect = () => (canvasReads += 1, canvasRect);
+  }
+  value.canvas.getBoundingClientRect = () => (canvasReads += 1, canvasRect)
   const connection = createDOMChart({
     root: value.root,
     canvas: value.canvas,
     controller: value.controller,
     renderer: value.renderer,
-  });
-  assert.deepEqual(connection.getViewport(), { width: 96, height: 112, devicePixelRatio: 1 });
-  assert.deepEqual(value.renders.at(-1)?.viewport, { width: 96, height: 112, devicePixelRatio: 1 });
-  const overlay = value.root.querySelector('svg[aria-hidden="true"]');
-  assert.equal(overlay?.style.left, '8px');
-  assert.equal(overlay?.style.top, '44px');
-  assert.equal(overlay?.style.width, '96px');
-  assert.equal(overlay?.style.height, '112px');
-  assert.equal(overlay?.style.maxInlineSize, 'var(--sectile-internal-chart-overlay-max-inline-size, none)');
-  assert.equal(overlay?.getAttribute('viewBox'), '0 0 96 112');
-  const projection = connection.getProjection(), renders = value.renders.length;
-  const children = [...overlay.childNodes];
+  })
+  assert.deepEqual(connection.getViewport(), { width: 96, height: 112, devicePixelRatio: 1 })
+  assert.deepEqual(value.renders.at(-1)?.viewport, { width: 96, height: 112, devicePixelRatio: 1 })
+  const overlay = value.root.querySelector('svg[aria-hidden="true"]')
+  assert.equal(overlay?.style.left, '8px')
+  assert.equal(overlay?.style.top, '44px')
+  assert.equal(overlay?.style.width, '96px')
+  assert.equal(overlay?.style.height, '112px')
+  assert.equal(overlay?.style.maxInlineSize, 'var(--sectile-internal-chart-overlay-max-inline-size, none)')
+  assert.equal(overlay?.getAttribute('viewBox'), '0 0 96 112')
+  const projection = connection.getProjection(), renders = value.renders.length
+  const children = [...overlay.childNodes]
   canvasRect = { x: 22, y: 72, left: 22, top: 72, right: 86, bottom: 152,
-    width: 64, height: 80, toJSON() {} };
-  const reads = [rootReads, canvasReads];
-  resize(); resize();
-  assert.deepEqual([rootReads, canvasReads], reads.map(count => count + 2));
-  assert.equal(overlay.style.left, '12px');
-  assert.equal(overlay.style.top, '52px');
-  assert.equal(overlay.style.width, '64px');
-  assert.equal(overlay.style.height, '80px');
-  assert.equal(overlay.getAttribute('preserveAspectRatio'), 'none');
-  assert.equal(overlay.getAttribute('viewBox'), '0 0 96 112');
-  assert.equal(connection.getProjection(), projection, 'resize only synchronizes the physical overlay frame');
-  assert.equal(value.renders.length, renders);
-  assert.deepEqual([...overlay.childNodes], children);
-  assert.equal(connection.getLifecycleDiagnostics().frames, 1);
-  connection.flush();
-  assert.equal(overlay.getAttribute('viewBox'), '0 0 64 80');
-  assert.equal(connection.getLifecycleDiagnostics().frames, 0);
-  connection.disconnect();
-  const retiredReads = [rootReads, canvasReads], retiredStyle = overlay.getAttribute('style');
-  resize();
-  assert.deepEqual([rootReads, canvasReads], retiredReads);
-  assert.equal(overlay.getAttribute('style'), retiredStyle);
-  assert.equal(connection.getLifecycleDiagnostics().frames, 0);
-  value.controller.dispose(); value.window.happyDOM.abort();
-});
+    width: 64, height: 80, toJSON() {} }
+  const reads = [rootReads, canvasReads]
+  resize(); resize()
+  assert.deepEqual([rootReads, canvasReads], reads.map(count => count + 2))
+  assert.equal(overlay.style.left, '12px')
+  assert.equal(overlay.style.top, '52px')
+  assert.equal(overlay.style.width, '64px')
+  assert.equal(overlay.style.height, '80px')
+  assert.equal(overlay.getAttribute('preserveAspectRatio'), 'none')
+  assert.equal(overlay.getAttribute('viewBox'), '0 0 96 112')
+  assert.equal(connection.getProjection(), projection, 'resize only synchronizes the physical overlay frame')
+  assert.equal(value.renders.length, renders)
+  assert.deepEqual([...overlay.childNodes], children)
+  assert.equal(connection.getLifecycleDiagnostics().frames, 1)
+  connection.flush()
+  assert.equal(overlay.getAttribute('viewBox'), '0 0 64 80')
+  assert.equal(connection.getLifecycleDiagnostics().frames, 0)
+  connection.disconnect()
+  const retiredReads = [rootReads, canvasReads], retiredStyle = overlay.getAttribute('style')
+  resize()
+  assert.deepEqual([rootReads, canvasReads], retiredReads)
+  assert.equal(overlay.getAttribute('style'), retiredStyle)
+  assert.equal(connection.getLifecycleDiagnostics().frames, 0)
+  value.controller.dispose(); value.window.happyDOM.abort()
+})
 
 test('DOM Chart accessibility IDs preserve exact stable identity and linkage', () => {
-  const ids = ['%', '-25', '/', '-2F', 1, '1', 'a%b', 'a-25b', 'é', 'e\u0301'];
-  const value = fixture('point', ids.map((id, index) => ({ id, x: index, y: index })));
-  const label = (id) => `${typeof id}:${String(id)}`;
+  const ids = ['%', '-25', '/', '-2F', 1, '1', 'a%b', 'a-25b', 'é', 'e\u0301']
+  const value = fixture('point', ids.map((id, index) => ({ id, x: index, y: index })))
+  const label = (id) => `${typeof id}:${String(id)}`
   const connection = createDOMChart({
     root: value.root,
     canvas: value.canvas,
     controller: value.controller,
     renderer: value.renderer,
     getAccessibleDatumLabel: label,
-  });
-  const options = [...value.root.querySelectorAll('[role="option"]')];
-  assert.equal(options.length, ids.length);
-  assert.equal(new Set(options.map((option) => option.id)).size, ids.length);
-  const list = value.root.querySelector('[role="listbox"]');
+  })
+  const options = [...value.root.querySelectorAll('[role="option"]')]
+  assert.equal(options.length, ids.length)
+  assert.equal(new Set(options.map((option) => option.id)).size, ids.length)
+  const list = value.root.querySelector('[role="listbox"]')
   for (const id of ids) {
-    value.controller.dispatch({ type: 'set-cursor', id });
-    const activeID = list.getAttribute('aria-activedescendant');
-    assert.notEqual(activeID, null);
-    assert.equal(value.window.document.getElementById(activeID)?.textContent, label(id));
+    value.controller.dispatch({ type: 'set-cursor', id })
+    const activeID = list.getAttribute('aria-activedescendant')
+    assert.notEqual(activeID, null)
+    assert.equal(value.window.document.getElementById(activeID)?.textContent, label(id))
   }
-  connection.disconnect();
-});
+  connection.disconnect()
+})
 
 test('fixed Chart guides keep their nodes and attributes across mark updates', () => {
-  const value = fixture();
+  const value = fixture()
   const definition = (y, label, maximum) => ({
     coordinate: { kind: 'cartesian', axes: [
       { id: 'x', orientation: 'x', scale: 'categorical' },
       { id: 'y', orientation: 'y', scale: 'linear', label, domain: { kind: 'numeric', minimum: 0, maximum } },
     ] },
     layers: [{ id: 'sales', kind: 'bar', xAxis: 'x', yAxis: 'y', data: [{ id: 1, x: 'Mon', y }] }],
-  });
-  const controller = createChartController({ definition: definition(2, 'Sales', 10) });
-  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer });
-  const svg = value.root.querySelector('svg');
-  const grid = svg.querySelector('[data-chart-overlay="grid"]');
-  const axes = svg.querySelector('[data-chart-overlay="axes"]');
-  const legend = svg.querySelector('[data-chart-overlay="legend"]');
-  const observer = new value.window.MutationObserver(() => {});
-  let canvasReads = 0, rootReads = 0;
-  const rect = value.canvas.getBoundingClientRect;
-  value.canvas.getBoundingClientRect = () => { canvasReads++; return rect(); };
-  value.root.getBoundingClientRect = () => { rootReads++; return rect(); };
-  observer.observe(svg, { childList: true, subtree: true, attributes: true, characterData: true });
+  })
+  const controller = createChartController({ definition: definition(2, 'Sales', 10) })
+  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer })
+  const svg = value.root.querySelector('svg')
+  const grid = svg.querySelector('[data-chart-overlay="grid"]')
+  const axes = svg.querySelector('[data-chart-overlay="axes"]')
+  const legend = svg.querySelector('[data-chart-overlay="legend"]')
+  const observer = new value.window.MutationObserver(() => {})
+  let canvasReads = 0, rootReads = 0
+  const rect = value.canvas.getBoundingClientRect
+  value.canvas.getBoundingClientRect = () => { canvasReads++; return rect() }
+  value.root.getBoundingClientRect = () => { rootReads++; return rect() }
+  observer.observe(svg, { childList: true, subtree: true, attributes: true, characterData: true })
   try {
-    const before = value.renders.at(-1);
-    assert.equal(controller.replaceDefinition(definition(5, 'Sales', 10)).ok, true);
-    connection.flush();
-    assert.deepEqual([canvasReads, rootReads], [1, 1]);
-    assert.notDeepEqual(value.renders.at(-1).batches[0].rectangles, before.batches[0].rectangles);
-    assert.deepEqual(observer.takeRecords(), []);
+    const before = value.renders.at(-1)
+    assert.equal(controller.replaceDefinition(definition(5, 'Sales', 10)).ok, true)
+    connection.flush()
+    assert.deepEqual([canvasReads, rootReads], [1, 1])
+    assert.notDeepEqual(value.renders.at(-1).batches[0].rectangles, before.batches[0].rectangles)
+    assert.deepEqual(observer.takeRecords(), [])
 
-    controller.dispatch({ type: 'set-active', id: 1 });
-    connection.flush();
-    const active = svg.querySelector('[data-chart-overlay="interaction-active"]');
-    observer.takeRecords();
-    assert.equal(controller.replaceDefinition(definition(7, 'Sales', 10)).ok, true);
-    connection.flush();
-    const moved = svg.querySelector('[data-chart-overlay="interaction-active"]');
-    assert.notEqual(moved.getAttribute('height'), active.getAttribute('height'));
-    assert.ok(observer.takeRecords().every(({ target }) => target.getAttribute('data-chart-overlay') === 'interaction'));
+    controller.dispatch({ type: 'set-active', id: 1 })
+    connection.flush()
+    const active = svg.querySelector('[data-chart-overlay="interaction-active"]')
+    observer.takeRecords()
+    assert.equal(controller.replaceDefinition(definition(7, 'Sales', 10)).ok, true)
+    connection.flush()
+    const moved = svg.querySelector('[data-chart-overlay="interaction-active"]')
+    assert.notEqual(moved.getAttribute('height'), active.getAttribute('height'))
+    assert.ok(observer.takeRecords().every(({ target }) => target.getAttribute('data-chart-overlay') === 'interaction'))
 
-    const firstGridLine = grid.firstChild;
-    assert.equal(controller.replaceDefinition(definition(7, 'Units', 10)).ok, true);
-    connection.flush();
-    assert.equal(grid.firstChild, firstGridLine);
-    assert.equal(axes.querySelector('[data-chart-overlay="axis-label"]').textContent, 'Units');
-    assert.ok(observer.takeRecords().some(({ target }) => target === axes));
-    assert.equal(controller.replaceDefinition(definition(7, 'Units', 20)).ok, true);
-    connection.flush();
-    assert.equal(grid.firstChild, firstGridLine, 'the new tick labels retain the same grid positions');
-    assert.ok([...axes.querySelectorAll('[data-chart-overlay="axis-value"]')].some((node) => node.textContent === '20'));
-    assert.equal(svg.querySelector('[data-chart-overlay="grid"]'), grid);
-    assert.equal(svg.querySelector('[data-chart-overlay="axes"]'), axes);
-    assert.equal(svg.querySelector('[data-chart-overlay="legend"]'), legend);
+    const firstGridLine = grid.firstChild
+    assert.equal(controller.replaceDefinition(definition(7, 'Units', 10)).ok, true)
+    connection.flush()
+    assert.equal(grid.firstChild, firstGridLine)
+    assert.equal(axes.querySelector('[data-chart-overlay="axis-label"]').textContent, 'Units')
+    assert.ok(observer.takeRecords().some(({ target }) => target === axes))
+    assert.equal(controller.replaceDefinition(definition(7, 'Units', 20)).ok, true)
+    connection.flush()
+    assert.equal(grid.firstChild, firstGridLine, 'the new tick labels retain the same grid positions')
+    assert.ok([...axes.querySelectorAll('[data-chart-overlay="axis-value"]')].some((node) => node.textContent === '20'))
+    assert.equal(svg.querySelector('[data-chart-overlay="grid"]'), grid)
+    assert.equal(svg.querySelector('[data-chart-overlay="axes"]'), axes)
+    assert.equal(svg.querySelector('[data-chart-overlay="legend"]'), legend)
   } finally {
-    observer.disconnect();
-    connection.disconnect();
-    controller.dispose(); value.controller.dispose(); value.window.happyDOM.abort();
+    observer.disconnect()
+    connection.disconnect()
+    controller.dispose(); value.controller.dispose(); value.window.happyDOM.abort()
   }
-});
+})
 
 test('datum indicators reuse the visible identity index on pointer-only frames', () => {
-  const length = 2_000;
-  const data = Array.from({ length }, (_, id) => ({ id, x: id, y: id }));
-  const value = fixture('point', data);
-  const projection = value.controller.project({ viewport: { width: 100, height: 100, devicePixelRatio: 1 } }).value;
-  let identityReads = 0;
+  const length = 2_000
+  const data = Array.from({ length }, (_, id) => ({ id, x: id, y: id }))
+  const value = fixture('point', data)
+  const projection = value.controller.project({ viewport: { width: 100, height: 100, devicePixelRatio: 1 } }).value
+  let identityReads = 0
   const identities = new Proxy(projection.identities, {
     get(target, key, receiver) {
-      if (typeof key === 'string' && /^\d+$/u.test(key)) identityReads++;
-      return Reflect.get(target, key, receiver);
+      if (typeof key === 'string' && /^\d+$/u.test(key)) identityReads++
+      return Reflect.get(target, key, receiver)
     },
-  });
-  value.controller.project = () => ({ ok: true, value: { ...projection, identities } });
+  })
+  value.controller.project = () => ({ ok: true, value: { ...projection, identities } })
   const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller,
-    renderer: value.renderer, accessibilityLimit: 0 });
+    renderer: value.renderer, accessibilityLimit: 0 })
   try {
-    assert.equal(identityReads, 0);
-    value.controller.dispatch({ type: 'set-active', id: length - 1 });
-    connection.flush();
-    assert.equal(identityReads, length);
-    assert.equal(value.root.querySelector('[data-chart-overlay="interaction-active"]').getAttribute('cx'), '100');
-    value.controller.dispatch({ type: 'set-active', id: length - 2 });
-    connection.flush();
-    assert.equal(identityReads, length);
+    assert.equal(identityReads, 0)
+    value.controller.dispatch({ type: 'set-active', id: length - 1 })
+    connection.flush()
+    assert.equal(identityReads, length)
+    assert.equal(value.root.querySelector('[data-chart-overlay="interaction-active"]').getAttribute('cx'), '100')
+    value.controller.dispatch({ type: 'set-active', id: length - 2 })
+    connection.flush()
+    assert.equal(identityReads, length)
   } finally {
-    connection.disconnect(); value.controller.dispose(); value.window.happyDOM.abort();
+    connection.disconnect(); value.controller.dispose(); value.window.happyDOM.abort()
   }
-});
+})
 
 test('Chart paints right-axis ticks and the unit at the right plot edge', () => {
-  const value = fixture();
+  const value = fixture()
   const controller = createChartController({ definition: {
     coordinate: { kind: 'cartesian', axes: [
       { id: 'x', orientation: 'x', scale: 'linear' },
       { id: 'y', orientation: 'y', scale: 'linear', side: 'right', label: 'Rate', unit: 'percent' },
     ] },
     layers: [{ id: 'series', kind: 'scatter', data: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }], xAxis: 'x', yAxis: 'y' }],
-  } });
-  value.canvas.getBoundingClientRect = () => ({ width: 300, height: 240, left: 0, top: 0 });
-  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer });
+  } })
+  value.canvas.getBoundingClientRect = () => ({ width: 300, height: 240, left: 0, top: 0 })
+  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer })
   try {
-    const lines = value.root.querySelectorAll('[data-chart-overlay="axis-baseline"]');
-    assert.equal(lines[1].getAttribute('x1'), '252');
-    assert.equal(lines[1].getAttribute('x2'), '252');
-    const label = value.root.querySelector('[data-chart-overlay="axis-label"]');
-    assert.equal(label.textContent, 'Rate (percent)');
-    assert.match(label.getAttribute('transform'), /^rotate\(90 288 /u);
+    const lines = value.root.querySelectorAll('[data-chart-overlay="axis-baseline"]')
+    assert.equal(lines[1].getAttribute('x1'), '252')
+    assert.equal(lines[1].getAttribute('x2'), '252')
+    const label = value.root.querySelector('[data-chart-overlay="axis-label"]')
+    assert.equal(label.textContent, 'Rate (percent)')
+    assert.match(label.getAttribute('transform'), /^rotate\(90 288 /u)
     assert.ok([...value.root.querySelectorAll('[data-chart-overlay="axis-value"]')].some((node) =>
-      node.getAttribute('x') === '260' && node.getAttribute('text-anchor') === 'start'));
+      node.getAttribute('x') === '260' && node.getAttribute('text-anchor') === 'start'))
   } finally {
-    connection.disconnect(); controller.dispose(); value.controller.dispose(); value.window.happyDOM.abort();
+    connection.disconnect(); controller.dispose(); value.controller.dispose(); value.window.happyDOM.abort()
   }
-});
+})
 
 test('DOM Chart completes required command effects before callback errors escape', () => {
-  const value = fixture();
+  const value = fixture()
   const callbackErrors = {
     'render-requested': new Error('render callback failed'),
     'focus-datum': new Error('focus callback failed'),
     'announce-datum': new Error('announce callback failed'),
-  };
-  const observed = [];
-  let connection;
+  }
+  const observed = []
+  let connection
   connection = createDOMChart({
     root: value.root,
     canvas: value.canvas,
     controller: value.controller,
     renderer: value.renderer,
     onCommand: (command) => {
-      const list = value.root.querySelector('[role="listbox"]');
-      const status = value.root.querySelector('[role="status"]');
+      const list = value.root.querySelector('[role="listbox"]')
+      const status = value.root.querySelector('[role="status"]')
       if (command.type === 'render-requested') {
-        observed.push({ type: command.type, frames: connection.getLifecycleDiagnostics().frames });
+        observed.push({ type: command.type, frames: connection.getLifecycleDiagnostics().frames })
       } else if (command.type === 'focus-datum') {
         observed.push({
           type: command.type,
           activeDescendant: list.getAttribute('aria-activedescendant'),
           focused: value.window.document.activeElement?.id,
-        });
+        })
       } else if (command.type === 'announce-datum') {
-        observed.push({ type: command.type, announcement: status.textContent });
+        observed.push({ type: command.type, announcement: status.textContent })
       }
-      const error = callbackErrors[command.type];
-      if (error !== undefined) throw error;
+      const error = callbackErrors[command.type]
+      if (error !== undefined) throw error
     },
-  });
+  })
 
   assert.throws(
     () => value.controller.dispatch({ type: 'set-cursor', id: '1' }),
     (error) => error === callbackErrors['focus-datum'],
-  );
-  const activeID = value.root.querySelector('[role="listbox"]').getAttribute('aria-activedescendant');
+  )
+  const activeID = value.root.querySelector('[role="listbox"]').getAttribute('aria-activedescendant')
   assert.deepEqual(observed, [
     { type: 'focus-datum', activeDescendant: activeID, focused: activeID },
     { type: 'announce-datum', announcement: 'Data point 2: 1' },
     { type: 'render-requested', frames: 1 },
-  ]);
-  assert.equal(value.controller.getSnapshot().state.cursor, '1');
-  connection.disconnect();
-});
+  ])
+  assert.equal(value.controller.getSnapshot().state.cursor, '1')
+  connection.disconnect()
+})
 
 test('DOM Chart click completes selection and cursor before the first callback error escapes', () => {
-  const value = fixture();
-  const firstError = new Error('selection publication failed');
-  const secondError = new Error('cursor publication failed');
-  let clickListener;
-  let renderRequests = 0;
-  const addEventListener = value.canvas.addEventListener.bind(value.canvas);
+  const value = fixture()
+  const firstError = new Error('selection publication failed')
+  const secondError = new Error('cursor publication failed')
+  let clickListener
+  let renderRequests = 0
+  const addEventListener = value.canvas.addEventListener.bind(value.canvas)
   value.canvas.addEventListener = (type, listener, options) => {
-    if (type === 'click') clickListener = listener;
-    addEventListener(type, listener, options);
-  };
+    if (type === 'click') clickListener = listener
+    addEventListener(type, listener, options)
+  }
   const connection = createDOMChart({
     root: value.root,
     canvas: value.canvas,
@@ -423,38 +423,38 @@ test('DOM Chart click completes selection and cursor before the first callback e
     renderer: value.renderer,
     onCommand: (command) => {
       if (command.type === 'render-requested') {
-        renderRequests += 1;
-        if (renderRequests === 1) throw firstError;
+        renderRequests += 1
+        if (renderRequests === 1) throw firstError
       }
-      if (command.type === 'focus-datum') throw secondError;
+      if (command.type === 'focus-datum') throw secondError
     },
-  });
-  const point = connection.getProjection().batches.find((batch) => batch.type === 'point');
-  const click = new value.window.MouseEvent('click', { clientX: point.positions[0], clientY: point.positions[1] });
+  })
+  const point = connection.getProjection().batches.find((batch) => batch.type === 'point')
+  const click = new value.window.MouseEvent('click', { clientX: point.positions[0], clientY: point.positions[1] })
 
-  assert.equal(typeof clickListener, 'function');
-  assert.throws(() => clickListener(click), (error) => error === firstError);
-  assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'points', ids: [1] });
-  assert.equal(value.controller.getSnapshot().state.cursor, 1);
-  assert.equal(renderRequests, 2);
-  connection.disconnect();
-});
+  assert.equal(typeof clickListener, 'function')
+  assert.throws(() => clickListener(click), (error) => error === firstError)
+  assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'points', ids: [1] })
+  assert.equal(value.controller.getSnapshot().state.cursor, 1)
+  assert.equal(renderRequests, 2)
+  connection.disconnect()
+})
 
 test('DOM Chart restores frame publication after a projection callback error', () => {
-  const value = fixture();
-  const callbackError = new Error('projection callback failed');
-  let projectionCalls = 0;
+  const value = fixture()
+  const callbackError = new Error('projection callback failed')
+  let projectionCalls = 0
   const connection = createDOMChart({
     root: value.root,
     canvas: value.canvas,
     controller: value.controller,
     renderer: value.renderer,
     onProjectionChange: () => {
-      projectionCalls += 1;
-      if (projectionCalls > 1) throw callbackError;
+      projectionCalls += 1
+      if (projectionCalls > 1) throw callbackError
     },
-  });
-  assert.equal(projectionCalls, 1);
+  })
+  assert.equal(projectionCalls, 1)
 
   value.controller.replaceModel({ layers: [{
     id: 'points', profile: 'point', data: [
@@ -462,11 +462,11 @@ test('DOM Chart restores frame publication after a projection callback error', (
       { id: '1', x: 1, y: 1 },
       { id: 2, x: 2, y: 2 },
     ],
-  }] });
-  assert.equal(connection.getLifecycleDiagnostics().frames, 1);
-  assert.throws(() => connection.flush(), (error) => error === callbackError);
-  assert.equal(value.root.querySelectorAll('[role="option"]').length, 3);
-  assert.equal(connection.getLifecycleDiagnostics().frames, 0);
+  }] })
+  assert.equal(connection.getLifecycleDiagnostics().frames, 1)
+  assert.throws(() => connection.flush(), (error) => error === callbackError)
+  assert.equal(value.root.querySelectorAll('[role="option"]').length, 3)
+  assert.equal(connection.getLifecycleDiagnostics().frames, 0)
 
   value.controller.replaceModel({ layers: [{
     id: 'points', profile: 'point', data: [
@@ -475,391 +475,391 @@ test('DOM Chart restores frame publication after a projection callback error', (
       { id: 2, x: 2, y: 2 },
       { id: 3, x: 3, y: 3 },
     ],
-  }] });
-  assert.equal(connection.getLifecycleDiagnostics().frames, 1);
-  connection.disconnect();
-});
+  }] })
+  assert.equal(connection.getLifecycleDiagnostics().frames, 1)
+  connection.disconnect()
+})
 
 test('DOM Chart preserves the last successful projection and reports later projection failures', () => {
-  const value = fixture();
+  const value = fixture()
   const projectionError = Object.freeze({
     class: 'resource-rejection',
     code: 'chart-projection-ceiling-exceeded',
     message: 'projection rejected for test',
-  });
-  let rejectProjection = false;
-  const source = value.controller;
+  })
+  let rejectProjection = false
+  const source = value.controller
   const controller = new Proxy(source, {
     get(target, property) {
       if (property === 'project') return (input) => rejectProjection
         ? { ok: false, error: projectionError }
-        : target.project(input);
-      const member = Reflect.get(target, property, target);
-      return typeof member === 'function' ? member.bind(target) : member;
+        : target.project(input)
+      const member = Reflect.get(target, property, target)
+      return typeof member === 'function' ? member.bind(target) : member
     },
-  });
-  const errors = [];
+  })
+  const errors = []
   const connection = createDOMChart({
     root: value.root,
     canvas: value.canvas,
     controller,
     renderer: value.renderer,
     onProjectionError: (error) => errors.push(error),
-  });
-  const previous = connection.getProjection();
-  const rendered = value.renders.length;
+  })
+  const previous = connection.getProjection()
+  const rendered = value.renders.length
 
-  rejectProjection = true;
+  rejectProjection = true
   source.replaceModel({ layers: [{ id: 'points', profile: 'point', data: [
     { id: 1, x: 0, y: 0 }, { id: '1', x: 1, y: 1 }, { id: 2, x: 2, y: 2 },
-  ] }] });
-  assert.equal(connection.getLifecycleDiagnostics().frames, 1);
-  connection.refresh();
+  ] }] })
+  assert.equal(connection.getLifecycleDiagnostics().frames, 1)
+  connection.refresh()
 
-  assert.equal(connection.getLifecycleDiagnostics().frames, 0);
-  assert.equal(connection.getProjection(), previous);
-  assert.equal(value.renders.length, rendered);
-  assert.deepEqual(errors, [projectionError]);
-  connection.disconnect();
-});
+  assert.equal(connection.getLifecycleDiagnostics().frames, 0)
+  assert.equal(connection.getProjection(), previous)
+  assert.equal(value.renders.length, rendered)
+  assert.deepEqual(errors, [projectionError])
+  connection.disconnect()
+})
 
 test('later DOM Chart projection failures throw when no error callback handles them', () => {
-  const value = fixture();
-  const source = value.controller;
-  let rejectProjection = false;
+  const value = fixture()
+  const source = value.controller
+  let rejectProjection = false
   const controller = new Proxy(source, {
     get(target, property) {
       if (property === 'project') return (input) => rejectProjection
         ? { ok: false, error: { class: 'resource-rejection', code: 'chart-projection-ceiling-exceeded', message: 'projection rejected for test' } }
-        : target.project(input);
-      const member = Reflect.get(target, property, target);
-      return typeof member === 'function' ? member.bind(target) : member;
+        : target.project(input)
+      const member = Reflect.get(target, property, target)
+      return typeof member === 'function' ? member.bind(target) : member
     },
-  });
+  })
   const connection = createDOMChart({
     root: value.root, canvas: value.canvas, controller, renderer: value.renderer,
-  });
-  const previous = connection.getProjection();
-  rejectProjection = true;
+  })
+  const previous = connection.getProjection()
+  rejectProjection = true
   assert.throws(
     () => connection.refresh(),
     (error) => error?.code === 'chart-projection-ceiling-exceeded',
-  );
-  assert.equal(connection.getProjection(), previous);
-  connection.disconnect();
-});
+  )
+  assert.equal(connection.getProjection(), previous)
+  connection.disconnect()
+})
 
 test('fallible DOM Chart construction is total for malformed host and renderer shapes', () => {
   assert.doesNotThrow(() => {
-    const malformed = tryCreateDOMChart({ root: {}, canvas: {}, controller: {} });
-    assert.equal(malformed.ok, false);
-    assert.equal(malformed.error.code, 'invalid-boundary');
-  });
+    const malformed = tryCreateDOMChart({ root: {}, canvas: {}, controller: {} })
+    assert.equal(malformed.ok, false)
+    assert.equal(malformed.error.code, 'invalid-boundary')
+  })
 
-  const value = fixture();
+  const value = fixture()
   const invalidRenderer = tryCreateDOMChart({
     root: value.root,
     canvas: value.canvas,
     controller: value.controller,
     renderer: { capabilities: {} },
-  });
-  assert.equal(invalidRenderer.ok, false);
-  assert.equal(invalidRenderer.error.code, 'invalid-boundary');
-});
+  })
+  assert.equal(invalidRenderer.ok, false)
+  assert.equal(invalidRenderer.error.code, 'invalid-boundary')
+})
 
 test('failed DOM Chart construction rolls back every acquired host resource', () => {
-  const value = fixture();
-  let listeners = 0;
+  const value = fixture()
+  let listeners = 0
   for (const target of [value.root, value.canvas]) {
-    const add = target.addEventListener.bind(target);
-    const remove = target.removeEventListener.bind(target);
-    target.addEventListener = (...args) => { listeners += 1; return add(...args); };
-    target.removeEventListener = (...args) => { listeners -= 1; return remove(...args); };
+    const add = target.addEventListener.bind(target)
+    const remove = target.removeEventListener.bind(target)
+    target.addEventListener = (...args) => { listeners += 1; return add(...args) }
+    target.removeEventListener = (...args) => { listeners -= 1; return remove(...args) }
   }
-  const observed = new Set();
+  const observed = new Set()
   value.window.ResizeObserver = class {
-    observe(target) { observed.add(target); }
-    disconnect() { observed.clear(); }
-  };
-  let subscriptions = 0;
+    observe(target) { observed.add(target) }
+    disconnect() { observed.clear() }
+  }
+  let subscriptions = 0
   const controller = new Proxy(value.controller, {
     get(target, property) {
       if (property === 'subscribeCommands') return (listener) => {
-        subscriptions += 1;
-        const unsubscribe = target.subscribeCommands(listener);
-        return () => { subscriptions -= 1; unsubscribe(); };
-      };
-      const member = Reflect.get(target, property, target);
-      return typeof member === 'function' ? member.bind(target) : member;
+        subscriptions += 1
+        const unsubscribe = target.subscribeCommands(listener)
+        return () => { subscriptions -= 1; unsubscribe() }
+      }
+      const member = Reflect.get(target, property, target)
+      return typeof member === 'function' ? member.bind(target) : member
     },
-  });
+  })
   const renderer = {
     ...value.renderer,
-    render() { throw new Error('initial render failed'); },
-  };
+    render() { throw new Error('initial render failed') },
+  }
 
-  const result = tryCreateDOMChart({ root: value.root, canvas: value.canvas, controller, renderer, overlay: { axes: 'renderer' } });
-  assert.equal(result.ok, false);
-  assert.equal(result.error.code, 'invalid-boundary');
-  assert.equal(listeners, 0);
-  assert.equal(observed.size, 0);
-  assert.equal(subscriptions, 0);
-  assert.equal(value.root.hasAttribute('role'), false);
-  assert.equal(value.canvas.hasAttribute('aria-hidden'), false);
-  assert.equal(value.root.querySelector('[role="listbox"]'), null);
-  assert.equal(value.root.querySelector('svg'), null);
-  assert.equal(value.disconnected(), 0, 'borrowed renderer remains caller-owned');
-});
+  const result = tryCreateDOMChart({ root: value.root, canvas: value.canvas, controller, renderer, overlay: { axes: 'renderer' } })
+  assert.equal(result.ok, false)
+  assert.equal(result.error.code, 'invalid-boundary')
+  assert.equal(listeners, 0)
+  assert.equal(observed.size, 0)
+  assert.equal(subscriptions, 0)
+  assert.equal(value.root.hasAttribute('role'), false)
+  assert.equal(value.canvas.hasAttribute('aria-hidden'), false)
+  assert.equal(value.root.querySelector('[role="listbox"]'), null)
+  assert.equal(value.root.querySelector('svg'), null)
+  assert.equal(value.disconnected(), 0, 'borrowed renderer remains caller-owned')
+})
 
 test('initial DOM Chart projection failure stays typed and rolls back acquired host resources', () => {
-  const value = fixture();
-  let listeners = 0;
+  const value = fixture()
+  let listeners = 0
   for (const target of [value.root, value.canvas]) {
-    const add = target.addEventListener.bind(target);
-    const remove = target.removeEventListener.bind(target);
-    target.addEventListener = (...args) => { listeners += 1; return add(...args); };
-    target.removeEventListener = (...args) => { listeners -= 1; return remove(...args); };
+    const add = target.addEventListener.bind(target)
+    const remove = target.removeEventListener.bind(target)
+    target.addEventListener = (...args) => { listeners += 1; return add(...args) }
+    target.removeEventListener = (...args) => { listeners -= 1; return remove(...args) }
   }
-  const observed = new Set();
+  const observed = new Set()
   value.window.ResizeObserver = class {
-    observe(target) { observed.add(target); }
-    disconnect() { observed.clear(); }
-  };
-  let subscriptions = 0;
+    observe(target) { observed.add(target) }
+    disconnect() { observed.clear() }
+  }
+  let subscriptions = 0
   const projectionError = Object.freeze({
     class: 'resource-rejection',
     code: 'chart-projection-ceiling-exceeded',
     message: 'initial projection rejected for test',
-  });
+  })
   const controller = new Proxy(value.controller, {
     get(target, property) {
-      if (property === 'project') return () => ({ ok: false, error: projectionError });
+      if (property === 'project') return () => ({ ok: false, error: projectionError })
       if (property === 'subscribeCommands') return (listener) => {
-        subscriptions += 1;
-        const unsubscribe = target.subscribeCommands(listener);
-        return () => { subscriptions -= 1; unsubscribe(); };
-      };
-      const member = Reflect.get(target, property, target);
-      return typeof member === 'function' ? member.bind(target) : member;
+        subscriptions += 1
+        const unsubscribe = target.subscribeCommands(listener)
+        return () => { subscriptions -= 1; unsubscribe() }
+      }
+      const member = Reflect.get(target, property, target)
+      return typeof member === 'function' ? member.bind(target) : member
     },
-  });
+  })
 
   const result = tryCreateDOMChart({
     root: value.root, canvas: value.canvas, controller, renderer: value.renderer,
-  });
-  assert.equal(result.ok, false);
-  assert.deepEqual(result.error, projectionError);
-  assert.equal(listeners, 0);
-  assert.equal(observed.size, 0);
-  assert.equal(subscriptions, 0);
-  assert.equal(value.root.hasAttribute('role'), false);
-  assert.equal(value.canvas.hasAttribute('aria-hidden'), false);
-  assert.equal(value.root.querySelector('[role="listbox"]'), null);
-  assert.equal(value.root.querySelector('svg'), null);
-  assert.equal(value.disconnected(), 0, 'borrowed renderer remains caller-owned');
-});
+  })
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.error, projectionError)
+  assert.equal(listeners, 0)
+  assert.equal(observed.size, 0)
+  assert.equal(subscriptions, 0)
+  assert.equal(value.root.hasAttribute('role'), false)
+  assert.equal(value.canvas.hasAttribute('aria-hidden'), false)
+  assert.equal(value.root.querySelector('[role="listbox"]'), null)
+  assert.equal(value.root.querySelector('svg'), null)
+  assert.equal(value.disconnected(), 0, 'borrowed renderer remains caller-owned')
+})
 
 test('DOM Chart rollback removes a listener when host registration throws after applying it', () => {
-  const value = fixture();
-  const add = value.canvas.addEventListener.bind(value.canvas);
-  const remove = value.canvas.removeEventListener.bind(value.canvas);
-  let listeners = 0;
+  const value = fixture()
+  const add = value.canvas.addEventListener.bind(value.canvas)
+  const remove = value.canvas.removeEventListener.bind(value.canvas)
+  let listeners = 0
   value.canvas.addEventListener = (...args) => {
-    listeners += 1;
-    add(...args);
-    if (args[0] === 'pointerleave') throw new Error('host registration failed');
-  };
+    listeners += 1
+    add(...args)
+    if (args[0] === 'pointerleave') throw new Error('host registration failed')
+  }
   value.canvas.removeEventListener = (...args) => {
-    listeners -= 1;
-    remove(...args);
-  };
+    listeners -= 1
+    remove(...args)
+  }
 
   const result = tryCreateDOMChart({
     root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
-  });
-  assert.equal(result.ok, false);
-  assert.equal(listeners, 0);
-  assert.equal(value.root.querySelector('[role="listbox"]'), null);
-  assert.equal(value.root.querySelector('svg'), null);
-});
+  })
+  assert.equal(result.ok, false)
+  assert.equal(listeners, 0)
+  assert.equal(value.root.querySelector('[role="listbox"]'), null)
+  assert.equal(value.root.querySelector('svg'), null)
+})
 
 test('pointer and click use bounded nearest regions while ordinary wheel remains native', () => {
-  const value = fixture();
-  const commands = [];
+  const value = fixture()
+  const commands = []
   const connection = createDOMChart({
     root: value.root,
     canvas: value.canvas,
     controller: value.controller,
     renderer: value.renderer,
     onCommand: (command) => commands.push(command.type),
-  });
-  value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { clientX: 24, clientY: 100 }));
-  connection.flush();
-  assert.equal(value.controller.getSnapshot().state.activeDatum, 1);
-  assert.equal(value.root.querySelectorAll('[role="option"]')[0].hasAttribute('data-active'), true);
+  })
+  value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { clientX: 24, clientY: 100 }))
+  connection.flush()
+  assert.equal(value.controller.getSnapshot().state.activeDatum, 1)
+  assert.equal(value.root.querySelectorAll('[role="option"]')[0].hasAttribute('data-active'), true)
 
-  value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: 76, clientY: 0 }));
-  connection.flush();
-  assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'points', ids: ['1'] });
-  assert.equal(value.controller.getSnapshot().state.cursor, '1');
-  assert.equal(value.root.querySelectorAll('[role="option"]')[1].getAttribute('aria-selected'), 'true');
-  assert.equal(value.root.querySelector('[role="listbox"]').hasAttribute('aria-activedescendant'), true);
+  value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: 76, clientY: 0 }))
+  connection.flush()
+  assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'points', ids: ['1'] })
+  assert.equal(value.controller.getSnapshot().state.cursor, '1')
+  assert.equal(value.root.querySelectorAll('[role="option"]')[1].getAttribute('aria-selected'), 'true')
+  assert.equal(value.root.querySelector('[role="listbox"]').hasAttribute('aria-activedescendant'), true)
 
-  value.root.dispatchEvent(new value.window.KeyboardEvent('keydown', { key: 'Home', cancelable: true }));
-  assert.equal(value.controller.getSnapshot().state.cursor, 1);
-  const beforeWheel = value.controller.getSnapshot();
-  const wheel = new value.window.WheelEvent('wheel', { deltaX: 5, deltaY: 10, cancelable: true });
-  value.canvas.dispatchEvent(wheel);
-  assert.equal(wheel.defaultPrevented, false);
-  assert.equal(value.controller.getSnapshot(), beforeWheel);
-  assert.equal(commands.includes('render-requested'), true);
-  connection.disconnect(); connection.disconnect();
-});
+  value.root.dispatchEvent(new value.window.KeyboardEvent('keydown', { key: 'Home', cancelable: true }))
+  assert.equal(value.controller.getSnapshot().state.cursor, 1)
+  const beforeWheel = value.controller.getSnapshot()
+  const wheel = new value.window.WheelEvent('wheel', { deltaX: 5, deltaY: 10, cancelable: true })
+  value.canvas.dispatchEvent(wheel)
+  assert.equal(wheel.defaultPrevented, false)
+  assert.equal(value.controller.getSnapshot(), beforeWheel)
+  assert.equal(commands.includes('render-requested'), true)
+  connection.disconnect(); connection.disconnect()
+})
 
 test('DOM Chart hit testing synchronizes resized canvas geometry only on viewport mismatch', () => {
-  const value = fixture('point', [{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 1, y: 1 }]);
-  let width = 100;
-  const rect = () => ({ x: 0, y: 0, left: 0, top: 0, right: width, bottom: 100, width, height: 100, toJSON() {} });
-  value.root.getBoundingClientRect = rect;
-  value.canvas.getBoundingClientRect = rect;
-  let resize;
+  const value = fixture('point', [{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 1, y: 1 }])
+  let width = 100
+  const rect = () => ({ x: 0, y: 0, left: 0, top: 0, right: width, bottom: 100, width, height: 100, toJSON() {} })
+  value.root.getBoundingClientRect = rect
+  value.canvas.getBoundingClientRect = rect
+  let resize
   value.window.ResizeObserver = class {
-    constructor(callback) { resize = callback; }
+    constructor(callback) { resize = callback }
     observe() {}
     disconnect() {}
-  };
-  let projectCalls = 0;
+  }
+  let projectCalls = 0
   const controller = new Proxy(value.controller, {
     get(target, property) {
-      const result = Reflect.get(target, property, target);
-      if (property === 'project') return (...args) => { projectCalls += 1; return Reflect.apply(result, target, args); };
-      return typeof result === 'function' ? result.bind(target) : result;
+      const result = Reflect.get(target, property, target)
+      if (property === 'project') return (...args) => { projectCalls += 1; return Reflect.apply(result, target, args) }
+      return typeof result === 'function' ? result.bind(target) : result
     },
-  });
-  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer });
+  })
+  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer })
   const pointAt = (projection, index) => {
-    const points = projection.batches.find((batch) => batch.type === 'point').positions;
-    return { x: points[index * 2], y: points[index * 2 + 1] };
-  };
+    const points = projection.batches.find((batch) => batch.type === 'point').positions
+    return { x: points[index * 2], y: points[index * 2 + 1] }
+  }
 
-  const stable = pointAt(connection.getProjection(), 1);
-  value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { clientX: stable.x, clientY: stable.y }));
-  connection.flush();
-  assert.equal(value.controller.getSnapshot().state.activeDatum, 'b');
-  assert.equal(projectCalls, 2, 'stable pointer frame keeps the existing single projection refresh');
+  const stable = pointAt(connection.getProjection(), 1)
+  value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { clientX: stable.x, clientY: stable.y }))
+  connection.flush()
+  assert.equal(value.controller.getSnapshot().state.activeDatum, 'b')
+  assert.equal(projectCalls, 2, 'stable pointer frame keeps the existing single projection refresh')
 
-  width = 200;
-  resize();
-  const grown = pointAt(value.controller.project({ viewport: { width: 200, height: 100, devicePixelRatio: 1 } }).value, 1);
-  value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { clientX: grown.x, clientY: grown.y }));
-  assert.equal(connection.getLifecycleDiagnostics().frames, 1, 'resize and pointer share one queued frame');
-  connection.flush();
-  assert.equal(value.controller.getSnapshot().state.activeDatum, 'b');
-  assert.equal(connection.getProjection().viewport.width, 200);
-  assert.equal(projectCalls, 3, 'resizing and pointer hit testing share one projection');
+  width = 200
+  resize()
+  const grown = pointAt(value.controller.project({ viewport: { width: 200, height: 100, devicePixelRatio: 1 } }).value, 1)
+  value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { clientX: grown.x, clientY: grown.y }))
+  assert.equal(connection.getLifecycleDiagnostics().frames, 1, 'resize and pointer share one queued frame')
+  connection.flush()
+  assert.equal(value.controller.getSnapshot().state.activeDatum, 'b')
+  assert.equal(connection.getProjection().viewport.width, 200)
+  assert.equal(projectCalls, 3, 'resizing and pointer hit testing share one projection')
 
-  width = 300;
-  const clicked = pointAt(value.controller.project({ viewport: { width: 300, height: 100, devicePixelRatio: 1 } }).value, 1);
-  const beforeClick = projectCalls;
-  value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: clicked.x, clientY: clicked.y }));
-  assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'points', ids: ['b'] });
-  assert.equal(value.controller.getSnapshot().state.cursor, 'b');
-  assert.equal(projectCalls, beforeClick + 1, 'click synchronizes stale geometry before querying');
-  connection.flush();
-  assert.equal(projectCalls, beforeClick + 2, 'click publication retains the existing queued render refresh');
-  connection.disconnect();
-});
+  width = 300
+  const clicked = pointAt(value.controller.project({ viewport: { width: 300, height: 100, devicePixelRatio: 1 } }).value, 1)
+  const beforeClick = projectCalls
+  value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: clicked.x, clientY: clicked.y }))
+  assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'points', ids: ['b'] })
+  assert.equal(value.controller.getSnapshot().state.cursor, 'b')
+  assert.equal(projectCalls, beforeClick + 1, 'click synchronizes stale geometry before querying')
+  connection.flush()
+  assert.equal(projectCalls, beforeClick + 2, 'click publication retains the existing queued render refresh')
+  connection.disconnect()
+})
 
 test('DOM Chart shrink coherence cannot resolve a neighboring datum from the stale projection', () => {
   const value = fixture('point', [
     { id: 'a', x: 0, y: 0 }, { id: 'b', x: 1, y: 0 }, { id: 'c', x: 2, y: 0 },
-  ]);
-  let width = 200;
-  const rect = () => ({ x: 0, y: 0, left: 0, top: 0, right: width, bottom: 100, width, height: 100, toJSON() {} });
-  value.root.getBoundingClientRect = rect;
-  value.canvas.getBoundingClientRect = rect;
-  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer });
-  const stale = connection.getProjection().batches.find((batch) => batch.type === 'point').positions;
-  const currentProjection = value.controller.project({ viewport: { width: 100, height: 100, devicePixelRatio: 1 } }).value;
-  const current = currentProjection.batches.find((batch) => batch.type === 'point').positions;
-  assert.deepEqual([stale[2], stale[3]], [current[4], current[5]], 'stale middle datum occupies the resized final-datum coordinate');
+  ])
+  let width = 200
+  const rect = () => ({ x: 0, y: 0, left: 0, top: 0, right: width, bottom: 100, width, height: 100, toJSON() {} })
+  value.root.getBoundingClientRect = rect
+  value.canvas.getBoundingClientRect = rect
+  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer })
+  const stale = connection.getProjection().batches.find((batch) => batch.type === 'point').positions
+  const currentProjection = value.controller.project({ viewport: { width: 100, height: 100, devicePixelRatio: 1 } }).value
+  const current = currentProjection.batches.find((batch) => batch.type === 'point').positions
+  assert.deepEqual([stale[2], stale[3]], [current[4], current[5]], 'stale middle datum occupies the resized final-datum coordinate')
 
-  width = 100;
-  value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { clientX: current[4], clientY: current[5] }));
-  connection.flush();
-  assert.equal(value.controller.getSnapshot().state.activeDatum, 'c');
-  connection.disconnect();
-});
+  width = 100
+  value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { clientX: current[4], clientY: current[5] }))
+  connection.flush()
+  assert.equal(value.controller.getSnapshot().state.activeDatum, 'c')
+  connection.disconnect()
+})
 
 test('DOM Chart never queries a retained stale projection after a handled resize projection failure', () => {
   const value = fixture('point', [
     { id: 'a', x: 0, y: 0 }, { id: 'b', x: 1, y: 0 }, { id: 'c', x: 2, y: 0 },
-  ]);
-  let width = 200;
-  const rect = () => ({ x: 0, y: 0, left: 0, top: 0, right: width, bottom: 100, width, height: 100, toJSON() {} });
-  value.root.getBoundingClientRect = rect;
-  value.canvas.getBoundingClientRect = rect;
-  const currentProjection = value.controller.project({ viewport: { width: 100, height: 100, devicePixelRatio: 1 } }).value;
-  const current = currentProjection.batches.find((batch) => batch.type === 'point').positions;
-  let failProjection = false;
+  ])
+  let width = 200
+  const rect = () => ({ x: 0, y: 0, left: 0, top: 0, right: width, bottom: 100, width, height: 100, toJSON() {} })
+  value.root.getBoundingClientRect = rect
+  value.canvas.getBoundingClientRect = rect
+  const currentProjection = value.controller.project({ viewport: { width: 100, height: 100, devicePixelRatio: 1 } }).value
+  const current = currentProjection.batches.find((batch) => batch.type === 'point').positions
+  let failProjection = false
   const controller = new Proxy(value.controller, {
     get(target, property) {
-      const result = Reflect.get(target, property, target);
+      const result = Reflect.get(target, property, target)
       if (property === 'project') return (...args) => failProjection
         ? { ok: false, error: { class: 'transition-rejection', code: 'forced-projection-failure', message: 'forced projection failure' } }
-        : Reflect.apply(result, target, args);
-      return typeof result === 'function' ? result.bind(target) : result;
+        : Reflect.apply(result, target, args)
+      return typeof result === 'function' ? result.bind(target) : result
     },
-  });
-  const errors = [];
+  })
+  const errors = []
   const connection = createDOMChart({
     root: value.root, canvas: value.canvas, controller, renderer: value.renderer,
     onProjectionError: (error) => errors.push(error),
-  });
+  })
 
-  width = 100;
-  failProjection = true;
-  value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: current[4], clientY: current[5] }));
-  assert.equal(errors.length, 1);
-  assert.equal(connection.getViewport().width, 100);
-  assert.equal(connection.getProjection().viewport.width, 200, 'last successful projection remains retained');
-  assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'points', ids: [] });
-  assert.equal(value.controller.getSnapshot().state.cursor, null);
+  width = 100
+  failProjection = true
+  value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: current[4], clientY: current[5] }))
+  assert.equal(errors.length, 1)
+  assert.equal(connection.getViewport().width, 100)
+  assert.equal(connection.getProjection().viewport.width, 200, 'last successful projection remains retained')
+  assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'points', ids: [] })
+  assert.equal(value.controller.getSnapshot().state.cursor, null)
 
-  failProjection = false;
-  value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: current[4], clientY: current[5] }));
-  assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'points', ids: ['c'] });
-  assert.equal(value.controller.getSnapshot().state.cursor, 'c');
-  connection.disconnect();
-});
+  failProjection = false
+  value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: current[4], clientY: current[5] }))
+  assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'points', ids: ['c'] })
+  assert.equal(value.controller.getSnapshot().state.cursor, 'c')
+  connection.disconnect()
+})
 
 test('line pointer and click interaction use nearest X regions across the plot height', () => {
-  const value = fixture('ordered-series');
+  const value = fixture('ordered-series')
   const connection = createDOMChart({
     root: value.root,
     canvas: value.canvas,
     controller: value.controller,
     renderer: value.renderer,
-  });
-  value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { clientX: 25, clientY: 0 }));
-  connection.flush();
-  assert.equal(value.controller.getSnapshot().state.activeDatum, 1);
+  })
+  value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { clientX: 25, clientY: 0 }))
+  connection.flush()
+  assert.equal(value.controller.getSnapshot().state.activeDatum, 1)
 
-  value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: 75, clientY: 100 }));
-  connection.flush();
-  assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'points', ids: ['1'] });
-  connection.disconnect();
-});
+  value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: 75, clientY: 100 }))
+  connection.flush()
+  assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'points', ids: ['1'] })
+  connection.disconnect()
+})
 
 test('connection-owned overlay renders bounded axes, grid, values, labels, units, and legend', () => {
-  const value = fixture();
-  value.controller.dispatch({ type: 'set-active', id: 1 });
-  value.controller.dispatch({ type: 'set-cursor', id: '1' });
-  value.controller.dispatch({ type: 'set-selection', selection: { type: 'points', ids: ['1'] } });
-  const january = Date.UTC(2026, 0, 1);
-  const february = Date.UTC(2026, 1, 1);
-  const xScale = { normalize: (datum) => 40 + ((datum - january) / (february - january)) * 50 };
-  const yScale = { normalize: (datum) => 70 - (datum - 48) * 60 };
+  const value = fixture()
+  value.controller.dispatch({ type: 'set-active', id: 1 })
+  value.controller.dispatch({ type: 'set-cursor', id: '1' })
+  value.controller.dispatch({ type: 'set-selection', selection: { type: 'points', ids: ['1'] } })
+  const january = Date.UTC(2026, 0, 1)
+  const february = Date.UTC(2026, 1, 1)
+  const xScale = { normalize: (datum) => 40 + ((datum - january) / (february - january)) * 50 }
+  const yScale = { normalize: (datum) => 70 - (datum - 48) * 60 }
   const semanticProjection = {
     generation: 0,
     profile: 'point',
@@ -879,39 +879,39 @@ test('connection-owned overlay renders bounded axes, grid, values, labels, units
         { axis: { id: 'revenue', orientation: 'y', scale: 'linear', domain: { kind: 'linear', minimum: 48, maximum: 49 }, ticks: 4, label: 'Revenue', unit: 'USD' }, descriptor: { axisID: 'revenue', orientation: 'y', kind: 'linear', domain: { kind: 'linear', minimum: 48, maximum: 49 }, geometryDomain: { minimum: 48, maximum: 49 }, range: { start: 70, end: 10 } }, scale: yScale, geometryScale: yScale, ticks: [{ value: 48, position: 70 }, { value: 48 + 1 / 3, position: 50 }, { value: 48 + 2 / 3, position: 30 }, { value: 49, position: 10 }] },
       ],
     },
-  };
+  }
   const controller = new Proxy(value.controller, {
     get(target, property) {
-      if (property === 'project') return () => ({ ok: true, value: semanticProjection });
-      const result = Reflect.get(target, property, target);
-      return typeof result === 'function' ? result.bind(target) : result;
+      if (property === 'project') return () => ({ ok: true, value: semanticProjection })
+      const result = Reflect.get(target, property, target)
+      return typeof result === 'function' ? result.bind(target) : result
     },
-  });
-  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer });
-  assert.equal(value.root.querySelectorAll('[data-chart-overlay="grid-line"]').length, 6);
-  assert.deepEqual([...value.root.querySelectorAll('[data-chart-overlay="axis-value"]')].map((node) => node.textContent), ['2026-01-01', '2026-02-01', '48', '48.33', '48.67', '49']);
-  assert.deepEqual([...value.root.querySelectorAll('[data-chart-overlay="axis-value"]')].map((node) => node.getAttribute('text-anchor')), ['start', 'end', 'end', 'end', 'end', 'end']);
-  assert.deepEqual([...value.root.querySelectorAll('[data-chart-overlay="axis-label"]')].map((node) => node.textContent), ['Month', 'Revenue (USD)']);
-  assert.equal(value.root.querySelector('[data-chart-overlay="legend-label"]').textContent, 'revenue');
-  const active = value.root.querySelector('[data-chart-overlay="interaction-active"]');
-  const selected = value.root.querySelector('[data-chart-overlay="interaction-selection"]');
-  assert.equal(active?.tagName, 'circle');
-  assert.equal(active?.getAttribute('r'), '3.5');
-  assert.equal(active?.getAttribute('fill'), 'rgba(255, 0, 0, 1)');
-  assert.equal(active?.getAttribute('stroke'), 'rgba(255, 0, 0, 1)');
-  assert.equal(selected?.tagName, 'circle');
-  assert.equal(selected?.getAttribute('r'), '5.5');
-  assert.equal(selected?.getAttribute('fill'), 'rgba(255, 0, 0, 1)');
-  assert.equal(selected?.getAttribute('stroke'), 'currentColor');
-  assert.equal(selected?.getAttribute('stroke-width'), '2.5');
-  assert.equal(value.root.querySelectorAll('[data-chart-overlay="interaction-cursor"]').length, 0);
-  connection.disconnect();
-  assert.equal(value.root.querySelector('svg'), null);
-});
+  })
+  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer })
+  assert.equal(value.root.querySelectorAll('[data-chart-overlay="grid-line"]').length, 6)
+  assert.deepEqual([...value.root.querySelectorAll('[data-chart-overlay="axis-value"]')].map((node) => node.textContent), ['2026-01-01', '2026-02-01', '48', '48.33', '48.67', '49'])
+  assert.deepEqual([...value.root.querySelectorAll('[data-chart-overlay="axis-value"]')].map((node) => node.getAttribute('text-anchor')), ['start', 'end', 'end', 'end', 'end', 'end'])
+  assert.deepEqual([...value.root.querySelectorAll('[data-chart-overlay="axis-label"]')].map((node) => node.textContent), ['Month', 'Revenue (USD)'])
+  assert.equal(value.root.querySelector('[data-chart-overlay="legend-label"]').textContent, 'revenue')
+  const active = value.root.querySelector('[data-chart-overlay="interaction-active"]')
+  const selected = value.root.querySelector('[data-chart-overlay="interaction-selection"]')
+  assert.equal(active?.tagName, 'circle')
+  assert.equal(active?.getAttribute('r'), '3.5')
+  assert.equal(active?.getAttribute('fill'), 'rgba(255, 0, 0, 1)')
+  assert.equal(active?.getAttribute('stroke'), 'rgba(255, 0, 0, 1)')
+  assert.equal(selected?.tagName, 'circle')
+  assert.equal(selected?.getAttribute('r'), '5.5')
+  assert.equal(selected?.getAttribute('fill'), 'rgba(255, 0, 0, 1)')
+  assert.equal(selected?.getAttribute('stroke'), 'currentColor')
+  assert.equal(selected?.getAttribute('stroke-width'), '2.5')
+  assert.equal(value.root.querySelectorAll('[data-chart-overlay="interaction-cursor"]').length, 0)
+  connection.disconnect()
+  assert.equal(value.root.querySelector('svg'), null)
+})
 
 test('interaction overlay follows primitive geometry and projected colors', () => {
-  const value = fixture();
-  const green = new Uint8Array([0, 180, 90, 255]);
+  const value = fixture()
+  const green = new Uint8Array([0, 180, 90, 255])
   const semanticProjection = {
     generation: 0,
     profile: 'layered',
@@ -929,11 +929,11 @@ test('interaction overlay follows primitive geometry and projected colors', () =
       { layerIndex: 1, colors: new Uint8Array([0, 0, 255, 255]) },
       { layerIndex: 2, colors: green },
     ],
-  };
-  const snapshot = value.controller.getSnapshot();
+  }
+  const snapshot = value.controller.getSnapshot()
   const controller = new Proxy(value.controller, {
     get(target, property) {
-      if (property === 'project') return () => ({ ok: true, value: semanticProjection });
+      if (property === 'project') return () => ({ ok: true, value: semanticProjection })
       if (property === 'getSnapshot') return () => ({
         ...snapshot,
         state: {
@@ -942,161 +942,161 @@ test('interaction overlay follows primitive geometry and projected colors', () =
           cursor: 'cell',
           selection: { type: 'points', ids: ['bar', 'cell', 'slice'] },
         },
-      });
-      const result = Reflect.get(target, property, target);
-      return typeof result === 'function' ? result.bind(target) : result;
+      })
+      const result = Reflect.get(target, property, target)
+      return typeof result === 'function' ? result.bind(target) : result
     },
-  });
-  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer });
-  const selected = [...value.root.querySelectorAll('[data-chart-overlay="interaction-selection"]')];
-  assert.equal(selected.length, 3);
-  assert.equal(selected[0]?.tagName, 'rect');
-  assert.deepEqual(['x', 'y', 'width', 'height'].map((name) => selected[0]?.getAttribute(name)), ['10', '20', '30', '40']);
-  assert.equal(selected[1]?.tagName, 'rect');
-  assert.deepEqual(['x', 'y', 'width', 'height'].map((name) => selected[1]?.getAttribute(name)), ['50', '10', '20', '20']);
-  assert.equal(selected[2]?.tagName, 'path');
-  assert.match(selected[2]?.getAttribute('d') ?? '', /A 30 30/u);
+  })
+  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller, renderer: value.renderer })
+  const selected = [...value.root.querySelectorAll('[data-chart-overlay="interaction-selection"]')]
+  assert.equal(selected.length, 3)
+  assert.equal(selected[0]?.tagName, 'rect')
+  assert.deepEqual(['x', 'y', 'width', 'height'].map((name) => selected[0]?.getAttribute(name)), ['10', '20', '30', '40'])
+  assert.equal(selected[1]?.tagName, 'rect')
+  assert.deepEqual(['x', 'y', 'width', 'height'].map((name) => selected[1]?.getAttribute(name)), ['50', '10', '20', '20'])
+  assert.equal(selected[2]?.tagName, 'path')
+  assert.match(selected[2]?.getAttribute('d') ?? '', /A 30 30/u)
   for (const marker of selected) {
-    assert.equal(marker.getAttribute('stroke'), 'currentColor');
-    assert.equal(marker.getAttribute('stroke-width'), '3');
+    assert.equal(marker.getAttribute('stroke'), 'currentColor')
+    assert.equal(marker.getAttribute('stroke-width'), '3')
   }
-  assert.equal(value.root.querySelectorAll('[data-chart-overlay="interaction-active"]').length, 0);
-  assert.equal(value.root.querySelectorAll('[data-chart-overlay="interaction-cursor"]').length, 0);
-  connection.disconnect();
-});
+  assert.equal(value.root.querySelectorAll('[data-chart-overlay="interaction-active"]').length, 0)
+  assert.equal(value.root.querySelectorAll('[data-chart-overlay="interaction-cursor"]').length, 0)
+  connection.disconnect()
+})
 
 test('model generations update retained accessibility options within the declared ceiling', () => {
-  const value = fixture();
+  const value = fixture()
   const connection = createDOMChart({
     root: value.root, canvas: value.canvas, controller: value.controller,
     renderer: value.renderer, accessibilityLimit: 1,
-  });
-  assert.equal(value.root.querySelectorAll('[role="option"]').length, 1);
-  const retained = value.root.querySelector('[role="option"]');
+  })
+  assert.equal(value.root.querySelectorAll('[role="option"]').length, 1)
+  const retained = value.root.querySelector('[role="option"]')
   value.controller.applyPatch({ operations: [{
     type: 'insert', layerID: 'points', index: 2, data: [{ id: 2, x: 2, y: 2 }],
-  }] });
-  connection.flush();
-  assert.equal(value.root.querySelectorAll('[role="option"]').length, 1);
-  assert.equal(value.root.querySelector('[role="option"]'), retained);
-  assert.equal(value.root.querySelector('[role="listbox"]').getAttribute('aria-label'), 'Chart');
-  assert.equal(value.root.querySelector('[role="listbox"]').hasAttribute('aria-setsize'), false);
-  assert.equal(value.root.querySelector('[role="option"]').getAttribute('aria-setsize'), '3');
-  connection.disconnect();
-});
+  }] })
+  connection.flush()
+  assert.equal(value.root.querySelectorAll('[role="option"]').length, 1)
+  assert.equal(value.root.querySelector('[role="option"]'), retained)
+  assert.equal(value.root.querySelector('[role="listbox"]').getAttribute('aria-label'), 'Chart')
+  assert.equal(value.root.querySelector('[role="listbox"]').hasAttribute('aria-setsize'), false)
+  assert.equal(value.root.querySelector('[role="option"]').getAttribute('aria-setsize'), '3')
+  connection.disconnect()
+})
 
 test('accessibility labels refresh atomically and preserve focused options by stable ID', () => {
-  const rows = [{ id: 'a', x: 0, y: 1 }, { id: 'b', x: 1, y: 1 }, { id: 'c', x: 2, y: 1 }];
-  const value = fixture('point', rows);
-  const label = new Map(rows.map(({ id }) => [id, id.toUpperCase()]));
-  let failing = false, reads = 0;
+  const rows = [{ id: 'a', x: 0, y: 1 }, { id: 'b', x: 1, y: 1 }, { id: 'c', x: 2, y: 1 }]
+  const value = fixture('point', rows)
+  const label = new Map(rows.map(({ id }) => [id, id.toUpperCase()]))
+  let failing = false, reads = 0
   const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
     getAccessibleDatumLabel(id) {
-      reads++;
-      if (failing && id === 'b') throw Error('unavailable label');
-      return label.get(id);
-    } });
-  const list = value.root.querySelector('[role="listbox"]');
-  const [a, b, c] = [...list.children];
-  const observer = new value.window.MutationObserver(() => {});
-  observer.observe(list, { subtree: true, childList: true, attributes: true, characterData: true });
+      reads++
+      if (failing && id === 'b') throw Error('unavailable label')
+      return label.get(id)
+    } })
+  const list = value.root.querySelector('[role="listbox"]')
+  const [a, b, c] = [...list.children]
+  const observer = new value.window.MutationObserver(() => {})
+  observer.observe(list, { subtree: true, childList: true, attributes: true, characterData: true })
   try {
-    assert.equal(reads, 3);
+    assert.equal(reads, 3)
     assert.equal(value.controller.applyPatch({ operations: [
       { type: 'replace', layerID: 'points', index: 0, data: [{ id: 'a', x: 0, y: 9 }] },
-    ] }).ok, true);
-    connection.flush();
-    assert.deepEqual(observer.takeRecords(), []);
-    assert.deepEqual([...list.children], [a, b, c]);
-    label.set('a', 'New A');
-    failing = true;
-    assert.throws(() => connection.refresh(), /unavailable label/);
-    assert.equal(a.textContent, 'A');
-    assert.deepEqual(observer.takeRecords(), []);
-    failing = false;
-    connection.flush();
-    assert.equal(a.textContent, 'New A');
-    const changes = observer.takeRecords();
-    assert.ok(changes.length > 0 && changes.every(({ target }) => target === a || target.parentNode === a));
-    value.controller.dispatch({ type: 'set-cursor', id: 'b' });
-    connection.flush();
-    assert.equal(value.window.document.activeElement, b);
-    value.controller.replaceModel({ layers: [{ id: 'points', profile: 'point', data: [rows[1], rows[0], rows[2]] }] });
-    connection.flush();
-    assert.deepEqual([...list.children], [b, a, c]);
-    assert.equal(value.window.document.activeElement, b);
-    assert.equal(list.getAttribute('aria-activedescendant'), b.id);
-    value.controller.replaceModel({ layers: [{ id: 'points', profile: 'point', data: [rows[0], rows[2]] }] });
-    connection.flush();
-    const current = list.querySelector('[aria-current="true"]');
-    assert.equal(value.window.document.activeElement, current ?? value.root);
-    assert.equal(list.getAttribute('aria-activedescendant'), current?.id ?? null);
-    assert.deepEqual([...list.children], [a, c]);
+    ] }).ok, true)
+    connection.flush()
+    assert.deepEqual(observer.takeRecords(), [])
+    assert.deepEqual([...list.children], [a, b, c])
+    label.set('a', 'New A')
+    failing = true
+    assert.throws(() => connection.refresh(), /unavailable label/)
+    assert.equal(a.textContent, 'A')
+    assert.deepEqual(observer.takeRecords(), [])
+    failing = false
+    connection.flush()
+    assert.equal(a.textContent, 'New A')
+    const changes = observer.takeRecords()
+    assert.ok(changes.length > 0 && changes.every(({ target }) => target === a || target.parentNode === a))
+    value.controller.dispatch({ type: 'set-cursor', id: 'b' })
+    connection.flush()
+    assert.equal(value.window.document.activeElement, b)
+    value.controller.replaceModel({ layers: [{ id: 'points', profile: 'point', data: [rows[1], rows[0], rows[2]] }] })
+    connection.flush()
+    assert.deepEqual([...list.children], [b, a, c])
+    assert.equal(value.window.document.activeElement, b)
+    assert.equal(list.getAttribute('aria-activedescendant'), b.id)
+    value.controller.replaceModel({ layers: [{ id: 'points', profile: 'point', data: [rows[0], rows[2]] }] })
+    connection.flush()
+    const current = list.querySelector('[aria-current="true"]')
+    assert.equal(value.window.document.activeElement, current ?? value.root)
+    assert.equal(list.getAttribute('aria-activedescendant'), current?.id ?? null)
+    assert.deepEqual([...list.children], [a, c])
   } finally {
-    observer.disconnect(); connection.disconnect(); value.controller.dispose(); value.window.happyDOM.abort();
+    observer.disconnect(); connection.disconnect(); value.controller.dispose(); value.window.happyDOM.abort()
   }
-});
+})
 
 test('large accessibility windows retain the cursor with global positions at every boundary', () => {
-  const value = fixture();
-  const data = Array.from({ length: 10_001 }, (_, id) => ({ id, x: id, y: id }));
-  const controller = createChartController({ model: { layers: [{ id: 'points', profile: 'point', data }] } });
+  const value = fixture()
+  const data = Array.from({ length: 10_001 }, (_, id) => ({ id, x: id, y: id }))
+  const controller = createChartController({ model: { layers: [{ id: 'points', profile: 'point', data }] } })
   const connection = createDOMChart({
     root: value.root, canvas: value.canvas, controller,
     renderer: value.renderer, accessibilityLimit: 5,
-  });
-  const list = value.root.querySelector('[role="listbox"]');
+  })
+  const list = value.root.querySelector('[role="listbox"]')
 
   for (const [id, position] of [[0, '1'], [5_000, '5001'], [10_000, '10001']]) {
-    controller.dispatch({ type: 'set-cursor', id });
-    const options = [...value.root.querySelectorAll('[role="option"]')];
-    const current = value.root.querySelector('[aria-current="true"]');
-    assert.equal(options.length, 5);
-    assert.equal(current?.getAttribute('aria-posinset'), position);
-    assert.equal(current?.getAttribute('aria-setsize'), '10001');
-    assert.equal(list.getAttribute('aria-activedescendant'), current?.id);
-    assert.equal(value.window.document.activeElement, current);
+    controller.dispatch({ type: 'set-cursor', id })
+    const options = [...value.root.querySelectorAll('[role="option"]')]
+    const current = value.root.querySelector('[aria-current="true"]')
+    assert.equal(options.length, 5)
+    assert.equal(current?.getAttribute('aria-posinset'), position)
+    assert.equal(current?.getAttribute('aria-setsize'), '10001')
+    assert.equal(list.getAttribute('aria-activedescendant'), current?.id)
+    assert.equal(value.window.document.activeElement, current)
   }
 
-  connection.disconnect();
-});
+  connection.disconnect()
+})
 
 test('zero accessibility limit disables built-in datum keyboard and focus projection', () => {
-  const value = fixture();
+  const value = fixture()
   const connection = createDOMChart({
     root: value.root, canvas: value.canvas, controller: value.controller,
     renderer: value.renderer, accessibilityLimit: 0,
-  });
-  const keydown = new value.window.KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true });
-  value.root.dispatchEvent(keydown);
-  assert.equal(value.controller.getSnapshot().state.cursor, null);
-  assert.equal(keydown.defaultPrevented, false);
-  assert.equal(value.root.querySelectorAll('[role="option"]').length, 0);
-  assert.equal(value.root.querySelector('[role="listbox"]').hasAttribute('aria-activedescendant'), false);
-  connection.disconnect();
-});
+  })
+  const keydown = new value.window.KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true })
+  value.root.dispatchEvent(keydown)
+  assert.equal(value.controller.getSnapshot().state.cursor, null)
+  assert.equal(keydown.defaultPrevented, false)
+  assert.equal(value.root.querySelectorAll('[role="option"]').length, 0)
+  assert.equal(value.root.querySelector('[role="listbox"]').hasAttribute('aria-activedescendant'), false)
+  connection.disconnect()
+})
 
 function navigableFixture(controlled = false, dualAxes = false) {
-  const value = fixture();
+  const value = fixture()
   const axisView = (axisID, orientation) => Object.freeze({
     axisID, orientation, scale: 'linear',
     base: Object.freeze({ kind: 'continuous', minimum: 0, maximum: 100 }),
     initial: Object.freeze({ kind: 'continuous', minimum: 20, maximum: 80 }),
     visible: Object.freeze({ kind: 'continuous', minimum: 20, maximum: 80 }),
     update: 'preserve', followingEnd: false, revision: 0,
-  });
+  })
   const view = Object.freeze({
     revision: 0,
     axes: Object.freeze([axisView('x', 'x'), ...(dualAxes ? [axisView('y', 'y')] : [])]),
-  });
+  })
   const source = createChartController({
     model: value.controller.getModel().toModel(),
     ...(controlled ? { controlled: { view } } : { initialValues: { view } }),
-  });
+  })
   const scale = {
     normalize: (datum) => datum,
     invert: (pixel) => pixel,
-  };
+  }
   const axisLayout = (axisID, orientation, label) => ({
     axis: { id: axisID, orientation, scale: 'linear', domain: { kind: 'linear', minimum: 20, maximum: 80 }, ticks: 2, label },
     descriptor: {
@@ -1104,7 +1104,7 @@ function navigableFixture(controlled = false, dualAxes = false) {
       geometryDomain: { minimum: 20, maximum: 80 }, range: orientation === 'x' ? { start: 0, end: 100 } : { start: 100, end: 0 },
     },
     scale, geometryScale: scale, ticks: [{ value: 20, position: 0 }, { value: 80, position: 100 }],
-  });
+  })
   const projection = {
     generation: 0, profile: 'point', coordinate: 'cartesian',
     viewport: { width: 100, height: 100, devicePixelRatio: 1 },
@@ -1116,114 +1116,114 @@ function navigableFixture(controlled = false, dualAxes = false) {
       plot: { x: 0, y: 0, width: 100, height: 100 },
       axes: [axisLayout('x', 'x', 'Timeline'), ...(dualAxes ? [axisLayout('y', 'y', 'Value')] : [])],
     },
-  };
+  }
   const controller = new Proxy(source, {
     get(target, property) {
-      if (property === 'project') return () => ({ ok: true, value: projection });
-      const result = Reflect.get(target, property, target);
-      return typeof result === 'function' ? result.bind(target) : result;
+      if (property === 'project') return () => ({ ok: true, value: projection })
+      const result = Reflect.get(target, property, target)
+      return typeof result === 'function' ? result.bind(target) : result
     },
-  });
-  return { ...value, controller, source, initialView: view };
+  })
+  return { ...value, controller, source, initialView: view }
 }
 
 test('navigation normalization, construction and reconfiguration share rejection and capture semantics', (t) => {
-  const value = navigableFixture();
-  const options = { root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer };
-  const connection = createDOMChart(options);
-  t.after(() => connection.disconnect());
-  const before = connection.getLifecycleDiagnostics();
-  const projection = connection.getProjection();
+  const value = navigableFixture()
+  const options = { root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer }
+  const connection = createDOMChart(options)
+  t.after(() => connection.disconnect())
+  const before = connection.getLifecycleDiagnostics()
+  const projection = connection.getProjection()
   for (const navigation of [null, { drag: 'pan' }, { wheel: 'invalid' }, { pinch: 'yes' }, { axes: [NaN] }]) {
-    const expected = tryNormalizeDOMChartNavigation(navigation);
-    assert.equal(expected.ok, false);
-    assert.deepEqual(tryCreateDOMChart({ ...options, navigation }), expected);
-    assert.deepEqual(connection.setNavigation(navigation), expected);
-    assert.deepEqual(connection.getLifecycleDiagnostics(), before);
-    assert.equal(connection.getProjection(), projection);
+    const expected = tryNormalizeDOMChartNavigation(navigation)
+    assert.equal(expected.ok, false)
+    assert.deepEqual(tryCreateDOMChart({ ...options, navigation }), expected)
+    assert.deepEqual(connection.setNavigation(navigation), expected)
+    assert.deepEqual(connection.getLifecycleDiagnostics(), before)
+    assert.equal(connection.getProjection(), projection)
   }
-  const axes = ['x'];
-  const navigation = { axes, drag: 'pan', controlAlternative: 'external' };
-  const normalized = tryNormalizeDOMChartNavigation(navigation);
-  assert.equal(normalized.ok, true);
-  assert.equal(connection.setNavigation(navigation).ok, true);
-  axes[0] = 'other';
-  assert.deepEqual(normalized.value.axes, ['x']);
-  assert.ok(Object.isFrozen(normalized.value.axes));
-  assert.equal(value.canvas.style.touchAction, 'pan-y');
-  assert.equal(connection.setNavigation().ok, true);
-  assert.deepEqual(connection.getLifecycleDiagnostics(), before);
-});
+  const axes = ['x']
+  const navigation = { axes, drag: 'pan', controlAlternative: 'external' }
+  const normalized = tryNormalizeDOMChartNavigation(navigation)
+  assert.equal(normalized.ok, true)
+  assert.equal(connection.setNavigation(navigation).ok, true)
+  axes[0] = 'other'
+  assert.deepEqual(normalized.value.axes, ['x'])
+  assert.ok(Object.isFrozen(normalized.value.axes))
+  assert.equal(value.canvas.style.touchAction, 'pan-y')
+  assert.equal(connection.setNavigation().ok, true)
+  assert.deepEqual(connection.getLifecycleDiagnostics(), before)
+})
 
 test('direct gestures require a declared single-pointer control alternative', () => {
-  const value = navigableFixture();
+  const value = navigableFixture()
   const result = tryCreateDOMChart({
     root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
     navigation: { drag: 'pan', axes: ['x'] },
-  });
-  assert.equal(result.ok, false);
-  assert.match(result.error.message, /control alternative/);
-});
+  })
+  assert.equal(result.ok, false)
+  assert.match(result.error.message, /control alternative/)
+})
 
 test('opt-in axis navigation derives touch action, conditionally cancels wheel, coalesces settlement, and reconfigures cleanly', async () => {
-  const value = navigableFixture();
+  const value = navigableFixture()
   const connection = createDOMChart({
     root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
     navigation: {
       axes: ['x'], drag: 'pan', wheel: 'zoom', keyboard: true,
       controlAlternative: 'external',
     },
-  });
-  assert.equal(value.canvas.style.touchAction, 'pan-y');
-  assert.equal(connection.getLifecycleDiagnostics().listeners, 10);
+  })
+  assert.equal(value.canvas.style.touchAction, 'pan-y')
+  assert.equal(connection.getLifecycleDiagnostics().listeners, 10)
 
-  const wheel = new value.window.WheelEvent('wheel', { clientX: 50, clientY: 50, deltaY: -100, cancelable: true });
+  const wheel = new value.window.WheelEvent('wheel', { clientX: 50, clientY: 50, deltaY: -100, cancelable: true })
   Object.defineProperties(wheel, {
     clientX: { value: 50 },
     clientY: { value: 50 },
-  });
-  value.canvas.dispatchEvent(wheel);
-  assert.equal(wheel.defaultPrevented, true);
-  assert.equal(connection.getLifecycleDiagnostics().timers, 1);
-  const afterWheel = value.controller.getSnapshot().state.view.axes[0].visible;
-  assert.equal(afterWheel.maximum - afterWheel.minimum < 60, true);
+  })
+  value.canvas.dispatchEvent(wheel)
+  assert.equal(wheel.defaultPrevented, true)
+  assert.equal(connection.getLifecycleDiagnostics().timers, 1)
+  const afterWheel = value.controller.getSnapshot().state.view.axes[0].visible
+  assert.equal(afterWheel.maximum - afterWheel.minimum < 60, true)
 
-  const browserZoom = new value.window.WheelEvent('wheel', { clientX: 50, clientY: 50, deltaY: -100, ctrlKey: true, cancelable: true });
+  const browserZoom = new value.window.WheelEvent('wheel', { clientX: 50, clientY: 50, deltaY: -100, ctrlKey: true, cancelable: true })
   Object.defineProperties(browserZoom, {
     clientX: { value: 50 },
     clientY: { value: 50 },
     ctrlKey: { value: true },
-  });
-  value.canvas.dispatchEvent(browserZoom);
-  assert.equal(browserZoom.defaultPrevented, false);
+  })
+  value.canvas.dispatchEvent(browserZoom)
+  assert.equal(browserZoom.defaultPrevented, false)
 
-  const beforeKeyboard = value.controller.getSnapshot().state.view;
-  value.root.dispatchEvent(new value.window.KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, cancelable: true }));
-  assert.notEqual(value.controller.getSnapshot().state.view, beforeKeyboard);
+  const beforeKeyboard = value.controller.getSnapshot().state.view
+  value.root.dispatchEvent(new value.window.KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, cancelable: true }))
+  assert.notEqual(value.controller.getSnapshot().state.view, beforeKeyboard)
 
-  await new Promise((resolve) => value.window.setTimeout(resolve, 140));
-  assert.equal(connection.getLifecycleDiagnostics().timers, 0);
-  assert.match(value.root.querySelector('[role="status"]').textContent, /Timeline range/);
+  await new Promise((resolve) => value.window.setTimeout(resolve, 140))
+  assert.equal(connection.getLifecycleDiagnostics().timers, 0)
+  assert.match(value.root.querySelector('[role="status"]').textContent, /Timeline range/)
 
-  assert.equal(connection.setNavigation().ok, true);
-  assert.equal(connection.getLifecycleDiagnostics().listeners, 4);
-  assert.equal(value.canvas.style.touchAction, '');
-  connection.disconnect();
-  assert.deepEqual(connection.getLifecycleDiagnostics(), { listeners: 0, observers: 0, frames: 0, timers: 0, subscriptions: 0, overlayNodes: 0 });
-});
+  assert.equal(connection.setNavigation().ok, true)
+  assert.equal(connection.getLifecycleDiagnostics().listeners, 4)
+  assert.equal(value.canvas.style.touchAction, '')
+  connection.disconnect()
+  assert.deepEqual(connection.getLifecycleDiagnostics(), { listeners: 0, observers: 0, frames: 0, timers: 0, subscriptions: 0, overlayNodes: 0 })
+})
 
 test('multi-axis navigation completes every axis before the first callback error escapes', () => {
-  const value = navigableFixture(false, true);
-  const firstError = new Error('first axis publication failed');
-  const secondError = new Error('second axis publication failed');
-  const errors = [firstError, secondError];
-  let changedPhases = 0;
-  let keydownListener;
-  const addEventListener = value.root.addEventListener.bind(value.root);
+  const value = navigableFixture(false, true)
+  const firstError = new Error('first axis publication failed')
+  const secondError = new Error('second axis publication failed')
+  const errors = [firstError, secondError]
+  let changedPhases = 0
+  let keydownListener
+  const addEventListener = value.root.addEventListener.bind(value.root)
   value.root.addEventListener = (type, listener, options) => {
-    if (type === 'keydown') keydownListener = listener;
-    addEventListener(type, listener, options);
-  };
+    if (type === 'keydown') keydownListener = listener
+    addEventListener(type, listener, options)
+  }
   const connection = createDOMChart({
     root: value.root,
     canvas: value.canvas,
@@ -1231,175 +1231,175 @@ test('multi-axis navigation completes every axis before the first callback error
     renderer: value.renderer,
     navigation: { axes: ['x', 'y'], keyboard: true, controlAlternative: 'external' },
     onCommand: (command) => {
-      if (command.type !== 'view-phase' || !command.changed) return;
-      const error = errors[changedPhases];
-      changedPhases += 1;
-      if (error !== undefined) throw error;
+      if (command.type !== 'view-phase' || !command.changed) return
+      const error = errors[changedPhases]
+      changedPhases += 1
+      if (error !== undefined) throw error
     },
-  });
-  const keydown = new value.window.KeyboardEvent('keydown', { key: '+', cancelable: true });
+  })
+  const keydown = new value.window.KeyboardEvent('keydown', { key: '+', cancelable: true })
 
-  assert.equal(typeof keydownListener, 'function');
-  assert.throws(() => keydownListener(keydown), (error) => error === firstError);
-  assert.equal(changedPhases, 2);
-  const [x, y] = value.source.getSnapshot().state.view.axes;
-  assert.ok(x.visible.maximum - x.visible.minimum < 60);
-  assert.ok(y.visible.maximum - y.visible.minimum < 60);
-  connection.disconnect();
-});
+  assert.equal(typeof keydownListener, 'function')
+  assert.throws(() => keydownListener(keydown), (error) => error === firstError)
+  assert.equal(changedPhases, 2)
+  const [x, y] = value.source.getSnapshot().state.view.axes
+  assert.ok(x.visible.maximum - x.visible.minimum < 60)
+  assert.ok(y.visible.maximum - y.visible.minimum < 60)
+  connection.disconnect()
+})
 
 test('controlled view settlement is announced only after owner synchronization', () => {
-  const value = navigableFixture(true);
+  const value = navigableFixture(true)
   const connection = createDOMChart({
     root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
-  });
-  const status = value.root.querySelector('[role="status"]');
+  })
+  const status = value.root.querySelector('[role="status"]')
   const requested = value.source.dispatch({
     type: 'zoom-axis-view', axisID: 'x', factor: 2, phase: 'settled',
-  }).value;
-  const proposal = requested.commands.find((command) => command.type === 'view-change-requested').view;
+  }).value
+  const proposal = requested.commands.find((command) => command.type === 'view-change-requested').view
 
-  assert.equal(status.textContent, '');
-  const accepted = value.source.syncControlledValues({ view: proposal });
-  assert.equal(accepted.ok, true);
-  assert.equal(status.textContent, 'Timeline range 35 to 65');
-  connection.disconnect();
-});
+  assert.equal(status.textContent, '')
+  const accepted = value.source.syncControlledValues({ view: proposal })
+  assert.equal(accepted.ok, true)
+  assert.equal(status.textContent, 'Timeline range 35 to 65')
+  connection.disconnect()
+})
 
 test('ISSUE-181: pinch retains its pair through extra pointers and capture failures', () => {
   for (const drag of ['none', 'pan']) {
-    const value = navigableFixture();
-    const captures = new Set();
+    const value = navigableFixture()
+    const captures = new Set()
     value.canvas.setPointerCapture = (id) => {
-      if (id === 9) throw new Error('capture failed');
-      captures.add(id);
-    };
+      if (id === 9) throw new Error('capture failed')
+      captures.add(id)
+    }
     value.canvas.releasePointerCapture = (id) => {
-      captures.delete(id);
-      if (id === 2) throw new Error('capture already lost');
-    };
+      captures.delete(id)
+      if (id === 2) throw new Error('capture already lost')
+    }
     const connection = createDOMChart({
       root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
       navigation: { axes: ['x'], drag, pinch: true, controlAlternative: 'external' },
-    });
+    })
     const pointer = (type, id, x) => value.canvas.dispatchEvent(new value.window.PointerEvent(type, {
       pointerId: id, button: 0, clientX: x, clientY: 50,
-    }));
-    pointer('pointerdown', 9, 10);
-    assert.equal(captures.size, 0);
-    pointer('pointerdown', 1, 40);
-    pointer('pointerdown', 2, 60);
-    pointer('pointerdown', 3, 90);
-    assert.deepEqual([...captures], [1, 2]);
-    const before = value.controller.getSnapshot().state.view;
-    pointer('pointermove', 3, 99);
-    pointer('pointerup', 3, 99);
-    assert.equal(value.controller.getSnapshot().state.view, before);
-    assert.deepEqual([...captures], [1, 2]);
-    pointer('pointermove', 2, 80);
-    const zoomed = value.controller.getSnapshot().state.view.axes[0].visible;
-    assert.equal(zoomed.maximum - zoomed.minimum, 30);
-    pointer('pointerup', 2, 80);
-    assert.equal(captures.size, 0);
-    pointer('pointermove', 1, 0);
-    assert.equal(value.controller.getSnapshot().state.view.axes[0].visible, zoomed);
-    connection.disconnect();
-    assert.equal(connection.getLifecycleDiagnostics().listeners, 0);
+    }))
+    pointer('pointerdown', 9, 10)
+    assert.equal(captures.size, 0)
+    pointer('pointerdown', 1, 40)
+    pointer('pointerdown', 2, 60)
+    pointer('pointerdown', 3, 90)
+    assert.deepEqual([...captures], [1, 2])
+    const before = value.controller.getSnapshot().state.view
+    pointer('pointermove', 3, 99)
+    pointer('pointerup', 3, 99)
+    assert.equal(value.controller.getSnapshot().state.view, before)
+    assert.deepEqual([...captures], [1, 2])
+    pointer('pointermove', 2, 80)
+    const zoomed = value.controller.getSnapshot().state.view.axes[0].visible
+    assert.equal(zoomed.maximum - zoomed.minimum, 30)
+    pointer('pointerup', 2, 80)
+    assert.equal(captures.size, 0)
+    pointer('pointermove', 1, 0)
+    assert.equal(value.controller.getSnapshot().state.view.axes[0].visible, zoomed)
+    connection.disconnect()
+    assert.equal(connection.getLifecycleDiagnostics().listeners, 0)
   }
-});
+})
 
 test('pan and emulated pinch own one pointer mode, capture pointers, and release at settlement', () => {
-  const value = navigableFixture();
-  const captures = new Set();
-  value.canvas.setPointerCapture = (id) => captures.add(id);
-  value.canvas.hasPointerCapture = (id) => captures.has(id);
-  value.canvas.releasePointerCapture = (id) => captures.delete(id);
+  const value = navigableFixture()
+  const captures = new Set()
+  value.canvas.setPointerCapture = (id) => captures.add(id)
+  value.canvas.hasPointerCapture = (id) => captures.has(id)
+  value.canvas.releasePointerCapture = (id) => captures.delete(id)
   const connection = createDOMChart({
     root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
     navigation: { axes: ['x'], drag: 'pan', pinch: true, controlAlternative: 'external' },
-  });
-  assert.equal(value.canvas.style.touchAction, 'none');
-  value.canvas.dispatchEvent(new value.window.PointerEvent('pointerdown', { pointerId: 1, button: 0, clientX: 40, clientY: 50 }));
-  value.canvas.dispatchEvent(new value.window.PointerEvent('pointerdown', { pointerId: 2, button: 0, clientX: 60, clientY: 50 }));
-  assert.deepEqual([...captures], [1, 2]);
-  const owned = connection.getLifecycleDiagnostics();
-  assert.equal(connection.setNavigation({ axes: ['x'], drag: 'pan', pinch: true, controlAlternative: 'external' }).ok, true);
-  assert.equal(connection.setNavigation({}).error.code, 'interaction-disabled');
-  assert.deepEqual([...captures], [1, 2]);
-  assert.deepEqual(connection.getLifecycleDiagnostics(), owned);
-  value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { pointerId: 2, clientX: 80, clientY: 50 }));
-  const zoomed = value.controller.getSnapshot().state.view.axes[0].visible;
-  assert.equal(zoomed.maximum - zoomed.minimum, 30);
-  value.canvas.dispatchEvent(new value.window.PointerEvent('pointerup', { pointerId: 2, button: 0, clientX: 80, clientY: 50 }));
-  assert.equal(captures.size, 0);
-  connection.disconnect();
-});
+  })
+  assert.equal(value.canvas.style.touchAction, 'none')
+  value.canvas.dispatchEvent(new value.window.PointerEvent('pointerdown', { pointerId: 1, button: 0, clientX: 40, clientY: 50 }))
+  value.canvas.dispatchEvent(new value.window.PointerEvent('pointerdown', { pointerId: 2, button: 0, clientX: 60, clientY: 50 }))
+  assert.deepEqual([...captures], [1, 2])
+  const owned = connection.getLifecycleDiagnostics()
+  assert.equal(connection.setNavigation({ axes: ['x'], drag: 'pan', pinch: true, controlAlternative: 'external' }).ok, true)
+  assert.equal(connection.setNavigation({}).error.code, 'interaction-disabled')
+  assert.deepEqual([...captures], [1, 2])
+  assert.deepEqual(connection.getLifecycleDiagnostics(), owned)
+  value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { pointerId: 2, clientX: 80, clientY: 50 }))
+  const zoomed = value.controller.getSnapshot().state.view.axes[0].visible
+  assert.equal(zoomed.maximum - zoomed.minimum, 30)
+  value.canvas.dispatchEvent(new value.window.PointerEvent('pointerup', { pointerId: 2, button: 0, clientX: 80, clientY: 50 }))
+  assert.equal(captures.size, 0)
+  connection.disconnect()
+})
 
 test('pointer navigation reports consumed input transitions and owns opposing view inputs', (t) => {
-  const value = navigableFixture();
-  const changes = [];
-  value.canvas.setPointerCapture = () => {};
+  const value = navigableFixture()
+  const changes = []
+  value.canvas.setPointerCapture = () => {}
   const connection = createDOMChart({
     root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
     navigation: { axes: ['x'], drag: 'pan', pinch: true, wheel: 'zoom', keyboard: true, controlAlternative: 'external' },
     onPointerNavigationChange: (change) => changes.push(change),
-  });
-  t.after(() => connection.disconnect());
+  })
+  t.after(() => connection.disconnect())
   const pointer = (type, pointerId, clientX) => value.canvas.dispatchEvent(new value.window.PointerEvent(type, {
     button: 0, pointerId, clientX, clientY: 50,
-  }));
-  pointer('pointerdown', 1, 40);
-  pointer('pointerup', 1, 40);
-  assert.deepEqual(changes, []);
-  pointer('pointerdown', 1, 40);
-  pointer('pointermove', 1, 50);
-  assert.deepEqual(connection.getPointerNavigation(), { mode: 'pan', axes: ['x'] });
-  const accepted = value.controller.getSnapshot().state.view;
-  const wheel = new value.window.WheelEvent('wheel', { deltaY: -100, cancelable: true });
-  value.canvas.dispatchEvent(wheel);
-  value.root.dispatchEvent(new value.window.KeyboardEvent('keydown', { key: '+' }));
-  assert.equal(wheel.defaultPrevented, false);
-  assert.equal(value.controller.getSnapshot().state.view, accepted);
-  pointer('pointerdown', 2, 65);
-  pointer('lostpointercapture', 2, 65);
-  assert.deepEqual(changes, [{ mode: 'pan', axes: ['x'] }, { mode: 'pinch', axes: ['x'] }, null]);
-  assert.equal(connection.getPointerNavigation(), null);
-});
+  }))
+  pointer('pointerdown', 1, 40)
+  pointer('pointerup', 1, 40)
+  assert.deepEqual(changes, [])
+  pointer('pointerdown', 1, 40)
+  pointer('pointermove', 1, 50)
+  assert.deepEqual(connection.getPointerNavigation(), { mode: 'pan', axes: ['x'] })
+  const accepted = value.controller.getSnapshot().state.view
+  const wheel = new value.window.WheelEvent('wheel', { deltaY: -100, cancelable: true })
+  value.canvas.dispatchEvent(wheel)
+  value.root.dispatchEvent(new value.window.KeyboardEvent('keydown', { key: '+' }))
+  assert.equal(wheel.defaultPrevented, false)
+  assert.equal(value.controller.getSnapshot().state.view, accepted)
+  pointer('pointerdown', 2, 65)
+  pointer('lostpointercapture', 2, 65)
+  assert.deepEqual(changes, [{ mode: 'pan', axes: ['x'] }, { mode: 'pinch', axes: ['x'] }, null])
+  assert.equal(connection.getPointerNavigation(), null)
+})
 
 test('region drag modes translate pixels into axis-domain zoom or selection without leaking a click', () => {
   for (const mode of ['zoom-region', 'select']) {
-    const value = navigableFixture();
-    const captures = new Set();
-    value.canvas.setPointerCapture = (id) => captures.add(id);
-    value.canvas.hasPointerCapture = (id) => captures.has(id);
-    value.canvas.releasePointerCapture = (id) => captures.delete(id);
+    const value = navigableFixture()
+    const captures = new Set()
+    value.canvas.setPointerCapture = (id) => captures.add(id)
+    value.canvas.hasPointerCapture = (id) => captures.has(id)
+    value.canvas.releasePointerCapture = (id) => captures.delete(id)
     const connection = createDOMChart({
       root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
       navigation: { axes: ['x'], drag: mode, controlAlternative: 'external' },
-    });
-    value.canvas.dispatchEvent(new value.window.PointerEvent('pointerdown', { pointerId: 1, button: 0, clientX: 30, clientY: 50 }));
-    value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { pointerId: 1, clientX: 70, clientY: 50 }));
-    value.canvas.dispatchEvent(new value.window.PointerEvent('pointerup', { pointerId: 1, button: 0, clientX: 70, clientY: 50 }));
-    value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: 70, clientY: 50, detail: 1 }));
-    if (mode === 'zoom-region') assert.deepEqual(value.controller.getSnapshot().state.view.axes[0].visible, { kind: 'continuous', minimum: 30, maximum: 70 });
-    else assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'axis-interval', axisID: 'x', start: 30, end: 70 });
-    connection.disconnect();
+    })
+    value.canvas.dispatchEvent(new value.window.PointerEvent('pointerdown', { pointerId: 1, button: 0, clientX: 30, clientY: 50 }))
+    value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { pointerId: 1, clientX: 70, clientY: 50 }))
+    value.canvas.dispatchEvent(new value.window.PointerEvent('pointerup', { pointerId: 1, button: 0, clientX: 70, clientY: 50 }))
+    value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: 70, clientY: 50, detail: 1 }))
+    if (mode === 'zoom-region') assert.deepEqual(value.controller.getSnapshot().state.view.axes[0].visible, { kind: 'continuous', minimum: 30, maximum: 70 })
+    else assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'axis-interval', axisID: 'x', start: 30, end: 70 })
+    connection.disconnect()
   }
-});
+})
 
 test('disconnect cancels the single pending frame and stale callbacks cannot render or retain resources', () => {
-  const value = fixture();
-  let callback;
-  let cancelled = 0;
-  value.window.requestAnimationFrame = (next) => { callback = next; return 17; };
-  value.window.cancelAnimationFrame = (id) => { if (id === 17) cancelled += 1; };
-  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer });
-  value.controller.applyPatch({ operations: [{ type: 'insert', layerID: 'points', index: 2, data: [{ id: 2, x: 2, y: 2 }] }] });
-  assert.equal(connection.getLifecycleDiagnostics().frames, 1);
-  assert.equal(value.renders.length, 1);
-  connection.disconnect();
-  assert.equal(cancelled, 1);
-  callback(0);
-  assert.equal(value.renders.length, 1);
-  assert.deepEqual(connection.getLifecycleDiagnostics(), { listeners: 0, observers: 0, frames: 0, timers: 0, subscriptions: 0, overlayNodes: 0 });
-});
+  const value = fixture()
+  let callback
+  let cancelled = 0
+  value.window.requestAnimationFrame = (next) => { callback = next; return 17 }
+  value.window.cancelAnimationFrame = (id) => { if (id === 17) cancelled += 1 }
+  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer })
+  value.controller.applyPatch({ operations: [{ type: 'insert', layerID: 'points', index: 2, data: [{ id: 2, x: 2, y: 2 }] }] })
+  assert.equal(connection.getLifecycleDiagnostics().frames, 1)
+  assert.equal(value.renders.length, 1)
+  connection.disconnect()
+  assert.equal(cancelled, 1)
+  callback(0)
+  assert.equal(value.renders.length, 1)
+  assert.deepEqual(connection.getLifecycleDiagnostics(), { listeners: 0, observers: 0, frames: 0, timers: 0, subscriptions: 0, overlayNodes: 0 })
+})

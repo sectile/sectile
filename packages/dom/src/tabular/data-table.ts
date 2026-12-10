@@ -6,7 +6,7 @@ import {
   type DataTableEvent,
   tryCreateDataTable as tryCreateSemanticDataTable,
   type DataTableUpdate,
-} from '@sectile/tabular/data-table';
+} from '@sectile/tabular/data-table'
 import type {
   TabularSnapshot,
   TabularControlledValues,
@@ -18,7 +18,7 @@ import type {
   TabularViewResponse,
   TabularRow,
   TabularQuery,
-} from '@sectile/tabular';
+} from '@sectile/tabular'
 import type {
   TabularDOMColumnSizeState,
   TabularDOMColumnSizeOptions,
@@ -31,26 +31,26 @@ import type {
   TabularDOMEditorOptions,
   TabularHeaderMetrics,
   TabularDOMRowSelectionAnchor,
-} from './tabular.contracts.js';
+} from './tabular.contracts.js'
 import {
   unwrap,
-} from '@sectile/core/result';
+} from '@sectile/core/result'
 import {
   validateColumnSizeOptions,
   ColumnSizeStore,
   setColumnInlineSize,
   bindColumnResizeHandle,
-} from './bindings/columns.js';
+} from './bindings/columns.js'
 import {
   ok,
   validateRegistrationGeneration,
   domFailure,
-} from './tabular.result.js';
+} from './tabular.result.js'
 import {
   BindingScope,
   bindEvent,
   clearAttributes,
-} from './bindings/scope.js';
+} from './bindings/scope.js'
 import {
   currentView,
   expandedGroupIDs,
@@ -58,133 +58,133 @@ import {
   headerMetricsFromColumnIndexes,
   resolveHeaderReference,
   sortTriggerAttributes,
-} from './projection.js';
+} from './projection.js'
 import {
   queryWithSort,
   queryWithFilter,
-} from './tabular.query.js';
+} from './tabular.query.js'
 import {
   setRowSelectionControlAttributes,
   rowSelected,
   rowSelectionActivation,
   bindRowSelectionActivation,
   prepareBulkSelectionBinding,
-} from './bindings/selection.js';
-import type { BulkSelectionBindingOptions } from './tabular.contracts.js';
+} from './bindings/selection.js'
+import type { BulkSelectionBindingOptions } from './tabular.contracts.js'
 import {
   setEditorAttributes,
   readEditorValue,
-} from './bindings/editor.js';
+} from './bindings/editor.js'
 
-export type DataTableDOMCommand = SemanticDataTableCommand;
+export type DataTableDOMCommand = SemanticDataTableCommand
 
-export type DataTableDOMCommandHandler = (command: DataTableDOMCommand) => void;
+export type DataTableDOMCommandHandler = (command: DataTableDOMCommand) => void
 
-export type DataTableSnapshotChangeHandler = (snapshot: TabularSnapshot) => void;
+export type DataTableSnapshotChangeHandler = (snapshot: TabularSnapshot) => void
 
-export type DataTableColumnSizeChangeHandler = (state: DataTableColumnSizeState) => void;
+export type DataTableColumnSizeChangeHandler = (state: DataTableColumnSizeState) => void
 
-export type DataTableColumnSizeState = TabularDOMColumnSizeState;
+export type DataTableColumnSizeState = TabularDOMColumnSizeState
 
 export interface DataTableControlledValues extends TabularControlledValues {
-  readonly columnSizes?: Readonly<Record<TabularColumnID, number>>;
+  readonly columnSizes?: Readonly<Record<TabularColumnID, number>>
 }
 
 export interface DataTableConnectionOptions extends TabularDOMColumnSizeOptions, TabularDOMElementIDOptions {
-  readonly controller: SemanticDataTableController;
-  readonly table: HTMLTableElement;
-  readonly onCommand?: DataTableDOMCommandHandler;
-  readonly onSnapshotChange?: DataTableSnapshotChangeHandler;
+  readonly controller: SemanticDataTableController
+  readonly table: HTMLTableElement
+  readonly onCommand?: DataTableDOMCommandHandler
+  readonly onSnapshotChange?: DataTableSnapshotChangeHandler
 }
 
 export interface DataTableOptions extends SemanticDataTableOptions, Omit<DataTableConnectionOptions, 'controller'> {}
 
-export type DataTableHeaderCellOptions = TabularDOMHeaderReference;
+export type DataTableHeaderCellOptions = TabularDOMHeaderReference
 
 export interface DataTableRowOptions extends TabularDOMRegistrationOptions {
-  readonly rowID: TabularRowID | TabularGroupID;
+  readonly rowID: TabularRowID | TabularGroupID
 }
 
 export interface DataTableCellOptions extends TabularDOMRegistrationOptions {
-  readonly cell: TabularCellAddress;
+  readonly cell: TabularCellAddress
 }
 
 export interface DataTableSortTriggerOptions {
-  readonly columnID: TabularColumnID;
-  readonly comparator: string;
+  readonly columnID: TabularColumnID
+  readonly comparator: string
 }
 
 export type DataTableFilterControlOptions =
   | { readonly scope: 'global'; readonly id: string; readonly predicate: string }
-  | { readonly scope: 'column'; readonly id: string; readonly predicate: string; readonly columnID: TabularColumnID };
+  | { readonly scope: 'column'; readonly id: string; readonly predicate: string; readonly columnID: TabularColumnID }
 
 export interface DataTableSelectionControlOptions {
-  readonly rowID: TabularRowID;
-  readonly disabled?: boolean;
+  readonly rowID: TabularRowID
+  readonly disabled?: boolean
 }
 
-export type DataTableBulkSelectionControlOptions = BulkSelectionBindingOptions;
+export type DataTableBulkSelectionControlOptions = BulkSelectionBindingOptions
 
 export interface DataTableDisclosureOptions {
-  readonly rowID: TabularGroupID;
-  readonly disabled?: boolean;
+  readonly rowID: TabularGroupID
+  readonly disabled?: boolean
 }
 
-export type DataTableColumnResizeHandleOptions = TabularDOMColumnResizeHandleOptions;
+export type DataTableColumnResizeHandleOptions = TabularDOMColumnResizeHandleOptions
 
-export type DataTableEditorElement = TabularDOMEditorElement;
+export type DataTableEditorElement = TabularDOMEditorElement
 
-export type DataTableEditorValueParser = TabularDOMEditorValueParser;
+export type DataTableEditorValueParser = TabularDOMEditorValueParser
 
 export interface DataTableEditorOptions extends TabularDOMEditorOptions {
-  readonly commitOnChange?: boolean;
+  readonly commitOnChange?: boolean
 }
 
 export interface DataTableConnection {
-  readonly controller: SemanticDataTableController;
-  getSnapshot(): TabularSnapshot;
-  getProjection(): DataTableProjection;
-  getColumnSizeState(): DataTableColumnSizeState;
-  syncControlledValues(values: DataTableControlledValues): TabularResult<TabularSnapshot>;
-  synchronizeView(response: TabularViewResponse): TabularResult<TabularSnapshot>;
-  requestView(): TabularResult<TabularSnapshot>;
-  abandonRequest(requestID: number): TabularResult<TabularSnapshot>;
-  handleEvent(event: DataTableEvent): boolean;
-  setTableAttributes(element?: HTMLTableElement): void;
-  setHeaderCellAttributes(element: HTMLTableCellElement, options: DataTableHeaderCellOptions): void;
-  setRowAttributes(element: HTMLTableRowElement, options: DataTableRowOptions): void;
-  setCellAttributes(element: HTMLTableCellElement, options: DataTableCellOptions): void;
-  registerRow(element: HTMLTableRowElement, options: DataTableRowOptions): TabularResult<() => void>;
-  registerCell(element: HTMLTableCellElement, options: DataTableCellOptions): TabularResult<() => void>;
-  bindSortTrigger(element: HTMLElement, options: DataTableSortTriggerOptions): () => void;
-  bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: DataTableFilterControlOptions): () => void;
-  bindSelectionControl(element: HTMLElement, options: DataTableSelectionControlOptions): () => void;
-  bindBulkSelectionControl(element: HTMLElement, options: DataTableBulkSelectionControlOptions): () => void;
-  bindDisclosure(element: HTMLElement, options: DataTableDisclosureOptions): () => void;
-  bindEditor(element: DataTableEditorElement, options: DataTableEditorOptions): () => void;
-  bindColumnResizeHandle(element: HTMLElement, options: DataTableColumnResizeHandleOptions): () => void;
+  readonly controller: SemanticDataTableController
+  getSnapshot(): TabularSnapshot
+  getProjection(): DataTableProjection
+  getColumnSizeState(): DataTableColumnSizeState
+  syncControlledValues(values: DataTableControlledValues): TabularResult<TabularSnapshot>
+  synchronizeView(response: TabularViewResponse): TabularResult<TabularSnapshot>
+  requestView(): TabularResult<TabularSnapshot>
+  abandonRequest(requestID: number): TabularResult<TabularSnapshot>
+  handleEvent(event: DataTableEvent): boolean
+  setTableAttributes(element?: HTMLTableElement): void
+  setHeaderCellAttributes(element: HTMLTableCellElement, options: DataTableHeaderCellOptions): void
+  setRowAttributes(element: HTMLTableRowElement, options: DataTableRowOptions): void
+  setCellAttributes(element: HTMLTableCellElement, options: DataTableCellOptions): void
+  registerRow(element: HTMLTableRowElement, options: DataTableRowOptions): TabularResult<() => void>
+  registerCell(element: HTMLTableCellElement, options: DataTableCellOptions): TabularResult<() => void>
+  bindSortTrigger(element: HTMLElement, options: DataTableSortTriggerOptions): () => void
+  bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: DataTableFilterControlOptions): () => void
+  bindSelectionControl(element: HTMLElement, options: DataTableSelectionControlOptions): () => void
+  bindBulkSelectionControl(element: HTMLElement, options: DataTableBulkSelectionControlOptions): () => void
+  bindDisclosure(element: HTMLElement, options: DataTableDisclosureOptions): () => void
+  bindEditor(element: DataTableEditorElement, options: DataTableEditorOptions): () => void
+  bindColumnResizeHandle(element: HTMLElement, options: DataTableColumnResizeHandleOptions): () => void
   /** Reapply owned attributes, or apply projection changes only when force is false. */
-  refresh(force?: boolean): void;
-  disconnect(): void;
+  refresh(force?: boolean): void
+  disconnect(): void
 }
 
 /** Accessibility attributes a DataTable connection projects on one part. */
-export type DataTableAttributes = Readonly<Record<string, string | undefined>>;
+export type DataTableAttributes = Readonly<Record<string, string | undefined>>
 
-const NO_TABLE_ROWS: ReadonlyMap<string, TabularRow> = new Map();
+const NO_TABLE_ROWS: ReadonlyMap<string, TabularRow> = new Map()
 // Accepted view rows are immutable; one ID index per rows array keeps row
 // projection O(1) for server rendering and the mounted connection alike.
-const tableRowIndexes = new WeakMap<readonly TabularRow[], ReadonlyMap<string, TabularRow>>();
+const tableRowIndexes = new WeakMap<readonly TabularRow[], ReadonlyMap<string, TabularRow>>()
 
 function projectedTableRows(rows: readonly TabularRow[]): ReadonlyMap<string, TabularRow> {
-  let index = tableRowIndexes.get(rows);
+  let index = tableRowIndexes.get(rows)
   if (index === undefined) {
-    const lookups = new Map<string, TabularRow>();
-    for (const row of rows) lookups.set(row.id, row);
-    index = lookups;
-    tableRowIndexes.set(rows, index);
+    const lookups = new Map<string, TabularRow>()
+    for (const row of rows) lookups.set(row.id, row)
+    index = lookups
+    tableRowIndexes.set(rows, index)
   }
-  return index;
+  return index
 }
 
 function tableHeaderCellAttributes(
@@ -193,27 +193,27 @@ function tableHeaderCellAttributes(
   metric: TabularHeaderMetrics | undefined,
   elementID: string,
 ): { id: string; colspan: string; rowspan: string; scope: string | undefined; 'aria-sort': string | undefined } {
-  const columnID = metric?.columnID ?? null;
+  const columnID = metric?.columnID ?? null
   return {
     id: elementID,
     colspan: String(metric?.colSpan ?? 1),
     rowspan: String(metric?.rowSpan ?? 1),
     scope: metric === undefined ? undefined : columnID === null ? 'colgroup' : 'col',
     'aria-sort': columnID === null ? undefined : snapshot.state.query.sort.find((entry) => entry.columnID === columnID)?.direction,
-  };
+  }
 }
 
 function tableRowAttributes(row: TabularRow | undefined): { 'aria-level': string | undefined; 'aria-expanded': string | undefined } {
   return row?.kind === 'group'
     ? { 'aria-level': String(row.depth + 1), 'aria-expanded': String(row.expanded) }
-    : { 'aria-level': undefined, 'aria-expanded': undefined };
+    : { 'aria-level': undefined, 'aria-expanded': undefined }
 }
 
 function tableDisclosureAttributes(snapshot: TabularSnapshot, options: DataTableDisclosureOptions): { 'aria-expanded': string; 'aria-disabled': string } {
   return {
     'aria-expanded': String(expandedGroupIDs(snapshot.state.expansion).has(options.rowID)),
     'aria-disabled': String(options.disabled === true),
-  };
+  }
 }
 
 /** Column header cell attributes the connection projects, for server rendering and hydration. */
@@ -221,17 +221,17 @@ export function getDataTableHeaderCellAttributes(
   snapshot: TabularSnapshot,
   reference: DataTableHeaderCellOptions & TabularDOMElementIDOptions,
 ): DataTableAttributes {
-  const resolved = resolveHeaderReference(snapshot, reference);
+  const resolved = resolveHeaderReference(snapshot, reference)
   return Object.freeze({
     'data-header-node-id': resolved.headerNodeID,
     ...tableHeaderCellAttributes(snapshot, resolved.headerNodeID, resolved.metric, headerElementID(resolved.headerNodeID, reference.idPrefix)),
-  });
+  })
 }
 
 /** Row hierarchy attributes the connection projects, for server rendering and hydration. */
 export function getDataTableRowAttributes(snapshot: TabularSnapshot, options: Pick<DataTableRowOptions, 'rowID'>): DataTableAttributes {
-  const view = currentView(snapshot);
-  return Object.freeze(tableRowAttributes(view === null ? undefined : projectedTableRows(view.rows).get(options.rowID)));
+  const view = currentView(snapshot)
+  return Object.freeze(tableRowAttributes(view === null ? undefined : projectedTableRows(view.rows).get(options.rowID)))
 }
 
 /** Cell header association the connection projects, for server rendering and hydration. */
@@ -239,281 +239,281 @@ export function getDataTableCellAttributes(
   snapshot: TabularSnapshot,
   options: Pick<DataTableCellOptions, 'cell'> & TabularDOMElementIDOptions,
 ): DataTableAttributes {
-  const metric = resolveHeaderReference(snapshot, { columnID: options.cell.columnID }).metric;
-  return Object.freeze({ headers: metric === undefined ? undefined : headerElementID(metric.headerNodeID, options.idPrefix) });
+  const metric = resolveHeaderReference(snapshot, { columnID: options.cell.columnID }).metric
+  return Object.freeze({ headers: metric === undefined ? undefined : headerElementID(metric.headerNodeID, options.idPrefix) })
 }
 
 /** Sort trigger attributes the connection projects, for server rendering and hydration. */
 export function getDataTableSortTriggerAttributes(snapshot: TabularSnapshot, options: Pick<DataTableSortTriggerOptions, 'columnID'>): DataTableAttributes {
-  return Object.freeze(sortTriggerAttributes(snapshot, options.columnID));
+  return Object.freeze(sortTriggerAttributes(snapshot, options.columnID))
 }
 
 /** Group disclosure attributes the connection projects, for server rendering and hydration. */
 export function getDataTableDisclosureAttributes(snapshot: TabularSnapshot, options: DataTableDisclosureOptions): DataTableAttributes {
-  return Object.freeze(tableDisclosureAttributes(snapshot, options));
+  return Object.freeze(tableDisclosureAttributes(snapshot, options))
 }
 
 export function createDataTable(options: DataTableOptions): DataTableConnection {
-  return unwrap(tryCreateDataTable(options));
+  return unwrap(tryCreateDataTable(options))
 }
 
 export function tryCreateDataTable(options: DataTableOptions): TabularResult<DataTableConnection> {
-  const host = validateColumnSizeOptions(options);
-  if (!host.ok) return host;
-  const semantic = tryCreateSemanticDataTable(options);
-  if (!semantic.ok) return semantic;
-  return ok(new DOMDataTable({ ...options, controller: semantic.value }, true));
+  const host = validateColumnSizeOptions(options)
+  if (!host.ok) return host
+  const semantic = tryCreateSemanticDataTable(options)
+  if (!semantic.ok) return semantic
+  return ok(new DOMDataTable({ ...options, controller: semantic.value }, true))
 }
 
 export function connectDataTable(options: DataTableConnectionOptions): DataTableConnection {
-  return new DOMDataTable(options, false);
+  return new DOMDataTable(options, false)
 }
 
 class DOMDataTable implements DataTableConnection {
-  public readonly controller: SemanticDataTableController;
-  readonly #options: DataTableConnectionOptions;
-  readonly #ownsController: boolean;
-  readonly #scope = new BindingScope();
-  readonly #columnSizes: ColumnSizeStore;
-  readonly #rows = new Map<string, { readonly element: HTMLTableRowElement; readonly options: DataTableRowOptions }>();
-  readonly #cells = new Map<string, { readonly element: HTMLTableCellElement; readonly options: DataTableCellOptions }>();
-  #projectedRowsByID: ReadonlyMap<string, TabularRow> = NO_TABLE_ROWS;
-  readonly #projectedColumnIndexes = new Map<TabularColumnID, number>();
-  readonly #headerMetricsByNodeID = new Map<string, TabularHeaderMetrics>();
-  readonly #headerMetricsByColumnID = new Map<TabularColumnID, TabularHeaderMetrics>();
-  readonly #headerElementIDsByNodeID = new Map<string, string>();
-  readonly #leafHeaderIDsByColumnID = new Map<TabularColumnID, string>();
-  readonly #refreshers = new Set<() => void>();
-  #projectedRows: readonly TabularRow[] | null = null;
-  #projectedColumns: DataTableProjection['columns'] | null = null;
-  #projectedColumnSchemaRevision: number | null = null;
-  readonly #unsubscribeCommands: () => void;
-  #projectionGeneration: number;
-  #selectionAnchor: TabularDOMRowSelectionAnchor | null = null;
-  #appliedProjection: DataTableProjection | null;
-  #appliedColumnSizes: TabularDOMColumnSizeState | null;
-  #appliedSchemaRevision: number;
+  public readonly controller: SemanticDataTableController
+  readonly #options: DataTableConnectionOptions
+  readonly #ownsController: boolean
+  readonly #scope = new BindingScope()
+  readonly #columnSizes: ColumnSizeStore
+  readonly #rows = new Map<string, { readonly element: HTMLTableRowElement; readonly options: DataTableRowOptions }>()
+  readonly #cells = new Map<string, { readonly element: HTMLTableCellElement; readonly options: DataTableCellOptions }>()
+  #projectedRowsByID: ReadonlyMap<string, TabularRow> = NO_TABLE_ROWS
+  readonly #projectedColumnIndexes = new Map<TabularColumnID, number>()
+  readonly #headerMetricsByNodeID = new Map<string, TabularHeaderMetrics>()
+  readonly #headerMetricsByColumnID = new Map<TabularColumnID, TabularHeaderMetrics>()
+  readonly #headerElementIDsByNodeID = new Map<string, string>()
+  readonly #leafHeaderIDsByColumnID = new Map<TabularColumnID, string>()
+  readonly #refreshers = new Set<() => void>()
+  #projectedRows: readonly TabularRow[] | null = null
+  #projectedColumns: DataTableProjection['columns'] | null = null
+  #projectedColumnSchemaRevision: number | null = null
+  readonly #unsubscribeCommands: () => void
+  #projectionGeneration: number
+  #selectionAnchor: TabularDOMRowSelectionAnchor | null = null
+  #appliedProjection: DataTableProjection | null
+  #appliedColumnSizes: TabularDOMColumnSizeState | null
+  #appliedSchemaRevision: number
 
   public constructor(options: DataTableConnectionOptions, ownsController: boolean) {
-    this.#options = options;
-    this.controller = options.controller;
-    this.#ownsController = ownsController;
-    this.#columnSizes = new ColumnSizeStore(options);
-    this.#appliedProjection = this.getProjection();
-    this.#appliedColumnSizes = this.getColumnSizeState();
-    this.#appliedSchemaRevision = this.getSnapshot().state.columnSchemaRevision;
-    this.#projectionGeneration = this.#appliedProjection.generation;
-    this.#unsubscribeCommands = this.controller.subscribeCommands((command) => options.onCommand?.(command));
-    this.setTableAttributes();
+    this.#options = options
+    this.controller = options.controller
+    this.#ownsController = ownsController
+    this.#columnSizes = new ColumnSizeStore(options)
+    this.#appliedProjection = this.getProjection()
+    this.#appliedColumnSizes = this.getColumnSizeState()
+    this.#appliedSchemaRevision = this.getSnapshot().state.columnSchemaRevision
+    this.#projectionGeneration = this.#appliedProjection.generation
+    this.#unsubscribeCommands = this.controller.subscribeCommands((command) => options.onCommand?.(command))
+    this.setTableAttributes()
   }
 
-  public getSnapshot(): TabularSnapshot { return this.controller.getSnapshot(); }
-  public getProjection(): DataTableProjection { return this.controller.getProjection(); }
-  public getColumnSizeState(): DataTableColumnSizeState { return this.#columnSizes.getState(); }
+  public getSnapshot(): TabularSnapshot { return this.controller.getSnapshot() }
+  public getProjection(): DataTableProjection { return this.controller.getProjection() }
+  public getColumnSizeState(): DataTableColumnSizeState { return this.#columnSizes.getState() }
 
   public syncControlledValues(values: DataTableControlledValues): TabularResult<TabularSnapshot> {
-    const sizes = this.#columnSizes.synchronize(values.columnSizes);
-    if (!sizes.ok) return sizes;
-    const { columnSizes: _columnSizes, ...semanticValues } = values;
-    const result = this.controller.syncControlledValues(semanticValues);
-    if (result.ok) this.#updated();
-    return result;
+    const sizes = this.#columnSizes.synchronize(values.columnSizes)
+    if (!sizes.ok) return sizes
+    const { columnSizes: _columnSizes, ...semanticValues } = values
+    const result = this.controller.syncControlledValues(semanticValues)
+    if (result.ok) this.#updated()
+    return result
   }
 
   public synchronizeView(response: TabularViewResponse): TabularResult<TabularSnapshot> {
-    const result = this.controller.synchronizeView(response);
-    if (result.ok) this.#updated();
-    return result;
+    const result = this.controller.synchronizeView(response)
+    if (result.ok) this.#updated()
+    return result
   }
 
   public requestView(): TabularResult<TabularSnapshot> {
-    const result = this.controller.requestView();
-    if (result.ok) this.#updated();
-    return result;
+    const result = this.controller.requestView()
+    if (result.ok) this.#updated()
+    return result
   }
 
   public abandonRequest(requestID: number): TabularResult<TabularSnapshot> {
-    const result = this.controller.abandonRequest(requestID);
-    if (result.ok) this.#updated();
-    return result;
+    const result = this.controller.abandonRequest(requestID)
+    if (result.ok) this.#updated()
+    return result
   }
 
   public handleEvent(event: DataTableEvent): boolean {
-    if (!this.#scope.active) return false;
-    const result = this.controller.dispatch(event);
-    if (result.ok) this.#updated();
-    return result.ok;
+    if (!this.#scope.active) return false
+    const result = this.controller.dispatch(event)
+    if (result.ok) this.#updated()
+    return result.ok
   }
 
   public setTableAttributes(element: HTMLTableElement = this.#options.table): void {
-    element.setAttribute('data-scope', 'data-table');
-    element.setAttribute('data-part', 'root');
-    element.removeAttribute('role');
+    element.setAttribute('data-scope', 'data-table')
+    element.setAttribute('data-part', 'root')
+    element.removeAttribute('role')
   }
 
   public setHeaderCellAttributes(element: HTMLTableCellElement, options: DataTableHeaderCellOptions): void {
-    const snapshot = this.getSnapshot();
-    const projection = this.getProjection();
-    this.#ensureProjectedColumns(projection, snapshot);
+    const snapshot = this.getSnapshot()
+    const projection = this.getProjection()
+    this.#ensureProjectedColumns(projection, snapshot)
     const metric = options.columnID === undefined
       ? this.#headerMetricsByNodeID.get(options.headerNodeID)
-      : this.#headerMetricsByColumnID.get(options.columnID);
-    const headerNodeID = metric?.headerNodeID ?? (options.columnID === undefined ? options.headerNodeID : options.columnID);
+      : this.#headerMetricsByColumnID.get(options.columnID)
+    const headerNodeID = metric?.headerNodeID ?? (options.columnID === undefined ? options.headerNodeID : options.columnID)
     const attributes = tableHeaderCellAttributes(snapshot, headerNodeID, metric,
-      this.#headerElementIDsByNodeID.get(headerNodeID) ?? headerElementID(headerNodeID, this.#options.idPrefix));
-    element.setAttribute('data-part', 'column-header');
-    element.setAttribute('data-header-node-id', headerNodeID);
-    element.id = attributes.id;
-    element.colSpan = Number(attributes.colspan);
-    element.rowSpan = Number(attributes.rowspan);
-    if (attributes.scope !== undefined) element.scope = attributes.scope;
-    if (attributes['aria-sort'] === undefined) element.removeAttribute('aria-sort');
-    else element.setAttribute('aria-sort', attributes['aria-sort']);
-    if (metric?.columnID != null) setColumnInlineSize(element, metric.columnID, this.#columnSizes.getState());
+      this.#headerElementIDsByNodeID.get(headerNodeID) ?? headerElementID(headerNodeID, this.#options.idPrefix))
+    element.setAttribute('data-part', 'column-header')
+    element.setAttribute('data-header-node-id', headerNodeID)
+    element.id = attributes.id
+    element.colSpan = Number(attributes.colspan)
+    element.rowSpan = Number(attributes.rowspan)
+    if (attributes.scope !== undefined) element.scope = attributes.scope
+    if (attributes['aria-sort'] === undefined) element.removeAttribute('aria-sort')
+    else element.setAttribute('aria-sort', attributes['aria-sort'])
+    if (metric?.columnID != null) setColumnInlineSize(element, metric.columnID, this.#columnSizes.getState())
   }
 
   public setRowAttributes(element: HTMLTableRowElement, options: DataTableRowOptions): void {
-    this.#setRowAttributes(element, options, this.#projectedRow(this.getProjection(), options.rowID));
+    this.#setRowAttributes(element, options, this.#projectedRow(this.getProjection(), options.rowID))
   }
 
   public setCellAttributes(element: HTMLTableCellElement, options: DataTableCellOptions): void {
-    const snapshot = this.getSnapshot();
-    const projection = this.getProjection();
-    this.#ensureProjectedColumns(projection, snapshot);
-    this.#setCellAttributes(element, options, this.#leafHeaderIDsByColumnID.get(options.cell.columnID));
+    const snapshot = this.getSnapshot()
+    const projection = this.getProjection()
+    this.#ensureProjectedColumns(projection, snapshot)
+    this.#setCellAttributes(element, options, this.#leafHeaderIDsByColumnID.get(options.cell.columnID))
   }
 
   public registerRow(element: HTMLTableRowElement, options: DataTableRowOptions): TabularResult<() => void> {
-    const projection = this.getProjection();
-    const valid = validateRegistrationGeneration(projection.generation, options);
-    if (!valid.ok) return valid;
-    const row = this.#projectedRow(projection, options.rowID);
-    if (row === undefined) return domFailure('profile-view-mismatch', 'Registered DataTable row is not projected.', { rowID: options.rowID });
-    const current = this.#rows.get(options.rowID);
-    if (current !== undefined && current.element !== element) return domFailure('profile-view-mismatch', 'DataTable row is already registered.', { rowID: options.rowID });
-    this.#rows.set(options.rowID, { element, options });
-    this.#setRowAttributes(element, options, row);
-    return ok(this.#scope.retain(() => { if (this.#rows.get(options.rowID)?.element === element) this.#rows.delete(options.rowID); }));
+    const projection = this.getProjection()
+    const valid = validateRegistrationGeneration(projection.generation, options)
+    if (!valid.ok) return valid
+    const row = this.#projectedRow(projection, options.rowID)
+    if (row === undefined) return domFailure('profile-view-mismatch', 'Registered DataTable row is not projected.', { rowID: options.rowID })
+    const current = this.#rows.get(options.rowID)
+    if (current !== undefined && current.element !== element) return domFailure('profile-view-mismatch', 'DataTable row is already registered.', { rowID: options.rowID })
+    this.#rows.set(options.rowID, { element, options })
+    this.#setRowAttributes(element, options, row)
+    return ok(this.#scope.retain(() => { if (this.#rows.get(options.rowID)?.element === element) this.#rows.delete(options.rowID) }))
   }
 
   public registerCell(element: HTMLTableCellElement, options: DataTableCellOptions): TabularResult<() => void> {
-    const projection = this.getProjection();
-    const snapshot = this.getSnapshot();
-    const valid = validateRegistrationGeneration(projection.generation, options);
-    if (!valid.ok) return valid;
-    if (!this.#hasCell(projection, snapshot, options.cell)) return domFailure('profile-view-mismatch', 'Registered DataTable cell is not projected.', { cell: options.cell });
-    const key = JSON.stringify([options.cell.rowID, options.cell.columnID]);
-    const current = this.#cells.get(key);
-    if (current !== undefined && current.element !== element) return domFailure('profile-view-mismatch', 'DataTable cell is already registered.', { cell: options.cell });
-    this.#cells.set(key, { element, options });
-    this.#setCellAttributes(element, options, this.#leafHeaderIDsByColumnID.get(options.cell.columnID));
-    return ok(this.#scope.retain(() => { if (this.#cells.get(key)?.element === element) this.#cells.delete(key); }));
+    const projection = this.getProjection()
+    const snapshot = this.getSnapshot()
+    const valid = validateRegistrationGeneration(projection.generation, options)
+    if (!valid.ok) return valid
+    if (!this.#hasCell(projection, snapshot, options.cell)) return domFailure('profile-view-mismatch', 'Registered DataTable cell is not projected.', { cell: options.cell })
+    const key = JSON.stringify([options.cell.rowID, options.cell.columnID])
+    const current = this.#cells.get(key)
+    if (current !== undefined && current.element !== element) return domFailure('profile-view-mismatch', 'DataTable cell is already registered.', { cell: options.cell })
+    this.#cells.set(key, { element, options })
+    this.#setCellAttributes(element, options, this.#leafHeaderIDsByColumnID.get(options.cell.columnID))
+    return ok(this.#scope.retain(() => { if (this.#cells.get(key)?.element === element) this.#cells.delete(key) }))
   }
 
   public bindSortTrigger(element: HTMLElement, options: DataTableSortTriggerOptions): () => void {
-    element.setAttribute('data-part', 'sort-trigger');
-    element.setAttribute('data-column-id', options.columnID);
+    element.setAttribute('data-part', 'sort-trigger')
+    element.setAttribute('data-column-id', options.columnID)
     const update = (): void => {
-      element.setAttribute('aria-pressed', sortTriggerAttributes(this.getSnapshot(), options.columnID)['aria-pressed']);
-    };
+      element.setAttribute('aria-pressed', sortTriggerAttributes(this.getSnapshot(), options.columnID)['aria-pressed'])
+    }
     const dispose = bindEvent(this.#scope, element, 'click', () => {
-      const query = this.getSnapshot().state.query;
-      const current = query.sort.find((entry) => entry.columnID === options.columnID)?.direction;
-      const direction = current === undefined ? 'ascending' : current === 'ascending' ? 'descending' : null;
-      this.handleEvent({ type: 'set-query', query: queryWithSort(query, options.columnID, options.comparator, direction) });
-    });
-    this.#refreshers.add(update);
-    update();
-    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update); });
+      const query = this.getSnapshot().state.query
+      const current = query.sort.find((entry) => entry.columnID === options.columnID)?.direction
+      const direction = current === undefined ? 'ascending' : current === 'ascending' ? 'descending' : null
+      this.handleEvent({ type: 'set-query', query: queryWithSort(query, options.columnID, options.comparator, direction) })
+    })
+    this.#refreshers.add(update)
+    update()
+    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
   }
 
   public bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: DataTableFilterControlOptions): () => void {
-    element.setAttribute('data-part', 'filter-control');
-    if (options.scope === 'column') element.setAttribute('data-column-id', options.columnID);
+    element.setAttribute('data-part', 'filter-control')
+    if (options.scope === 'column') element.setAttribute('data-column-id', options.columnID)
     const listener = (): void => {
-      const query = this.getSnapshot().state.query;
+      const query = this.getSnapshot().state.query
       this.handleEvent({
         type: 'set-query',
         query: queryWithFilter(query, options.id, options.scope, options.predicate, element.value, options.scope === 'column' ? options.columnID : undefined),
-      });
-    };
-    return bindEvent(this.#scope, element, 'input', listener);
+      })
+    }
+    return bindEvent(this.#scope, element, 'input', listener)
   }
 
   public bindSelectionControl(element: HTMLElement, options: DataTableSelectionControlOptions): () => void {
-    if (element.tagName === 'INPUT') (element as HTMLInputElement).type = 'checkbox';
-    element.setAttribute('data-part', 'selection-control');
-    element.setAttribute('data-row-id', options.rowID);
+    if (element.tagName === 'INPUT') (element as HTMLInputElement).type = 'checkbox'
+    element.setAttribute('data-part', 'selection-control')
+    element.setAttribute('data-row-id', options.rowID)
     const update = (): void => {
-      const selection = this.getSnapshot().state.rowSelection;
-      setRowSelectionControlAttributes(element, rowSelected(selection, options.rowID), options.disabled === true);
-    };
+      const selection = this.getSnapshot().state.rowSelection
+      setRowSelectionControlAttributes(element, rowSelected(selection, options.rowID), options.disabled === true)
+    }
     const activate = (shiftKey: boolean): void => {
-      if (options.disabled === true) return;
-      const projection = this.getProjection();
+      if (options.disabled === true) return
+      const projection = this.getProjection()
       const activation = rowSelectionActivation(
         projection.rowSelection,
         projection.generation,
         this.#selectionAnchor,
         options.rowID,
         shiftKey,
-      );
-      if (this.handleEvent(activation.event)) this.#selectionAnchor = activation.anchor;
+      )
+      if (this.handleEvent(activation.event)) this.#selectionAnchor = activation.anchor
       else if (activation.event.type === 'set-row-selection-range') {
-        const fallback = rowSelectionActivation(projection.rowSelection, projection.generation, null, options.rowID, false);
-        if (this.handleEvent(fallback.event)) this.#selectionAnchor = fallback.anchor;
+        const fallback = rowSelectionActivation(projection.rowSelection, projection.generation, null, options.rowID, false)
+        if (this.handleEvent(fallback.event)) this.#selectionAnchor = fallback.anchor
       }
-    };
-    const disposers = bindRowSelectionActivation(this.#scope, element, activate);
-    this.#refreshers.add(update);
-    update();
-    return this.#scope.retain(() => { for (const dispose of disposers) dispose(); this.#refreshers.delete(update); });
+    }
+    const disposers = bindRowSelectionActivation(this.#scope, element, activate)
+    this.#refreshers.add(update)
+    update()
+    return this.#scope.retain(() => { for (const dispose of disposers) dispose(); this.#refreshers.delete(update) })
   }
 
   public bindBulkSelectionControl(element: HTMLElement, options: DataTableBulkSelectionControlOptions): () => void {
-    const { update, dispose } = prepareBulkSelectionBinding(this.#scope, element, options, () => this.getSnapshot(), event => this.handleEvent(event));
-    this.#refreshers.add(update);
-    update();
-    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update); });
+    const { update, dispose } = prepareBulkSelectionBinding(this.#scope, element, options, () => this.getSnapshot(), event => this.handleEvent(event))
+    this.#refreshers.add(update)
+    update()
+    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
   }
 
   public bindDisclosure(element: HTMLElement, options: DataTableDisclosureOptions): () => void {
-    element.setAttribute('data-part', 'disclosure');
-    element.setAttribute('data-row-id', options.rowID);
+    element.setAttribute('data-part', 'disclosure')
+    element.setAttribute('data-row-id', options.rowID)
     const update = (): void => {
-      const attributes = tableDisclosureAttributes(this.getSnapshot(), options);
-      element.setAttribute('aria-expanded', attributes['aria-expanded']);
-      element.setAttribute('aria-disabled', attributes['aria-disabled']);
-    };
+      const attributes = tableDisclosureAttributes(this.getSnapshot(), options)
+      element.setAttribute('aria-expanded', attributes['aria-expanded'])
+      element.setAttribute('aria-disabled', attributes['aria-disabled'])
+    }
     const dispose = bindEvent(this.#scope, element, 'click', () => {
-      if (options.disabled === true) return;
-      const expansion = this.getSnapshot().state.expansion;
-      const next = expansion.includes(options.rowID) ? expansion.filter((id) => id !== options.rowID) : [...expansion, options.rowID];
-      this.handleEvent({ type: 'set-expansion', expansion: next });
-    });
-    this.#refreshers.add(update);
-    update();
-    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update); });
+      if (options.disabled === true) return
+      const expansion = this.getSnapshot().state.expansion
+      const next = expansion.includes(options.rowID) ? expansion.filter((id) => id !== options.rowID) : [...expansion, options.rowID]
+      this.handleEvent({ type: 'set-expansion', expansion: next })
+    })
+    this.#refreshers.add(update)
+    update()
+    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
   }
 
   public bindEditor(element: DataTableEditorElement, options: DataTableEditorOptions): () => void {
-    setEditorAttributes(element, options, 'editor');
-    let composing = false;
+    setEditorAttributes(element, options, 'editor')
+    let composing = false
     const commit = (): boolean => {
-      if (composing || !this.#scope.active || options.disabled === true || options.readOnly === true) return false;
-      const value = readEditorValue(element, options.parseValue);
-      element.setAttribute('aria-invalid', String(!value.ok));
-      return value.ok && this.handleEvent({ type: 'request-value-commit', cell: options.cell, value: value.value });
-    };
+      if (composing || !this.#scope.active || options.disabled === true || options.readOnly === true) return false
+      const value = readEditorValue(element, options.parseValue)
+      element.setAttribute('aria-invalid', String(!value.ok))
+      return value.ok && this.handleEvent({ type: 'request-value-commit', cell: options.cell, value: value.value })
+    }
     const keydown = (event: KeyboardEvent): void => {
-      if (event.isComposing || composing || event.key !== 'Enter' || (element.tagName === 'TEXTAREA' && event.shiftKey)) return;
-      if (commit()) event.preventDefault();
-    };
-    const input = (): void => element.setAttribute('aria-invalid', 'false');
-    const change = (): void => { if (options.commitOnChange !== false) commit(); };
-    const blur = (): void => { if (options.commitOnBlur === true) commit(); };
-    const compositionStart = (): void => { composing = true; };
-    const compositionEnd = (): void => { composing = false; };
+      if (event.isComposing || composing || event.key !== 'Enter' || (element.tagName === 'TEXTAREA' && event.shiftKey)) return
+      if (commit()) event.preventDefault()
+    }
+    const input = (): void => element.setAttribute('aria-invalid', 'false')
+    const change = (): void => { if (options.commitOnChange !== false) commit() }
+    const blur = (): void => { if (options.commitOnBlur === true) commit() }
+    const compositionStart = (): void => { composing = true }
+    const compositionEnd = (): void => { composing = false }
     const disposers = [
       bindEvent(this.#scope, element, 'keydown', keydown),
       bindEvent(this.#scope, element, 'input', input),
@@ -521,155 +521,155 @@ class DOMDataTable implements DataTableConnection {
       bindEvent(this.#scope, element, 'blur', blur),
       bindEvent(this.#scope, element, 'compositionstart', compositionStart),
       bindEvent(this.#scope, element, 'compositionend', compositionEnd),
-    ];
-    return this.#scope.retain(() => { for (const dispose of disposers) dispose(); });
+    ]
+    return this.#scope.retain(() => { for (const dispose of disposers) dispose() })
   }
 
   public bindColumnResizeHandle(element: HTMLElement, options: DataTableColumnResizeHandleOptions): () => void {
-    return bindColumnResizeHandle(this.#scope, element, this.#columnSizes, options, this.#refreshers, () => this.#updated());
+    return bindColumnResizeHandle(this.#scope, element, this.#columnSizes, options, this.#refreshers, () => this.#updated())
   }
 
   public refresh(force = true): void {
-    if (!this.#scope.active) return;
-    const projection = this.getProjection();
-    const snapshot = this.getSnapshot();
-    const previous = this.#appliedProjection ?? projection;
-    const sizes = this.getColumnSizeState();
-    const schemaRevision = snapshot.state.columnSchemaRevision;
-    const generation = projection.generation;
+    if (!this.#scope.active) return
+    const projection = this.getProjection()
+    const snapshot = this.getSnapshot()
+    const previous = this.#appliedProjection ?? projection
+    const sizes = this.getColumnSizeState()
+    const schemaRevision = snapshot.state.columnSchemaRevision
+    const generation = projection.generation
     if (generation !== this.#projectionGeneration) {
-      this.#projectionGeneration = generation;
-      this.#selectionAnchor = null;
+      this.#projectionGeneration = generation
+      this.#selectionAnchor = null
     }
-    if (force) this.setTableAttributes();
+    if (force) this.setTableAttributes()
     if (this.#rows.size > 0 && (force || previous.rows !== projection.rows)) {
-      this.#ensureProjectedRows(projection.rows);
+      this.#ensureProjectedRows(projection.rows)
       for (const registration of this.#rows.values()) {
-        this.#setRowAttributes(registration.element, registration.options, this.#projectedRowsByID.get(registration.options.rowID), force);
+        this.#setRowAttributes(registration.element, registration.options, this.#projectedRowsByID.get(registration.options.rowID), force)
       }
     }
     if (this.#cells.size > 0 && (force || previous.columns !== projection.columns
       || schemaRevision !== this.#appliedSchemaRevision || sizes !== this.#appliedColumnSizes)) {
-      this.#ensureProjectedColumns(projection, snapshot);
+      this.#ensureProjectedColumns(projection, snapshot)
       for (const registration of this.#cells.values()) {
-        this.#setCellAttributes(registration.element, registration.options, this.#leafHeaderIDsByColumnID.get(registration.options.cell.columnID), force);
+        this.#setCellAttributes(registration.element, registration.options, this.#leafHeaderIDsByColumnID.get(registration.options.cell.columnID), force)
       }
     }
-    this.#appliedProjection = projection;
-    this.#appliedColumnSizes = sizes;
-    this.#appliedSchemaRevision = schemaRevision;
-    for (const refresh of this.#refreshers) refresh();
+    this.#appliedProjection = projection
+    this.#appliedColumnSizes = sizes
+    this.#appliedSchemaRevision = schemaRevision
+    for (const refresh of this.#refreshers) refresh()
   }
 
   public disconnect(): void {
-    if (!this.#scope.active) return;
-    this.#scope.disconnect();
-    this.#unsubscribeCommands();
-    this.#rows.clear();
-    this.#cells.clear();
-    this.#projectedRowsByID = NO_TABLE_ROWS;
-    this.#projectedColumnIndexes.clear();
-    this.#headerMetricsByNodeID.clear();
-    this.#headerMetricsByColumnID.clear();
-    this.#headerElementIDsByNodeID.clear();
-    this.#leafHeaderIDsByColumnID.clear();
-    this.#projectedRows = null;
-    this.#projectedColumns = null;
-    this.#projectedColumnSchemaRevision = null;
-    this.#appliedProjection = null;
-    this.#appliedColumnSizes = null;
-    this.#refreshers.clear();
-    this.#selectionAnchor = null;
-    clearAttributes(this.#options.table, ['data-scope', 'data-part']);
-    if (this.#ownsController) this.controller.dispose();
+    if (!this.#scope.active) return
+    this.#scope.disconnect()
+    this.#unsubscribeCommands()
+    this.#rows.clear()
+    this.#cells.clear()
+    this.#projectedRowsByID = NO_TABLE_ROWS
+    this.#projectedColumnIndexes.clear()
+    this.#headerMetricsByNodeID.clear()
+    this.#headerMetricsByColumnID.clear()
+    this.#headerElementIDsByNodeID.clear()
+    this.#leafHeaderIDsByColumnID.clear()
+    this.#projectedRows = null
+    this.#projectedColumns = null
+    this.#projectedColumnSchemaRevision = null
+    this.#appliedProjection = null
+    this.#appliedColumnSizes = null
+    this.#refreshers.clear()
+    this.#selectionAnchor = null
+    clearAttributes(this.#options.table, ['data-scope', 'data-part'])
+    if (this.#ownsController) this.controller.dispose()
   }
 
   #updated(): void {
-    this.refresh(false);
-    this.#options.onSnapshotChange?.(this.getSnapshot());
+    this.refresh(false)
+    this.#options.onSnapshotChange?.(this.getSnapshot())
   }
 
   #setRowAttributes(element: HTMLTableRowElement, options: DataTableRowOptions, row: TabularRow | undefined, identity = true): void {
     if (identity) {
-      element.setAttribute('data-part', 'row');
-      element.setAttribute('data-row-id', options.rowID);
+      element.setAttribute('data-part', 'row')
+      element.setAttribute('data-row-id', options.rowID)
     }
-    const attributes = tableRowAttributes(row);
-    if (attributes['aria-level'] === undefined || attributes['aria-expanded'] === undefined) clearAttributes(element, ['aria-level', 'aria-expanded']);
+    const attributes = tableRowAttributes(row)
+    if (attributes['aria-level'] === undefined || attributes['aria-expanded'] === undefined) clearAttributes(element, ['aria-level', 'aria-expanded'])
     else {
-      element.setAttribute('aria-level', attributes['aria-level']);
-      element.setAttribute('aria-expanded', attributes['aria-expanded']);
+      element.setAttribute('aria-level', attributes['aria-level'])
+      element.setAttribute('aria-expanded', attributes['aria-expanded'])
     }
   }
 
   #setCellAttributes(element: HTMLTableCellElement, options: DataTableCellOptions, headerID: string | undefined, identity = true): void {
     if (identity) {
-      element.setAttribute('data-part', 'cell');
-      element.setAttribute('data-row-id', options.cell.rowID);
-      element.setAttribute('data-column-id', options.cell.columnID);
+      element.setAttribute('data-part', 'cell')
+      element.setAttribute('data-row-id', options.cell.rowID)
+      element.setAttribute('data-column-id', options.cell.columnID)
     }
-    if (headerID === undefined) element.removeAttribute('headers');
-    else element.setAttribute('headers', headerID);
-    setColumnInlineSize(element, options.cell.columnID, this.#columnSizes.getState());
+    if (headerID === undefined) element.removeAttribute('headers')
+    else element.setAttribute('headers', headerID)
+    setColumnInlineSize(element, options.cell.columnID, this.#columnSizes.getState())
   }
 
   #projectedRow(projection: DataTableProjection, rowID: string): TabularRow | undefined {
-    this.#ensureProjectedRows(projection.rows);
-    return this.#projectedRowsByID.get(rowID);
+    this.#ensureProjectedRows(projection.rows)
+    return this.#projectedRowsByID.get(rowID)
   }
 
   #ensureProjectedRows(rows: readonly TabularRow[]): void {
-    if (this.#projectedRows === rows) return;
-    this.#projectedRows = rows;
-    this.#projectedRowsByID = projectedTableRows(rows);
+    if (this.#projectedRows === rows) return
+    this.#projectedRows = rows
+    this.#projectedRowsByID = projectedTableRows(rows)
   }
 
   #ensureProjectedColumns(projection: DataTableProjection, snapshot: TabularSnapshot): void {
     const schemaRevision = snapshot.state.acceptedViewState.kind === 'none'
       ? null
-      : snapshot.state.columnSchemaRevision;
-    if (this.#projectedColumns === projection.columns && this.#projectedColumnSchemaRevision === schemaRevision) return;
+      : snapshot.state.columnSchemaRevision
+    if (this.#projectedColumns === projection.columns && this.#projectedColumnSchemaRevision === schemaRevision) return
     if (this.#projectedColumns !== null
       && this.#projectedColumnSchemaRevision === schemaRevision
       && sameProjectedColumns(this.#projectedColumns, projection.columns)) {
-      this.#projectedColumns = projection.columns;
-      return;
+      this.#projectedColumns = projection.columns
+      return
     }
-    this.#projectedColumns = projection.columns;
-    this.#projectedColumnSchemaRevision = schemaRevision;
-    this.#projectedColumnIndexes.clear();
-    this.#headerMetricsByNodeID.clear();
-    this.#headerMetricsByColumnID.clear();
-    this.#headerElementIDsByNodeID.clear();
-    this.#leafHeaderIDsByColumnID.clear();
-    let index = 1;
+    this.#projectedColumns = projection.columns
+    this.#projectedColumnSchemaRevision = schemaRevision
+    this.#projectedColumnIndexes.clear()
+    this.#headerMetricsByNodeID.clear()
+    this.#headerMetricsByColumnID.clear()
+    this.#headerElementIDsByNodeID.clear()
+    this.#leafHeaderIDsByColumnID.clear()
+    let index = 1
     for (const columns of [projection.columns.start, projection.columns.center, projection.columns.end]) {
-      for (const columnID of columns) this.#projectedColumnIndexes.set(columnID, index++);
+      for (const columnID of columns) this.#projectedColumnIndexes.set(columnID, index++)
     }
     for (const metric of headerMetricsFromColumnIndexes(snapshot, this.#projectedColumnIndexes)) {
-      this.#headerMetricsByNodeID.set(metric.headerNodeID, metric);
-      const elementID = headerElementID(metric.headerNodeID, this.#options.idPrefix);
-      this.#headerElementIDsByNodeID.set(metric.headerNodeID, elementID);
+      this.#headerMetricsByNodeID.set(metric.headerNodeID, metric)
+      const elementID = headerElementID(metric.headerNodeID, this.#options.idPrefix)
+      this.#headerElementIDsByNodeID.set(metric.headerNodeID, elementID)
       if (metric.columnID !== null) {
-        this.#headerMetricsByColumnID.set(metric.columnID, metric);
-        this.#leafHeaderIDsByColumnID.set(metric.columnID, elementID);
+        this.#headerMetricsByColumnID.set(metric.columnID, metric)
+        this.#leafHeaderIDsByColumnID.set(metric.columnID, elementID)
       }
     }
   }
 
   #hasCell(projection: DataTableProjection, snapshot: TabularSnapshot, cell: TabularCellAddress): boolean {
-    if (this.#projectedRow(projection, cell.rowID) === undefined) return false;
-    this.#ensureProjectedColumns(projection, snapshot);
-    return this.#projectedColumnIndexes.has(cell.columnID);
+    if (this.#projectedRow(projection, cell.rowID) === undefined) return false
+    this.#ensureProjectedColumns(projection, snapshot)
+    return this.#projectedColumnIndexes.has(cell.columnID)
   }
 }
 
 function sameProjectedColumns(left: DataTableProjection['columns'], right: DataTableProjection['columns']): boolean {
-  return sameIDs(left.start, right.start) && sameIDs(left.center, right.center) && sameIDs(left.end, right.end);
+  return sameIDs(left.start, right.start) && sameIDs(left.center, right.center) && sameIDs(left.end, right.end)
 }
 
 function sameIDs(left: readonly string[], right: readonly string[]): boolean {
-  return left.length === right.length && left.every((id, index) => id === right[index]);
+  return left.length === right.length && left.every((id, index) => id === right[index])
 }
 
 export type {
@@ -677,7 +677,7 @@ export type {
   DataTableEvent,
   DataTableProjection,
   DataTableUpdate,
-} from '@sectile/tabular/data-table';
+} from '@sectile/tabular/data-table'
 
 export type {
   TabularCellAddress,
@@ -689,4 +689,4 @@ export type {
   TabularRow,
   TabularRowSelection,
   TabularViewResponse,
-} from '@sectile/tabular';
+} from '@sectile/tabular'

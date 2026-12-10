@@ -13,20 +13,20 @@ export type {
   VirtualizerConnection,
   VirtualizerMutationOptions,
   VirtualItemStyleOptions,
-} from './virtual/virtual.contracts.js';
+} from './virtual/virtual.contracts.js'
 export {
   createVirtualizer,
-} from './virtual/virtual.connection.js';
+} from './virtual/virtual.connection.js'
 export {
   createAxisMeasurementResolver,
-} from './virtual/measurement.js';
+} from './virtual/measurement.js'
 export {
   virtualSurfaceStyle,
   virtualItemStyle,
-} from './virtual/virtual.style.js';
+} from './virtual/virtual.style.js'
 export type {
   ExtentUpdate,
-} from '@sectile/virtual/extent-index';
+} from '@sectile/virtual/extent-index'
 export type {
   VirtualInsets,
   VirtualLayoutMutation,
@@ -36,7 +36,7 @@ export type {
   VirtualPoint,
   VirtualRect,
   VirtualScrollAlignment,
-} from '@sectile/virtual/layout';
+} from '@sectile/virtual/layout'
 export type {
   VirtualSurfaceFrame,
-} from '@sectile/virtual/surface';
+} from '@sectile/virtual/surface'

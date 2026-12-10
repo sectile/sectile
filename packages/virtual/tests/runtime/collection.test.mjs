@@ -1,6 +1,6 @@
 /* Law evidence: COL-01 COL-02 COL-03 */
-import assert from 'node:assert/strict';
-import test from 'node:test';
+import assert from 'node:assert/strict'
+import test from 'node:test'
 import {
   createEstimatedVirtualExtent,
   createExactVirtualExtent,
@@ -14,94 +14,94 @@ import {
   tryCreateVirtualCollection,
   updateVirtualCollection,
   virtualSizePolicyRequiresMeasurement,
-} from '../../.verification-dist/collection/projection.js';
-import { createExtentIndex } from '../../.verification-dist/indexes/extent-index.js';
+} from '../../.verification-dist/collection/projection.js'
+import { createExtentIndex } from '../../.verification-dist/indexes/extent-index.js'
 
-const item = (id, label = String(id)) => Object.freeze({ id, label });
-const getID = (value) => value.id;
+const item = (id, label = String(id)) => Object.freeze({ id, label })
+const getID = (value) => value.id
 
 function rejectsWithCode(operation, code) {
-  assert.throws(operation, (error) => error?.cause?.code === code);
+  assert.throws(operation, (error) => error?.cause?.code === code)
 }
 
 test('ISSUE-189: collection owns array slots across create, replace, and trusted patch', () => {
-  const original = [item('a'), item('b')];
-  const previous = createVirtualCollection(original, getID);
-  original[0] = item('changed');
-  original.push(item('extra'));
-  assert.deepEqual(previous.items.map(getID), previous.domain.ids);
-  const replacement = [item('a', 'updated'), item('b')];
-  const next = replaceVirtualCollection(previous, replacement);
-  replacement[0] = item('changed');
-  assert.deepEqual(next.items.map(getID), next.domain.ids);
-  const patchedItems = [next.items[0], item('x'), next.items[1]];
-  const token = createVirtualCollectionPatch(next, { items: patchedItems, index: 1, deleteCount: 0, inserted: ['x'] });
-  patchedItems[1] = item('changed');
-  const patched = updateVirtualCollection(next, token);
-  assert.deepEqual(patched.items.map(getID), patched.domain.ids);
-  assert.equal(Object.isFrozen(patched.items), true);
-});
+  const original = [item('a'), item('b')]
+  const previous = createVirtualCollection(original, getID)
+  original[0] = item('changed')
+  original.push(item('extra'))
+  assert.deepEqual(previous.items.map(getID), previous.domain.ids)
+  const replacement = [item('a', 'updated'), item('b')]
+  const next = replaceVirtualCollection(previous, replacement)
+  replacement[0] = item('changed')
+  assert.deepEqual(next.items.map(getID), next.domain.ids)
+  const patchedItems = [next.items[0], item('x'), next.items[1]]
+  const token = createVirtualCollectionPatch(next, { items: patchedItems, index: 1, deleteCount: 0, inserted: ['x'] })
+  patchedItems[1] = item('changed')
+  const patched = updateVirtualCollection(next, token)
+  assert.deepEqual(patched.items.map(getID), patched.domain.ids)
+  assert.equal(Object.isFrozen(patched.items), true)
+})
 
 test('ISSUE-190: trusted patch reads each field once and ignores array iterators', () => {
-  const previous = createVirtualCollection([item('a'), item('b')], getID);
-  const items = [previous.items[0], item('x'), previous.items[1]];
-  const inserted = ['x'];
-  inserted[Symbol.iterator] = () => { throw new Error('custom iterator'); };
-  const reads = {};
-  const input = {};
+  const previous = createVirtualCollection([item('a'), item('b')], getID)
+  const items = [previous.items[0], item('x'), previous.items[1]]
+  const inserted = ['x']
+  inserted[Symbol.iterator] = () => { throw new Error('custom iterator') }
+  const reads = {}
+  const input = {}
   for (const [key, value] of Object.entries({ items, inserted, index: 1, deleteCount: 0, valueChange: null })) {
     Object.defineProperty(input, key, { get() {
-      reads[key] = (reads[key] ?? 0) + 1;
-      if (reads[key] !== 1) throw new Error('reread ' + key);
-      return value;
-    } });
+      reads[key] = (reads[key] ?? 0) + 1
+      if (reads[key] !== 1) throw new Error('reread ' + key)
+      return value
+    } })
   }
-  const next = updateVirtualCollection(previous, createVirtualCollectionPatch(previous, input));
-  assert.deepEqual(next.domain.ids, ['a', 'x', 'b']);
-  assert.deepEqual(reads, { items: 1, index: 1, deleteCount: 1, inserted: 1, valueChange: 1 });
-});
+  const next = updateVirtualCollection(previous, createVirtualCollectionPatch(previous, input))
+  assert.deepEqual(next.domain.ids, ['a', 'x', 'b'])
+  assert.deepEqual(reads, { items: 1, index: 1, deleteCount: 1, inserted: 1, valueChange: 1 })
+})
 
 test('ISSUE-189: external patch captures each slot once while owner arrays are reused', () => {
   for (const size of [1_000, 10_000]) {
-    let calls = 0;
+    let calls = 0
     const previous = createVirtualCollection(Array.from({ length: size }, (_, id) => item(id)), (value) => {
-      calls += 1;
-      return value.id;
-    });
-    let reads = 0;
-    const items = new Array(size);
+      calls += 1
+      return value.id
+    })
+    let reads = 0
+    const items = new Array(size)
     for (let index = 0; index < size; index += 1) {
-      const value = index === 0 ? item(0, 'updated') : previous.items[index];
+      const value = index === 0 ? item(0, 'updated') : previous.items[index]
       Object.defineProperty(items, index, { get() {
-        reads += 1;
-        return value;
-      } });
+        reads += 1
+        return value
+      } })
     }
-    calls = 0;
+    calls = 0
     const next = updateVirtualCollection(previous, createVirtualCollectionPatch(previous, {
       items, index: 0, deleteCount: 0, inserted: [], valueChange: { index: 0, count: 1 },
-    }));
-    assert.equal(reads, size);
-    assert.equal(calls, 1);
-    calls = 0;
+    }))
+    assert.equal(reads, size)
+    assert.equal(calls, 1)
+    calls = 0
     const reused = updateVirtualCollection(next, createVirtualCollectionPatch(next, {
       items: next.items, index: 0, deleteCount: 0, inserted: [], valueChange: { index: 0, count: 1 },
-    }));
-    assert.equal(reused.items, next.items);
-    assert.equal(calls, 1);
-    assert.equal(reads, size);
+    }))
+    assert.equal(reused.items, next.items)
+    assert.equal(calls, 1)
+    assert.equal(reads, size)
   }
-});
+})
 
 test('COL-01: raw projection preserves StableID distinctions and enforces ceilings before resolution', () => {
   const projection = createVirtualCollection(
     Object.freeze([item(1), item('1'), item(-1), item('-1')]),
     getID,
     { maxItems: 4 },
-  );
-  assert.deepEqual(projection.domain.ids, [1, '1', -1, '-1']);
-  assert.equal(projection.domain.indexOf(1), 0);
-  assert.equal(projection.domain.indexOf('1'), 1);
+  )
+  assert.deepEqual(projection.domain.ids, [1, '1', -1, '-1'])
+  assert.equal(projection.domain.indexOf(1), 0)
+  assert.equal(projection.domain.indexOf('1'), 1)
 
   rejectsWithCode(
     () => createVirtualCollection(
@@ -109,116 +109,116 @@ test('COL-01: raw projection preserves StableID distinctions and enforces ceilin
       getID,
     ),
     'duplicate-id',
-  );
+  )
   rejectsWithCode(
     () => createVirtualCollection(
       Object.freeze([item(-0)]),
       getID,
     ),
     'invalid-id-type',
-  );
+  )
 
-  let calls = 0;
+  let calls = 0
   rejectsWithCode(
     () => createVirtualCollection(
       Object.freeze([item('a'), item('b')]),
       (value) => {
-        calls += 1;
-        return value.id;
+        calls += 1
+        return value.id
       },
       { maxItems: 1 },
     ),
     'item-ceiling-exceeded',
-  );
-  assert.equal(calls, 0);
-});
+  )
+  assert.equal(calls, 0)
+})
 
 test('ISSUE-098: raw resolvers cannot move the preflight cardinality boundary', () => {
-  const growing = [item('a')];
-  let calls = 0;
+  const growing = [item('a')]
+  let calls = 0
   const created = tryCreateVirtualCollection(
     growing,
     (value, index) => {
-      calls += 1;
-      growing.push(item(`appended-${index}`));
-      return value.id;
+      calls += 1
+      growing.push(item(`appended-${index}`))
+      return value.id
     },
     { maxItems: 1 },
-  );
-  assert.equal(created.ok, false);
-  assert.equal(created.error.code, 'virtual-collection-input-invalid');
-  assert.equal(calls, 1);
-  assert.equal(growing.length, 2);
+  )
+  assert.equal(created.ok, false)
+  assert.equal(created.error.code, 'virtual-collection-input-invalid')
+  assert.equal(calls, 1)
+  assert.equal(growing.length, 2)
 
-  const stable = [item('a'), item('b'), item('c')];
-  calls = 0;
+  const stable = [item('a'), item('b'), item('c')]
+  calls = 0
   const stableResult = tryCreateVirtualCollection(stable, (value) => {
-    calls += 1;
-    return value.id;
-  }, { maxItems: 3 });
-  assert.equal(stableResult.ok, true);
-  assert.equal(calls, stable.length);
-  assert.deepEqual(stableResult.value.domain.ids, ['a', 'b', 'c']);
-});
+    calls += 1
+    return value.id
+  }, { maxItems: 3 })
+  assert.equal(stableResult.ok, true)
+  assert.equal(calls, stable.length)
+  assert.deepEqual(stableResult.value.domain.ids, ['a', 'b', 'c'])
+})
 
 test('COL-01: raw replacements resolve only the changed value window and reuse semantic no-ops', () => {
-  const source = Object.freeze([item('a'), item('b'), item('c')]);
-  let calls = 0;
+  const source = Object.freeze([item('a'), item('b'), item('c')])
+  let calls = 0
   const resolver = (value) => {
-    calls += 1;
-    return value.id;
-  };
-  const previous = createVirtualCollection(source, resolver, { maxItems: 10 });
-  calls = 0;
-  const inserted = item('x');
-  const items = Object.freeze([source[0], inserted, source[1], source[2]]);
-  const next = replaceVirtualCollection(previous, items, resolver);
+    calls += 1
+    return value.id
+  }
+  const previous = createVirtualCollection(source, resolver, { maxItems: 10 })
+  calls = 0
+  const inserted = item('x')
+  const items = Object.freeze([source[0], inserted, source[1], source[2]])
+  const next = replaceVirtualCollection(previous, items, resolver)
 
-  assert.equal(calls, 1);
+  assert.equal(calls, 1)
   assert.deepEqual(next.change, {
     index: 1,
     deleteCount: 0,
     inserted: ['x'],
-  });
-  assert.deepEqual(next.domain.ids, ['a', 'x', 'b', 'c']);
-  assert.deepEqual(previous.domain.ids, ['a', 'b', 'c']);
+  })
+  assert.deepEqual(next.domain.ids, ['a', 'x', 'b', 'c'])
+  assert.deepEqual(previous.domain.ids, ['a', 'b', 'c'])
 
-  const equivalentArray = Object.freeze([...items]);
+  const equivalentArray = Object.freeze([...items])
   assert.equal(
     replaceVirtualCollection(next, equivalentArray, resolver),
     next,
-  );
-});
+  )
+})
 
 test('COL-01: value-only replacements retain the identity owner and expose a bounded value window', () => {
   const source = Object.freeze([
     item('a', 'before'),
     item('b', 'stable'),
-  ]);
-  const previous = createVirtualCollection(source, getID);
+  ])
+  const previous = createVirtualCollection(source, getID)
   const next = replaceVirtualCollection(
     previous,
     Object.freeze([item('a', 'after'), source[1]]),
     getID,
-  );
+  )
 
-  assert.equal(next.domain, previous.domain);
-  assert.equal(next.change, null);
-  assert.deepEqual(next.valueChange, { index: 0, count: 1 });
-});
+  assert.equal(next.domain, previous.domain)
+  assert.equal(next.change, null)
+  assert.deepEqual(next.valueChange, { index: 0, count: 1 })
+})
 
 test('COL-01: value-dependent extent repair is bounded to the changed value window', () => {
   const source = Object.freeze([
     item('a', 'aa'),
     item('b', 'bbb'),
     item('c', 'cccc'),
-  ]);
-  const previous = createVirtualCollection(source, getID);
+  ])
+  const previous = createVirtualCollection(source, getID)
   const next = replaceVirtualCollection(
     previous,
     Object.freeze([source[0], item('b', 'bbbbbb'), source[2]]),
     getID,
-  );
+  )
   const state = {
     domain: previous.domain,
     extents: createExtentIndex([
@@ -226,15 +226,15 @@ test('COL-01: value-dependent extent repair is bounded to the changed value wind
       createExactVirtualExtent(3),
       createEstimatedVirtualExtent(4, source[2], 2),
     ]),
-  };
+  }
   const updates = reconcileVirtualCollectionValueExtents(
     state,
     next,
     { kind: 'estimated', estimate: (value) => value.label.length },
-  );
+  )
   assert.deepEqual(updates, [
     { index: 1, extent: { kind: 'unknown', fallback: 6 } },
-  ]);
+  ])
   assert.deepEqual(
     reconcileVirtualCollectionValueExtents(
       state,
@@ -242,50 +242,50 @@ test('COL-01: value-dependent extent repair is bounded to the changed value wind
       { kind: 'fixed', extent: 20 },
     ),
     [],
-  );
-});
+  )
+})
 
 test('COL-02: trusted patches match raw replacement while resolving only declared identities', () => {
-  const source = Object.freeze([item('a'), item('b'), item('c')]);
-  let calls = 0;
+  const source = Object.freeze([item('a'), item('b'), item('c')])
+  let calls = 0
   const resolver = (value) => {
-    calls += 1;
-    return value.id;
-  };
-  const previous = createVirtualCollection(source, resolver, { maxItems: 10 });
-  const inserted = item('x');
-  const items = Object.freeze([source[0], inserted, source[1], source[2]]);
-  const raw = replaceVirtualCollection(previous, items, resolver);
+    calls += 1
+    return value.id
+  }
+  const previous = createVirtualCollection(source, resolver, { maxItems: 10 })
+  const inserted = item('x')
+  const items = Object.freeze([source[0], inserted, source[1], source[2]])
+  const raw = replaceVirtualCollection(previous, items, resolver)
 
-  calls = 0;
+  calls = 0
   const patch = createVirtualCollectionPatch(previous, {
     items,
     index: 1,
     deleteCount: 0,
     inserted: ['x'],
-  });
-  const trusted = updateVirtualCollection(previous, patch);
+  })
+  const trusted = updateVirtualCollection(previous, patch)
 
-  assert.equal(calls, 1);
-  assert.deepEqual(trusted.change, raw.change);
-  assert.deepEqual(trusted.domain.ids, raw.domain.ids);
-  assert.deepEqual(trusted.items, items);
+  assert.equal(calls, 1)
+  assert.deepEqual(trusted.change, raw.change)
+  assert.deepEqual(trusted.domain.ids, raw.domain.ids)
+  assert.deepEqual(trusted.items, items)
 
   rejectsWithCode(
     () => updateVirtualCollection(previous, { kind: 'trusted-patch' }),
     'virtual-collection-patch-invalid',
-  );
+  )
   const forgedProjection = Object.freeze({
     items: previous.items,
     domain: previous.domain,
     getID: previous.getID,
     change: null,
     valueChange: null,
-  });
+  })
   rejectsWithCode(
     () => updateVirtualCollection(forgedProjection, { kind: 'raw', items }),
     'virtual-collection-input-invalid',
-  );
+  )
   rejectsWithCode(
     () => createVirtualCollectionPatch(previous, {
       items,
@@ -294,24 +294,24 @@ test('COL-02: trusted patches match raw replacement while resolving only declare
       inserted: ['wrong'],
     }),
     'virtual-collection-patch-invalid',
-  );
-});
+  )
+})
 
 test('ISSUE-083: trusted patch scalar preflight rejects before inserted identity reads', () => {
-  let resolverCalls = 0;
-  const resolver = (value) => { resolverCalls += 1; return value.id; };
-  const previous = createVirtualCollection([item('a')], resolver, { maxItems: 1 });
-  resolverCalls = 0;
+  let resolverCalls = 0
+  const resolver = (value) => { resolverCalls += 1; return value.id }
+  const previous = createVirtualCollection([item('a')], resolver, { maxItems: 1 })
+  resolverCalls = 0
 
   const insertedWithReads = () => {
-    let reads = 0;
-    const inserted = new Array(2);
-    Object.defineProperty(inserted, 0, { enumerable: true, get() { reads += 1; return 'b'; } });
-    Object.defineProperty(inserted, 1, { enumerable: true, get() { reads += 1; return 'c'; } });
-    return { inserted, reads: () => reads };
-  };
+    let reads = 0
+    const inserted = new Array(2)
+    Object.defineProperty(inserted, 0, { enumerable: true, get() { reads += 1; return 'b' } })
+    Object.defineProperty(inserted, 1, { enumerable: true, get() { reads += 1; return 'c' } })
+    return { inserted, reads: () => reads }
+  }
 
-  const oversized = insertedWithReads();
+  const oversized = insertedWithReads()
   rejectsWithCode(
     () => createVirtualCollectionPatch(previous, {
       items: previous.items,
@@ -320,11 +320,11 @@ test('ISSUE-083: trusted patch scalar preflight rejects before inserted identity
       inserted: oversized.inserted,
     }),
     'item-ceiling-exceeded',
-  );
-  assert.equal(oversized.reads(), 0);
-  assert.equal(resolverCalls, 0);
+  )
+  assert.equal(oversized.reads(), 0)
+  assert.equal(resolverCalls, 0)
 
-  const outOfRange = insertedWithReads();
+  const outOfRange = insertedWithReads()
   rejectsWithCode(
     () => createVirtualCollectionPatch(previous, {
       items: previous.items,
@@ -333,41 +333,41 @@ test('ISSUE-083: trusted patch scalar preflight rejects before inserted identity
       inserted: outOfRange.inserted,
     }),
     'sequence-patch-invalid',
-  );
-  assert.equal(outOfRange.reads(), 0);
-  assert.equal(resolverCalls, 0);
-});
+  )
+  assert.equal(outOfRange.reads(), 0)
+  assert.equal(resolverCalls, 0)
+})
 
 test('COL-02: extent reconciliation preserves surviving measurements by stable identity', () => {
-  const source = Object.freeze([item('a'), item('b'), item('c')]);
-  const previous = createVirtualCollection(source, getID);
+  const source = Object.freeze([item('a'), item('b'), item('c')])
+  const previous = createVirtualCollection(source, getID)
   const next = replaceVirtualCollection(
     previous,
     Object.freeze([source[0], source[2], source[1], item('x')]),
     getID,
-  );
+  )
   const extents = createExtentIndex([
     createExactVirtualExtent(10),
     createExactVirtualExtent(20),
     createExactVirtualExtent(30),
-  ]);
+  ])
   const patch = reconcileVirtualCollectionExtents(
     { domain: previous.domain, extents },
     next,
     { kind: 'estimated', estimate: 7 },
-  );
+  )
 
   assert.deepEqual(patch?.patch, {
     type: 'splice',
     index: 1,
     deleteCount: 2,
     inserted: ['c', 'b', 'x'],
-  });
+  })
   assert.deepEqual(patch?.insertedExtents, [
     { kind: 'exact', value: 30 },
     { kind: 'exact', value: 20 },
     { kind: 'unknown', fallback: 7 },
-  ]);
+  ])
   rejectsWithCode(
     () => reconcileVirtualCollectionExtents(
       {
@@ -378,14 +378,14 @@ test('COL-02: extent reconciliation preserves surviving measurements by stable i
       { kind: 'estimated', estimate: 7 },
     ),
     'virtual-layout-domain-mismatch',
-  );
-});
+  )
+})
 
 test('COL-03: size and lane policies resolve finite canonical geometry', () => {
   assert.deepEqual(
     createVirtualExtent({ kind: 'fixed', extent: 24 }, item('a'), 0),
     { kind: 'exact', value: 24 },
-  );
+  )
   assert.deepEqual(
     createVirtualExtent(
       { kind: 'estimated', estimate: (value, index) => value.label.length + index },
@@ -393,23 +393,23 @@ test('COL-03: size and lane policies resolve finite canonical geometry', () => {
       2,
     ),
     { kind: 'unknown', fallback: 6 },
-  );
+  )
   assert.deepEqual(
     createVirtualExtent({ kind: 'measured' }, item('a'), 0, 18),
     { kind: 'unknown', fallback: 18 },
-  );
+  )
   assert.equal(
     virtualSizePolicyRequiresMeasurement({ kind: 'measured' }),
     true,
-  );
+  )
   assert.equal(
     virtualSizePolicyRequiresMeasurement({ kind: 'fixed', extent: 10 }),
     false,
-  );
+  )
   rejectsWithCode(
     () => createVirtualExtent({ kind: 'measured' }, item('a'), 0),
     'virtual-size-policy-invalid',
-  );
+  )
 
   assert.deepEqual(
     resolveVirtualLaneGeometry(500, {
@@ -419,7 +419,7 @@ test('COL-03: size and lane policies resolve finite canonical geometry', () => {
       gap: 10,
     }),
     { count: 2, extent: 245, gap: 10 },
-  );
+  )
   assert.deepEqual(
     resolveVirtualLaneGeometry(500, {
       kind: 'fixed',
@@ -427,7 +427,7 @@ test('COL-03: size and lane policies resolve finite canonical geometry', () => {
       gap: 10,
     }),
     { count: 3, extent: 160, gap: 10 },
-  );
+  )
   assert.deepEqual(
     resolveVirtualLaneGeometry(0, {
       kind: 'responsive',
@@ -435,17 +435,17 @@ test('COL-03: size and lane policies resolve finite canonical geometry', () => {
       maxCount: 4,
     }),
     { count: 1, extent: 0, gap: 0 },
-  );
+  )
   rejectsWithCode(
     () => resolveVirtualLaneGeometry(-1, {
       kind: 'fixed',
       count: 1,
     }),
     'virtual-lane-policy-invalid',
-  );
+  )
 
   assert.deepEqual(
     createEstimatedVirtualExtent(5, item('a'), 0),
     { kind: 'unknown', fallback: 5 },
-  );
-});
+  )
+})

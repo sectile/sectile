@@ -1,13 +1,13 @@
-import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import test from 'node:test';
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import test from 'node:test'
 
 test('support subpaths stay separate from renderer-neutral component coverage', () => {
   const result = spawnSync(process.execPath, ['scripts/check-component-completeness.mjs'], {
     cwd: process.cwd(),
     encoding: 'utf8',
-  });
+  })
 
-  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
-  assert.match(result.stdout, /component completeness contract:/);
-});
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`)
+  assert.match(result.stdout, /component completeness contract:/)
+})

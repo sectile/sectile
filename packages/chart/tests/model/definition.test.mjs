@@ -1,89 +1,89 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import { createChartController } from '../../.verification-dist/controller.js';
-import { createChartDefinition, tryCreateChartDefinition, tryReplaceChartDefinition } from '../../.verification-dist/definition.js';
-import { createChartModel, getChartDatumInfo } from '../../.verification-dist/model.js';
-import { tryCreateChartPlotLayout } from '../../.verification-dist/layout.js';
-import { tryCreateChartProjection } from '../../.verification-dist/projection.js';
-import { hitTestChartProjection } from '../../.verification-dist/query.js';
-import { tryCreateLinearScale, tryCreateLogarithmicScale, tryCreateTemporalScale } from '../../.verification-dist/scale.js';
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createChartController } from '../../.verification-dist/controller.js'
+import { createChartDefinition, tryCreateChartDefinition, tryReplaceChartDefinition } from '../../.verification-dist/definition.js'
+import { createChartModel, getChartDatumInfo } from '../../.verification-dist/model.js'
+import { tryCreateChartPlotLayout } from '../../.verification-dist/layout.js'
+import { tryCreateChartProjection } from '../../.verification-dist/projection.js'
+import { hitTestChartProjection } from '../../.verification-dist/query.js'
+import { tryCreateLinearScale, tryCreateLogarithmicScale, tryCreateTemporalScale } from '../../.verification-dist/scale.js'
 
 test('definition replacement resolves source values once and retains geometry on metadata-only changes', () => {
-  const reads = { id: 0, x: 0, y: 0 };
+  const reads = { id: 0, x: 0, y: 0 }
   const definition = (category) => ({
     coordinate: { kind: 'cartesian', axes: [
       { id: 'x', orientation: 'x', scale: 'categorical' }, { id: 'y', orientation: 'y', scale: 'linear' },
     ] },
     layers: [{
       id: 'orders', kind: 'bar', xAxis: 'x', yAxis: 'y', data: [{ id: 1, category, total: 4 }],
-      getId: (row) => { reads.id++; return row.id; },
-      getX: (row) => { reads.x++; return row.category; },
-      getY: (row) => { reads.y++; return row.total; },
+      getId: (row) => { reads.id++; return row.id },
+      getX: (row) => { reads.x++; return row.category },
+      getY: (row) => { reads.y++; return row.total },
     }],
-  });
-  const initial = createChartDefinition(definition('A'));
-  const viewport = { width: 400, height: 240 };
-  const projected = tryCreateChartProjection(initial, { viewport }).value;
-  const next = tryReplaceChartDefinition(initial, definition('B')).value;
-  const updated = tryCreateChartProjection(next, { viewport, previous: projected }).value;
-  assert.deepEqual(reads, { id: 2, x: 2, y: 2 });
-  assert.equal(next.model.diagnostics.reusedLayers, 1);
-  assert.equal(next.model.diagnostics.rebuiltIndexEntries, 0);
-  assert.equal(next.model.identities, initial.model.identities);
-  assert.equal(updated.dataBatches[0].geometry, projected.dataBatches[0].geometry);
-  assert.equal(updated.layerRevisions[0].semantic, projected.layerRevisions[0].semantic + 1);
-  assert.deepEqual(getChartDatumInfo(initial.model, 1), { id: 1, layerID: 'orders', kind: 'bar', x: 'A', y: 4, value: 4 });
-  assert.deepEqual(getChartDatumInfo(next.model, 1), { id: 1, layerID: 'orders', kind: 'bar', x: 'B', y: 4, value: 4 });
-  assert.equal(getChartDatumInfo(next.model, '1'), null);
-  assert.equal(getChartDatumInfo(createChartModel(next.model.toModel()), 1), null);
-  assert.equal(tryReplaceChartDefinition(next, definition('B')).value, next);
-});
+  })
+  const initial = createChartDefinition(definition('A'))
+  const viewport = { width: 400, height: 240 }
+  const projected = tryCreateChartProjection(initial, { viewport }).value
+  const next = tryReplaceChartDefinition(initial, definition('B')).value
+  const updated = tryCreateChartProjection(next, { viewport, previous: projected }).value
+  assert.deepEqual(reads, { id: 2, x: 2, y: 2 })
+  assert.equal(next.model.diagnostics.reusedLayers, 1)
+  assert.equal(next.model.diagnostics.rebuiltIndexEntries, 0)
+  assert.equal(next.model.identities, initial.model.identities)
+  assert.equal(updated.dataBatches[0].geometry, projected.dataBatches[0].geometry)
+  assert.equal(updated.layerRevisions[0].semantic, projected.layerRevisions[0].semantic + 1)
+  assert.deepEqual(getChartDatumInfo(initial.model, 1), { id: 1, layerID: 'orders', kind: 'bar', x: 'A', y: 4, value: 4 })
+  assert.deepEqual(getChartDatumInfo(next.model, 1), { id: 1, layerID: 'orders', kind: 'bar', x: 'B', y: 4, value: 4 })
+  assert.equal(getChartDatumInfo(next.model, '1'), null)
+  assert.equal(getChartDatumInfo(createChartModel(next.model.toModel()), 1), null)
+  assert.equal(tryReplaceChartDefinition(next, definition('B')).value, next)
+})
 
 test('stacked bars share signed accumulators and reserve independent category slots', () => {
   for (const orientation of ['vertical', 'horizontal']) {
-    const horizontal = orientation === 'horizontal';
+    const horizontal = orientation === 'horizontal'
     const axes = [
       { id: 'x', orientation: 'x', scale: horizontal ? 'linear' : 'categorical' },
       { id: 'y', orientation: 'y', scale: horizontal ? 'categorical' : 'linear' },
-    ];
+    ]
     const bar = (id, stack, amounts) => ({ id, kind: 'bar', xAxis: 'x', yAxis: 'y', orientation,
       ...(stack === undefined ? {} : { placement: { stack } }),
       data: amounts.map(([category, value], index) => horizontal ? { id: `${id}-${index}`, x: value, y: category }
-        : { id: `${id}-${index}`, x: category, y: value }) });
+        : { id: `${id}-${index}`, x: category, y: value }) })
     const input = { coordinate: { kind: 'cartesian', axes }, layers: [
       bar('one', 'left', [['A', 40], ['B', -10]]), bar('two', 'left', [['A', 25], ['B', -20]]),
       bar('three', 'left', [['A', -12], ['B', 0]]), bar('other', 'right', [['A', 5]]), bar('default', undefined, [['A', 3]]),
-    ] };
-    const chart = createChartDefinition(input);
-    assert.deepEqual(chart.axes[horizontal ? 0 : 1].domain, { kind: 'numeric', minimum: -30, maximum: 65 });
-    const [one, two, three, other, ordinary] = chart.model.toModel().layers;
-    const values = ({ x1, y1, x2, y2 }) => horizontal ? [x1, x2, y1, y2] : [y1, y2, x1, x2];
-    assert.deepEqual(one.data.map(values), [[0, 40, 0, .5], [0, -10, 1, 1.5]]);
-    assert.deepEqual(two.data.map(values), [[40, 65, 0, .5], [-10, -30, 1, 1.5]]);
-    assert.deepEqual(three.data.map(values), [[0, -12, 0, .5], [0, 0, 1, 1.5]]);
-    assert.deepEqual(values(other.data[0]), [0, 5, .5, 1]);
-    assert.deepEqual(values(ordinary.data[0]), [0, 3, 0, 1]);
-    assert.equal(getChartDatumInfo(chart.model, 'two-1').value, -20);
+    ] }
+    const chart = createChartDefinition(input)
+    assert.deepEqual(chart.axes[horizontal ? 0 : 1].domain, { kind: 'numeric', minimum: -30, maximum: 65 })
+    const [one, two, three, other, ordinary] = chart.model.toModel().layers
+    const values = ({ x1, y1, x2, y2 }) => horizontal ? [x1, x2, y1, y2] : [y1, y2, x1, x2]
+    assert.deepEqual(one.data.map(values), [[0, 40, 0, .5], [0, -10, 1, 1.5]])
+    assert.deepEqual(two.data.map(values), [[40, 65, 0, .5], [-10, -30, 1, 1.5]])
+    assert.deepEqual(three.data.map(values), [[0, -12, 0, .5], [0, 0, 1, 1.5]])
+    assert.deepEqual(values(other.data[0]), [0, 5, .5, 1])
+    assert.deepEqual(values(ordinary.data[0]), [0, 3, 0, 1])
+    assert.equal(getChartDatumInfo(chart.model, 'two-1').value, -20)
     const clipped = createChartDefinition({ ...input, coordinate: { kind: 'cartesian', axes: axes.map((axis) =>
-      axis.scale === 'linear' ? { ...axis, domain: { kind: 'numeric', minimum: 0, maximum: 50 } } : axis) } });
-    const projection = tryCreateChartProjection(clipped, { viewport: { width: 400, height: 240 } }).value;
-    const segment = projection.batches.find((batch) => batch.layerIndex === 1);
-    const [x, y, width, height] = segment.rectangles;
-    const { plot } = projection.layout;
-    assert.ok(Math.abs((horizontal ? x + width : y) - (horizontal ? plot.x + plot.width : plot.y)) < 0.0001);
-    assert.equal(hitTestChartProjection(projection, { x: x + width / 2, y: y + height / 2, maximumHits: 1 })[0].id, 'two-0');
+      axis.scale === 'linear' ? { ...axis, domain: { kind: 'numeric', minimum: 0, maximum: 50 } } : axis) } })
+    const projection = tryCreateChartProjection(clipped, { viewport: { width: 400, height: 240 } }).value
+    const segment = projection.batches.find((batch) => batch.layerIndex === 1)
+    const [x, y, width, height] = segment.rectangles
+    const { plot } = projection.layout
+    assert.ok(Math.abs((horizontal ? x + width : y) - (horizontal ? plot.x + plot.width : plot.y)) < 0.0001)
+    assert.equal(hitTestChartProjection(projection, { x: x + width / 2, y: y + height / 2, maximumHits: 1 })[0].id, 'two-0')
 
-    const changed = { ...input, layers: [bar('one', 'left', [['A', 10], ['B', -10]]), ...input.layers.slice(1)] };
-    const next = tryReplaceChartDefinition(chart, changed).value;
-    assert.deepEqual(values(next.model.toModel().layers[1].data[0]), [10, 35, 0, .5]);
-    assert.equal(next.model.diagnostics.reusedLayers, 3);
-    const duplicate = { ...input, layers: [bar('one', 'left', [['A', 1], ['A', 2]])] };
-    assert.equal(tryReplaceChartDefinition(chart, duplicate).ok, false);
-    const overflow = { ...input, layers: [bar('one', 'left', [['A', Number.MAX_VALUE]]), bar('two', 'left', [['A', Number.MAX_VALUE]])] };
-    assert.equal(tryReplaceChartDefinition(chart, overflow).ok, false);
-    assert.deepEqual(values(chart.model.toModel().layers[1].data[0]), [40, 65, 0, .5]);
+    const changed = { ...input, layers: [bar('one', 'left', [['A', 10], ['B', -10]]), ...input.layers.slice(1)] }
+    const next = tryReplaceChartDefinition(chart, changed).value
+    assert.deepEqual(values(next.model.toModel().layers[1].data[0]), [10, 35, 0, .5])
+    assert.equal(next.model.diagnostics.reusedLayers, 3)
+    const duplicate = { ...input, layers: [bar('one', 'left', [['A', 1], ['A', 2]])] }
+    assert.equal(tryReplaceChartDefinition(chart, duplicate).ok, false)
+    const overflow = { ...input, layers: [bar('one', 'left', [['A', Number.MAX_VALUE]]), bar('two', 'left', [['A', Number.MAX_VALUE]])] }
+    assert.equal(tryReplaceChartDefinition(chart, overflow).ok, false)
+    assert.deepEqual(values(chart.model.toModel().layers[1].data[0]), [40, 65, 0, .5])
   }
-});
+})
 
 test('right axes use an independent scale and distinguish default insets from explicit legacy insets', () => {
   const input = (side) => ({
@@ -96,32 +96,32 @@ test('right axes use an independent scale and distinguish default insets from ex
       { id: 'orders', kind: 'bar', xAxis: 'day', yAxis: 'count', data: [{ id: 1, x: 'A', y: 100 }, { id: 2, x: 'B', y: 200 }] },
       { id: 'conversion', kind: 'line', xAxis: 'day', yAxis: 'rate', data: [{ id: 3, x: 'A', y: 25 }, { id: 4, x: 'B', y: 50 }] },
     ],
-  });
-  const controller = createChartController({ definition: input('left') });
-  const viewport = { width: 420, height: 240 };
-  const left = controller.project({ viewport }).value;
-  const model = controller.getModel();
-  assert.equal(controller.replaceDefinition(input('right')).ok, true);
-  assert.equal(controller.getModel(), model);
-  const right = controller.project({ viewport }).value;
-  assert.equal(right.layout.insets.right, 48);
-  assert.equal(right.layout.axes[2].axis.side, 'right');
-  assert.equal(right.layout.axes[2].axis.unit, 'percent');
-  assert.equal(right.layout.axes[1].geometryScale.normalize(200), right.layout.axes[2].geometryScale.normalize(50));
-  assert.equal(right.dataBatches[1].geometry, left.dataBatches[1].geometry);
-  const explicit = controller.project({ viewport, insets: { top: 16, right: 16, bottom: 40, left: 48 } }).value;
-  assert.equal(explicit.layout.insets.right, 16);
-  assert.equal(controller.project({ viewport }).value.layout.insets.right, 48);
-  assert.equal(controller.project({ viewport: { width: 90, height: 240 } }).ok, false);
-  const duplicate = input('right');
-  duplicate.coordinate.axes[1].side = 'right';
-  assert.equal(controller.replaceDefinition(duplicate).ok, false);
-  const horizontal = input('right');
-  horizontal.coordinate.axes[0].side = 'right';
-  assert.equal(controller.replaceDefinition(horizontal).ok, false);
-  assert.equal(controller.getDefinition().axes[2].side, 'right');
-  controller.dispose();
-});
+  })
+  const controller = createChartController({ definition: input('left') })
+  const viewport = { width: 420, height: 240 }
+  const left = controller.project({ viewport }).value
+  const model = controller.getModel()
+  assert.equal(controller.replaceDefinition(input('right')).ok, true)
+  assert.equal(controller.getModel(), model)
+  const right = controller.project({ viewport }).value
+  assert.equal(right.layout.insets.right, 48)
+  assert.equal(right.layout.axes[2].axis.side, 'right')
+  assert.equal(right.layout.axes[2].axis.unit, 'percent')
+  assert.equal(right.layout.axes[1].geometryScale.normalize(200), right.layout.axes[2].geometryScale.normalize(50))
+  assert.equal(right.dataBatches[1].geometry, left.dataBatches[1].geometry)
+  const explicit = controller.project({ viewport, insets: { top: 16, right: 16, bottom: 40, left: 48 } }).value
+  assert.equal(explicit.layout.insets.right, 16)
+  assert.equal(controller.project({ viewport }).value.layout.insets.right, 48)
+  assert.equal(controller.project({ viewport: { width: 90, height: 240 } }).ok, false)
+  const duplicate = input('right')
+  duplicate.coordinate.axes[1].side = 'right'
+  assert.equal(controller.replaceDefinition(duplicate).ok, false)
+  const horizontal = input('right')
+  horizontal.coordinate.axes[0].side = 'right'
+  assert.equal(controller.replaceDefinition(horizontal).ok, false)
+  assert.equal(controller.getDefinition().axes[2].side, 'right')
+  controller.dispose()
+})
 
 test('resolves Date and epoch values into identical Cartesian domains and geometry', () => {
   const create = (observedAt) => createChartDefinition({
@@ -133,13 +133,13 @@ test('resolves Date and epoch values into identical Cartesian domains and geomet
       { id: 'a', observedAt: observedAt(0), revenue: 10 },
       { id: 'b', observedAt: observedAt(1_000), revenue: 20 },
     ] }],
-  });
-  const dates = create((value) => new Date(value));
-  const epochs = create((value) => value);
-  assert.deepEqual(dates.axes, epochs.axes);
-  assert.deepEqual(dates.model.toModel(), epochs.model.toModel());
-  assert.equal(dates.model.toModel().layers[0].data[1].x, 1_000);
-});
+  })
+  const dates = create((value) => new Date(value))
+  const epochs = create((value) => value)
+  assert.deepEqual(dates.axes, epochs.axes)
+  assert.deepEqual(dates.model.toModel(), epochs.model.toModel())
+  assert.equal(dates.model.toModel().layers[0].data[1].x, 1_000)
+})
 
 test('singleton automatic domains remain finite, increasing, and scale-valid at numeric boundaries', () => {
   const createSingleton = (scale, value) => tryCreateChartDefinition({
@@ -148,12 +148,12 @@ test('singleton automatic domains remain finite, increasing, and scale-valid at 
       { id: 'y', orientation: 'y', scale: 'linear', field: 'y' },
     ] },
     layers: [{ id: 'point', kind: 'scatter', xAxis: 'x', yAxis: 'y', data: [{ id: 'a', x: value, y: 1 }] }],
-  });
+  })
   const scaleFor = (scale, domain) => scale === 'logarithmic'
     ? tryCreateLogarithmicScale(domain, { start: 0, end: 100 })
     : scale === 'temporal'
       ? tryCreateTemporalScale(domain, { start: 0, end: 100 })
-      : tryCreateLinearScale(domain, { start: 0, end: 100 });
+      : tryCreateLinearScale(domain, { start: 0, end: 100 })
 
   for (const [scale, value] of [
     ['linear', 2 ** 53],
@@ -167,25 +167,25 @@ test('singleton automatic domains remain finite, increasing, and scale-valid at 
     ['logarithmic', Number.MIN_VALUE],
     ['logarithmic', Number.MAX_VALUE],
   ]) {
-    const result = createSingleton(scale, value);
-    assert.equal(result.ok, true);
-    const domain = result.value.axes[0].domain;
-    assert.notEqual(domain.kind, 'categorical');
-    assert.equal(Number.isFinite(domain.minimum), true);
-    assert.equal(Number.isFinite(domain.maximum), true);
-    assert.ok(domain.minimum < domain.maximum);
-    assert.ok(domain.minimum <= value && domain.maximum >= value);
-    if (scale === 'logarithmic') assert.ok(domain.minimum > 0);
-    assert.equal(scaleFor(scale, domain).ok, true);
-    const projected = tryCreateChartProjection(result.value, { viewport: { width: 320, height: 180 } });
-    assert.equal(projected.ok, true);
+    const result = createSingleton(scale, value)
+    assert.equal(result.ok, true)
+    const domain = result.value.axes[0].domain
+    assert.notEqual(domain.kind, 'categorical')
+    assert.equal(Number.isFinite(domain.minimum), true)
+    assert.equal(Number.isFinite(domain.maximum), true)
+    assert.ok(domain.minimum < domain.maximum)
+    assert.ok(domain.minimum <= value && domain.maximum >= value)
+    if (scale === 'logarithmic') assert.ok(domain.minimum > 0)
+    assert.equal(scaleFor(scale, domain).ok, true)
+    const projected = tryCreateChartProjection(result.value, { viewport: { width: 320, height: 180 } })
+    assert.equal(projected.ok, true)
   }
 
-  const ordinary = createSingleton('linear', 1e15);
-  assert.equal(ordinary.ok, true);
+  const ordinary = createSingleton('linear', 1e15)
+  assert.equal(ordinary.ok, true)
   assert.deepEqual(ordinary.value.axes[0].domain, {
     kind: 'numeric', minimum: 999_999_999_999_999.5, maximum: 1_000_000_000_000_000.5,
-  });
+  })
 
   const controller = createChartController({ definition: {
     coordinate: { kind: 'cartesian', axes: [
@@ -193,20 +193,20 @@ test('singleton automatic domains remain finite, increasing, and scale-valid at 
       { id: 'y', orientation: 'y', scale: 'linear', field: 'y' },
     ] },
     layers: [{ id: 'point', kind: 'scatter', xAxis: 'x', yAxis: 'y', data: [{ id: 'a', x: 2 ** 53, y: 1 }] }],
-  } });
-  const controllerDomain = controller.getDefinition().axes[0].domain;
-  assert.ok(controllerDomain.minimum < controllerDomain.maximum);
-  assert.equal(controller.project({ viewport: { width: 320, height: 180 } }).ok, true);
+  } })
+  const controllerDomain = controller.getDefinition().axes[0].domain
+  assert.ok(controllerDomain.minimum < controllerDomain.maximum)
+  assert.equal(controller.project({ viewport: { width: 320, height: 180 } }).ok, true)
 
-  let defensive;
+  let defensive
   assert.doesNotThrow(() => {
     defensive = tryCreateChartPlotLayout([
       { id: 'x', orientation: 'x', scale: 'linear', domain: { kind: 'numeric', minimum: 1, maximum: 1 }, ticks: 0 },
-    ], { width: 320, height: 180 });
-  });
-  assert.equal(defensive.ok, false);
-  assert.equal(defensive.error.code, 'chart-scale-invalid');
-});
+    ], { width: 320, height: 180 })
+  })
+  assert.equal(defensive.ok, false)
+  assert.equal(defensive.error.code, 'chart-scale-invalid')
+})
 
 test('compiles categorical bars with a zero baseline and time/category heatmap edges', () => {
   const state = createChartDefinition({
@@ -223,30 +223,30 @@ test('compiles categorical bars with a zero baseline and time/category heatmap e
         { id: 'h2', month: new Date(1_000), team: 'B', value: 7 },
       ] },
     ],
-  });
-  assert.deepEqual(state.model.toModel().layers[0].data[0], { id: 'b', x1: 0, y1: 0, x2: 1, y2: 12 });
-  assert.deepEqual([...state.layers[1].heatmap.xEdges], [-500, 500, 1_500]);
-  assert.deepEqual([...state.layers[1].heatmap.yEdges], [0, 1, 2]);
-});
+  })
+  assert.deepEqual(state.model.toModel().layers[0].data[0], { id: 'b', x1: 0, y1: 0, x2: 1, y2: 12 })
+  assert.deepEqual([...state.layers[1].heatmap.xEdges], [-500, 500, 1_500])
+  assert.deepEqual([...state.layers[1].heatmap.yEdges], [0, 1, 2])
+})
 
 test('keeps radial coordinates axis-free and rejects invalid radial values', () => {
   const pie = createChartDefinition({
     coordinate: { kind: 'radial' },
     layers: [{ id: 'share', kind: 'pie', data: [{ id: 1, value: 0 }, { id: 2, value: 0 }] }],
-  });
-  assert.equal(pie.axes.length, 0);
-  assert.equal(pie.model.toModel().layers[0].data[0].innerRadius, 0);
+  })
+  assert.equal(pie.axes.length, 0)
+  assert.equal(pie.model.toModel().layers[0].data[0].innerRadius, 0)
   assert.equal(tryCreateChartDefinition({
     coordinate: { kind: 'radial' },
     layers: [{ id: 'share', kind: 'pie', data: [{ id: 1, value: -1 }] }],
-  }).error.code, 'chart-definition-invalid');
-});
+  }).error.code, 'chart-definition-invalid')
+})
 
 test('CHT-08: contains accessor failures and rejects ceilings before observation', () => {
-  const calls = { identity: 0, axis: 0, x: 0, y: 0 };
+  const calls = { identity: 0, axis: 0, x: 0, y: 0 }
   const result = tryCreateChartDefinition({
     coordinate: { kind: 'cartesian', axes: [
-      { id: 'x', orientation: 'x', scale: 'linear', getValue: (datum) => { calls.axis += 1; return datum.x; } },
+      { id: 'x', orientation: 'x', scale: 'linear', getValue: (datum) => { calls.axis += 1; return datum.x } },
       { id: 'y', orientation: 'y', scale: 'linear', field: 'y' },
     ] },
     layers: [{
@@ -255,13 +255,13 @@ test('CHT-08: contains accessor failures and rejects ceilings before observation
       xAxis: 'x',
       yAxis: 'y',
       data: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }],
-      getId: (datum) => { calls.identity += 1; return datum.id; },
-      getX: (datum) => { calls.x += 1; return datum.x; },
-      getY: (datum) => { calls.y += 1; return datum.y; },
+      getId: (datum) => { calls.identity += 1; return datum.id },
+      getX: (datum) => { calls.x += 1; return datum.x },
+      getY: (datum) => { calls.y += 1; return datum.y },
     }],
-  }, { maxDatums: 1 });
-  assert.equal(result.error.code, 'chart-datum-ceiling-exceeded');
-  assert.deepEqual(calls, { identity: 0, axis: 0, x: 0, y: 0 });
+  }, { maxDatums: 1 })
+  assert.equal(result.error.code, 'chart-datum-ceiling-exceeded')
+  assert.deepEqual(calls, { identity: 0, axis: 0, x: 0, y: 0 })
 
   const layerResult = tryCreateChartDefinition({
     coordinate: { kind: 'radial' },
@@ -269,18 +269,18 @@ test('CHT-08: contains accessor failures and rejects ceilings before observation
       id: 'share',
       kind: 'pie',
       data: [{ id: 1, value: 1 }],
-      getId: (datum) => { calls.identity += 1; return datum.id; },
-      getValue: (datum) => { calls.x += 1; return datum.value; },
+      getId: (datum) => { calls.identity += 1; return datum.id },
+      getValue: (datum) => { calls.x += 1; return datum.value },
     }],
-  }, { maxLayers: 0 });
-  assert.equal(layerResult.error.code, 'chart-layer-ceiling-exceeded');
-  assert.deepEqual(calls, { identity: 0, axis: 0, x: 0, y: 0 });
+  }, { maxLayers: 0 })
+  assert.equal(layerResult.error.code, 'chart-layer-ceiling-exceeded')
+  assert.deepEqual(calls, { identity: 0, axis: 0, x: 0, y: 0 })
 
-  const acceptedCalls = { identity: 0, x: 0, y: 0 };
+  const acceptedCalls = { identity: 0, x: 0, y: 0 }
   const accepted = tryCreateChartDefinition({
     coordinate: { kind: 'cartesian', axes: [
-      { id: 'x', orientation: 'x', scale: 'linear', getValue: (datum) => { acceptedCalls.x += 1; return datum.x; } },
-      { id: 'y', orientation: 'y', scale: 'linear', getValue: (datum) => { acceptedCalls.y += 1; return datum.y; } },
+      { id: 'x', orientation: 'x', scale: 'linear', getValue: (datum) => { acceptedCalls.x += 1; return datum.x } },
+      { id: 'y', orientation: 'y', scale: 'linear', getValue: (datum) => { acceptedCalls.y += 1; return datum.y } },
     ] },
     layers: [{
       id: 'series',
@@ -288,14 +288,14 @@ test('CHT-08: contains accessor failures and rejects ceilings before observation
       xAxis: 'x',
       yAxis: 'y',
       data: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 1, y: 1 }],
-      getId: (datum) => { acceptedCalls.identity += 1; return datum.id; },
+      getId: (datum) => { acceptedCalls.identity += 1; return datum.id },
     }],
-  }, { maxLayers: 1, maxDatums: 2 });
-  assert.equal(accepted.ok, true);
-  assert.deepEqual(acceptedCalls, { identity: 2, x: 2, y: 2 });
+  }, { maxLayers: 1, maxDatums: 2 })
+  assert.equal(accepted.ok, true)
+  assert.deepEqual(acceptedCalls, { identity: 2, x: 2, y: 2 })
 
-  const growingData = [{ id: 'seed', value: 1 }];
-  let growingDatumCalls = 0;
+  const growingData = [{ id: 'seed', value: 1 }]
+  let growingDatumCalls = 0
   const datumGrowth = tryCreateChartDefinition({
     coordinate: { kind: 'radial' },
     layers: [{
@@ -303,59 +303,59 @@ test('CHT-08: contains accessor failures and rejects ceilings before observation
       kind: 'pie',
       data: growingData,
       getId: (datum) => {
-        growingDatumCalls += 1;
-        if (growingDatumCalls < 4) growingData.push({ id: `extra-${growingDatumCalls}`, value: 1 });
-        return datum.id;
+        growingDatumCalls += 1
+        if (growingDatumCalls < 4) growingData.push({ id: `extra-${growingDatumCalls}`, value: 1 })
+        return datum.id
       },
     }],
-  }, { maxLayers: 1, maxDatums: 1 });
-  assert.equal(datumGrowth.ok, true);
-  assert.equal(growingDatumCalls, 1);
-  assert.equal(growingData.length, 2);
-  assert.equal(datumGrowth.value.diagnostics.resolvedDatums, 1);
-  assert.equal(datumGrowth.value.model.toModel().layers[0].data.length, 1);
+  }, { maxLayers: 1, maxDatums: 1 })
+  assert.equal(datumGrowth.ok, true)
+  assert.equal(growingDatumCalls, 1)
+  assert.equal(growingData.length, 2)
+  assert.equal(datumGrowth.value.diagnostics.resolvedDatums, 1)
+  assert.equal(datumGrowth.value.model.toModel().layers[0].data.length, 1)
 
-  const growingLayers = [];
-  let growingLayerCalls = 0;
+  const growingLayers = []
+  let growingLayerCalls = 0
   const growLayers = (datum) => {
-    growingLayerCalls += 1;
+    growingLayerCalls += 1
     if (growingLayerCalls < 4) {
-      const index = growingLayers.length;
+      const index = growingLayers.length
       growingLayers.push({
         id: `late-${index}`,
         kind: 'pie',
         data: [{ id: `late-datum-${index}`, value: 1 }],
         getId: growLayers,
-      });
+      })
     }
-    return datum.id;
-  };
+    return datum.id
+  }
   growingLayers.push({
     id: 'initial',
     kind: 'pie',
     data: [{ id: 'initial-datum', value: 1 }],
     getId: growLayers,
-  });
+  })
   const layerGrowth = tryCreateChartDefinition({
     coordinate: { kind: 'radial' },
     layers: growingLayers,
-  }, { maxLayers: 1, maxDatums: 4 });
-  assert.equal(layerGrowth.ok, true);
-  assert.equal(growingLayerCalls, 1);
-  assert.equal(growingLayers.length, 2);
-  assert.equal(layerGrowth.value.diagnostics.resolvedLayers, 1);
-  assert.equal(layerGrowth.value.diagnostics.resolvedDatums, 1);
+  }, { maxLayers: 1, maxDatums: 4 })
+  assert.equal(layerGrowth.ok, true)
+  assert.equal(growingLayerCalls, 1)
+  assert.equal(growingLayers.length, 2)
+  assert.equal(layerGrowth.value.diagnostics.resolvedLayers, 1)
+  assert.equal(layerGrowth.value.diagnostics.resolvedDatums, 1)
 
-  let accessorFailure;
+  let accessorFailure
   assert.doesNotThrow(() => {
     accessorFailure = tryCreateChartDefinition({
       coordinate: { kind: 'radial' },
       layers: [{
         id: 'share', kind: 'pie', data: [{ id: 1, value: 1 }],
-        getId: () => { throw new Error('application accessor failed'); },
+        getId: () => { throw new Error('application accessor failed') },
       }],
-    });
-  });
-  assert.equal(accessorFailure.ok, false);
-  assert.equal(accessorFailure.error.code, 'chart-accessor-invalid');
-});
+    })
+  })
+  assert.equal(accessorFailure.ok, false)
+  assert.equal(accessorFailure.error.code, 'chart-accessor-invalid')
+})

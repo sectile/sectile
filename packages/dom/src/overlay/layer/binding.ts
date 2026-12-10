@@ -1,5 +1,5 @@
-import type { LayerDismissReason, LayerMode } from '@sectile/core/layer-stack';
-import { SectileResultError, type Result } from '@sectile/core/result';
+import type { LayerDismissReason, LayerMode } from '@sectile/core/layer-stack'
+import { SectileResultError, type Result } from '@sectile/core/result'
 import {
   createDOMLayerID,
   getDOMLayerManager,
@@ -8,80 +8,80 @@ import {
   type DOMLayerPresentationListener,
   type DOMLayerPresentationSubscription,
   type LayerHostConnection,
-} from './manager.js';
-export type { DOMLayerReparentErrorCode, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './manager.js';
+} from './manager.js'
+export type { DOMLayerReparentErrorCode, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './manager.js'
 
 export interface DOMLayerBindingOptions {
-  readonly layerHost?: LayerHostConnection | null;
-  readonly surface: HTMLElement;
-  readonly owner?: HTMLElement;
-  readonly mode?: LayerMode;
-  readonly dismissOnEscape?: boolean;
-  readonly dismissOnInteractOutside?: boolean;
-  readonly readOpen: () => boolean;
-  readonly close: (reason: LayerDismissReason | 'ancestor-closed') => void;
+  readonly layerHost?: LayerHostConnection | null
+  readonly surface: HTMLElement
+  readonly owner?: HTMLElement
+  readonly mode?: LayerMode
+  readonly dismissOnEscape?: boolean
+  readonly dismissOnInteractOutside?: boolean
+  readonly readOpen: () => boolean
+  readonly close: (reason: LayerDismissReason | 'ancestor-closed') => void
   /** Releases or restores the owner's additional native work. */
-  readonly presentation: { suspend(): void; resume(): void };
+  readonly presentation: { suspend(): void; resume(): void }
 }
 
 export interface DOMLayerBinding {
-  getActive(): boolean;
-  getLayerOrder(): number | null;
-  hasEscapeInput(event: KeyboardEvent): boolean;
-  subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription;
-  syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode>;
-  suspend(): void;
-  resume(): void;
-  sync(): void;
-  repaintTopLayer(): void;
-  disconnect(): void;
+  getActive(): boolean
+  getLayerOrder(): number | null
+  hasEscapeInput(event: KeyboardEvent): boolean
+  subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription
+  syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode>
+  suspend(): void
+  resume(): void
+  sync(): void
+  repaintTopLayer(): void
+  disconnect(): void
 }
 
 export function createDOMLayerBinding(options: DOMLayerBindingOptions): DOMLayerBinding {
-  return new ManagedDOMLayerBinding(options);
+  return new ManagedDOMLayerBinding(options)
 }
 
 class ManagedDOMLayerBinding implements DOMLayerBinding {
-  readonly #options: DOMLayerBindingOptions;
-  readonly #id = createDOMLayerID();
-  readonly #manager: DOMLayerManager;
-  readonly #pointerdown: (event: PointerEvent) => void;
-  #registered = false;
-  #dismissed = false;
-  #suspended = false;
-  #disconnected = false;
-  #stopPresentation: (() => void) | undefined;
+  readonly #options: DOMLayerBindingOptions
+  readonly #id = createDOMLayerID()
+  readonly #manager: DOMLayerManager
+  readonly #pointerdown: (event: PointerEvent) => void
+  #registered = false
+  #dismissed = false
+  #suspended = false
+  #disconnected = false
+  #stopPresentation: (() => void) | undefined
 
   public constructor(options: DOMLayerBindingOptions) {
-    this.#options = options;
-    this.#manager = getDOMLayerManager(options.surface);
-    this.#manager.assertWritable();
+    this.#options = options
+    this.#manager = getDOMLayerManager(options.surface)
+    this.#manager.assertWritable()
     this.#pointerdown = (event): void => {
       if (options.readOpen() && this.#manager.ownsOutsidePointer(this.#id, event) && !contains(options.surface, event.target)
-        && (options.owner === undefined || !contains(options.owner, event.target))) this.#manager.dismiss(this.#id, 'interact-outside', event);
-    };
-    this.#bind();
+        && (options.owner === undefined || !contains(options.owner, event.target))) this.#manager.dismiss(this.#id, 'interact-outside', event)
+    }
+    this.#bind()
   }
 
   /** A completed move removed the surface from the document, which hid its top-layer popover. */
   public repaintTopLayer(): void {
-    if (!this.#disconnected) this.#manager.repaintTopLayer();
+    if (!this.#disconnected) this.#manager.repaintTopLayer()
   }
 
   public sync(): void {
-    if (this.#disconnected) return;
-    this.#manager.assertWritable();
-    const open = this.#options.readOpen();
-    if (this.#suspended) { if (!open) this.#dismissed = false; return; }
+    if (this.#disconnected) return
+    this.#manager.assertWritable()
+    const open = this.#options.readOpen()
+    if (this.#suspended) { if (!open) this.#dismissed = false; return }
     if (!open) {
-      this.#dismissed = false;
+      this.#dismissed = false
       if (this.#registered) {
-        this.#manager.close(this.#id);
-        this.#registered = false;
+        this.#manager.close(this.#id)
+        this.#registered = false
       }
-      return;
+      return
     }
-    if (this.#registered || this.#dismissed || this.#options.layerHost === null || this.#options.layerHost?.active === false) return;
+    if (this.#registered || this.#dismissed || this.#options.layerHost === null || this.#options.layerHost?.active === false) return
     const registered = this.#manager.register({
       id: this.#id,
       surface: this.#options.surface,
@@ -94,109 +94,109 @@ class ManagedDOMLayerBinding implements DOMLayerBinding {
         dismissOnInteractOutside: this.#options.dismissOnInteractOutside === true,
       },
       close: () => {
-        this.#registered = false;
-        this.#dismissed = true;
-        if (this.#disconnected) return;
-        let failed = false, failure: unknown;
-        try { this.#options.close('ancestor-closed'); }
-        catch (error) { failed = true; failure = error; }
-        try { if (this.#options.readOpen()) this.#suspendFromLayer(); }
-        catch (error) { if (!failed) { failed = true; failure = error; } }
-        if (failed) throw failure;
+        this.#registered = false
+        this.#dismissed = true
+        if (this.#disconnected) return
+        let failed = false, failure: unknown
+        try { this.#options.close('ancestor-closed') }
+        catch (error) { failed = true; failure = error }
+        try { if (this.#options.readOpen()) this.#suspendFromLayer() }
+        catch (error) { if (!failed) { failed = true; failure = error } }
+        if (failed) throw failure
       },
-      suspend: () => { this.#suspendFromLayer(); },
+      suspend: () => { this.#suspendFromLayer() },
       requestDismiss: (reason: LayerDismissReason) => {
-        let failed = false, failure: unknown;
-        try { this.#options.close(reason); }
-        catch (error) { failed = true; failure = error; }
-        try { if (!this.#options.readOpen() && this.#manager.getOrder(this.#id) !== null) this.#manager.close(this.#id); }
-        catch (error) { if (!failed) { failed = true; failure = error; } }
-        if (failed) throw failure;
-        return true;
+        let failed = false, failure: unknown
+        try { this.#options.close(reason) }
+        catch (error) { failed = true; failure = error }
+        try { if (!this.#options.readOpen() && this.#manager.getOrder(this.#id) !== null) this.#manager.close(this.#id) }
+        catch (error) { if (!failed) { failed = true; failure = error } }
+        if (failed) throw failure
+        return true
       },
-    });
-    this.#registered = registered && this.getActive() && this.#manager.getOrder(this.#id) !== null;
+    })
+    this.#registered = registered && this.getActive() && this.#manager.getOrder(this.#id) !== null
   }
 
-  public getActive(): boolean { return !this.#suspended && !this.#disconnected && this.#options.layerHost !== null && this.#options.layerHost?.active !== false; }
-  public getLayerOrder(): number | null { return this.#manager.getOrder(this.#id); }
-  public hasEscapeInput(event: KeyboardEvent): boolean { return this.#manager.hasEscapeInput(event); }
+  public getActive(): boolean { return !this.#suspended && !this.#disconnected && this.#options.layerHost !== null && this.#options.layerHost?.active !== false }
+  public getLayerOrder(): number | null { return this.#manager.getOrder(this.#id) }
+  public hasEscapeInput(event: KeyboardEvent): boolean { return this.#manager.hasEscapeInput(event) }
   public subscribeLayerPresentation(listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription {
-    const result = this.#manager.subscribePresentation(this.#id, listener);
-    if (result.ok) this.#stopPresentation = result.value;
-    return result;
+    const result = this.#manager.subscribePresentation(this.#id, listener)
+    if (result.ok) this.#stopPresentation = result.value
+    return result
   }
-  public syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode> { return this.#manager.reparent(this.#id, parent); }
+  public syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode> { return this.#manager.reparent(this.#id, parent) }
 
   public suspend(): void {
-    this.#manager.assertWritable();
-    if (!this.getActive()) return;
-    let failed = false, failure: unknown;
+    this.#manager.assertWritable()
+    if (!this.getActive()) return
+    let failed = false, failure: unknown
     try {
-      const result = this.#manager.suspend(this.#id);
-      if (!result.ok) throw new SectileResultError(result.error);
-    } catch (error) { failed = true; failure = error; }
+      const result = this.#manager.suspend(this.#id)
+      if (!result.ok) throw new SectileResultError(result.error)
+    } catch (error) { failed = true; failure = error }
     if (this.#manager.getOrder(this.#id) === null) {
-      try { this.#suspendFromLayer(); } catch (error) { if (!failed) { failed = true; failure = error; } }
+      try { this.#suspendFromLayer() } catch (error) { if (!failed) { failed = true; failure = error } }
     }
-    if (failed) throw failure;
+    if (failed) throw failure
   }
 
   #suspendFromLayer(): void {
-    if (this.#suspended) return;
-    this.#suspended = true;
-    this.#registered = false;
-    let failed = false, failure: unknown;
-    try { this.#unbind(); } catch (error) { failed = true; failure = error; }
-    try { this.#options.presentation.suspend(); }
-    catch (error) { if (!failed) { failed = true; failure = error; } }
-    if (failed) throw failure;
+    if (this.#suspended) return
+    this.#suspended = true
+    this.#registered = false
+    let failed = false, failure: unknown
+    try { this.#unbind() } catch (error) { failed = true; failure = error }
+    try { this.#options.presentation.suspend() }
+    catch (error) { if (!failed) { failed = true; failure = error } }
+    if (failed) throw failure
   }
 
   public resume(): void {
-    this.#manager.assertWritable();
-    if (this.#disconnected || !this.#suspended) return;
-    this.#suspended = false;
-    this.#dismissed = false;
+    this.#manager.assertWritable()
+    if (this.#disconnected || !this.#suspended) return
+    this.#suspended = false
+    this.#dismissed = false
     try {
-      this.sync();
-      if (!this.getActive()) return;
-      this.#bind();
-      this.#options.presentation.resume();
+      this.sync()
+      if (!this.getActive()) return
+      this.#bind()
+      this.#options.presentation.resume()
     } catch (error) {
-      try { this.suspend(); } catch { /* Preserve the initiating admission/effect failure. */ }
-      throw error;
+      try { this.suspend() } catch { /* Preserve the initiating admission/effect failure. */ }
+      throw error
     }
   }
 
   public disconnect(): void {
-    this.#manager.assertWritable();
-    if (this.#disconnected) return;
-    this.#disconnected = true;
-    this.#stopPresentation?.(); this.#stopPresentation = undefined;
-    let failed = false, failure: unknown;
-    try { if (this.#registered) this.#manager.close(this.#id); }
-    catch (error) { failed = true; failure = error; }
-    try { this.#suspendFromLayer(); }
-    catch (error) { if (!failed) { failed = true; failure = error; } }
-    this.#registered = false;
-    if (failed) throw failure;
+    this.#manager.assertWritable()
+    if (this.#disconnected) return
+    this.#disconnected = true
+    this.#stopPresentation?.(); this.#stopPresentation = undefined
+    let failed = false, failure: unknown
+    try { if (this.#registered) this.#manager.close(this.#id) }
+    catch (error) { failed = true; failure = error }
+    try { this.#suspendFromLayer() }
+    catch (error) { if (!failed) { failed = true; failure = error } }
+    this.#registered = false
+    if (failed) throw failure
   }
 
   #bind(): void {
-    this.#manager.setOutsidePointerObserver(this.#pointerdown, this.#options.dismissOnInteractOutside === true);
+    this.#manager.setOutsidePointerObserver(this.#pointerdown, this.#options.dismissOnInteractOutside === true)
   }
 
   #unbind(): void {
-    this.#manager.setOutsidePointerObserver(this.#pointerdown, false);
+    this.#manager.setOutsidePointerObserver(this.#pointerdown, false)
   }
 }
 
 function contains(root: HTMLElement, target: EventTarget | null): boolean {
-  if (target === null) return false;
+  if (target === null) return false
   try {
-    return root === target || root.contains(target as Node);
+    return root === target || root.contains(target as Node)
   } catch {
-    return false;
+    return false
   }
 }

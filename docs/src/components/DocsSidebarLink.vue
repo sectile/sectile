@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import DocsRouteLink from './DocsRouteLink.vue';
-defineProps<{ to: string }>();
+import DocsRouteLink from './DocsRouteLink.vue'
+defineProps<{ to: string }>()
 </script>
 <template><DocsRouteLink class="docs-sidebar__link" :to="to"><slot /></DocsRouteLink></template>
 <style scoped>

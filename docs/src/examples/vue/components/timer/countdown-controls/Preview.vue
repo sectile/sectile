@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { TimerActionTrigger, TimerControl, TimerItem, TimerRoot } from '@sectile/vue/timer';
+import { TimerActionTrigger, TimerControl, TimerItem, TimerRoot } from '@sectile/vue/timer'
 </script>
 
 <template>

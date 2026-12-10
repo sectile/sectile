@@ -1,6 +1,6 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ name: 'chevron' | 'check'; size?: number; expanded?: boolean }>(), { size: 16 });
-const paths = { chevron: 'm5 3 5 5-5 5', check: 'm3 8 3 3 7-7' };
+withDefaults(defineProps<{ name: 'chevron' | 'check'; size?: number; expanded?: boolean }>(), { size: 16 })
+const paths = { chevron: 'm5 3 5 5-5 5', check: 'm3 8 3 3 7-7' }
 </script>
 
 <template>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { createDateValue, formatDateValue, type DateValue } from '@sectile/temporal/date-field';
-import { DateField } from '@sectile/vue/temporal/date-field';
-const date = ref<DateValue | null>(createDateValue(2026, 10, 3));
-const policies = { min: createDateValue(2026, 10, 1), max: createDateValue(2026, 10, 31) };
+import { ref } from 'vue'
+import { createDateValue, formatDateValue, type DateValue } from '@sectile/temporal/date-field'
+import { DateField } from '@sectile/vue/temporal/date-field'
+const date = ref<DateValue | null>(createDateValue(2026, 10, 3))
+const policies = { min: createDateValue(2026, 10, 1), max: createDateValue(2026, 10, 31) }
 </script>
 
 <template>

@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import DocsLinkCard from './DocsLinkCard.vue';
-import DocsPageHeader from './DocsPageHeader.vue';
-import DocsSection from './DocsSection.vue';
-import DocsRouteLink from './DocsRouteLink.vue';
-import CodeBlock from './CodeBlock.vue';
-import AccessibilityGuide from './AccessibilityGuide.vue';
-defineProps<{ guide: 'getting-started' | 'styling' | 'state' | 'accessibility' }>();
+import DocsLinkCard from './DocsLinkCard.vue'
+import DocsPageHeader from './DocsPageHeader.vue'
+import DocsSection from './DocsSection.vue'
+import DocsRouteLink from './DocsRouteLink.vue'
+import CodeBlock from './CodeBlock.vue'
+import AccessibilityGuide from './AccessibilityGuide.vue'
+defineProps<{ guide: 'getting-started' | 'styling' | 'state' | 'accessibility' }>()
 
-const installation = 'pnpm add @sectile/vue';
-const checkboxImport = `import { CheckboxRoot, CheckboxIndicator } from '@sectile/vue/checkbox';`;
-const controlled = `<CheckboxRoot v-model="checked">\n  <CheckboxIndicator />\n  Notifications\n</CheckboxRoot>`;
-const uncontrolled = `<CheckboxRoot :default-value="false">\n  <CheckboxIndicator />\n  Notifications\n</CheckboxRoot>`;
+const installation = 'pnpm add @sectile/vue'
+const checkboxImport = `import { CheckboxRoot, CheckboxIndicator } from '@sectile/vue/checkbox';`
+const controlled = `<CheckboxRoot v-model="checked">\n  <CheckboxIndicator />\n  Notifications\n</CheckboxRoot>`
+const uncontrolled = `<CheckboxRoot :default-value="false">\n  <CheckboxIndicator />\n  Notifications\n</CheckboxRoot>`
 </script>
 
 <template>

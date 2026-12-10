@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { createDataGridComponents, useDataGrid } from '@sectile/vue/data-grid';
-import { createMemberInitialView, createMemberSource } from '../local-source/example.js';
+import { createDataGridComponents, useDataGrid } from '@sectile/vue/data-grid'
+import { createMemberInitialView, createMemberSource } from '../local-source/example.js'
 
-const source = createMemberSource();
-const grid = useDataGrid({ source, initialView: createMemberInitialView(source) });
-const Members = createDataGridComponents(grid);
+const source = createMemberSource()
+const grid = useDataGrid({ source, initialView: createMemberInitialView(source) })
+const Members = createDataGridComponents(grid)
 </script>
 
 <template>

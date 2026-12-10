@@ -9,746 +9,746 @@ import {
   type LayerInput,
   type LayerPolicy,
   type LayerPresentationState,
-} from '@sectile/core/layer-stack';
-import { failResult, okResult, SectileResultError, type Result } from '@sectile/core/result';
-import type { CoreErrorCode } from '@sectile/core';
-import { isEventInside } from '../../interact-outside.js';
-import { connectTopLayerRegions } from './regions.js';
-import type { TopLayerPainter } from './top-layer.js';
+} from '@sectile/core/layer-stack'
+import { failResult, okResult, SectileResultError, type Result } from '@sectile/core/result'
+import type { CoreErrorCode } from '@sectile/core'
+import { isEventInside } from '../../interact-outside.js'
+import { connectTopLayerRegions } from './regions.js'
+import type { TopLayerPainter } from './top-layer.js'
 
-export type DOMLayerReparentErrorCode = CoreErrorCode | 'dom.layer-parent-ambiguous' | 'dom.layer-parent-inactive';
-export type DOMLayerPresentationErrorCode = 'dom.layer-reentrant' | 'dom.layer-inactive' | 'dom.layer-subscribed';
-export type LayerHostErrorCode = 'dom.layer-host-policy' | 'dom.layer-host-conflict' | 'dom.layer-host-unavailable' | 'dom.layer-host-participants' | 'dom.layer-host-capacity' | 'dom.layer-host-stale';
-export type LayerHostTransferErrorCode = CoreErrorCode | 'dom.layer-host-unavailable' | 'dom.layer-host-capacity';
-export type LayerReservationErrorCode = 'dom.layer-host-unavailable' | 'dom.layer-host-capacity' | 'item-ceiling-exceeded';
-declare const layerReservationBrand: unique symbol;
+export type DOMLayerReparentErrorCode = CoreErrorCode | 'dom.layer-parent-ambiguous' | 'dom.layer-parent-inactive'
+export type DOMLayerPresentationErrorCode = 'dom.layer-reentrant' | 'dom.layer-inactive' | 'dom.layer-subscribed'
+export type LayerHostErrorCode = 'dom.layer-host-policy' | 'dom.layer-host-conflict' | 'dom.layer-host-unavailable' | 'dom.layer-host-participants' | 'dom.layer-host-capacity' | 'dom.layer-host-stale'
+export type LayerHostTransferErrorCode = CoreErrorCode | 'dom.layer-host-unavailable' | 'dom.layer-host-capacity'
+export type LayerReservationErrorCode = 'dom.layer-host-unavailable' | 'dom.layer-host-capacity' | 'item-ceiling-exceeded'
+declare const layerReservationBrand: unique symbol
 /** One document-owned admission slot. Release is idempotent after consumption. */
 export interface LayerReservation {
-  readonly [layerReservationBrand]: true;
-  release(): void;
+  readonly [layerReservationBrand]: true
+  release(): void
 }
 export interface LayerHostPolicy {
   /** Identity of the complete admitted paint profile. The caller owns CSS admission. */
-  readonly key: string;
+  readonly key: string
   /** Number of backdrop/panel pairs, including retained exits. */
-  readonly capacity: number;
+  readonly capacity: number
   /**
    * Paint hosted layers in the browser top layer as manual popovers, in Core
    * layer order. Sectile keeps dismissal, focus and modality; the caller owns
    * neutralizing the UA `[popover]` style. Ignored without the Popover API.
    */
-  readonly topLayer?: boolean;
+  readonly topLayer?: boolean
 }
 export interface LayerHostConnection {
-  readonly active: boolean;
+  readonly active: boolean
   /** Validate without publication; commit once only while document ownership is unchanged. */
-  preparePolicy(policy: LayerHostPolicy, participants: readonly LayerHostConnection[]): Result<() => Result<void, LayerHostErrorCode>, LayerHostErrorCode>;
+  preparePolicy(policy: LayerHostPolicy, participants: readonly LayerHostConnection[]): Result<() => Result<void, LayerHostErrorCode>, LayerHostErrorCode>
   /** Atomically update the shared policy with every connected participant's consent. */
-  reconfigure(policy: LayerHostPolicy, participants: readonly LayerHostConnection[]): Result<void, LayerHostErrorCode>;
+  reconfigure(policy: LayerHostPolicy, participants: readonly LayerHostConnection[]): Result<void, LayerHostErrorCode>
   /** Revoke admission; occupied generations retain their reservation until release. */
-  disconnect(): void;
+  disconnect(): void
 }
 interface LayerHostRecord {
-  connection: LayerHostConnection | undefined;
-  readonly pending: Set<LayerReservation>;
+  connection: LayerHostConnection | undefined
+  readonly pending: Set<LayerReservation>
 }
 interface PendingLayerReservation {
-  readonly host: LayerHostRecord | undefined;
-  readonly clear: () => void;
+  readonly host: LayerHostRecord | undefined
+  readonly clear: () => void
 }
 export interface DOMLayerPresentationSnapshot {
   /** Revision at which this generation's phase or rank last changed. */
-  readonly revision: number;
-  readonly generation: number;
-  readonly phase: 'active' | 'exiting' | 'closed';
-  readonly order: number | null;
+  readonly revision: number
+  readonly generation: number
+  readonly phase: 'active' | 'exiting' | 'closed'
+  readonly order: number | null
   /** Filtered document-wide hosted paint rank; absent for headless generations. */
-  readonly hostOrder?: number;
+  readonly hostOrder?: number
 }
-export type DOMLayerPresentationListener = (snapshot: DOMLayerPresentationSnapshot) => void;
-export type DOMLayerPresentationSubscription = Result<() => void, DOMLayerPresentationErrorCode>;
+export type DOMLayerPresentationListener = (snapshot: DOMLayerPresentationSnapshot) => void
+export type DOMLayerPresentationSubscription = Result<() => void, DOMLayerPresentationErrorCode>
 function hostFailure<Code extends LayerHostErrorCode>(code: Code): Result<never, Code> {
-  return failResult('transition-rejection', code, 'Document layer host operation rejected.');
+  return failResult('transition-rejection', code, 'Document layer host operation rejected.')
 }
 interface PresentationSubscriber {
-  listener: DOMLayerPresentationListener | undefined;
-  snapshot: DOMLayerPresentationSnapshot;
+  listener: DOMLayerPresentationListener | undefined
+  snapshot: DOMLayerPresentationSnapshot
 }
 
 function presentationFailure(code: DOMLayerPresentationErrorCode): Result<never, DOMLayerPresentationErrorCode> {
-  return failResult('transition-rejection', code, 'Layer presentation operation rejected.');
+  return failResult('transition-rejection', code, 'Layer presentation operation rejected.')
 }
 
-type CloseLayer = () => void;
+type CloseLayer = () => void
 interface LayerEffects { readonly close: CloseLayer; readonly suspend?: () => void; readonly backdrop?: HTMLElement }
-type OutsidePointerObserver = (event: PointerEvent) => void;
+type OutsidePointerObserver = (event: PointerEvent) => void
 interface OutsidePointerInput {
-  readonly top: number;
-  readonly focusGuard: number | undefined;
+  readonly top: number
+  readonly focusGuard: number | undefined
 }
-export type DOMLayerSuspensionErrorCode = CoreErrorCode | 'dom.layer-suspension-unavailable';
+export type DOMLayerSuspensionErrorCode = CoreErrorCode | 'dom.layer-suspension-unavailable'
 
 export interface DOMLayerRegistration {
-  readonly id: string;
-  readonly layer: LayerInput<string>;
-  readonly surface: HTMLElement;
-  readonly owner: HTMLElement;
-  readonly close: CloseLayer;
-  readonly suspend?: () => void;
+  readonly id: string
+  readonly layer: LayerInput<string>
+  readonly surface: HTMLElement
+  readonly owner: HTMLElement
+  readonly close: CloseLayer
+  readonly suspend?: () => void
   /** Controlled hosts request dismissal before publishing their accepted close. */
-  readonly requestDismiss?: (reason: LayerDismissReason) => boolean;
-  readonly retainExit?: boolean;
-  readonly layerHost?: LayerHostConnection | undefined;
-  readonly reservation?: LayerReservation | undefined;
+  readonly requestDismiss?: (reason: LayerDismissReason) => boolean
+  readonly retainExit?: boolean
+  readonly layerHost?: LayerHostConnection | undefined
+  readonly reservation?: LayerReservation | undefined
   /** Painted immediately below the surface when the host paints in the top layer. */
-  readonly backdrop?: HTMLElement | undefined;
+  readonly backdrop?: HTMLElement | undefined
 }
 
 export interface DOMLayerManager {
   /** Prepare without publication; the single-use commit rejects a changed source. */
-  prepare(registration: DOMLayerRegistration): Result<() => Result<void>>;
-  register(registration: DOMLayerRegistration): boolean;
-  close(id: string): boolean;
-  suspend(id: string): Result<void, DOMLayerSuspensionErrorCode>;
-  dismiss(id: string, reason: LayerDismissReason, input?: Event): boolean;
-  isTop(id: string): boolean;
-  hasEscapeInput(event: KeyboardEvent): boolean;
-  setOutsidePointerObserver(observer: OutsidePointerObserver, enabled: boolean): void;
-  ownsOutsidePointer(id: string, event: Event): boolean;
-  guardsOutsidePointerFocus(id: string, event: PointerEvent): boolean;
-  getOrder(id: string): number | null;
-  repaintTopLayer(): void;
-  assertWritable(): void;
-  subscribePresentation(id: string, listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription;
-  getGeneration(id: string): number | undefined;
-  completeExit(id: string, generation: number): Result<void>;
-  reparent(id: string, parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode>;
-  connectHost(policy: LayerHostPolicy, painter?: TopLayerPainter): Result<LayerHostConnection, LayerHostErrorCode>;
-  reserve(host: LayerHostConnection | undefined): Result<LayerReservation, LayerReservationErrorCode>;
-  releaseReservation(reservation: LayerReservation): void;
-  transferHost(id: string, host: LayerHostConnection | undefined, accept: () => void): Result<void, LayerHostTransferErrorCode>;
-  configure(id: string, policy: LayerPolicy, accept: () => void): Result<void>;
+  prepare(registration: DOMLayerRegistration): Result<() => Result<void>>
+  register(registration: DOMLayerRegistration): boolean
+  close(id: string): boolean
+  suspend(id: string): Result<void, DOMLayerSuspensionErrorCode>
+  dismiss(id: string, reason: LayerDismissReason, input?: Event): boolean
+  isTop(id: string): boolean
+  hasEscapeInput(event: KeyboardEvent): boolean
+  setOutsidePointerObserver(observer: OutsidePointerObserver, enabled: boolean): void
+  ownsOutsidePointer(id: string, event: Event): boolean
+  guardsOutsidePointerFocus(id: string, event: PointerEvent): boolean
+  getOrder(id: string): number | null
+  repaintTopLayer(): void
+  assertWritable(): void
+  subscribePresentation(id: string, listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription
+  getGeneration(id: string): number | undefined
+  completeExit(id: string, generation: number): Result<void>
+  reparent(id: string, parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode>
+  connectHost(policy: LayerHostPolicy, painter?: TopLayerPainter): Result<LayerHostConnection, LayerHostErrorCode>
+  reserve(host: LayerHostConnection | undefined): Result<LayerReservation, LayerReservationErrorCode>
+  releaseReservation(reservation: LayerReservation): void
+  transferHost(id: string, host: LayerHostConnection | undefined, accept: () => void): Result<void, LayerHostTransferErrorCode>
+  configure(id: string, policy: LayerPolicy, accept: () => void): Result<void>
 }
 
 function freezePolicy(policy: LayerHostPolicy): LayerHostPolicy {
-  return Object.freeze({ key: policy.key, capacity: policy.capacity, ...(policy.topLayer === true ? { topLayer: true } : {}) });
+  return Object.freeze({ key: policy.key, capacity: policy.capacity, ...(policy.topLayer === true ? { topLayer: true } : {}) })
 }
 
 function samePolicy(left: LayerHostPolicy, right: LayerHostPolicy): boolean {
-  return left.key === right.key && left.capacity === right.capacity && (left.topLayer === true) === (right.topLayer === true);
+  return left.key === right.key && left.capacity === right.capacity && (left.topLayer === true) === (right.topLayer === true)
 }
 
 function paintedElements(registration: Pick<DOMLayerRegistration, 'surface' | 'backdrop'>): readonly HTMLElement[] {
-  return Object.freeze(registration.backdrop === undefined ? [registration.surface] : [registration.backdrop, registration.surface]);
+  return Object.freeze(registration.backdrop === undefined ? [registration.surface] : [registration.backdrop, registration.surface])
 }
 
 function supportsPopover(element: HTMLElement): boolean {
-  return typeof element.showPopover === 'function' && typeof element.hidePopover === 'function';
+  return typeof element.showPopover === 'function' && typeof element.hidePopover === 'function'
 }
 
-const managers = new WeakMap<object, DOMLayerManager>();
-let nextLayerID = 0;
+const managers = new WeakMap<object, DOMLayerManager>()
+let nextLayerID = 0
 
 export function createDOMLayerID(): string {
-  nextLayerID += 1;
-  return `sectile-layer-${nextLayerID}`;
+  nextLayerID += 1
+  return `sectile-layer-${nextLayerID}`
 }
 
 export function getDOMLayerManager(root: HTMLElement): DOMLayerManager {
-  const key = root.ownerDocument ?? root;
-  const existing = managers.get(key);
-  if (existing !== undefined) return existing;
-  const manager = new ManagedDOMLayers(root.ownerDocument, key);
-  managers.set(key, manager);
-  return manager;
+  const key = root.ownerDocument ?? root
+  const existing = managers.get(key)
+  if (existing !== undefined) return existing
+  const manager = new ManagedDOMLayers(root.ownerDocument, key)
+  managers.set(key, manager)
+  return manager
 }
 
 class ManagedDOMLayers implements DOMLayerManager {
-  readonly #document: Document | undefined;
-  #state: LayerPresentationState<string> = createLayerPresentationState<string>();
-  #interactiveLayers: readonly string[] | undefined;
-  readonly #close = new Map<string, LayerEffects>();
-  readonly #surfaces = new Map<string, HTMLElement>();
-  readonly #dismissRequests = new Map<string, (reason: LayerDismissReason) => boolean>();
-  readonly #outsidePointerObservers = new Set<OutsidePointerObserver>();
-  readonly #outsidePointerInputs = new WeakMap<Event, OutsidePointerInput>();
-  readonly #escapeInputs = new WeakMap<KeyboardEvent, number>();
-  readonly #closing = new Set<string>();
-  #orders = new Map<string, number>();
-  #generations = new Map<string, number>();
-  #presentations = new Map<number, DOMLayerPresentationSnapshot>();
-  readonly #subscribers = new Map<number, PresentationSubscriber>();
-  readonly #hosts = new Map<LayerHostConnection, LayerHostRecord>();
-  readonly #hosted = new Map<number, LayerHostRecord>();
-  readonly #reservations = new Map<LayerReservation, PendingLayerReservation>();
-  #hostedPending = 0;
+  readonly #document: Document | undefined
+  #state: LayerPresentationState<string> = createLayerPresentationState<string>()
+  #interactiveLayers: readonly string[] | undefined
+  readonly #close = new Map<string, LayerEffects>()
+  readonly #surfaces = new Map<string, HTMLElement>()
+  readonly #dismissRequests = new Map<string, (reason: LayerDismissReason) => boolean>()
+  readonly #outsidePointerObservers = new Set<OutsidePointerObserver>()
+  readonly #outsidePointerInputs = new WeakMap<Event, OutsidePointerInput>()
+  readonly #escapeInputs = new WeakMap<KeyboardEvent, number>()
+  readonly #closing = new Set<string>()
+  #orders = new Map<string, number>()
+  #generations = new Map<string, number>()
+  #presentations = new Map<number, DOMLayerPresentationSnapshot>()
+  readonly #subscribers = new Map<number, PresentationSubscriber>()
+  readonly #hosts = new Map<LayerHostConnection, LayerHostRecord>()
+  readonly #hosted = new Map<number, LayerHostRecord>()
+  readonly #reservations = new Map<LayerReservation, PendingLayerReservation>()
+  #hostedPending = 0
   /** Elements each hosted generation paints, bottom first; retained through exit. */
-  readonly #painted = new Map<number, readonly HTMLElement[]>();
+  readonly #painted = new Map<number, readonly HTMLElement[]>()
   /** Elements this manager currently shows in the top layer, in show order. */
-  #topLayer: readonly HTMLElement[] = [];
+  #topLayer: readonly HTMLElement[] = []
   /** Persistent regions painted above hosted layers, in attachment order. */
-  readonly #regions: readonly HTMLElement[];
+  readonly #regions: readonly HTMLElement[]
   /** Supplied by the public layer host entry; absent hosts paint nothing. */
-  #painter: TopLayerPainter | undefined;
-  #hostPolicy: LayerHostPolicy | undefined;
-  #hostRevision = 0;
-  #projectionRevision = 0;
-  #notifying = false;
+  #painter: TopLayerPainter | undefined
+  #hostPolicy: LayerHostPolicy | undefined
+  #hostRevision = 0
+  #projectionRevision = 0
+  #notifying = false
 
   public constructor(document: Document | undefined, key: object) {
-    this.#document = document;
-    this.#regions = connectTopLayerRegions(key, () => this.#paintTopLayer());
+    this.#document = document
+    this.#regions = connectTopLayerRegions(key, () => this.#paintTopLayer())
   }
 
   readonly #capturePointer = (event: PointerEvent): void => {
-    const top = getTopLayer(this.#state.stack);
-    const generation = top === null ? undefined : this.#generations.get(top.id);
+    const top = getTopLayer(this.#state.stack)
+    const generation = top === null ? undefined : this.#generations.get(top.id)
     if (generation === undefined) {
-      this.#outsidePointerInputs.delete(event);
-      return;
+      this.#outsidePointerInputs.delete(event)
+      return
     }
-    this.#outsidePointerInputs.set(event, { top: generation, focusGuard: this.#outsideFocusGuard(event) });
-  };
+    this.#outsidePointerInputs.set(event, { top: generation, focusGuard: this.#outsideFocusGuard(event) })
+  }
 
   readonly #captureEscape = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || event.isComposing) return;
-    const top = getTopLayer(this.#state.stack);
-    const generation = top === null ? undefined : this.#generations.get(top.id);
-    if (generation !== undefined) this.#escapeInputs.set(event, generation);
-  };
+    if (event.key !== 'Escape' || event.isComposing) return
+    const top = getTopLayer(this.#state.stack)
+    const generation = top === null ? undefined : this.#generations.get(top.id)
+    if (generation !== undefined) this.#escapeInputs.set(event, generation)
+  }
 
   readonly #bubbleEscape = (event: KeyboardEvent): void => {
-    const generation = this.#escapeInputs.get(event);
-    if (generation === undefined) return;
-    this.#escapeInputs.delete(event);
+    const generation = this.#escapeInputs.get(event)
+    if (generation === undefined) return
+    this.#escapeInputs.delete(event)
     // Focused controls can own Escape. A changed layer stack cannot retarget it.
-    if (event.defaultPrevented) return;
-    const top = getTopLayer(this.#state.stack);
-    if (top !== null && this.#generations.get(top.id) === generation) this.dismiss(top.id, 'escape', event);
-  };
+    if (event.defaultPrevented) return
+    const top = getTopLayer(this.#state.stack)
+    if (top !== null && this.#generations.get(top.id) === generation) this.dismiss(top.id, 'escape', event)
+  }
 
   public connectHost(policy: LayerHostPolicy, painter?: TopLayerPainter): Result<LayerHostConnection, LayerHostErrorCode> {
-    this.assertWritable();
-    this.#painter ??= painter;
-    if (!this.#validHostPolicy(policy)) return this.#hostFailure('dom.layer-host-policy');
-    if (this.#hostPolicy !== undefined && !samePolicy(this.#hostPolicy, policy)) return this.#hostFailure('dom.layer-host-conflict');
-    const record: LayerHostRecord = { connection: undefined, pending: new Set() };
-    let manager: ManagedDOMLayers | undefined = this;
+    this.assertWritable()
+    this.#painter ??= painter
+    if (!this.#validHostPolicy(policy)) return this.#hostFailure('dom.layer-host-policy')
+    if (this.#hostPolicy !== undefined && !samePolicy(this.#hostPolicy, policy)) return this.#hostFailure('dom.layer-host-conflict')
+    const record: LayerHostRecord = { connection: undefined, pending: new Set() }
+    let manager: ManagedDOMLayers | undefined = this
     const connection: LayerHostConnection = Object.freeze({
-      get active() { return record.connection !== undefined; },
+      get active() { return record.connection !== undefined },
       preparePolicy: (next: LayerHostPolicy, participants: readonly LayerHostConnection[]) => manager === undefined ? hostFailure('dom.layer-host-unavailable') : manager.#prepareHostPolicy(connection, next, participants),
       reconfigure: (next: LayerHostPolicy, participants: readonly LayerHostConnection[]) => manager === undefined ? hostFailure('dom.layer-host-unavailable') : manager.#reconfigureHosts(connection, next, participants),
       disconnect: () => {
-        const current = manager;
-        if (current === undefined) return;
-        current.assertWritable();
-        for (const reservation of record.pending) current.#releaseReservation(reservation);
-        manager = undefined;
-        record.connection = undefined;
-        current.#hosts.delete(connection);
-        current.#hostRevision++;
-        current.#retireHostPolicy();
+        const current = manager
+        if (current === undefined) return
+        current.assertWritable()
+        for (const reservation of record.pending) current.#releaseReservation(reservation)
+        manager = undefined
+        record.connection = undefined
+        current.#hosts.delete(connection)
+        current.#hostRevision++
+        current.#retireHostPolicy()
       },
-    });
-    record.connection = connection;
-    this.#hosts.set(connection, record);
-    this.#hostPolicy ??= freezePolicy(policy);
-    this.#hostRevision++;
-    return okResult<LayerHostConnection, LayerHostErrorCode>(connection);
+    })
+    record.connection = connection
+    this.#hosts.set(connection, record)
+    this.#hostPolicy ??= freezePolicy(policy)
+    this.#hostRevision++
+    return okResult<LayerHostConnection, LayerHostErrorCode>(connection)
   }
 
   #validHostPolicy(policy: LayerHostPolicy): boolean {
     return policy !== null && typeof policy === 'object' && typeof policy.key === 'string' && policy.key.length > 0 && Number.isSafeInteger(policy.capacity) && policy.capacity >= 0
-      && (policy.topLayer === undefined || typeof policy.topLayer === 'boolean');
+      && (policy.topLayer === undefined || typeof policy.topLayer === 'boolean')
   }
 
   public reserve(host: LayerHostConnection | undefined): Result<LayerReservation, LayerReservationErrorCode> {
-    this.assertWritable();
-    const record = host === undefined ? undefined : this.#hosts.get(host);
-    if (host !== undefined && record === undefined) return hostFailure('dom.layer-host-unavailable');
+    this.assertWritable()
+    const record = host === undefined ? undefined : this.#hosts.get(host)
+    if (host !== undefined && record === undefined) return hostFailure('dom.layer-host-unavailable')
     if (this.#state.presentations.length + this.#reservations.size >= this.#state.maxItems) {
-      return failResult('resource-rejection', 'item-ceiling-exceeded', 'Document layer capacity is exhausted.');
+      return failResult('resource-rejection', 'item-ceiling-exceeded', 'Document layer capacity is exhausted.')
     }
-    if (record !== undefined && this.#hosted.size + this.#hostedPending >= this.#hostPolicy!.capacity) return hostFailure('dom.layer-host-capacity');
-    let manager: ManagedDOMLayers | undefined = this;
+    if (record !== undefined && this.#hosted.size + this.#hostedPending >= this.#hostPolicy!.capacity) return hostFailure('dom.layer-host-capacity')
+    let manager: ManagedDOMLayers | undefined = this
     const reservation = Object.freeze({ release: () => {
-      if (manager === undefined) return;
-      manager.assertWritable();
-      manager.#releaseReservation(reservation);
-    } }) as LayerReservation;
-    this.#reservations.set(reservation, { host: record, clear: () => { manager = undefined; } });
-    if (record !== undefined) { record.pending.add(reservation); this.#hostedPending++; }
-    this.#hostRevision++;
-    return okResult<LayerReservation, LayerReservationErrorCode>(reservation);
+      if (manager === undefined) return
+      manager.assertWritable()
+      manager.#releaseReservation(reservation)
+    } }) as LayerReservation
+    this.#reservations.set(reservation, { host: record, clear: () => { manager = undefined } })
+    if (record !== undefined) { record.pending.add(reservation); this.#hostedPending++ }
+    this.#hostRevision++
+    return okResult<LayerReservation, LayerReservationErrorCode>(reservation)
   }
 
   #releaseReservation(reservation: LayerReservation): void {
-    const pending = this.#reservations.get(reservation);
-    if (pending === undefined) return;
-    this.#reservations.delete(reservation);
-    if (pending.host !== undefined) { pending.host.pending.delete(reservation); this.#hostedPending--; }
-    pending.clear();
-    this.#hostRevision++;
-    this.#retireHostPolicy();
+    const pending = this.#reservations.get(reservation)
+    if (pending === undefined) return
+    this.#reservations.delete(reservation)
+    if (pending.host !== undefined) { pending.host.pending.delete(reservation); this.#hostedPending-- }
+    pending.clear()
+    this.#hostRevision++
+    this.#retireHostPolicy()
   }
 
   public releaseReservation(reservation: LayerReservation): void {
-    this.assertWritable();
-    this.#releaseReservation(reservation);
+    this.assertWritable()
+    this.#releaseReservation(reservation)
   }
 
   #hostFailure<Code extends LayerHostErrorCode>(code: Code): Result<never, Code> {
-    return hostFailure(code);
+    return hostFailure(code)
   }
 
   #reconfigureHosts(connection: LayerHostConnection, policy: LayerHostPolicy, participants: readonly LayerHostConnection[]): Result<void, LayerHostErrorCode> {
-    const prepared = this.#prepareHostPolicy(connection, policy, participants);
-    return prepared.ok ? prepared.value() : prepared;
+    const prepared = this.#prepareHostPolicy(connection, policy, participants)
+    return prepared.ok ? prepared.value() : prepared
   }
 
   #prepareHostPolicy(connection: LayerHostConnection, policy: LayerHostPolicy, participants: readonly LayerHostConnection[]): Result<() => Result<void, LayerHostErrorCode>, LayerHostErrorCode> {
-    this.assertWritable();
-    if (!this.#hosts.has(connection)) return this.#hostFailure('dom.layer-host-unavailable');
-    if (!this.#validHostPolicy(policy)) return this.#hostFailure('dom.layer-host-policy');
-    if (participants.length !== this.#hosts.size) return this.#hostFailure('dom.layer-host-participants');
-    const seen = new Set<LayerHostConnection>();
+    this.assertWritable()
+    if (!this.#hosts.has(connection)) return this.#hostFailure('dom.layer-host-unavailable')
+    if (!this.#validHostPolicy(policy)) return this.#hostFailure('dom.layer-host-policy')
+    if (participants.length !== this.#hosts.size) return this.#hostFailure('dom.layer-host-participants')
+    const seen = new Set<LayerHostConnection>()
     for (const participant of participants) {
-      if (!this.#hosts.has(participant) || seen.has(participant)) return this.#hostFailure('dom.layer-host-participants');
-      seen.add(participant);
+      if (!this.#hosts.has(participant) || seen.has(participant)) return this.#hostFailure('dom.layer-host-participants')
+      seen.add(participant)
     }
-    if (policy.capacity < this.#hosted.size + this.#hostedPending) return this.#hostFailure('dom.layer-host-capacity');
+    if (policy.capacity < this.#hosted.size + this.#hostedPending) return this.#hostFailure('dom.layer-host-capacity')
     // A retired owner cannot consent to changing CSS while its exit is painted.
-    for (const record of this.#hosted.values()) if (record.connection === undefined) return this.#hostFailure('dom.layer-host-unavailable');
-    const candidate = freezePolicy(policy);
-    if (candidate.topLayer === true && !this.#paintable([...this.#painted.values()].flat())) return this.#hostFailure('dom.layer-host-policy');
-    const revision = this.#hostRevision;
-    let source: LayerPresentationState<string> | undefined = this.#state;
-    let manager: ManagedDOMLayers | undefined = this;
+    for (const record of this.#hosted.values()) if (record.connection === undefined) return this.#hostFailure('dom.layer-host-unavailable')
+    const candidate = freezePolicy(policy)
+    if (candidate.topLayer === true && !this.#paintable([...this.#painted.values()].flat())) return this.#hostFailure('dom.layer-host-policy')
+    const revision = this.#hostRevision
+    let source: LayerPresentationState<string> | undefined = this.#state
+    let manager: ManagedDOMLayers | undefined = this
     return okResult<() => Result<void, LayerHostErrorCode>, LayerHostErrorCode>(() => {
-      const current = manager;
-      if (current === undefined) return hostFailure('dom.layer-host-stale');
-      current.assertWritable();
-      const expected = source;
-      manager = undefined; source = undefined;
+      const current = manager
+      if (current === undefined) return hostFailure('dom.layer-host-stale')
+      current.assertWritable()
+      const expected = source
+      manager = undefined; source = undefined
       if (expected !== current.#state || revision !== current.#hostRevision) {
-        return hostFailure('dom.layer-host-stale');
+        return hostFailure('dom.layer-host-stale')
       }
       if (current.#hostPolicy === undefined || !samePolicy(candidate, current.#hostPolicy)) {
-        current.#hostPolicy = candidate;
-        current.#hostRevision++;
-        current.#paintTopLayer();
+        current.#hostPolicy = candidate
+        current.#hostRevision++
+        current.#paintTopLayer()
       }
-      return okResult<void, LayerHostErrorCode>(undefined);
-    });
+      return okResult<void, LayerHostErrorCode>(undefined)
+    })
   }
 
   #retireHostPolicy(): void {
-    if (this.#hosts.size === 0 && this.#hosted.size === 0 && this.#hostedPending === 0) this.#hostPolicy = undefined;
+    if (this.#hosts.size === 0 && this.#hosted.size === 0 && this.#hostedPending === 0) this.#hostPolicy = undefined
   }
 
   public transferHost(id: string, host: LayerHostConnection | undefined, accept: () => void): Result<void, LayerHostTransferErrorCode> {
-    this.assertWritable();
-    const target = host === undefined ? undefined : this.#hosts.get(host);
-    if (host !== undefined && target === undefined) return this.#hostFailure('dom.layer-host-unavailable');
-    const generation = this.#generations.get(id);
+    this.assertWritable()
+    const target = host === undefined ? undefined : this.#hosts.get(host)
+    if (host !== undefined && target === undefined) return this.#hostFailure('dom.layer-host-unavailable')
+    const generation = this.#generations.get(id)
     if (generation === undefined) {
       // A closed owner can change its next opening without reserving paint.
-      accept();
-      return okResult<void, LayerHostTransferErrorCode>(undefined);
+      accept()
+      return okResult<void, LayerHostTransferErrorCode>(undefined)
     }
-    const source = this.#hosted.get(generation);
-    if (source === target) { accept(); return okResult<void, LayerHostTransferErrorCode>(undefined); }
-    if (source === undefined && target !== undefined && this.#hosted.size + this.#hostedPending >= this.#hostPolicy!.capacity) return this.#hostFailure('dom.layer-host-capacity');
-    const surface = this.#surfaces.get(id);
-    const painted = surface === undefined ? undefined : paintedElements({ surface, backdrop: this.#close.get(id)?.backdrop });
-    if (source === undefined && painted !== undefined && this.#hostPolicy?.topLayer === true && !this.#paintable(painted)) return this.#hostFailure('dom.layer-host-unavailable');
-    if (target === undefined) { this.#hosted.delete(generation); this.#painted.delete(generation); }
+    const source = this.#hosted.get(generation)
+    if (source === target) { accept(); return okResult<void, LayerHostTransferErrorCode>(undefined) }
+    if (source === undefined && target !== undefined && this.#hosted.size + this.#hostedPending >= this.#hostPolicy!.capacity) return this.#hostFailure('dom.layer-host-capacity')
+    const surface = this.#surfaces.get(id)
+    const painted = surface === undefined ? undefined : paintedElements({ surface, backdrop: this.#close.get(id)?.backdrop })
+    if (source === undefined && painted !== undefined && this.#hostPolicy?.topLayer === true && !this.#paintable(painted)) return this.#hostFailure('dom.layer-host-unavailable')
+    if (target === undefined) { this.#hosted.delete(generation); this.#painted.delete(generation) }
     else {
-      this.#hosted.set(generation, target);
-      if (source === undefined && painted !== undefined) this.#painted.set(generation, painted);
+      this.#hosted.set(generation, target)
+      if (source === undefined && painted !== undefined) this.#painted.set(generation, painted)
     }
-    this.#hostRevision++;
+    this.#hostRevision++
     // Install the future-open owner before observers see the committed transfer.
-    accept();
-    try { if (source === undefined || target === undefined) this.#commit(this.#state, [], undefined, true); }
-    finally { this.#retireHostPolicy(); }
-    return okResult<void, LayerHostTransferErrorCode>(undefined);
+    accept()
+    try { if (source === undefined || target === undefined) this.#commit(this.#state, [], undefined, true) }
+    finally { this.#retireHostPolicy() }
+    return okResult<void, LayerHostTransferErrorCode>(undefined)
   }
 
   public configure(id: string, policy: LayerPolicy, accept: () => void): Result<void> {
-    this.assertWritable();
+    this.assertWritable()
     if (!this.#orders.has(id)) {
-      const checked = applyLayerStackEvent(createLayerStackState([{ id }]), { type: 'configure-layer', id, policy });
-      if (!checked.ok) return checked;
-      this.#hostRevision++;
-      accept(); return okResult(undefined);
+      const checked = applyLayerStackEvent(createLayerStackState([{ id }]), { type: 'configure-layer', id, policy })
+      if (!checked.ok) return checked
+      this.#hostRevision++
+      accept(); return okResult(undefined)
     }
-    const changed = applyLayerPresentationEvent(this.#state, { type: 'configure-layer', id, policy });
-    if (!changed.ok) return changed;
+    const changed = applyLayerPresentationEvent(this.#state, { type: 'configure-layer', id, policy })
+    if (!changed.ok) return changed
     // Policy changes preserve every paint snapshot and rank; no projection publication is needed.
-    this.#state = changed.value.state;
-    this.#interactiveLayers = undefined;
-    this.#hostRevision++;
-    accept(); return okResult(undefined);
+    this.#state = changed.value.state
+    this.#interactiveLayers = undefined
+    this.#hostRevision++
+    accept(); return okResult(undefined)
   }
 
   public assertWritable(): void {
     if (this.#notifying) {
-      const result = presentationFailure('dom.layer-reentrant');
-      if (!result.ok) throw new SectileResultError(result.error);
+      const result = presentationFailure('dom.layer-reentrant')
+      if (!result.ok) throw new SectileResultError(result.error)
     }
   }
 
   public subscribePresentation(id: string, listener: DOMLayerPresentationListener): DOMLayerPresentationSubscription {
-    if (this.#notifying) return presentationFailure('dom.layer-reentrant');
-    const generation = this.#generations.get(id);
-    if (generation === undefined || this.#presentations.get(generation)?.phase !== 'active') return presentationFailure('dom.layer-inactive');
-    if (this.#subscribers.has(generation)) return presentationFailure('dom.layer-subscribed');
-    const subscriber: PresentationSubscriber = { listener, snapshot: this.#presentations.get(generation)! };
-    this.#subscribers.set(generation, subscriber);
+    if (this.#notifying) return presentationFailure('dom.layer-reentrant')
+    const generation = this.#generations.get(id)
+    if (generation === undefined || this.#presentations.get(generation)?.phase !== 'active') return presentationFailure('dom.layer-inactive')
+    if (this.#subscribers.has(generation)) return presentationFailure('dom.layer-subscribed')
+    const subscriber: PresentationSubscriber = { listener, snapshot: this.#presentations.get(generation)! }
+    this.#subscribers.set(generation, subscriber)
     const disconnect = (): void => {
-      subscriber.listener = undefined;
+      subscriber.listener = undefined
       // A stale disposer must not remove a replacement subscriber.
-      if (this.#subscribers.get(generation) === subscriber) this.#subscribers.delete(generation);
-    };
-    this.#notifying = true;
-    try { listener(subscriber.snapshot); }
-    catch (error) { disconnect(); throw error; }
-    finally { this.#notifying = false; }
-    return okResult(disconnect);
+      if (this.#subscribers.get(generation) === subscriber) this.#subscribers.delete(generation)
+    }
+    this.#notifying = true
+    try { listener(subscriber.snapshot) }
+    catch (error) { disconnect(); throw error }
+    finally { this.#notifying = false }
+    return okResult(disconnect)
   }
 
   public prepare(registration: DOMLayerRegistration): Result<() => Result<void>> {
-    this.assertWritable();
-    const source = this.#state;
-    if (this.#orders.has(registration.id)) return this.#admission(registration, source, source);
-    let candidate = this.#state;
-    const previousGeneration = this.#generations.get(registration.id);
-    const reservation = registration.reservation === undefined ? undefined : this.#reservations.get(registration.reservation);
+    this.assertWritable()
+    const source = this.#state
+    if (this.#orders.has(registration.id)) return this.#admission(registration, source, source)
+    let candidate = this.#state
+    const previousGeneration = this.#generations.get(registration.id)
+    const reservation = registration.reservation === undefined ? undefined : this.#reservations.get(registration.reservation)
     if (registration.reservation !== undefined && (reservation === undefined || reservation.host !== (registration.layerHost === undefined ? undefined : this.#hosts.get(registration.layerHost)))) {
-      return failResult('transition-rejection', 'layer-presentation-state-invalid', 'The admission reservation is unavailable or belongs to another document or host.');
+      return failResult('transition-rejection', 'layer-presentation-state-invalid', 'The admission reservation is unavailable or belongs to another document or host.')
     }
-    const occupied = source.presentations.length + this.#reservations.size - (reservation === undefined ? 0 : 1) - (previousGeneration === undefined ? 0 : 1);
-    if (occupied >= source.maxItems) return failResult('resource-rejection', 'item-ceiling-exceeded', 'Document layer capacity is exhausted.');
+    const occupied = source.presentations.length + this.#reservations.size - (reservation === undefined ? 0 : 1) - (previousGeneration === undefined ? 0 : 1)
+    if (occupied >= source.maxItems) return failResult('resource-rejection', 'item-ceiling-exceeded', 'Document layer capacity is exhausted.')
     if (registration.layerHost !== undefined) {
-      if (!this.#hosts.has(registration.layerHost)) return failResult('transition-rejection', 'layer-presentation-state-invalid', 'The layer host is disconnected or belongs to another document.');
+      if (!this.#hosts.has(registration.layerHost)) return failResult('transition-rejection', 'layer-presentation-state-invalid', 'The layer host is disconnected or belongs to another document.')
       if (this.#hostPolicy?.topLayer === true && !this.#paintable(paintedElements(registration))) {
-        return failResult('transition-rejection', 'layer-presentation-state-invalid', 'A top-layer host cannot adopt an element whose popover attribute belongs to the caller.');
+        return failResult('transition-rejection', 'layer-presentation-state-invalid', 'A top-layer host cannot adopt an element whose popover attribute belongs to the caller.')
       }
-      const occupied = this.#hosted.size + this.#hostedPending - (reservation === undefined ? 0 : 1) - (previousGeneration !== undefined && this.#hosted.has(previousGeneration) ? 1 : 0);
-      if (occupied >= this.#hostPolicy!.capacity) return failResult('transition-rejection', 'item-ceiling-exceeded', 'The shared document layer host capacity is exhausted.');
+      const occupied = this.#hosted.size + this.#hostedPending - (reservation === undefined ? 0 : 1) - (previousGeneration !== undefined && this.#hosted.has(previousGeneration) ? 1 : 0)
+      if (occupied >= this.#hostPolicy!.capacity) return failResult('transition-rejection', 'item-ceiling-exceeded', 'The shared document layer host capacity is exhausted.')
     }
     if (previousGeneration !== undefined) {
-      const released = applyLayerPresentationEvent(candidate, { type: 'release-layer', id: registration.id, generation: previousGeneration });
-      if (!released.ok) return released;
-      candidate = released.value.state;
+      const released = applyLayerPresentationEvent(candidate, { type: 'release-layer', id: registration.id, generation: previousGeneration })
+      if (!released.ok) return released
+      candidate = released.value.state
     }
     const parentID = registration.layer.parentID === undefined
       ? this.#implicitParentID(registration.owner)
-      : registration.layer.parentID;
+      : registration.layer.parentID
     const result = applyLayerPresentationEvent(candidate, {
       type: 'open-layer',
       layer: { ...registration.layer, parentID },
-    });
-    if (!result.ok) return result;
-    candidate = result.value.state;
+    })
+    if (!result.ok) return result
+    candidate = result.value.state
     if (registration.retainExit === true) {
       const retained = applyLayerPresentationEvent(candidate, {
         type: 'retain-layer', id: registration.id, generation: candidate.presentations.at(-1)!.generation,
-      });
-      if (!retained.ok) return retained;
-      candidate = retained.value.state;
+      })
+      if (!retained.ok) return retained
+      candidate = retained.value.state
     }
-    return this.#admission(registration, source, candidate);
+    return this.#admission(registration, source, candidate)
   }
 
   #admission(registration: DOMLayerRegistration, source: LayerPresentationState<string>, candidate: LayerPresentationState<string>): Result<() => Result<void>> {
-    const hostRevision = this.#hostRevision;
-    const reservation = registration.reservation;
-    const hostRecord = registration.layerHost === undefined ? undefined : this.#hosts.get(registration.layerHost);
-    let pending: LayerPresentationState<string> | undefined = candidate;
+    const hostRevision = this.#hostRevision
+    const reservation = registration.reservation
+    const hostRecord = registration.layerHost === undefined ? undefined : this.#hosts.get(registration.layerHost)
+    let pending: LayerPresentationState<string> | undefined = candidate
     return okResult(() => {
-      this.assertWritable();
-      const prepared = pending;
-      pending = undefined;
-      if (prepared === undefined || source !== this.#state || hostRevision !== this.#hostRevision) return failResult('transition-rejection', 'stale-revision', 'Layer admission no longer matches its canonical source.');
-      if (prepared === source) return okResult(undefined);
-      if (reservation !== undefined) this.#releaseReservation(reservation);
+      this.assertWritable()
+      const prepared = pending
+      pending = undefined
+      if (prepared === undefined || source !== this.#state || hostRevision !== this.#hostRevision) return failResult('transition-rejection', 'stale-revision', 'Layer admission no longer matches its canonical source.')
+      if (prepared === source) return okResult(undefined)
+      if (reservation !== undefined) this.#releaseReservation(reservation)
       this.#close.set(registration.id, { close: registration.close, ...(registration.suspend === undefined ? {} : { suspend: registration.suspend }),
-        ...(registration.backdrop === undefined ? {} : { backdrop: registration.backdrop }) });
-      this.#surfaces.set(registration.id, registration.surface);
-      if (registration.requestDismiss !== undefined) this.#dismissRequests.set(registration.id, registration.requestDismiss);
+        ...(registration.backdrop === undefined ? {} : { backdrop: registration.backdrop }) })
+      this.#surfaces.set(registration.id, registration.surface)
+      if (registration.requestDismiss !== undefined) this.#dismissRequests.set(registration.id, registration.requestDismiss)
       if (hostRecord !== undefined) {
-        const generation = prepared.presentations.at(-1)!.generation;
-        this.#hosted.set(generation, hostRecord);
-        this.#painted.set(generation, paintedElements(registration));
+        const generation = prepared.presentations.at(-1)!.generation
+        this.#hosted.set(generation, hostRecord)
+        this.#painted.set(generation, paintedElements(registration))
       }
-      this.#commit(prepared, []);
-      return okResult(undefined);
-    });
+      this.#commit(prepared, [])
+      return okResult(undefined)
+    })
   }
 
   public register(registration: DOMLayerRegistration): boolean {
-    const prepared = this.prepare(registration);
-    return prepared.ok && prepared.value().ok;
+    const prepared = this.prepare(registration)
+    return prepared.ok && prepared.value().ok
   }
 
   public close(id: string): boolean {
-    this.assertWritable();
-    if (this.#closing.has(id)) return true;
-    const result = applyLayerPresentationEvent(this.#state, { type: 'close-layer', id });
-    if (!result.ok) return false;
-    this.#commit(result.value.state, result.value.commands.map((command) => command.id), id);
-    return true;
+    this.assertWritable()
+    if (this.#closing.has(id)) return true
+    const result = applyLayerPresentationEvent(this.#state, { type: 'close-layer', id })
+    if (!result.ok) return false
+    this.#commit(result.value.state, result.value.commands.map((command) => command.id), id)
+    return true
   }
 
   public dismiss(id: string, reason: LayerDismissReason, input?: Event): boolean {
-    this.assertWritable();
-    if (!this.isTop(id) || (reason === 'interact-outside' && input !== undefined && !this.ownsOutsidePointer(id, input))) return false;
-    const result = applyLayerPresentationEvent(this.#state, { type: 'dismiss-top', reason });
-    if (!result.ok || result.value.commands.length === 0) return false;
+    this.assertWritable()
+    if (!this.isTop(id) || (reason === 'interact-outside' && input !== undefined && !this.ownsOutsidePointer(id, input))) return false
+    const result = applyLayerPresentationEvent(this.#state, { type: 'dismiss-top', reason })
+    if (!result.ok || result.value.commands.length === 0) return false
     // Admission is canonical, but a controlled close request is not acceptance.
     // The host's ordinary controller refresh commits only its actual open value.
-    const request = this.#dismissRequests.get(id);
-    const escape = reason === 'escape' ? input : undefined;
-    const generation = escape === undefined ? undefined : this.#generations.get(id);
-    let accepted = false;
+    const request = this.#dismissRequests.get(id)
+    const escape = reason === 'escape' ? input : undefined
+    const generation = escape === undefined ? undefined : this.#generations.get(id)
+    let accepted = false
     try {
-      if (request !== undefined) accepted = request(reason);
+      if (request !== undefined) accepted = request(reason)
       else {
-        this.#commit(result.value.state, result.value.commands.map((command) => command.id));
-        accepted = true;
+        this.#commit(result.value.state, result.value.commands.map((command) => command.id))
+        accepted = true
       }
-      return accepted;
+      return accepted
     } finally {
       // A close effect can throw after the stack has already changed.
       if (escape !== undefined && (accepted || generation !== this.#generations.get(id) || !this.isTop(id))) {
-        escape.preventDefault();
-        escape.stopImmediatePropagation?.();
+        escape.preventDefault()
+        escape.stopImmediatePropagation?.()
       }
     }
   }
 
   public suspend(id: string): Result<void, DOMLayerSuspensionErrorCode> {
-    this.assertWritable();
+    this.assertWritable()
     if (!this.#orders.has(id)) {
-      const generation = this.#generations.get(id);
-      return generation === undefined ? okResult(undefined) : this.completeExit(id, generation);
+      const generation = this.#generations.get(id)
+      return generation === undefined ? okResult(undefined) : this.completeExit(id, generation)
     }
-    const result = applyLayerPresentationEvent(this.#state, { type: 'retire-layer', id });
-    if (!result.ok) return result;
-    const ids = result.value.commands.map(command => command.id);
+    const result = applyLayerPresentationEvent(this.#state, { type: 'retire-layer', id })
+    if (!result.ok) return result
+    const ids = result.value.commands.map(command => command.id)
     for (const closing of ids) {
       if (closing !== id && this.#close.get(closing)?.suspend === undefined) {
-        return failResult('resource-rejection', 'dom.layer-suspension-unavailable', 'A descendant has no native suspension capability.');
+        return failResult('resource-rejection', 'dom.layer-suspension-unavailable', 'A descendant has no native suspension capability.')
       }
     }
-    this.#commit(result.value.state, ids, id, false, 'suspend');
-    return okResult(undefined);
+    this.#commit(result.value.state, ids, id, false, 'suspend')
+    return okResult(undefined)
   }
 
   public isTop(id: string): boolean {
-    return getTopLayer(this.#state.stack)?.id === id;
+    return getTopLayer(this.#state.stack)?.id === id
   }
 
   public hasEscapeInput(event: KeyboardEvent): boolean {
-    return this.#escapeInputs.has(event);
+    return this.#escapeInputs.has(event)
   }
 
   public setOutsidePointerObserver(observer: OutsidePointerObserver, enabled: boolean): void {
     if (enabled) {
-      if (this.#outsidePointerObservers.has(observer)) return;
+      if (this.#outsidePointerObservers.has(observer)) return
       // Capture authority before native observers run. Native dispatch owns their ordering and propagation.
-      if (this.#outsidePointerObservers.size === 0) this.#document?.addEventListener?.('pointerdown', this.#capturePointer, true);
-      this.#outsidePointerObservers.add(observer);
-      this.#document?.addEventListener?.('pointerdown', observer, true);
+      if (this.#outsidePointerObservers.size === 0) this.#document?.addEventListener?.('pointerdown', this.#capturePointer, true)
+      this.#outsidePointerObservers.add(observer)
+      this.#document?.addEventListener?.('pointerdown', observer, true)
     } else if (this.#outsidePointerObservers.delete(observer)) {
-      this.#document?.removeEventListener?.('pointerdown', observer, true);
-      if (this.#outsidePointerObservers.size === 0) this.#document?.removeEventListener?.('pointerdown', this.#capturePointer, true);
+      this.#document?.removeEventListener?.('pointerdown', observer, true)
+      if (this.#outsidePointerObservers.size === 0) this.#document?.removeEventListener?.('pointerdown', this.#capturePointer, true)
     }
   }
 
   public ownsOutsidePointer(id: string, event: Event): boolean {
-    const input = this.#outsidePointerInputs.get(event);
-    return input !== undefined && input.top === this.#generations.get(id);
+    const input = this.#outsidePointerInputs.get(event)
+    return input !== undefined && input.top === this.#generations.get(id)
   }
 
   public guardsOutsidePointerFocus(id: string, event: PointerEvent): boolean {
-    const guard = this.#outsidePointerInputs.get(event)?.focusGuard;
-    return guard !== undefined && guard === this.#generations.get(id);
+    const guard = this.#outsidePointerInputs.get(event)?.focusGuard
+    return guard !== undefined && guard === this.#generations.get(id)
   }
 
   #outsideFocusGuard(event: PointerEvent): number | undefined {
-    if (event.button !== 0) return undefined;
-    const stack = this.#state.stack;
-    const ids = this.#interactiveLayers ??= getInteractiveLayerIDs(stack);
-    const modal = stack.layers[stack.layers.length - ids.length];
-    if (modal?.mode !== 'modal') return undefined;
+    if (event.button !== 0) return undefined
+    const stack = this.#state.stack
+    const ids = this.#interactiveLayers ??= getInteractiveLayerIDs(stack)
+    const modal = stack.layers[stack.layers.length - ids.length]
+    if (modal?.mode !== 'modal') return undefined
     for (const candidate of ids) {
-      const surface = this.#surfaces.get(candidate);
-      if (surface !== undefined && isEventInside(event, surface)) return undefined;
+      const surface = this.#surfaces.get(candidate)
+      if (surface !== undefined && isEventInside(event, surface)) return undefined
     }
-    return this.#generations.get(modal.id);
+    return this.#generations.get(modal.id)
   }
 
   /** Removing a shown popover from the document hides it; a completed move paints it back. */
-  public repaintTopLayer(): void { this.#paintTopLayer(); }
+  public repaintTopLayer(): void { this.#paintTopLayer() }
 
   public getOrder(id: string): number | null {
-    return this.#orders.get(id) ?? null;
+    return this.#orders.get(id) ?? null
   }
 
-  public getGeneration(id: string): number | undefined { return this.#generations.get(id); }
+  public getGeneration(id: string): number | undefined { return this.#generations.get(id) }
 
   public completeExit(id: string, generation: number): Result<void> {
-    this.assertWritable();
-    if (this.#presentations.get(generation)?.phase === 'active') return okResult(undefined);
-    const result = applyLayerPresentationEvent(this.#state, { type: 'release-layer', id, generation });
-    if (!result.ok) return result;
-    this.#commit(result.value.state, []);
-    return okResult(undefined);
+    this.assertWritable()
+    if (this.#presentations.get(generation)?.phase === 'active') return okResult(undefined)
+    const result = applyLayerPresentationEvent(this.#state, { type: 'release-layer', id, generation })
+    if (!result.ok) return result
+    this.#commit(result.value.state, [])
+    return okResult(undefined)
   }
 
   public reparent(id: string, parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode> {
-    this.assertWritable();
-    let parentID: string | null = null;
+    this.assertWritable()
+    let parentID: string | null = null
     if (parent !== null) {
       for (const [candidate, surface] of this.#surfaces) {
-        if (surface !== parent || !this.#orders.has(candidate)) continue;
-        if (parentID !== null) return failResult('transition-rejection', 'dom.layer-parent-ambiguous', 'The parent surface has multiple active registrations.');
-        parentID = candidate;
+        if (surface !== parent || !this.#orders.has(candidate)) continue
+        if (parentID !== null) return failResult('transition-rejection', 'dom.layer-parent-ambiguous', 'The parent surface has multiple active registrations.')
+        parentID = candidate
       }
-      if (parentID === null) return failResult('transition-rejection', 'dom.layer-parent-inactive', 'The parent surface must have one active registration in this document.');
+      if (parentID === null) return failResult('transition-rejection', 'dom.layer-parent-inactive', 'The parent surface must have one active registration in this document.')
     }
-    const result = applyLayerPresentationEvent(this.#state, { type: 'reparent-layer', id, parentID });
-    if (!result.ok) return result;
-    this.#commit(result.value.state, []);
-    return okResult(undefined);
+    const result = applyLayerPresentationEvent(this.#state, { type: 'reparent-layer', id, parentID })
+    if (!result.ok) return result
+    this.#commit(result.value.state, [])
+    return okResult(undefined)
   }
 
   #commit(state: LayerPresentationState<string>, closed: readonly string[], initiatingID?: string, hostChanged = false, effect: 'close' | 'suspend' = 'close'): void {
-    if (state === this.#state && !hostChanged) return;
-    const revision = Math.max(state.revision, this.#projectionRevision + 1);
-    const presentations = new Map<number, DOMLayerPresentationSnapshot>();
-    const generations = new Map<string, number>();
-    const orders = new Map<string, number>();
-    let hostOrder = 0;
+    if (state === this.#state && !hostChanged) return
+    const revision = Math.max(state.revision, this.#projectionRevision + 1)
+    const presentations = new Map<number, DOMLayerPresentationSnapshot>()
+    const generations = new Map<string, number>()
+    const orders = new Map<string, number>()
+    let hostOrder = 0
     for (const entry of state.presentations) {
-      const previous = this.#presentations.get(entry.generation);
-      const rank = this.#hosted.has(entry.generation) ? hostOrder++ : undefined;
+      const previous = this.#presentations.get(entry.generation)
+      const rank = this.#hosted.has(entry.generation) ? hostOrder++ : undefined
       const snapshot = previous?.phase === entry.phase && previous.order === entry.order && previous.hostOrder === rank
-        ? previous : Object.freeze({ revision, generation: entry.generation, phase: entry.phase, order: entry.order, ...(rank === undefined ? {} : { hostOrder: rank }) });
-      presentations.set(entry.generation, snapshot);
-      generations.set(entry.id, entry.generation);
+        ? previous : Object.freeze({ revision, generation: entry.generation, phase: entry.phase, order: entry.order, ...(rank === undefined ? {} : { hostOrder: rank }) })
+      presentations.set(entry.generation, snapshot)
+      generations.set(entry.id, entry.generation)
       if (entry.phase === 'active') {
-        orders.set(entry.id, orders.size);
+        orders.set(entry.id, orders.size)
       }
     }
-    for (const generation of this.#hosted.keys()) if (!presentations.has(generation)) this.#hosted.delete(generation);
-    for (const generation of this.#painted.keys()) if (!presentations.has(generation)) this.#painted.delete(generation);
-    this.#retireHostPolicy();
-    this.#state = state;
-    this.#interactiveLayers = undefined;
-    this.#projectionRevision = revision;
-    const hadActiveLayers = this.#orders.size !== 0;
-    this.#orders = orders;
-    this.#generations = generations;
-    this.#presentations = presentations;
+    for (const generation of this.#hosted.keys()) if (!presentations.has(generation)) this.#hosted.delete(generation)
+    for (const generation of this.#painted.keys()) if (!presentations.has(generation)) this.#painted.delete(generation)
+    this.#retireHostPolicy()
+    this.#state = state
+    this.#interactiveLayers = undefined
+    this.#projectionRevision = revision
+    const hadActiveLayers = this.#orders.size !== 0
+    this.#orders = orders
+    this.#generations = generations
+    this.#presentations = presentations
     // Synchronous with admission, so a surface is shown before its initial focus.
-    this.#paintTopLayer();
+    this.#paintTopLayer()
     if (!hadActiveLayers && orders.size !== 0) {
-      this.#document?.addEventListener?.('keydown', this.#captureEscape, true);
-      this.#document?.addEventListener?.('keydown', this.#bubbleEscape);
+      this.#document?.addEventListener?.('keydown', this.#captureEscape, true)
+      this.#document?.addEventListener?.('keydown', this.#bubbleEscape)
     } else if (hadActiveLayers && orders.size === 0) {
-      this.#document?.removeEventListener?.('keydown', this.#captureEscape, true);
-      this.#document?.removeEventListener?.('keydown', this.#bubbleEscape);
+      this.#document?.removeEventListener?.('keydown', this.#captureEscape, true)
+      this.#document?.removeEventListener?.('keydown', this.#bubbleEscape)
     }
-    let failed = false;
-    let firstError: unknown;
-    this.#notifying = true;
+    let failed = false
+    let firstError: unknown
+    this.#notifying = true
     try {
       for (const [generation, subscriber] of this.#subscribers) {
         const next = presentations.get(generation) ?? Object.freeze({
           revision, generation, phase: 'closed' as const, order: null,
-        });
-        if (next === subscriber.snapshot) continue;
-        subscriber.snapshot = next;
-        try { subscriber.listener?.(next); }
-        catch (error) { if (!failed) { failed = true; firstError = error; } }
+        })
+        if (next === subscriber.snapshot) continue
+        subscriber.snapshot = next
+        try { subscriber.listener?.(next) }
+        catch (error) { if (!failed) { failed = true; firstError = error } }
         finally {
           if (next.phase === 'closed') {
-            subscriber.listener = undefined;
-            this.#subscribers.delete(generation);
+            subscriber.listener = undefined
+            this.#subscribers.delete(generation)
           }
         }
       }
-    } finally { this.#notifying = false; }
-    try { this.#executeClosures(closed, initiatingID, effect); }
-    catch (error) { if (!failed) { failed = true; firstError = error; } }
-    if (failed) throw firstError;
+    } finally { this.#notifying = false }
+    try { this.#executeClosures(closed, initiatingID, effect) }
+    catch (error) { if (!failed) { failed = true; firstError = error } }
+    if (failed) throw firstError
   }
 
   /** Elements outside this manager's ownership must not carry a caller popover attribute. */
   #paintable(elements: readonly HTMLElement[]): boolean {
-    return elements.every(element => !supportsPopover(element) || !element.hasAttribute('popover') || this.#topLayer.includes(element));
+    return elements.every(element => !supportsPopover(element) || !element.hasAttribute('popover') || this.#topLayer.includes(element))
   }
 
   /** Project Core paint order onto the top layer through the host's painter. */
   #paintTopLayer(): void {
-    const painter = this.#painter, enabled = painter !== undefined && this.#hostPolicy?.topLayer === true, current = this.#topLayer;
+    const painter = this.#painter, enabled = painter !== undefined && this.#hostPolicy?.topLayer === true, current = this.#topLayer
     // Hosts without top-layer painting pay no projection work per commit.
-    if (painter === undefined || (!enabled && current.length === 0)) return;
-    const desired: HTMLElement[] = [], wanted = new Set<HTMLElement>();
+    if (painter === undefined || (!enabled && current.length === 0)) return
+    const desired: HTMLElement[] = [], wanted = new Set<HTMLElement>()
     if (enabled) {
       for (const entry of this.#state.presentations) {
-        if (!this.#hosted.has(entry.generation)) continue;
+        if (!this.#hosted.has(entry.generation)) continue
         for (const element of this.#painted.get(entry.generation) ?? []) {
-          if (supportsPopover(element) && element.isConnected && !wanted.has(element)) { wanted.add(element); desired.push(element); }
+          if (supportsPopover(element) && element.isConnected && !wanted.has(element)) { wanted.add(element); desired.push(element) }
         }
       }
       // Regions join only above painted layers; a caller-owned popover stays the caller's.
       if (desired.length !== 0) {
         for (const region of this.#regions) {
-          if (!supportsPopover(region) || !region.isConnected || wanted.has(region) || !this.#paintable([region])) continue;
-          wanted.add(region); desired.push(region);
+          if (!supportsPopover(region) || !region.isConnected || wanted.has(region) || !this.#paintable([region])) continue
+          wanted.add(region); desired.push(region)
         }
       }
     }
-    if (current.length === 0 && desired.length === 0) return;
-    this.#topLayer = painter(this.#document, current, desired, wanted);
+    if (current.length === 0 && desired.length === 0) return
+    this.#topLayer = painter(this.#document, current, desired, wanted)
   }
 
   #implicitParentID(owner: HTMLElement): string | null {
     for (let index = this.#state.stack.layers.length - 1; index >= 0; index -= 1) {
-      const layer = this.#state.stack.layers[index]!;
-      if (this.#surfaces.get(layer.id)?.contains?.(owner) === true) return layer.id;
+      const layer = this.#state.stack.layers[index]!
+      if (this.#surfaces.get(layer.id)?.contains?.(owner) === true) return layer.id
     }
-    return null;
+    return null
   }
 
   #executeClosures(ids: readonly string[], initiatingID?: string, effect: 'close' | 'suspend' = 'close'): void {
     // Every callback completes an already-committed closure; drain before rethrowing.
-    let failed = false;
-    let firstError: unknown;
+    let failed = false
+    let firstError: unknown
     for (const id of ids) {
-      const effects = this.#close.get(id);
-      const close = effect === 'close' ? effects?.close : effects?.suspend;
-      this.#close.delete(id);
-      this.#surfaces.delete(id);
-      this.#dismissRequests.delete(id);
-      if (id === initiatingID || close === undefined) continue;
-      this.#closing.add(id);
+      const effects = this.#close.get(id)
+      const close = effect === 'close' ? effects?.close : effects?.suspend
+      this.#close.delete(id)
+      this.#surfaces.delete(id)
+      this.#dismissRequests.delete(id)
+      if (id === initiatingID || close === undefined) continue
+      this.#closing.add(id)
       try {
-        close();
+        close()
       } catch (error) {
         if (!failed) {
-          failed = true;
-          firstError = error;
+          failed = true
+          firstError = error
         }
       } finally {
-        this.#closing.delete(id);
+        this.#closing.delete(id)
       }
     }
-    if (failed) throw firstError;
+    if (failed) throw firstError
   }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VirtualList } from '@sectile/vue/virtual/list';
+import { VirtualList } from '@sectile/vue/virtual/list'
 const rows = Array.from({ length: 200 }, (_, index) => ({
   id: index,
   label: `Delivery ${index + 1}`,
@@ -7,8 +7,8 @@ const rows = Array.from({ length: 200 }, (_, index) => ({
     index % 3 === 0
       ? 'Leave the parcel at reception. Ask the receptionist to record the delivery and notify the recipient.'
       : 'Leave at reception.',
-}));
-const getID = (row: (typeof rows)[number]) => row.id;
+}))
+const getID = (row: (typeof rows)[number]) => row.id
 </script>
 
 <template>

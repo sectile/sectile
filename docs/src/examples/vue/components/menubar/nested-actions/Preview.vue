@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { MenubarContent, MenubarItem, MenubarRoot } from '@sectile/vue/menubar';
+import { ref } from 'vue'
+import { MenubarContent, MenubarItem, MenubarRoot } from '@sectile/vue/menubar'
 const items = [
   { id: 'File', parentID: null },
   { id: 'Archive', parentID: 'File' },
   { id: 'Export', parentID: 'File' },
   { id: 'Help', parentID: null },
   { id: 'Shortcuts', parentID: 'Help' },
-];
-const invoked = ref('none');
+]
+const invoked = ref('none')
 </script>
 
 <template>

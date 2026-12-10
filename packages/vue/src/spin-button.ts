@@ -15,67 +15,67 @@ import {
   type ShallowRef,
   type SlotsType,
   type VNodeChild,
-} from 'vue';
+} from 'vue'
 import {
   createSpinButton,
   getSpinButtonInputAttributes,
   type SpinButtonConnection,
   type SpinButtonOptions,
-} from '@sectile/dom/spin-button';
-import { Primitive, type PrimitiveAs } from './primitive.js';
-import { useFormControlFlags, useNativeInputFormControl } from './form/control.js';
+} from '@sectile/dom/spin-button'
+import { Primitive, type PrimitiveAs } from './primitive.js'
+import { useFormControlFlags, useNativeInputFormControl } from './form/control.js'
 
 export interface SpinButtonRootProps {
-  readonly min: number | string;
-  readonly max: number | string;
-  readonly step?: number | string;
-  readonly pageStep?: number;
-  readonly modelValue?: number | string;
-  readonly defaultValue?: number | string;
-  readonly draft?: string | null;
-  readonly defaultDraft?: string | null;
-  readonly policies?: SpinButtonOptions['policies'];
-  readonly disabled?: boolean;
-  readonly?: boolean;
-  readonly label?: string;
-  readonly as?: PrimitiveAs;
-  readonly asChild?: boolean;
+  readonly min: number | string
+  readonly max: number | string
+  readonly step?: number | string
+  readonly pageStep?: number
+  readonly modelValue?: number | string
+  readonly defaultValue?: number | string
+  readonly draft?: string | null
+  readonly defaultDraft?: string | null
+  readonly policies?: SpinButtonOptions['policies']
+  readonly disabled?: boolean
+  readonly?: boolean
+  readonly label?: string
+  readonly as?: PrimitiveAs
+  readonly asChild?: boolean
 }
 export interface SpinButtonSlotProps {
-  readonly value: string;
-  readonly draft: string | null;
-  readonly text: string;
-  readonly disabled: boolean;
-  readonly: boolean;
+  readonly value: string
+  readonly draft: string | null
+  readonly text: string
+  readonly disabled: boolean
+  readonly: boolean
 }
 export interface SpinButtonInputProps {
-  readonly name?: string;
-  readonly form?: string;
-  readonly required?: boolean;
-  readonly as?: PrimitiveAs;
-  readonly asChild?: boolean;
+  readonly name?: string
+  readonly form?: string
+  readonly required?: boolean
+  readonly as?: PrimitiveAs
+  readonly asChild?: boolean
 }
 export interface SpinButtonTriggerProps { readonly as?: PrimitiveAs; readonly asChild?: boolean; readonly label?: string }
 
 interface SpinButtonContext {
-  readonly state: ComputedRef<SpinButtonSlotProps>;
-  readonly min: ComputedRef<string>;
-  readonly max: ComputedRef<string>;
-  readonly label: ComputedRef<string | undefined>;
-  readonly connection: ShallowRef<SpinButtonConnection | undefined>;
-  connect(input: HTMLInputElement): void;
-  disconnect(): void;
-  reset(): void;
-  setInputComposing(composing: boolean): void;
-  step(event: 'increment' | 'decrement'): void;
+  readonly state: ComputedRef<SpinButtonSlotProps>
+  readonly min: ComputedRef<string>
+  readonly max: ComputedRef<string>
+  readonly label: ComputedRef<string | undefined>
+  readonly connection: ShallowRef<SpinButtonConnection | undefined>
+  connect(input: HTMLInputElement): void
+  disconnect(): void
+  reset(): void
+  setInputComposing(composing: boolean): void
+  step(event: 'increment' | 'decrement'): void
 }
 
-const spinButtonKey = Symbol('SectileSpinButtonRoot');
+const spinButtonKey = Symbol('SectileSpinButtonRoot')
 const partProps = {
   label: { type: String, default: undefined },
   as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' },
   asChild: { type: Boolean, default: false },
-};
+}
 
 export const SpinButtonRoot = defineComponent({
   name: 'SectileSpinButtonRoot',
@@ -102,50 +102,50 @@ export const SpinButtonRoot = defineComponent({
   },
   slots: Object as SlotsType<{ default: (props: SpinButtonSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
-    const flags = useFormControlFlags(props);
-    const valueControlled = props.modelValue !== undefined;
-    const draftControlled = props.draft !== undefined;
-    const connection = shallowRef<SpinButtonConnection>();
-    const inputElement = shallowRef<HTMLInputElement>();
-    const initialValue = String(props.defaultValue ?? props.min);
-    const initialDraft = props.defaultDraft;
-    const value = shallowRef(String(props.modelValue ?? initialValue));
-    const draft = shallowRef<string | null>(props.draft !== undefined ? props.draft : initialDraft);
-    const revision = shallowRef(0);
-    const noDraftProposal = Symbol('no-draft-proposal');
-    let proposedDraft: string | null | typeof noDraftProposal = noDraftProposal;
-    let inputComposing = false;
-    let reconnectPending = false;
-    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    const flags = useFormControlFlags(props)
+    const valueControlled = props.modelValue !== undefined
+    const draftControlled = props.draft !== undefined
+    const connection = shallowRef<SpinButtonConnection>()
+    const inputElement = shallowRef<HTMLInputElement>()
+    const initialValue = String(props.defaultValue ?? props.min)
+    const initialDraft = props.defaultDraft
+    const value = shallowRef(String(props.modelValue ?? initialValue))
+    const draft = shallowRef<string | null>(props.draft !== undefined ? props.draft : initialDraft)
+    const revision = shallowRef(0)
+    const noDraftProposal = Symbol('no-draft-proposal')
+    let proposedDraft: string | null | typeof noDraftProposal = noDraftProposal
+    let inputComposing = false
+    let reconnectPending = false
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null
     const state = computed<SpinButtonSlotProps>(() => ({
       value: value.value,
       draft: draft.value,
       text: draft.value ?? value.value,
       disabled: flags.value.disabled,
       readonly: flags.value.readonly,
-    }));
-    const min = computed(() => connection.value?.range.lower ?? String(props.min));
-    const max = computed(() => connection.value?.range.upper ?? String(props.max));
-    const label = computed(() => props.label);
+    }))
+    const min = computed(() => connection.value?.range.lower ?? String(props.min))
+    const max = computed(() => connection.value?.range.upper ?? String(props.max))
+    const label = computed(() => props.label)
     const update = (): void => {
-      if (connection.value === undefined) return;
-      const snapshot = connection.value.getSnapshot();
-      revision.value = snapshot.revision;
-      value.value = snapshot.state.value;
-      draft.value = snapshot.state.draft;
-    };
+      if (connection.value === undefined) return
+      const snapshot = connection.value.getSnapshot()
+      revision.value = snapshot.revision
+      value.value = snapshot.state.value
+      draft.value = snapshot.state.draft
+    }
     const disconnect = (): void => {
-      if (reconnectTimer !== null) clearTimeout(reconnectTimer);
-      reconnectTimer = null;
-      reconnectPending = false;
-      inputComposing = false;
-      proposedDraft = noDraftProposal;
-      connection.value?.disconnect();
-      connection.value = undefined;
-      inputElement.value = undefined;
-    };
+      if (reconnectTimer !== null) clearTimeout(reconnectTimer)
+      reconnectTimer = null
+      reconnectPending = false
+      inputComposing = false
+      proposedDraft = noDraftProposal
+      connection.value?.disconnect()
+      connection.value = undefined
+      inputElement.value = undefined
+    }
     const connect = (input: HTMLInputElement): void => {
-      const pendingDraft = proposedDraft;
+      const pendingDraft = proposedDraft
       // Validate the whole replacement before retiring the accepted connection.
       const nextConnection = createSpinButton({
         input,
@@ -162,72 +162,72 @@ export const SpinButtonRoot = defineComponent({
         ...(props.label === undefined ? {} : { label: props.label }),
         onValueChange: (next) => emit('update:modelValue', next),
         onDraftChange: (next) => {
-          emit('update:draft', next);
-          if (!draftControlled) return;
-          proposedDraft = next;
-          const proposal = next;
+          emit('update:draft', next)
+          if (!draftControlled) return
+          proposedDraft = next
+          const proposal = next
           void nextTick(() => {
-            if (connection.value === undefined || proposedDraft !== proposal) return;
-            proposedDraft = noDraftProposal;
-            sync();
-          });
+            if (connection.value === undefined || proposedDraft !== proposal) return
+            proposedDraft = noDraftProposal
+            sync()
+          })
         },
         onUpdate: update,
-      });
-      disconnect();
-      proposedDraft = pendingDraft;
-      inputElement.value = input;
-      connection.value = nextConnection;
-      update();
-    };
+      })
+      disconnect()
+      proposedDraft = pendingDraft
+      inputElement.value = input
+      connection.value = nextConnection
+      update()
+    }
     const reset = (): void => {
       queueMicrotask(() => {
-        value.value = valueControlled ? String(props.modelValue) : initialValue;
-        draft.value = draftControlled ? props.draft as string | null : initialDraft;
-        proposedDraft = noDraftProposal;
-        if (inputElement.value !== undefined) connect(inputElement.value);
-      });
-    };
+        value.value = valueControlled ? String(props.modelValue) : initialValue
+        draft.value = draftControlled ? props.draft as string | null : initialDraft
+        proposedDraft = noDraftProposal
+        if (inputElement.value !== undefined) connect(inputElement.value)
+      })
+    }
     const sync = (): void => {
-      const target = connection.value;
-      if (target === undefined) return;
+      const target = connection.value
+      if (target === undefined) return
       const result = target.syncControlledValues({
         ...(valueControlled ? { value: String(props.modelValue) } : {}),
         ...(draftControlled ? { draft: props.draft as string | null } : {}),
-      });
-      if (!result.ok) throw new TypeError('Controlled spin button state could not be synchronized.');
-      update();
-    };
+      })
+      if (!result.ok) throw new TypeError('Controlled spin button state could not be synchronized.')
+      update()
+    }
     const requestReconnect = (): void => {
       if (inputComposing) {
-        reconnectPending = true;
-        return;
+        reconnectPending = true
+        return
       }
-      if (inputElement.value !== undefined) connect(inputElement.value);
-    };
+      if (inputElement.value !== undefined) connect(inputElement.value)
+    }
     const setInputComposing = (composing: boolean): void => {
-      inputComposing = composing;
-      if (composing || !reconnectPending || reconnectTimer !== null) return;
+      inputComposing = composing
+      if (composing || !reconnectPending || reconnectTimer !== null) return
       reconnectTimer = setTimeout(() => {
-        reconnectTimer = null;
-        if (inputComposing || inputElement.value === undefined) return;
-        reconnectPending = false;
-        connect(inputElement.value);
-      }, 0);
-    };
+        reconnectTimer = null
+        if (inputComposing || inputElement.value === undefined) return
+        reconnectPending = false
+        connect(inputElement.value)
+      }, 0)
+    }
     watch([() => props.min, () => props.max, () => props.step, () => props.pageStep, () => props.policies,
       () => props.modelValue, () => props.draft, () => flags.value.disabled, () => flags.value.readonly], (next, previous) => {
-      proposedDraft = noDraftProposal;
-      if (next.slice(0, 5).some((value, index) => value !== previous[index]) || next[7] !== previous[7] || next[8] !== previous[8]) requestReconnect();
-      else if (inputComposing && reconnectPending) return;
-      else sync();
-    });
+      proposedDraft = noDraftProposal
+      if (next.slice(0, 5).some((value, index) => value !== previous[index]) || next[7] !== previous[7] || next[8] !== previous[8]) requestReconnect()
+      else if (inputComposing && reconnectPending) return
+      else sync()
+    })
     provide<SpinButtonContext>(spinButtonKey, {
       state, min, max, label, connection, connect, disconnect, reset, setInputComposing,
       step: (event) => {
-        if (connection.value?.handleEvent(event)) update();
+        if (connection.value?.handleEvent(event)) update()
       },
-    });
+    })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as,
       asChild: props.asChild,
@@ -236,12 +236,12 @@ export const SpinButtonRoot = defineComponent({
       'data-disabled': flags.value.disabled ? '' : undefined,
       'data-readonly': flags.value.readonly ? '' : undefined,
       'data-revision': String(revision.value),
-    }), { default: () => slots['default']?.(state.value) });
+    }), { default: () => slots['default']?.(state.value) })
   },
-});
+})
 
-export type SpinButtonValueChangeHandler = (value: string) => void;
-export type SpinButtonDraftChangeHandler = (value: string | null) => void;
+export type SpinButtonValueChangeHandler = (value: string) => void
+export type SpinButtonDraftChangeHandler = (value: string | null) => void
 
 export const SpinButtonInput = defineComponent({
   name: 'SectileSpinButtonInput',
@@ -255,19 +255,19 @@ export const SpinButtonInput = defineComponent({
   },
   slots: Object as SlotsType<{ default: (props: SpinButtonSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
-    const root = useSpinButton('SpinButtonInput');
-    const input = shallowRef<HTMLInputElement | null>(null);
-    const participation = useNativeInputFormControl(input, { reset: root.reset });
-    const renderServerValue = typeof window === 'undefined';
+    const root = useSpinButton('SpinButtonInput')
+    const input = shallowRef<HTMLInputElement | null>(null)
+    const participation = useNativeInputFormControl(input, { reset: root.reset })
+    const renderServerValue = typeof window === 'undefined'
     onMounted(() => {
-      if (input.value === null) throw new TypeError('SpinButtonInput must render an input element.');
-      root.connect(input.value);
-    });
-    onBeforeUnmount(root.disconnect);
+      if (input.value === null) throw new TypeError('SpinButtonInput must render an input element.')
+      root.connect(input.value)
+    })
+    onBeforeUnmount(root.disconnect)
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as,
       asChild: props.asChild,
-      elementRef: (element: unknown) => { input.value = element instanceof HTMLInputElement ? element : null; },
+      elementRef: (element: unknown) => { input.value = element instanceof HTMLInputElement ? element : null },
       type: 'text',
       name: props.name,
       form: props.form,
@@ -285,12 +285,12 @@ export const SpinButtonInput = defineComponent({
       }),
       'data-scope': 'spin-button',
       'data-part': 'input',
-    }, participation.controlProps.value), { default: () => slots['default']?.(root.state.value) });
+    }, participation.controlProps.value), { default: () => slots['default']?.(root.state.value) })
   },
-});
+})
 
-export const SpinButtonIncrement = createTrigger('Increment', 'increment');
-export const SpinButtonDecrement = createTrigger('Decrement', 'decrement');
+export const SpinButtonIncrement = createTrigger('Increment', 'increment')
+export const SpinButtonDecrement = createTrigger('Decrement', 'decrement')
 
 function createTrigger(name: string, event: 'increment' | 'decrement') {
   return defineComponent({
@@ -299,7 +299,7 @@ function createTrigger(name: string, event: 'increment' | 'decrement') {
     props: partProps,
     slots: Object as SlotsType<{ default: (props: SpinButtonSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
-      const root = useSpinButton(`SpinButton${name}`);
+      const root = useSpinButton(`SpinButton${name}`)
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
         as: props.as,
         asChild: props.asChild,
@@ -309,15 +309,15 @@ function createTrigger(name: string, event: 'increment' | 'decrement') {
         'data-scope': 'spin-button',
         'data-part': event,
         onClick: (click: MouseEvent) => {
-          if (!click.defaultPrevented) root.step(event);
+          if (!click.defaultPrevented) root.step(event)
         },
-      }), { default: () => slots['default']?.(root.state.value) });
+      }), { default: () => slots['default']?.(root.state.value) })
     },
-  });
+  })
 }
 
 function useSpinButton(part: string): SpinButtonContext {
-  const context = inject<SpinButtonContext>(spinButtonKey);
-  if (context === undefined) throw new TypeError(`${part} must be used inside SpinButtonRoot.`);
-  return context;
+  const context = inject<SpinButtonContext>(spinButtonKey)
+  if (context === undefined) throw new TypeError(`${part} must be used inside SpinButtonRoot.`)
+  return context
 }

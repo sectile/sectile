@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { ExampleDefinition } from '../examples/catalog.js';
-defineProps<{ fixture: ExampleDefinition['fixture'] }>();
+import type { ExampleDefinition } from '../examples/catalog.js'
+defineProps<{ fixture: ExampleDefinition['fixture'] }>()
 </script>
 
 <template><div class="docs-preview" data-docs-toc-exclude :class="`docs-preview--${fixture}`"><div class="docs-preview-layout"><slot /></div></div></template>

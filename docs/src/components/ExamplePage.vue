@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import DocsRouteLink from './DocsRouteLink.vue';
-import { computed, ref } from 'vue';
-import { componentPath, components, type ExampleDefinition } from '../examples/catalog.js';
-import { runtimeFor } from '../examples/runtime.js';
-import CodeBlock from './CodeBlock.vue';
-import DocsButton from './DocsButton.vue';
-import DocsPreview from './DocsPreview.vue';
-import DocsPageHeader from './DocsPageHeader.vue';
+import DocsRouteLink from './DocsRouteLink.vue'
+import { computed, ref } from 'vue'
+import { componentPath, components, type ExampleDefinition } from '../examples/catalog.js'
+import { runtimeFor } from '../examples/runtime.js'
+import CodeBlock from './CodeBlock.vue'
+import DocsButton from './DocsButton.vue'
+import DocsPreview from './DocsPreview.vue'
+import DocsPageHeader from './DocsPageHeader.vue'
 
-const props = defineProps<{ example: ExampleDefinition; embedded?: boolean }>();
-const runtime = computed(() => runtimeFor(props.example));
-const generation = ref(0);
-const accessibilityComponent = computed(() => components.find(component => component.subject === props.example.subject));
+const props = defineProps<{ example: ExampleDefinition; embedded?: boolean }>()
+const runtime = computed(() => runtimeFor(props.example))
+const generation = ref(0)
+const accessibilityComponent = computed(() => components.find(component => component.subject === props.example.subject))
 </script>
 
 <template>

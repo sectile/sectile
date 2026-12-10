@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { MenuItem, MenuRoot, MenuSubContent } from '@sectile/vue/menu';
+import { ref } from 'vue'
+import { MenuItem, MenuRoot, MenuSubContent } from '@sectile/vue/menu'
 const items = [
   { id: 'Share', parentID: null },
   { id: 'Copy link', parentID: 'Share' },
   { id: 'Email link', parentID: 'Share' },
   { id: 'Archive', parentID: null },
-];
-const invoked = ref('none');
+]
+const invoked = ref('none')
 </script>
 
 <template>

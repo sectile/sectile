@@ -51,8 +51,8 @@ export {
   type FormPartProps,
   type FormMessageProps,
   type FormSummaryProps,
-} from './form/form.contracts.js';
-export type { FormIssueSource, FormReinitializeOptions } from '@sectile/form/state';
+} from './form/form.contracts.js'
+export type { FormIssueSource, FormReinitializeOptions } from '@sectile/form/state'
 export {
   compositeControlCapabilities,
   hiddenInputSubmissionCapabilities,
@@ -72,20 +72,20 @@ export {
   type FormSubmissionCapabilities,
   type FormSubmissionRegistration,
   type FormSubmissionSource,
-} from './form/control.js';
-export { FormRoot } from './form/root.js';
+} from './form/control.js'
+export { FormRoot } from './form/root.js'
 export {
   useFormSelector,
   useFormFieldSelector,
   useFormFieldController,
   FormSelector,
   FormFieldSelector,
-} from './form/selectors.js';
-export { FormField } from './form/field.js';
+} from './form/selectors.js'
+export { FormField } from './form/field.js'
 export {
   FormLabel,
   FormDescription,
   FormReset,
   FormSubmit,
-} from './form/form.parts.js';
-export { FormMessage, FormSummary } from './form/presence-parts.js';
+} from './form/form.parts.js'
+export { FormMessage, FormSummary } from './form/presence-parts.js'
