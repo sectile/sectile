@@ -90,7 +90,8 @@
     "build": "sectile-build production",
     "typecheck": "sectile-typecheck-sfc --noEmit",
     "check:styles": "node scripts/check.styles.ts",
-    "test": "node --test tests/*.test.mjs",
+    "test": "pnpm --silent run build && pnpm --silent run test:prepared",
+    "test:prepared": "node --test --test-concurrency=4 tests/*.test.mjs",
     "build:docs-dev": "vite build --outDir .cache/opus-docs --emptyOutDir"
   },
   "dependencies": {

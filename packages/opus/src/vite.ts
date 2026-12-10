@@ -10,7 +10,7 @@ export interface SectileOpusViteOptions extends AutoImportOptions {
 
 export default async function sectileOpus(options: SectileOpusViteOptions = {}): Promise<PluginOption[]> {
   const { prefix = defaultAutoImportOptions.prefix, css = defaultAutoImportOptions.css, dts = 'sectile-opus.d.ts' } = options
-  const names = await resolveAutoImports(options)
+  const names = resolveAutoImports(options)
   const componentNames = new Map(names.components.map(
     name => [`${prefix}${name}`, name] as const,
   ))

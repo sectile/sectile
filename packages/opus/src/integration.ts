@@ -1,3 +1,5 @@
+import { autoImportedUtilityNames, componentNames, composableNames } from './public-registry'
+
 export const packageName = '@sectile/opus'
 export const stylesheet = `${packageName}/styles.css`
 
@@ -27,21 +29,13 @@ export const defaultAutoImportOptions = {
   css: true,
 } as const
 
-const autoImportsPath = './auto.imports.js'
-
-export async function resolveAutoImports({
+export function resolveAutoImports({
   components = defaultAutoImportOptions.components,
   composables = defaultAutoImportOptions.composables,
   utilities = defaultAutoImportOptions.utilities,
-}: AutoImportOptions) {
-  if (!components && !composables && !utilities) return { components: [], functions: [] }
-
-  const manifest = new URL(autoImportsPath, import.meta.url)
-  const { default: names } = await import(/* @vite-ignore */ manifest.href) as {
-    default: { components: string[]; composables: string[]; utilities: string[] }
-  }
+}: AutoImportOptions): { components: readonly string[]; functions: readonly string[] } {
   return {
-    components: components ? names.components : [],
-    functions: [...(composables ? names.composables : []), ...(utilities ? names.utilities : [])],
+    components: components ? componentNames : [],
+    functions: [...(composables ? composableNames : []), ...(utilities ? autoImportedUtilityNames : [])],
   }
 }

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
-import { assertPublicExports, autoImportedUtilityNames, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from './src/public-registry.ts'
+import { assertPublicExports, composableNames, publicComponents, publicFactories, utilityNames } from './src/public-registry.ts'
 import { resolvePublicComponentPorts } from './src/public-component-ports.ts'
 import { styleTokenPlugin } from './postcss.style-tokens.ts'
 import { createStyleManifest } from './style.manifest.ts'
@@ -18,13 +18,6 @@ export default defineConfig({
         type: 'asset',
         fileName: 'base.css',
         source: readFileSync(new URL('./src/styles/base.css', import.meta.url), 'utf8'),
-      })
-      this.emitFile({
-        type: 'asset',
-        fileName: 'auto.imports.js',
-        source: `export default ${JSON.stringify({
-          components: componentNames, composables: composableNames, utilities: autoImportedUtilityNames,
-        })};\n`,
       })
       this.emitFile({
         type: 'asset', fileName: 'public.registry.json',

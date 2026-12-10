@@ -37,7 +37,7 @@ export default defineNuxtPlugin(nuxtApp => {
       })
     }
 
-    const names = await resolveAutoImports(options)
+    const names = resolveAutoImports(options)
     for (const name of names.components) {
       addComponent({ name: `${options.prefix}${name}`, filePath: packageName, export: name })
     }
