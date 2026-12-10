@@ -2,7 +2,7 @@ import type {
   TabularCommand, TabularGroupID, TabularGroupSelectionAggregate, TabularGroupSelectionIntent,
   TabularGroupSelectionProjection, TabularGroupSelectionScope, TabularLimits, TabularResult,
   TabularRowID, TabularRowSelection, TabularSnapshot, TabularState,
-} from '../contracts.js';
+} from '../tabular.contracts.js';
 import { fail, nextRevision, ok, validateID } from '../foundation.js';
 import { applyRowSelectionIDs, createGroupLeafSelectionTarget, rowSelectionContains } from './selection.js';
 

@@ -695,21 +695,21 @@ and profile entrypoints directly to their responsibility owners:
 
 ```text
 src/
-  contracts.ts          # shared renderer-neutral vocabulary
+  tabular.contracts.ts  # shared renderer-neutral vocabulary
   foundation.ts         # Core-backed result, identity and revision support
   model/
-    state.ts            # model construction and state reconciliation
+    model.ts            # model construction and state reconciliation
     access.ts
     columns.ts
     expansion.ts
     selection.ts
   source/
     query.ts            # canonical query validation and transitions
-    view.ts             # prepared response provenance and visible-row indexes
-    client.ts           # source/query/projection generations and synchronization
+    source.view.ts      # prepared response provenance and visible-row indexes
+    source.ts           # source/query/projection generations and synchronization
   profiles/
     table-state.ts      # table model registry and controlled state projection
-    table.ts            # table controller and command subscriptions
+    data-table.ts       # table controller and command subscriptions
     grid.ts             # shared grid interaction and projection
     data-grid.ts
     data-tree-grid.ts

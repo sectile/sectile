@@ -8,7 +8,7 @@ import {
   tryCreateTabularModel,
   tryCreateTabularState,
   tryDecodeTabularCellID,
-} from '../../.verification-dist/model/state.js';
+} from '../../.verification-dist/model/model.js';
 
 const columns = Object.freeze([
   Object.freeze({ id: 'name', label: 'Name', capabilities: Object.freeze(['sort', 'filter']) }),

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createClientTabularSource, resolveClientTabularRequest } from '../../.verification-dist/source/client.js';
-import { createClientWindowReader, createContextParentIndexes } from '../../.verification-dist/source/view.js';
+import { createClientTabularSource, resolveClientTabularRequest } from '../../.verification-dist/source/source.js';
+import { createClientWindowReader, createContextParentIndexes } from '../../.verification-dist/source/source.view.js';
 
 const records = [
   { id: 'r1', name: 'Beta', team: 'A', score: 2 },

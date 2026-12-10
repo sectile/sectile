@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createTabularModel } from '../../.verification-dist/model/state.js';
-import { createDataTable, getAllMatchingSelectionState } from '../../.verification-dist/profiles/table.js';
+import { createTabularModel } from '../../.verification-dist/model/model.js';
+import { createDataTable, getAllMatchingSelectionState } from '../../.verification-dist/profiles/data-table.js';
 import {
   createExplicitRowSelection,
   createGroupLeafSelectionTarget,

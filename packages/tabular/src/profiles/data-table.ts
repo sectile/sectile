@@ -12,7 +12,7 @@ import {
   resetAccessForQuery,
   retainDataTableModel,
 } from './table-state.js';
-import { removedRowIDsOf, visibleRowIndexOf } from '../source/view.js';
+import { removedRowIDsOf, visibleRowIndexOf } from '../source/source.view.js';
 import {
   canonicalizeRowSelection,
   createGroupLeafSelectionTarget,
@@ -24,8 +24,8 @@ import {
   setIndexedVisibleRowSelectionRange,
   toggleExplicitRowSelection,
 } from '../model/selection.js';
-import { canonicalizeTabularStateQuery, tryCreateTabularModel, tryCreateTabularState } from '../model/state.js';
-import { synchronizeTabularView } from '../source/client.js';
+import { canonicalizeTabularStateQuery, tryCreateTabularModel, tryCreateTabularState } from '../model/model.js';
+import { synchronizeTabularView } from '../source/source.js';
 import { sameTabularQuery } from '../source/query.js';
 import type {
   TabularAccessState,
@@ -47,14 +47,14 @@ import type {
   TabularState,
   TabularViewResponse,
   TabularWireValue,
-} from '../contracts.js';
+} from '../tabular.contracts.js';
 
 export { rowSelectionContains, getAllMatchingSelectionState } from '../model/selection.js';
 export { getGroupSelectionState } from '../model/group-selection.js';
 export type {
   TabularBulkSelectionState, TabularGroupSelectionAggregate, TabularGroupSelectionIntent, TabularGroupSelectionProjection,
   TabularGroupSelectionScope, TabularGroupSelectionState,
-} from '../contracts.js';
+} from '../tabular.contracts.js';
 
 export type DataTableState = TabularState;
 
@@ -574,4 +574,4 @@ export type {
   TabularSnapshot,
   TabularViewResponse,
   TabularWireValue,
-} from '../contracts.js';
+} from '../tabular.contracts.js';

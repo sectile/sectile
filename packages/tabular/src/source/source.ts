@@ -1,8 +1,8 @@
 import { unwrap } from '@sectile/core/result';
 import { deriveSafeTabularPageStart } from '../model/access.js';
 import { fail, ok, validateID } from '../foundation.js';
-import { checkResponseRowBudget, createClientWindowReader, createContextParentIndexes, nextClientViewRevision, preparedViewOf, retainRemovedRowIDs } from './view.js';
-import { tryCreateTabularModel } from '../model/state.js';
+import { checkResponseRowBudget, createClientWindowReader, createContextParentIndexes, nextClientViewRevision, preparedViewOf, retainRemovedRowIDs } from './source.view.js';
+import { tryCreateTabularModel } from '../model/model.js';
 import { tryCreateTabularQuery } from './query.js';
 import type {
   TabularAccessRange,
@@ -26,7 +26,7 @@ import type {
   TabularView,
   TabularViewResponse,
   TabularWireValue,
-} from '../contracts.js';
+} from '../tabular.contracts.js';
 
 const EMPTY_ROW_IDS: readonly string[] = Object.freeze([]);
 const VISITED_ROW = Object.freeze(ok(true as const));
@@ -1285,4 +1285,4 @@ export type {
   TabularSource,
   TabularView,
   TabularViewResponse,
-} from '../contracts.js';
+} from '../tabular.contracts.js';

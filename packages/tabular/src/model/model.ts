@@ -26,7 +26,7 @@ import type {
   TabularSnapshot,
   TabularState,
   TabularUpdate,
-} from '../contracts.js';
+} from '../tabular.contracts.js';
 
 const DEFAULT_TABULAR_LIMITS: TabularLimits = Object.freeze({
   maxIDCodeUnits: 1_024,
@@ -561,4 +561,4 @@ export type {
   TabularUpdate,
   TabularWireValue,
   TabularWireCells,
-} from '../contracts.js';
+} from '../tabular.contracts.js';

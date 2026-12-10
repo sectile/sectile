@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDataGrid } from '../../.verification-dist/profiles/data-grid.js';
 import { nextRevision } from '../../.verification-dist/foundation.js';
-import { createClientTabularSource, resolveClientTabularRequest } from '../../.verification-dist/source/client.js';
+import { createClientTabularSource, resolveClientTabularRequest } from '../../.verification-dist/source/source.js';
 
 const columns = [
   { id: 'name', capabilities: ['edit'] },

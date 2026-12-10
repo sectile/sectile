@@ -3764,20 +3764,9 @@
       "rationale": "Remaining Tabular work validates explicit external input or materializes requested result rows."
     },
     {
-      "detector": "raw-identity-lookup",
-      "category": "raw-full-domain-scan",
-      "path": "packages/tabular/src/model/selection.ts",
-      "line": 240,
-      "evidence": ".some(",
-      "rule": "tabular-residual-reviewed",
-      "classification": "result-proportional",
-      "owner": null,
-      "rationale": "Remaining Tabular work validates explicit external input or materializes requested result rows."
-    },
-    {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
-      "path": "packages/tabular/src/model/state.ts",
+      "path": "packages/tabular/src/model/model.ts",
       "line": 242,
       "evidence": "new Set((schema === undefined || schema.kind === 'none' ? model.columns : schema.view.columnSchema.columns).map(",
       "rule": "tabular-residual-reviewed",
@@ -3788,7 +3777,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/tabular/src/model/state.ts",
+      "path": "packages/tabular/src/model/model.ts",
       "line": 360,
       "evidence": ".some(",
       "rule": "tabular-residual-reviewed",
@@ -3799,7 +3788,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/tabular/src/model/state.ts",
+      "path": "packages/tabular/src/model/model.ts",
       "line": 369,
       "evidence": ".includes(",
       "rule": "tabular-residual-reviewed",
@@ -3810,9 +3799,20 @@
     {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
-      "path": "packages/tabular/src/model/state.ts",
+      "path": "packages/tabular/src/model/model.ts",
       "line": 394,
       "evidence": "new Set(columns.map(",
+      "rule": "tabular-residual-reviewed",
+      "classification": "result-proportional",
+      "owner": null,
+      "rationale": "Remaining Tabular work validates explicit external input or materializes requested result rows."
+    },
+    {
+      "detector": "raw-identity-lookup",
+      "category": "raw-full-domain-scan",
+      "path": "packages/tabular/src/model/selection.ts",
+      "line": 240,
+      "evidence": ".some(",
       "rule": "tabular-residual-reviewed",
       "classification": "result-proportional",
       "owner": null,
@@ -3876,7 +3876,18 @@
     {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
-      "path": "packages/tabular/src/source/client.ts",
+      "path": "packages/tabular/src/source/query.ts",
+      "line": 292,
+      "evidence": "new Set(aggregates.map(",
+      "rule": "tabular-residual-reviewed",
+      "classification": "result-proportional",
+      "owner": null,
+      "rationale": "Remaining Tabular work validates explicit external input or materializes requested result rows."
+    },
+    {
+      "detector": "derived-index-construction",
+      "category": "discarded-canonical-index",
+      "path": "packages/tabular/src/source/source.ts",
       "line": 76,
       "evidence": "new Set(options.columnSchema.columns.map(",
       "rule": "tabular-retained-current-indexes",
@@ -3887,7 +3898,7 @@
     {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
-      "path": "packages/tabular/src/source/client.ts",
+      "path": "packages/tabular/src/source/source.ts",
       "line": 522,
       "evidence": "new Set(records.map(",
       "rule": "tabular-retained-current-indexes",
@@ -3898,7 +3909,7 @@
     {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
-      "path": "packages/tabular/src/source/client.ts",
+      "path": "packages/tabular/src/source/source.ts",
       "line": 598,
       "evidence": "new Set(columns.map(",
       "rule": "tabular-retained-current-indexes",
@@ -3909,7 +3920,7 @@
     {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
-      "path": "packages/tabular/src/source/client.ts",
+      "path": "packages/tabular/src/source/source.ts",
       "line": 599,
       "evidence": "new Map(query.aggregates.map(",
       "rule": "tabular-retained-current-indexes",
@@ -3920,7 +3931,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/tabular/src/source/client.ts",
+      "path": "packages/tabular/src/source/source.ts",
       "line": 619,
       "evidence": ".includes(",
       "rule": "tabular-residual-reviewed",
@@ -3931,7 +3942,7 @@
     {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
-      "path": "packages/tabular/src/source/client.ts",
+      "path": "packages/tabular/src/source/source.ts",
       "line": 1177,
       "evidence": "new Set(rows.map(",
       "rule": "tabular-retained-current-indexes",
@@ -3942,20 +3953,9 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/tabular/src/source/client.ts",
+      "path": "packages/tabular/src/source/source.ts",
       "line": 1178,
       "evidence": ".find(",
-      "rule": "tabular-residual-reviewed",
-      "classification": "result-proportional",
-      "owner": null,
-      "rationale": "Remaining Tabular work validates explicit external input or materializes requested result rows."
-    },
-    {
-      "detector": "derived-index-construction",
-      "category": "discarded-canonical-index",
-      "path": "packages/tabular/src/source/query.ts",
-      "line": 292,
-      "evidence": "new Set(aggregates.map(",
       "rule": "tabular-residual-reviewed",
       "classification": "result-proportional",
       "owner": null,

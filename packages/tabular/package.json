@@ -27,9 +27,9 @@
       "default": "./dist/index.js"
     },
     "./model": {
-      "types": "./dist/model/state.d.ts",
-      "import": "./dist/model/state.js",
-      "default": "./dist/model/state.js"
+      "types": "./dist/model/model.d.ts",
+      "import": "./dist/model/model.js",
+      "default": "./dist/model/model.js"
     },
     "./query": {
       "types": "./dist/source/query.d.ts",
@@ -37,14 +37,14 @@
       "default": "./dist/source/query.js"
     },
     "./source": {
-      "types": "./dist/source/client.d.ts",
-      "import": "./dist/source/client.js",
-      "default": "./dist/source/client.js"
+      "types": "./dist/source/source.d.ts",
+      "import": "./dist/source/source.js",
+      "default": "./dist/source/source.js"
     },
     "./data-table": {
-      "types": "./dist/profiles/table.d.ts",
-      "import": "./dist/profiles/table.js",
-      "default": "./dist/profiles/table.js"
+      "types": "./dist/profiles/data-table.d.ts",
+      "import": "./dist/profiles/data-table.js",
+      "default": "./dist/profiles/data-table.js"
     },
     "./data-grid": {
       "types": "./dist/profiles/data-grid.d.ts",

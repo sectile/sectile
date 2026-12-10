@@ -1,5 +1,5 @@
 import { fail, nextRevision, ok } from '../foundation.js';
-import type { TabularLimits, TabularRequest, TabularResolvedRow, TabularResult, TabularRowID, TabularView, TabularViewResponse } from '../contracts.js';
+import type { TabularLimits, TabularRequest, TabularResolvedRow, TabularResult, TabularRowID, TabularView, TabularViewResponse } from '../tabular.contracts.js';
 
 export interface VisibleRowIndex {
   readonly indexes: ReadonlyMap<TabularRowID, number>;

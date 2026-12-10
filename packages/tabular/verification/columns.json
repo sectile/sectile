@@ -8,31 +8,31 @@
       "id": "TAB-COL-01",
       "title": "TAB-COL-01: surviving columns preserve relative order across static and pivot schema changes",
       "file": "tests/columns/reconciliation.test.mjs",
-      "sha256": "bfeea628bc5edce5a20b6c3fdd0ed4d8cb20314a008e22c934243b94697a0a14"
+      "sha256": "9ed2ea8ebe4fe3c0b86ae5254f699bbd07509480ef9736f0b9ec8f9d43d36a9c"
     },
     {
       "id": "TAB-COL-02",
       "title": "TAB-COL-02: removed state disappears and inserted defaults apply deterministically",
       "file": "tests/columns/reconciliation.test.mjs",
-      "sha256": "bfeea628bc5edce5a20b6c3fdd0ed4d8cb20314a008e22c934243b94697a0a14"
+      "sha256": "9ed2ea8ebe4fe3c0b86ae5254f699bbd07509480ef9736f0b9ec8f9d43d36a9c"
     },
     {
       "id": "TAB-COL-03",
       "title": "TAB-COL-03: hidden columns retain logical pin assignment but leave visible partitions",
       "file": "tests/columns/reconciliation.test.mjs",
-      "sha256": "bfeea628bc5edce5a20b6c3fdd0ed4d8cb20314a008e22c934243b94697a0a14"
+      "sha256": "9ed2ea8ebe4fe3c0b86ae5254f699bbd07509480ef9736f0b9ec8f9d43d36a9c"
     },
     {
       "id": "TAB-COL-04",
       "title": "TAB-COL-04: all-pinned and center-only schemas are lawful degenerate partitions",
       "file": "tests/columns/reconciliation.test.mjs",
-      "sha256": "bfeea628bc5edce5a20b6c3fdd0ed4d8cb20314a008e22c934243b94697a0a14"
+      "sha256": "9ed2ea8ebe4fe3c0b86ae5254f699bbd07509480ef9736f0b9ec8f9d43d36a9c"
     },
     {
       "id": "TAB-COL-05",
       "title": "TAB-COL-05: duplicate dynamic columns and ceilings reject without partial state",
       "file": "tests/columns/reconciliation.test.mjs",
-      "sha256": "bfeea628bc5edce5a20b6c3fdd0ed4d8cb20314a008e22c934243b94697a0a14"
+      "sha256": "9ed2ea8ebe4fe3c0b86ae5254f699bbd07509480ef9736f0b9ec8f9d43d36a9c"
     }
   ],
   "expectedFailures": [

@@ -23,16 +23,16 @@ import {
 } from '@sectile/virtual/partitioned-track-grid-layout';
 import type { VirtualIndexedView, VirtualLayoutStrategy } from '@sectile/virtual/layout';
 import type { DataGridProjection } from './profiles/data-grid.js';
-import type { DataTableProjection } from './profiles/table.js';
+import type { DataTableProjection } from './profiles/data-table.js';
 import type { DataTreeGridProjection } from './profiles/data-tree-grid.js';
-import { encodeTabularCellID } from './model/state.js';
+import { encodeTabularCellID } from './model/model.js';
 import type {
   TabularCellAddress,
   TabularCellID,
   TabularColumnID,
   TabularErrorCode,
   TabularRowID,
-} from './contracts.js';
+} from './tabular.contracts.js';
 
 export type TabularVirtualErrorCode = TabularErrorCode | VirtualErrorCode | 'extent-policy-failed' | 'partition-ceiling-exceeded' | 'virtual-generation-mismatch';
 export type TabularVirtualResult<T> = Result<T, TabularVirtualErrorCode>;

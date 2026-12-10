@@ -1,7 +1,7 @@
 import { tryCreateCollectionWindowState } from '@sectile/core/collection-window';
 import { createPaginationModel, tryCreatePaginationState } from '@sectile/core/pagination';
 import { fail, ok } from '../foundation.js';
-import type { TabularAccessState, TabularResult } from '../contracts.js';
+import type { TabularAccessState, TabularResult } from '../tabular.contracts.js';
 
 export function deriveSafeTabularPageStart(page: number, itemsPerPage: number): number | null {
   if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(itemsPerPage) || itemsPerPage < 1) return null;

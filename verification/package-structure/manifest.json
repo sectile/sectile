@@ -1378,7 +1378,7 @@
         }
       },
       "modules": {
-        "src/contracts.ts": {
+        "src/tabular.contracts.ts": {
           "role": "contracts",
           "kind": "owner"
         },
@@ -1386,7 +1386,7 @@
           "role": "foundation",
           "kind": "owner"
         },
-        "src/model/state.ts": {
+        "src/model/model.ts": {
           "role": "model",
           "kind": "owner"
         },
@@ -1414,11 +1414,11 @@
           "role": "query",
           "kind": "owner"
         },
-        "src/source/client.ts": {
+        "src/source/source.ts": {
           "role": "source",
           "kind": "owner"
         },
-        "src/source/view.ts": {
+        "src/source/source.view.ts": {
           "role": "source-view",
           "kind": "owner"
         },
@@ -1426,7 +1426,7 @@
           "role": "table-state",
           "kind": "owner"
         },
-        "src/profiles/table.ts": {
+        "src/profiles/data-table.ts": {
           "role": "table",
           "kind": "owner"
         },

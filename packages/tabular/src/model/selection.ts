@@ -17,7 +17,7 @@ import type {
   TabularRowSelection,
   TabularSelectionTarget,
   TabularSnapshot,
-} from '../contracts.js';
+} from '../tabular.contracts.js';
 
 const rowSelectionExpressions = new WeakMap<object, SelectionExpression<TabularRowID>>();
 type CanonicalRowSelection = TabularRowSelection;

@@ -14,7 +14,7 @@ import type {
   TabularQueryValue,
   TabularResult,
   TabularSort,
-} from '../contracts.js';
+} from '../tabular.contracts.js';
 
 const DEFAULT_QUERY_LIMITS: Pick<
   TabularLimits,
@@ -464,4 +464,4 @@ export type {
   TabularQueryInput,
   TabularQueryValue,
   TabularSort,
-} from '../contracts.js';
+} from '../tabular.contracts.js';

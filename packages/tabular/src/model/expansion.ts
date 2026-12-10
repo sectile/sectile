@@ -1,5 +1,5 @@
 import { fail, ok, validateID } from '../foundation.js';
-import type { TabularGroupID, TabularLimits, TabularResult } from '../contracts.js';
+import type { TabularGroupID, TabularLimits, TabularResult } from '../tabular.contracts.js';
 
 const expansionLimits = new WeakMap<object, Pick<TabularLimits, 'maxSelectionIDs' | 'maxIDCodeUnits'>>();
 type CanonicalExpansion = readonly TabularGroupID[];

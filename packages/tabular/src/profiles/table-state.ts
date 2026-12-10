@@ -3,7 +3,7 @@ import { canonicalizeTabularColumnState, projectTabularColumnPartitions, type Ta
 import { canonicalizeTabularExpansion } from '../model/expansion.js';
 import { fail, nextRevision, ok } from '../foundation.js';
 import { canonicalizeRowSelection, reconcileRowSelectionBinding, rowSelectionScopeError, sameRowSelection } from '../model/selection.js';
-import { canonicalizeTabularStateQuery } from '../model/state.js';
+import { canonicalizeTabularStateQuery } from '../model/model.js';
 import { sameTabularQuery } from '../source/query.js';
 import type {
   TabularAccessState,
@@ -15,7 +15,7 @@ import type {
   TabularRow,
   TabularRowSelection,
   TabularState,
-} from '../contracts.js';
+} from '../tabular.contracts.js';
 
 const models = new WeakMap<object, TabularModel>();
 const EMPTY_PROJECTED_ROWS = Object.freeze([]) as readonly TabularRow[];

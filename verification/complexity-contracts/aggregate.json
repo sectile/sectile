@@ -35574,7 +35574,7 @@
       "package": "tabular",
       "surface": "hot",
       "id": "data-table.changed-slice",
-      "source": "packages/tabular/src/profiles/table.ts",
+      "source": "packages/tabular/src/profiles/data-table.ts",
       "benchmarkIDs": [
         "VAL-030:data-table-changed-slice-work"
       ],
@@ -35856,7 +35856,7 @@
       "package": "tabular",
       "surface": "hot",
       "id": "source.resolve-cold",
-      "source": "packages/tabular/src/source/client.ts",
+      "source": "packages/tabular/src/source/source.ts",
       "benchmarkIDs": [
         "tabular:resolve:cold:100000"
       ],
@@ -35965,7 +35965,7 @@
       "package": "tabular",
       "surface": "hot",
       "id": "source.resolve-invalidation",
-      "source": "packages/tabular/src/source/client.ts",
+      "source": "packages/tabular/src/source/source.ts",
       "benchmarkIDs": [
         "tabular:resolve:invalidate:100000"
       ],
@@ -36074,7 +36074,7 @@
       "package": "tabular",
       "surface": "hot",
       "id": "source.resolve-warm",
-      "source": "packages/tabular/src/source/client.ts",
+      "source": "packages/tabular/src/source/source.ts",
       "benchmarkIDs": [
         "tabular:resolve:warm:100000"
       ],
@@ -36147,7 +36147,7 @@
       "package": "tabular",
       "surface": "hot",
       "id": "source.resolve-window-values",
-      "source": "packages/tabular/src/source/client.ts",
+      "source": "packages/tabular/src/source/source.ts",
       "benchmarkIDs": [
         "GH-246:tabular-access-range-value-reads"
       ],

@@ -14,7 +14,7 @@ import {
   type GridProfileState,
   type GridProfileUpdate,
 } from './grid.js';
-import type { TabularResult } from '../contracts.js';
+import type { TabularResult } from '../tabular.contracts.js';
 
 export type DataTreeGridCursorState = GridCursorState;
 export type DataTreeGridEditState = GridEditState;
@@ -50,4 +50,4 @@ export type {
   TabularControlledValues,
   TabularViewResponse,
   TabularWireValue,
-} from '../contracts.js';
+} from '../tabular.contracts.js';

@@ -9,7 +9,7 @@ import type {
   TabularLimits,
   TabularPinRegion,
   TabularResult,
-} from '../contracts.js';
+} from '../tabular.contracts.js';
 
 export interface TabularColumnPartitions {
   readonly start: readonly TabularColumnID[];

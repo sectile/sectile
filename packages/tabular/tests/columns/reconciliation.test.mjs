@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createTabularModel, projectTabularHeaders } from '../../.verification-dist/model/state.js';
+import { createTabularModel, projectTabularHeaders } from '../../.verification-dist/model/model.js';
 import {
   createTabularColumnState,
   pinTabularColumn,

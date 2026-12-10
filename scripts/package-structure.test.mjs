@@ -581,12 +581,12 @@ test('Tabular canonical owners stay below source and profile assembly', async ()
   const classes = validateStructureManifest(policy, packages, graph);
   assertStructure(inspectStructure(graph, policy, classes));
   for (const [lower, upper] of [
-    ['model/columns', 'model/state'],
-    ['model/selection', 'source/client'],
-    ['source/query', 'model/state'],
-    ['source/view', 'source/client'],
-    ['profiles/table-state', 'profiles/table'],
-    ['profiles/table', 'profiles/grid'],
+    ['model/columns', 'model/model'],
+    ['model/selection', 'source/source'],
+    ['source/query', 'model/model'],
+    ['source/source.view', 'source/source'],
+    ['profiles/table-state', 'profiles/data-table'],
+    ['profiles/data-table', 'profiles/grid'],
     ['profiles/grid', 'profiles/data-grid'],
   ]) {
     const source = `packages/tabular/src/${lower}.ts`;

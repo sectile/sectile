@@ -25,13 +25,6 @@
     "view"
   ],
   "pendingRenames": {
-    "tabular": {
-      "src/contracts.ts": "src/tabular.contracts.ts",
-      "src/model/state.ts": "src/model/model.ts",
-      "src/profiles/table.ts": "src/profiles/data-table.ts",
-      "src/source/client.ts": "src/source/source.ts",
-      "src/source/view.ts": "src/source/source.view.ts"
-    },
     "temporal": {
       "src/fields/date-range.ts": "src/fields/date-range-field.ts",
       "src/fields/date-time-range.ts": "src/fields/date-time-range-field.ts",

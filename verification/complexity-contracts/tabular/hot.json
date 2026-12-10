@@ -7,7 +7,7 @@
     {
       "id": "data-table.changed-slice",
       "inherits": "linear-v1",
-      "source": "packages/tabular/src/profiles/table.ts",
+      "source": "packages/tabular/src/profiles/data-table.ts",
       "benchmarkIDs": [
         "VAL-030:data-table-changed-slice-work"
       ],
@@ -215,7 +215,7 @@
     {
       "id": "source.resolve-cold",
       "inherits": "linear-v1",
-      "source": "packages/tabular/src/source/client.ts",
+      "source": "packages/tabular/src/source/source.ts",
       "benchmarkIDs": [
         "tabular:resolve:cold:100000"
       ],
@@ -264,7 +264,7 @@
     {
       "id": "source.resolve-invalidation",
       "inherits": "linear-v1",
-      "source": "packages/tabular/src/source/client.ts",
+      "source": "packages/tabular/src/source/source.ts",
       "benchmarkIDs": [
         "tabular:resolve:invalidate:100000"
       ],
@@ -314,7 +314,7 @@
     {
       "id": "source.resolve-warm",
       "inherits": "linear-v1",
-      "source": "packages/tabular/src/source/client.ts",
+      "source": "packages/tabular/src/source/source.ts",
       "benchmarkIDs": [
         "tabular:resolve:warm:100000"
       ],
@@ -356,7 +356,7 @@
     {
       "id": "source.resolve-window-values",
       "inherits": "linear-v1",
-      "source": "packages/tabular/src/source/client.ts",
+      "source": "packages/tabular/src/source/source.ts",
       "benchmarkIDs": ["GH-246:tabular-access-range-value-reads"],
       "specificationCeiling": "O(qWork + vRow + (kRow + dContext) * (1 + cColumn) + aWork)",
       "contract": {
