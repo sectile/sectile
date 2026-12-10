@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "a513ef9de8ea0b69462ef070979ad68bd45d060473307a9f1b4472a53c0b7531",
+  "fingerprint": "436df9c3d3da9299123bf0125998fa5b782694591d114ed68ea37f753c394375",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -363,7 +363,7 @@
     },
     {
       "path": "dist/components/chart/chart.motion.d.ts",
-      "sha256": "c517ed68198705abc0e654391899219e3ec0cb9c62a25c138159254ce65b8b84"
+      "sha256": "a95264c39e0ffcd810d60d31a2feb02f29e3739ef9943ee16b015396a415787f"
     },
     {
       "path": "dist/components/chart/chart.runtime.d.ts",

@@ -33,7 +33,6 @@ import { projectCandlestickMarks, type ChartCandlestickLayers } from './chart-ca
 import type { ChartID } from './chart-data'
 import { chartFocusedLineWidth, createChartSeriesRecede, type ChartEmphasisSource } from './chart-emphasis'
 import {
-  alignChartTimeTicks,
   barBaseline,
   chartScrollingAxis,
   chartTransitionDurationToken,
@@ -1443,7 +1442,8 @@ export function createUIChartRenderer(
   }
 
   function alignFrame(projection: ChartProjection, definition = targetDefinition): ChartPaintFrame {
-    const frame = shouldAnimate() ? alignChartTimeTicks(projection) : projection
+    // Temporal ticks already sit on clock multiples, so they stay put while the domain moves.
+    const frame = projection
     const seriesIDs = getSeriesIDs?.()
     return definition || seriesIDs
       ? {

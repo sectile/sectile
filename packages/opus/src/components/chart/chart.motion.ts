@@ -34,17 +34,6 @@ export type ChartPaintFrame = Omit<ChartProjection, 'layout' | 'batches'> & {
   readonly seriesIDs?: readonly DatumID[]
 }
 const paintOnlyIndex = 0xffffffff
-const second = 1_000
-const minute = 60 * second
-const hour = 60 * minute
-const day = 24 * hour
-const timeTickIntervals = [
-  1, 2, 5, 10, 20, 50, 100, 200, 500,
-  second, 2 * second, 5 * second, 10 * second, 15 * second, 30 * second,
-  minute, 2 * minute, 5 * minute, 10 * minute, 15 * minute, 30 * minute,
-  hour, 2 * hour, 3 * hour, 6 * hour, 12 * hour,
-  day, 2 * day, 7 * day, 14 * day, 30 * day, 90 * day,
-]
 
 export function easeChartProgress(progress: number) {
   return progress * (2 - progress)
@@ -77,27 +66,6 @@ export function intersectsChartPlot(plot: ChartPlotRect | undefined, x: number, 
   return !plot || (x + width > plot.x && x < plot.x + plot.width && y + height > plot.y && y < plot.y + plot.height)
 }
 
-export function alignChartTimeTicks(projection: ChartProjection): ChartProjection {
-  const { layout } = projection
-  if (!layout?.axes.some(({ axis }) => axis.orientation === 'x' && axis.scale === 'temporal')) return projection
-
-  const axes = layout.axes.map(entry => {
-    const { axis, descriptor, scale } = entry
-    if (axis.orientation !== 'x' || axis.scale !== 'temporal' || axis.ticks < 2) return entry
-    const { minimum, maximum } = descriptor.geometryDomain
-    // Keep the clock marks on the same instants as the visible domain moves.
-    const span = maximum - minimum
-    const step = timeTickIntervals.find(value => value >= span / (axis.ticks - 1))
-    if (!step || step > span) return entry
-    const ticks: ChartTick[] = []
-    for (let value = Math.ceil(minimum / step) * step; value <= maximum; value += step) {
-      const position = scale.normalize(value)
-      if (position !== null) ticks.push({ value, position })
-    }
-    return ticks.length ? { ...entry, ticks } : entry
-  })
-  return { ...projection, layout: { ...layout, axes } }
-}
 
 function timeWindowShift(previous: ChartPaintAxis, next: ChartAxisLayout) {
   if (previous.axis.scale !== 'temporal' || next.axis.scale !== 'temporal') return

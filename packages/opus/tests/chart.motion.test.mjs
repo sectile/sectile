@@ -4,7 +4,7 @@ import { createChartController } from '@sectile/chart/controller'
 import { createChartFlowController } from '@sectile/chart/flow'
 import { createChartRadarController } from '@sectile/chart/radar'
 import { projectCandlestickMarks } from '../dist/components/chart/chart-candlesticks.js'
-import { alignChartTimeTicks, createChartFrameTween, easeChartProgress, paintDatumID } from '../dist/components/chart/chart.motion.js'
+import { createChartFrameTween, easeChartProgress, paintDatumID } from '../dist/components/chart/chart.motion.js'
 import { createUIChartRenderer } from '../dist/components/chart/chart-renderer.js'
 import { chartStylePresentation } from '../dist/components/chart/chart.style.js'
 import { useCartesianSeries } from '../dist/components/chart/cartesian-series.js'
@@ -179,7 +179,7 @@ test('candlestick wicks follow the authored layers when their values do not encl
 })
 
 test('a rolling time window carries readable clock ticks and line points through the same edges', t => {
-  const [before, after] = projections(t, timeSeries(119), timeSeries(120)).map(alignChartTimeTicks)
+  const [before, after] = projections(t, timeSeries(119), timeSeries(120))
   const tween = createChartFrameTween(before, after)
   const first = tween(0)
   const incoming = axisTick(first, seconds(120))
@@ -716,7 +716,6 @@ test('chart frames reuse the axis font until the bitmap resets its drawing state
 
 test('a value revision during a rolling window preserves its frame and scroll deadline', t => {
   const [before, after, revised] = projections(t, timeSeries(119), timeSeries(120), timeSeries(120, 8))
-    .map(alignChartTimeTicks)
   const canvas = canvasRenderer(t)
   canvas.renderer.render(before)
   canvas.renderer.render(after)
@@ -736,7 +735,7 @@ test('a value revision during a rolling window preserves its frame and scroll de
 })
 
 test('offscreen charts defer painting and use the latest projection for bitmap reads and reentry', t => {
-  const [before, after, revised] = projections(t, timeSeries(119), timeSeries(120), timeSeries(121)).map(alignChartTimeTicks)
+  const [before, after, revised] = projections(t, timeSeries(119), timeSeries(120), timeSeries(121))
   const canvas = canvasRenderer(t, { observe: true })
   canvas.renderer.render(before)
   canvas.renderer.render(after)
