@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { applyTagsInputEvent, type TagsInputState } from '@sectile/core/tags-input'
 import {
   TagsInputInput,
   TagsInputRoot,
   type TagsInputRootProps,
-  type TagsInputRootSlotProps,
 } from '@sectile/vue/tags-input'
 import { computed, mergeProps, ref, type SetupContext } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
@@ -22,7 +20,6 @@ const props = withDefaults(defineProps<Omit<TagsInputRootProps, 'asChild' | 'pol
   size?: ControlSize
   variant?: 'outline' | 'soft'
   placeholder?: string
-  splitPaste?: boolean
   reorderable?: boolean
   maxTags?: number
   normalize?: (value: string) => string
@@ -31,6 +28,7 @@ const props = withDefaults(defineProps<Omit<TagsInputRootProps, 'asChild' | 'pol
 const emit = defineEmits<{
   'update:modelValue': [value: readonly string[]]
   'update:inputValue': [value: string]
+  paste: [added: readonly string[], skipped: readonly string[]]
 }>()
 defineSlots<{
   'tag-icon'?(state: { tag: string }): unknown
@@ -38,7 +36,7 @@ defineSlots<{
 
 const policies = computed(() => definedProps({ maxTags: props.maxTags, normalize: props.normalize, allowDuplicate: props.allowDuplicate }))
 const rootProps = computed(() => {
-  const { size, variant, placeholder, splitPaste, reorderable, name, form, required, maxTags, normalize, allowDuplicate, ...nativeProps } = props
+  const { size, variant, placeholder, reorderable, name, form, required, maxTags, normalize, allowDuplicate, ...nativeProps } = props
   return definedProps({
     ...nativeProps,
     removeLabel: nativeProps.removeLabel ?? ((tag: string) => `${tag} 삭제`),
@@ -69,34 +67,9 @@ function updateValue(value: readonly string[]) {
 const inputHandlers = defineComponentHandlers(TagsInputRoot, { 'update:modelValue': updateValue })
 const chipHandlers = defineComponentHandlers(UITagChips, { reorder: updateValue })
 
-function paste(event: ClipboardEvent, scope: TagsInputRootSlotProps) {
-  if (!props.splitPaste || scope.disabled || scope.readonly) return
-  const source = event.clipboardData?.getData('text/plain')
-  if (!source || !/[,\r\n]/.test(source) || !(event.target instanceof HTMLInputElement)) return
-  const input = event.target
-  const start = input.selectionStart ?? input.value.length
-  const end = input.selectionEnd ?? input.value.length
-  const candidate = input.value.slice(0, start) + source + input.value.slice(end)
-  const drafts = candidate.split(/[,\r\n]+/).filter((tag) => tag.trim())
-  if (!drafts.length) return
-
-  let state: TagsInputState = { tags: scope.value, draft: '', current: null }
-  let skipped = 0
-  for (const draft of drafts) {
-    const result = applyTagsInputEvent(state, { type: 'add', value: draft }, policies.value)
-    if (result.ok) state = result.value.state
-    else skipped++
-  }
-
-  event.preventDefault()
-  // Leave the active draft intact when all candidates were rejected.
-  if (state.tags !== scope.value) {
-    updateValue(state.tags)
-    input.value = ''
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-  }
-  const added = drafts.length - skipped
-  notice.value = skipped ? `${added}개를 추가하고 ${skipped}개를 제외했습니다.` : `${added}개 추가`
+function paste(added: readonly string[], skipped: readonly string[]) {
+  notice.value = skipped.length ? `${added.length}개를 추가하고 ${skipped.length}개를 제외했습니다.` : `${added.length}개 추가`
+  emit('paste', added, skipped)
 }
 
 </script>
@@ -110,6 +83,7 @@ function paste(event: ClipboardEvent, scope: TagsInputRootSlotProps) {
       :model-value="tags.value.value"
       :input-value="draft.value.value"
       @update:input-value="draft.set"
+      @paste="paste"
     >
       <UITagChips
         :value="state.value"
@@ -126,7 +100,6 @@ function paste(event: ClipboardEvent, scope: TagsInputRootSlotProps) {
         :aria-labelledby="$attrs['aria-labelledby'] ?? bindings['aria-labelledby']"
         :aria-describedby="$attrs['aria-describedby'] ?? bindings['aria-describedby']"
         :aria-invalid="$attrs['aria-invalid'] ?? bindings['aria-invalid']"
-        @paste="paste($event, state)"
       />
       <span v-if="splitPaste" class="ui-tags-input__announcement" role="status">{{ notice }}</span>
     </TagsInputRoot>

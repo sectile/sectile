@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "c40f31f4ba0c14289fcee74430490c64a0bd4dea41e1ac68b3d13f49f8d239fa",
+  "fingerprint": "9e8d80885c7a4ca511f4dc0c5b8d13b838484211414fa6657634aa114c4b6232",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -975,7 +975,7 @@
     },
     {
       "path": "dist/components/tags-input/UITagsInput.vue.d.ts",
-      "sha256": "e87243bce3bce49ae4d3e6341a2c7cbc6c67098c0db48abc5d7e4ccc098e2f42"
+      "sha256": "e4f9b080e8e693cc79d195736b52bbfd5b41ed0e43974728afc4d71c90ea5af3"
     },
     {
       "path": "dist/components/temporal/UIDatePickerValue.vue.d.ts",

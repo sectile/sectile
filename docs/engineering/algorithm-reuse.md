@@ -2,7 +2,7 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 673; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 674; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
@@ -10,7 +10,7 @@ Findings: 673; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 |---|---:|
 | bounded-small | 61 |
 | migration-required | 176 |
-| result-proportional | 190 |
+| result-proportional | 191 |
 | reuse | 246 |
 
 ## Categories
@@ -21,7 +21,7 @@ Findings: 673; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 83 |
 | measurement-authority | 66 |
 | private-algorithm-bypass | 10 |
-| raw-full-domain-scan | 420 |
+| raw-full-domain-scan | 421 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 38 |
 
@@ -194,7 +194,7 @@ Findings: 673; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/spin-button.ts:218` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/switch.ts:133` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabs.ts:144` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tags-input.ts:209` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tags-input.ts:214` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:719` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:725` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/text.ts:339` | controller-rebuild |

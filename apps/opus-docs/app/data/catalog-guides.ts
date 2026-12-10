@@ -1550,6 +1550,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'v-model:input-value': '아직 등록하지 않은 입력 내용을 연결합니다.',
       placeholder: { default: '태그 추가', description: '추가할 태그의 입력창이 비었을 때 표시합니다.', example: 'basic-example' },
       'split-paste': '쉼표 또는 줄바꿈으로 나뉜 텍스트를 여러 태그로 추가합니다.',
+      '@paste': { description: '`split-paste`로 붙여넣으면 추가한 태그와 제외한 값을 차례로 받습니다.', example: 'tags-input-paste' },
       reorderable: '칩의 이동 손잡이를 표시합니다.',
       '#tag-icon': 'tag를 받아 칩 이름 앞에 장식 아이콘을 표시합니다.',
       'max-tags': '한 번에 등록할 수 있는 태그 수를 제한합니다.',
