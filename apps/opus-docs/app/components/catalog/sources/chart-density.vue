@@ -1,46 +1,46 @@
 <script lang="ts">
-const centers = [[25, 65, 384, 8], [58, 45, 256, 16], [78, 72, 128, 13]] as const;
+const centers = [[25, 65, 384, 8], [58, 45, 256, 16], [78, 72, 128, 13]] as const
 
-export const callCount = centers.reduce((total, [, , count]) => total + count, 0);
+export const callCount = centers.reduce((total, [, , count]) => total + count, 0)
 </script>
 
 <script setup lang="ts">
 const calls = centers.flatMap(([centerX, centerY, count, spread], cluster) => Array.from({ length: count }, (_, index) => {
-  const angle = index * 2.39996;
-  const radius = spread * Math.sqrt(index / count);
+  const angle = index * 2.39996
+  const radius = spread * Math.sqrt(index / count)
   return {
     id: `${cluster}-${index}`,
     time: Math.round(centerX + Math.cos(angle) * radius),
     score: Math.round(centerY + Math.sin(angle) * radius),
-  };
-}));
+  }
+}))
 
-const drawn = defineModel<Partial<Record<"raw" | "density", number>>>("drawn", { default: () => ({}) });
+const drawn = defineModel<Partial<Record<'raw' | 'density', number>>>('drawn', { default: () => ({}) })
 
-const rows = new Map(calls.map(call => [call.id, call]));
+const rows = new Map(calls.map(call => [call.id, call]))
 
 const panels = ([
-  { id: "raw", label: "개별 관측", maximum: calls.length },
-  { id: "density", label: "밀도 집계", maximum: 110 },
+  { id: 'raw', label: '개별 관측', maximum: calls.length },
+  { id: 'density', label: '밀도 집계', maximum: 110 },
 ] as const).map(({ id, label, maximum }) => ({
   id,
   label,
   dom: {
     accessibilityLabel: `상담 시간과 점수 (${label})`,
     accessibilityLimit: 48,
-    renderPolicy: { type: "fixed" as const, maximumRepresentatives: maximum },
+    renderPolicy: { type: 'fixed' as const, maximumRepresentatives: maximum },
     onProjectionChange(projection: { diagnostics: { emittedPrimitives: number } }) {
-      const count = projection.diagnostics.emittedPrimitives;
-      if (drawn.value[id] !== count) drawn.value = { ...drawn.value, [id]: count };
+      const count = projection.diagnostics.emittedPrimitives
+      if (drawn.value[id] !== count) drawn.value = { ...drawn.value, [id]: count }
     },
     getAccessibleDatumLabel(id: string | number) {
-      const row = rows.get(String(id));
-      return row ? `${row.time}분에 ${row.score}점` : String(id);
+      const row = rows.get(String(id))
+      return row ? `${row.time}분에 ${row.score}점` : String(id)
     },
   },
-}));
+}))
 
-const domain = { kind: "numeric", minimum: 0, maximum: 100 } as const;
+const domain = { kind: 'numeric', minimum: 0, maximum: 100 } as const
 </script>
 
 <template>

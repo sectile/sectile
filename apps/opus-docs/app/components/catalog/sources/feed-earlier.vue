@@ -1,72 +1,72 @@
 <script setup lang="ts">
-import { History } from "@lucide/vue";
-import { computed, ref, shallowRef, useId, useTemplateRef } from "vue";
-import { defineComponentHandlers, useDataSource } from "@sectile/opus";
+import { History } from '@lucide/vue'
+import { computed, ref, shallowRef, useId, useTemplateRef } from 'vue'
+import { defineComponentHandlers, useDataSource } from '@sectile/opus'
 
-type WindowQuery = { direction: "before" | "after"; anchor: string | null; revision: number; generation: number };
+type WindowQuery = { direction: 'before' | 'after'; anchor: string | null; revision: number; generation: number }
 
-const prefix = useId();
+const prefix = useId()
 
-const scrollport = useTemplateRef<HTMLElement>("scrollport");
+const scrollport = useTemplateRef<HTMLElement>('scrollport')
 
-type Activity = { id: string; title: string; actor: string; time: string; detail: string };
+type Activity = { id: string; title: string; actor: string; time: string; detail: string }
 const { initialHistory, total, readEarlier } = defineProps<{
-  initialHistory: readonly Activity[];
-  total: number;
-  readEarlier: (before: string, signal: AbortSignal) => Promise<readonly Activity[]>;
-}>();
-const visible = shallowRef(initialHistory);
-const hasEarlier = computed(() => visible.value.length < total);
+  initialHistory: readonly Activity[]
+  total: number
+  readEarlier: (before: string, signal: AbortSignal) => Promise<readonly Activity[]>
+}>()
+const visible = shallowRef(initialHistory)
+const hasEarlier = computed(() => visible.value.length < total)
 
-const items = computed(() => visible.value.map(({ id }) => id));
+const items = computed(() => visible.value.map(({ id }) => id))
 
-const getPosition = (id: string) => total - visible.value.length + visible.value.findIndex(event => event.id === id) + 1;
+const getPosition = (id: string) => total - visible.value.length + visible.value.findIndex(event => event.id === id) + 1
 
-const revision = ref(0);
+const revision = ref(0)
 
-const requestGeneration = ref(0);
+const requestGeneration = ref(0)
 
-const failed = defineModel<boolean>("failed", { default: false });
+const failed = defineModel<boolean>('failed', { default: false })
 
-const status = defineModel<string>("status", { default: "" });
+const status = defineModel<string>('status', { default: '' })
 
-let activeGeneration: number | undefined;
+let activeGeneration: number | undefined
 
 const reader = useDataSource({
   async read(query: WindowQuery, { signal }) {
-    const first = visible.value[0];
-    if (query.direction !== "before" || !first || !hasEarlier.value) return [];
-    return readEarlier(first.id, signal);
+    const first = visible.value[0]
+    if (query.direction !== 'before' || !first || !hasEarlier.value) return []
+    return readEarlier(first.id, signal)
   },
-}, { key: query => JSON.stringify([query.direction, query.anchor, query.revision, query.generation]) });
+}, { key: query => JSON.stringify([query.direction, query.anchor, query.revision, query.generation]) })
 
-const feedHandlers = defineComponentHandlers("Feed", {
-  async "windowRequest"({ value: direction, detail: { anchor, revision: fromRevision, requestGeneration: generation } }) {
-    if (revision.value !== fromRevision) return;
-    activeGeneration = generation;
-    if (direction !== "before" || !hasEarlier.value) {
-      reader.cancel();
-      requestGeneration.value = generation;
-      revision.value = fromRevision + 1;
-      return;
+const feedHandlers = defineComponentHandlers('Feed', {
+  async 'windowRequest'({ value: direction, detail: { anchor, revision: fromRevision, requestGeneration: generation } }) {
+    if (revision.value !== fromRevision) return
+    activeGeneration = generation
+    if (direction !== 'before' || !hasEarlier.value) {
+      reader.cancel()
+      requestGeneration.value = generation
+      revision.value = fromRevision + 1
+      return
     }
-    failed.value = false;
-    status.value = "이전 상담 기록을 불러오는 중입니다.";
-    const outcome = await reader.request({ direction, anchor, revision: fromRevision, generation });
-    if (activeGeneration !== generation || revision.value !== fromRevision || outcome.status === "canceled") return;
-    if (outcome.status === "failed") {
-      failed.value = true;
-      status.value = "이전 기록을 불러오지 못했습니다. 다시 시도할 수 있습니다.";
+    failed.value = false
+    status.value = '이전 상담 기록을 불러오는 중입니다.'
+    const outcome = await reader.request({ direction, anchor, revision: fromRevision, generation })
+    if (activeGeneration !== generation || revision.value !== fromRevision || outcome.status === 'canceled') return
+    if (outcome.status === 'failed') {
+      failed.value = true
+      status.value = '이전 기록을 불러오지 못했습니다. 다시 시도할 수 있습니다.'
     } else {
-      visible.value = [...outcome.result, ...visible.value];
+      visible.value = [...outcome.result, ...visible.value]
       status.value = hasEarlier.value
         ? `이전 상담 기록 ${outcome.result.length}건을 추가했습니다.`
-        : "전체 상담 기록을 불러왔습니다.";
+        : '전체 상담 기록을 불러왔습니다.'
     }
-    requestGeneration.value = generation;
-    revision.value = fromRevision + 1;
+    requestGeneration.value = generation
+    revision.value = fromRevision + 1
   },
-});
+})
 </script>
 
 <template>

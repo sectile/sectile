@@ -1,14 +1,14 @@
 <script setup lang="ts">
-const { delay = 200 } = defineProps<{ delay?: number }>();
+const { delay = 200 } = defineProps<{ delay?: number }>()
 
 const orders = [
-  { id: "mon", day: "월", count: 42, target: 45 },
-  { id: "tue", day: "화", count: 56, target: 50 },
-  { id: "wed", day: "수", count: 48, target: 50 },
-  { id: "thu", day: "목", count: 63, target: 55 },
-  { id: "fri", day: "금", count: 71, target: 60 },
-];
-const targets = orders.map(({ id, day, target }) => ({ id: `target-${id}`, day, count: target }));
+  { id: 'mon', day: '월', count: 42, target: 45 },
+  { id: 'tue', day: '화', count: 56, target: 50 },
+  { id: 'wed', day: '수', count: 48, target: 50 },
+  { id: 'thu', day: '목', count: 63, target: 55 },
+  { id: 'fri', day: '금', count: 71, target: 60 },
+]
+const targets = orders.map(({ id, day, target }) => ({ id: `target-${id}`, day, count: target }))
 </script>
 
 <template>

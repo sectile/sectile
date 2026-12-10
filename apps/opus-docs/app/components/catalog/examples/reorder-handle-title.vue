@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { GripVertical } from "@lucide/vue";
-import { ref } from "vue";
+import { GripVertical } from '@lucide/vue'
+import { ref } from 'vue'
 
 const descriptions: Record<string, string> = {
-  "주요 소식": "최근 변경 사항을 확인합니다.",
-  "활동 요약": "이번 주 활동을 확인합니다.",
-  "내 작업": "배정된 작업을 확인합니다.",
-};
-const items = ref<readonly string[]>(Object.keys(descriptions));
+  '주요 소식': '최근 변경 사항을 확인합니다.',
+  '활동 요약': '이번 주 활동을 확인합니다.',
+  '내 작업': '배정된 작업을 확인합니다.',
+}
+const items = ref<readonly string[]>(Object.keys(descriptions))
 </script>
 
 <template>

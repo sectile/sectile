@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example from "./sources/fullscreen.vue";
+import Example from './sources/fullscreen.vue'
 </script>
 
 <template>

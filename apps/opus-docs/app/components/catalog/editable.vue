@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { initialValue } from "./sources/editable.vue";
+import { ref } from 'vue'
+import Example, { initialValue } from './sources/editable.vue'
 
-const text = ref(initialValue);
+const text = ref(initialValue)
 
-const readonly = ref(false);
+const readonly = ref(false)
 
-const submitOnBlur = ref(false);
+const submitOnBlur = ref(false)
 </script>
 
 <template>

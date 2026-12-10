@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ref, shallowRef } from "vue";
-import Example, { variants, sampleFile } from "./sources/file-input.vue";
+import { ref, shallowRef } from 'vue'
+import Example, { variants, sampleFile } from './sources/file-input.vue'
 
-const files = shallowRef<readonly File[]>([sampleFile]);
+const files = shallowRef<readonly File[]>([sampleFile])
 
-const options = variants.map(value => ({ value, label: value }));
+const options = variants.map(value => ({ value, label: value }))
 
-const variant = ref<string | null>("compact");
+const variant = ref<string | null>('compact')
 
-const clearable = ref(true);
+const clearable = ref(true)
 </script>
 
 <template>

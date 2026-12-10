@@ -1,28 +1,28 @@
 <script setup lang="ts">
-import { defineComponentHandlers, defineFormHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineComponentHandlers, defineFormHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
-const items = ref([{ id: 1, value: "" }]);
+const items = ref([{ id: 1, value: '' }])
 
-const submittedItems = defineModel<string[]>("submittedItems", { default: () => [] });
+const submittedItems = defineModel<string[]>('submittedItems', { default: () => [] })
 
-let nextId = 2;
+let nextId = 2
 
-const addItemHandlers = defineComponentHandlers("Button", {
+const addItemHandlers = defineComponentHandlers('Button', {
   click() {
-    items.value.push({ id: nextId++, value: "" });
+    items.value.push({ id: nextId++, value: '' })
   },
-});
+})
 
 function removeItem(id: number) {
-  items.value = items.value.filter((item) => item.id !== id);
+  items.value = items.value.filter((item) => item.id !== id)
 }
 
 const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
-    submittedItems.value = Array.isArray(values.items) ? values.items.map(String) : [];
+    submittedItems.value = Array.isArray(values.items) ? values.items.map(String) : []
   },
-});
+})
 </script>
 
 <template>

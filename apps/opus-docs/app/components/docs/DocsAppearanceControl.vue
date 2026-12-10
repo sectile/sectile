@@ -1,30 +1,30 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { SlidersHorizontal } from "@lucide/vue";
-import { defaultDocsAppearance, docsAppearanceOptions, docsHeaderButton, type DocsAppearance } from "~/data/docs-appearance";
+import { defineComponentHandlers } from '@sectile/opus'
+import { SlidersHorizontal } from '@lucide/vue'
+import { defaultDocsAppearance, docsAppearanceOptions, docsHeaderButton, type DocsAppearance } from '~/data/docs-appearance'
 
-const appearance = defineModel<DocsAppearance>({ required: true });
+const appearance = defineModel<DocsAppearance>({ required: true })
 const appearanceGroups = ([
-  { title: "Dashboard", fields: [{ key: "dashboard", label: "프레임" }] },
-  { title: "전역 스타일", fields: [
-    { key: "theme", label: "테마" },
-    { key: "accent", label: "강조색" },
-    { key: "corners", label: "모서리" },
-    { key: "density", label: "밀도" },
+  { title: 'Dashboard', fields: [{ key: 'dashboard', label: '프레임' }] },
+  { title: '전역 스타일', fields: [
+    { key: 'theme', label: '테마' },
+    { key: 'accent', label: '강조색' },
+    { key: 'corners', label: '모서리' },
+    { key: 'density', label: '밀도' },
   ] },
 ] as const).map(group => ({
   title: group.title,
   fields: group.fields.map(field => ({
     ...field,
-    handlers: defineComponentHandlers("ToggleGroup", {
-      "update:modelValue"([value]) {
+    handlers: defineComponentHandlers('ToggleGroup', {
+      'update:modelValue'([value]) {
         if (docsAppearanceOptions[field.key].some(option => option.value === value)) {
-          appearance.value = { ...appearance.value, [field.key]: value };
+          appearance.value = { ...appearance.value, [field.key]: value }
         }
       },
     }),
   })),
-}));
+}))
 </script>
 
 <template>

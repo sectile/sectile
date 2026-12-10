@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { computed, shallowRef } from "vue";
-import Example from "./sources/copy-to-clipboard.vue";
+import { computed, shallowRef } from 'vue'
+import Example from './sources/copy-to-clipboard.vue'
 
-const result = shallowRef<ExampleResult>();
+const result = shallowRef<ExampleResult>()
 
-const status = computed(() => result.value?.status ?? "idle");
+const status = computed(() => result.value?.status ?? 'idle')
 
-const copied = computed(() => result.value?.copied ?? false);
+const copied = computed(() => result.value?.copied ?? false)
 
-type ExampleResult = { status: "idle" | "pending" | "copied" | "failed"; copied: boolean };
+type ExampleResult = { status: 'idle' | 'pending' | 'copied' | 'failed'; copied: boolean }
 </script>
 
 <template>

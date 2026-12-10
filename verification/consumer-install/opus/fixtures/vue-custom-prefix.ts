@@ -1,7 +1,7 @@
-import { Button } from "@sectile/opus";
-import type { GlobalComponents } from "vue";
+import { Button } from '@sectile/opus'
+import type { GlobalComponents } from 'vue'
 
-export const button: GlobalComponents["AppButton"] = Button;
+export const button: GlobalComponents['AppButton'] = Button
 
 // @ts-expect-error The custom registration replaces the default name in templates.
-export type DefaultButton = GlobalComponents["UIButton"];
+export type DefaultButton = GlobalComponents['UIButton']

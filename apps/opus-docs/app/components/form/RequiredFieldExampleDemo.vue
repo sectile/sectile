@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineFormHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
 const options = [
-  { value: "ko", label: "한국어" },
-  { value: "en", label: "영어" },
-];
+  { value: 'ko', label: '한국어' },
+  { value: 'en', label: '영어' },
+]
 
-const language = ref<string | null>(null);
+const language = ref<string | null>(null)
 
-const submitted = defineModel<boolean>("submitted", { default: false });
+const submitted = defineModel<boolean>('submitted', { default: false })
 
 const { bindings: form } = defineFormHandlers({
   submit() {
-    submitted.value = true;
+    submitted.value = true
   },
-});
+})
 </script>
 
 <template>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/data-table-reload.vue";
+import { ref } from 'vue'
+import Example from '../sources/data-table-reload.vue'
 
-const loaded = ref(false);
+const loaded = ref(false)
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const invalid = "data:image/png;base64,AA==";
+const invalid = 'data:image/png;base64,AA=='
 </script>
 
 <template>

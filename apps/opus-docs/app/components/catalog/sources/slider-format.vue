@@ -1,7 +1,7 @@
 <script setup lang="ts">
-const value = defineModel<string>("value", { default: "40" });
+const value = defineModel<string>('value', { default: '40' })
 
-const formatValue = (value: string) => `${value} 퍼센트`;
+const formatValue = (value: string) => `${value} 퍼센트`
 </script>
 
 <template>

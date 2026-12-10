@@ -1,24 +1,24 @@
 <script setup lang="ts">
-import { createTableData, type TableRow } from "@sectile/opus";
+import { createTableData, type TableRow } from '@sectile/opus'
 
 interface Invoice {
-  amount: number;
-  status: "paid" | "overdue";
-  paidOn?: string;
+  amount: number
+  status: 'paid' | 'overdue'
+  paidOn?: string
 }
 
-const rows: readonly TableRow<Invoice>[] = [{ id: "invoice", cells: { amount: 125000, status: "paid" } }];
+const rows: readonly TableRow<Invoice>[] = [{ id: 'invoice', cells: { amount: 125000, status: 'paid' } }]
 const data = createTableData({
   rows,
-  columns: [{ id: "amount", label: "Amount" }, { id: "status", label: "Status" }],
-});
-const dateData = createTableData({ rows, columns: [{ id: "paidOn", label: "Paid on" }] });
-const emptyData = createTableData({ rows: [], columns: [{ id: "amount", label: "Amount" }] });
+  columns: [{ id: 'amount', label: 'Amount' }, { id: 'status', label: 'Status' }],
+})
+const dateData = createTableData({ rows, columns: [{ id: 'paidOn', label: 'Paid on' }] })
+const emptyData = createTableData({ rows: [], columns: [{ id: 'amount', label: 'Amount' }] })
 
 // @ts-expect-error Column IDs are checked against the row model.
-createTableData({ rows, columns: [{ id: "amout", label: "Amount" }] });
+createTableData({ rows, columns: [{ id: 'amout', label: 'Amount' }] })
 // @ts-expect-error Cell data must be serializable by the table source.
-createTableData({ rows: [{ id: "invoice", cells: { paidOn: new Date() } }], columns: [{ id: "paidOn", label: "Paid on" }] });
+createTableData({ rows: [{ id: 'invoice', cells: { paidOn: new Date() } }], columns: [{ id: 'paidOn', label: 'Paid on' }] })
 </script>
 
 <template>

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
 const nodes = [
-  { id: "dashboard", parentID: null, label: "대시보드" },
-  { id: "overview", parentID: "dashboard", label: "Overview.vue" },
-  { id: "settings", parentID: "dashboard", label: "Settings.vue" },
-];
-const selected = ref<readonly string[]>(["overview"]);
+  { id: 'dashboard', parentID: null, label: '대시보드' },
+  { id: 'overview', parentID: 'dashboard', label: 'Overview.vue' },
+  { id: 'settings', parentID: 'dashboard', label: 'Settings.vue' },
+]
+const selected = ref<readonly string[]>(['overview'])
 </script>
 
 <template>

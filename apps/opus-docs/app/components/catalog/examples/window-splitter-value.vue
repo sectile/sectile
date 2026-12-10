@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { GripVertical } from "@lucide/vue";
-import { ref } from "vue";
+import { GripVertical } from '@lucide/vue'
+import { ref } from 'vue'
 
-const position = ref("40");
+const position = ref('40')
 </script>
 
 <template>

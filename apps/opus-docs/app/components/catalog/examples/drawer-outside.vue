@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/drawer-outside.vue";
+import { ref } from 'vue'
+import Example from '../sources/drawer-outside.vue'
 
-const closeOnOutside = ref(false);
+const closeOnOutside = ref(false)
 </script>
 
 <template>

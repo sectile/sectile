@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { CascadeSelectTrigger } from "@sectile/vue/cascade-select";
-import type { MenuPartProps } from "@sectile/vue/menu";
-import { mergeProps } from "vue";
-import { fieldRecipe, type ControlSize } from "../shared/control.style";
-import UIControlClearFrame from "../clear/UIControlClearFrame.vue";
-import UIPopupTriggerContent from "../overlay/UIPopupTriggerContent.vue";
+import { CascadeSelectTrigger } from '@sectile/vue/cascade-select'
+import type { MenuPartProps } from '@sectile/vue/menu'
+import { mergeProps } from 'vue'
+import { fieldRecipe, type ControlSize } from '../shared/control.style'
+import UIControlClearFrame from '../clear/UIControlClearFrame.vue'
+import UIPopupTriggerContent from '../overlay/UIPopupTriggerContent.vue'
 
-defineOptions({ inheritAttrs: false });
-const { as, asChild, size = "md", variant = "outline" } = defineProps<MenuPartProps & {
-  size?: ControlSize;
-  variant?: "outline" | "soft";
-}>();
+defineOptions({ inheritAttrs: false })
+const { as, asChild, size = 'md', variant = 'outline' } = defineProps<MenuPartProps & {
+  size?: ControlSize
+  variant?: 'outline' | 'soft'
+}>()
 </script>
 
 <template>

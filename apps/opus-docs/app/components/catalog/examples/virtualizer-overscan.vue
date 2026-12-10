@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref, shallowRef } from "vue";
-import Example from "../sources/virtualizer-overscan.vue";
+import { ref, shallowRef } from 'vue'
+import Example from '../sources/virtualizer-overscan.vue'
 
-const counts = shallowRef({ visible: 0, mounted: 0 });
+const counts = shallowRef({ visible: 0, mounted: 0 })
 
-const overscan = ref(false);
+const overscan = ref(false)
 </script>
 
 <template>

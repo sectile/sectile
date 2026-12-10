@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/tree-grid-edit.vue";
+import { ref } from 'vue'
+import Example from '../sources/tree-grid-edit.vue'
 
-const owner = ref("민지");
+const owner = ref('민지')
 </script>
 
 <template>

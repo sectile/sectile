@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import Example from "./sources/pin-input.vue";
+import { computed, ref } from 'vue'
+import Example from './sources/pin-input.vue'
 
-const code = ref("123");
-const selectedLength = ref<string | null>("6");
-const length = computed(() => selectedLength.value === "4" ? 4 : 6);
+const code = ref('123')
+const selectedLength = ref<string | null>('6')
+const length = computed(() => selectedLength.value === '4' ? 4 : 6)
 
 const lengths = [
-  { value: "4", label: "4자리" },
-  { value: "6", label: "6자리" },
-];
+  { value: '4', label: '4자리' },
+  { value: '6', label: '6자리' },
+]
 
-const completed = ref(false);
+const completed = ref(false)
 
-const mask = ref(false);
+const mask = ref(false)
 
-const readonly = ref(false);
+const readonly = ref(false)
 
-const disabled = ref(false);
+const disabled = ref(false)
 </script>
 
 <template>

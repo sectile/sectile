@@ -1,35 +1,35 @@
 <script setup lang="ts">
-import type { ControlSize } from "@sectile/opus";
-import { onMounted, reactive, shallowRef, useTemplateRef } from "vue";
+import type { ControlSize } from '@sectile/opus'
+import { onMounted, reactive, shallowRef, useTemplateRef } from 'vue'
 
-const sizes = ["sm", "md", "lg"] as const satisfies readonly ControlSize[];
+const sizes = ['sm', 'md', 'lg'] as const satisfies readonly ControlSize[]
 
-const samples = useTemplateRef<HTMLElement>("samples");
-const metrics = shallowRef<Partial<Record<ControlSize, { height: string; radius: string }>>>({});
+const samples = useTemplateRef<HTMLElement>('samples')
+const metrics = shallowRef<Partial<Record<ControlSize, { height: string; radius: string }>>>({})
 const controls = reactive({
-  sm: { text: "", enabled: false },
-  md: { text: "", enabled: false },
-  lg: { text: "", enabled: false },
-});
+  sm: { text: '', enabled: false },
+  md: { text: '', enabled: false },
+  lg: { text: '', enabled: false },
+})
 
 function reset(size: ControlSize) {
-  controls[size].text = "";
-  controls[size].enabled = false;
+  controls[size].text = ''
+  controls[size].enabled = false
 }
 
 onMounted(() => {
-  const nextMetrics: typeof metrics.value = {};
+  const nextMetrics: typeof metrics.value = {}
   for (const size of sizes) {
-    const control = samples.value?.querySelector(`[data-overview-size="${size}"] [data-ui-control-size="${size}"]`);
-    if (!control) continue;
-    const style = getComputedStyle(control);
+    const control = samples.value?.querySelector(`[data-overview-size="${size}"] [data-ui-control-size="${size}"]`)
+    if (!control) continue
+    const style = getComputedStyle(control)
     nextMetrics[size] = {
-      height: style.getPropertyValue("--ui-control-size-height").trim(),
-      radius: style.getPropertyValue("--ui-control-size-radius").trim(),
-    };
+      height: style.getPropertyValue('--ui-control-size-height').trim(),
+      radius: style.getPropertyValue('--ui-control-size-radius').trim(),
+    }
   }
-  metrics.value = nextMetrics;
-});
+  metrics.value = nextMetrics
+})
 </script>
 
 <template>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { durations } from "../sources/toast-persistent.vue";
+import { ref } from 'vue'
+import Example, { durations } from '../sources/toast-persistent.vue'
 
-const selected = ref<string | null>("short");
+const selected = ref<string | null>('short')
 </script>
 
 <template>

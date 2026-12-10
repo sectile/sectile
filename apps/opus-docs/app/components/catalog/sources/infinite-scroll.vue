@@ -1,35 +1,35 @@
 <script lang="ts">
-export type Activity = { id: number; label: string };
+export type Activity = { id: number; label: string }
 </script>
 
 <script setup lang="ts">
-import type { DataSource, InfiniteScrollRequest } from "@sectile/opus";
-import { shallowRef, useTemplateRef } from "vue";
+import type { DataSource, InfiniteScrollRequest } from '@sectile/opus'
+import { shallowRef, useTemplateRef } from 'vue'
 
 const { initialRecords, total, readPage } = defineProps<{
-  initialRecords: readonly Activity[];
-  total: number;
-  readPage: (offset: number, signal: AbortSignal) => Promise<readonly Activity[]>;
-}>();
-const viewport = useTemplateRef<HTMLElement>("viewport");
-const records = shallowRef(initialRecords);
-const loaded = defineModel<number>("loaded");
-const failed = defineModel<boolean>("failed", { default: false });
+  initialRecords: readonly Activity[]
+  total: number
+  readPage: (offset: number, signal: AbortSignal) => Promise<readonly Activity[]>
+}>()
+const viewport = useTemplateRef<HTMLElement>('viewport')
+const records = shallowRef(initialRecords)
+const loaded = defineModel<number>('loaded')
+const failed = defineModel<boolean>('failed', { default: false })
 
 const source: DataSource<InfiniteScrollRequest, void> = {
   async read(_, { signal }) {
-    failed.value = false;
+    failed.value = false
     try {
-      const next = await readPage(records.value.length, signal);
-      signal.throwIfAborted();
-      records.value = [...records.value, ...next];
-      loaded.value = records.value.length;
+      const next = await readPage(records.value.length, signal)
+      signal.throwIfAborted()
+      records.value = [...records.value, ...next]
+      loaded.value = records.value.length
     } catch (error) {
-      if (!signal.aborted) failed.value = true;
-      throw error;
+      if (!signal.aborted) failed.value = true
+      throw error
     }
   },
-};
+}
 </script>
 
 <template>

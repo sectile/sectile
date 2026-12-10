@@ -1,34 +1,34 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp } from "@lucide/vue";
-import { computed, ref, useTemplateRef } from "vue";
+import { ArrowDown, ArrowUp } from '@lucide/vue'
+import { computed, ref, useTemplateRef } from 'vue'
 
-const reorder = useTemplateRef("reorder");
+const reorder = useTemplateRef('reorder')
 
 const nodes = ref<readonly { id: string; parentID: string | null }[]>([
-  { id: "블록", parentID: null },
-  { id: "제목", parentID: "블록" },
-  { id: "레이아웃", parentID: "블록" },
-  { id: "메모", parentID: "블록" },
-]);
+  { id: '블록', parentID: null },
+  { id: '제목', parentID: '블록' },
+  { id: '레이아웃', parentID: '블록' },
+  { id: '메모', parentID: '블록' },
+])
 
-const options = ["제목", "레이아웃", "메모"].map((value) => ({ value, label: value }));
+const options = ['제목', '레이아웃', '메모'].map((value) => ({ value, label: value }))
 
-const selected = ref<string | null>("레이아웃");
+const selected = ref<string | null>('레이아웃')
 
-const order = computed(() => nodes.value.filter(({ parentID }) => parentID === "블록").map(({ id }) => id));
+const order = computed(() => nodes.value.filter(({ parentID }) => parentID === '블록').map(({ id }) => id))
 
-const index = computed(() => order.value.findIndex((id) => id === selected.value));
+const index = computed(() => order.value.findIndex((id) => id === selected.value))
 
-const status = defineModel<string>("status", { default: "" });
+const status = defineModel<string>('status', { default: '' })
 
 function move(offset: -1 | 1) {
-  const id = selected.value;
-  const destination = index.value + offset;
-  if (id === null || destination < 0 || destination >= order.value.length) return;
+  const id = selected.value
+  const destination = index.value + offset
+  if (id === null || destination < 0 || destination >= order.value.length) return
 
-  const beforeID = order.value[offset < 0 ? destination : destination + 1] ?? null;
-  if (reorder.value?.move(id, { parentID: "블록", beforeID })) {
-    status.value = `${id} 블록이 ${destination + 1}번 위치로 이동했습니다.`;
+  const beforeID = order.value[offset < 0 ? destination : destination + 1] ?? null
+  if (reorder.value?.move(id, { parentID: '블록', beforeID })) {
+    status.value = `${id} 블록이 ${destination + 1}번 위치로 이동했습니다.`
   }
 }
 </script>

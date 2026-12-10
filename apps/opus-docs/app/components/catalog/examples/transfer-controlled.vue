@@ -1,27 +1,27 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { shallowRef } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { shallowRef } from 'vue'
 
 const nodes = shallowRef<readonly { id: string; parentID: string | null }[]>([
-  { id: "available", parentID: null },
-  { id: "chosen", parentID: null },
-  { id: "이메일", parentID: "available" },
-  { id: "메시지", parentID: "available" },
-  { id: "모바일", parentID: "chosen" },
-]);
-const proposal = shallowRef<typeof nodes.value>();
-const transferHandlers = defineComponentHandlers("Transfer", {
-  "update:nodes"(next) {
-    proposal.value = next;
+  { id: 'available', parentID: null },
+  { id: 'chosen', parentID: null },
+  { id: '이메일', parentID: 'available' },
+  { id: '메시지', parentID: 'available' },
+  { id: '모바일', parentID: 'chosen' },
+])
+const proposal = shallowRef<typeof nodes.value>()
+const transferHandlers = defineComponentHandlers('Transfer', {
+  'update:nodes'(next) {
+    proposal.value = next
   },
-});
+})
 
-const approveHandlers = defineComponentHandlers("Button", {
+const approveHandlers = defineComponentHandlers('Button', {
   click() {
-    if (proposal.value) nodes.value = proposal.value;
-    proposal.value = undefined;
+    if (proposal.value) nodes.value = proposal.value
+    proposal.value = undefined
   },
-});
+})
 </script>
 
 <template>

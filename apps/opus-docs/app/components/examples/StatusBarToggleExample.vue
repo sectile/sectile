@@ -1,9 +1,9 @@
 <script setup lang="ts">
 
-import { Magnet } from "@lucide/vue";
-import { ref } from "vue";
+import { Magnet } from '@lucide/vue'
+import { ref } from 'vue'
 
-const snapping = ref(true);
+const snapping = ref(true)
 </script>
 
 <template>

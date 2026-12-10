@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import type { ToastProviderSlotProps } from "@sectile/opus";
-import { X } from "@lucide/vue";
+import type { ToastProviderSlotProps } from '@sectile/opus'
+import { X } from '@lucide/vue'
 
-const closeOnEscape = defineModel<boolean>("closeOnEscape", { default: true });
+const closeOnEscape = defineModel<boolean>('closeOnEscape', { default: true })
 
-let nextID = 0;
+let nextID = 0
 
-function showReviewNotice(toast: ToastProviderSlotProps["toast"]) {
-  toast({ id: `keyboard-${++nextID}`, title: "새 검토 요청이 도착했습니다" });
+function showReviewNotice(toast: ToastProviderSlotProps['toast']) {
+  toast({ id: `keyboard-${++nextID}`, title: '새 검토 요청이 도착했습니다' })
 }
 </script>
 

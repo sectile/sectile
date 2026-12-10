@@ -18,4 +18,4 @@ export {
   type ScrollSpyOptions,
   type ScrollSpySection,
   type ScrollToSectionOptions,
-} from "../components/scroll/scroll";
+} from '../components/scroll/scroll'

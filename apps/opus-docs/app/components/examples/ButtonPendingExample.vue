@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./ButtonPendingExampleDemo.vue";
-import source from "./ButtonPendingExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './ButtonPendingExampleDemo.vue'
+import source from './ButtonPendingExampleDemo.vue?example-code&raw'
 
-const completed = ref(0);
+const completed = ref(0)
 
-const saved = ref("");
+const saved = ref('')
 </script>
 
 <template>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 
 const photos = [
-  { src: "/lightbox/pink-flower.jpg", caption: "연분홍 꽃잎", alt: "연분홍 꽃잎이 여러 겹으로 포개진 모습" },
-  { src: "/lightbox/purple-flowers.jpg", caption: "보랏빛 꽃 무리", alt: "작은 보라색 꽃들이 모여 핀 모습" },
-];
+  { src: '/lightbox/pink-flower.jpg', caption: '연분홍 꽃잎', alt: '연분홍 꽃잎이 여러 겹으로 포개진 모습' },
+  { src: '/lightbox/purple-flowers.jpg', caption: '보랏빛 꽃 무리', alt: '작은 보라색 꽃들이 모여 핀 모습' },
+]
 </script>
 
 <template>

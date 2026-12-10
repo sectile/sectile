@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { locales } from "../sources/temporal-provider-locale.vue";
+import { ref } from 'vue'
+import Example, { locales } from '../sources/temporal-provider-locale.vue'
 
-const locale = ref<string | null>(locales[0].value);
+const locale = ref<string | null>(locales[0].value)
 </script>
 
 <template>

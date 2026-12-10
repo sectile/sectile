@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { LayoutGrid, List } from "@lucide/vue";
-import { ref } from "vue";
+import { LayoutGrid, List } from '@lucide/vue'
+import { ref } from 'vue'
 
 const options = [
-  { value: "list", label: "목록", icon: List },
-  { value: "grid", label: "격자", icon: LayoutGrid },
-];
-const layout = ref<string | null>("list");
+  { value: 'list', label: '목록', icon: List },
+  { value: 'grid', label: '격자', icon: LayoutGrid },
+]
+const layout = ref<string | null>('list')
 </script>
 
 <template>

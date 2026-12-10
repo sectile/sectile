@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/dialog-discard.vue";
+import { ref } from 'vue'
+import Example from '../sources/dialog-discard.vue'
 
-const saved = ref("주문 OR-1142의 부분 환불 금액을 확인했습니다.");
+const saved = ref('주문 OR-1142의 부분 환불 금액을 확인했습니다.')
 </script>
 
 <template>

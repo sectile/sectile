@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from "@sectile/opus";
+import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
-const compact = defineModel<boolean>("compact", { default: false });
+const compact = defineModel<boolean>('compact', { default: false })
 
 const rows = [18, 54, 32, 9, 68, 41].map((count, index) => ({
-  id: String(index), kind: "leaf" as const, cells: { hour: `${9 + index}:00`, count },
-}));
+  id: String(index), kind: 'leaf' as const, cells: { hour: `${9 + index}:00`, count },
+}))
 
 const table = useDataTable({
   source: request => ({
     ...request, rows, viewRevision: request.requestID,
-    matchingLeafCount: { kind: "known", value: rows.length },
-    visibleRowCount: { kind: "known", value: rows.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: "hour" }, { id: "count" }], headers: [] },
+    matchingLeafCount: { kind: 'known', value: rows.length },
+    visibleRowCount: { kind: 'known', value: rows.length },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'hour' }, { id: 'count' }], headers: [] },
     removedRowIDs: [],
   }),
-});
+})
 
-const Table = createDataTableComponents(table);
+const Table = createDataTableComponents(table)
 </script>
 
 <template>

@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { sizes } from "./SwitchExampleDemo.vue";
-import source from "./SwitchExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example, { sizes } from './SwitchExampleDemo.vue'
+import source from './SwitchExampleDemo.vue?example-code&raw'
 
-const receiveCommentNotifications = ref(true);
+const receiveCommentNotifications = ref(true)
 
-const options = sizes.map(value => ({ value, label: value }));
+const options = sizes.map(value => ({ value, label: value }))
 
-const size = ref<string | null>("md");
+const size = ref<string | null>('md')
 
-const readonly = ref(false);
+const readonly = ref(false)
 
-const disabled = ref(false);
+const disabled = ref(false)
 </script>
 
 <template>

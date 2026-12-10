@@ -1,37 +1,37 @@
 <script setup lang="ts">
-import { defineComponentHandlers, OverflowText } from "@sectile/opus";
-import { Folder } from "@lucide/vue";
-import { computed, ref, type Component } from "vue";
-import { codeLanguages } from "~/data/code-languages";
-import type { ExampleSourceFile } from "~/utils/example-source-file";
-import PlaygroundCodeBlock from "./PlaygroundCodeBlock.vue";
+import { defineComponentHandlers, OverflowText } from '@sectile/opus'
+import { Folder } from '@lucide/vue'
+import { computed, ref, type Component } from 'vue'
+import { codeLanguages } from '~/data/code-languages'
+import type { ExampleSourceFile } from '~/utils/example-source-file'
+import PlaygroundCodeBlock from './PlaygroundCodeBlock.vue'
 
-const { files } = defineProps<{ files: readonly ExampleSourceFile[] }>();
-const selectedPath = ref<string>();
-const filesByPath = computed(() => new Map(files.map(file => [file.path, file])));
-const selectedFile = computed(() => filesByPath.value.get(selectedPath.value ?? "") ?? files[0]);
+const { files } = defineProps<{ files: readonly ExampleSourceFile[] }>()
+const selectedPath = ref<string>()
+const filesByPath = computed(() => new Map(files.map(file => [file.path, file])))
+const selectedFile = computed(() => filesByPath.value.get(selectedPath.value ?? '') ?? files[0])
 const tree = computed(() => {
-  const nodes = new Map<string, { id: string; parentID: string | null; label: string; icon: Component }>();
-  const folders = new Set<string>();
+  const nodes = new Map<string, { id: string; parentID: string | null; label: string; icon: Component }>()
+  const folders = new Set<string>()
   for (const { path, language } of files) {
-    const segments = path.split("/");
-    let parentID: string | null = null;
+    const segments = path.split('/')
+    let parentID: string | null = null
     for (const [index, label] of segments.entries()) {
-      const id: string = parentID ? `${parentID}/${label}` : label;
-      const isFolder = index < segments.length - 1;
-      if (isFolder) folders.add(id);
-      if (!nodes.has(id)) nodes.set(id, { id, parentID, label, icon: isFolder ? Folder : codeLanguages[language].icon });
-      parentID = id;
+      const id: string = parentID ? `${parentID}/${label}` : label
+      const isFolder = index < segments.length - 1
+      if (isFolder) folders.add(id)
+      if (!nodes.has(id)) nodes.set(id, { id, parentID, label, icon: isFolder ? Folder : codeLanguages[language].icon })
+      parentID = id
     }
   }
-  return { nodes: [...nodes.values()], folders: [...folders] };
-});
+  return { nodes: [...nodes.values()], folders: [...folders] }
+})
 
-const fileSelectionHandlers = defineComponentHandlers("TreeView", {
-  "update:modelValue"([path]: readonly string[]) {
-    if (path && filesByPath.value.has(path)) selectedPath.value = path;
+const fileSelectionHandlers = defineComponentHandlers('TreeView', {
+  'update:modelValue'([path]: readonly string[]) {
+    if (path && filesByPath.value.has(path)) selectedPath.value = path
   },
-});
+})
 </script>
 
 <template>

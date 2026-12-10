@@ -1,29 +1,29 @@
 <script setup lang="ts">
-import { computed, ref, watch, type Component } from "vue";
-import type { ExamplePresentation } from "~/utils/example-source-file";
+import { computed, ref, watch, type Component } from 'vue'
+import type { ExamplePresentation } from '~/utils/example-source-file'
 
 const props = defineProps<{
-  example: ExamplePresentation;
-  preview: Component;
-}>();
+  example: ExamplePresentation
+  preview: Component
+}>()
 
 const presentation = computed(() => {
-  const { timeline, ...example } = props.example;
-  return example;
-});
-const labels = computed(() => props.example.timeline ?? []);
-const step = ref(0);
-const rate = ref(1);
-const running = ref(false);
+  const { timeline, ...example } = props.example
+  return example
+})
+const labels = computed(() => props.example.timeline ?? [])
+const step = ref(0)
+const rate = ref(1)
+const running = ref(false)
 function next() {
-  step.value = (step.value + 1) % Math.max(1, labels.value.length);
+  step.value = (step.value + 1) % Math.max(1, labels.value.length)
 }
 
 watch([running, rate, step], ([playing], _, cleanup) => {
-  if (!playing) return;
-  const timer = setTimeout(next, 1400 / rate.value);
-  cleanup(() => clearTimeout(timer));
-});
+  if (!playing) return
+  const timer = setTimeout(next, 1400 / rate.value)
+  cleanup(() => clearTimeout(timer))
+})
 </script>
 
 <template>

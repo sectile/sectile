@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { original } from "./sources/menu.vue";
+import { ref } from 'vue'
+import Example, { original } from './sources/menu.vue'
 
-const title = ref(original);
+const title = ref(original)
 </script>
 
 <template>

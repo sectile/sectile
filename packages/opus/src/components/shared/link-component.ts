@@ -1,16 +1,16 @@
-import { h, inject, type Component, type PropType, type VNode, type VNodeProps } from "vue";
-import type { RouteLocationRaw } from "vue-router";
-import { observeElementIntersection } from "../../utils/element-intersection";
+import { h, inject, type Component, type PropType, type VNode, type VNodeProps } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
+import { observeElementIntersection } from '../../utils/element-intersection'
 
 // Keep the provider key stable across builds of the Nuxt module and UI library.
-export const linkComponentKey = "@sectile/opus/button-link";
+export const linkComponentKey = '@sectile/opus/button-link'
 
-type PrefetchTrigger = "visibility" | "interaction";
+type PrefetchTrigger = 'visibility' | 'interaction'
 
 export interface LinkPrefetchProps {
-  prefetch?: boolean;
-  prefetchOn?: PrefetchTrigger | Partial<Record<PrefetchTrigger, boolean>>;
-  noPrefetch?: boolean;
+  prefetch?: boolean
+  prefetchOn?: PrefetchTrigger | Partial<Record<PrefetchTrigger, boolean>>
+  noPrefetch?: boolean
 }
 
 export const linkProps = {
@@ -19,61 +19,61 @@ export const linkProps = {
   external: { type: Boolean, default: undefined },
   replace: { type: Boolean, default: undefined },
   prefetch: { type: Boolean, default: undefined },
-  prefetchOn: [String, Object] as PropType<LinkPrefetchProps["prefetchOn"]>,
+  prefetchOn: [String, Object] as PropType<LinkPrefetchProps['prefetchOn']>,
   noPrefetch: { type: Boolean, default: undefined },
-};
-
-interface LinkSlot {
-  href?: string;
-  target: string | null;
-  rel: string | null;
-  isExternal: boolean;
-  navigate(event: MouseEvent): unknown;
-  prefetch(): Promise<void>;
-  shouldPrefetch(trigger: PrefetchTrigger): boolean;
 }
 
-const visibleLinks = new WeakMap<HTMLAnchorElement, { stop: () => void; prefetch: () => void }>();
+interface LinkSlot {
+  href?: string
+  target: string | null
+  rel: string | null
+  isExternal: boolean
+  navigate(event: MouseEvent): unknown
+  prefetch(): Promise<void>
+  shouldPrefetch(trigger: PrefetchTrigger): boolean
+}
+
+const visibleLinks = new WeakMap<HTMLAnchorElement, { stop: () => void; prefetch: () => void }>()
 
 function stopObservingLink(element: HTMLAnchorElement) {
-  const observation = visibleLinks.get(element);
-  visibleLinks.delete(element);
-  observation?.stop();
+  const observation = visibleLinks.get(element)
+  visibleLinks.delete(element)
+  observation?.stop()
 }
 
 function prefetchHandlers(link: LinkSlot) {
   function prefetchLink(element: Element, trigger: PrefetchTrigger) {
     if (element.matches('a[href]:not([aria-disabled="true"])') && link.shouldPrefetch(trigger)) {
-      void link.prefetch();
+      void link.prefetch()
     }
   }
 
   function onInteraction(event: Event) {
-    prefetchLink(event.currentTarget as Element, "interaction");
+    prefetchLink(event.currentTarget as Element, 'interaction')
   }
 
   function observeVisibility(vnode: VNode) {
-    const element = vnode.el as Element | null;
-    const Anchor = element?.ownerDocument?.defaultView?.HTMLAnchorElement;
-    if (!Anchor || !(element instanceof Anchor)) return;
-    if (!link.shouldPrefetch("visibility")) {
-      stopObservingLink(element);
-      return;
+    const element = vnode.el as Element | null
+    const Anchor = element?.ownerDocument?.defaultView?.HTMLAnchorElement
+    if (!Anchor || !(element instanceof Anchor)) return
+    if (!link.shouldPrefetch('visibility')) {
+      stopObservingLink(element)
+      return
     }
 
-    const prefetch = () => prefetchLink(element, "visibility");
-    const observation = visibleLinks.get(element);
+    const prefetch = () => prefetchLink(element, 'visibility')
+    const observation = visibleLinks.get(element)
     if (observation) {
-      observation.prefetch = prefetch;
-      return;
+      observation.prefetch = prefetch
+      return
     }
     const stop = observeElementIntersection(element, entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return;
-      const current = visibleLinks.get(element);
-      stopObservingLink(element);
-      current?.prefetch();
-    });
-    if (stop) visibleLinks.set(element, { stop, prefetch });
+      if (!entries.some(entry => entry.isIntersecting)) return
+      const current = visibleLinks.get(element)
+      stopObservingLink(element)
+      current?.prefetch()
+    })
+    if (stop) visibleLinks.set(element, { stop, prefetch })
   }
 
   return {
@@ -83,15 +83,15 @@ function prefetchHandlers(link: LinkSlot) {
     onVnodeMounted: observeVisibility,
     onVnodeUpdated: observeVisibility,
     onVnodeBeforeUnmount: (vnode: VNode) => stopObservingLink(vnode.el as HTMLAnchorElement),
-  };
+  }
 }
 
 export function useLinkComponent() {
-  return inject<Component | null>(linkComponentKey, null);
+  return inject<Component | null>(linkComponentKey, null)
 }
 
 export function useLinkRenderer() {
-  const Link = useLinkComponent();
+  const Link = useLinkComponent()
 
   return (
     props: LinkPrefetchProps & { href?: string; to?: RouteLocationRaw; external?: boolean; replace?: boolean },
@@ -99,12 +99,12 @@ export function useLinkRenderer() {
     renderAnchor: (attributes: VNodeProps & Record<string, unknown>) => VNode,
     native = false,
   ): VNode => {
-    const destination = props.to ?? props.href;
-    const href = typeof destination === "string" ? destination : props.href;
-    const download = attrs.download != null && attrs.download !== false;
-    const pageFragment = typeof destination === "string" && destination.startsWith("#");
+    const destination = props.to ?? props.href
+    const href = typeof destination === 'string' ? destination : props.href
+    const download = attrs.download != null && attrs.download !== false
+    const pageFragment = typeof destination === 'string' && destination.startsWith('#')
     if (!Link || destination == null || native || download || pageFragment) {
-      return renderAnchor({ href });
+      return renderAnchor({ href })
     }
 
     return h(Link, {
@@ -124,9 +124,9 @@ export function useLinkRenderer() {
         rel: link.rel ?? undefined,
         ...prefetchHandlers(link),
         onClick: link.isExternal ? undefined : (event: MouseEvent) => {
-          if (!event.defaultPrevented) void link.navigate(event);
+          if (!event.defaultPrevented) void link.navigate(event)
         },
       }),
-    });
-  };
+    })
+  }
 }

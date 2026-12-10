@@ -38,4 +38,4 @@ export {
   UITreeGridCell as TreeGridCell,
   UITreeGridDisclosure as TreeGridDisclosure,
   UITreeGridEditor as TreeGridEditor,
-} from "../components/tabular/tabular";
+} from '../components/tabular/tabular'

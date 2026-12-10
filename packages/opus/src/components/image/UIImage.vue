@@ -1,38 +1,38 @@
 <script setup lang="ts">
-import { useImage, type ImageSource, type ImageSnapshot, type ImageStatus } from "@sectile/vue/image";
-import { computed, useTemplateRef, watch } from "vue";
-import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
-import type { ImageLoadStatusTransitionContext } from "./image.contracts";
+import { useImage, type ImageSource, type ImageSnapshot, type ImageStatus } from '@sectile/vue/image'
+import { computed, useTemplateRef, watch } from 'vue'
+import { createTransitionReporter, type TransitionHandler } from '../../component-transitions'
+import type { ImageLoadStatusTransitionContext } from './image.contracts'
 
-defineOptions({ inheritAttrs: false });
-type Transitions = { status: ImageLoadStatusTransitionContext };
-const { alt, referrer, transition, ...sourceProps } = defineProps<Omit<ImageSource, "referrerPolicy"> & {
-  alt: string;
-  referrer?: string;
-  transition?: TransitionHandler<Transitions>;
-}>();
-const source = computed<ImageSource>(() => ({ ...sourceProps, referrerPolicy: referrer }));
-const report = createTransitionReporter<Transitions>(() => transition);
-defineSlots<{ fallback?(state: { snapshot: ImageSnapshot | undefined }): unknown }>();
+defineOptions({ inheritAttrs: false })
+type Transitions = { status: ImageLoadStatusTransitionContext }
+const { alt, referrer, transition, ...sourceProps } = defineProps<Omit<ImageSource, 'referrerPolicy'> & {
+  alt: string
+  referrer?: string
+  transition?: TransitionHandler<Transitions>
+}>()
+const source = computed<ImageSource>(() => ({ ...sourceProps, referrerPolicy: referrer }))
+const report = createTransitionReporter<Transitions>(() => transition)
+defineSlots<{ fallback?(state: { snapshot: ImageSnapshot | undefined }): unknown }>()
 
-const image = useTemplateRef<HTMLImageElement>("image");
-const { snapshot, error } = useImage({ element: image, source: () => source.value });
-const reasons = { empty: "source-cleared", loading: "loading", ready: "loaded", error: "failed" } as const;
-let status: ImageStatus = "empty";
+const image = useTemplateRef<HTMLImageElement>('image')
+const { snapshot, error } = useImage({ element: image, source: () => source.value })
+const reasons = { empty: 'source-cleared', loading: 'loading', ready: 'loaded', error: 'failed' } as const
+let status: ImageStatus = 'empty'
 watch([snapshot, error], ([state, failure]) => {
-  const current = failure ? "error" : state?.connected ? state.status : undefined;
-  if (!current || current === status) return;
-  const previous = status;
-  status = current;
+  const current = failure ? 'error' : state?.connected ? state.status : undefined
+  if (!current || current === status) return
+  const previous = status
+  status = current
   report({
-    name: "status", previous, current, reason: reasons[current],
+    name: 'status', previous, current, reason: reasons[current],
     detail: { src: state?.currentSrc || source.value.src, ...(failure && { error: failure }) },
-  });
-}, { flush: "sync" });
+  })
+}, { flush: 'sync' })
 
 function imageAttrs(attrs: Record<string, unknown>) {
-  const { class: _class, style: _style, referrerPolicy: _referrer, "referrer-policy": _referrerKebab, ...rest } = attrs;
-  return rest;
+  const { class: _class, style: _style, referrerPolicy: _referrer, 'referrer-policy': _referrerKebab, ...rest } = attrs
+  return rest
 }
 </script>
 

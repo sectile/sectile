@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/data-tree-grid-edit.vue";
+import { ref } from 'vue'
+import Example from '../sources/data-tree-grid-edit.vue'
 
-const saved = ref("");
+const saved = ref('')
 </script>
 
 <template>

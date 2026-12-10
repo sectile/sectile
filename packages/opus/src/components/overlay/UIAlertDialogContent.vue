@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { AlertDialogContent } from "@sectile/vue/alert-dialog";
-import type { Component } from "vue";
-import DialogLayout from "./DialogLayout.vue";
-import { overlayPanelRecipe } from "./overlay-panel.style";
-import { withOverlayContentSlot } from "./overlay-content-slot";
+import { AlertDialogContent } from '@sectile/vue/alert-dialog'
+import type { Component } from 'vue'
+import DialogLayout from './DialogLayout.vue'
+import { overlayPanelRecipe } from './overlay-panel.style'
+import { withOverlayContentSlot } from './overlay-content-slot'
 
-const Content = withOverlayContentSlot(AlertDialogContent);
+const Content = withOverlayContentSlot(AlertDialogContent)
 
-const { as, asChild } = defineProps<{ as?: string | Component; asChild?: boolean }>();
+const { as, asChild } = defineProps<{ as?: string | Component; asChild?: boolean }>()
 defineSlots<{
-  default?(): unknown;
-  "footer-leading"?(): unknown;
-  actions?(): unknown;
-}>();
+  default?(): unknown
+  'footer-leading'?(): unknown
+  actions?(): unknown
+}>()
 </script>
 
 <template>

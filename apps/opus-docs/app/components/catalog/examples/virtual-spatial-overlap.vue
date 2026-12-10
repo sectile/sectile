@@ -1,9 +1,9 @@
 <script setup lang="ts">
 
 const nodes = [
-  { id: "정류장", x: 16, y: 16, width: 132, height: 48, z: 2 },
-  { id: "광장", x: 90, y: 42, width: 138, height: 48, z: 1 },
-];
+  { id: '정류장', x: 16, y: 16, width: 132, height: 48, z: 2 },
+  { id: '광장', x: 90, y: 42, width: 138, height: 48, z: 1 },
+]
 </script>
 
 <template>

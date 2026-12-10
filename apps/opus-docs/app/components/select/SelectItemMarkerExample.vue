@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
 const options = [
-  { value: "review", label: "검토 중", color: "var(--ui-color-warning)" },
-  { value: "ready", label: "준비 완료", color: "var(--ui-color-success)" },
-];
+  { value: 'review', label: '검토 중', color: 'var(--ui-color-warning)' },
+  { value: 'ready', label: '준비 완료', color: 'var(--ui-color-success)' },
+]
 
-const selected = ref<string | null>("review");
-const colorFor = (value: string) => options.find(option => option.value === value)?.color;
+const selected = ref<string | null>('review')
+const colorFor = (value: string) => options.find(option => option.value === value)?.color
 </script>
 
 <template>

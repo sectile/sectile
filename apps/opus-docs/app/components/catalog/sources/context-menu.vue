@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { Star } from "@lucide/vue";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { Star } from '@lucide/vue'
+import { ref } from 'vue'
 
-const items = ["첫 번째 항목", "두 번째 항목"];
+const items = ['첫 번째 항목', '두 번째 항목']
 
-const commands = [{ id: "mark", parentID: null }];
-const marked = ref(new Set<string>());
-const status = defineModel<string>("status", { default: "실행한 명령 없음" });
+const commands = [{ id: 'mark', parentID: null }]
+const marked = ref(new Set<string>())
+const status = defineModel<string>('status', { default: '실행한 명령 없음' })
 
 function itemHandlers(item: string) {
-  return defineComponentHandlers("ContextMenu", {
+  return defineComponentHandlers('ContextMenu', {
     invoke({ value }) {
-      if (value !== "mark") return;
-      const removed = marked.value.delete(item);
-      if (!removed) marked.value.add(item);
-      status.value = `${item}의 표시 ${removed ? "해제" : "추가"}`;
+      if (value !== 'mark') return
+      const removed = marked.value.delete(item)
+      if (!removed) marked.value.add(item)
+      status.value = `${item}의 표시 ${removed ? '해제' : '추가'}`
     },
-  });
+  })
 }
 </script>
 

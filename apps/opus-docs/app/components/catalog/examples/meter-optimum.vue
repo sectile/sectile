@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/meter-optimum.vue";
+import { ref } from 'vue'
+import Example from '../sources/meter-optimum.vue'
 
-const outsideOptimum = ref(false);
+const outsideOptimum = ref(false)
 </script>
 
 <template>

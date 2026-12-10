@@ -1,65 +1,65 @@
 <script setup lang="ts">
-import { GripVertical, X } from "@lucide/vue";
-import { computed, nextTick } from "vue";
-import { defineComponentHandlers } from "../../component-handlers";
+import { GripVertical, X } from '@lucide/vue'
+import { computed, nextTick } from 'vue'
+import { defineComponentHandlers } from '../../component-handlers'
 import {
   UIReorderFeedback,
   UIReorderGroup,
   UISequenceReorder,
   UISequenceReorderHandle,
   UISequenceReorderItem,
-} from "../reorder/reorder";
-import UITagChip from "./UITagChip.vue";
+} from '../reorder/reorder'
+import UITagChip from './UITagChip.vue'
 
 const props = defineProps<{
-  value: readonly string[];
-  readonly: boolean;
-  reorderable: boolean;
-}>();
-const emit = defineEmits<{ reorder: [value: readonly string[]] }>();
-defineSlots<{ icon?(state: { tag: string }): unknown }>();
+  value: readonly string[]
+  readonly: boolean
+  reorderable: boolean
+}>()
+const emit = defineEmits<{ reorder: [value: readonly string[]] }>()
+defineSlots<{ icon?(state: { tag: string }): unknown }>()
 
 const tags = computed(() => {
-  const occurrences = new Map<string, number>();
+  const occurrences = new Map<string, number>()
   return props.value.map((text, index) => {
-    const occurrence = occurrences.get(text) ?? 0;
-    occurrences.set(text, occurrence + 1);
-    return { id: JSON.stringify([text, occurrence]), text, index };
-  });
-});
-const ids = computed(() => tags.value.map(({ id }) => id));
-const textById = computed(() => new Map(tags.value.map(({ id, text }) => [id, text])));
+    const occurrence = occurrences.get(text) ?? 0
+    occurrences.set(text, occurrence + 1)
+    return { id: JSON.stringify([text, occurrence]), text, index }
+  })
+})
+const ids = computed(() => tags.value.map(({ id }) => id))
+const textById = computed(() => new Map(tags.value.map(({ id, text }) => [id, text])))
 
 function isolateReorderArrows(event: KeyboardEvent) {
-  const target = event.target;
-  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  const target = event.target
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
   // The tags input also owns horizontal arrows for navigating its delete buttons.
-  if (target instanceof Element && (target.matches(".ui-tags-input__chip") || target.closest(".ui-tags-input__handle"))) {
-    event.stopPropagation();
+  if (target instanceof Element && (target.matches('.ui-tags-input__chip') || target.closest('.ui-tags-input__handle'))) {
+    event.stopPropagation()
   }
 }
 
 const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
-  async "update:items"(order) {
-    const next = order.map(id => textById.value.get(id));
-    if (!next.every(tag => tag !== undefined)) return;
+  async 'update:items'(order) {
+    const next = order.map(id => textById.value.get(id))
+    if (!next.every(tag => tag !== undefined)) return
 
-    const activeElement = document.activeElement;
-    const handle = activeElement?.matches(".ui-tags-input__chip")
-      ? activeElement.querySelector(".ui-tags-input__handle")
-      : activeElement;
-    const sorter = handle?.closest(".ui-tags-input__sorter");
-    emit("reorder", next);
-    if (!(handle instanceof HTMLElement) || !sorter || !handle.matches(".ui-tags-input__handle")) return;
+    const activeElement = document.activeElement
+    const handle = activeElement?.matches('.ui-tags-input__chip')
+      ? activeElement.querySelector('.ui-tags-input__handle')
+      : activeElement
+    const sorter = handle?.closest('.ui-tags-input__sorter')
+    emit('reorder', next)
+    if (!(handle instanceof HTMLElement) || !sorter || !handle.matches('.ui-tags-input__handle')) return
 
     // Updating the tag indexes also refreshes Sectile's delete-button focus.
-    await nextTick();
-    const active = handle.ownerDocument.activeElement;
+    await nextTick()
+    const active = handle.ownerDocument.activeElement
     if (handle.isConnected && (active === handle.ownerDocument.body || sorter.contains(active))) {
-      handle.focus({ preventScroll: true });
+      handle.focus({ preventScroll: true })
     }
   },
-});
+})
 </script>
 
 <template>

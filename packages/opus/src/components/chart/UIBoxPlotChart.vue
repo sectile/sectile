@@ -1,23 +1,23 @@
 <script setup lang="ts" generic="Datum extends object">
-import { tryResolveChartBoxSummary, type ChartBoxSummary } from "@sectile/chart/contract";
-import { ChartBoxPlot, ChartCartesian, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
-import type { ChartAxisOptions, ChartCategoryField, FieldOf } from "./cartesian-series";
-import { chartCategory, chartFieldValue, chartRowLabel, useChartRows, type ChartRowsProps, type ChartTooltipSlots } from "./chart-data";
-import UIDataChartFrame from "./UIDataChartFrame.vue";
+import { tryResolveChartBoxSummary, type ChartBoxSummary } from '@sectile/chart/contract'
+import { ChartBoxPlot, ChartCartesian, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
+import type { ChartAxisOptions, ChartCategoryField, FieldOf } from './cartesian-series'
+import { chartCategory, chartFieldValue, chartRowLabel, useChartRows, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import UIDataChartFrame from './UIDataChartFrame.vue'
 
-const props = withDefaults(defineProps<ChartRowsProps<Datum, "box" | "line" | "point"> & {
-  category?: ChartCategoryField<NoInfer<Datum>>;
-  summary?: FieldOf<NoInfer<Datum>, ChartBoxSummary>;
-  categoryAxis?: ChartAxisOptions;
-  valueAxis?: ChartAxisOptions;
-}>(), { tooltip: true });
-defineSlots<ChartTooltipSlots>();
+const props = withDefaults(defineProps<ChartRowsProps<Datum, 'box' | 'line' | 'point'> & {
+  category?: ChartCategoryField<NoInfer<Datum>>
+  summary?: FieldOf<NoInfer<Datum>, ChartBoxSummary>
+  categoryAxis?: ChartAxisOptions
+  valueAxis?: ChartAxisOptions
+}>(), { tooltip: true })
+defineSlots<ChartTooltipSlots>()
 
 const { rows, datumLabel } = useChartRows(props, row => {
-  const category = chartFieldValue(row, props.category ?? "category");
-  const summary = tryResolveChartBoxSummary({ summary: chartFieldValue(row, props.summary ?? "summary") });
-  if (chartCategory(category) && summary.ok) return { category, summary: summary.value };
-}, ({ category, summary }) => chartRowLabel(category, ...summary));
+  const category = chartFieldValue(row, props.category ?? 'category')
+  const summary = tryResolveChartBoxSummary({ summary: chartFieldValue(row, props.summary ?? 'summary') })
+  if (chartCategory(category) && summary.ok) return { category, summary: summary.value }
+}, ({ category, summary }) => chartRowLabel(category, ...summary))
 </script>
 
 <template>

@@ -1,43 +1,43 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Move } from "@lucide/vue";
-import { ref, useId, useTemplateRef } from "vue";
-import { defineComponentHandlers } from "../../component-handlers";
-import UIButton from "../button/UIButton.vue";
-import { useMovableOverlay, type OverlayMovePoint } from "./overlay-drag-position";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Move } from '@lucide/vue'
+import { ref, useId, useTemplateRef } from 'vue'
+import { defineComponentHandlers } from '../../component-handlers'
+import UIButton from '../button/UIButton.vue'
+import { useMovableOverlay, type OverlayMovePoint } from './overlay-drag-position'
 
 const props = withDefaults(defineProps<{
-  layout?: HTMLElement | null;
-  label?: string;
-  savedPosition?: OverlayMovePoint;
-  takeOffset: () => { x: number; y: number };
-}>(), { label: "패널 이동" });
-const expanded = ref(false);
-const id = useId();
-const controls = useTemplateRef<HTMLElement>("controls");
-const move = useMovableOverlay(() => props.layout, () => expanded.value ? controls.value : null, props.takeOffset, () => props.savedPosition);
+  layout?: HTMLElement | null
+  label?: string
+  savedPosition?: OverlayMovePoint
+  takeOffset: () => { x: number; y: number }
+}>(), { label: '패널 이동' })
+const expanded = ref(false)
+const id = useId()
+const controls = useTemplateRef<HTMLElement>('controls')
+const move = useMovableOverlay(() => props.layout, () => expanded.value ? controls.value : null, props.takeOffset, () => props.savedPosition)
 const steps = [
-  { x: -16, y: 0, icon: ArrowLeft, label: "왼쪽으로 이동" },
-  { x: 16, y: 0, icon: ArrowRight, label: "오른쪽으로 이동" },
-  { x: 0, y: -16, icon: ArrowUp, label: "위로 이동" },
-  { x: 0, y: 16, icon: ArrowDown, label: "아래로 이동" },
-];
+  { x: -16, y: 0, icon: ArrowLeft, label: '왼쪽으로 이동' },
+  { x: 16, y: 0, icon: ArrowRight, label: '오른쪽으로 이동' },
+  { x: 0, y: -16, icon: ArrowUp, label: '위로 이동' },
+  { x: 0, y: 16, icon: ArrowDown, label: '아래로 이동' },
+]
 
 const toggleHandlers = defineComponentHandlers(UIButton, {
   click(event) {
-    if (move.acceptClick(event)) expanded.value = !expanded.value;
+    if (move.acceptClick(event)) expanded.value = !expanded.value
   },
-});
+})
 
 function closeControls(event: KeyboardEvent) {
-  if (!expanded.value) return;
-  expanded.value = false;
-  event.stopPropagation();
-  move.handle.value?.querySelector("button")?.focus();
+  if (!expanded.value) return
+  expanded.value = false
+  event.stopPropagation()
+  move.handle.value?.querySelector('button')?.focus()
 }
 
 function leaveControls(event: FocusEvent) {
-  if (event.relatedTarget instanceof Node && controls.value?.contains(event.relatedTarget)) return;
-  expanded.value = false;
+  if (event.relatedTarget instanceof Node && controls.value?.contains(event.relatedTarget)) return
+  expanded.value = false
 }
 </script>
 

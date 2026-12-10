@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./RequiredFieldExampleDemo.vue";
-import source from "./RequiredFieldExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './RequiredFieldExampleDemo.vue'
+import source from './RequiredFieldExampleDemo.vue?example-code&raw'
 
-const submitted = ref(false);
+const submitted = ref(false)
 </script>
 
 <template>

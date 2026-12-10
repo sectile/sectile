@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const closeOnOutside = defineModel<boolean>("closeOnOutside", { default: false });
+const closeOnOutside = defineModel<boolean>('closeOnOutside', { default: false })
 </script>
 
 <template>

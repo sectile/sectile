@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Pin, PinOff } from "@lucide/vue";
-import { ref } from "vue";
+import { Pin, PinOff } from '@lucide/vue'
+import { ref } from 'vue'
 
-const pinned = ref(false);
+const pinned = ref(false)
 </script>
 
 <template>

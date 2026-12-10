@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { useTemporalDisplay, type DateValue } from "@sectile/opus";
-import { ref } from "vue";
-import Example from "../sources/range-calendar-bounds.vue";
+import { useTemporalDisplay, type DateValue } from '@sectile/opus'
+import { ref } from 'vue'
+import Example from '../sources/range-calendar-bounds.vue'
 
-const range = ref<{ start: DateValue; end: DateValue } | null>(null);
+const range = ref<{ start: DateValue; end: DateValue } | null>(null)
 
-const display = useTemporalDisplay();
+const display = useTemporalDisplay()
 </script>
 
 <template>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
-import Example, { maxTags } from "../sources/tags-input-limit.vue";
+import { shallowRef } from 'vue'
+import Example, { maxTags } from '../sources/tags-input-limit.vue'
 
-const topics = shallowRef<readonly string[]>(["기획"]);
+const topics = shallowRef<readonly string[]>(['기획'])
 </script>
 
 <template>

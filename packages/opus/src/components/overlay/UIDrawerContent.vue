@@ -1,22 +1,22 @@
 <script setup lang="ts">
-import { DrawerClose, DrawerContent, type DrawerPartProps } from "@sectile/vue/drawer";
-import DialogLayout from "./DialogLayout.vue";
-import OverlayPanelClose from "./OverlayPanelClose.vue";
-import { overlayPanelRecipe } from "./overlay-panel.style";
-import { withOverlayContentSlot } from "./overlay-content-slot";
+import { DrawerClose, DrawerContent, type DrawerPartProps } from '@sectile/vue/drawer'
+import DialogLayout from './DialogLayout.vue'
+import OverlayPanelClose from './OverlayPanelClose.vue'
+import { overlayPanelRecipe } from './overlay-panel.style'
+import { withOverlayContentSlot } from './overlay-content-slot'
 
-const Content = withOverlayContentSlot(DrawerContent);
+const Content = withOverlayContentSlot(DrawerContent)
 
-const { as, asChild, showClose = true, closeLabel = "닫기" } = defineProps<DrawerPartProps & {
-  showClose?: boolean;
-  closeLabel?: string;
-}>();
+const { as, asChild, showClose = true, closeLabel = '닫기' } = defineProps<DrawerPartProps & {
+  showClose?: boolean
+  closeLabel?: string
+}>()
 
 defineSlots<{
-  default?(): unknown;
-  "footer-leading"?(): unknown;
-  actions?(): unknown;
-}>();
+  default?(): unknown
+  'footer-leading'?(): unknown
+  actions?(): unknown
+}>()
 </script>
 
 <template>

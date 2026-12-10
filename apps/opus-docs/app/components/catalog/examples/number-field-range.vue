@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/number-field-range.vue";
+import { ref } from 'vue'
+import Example from '../sources/number-field-range.vue'
 
-const value = ref<string | null>("50");
+const value = ref<string | null>('50')
 </script>
 
 <template>

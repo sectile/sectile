@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { Heart } from "@lucide/vue";
-import { ref } from "vue";
+import { Heart } from '@lucide/vue'
+import { ref } from 'vue'
 
-const scores = ["1", "2", "3", "4", "5"];
+const scores = ['1', '2', '3', '4', '5']
 
-const rating = ref("3");
+const rating = ref('3')
 </script>
 
 <template>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/virtual-spatial-schedule.vue";
+import { ref } from 'vue'
+import Example from '../sources/virtual-spatial-schedule.vue'
 
-const delayed = ref(false);
+const delayed = ref(false)
 </script>
 
 <template>

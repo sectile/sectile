@@ -1,28 +1,28 @@
 <script lang="ts">
 const channels = [
-  { id: "search", name: "검색", count: 325 },
-  { id: "direct", name: "직접 방문", count: 232 },
-  { id: "ads", name: "광고", count: 158 },
-  { id: "newsletter", name: "뉴스레터", count: 116 },
-  { id: "referral", name: "추천", count: 101 },
-  { id: "social", name: "소셜", count: 68 },
-];
+  { id: 'search', name: '검색', count: 325 },
+  { id: 'direct', name: '직접 방문', count: 232 },
+  { id: 'ads', name: '광고', count: 158 },
+  { id: 'newsletter', name: '뉴스레터', count: 116 },
+  { id: 'referral', name: '추천', count: 101 },
+  { id: 'social', name: '소셜', count: 68 },
+]
 
-export const channelCount = channels.length;
-export const totalVisits = channels.reduce((sum, channel) => sum + channel.count, 0);
+export const channelCount = channels.length
+export const totalVisits = channels.reduce((sum, channel) => sum + channel.count, 0)
 
 export function groupChannels(limit: number) {
-  if (limit >= channels.length) return channels;
-  const other = channels.slice(limit).reduce((sum, channel) => sum + channel.count, 0);
-  return [...channels.slice(0, limit), { id: "other", name: "기타", count: other }];
+  if (limit >= channels.length) return channels
+  const other = channels.slice(limit).reduce((sum, channel) => sum + channel.count, 0)
+  return [...channels.slice(0, limit), { id: 'other', name: '기타', count: other }]
 }
 </script>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
-const { limit = 3 } = defineProps<{ limit?: number }>();
-const groups = computed(() => groupChannels(limit));
+const { limit = 3 } = defineProps<{ limit?: number }>()
+const groups = computed(() => groupChannels(limit))
 </script>
 
 <template>

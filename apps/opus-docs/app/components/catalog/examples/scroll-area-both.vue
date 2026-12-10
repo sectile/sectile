@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
+import { computed, useTemplateRef } from 'vue'
 
-const corner = useTemplateRef("corner");
-const sticky = computed(() => [corner.value]);
+const corner = useTemplateRef('corner')
+const sticky = computed(() => [corner.value])
 
-const rooms = ["회의실 A", "회의실 B", "회의실 C", "스튜디오", "편집실", "프로젝트룸", "세미나실", "라운지"];
-const times = ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00"];
-const bookings = ["주간 회의", "시안 리뷰", "인터뷰", "자료 촬영", "편집 점검", "협력사 미팅", "제품 교육", "운영 회고"];
+const rooms = ['회의실 A', '회의실 B', '회의실 C', '스튜디오', '편집실', '프로젝트룸', '세미나실', '라운지']
+const times = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00']
+const bookings = ['주간 회의', '시안 리뷰', '인터뷰', '자료 촬영', '편집 점검', '협력사 미팅', '제품 교육', '운영 회고']
 
 function getBooking(timeIndex: number, roomIndex: number) {
-  return (timeIndex + roomIndex * 2) % 5 < 2 ? bookings[(timeIndex * 2 + roomIndex) % bookings.length] : undefined;
+  return (timeIndex + roomIndex * 2) % 5 < 2 ? bookings[(timeIndex * 2 + roomIndex) % bookings.length] : undefined
 }
 </script>
 

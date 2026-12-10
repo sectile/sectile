@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { Input, useShortcuts, type ActionBinding } from "@sectile/opus";
-import { useTemplateRef } from "vue";
+import { Input, useShortcuts, type ActionBinding } from '@sectile/opus'
+import { useTemplateRef } from 'vue'
 
 const { draft, save } = defineProps<{
-  draft: { title: string };
-  save: ActionBinding;
-}>();
+  draft: { title: string }
+  save: ActionBinding
+}>()
 
-const editor = useTemplateRef<HTMLDivElement>("editor");
-useShortcuts({ "Mod+Code:KeyS": { allowInEditable: true, handler: () => save.invoke() } }, { target: editor });
+const editor = useTemplateRef<HTMLDivElement>('editor')
+useShortcuts({ 'Mod+Code:KeyS': { allowInEditable: true, handler: () => save.invoke() } }, { target: editor })
 </script>
 
 <template>

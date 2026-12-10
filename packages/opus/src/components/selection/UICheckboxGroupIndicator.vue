@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { CheckboxGroupIndicator } from "@sectile/vue/checkbox-group";
-import type { CheckboxSlotProps } from "@sectile/vue/checkbox";
-import type { PrimitiveAs } from "@sectile/vue/primitive";
-import UICheckboxBox from "./UICheckboxBox.vue";
+import { CheckboxGroupIndicator } from '@sectile/vue/checkbox-group'
+import type { CheckboxSlotProps } from '@sectile/vue/checkbox'
+import type { PrimitiveAs } from '@sectile/vue/primitive'
+import UICheckboxBox from './UICheckboxBox.vue'
 
 const { as, asChild, forcePresent = undefined } = defineProps<{
-  as?: PrimitiveAs;
-  asChild?: boolean;
-  forcePresent?: boolean;
-}>();
-defineSlots<{ default?(state: CheckboxSlotProps): unknown }>();
+  as?: PrimitiveAs
+  asChild?: boolean
+  forcePresent?: boolean
+}>()
+defineSlots<{ default?(state: CheckboxSlotProps): unknown }>()
 </script>
 
 <template>

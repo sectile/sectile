@@ -1,18 +1,18 @@
 <script lang="ts">
 export const locales = [
-  { value: "ko-KR-u-hc-h23", label: "한국어 (24시간제)" },
-  { value: "en-US-u-hc-h12", label: "미국 영어 (12시간제)" },
-] as const;
+  { value: 'ko-KR-u-hc-h23', label: '한국어 (24시간제)' },
+  { value: 'en-US-u-hc-h12', label: '미국 영어 (12시간제)' },
+] as const
 </script>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const { locale = locales[0].value } = defineProps<{ locale?: string | null }>();
+const { locale = locales[0].value } = defineProps<{ locale?: string | null }>()
 
-const date = ref({ year: 2026, month: 8, day: 22 });
+const date = ref({ year: 2026, month: 8, day: 22 })
 
-const time = ref({ hour: 17, minute: 30, second: 0, millisecond: 0 });
+const time = ref({ hour: 17, minute: 30, second: 0, millisecond: 0 })
 </script>
 
 <template>

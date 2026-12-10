@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/virtual-list-chat.vue";
+import { ref } from 'vue'
+import Example from '../sources/virtual-list-chat.vue'
 
-const atLatest = ref(false);
+const atLatest = ref(false)
 
-const unread = ref(0);
+const unread = ref(0)
 </script>
 
 <template>

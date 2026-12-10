@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import { ChevronRight } from "@lucide/vue";
+import { ChevronRight } from '@lucide/vue'
 
-const headers = ["서비스", "담당 팀", "상태"];
+const headers = ['서비스', '담당 팀', '상태']
 const services = [
-  { id: "platform", parentID: null, name: "제품 플랫폼", owner: "플랫폼", status: "운영 중" },
-  { id: "search", parentID: "platform", name: "문서 검색", owner: "서비스", status: "점검 중" },
-  { id: "api", parentID: "platform", name: "공개 API", owner: "서버", status: "운영 중" },
-  { id: "support", parentID: null, name: "지원 센터", owner: "운영", status: "운영 중" },
-];
+  { id: 'platform', parentID: null, name: '제품 플랫폼', owner: '플랫폼', status: '운영 중' },
+  { id: 'search', parentID: 'platform', name: '문서 검색', owner: '서비스', status: '점검 중' },
+  { id: 'api', parentID: 'platform', name: '공개 API', owner: '서버', status: '운영 중' },
+  { id: 'support', parentID: null, name: '지원 센터', owner: '운영', status: '운영 중' },
+]
 const rows = services.map(({ id, parentID }) => ({
   id, parentID, cells: [`${id}-name`, `${id}-owner`, `${id}-status`],
-}));
+}))
 const values = new Map(services.flatMap<[string, string]>(({ id, name, owner, status }) => [
   [`${id}-name`, name], [`${id}-owner`, owner], [`${id}-status`, status],
-]));
+]))
 </script>
 
 <template>

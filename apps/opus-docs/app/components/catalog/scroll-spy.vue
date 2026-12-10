@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
+import { computed, useTemplateRef } from 'vue'
 
 const chapters = [
-  { id: "request", title: "요청 접수", text: "변경 요청과 검토 기한을 기록합니다." },
-  { id: "review", title: "담당자 검토", text: "변경 범위와 필요한 검증을 확인합니다." },
-  { id: "approval", title: "승인과 반영", text: "승인 후 변경사항을 반영하고 결과를 공유합니다." },
-];
-const viewport = useTemplateRef<HTMLElement>("viewport");
-const headings = useTemplateRef<HTMLElement[]>("heading");
+  { id: 'request', title: '요청 접수', text: '변경 요청과 검토 기한을 기록합니다.' },
+  { id: 'review', title: '담당자 검토', text: '변경 범위와 필요한 검증을 확인합니다.' },
+  { id: 'approval', title: '승인과 반영', text: '승인 후 변경사항을 반영하고 결과를 공유합니다.' },
+]
+const viewport = useTemplateRef<HTMLElement>('viewport')
+const headings = useTemplateRef<HTMLElement[]>('heading')
 const sections = computed(() => chapters.flatMap(chapter => {
-  const element = headings.value?.find(heading => heading.dataset.chapter === chapter.id);
-  return element ? [{ id: chapter.id, element }] : [];
-}));
+  const element = headings.value?.find(heading => heading.dataset.chapter === chapter.id)
+  return element ? [{ id: chapter.id, element }] : []
+}))
 </script>
 
 <template>

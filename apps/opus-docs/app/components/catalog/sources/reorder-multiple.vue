@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { GripVertical } from "@lucide/vue";
-import { ref } from "vue";
+import { GripVertical } from '@lucide/vue'
+import { ref } from 'vue'
 
-const items = ref<readonly string[]>(["제품 소개", "배송 안내", "이용 방법", "반품 안내"]);
+const items = ref<readonly string[]>(['제품 소개', '배송 안내', '이용 방법', '반품 안내'])
 
-const selected = defineModel<readonly string[]>("selected", { default: () => [] });
+const selected = defineModel<readonly string[]>('selected', { default: () => [] })
 </script>
 
 <template>

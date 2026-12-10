@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/virtual-grid-jump.vue";
+import { ref } from 'vue'
+import Example from '../sources/virtual-grid-jump.vue'
 
-const firstVisible = ref<string | number>();
+const firstVisible = ref<string | number>()
 </script>
 
 <template>

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import Example, { drafts } from "./sources/confirm-provider.vue";
+import { computed } from 'vue'
+import Example, { drafts } from './sources/confirm-provider.vue'
 
-const removedIDs = defineModel<readonly string[]>("removedIDs", { default: () => [] });
+const removedIDs = defineModel<readonly string[]>('removedIDs', { default: () => [] })
 
-const rows = computed(() => drafts.filter(draft => !removedIDs.value.includes(draft)));
+const rows = computed(() => drafts.filter(draft => !removedIDs.value.includes(draft)))
 </script>
 
 <template>

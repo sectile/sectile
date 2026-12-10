@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import WindowSplitterExample from "../catalog/window-splitter.vue";
+import WindowSplitterExample from '../catalog/window-splitter.vue'
 </script>
 
 <template>

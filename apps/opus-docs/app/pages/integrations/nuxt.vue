@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import autoImportExample from "../../../examples/installation/src/App.vue?example-source&raw";
-import appButtonExample from "../../../examples/installation/custom/src/App.vue?example-source&raw";
-import nuxtConfig from "../../../examples/installation/nuxt.config.ts?example-source&raw";
-import nuxtAppConfig from "../../../examples/installation/custom/nuxt.config.ts?example-source&raw";
-import nuxtStyleConfig from "../../../examples/installation/styles/nuxt.config.ts?example-source&raw";
-import preferenceCookie from "../../../examples/preferences/usePreferenceCookie.ts?example-source&raw";
-import nuxtPreferenceExample from "../../../examples/preferences/NuxtPreferenceExample.vue?example-source&raw";
+import autoImportExample from '../../../examples/installation/src/App.vue?example-source&raw'
+import appButtonExample from '../../../examples/installation/custom/src/App.vue?example-source&raw'
+import nuxtConfig from '../../../examples/installation/nuxt.config.ts?example-source&raw'
+import nuxtAppConfig from '../../../examples/installation/custom/nuxt.config.ts?example-source&raw'
+import nuxtStyleConfig from '../../../examples/installation/styles/nuxt.config.ts?example-source&raw'
+import preferenceCookie from '../../../examples/preferences/usePreferenceCookie.ts?example-source&raw'
+import nuxtPreferenceExample from '../../../examples/preferences/NuxtPreferenceExample.vue?example-source&raw'
 </script>
 
 <template>

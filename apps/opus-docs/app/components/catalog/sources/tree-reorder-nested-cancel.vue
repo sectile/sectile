@@ -1,10 +1,10 @@
 <script setup lang="ts">
-const nodes = defineModel<readonly { id: string; parentID: string | null }[]>("nodes", { default: () => [
-  { id: "디자인", parentID: null },
-  { id: "공통 스타일", parentID: "디자인" },
-  { id: "색상", parentID: "공통 스타일" },
-  { id: "아이콘", parentID: "디자인" },
-] });
+const nodes = defineModel<readonly { id: string; parentID: string | null }[]>('nodes', { default: () => [
+  { id: '디자인', parentID: null },
+  { id: '공통 스타일', parentID: '디자인' },
+  { id: '색상', parentID: '공통 스타일' },
+  { id: '아이콘', parentID: '디자인' },
+] })
 </script>
 
 <template>

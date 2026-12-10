@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { File, Folder } from "@lucide/vue";
-import { ref } from "vue";
+import { File, Folder } from '@lucide/vue'
+import { ref } from 'vue'
 
-const items = [{ id: "file", label: "파일", icon: File }, { id: "folder", label: "폴더", icon: Folder }];
-const selection = ref("file");
+const items = [{ id: 'file', label: '파일', icon: File }, { id: 'folder', label: '폴더', icon: Folder }]
+const selection = ref('file')
 </script>
 
 <template>

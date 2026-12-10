@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./sources/menubar.vue";
+import { ref } from 'vue'
+import Example from './sources/menubar.vue'
 
-const savedTitle = ref("팀 주간 회의");
+const savedTitle = ref('팀 주간 회의')
 </script>
 
 <template>

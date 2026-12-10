@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import { createChartData } from "@sectile/opus";
-import { computed } from "vue";
+import { createChartData } from '@sectile/opus'
+import { computed } from 'vue'
 
-const { step = 0 } = defineProps<{ step?: number }>();
-const chart = computed(() => createChartData("waterfall", {
+const { step = 0 } = defineProps<{ step?: number }>()
+const chart = computed(() => createChartData('waterfall', {
   data: [
     ...[
-      { id: "revenue", category: "후원금", delta: 55 },
-      { id: "venue", category: "대관료", delta: -22 },
-      { id: "contract", category: "외주비", delta: -41 },
-      { id: "event", category: "행사비", delta: -32 },
+      { id: 'revenue', category: '후원금', delta: 55 },
+      { id: 'venue', category: '대관료', delta: -22 },
+      { id: 'contract', category: '외주비', delta: -41 },
+      { id: 'event', category: '행사비', delta: -32 },
     ].slice(0, 4 - step),
-    { id: "closing", category: "마감 잔액", role: "total" as const },
+    { id: 'closing', category: '마감 잔액', role: 'total' as const },
   ],
-}));
+}))
 </script>
 
 <template>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { useId } from "vue";
+import { useId } from 'vue'
 
-const outer = useId();
-const inner = useId();
+const outer = useId()
+const inner = useId()
 </script>
 
 <template>

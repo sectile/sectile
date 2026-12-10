@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { Maximize2 } from "@lucide/vue";
-import { layoutGuidePreview } from "~/data/guide-previews";
-import { layoutExamples } from "~/data/layout-examples";
-import DocsGuideCard from "../guide-index/DocsGuideCard.vue";
+import { Maximize2 } from '@lucide/vue'
+import { layoutGuidePreview } from '~/data/guide-previews'
+import { layoutExamples } from '~/data/layout-examples'
+import DocsGuideCard from '../guide-index/DocsGuideCard.vue'
 
-defineProps<{ layout: "dashboard" | "workspace" }>();
+defineProps<{ layout: 'dashboard' | 'workspace' }>()
 </script>
 
 <template>

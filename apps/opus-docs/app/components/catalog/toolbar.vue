@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example from "./sources/toolbar.vue";
+import Example from './sources/toolbar.vue'
 </script>
 
 <template>

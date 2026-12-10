@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ compact?: boolean }>();
+defineProps<{ compact?: boolean }>()
 </script>
 
 <template>

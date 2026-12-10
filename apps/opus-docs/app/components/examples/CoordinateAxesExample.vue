@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { size, unit } from "./CoordinateAxesExampleDemo.vue";
-import source from "./CoordinateAxesExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example, { size, unit } from './CoordinateAxesExampleDemo.vue'
+import source from './CoordinateAxesExampleDemo.vue?example-code&raw'
 
-const projections = [{ value: "orthographic", label: "정투영" }, { value: "perspective", label: "원근 투영" }];
+const projections = [{ value: 'orthographic', label: '정투영' }, { value: 'perspective', label: '원근 투영' }]
 
-const viewpoints = [{ value: "diagonal", label: "비스듬히 보기" }, { value: "raised", label: "높은 위치에서 보기" }];
+const viewpoints = [{ value: 'diagonal', label: '비스듬히 보기' }, { value: 'raised', label: '높은 위치에서 보기' }]
 
-const projection = ref<string | null>("orthographic");
+const projection = ref<string | null>('orthographic')
 
-const viewpoint = ref<string | null>("diagonal");
+const viewpoint = ref<string | null>('diagonal')
 </script>
 
 <template>

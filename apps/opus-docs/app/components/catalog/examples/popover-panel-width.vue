@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/popover-panel-width.vue";
+import { ref } from 'vue'
+import Example from '../sources/popover-panel-width.vue'
 
-const fixedWidth = ref(false);
-const submitted = ref("");
+const fixedWidth = ref(false)
+const submitted = ref('')
 </script>
 
 <template>

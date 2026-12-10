@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { positions } from "../sources/toast-positions.vue";
+import { ref } from 'vue'
+import Example, { positions } from '../sources/toast-positions.vue'
 
-const selected = ref<string | null>("bottom-end");
+const selected = ref<string | null>('bottom-end')
 </script>
 
 <template>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/number-field-decimal.vue";
+import { ref } from 'vue'
+import Example from '../sources/number-field-decimal.vue'
 
-const value = ref<string | null>("12.5");
+const value = ref<string | null>('12.5')
 </script>
 
 <template>

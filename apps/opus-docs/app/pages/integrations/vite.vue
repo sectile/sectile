@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import autoImportExample from "../../../examples/installation/src/App.vue?example-source&raw";
-import appButtonExample from "../../../examples/installation/custom/src/App.vue?example-source&raw";
-import runViteCommand from "../../../examples/installation/run-vite.sh?example-source&raw";
-import viteConfig from "../../../examples/installation/vite.config.ts?example-source&raw";
-import viteAppConfig from "../../../examples/installation/custom/vite.config.ts?example-source&raw";
-import viteStyleConfig from "../../../examples/installation/styles/vite.config.ts?example-source&raw";
-import viteTypeScriptConfig from "../../../examples/installation/tsconfig.app.json?example-source&raw";
+import autoImportExample from '../../../examples/installation/src/App.vue?example-source&raw'
+import appButtonExample from '../../../examples/installation/custom/src/App.vue?example-source&raw'
+import runViteCommand from '../../../examples/installation/run-vite.sh?example-source&raw'
+import viteConfig from '../../../examples/installation/vite.config.ts?example-source&raw'
+import viteAppConfig from '../../../examples/installation/custom/vite.config.ts?example-source&raw'
+import viteStyleConfig from '../../../examples/installation/styles/vite.config.ts?example-source&raw'
+import viteTypeScriptConfig from '../../../examples/installation/tsconfig.app.json?example-source&raw'
 </script>
 
 <template>

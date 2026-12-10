@@ -1,34 +1,34 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import { useRulerLabels } from "./ruler-labels";
-import { rulerSpacing, rulerTicks, type RulerProps } from "./ruler-options";
-import { useElementSize } from "../headless/element-size";
+import { computed, useTemplateRef } from 'vue'
+import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import { useRulerLabels } from './ruler-labels'
+import { rulerSpacing, rulerTicks, type RulerProps } from './ruler-options'
+import { useElementSize } from '../headless/element-size'
 
-const props = withDefaults(defineProps<Omit<RulerProps, "unit"> & { clipLabels?: boolean }>(), {
+const props = withDefaults(defineProps<Omit<RulerProps, 'unit'> & { clipLabels?: boolean }>(), {
   start: 0,
-  orientation: "horizontal",
-});
+  orientation: 'horizontal',
+})
 
 const rulerRecipe = defineRecipe({
-  slots: { root: { class: "ui-ruler" } },
-  variants: { axis: attributeVariants("root", ["data-orientation"], ["horizontal", "vertical"]) },
-});
+  slots: { root: { class: 'ui-ruler' } },
+  variants: { axis: attributeVariants('root', ['data-orientation'], ['horizontal', 'vertical']) },
+})
 
-const root = useTemplateRef<HTMLDivElement>("root");
-const size = useElementSize(root, () => props.step === undefined);
+const root = useTemplateRef<HTMLDivElement>('root')
+const size = useElementSize(root, () => props.step === undefined)
 const step = computed(() => {
-  if (props.step !== undefined) return props.step;
-  const length = props.orientation === "vertical" ? size.value.height : size.value.width;
-  return rulerSpacing(length / (props.end - props.start), props).step;
-});
+  if (props.step !== undefined) return props.step
+  const length = props.orientation === 'vertical' ? size.value.height : size.value.width
+  return rulerSpacing(length / (props.end - props.start), props).step
+})
 
 const ticks = computed(() => rulerTicks({ ...props, step: step.value }).map(tick => ({
   ...tick,
   position: `${tick.position * 100}%`,
   edge: props.clipLabels ? undefined : tick.edge,
-})));
-const hiddenLabels = useRulerLabels(root, ticks, () => props.orientation, () => props.clipLabels === true);
+})))
+const hiddenLabels = useRulerLabels(root, ticks, () => props.orientation, () => props.clipLabels === true)
 </script>
 
 <template>

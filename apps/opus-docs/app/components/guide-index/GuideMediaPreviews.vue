@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import beePhoto from "~/assets/guide-thumbnails/bees.webp?inline";
-import flowerPoster from "~/assets/guide-thumbnails/flower-poster.webp?inline";
-import pinkPhoto from "~/assets/guide-thumbnails/pink-flower.webp?inline";
-import purplePhoto from "~/assets/guide-thumbnails/purple-flowers.webp?inline";
-import { fileListFiles } from "~/data/file-list-files";
-import { bees, flowering, pinkFlower } from "~/data/lightbox-media";
+import beePhoto from '~/assets/guide-thumbnails/bees.webp?inline'
+import flowerPoster from '~/assets/guide-thumbnails/flower-poster.webp?inline'
+import pinkPhoto from '~/assets/guide-thumbnails/pink-flower.webp?inline'
+import purplePhoto from '~/assets/guide-thumbnails/purple-flowers.webp?inline'
+import { fileListFiles } from '~/data/file-list-files'
+import { bees, flowering, pinkFlower } from '~/data/lightbox-media'
 
-defineProps<{ slug: string }>();
+defineProps<{ slug: string }>()
 
-const thumbnailByFile: Partial<Record<string, string>> = { flowers: purplePhoto, bees: beePhoto };
-const files = fileListFiles.map(file => ({ ...file, thumbnailUrl: thumbnailByFile[file.id] ?? file.thumbnailUrl }));
+const thumbnailByFile: Partial<Record<string, string>> = { flowers: purplePhoto, bees: beePhoto }
+const files = fileListFiles.map(file => ({ ...file, thumbnailUrl: thumbnailByFile[file.id] ?? file.thumbnailUrl }))
 const media = [
   { ...pinkFlower, thumbnail: pinkPhoto },
   { ...flowering, thumbnail: flowerPoster },
   { ...bees, thumbnail: beePhoto },
-];
+]
 </script>
 
 <template>

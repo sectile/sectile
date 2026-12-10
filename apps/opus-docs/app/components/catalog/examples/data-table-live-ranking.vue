@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/data-table-live-ranking.vue";
+import { ref } from 'vue'
+import Example from '../sources/data-table-live-ranking.vue'
 
-const updateCount = ref(0);
-const running = ref(false);
-const updateRequest = ref(0);
+const updateCount = ref(0)
+const running = ref(false)
+const updateRequest = ref(0)
 </script>
 
 <template>

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ChevronRight } from "@lucide/vue";
-import { TreeSelectDisclosure, type TreeSelectDisclosureProps } from "@sectile/vue/tree-select";
-import type { TreeViewItemSlotProps } from "@sectile/vue/tree-view";
+import { ChevronRight } from '@lucide/vue'
+import { TreeSelectDisclosure, type TreeSelectDisclosureProps } from '@sectile/vue/tree-select'
+import type { TreeViewItemSlotProps } from '@sectile/vue/tree-view'
 
-const props = defineProps<TreeSelectDisclosureProps>();
-defineSlots<{ default?(state: TreeViewItemSlotProps): unknown }>();
+const props = defineProps<TreeSelectDisclosureProps>()
+defineSlots<{ default?(state: TreeViewItemSlotProps): unknown }>()
 </script>
 
 <template>

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { windowSize, formatMinute } from "../sources/chart-live-heatmap.vue";
+import { ref } from 'vue'
+import Example, { windowSize, formatMinute } from '../sources/chart-live-heatmap.vue'
 
-const minute = ref(0);
-const running = ref(false);
-const playbackRate = ref(1);
+const minute = ref(0)
+const running = ref(false)
+const playbackRate = ref(1)
 </script>
 
 <template>

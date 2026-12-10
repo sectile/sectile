@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/chart-bar-categories.vue";
+import { ref } from 'vue'
+import Example from '../sources/chart-bar-categories.vue'
 
-const monthCount = ref(4);
-const includeJuly = ref(true);
-const includeSeptember = ref(false);
+const monthCount = ref(4)
+const includeJuly = ref(true)
+const includeSeptember = ref(false)
 </script>
 
 <template>

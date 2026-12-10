@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/toast-keyboard.vue";
+import { ref } from 'vue'
+import Example from '../sources/toast-keyboard.vue'
 
-const closeOnEscape = ref(true);
+const closeOnEscape = ref(true)
 </script>
 
 <template>

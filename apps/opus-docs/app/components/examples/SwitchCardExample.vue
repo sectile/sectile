@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Bell, Mail } from "@lucide/vue";
-import { ref } from "vue";
+import { Bell, Mail } from '@lucide/vue'
+import { ref } from 'vue'
 
-const comments = ref(true);
-const weeklyEmail = ref(false);
+const comments = ref(true)
+const weeklyEmail = ref(false)
 </script>
 
 <template>

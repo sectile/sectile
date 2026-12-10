@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example from "../sources/menu-button-focus.vue";
+import Example from '../sources/menu-button-focus.vue'
 </script>
 
 <template>

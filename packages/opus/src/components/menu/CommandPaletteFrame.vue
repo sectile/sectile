@@ -1,48 +1,48 @@
 <script setup lang="ts">
-import { useTemplateRef, watch } from "vue";
-import { UIDialog, UIDialogContent, UIDialogOverlay, UIDialogPortal, UIDialogTitle, UIDialogTrigger } from "../overlay/overlay";
+import { useTemplateRef, watch } from 'vue'
+import { UIDialog, UIDialogContent, UIDialogOverlay, UIDialogPortal, UIDialogTitle, UIDialogTrigger } from '../overlay/overlay'
 
 const { open } = defineProps<{
-  dialog: boolean;
-  open: boolean;
-  title: string;
-  inputElement?: HTMLElement;
-}>();
-const emit = defineEmits<{ "update:open": [open: boolean] }>();
+  dialog: boolean
+  open: boolean
+  title: string
+  inputElement?: HTMLElement
+}>()
+const emit = defineEmits<{ 'update:open': [open: boolean] }>()
 defineSlots<{
-  default?(): unknown;
-  trigger?(): unknown;
-}>();
+  default?(): unknown
+  trigger?(): unknown
+}>()
 
-const panel = useTemplateRef<HTMLDivElement>("panel");
+const panel = useTemplateRef<HTMLDivElement>('panel')
 watch(() => open ? panel.value : null, (element, _, onCleanup) => {
-  const view = element?.ownerDocument.defaultView;
-  const viewport = view?.visualViewport;
-  if (!element || !view || !viewport) return;
+  const view = element?.ownerDocument.defaultView
+  const viewport = view?.visualViewport
+  if (!element || !view || !viewport) return
 
   const reset = () => {
-    element.style.removeProperty("--ui-command-palette-visible-height");
-    element.style.removeProperty("--ui-command-palette-visible-top");
-    element.style.removeProperty("--ui-command-palette-preferred-top");
-  };
+    element.style.removeProperty('--ui-command-palette-visible-height')
+    element.style.removeProperty('--ui-command-palette-visible-top')
+    element.style.removeProperty('--ui-command-palette-preferred-top')
+  }
 
   const fit = () => {
     // An on-screen keyboard can shrink the visible viewport without changing dvh.
-    if (viewport.scale !== 1 || viewport.height >= view.innerHeight - 1) return reset();
-    element.style.setProperty("--ui-command-palette-visible-height", `${viewport.height}px`);
-    element.style.setProperty("--ui-command-palette-visible-top", `${viewport.offsetTop}px`);
-    element.style.setProperty("--ui-command-palette-preferred-top", "0px");
-  };
+    if (viewport.scale !== 1 || viewport.height >= view.innerHeight - 1) return reset()
+    element.style.setProperty('--ui-command-palette-visible-height', `${viewport.height}px`)
+    element.style.setProperty('--ui-command-palette-visible-top', `${viewport.offsetTop}px`)
+    element.style.setProperty('--ui-command-palette-preferred-top', '0px')
+  }
 
-  fit();
-  viewport.addEventListener("resize", fit);
-  viewport.addEventListener("scroll", fit);
+  fit()
+  viewport.addEventListener('resize', fit)
+  viewport.addEventListener('scroll', fit)
   onCleanup(() => {
-    viewport.removeEventListener("resize", fit);
-    viewport.removeEventListener("scroll", fit);
-    reset();
-  });
-}, { flush: "post" });
+    viewport.removeEventListener('resize', fit)
+    viewport.removeEventListener('scroll', fit)
+    reset()
+  })
+}, { flush: 'post' })
 </script>
 
 <template>

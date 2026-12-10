@@ -4,33 +4,33 @@ import type {
   TabularRequest,
   TabularRow,
   TabularViewResponse,
-} from "@sectile/tabular";
-import type { DataSource } from "../headless/data-source.contracts";
+} from '@sectile/tabular'
+import type { DataSource } from '../headless/data-source.contracts'
 
 export interface TabularSourceResult<Row extends TabularRow = TabularRow> {
-  readonly rows: readonly Row[];
-  readonly matchingLeafCount?: number | "unknown";
-  readonly visibleRowCount?: number | "unknown";
-  readonly removedRowIDs?: TabularViewResponse["removedRowIDs"];
+  readonly rows: readonly Row[]
+  readonly matchingLeafCount?: number | 'unknown'
+  readonly visibleRowCount?: number | 'unknown'
+  readonly removedRowIDs?: TabularViewResponse['removedRowIDs']
 }
 
 export interface TabularSourceOptions<Row extends TabularRow = TabularRow> {
-  readonly columns: TabularColumnSchema["columns"];
-  readonly headers?: TabularColumnSchema["headers"];
-  readonly source: DataSource<TabularRequest, TabularSourceResult<Row>>;
+  readonly columns: TabularColumnSchema['columns']
+  readonly headers?: TabularColumnSchema['headers']
+  readonly source: DataSource<TabularRequest, TabularSourceResult<Row>>
 }
 
-function count(value: number | "unknown"): TabularCount {
-  return value === "unknown" ? { kind: "unknown" } : { kind: "known", value };
+function count(value: number | 'unknown'): TabularCount {
+  return value === 'unknown' ? { kind: 'unknown' } : { kind: 'known', value }
 }
 
-type ResponseIdentity = Pick<TabularRequest, "protocolVersion" | "requestID" | "sourceGeneration" | "queryRevision" | "expansionRevision" | "access" | "columnSchemaRevision">;
-type SourceColumns = Pick<TabularSourceOptions, "columns" | "headers">;
+type ResponseIdentity = Pick<TabularRequest, 'protocolVersion' | 'requestID' | 'sourceGeneration' | 'queryRevision' | 'expansionRevision' | 'access' | 'columnSchemaRevision'>
+type SourceColumns = Pick<TabularSourceOptions, 'columns' | 'headers'>
 
 export interface InitialTabularViewOptions<Row extends TabularRow = TabularRow> {
-  readonly access: TabularRequest["access"];
-  readonly schema: SourceColumns;
-  readonly result: TabularSourceResult<Row>;
+  readonly access: TabularRequest['access']
+  readonly schema: SourceColumns
+  readonly result: TabularSourceResult<Row>
 }
 
 function tabularResponse<Row extends TabularRow>(
@@ -47,11 +47,11 @@ function tabularResponse<Row extends TabularRow>(
     viewRevision: request.requestID,
     access: request.access,
     rows,
-    matchingLeafCount: count(matchingLeafCount ?? rows.filter(row => row.kind === "leaf").length),
+    matchingLeafCount: count(matchingLeafCount ?? rows.filter(row => row.kind === 'leaf').length),
     visibleRowCount: count(visibleRowCount),
     columnSchema: { revision: request.columnSchemaRevision, columns, headers },
     removedRowIDs,
-  };
+  }
 }
 
 /** Build the response to the controller's first request from an already available projection. */
@@ -64,14 +64,14 @@ export function createInitialTabularView<Row extends TabularRow>({ access, schem
     expansionRevision: 0,
     columnSchemaRevision: 0,
     access,
-  }, schema, result);
+  }, schema, result)
 }
 
 export function createUITabularSource<Row extends TabularRow>({ columns, headers = [], source }: TabularSourceOptions<Row>) {
-  const schema = { columns, headers };
+  const schema = { columns, headers }
   return (request: TabularRequest, context: { readonly signal: AbortSignal }) => {
-    const result = source.read(request, context);
-    return "then" in result ? Promise.resolve(result).then(result => tabularResponse(request, schema, result))
-      : tabularResponse(request, schema, result);
-  };
+    const result = source.read(request, context)
+    return 'then' in result ? Promise.resolve(result).then(result => tabularResponse(request, schema, result))
+      : tabularResponse(request, schema, result)
+  }
 }

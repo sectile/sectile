@@ -1,24 +1,24 @@
 <script setup lang="ts">
-import { useSharedOverlay } from "@sectile/opus";
-import { ref, useId, useTemplateRef, watch } from "vue";
+import { useSharedOverlay } from '@sectile/opus'
+import { ref, useId, useTemplateRef, watch } from 'vue'
 
-const openModel = defineModel<boolean>("open", { default: false });
+const openModel = defineModel<boolean>('open', { default: false })
 
-const target = defineModel<string>("target");
+const target = defineModel<string>('target')
 
 const { active, anchor, open, activate, close, reset, focusPanel } = useSharedOverlay<string>({ open: openModel })
 
-watch(active, selection => { target.value = selection?.value; });
+watch(active, selection => { target.value = selection?.value })
 
 const visible = ref(true)
 
 const panelId = useId()
 
-const panel = useTemplateRef<HTMLElement>("panel")
+const panel = useTemplateRef<HTMLElement>('panel')
 
 function openNote(event: MouseEvent) {
   const trigger = event.currentTarget
-  if (!(trigger instanceof HTMLElement) || !activate("검토 메모", trigger)) return
+  if (!(trigger instanceof HTMLElement) || !activate('검토 메모', trigger)) return
   if (event.detail === 0) focusPanel(() => panel.value)
 }
 

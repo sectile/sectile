@@ -1,51 +1,51 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type InputExpose } from "@sectile/opus";
-import { ref, useTemplateRef } from "vue";
+import { defineComponentHandlers, type InputExpose } from '@sectile/opus'
+import { ref, useTemplateRef } from 'vue'
 
-const open = ref(false);
+const open = ref(false)
 
-const confirmDiscard = ref(false);
+const confirmDiscard = ref(false)
 
-const saved = defineModel<string>("saved", { default: "주문 OR-1142의 부분 환불 금액을 확인했습니다." });
+const saved = defineModel<string>('saved', { default: '주문 OR-1142의 부분 환불 금액을 확인했습니다.' })
 
-const draft = ref(saved.value);
+const draft = ref(saved.value)
 
-const memo = useTemplateRef<InputExpose>("memo");
+const memo = useTemplateRef<InputExpose>('memo')
 
-let discarding = false;
+let discarding = false
 
-const dialogHandlers = defineComponentHandlers("Dialog", {
-  "update:open"(visible) {
+const dialogHandlers = defineComponentHandlers('Dialog', {
+  'update:open'(visible) {
     if (!visible && draft.value !== saved.value) {
-      confirmDiscard.value = true;
-      return;
+      confirmDiscard.value = true
+      return
     }
-    if (visible) draft.value = saved.value;
-    open.value = visible;
+    if (visible) draft.value = saved.value
+    open.value = visible
   },
-});
+})
 
-const confirmationHandlers = defineComponentHandlers("AlertDialog", {
-  "afterClose"() {
-    if (!discarding) return;
-    discarding = false;
-    open.value = false;
+const confirmationHandlers = defineComponentHandlers('AlertDialog', {
+  'afterClose'() {
+    if (!discarding) return
+    discarding = false
+    open.value = false
   },
-});
+})
 
-const discardHandlers = defineComponentHandlers("Button", {
+const discardHandlers = defineComponentHandlers('Button', {
   click() {
-    discarding = true;
-    confirmDiscard.value = false;
+    discarding = true
+    confirmDiscard.value = false
   },
-});
+})
 
-const saveHandlers = defineComponentHandlers("Button", {
+const saveHandlers = defineComponentHandlers('Button', {
   click() {
-    saved.value = draft.value;
-    open.value = false;
+    saved.value = draft.value
+    open.value = false
   },
-});
+})
 </script>
 
 <template>

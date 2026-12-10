@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { ArrowLeft } from "@lucide/vue";
-import { defineAsyncComponent } from "vue";
-import DocsAppWindow from "~/components/docs/DocsAppWindow.vue";
-import { showcaseApps } from "~/data/showcase-apps";
+import { ArrowLeft } from '@lucide/vue'
+import { defineAsyncComponent } from 'vue'
+import DocsAppWindow from '~/components/docs/DocsAppWindow.vue'
+import { showcaseApps } from '~/data/showcase-apps'
 
-definePageMeta({ layoutPreview: true, key: route => route.path });
+definePageMeta({ layoutPreview: true, key: route => route.path })
 
-const route = useRoute();
-const app = showcaseApps.find(item => item.id === route.params.app);
-if (!app) throw createError({ statusCode: 404, statusMessage: "Showcase app not found" });
+const route = useRoute()
+const app = showcaseApps.find(item => item.id === route.params.app)
+if (!app) throw createError({ statusCode: 404, statusMessage: 'Showcase app not found' })
 
-const Showcase = defineAsyncComponent(app.load);
-useSeoMeta({ title: `${app.title} | Sectile Opus`, description: app.description });
+const Showcase = defineAsyncComponent(app.load)
+useSeoMeta({ title: `${app.title} | Sectile Opus`, description: app.description })
 </script>
 
 <template>

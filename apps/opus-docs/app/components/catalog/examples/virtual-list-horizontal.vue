@@ -3,7 +3,7 @@
 const rows = Array.from({ length: 1000 }, (_, index) => ({
   id: index + 1,
   title: `월별 기록 #${index + 1}`,
-}));
+}))
 </script>
 
 <template>

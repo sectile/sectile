@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { computed, type VNodeChild } from "vue";
+import { computed, type VNodeChild } from 'vue'
 
 const props = withDefaults(defineProps<{
-  as?: "div" | "section" | "article" | "aside" | "li";
-  title?: string;
-  description?: string;
-  headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
-}>(), { as: "div", headingLevel: 3 });
+  as?: 'div' | 'section' | 'article' | 'aside' | 'li'
+  title?: string
+  description?: string
+  headingLevel?: 1 | 2 | 3 | 4 | 5 | 6
+}>(), { as: 'div', headingLevel: 3 })
 
-const titleText = computed(() => props.title?.trim());
-const descriptionText = computed(() => props.description?.trim());
+const titleText = computed(() => props.title?.trim())
+const descriptionText = computed(() => props.description?.trim())
 
 defineSlots<{
-  actions?(): VNodeChild;
-  default?(): VNodeChild;
-  footer?(): VNodeChild;
-}>();
+  actions?(): VNodeChild
+  default?(): VNodeChild
+  footer?(): VNodeChild
+}>()
 </script>
 
 <template>

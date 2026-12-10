@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/quantity-field-unit.vue";
+import { ref } from 'vue'
+import Example from '../sources/quantity-field-unit.vue'
 
-type Quantity = { value: string; unit: string };
+type Quantity = { value: string; unit: string }
 
-const length = ref<Quantity | null>({ value: "1.25", unit: "metre" });
+const length = ref<Quantity | null>({ value: '1.25', unit: 'metre' })
 
-const weight = ref<Quantity | null>({ value: "0.65", unit: "kilogram" });
+const weight = ref<Quantity | null>({ value: '0.65', unit: 'kilogram' })
 </script>
 
 <template>

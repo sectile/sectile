@@ -1,5 +1,5 @@
 <script lang="ts">
-export const nodeCount = 1000;
+export const nodeCount = 1000
 </script>
 
 <script setup lang="ts">

@@ -1,29 +1,29 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineFormHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
 const options = [
-  { value: "spacious", label: "여백 넓게" },
-  { value: "standard", label: "기본" },
-  { value: "compact", label: "촘촘하게" },
-];
+  { value: 'spacious', label: '여백 넓게' },
+  { value: 'standard', label: '기본' },
+  { value: 'compact', label: '촘촘하게' },
+]
 
-const submitted = defineModel<string>("submitted", { default: "" });
+const submitted = defineModel<string>('submitted', { default: '' })
 
-const initialDensity = "standard";
+const initialDensity = 'standard'
 
-const density = ref<string | null>(initialDensity);
+const density = ref<string | null>(initialDensity)
 
 const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
-    submitted.value = String(values.density || "미선택");
+    submitted.value = String(values.density || '미선택')
   },
   events: {
     reset() {
-      density.value = initialDensity;
+      density.value = initialDensity
     },
   },
-});
+})
 </script>
 
 <template>

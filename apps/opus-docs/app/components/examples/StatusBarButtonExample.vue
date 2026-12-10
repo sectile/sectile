@@ -1,9 +1,9 @@
 <script setup lang="ts">
 
-import { Info, RotateCw } from "@lucide/vue";
-import { ref } from "vue";
+import { Info, RotateCw } from '@lucide/vue'
+import { ref } from 'vue'
 
-const landscape = ref(false);
+const landscape = ref(false)
 </script>
 
 <template>

@@ -1,86 +1,86 @@
 <script lang="ts">
-import type { ControlSize } from "@sectile/opus";
+import type { ControlSize } from '@sectile/opus'
 
-export const controlSizes = ["sm", "md", "lg"] as const satisfies readonly ControlSize[];
+export const controlSizes = ['sm', 'md', 'lg'] as const satisfies readonly ControlSize[]
 </script>
 
 <script setup lang="ts">
-import { createFileUploadAdapter, defineFormHandlers } from "@sectile/opus";
-import { computed, ref, useId, useTemplateRef, watch } from "vue";
+import { createFileUploadAdapter, defineFormHandlers } from '@sectile/opus'
+import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 
-const { requestedWidth } = defineProps<{ requestedWidth?: number }>();
-const availableWidth = defineModel<number>("availableWidth", { default: 0 });
-const width = computed(() => Math.min(requestedWidth ?? availableWidth.value, availableWidth.value));
+const { requestedWidth } = defineProps<{ requestedWidth?: number }>()
+const availableWidth = defineModel<number>('availableWidth', { default: 0 })
+const width = computed(() => Math.min(requestedWidth ?? availableWidth.value, availableWidth.value))
 
-const preview = useTemplateRef<HTMLDivElement>("preview");
+const preview = useTemplateRef<HTMLDivElement>('preview')
 
-const group = defineModel<string>("group", { default: "text" });
+const group = defineModel<string>('group', { default: 'text' })
 
-const selectedSize = defineModel<string | null>("selectedSize", { default: "default" });
+const selectedSize = defineModel<string | null>('selectedSize', { default: 'default' })
 
-const fieldSize = computed(() => controlSizes.find(size => size === selectedSize.value));
+const fieldSize = computed(() => controlSizes.find(size => size === selectedSize.value))
 
 watch(preview, (element, _, onCleanup) => {
-  if (!element) return;
-  const measure = () => { availableWidth.value = Math.floor(element.getBoundingClientRect().width); };
-  const observer = new ResizeObserver(measure);
-  observer.observe(element);
-  measure();
-  onCleanup(() => observer.disconnect());
-}, { flush: "post" });
+  if (!element) return
+  const measure = () => { availableWidth.value = Math.floor(element.getBoundingClientRect().width) }
+  const observer = new ResizeObserver(measure)
+  observer.observe(element)
+  measure()
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
 
-const channels = [{ value: "email", label: "이메일" }, { value: "chat", label: "채팅" }];
+const channels = [{ value: 'email', label: '이메일' }, { value: 'chat', label: '채팅' }]
 
-const channelItems = channels.map(({ value, label }) => ({ id: value, label }));
+const channelItems = channels.map(({ value, label }) => ({ id: value, label }))
 
 const locations = [
-  { id: "kr", parentID: null, label: "대한민국" },
-  { id: "seoul", parentID: "kr", label: "서울" },
-  { id: "busan", parentID: "kr", label: "부산" },
-];
+  { id: 'kr', parentID: null, label: '대한민국' },
+  { id: 'seoul', parentID: 'kr', label: '서울' },
+  { id: 'busan', parentID: 'kr', label: '부산' },
+]
 
 const transferNodes = ref([
-  { id: "available", parentID: null, label: "사용 가능" },
-  { id: "selected", parentID: null, label: "선택됨" },
-  { id: "email", parentID: "available", label: "이메일" },
-  { id: "chat", parentID: "selected", label: "채팅" },
-]);
+  { id: 'available', parentID: null, label: '사용 가능' },
+  { id: 'selected', parentID: null, label: '선택됨' },
+  { id: 'email', parentID: 'available', label: '이메일' },
+  { id: 'chat', parentID: 'selected', label: '채팅' },
+])
 
-const contact = ref({ email: "", channel: "email" as string | null });
+const contact = ref({ email: '', channel: 'email' as string | null })
 
-const day = { year: 2026, month: 8, day: 22 };
+const day = { year: 2026, month: 8, day: 22 }
 
-const lastDay = { year: 2026, month: 8, day: 25 };
+const lastDay = { year: 2026, month: 8, day: 25 }
 
-const morning = { hour: 9, minute: 30, second: 0, millisecond: 0 };
+const morning = { hour: 9, minute: 30, second: 0, millisecond: 0 }
 
-const evening = { ...morning, hour: 17 };
+const evening = { ...morning, hour: 17 }
 
-const sampleFile = new File(["예제 파일"], "정산 보고서 검토 및 배포 승인 체크리스트.txt", { type: "text/plain" });
+const sampleFile = new File(['예제 파일'], '정산 보고서 검토 및 배포 승인 체크리스트.txt', { type: 'text/plain' })
 
-const uploadItems = [{ id: "report", file: sampleFile }];
+const uploadItems = [{ id: 'report', file: sampleFile }]
 
-const upload = createFileUploadAdapter(({ file, signal }) => file.stream().pipeTo(new WritableStream(), { signal }));
+const upload = createFileUploadAdapter(({ file, signal }) => file.stream().pipeTo(new WritableStream(), { signal }))
 
-const uploadLabelId = useId();
+const uploadLabelId = useId()
 
-const queueLabelId = useId();
+const queueLabelId = useId()
 
-const submitted = defineModel<string>("submitted", { default: "" });
+const submitted = defineModel<string>('submitted', { default: '' })
 
-watch(group, () => { submitted.value = ""; });
+watch(group, () => { submitted.value = '' })
 
 const { bindings: textForm } = defineFormHandlers({
   submit({ value }) {
-    submitted.value = `제출한 표시 이름 ${value.displayName}`;
+    submitted.value = `제출한 표시 이름 ${value.displayName}`
   },
   events: {
     reset() {
-      contact.value = { email: "", channel: "email" };
-      submitted.value = "";
+      contact.value = { email: '', channel: 'email' }
+      submitted.value = ''
     },
   },
-});
+})
 </script>
 
 <template>

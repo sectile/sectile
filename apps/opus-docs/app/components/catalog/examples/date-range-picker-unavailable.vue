@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight } from "@lucide/vue";
-import { useTemporalDisplay } from "@sectile/opus";
+import { ChevronLeft, ChevronRight } from '@lucide/vue'
+import { useTemporalDisplay } from '@sectile/opus'
 
-import { ref } from "vue";
+import { ref } from 'vue'
 const range = ref({
   start: { year: 2026, month: 8, day: 22 },
   end: { year: 2026, month: 8, day: 25 },
@@ -11,9 +11,9 @@ const unavailableDates = new Set(['2026-08-27', '2026-08-29'])
 const unavailable = (value: { year: number; month: number; day: number }) =>
   unavailableDates.has(
     [value.year, String(value.month).padStart(2, '0'), String(value.day).padStart(2, '0')].join('-'),
-  );
+  )
 
-const display = useTemporalDisplay();
+const display = useTemporalDisplay()
 </script>
 
 <template>

@@ -1,15 +1,15 @@
 <script setup lang="ts">
 
 const reservations = [
-  { day: "월", date: "23", time: "10:00", title: "시안 리뷰", room: "회의실 A" },
-  { day: "화", date: "24", time: "14:00", title: "촬영 준비", room: "스튜디오" },
-  { day: "수", date: "25", time: "11:30", title: "사용성 테스트", room: "회의실 B" },
-  { day: "목", date: "26", time: "13:00", title: "제작물 검토", room: "스튜디오" },
-  { day: "금", date: "27", time: "10:30", title: "다음 주 일정", room: "회의실 A" },
-  { day: "토", date: "28", time: "11:00", title: "신제품 사진 촬영", room: "스튜디오" },
-  { day: "일", date: "29", time: "10:00", title: "장비 정리 및 검수", room: "스튜디오" },
-  { day: "월", date: "30", time: "15:00", title: "월간 성과 공유", room: "회의실 B" },
-];
+  { day: '월', date: '23', time: '10:00', title: '시안 리뷰', room: '회의실 A' },
+  { day: '화', date: '24', time: '14:00', title: '촬영 준비', room: '스튜디오' },
+  { day: '수', date: '25', time: '11:30', title: '사용성 테스트', room: '회의실 B' },
+  { day: '목', date: '26', time: '13:00', title: '제작물 검토', room: '스튜디오' },
+  { day: '금', date: '27', time: '10:30', title: '다음 주 일정', room: '회의실 A' },
+  { day: '토', date: '28', time: '11:00', title: '신제품 사진 촬영', room: '스튜디오' },
+  { day: '일', date: '29', time: '10:00', title: '장비 정리 및 검수', room: '스튜디오' },
+  { day: '월', date: '30', time: '15:00', title: '월간 성과 공유', room: '회의실 B' },
+]
 </script>
 
 <template>

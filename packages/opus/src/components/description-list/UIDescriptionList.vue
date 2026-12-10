@@ -1,49 +1,49 @@
 <script setup lang="ts" generic="Item extends DescriptionItem = DescriptionItem">
-import { useId } from "vue";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import type { DescriptionItem, DescriptionListSlots } from "./description-list.contracts";
+import { useId } from 'vue'
+import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import type { DescriptionItem, DescriptionListSlots } from './description-list.contracts'
 
 withDefaults(defineProps<{
-  items: readonly Item[];
-  density?: "comfortable" | "compact";
-  emptyValue?: string;
-  layout?: "inline" | "stacked";
-  labelWidth?: string;
-  align?: "start" | "center" | "baseline";
-  valueAlign?: "start" | "end";
-  dividers?: boolean;
-  columns?: 1 | 2 | 3 | 4;
+  items: readonly Item[]
+  density?: 'comfortable' | 'compact'
+  emptyValue?: string
+  layout?: 'inline' | 'stacked'
+  labelWidth?: string
+  align?: 'start' | 'center' | 'baseline'
+  valueAlign?: 'start' | 'end'
+  dividers?: boolean
+  columns?: 1 | 2 | 3 | 4
 }>(), {
-  density: "comfortable",
-  emptyValue: "—",
-  layout: "inline",
-  align: "center",
+  density: 'comfortable',
+  emptyValue: '—',
+  layout: 'inline',
+  align: 'center',
   columns: 1,
-});
+})
 
-const slots = defineSlots<DescriptionListSlots<NoInfer<Item>>>();
-const listId = useId();
+const slots = defineSlots<DescriptionListSlots<NoInfer<Item>>>()
+const listId = useId()
 
 function describeRows(items: readonly Item[]) {
   return items.map(item => {
-    const id = item.id as Item["id"];
-    const valueSlot = `value-${id}` as const;
-    const inputId = item.controlId || `${listId}-${encodeURIComponent(JSON.stringify(id))}`;
-    const hasInputSlot = item.input && (slots.value || Object.hasOwn(slots, valueSlot));
+    const id = item.id as Item['id']
+    const valueSlot = `value-${id}` as const
+    const inputId = item.controlId || `${listId}-${encodeURIComponent(JSON.stringify(id))}`
+    const hasInputSlot = item.input && (slots.value || Object.hasOwn(slots, valueSlot))
     return {
       item,
       labelSlot: `label-${id}` as const,
       valueSlot,
       inputId,
       labelFor: item.controlId || (hasInputSlot ? inputId : undefined),
-    };
-  });
+    }
+  })
 }
 
 const listRecipe = defineRecipe({
-  slots: { root: { class: "ui-description-list" } },
-  variants: { density: attributeVariants("root", ["data-density"], ["comfortable", "compact"]) },
-});
+  slots: { root: { class: 'ui-description-list' } },
+  variants: { density: attributeVariants('root', ['data-density'], ['comfortable', 'compact']) },
+})
 </script>
 
 <template>

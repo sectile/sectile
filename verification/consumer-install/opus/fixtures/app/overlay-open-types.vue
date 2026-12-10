@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { useOverlay } from "@sectile/opus";
+import { useOverlay } from '@sectile/opus'
 const dialog = useOverlay({
-  load(id: string) { return { heading: id }; },
-});
+  load(id: string) { return { heading: id } },
+})
 </script>
 
 <template>

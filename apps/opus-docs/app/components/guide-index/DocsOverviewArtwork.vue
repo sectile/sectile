@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { Bell, Check, Search } from "@lucide/vue";
-import { docsAppearanceOptions } from "~/data/docs-appearance";
-import { showcaseApps } from "~/data/showcase-apps";
-import DocsGuideThumbnailContent from "./DocsGuideThumbnailContent.vue";
+import { Bell, Check, Search } from '@lucide/vue'
+import { docsAppearanceOptions } from '~/data/docs-appearance'
+import { showcaseApps } from '~/data/showcase-apps'
+import DocsGuideThumbnailContent from './DocsGuideThumbnailContent.vue'
 
-defineProps<{ scene: "foundation" | "components" | "showcase" }>();
+defineProps<{ scene: 'foundation' | 'components' | 'showcase' }>()
 
-const apps = showcaseApps.filter(({ id }) => id === "orders" || id === "studio");
-const sortOptions = [{ value: "updated", label: "최근 수정순" }, { value: "name", label: "이름순" }];
+const apps = showcaseApps.filter(({ id }) => id === 'orders' || id === 'studio')
+const sortOptions = [{ value: 'updated', label: '최근 수정순' }, { value: 'name', label: '이름순' }]
 </script>
 
 <template>

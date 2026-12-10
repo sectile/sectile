@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { type CheckboxValue } from "@sectile/opus";
-import { computed, ref } from "vue";
+import { type CheckboxValue } from '@sectile/opus'
+import { computed, ref } from 'vue'
 
-const selected = ref<string[]>([]);
+const selected = ref<string[]>([])
 const requests = [
-  "11월 정산 보고서", "연말 배송 일정", "반품 처리 안내", "신제품 촬영 일정", "홈페이지 배너 시안",
-  "거래처 계약 갱신", "결제 오류 안내", "예약 화면 개선안", "고객지원 답변 양식", "개인정보 처리 안내",
-  "내부 접근 권한 점검", "문서 보관 정책", "장비 구매 요청", "품질 검사 기록", "파트너용 제품 가이드",
+  '11월 정산 보고서', '연말 배송 일정', '반품 처리 안내', '신제품 촬영 일정', '홈페이지 배너 시안',
+  '거래처 계약 갱신', '결제 오류 안내', '예약 화면 개선안', '고객지원 답변 양식', '개인정보 처리 안내',
+  '내부 접근 권한 점검', '문서 보관 정책', '장비 구매 요청', '품질 검사 기록', '파트너용 제품 가이드',
 ].map((title, index) => ({
   title,
   ready: index % 3 !== 1,
@@ -15,12 +15,12 @@ const requests = [
     set(checked: CheckboxValue) {
       selected.value = checked === true
         ? [...selected.value, title]
-        : selected.value.filter(item => item !== title);
+        : selected.value.filter(item => item !== title)
     },
   }),
-}));
-const readyOnly = ref<CheckboxValue>(false);
-const visible = computed(() => readyOnly.value === true ? requests.filter(request => request.ready) : requests);
+}))
+const readyOnly = ref<CheckboxValue>(false)
+const visible = computed(() => readyOnly.value === true ? requests.filter(request => request.ready) : requests)
 </script>
 
 <template>

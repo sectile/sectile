@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./FormSubmitStateExampleDemo.vue";
-import source from "./FormSubmitStateExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './FormSubmitStateExampleDemo.vue'
+import source from './FormSubmitStateExampleDemo.vue?example-code&raw'
 
-const succeeded = ref(false);
+const succeeded = ref(false)
 </script>
 
 <template>

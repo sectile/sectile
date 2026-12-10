@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
+import { useTemplateRef } from 'vue'
 
-const map = useTemplateRef("map");
+const map = useTemplateRef('map')
 
-const current = defineModel<number>("current");
+const current = defineModel<number>('current')
 
 const bins = Array.from({ length: 6000 }, (_, index) => ({
   id: index + 1,
@@ -11,11 +11,11 @@ const bins = Array.from({ length: 6000 }, (_, index) => ({
   y: 8 + Math.floor(index / 100) * 54,
   width: 81,
   height: 46,
-}));
+}))
 
 function locate(id: number) {
-  const result = map.value?.scrollToID(id, "center");
-  if (result?.ok) current.value = id;
+  const result = map.value?.scrollToID(id, 'center')
+  if (result?.ok) current.value = id
 }
 </script>
 

@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, useId, watch } from "vue";
-import Example, { type DragChange, type TraceEntry } from "../sources/file-input-events.vue";
+import { computed, ref, shallowRef, useId, watch } from 'vue'
+import Example, { type DragChange, type TraceEntry } from '../sources/file-input-events.vue'
 
-const input = shallowRef<InstanceType<typeof import("#components").UIFileInput> | null>(null);
-const latest = shallowRef<DragChange>();
+const input = shallowRef<InstanceType<typeof import('#components').UIFileInput> | null>(null)
+const latest = shallowRef<DragChange>()
 
-type EventName = TraceEntry["name"]
+type EventName = TraceEntry['name']
 
-type SampleDragEvent = "dragenter" | "dragleave" | "dragend" | "drop"
+type SampleDragEvent = 'dragenter' | 'dragleave' | 'dragend' | 'drop'
 
-type MotionPart = EventName | "enter" | "return" | "drag-event" | "drop" | "request" | "model-to-change"
-  | `${"select" | "reject"}-${"arm" | "branch"}`
+type MotionPart = EventName | 'enter' | 'return' | 'drag-event' | 'drop' | 'request' | 'model-to-change'
+  | `${'select' | 'reject'}-${'arm' | 'branch'}`
 
-type MotionStyle = { "--file-input-event-step": number; "--file-input-event-length"?: number }
+type MotionStyle = { '--file-input-event-step': number; '--file-input-event-length'?: number }
 
 const diagramId = useId()
 
@@ -25,30 +25,30 @@ const sampleDrag = shallowRef<DataTransfer>()
 const sampleUnavailable = ref(false)
 
 watch(latest, change => {
-  if (change?.current === "idle") sampleDrag.value = undefined
-}, { flush: "sync" })
+  if (change?.current === 'idle') sampleDrag.value = undefined
+}, { flush: 'sync' })
 
-const dragging = computed(() => latest.value?.current === "dragging")
+const dragging = computed(() => latest.value?.current === 'dragging')
 
 const canUseSamples = computed(() => Boolean(input.value) && !disabled.value && !dragging.value)
 
-const exitReasons = ["leave", "drop", "cancel", "unavailable"] as const
+const exitReasons = ['leave', 'drop', 'cancel', 'unavailable'] as const
 
 function eventNode(name: EventName) {
   const entries = trace.value.filter(entry => entry.name === name)
   return { name, count: entries.length, latest: entries.at(-1) }
 }
 
-const dragNode = computed(() => eventNode("dragState"))
+const dragNode = computed(() => eventNode('dragState'))
 
 const lastDragReason = computed(() => dragNode.value.latest ? latest.value?.reason : undefined)
 
 const selectionPaths = computed(() => [
-  { label: "허용", outcome: "select", nodes: [eventNode("update:modelValue"), eventNode("select")] },
-  { label: "거절", outcome: "reject", nodes: [eventNode("reject")] },
+  { label: '허용', outcome: 'select', nodes: [eventNode('update:modelValue'), eventNode('select')] },
+  { label: '거절', outcome: 'reject', nodes: [eventNode('reject')] },
 ] as const)
 
-const lastSelection = computed(() => trace.value.findLast(entry => entry.name === "select" || entry.name === "reject")?.name)
+const lastSelection = computed(() => trace.value.findLast(entry => entry.name === 'select' || entry.name === 'reject')?.name)
 
 const newestFirst = computed(() => trace.value.toReversed())
 
@@ -61,30 +61,30 @@ watch(() => trace.value.length, (_, previous) => {
   let step = 0
 
   function travel(part: MotionPart, length = 1) {
-    steps[part] = { "--file-input-event-step": step, "--file-input-event-length": length }
+    steps[part] = { '--file-input-event-step': step, '--file-input-event-length': length }
     step += length
   }
 
   function arrive(name: EventName) {
-    steps[name] = { "--file-input-event-step": step }
+    steps[name] = { '--file-input-event-step': step }
   }
 
-  const reason = recent.some(entry => entry.name === "dragState") ? latest.value?.reason : undefined
+  const reason = recent.some(entry => entry.name === 'dragState') ? latest.value?.reason : undefined
   if (reason) {
-    travel(reason === "enter" ? "enter" : "return", 1.5)
-    travel("drag-event", 0.5)
-    arrive("dragState")
+    travel(reason === 'enter' ? 'enter' : 'return', 1.5)
+    travel('drag-event', 0.5)
+    arrive('dragState')
   }
 
-  const outcome = recent.findLast(entry => entry.name === "select" || entry.name === "reject")?.name
-  if (outcome === "select" || outcome === "reject") {
-    if (reason === "drop") travel("drop", 0.5)
-    travel("request", 0.5)
+  const outcome = recent.findLast(entry => entry.name === 'select' || entry.name === 'reject')?.name
+  if (outcome === 'select' || outcome === 'reject') {
+    if (reason === 'drop') travel('drop', 0.5)
+    travel('request', 0.5)
     travel(`${outcome}-arm`)
     travel(`${outcome}-branch`, 0.5)
-    if (outcome === "select") {
-      arrive("update:modelValue")
-      travel("model-to-change", 0.75)
+    if (outcome === 'select') {
+      arrive('update:modelValue')
+      travel('model-to-change', 0.75)
     }
     arrive(outcome)
   }
@@ -95,11 +95,11 @@ watch(() => trace.value.length, (_, previous) => {
 const motionKey = computed(() => trace.value.at(-1)?.sequence)
 
 function sampleFile() {
-  return new File(["검토 메모"], "검토 메모.txt", { type: "text/plain" })
+  return new File(['검토 메모'], '검토 메모.txt', { type: 'text/plain' })
 }
 
 function selectLargeSample() {
-  input.value?.selectFiles([new File(["x".repeat(128)], "용량 초과.txt", { type: "text/plain" })])
+  input.value?.selectFiles([new File(['x'.repeat(128)], '용량 초과.txt', { type: 'text/plain' })])
 }
 
 function dispatchSampleDrag(type: SampleDragEvent, dataTransfer: DataTransfer) {
@@ -107,19 +107,19 @@ function dispatchSampleDrag(type: SampleDragEvent, dataTransfer: DataTransfer) {
 }
 
 function startSampleDrag() {
-  if (typeof DataTransfer !== "function" || typeof DragEvent !== "function") {
+  if (typeof DataTransfer !== 'function' || typeof DragEvent !== 'function') {
     sampleUnavailable.value = true
     return
   }
 
   const transfer = new DataTransfer()
   transfer.items.add(sampleFile())
-  dispatchSampleDrag("dragenter", transfer)
+  dispatchSampleDrag('dragenter', transfer)
   sampleDrag.value = dragging.value ? transfer : undefined
   sampleUnavailable.value = !sampleDrag.value
 }
 
-function finishSampleDrag(type: Exclude<SampleDragEvent, "dragenter">) {
+function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
   if (sampleDrag.value) dispatchSampleDrag(type, sampleDrag.value)
 }
 </script>

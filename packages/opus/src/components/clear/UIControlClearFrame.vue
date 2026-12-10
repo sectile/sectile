@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import UIFieldClear from "./UIFieldClear.vue";
-import { useFieldClear } from "./clearable";
-import { controlRecipe, type ControlSize } from "../shared/control.style";
-import { clearRecipe } from "./clear.style";
+import UIFieldClear from './UIFieldClear.vue'
+import { useFieldClear } from './clearable'
+import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { clearRecipe } from './clear.style'
 
-withDefaults(defineProps<{ active?: boolean; indicator?: boolean; size?: ControlSize }>(), { active: true });
-const enabled = useFieldClear()?.enabled;
+withDefaults(defineProps<{ active?: boolean; indicator?: boolean; size?: ControlSize }>(), { active: true })
+const enabled = useFieldClear()?.enabled
 </script>
 
 <template>

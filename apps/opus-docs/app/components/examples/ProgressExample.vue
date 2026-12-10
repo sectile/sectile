@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import Example from "./ProgressExampleDemo.vue";
-import source from "./ProgressExampleDemo.vue?example-code&raw";
+import Example from './ProgressExampleDemo.vue'
+import source from './ProgressExampleDemo.vue?example-code&raw'
 </script>
 
 <template>

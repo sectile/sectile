@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
-import Example, { sampleCount, format } from "../sources/chart-large-series.vue";
+import { shallowRef } from 'vue'
+import Example, { sampleCount, format } from '../sources/chart-large-series.vue'
 
-const projection = shallowRef<ExampleResult["projection"]>();
+const projection = shallowRef<ExampleResult['projection']>()
 
-type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import("#components")["UIChart"]>["$slots"]["default"]>>[0], "projection">;
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import('#components')['UIChart']>['$slots']['default']>>[0], 'projection'>
 
-defineOptions({ inheritAttrs: false });
+defineOptions({ inheritAttrs: false })
 </script>
 
 <template>

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { initialTags } from "./sources/tags-input.vue";
+import { ref } from 'vue'
+import Example, { initialTags } from './sources/tags-input.vue'
 
-const tags = ref<readonly string[]>([...initialTags]);
+const tags = ref<readonly string[]>([...initialTags])
 
-const reorderable = ref(false);
+const reorderable = ref(false)
 </script>
 
 <template>

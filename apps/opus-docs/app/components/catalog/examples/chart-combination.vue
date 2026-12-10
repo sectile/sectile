@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { createChartData } from "@sectile/opus";
+import { createChartData } from '@sectile/opus'
 
-const chart = createChartData("combo", {
+const chart = createChartData('combo', {
   data: [37, 48, 44, 63, 57, 74].map((count, index) => ({ id: index, x: `${index + 1}월`, count, target: 42 + index * 5 })),
-  series: [{ field: "count", kind: "bar", label: "처리 건수" }, { field: "target", kind: "line", label: "월별 목표" }],
-});
+  series: [{ field: 'count', kind: 'bar', label: '처리 건수' }, { field: 'target', kind: 'line', label: '월별 목표' }],
+})
 </script>
 
 <template>

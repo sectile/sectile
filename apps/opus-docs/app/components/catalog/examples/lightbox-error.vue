@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { type LightboxItem } from "@sectile/opus";
-import { pinkFlower, purpleFlowers } from "~/data/lightbox-media";
-import LightboxDemo from "../sources/lightbox-error.vue";
+import { type LightboxItem } from '@sectile/opus'
+import { pinkFlower, purpleFlowers } from '~/data/lightbox-media'
+import LightboxDemo from '../sources/lightbox-error.vue'
 
 const items: readonly LightboxItem[] = [
   {
     ...pinkFlower,
-    label: "원본이 사라진 사진",
-    description: "미리보기는 남아 있지만 원본을 열 수 없는 경우입니다.",
+    label: '원본이 사라진 사진',
+    description: '미리보기는 남아 있지만 원본을 열 수 없는 경우입니다.',
     thumbnail: pinkFlower.src,
-    src: "data:image/jpeg;base64,AA==",
+    src: 'data:image/jpeg;base64,AA==',
   },
   purpleFlowers,
-];
+]
 </script>
 
 <template>

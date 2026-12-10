@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { VNodeChild } from "vue";
+import type { VNodeChild } from 'vue'
 
 defineSlots<{
-  leading?(): VNodeChild;
-  trailing?(): VNodeChild;
-}>();
+  leading?(): VNodeChild
+  trailing?(): VNodeChild
+}>()
 </script>
 
 <template>

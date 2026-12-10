@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDownToLine, ChevronRight, CircleAlert, CircleCheck, Paperclip } from "@lucide/vue";
+import { ArrowDownToLine, ChevronRight, CircleAlert, CircleCheck, Paperclip } from '@lucide/vue'
 import {
   FileInputClear,
   FileInputDropzone,
@@ -10,188 +10,188 @@ import {
   type FileInputChangeSource,
   type FileInputRootProps,
   type FileInputSlotProps,
-} from "@sectile/vue/form/file-input";
-import { computed, ref, useId, useTemplateRef } from "vue";
-import { createComponentEvents, omitComponentListeners } from "../../component.events";
-import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
-import UIButton from "../button/UIButton.vue";
-import UIClearButton from "../clear/UIClearButton.vue";
-import type { ClearableProps } from "../clear/clearable";
-import { definedControlAttrs, inputStateAttrs } from "../shared/control.attributes";
-import { controlRecipe, type ControlSize } from "../shared/control.style";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import type { FileInputDragTransitionContext, FileInputEvents, FileInputExpose } from "./file-input.contracts";
-import UIFileRow from "./UIFileRow.vue";
+} from '@sectile/vue/form/file-input'
+import { computed, ref, useId, useTemplateRef } from 'vue'
+import { createComponentEvents, omitComponentListeners } from '../../component.events'
+import { createTransitionReporter, type TransitionHandler } from '../../component-transitions'
+import UIButton from '../button/UIButton.vue'
+import UIClearButton from '../clear/UIClearButton.vue'
+import type { ClearableProps } from '../clear/clearable'
+import { definedControlAttrs, inputStateAttrs } from '../shared/control.attributes'
+import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import type { FileInputDragTransitionContext, FileInputEvents, FileInputExpose } from './file-input.contracts'
+import UIFileRow from './UIFileRow.vue'
 
-defineOptions({ inheritAttrs: false });
-type Transitions = { dragState: FileInputDragTransitionContext };
-const props = withDefaults(defineProps<Omit<FileInputRootProps, "policy"> & ClearableProps & {
-  label?: string;
-  hint?: string;
-  pickerLabel?: string;
-  variant?: "compact" | "card";
-  preview?: boolean;
-  size?: ControlSize;
-  accept?: string;
-  multiple?: boolean;
-  maxFiles?: number;
-  maxFileSize?: number;
-  maxTotalSize?: number;
-  maxAcceptCodeUnits?: number;
-  maxMetadataCodeUnits?: number;
-  transition?: TransitionHandler<Transitions>;
-}>(), { disabled: undefined, readonly: undefined, required: undefined, multiple: undefined, variant: "compact", size: "md", clearable: true });
+defineOptions({ inheritAttrs: false })
+type Transitions = { dragState: FileInputDragTransitionContext }
+const props = withDefaults(defineProps<Omit<FileInputRootProps, 'policy'> & ClearableProps & {
+  label?: string
+  hint?: string
+  pickerLabel?: string
+  variant?: 'compact' | 'card'
+  preview?: boolean
+  size?: ControlSize
+  accept?: string
+  multiple?: boolean
+  maxFiles?: number
+  maxFileSize?: number
+  maxTotalSize?: number
+  maxAcceptCodeUnits?: number
+  maxMetadataCodeUnits?: number
+  transition?: TransitionHandler<Transitions>
+}>(), { disabled: undefined, readonly: undefined, required: undefined, multiple: undefined, variant: 'compact', size: 'md', clearable: true })
 
-defineEmits<FileInputEvents>();
-const events = createComponentEvents<FileInputEvents>();
-const report = createTransitionReporter<Transitions>(() => props.transition);
+defineEmits<FileInputEvents>()
+const events = createComponentEvents<FileInputEvents>()
+const report = createTransitionReporter<Transitions>(() => props.transition)
 
 const slots = defineSlots<{
-  default?(state: FileInputSlotProps): unknown;
-  picker?(state: FileInputSlotProps & { dragging: boolean }): unknown;
-  "file-name"?(state: { file: File }): unknown;
-}>();
+  default?(state: FileInputSlotProps): unknown
+  picker?(state: FileInputSlotProps & { dragging: boolean }): unknown
+  'file-name'?(state: { file: File }): unknown
+}>()
 
-const picker = useTemplateRef<InstanceType<typeof FileInputRoot>>("picker");
-let selectionSource: "programmatic" | "paste" = "programmatic";
+const picker = useTemplateRef<InstanceType<typeof FileInputRoot>>('picker')
+let selectionSource: 'programmatic' | 'paste' = 'programmatic'
 
-function selectFiles(files: ArrayLike<File>, source: typeof selectionSource = "programmatic") {
-  const previous = selectionSource;
-  selectionSource = source;
+function selectFiles(files: ArrayLike<File>, source: typeof selectionSource = 'programmatic') {
+  const previous = selectionSource
+  selectionSource = source
   try {
-    return picker.value?.selectFiles(files) ?? false;
+    return picker.value?.selectFiles(files) ?? false
   } finally {
-    selectionSource = previous;
+    selectionSource = previous
   }
 }
 
 function reportSelection(files: readonly File[], source: FileInputChangeSource) {
-  events.emit("select", { value: files, detail: { source: source === "programmatic" ? selectionSource : source } });
+  events.emit('select', { value: files, detail: { source: source === 'programmatic' ? selectionSource : source } })
 }
 const policy = computed(() => definedControlAttrs({
   accept: props.accept, multiple: props.multiple, maxFiles: props.maxFiles,
   maxFileSize: props.maxFileSize, maxTotalSize: props.maxTotalSize,
   maxAcceptCodeUnits: props.maxAcceptCodeUnits, maxMetadataCodeUnits: props.maxMetadataCodeUnits,
-}));
+}))
 const rootProps = computed(() => {
   const { label, hint, pickerLabel, variant, preview, size, clearable, clearLabel,
-    accept, multiple, maxFiles, maxFileSize, maxTotalSize, maxAcceptCodeUnits, maxMetadataCodeUnits, transition: _transition, ...nativeProps } = props;
-  return definedControlAttrs(nativeProps);
-});
-const id = useId();
-const dragDepth = ref(0);
+    accept, multiple, maxFiles, maxFileSize, maxTotalSize, maxAcceptCodeUnits, maxMetadataCodeUnits, transition: _transition, ...nativeProps } = props
+  return definedControlAttrs(nativeProps)
+})
+const id = useId()
+const dragDepth = ref(0)
 const fileInputRecipe = defineRecipe({
   slots: {
-    root: { class: "ui-file-input" },
-    picker: { class: "ui-field-control ui-file-input__picker", "data-layout": "card" },
-    options: { class: "ui-file-input__options" },
+    root: { class: 'ui-file-input' },
+    picker: { class: 'ui-field-control ui-file-input__picker', 'data-layout': 'card' },
+    options: { class: 'ui-file-input__options' },
     action: {},
   },
   variants: {
-    layout: attributeVariants("options", ["data-layout"], ["compact", "card"]),
-    action: { replace: { action: { class: "ui-file-input__replace" } } },
+    layout: attributeVariants('options', ['data-layout'], ['compact', 'card']),
+    action: { replace: { action: { class: 'ui-file-input__replace' } } },
   },
-  defaults: { layout: "compact" },
-});
-const styles = computed(() => fileInputRecipe({ layout: props.variant }));
-const fileKeys = new WeakMap<File, number>();
-let nextFileKey = 0;
+  defaults: { layout: 'compact' },
+})
+const styles = computed(() => fileInputRecipe({ layout: props.variant }))
+const fileKeys = new WeakMap<File, number>()
+let nextFileKey = 0
 
 const errors: Partial<Record<FileInputErrorCode, string>> = {
-  "form-file-count-exceeded": "선택할 수 있는 파일 개수를 초과했습니다.",
-  "form-file-size-exceeded": "파일 하나가 허용 용량을 초과했습니다.",
-  "form-file-total-size-exceeded": "전체 파일 용량이 제한을 초과했습니다.",
-  "form-file-type-rejected": "허용되지 않는 파일 형식입니다.",
-  "dom.file-input-directory-rejected": "폴더 대신 파일을 선택하세요.",
-};
+  'form-file-count-exceeded': '선택할 수 있는 파일 개수를 초과했습니다.',
+  'form-file-size-exceeded': '파일 하나가 허용 용량을 초과했습니다.',
+  'form-file-total-size-exceeded': '전체 파일 용량이 제한을 초과했습니다.',
+  'form-file-type-rejected': '허용되지 않는 파일 형식입니다.',
+  'dom.file-input-directory-rejected': '폴더 대신 파일을 선택하세요.',
+}
 
 function fileRows(files: readonly File[]) {
   // A replacement updates the single selection in place.
-  if (!props.multiple && files.length === 1) return [{ file: files[0]!, key: "single" }];
+  if (!props.multiple && files.length === 1) return [{ file: files[0]!, key: 'single' }]
 
-  const occurrences = new Map<File, number>();
+  const occurrences = new Map<File, number>()
   return files.map((file) => {
-    if (!fileKeys.has(file)) fileKeys.set(file, nextFileKey++);
-    const occurrence = occurrences.get(file) ?? 0;
-    occurrences.set(file, occurrence + 1);
-    return { file, key: `${fileKeys.get(file)}-${occurrence}` };
-  });
+    if (!fileKeys.has(file)) fileKeys.set(file, nextFileKey++)
+    const occurrence = occurrences.get(file) ?? 0
+    occurrences.set(file, occurrence + 1)
+    return { file, key: `${fileKeys.get(file)}-${occurrence}` }
+  })
 }
 
 function remove(index: number, state: FileInputSlotProps) {
-  if (state.disabled || state.readonly) return;
-  const next = state.files.filter((_, position) => position !== index);
-  const changed = next.length ? selectFiles(next) : picker.value?.clear();
-  if (changed) focusTrigger();
+  if (state.disabled || state.readonly) return
+  const next = state.files.filter((_, position) => position !== index)
+  const changed = next.length ? selectFiles(next) : picker.value?.clear()
+  if (changed) focusTrigger()
 }
 
-const trigger = useTemplateRef<InstanceType<typeof FileInputTrigger>>("trigger");
+const trigger = useTemplateRef<InstanceType<typeof FileInputTrigger>>('trigger')
 
 function focusTrigger() {
-  const button = trigger.value?.element;
-  if (button instanceof HTMLElement) button.focus();
+  const button = trigger.value?.element
+  if (button instanceof HTMLElement) button.focus()
 }
 
 function hideLeavingSection(element: Element) {
-  element.setAttribute("inert", "");
+  element.setAttribute('inert', '')
 }
 
 function hasInlineFile() {
-  return props.variant === "compact" && !props.multiple && !slots.picker;
+  return props.variant === 'compact' && !props.multiple && !slots.picker
 }
 
 function hasSeparateSummary(state: FileInputSlotProps) {
-  return props.variant === "compact" || state.readonly || !!slots.picker;
+  return props.variant === 'compact' || state.readonly || !!slots.picker
 }
 
 function canDrop(state: FileInputSlotProps) {
-  return state.ready && !state.disabled && !state.readonly && !state.faulted;
+  return state.ready && !state.disabled && !state.readonly && !state.faulted
 }
 
 function isDragging(state: FileInputSlotProps) {
-  return dragDepth.value > 0 && canDrop(state);
+  return dragDepth.value > 0 && canDrop(state)
 }
 
-function setDragDepth(depth: number, reason: FileInputDragTransitionContext["reason"]) {
-  const previous = dragDepth.value > 0 ? "dragging" : "idle";
-  const current = depth > 0 ? "dragging" : "idle";
-  dragDepth.value = depth;
-  if (current !== previous) report({ name: "dragState", previous, current, reason });
+function setDragDepth(depth: number, reason: FileInputDragTransitionContext['reason']) {
+  const previous = dragDepth.value > 0 ? 'dragging' : 'idle'
+  const current = depth > 0 ? 'dragging' : 'idle'
+  dragDepth.value = depth
+  if (current !== previous) report({ name: 'dragState', previous, current, reason })
 }
 
 function trackDrag(event: DragEvent, state: FileInputSlotProps) {
-  if (!canDrop(state) || !event.dataTransfer?.types.includes("Files")) return;
-  const depth = event.type === "dragenter" ? dragDepth.value + 1 : Math.max(1, dragDepth.value);
-  setDragDepth(depth, "enter");
+  if (!canDrop(state) || !event.dataTransfer?.types.includes('Files')) return
+  const depth = event.type === 'dragenter' ? dragDepth.value + 1 : Math.max(1, dragDepth.value)
+  setDragDepth(depth, 'enter')
 }
 
 function leaveDrag(event: DragEvent) {
-  if (!dragDepth.value) return;
+  if (!dragDepth.value) return
   if (event.currentTarget instanceof HTMLElement && event.relatedTarget instanceof Node) {
-    const inside = event.currentTarget.contains(event.relatedTarget);
-    setDragDepth(inside ? Math.max(1, dragDepth.value - 1) : 0, "leave");
-    return;
+    const inside = event.currentTarget.contains(event.relatedTarget)
+    setDragDepth(inside ? Math.max(1, dragDepth.value - 1) : 0, 'leave')
+    return
   }
-  setDragDepth(dragDepth.value - 1, "leave");
+  setDragDepth(dragDepth.value - 1, 'leave')
 }
 
 function paste(event: ClipboardEvent, state: FileInputSlotProps) {
-  const files = event.clipboardData?.files;
-  if (!canDrop(state) || !files?.length) return;
-  event.preventDefault();
-  selectFiles(files, "paste");
+  const files = event.clipboardData?.files
+  if (!canDrop(state) || !files?.length) return
+  event.preventDefault()
+  selectFiles(files, 'paste')
 }
 
 defineExpose<FileInputExpose>({
-  get element() { return picker.value?.element ?? null; },
-  get input() { return picker.value?.input ?? null; },
-  get files() { return picker.value?.files ?? []; },
+  get element() { return picker.value?.element ?? null },
+  get input() { return picker.value?.input ?? null },
+  get files() { return picker.value?.files ?? [] },
   open: () => picker.value?.open() ?? false,
   focus: () => picker.value?.focus() ?? false,
   clear: () => picker.value?.clear() ?? false,
   selectFiles: files => selectFiles(files),
   refresh: () => picker.value?.refresh() ?? false,
-});
+})
 </script>
 
 <template>

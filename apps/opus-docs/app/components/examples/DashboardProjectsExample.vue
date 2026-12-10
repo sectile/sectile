@@ -1,58 +1,58 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { Archive, ArchiveRestore, ArrowDownUp, Grid2X2, LayoutGrid, List, Plus, Search, SearchX, Star } from "@lucide/vue";
-import { computed, nextTick, ref, useId } from "vue";
-import DashboardProjectLayout from "./compositions/DashboardProjectLayout.vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { Archive, ArchiveRestore, ArrowDownUp, Grid2X2, LayoutGrid, List, Plus, Search, SearchX, Star } from '@lucide/vue'
+import { computed, nextTick, ref, useId } from 'vue'
+import DashboardProjectLayout from './compositions/DashboardProjectLayout.vue'
 
-const id = useId();
+const id = useId()
 const views = [
-  { value: "all", label: "전체", icon: LayoutGrid },
-  { value: "favorites", label: "즐겨찾기", icon: Star },
-  { value: "archive", label: "보관함", icon: Archive },
-] as const;
+  { value: 'all', label: '전체', icon: LayoutGrid },
+  { value: 'favorites', label: '즐겨찾기', icon: Star },
+  { value: 'archive', label: '보관함', icon: Archive },
+] as const
 const projects = ref(Array.from({ length: 13 }, (_, index) => ({
   number: index + 1,
   favorite: index % 3 === 0,
   archived: index === 12,
-})));
-const view = ref<typeof views[number]["value"]>("all");
-const layout = ref<"grid" | "list">("grid");
-const query = ref("");
-const reverseOrder = ref(false);
-const selectedProject = ref<number | undefined>(1);
-const projectLabel = (number: number) => `프로젝트 ${number}`;
-const projectId = (number: number) => `${id}-project-${number}`;
+})))
+const view = ref<typeof views[number]['value']>('all')
+const layout = ref<'grid' | 'list'>('grid')
+const query = ref('')
+const reverseOrder = ref(false)
+const selectedProject = ref<number | undefined>(1)
+const projectLabel = (number: number) => `프로젝트 ${number}`
+const projectId = (number: number) => `${id}-project-${number}`
 
 const visibleProjects = computed(() => {
-  const match = query.value.trim();
+  const match = query.value.trim()
   const matches = projects.value.filter(project =>
-    project.archived === (view.value === "archive")
-    && (view.value !== "favorites" || project.favorite)
+    project.archived === (view.value === 'archive')
+    && (view.value !== 'favorites' || project.favorite)
     && projectLabel(project.number).includes(match),
-  );
-  return reverseOrder.value ? matches.reverse() : matches;
-});
-const viewTitle = computed(() => view.value === "all" ? "전체 프로젝트" : views.find(item => item.value === view.value)?.label);
-const activeProject = computed(() => visibleProjects.value.find(project => project.number === selectedProject.value));
+  )
+  return reverseOrder.value ? matches.reverse() : matches
+})
+const viewTitle = computed(() => view.value === 'all' ? '전체 프로젝트' : views.find(item => item.value === view.value)?.label)
+const activeProject = computed(() => visibleProjects.value.find(project => project.number === selectedProject.value))
 const projectDetails = computed(() => {
-  const project = activeProject.value;
+  const project = activeProject.value
   return project ? [
-    { id: "status", label: "상태", value: project.archived ? "보관됨" : "활성" },
-    ...(project.archived ? [] : [{ id: "favorite", label: "즐겨찾기", value: project.favorite ? "등록됨" : "미등록" }]),
-  ] : [];
-});
+    { id: 'status', label: '상태', value: project.archived ? '보관됨' : '활성' },
+    ...(project.archived ? [] : [{ id: 'favorite', label: '즐겨찾기', value: project.favorite ? '등록됨' : '미등록' }]),
+  ] : []
+})
 
-const addProjectHandlers = defineComponentHandlers("Button", {
+const addProjectHandlers = defineComponentHandlers('Button', {
   async click() {
-    const number = projects.value.length + 1;
-    projects.value.unshift({ number, favorite: false, archived: false });
-    view.value = "all";
-    query.value = "";
-    selectedProject.value = number;
-    await nextTick();
-    document.getElementById(projectId(number))?.focus();
+    const number = projects.value.length + 1
+    projects.value.unshift({ number, favorite: false, archived: false })
+    view.value = 'all'
+    query.value = ''
+    selectedProject.value = number
+    await nextTick()
+    document.getElementById(projectId(number))?.focus()
   },
-});
+})
 </script>
 
 <template>

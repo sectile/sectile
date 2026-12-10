@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { AccordionTrigger, type AccordionPartProps } from "@sectile/vue/accordion";
-import type { Component } from "vue";
-import UIButton from "../button/UIButton.vue";
-import UIItemIcon from "../shared/UIItemIcon.vue";
-import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
+import { AccordionTrigger, type AccordionPartProps } from '@sectile/vue/accordion'
+import type { Component } from 'vue'
+import UIButton from '../button/UIButton.vue'
+import UIItemIcon from '../shared/UIItemIcon.vue'
+import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 
-defineOptions({ inheritAttrs: false });
-const { as, asChild, icon } = defineProps<AccordionPartProps & { icon?: Component }>();
+defineOptions({ inheritAttrs: false })
+const { as, asChild, icon } = defineProps<AccordionPartProps & { icon?: Component }>()
 </script>
 
 <template>

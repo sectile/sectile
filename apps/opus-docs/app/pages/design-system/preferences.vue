@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import scopeSources from "../../../examples/preferences/PreferenceScopesExample.vue?example-files&raw";
-import NuxtPreferenceExample from "../../../examples/preferences/NuxtPreferenceExample.vue";
-import DashboardPreferenceExample from "../../../examples/preferences/App.vue";
-import dashboardSources from "../../../examples/preferences/App.vue?example-files&raw";
-import { usePreferenceCookie } from "../../../examples/preferences/usePreferenceCookie";
+import scopeSources from '../../../examples/preferences/PreferenceScopesExample.vue?example-files&raw'
+import NuxtPreferenceExample from '../../../examples/preferences/NuxtPreferenceExample.vue'
+import DashboardPreferenceExample from '../../../examples/preferences/App.vue'
+import dashboardSources from '../../../examples/preferences/App.vue?example-files&raw'
+import { usePreferenceCookie } from '../../../examples/preferences/usePreferenceCookie'
 
-const dashboardStorage = usePreferenceCookie("opus-example-projects");
+const dashboardStorage = usePreferenceCookie('opus-example-projects')
 </script>
 
 <template>

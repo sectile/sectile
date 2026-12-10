@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ variant?: "spoke" | "wave" | "arc" }>();
+defineProps<{ variant?: 'spoke' | 'wave' | 'arc' }>()
 </script>
 
 <template>

@@ -1,13 +1,13 @@
 <script lang="ts">
-export const size = { x: 120, y: 80, z: 60 };
+export const size = { x: 120, y: 80, z: 60 }
 
-export const unit = "mm";
+export const unit = 'mm'
 </script>
 
 <script setup lang="ts">
-const projection = defineModel<string | null>("projection", { default: "orthographic" });
+const projection = defineModel<string | null>('projection', { default: 'orthographic' })
 
-const viewpoint = defineModel<string | null>("viewpoint", { default: "diagonal" });
+const viewpoint = defineModel<string | null>('viewpoint', { default: 'diagonal' })
 </script>
 
 <template>

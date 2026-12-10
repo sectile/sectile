@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-const tabs = ["요약", "파일", "설정"];
+import { ref } from 'vue'
+const tabs = ['요약', '파일', '설정']
 
-const activeTab = ref(tabs[0]);
+const activeTab = ref(tabs[0])
 </script>
 
 <template>

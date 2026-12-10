@@ -1,18 +1,18 @@
 <script lang="ts">
 export const placements = [
-  { value: "top", label: "위" },
-  { value: "right", label: "오른쪽" },
-  { value: "bottom", label: "아래" },
-  { value: "left", label: "왼쪽" },
-] as const;
+  { value: 'top', label: '위' },
+  { value: 'right', label: '오른쪽' },
+  { value: 'bottom', label: '아래' },
+  { value: 'left', label: '왼쪽' },
+] as const
 </script>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
-const selected = defineModel<string | null>("selected", { default: "bottom" });
+const selected = defineModel<string | null>('selected', { default: 'bottom' })
 
-const side = computed(() => placements.find(placement => placement.value === selected.value)?.value ?? "bottom");
+const side = computed(() => placements.find(placement => placement.value === selected.value)?.value ?? 'bottom')
 </script>
 
 <template>

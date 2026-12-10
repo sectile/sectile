@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
-import { object, optional, string } from "valibot";
+import { defineFormHandlers } from '@sectile/opus'
+import { object, optional, string } from 'valibot'
 
-const { panelWidth } = defineProps<{ panelWidth?: string }>();
-const submitted = defineModel<string>("submitted", { default: "" });
+const { panelWidth } = defineProps<{ panelWidth?: string }>()
+const submitted = defineModel<string>('submitted', { default: '' })
 
 const { schema, bindings: form } = defineFormHandlers({
   schema: object({ period: optional(object({ start: optional(string()), end: optional(string()) })) }),
   submit({ value }) {
-    const { start, end } = value.period ?? {};
-    submitted.value = start && end ? `${start} ~ ${end}` : "";
+    const { start, end } = value.period ?? {}
+    submitted.value = start && end ? `${start} ~ ${end}` : ''
   },
-});
+})
 </script>
 
 <template>

@@ -1,31 +1,31 @@
 <script lang="ts">
-export const noteCount = 210;
+export const noteCount = 210
 </script>
 
 <script setup lang="ts">
-import { NotebookPen } from "@lucide/vue";
-import { computed, watch } from "vue";
+import { NotebookPen } from '@lucide/vue'
+import { computed, watch } from 'vue'
 
-const kinds = ["검토", "인터뷰", "현장 기록"] as const;
+const kinds = ['검토', '인터뷰', '현장 기록'] as const
 
-const selected = defineModel<(typeof kinds)[number]>("selected");
+const selected = defineModel<(typeof kinds)[number]>('selected')
 
 const notes = [
-  "첫 화면에서 현재 작업의 상태와 다음 동작을 바로 찾을 수 있었다.",
-  "두 번째 참가자는 안내가 짧아서 좋다고 했다. 세 번째 참가자는 목록에서 현재 상태를 먼저 보고 싶다고 답했다.",
-  "좁은 화면에서 필터 영역이 한 줄씩 접히는지 확인했다.",
-  "변경 전에 저장한 값을 복구했다. 스크롤을 다시 올리지 않고 다음 기록을 읽을 수 있었다.",
-];
+  '첫 화면에서 현재 작업의 상태와 다음 동작을 바로 찾을 수 있었다.',
+  '두 번째 참가자는 안내가 짧아서 좋다고 했다. 세 번째 참가자는 목록에서 현재 상태를 먼저 보고 싶다고 답했다.',
+  '좁은 화면에서 필터 영역이 한 줄씩 접히는지 확인했다.',
+  '변경 전에 저장한 값을 복구했다. 스크롤을 다시 올리지 않고 다음 기록을 읽을 수 있었다.',
+]
 
 const items = Array.from({ length: noteCount }, (_, index) => ({
   id: index + 1, kind: kinds[index % kinds.length]!, note: notes[index % notes.length]!,
-}));
+}))
 
-const shown = computed(() => selected.value ? items.filter(item => item.kind === selected.value) : items);
+const shown = computed(() => selected.value ? items.filter(item => item.kind === selected.value) : items)
 
-const visibleCount = defineModel<number>("visibleCount", { default: noteCount });
+const visibleCount = defineModel<number>('visibleCount', { default: noteCount })
 
-watch(shown, notes => { visibleCount.value = notes.length; });
+watch(shown, notes => { visibleCount.value = notes.length })
 </script>
 
 <template>

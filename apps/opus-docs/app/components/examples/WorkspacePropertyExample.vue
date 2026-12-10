@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { Scan } from "@lucide/vue";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { Scan } from '@lucide/vue'
+import { ref } from 'vue'
 
-const maxTitleWidth = 320;
-const titleWidth = ref("248");
-const showGuides = ref(true);
-const tools = ["guides"];
-const properties = [{ id: "width", label: "가로", input: true }] as const;
-const widthHandlers = defineComponentHandlers("NumberField", {
-  "update:modelValue"(value) {
-    if (value !== null) titleWidth.value = value;
+const maxTitleWidth = 320
+const titleWidth = ref('248')
+const showGuides = ref(true)
+const tools = ['guides']
+const properties = [{ id: 'width', label: '가로', input: true }] as const
+const widthHandlers = defineComponentHandlers('NumberField', {
+  'update:modelValue'(value) {
+    if (value !== null) titleWidth.value = value
   },
-});
+})
 </script>
 
 <template>

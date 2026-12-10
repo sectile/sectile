@@ -1,9 +1,9 @@
 <script setup lang="ts">
 
-import { Minus, Plus } from "@lucide/vue";
-import { ref } from "vue";
+import { Minus, Plus } from '@lucide/vue'
+import { ref } from 'vue'
 
-const zoom = ref(100);
+const zoom = ref(100)
 </script>
 
 <template>

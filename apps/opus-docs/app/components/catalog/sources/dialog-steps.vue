@@ -1,57 +1,57 @@
 <script lang="ts">
 export const roles = [
-  { value: "viewer", label: "열람자", description: "보고서를 읽을 수 있습니다." },
-  { value: "reviewer", label: "검토자", description: "거래를 검토하고 의견을 남길 수 있습니다." },
-];
+  { value: 'viewer', label: '열람자', description: '보고서를 읽을 수 있습니다.' },
+  { value: 'reviewer', label: '검토자', description: '거래를 검토하고 의견을 남길 수 있습니다.' },
+]
 </script>
 
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { computed, nextTick, ref, useTemplateRef } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 
-const assigned = defineModel<string>("assigned", { default: "viewer" });
+const assigned = defineModel<string>('assigned', { default: 'viewer' })
 
-const currentRole = computed(() => roles.find(role => role.value === assigned.value)!);
+const currentRole = computed(() => roles.find(role => role.value === assigned.value)!)
 
 const permissions = [
-  { label: "정산 보고서 열람", detail: "월별 지급액과 정산 일정을 확인합니다.", reviewOnly: false },
-  { label: "거래 내역 열람", detail: "주문별 수수료와 환불 금액을 확인합니다.", reviewOnly: false },
-  { label: "검토 의견 작성", detail: "담당자에게 확인 요청과 검토 내용을 남깁니다.", reviewOnly: true },
-  { label: "보류 거래 검토", detail: "증빙을 확인하고 검토 상태를 바꿉니다.", reviewOnly: true },
-  { label: "검토 내역 내보내기", detail: "검토 기록을 CSV로 내려받습니다.", reviewOnly: true },
-];
+  { label: '정산 보고서 열람', detail: '월별 지급액과 정산 일정을 확인합니다.', reviewOnly: false },
+  { label: '거래 내역 열람', detail: '주문별 수수료와 환불 금액을 확인합니다.', reviewOnly: false },
+  { label: '검토 의견 작성', detail: '담당자에게 확인 요청과 검토 내용을 남깁니다.', reviewOnly: true },
+  { label: '보류 거래 검토', detail: '증빙을 확인하고 검토 상태를 바꿉니다.', reviewOnly: true },
+  { label: '검토 내역 내보내기', detail: '검토 기록을 CSV로 내려받습니다.', reviewOnly: true },
+]
 
-const open = ref(false);
+const open = ref(false)
 
-const reviewing = ref(false);
+const reviewing = ref(false)
 
-const draft = ref(assigned.value);
+const draft = ref(assigned.value)
 
-const title = useTemplateRef<HTMLHeadingElement>("title");
+const title = useTemplateRef<HTMLHeadingElement>('title')
 
-const nextRole = computed(() => roles.find(role => role.value === draft.value)!);
+const nextRole = computed(() => roles.find(role => role.value === draft.value)!)
 
-const dialogHandlers = defineComponentHandlers("Dialog", {
-  "update:open"(visible) {
-    open.value = visible;
-    if (!visible) return;
-    draft.value = assigned.value;
-    reviewing.value = false;
+const dialogHandlers = defineComponentHandlers('Dialog', {
+  'update:open'(visible) {
+    open.value = visible
+    if (!visible) return
+    draft.value = assigned.value
+    reviewing.value = false
   },
-});
+})
 
 async function changeStep(review: boolean) {
-  reviewing.value = review;
-  await nextTick();
-  title.value?.focus({ preventScroll: true });
+  reviewing.value = review
+  await nextTick()
+  title.value?.focus({ preventScroll: true })
 }
 
-const applyRoleHandlers = defineComponentHandlers("Button", {
+const applyRoleHandlers = defineComponentHandlers('Button', {
   click() {
-    assigned.value = draft.value;
-    open.value = false;
+    assigned.value = draft.value
+    open.value = false
   },
-});
+})
 </script>
 
 <template>

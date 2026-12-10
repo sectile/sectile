@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example from "../sources/menubar-typeahead.vue";
+import Example from '../sources/menubar-typeahead.vue'
 </script>
 
 <template>

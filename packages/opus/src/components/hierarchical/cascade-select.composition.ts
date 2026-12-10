@@ -1,36 +1,36 @@
-import { Check, ChevronRight } from "@lucide/vue";
+import { Check, ChevronRight } from '@lucide/vue'
 import {
   CascadeListColumn, CascadeListItem, CascadeListItemChevron, CascadeListItemIndicator, CascadeListRoot, CascadeListValue,
   type CascadeListColumnSlotProps, type CascadeListRootProps, type CascadeListRootSlotProps,
-} from "@sectile/vue/cascade-list";
+} from '@sectile/vue/cascade-list'
 import {
   CascadeSelectColumn, CascadeSelectContent, CascadeSelectItem, CascadeSelectItemChevron,
   CascadeSelectItemIndicator, CascadeSelectRoot, CascadeSelectValue, type CascadeSelectRootSlotProps,
-} from "@sectile/vue/cascade-select";
-import { provideFormControlReset } from "@sectile/vue/form-boundary";
-import { defineComponent, h, useId, type Component, type PropType } from "vue";
-import { omitComponentListeners } from "../../component.events";
-import type { TransitionHandler } from "../../component-transitions";
-import UIFieldClear from "../clear/UIFieldClear.vue";
-import { useFieldClear } from "../clear/clearable";
-import { controlFlag, inputStateAttrs, useInputState } from "../shared/control.attributes";
-import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control.style";
-import { createHighlightTransition, type HighlightTransitions } from "../selection/selection-options";
-import UICascadeSelectTrigger from "./UICascadeSelectTrigger.vue";
-import UIItemIcon from "../shared/UIItemIcon.vue";
-import { withAnimatedOverlayPart } from "../overlay/overlay-part.motion";
+} from '@sectile/vue/cascade-select'
+import { provideFormControlReset } from '@sectile/vue/form-boundary'
+import { defineComponent, h, useId, type Component, type PropType } from 'vue'
+import { omitComponentListeners } from '../../component.events'
+import type { TransitionHandler } from '../../component-transitions'
+import UIFieldClear from '../clear/UIFieldClear.vue'
+import { useFieldClear } from '../clear/clearable'
+import { controlFlag, inputStateAttrs, useInputState } from '../shared/control.attributes'
+import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
+import { createHighlightTransition, type HighlightTransitions } from '../selection/selection-options'
+import UICascadeSelectTrigger from './UICascadeSelectTrigger.vue'
+import UIItemIcon from '../shared/UIItemIcon.vue'
+import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 
-const CascadePopup = withAnimatedOverlayPart(CascadeSelectContent);
+const CascadePopup = withAnimatedOverlayPart(CascadeSelectContent)
 
-type CascadeNode = CascadeListRootProps["nodes"][number] & { readonly icon?: Component };
-type CascadeOptions = { columnLabels?: readonly string[]; nodes: readonly CascadeNode[]; size?: ControlSize };
+type CascadeNode = CascadeListRootProps['nodes'][number] & { readonly icon?: Component }
+type CascadeOptions = { columnLabels?: readonly string[]; nodes: readonly CascadeNode[]; size?: ControlSize }
 type ComposedCascade<Root, Options> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
-    ? new () => Omit<Instance, "$props" | "$slots" | "$emit"> & {
-      $props: Omit<Props, "asChild" | "onHighlight"> & Options & { transition?: TransitionHandler<HighlightTransitions> };
+    ? new () => Omit<Instance, '$props' | '$slots' | '$emit'> & {
+      $props: Omit<Props, 'asChild' | 'onHighlight'> & Options & { transition?: TransitionHandler<HighlightTransitions> }
     }
     : Root
-  : Root;
+  : Root
 
 function renderCascadeColumns(
   state: CascadeListRootSlotProps,
@@ -39,86 +39,86 @@ function renderCascadeColumns(
   nodes: readonly CascadeNode[],
   parts: { column: Component; item: Component; chevron: Component; indicator: Component },
 ) {
-  const icons = new Map(nodes.map(({ id, icon }) => [id, icon]));
+  const icons = new Map(nodes.map(({ id, icon }) => [id, icon]))
   return state.columns.map((_, depth) => h(parts.column, { key: depth, depth, label: labels?.[depth] }, {
     default: ({ items }: CascadeListColumnSlotProps) => items.map(id => h(parts.item, { key: id, value: id }, () => [
       icons.has(id) && h(UIItemIcon, { icon: icons.get(id) }),
       textValue(id),
-      h(parts.chevron, null, () => h(ChevronRight, { "aria-hidden": "true" })),
-      h(parts.indicator, null, () => h(Check, { "aria-hidden": "true" })),
+      h(parts.chevron, null, () => h(ChevronRight, { 'aria-hidden': 'true' })),
+      h(parts.indicator, null, () => h(Check, { 'aria-hidden': 'true' })),
     ])),
-  }));
+  }))
 }
 
-const idText = (id: string) => id;
-const listParts = { column: CascadeListColumn, item: CascadeListItem, chevron: CascadeListItemChevron, indicator: CascadeListItemIndicator };
-const selectParts = { column: CascadeSelectColumn, item: CascadeSelectItem, chevron: CascadeSelectItemChevron, indicator: CascadeSelectItemIndicator };
+const idText = (id: string) => id
+const listParts = { column: CascadeListColumn, item: CascadeListItem, chevron: CascadeListItemChevron, indicator: CascadeListItemIndicator }
+const selectParts = { column: CascadeSelectColumn, item: CascadeSelectItem, chevron: CascadeSelectItemChevron, indicator: CascadeSelectItemIndicator }
 
 function useCascadeRequired(attrs: Record<string, unknown>) {
   return useInputState({
-    get required() { return controlFlag(attrs.required); },
-    get disabled() { return controlFlag(attrs.disabled); },
-    get readonly() { return controlFlag(attrs.readonly); },
-  });
+    get required() { return controlFlag(attrs.required) },
+    get disabled() { return controlFlag(attrs.disabled) },
+    get readonly() { return controlFlag(attrs.readonly) },
+  })
 }
 
 export const CascadeSelectComposition = defineComponent({
-  name: "UICascadeSelect",
+  name: 'UICascadeSelect',
   inheritAttrs: false,
-  __sectileFormLabelMode: "labelledby",
+  __sectileFormLabelMode: 'labelledby',
   props: { inline: Boolean, size: controlSizeProp, transition: Function as PropType<TransitionHandler<HighlightTransitions>>, unmountOnExit: Boolean },
   setup(props, { attrs }) {
-    const id = useId();
-    const labelId = `${id}-label`;
-    const valueId = `${id}-value`;
-    const { required, editable } = useCascadeRequired(attrs);
-    const clear = useFieldClear();
-    if (clear?.reset) provideFormControlReset(clear.reset);
-    const highlight = createHighlightTransition(() => props.transition);
+    const id = useId()
+    const labelId = `${id}-label`
+    const valueId = `${id}-value`
+    const { required, editable } = useCascadeRequired(attrs)
+    const clear = useFieldClear()
+    if (clear?.reset) provideFormControlReset(clear.reset)
+    const highlight = createHighlightTransition(() => props.transition)
     return () => {
-      const { columnLabels, "column-labels": columnLabelsKebab, placeholder, ...rootAttrs } = attrs;
+      const { columnLabels, 'column-labels': columnLabelsKebab, placeholder, ...rootAttrs } = attrs
       const bindings = {
-        ...omitComponentListeners(rootAttrs, "onHighlight"),
+        ...omitComponentListeners(rootAttrs, 'onHighlight'),
         onHighlight: highlight.change,
         asChild: false,
         required: required.value && editable.value,
-      };
-      const labels = (columnLabels ?? columnLabelsKebab) as CascadeOptions["columnLabels"];
-      const labelFor = (attrs.textValue ?? attrs["text-value"] ?? idText) as typeof idText;
-      const nodes = attrs.nodes as CascadeOptions["nodes"];
+      }
+      const labels = (columnLabels ?? columnLabelsKebab) as CascadeOptions['columnLabels']
+      const labelFor = (attrs.textValue ?? attrs['text-value'] ?? idText) as typeof idText
+      const nodes = attrs.nodes as CascadeOptions['nodes']
 
       if (props.inline) {
-        const { open: _open, defaultOpen: _defaultOpen, "default-open": _defaultOpenKebab, ...listBindings } =
-          omitComponentListeners(bindings, "onUpdate:open");
+        const { open: _open, defaultOpen: _defaultOpen, 'default-open': _defaultOpenKebab, ...listBindings } =
+          omitComponentListeners(bindings, 'onUpdate:open')
         return h(CascadeListRoot as Component, { ...listBindings, ...(props.size && controlRecipe({ size: props.size }).root) }, {
           default: highlight.trackSlot((state: CascadeListRootSlotProps) => [
             h(CascadeListValue, null, () => [
-              h("span", state.valuePath.map(labelFor).join(" / ") || String(placeholder ?? attrs.label ?? "")),
+              h('span', state.valuePath.map(labelFor).join(' / ') || String(placeholder ?? attrs.label ?? '')),
               h(UIFieldClear),
             ]),
             ...renderCascadeColumns(state, labelFor, labels, nodes, listParts),
           ]),
-        });
+        })
       }
 
-      const label = (attrs["aria-label"] ?? attrs.label) as string | undefined;
-      const labelledBy = attrs["aria-labelledby"] ?? (label ? labelId : undefined);
+      const label = (attrs['aria-label'] ?? attrs.label) as string | undefined
+      const labelledBy = attrs['aria-labelledby'] ?? (label ? labelId : undefined)
       return h(CascadeSelectRoot as Component, bindings, {
         default: highlight.trackSlot((state: CascadeSelectRootSlotProps) => [
           h(UICascadeSelectTrigger, {
             size: props.size,
-            "aria-label": label,
-            "aria-labelledby": labelledBy ? `${labelledBy} ${valueId}` : undefined,
-            "aria-description": state.readonly && !state.disabled ? "읽기 전용" : undefined,
+            'aria-label': label,
+            'aria-labelledby': labelledBy ? `${labelledBy} ${valueId}` : undefined,
+            'aria-description': state.readonly && !state.disabled ? '읽기 전용' : undefined,
             ...inputStateAttrs(state.disabled, state.readonly),
           },
             () => [
-              label && h("span", { id: labelId, hidden: true }, String(label)),
-              h(CascadeSelectValue, { id: valueId, placeholder: (placeholder ?? "항목 선택") as string }),
+              label && h('span', { id: labelId, hidden: true }, String(label)),
+              h(CascadeSelectValue, { id: valueId, placeholder: (placeholder ?? '항목 선택') as string }),
             ]),
           h(CascadePopup, { unmountOnExit: props.unmountOnExit, contentOpen: state.open }, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts)),
         ]),
-      });
-    };
+      })
+    }
   },
-}) as unknown as ComposedCascade<typeof CascadeSelectRoot, CascadeOptions & { inline?: boolean; placeholder?: string; unmountOnExit?: boolean }>;
+}) as unknown as ComposedCascade<typeof CascadeSelectRoot, CascadeOptions & { inline?: boolean; placeholder?: string; unmountOnExit?: boolean }>

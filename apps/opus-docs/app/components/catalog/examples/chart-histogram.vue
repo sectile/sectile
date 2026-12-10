@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import Example, { binWidths } from "../sources/chart-histogram.vue";
+import { computed, ref } from 'vue'
+import Example, { binWidths } from '../sources/chart-histogram.vue'
 
-const selected = ref<string | null>("10");
-const binWidth = computed(() => binWidths.find(width => String(width) === selected.value) ?? 10);
-const options = binWidths.map(width => ({ value: String(width), label: `${width}초 구간` }));
+const selected = ref<string | null>('10')
+const binWidth = computed(() => binWidths.find(width => String(width) === selected.value) ?? 10)
+const options = binWidths.map(width => ({ value: String(width), label: `${width}초 구간` }))
 </script>
 
 <template>

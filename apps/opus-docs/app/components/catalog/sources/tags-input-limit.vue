@@ -1,9 +1,9 @@
 <script lang="ts">
-export const maxTags = 2;
+export const maxTags = 2
 </script>
 
 <script setup lang="ts">
-const topics = defineModel<readonly string[]>("topics", { default: () => ["기획"] });
+const topics = defineModel<readonly string[]>('topics', { default: () => ['기획'] })
 </script>
 
 <template>

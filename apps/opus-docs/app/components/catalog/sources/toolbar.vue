@@ -1,32 +1,32 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
 const formatting = [
-  { id: "bold", label: "굵게" },
-  { id: "italic", label: "기울임" },
-  { id: "underline", label: "밑줄" },
-] as const;
+  { id: 'bold', label: '굵게' },
+  { id: 'italic', label: '기울임' },
+  { id: 'underline', label: '밑줄' },
+] as const
 
 const alignment = [
-  { id: "left", label: "왼쪽 정렬" },
-  { id: "center", label: "가운데 정렬" },
-] as const;
+  { id: 'left', label: '왼쪽 정렬' },
+  { id: 'center', label: '가운데 정렬' },
+] as const
 
-const items = [...formatting, ...alignment].map(({ id }) => id);
+const items = [...formatting, ...alignment].map(({ id }) => id)
 
-const formats = ref({ bold: false, italic: false, underline: false });
+const formats = ref({ bold: false, italic: false, underline: false })
 
-const align = ref<"left" | "center">("left");
+const align = ref<'left' | 'center'>('left')
 
-const activeItem = ref<string | null>("bold");
+const activeItem = ref<string | null>('bold')
 
-const toolbarHandlers = defineComponentHandlers("Toolbar", {
-  "invoke"({ value: value }) {
-    if (value === "left" || value === "center") align.value = value;
-    if (value === "bold" || value === "italic" || value === "underline") formats.value[value] = !formats.value[value];
+const toolbarHandlers = defineComponentHandlers('Toolbar', {
+  'invoke'({ value: value }) {
+    if (value === 'left' || value === 'center') align.value = value
+    if (value === 'bold' || value === 'italic' || value === 'underline') formats.value[value] = !formats.value[value]
   },
-});
+})
 </script>
 
 <template>

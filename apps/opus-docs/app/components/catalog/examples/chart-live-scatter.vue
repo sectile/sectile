@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref, shallowRef } from "vue";
-import Example, { type Observation } from "../sources/chart-live-scatter.vue";
+import { ref, shallowRef } from 'vue'
+import Example, { type Observation } from '../sources/chart-live-scatter.vue'
 
-const observation = shallowRef<Observation>();
-const phase = ref(0);
-const running = ref(false);
-const playbackRate = ref(1);
+const observation = shallowRef<Observation>()
+const phase = ref(0)
+const running = ref(false)
+const playbackRate = ref(1)
 </script>
 
 <template>

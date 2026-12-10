@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { fileListFiles } from "~/data/file-list-files";
-import FileListDynamicExample from "../sources/file-list-dynamic.vue";
+import { computed, ref } from 'vue'
+import { fileListFiles } from '~/data/file-list-files'
+import FileListDynamicExample from '../sources/file-list-dynamic.vue'
 
-const visibleCount = ref(1);
-const items = computed(() => fileListFiles.slice(0, visibleCount.value));
+const visibleCount = ref(1)
+const items = computed(() => fileListFiles.slice(0, visibleCount.value))
 </script>
 
 <template>

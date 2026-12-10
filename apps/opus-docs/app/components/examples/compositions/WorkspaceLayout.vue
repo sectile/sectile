@@ -1,21 +1,21 @@
 <script setup lang="ts" generic="Item extends DescriptionItem">
-import { type DescriptionItem } from "@sectile/opus";
-import type { VNodeChild } from "vue";
+import { type DescriptionItem } from '@sectile/opus'
+import type { VNodeChild } from 'vue'
 
 defineProps<{
-  label: string;
-  properties?: readonly Item[];
-  inspectorId?: string;
-}>();
+  label: string
+  properties?: readonly Item[]
+  inspectorId?: string
+}>()
 
 defineSlots<{
-  header?(): VNodeChild;
-  tools?(): VNodeChild;
-  default(): VNodeChild;
-  "inspector-heading"?(): VNodeChild;
-  property?(scope: { item: Item }): VNodeChild;
-  status?(): VNodeChild;
-}>();
+  header?(): VNodeChild
+  tools?(): VNodeChild
+  default(): VNodeChild
+  'inspector-heading'?(): VNodeChild
+  property?(scope: { item: Item }): VNodeChild
+  status?(): VNodeChild
+}>()
 </script>
 
 <template>

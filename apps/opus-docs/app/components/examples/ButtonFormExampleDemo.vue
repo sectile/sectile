@@ -1,26 +1,26 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
-import { ref, useId } from "vue";
+import { defineFormHandlers } from '@sectile/opus'
+import { ref, useId } from 'vue'
 
-const formId = useId();
+const formId = useId()
 
-const initialName = "민지";
+const initialName = '민지'
 
-const name = ref(initialName);
+const name = ref(initialName)
 
-const submitted = defineModel<string | null>("submitted", { default: null });
+const submitted = defineModel<string | null>('submitted', { default: null })
 
 const { bindings: form } = defineFormHandlers({
   submit() {
-    submitted.value = name.value;
+    submitted.value = name.value
   },
   events: {
     reset() {
-      name.value = initialName;
-      submitted.value = null;
+      name.value = initialName
+      submitted.value = null
     },
   },
-});
+})
 </script>
 
 <template>

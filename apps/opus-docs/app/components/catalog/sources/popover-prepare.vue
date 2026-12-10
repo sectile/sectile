@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { useOverlay } from "@sectile/opus";
+import { useOverlay } from '@sectile/opus'
 
 const popover = useOverlay({
   triggerInput: () => undefined,
   async load(_input, { signal }) {
-    await new Promise(resolve => setTimeout(resolve, 650));
-    signal.throwIfAborted();
-    return { contact: "서비스 운영팀", email: "ops@example.com" };
+    await new Promise(resolve => setTimeout(resolve, 650))
+    signal.throwIfAborted()
+    return { contact: '서비스 운영팀', email: 'ops@example.com' }
   },
-});
+})
 </script>
 
 <template>

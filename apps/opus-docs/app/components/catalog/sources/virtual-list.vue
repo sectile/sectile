@@ -1,34 +1,34 @@
 <script lang="ts">
-export const rowCount = 50_000;
+export const rowCount = 50_000
 
-export const number = new Intl.NumberFormat("ko-KR");
+export const number = new Intl.NumberFormat('ko-KR')
 </script>
 
 <script setup lang="ts">
-import { useComponentTransition } from "@sectile/opus";
-import { watch } from "vue";
+import { useComponentTransition } from '@sectile/opus'
+import { watch } from 'vue'
 
-const rows = Array.from({ length: rowCount }, (_, index) => index + 1);
+const rows = Array.from({ length: rowCount }, (_, index) => index + 1)
 
-const visible = defineModel<{ first: number; last: number; rendered: number }>("visible", {
+const visible = defineModel<{ first: number; last: number; rendered: number }>('visible', {
   default: () => ({ first: 1, last: 1, rendered: 0 }),
-});
+})
 
-const changes = ["문서 게시", "담당자 변경", "검토 완료", "일정 등록"];
+const changes = ['문서 게시', '담당자 변경', '검토 완료', '일정 등록']
 
-const { latest, transition } = useComponentTransition("VirtualList", "plan");
+const { latest, transition } = useComponentTransition('VirtualList', 'plan')
 
 watch(latest, change => {
-  if (!change) return;
-  const { placements } = change.current;
-  const onScreen = placements.filter(item => item.visible);
-  if (!onScreen.length) return;
+  if (!change) return
+  const { placements } = change.current
+  const onScreen = placements.filter(item => item.visible)
+  if (!onScreen.length) return
   visible.value = {
     first: Number(onScreen[0]?.id),
     last: Number(onScreen.at(-1)?.id),
     rendered: placements.length,
-  };
-}, { flush: "sync" });
+  }
+}, { flush: 'sync' })
 </script>
 
 <template>

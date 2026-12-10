@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import ChartExample from "./sources/chart.vue";
+import ChartExample from './sources/chart.vue'
 </script>
 
 <template>

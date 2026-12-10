@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { defineComponentHandlers, defineFormHandlers, type DateValue, type InputExpose } from "@sectile/opus"
-import { Plus } from "@lucide/vue"
-import { computed, ref, useId, useTemplateRef, watch } from "vue"
+import { defineComponentHandlers, defineFormHandlers, type DateValue, type InputExpose } from '@sectile/opus'
+import { Plus } from '@lucide/vue'
+import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 
 const initialDay = { year: 2026, month: 11, day: 26 }
 const rooms = [
-  { value: "daylight", label: "자연광 스튜디오" },
-  { value: "product", label: "제품 촬영실" },
+  { value: 'daylight', label: '자연광 스튜디오' },
+  { value: 'product', label: '제품 촬영실' },
 ]
-const times = ["10:00", "11:30", "13:00", "14:30", "16:00"]
+const times = ['10:00', '11:30', '13:00', '14:30', '16:00']
 
 interface Booking {
   id: number
@@ -19,30 +19,30 @@ interface Booking {
 }
 
 const bookings = ref<Booking[]>([
-  { id: 1, date: "2026-11-26", room: "daylight", time: "10:00", title: "온유 브랜드 룩북" },
-  { id: 2, date: "2026-11-26", room: "product", time: "11:30", title: "오브제 신상품 촬영" },
-  { id: 3, date: "2026-11-26", room: "daylight", time: "14:30", title: "모노 팀 프로필" },
-  { id: 4, date: "2026-11-27", room: "product", time: "13:00", title: "하루상점 패키지 촬영" },
+  { id: 1, date: '2026-11-26', room: 'daylight', time: '10:00', title: '온유 브랜드 룩북' },
+  { id: 2, date: '2026-11-26', room: 'product', time: '11:30', title: '오브제 신상품 촬영' },
+  { id: 3, date: '2026-11-26', room: 'daylight', time: '14:30', title: '모노 팀 프로필' },
+  { id: 4, date: '2026-11-27', room: 'product', time: '13:00', title: '하루상점 패키지 촬영' },
 ])
 let nextId = bookings.value.length + 1
 const day = ref<DateValue | null>(initialDay)
 const open = ref(false)
-const title = ref("")
+const title = ref('')
 const room = ref<string | null>(rooms[0]!.value)
 const time = ref<string | null>(null)
-const error = ref("")
+const error = ref('')
 const formId = useId()
 const titleId = useId()
 const roomId = useId()
 const timeId = useId()
-const titleInput = useTemplateRef<InputExpose>("titleInput")
+const titleInput = useTemplateRef<InputExpose>('titleInput')
 
 const dateKey = computed(() => {
-  if (!day.value) return ""
+  if (!day.value) return ''
   const { year, month, day: date } = day.value
-  return `${year}-${String(month).padStart(2, "0")}-${String(date).padStart(2, "0")}`
+  return `${year}-${String(month).padStart(2, '0')}-${String(date).padStart(2, '0')}`
 })
-const dateLabel = computed(() => day.value ? `${day.value.month}월 ${day.value.day}일` : "날짜를 선택하세요")
+const dateLabel = computed(() => day.value ? `${day.value.month}월 ${day.value.day}일` : '날짜를 선택하세요')
 const agenda = computed(() => bookings.value.filter(booking => booking.date === dateKey.value)
   .sort((first, second) => first.time.localeCompare(second.time)))
 const timeOptions = computed(() => times.map(value => {
@@ -52,20 +52,20 @@ const timeOptions = computed(() => times.map(value => {
 
 watch(open, (visible) => {
   if (!visible) return
-  title.value = ""
+  title.value = ''
   room.value = rooms[0]!.value
   time.value = null
-  error.value = ""
+  error.value = ''
 })
 watch(room, () => {
   time.value = null
-  error.value = ""
+  error.value = ''
 })
 
-const timeHandlers = defineComponentHandlers("Select", {
-  "update:modelValue"(value) {
+const timeHandlers = defineComponentHandlers('Select', {
+  'update:modelValue'(value) {
     time.value = value
-    error.value = ""
+    error.value = ''
   },
 })
 
@@ -74,7 +74,7 @@ const { bindings: form } = defineFormHandlers({
     if (!dateKey.value || !title.value.trim() || !room.value || !time.value) return
     const option = timeOptions.value.find(option => option.value === time.value)
     if (!option || option.disabled) {
-      error.value = "이미 예약된 시간입니다. 다른 시간을 선택하세요."
+      error.value = '이미 예약된 시간입니다. 다른 시간을 선택하세요.'
       return
     }
     bookings.value.push({ id: nextId++, date: dateKey.value, room: room.value, time: time.value, title: title.value.trim() })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/date-range-field-clear.vue";
+import { ref } from 'vue'
+import Example from '../sources/date-range-field-clear.vue'
 
 const range = ref<{ start: { year: number; month: number; day: number }; end: { year: number; month: number; day: number } } | null>({
   start: { year: 2026, month: 8, day: 22 },

@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
 const items = [
-  { id: "view", parentID: null, label: "보기" },
-  { id: "summary", parentID: "view", label: "요약 보기" },
-  { id: "detail", parentID: "view", label: "자세히 보기" },
-  { id: "document", parentID: null, label: "문서" },
-  { id: "edit", parentID: "document", label: "문서 편집" },
-];
+  { id: 'view', parentID: null, label: '보기' },
+  { id: 'summary', parentID: 'view', label: '요약 보기' },
+  { id: 'detail', parentID: 'view', label: '자세히 보기' },
+  { id: 'document', parentID: null, label: '문서' },
+  { id: 'edit', parentID: 'document', label: '문서 편집' },
+]
 
-const detail = ref(false);
+const detail = ref(false)
 
-const handlers = defineComponentHandlers("Menubar", {
-  "invoke"({ value: id }) {
-    if (id === "summary") detail.value = false;
-    if (id === "detail") detail.value = true;
+const handlers = defineComponentHandlers('Menubar', {
+  'invoke'({ value: id }) {
+    if (id === 'summary') detail.value = false
+    if (id === 'detail') detail.value = true
   },
-});
+})
 </script>
 
 <template>

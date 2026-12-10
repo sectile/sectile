@@ -1,58 +1,58 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ArrowDown } from "@lucide/vue";
-import { computed, onBeforeUnmount, ref, useId } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ArrowDown } from '@lucide/vue'
+import { computed, onBeforeUnmount, ref, useId } from 'vue'
 
-const prefix = useId();
+const prefix = useId()
 
 const notifications = [
-  { id: "review", title: "정산 내역 검토 요청", time: "09:20" },
-  { id: "access", title: "거래 내역 접근 권한 승인", time: "09:46" },
-  { id: "comments", title: "정산표에 답변 등록", time: "10:04" },
-  { id: "export", title: "검토용 CSV 생성 완료", time: "10:19" },
-];
+  { id: 'review', title: '정산 내역 검토 요청', time: '09:20' },
+  { id: 'access', title: '거래 내역 접근 권한 승인', time: '09:46' },
+  { id: 'comments', title: '정산표에 답변 등록', time: '10:04' },
+  { id: 'export', title: '검토용 CSV 생성 완료', time: '10:19' },
+]
 
-const visibleCount = ref(2);
+const visibleCount = ref(2)
 
-const visible = computed(() => notifications.slice(0, visibleCount.value));
+const visible = computed(() => notifications.slice(0, visibleCount.value))
 
-const items = computed(() => visible.value.map(({ id }) => id));
+const items = computed(() => visible.value.map(({ id }) => id))
 
-const queued = computed(() => notifications.length - visibleCount.value);
+const queued = computed(() => notifications.length - visibleCount.value)
 
-const getPosition = (id: string) => notifications.findIndex((entry) => entry.id === id) + 1;
+const getPosition = (id: string) => notifications.findIndex((entry) => entry.id === id) + 1
 
-const revision = ref(0);
+const revision = ref(0)
 
-const requestGeneration = ref(0);
+const requestGeneration = ref(0)
 
-const status = defineModel<string>("status", { default: "" });
+const status = defineModel<string>('status', { default: '' })
 
-let timer: ReturnType<typeof setTimeout> | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined
 
-const feedHandlers = defineComponentHandlers("Feed", {
-  "windowRequest"({ value: direction, detail: { revision: fromRevision, requestGeneration: generation } }) {
+const feedHandlers = defineComponentHandlers('Feed', {
+  'windowRequest'({ value: direction, detail: { revision: fromRevision, requestGeneration: generation } }) {
     function settle() {
-      requestGeneration.value = generation;
-      revision.value = fromRevision + 1;
+      requestGeneration.value = generation
+      revision.value = fromRevision + 1
     }
 
-    if (direction !== "after" || queued.value === 0) {
-      settle();
-      return;
+    if (direction !== 'after' || queued.value === 0) {
+      settle()
+      return
     }
 
-    const count = queued.value;
-    status.value = "새 알림을 불러오는 중입니다.";
+    const count = queued.value
+    status.value = '새 알림을 불러오는 중입니다.'
     timer = setTimeout(() => {
-      visibleCount.value += count;
-      status.value = `새 알림 ${count}개를 추가했습니다.`;
-      settle();
-    }, 500);
+      visibleCount.value += count
+      status.value = `새 알림 ${count}개를 추가했습니다.`
+      settle()
+    }, 500)
   },
-});
+})
 
-onBeforeUnmount(() => clearTimeout(timer));
+onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>

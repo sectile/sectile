@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
 const options = [
-  { value: "recent", label: "최근 수정순" },
-  { value: "name", label: "이름순" },
-];
+  { value: 'recent', label: '최근 수정순' },
+  { value: 'name', label: '이름순' },
+]
 
-const order = ref<string | null>("recent");
+const order = ref<string | null>('recent')
 
-const soft = defineModel<boolean>("soft", { default: false });
+const soft = defineModel<boolean>('soft', { default: false })
 </script>
 
 <template>

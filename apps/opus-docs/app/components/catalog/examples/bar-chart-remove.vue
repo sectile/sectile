@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { createChartData } from "@sectile/opus";
-import { computed } from "vue";
+import { createChartData } from '@sectile/opus'
+import { computed } from 'vue'
 
-const { step = 0 } = defineProps<{ step?: number }>();
-const soldOut = [new Set<string>(), new Set(["mug"]), new Set(["mug", "jug", "tray"])];
-const chart = computed(() => createChartData("bar", {
+const { step = 0 } = defineProps<{ step?: number }>()
+const soldOut = [new Set<string>(), new Set(['mug']), new Set(['mug', 'jug', 'tray'])]
+const chart = computed(() => createChartData('bar', {
   data: [
-    { id: "mug", product: "머그컵", orders: 124 },
-    { id: "jug", product: "유리병", orders: 103 },
-    { id: "plate", product: "접시", orders: 86 },
-    { id: "tray", product: "트레이", orders: 68 },
-    { id: "bowl", product: "샐러드볼", orders: 52 },
+    { id: 'mug', product: '머그컵', orders: 124 },
+    { id: 'jug', product: '유리병', orders: 103 },
+    { id: 'plate', product: '접시', orders: 86 },
+    { id: 'tray', product: '트레이', orders: 68 },
+    { id: 'bowl', product: '샐러드볼', orders: 52 },
   ].filter(({ id }) => !soldOut[step]!.has(id)),
-  category: "product",
-  series: [{ field: "orders", label: "주문" }],
-}));
+  category: 'product',
+  series: [{ field: 'orders', label: '주문' }],
+}))
 </script>
 
 <template>

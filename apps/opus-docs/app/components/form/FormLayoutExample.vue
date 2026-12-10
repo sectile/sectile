@@ -1,41 +1,41 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import Example, { controlSizes } from "./FormLayoutExampleDemo.vue";
-import source from "./FormLayoutExampleDemo.vue?example-code&raw";
+import { computed, ref } from 'vue'
+import Example, { controlSizes } from './FormLayoutExampleDemo.vue'
+import source from './FormLayoutExampleDemo.vue?example-code&raw'
 
-const availableWidth = ref(0);
+const availableWidth = ref(0)
 
-const requestedWidth = ref<number>();
+const requestedWidth = ref<number>()
 
 const width = computed({
   get: () => String(Math.min(requestedWidth.value ?? availableWidth.value, availableWidth.value)),
   set: (value: string) => {
-    const next = Number(value);
-    requestedWidth.value = next === availableWidth.value ? undefined : next;
+    const next = Number(value)
+    requestedWidth.value = next === availableWidth.value ? undefined : next
   },
-});
+})
 
 function formatWidth(value: string) {
-  return `${value}px`;
+  return `${value}px`
 }
 
 const groups = [
-  { value: "text", label: "텍스트" },
-  { value: "number", label: "숫자" },
-  { value: "choice", label: "선택" },
-  { value: "temporal", label: "날짜와 시간" },
-  { value: "file", label: "파일" },
-];
+  { value: 'text', label: '텍스트' },
+  { value: 'number', label: '숫자' },
+  { value: 'choice', label: '선택' },
+  { value: 'temporal', label: '날짜와 시간' },
+  { value: 'file', label: '파일' },
+]
 
-const group = ref("text");
+const group = ref('text')
 
-const sizeOptions = [{ value: "default", label: "기본값" }, ...controlSizes.map(value => ({ value, label: value }))];
+const sizeOptions = [{ value: 'default', label: '기본값' }, ...controlSizes.map(value => ({ value, label: value }))]
 
-const selectedSize = ref<string | null>("default");
+const selectedSize = ref<string | null>('default')
 
-const minimumWidth = computed(() => Math.min(320, Math.floor(availableWidth.value * 0.85)));
+const minimumWidth = computed(() => Math.min(320, Math.floor(availableWidth.value * 0.85)))
 
-const submitted = ref("");
+const submitted = ref('')
 </script>
 
 <template>

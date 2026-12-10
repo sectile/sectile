@@ -1,24 +1,24 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import Example from "../sources/pagination-page-size.vue";
+import { computed, ref } from 'vue'
+import Example from '../sources/pagination-page-size.vue'
 
-const size = ref(20);
+const size = ref(20)
 
-const page = ref(1);
+const page = ref(1)
 
 const pageSize = computed({
   get: () => String(size.value),
   set(value: string | null) {
-    if (value === null) return;
-    size.value = Number(value);
-    page.value = 1;
+    if (value === null) return
+    size.value = Number(value)
+    page.value = 1
   },
-});
+})
 
 const pageSizes = [
-  { value: "20", label: "20개씩 보기" },
-  { value: "40", label: "40개씩 보기" },
-];
+  { value: '20', label: '20개씩 보기' },
+  { value: '40', label: '40개씩 보기' },
+]
 </script>
 
 <template>

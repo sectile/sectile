@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus } from "@lucide/vue";
+import { Plus } from '@lucide/vue'
 </script>
 
 <template>

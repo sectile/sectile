@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/data-grid-edit.vue";
+import { ref } from 'vue'
+import Example from '../sources/data-grid-edit.vue'
 
-const message = ref("");
+const message = ref('')
 </script>
 
 <template>

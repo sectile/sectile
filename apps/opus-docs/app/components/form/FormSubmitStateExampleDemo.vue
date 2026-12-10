@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { defineFormHandlers, useAsyncAction } from "@sectile/opus";
+import { defineFormHandlers, useAsyncAction } from '@sectile/opus'
 
 const saveWork = useAsyncAction(async (_: void, { signal }) => {
-  await new Promise(resolve => setTimeout(resolve, 900));
-  signal.throwIfAborted();
-});
+  await new Promise(resolve => setTimeout(resolve, 900))
+  signal.throwIfAborted()
+})
 
-const succeeded = defineModel<boolean>("succeeded", { default: false });
+const succeeded = defineModel<boolean>('succeeded', { default: false })
 
 const { bindings: form } = defineFormHandlers({
   async submit() {
-    const outcome = await saveWork.run();
-    return outcome.status === "succeeded"
+    const outcome = await saveWork.run()
+    return outcome.status === 'succeeded'
       ? { ok: true }
-      : { ok: false, issues: [{ message: "저장하지 못했습니다. 다시 시도해 주세요." }] };
+      : { ok: false, issues: [{ message: '저장하지 못했습니다. 다시 시도해 주세요.' }] }
   },
-});
+})
 </script>
 
 <template>

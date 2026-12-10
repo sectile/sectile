@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import type { CanvasViewportView } from "@sectile/opus";
-import { ref } from "vue";
-import Example from "./CanvasViewportExampleDemo.vue";
-import source from "./CanvasViewportExampleDemo.vue?example-code&raw";
+import type { CanvasViewportView } from '@sectile/opus'
+import { ref } from 'vue'
+import Example from './CanvasViewportExampleDemo.vue'
+import source from './CanvasViewportExampleDemo.vue?example-code&raw'
 
-const view = ref<CanvasViewportView | null>(null);
+const view = ref<CanvasViewportView | null>(null)
 
-const rulersVisible = ref(true);
+const rulersVisible = ref(true)
 
-const grid = ref(true);
+const grid = ref(true)
 </script>
 
 <template>

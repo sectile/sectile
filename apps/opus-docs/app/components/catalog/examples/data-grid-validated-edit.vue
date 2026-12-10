@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/data-grid-validated-edit.vue";
+import { ref } from 'vue'
+import Example from '../sources/data-grid-validated-edit.vue'
 
-const message = ref("수량 옆 편집 버튼을 누르세요.");
+const message = ref('수량 옆 편집 버튼을 누르세요.')
 </script>
 
 <template>

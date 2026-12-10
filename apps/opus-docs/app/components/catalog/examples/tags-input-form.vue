@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/tags-input-form.vue";
+import { ref } from 'vue'
+import Example from '../sources/tags-input-form.vue'
 
-const submitted = ref("");
+const submitted = ref('')
 </script>
 
 <template>

@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineFormHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
-const submitted = defineModel<string>("submitted", { default: "" });
+const submitted = defineModel<string>('submitted', { default: '' })
 
-const initial = ref({ date: { year: 2026, month: 8, day: 22 }, time: { hour: 13, minute: 30, second: 0, millisecond: 0 } });
+const initial = ref({ date: { year: 2026, month: 8, day: 22 }, time: { hour: 13, minute: 30, second: 0, millisecond: 0 } })
 
 const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
-    submitted.value = String(values.appointment ?? "");
+    submitted.value = String(values.appointment ?? '')
   },
-});
+})
 </script>
 
 <template>

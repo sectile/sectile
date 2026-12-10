@@ -1,34 +1,34 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable, useDataTableContext } from "@sectile/opus";
-import { defineComponent, h } from "vue";
+import { createDataTableComponents, useDataTable, useDataTableContext } from '@sectile/opus'
+import { defineComponent, h } from 'vue'
 
 const users = [
-  { kind: "leaf", id: "minji", cells: { selection: null, name: "민지", team: "디자인" } },
-  { kind: "leaf", id: "seojun", cells: { selection: null, name: "서준", team: "개발" } },
-] as const;
+  { kind: 'leaf', id: 'minji', cells: { selection: null, name: '민지', team: '디자인' } },
+  { kind: 'leaf', id: 'seojun', cells: { selection: null, name: '서준', team: '개발' } },
+] as const
 const data = useDataTable({
   source: (request) => ({
     ...request,
     rows: users,
     viewRevision: request.requestID,
-    matchingLeafCount: { kind: "known", value: users.length },
-    visibleRowCount: { kind: "known", value: users.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: "selection" }, { id: "name" }, { id: "team" }], headers: [] },
+    matchingLeafCount: { kind: 'known', value: users.length },
+    visibleRowCount: { kind: 'known', value: users.length },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'selection' }, { id: 'name' }, { id: 'team' }], headers: [] },
     removedRowIDs: [],
   }),
-});
-const DataTable = createDataTableComponents(data);
+})
+const DataTable = createDataTableComponents(data)
 
 const SelectionSummary = defineComponent({
   setup() {
-    const { rowSelection } = useDataTableContext();
+    const { rowSelection } = useDataTableContext()
     return () => {
-      const value = rowSelection.value;
-      const text = value.kind === "all-matching" ? "이 범위의 모든 행을 선택했습니다." : `${value.rowIDs.length}개 행을 선택했습니다.`;
-      return h("p", { "aria-live": "polite" }, text);
-    };
+      const value = rowSelection.value
+      const text = value.kind === 'all-matching' ? '이 범위의 모든 행을 선택했습니다.' : `${value.rowIDs.length}개 행을 선택했습니다.`
+      return h('p', { 'aria-live': 'polite' }, text)
+    }
   },
-});
+})
 </script>
 
 <template>

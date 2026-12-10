@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./FormSummaryExampleDemo.vue";
-import source from "./FormSummaryExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './FormSummaryExampleDemo.vue'
+import source from './FormSummaryExampleDemo.vue?example-code&raw'
 
-const saved = ref("");
+const saved = ref('')
 </script>
 
 <template>

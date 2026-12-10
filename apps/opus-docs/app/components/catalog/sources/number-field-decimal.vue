@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const value = defineModel<string | null>("value", { default: "12.5" });
+const value = defineModel<string | null>('value', { default: '12.5' })
 </script>
 
 <template>

@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
-import type { GuidePreviewFraming } from "~/data/guide-preview-framing";
-import type { GuidePreview } from "~/data/guide-previews";
+import { useTemplateRef } from 'vue'
+import type { GuidePreviewFraming } from '~/data/guide-preview-framing'
+import type { GuidePreview } from '~/data/guide-previews'
 
 const { preview, framing, fit = true } = defineProps<{
-  preview?: GuidePreview;
-  framing?: GuidePreviewFraming;
-  fit?: boolean;
-}>();
-const Content = defineLazyHydrationComponent("never", () => import("./DocsGuideThumbnailContent.vue"));
-const thumbnail = useTemplateRef<HTMLDivElement>("thumbnail");
-if (fit) useGuideThumbnailFit(thumbnail);
+  preview?: GuidePreview
+  framing?: GuidePreviewFraming
+  fit?: boolean
+}>()
+const Content = defineLazyHydrationComponent('never', () => import('./DocsGuideThumbnailContent.vue'))
+const thumbnail = useTemplateRef<HTMLDivElement>('thumbnail')
+if (fit) useGuideThumbnailFit(thumbnail)
 </script>
 
 <template>

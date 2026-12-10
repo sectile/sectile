@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/popover-stay-open.vue";
+import { ref } from 'vue'
+import Example from '../sources/popover-stay-open.vue'
 
-const dismissible = ref(false);
+const dismissible = ref(false)
 </script>
 
 <template>

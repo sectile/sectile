@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import runViteCommand from "../../../examples/installation/run-vite.sh?example-source&raw";
-import runTauriCommand from "../../../examples/webview/run-tauri.sh?example-source&raw";
+import runViteCommand from '../../../examples/installation/run-vite.sh?example-source&raw'
+import runTauriCommand from '../../../examples/webview/run-tauri.sh?example-source&raw'
 </script>
 
 <template>

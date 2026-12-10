@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
+import { shallowRef } from 'vue'
 
-const target = shallowRef<HTMLElement | null>(null);
+const target = shallowRef<HTMLElement | null>(null)
 
 function setTarget(element: unknown) {
-  target.value = element instanceof HTMLElement ? element : null;
+  target.value = element instanceof HTMLElement ? element : null
 }
 </script>
 

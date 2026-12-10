@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { RotateCw } from "@lucide/vue";
+import { RotateCw } from '@lucide/vue'
 
 withDefaults(defineProps<{
-  iconOnly?: boolean;
-  startAngle?: number;
-  progressVariant?: "track" | "line";
-  variant?: "solid" | "soft" | "outline" | "ghost";
-}>(), { startAngle: 0, progressVariant: "track", variant: "soft" });
+  iconOnly?: boolean
+  startAngle?: number
+  progressVariant?: 'track' | 'line'
+  variant?: 'solid' | 'soft' | 'outline' | 'ghost'
+}>(), { startAngle: 0, progressVariant: 'track', variant: 'soft' })
 
-const available = defineModel<number>({ default: 24 });
+const available = defineModel<number>({ default: 24 })
 
 function reload() {
-  available.value = available.value > 19 ? available.value - 1 : 24;
+  available.value = available.value > 19 ? available.value - 1 : 24
 }
 </script>
 

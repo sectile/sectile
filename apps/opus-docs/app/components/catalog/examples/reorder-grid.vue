@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { initialNodes } from "../sources/reorder-grid.vue";
+import { ref } from 'vue'
+import Example, { initialNodes } from '../sources/reorder-grid.vue'
 
-const nodes = ref<typeof initialNodes>([...initialNodes]);
+const nodes = ref<typeof initialNodes>([...initialNodes])
 </script>
 
 <template>

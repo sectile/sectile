@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { batchSize, total } from "../sources/virtual-list-stream.vue";
+import { ref } from 'vue'
+import Example, { batchSize, total } from '../sources/virtual-list-stream.vue'
 
-const loaded = ref(batchSize);
+const loaded = ref(batchSize)
 
 
-const loading = ref(false);
+const loading = ref(false)
 </script>
 
 <template>

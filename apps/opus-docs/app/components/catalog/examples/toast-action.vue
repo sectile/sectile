@@ -1,34 +1,34 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type ToastProviderSlotProps } from "@sectile/opus";
-import { Archive } from "@lucide/vue";
-import { nextTick, useTemplateRef, watch } from "vue";
+import { defineComponentHandlers, type ToastProviderSlotProps } from '@sectile/opus'
+import { Archive } from '@lucide/vue'
+import { nextTick, useTemplateRef, watch } from 'vue'
 
-const archived = defineModel<boolean>("archived", { default: false });
-const duration = 10000;
-const archiveButton = useTemplateRef<InstanceType<typeof import("#components").UIButton>>("archiveButton");
-let nextID = 0;
-let dismissArchiveNotice: (() => void) | undefined;
+const archived = defineModel<boolean>('archived', { default: false })
+const duration = 10000
+const archiveButton = useTemplateRef<InstanceType<typeof import('#components').UIButton>>('archiveButton')
+let nextID = 0
+let dismissArchiveNotice: (() => void) | undefined
 
-function archive(toast: ToastProviderSlotProps["toast"], dismiss: ToastProviderSlotProps["dismiss"]) {
-  archived.value = true;
-  const id = `archive-${++nextID}`;
-  toast({ id, title: "문서를 보관했습니다", description: "11월 정산 검토", durationMs: duration });
-  dismissArchiveNotice = () => dismiss(id);
+function archive(toast: ToastProviderSlotProps['toast'], dismiss: ToastProviderSlotProps['dismiss']) {
+  archived.value = true
+  const id = `archive-${++nextID}`
+  toast({ id, title: '문서를 보관했습니다', description: '11월 정산 검토', durationMs: duration })
+  dismissArchiveNotice = () => dismiss(id)
 }
 
 watch(archived, (isArchived) => {
-  if (isArchived) return;
-  dismissArchiveNotice?.();
-  dismissArchiveNotice = undefined;
-});
+  if (isArchived) return
+  dismissArchiveNotice?.()
+  dismissArchiveNotice = undefined
+})
 
-const undoArchiveHandlers = defineComponentHandlers("Button", {
+const undoArchiveHandlers = defineComponentHandlers('Button', {
   async click() {
-    archived.value = false;
-    await nextTick();
-    archiveButton.value?.$el.focus();
+    archived.value = false
+    await nextTick()
+    archiveButton.value?.$el.focus()
   },
-});
+})
 </script>
 
 <template>

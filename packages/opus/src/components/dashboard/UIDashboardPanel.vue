@@ -1,44 +1,44 @@
 <script setup lang="ts">
-import { computed, type VNodeChild } from "vue";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
+import { computed, type VNodeChild } from 'vue'
+import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 
 const panelRecipe = defineRecipe({
   slots: {
-    root: { class: "ui-dashboard-panel" },
-    header: { class: "ui-dashboard-panel__header" },
-    footer: { class: "ui-dashboard-panel__footer" },
+    root: { class: 'ui-dashboard-panel' },
+    header: { class: 'ui-dashboard-panel__header' },
+    footer: { class: 'ui-dashboard-panel__footer' },
   },
   variants: {
-    surface: attributeVariants("root", ["data-variant"], ["plain", "outlined", "subtle"]),
-    header: { sticky: { header: { "data-sticky": "true" } } },
-    footer: { floating: { footer: { "data-floating": "" } } },
-    scrolling: { body: { root: { "data-scroll": "body" } } },
+    surface: attributeVariants('root', ['data-variant'], ['plain', 'outlined', 'subtle']),
+    header: { sticky: { header: { 'data-sticky': 'true' } } },
+    footer: { floating: { footer: { 'data-floating': '' } } },
+    scrolling: { body: { root: { 'data-scroll': 'body' } } },
   },
-  defaults: { surface: "plain" },
-});
+  defaults: { surface: 'plain' },
+})
 const props = withDefaults(
   defineProps<{
-    as?: "div" | "main" | "section" | "article" | "aside";
-    variant?: "plain" | "outlined" | "subtle";
-    stickyHeader?: boolean;
-    floatingFooter?: boolean;
-    scrollLabel?: string;
+    as?: 'div' | 'main' | 'section' | 'article' | 'aside'
+    variant?: 'plain' | 'outlined' | 'subtle'
+    stickyHeader?: boolean
+    floatingFooter?: boolean
+    scrollLabel?: string
   }>(),
-  { as: "div", variant: "plain" },
-);
+  { as: 'div', variant: 'plain' },
+)
 defineSlots<{
-  header?(): VNodeChild;
-  toolbar?(): VNodeChild;
-  sidebar?(): VNodeChild;
-  default?(): VNodeChild;
-  footer?(): VNodeChild;
-}>();
+  header?(): VNodeChild
+  toolbar?(): VNodeChild
+  sidebar?(): VNodeChild
+  default?(): VNodeChild
+  footer?(): VNodeChild
+}>()
 const styles = computed(() => panelRecipe({
   surface: props.variant,
-  header: props.stickyHeader ? "sticky" : undefined,
-  footer: props.floatingFooter ? "floating" : undefined,
-  scrolling: props.scrollLabel ? "body" : undefined,
-}));
+  header: props.stickyHeader ? 'sticky' : undefined,
+  footer: props.floatingFooter ? 'floating' : undefined,
+  scrolling: props.scrollLabel ? 'body' : undefined,
+}))
 </script>
 
 <template>

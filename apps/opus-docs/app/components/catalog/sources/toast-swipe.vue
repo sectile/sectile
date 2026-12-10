@@ -1,30 +1,30 @@
 <script lang="ts">
 export const directions = [
-  { value: "left", label: "왼쪽" },
-  { value: "right", label: "오른쪽" },
-  { value: "up", label: "위" },
-  { value: "down", label: "아래" },
-] as const;
+  { value: 'left', label: '왼쪽' },
+  { value: 'right', label: '오른쪽' },
+  { value: 'up', label: '위' },
+  { value: 'down', label: '아래' },
+] as const
 </script>
 
 <script setup lang="ts">
-import type { ToastProviderSlotProps } from "@sectile/opus";
-import { computed } from "vue";
+import type { ToastProviderSlotProps } from '@sectile/opus'
+import { computed } from 'vue'
 
-const selected = defineModel<string | null>("selected", { default: "right" });
+const selected = defineModel<string | null>('selected', { default: 'right' })
 
-const direction = computed(() => directions.find(({ value }) => value === selected.value) ?? directions[1]);
+const direction = computed(() => directions.find(({ value }) => value === selected.value) ?? directions[1])
 
-const longerSwipe = defineModel<boolean>("longerSwipe", { default: false });
+const longerSwipe = defineModel<boolean>('longerSwipe', { default: false })
 
-let nextID = 0;
+let nextID = 0
 
-function showSwipeNotice(toast: ToastProviderSlotProps["toast"]) {
+function showSwipeNotice(toast: ToastProviderSlotProps['toast']) {
   toast({
     id: `swipe-${++nextID}`,
-    title: "스와이프로 닫기",
-    description: "알림 본문을 선택한 방향으로 밀어 보세요.",
-  });
+    title: '스와이프로 닫기',
+    description: '알림 본문을 선택한 방향으로 밀어 보세요.',
+  })
 }
 </script>
 

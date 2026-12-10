@@ -1,155 +1,155 @@
 <script setup lang="ts" generic="Item extends CommandPaletteItem">
-import { Search } from "@lucide/vue";
-import { createSequence } from "@sectile/core/sequence";
-import { computed, ref, useId, useTemplateRef, watch, type HTMLAttributes } from "vue";
-import { isCompositionKey } from "../../utils/composition-key";
-import UIItemIcon from "../shared/UIItemIcon.vue";
-import UIButton from "../button/UIButton.vue";
-import { useControlValue } from "../shared/control-model";
-import type { ControlSize } from "../shared/control.style";
-import { useShortcuts } from "../headless/keyboard-shortcuts";
-import UISpinner from "../progress/UISpinner.vue";
-import UIInput from "../text-input/UIInput.vue";
-import type { InputExpose } from "../text-input/text-input.contracts";
-import CommandPaletteFrame from "./CommandPaletteFrame.vue";
-import { CommandPaletteLink } from "./command-palette-link";
-import { useCommandPalette, type CommandPaletteExpose, type CommandPaletteGroup, type CommandPaletteItem } from "./command-palette";
+import { Search } from '@lucide/vue'
+import { createSequence } from '@sectile/core/sequence'
+import { computed, ref, useId, useTemplateRef, watch, type HTMLAttributes } from 'vue'
+import { isCompositionKey } from '../../utils/composition-key'
+import UIItemIcon from '../shared/UIItemIcon.vue'
+import UIButton from '../button/UIButton.vue'
+import { useControlValue } from '../shared/control-model'
+import type { ControlSize } from '../shared/control.style'
+import { useShortcuts } from '../headless/keyboard-shortcuts'
+import UISpinner from '../progress/UISpinner.vue'
+import UIInput from '../text-input/UIInput.vue'
+import type { InputExpose } from '../text-input/text-input.contracts'
+import CommandPaletteFrame from './CommandPaletteFrame.vue'
+import { CommandPaletteLink } from './command-palette-link'
+import { useCommandPalette, type CommandPaletteExpose, type CommandPaletteGroup, type CommandPaletteItem } from './command-palette'
 
-defineOptions({ inheritAttrs: false });
+defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{
-  groups: readonly CommandPaletteGroup<Item>[];
-  active?: boolean;
-  label?: string;
-  placeholder?: string;
-  size?: ControlSize;
-  clearable?: boolean;
-  clearLabel?: string;
-  mode?: "inline" | "dialog";
-  title?: string;
-  open?: boolean;
-  defaultOpen?: boolean;
-  shortcut?: string | false;
-  shortcutTarget?: HTMLElement | null;
+  groups: readonly CommandPaletteGroup<Item>[]
+  active?: boolean
+  label?: string
+  placeholder?: string
+  size?: ControlSize
+  clearable?: boolean
+  clearLabel?: string
+  mode?: 'inline' | 'dialog'
+  title?: string
+  open?: boolean
+  defaultOpen?: boolean
+  shortcut?: string | false
+  shortcutTarget?: HTMLElement | null
 }>(), {
-  active: true, label: "명령 검색", size: "lg", clearable: true,
-  mode: "inline", open: undefined, defaultOpen: false, shortcut: "Mod+K",
-});
-const query = defineModel<string>({ default: "" });
-const emit = defineEmits<{ select: [context: { readonly value: Item }]; "update:open": [open: boolean] }>();
+  active: true, label: '명령 검색', size: 'lg', clearable: true,
+  mode: 'inline', open: undefined, defaultOpen: false, shortcut: 'Mod+K',
+})
+const query = defineModel<string>({ default: '' })
+const emit = defineEmits<{ select: [context: { readonly value: Item }]; 'update:open': [open: boolean] }>()
 const slots = defineSlots<{
-  trigger?(scope: { open: boolean }): unknown;
-  item?(scope: { item: Item; highlighted: boolean }): unknown;
-  option?(scope: { item: Item; bindings: HTMLAttributes; select(): void }): unknown;
-  footer?(scope: { selected: Item | undefined; select(): void; close?: () => void }): unknown;
-}>();
+  trigger?(scope: { open: boolean }): unknown
+  item?(scope: { item: Item; highlighted: boolean }): unknown
+  option?(scope: { item: Item; bindings: HTMLAttributes; select(): void }): unknown
+  footer?(scope: { selected: Item | undefined; select(): void; close?: () => void }): unknown
+}>()
 
-const dialog = computed(() => props.mode === "dialog");
-const { value: open, set: setOpen } = useControlValue(() => props.open, props.defaultOpen, value => emit("update:open", value));
-const active = computed(() => props.active && (!dialog.value || open.value));
-const results = useCommandPalette({ groups: () => props.groups, query, active });
-const prefix = useId();
-const list = `${prefix}-results`;
-const optionId = (group: string, item: Item) => `${prefix}-${encodeURIComponent(JSON.stringify([group, item.id]))}`;
-const options = computed(() => results.value.flatMap(group => group.items.map(item => ({ id: optionId(group.id, item), item }))));
-const navigation = computed(() => createSequence(Array.from(options.value.keys()), { maxItems: Math.max(1, options.value.length) }));
-const activeOption = ref<string>();
-const palette = useTemplateRef<HTMLElement>("palette");
-const search = useTemplateRef<Pick<InputExpose, "element" | "focus">>("search");
-const viewport = useTemplateRef<HTMLDivElement>("viewport");
+const dialog = computed(() => props.mode === 'dialog')
+const { value: open, set: setOpen } = useControlValue(() => props.open, props.defaultOpen, value => emit('update:open', value))
+const active = computed(() => props.active && (!dialog.value || open.value))
+const results = useCommandPalette({ groups: () => props.groups, query, active })
+const prefix = useId()
+const list = `${prefix}-results`
+const optionId = (group: string, item: Item) => `${prefix}-${encodeURIComponent(JSON.stringify([group, item.id]))}`
+const options = computed(() => results.value.flatMap(group => group.items.map(item => ({ id: optionId(group.id, item), item }))))
+const navigation = computed(() => createSequence(Array.from(options.value.keys()), { maxItems: Math.max(1, options.value.length) }))
+const activeOption = ref<string>()
+const palette = useTemplateRef<HTMLElement>('palette')
+const search = useTemplateRef<Pick<InputExpose, 'element' | 'focus'>>('search')
+const viewport = useTemplateRef<HTMLDivElement>('viewport')
 const inputElement = computed(() => {
-  if (typeof HTMLInputElement === "undefined") return;
-  const element = search.value?.element;
-  return element && element instanceof HTMLInputElement ? element : undefined;
-});
-const selected = computed(() => options.value.find(option => option.id === activeOption.value) ?? options.value[0]);
-const failures = computed(() => results.value.filter(group => group.retry));
-const pending = computed(() => results.value.some(group => group.status === "pending"));
-defineExpose<CommandPaletteExpose>({ get inputElement() { return inputElement.value; } });
+  if (typeof HTMLInputElement === 'undefined') return
+  const element = search.value?.element
+  return element && element instanceof HTMLInputElement ? element : undefined
+})
+const selected = computed(() => options.value.find(option => option.id === activeOption.value) ?? options.value[0])
+const failures = computed(() => results.value.filter(group => group.retry))
+const pending = computed(() => results.value.some(group => group.status === 'pending'))
+defineExpose<CommandPaletteExpose>({ get inputElement() { return inputElement.value } })
 watch([query, active], () => {
-  activeOption.value = undefined;
-  viewport.value?.scrollTo({ top: 0 });
-}, { flush: "sync" });
+  activeOption.value = undefined
+  viewport.value?.scrollTo({ top: 0 })
+}, { flush: 'sync' })
 watch(open, visible => {
-  if (dialog.value && !visible) query.value = "";
-});
+  if (dialog.value && !visible) query.value = ''
+})
 
 useShortcuts(() => props.shortcut ? { [props.shortcut]: {
   allowInEditable: true,
   handler() {
-    if (open.value) search.value?.focus({ preventScroll: true });
-    else setOpen(true);
+    if (open.value) search.value?.focus({ preventScroll: true })
+    else setOpen(true)
   },
 } } : {}, {
   target: () => {
-    if (!dialog.value || !props.shortcut) return null;
-    if (open.value && palette.value) return palette.value;
-    return props.shortcutTarget === undefined ? document : props.shortcutTarget;
+    if (!dialog.value || !props.shortcut) return null
+    if (open.value && palette.value) return palette.value
+    return props.shortcutTarget === undefined ? document : props.shortcutTarget
   },
-});
+})
 
 function move(event: KeyboardEvent, direction: -1 | 1) {
-  if (isCompositionKey(event) || !selected.value) return;
-  event.preventDefault();
-  const current = options.value.indexOf(selected.value);
-  const movement = navigation.value.move(current, direction, "wrap");
-  const next = options.value[movement.kind === "found" ? movement.id : current]!;
-  activeOption.value = next.id;
+  if (isCompositionKey(event) || !selected.value) return
+  event.preventDefault()
+  const current = options.value.indexOf(selected.value)
+  const movement = navigation.value.move(current, direction, 'wrap')
+  const next = options.value[movement.kind === 'found' ? movement.id : current]!
+  activeOption.value = next.id
   if (event.currentTarget && event.currentTarget instanceof HTMLElement) {
-    event.currentTarget.ownerDocument.getElementById(next.id)?.scrollIntoView({ block: "nearest" });
+    event.currentTarget.ownerDocument.getElementById(next.id)?.scrollIntoView({ block: 'nearest' })
   }
 }
 
 function choose(event: KeyboardEvent) {
-  if (isCompositionKey(event) || !selected.value) return;
-  event.preventDefault();
-  selectActive();
+  if (isCompositionKey(event) || !selected.value) return
+  event.preventDefault()
+  selectActive()
 }
 
 function selectActive() {
-  const option = selected.value;
-  if (!option) return;
+  const option = selected.value
+  if (!option) return
   if (option.item.href && !slots.option) {
-    const link = viewport.value?.ownerDocument.getElementById(option.id);
+    const link = viewport.value?.ownerDocument.getElementById(option.id)
     if (link) {
-      link.click();
-      return;
+      link.click()
+      return
     }
   }
-  selectItem(option.item);
+  selectItem(option.item)
 }
 
 function close() {
-  setOpen(false);
+  setOpen(false)
 }
 
 function selectItem(item: Item) {
-  emit("select", { value: item });
-  if (dialog.value) close();
+  emit('select', { value: item })
+  if (dialog.value) close()
 }
 
 function onOptionClick(event: MouseEvent, item: Item) {
-  if (item.href && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
-  selectItem(item);
+  if (item.href && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return
+  selectItem(item)
 }
 
 function optionBindings(group: string, item: Item): HTMLAttributes {
-  const id = optionId(group, item);
+  const id = optionId(group, item)
   return {
     id,
-    class: "ui-command-palette__option",
-    role: "option",
+    class: 'ui-command-palette__option',
+    role: 'option',
     tabindex: -1,
-    "aria-selected": id === selected.value?.id,
-    onPointermove: () => { activeOption.value = id; },
+    'aria-selected': id === selected.value?.id,
+    onPointermove: () => { activeOption.value = id },
     onMousedown(event) {
-      if (event.button === 0) event.preventDefault();
+      if (event.button === 0) event.preventDefault()
     },
-  };
+  }
 }
 
 function retrySearch(retry?: () => unknown) {
-  search.value?.focus({ preventScroll: true });
-  void retry?.();
+  search.value?.focus({ preventScroll: true })
+  void retry?.()
 }
 </script>
 

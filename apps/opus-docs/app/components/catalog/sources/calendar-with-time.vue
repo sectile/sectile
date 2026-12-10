@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { type DateValue, type TimeValue } from "@sectile/opus";
+import { type DateValue, type TimeValue } from '@sectile/opus'
 
-const date = defineModel<DateValue | null>("date", { default: () => ({ year: 2026, month: 8, day: 22 }) });
+const date = defineModel<DateValue | null>('date', { default: () => ({ year: 2026, month: 8, day: 22 }) })
 
-const time = defineModel<TimeValue | null>("time", { default: null });
+const time = defineModel<TimeValue | null>('time', { default: null })
 </script>
 
 <template>

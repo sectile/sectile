@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import type { Component } from "vue";
-import UIItemIcon from "../shared/UIItemIcon.vue";
-import UIOverflowText from "../overflow-text/UIOverflowText.vue";
+import type { Component } from 'vue'
+import UIItemIcon from '../shared/UIItemIcon.vue'
+import UIOverflowText from '../overflow-text/UIOverflowText.vue'
 
 defineProps<{
-  text: string;
-  label?: string;
-  icon?: Component;
-  tone?: "neutral" | "success" | "warning" | "danger";
-}>();
+  text: string
+  label?: string
+  icon?: Component
+  tone?: 'neutral' | 'success' | 'warning' | 'danger'
+}>()
 </script>
 
 <template>

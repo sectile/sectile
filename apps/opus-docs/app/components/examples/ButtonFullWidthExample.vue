@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./ButtonFullWidthExampleDemo.vue";
-import source from "./ButtonFullWidthExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './ButtonFullWidthExampleDemo.vue'
+import source from './ButtonFullWidthExampleDemo.vue?example-code&raw'
 
-const block = ref(true);
+const block = ref(true)
 </script>
 
 <template>

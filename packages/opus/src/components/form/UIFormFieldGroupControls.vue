@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { provideFormControlOwner } from "@sectile/vue/form";
+import { provideFormControlOwner } from '@sectile/vue/form'
 
 // The enclosing fieldset owns the controls' native form participation.
-provideFormControlOwner();
+provideFormControlOwner()
 </script>
 
 <template>

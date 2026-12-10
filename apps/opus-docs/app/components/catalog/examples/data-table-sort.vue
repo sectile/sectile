@@ -1,33 +1,33 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from "@sectile/opus";
+import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
 const users = [
-  { kind: "leaf", id: "1", cells: { name: "서준", team: "플랫폼" } },
-  { kind: "leaf", id: "2", cells: { name: "지우", team: "운영" } },
-  { kind: "leaf", id: "3", cells: { name: "다현", team: "디자인" } },
-  { kind: "leaf", id: "4", cells: { name: "민지", team: "제품" } },
-] as const;
+  { kind: 'leaf', id: '1', cells: { name: '서준', team: '플랫폼' } },
+  { kind: 'leaf', id: '2', cells: { name: '지우', team: '운영' } },
+  { kind: 'leaf', id: '3', cells: { name: '다현', team: '디자인' } },
+  { kind: 'leaf', id: '4', cells: { name: '민지', team: '제품' } },
+] as const
 
 const table = useDataTable({
   source: (request) => {
-    const sort = request.query.sort.find((entry) => entry.columnID === "name");
-    const original = users;
+    const sort = request.query.sort.find((entry) => entry.columnID === 'name')
+    const original = users
     const rows = sort ? [...original].sort((a, b) => {
-      const order = a.cells.name.localeCompare(b.cells.name, "ko");
-      return sort.direction === "ascending" ? order : -order;
-    }) : original;
+      const order = a.cells.name.localeCompare(b.cells.name, 'ko')
+      return sort.direction === 'ascending' ? order : -order
+    }) : original
     return {
     ...request,
     rows,
     viewRevision: request.requestID,
-    matchingLeafCount: { kind: "known", value: users.length },
-    visibleRowCount: { kind: "known", value: users.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: "name" }, { id: "team" }], headers: [] },
+    matchingLeafCount: { kind: 'known', value: users.length },
+    visibleRowCount: { kind: 'known', value: users.length },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }, { id: 'team' }], headers: [] },
     removedRowIDs: [],
-    };
+    }
   },
-});
-const DataTable = createDataTableComponents(table);
+})
+const DataTable = createDataTableComponents(table)
 </script>
 
 <template>

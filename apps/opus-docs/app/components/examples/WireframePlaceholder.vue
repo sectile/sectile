@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ block?: boolean; size?: "sm" | "lg" }>();
+defineProps<{ block?: boolean; size?: 'sm' | 'lg' }>()
 </script>
 
 <template>

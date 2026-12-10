@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { useComponentTransition } from "@sectile/opus";
-import { computed, watch } from "vue";
+import { useComponentTransition } from '@sectile/opus'
+import { computed, watch } from 'vue'
 
-const olderCount = defineModel<number>("olderCount", { default: 0 });
+const olderCount = defineModel<number>('olderCount', { default: 0 })
 
-const rows = computed(() => Array.from({ length: 120 + olderCount.value }, (_, index) => 101 - olderCount.value + index));
+const rows = computed(() => Array.from({ length: 120 + olderCount.value }, (_, index) => 101 - olderCount.value + index))
 
-const firstVisible = defineModel<string | number>("firstVisible");
+const firstVisible = defineModel<string | number>('firstVisible')
 
-const { latest, transition } = useComponentTransition("VirtualList", "plan");
+const { latest, transition } = useComponentTransition('VirtualList', 'plan')
 
 watch(latest, change => {
-  if (!change) return;
-  const { placements } = change.current;
-  firstVisible.value = placements.find(item => item.visible)?.id;
-}, { flush: "sync" });
+  if (!change) return
+  const { placements } = change.current
+  firstVisible.value = placements.find(item => item.visible)?.id
+}, { flush: 'sync' })
 </script>
 
 <template>

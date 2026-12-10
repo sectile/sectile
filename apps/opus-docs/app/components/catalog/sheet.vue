@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PanelBottom } from "@lucide/vue";
+import { PanelBottom } from '@lucide/vue'
 </script>
 
 <template>

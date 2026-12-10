@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { rows } from "../sources/data-table-row-details.vue";
+import { ref } from 'vue'
+import Example, { rows } from '../sources/data-table-row-details.vue'
 
-const opened = ref<(typeof rows)[number]>();
+const opened = ref<(typeof rows)[number]>()
 </script>
 
 <template>

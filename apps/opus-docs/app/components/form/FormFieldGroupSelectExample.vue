@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./FormFieldGroupSelectExampleDemo.vue";
-import source from "./FormFieldGroupSelectExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './FormFieldGroupSelectExampleDemo.vue'
+import source from './FormFieldGroupSelectExampleDemo.vue?example-code&raw'
 
-const submitted = ref("");
+const submitted = ref('')
 </script>
 
 <template>

@@ -1,26 +1,26 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from "vue"
-import { actionEventPaths, dialogEventPaths, formEventPaths, projectEventPaths } from "~/data/component-event-flows"
-import { publicApiPath } from "~/data/public-api"
-import { componentEvents, componentTransitions } from "#build/docs-public-api-events.js"
-import DialogEventsExample from "../../../examples/component-events/DialogEventsExample.vue"
-import dialogSource from "../../../examples/component-events/DialogEventsExample.vue?example-code&raw"
-import FormEventsExample from "../../../examples/component-events/FormEventsExample.vue"
-import formSource from "../../../examples/component-events/FormEventsExample.vue?example-code&raw"
-import LocalEventsExample from "../../../examples/component-events/LocalEventsExample.vue"
-import localSources from "../../../examples/component-events/LocalEventsExample.vue?example-files&raw"
-import projectChoiceSource from "../../../examples/component-events/ProjectChoice.vue?example-source&raw"
-import registrationSource from "../../../examples/component-events/register-project-choice.ts?example-source&raw"
-import registeredSource from "../../../examples/component-events/RegisteredEventsExample.vue?example-source&raw"
-import WatchActionEventsExample from "../../../examples/component-events/WatchActionEventsExample.vue"
-import watchActionSource from "../../../examples/component-events/WatchActionEventsExample.vue?example-code&raw"
+import { ref, useTemplateRef } from 'vue'
+import { actionEventPaths, dialogEventPaths, formEventPaths, projectEventPaths } from '~/data/component-event-flows'
+import { publicApiPath } from '~/data/public-api'
+import { componentEvents, componentTransitions } from '#build/docs-public-api-events.js'
+import DialogEventsExample from '../../../examples/component-events/DialogEventsExample.vue'
+import dialogSource from '../../../examples/component-events/DialogEventsExample.vue?example-code&raw'
+import FormEventsExample from '../../../examples/component-events/FormEventsExample.vue'
+import formSource from '../../../examples/component-events/FormEventsExample.vue?example-code&raw'
+import LocalEventsExample from '../../../examples/component-events/LocalEventsExample.vue'
+import localSources from '../../../examples/component-events/LocalEventsExample.vue?example-files&raw'
+import projectChoiceSource from '../../../examples/component-events/ProjectChoice.vue?example-source&raw'
+import registrationSource from '../../../examples/component-events/register-project-choice.ts?example-source&raw'
+import registeredSource from '../../../examples/component-events/RegisteredEventsExample.vue?example-source&raw'
+import WatchActionEventsExample from '../../../examples/component-events/WatchActionEventsExample.vue'
+import watchActionSource from '../../../examples/component-events/WatchActionEventsExample.vue?example-code&raw'
 
 const registeredSources = [
-  { path: "App.vue", ...registeredSource },
-  { path: "ProjectChoice.vue", ...projectChoiceSource },
-  { path: "register-project-choice.ts", ...registrationSource },
+  { path: 'App.vue', ...registeredSource },
+  { path: 'ProjectChoice.vue', ...projectChoiceSource },
+  { path: 'register-project-choice.ts', ...registrationSource },
 ]
-const actionExample = useTemplateRef("actionExample")
+const actionExample = useTemplateRef('actionExample')
 const failPreparation = ref(false)
 </script>
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import { ref } from "vue";
+import { ref } from 'vue'
 const roadmap = ref({
   start: { year: 2026, month: 1, day: 1 },
   end: { year: 2045, month: 1, day: 1 },

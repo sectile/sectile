@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
 const ratings = ['1', '2', '3', '4', '5']
 
-const rating = ref("4");
+const rating = ref('4')
 
 </script>
 

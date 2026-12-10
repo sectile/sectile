@@ -1,69 +1,69 @@
 <script setup lang="ts" generic="Receipt = unknown">
-import { ChevronRight, FileUp, RotateCcw, X } from "@lucide/vue";
-import { FileInputInput } from "@sectile/vue/form/file-input";
-import type { FileUploadAdapter, UseFileUploadReturn } from "@sectile/vue/form/file-upload";
-import { computed, shallowRef, useTemplateRef, watch, type ShallowUnwrapRef } from "vue";
-import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
-import UIButton from "../button/UIButton.vue";
-import { useInputState } from "../shared/control.attributes";
-import type { ControlSize } from "../shared/control.style";
-import UIProgress from "../progress/UIProgress.vue";
-import UIFileInput from "./UIFileInput.vue";
-import UIFileRow from "./UIFileRow.vue";
-import FileUploadAttempt from "./FileUploadAttempt.vue";
-import { createUploadStatusObserver, type FileUploadFileTransitionContext, type FileUploadStatusTransitionContext } from "./file-upload.events";
+import { ChevronRight, FileUp, RotateCcw, X } from '@lucide/vue'
+import { FileInputInput } from '@sectile/vue/form/file-input'
+import type { FileUploadAdapter, UseFileUploadReturn } from '@sectile/vue/form/file-upload'
+import { computed, shallowRef, useTemplateRef, watch, type ShallowUnwrapRef } from 'vue'
+import { createTransitionReporter, type TransitionHandler } from '../../component-transitions'
+import UIButton from '../button/UIButton.vue'
+import { useInputState } from '../shared/control.attributes'
+import type { ControlSize } from '../shared/control.style'
+import UIProgress from '../progress/UIProgress.vue'
+import UIFileInput from './UIFileInput.vue'
+import UIFileRow from './UIFileRow.vue'
+import FileUploadAttempt from './FileUploadAttempt.vue'
+import { createUploadStatusObserver, type FileUploadFileTransitionContext, type FileUploadStatusTransitionContext } from './file-upload.events'
 
 type Transitions = {
-  file: FileUploadFileTransitionContext;
-  status: FileUploadStatusTransitionContext<Receipt>;
-};
+  file: FileUploadFileTransitionContext
+  status: FileUploadStatusTransitionContext<Receipt>
+}
 
 const props = withDefaults(defineProps<{
-  file?: File | null;
-  adapter: FileUploadAdapter<File, Receipt>;
-  autoStart?: boolean;
-  size?: ControlSize;
-  disabled?: boolean;
-  readonly?: boolean;
-  transition?: TransitionHandler<Transitions>;
-}>(), { disabled: undefined, readonly: undefined });
+  file?: File | null
+  adapter: FileUploadAdapter<File, Receipt>
+  autoStart?: boolean
+  size?: ControlSize
+  disabled?: boolean
+  readonly?: boolean
+  transition?: TransitionHandler<Transitions>
+}>(), { disabled: undefined, readonly: undefined })
 
-const report = createTransitionReporter<Transitions>(() => props.transition);
+const report = createTransitionReporter<Transitions>(() => props.transition)
 
-const { disabled, readonly, editable, attrs: stateAttrs } = useInputState(props);
+const { disabled, readonly, editable, attrs: stateAttrs } = useInputState(props)
 
-const files = shallowRef<readonly File[]>([]);
-const fileInput = useTemplateRef<InstanceType<typeof UIFileInput>>("fileInput");
-const file = computed(() => props.file === undefined ? files.value[0] ?? null : props.file);
-const attemptKey = computed(() => file.value ? Symbol() : undefined);
+const files = shallowRef<readonly File[]>([])
+const fileInput = useTemplateRef<InstanceType<typeof UIFileInput>>('fileInput')
+const file = computed(() => props.file === undefined ? files.value[0] ?? null : props.file)
+const attemptKey = computed(() => file.value ? Symbol() : undefined)
 
-type Attempt = Pick<UseFileUploadReturn<File, Receipt>, "snapshot" | "error" | "ready" | "start" | "cancel"> & { file: File };
-const attempt = useTemplateRef<ShallowUnwrapRef<Attempt>>("attempt");
+type Attempt = Pick<UseFileUploadReturn<File, Receipt>, 'snapshot' | 'error' | 'ready' | 'start' | 'cancel'> & { file: File }
+const attempt = useTemplateRef<ShallowUnwrapRef<Attempt>>('attempt')
 const state = computed(() => {
-  const current = attempt.value?.snapshot?.state;
-  return current?.file === file.value ? current : undefined;
-});
+  const current = attempt.value?.snapshot?.state
+  return current?.file === file.value ? current : undefined
+})
 watch(file, (current, previous) => {
-  report({ name: "file", previous, current, reason: props.file === undefined ? "picker" : "prop" });
-}, { flush: "sync" });
+  report({ name: 'file', previous, current, reason: props.file === undefined ? 'picker' : 'prop' })
+}, { flush: 'sync' })
 
-const observeStatus = createUploadStatusObserver<Receipt>();
+const observeStatus = createUploadStatusObserver<Receipt>()
 watch([file, state, () => attempt.value?.file === file.value ? attempt.value?.error : undefined], ([selected, current, error]) => {
-  const changes = observeStatus(current, selected && error ? { file: selected, cause: error } : undefined);
-  report(...changes.map(context => ({ name: "status" as const, ...context })));
-}, { immediate: true, flush: "sync" });
+  const changes = observeStatus(current, selected && error ? { file: selected, cause: error } : undefined)
+  report(...changes.map(context => ({ name: 'status' as const, ...context })))
+}, { immediate: true, flush: 'sync' })
 const progress = computed(() => state.value?.total
   ? 100 * state.value.loaded / state.value.total
-  : null);
-type UploadStatus = { status?: "queued" | "canceled" | "uploading" | "succeeded" | "failed" };
+  : null)
+type UploadStatus = { status?: 'queued' | 'canceled' | 'uploading' | 'succeeded' | 'failed' }
 
 defineSlots<{
-  name?(): unknown;
-  picker?(state: { file: File | null; disabled: boolean; readonly: boolean }): unknown;
-  status?(state: UploadStatus): unknown;
-  upload?(state: UploadStatus): unknown;
-  cancel?(): unknown;
-}>();
+  name?(): unknown
+  picker?(state: { file: File | null; disabled: boolean; readonly: boolean }): unknown
+  status?(state: UploadStatus): unknown
+  upload?(state: UploadStatus): unknown
+  cancel?(): unknown
+}>()
 </script>
 
 <template>

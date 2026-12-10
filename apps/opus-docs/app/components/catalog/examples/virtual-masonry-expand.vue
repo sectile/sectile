@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/virtual-masonry-expand.vue";
+import { ref } from 'vue'
+import Example from '../sources/virtual-masonry-expand.vue'
 
-const expanded = ref<number>();
+const expanded = ref<number>()
 </script>
 
 <template>

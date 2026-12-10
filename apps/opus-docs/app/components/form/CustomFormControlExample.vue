@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./CustomFormControlExampleDemo.vue";
-import source from "./CustomFormControlExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './CustomFormControlExampleDemo.vue'
+import source from './CustomFormControlExampleDemo.vue?example-code&raw'
 
-const readonly = ref(false);
+const readonly = ref(false)
 
-const disabled = ref(false);
+const disabled = ref(false)
 
-const message = ref("");
+const message = ref('')
 </script>
 
 <template>

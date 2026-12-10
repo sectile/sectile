@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
-const hours = defineModel<string>("hours", { default: "09" });
+const hours = defineModel<string>('hours', { default: '09' })
 
-const minutes = defineModel<string>("minutes", { default: "30" });
+const minutes = defineModel<string>('minutes', { default: '30' })
 
 const time = computed({
   get: () => ({ hours: hours.value, minutes: minutes.value }),
   set: (next) => {
-    hours.value = next.hours;
-    minutes.value = next.minutes;
+    hours.value = next.hours
+    minutes.value = next.minutes
   },
-});
+})
 </script>
 
 <template>

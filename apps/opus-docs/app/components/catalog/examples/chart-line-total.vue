@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { lastDailyCount, weeklyTotal } from "../sources/chart-line-total.vue";
+import { ref } from 'vue'
+import Example, { lastDailyCount, weeklyTotal } from '../sources/chart-line-total.vue'
 
-const cumulative = ref(false);
+const cumulative = ref(false)
 </script>
 
 <template>

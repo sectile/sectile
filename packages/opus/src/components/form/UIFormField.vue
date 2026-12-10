@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { FormDescription, FormField, FormLabel, FormMessage, type FormFieldProps, type FormFieldSlotProps } from "@sectile/vue/form";
+import { FormDescription, FormField, FormLabel, FormMessage, type FormFieldProps, type FormFieldSlotProps } from '@sectile/vue/form'
 
 const { label, description, ...fieldProps } = defineProps<FormFieldProps & {
-  label?: string;
-  description?: string;
-}>();
+  label?: string
+  description?: string
+}>()
 
 defineSlots<{
-  default?(state: FormFieldSlotProps): unknown;
-  label?(state: FormFieldSlotProps): unknown;
-  description?(state: FormFieldSlotProps): unknown;
-  message?(state: FormFieldSlotProps): unknown;
-}>();
+  default?(state: FormFieldSlotProps): unknown
+  label?(state: FormFieldSlotProps): unknown
+  description?(state: FormFieldSlotProps): unknown
+  message?(state: FormFieldSlotProps): unknown
+}>()
 </script>
 
 <template>

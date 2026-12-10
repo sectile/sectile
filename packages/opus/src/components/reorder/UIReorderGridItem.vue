@@ -1,22 +1,22 @@
 <script setup lang="ts" generic="ID extends string">
-import { TreeReorderDropTarget } from "@sectile/vue/reorder";
-import { computed } from "vue";
-import { UITreeReorderItem } from "./reorder-item";
+import { TreeReorderDropTarget } from '@sectile/vue/reorder'
+import { computed } from 'vue'
+import { UITreeReorderItem } from './reorder-item'
 
 const props = defineProps<{
-  value: ID;
-  items: readonly ID[];
-  parentId: ID | null;
-  pointerSourceId?: ID | null;
-}>();
+  value: ID
+  items: readonly ID[]
+  parentId: ID | null
+  pointerSourceId?: ID | null
+}>()
 
 const beforeId = computed(() => {
-  const index = props.items.indexOf(props.value);
-  const sourceIndex = props.pointerSourceId == null ? -1 : props.items.indexOf(props.pointerSourceId);
+  const index = props.items.indexOf(props.value)
+  const sourceIndex = props.pointerSourceId == null ? -1 : props.items.indexOf(props.pointerSourceId)
   // If the source is already before this cell, removing it shifts the insertion reference by one.
-  const relativeIndex = sourceIndex >= 0 && sourceIndex <= index ? index + 1 : index;
-  return props.items[relativeIndex] ?? null;
-});
+  const relativeIndex = sourceIndex >= 0 && sourceIndex <= index ? index + 1 : index
+  return props.items[relativeIndex] ?? null
+})
 </script>
 
 <template>

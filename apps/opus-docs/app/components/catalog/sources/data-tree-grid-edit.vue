@@ -1,49 +1,49 @@
 <script setup lang="ts">
-import { createDataTreeGridComponents, useDataTreeGrid } from "@sectile/opus";
-import { ChevronRight } from "@lucide/vue";
-import { onScopeDispose } from "vue";
+import { createDataTreeGridComponents, useDataTreeGrid } from '@sectile/opus'
+import { ChevronRight } from '@lucide/vue'
+import { onScopeDispose } from 'vue'
 
-let owner = "민지";
+let owner = '민지'
 
-const saved = defineModel<string>("saved", { default: "" });
+const saved = defineModel<string>('saved', { default: '' })
 
 const tree = useDataTreeGrid({
-  defaultExpansion: ["platform"],
+  defaultExpansion: ['platform'],
   source: (request) => {
-    const expanded = request.expansion.includes("platform");
+    const expanded = request.expansion.includes('platform')
     const group = {
-      kind: "group", id: "platform", parentGroupID: null, depth: 0, expanded,
-      cells: { service: "플랫폼", owner: "제품 팀" },
-    } as const;
-    const child = { kind: "leaf", id: "site", parentGroupID: "platform", depth: 1, cells: { service: "웹사이트", owner } } as const;
-    const rows = expanded ? [group, child] : [group];
+      kind: 'group', id: 'platform', parentGroupID: null, depth: 0, expanded,
+      cells: { service: '플랫폼', owner: '제품 팀' },
+    } as const
+    const child = { kind: 'leaf', id: 'site', parentGroupID: 'platform', depth: 1, cells: { service: '웹사이트', owner } } as const
+    const rows = expanded ? [group, child] : [group]
     return {
       ...request,
       rows,
       viewRevision: request.requestID,
-      matchingLeafCount: { kind: "known", value: 1 },
-      visibleRowCount: { kind: "known", value: rows.length },
+      matchingLeafCount: { kind: 'known', value: 1 },
+      visibleRowCount: { kind: 'known', value: rows.length },
       columnSchema: {
         revision: request.columnSchemaRevision,
-        columns: [{ id: "service" }, { id: "owner", capabilities: ["edit"] }],
+        columns: [{ id: 'service' }, { id: 'owner', capabilities: ['edit'] }],
         headers: [],
       },
       removedRowIDs: [],
-    };
+    }
   },
-});
+})
 
 onScopeDispose(tree.subscribeCommands(command => {
-  if (command.type !== "commit-edit" || command.cell.rowID !== "site" || command.cell.columnID !== "owner") return;
-  owner = String(command.value ?? "");
-  saved.value = owner;
-  tree.reload();
-}));
+  if (command.type !== 'commit-edit' || command.cell.rowID !== 'site' || command.cell.columnID !== 'owner') return
+  owner = String(command.value ?? '')
+  saved.value = owner
+  tree.reload()
+}))
 
-const DataTreeGrid = createDataTreeGridComponents(tree);
+const DataTreeGrid = createDataTreeGridComponents(tree)
 
 function editOwner(rowID: string) {
-  tree.dispatch({ type: "begin-edit", cell: { rowID, columnID: "owner" } });
+  tree.dispatch({ type: 'begin-edit', cell: { rowID, columnID: 'owner' } })
 }
 </script>
 

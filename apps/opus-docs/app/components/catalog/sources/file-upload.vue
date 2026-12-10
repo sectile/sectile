@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { createFileUploadAdapter, type FileUploadAdapter } from "@sectile/opus";
+import { createFileUploadAdapter, type FileUploadAdapter } from '@sectile/opus'
 
-const { uploadUrl = "/api/uploads", adapter } = defineProps<{
-  uploadUrl?: string;
-  adapter?: FileUploadAdapter<File>;
-}>();
-const upload = adapter ?? createFileUploadAdapter({ url: uploadUrl });
+const { uploadUrl = '/api/uploads', adapter } = defineProps<{
+  uploadUrl?: string
+  adapter?: FileUploadAdapter<File>
+}>()
+const upload = adapter ?? createFileUploadAdapter({ url: uploadUrl })
 </script>
 
 <template>

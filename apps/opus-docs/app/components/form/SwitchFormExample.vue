@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./SwitchFormExampleDemo.vue";
-import source from "./SwitchFormExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './SwitchFormExampleDemo.vue'
+import source from './SwitchFormExampleDemo.vue?example-code&raw'
 
-const submitted = ref<boolean | null>(null);
+const submitted = ref<boolean | null>(null)
 </script>
 
 <template>

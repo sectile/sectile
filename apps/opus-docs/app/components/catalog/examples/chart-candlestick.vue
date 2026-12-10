@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref, shallowRef, useTemplateRef } from "vue";
-import Example, { initialLatest, format } from "../sources/chart-candlestick.vue";
+import { ref, shallowRef, useTemplateRef } from 'vue'
+import Example, { initialLatest, format } from '../sources/chart-candlestick.vue'
 
-const latest = shallowRef(initialLatest);
-const running = ref(false);
-const playbackRate = ref(1);
-const candles = useTemplateRef<InstanceType<typeof Example>>("candles");
+const latest = shallowRef(initialLatest)
+const running = ref(false)
+const playbackRate = ref(1)
+const candles = useTemplateRef<InstanceType<typeof Example>>('candles')
 </script>
 
 <template>

@@ -1,48 +1,48 @@
 <script lang="ts">
-export type Observation = { phase: number; points: number; maximumLoad: number; maximumLatency: number };
+export type Observation = { phase: number; points: number; maximumLoad: number; maximumLatency: number }
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, watch, watchEffect } from "vue";
+import { computed, onMounted, watch, watchEffect } from 'vue'
 
-const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>();
+const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>()
 
-const phase = defineModel<number>("phase", { default: 0 });
+const phase = defineModel<number>('phase', { default: 0 })
 
 const routes = [
-  { id: "read", label: "조회", load: 22, latency: 60 },
-  { id: "write", label: "저장", load: 10, latency: 110 },
-  { id: "search", label: "검색", load: 15, latency: 150 },
-];
+  { id: 'read', label: '조회', load: 22, latency: 60 },
+  { id: 'write', label: '저장', load: 10, latency: 110 },
+  { id: 'search', label: '검색', load: 15, latency: 150 },
+]
 
 const cohorts = computed(() => {
-  const demand = 1.2 + 0.7 * Math.sin(phase.value / 5);
+  const demand = 1.2 + 0.7 * Math.sin(phase.value / 5)
   return routes.map(route => ({
     ...route,
     data: Array.from({ length: 12 }, (_, index) => {
-      const load = Math.round((route.load + index * 2.4 + 5 * Math.cos(index * 4.2)) * demand);
+      const load = Math.round((route.load + index * 2.4 + 5 * Math.cos(index * 4.2)) * demand)
       return {
         id: `${route.id}-${index}`,
         load,
         latency: Math.round(route.latency + load * 1.3 + 25 * Math.sin(index * 2 + phase.value / 3)),
-      };
+      }
     }),
-  }));
-});
+  }))
+})
 
-const sample = computed(() => cohorts.value.flatMap(layer => layer.data));
+const sample = computed(() => cohorts.value.flatMap(layer => layer.data))
 
 const loadDomain = computed(() => ({
-  kind: "numeric" as const, minimum: 0,
+  kind: 'numeric' as const, minimum: 0,
   maximum: Math.ceil((Math.max(...sample.value.map(point => point.load)) + 5) / 20) * 20,
-}));
+}))
 
 const latencyDomain = computed(() => ({
-  kind: "numeric" as const, minimum: 0,
+  kind: 'numeric' as const, minimum: 0,
   maximum: Math.ceil((Math.max(...sample.value.map(point => point.latency)) + 10) / 50) * 50,
-}));
+}))
 
-const observation = defineModel<Observation>("observation");
+const observation = defineModel<Observation>('observation')
 
 watchEffect(() => {
   observation.value = {
@@ -50,16 +50,16 @@ watchEffect(() => {
     points: sample.value.length,
     maximumLoad: loadDomain.value.maximum,
     maximumLatency: latencyDomain.value.maximum,
-  };
-});
+  }
+})
 
 onMounted(() => {
   watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
-    if (!active) return;
-    const timer = setInterval(() => { phase.value++; }, 760 / rate);
-    onCleanup(() => clearInterval(timer));
-  }, { immediate: true });
-});
+    if (!active) return
+    const timer = setInterval(() => { phase.value++ }, 760 / rate)
+    onCleanup(() => clearInterval(timer))
+  }, { immediate: true })
+})
 </script>
 
 <template>

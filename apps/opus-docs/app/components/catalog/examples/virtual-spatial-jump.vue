@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/virtual-spatial-jump.vue";
+import { ref } from 'vue'
+import Example from '../sources/virtual-spatial-jump.vue'
 
-const current = ref<number>();
+const current = ref<number>()
 </script>
 
 <template>

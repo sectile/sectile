@@ -1,7 +1,7 @@
 <script setup lang="ts">
-const expanded = defineModel<boolean>("expanded", { required: true });
-const emit = defineEmits<{ "select": [context: { readonly value: string }] }>();
-const projects = ["봄 캠페인", "제품 안내서"];
+const expanded = defineModel<boolean>('expanded', { required: true })
+const emit = defineEmits<{ 'select': [context: { readonly value: string }] }>()
+const projects = ['봄 캠페인', '제품 안내서']
 </script>
 
 <template>

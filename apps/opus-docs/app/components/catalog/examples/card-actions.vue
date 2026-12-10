@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const projectCode = "PRJ-204";
+const projectCode = 'PRJ-204'
 </script>
 
 <template>

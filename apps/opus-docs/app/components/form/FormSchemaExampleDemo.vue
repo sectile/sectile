@@ -1,22 +1,22 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
-import { maxValue, object, pipe, regex, string, transform } from "valibot";
+import { defineFormHandlers } from '@sectile/opus'
+import { maxValue, object, pipe, regex, string, transform } from 'valibot'
 
-const submitted = defineModel<number>("submitted");
+const submitted = defineModel<number>('submitted')
 
 const { schema, bindings: form } = defineFormHandlers({
   schema: object({
     quantity: pipe(
       string(),
-      regex(/^[1-9]\d*$/, "1 이상의 정수를 입력하세요."),
+      regex(/^[1-9]\d*$/, '1 이상의 정수를 입력하세요.'),
       transform(Number),
-      maxValue(99, "99 이하의 값을 입력하세요."),
+      maxValue(99, '99 이하의 값을 입력하세요.'),
     ),
   }),
   submit({ value: values }) {
-    submitted.value = values.quantity;
+    submitted.value = values.quantity
   },
-});
+})
 </script>
 
 <template>

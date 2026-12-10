@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ArrowDownUp } from "@lucide/vue";
-import { ref } from "vue";
+import { ArrowDownUp } from '@lucide/vue'
+import { ref } from 'vue'
 
-const items = ref<readonly string[]>(["배송", "결제", "확인"]);
+const items = ref<readonly string[]>(['배송', '결제', '확인'])
 </script>
 
 <template>

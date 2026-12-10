@@ -1,69 +1,69 @@
 <script setup lang="ts">
-import type { DateValue } from "@sectile/temporal/date-field";
-import { provideFormBoundary } from "@sectile/vue/form-boundary";
+import type { DateValue } from '@sectile/temporal/date-field'
+import { provideFormBoundary } from '@sectile/vue/form-boundary'
 import {
   MonthPickerCell, MonthPickerGrid, MonthPickerInput, MonthPickerRoot,
-} from "@sectile/vue/temporal/month-picker";
-import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
-import { defineComponentHandlers } from "../../component-handlers";
-import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
-import UICalendarNavigationButton from "./UICalendarNavigationButton.vue";
-import UICalendarPeriodHeader from "./UICalendarPeriodHeader.vue";
-import { calendarNavigationTarget } from "./calendar.navigation";
-import { useTemporalDisplay } from "./temporal-display";
-import { calendarStyles } from "./calendar.style";
+} from '@sectile/vue/temporal/month-picker'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { defineComponentHandlers } from '../../component-handlers'
+import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
+import UICalendarNavigationButton from './UICalendarNavigationButton.vue'
+import UICalendarPeriodHeader from './UICalendarPeriodHeader.vue'
+import { calendarNavigationTarget } from './calendar.navigation'
+import { useTemporalDisplay } from './temporal-display'
+import { calendarStyles } from './calendar.style'
 
 const { highlighted, disabled, min, max, labels, week, scope } = defineProps<{
-  highlighted: DateValue;
-  scope: "calendar" | "range-calendar";
-  week?: boolean;
-  disabled: boolean;
-  min?: DateValue;
-  max?: DateValue;
-  labels: { monthYear: string; previousYear: string; nextYear: string };
-}>();
-const emit = defineEmits<{ navigate: [date: DateValue] }>();
-const display = useTemporalDisplay();
-const period = useTemplateRef<HTMLElement>("period");
-const periodOpen = ref(false);
-const monthHighlight = ref(highlighted);
+  highlighted: DateValue
+  scope: 'calendar' | 'range-calendar'
+  week?: boolean
+  disabled: boolean
+  min?: DateValue
+  max?: DateValue
+  labels: { monthYear: string; previousYear: string; nextYear: string }
+}>()
+const emit = defineEmits<{ navigate: [date: DateValue] }>()
+const display = useTemporalDisplay()
+const period = useTemplateRef<HTMLElement>('period')
+const periodOpen = ref(false)
+const monthHighlight = ref(highlighted)
 const monthPolicies = computed(() => ({
   min: min && { ...min, day: 1 },
   max: max && { ...max, day: 1 },
-}));
+}))
 
 // Sectile connects the month grid through its input. That input is only for navigation.
-provideFormBoundary();
+provideFormBoundary()
 
 watch(monthHighlight, () => {
-  const active = period.value?.ownerDocument.activeElement;
-  const grid = active?.closest('[data-scope="month-picker"][role="grid"]');
-  if (grid && period.value?.contains(grid)) focusHighlightedCell(grid);
-}, { flush: "post" });
+  const active = period.value?.ownerDocument.activeElement
+  const grid = active?.closest('[data-scope="month-picker"][role="grid"]')
+  if (grid && period.value?.contains(grid)) focusHighlightedCell(grid)
+}, { flush: 'post' })
 
 function openPeriod() {
-  monthHighlight.value = highlighted;
-  periodOpen.value = true;
+  monthHighlight.value = highlighted
+  periodOpen.value = true
 }
 
 function chooseYear(year: number, month: number) {
-  if (year === min?.year) month = Math.max(month, min.month);
-  if (year === max?.year) month = Math.min(month, max.month);
-  monthHighlight.value = { year, month, day: 1 };
+  if (year === min?.year) month = Math.max(month, min.month)
+  if (year === max?.year) month = Math.min(month, max.month)
+  monthHighlight.value = { year, month, day: 1 }
 }
 
 const monthHandlers = defineComponentHandlers(MonthPickerRoot, {
-  async "update:modelValue"(date) {
-    if (!date) return;
-    emit("navigate", date);
-    periodOpen.value = false;
-    await nextTick();
-    focusHighlightedCell(period.value);
+  async 'update:modelValue'(date) {
+    if (!date) return
+    emit('navigate', date)
+    periodOpen.value = false
+    await nextTick()
+    focusHighlightedCell(period.value)
   },
-});
+})
 
 function focusHighlightedCell(grid: ParentNode | null) {
-  grid?.querySelector<HTMLElement>("[role='gridcell'][tabindex='0']")?.focus({ preventScroll: true });
+  grid?.querySelector<HTMLElement>("[role='gridcell'][tabindex='0']")?.focus({ preventScroll: true })
 }
 </script>
 

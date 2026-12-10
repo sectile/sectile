@@ -1,32 +1,32 @@
 <script setup lang="ts">
-import { defineComponentHandlers, defineFormHandlers, type InputExpose } from "@sectile/opus";
-import { ref, useId, useTemplateRef } from "vue";
+import { defineComponentHandlers, defineFormHandlers, type InputExpose } from '@sectile/opus'
+import { ref, useId, useTemplateRef } from 'vue'
 
-const name = useTemplateRef<InputExpose>("name");
+const name = useTemplateRef<InputExpose>('name')
 
-const open = ref(false);
+const open = ref(false)
 
-const formId = useId();
+const formId = useId()
 
-const savedName = defineModel<string>("savedName", { default: "온라인 스토어" });
+const savedName = defineModel<string>('savedName', { default: '온라인 스토어' })
 
-const draftName = ref(savedName.value);
+const draftName = ref(savedName.value)
 
-const dialogHandlers = defineComponentHandlers("Dialog", {
-  "update:open"(visible) {
-    open.value = visible;
-    if (visible) draftName.value = savedName.value;
+const dialogHandlers = defineComponentHandlers('Dialog', {
+  'update:open'(visible) {
+    open.value = visible
+    if (visible) draftName.value = savedName.value
   },
-});
+})
 
 const { bindings: form } = defineFormHandlers({
   submit() {
-    const title = draftName.value.trim();
-    if (!title || title === savedName.value) return;
-    savedName.value = title;
-    open.value = false;
+    const title = draftName.value.trim()
+    if (!title || title === savedName.value) return
+    savedName.value = title
+    open.value = false
   },
-});
+})
 </script>
 
 <template>

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { docsHeaderButton } from "~/data/docs-appearance";
-import { githubLogo, npmLogo } from "~/data/project-logos";
+import { docsHeaderButton } from '~/data/docs-appearance'
+import { githubLogo, npmLogo } from '~/data/project-logos'
 
 const projectLinks = [
-  { href: "https://github.com/sectile/sectile", label: "GitHub 저장소", logo: githubLogo },
-  { href: "https://www.npmjs.com/package/@sectile/opus", label: "npm 패키지", logo: npmLogo },
-];
+  { href: 'https://github.com/sectile/sectile', label: 'GitHub 저장소', logo: githubLogo },
+  { href: 'https://www.npmjs.com/package/@sectile/opus', label: 'npm 패키지', logo: npmLogo },
+]
 </script>
 
 <template>

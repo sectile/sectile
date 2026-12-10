@@ -1,66 +1,66 @@
 <script setup lang="ts">
-import { ArrowUpRight, Check, CirclePause, Clock3, List, Package, Search, Truck } from "@lucide/vue";
-import { createTableData, defineComponentHandlers, useAsyncAction, useOverlay, useToast } from "@sectile/opus";
-import { computed, nextTick, reactive, ref, useId } from "vue";
-import { sampleOrders, type OrderStatus, type SampleOrder } from "./order-desk-data";
+import { ArrowUpRight, Check, CirclePause, Clock3, List, Package, Search, Truck } from '@lucide/vue'
+import { createTableData, defineComponentHandlers, useAsyncAction, useOverlay, useToast } from '@sectile/opus'
+import { computed, nextTick, reactive, ref, useId } from 'vue'
+import { sampleOrders, type OrderStatus, type SampleOrder } from './order-desk-data'
 
 const orderStatus = {
-  waiting: { label: "출고 대기", tone: "warning", icon: Clock3 },
-  shipped: { label: "배송 중", tone: "accent", icon: Truck },
-  delivered: { label: "배송 완료", tone: "success", icon: Check },
-  held: { label: "보류", tone: "neutral", icon: CirclePause },
-} as const;
-const statuses = Object.keys(orderStatus) as OrderStatus[];
-const views = [{ value: "all", label: "전체 주문", icon: List }, ...statuses.map(value => ({ value, ...orderStatus[value] }))];
-const statusOptions = statuses.map(value => ({ value, label: orderStatus[value].label }));
-const sortOptions = [{ value: "date", label: "최근 주문순" }, { value: "amount", label: "금액 높은순" }];
+  waiting: { label: '출고 대기', tone: 'warning', icon: Clock3 },
+  shipped: { label: '배송 중', tone: 'accent', icon: Truck },
+  delivered: { label: '배송 완료', tone: 'success', icon: Check },
+  held: { label: '보류', tone: 'neutral', icon: CirclePause },
+} as const
+const statuses = Object.keys(orderStatus) as OrderStatus[]
+const views = [{ value: 'all', label: '전체 주문', icon: List }, ...statuses.map(value => ({ value, ...orderStatus[value] }))]
+const statusOptions = statuses.map(value => ({ value, label: orderStatus[value].label }))
+const sortOptions = [{ value: 'date', label: '최근 주문순' }, { value: 'amount', label: '금액 높은순' }]
 const columns = [
-  { id: "customer", label: "주문처" },
-  { id: "product", label: "주문 품목" },
-  { id: "date", label: "접수일" },
-  { id: "status", label: "배송 상태" },
-  { id: "total", label: "합계", align: "end" },
-] as const;
-const currency = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW" });
-const orders = ref(sampleOrders.map(order => ({ ...order })));
-const query = ref("");
-const filter = ref<string | null>("all");
-const sort = ref<string | null>("date");
-const draftStatus = reactive<Partial<Record<string, OrderStatus>>>({});
-const statusHistory = reactive<Partial<Record<string, { from: OrderStatus; to: OrderStatus; at: string }[]>>>({});
-const failedOrder = ref<string>();
-const dashboardTitle = useId();
-const searchId = useId();
-const statusId = useId();
-const retryId = useId();
-const toastPrefix = useId();
-const { toast } = useToast();
-let nextToast = 0;
-let firstDispatch = true;
-const historyTime = new Intl.DateTimeFormat("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" });
+  { id: 'customer', label: '주문처' },
+  { id: 'product', label: '주문 품목' },
+  { id: 'date', label: '접수일' },
+  { id: 'status', label: '배송 상태' },
+  { id: 'total', label: '합계', align: 'end' },
+] as const
+const currency = new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' })
+const orders = ref(sampleOrders.map(order => ({ ...order })))
+const query = ref('')
+const filter = ref<string | null>('all')
+const sort = ref<string | null>('date')
+const draftStatus = reactive<Partial<Record<string, OrderStatus>>>({})
+const statusHistory = reactive<Partial<Record<string, { from: OrderStatus; to: OrderStatus; at: string }[]>>>({})
+const failedOrder = ref<string>()
+const dashboardTitle = useId()
+const searchId = useId()
+const statusId = useId()
+const retryId = useId()
+const toastPrefix = useId()
+const { toast } = useToast()
+let nextToast = 0
+let firstDispatch = true
+const historyTime = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' })
 
 const { state: saveState, run: save } = useAsyncAction(async (change: { id: string; to: OrderStatus }, { signal }) => {
-  await new Promise<void>(resolve => setTimeout(resolve, 520));
-  signal.throwIfAborted();
+  await new Promise<void>(resolve => setTimeout(resolve, 520))
+  signal.throwIfAborted()
   // The first dispatch for this sample order demonstrates a recoverable carrier outage.
-  if (change.id === "OR-1126" && change.to === "shipped" && firstDispatch) {
-    firstDispatch = false;
-    throw new Error("Carrier temporarily unavailable");
+  if (change.id === 'OR-1126' && change.to === 'shipped' && firstDispatch) {
+    firstDispatch = false
+    throw new Error('Carrier temporarily unavailable')
   }
-  return change;
-});
-const saving = computed(() => saveState.value.status === "pending");
+  return change
+})
+const saving = computed(() => saveState.value.status === 'pending')
 
-const summary = computed(() => (["waiting", "shipped", "delivered"] as const).map(status => ({
+const summary = computed(() => (['waiting', 'shipped', 'delivered'] as const).map(status => ({
   ...orderStatus[status],
   status,
   count: orders.value.filter(order => order.status === status).length,
-})));
+})))
 const table = computed(() => {
-  const needle = query.value.trim().toLowerCase();
-  const matching = orders.value.filter(order => (filter.value === "all" || order.status === filter.value)
-    && [order.id, order.customer, order.product].some(value => value.toLowerCase().includes(needle)));
-  if (sort.value === "amount") matching.sort((a, b) => b.quantity * b.unitPrice - a.quantity * a.unitPrice);
+  const needle = query.value.trim().toLowerCase()
+  const matching = orders.value.filter(order => (filter.value === 'all' || order.status === filter.value)
+    && [order.id, order.customer, order.product].some(value => value.toLowerCase().includes(needle)))
+  if (sort.value === 'amount') matching.sort((a, b) => b.quantity * b.unitPrice - a.quantity * a.unitPrice)
 
   return createTableData({
     columns,
@@ -68,79 +68,79 @@ const table = computed(() => {
       id,
       cells: { customer, destination, product, date, status, total: quantity * unitPrice },
     })),
-  });
-});
+  })
+})
 
 const detail = useOverlay({
   key: (id: string) => id,
   async load(id: string, { signal }) {
-    await new Promise<void>(resolve => setTimeout(resolve, 360));
-    signal.throwIfAborted();
-    const order = orders.value.find(item => item.id === id);
-    if (!order) throw new Error("주문을 찾을 수 없습니다.");
-    return order;
+    await new Promise<void>(resolve => setTimeout(resolve, 360))
+    signal.throwIfAborted()
+    const order = orders.value.find(item => item.id === id)
+    if (!order) throw new Error('주문을 찾을 수 없습니다.')
+    return order
   },
-  messages: { loading: "주문을 불러오는 중…", error: "주문을 불러올 수 없습니다. 다시 시도해 주세요." },
-});
-const detailActions = new Map(sampleOrders.map(({ id }) => [id, detail.bind(() => id)]));
+  messages: { loading: '주문을 불러오는 중…', error: '주문을 불러올 수 없습니다. 다시 시도해 주세요.' },
+})
+const detailActions = new Map(sampleOrders.map(({ id }) => [id, detail.bind(() => id)]))
 
 function itemDetails(order: SampleOrder) {
   return [
-    { id: "product", label: "주문 품목", value: order.product },
-    { id: "quantity", label: "수량", value: `${order.quantity}개` },
-    { id: "unit-price", label: "단가", value: currency.format(order.unitPrice) },
-    { id: "amount", label: "결제 합계", value: currency.format(order.quantity * order.unitPrice) },
-  ];
+    { id: 'product', label: '주문 품목', value: order.product },
+    { id: 'quantity', label: '수량', value: `${order.quantity}개` },
+    { id: 'unit-price', label: '단가', value: currency.format(order.unitPrice) },
+    { id: 'amount', label: '결제 합계', value: currency.format(order.quantity * order.unitPrice) },
+  ]
 }
 
-const statusHandlers = new Map(sampleOrders.map(({ id }) => [id, defineComponentHandlers("Select", {
-  "update:modelValue"(value) {
-    draftStatus[id] = statuses.find(status => status === value);
-    if (failedOrder.value === id) failedOrder.value = undefined;
+const statusHandlers = new Map(sampleOrders.map(({ id }) => [id, defineComponentHandlers('Select', {
+  'update:modelValue'(value) {
+    draftStatus[id] = statuses.find(status => status === value)
+    if (failedOrder.value === id) failedOrder.value = undefined
   },
-})]));
+})]))
 
-const drawerHandlers = defineComponentHandlers("Drawer", {
-  "afterClose"() {
-    return restoreFocus(searchId);
+const drawerHandlers = defineComponentHandlers('Drawer', {
+  'afterClose'() {
+    return restoreFocus(searchId)
   },
-});
+})
 
 function hasStatusChange(order: SampleOrder) {
-  const status = draftStatus[order.id];
-  return status !== undefined && status !== order.status;
+  const status = draftStatus[order.id]
+  return status !== undefined && status !== order.status
 }
 
 async function applyStatus(order: SampleOrder) {
-  const status = draftStatus[order.id];
-  if (saving.value || !status || status === order.status) return;
-  const outcome = await save({ id: order.id, to: status });
-  if (outcome.status === "failed") {
-    failedOrder.value = order.id;
-    await restoreFocus(retryId);
-    return;
+  const status = draftStatus[order.id]
+  if (saving.value || !status || status === order.status) return
+  const outcome = await save({ id: order.id, to: status })
+  if (outcome.status === 'failed') {
+    failedOrder.value = order.id
+    await restoreFocus(retryId)
+    return
   }
-  if (outcome.status !== "succeeded") return;
-  const previous = statusHistory[order.id] ?? [];
-  statusHistory[order.id] = [{ from: order.status, to: status, at: new Date().toISOString() }, ...previous];
-  order.status = status;
-  delete draftStatus[order.id];
-  if (failedOrder.value === order.id) failedOrder.value = undefined;
-  toast({ id: `${toastPrefix}-${++nextToast}`, title: "배송 상태를 변경했습니다", description: `${order.id} ${orderStatus[status].label}` });
-  await restoreFocus(statusId);
+  if (outcome.status !== 'succeeded') return
+  const previous = statusHistory[order.id] ?? []
+  statusHistory[order.id] = [{ from: order.status, to: status, at: new Date().toISOString() }, ...previous]
+  order.status = status
+  delete draftStatus[order.id]
+  if (failedOrder.value === order.id) failedOrder.value = undefined
+  toast({ id: `${toastPrefix}-${++nextToast}`, title: '배송 상태를 변경했습니다', description: `${order.id} ${orderStatus[status].label}` })
+  await restoreFocus(statusId)
 }
 
 async function restoreFocus(id: string) {
-  await nextTick();
-  if (document.activeElement === document.body) document.getElementById(id)?.focus();
+  await nextTick()
+  if (document.activeElement === document.body) document.getElementById(id)?.focus()
 }
 
-const resetSearchHandlers = defineComponentHandlers("Button", {
+const resetSearchHandlers = defineComponentHandlers('Button', {
   click() {
-    query.value = "";
-    filter.value = "all";
+    query.value = ''
+    filter.value = 'all'
   },
-});
+})
 </script>
 
 <template>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/virtual-grid-selection.vue";
+import { ref } from 'vue'
+import Example from '../sources/virtual-grid-selection.vue'
 
-const selected = ref(12);
+const selected = ref(12)
 </script>
 
 <template>

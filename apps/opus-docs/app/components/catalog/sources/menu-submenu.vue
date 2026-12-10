@@ -1,26 +1,26 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { computed, ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { computed, ref } from 'vue'
 
 const items = [
-  { id: "sort", parentID: null },
-  { id: "recent", parentID: "sort" },
-  { id: "name", parentID: "sort" },
-];
+  { id: 'sort', parentID: null },
+  { id: 'recent', parentID: 'sort' },
+  { id: 'name', parentID: 'sort' },
+]
 
-const recentFiles = ["회의록", "배포 계획", "작업 안내"];
+const recentFiles = ['회의록', '배포 계획', '작업 안내']
 
-const sort = ref("recent");
+const sort = ref('recent')
 
-const visibleFiles = computed(() => sort.value === "name"
-  ? [...recentFiles].sort((a, b) => a.localeCompare(b, "ko"))
-  : recentFiles);
+const visibleFiles = computed(() => sort.value === 'name'
+  ? [...recentFiles].sort((a, b) => a.localeCompare(b, 'ko'))
+  : recentFiles)
 
-const handlers = defineComponentHandlers("Menu", {
-  "invoke"({ value: id }) {
-    sort.value = id;
+const handlers = defineComponentHandlers('Menu', {
+  'invoke'({ value: id }) {
+    sort.value = id
   },
-});
+})
 </script>
 
 <template>

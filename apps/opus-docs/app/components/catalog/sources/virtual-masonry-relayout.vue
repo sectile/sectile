@@ -2,7 +2,7 @@
 const cards = Array.from({ length: 200 }, (_, index) => ({
   id: index + 1,
   lines: 1 + (index % 3),
-}));
+}))
 </script>
 
 <template>

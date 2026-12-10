@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { computed, reactive, useId } from "vue";
+import { computed, reactive, useId } from 'vue'
 
-const id = useId();
+const id = useId()
 const states = [
-  { key: "default", label: "기본" },
-  { key: "readonly", label: "읽기 전용", readonly: true },
-  { key: "disabled", label: "비활성", disabled: true },
-  { key: "limited", label: "최대 10 cm", limited: true },
-];
+  { key: 'default', label: '기본' },
+  { key: 'readonly', label: '읽기 전용', readonly: true },
+  { key: 'disabled', label: '비활성', disabled: true },
+  { key: 'limited', label: '최대 10 cm', limited: true },
+]
 const values = reactive<Record<string, string | null>>({
-  default: "12.5",
-  readonly: "12.5",
-  disabled: "12.5",
-  limited: "12.5",
-});
-const aboveLimit = computed(() => Number(values.limited) > 10);
+  default: '12.5',
+  readonly: '12.5',
+  disabled: '12.5',
+  limited: '12.5',
+})
+const aboveLimit = computed(() => Number(values.limited) > 10)
 </script>
 
 <template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { createChartData } from "@sectile/opus";
+import { createChartData } from '@sectile/opus'
 
-const chart = createChartData("calendar-heatmap", {
+const chart = createChartData('calendar-heatmap', {
   data: [
     [18, 24, 22, 31, 25, 9, 6],
     [26, 31, 30, 28, 34, 14, 8],
@@ -16,7 +16,7 @@ const chart = createChartData("calendar-heatmap", {
     [43, 47, 39, 46, 55, 23, 16],
     [39, 42, 46, 49, 52, 21, 15],
   ].flat().map((value, day) => ({ date: Date.UTC(2026, 7, 3 + day), value })),
-});
+})
 </script>
 
 <template>

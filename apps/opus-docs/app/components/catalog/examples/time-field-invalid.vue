@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { useTemporalDisplay } from "@sectile/opus";
-import { ref } from "vue";
-import Example from "../sources/time-field-invalid.vue";
+import { useTemporalDisplay } from '@sectile/opus'
+import { ref } from 'vue'
+import Example from '../sources/time-field-invalid.vue'
 
-type TimeValue = InstanceType<typeof import("#components").UITimeField>["$props"]["modelValue"];
+type TimeValue = InstanceType<typeof import('#components').UITimeField>['$props']['modelValue']
 
-const value = ref<TimeValue>({ hour: 14, minute: 30, second: 0, millisecond: 0 });
+const value = ref<TimeValue>({ hour: 14, minute: 30, second: 0, millisecond: 0 })
 
-const display = useTemporalDisplay();
+const display = useTemporalDisplay()
 </script>
 
 <template>

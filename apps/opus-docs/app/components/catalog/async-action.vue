@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import type { AsyncActionState, AsyncWork } from "@sectile/opus";
-import { ref } from "vue";
-import AsyncActionDemo from "./sources/async-action.vue";
+import type { AsyncActionState, AsyncWork } from '@sectile/opus'
+import { ref } from 'vue'
+import AsyncActionDemo from './sources/async-action.vue'
 
-const status = ref<AsyncActionState<string>["status"]>("idle");
-let rejectNext = true;
+const status = ref<AsyncActionState<string>['status']>('idle')
+let rejectNext = true
 const createExport: AsyncWork<void, string> = async (_, { signal }) => {
-  await new Promise<void>(resolve => setTimeout(resolve, 1200));
-  signal.throwIfAborted();
+  await new Promise<void>(resolve => setTimeout(resolve, 1200))
+  signal.throwIfAborted()
   if (rejectNext) {
-    rejectNext = false;
-    throw new Error("내보내기 파일을 만들지 못했습니다.");
+    rejectNext = false
+    throw new Error('내보내기 파일을 만들지 못했습니다.')
   }
-  const rows = [["기록", "상태"], ["배포 확인", "완료"], ["안내 문서 검토", "대기"]];
-  return rows.map(row => row.join(",")).join("\n");
-};
+  const rows = [['기록', '상태'], ['배포 확인', '완료'], ['안내 문서 검토', '대기']]
+  return rows.map(row => row.join(',')).join('\n')
+}
 </script>
 
 <template>

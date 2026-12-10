@@ -1,22 +1,22 @@
 <script setup lang="ts">
-import { DisclosureRoot, type DisclosureRootProps, type DisclosureSlotProps } from "@sectile/vue/disclosure";
-import { provide } from "vue";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import { disclosureUnmountOnExit } from "./disclosure-presence";
+import { DisclosureRoot, type DisclosureRootProps, type DisclosureSlotProps } from '@sectile/vue/disclosure'
+import { provide } from 'vue'
+import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import { disclosureUnmountOnExit } from './disclosure-presence'
 
 const disclosureRecipe = defineRecipe({
-  slots: { root: { class: "ui-disclosure" } },
-  variants: { appearance: attributeVariants("root", ["data-variant"], ["plain", "outline"]) },
-  defaults: { appearance: "plain" },
-});
+  slots: { root: { class: 'ui-disclosure' } },
+  variants: { appearance: attributeVariants('root', ['data-variant'], ['plain', 'outline']) },
+  defaults: { appearance: 'plain' },
+})
 
-const { variant = "plain", modelValue = undefined, unmountOnExit = false, ...rootProps } = defineProps<
-  DisclosureRootProps & { variant?: "plain" | "outline"; unmountOnExit?: boolean }
->();
-provide(disclosureUnmountOnExit, () => unmountOnExit);
+const { variant = 'plain', modelValue = undefined, unmountOnExit = false, ...rootProps } = defineProps<
+  DisclosureRootProps & { variant?: 'plain' | 'outline'; unmountOnExit?: boolean }
+>()
+provide(disclosureUnmountOnExit, () => unmountOnExit)
 
-defineEmits<{ "update:modelValue": [open: boolean] }>();
-defineSlots<{ default?(state: DisclosureSlotProps): unknown }>();
+defineEmits<{ 'update:modelValue': [open: boolean] }>()
+defineSlots<{ default?(state: DisclosureSlotProps): unknown }>()
 </script>
 
 <template>

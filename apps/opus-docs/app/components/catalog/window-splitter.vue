@@ -1,22 +1,22 @@
 <script setup lang="ts">
 
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const size = ref("34");
+const size = ref('34')
 const sources = {
-  "App.vue": `<script setup lang="ts">
+  'App.vue': `<script setup lang="ts">
 const release = 'stable'
 <\/script>
 
 <template>
   <ReleaseCard :channel="release" />
 </template>`,
-  "tokens.ts": `export const tokens = {
+  'tokens.ts': `export const tokens = {
   gap: '0.75rem',
   radius: '0.5rem',
 }`,
-};
-const selected = ref<keyof typeof sources>("App.vue");
+}
+const selected = ref<keyof typeof sources>('App.vue')
 </script>
 
 <template>

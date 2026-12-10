@@ -1,97 +1,97 @@
 <script lang="ts">
-type ChartInstance = InstanceType<typeof import("#components").UIChart>;
-type Projection = NonNullable<Parameters<NonNullable<ChartInstance["$slots"]["default"]>>[0]["projection"]>;
-type Viewport = Projection["viewport"];
-type Plot = NonNullable<Projection["layout"]>["plot"];
+type ChartInstance = InstanceType<typeof import('#components').UIChart>
+type Projection = NonNullable<Parameters<NonNullable<ChartInstance['$slots']['default']>>[0]['projection']>
+type Viewport = Projection['viewport']
+type Plot = NonNullable<Projection['layout']>['plot']
 
 export const views = [
-  { label: "기본 Canvas 해상도", scale: 1 },
-  { label: "낮은 해상도", scale: 0.25 },
-];
+  { label: '기본 Canvas 해상도', scale: 1 },
+  { label: '낮은 해상도', scale: 0.25 },
+]
 </script>
 
 <script setup lang="ts">
-import { nextTick } from "vue";
+import { nextTick } from 'vue'
 
-const bitmapSizes = defineModel<Partial<Record<number, string>>>("bitmapSizes", { default: () => ({}) });
+const bitmapSizes = defineModel<Partial<Record<number, string>>>('bitmapSizes', { default: () => ({}) })
 
 const samples = Array.from({ length: 4_800 }, (_, id) => {
-  const time = id / 4;
-  const bursts = Math.exp(-(((time - 360) / 75) ** 2)) + 0.8 * Math.exp(-(((time - 810) / 100) ** 2));
+  const time = id / 4
+  const bursts = Math.exp(-(((time - 360) / 75) ** 2)) + 0.8 * Math.exp(-(((time - 810) / 100) ** 2))
   return {
     id,
     time,
     amplitude: (0.16 + bursts) * Math.sin(id * 0.16) + 0.12 * Math.sin(id * 0.63),
-  };
-});
+  }
+})
 
-const number = new Intl.NumberFormat("ko-KR");
+const number = new Intl.NumberFormat('ko-KR')
 
-const voltage = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 3 });
+const voltage = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 3 })
 
-const timeDomain = { kind: "numeric", minimum: 0, maximum: 1200 } as const;
+const timeDomain = { kind: 'numeric', minimum: 0, maximum: 1200 } as const
 
-const amplitudeDomain = { kind: "numeric", minimum: -1.5, maximum: 1.5 } as const;
+const amplitudeDomain = { kind: 'numeric', minimum: -1.5, maximum: 1.5 } as const
 
-const copied = new WeakMap<HTMLCanvasElement, string>();
+const copied = new WeakMap<HTMLCanvasElement, string>()
 
-const charts = new Map<number, ChartInstance>();
+const charts = new Map<number, ChartInstance>()
 
-const details = new Map<number, HTMLCanvasElement>();
+const details = new Map<number, HTMLCanvasElement>()
 
 function remember<T>(elements: Map<number, T>, scale: number, value: T | null) {
-  if (value) elements.set(scale, value);
-  else elements.delete(scale);
+  if (value) elements.set(scale, value)
+  else elements.delete(scale)
 }
 
 function bitmapSize(viewport: Viewport) {
-  const ratio = viewport.devicePixelRatio ?? 1;
-  const width = Math.round(viewport.width * ratio);
-  const height = Math.round(viewport.height * ratio);
-  return `${number.format(width)} × ${number.format(height)} px (${number.format(width * height)} 픽셀)`;
+  const ratio = viewport.devicePixelRatio ?? 1
+  const width = Math.round(viewport.width * ratio)
+  const height = Math.round(viewport.height * ratio)
+  return `${number.format(width)} × ${number.format(height)} px (${number.format(width * height)} 픽셀)`
 }
 
 function detailBounds(plot: Plot) {
-  const width = Math.min(64, plot.width);
-  const height = Math.min(32, plot.height);
+  const width = Math.min(64, plot.width)
+  const height = Math.min(32, plot.height)
   return {
     x: Math.max(plot.x, plot.x + plot.width * 0.3 - width / 2),
     y: Math.max(plot.y, plot.y + plot.height * 0.19 - height / 2),
     width,
     height,
-  };
+  }
 }
 
 function detailStyle(plot: Plot) {
-  const { x, y, width, height } = detailBounds(plot);
-  return { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` };
+  const { x, y, width, height } = detailBounds(plot)
+  return { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` }
 }
 
 function copyDetail(scale: number, { layout, viewport }: Projection) {
-  const size = bitmapSize(viewport);
-  if (bitmapSizes.value[scale] !== size) bitmapSizes.value = { ...bitmapSizes.value, [scale]: size };
-  if (!layout) return;
+  const size = bitmapSize(viewport)
+  if (bitmapSizes.value[scale] !== size) bitmapSizes.value = { ...bitmapSizes.value, [scale]: size }
+  if (!layout) return
   void nextTick(() => {
-    const source = charts.get(scale)?.getCanvas();
-    const detail = details.get(scale);
-    const context = detail?.getContext("2d");
-    if (!source || !detail || !context) return;
+    const source = charts.get(scale)?.getCanvas()
+    const detail = details.get(scale)
+    const context = detail?.getContext('2d')
+    if (!source || !detail || !context) return
 
-    const bounds = detailBounds(layout.plot);
-    const scaleX = source.width / viewport.width;
-    const scaleY = source.height / viewport.height;
-    const x = Math.round(bounds.x * scaleX);
-    const y = Math.round(bounds.y * scaleY);
-    const width = Math.max(1, Math.round((bounds.x + bounds.width) * scaleX) - x);
-    const height = Math.max(1, Math.round((bounds.y + bounds.height) * scaleY) - y);
-    const key = `${source.width},${source.height},${x},${y},${width},${height}`;
-    if (copied.get(detail) === key) return;
+    const bounds = detailBounds(layout.plot)
+    const scaleX = source.width / viewport.width
+    const scaleY = source.height / viewport.height
+    const x = Math.round(bounds.x * scaleX)
+    const y = Math.round(bounds.y * scaleY)
+    const width = Math.max(1, Math.round((bounds.x + bounds.width) * scaleX) - x)
+    const height = Math.max(1, Math.round((bounds.y + bounds.height) * scaleY) - y)
+    const key = `${source.width},${source.height},${x},${y},${width},${height}`
+    if (copied.get(detail) === key) return
 
-    context.clearRect(0, 0, detail.width, detail.height);
-    context.imageSmoothingEnabled = false;
-    context.drawImage(source, x, y, width, height, 0, 0, detail.width, detail.height);
-    copied.set(detail, key);
-  });
+    context.clearRect(0, 0, detail.width, detail.height)
+    context.imageSmoothingEnabled = false
+    context.drawImage(source, x, y, width, height, 0, 0, detail.width, detail.height)
+    copied.set(detail, key)
+  })
 }
 </script>
 

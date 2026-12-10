@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { SlidersHorizontal } from "@lucide/vue";
-import { ref } from "vue";
+import { SlidersHorizontal } from '@lucide/vue'
+import { ref } from 'vue'
 
-const highlighted = ref(false);
+const highlighted = ref(false)
 </script>
 
 <template>

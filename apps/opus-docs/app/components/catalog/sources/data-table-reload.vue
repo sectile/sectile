@@ -1,44 +1,44 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
-import { createDataTableComponents, createTabularSource, useActionBinding, useDataTable } from "@sectile/opus";
+import { ref, watch } from 'vue'
+import { createDataTableComponents, createTabularSource, useActionBinding, useDataTable } from '@sectile/opus'
 
 const users = [
-  { kind: "leaf", id: "1", cells: { name: "민지", team: "디자인" } },
-  { kind: "leaf", id: "2", cells: { name: "서준", team: "개발" } },
-] as const;
+  { kind: 'leaf', id: '1', cells: { name: '민지', team: '디자인' } },
+  { kind: 'leaf', id: '2', cells: { name: '서준', team: '개발' } },
+] as const
 
-const requestedByButton = ref(false);
+const requestedByButton = ref(false)
 
 const table = useDataTable({
   onSourceStatusChange(status) {
-    if (status !== "loading") requestedByButton.value = false;
+    if (status !== 'loading') requestedByButton.value = false
   },
   source: createTabularSource({
-    columns: [{ id: "name" }, { id: "team" }],
+    columns: [{ id: 'name' }, { id: 'team' }],
     source: {
       async read(_request, { signal }) {
-        await new Promise<void>(resolve => setTimeout(resolve, 700));
-        signal.throwIfAborted();
-        return { rows: users };
+        await new Promise<void>(resolve => setTimeout(resolve, 700))
+        signal.throwIfAborted()
+        return { rows: users }
       },
     },
   }),
-});
+})
 
-const loaded = defineModel<boolean>("loaded", { default: false });
+const loaded = defineModel<boolean>('loaded', { default: false })
 
-watch(table.status, status => { loaded.value = status === "success"; }, { immediate: true });
+watch(table.status, status => { loaded.value = status === 'success' }, { immediate: true })
 
-const DataTable = createDataTableComponents(table);
+const DataTable = createDataTableComponents(table)
 
 const reload = useActionBinding({
-  pending: () => requestedByButton.value && table.status.value === "loading",
-  canInvoke: () => table.status.value !== "loading",
+  pending: () => requestedByButton.value && table.status.value === 'loading',
+  canInvoke: () => table.status.value !== 'loading',
   invoke() {
-    table.reload();
-    requestedByButton.value = true;
+    table.reload()
+    requestedByButton.value = true
   },
-});
+})
 </script>
 
 <template>

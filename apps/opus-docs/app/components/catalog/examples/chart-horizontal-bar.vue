@@ -1,12 +1,12 @@
 <script setup lang="ts">
 
 const requests = [
-  { id: "support", team: "고객 지원", count: 42 },
-  { id: "platform", team: "플랫폼", count: 31 },
-  { id: "design", team: "디자인", count: 24 },
-  { id: "operations", team: "운영", count: 16 },
-  { id: "research", team: "리서치", count: 9 },
-];
+  { id: 'support', team: '고객 지원', count: 42 },
+  { id: 'platform', team: '플랫폼', count: 31 },
+  { id: 'design', team: '디자인', count: 24 },
+  { id: 'operations', team: '운영', count: 16 },
+  { id: 'research', team: '리서치', count: 9 },
+]
 </script>
 
 <template>

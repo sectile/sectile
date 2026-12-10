@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/number-field-submit.vue";
+import { ref } from 'vue'
+import Example from '../sources/number-field-submit.vue'
 
-const result = ref("");
+const result = ref('')
 </script>
 
 <template>

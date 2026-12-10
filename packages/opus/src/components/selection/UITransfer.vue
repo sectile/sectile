@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="ID extends string = string">
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "@lucide/vue";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from '@lucide/vue'
 import {
   TransferItem,
   TransferList,
@@ -10,76 +10,76 @@ import {
   type TransferRootProps,
   type TransferRootSlotProps,
   type TransferSide,
-} from "@sectile/vue/transfer";
-import { computed, useTemplateRef, type Component } from "vue";
-import { omitComponentListeners } from "../../component.events";
-import UIButton from "../button/UIButton.vue";
-import UIItemIcon from "../shared/UIItemIcon.vue";
-import { definedControlAttrs, useInputState } from "../shared/control.attributes";
-import { controlRecipe, type ControlSize } from "../shared/control.style";
-import { defineRecipe } from "../shared/recipe-variants";
+} from '@sectile/vue/transfer'
+import { computed, useTemplateRef, type Component } from 'vue'
+import { omitComponentListeners } from '../../component.events'
+import UIButton from '../button/UIButton.vue'
+import UIItemIcon from '../shared/UIItemIcon.vue'
+import { definedControlAttrs, useInputState } from '../shared/control.attributes'
+import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { defineRecipe } from '../shared/recipe-variants'
 
 const transferRecipe = defineRecipe({
   slots: { root: {} },
-  variants: { composition: { default: { root: { class: "ui-transfer" } } } },
-});
+  variants: { composition: { default: { root: { class: 'ui-transfer' } } } },
+})
 
-defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
-type MovePredicate = NonNullable<TransferRootProps<ID>["policies"]>["canMove"];
-const props = withDefaults(defineProps<Omit<TransferRootProps<ID>, "policies"> & {
-  sourceLabel?: string;
-  targetLabel?: string;
-  iconFor?: (id: NoInfer<ID>) => Component | undefined;
-  eligible?: (id: NoInfer<ID>) => boolean;
-  canMove?: MovePredicate;
-  size?: ControlSize;
-  sourceCapacity?: number;
-  targetCapacity?: number;
-  maxScan?: number;
+defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'labelledby' })
+type MovePredicate = NonNullable<TransferRootProps<ID>['policies']>['canMove']
+const props = withDefaults(defineProps<Omit<TransferRootProps<ID>, 'policies'> & {
+  sourceLabel?: string
+  targetLabel?: string
+  iconFor?: (id: NoInfer<ID>) => Component | undefined
+  eligible?: (id: NoInfer<ID>) => boolean
+  canMove?: MovePredicate
+  size?: ControlSize
+  sourceCapacity?: number
+  targetCapacity?: number
+  maxScan?: number
 }>(), {
-  sourceLabel: "사용 가능한 항목",
-  targetLabel: "선택한 항목",
+  sourceLabel: '사용 가능한 항목',
+  targetLabel: '선택한 항목',
   disabled: undefined,
   readonly: undefined,
   required: undefined,
-});
-const emit = defineEmits<Omit<TransferEmits<ID>, "move" | "activate"> & {
-  "moveRequest": [context: { readonly value: TransferEmits<ID>["move"][0] }];
-  "activate": [context: { readonly value: NoInfer<ID>; readonly detail: { readonly side: TransferSide } }];
-}>();
+})
+const emit = defineEmits<Omit<TransferEmits<ID>, 'move' | 'activate'> & {
+  'moveRequest': [context: { readonly value: TransferEmits<ID>['move'][0] }]
+  'activate': [context: { readonly value: NoInfer<ID>; readonly detail: { readonly side: TransferSide } }]
+}>()
 defineSlots<{
-  default?(state: TransferRootSlotProps<ID>): unknown;
-  item?(item: { id: ID; side: TransferSide }): unknown;
-}>();
+  default?(state: TransferRootSlotProps<ID>): unknown
+  item?(item: { id: ID; side: TransferSide }): unknown
+}>()
 
-const root = useTemplateRef<TransferExpose<ID>>("root");
-const { required, editable } = useInputState(props);
+const root = useTemplateRef<TransferExpose<ID>>('root')
+const { required, editable } = useInputState(props)
 const rootProps = computed(() => {
-  const { sourceLabel, targetLabel, iconFor, nodes, sourceId, targetId, eligible, canMove, size, sourceCapacity, targetCapacity, maxScan, ...optionalProps } = props;
-  const capacity = definedControlAttrs({ source: sourceCapacity, target: targetCapacity });
-  const policies = definedControlAttrs({ eligible, canMove, capacity, maxScan });
-  return { ...definedControlAttrs(optionalProps), ...(size && controlRecipe({ size }).root), nodes, sourceId, targetId, policies, required: required.value && editable.value };
-});
-const disabledItems = computed(() => new Set(props.disabledItems));
-const sides = ["source", "target"] as const;
+  const { sourceLabel, targetLabel, iconFor, nodes, sourceId, targetId, eligible, canMove, size, sourceCapacity, targetCapacity, maxScan, ...optionalProps } = props
+  const capacity = definedControlAttrs({ source: sourceCapacity, target: targetCapacity })
+  const policies = definedControlAttrs({ eligible, canMove, capacity, maxScan })
+  return { ...definedControlAttrs(optionalProps), ...(size && controlRecipe({ size }).root), nodes, sourceId, targetId, policies, required: required.value && editable.value }
+})
+const disabledItems = computed(() => new Set(props.disabledItems))
+const sides = ['source', 'target'] as const
 const actions = [
-  { from: "source", label: "선택 항목을 오른쪽으로 이동", icon: ChevronRight },
-  { from: "target", label: "선택 항목을 왼쪽으로 이동", icon: ChevronLeft },
-] as const;
+  { from: 'source', label: '선택 항목을 오른쪽으로 이동', icon: ChevronRight },
+  { from: 'target', label: '선택 항목을 왼쪽으로 이동', icon: ChevronLeft },
+] as const
 const bulkActions = [
-  { from: "source", label: "전체 항목을 오른쪽으로 이동", icon: ChevronsRight },
-  { from: "target", label: "전체 항목을 왼쪽으로 이동", icon: ChevronsLeft },
-] as const;
+  { from: 'source', label: '전체 항목을 오른쪽으로 이동', icon: ChevronsRight },
+  { from: 'target', label: '전체 항목을 왼쪽으로 이동', icon: ChevronsLeft },
+] as const
 
 function move(from: TransferSide, ids?: readonly ID[]) {
-  return root.value?.move(from, ids) ?? false;
+  return root.value?.move(from, ids) ?? false
 }
 
 defineExpose({
-  get element() { return root.value?.element ?? null; },
+  get element() { return root.value?.element ?? null },
   focus: (side?: TransferSide) => root.value?.focus(side),
   move,
-} satisfies TransferExpose<ID>);
+} satisfies TransferExpose<ID>)
 </script>
 
 <template>

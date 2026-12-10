@@ -1,34 +1,34 @@
 <script setup lang="ts" generic="Datum extends object">
-import type { ChartAxisInputValue } from "@sectile/chart/contract";
-import { ChartBar, ChartCartesian, ChartLine, ChartScatter, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
-import { computed } from "vue";
-import { useCartesianSeries, type CartesianSeriesChartProps, type ChartFieldSeries } from "./cartesian-series";
-import type { ChartAxisSettings, ChartFieldAxis, ChartTooltipSlots } from "./chart-data";
-import UIChartLegend from "./UIChartLegend.vue";
-import UIDataChartFrame from "./UIDataChartFrame.vue";
+import type { ChartAxisInputValue } from '@sectile/chart/contract'
+import { ChartBar, ChartCartesian, ChartLine, ChartScatter, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
+import { computed } from 'vue'
+import { useCartesianSeries, type CartesianSeriesChartProps, type ChartFieldSeries } from './cartesian-series'
+import type { ChartAxisSettings, ChartFieldAxis, ChartTooltipSlots } from './chart-data'
+import UIChartLegend from './UIChartLegend.vue'
+import UIDataChartFrame from './UIDataChartFrame.vue'
 
-const props = withDefaults(defineProps<Omit<CartesianSeriesChartProps<Datum, "bar" | "line" | "point" | "area">, "series"> & {
-  x?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue>;
-  y?: ChartAxisSettings;
-  secondaryY?: ChartAxisSettings;
+const props = withDefaults(defineProps<Omit<CartesianSeriesChartProps<Datum, 'bar' | 'line' | 'point' | 'area'>, 'series'> & {
+  x?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue>
+  y?: ChartAxisSettings
+  secondaryY?: ChartAxisSettings
   series: readonly (ChartFieldSeries<NoInfer<Datum>> & {
-    kind: "line" | "bar" | "scatter";
-    axis?: "primary" | "secondary";
-    interpolation?: "linear" | "step-after";
-  })[];
-}>(), { legend: true, tooltip: undefined });
-defineSlots<ChartTooltipSlots>();
+    kind: 'line' | 'bar' | 'scatter'
+    axis?: 'primary' | 'secondary'
+    interpolation?: 'linear' | 'step-after'
+  })[]
+}>(), { legend: true, tooltip: undefined })
+defineSlots<ChartTooltipSlots>()
 
 const { layers, dom, legend: legendItems, styles: plotStyles } = useCartesianSeries<Datum>(props, () => props.x?.field, index => {
-  const { kind } = props.series[index];
-  return kind === "scatter" ? "point" : kind;
-});
+  const { kind } = props.series[index]
+  return kind === 'scatter' ? 'point' : kind
+})
 const plotted = computed(() => layers.value.map((layer, index) => {
-  const { kind, axis = "primary", interpolation } = props.series[index];
-  return { ...layer, kind, axis, interpolation, points: layer.data.flatMap(({ value, ...row }) => value === null ? [] : [{ ...row, value }]) };
-}));
-const needsSecondary = computed(() => props.series.some(series => series.axis === "secondary"));
-const xScale = computed(() => props.series.some(series => series.kind === "bar") ? "categorical" : "linear");
+  const { kind, axis = 'primary', interpolation } = props.series[index]
+  return { ...layer, kind, axis, interpolation, points: layer.data.flatMap(({ value, ...row }) => value === null ? [] : [{ ...row, value }]) }
+}))
+const needsSecondary = computed(() => props.series.some(series => series.axis === 'secondary'))
+const xScale = computed(() => props.series.some(series => series.kind === 'bar') ? 'categorical' : 'linear')
 </script>
 
 <template>

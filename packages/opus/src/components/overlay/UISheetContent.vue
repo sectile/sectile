@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { DrawerContent, type DrawerPartProps } from "@sectile/vue/drawer";
-import { overlayPanelRecipe } from "./overlay-panel.style";
-import { withAnimatedOverlayPart } from "./overlay-part.motion";
-import { withOverlayContentSlot } from "./overlay-content-slot";
+import { DrawerContent, type DrawerPartProps } from '@sectile/vue/drawer'
+import { overlayPanelRecipe } from './overlay-panel.style'
+import { withAnimatedOverlayPart } from './overlay-part.motion'
+import { withOverlayContentSlot } from './overlay-content-slot'
 
-const SheetSurface = withOverlayContentSlot(withAnimatedOverlayPart(DrawerContent, { trackAnchor: false, panel: true }));
+const SheetSurface = withOverlayContentSlot(withAnimatedOverlayPart(DrawerContent, { trackAnchor: false, panel: true }))
 
 const { as, asChild, size, block } = defineProps<DrawerPartProps & {
-  as?: DrawerPartProps["as"];
-  asChild?: boolean;
-  size?: "sm" | "md" | "lg";
-  block?: boolean;
-}>();
-defineSlots<{ default?(): unknown; actions?(): unknown }>();
+  as?: DrawerPartProps['as']
+  asChild?: boolean
+  size?: 'sm' | 'md' | 'lg'
+  block?: boolean
+}>()
+defineSlots<{ default?(): unknown; actions?(): unknown }>()
 </script>
 
 <template>

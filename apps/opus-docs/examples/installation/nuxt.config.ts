@@ -1,3 +1,3 @@
 export default defineNuxtConfig({
-  modules: ["@sectile/opus/nuxt"],
-});
+  modules: ['@sectile/opus/nuxt'],
+})

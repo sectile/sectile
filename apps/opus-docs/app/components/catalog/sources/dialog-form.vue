@@ -1,36 +1,36 @@
 <script lang="ts">
-const defaultTasks = () => ["보류 주문 확인"];
+const defaultTasks = () => ['보류 주문 확인']
 </script>
 
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
-import { ref, useId, useTemplateRef, watch } from "vue";
+import { defineFormHandlers } from '@sectile/opus'
+import { ref, useId, useTemplateRef, watch } from 'vue'
 
-const tasks = defineModel<ReturnType<typeof defaultTasks>>("tasks", { default: defaultTasks });
+const tasks = defineModel<ReturnType<typeof defaultTasks>>('tasks', { default: defaultTasks })
 
-const open = ref(false);
+const open = ref(false)
 
-const formId = useId();
+const formId = useId()
 
-const taskForm = useTemplateRef("taskForm");
+const taskForm = useTemplateRef('taskForm')
 
 watch(open, visible => {
-  if (visible) taskForm.value?.root?.reset();
-});
+  if (visible) taskForm.value?.root?.reset()
+})
 
 function validate(value: Record<string, unknown>) {
-  const title = String(value.title ?? "").trim();
-  if (!title) return { issues: [{ path: "title", message: "작업 이름을 입력하세요." }] };
-  if (tasks.value.includes(title)) return { issues: [{ path: "title", message: "같은 이름의 작업이 이미 있습니다." }] };
-  return {};
+  const title = String(value.title ?? '').trim()
+  if (!title) return { issues: [{ path: 'title', message: '작업 이름을 입력하세요.' }] }
+  if (tasks.value.includes(title)) return { issues: [{ path: 'title', message: '같은 이름의 작업이 이미 있습니다.' }] }
+  return {}
 }
 
 const { bindings: form } = defineFormHandlers({
   submit({ value }) {
-    tasks.value = [...tasks.value, String(value.title).trim()];
-    open.value = false;
+    tasks.value = [...tasks.value, String(value.title).trim()]
+    open.value = false
   },
-});
+})
 </script>
 
 <template>

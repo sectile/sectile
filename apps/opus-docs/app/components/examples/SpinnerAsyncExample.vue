@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./SpinnerAsyncExampleDemo.vue";
-import source from "./SpinnerAsyncExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './SpinnerAsyncExampleDemo.vue'
+import source from './SpinnerAsyncExampleDemo.vue?example-code&raw'
 
-const refreshed = ref(false);
+const refreshed = ref(false)
 </script>
 
 <template>

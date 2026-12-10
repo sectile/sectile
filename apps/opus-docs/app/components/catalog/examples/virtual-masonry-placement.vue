@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/virtual-masonry-placement.vue";
+import { ref } from 'vue'
+import Example from '../sources/virtual-masonry-placement.vue'
 
-const sequential = ref(false);
+const sequential = ref(false)
 </script>
 
 <template>

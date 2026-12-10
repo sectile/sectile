@@ -1,25 +1,25 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { Bold, Italic, RotateCcw } from "@lucide/vue";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { Bold, Italic, RotateCcw } from '@lucide/vue'
+import { ref } from 'vue'
 
 const commands = [
-  { id: "bold", parentID: null },
-  { id: "italic", parentID: null },
-  { id: "reset", parentID: null },
-];
-const bold = ref(false);
-const italic = ref(false);
-const handlers = defineComponentHandlers("Menu", {
-  "invoke"({ value: id }) {
-    if (id === "bold") bold.value = !bold.value;
-    if (id === "italic") italic.value = !italic.value;
-    if (id === "reset") {
-      bold.value = false;
-      italic.value = false;
+  { id: 'bold', parentID: null },
+  { id: 'italic', parentID: null },
+  { id: 'reset', parentID: null },
+]
+const bold = ref(false)
+const italic = ref(false)
+const handlers = defineComponentHandlers('Menu', {
+  'invoke'({ value: id }) {
+    if (id === 'bold') bold.value = !bold.value
+    if (id === 'italic') italic.value = !italic.value
+    if (id === 'reset') {
+      bold.value = false
+      italic.value = false
     }
   },
-});
+})
 </script>
 
 <template>

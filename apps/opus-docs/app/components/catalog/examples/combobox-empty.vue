@@ -1,10 +1,10 @@
 <script setup lang="ts">
 
 const teams = [
-  { id: "design", label: "디자인" },
-  { id: "frontend", label: "프런트엔드" },
-  { id: "backend", label: "백엔드" },
-];
+  { id: 'design', label: '디자인' },
+  { id: 'frontend', label: '프런트엔드' },
+  { id: 'backend', label: '백엔드' },
+]
 </script>
 
 <template>

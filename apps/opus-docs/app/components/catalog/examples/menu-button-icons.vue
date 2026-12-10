@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { FilePlus, FolderPlus, Plus } from "@lucide/vue";
+import { FilePlus, FolderPlus, Plus } from '@lucide/vue'
 
 const commands = [
-  { id: "file", parentID: null, label: "새 파일", icon: FilePlus },
-  { id: "folder", parentID: null, label: "새 폴더", icon: FolderPlus },
-];
+  { id: 'file', parentID: null, label: '새 파일', icon: FilePlus },
+  { id: 'folder', parentID: null, label: '새 폴더', icon: FolderPlus },
+]
 </script>
 
 <template>

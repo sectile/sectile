@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/data-table-batch-action.vue";
+import { ref } from 'vue'
+import Example from '../sources/data-table-batch-action.vue'
 
-const removedIDs = defineModel<readonly string[]>("removedIDs", { default: () => [] });
-const selectedCount = ref(0);
+const removedIDs = defineModel<readonly string[]>('removedIDs', { default: () => [] })
+const selectedCount = ref(0)
 </script>
 
 <template>

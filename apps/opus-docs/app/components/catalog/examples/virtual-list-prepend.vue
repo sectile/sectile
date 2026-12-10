@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/virtual-list-prepend.vue";
+import { ref } from 'vue'
+import Example from '../sources/virtual-list-prepend.vue'
 
-const olderCount = ref(0);
+const olderCount = ref(0)
 
-const firstVisible = ref<string | number>();
+const firstVisible = ref<string | number>()
 </script>
 
 <template>

@@ -1,31 +1,31 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from "@sectile/opus";
+import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
 const users = [
-  { kind: "leaf", id: "1", cells: { name: "민지", team: "디자인" } },
-  { kind: "leaf", id: "2", cells: { name: "서준", team: "개발" } },
-] as const;
+  { kind: 'leaf', id: '1', cells: { name: '민지', team: '디자인' } },
+  { kind: 'leaf', id: '2', cells: { name: '서준', team: '개발' } },
+] as const
 
 function readNameFilter(filters: readonly { id: string; value?: unknown }[]) {
-  return String(filters.find(filter => filter.id === "name-search")?.value ?? "");
+  return String(filters.find(filter => filter.id === 'name-search')?.value ?? '')
 }
 
 const table = useDataTable({
   source: (request) => {
-    const query = readNameFilter(request.query.filters);
-    const rows = users.filter((row) => row.cells.name.includes(query));
+    const query = readNameFilter(request.query.filters)
+    const rows = users.filter((row) => row.cells.name.includes(query))
     return {
       ...request,
       rows,
       viewRevision: request.requestID,
-      matchingLeafCount: { kind: "known", value: rows.length },
-      visibleRowCount: { kind: "known", value: rows.length },
-      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: "name" }, { id: "team" }], headers: [] },
+      matchingLeafCount: { kind: 'known', value: rows.length },
+      visibleRowCount: { kind: 'known', value: rows.length },
+      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }, { id: 'team' }], headers: [] },
       removedRowIDs: [],
-    };
+    }
   },
-});
-const DataTable = createDataTableComponents(table);
+})
+const DataTable = createDataTableComponents(table)
 </script>
 
 <template>

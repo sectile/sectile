@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import ButtonAsyncExample from "~/components/examples/ButtonAsyncExample.vue";
-import ButtonExample from "~/components/examples/ButtonExample.vue";
-import ButtonFormExample from "~/components/examples/ButtonFormExample.vue";
-import ButtonFullWidthExample from "~/components/examples/ButtonFullWidthExample.vue";
-import ButtonLinkExample from "~/components/examples/ButtonLinkExample.vue";
-import ButtonPendingExample from "~/components/examples/ButtonPendingExample.vue";
-import ButtonPrefetchExample from "~/components/examples/ButtonPrefetchExample.vue";
-import ButtonUsageExample from "~/components/examples/ButtonUsageExample.vue";
+import ButtonAsyncExample from '~/components/examples/ButtonAsyncExample.vue'
+import ButtonExample from '~/components/examples/ButtonExample.vue'
+import ButtonFormExample from '~/components/examples/ButtonFormExample.vue'
+import ButtonFullWidthExample from '~/components/examples/ButtonFullWidthExample.vue'
+import ButtonLinkExample from '~/components/examples/ButtonLinkExample.vue'
+import ButtonPendingExample from '~/components/examples/ButtonPendingExample.vue'
+import ButtonPrefetchExample from '~/components/examples/ButtonPrefetchExample.vue'
+import ButtonUsageExample from '~/components/examples/ButtonUsageExample.vue'
 
 definePageMeta({
-  title: "Button",
-  description: "화면 동작을 실행하거나 다른 페이지로 이동합니다.",
-});
+  title: 'Button',
+  description: '화면 동작을 실행하거나 다른 페이지로 이동합니다.',
+})
 </script>
 
 <template>

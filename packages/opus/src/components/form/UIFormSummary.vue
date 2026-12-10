@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { FormSummary, type FormSummaryProps, type FormSummarySlotProps } from "@sectile/vue/form";
+import { FormSummary, type FormSummaryProps, type FormSummarySlotProps } from '@sectile/vue/form'
 
-const props = defineProps<Omit<FormSummaryProps, "asChild">>();
-defineSlots<{ default?(state: FormSummarySlotProps): unknown }>();
+const props = defineProps<Omit<FormSummaryProps, 'asChild'>>()
+defineSlots<{ default?(state: FormSummarySlotProps): unknown }>()
 </script>
 
 <template>

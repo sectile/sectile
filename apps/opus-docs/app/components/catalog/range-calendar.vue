@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./sources/range-calendar.vue";
+import { ref } from 'vue'
+import Example from './sources/range-calendar.vue'
 
-const readonly = ref(false);
+const readonly = ref(false)
 </script>
 
 <template>

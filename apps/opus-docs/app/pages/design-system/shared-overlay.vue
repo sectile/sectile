@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import SharedFormatExample from "../../../examples/shared-overlay/SharedFormatExample.vue"
-import formatSource from "../../../examples/shared-overlay/SharedFormatExample.vue?example-code&raw"
-import SharedInspectorExample from "../../../examples/shared-overlay/SharedInspectorExample.vue"
-import inspectorSource from "../../../examples/shared-overlay/SharedInspectorExample.vue?example-code&raw"
-import SharedOverlayLifecycleExample from "../../../examples/shared-overlay/SharedOverlayLifecycleExample.vue"
+import SharedFormatExample from '../../../examples/shared-overlay/SharedFormatExample.vue'
+import formatSource from '../../../examples/shared-overlay/SharedFormatExample.vue?example-code&raw'
+import SharedInspectorExample from '../../../examples/shared-overlay/SharedInspectorExample.vue'
+import inspectorSource from '../../../examples/shared-overlay/SharedInspectorExample.vue?example-code&raw'
+import SharedOverlayLifecycleExample from '../../../examples/shared-overlay/SharedOverlayLifecycleExample.vue'
 </script>
 
 <template>

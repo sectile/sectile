@@ -1,131 +1,131 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from "vue";
-import { observeReducedMotion, prefersReducedMotion } from "../../utils/reduced-motion";
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { observeReducedMotion, prefersReducedMotion } from '../../utils/reduced-motion'
 
 const props = defineProps<{
-  text?: string;
-  suffix?: string;
-  preserveExtension?: boolean;
-  trigger?: HTMLElement | "parent" | null;
-  disabled?: boolean;
-}>();
+  text?: string
+  suffix?: string
+  preserveExtension?: boolean
+  trigger?: HTMLElement | 'parent' | null
+  disabled?: boolean
+}>()
 
-const slots = defineSlots<{ default?(): unknown }>();
+const slots = defineSlots<{ default?(): unknown }>()
 const label = computed(() => {
-  const text = props.text ?? "";
-  const dot = props.preserveExtension && props.suffix === undefined ? text.lastIndexOf(".") : -1;
-  if (dot > 0 && dot < text.length - 1) return { text: text.slice(0, dot), suffix: text.slice(dot) };
-  return { text, suffix: props.suffix };
-});
+  const text = props.text ?? ''
+  const dot = props.preserveExtension && props.suffix === undefined ? text.lastIndexOf('.') : -1
+  if (dot > 0 && dot < text.length - 1) return { text: text.slice(0, dot), suffix: text.slice(dot) }
+  return { text, suffix: props.suffix }
+})
 
-const root = useTemplateRef<HTMLElement>("root");
-const viewport = useTemplateRef<HTMLElement>("viewport");
-const track = useTemplateRef<HTMLElement>("track");
+const root = useTemplateRef<HTMLElement>('root')
+const viewport = useTemplateRef<HTMLElement>('viewport')
+const track = useTemplateRef<HTMLElement>('track')
 const revealing = ref(false)
-const offset = ref(0);
+const offset = ref(0)
 const motionStyle = computed(() => offset.value ? {
-  "--ui-overflow-text-offset": `${offset.value}px`,
-  "--ui-overflow-text-duration": `${Math.max(180, Math.abs(offset.value) * 20)}ms`,
-} : undefined);
+  '--ui-overflow-text-offset': `${offset.value}px`,
+  '--ui-overflow-text-duration': `${Math.max(180, Math.abs(offset.value) * 20)}ms`,
+} : undefined)
 
 watch([root, viewport, track, () => props.trigger, () => props.disabled], ([element, clip, line, configuredTrigger, disabled], _, onCleanup) => {
-  if (!element || !clip || !line || disabled) return;
-  const target = (configuredTrigger === "parent" ? element.parentElement : configuredTrigger) ?? element;
-  const view = element.ownerDocument.defaultView;
-  if (!view) return;
+  if (!element || !clip || !line || disabled) return
+  const target = (configuredTrigger === 'parent' ? element.parentElement : configuredTrigger) ?? element
+  const view = element.ownerDocument.defaultView
+  if (!view) return
 
-  const listeners = new AbortController();
-  const { signal } = listeners;
-  const hasVisibleFocus = () => target.matches(":focus-visible") || Boolean(target.querySelector(":focus-visible"));
-  const hasInteractiveContent = () => Boolean(line.querySelector("[href], button, input, select, textarea, [tabindex], [contenteditable]"))
-  let hovered = false;
-  let focused = hasVisibleFocus();
-  let active = false;
-  let timer: number | undefined;
-  let focusFrame = 0;
-  let resize: ResizeObserver | undefined;
-  let mutation: MutationObserver | undefined;
-  let width = 0;
+  const listeners = new AbortController()
+  const { signal } = listeners
+  const hasVisibleFocus = () => target.matches(':focus-visible') || Boolean(target.querySelector(':focus-visible'))
+  const hasInteractiveContent = () => Boolean(line.querySelector('[href], button, input, select, textarea, [tabindex], [contenteditable]'))
+  let hovered = false
+  let focused = hasVisibleFocus()
+  let active = false
+  let timer: number | undefined
+  let focusFrame = 0
+  let resize: ResizeObserver | undefined
+  let mutation: MutationObserver | undefined
+  let width = 0
 
   const schedule = () => {
-    view.clearTimeout(timer);
-    offset.value = 0;
+    view.clearTimeout(timer)
+    offset.value = 0
     revealing.value = active && !hasInteractiveContent()
-    if (!active) return;
+    if (!active) return
     timer = view.setTimeout(() => {
-      const available = clip.clientWidth;
-      const hidden = line.scrollWidth - available;
+      const available = clip.clientWidth
+      const hidden = line.scrollWidth - available
       revealing.value = !hasInteractiveContent()
-      if (!available || hidden <= 0 || !revealing.value) return;
-      const rtl = view.getComputedStyle(clip).direction === "rtl";
-      offset.value = rtl ? hidden : -hidden;
-    }, 300);
-  };
+      if (!available || hidden <= 0 || !revealing.value) return
+      const rtl = view.getComputedStyle(clip).direction === 'rtl'
+      offset.value = rtl ? hidden : -hidden
+    }, 300)
+  }
 
   const sync = () => {
-    const next = (hovered || focused) && !prefersReducedMotion(element.ownerDocument);
-    if (active === next) return;
+    const next = (hovered || focused) && !prefersReducedMotion(element.ownerDocument)
+    if (active === next) return
 
-    active = next;
+    active = next
     if (active) {
-      if (typeof ResizeObserver !== "undefined") {
-        width = clip.clientWidth;
+      if (typeof ResizeObserver !== 'undefined') {
+        width = clip.clientWidth
         resize ??= new ResizeObserver(() => {
-          const nextWidth = clip.clientWidth;
-          if (nextWidth === width) return;
-          width = nextWidth;
-          schedule();
-        });
-        resize.observe(clip);
+          const nextWidth = clip.clientWidth
+          if (nextWidth === width) return
+          width = nextWidth
+          schedule()
+        })
+        resize.observe(clip)
       }
-      if (slots.default && typeof MutationObserver !== "undefined") {
-        mutation ??= new MutationObserver(schedule);
-        mutation.observe(line, { subtree: true, characterData: true, childList: true });
+      if (slots.default && typeof MutationObserver !== 'undefined') {
+        mutation ??= new MutationObserver(schedule)
+        mutation.observe(line, { subtree: true, characterData: true, childList: true })
       }
     } else {
-      resize?.disconnect();
-      mutation?.disconnect();
+      resize?.disconnect()
+      mutation?.disconnect()
     }
-    schedule();
-  };
+    schedule()
+  }
 
   const syncFocus = () => {
-    view.cancelAnimationFrame(focusFrame);
+    view.cancelAnimationFrame(focusFrame)
     // Composite controls can move focus before the browser settles its focus-visible state.
     focusFrame = view.requestAnimationFrame(() => {
-      focused = hasVisibleFocus();
-      sync();
-    });
-  };
+      focused = hasVisibleFocus()
+      sync()
+    })
+  }
 
-  target.addEventListener("pointerenter", event => {
-    if (event.pointerType === "touch" || event.buttons) return;
-    hovered = true;
-    sync();
-  }, { signal });
-  target.addEventListener("pointerleave", () => {
-    hovered = false;
-    sync();
-  }, { signal });
-  target.addEventListener("focusin", syncFocus, { signal });
-  target.addEventListener("focusout", syncFocus, { signal });
-  target.addEventListener("keydown", syncFocus, { signal });
-  const stopObservingMotion = observeReducedMotion(element.ownerDocument, sync);
-  const stopWatchingContent = watch(label, schedule, { flush: "post" });
-  sync();
+  target.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'touch' || event.buttons) return
+    hovered = true
+    sync()
+  }, { signal })
+  target.addEventListener('pointerleave', () => {
+    hovered = false
+    sync()
+  }, { signal })
+  target.addEventListener('focusin', syncFocus, { signal })
+  target.addEventListener('focusout', syncFocus, { signal })
+  target.addEventListener('keydown', syncFocus, { signal })
+  const stopObservingMotion = observeReducedMotion(element.ownerDocument, sync)
+  const stopWatchingContent = watch(label, schedule, { flush: 'post' })
+  sync()
 
   onCleanup(() => {
-    listeners.abort();
-    stopObservingMotion?.();
-    resize?.disconnect();
-    mutation?.disconnect();
-    view.clearTimeout(timer);
-    view.cancelAnimationFrame(focusFrame);
-    stopWatchingContent();
+    listeners.abort()
+    stopObservingMotion?.()
+    resize?.disconnect()
+    mutation?.disconnect()
+    view.clearTimeout(timer)
+    view.cancelAnimationFrame(focusFrame)
+    stopWatchingContent()
     revealing.value = false
-    offset.value = 0;
-  });
-}, { flush: "post" });
+    offset.value = 0
+  })
+}, { flush: 'post' })
 </script>
 
 <template>

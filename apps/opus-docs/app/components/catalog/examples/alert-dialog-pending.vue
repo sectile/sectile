@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example from "../sources/alert-dialog-pending.vue";
+import Example from '../sources/alert-dialog-pending.vue'
 </script>
 
 <template>

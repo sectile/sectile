@@ -1,48 +1,48 @@
 <script setup lang="ts">
-import { Blocks, Download, Layers, LayoutDashboard, MonitorPlay, Palette, SlidersHorizontal, Workflow } from "@lucide/vue";
-import { docsTopics } from "~/data/docs-navigation";
-import { integrationGuides } from "~/data/integration-guides";
+import { Blocks, Download, Layers, LayoutDashboard, MonitorPlay, Palette, SlidersHorizontal, Workflow } from '@lucide/vue'
+import { docsTopics } from '~/data/docs-navigation'
+import { integrationGuides } from '~/data/integration-guides'
 
-const OverviewArtwork = defineLazyHydrationComponent("never", () => import("~/components/guide-index/DocsOverviewArtwork.vue"));
+const OverviewArtwork = defineLazyHydrationComponent('never', () => import('~/components/guide-index/DocsOverviewArtwork.vue'))
 
 const layers = [
   {
-    title: "공통 기반",
-    scene: "foundation",
+    title: '공통 기반',
+    scene: 'foundation',
     items: [
-      { title: "디자인 토큰 살펴보기", path: docsTopics.design.path, icon: Palette, description: "색상, 여백, 글꼴 같은 공통 스타일을 정합니다." },
-      { title: "앱 Provider 연결하기", path: "/components/app-provider", icon: Layers, description: "테마, 포털, 알림과 확인창을 앱에 연결합니다." },
-      { title: "화면 환경설정 저장하기", path: docsTopics.preferences.path, icon: SlidersHorizontal, description: "패널 열림 같은 선택을 화면별로 저장합니다.", anchors: ["preferences", "preference-scopes"] },
+      { title: '디자인 토큰 살펴보기', path: docsTopics.design.path, icon: Palette, description: '색상, 여백, 글꼴 같은 공통 스타일을 정합니다.' },
+      { title: '앱 Provider 연결하기', path: '/components/app-provider', icon: Layers, description: '테마, 포털, 알림과 확인창을 앱에 연결합니다.' },
+      { title: '화면 환경설정 저장하기', path: docsTopics.preferences.path, icon: SlidersHorizontal, description: '패널 열림 같은 선택을 화면별로 저장합니다.', anchors: ['preferences', 'preference-scopes'] },
     ],
   },
   {
-    title: "화면 구성",
-    scene: "components",
+    title: '화면 구성',
+    scene: 'components',
     items: [
-      { title: "컴포넌트 골라 쓰기", path: "/components", icon: Blocks, description: "입력, 탐색, 대화상자처럼 화면을 이루는 동작을 조합합니다." },
-      { ...docsTopics.componentEvents, icon: Workflow, anchors: ["built-in-events", "local-events"] },
-      { title: "레이아웃 구성하기", path: "/layouts", icon: LayoutDashboard, description: "Dashboard와 Workspace에 탐색, 작업 영역, 속성 패널을 배치합니다." },
+      { title: '컴포넌트 골라 쓰기', path: '/components', icon: Blocks, description: '입력, 탐색, 대화상자처럼 화면을 이루는 동작을 조합합니다.' },
+      { ...docsTopics.componentEvents, icon: Workflow, anchors: ['built-in-events', 'local-events'] },
+      { title: '레이아웃 구성하기', path: '/layouts', icon: LayoutDashboard, description: 'Dashboard와 Workspace에 탐색, 작업 영역, 속성 패널을 배치합니다.' },
     ],
   },
   {
-    title: "앱 예제",
-    scene: "showcase",
+    title: '앱 예제',
+    scene: 'showcase',
     items: [
-      { title: "쇼케이스에서 앱 열어보기", path: "/showcase", icon: MonitorPlay, description: "주문 운영, 편집, 예약 같은 업무 흐름에서 조합 결과를 확인합니다." },
+      { title: '쇼케이스에서 앱 열어보기', path: '/showcase', icon: MonitorPlay, description: '주문 운영, 편집, 예약 같은 업무 흐름에서 조합 결과를 확인합니다.' },
     ],
   },
-] as const;
+] as const
 
-const integrationAnchors: Partial<Record<(typeof integrationGuides)[number]["path"], readonly string[]>> = {
-  [docsTopics.nuxt.path]: ["nuxt", "nuxt-prefix"],
-  [docsTopics.vite.path]: ["vite", "vite-typescript", "vite-prefix"],
-  [docsTopics.vue.path]: ["vue", "vue-prefix", "vue-direct-import"],
-};
+const integrationAnchors: Partial<Record<(typeof integrationGuides)[number]['path'], readonly string[]>> = {
+  [docsTopics.nuxt.path]: ['nuxt', 'nuxt-prefix'],
+  [docsTopics.vite.path]: ['vite', 'vite-typescript', 'vite-prefix'],
+  [docsTopics.vue.path]: ['vue', 'vue-prefix', 'vue-direct-import'],
+}
 
 const setupGuides = [
-  { ...docsTopics.installation, icon: Download, anchors: ["install", "typescript"] },
+  { ...docsTopics.installation, icon: Download, anchors: ['install', 'typescript'] },
   ...integrationGuides.map(guide => ({ ...guide, anchors: integrationAnchors[guide.path] })),
-];
+]
 </script>
 
 <template>

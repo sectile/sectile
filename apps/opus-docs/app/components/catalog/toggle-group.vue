@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { alignments } from "./sources/toggle-group.vue";
+import { ref } from 'vue'
+import Example, { alignments } from './sources/toggle-group.vue'
 
-const value = ref(["left"]);
+const value = ref(['left'])
 </script>
 
 <template>

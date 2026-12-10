@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { observationMedia } from "~/data/lightbox-media";
-import Example from "../sources/lightbox-controlled.vue";
+import { ref } from 'vue'
+import { observationMedia } from '~/data/lightbox-media'
+import Example from '../sources/lightbox-controlled.vue'
 
-const index = ref(1);
+const index = ref(1)
 </script>
 
 <template>

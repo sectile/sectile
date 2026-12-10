@@ -1,44 +1,44 @@
 <script setup lang="ts">
-import { useChartSelector } from "@sectile/opus";
-import { computed, defineComponent, h, ref } from "vue";
+import { useChartSelector } from '@sectile/opus'
+import { computed, defineComponent, h, ref } from 'vue'
 
 const teams = [
-  { id: "web", name: "웹", count: 64 },
-  { id: "design", name: "디자인", count: 38 },
-  { id: "platform", name: "플랫폼", count: 51 },
-  { id: "support", name: "운영", count: 27 },
-];
-const teamOptions = teams.map(({ id, name }) => ({ value: id, label: name }));
-const teamDomain = { kind: "categorical", values: teams.map(team => team.name).reverse() } as const;
+  { id: 'web', name: '웹', count: 64 },
+  { id: 'design', name: '디자인', count: 38 },
+  { id: 'platform', name: '플랫폼', count: 51 },
+  { id: 'support', name: '운영', count: 27 },
+]
+const teamOptions = teams.map(({ id, name }) => ({ value: id, label: name }))
+const teamDomain = { kind: 'categorical', values: teams.map(team => team.name).reverse() } as const
 const dom = {
-  accessibilityLabel: "팀별 처리 건수",
+  accessibilityLabel: '팀별 처리 건수',
   getAccessibleDatumLabel(id: string | number) {
-    return teams.find(team => team.id === id)?.name ?? String(id);
+    return teams.find(team => team.id === id)?.name ?? String(id)
   },
-};
-type Selection = NonNullable<InstanceType<typeof import("#components").UIChart>["$props"]["modelValue"]>;
-const selection = ref<Selection>({ type: "points", ids: [] });
+}
+type Selection = NonNullable<InstanceType<typeof import('#components').UIChart>['$props']['modelValue']>
+const selection = ref<Selection>({ type: 'points', ids: [] })
 const selectedTeams = computed({
-  get: () => selection.value.type === "points"
-    ? selection.value.ids.filter(id => typeof id === "string")
+  get: () => selection.value.type === 'points'
+    ? selection.value.ids.filter(id => typeof id === 'string')
     : [],
-  set: (ids: readonly string[]) => { selection.value = { type: "points", ids }; },
-});
+  set: (ids: readonly string[]) => { selection.value = { type: 'points', ids } },
+})
 
 const SelectionSummary = defineComponent({
   setup() {
     const ids = useChartSelector(state =>
-      state?.selection.type === "points" ? state.selection.ids : [],
-    );
+      state?.selection.type === 'points' ? state.selection.ids : [],
+    )
     return () => {
-      const selected = teams.filter(team => ids.value.includes(team.id));
-      const total = selected.reduce((sum, team) => sum + team.count, 0);
-      return h("output", selected.length
-        ? [h("strong", `${selected.length}개 팀의 ${total}건`), ` (${selected.map(team => team.name).join(", ")})`]
-        : "선택한 팀 없음");
-    };
+      const selected = teams.filter(team => ids.value.includes(team.id))
+      const total = selected.reduce((sum, team) => sum + team.count, 0)
+      return h('output', selected.length
+        ? [h('strong', `${selected.length}개 팀의 ${total}건`), ` (${selected.map(team => team.name).join(', ')})`]
+        : '선택한 팀 없음')
+    }
   },
-});
+})
 </script>
 
 <template>

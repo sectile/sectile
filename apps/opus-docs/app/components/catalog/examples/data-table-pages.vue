@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { total, lastPage, number } from "../sources/data-table-pages.vue";
+import { ref } from 'vue'
+import Example, { total, lastPage, number } from '../sources/data-table-pages.vue'
 
-const page = ref<number>();
+const page = ref<number>()
 </script>
 
 <template>

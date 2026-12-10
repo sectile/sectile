@@ -1,26 +1,26 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
-const open = ref(false);
+const open = ref(false)
 
-const pending = ref(false);
+const pending = ref(false)
 
-const reviewed = ref(false);
+const reviewed = ref(false)
 
-const confirmHandlers = defineComponentHandlers("Button", {
+const confirmHandlers = defineComponentHandlers('Button', {
   async click() {
-    if (pending.value) return;
-    pending.value = true;
+    if (pending.value) return
+    pending.value = true
     try {
-      await new Promise<void>(resolve => setTimeout(resolve, 700));
-      reviewed.value = true;
-      open.value = false;
+      await new Promise<void>(resolve => setTimeout(resolve, 700))
+      reviewed.value = true
+      open.value = false
     } finally {
-      pending.value = false;
+      pending.value = false
     }
   },
-});
+})
 </script>
 
 <template>

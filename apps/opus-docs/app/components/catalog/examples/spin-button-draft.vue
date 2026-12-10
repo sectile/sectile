@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/spin-button-draft.vue";
+import { ref } from 'vue'
+import Example from '../sources/spin-button-draft.vue'
 
-const amount = ref("24");
+const amount = ref('24')
 </script>
 
 <template>

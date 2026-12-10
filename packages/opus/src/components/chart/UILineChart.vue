@@ -1,19 +1,19 @@
 <script setup lang="ts" generic="Datum extends object">
-import { ChartCartesian, ChartLine, ChartRenderer, ChartXAxis, ChartYAxis, type ChartAxisProps } from "@sectile/vue/chart";
-import { UIChart } from "./chart";
-import type { ChartTooltipDatum } from "./chart-tooltip";
-import { useCartesianSeries, type CartesianSeriesChartProps, type ChartAxisOptions, type ChartField } from "./cartesian-series";
-import UIChartLegend from "./UIChartLegend.vue";
-import UIChartPlot from "./UIChartPlot.vue";
+import { ChartCartesian, ChartLine, ChartRenderer, ChartXAxis, ChartYAxis, type ChartAxisProps } from '@sectile/vue/chart'
+import { UIChart } from './chart'
+import type { ChartTooltipDatum } from './chart-tooltip'
+import { useCartesianSeries, type CartesianSeriesChartProps, type ChartAxisOptions, type ChartField } from './cartesian-series'
+import UIChartLegend from './UIChartLegend.vue'
+import UIChartPlot from './UIChartPlot.vue'
 
-const props = withDefaults(defineProps<CartesianSeriesChartProps<Datum, "line" | "point" | "area"> & {
-  x: ChartAxisOptions & { field: ChartField<NoInfer<Datum>>; scale?: ChartAxisProps["scale"] };
-  y?: ChartAxisOptions & { scale?: "linear" | "logarithmic" };
-  interpolation?: "linear" | "step-after";
-}>(), { legend: true, tooltip: undefined });
-defineSlots<{ tooltip?(datum: ChartTooltipDatum): unknown }>();
+const props = withDefaults(defineProps<CartesianSeriesChartProps<Datum, 'line' | 'point' | 'area'> & {
+  x: ChartAxisOptions & { field: ChartField<NoInfer<Datum>>; scale?: ChartAxisProps['scale'] }
+  y?: ChartAxisOptions & { scale?: 'linear' | 'logarithmic' }
+  interpolation?: 'linear' | 'step-after'
+}>(), { legend: true, tooltip: undefined })
+defineSlots<{ tooltip?(datum: ChartTooltipDatum): unknown }>()
 
-const { layers, dom, legend: legendItems, styles: plotStyles } = useCartesianSeries(props, () => props.x.field, () => "line");
+const { layers, dom, legend: legendItems, styles: plotStyles } = useCartesianSeries(props, () => props.x.field, () => 'line')
 </script>
 
 <template>

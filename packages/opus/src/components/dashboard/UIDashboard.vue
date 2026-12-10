@@ -1,75 +1,75 @@
 <script setup lang="ts">
-import { createTooltipGroup } from "@sectile/vue/tooltip";
-import { computed, ref, useTemplateRef, watch, type VNodeChild } from "vue";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import { DashboardSidebarScope } from "./dashboard-sidebar.context";
+import { createTooltipGroup } from '@sectile/vue/tooltip'
+import { computed, ref, useTemplateRef, watch, type VNodeChild } from 'vue'
+import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import { DashboardSidebarScope } from './dashboard-sidebar.context'
 
 const props = withDefaults(defineProps<{
-  variant?: "flush" | "inset";
-  collapsibleSidebar?: boolean;
-}>(), { variant: "flush", collapsibleSidebar: false });
-const sidebarCollapsed = defineModel<boolean>("sidebarCollapsed", { default: false });
-defineSlots<{ sidebar?(): VNodeChild; default(): VNodeChild; aside?(): VNodeChild }>();
+  variant?: 'flush' | 'inset'
+  collapsibleSidebar?: boolean
+}>(), { variant: 'flush', collapsibleSidebar: false })
+const sidebarCollapsed = defineModel<boolean>('sidebarCollapsed', { default: false })
+defineSlots<{ sidebar?(): VNodeChild; default(): VNodeChild; aside?(): VNodeChild }>()
 
-const layout = useTemplateRef<HTMLDivElement>("layout");
-const sidebar = useTemplateRef<HTMLDivElement>("sidebar");
-const sidebarHeight = ref<number>();
-const stacked = ref(false);
-const collapsible = computed(() => props.collapsibleSidebar && !stacked.value);
-const collapsed = computed(() => collapsible.value && sidebarCollapsed.value);
+const layout = useTemplateRef<HTMLDivElement>('layout')
+const sidebar = useTemplateRef<HTMLDivElement>('sidebar')
+const sidebarHeight = ref<number>()
+const stacked = ref(false)
+const collapsible = computed(() => props.collapsibleSidebar && !stacked.value)
+const collapsed = computed(() => collapsible.value && sidebarCollapsed.value)
 const sidebarState = {
   collapsible,
   collapsed,
   tooltipGroup: createTooltipGroup(),
-  setCollapsed(value: boolean) { sidebarCollapsed.value = value; },
-};
+  setCollapsed(value: boolean) { sidebarCollapsed.value = value },
+}
 
 watch([layout, sidebar, () => props.variant, () => props.collapsibleSidebar], ([container, element, variant, canCollapse], _, onCleanup) => {
-  if (!container || !element || (variant !== "inset" && !canCollapse)) {
-    sidebarHeight.value = undefined;
-    stacked.value = false;
-    return;
+  if (!container || !element || (variant !== 'inset' && !canCollapse)) {
+    sidebarHeight.value = undefined
+    stacked.value = false
+    return
   }
   const measureMode = () => {
-    stacked.value = canCollapse && getComputedStyle(container).getPropertyValue("--ui-dashboard-stacked").trim() === "1";
-  };
-  let inlineSize: number | undefined;
+    stacked.value = canCollapse && getComputedStyle(container).getPropertyValue('--ui-dashboard-stacked').trim() === '1'
+  }
+  let inlineSize: number | undefined
   const observer = new ResizeObserver(entries => {
     for (const entry of entries) {
-      const box = entry.borderBoxSize?.[0];
+      const box = entry.borderBoxSize?.[0]
       if (entry.target === element) {
-        sidebarHeight.value = box?.blockSize ?? element.getBoundingClientRect().height;
+        sidebarHeight.value = box?.blockSize ?? element.getBoundingClientRect().height
       } else {
-        const nextSize = box?.inlineSize ?? entry.contentRect.width;
-        if (nextSize === inlineSize) continue;
-        inlineSize = nextSize;
-        measureMode();
+        const nextSize = box?.inlineSize ?? entry.contentRect.width
+        if (nextSize === inlineSize) continue
+        inlineSize = nextSize
+        measureMode()
       }
     }
-  });
-  if (variant === "inset") observer.observe(element, { box: "border-box" });
-  if (canCollapse) observer.observe(container, { box: "border-box" });
-  sidebarHeight.value = variant === "inset" ? element.getBoundingClientRect().height : undefined;
-  measureMode();
-  onCleanup(() => observer.disconnect());
-}, { flush: "post" });
+  })
+  if (variant === 'inset') observer.observe(element, { box: 'border-box' })
+  if (canCollapse) observer.observe(container, { box: 'border-box' })
+  sidebarHeight.value = variant === 'inset' ? element.getBoundingClientRect().height : undefined
+  measureMode()
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
 
 const dashboardRecipe = defineRecipe({
   slots: {
-    root: { class: "ui-dashboard" },
-    layout: { class: "ui-dashboard__layout" },
-    content: { class: "ui-dashboard__content" },
+    root: { class: 'ui-dashboard' },
+    layout: { class: 'ui-dashboard__layout' },
+    content: { class: 'ui-dashboard__content' },
   },
   variants: {
-    surface: attributeVariants("root", ["data-variant"], ["flush", "inset"]),
-    navigation: { sidebar: { layout: { class: "ui-dashboard__layout--with-sidebar" } } },
+    surface: attributeVariants('root', ['data-variant'], ['flush', 'inset']),
+    navigation: { sidebar: { layout: { class: 'ui-dashboard__layout--with-sidebar' } } },
     sidebar: {
-      expanded: { layout: { "data-sidebar-collapsible": "" } },
-      collapsed: { layout: { "data-sidebar-collapsible": "", "data-sidebar-collapsed": "" } },
+      expanded: { layout: { 'data-sidebar-collapsible': '' } },
+      collapsed: { layout: { 'data-sidebar-collapsible': '', 'data-sidebar-collapsed': '' } },
     },
-    content: { split: { content: { class: "ui-dashboard__content--split" } } },
+    content: { split: { content: { class: 'ui-dashboard__content--split' } } },
   },
-});
+})
 </script>
 
 <template>

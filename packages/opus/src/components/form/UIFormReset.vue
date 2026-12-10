@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { FormReset } from "@sectile/vue/form";
-import UIButton, { type UIButtonProps } from "../button/UIButton.vue";
+import { FormReset } from '@sectile/vue/form'
+import UIButton, { type UIButtonProps } from '../button/UIButton.vue'
 
-const props = withDefaults(defineProps<Omit<UIButtonProps, "type" | "loading">>(), { variant: "outline" });
+const props = withDefaults(defineProps<Omit<UIButtonProps, 'type' | 'loading'>>(), { variant: 'outline' })
 </script>
 
 <template>

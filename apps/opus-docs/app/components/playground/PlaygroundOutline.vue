@@ -1,136 +1,136 @@
 <script setup lang="ts">
-import { useScrollArea, useScrollSpy } from "@sectile/opus";
-import { ChevronDown } from "@lucide/vue";
-import { computed, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
-import { PlaygroundOutlineLinks, usePlaygroundOutline, type PlaygroundOutlineHeading } from "~/utils/playground-outline";
+import { useScrollArea, useScrollSpy } from '@sectile/opus'
+import { ChevronDown } from '@lucide/vue'
+import { computed, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { PlaygroundOutlineLinks, usePlaygroundOutline, type PlaygroundOutlineHeading } from '~/utils/playground-outline'
 
-const props = defineProps<{ content: HTMLElement | null }>();
-const route = useRoute();
-const initial = usePlaygroundOutline();
-if (import.meta.server) initial.value = { path: route.path, headings: [] };
-const headingSelector = "[data-playground-heading][id]";
-const headings = shallowRef<(PlaygroundOutlineHeading & { element: HTMLElement })[]>();
-const renderedHeadings = computed(() => headings.value ?? (initial.value?.path === route.path ? initial.value.headings : []));
-const scroller = useTemplateRef<HTMLDivElement>("scroller");
-const { scrollToElement } = useScrollArea(scroller);
-const entries = useTemplateRef<HTMLDivElement>("entries");
-const contentId = useId();
-const expanded = ref(false);
+const props = defineProps<{ content: HTMLElement | null }>()
+const route = useRoute()
+const initial = usePlaygroundOutline()
+if (import.meta.server) initial.value = { path: route.path, headings: [] }
+const headingSelector = '[data-playground-heading][id]'
+const headings = shallowRef<(PlaygroundOutlineHeading & { element: HTMLElement })[]>()
+const renderedHeadings = computed(() => headings.value ?? (initial.value?.path === route.path ? initial.value.headings : []))
+const scroller = useTemplateRef<HTMLDivElement>('scroller')
+const { scrollToElement } = useScrollArea(scroller)
+const entries = useTemplateRef<HTMLDivElement>('entries')
+const contentId = useId()
+const expanded = ref(false)
 const rail = shallowRef<{
-  path: string;
-  length: number;
-  indicatorLength: number;
-  segments: Map<string, { start: number; end: number }>;
-}>();
-const { activeId, sectionProgress, markTarget } = useScrollSpy(() => headings.value ?? [], { content: () => props.content, trackHash: true });
+  path: string
+  length: number
+  indicatorLength: number
+  segments: Map<string, { start: number; end: number }>
+}>()
+const { activeId, sectionProgress, markTarget } = useScrollSpy(() => headings.value ?? [], { content: () => props.content, trackHash: true })
 const indicatorStyle = computed(() => {
-  if (!rail.value || !activeId.value) return;
-  const { length, indicatorLength, segments } = rail.value;
-  const segment = segments.get(activeId.value);
-  if (!segment) return;
-  const center = segment.start + (segment.end - segment.start) * sectionProgress.value;
-  const start = Math.max(0, center - indicatorLength / 2);
-  const end = Math.min(length, center + indicatorLength / 2);
+  if (!rail.value || !activeId.value) return
+  const { length, indicatorLength, segments } = rail.value
+  const segment = segments.get(activeId.value)
+  if (!segment) return
+  const center = segment.start + (segment.end - segment.start) * sectionProgress.value
+  const start = Math.max(0, center - indicatorLength / 2)
+  const end = Math.min(length, center + indicatorLength / 2)
   return {
     strokeDasharray: `${end - start} ${length}`,
     strokeDashoffset: -start,
-  };
-});
+  }
+})
 
-watch(() => route.path, () => { expanded.value = false; });
+watch(() => route.path, () => { expanded.value = false })
 
 function onOutlineClick(event: MouseEvent, id: string) {
-  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  markTarget(id);
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  markTarget(id)
 }
 
 watch(() => props.content, (content, _previous, onCleanup) => {
   if (!content) {
-    headings.value = undefined;
-    return;
+    headings.value = undefined
+    return
   }
   const collectHeadings = () => {
     headings.value = Array.from(content.querySelectorAll<HTMLElement>(headingSelector), element => ({
       element,
       id: element.id,
-      text: element.textContent?.trim() ?? "",
+      text: element.textContent?.trim() ?? '',
       level: Number(element.tagName.slice(1)),
-    }));
-  };
-  collectHeadings();
+    }))
+  }
+  collectHeadings()
   const containsHeading = (node: Node) => node instanceof Element
-    && (node.matches(headingSelector) || node.querySelector(headingSelector));
+    && (node.matches(headingSelector) || node.querySelector(headingSelector))
   const observer = new MutationObserver(records => {
     if (records.some(record => {
-      const target = record.target instanceof Element ? record.target : record.target.parentElement;
+      const target = record.target instanceof Element ? record.target : record.target.parentElement
       return target?.closest(headingSelector)
-        || [...record.addedNodes, ...record.removedNodes].some(containsHeading);
-    })) collectHeadings();
-  });
-  observer.observe(content, { childList: true, subtree: true, characterData: true });
-  onCleanup(() => observer.disconnect());
-}, { flush: "post", immediate: true });
+        || [...record.addedNodes, ...record.removedNodes].some(containsHeading)
+    })) collectHeadings()
+  })
+  observer.observe(content, { childList: true, subtree: true, characterData: true })
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post', immediate: true })
 
 function measureRail() {
   if (!entries.value) {
-    rail.value = undefined;
-    return;
+    rail.value = undefined
+    return
   }
-  const rows = Array.from(entries.value.querySelectorAll<HTMLAnchorElement>("a"), link => ({
-    id: link.getAttribute("href")!.slice(1),
+  const rows = Array.from(entries.value.querySelectorAll<HTMLAnchorElement>('a'), link => ({
+    id: link.getAttribute('href')!.slice(1),
     x: link.offsetLeft + 1,
     top: link.offsetTop,
     bottom: link.offsetTop + link.offsetHeight,
-  }));
-  const first = rows[0];
+  }))
+  const first = rows[0]
   if (!first) {
-    rail.value = undefined;
-    return;
+    rail.value = undefined
+    return
   }
 
-  let { x, top: y } = first;
-  let length = 0;
-  const segments = new Map<string, { start: number; end: number }>();
-  const path = [`M ${x} ${y}`];
+  let { x, top: y } = first
+  let length = 0
+  const segments = new Map<string, { start: number; end: number }>()
+  const path = [`M ${x} ${y}`]
   const lineTo = (nextX: number, nextY: number) => {
-    if (nextX === x && nextY === y) return;
-    length += Math.hypot(nextX - x, nextY - y);
-    path.push(`L ${nextX} ${nextY}`);
-    x = nextX;
-    y = nextY;
-  };
-  for (const [index, row] of rows.entries()) {
-    const previous = rows[index - 1];
-    const next = rows[index + 1];
-    const start = length;
-    const entry = previous ? Math.min(Math.abs(row.x - previous.x) / 2, (row.bottom - row.top) / 4) : 0;
-    const exit = next ? Math.min(Math.abs(row.x - next.x) / 2, (row.bottom - row.top) / 4) : 0;
-    lineTo(row.x, row.top + entry);
-    lineTo(row.x, row.bottom - exit);
-    if (next && exit) lineTo((row.x + next.x) / 2, row.bottom);
-    segments.set(row.id, { start, end: length });
+    if (nextX === x && nextY === y) return
+    length += Math.hypot(nextX - x, nextY - y)
+    path.push(`L ${nextX} ${nextY}`)
+    x = nextX
+    y = nextY
   }
-  rail.value = length > 0 ? { path: path.join(" "), length, indicatorLength: length / rows.length, segments } : undefined;
+  for (const [index, row] of rows.entries()) {
+    const previous = rows[index - 1]
+    const next = rows[index + 1]
+    const start = length
+    const entry = previous ? Math.min(Math.abs(row.x - previous.x) / 2, (row.bottom - row.top) / 4) : 0
+    const exit = next ? Math.min(Math.abs(row.x - next.x) / 2, (row.bottom - row.top) / 4) : 0
+    lineTo(row.x, row.top + entry)
+    lineTo(row.x, row.bottom - exit)
+    if (next && exit) lineTo((row.x + next.x) / 2, row.bottom)
+    segments.set(row.id, { start, end: length })
+  }
+  rail.value = length > 0 ? { path: path.join(' '), length, indicatorLength: length / rows.length, segments } : undefined
 }
 
 watch(entries, (element, _previous, onCleanup) => {
-  measureRail();
-  if (!element) return;
-  const resize = new ResizeObserver(measureRail);
-  resize.observe(element);
-  onCleanup(() => resize.disconnect());
-}, { flush: "post" });
-watch(headings, measureRail, { flush: "post" });
+  measureRail()
+  if (!element) return
+  const resize = new ResizeObserver(measureRail)
+  resize.observe(element)
+  onCleanup(() => resize.disconnect())
+}, { flush: 'post' })
+watch(headings, measureRail, { flush: 'post' })
 
 watch(activeId, () => {
-  const viewport = scroller.value;
-  const link = entries.value?.querySelector<HTMLAnchorElement>('[aria-current="location"]');
-  if (!viewport || !link || viewport.scrollHeight <= viewport.clientHeight) return;
-  const visible = viewport.getBoundingClientRect();
-  const target = link.getBoundingClientRect();
-  if (target.top >= visible.top && target.bottom <= visible.bottom) return;
-  scrollToElement(link, { axis: "vertical", align: "center", behavior: "smooth" });
-}, { flush: "post" });
+  const viewport = scroller.value
+  const link = entries.value?.querySelector<HTMLAnchorElement>('[aria-current="location"]')
+  if (!viewport || !link || viewport.scrollHeight <= viewport.clientHeight) return
+  const visible = viewport.getBoundingClientRect()
+  const target = link.getBoundingClientRect()
+  if (target.top >= visible.top && target.bottom <= visible.bottom) return
+  scrollToElement(link, { axis: 'vertical', align: 'center', behavior: 'smooth' })
+}, { flush: 'post' })
 </script>
 
 <template>

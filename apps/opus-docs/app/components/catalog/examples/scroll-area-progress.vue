@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { type ScrollState } from "@sectile/opus";
+import { type ScrollState } from '@sectile/opus'
 
 const guide = [
-  { title: "전시 입장", detail: "1층 안내 데스크에서 입장권과 전시 지도를 받습니다." },
-  { title: "첫 번째 전시실", detail: "작품에 사용된 재료와 제작 과정을 살펴봅니다." },
-  { title: "두 번째 전시실", detail: "완성 작품을 제작 시기순으로 감상합니다." },
-  { title: "자료 열람실", detail: "전시에 소개된 작업 노트와 도록을 읽을 수 있습니다." },
-  { title: "관람 마무리", detail: "출구 앞에서 전시 엽서를 가져갈 수 있습니다." },
-];
+  { title: '전시 입장', detail: '1층 안내 데스크에서 입장권과 전시 지도를 받습니다.' },
+  { title: '첫 번째 전시실', detail: '작품에 사용된 재료와 제작 과정을 살펴봅니다.' },
+  { title: '두 번째 전시실', detail: '완성 작품을 제작 시기순으로 감상합니다.' },
+  { title: '자료 열람실', detail: '전시에 소개된 작업 노트와 도록을 읽을 수 있습니다.' },
+  { title: '관람 마무리', detail: '출구 앞에서 전시 엽서를 가져갈 수 있습니다.' },
+]
 
 function percent(state: ScrollState) {
-  const maxOffset = state.scrollHeight - state.height;
-  return maxOffset > 0 ? Math.round(100 * state.y / maxOffset) : 0;
+  const maxOffset = state.scrollHeight - state.height
+  return maxOffset > 0 ? Math.round(100 * state.y / maxOffset) : 0
 }
 </script>
 

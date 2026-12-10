@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { DisclosureTrigger } from "@sectile/vue/disclosure";
-import type { Component } from "vue";
-import UIButton from "../button/UIButton.vue";
-import type { ControlSize } from "../shared/control.style";
-import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
+import { DisclosureTrigger } from '@sectile/vue/disclosure'
+import type { Component } from 'vue'
+import UIButton from '../button/UIButton.vue'
+import type { ControlSize } from '../shared/control.style'
+import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 
 defineProps<{
-  size?: ControlSize;
-  variant?: "solid" | "soft" | "outline" | "ghost";
-  icon?: Component;
-  loading?: boolean;
-}>();
+  size?: ControlSize
+  variant?: 'solid' | 'soft' | 'outline' | 'ghost'
+  icon?: Component
+  loading?: boolean
+}>()
 </script>
 
 <template>

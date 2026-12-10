@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useAsyncAction } from "@sectile/opus"
-import { computed, ref, watch } from "vue"
-import { preparePlaygroundCodeHighlight } from "~/utils/playground-code-highlight"
+import { defineComponentHandlers, useAsyncAction } from '@sectile/opus'
+import { computed, ref, watch } from 'vue'
+import { preparePlaygroundCodeHighlight } from '~/utils/playground-code-highlight'
 
 const props = defineProps<{ code: string; label: string; summary?: string }>()
 const open = ref(false)
-const { state, run: prepare, cancel } = useAsyncAction((code: string) => preparePlaygroundCodeHighlight(code, "typescript"))
-const highlight = computed(() => state.value.status === "succeeded" && state.value.result.code === props.code
+const { state, run: prepare, cancel } = useAsyncAction((code: string) => preparePlaygroundCodeHighlight(code, 'typescript'))
+const highlight = computed(() => state.value.status === 'succeeded' && state.value.result.code === props.code
   ? state.value.result : undefined)
 
-const declarationHandlers = defineComponentHandlers("Disclosure", {
-  async "update:modelValue"(value) {
+const declarationHandlers = defineComponentHandlers('Disclosure', {
+  async 'update:modelValue'(value) {
     if (!value) {
       open.value = false
       return
     }
-    if (!highlight.value && (await prepare(props.code)).status !== "succeeded") return
+    if (!highlight.value && (await prepare(props.code)).status !== 'succeeded') return
     open.value = Boolean(highlight.value)
   },
 })
@@ -23,7 +23,7 @@ const declarationHandlers = defineComponentHandlers("Disclosure", {
 watch(() => props.code, () => {
   cancel()
   open.value = false
-}, { flush: "sync" })
+}, { flush: 'sync' })
 </script>
 
 <template>

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight } from "@lucide/vue";
-import { useTemporalDisplay } from "@sectile/opus";
-import { ref } from "vue";
+import { ChevronLeft, ChevronRight } from '@lucide/vue'
+import { useTemporalDisplay } from '@sectile/opus'
+import { ref } from 'vue'
 
-const range = ref({ start: { year: 2026, month: 8, day: 22 }, end: { year: 2026, month: 8, day: 25 } });
-const portal = ref(false);
-const display = useTemporalDisplay();
+const range = ref({ start: { year: 2026, month: 8, day: 22 }, end: { year: 2026, month: 8, day: 25 } })
+const portal = ref(false)
+const display = useTemporalDisplay()
 </script>
 
 <template>

@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
-const items = [{ id: "favorite", parentID: null }, { id: "archive", parentID: null }];
+const items = [{ id: 'favorite', parentID: null }, { id: 'archive', parentID: null }]
 
-const favorite = ref(false);
+const favorite = ref(false)
 
-const archived = ref(false);
+const archived = ref(false)
 
-const menuHandlers = defineComponentHandlers("MenuButton", {
-  "invoke"({ value: id }) {
-    if (id === "favorite") favorite.value = !favorite.value;
-    if (id === "archive") archived.value = !archived.value;
+const menuHandlers = defineComponentHandlers('MenuButton', {
+  'invoke'({ value: id }) {
+    if (id === 'favorite') favorite.value = !favorite.value
+    if (id === 'archive') archived.value = !archived.value
   },
-});
+})
 </script>
 
 <template>

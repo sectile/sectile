@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./SelectPortalExampleDemo.vue";
-import source from "./SelectPortalExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './SelectPortalExampleDemo.vue'
+import source from './SelectPortalExampleDemo.vue?example-code&raw'
 
-const portal = ref(true);
+const portal = ref(true)
 </script>
 
 <template>

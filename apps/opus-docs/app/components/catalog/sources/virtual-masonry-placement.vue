@@ -1,10 +1,10 @@
 <script setup lang="ts">
-const sequential = defineModel<boolean>("sequential", { default: false });
+const sequential = defineModel<boolean>('sequential', { default: false })
 
 const notes = Array.from({ length: 120 }, (_, index) => ({
   id: index + 1,
   lines: [4, 1, 2, 4, 1][index % 5]!,
-}));
+}))
 </script>
 
 <template>

@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { CircleAlert, FileUp, Pencil } from "@lucide/vue";
-import FileUploadExample from "../catalog/file-upload.vue";
-import { sampleFile } from "../catalog/sources/file-input.vue";
-import GuidePreviewExamples from "./GuidePreviewExamples.vue";
+import { CircleAlert, FileUp, Pencil } from '@lucide/vue'
+import FileUploadExample from '../catalog/file-upload.vue'
+import { sampleFile } from '../catalog/sources/file-input.vue'
+import GuidePreviewExamples from './GuidePreviewExamples.vue'
 
-defineProps<{ slug: string }>();
+defineProps<{ slug: string }>()
 
-const priceThumbs = ["최소 가격", "최대 가격"];
-const ratingThumbs = ["최소 평점", "최대 평점"];
-const fittedPreviews = new Set(["pin-input", "number-field", "spin-button", "quantity-field", "multi-thumb-slider"]);
+const priceThumbs = ['최소 가격', '최대 가격']
+const ratingThumbs = ['최소 평점', '최대 평점']
+const fittedPreviews = new Set(['pin-input', 'number-field', 'spin-button', 'quantity-field', 'multi-thumb-slider'])
 </script>
 
 <template>

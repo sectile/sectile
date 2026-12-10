@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { Folder, Palette } from "@lucide/vue";
-import { ref } from "vue";
+import { Folder, Palette } from '@lucide/vue'
+import { ref } from 'vue'
 
 const nodes = [
-  { id: "design", parentID: null, label: "디자인", icon: Folder },
-  { id: "brand", parentID: "design", label: "브랜드", icon: Palette },
-];
-const team = ref<readonly string[]>([]);
+  { id: 'design', parentID: null, label: '디자인', icon: Folder },
+  { id: 'brand', parentID: 'design', label: '브랜드', icon: Palette },
+]
+const team = ref<readonly string[]>([])
 </script>
 
 <template>

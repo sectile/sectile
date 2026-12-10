@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useSharedOverlay } from "@sectile/opus";
-import { useId } from "vue"
+import { useSharedOverlay } from '@sectile/opus'
+import { useId } from 'vue'
 
 const formats = [
-  { name: "인쇄용 PDF", detail: "A4 문서, 재단 여백 3 mm" },
-  { name: "화면용 PNG", detail: "가로 1200 px, 투명 배경" },
+  { name: '인쇄용 PDF', detail: 'A4 문서, 재단 여백 3 mm' },
+  { name: '화면용 PNG', detail: '가로 1200 px, 투명 배경' },
 ] as const
 type Format = (typeof formats)[number]
 

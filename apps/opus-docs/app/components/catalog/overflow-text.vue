@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import Example, { nodes } from "./sources/overflow-text.vue";
+import { computed, ref } from 'vue'
+import Example, { nodes } from './sources/overflow-text.vue'
 
-const selection = ref<readonly string[]>(["orders"]);
+const selection = ref<readonly string[]>(['orders'])
 
-const selectedFile = computed(() => nodes.find(node => node.id === selection.value[0])?.label);
+const selectedFile = computed(() => nodes.find(node => node.id === selection.value[0])?.label)
 </script>
 
 <template>

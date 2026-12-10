@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import ReportActions from "./ReportActions.vue";
+import ReportActions from './ReportActions.vue'
 </script>
 
 <template>

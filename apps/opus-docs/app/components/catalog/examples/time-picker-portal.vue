@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const time = ref({ hour: 9, minute: 30, second: 0, millisecond: 0 });
-const portal = ref(false);
+const time = ref({ hour: 9, minute: 30, second: 0, millisecond: 0 })
+const portal = ref(false)
 </script>
 
 <template>

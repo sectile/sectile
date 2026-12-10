@@ -5,10 +5,10 @@ const series = {
     date: new Date(Date.UTC(2026, 6, 6 + index * 7)),
     amount,
   })),
-  label: "주간 매출",
-  x: { field: "date", scale: "temporal", ticks: 7 },
-  y: { field: "amount", label: "매출 (만 원)", ticks: 5, domain: { kind: "numeric", minimum: 100, maximum: 180 } },
-} as const;
+  label: '주간 매출',
+  x: { field: 'date', scale: 'temporal', ticks: 7 },
+  y: { field: 'amount', label: '매출 (만 원)', ticks: 5, domain: { kind: 'numeric', minimum: 100, maximum: 180 } },
+} as const
 </script>
 
 <template>

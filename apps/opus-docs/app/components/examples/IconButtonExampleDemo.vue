@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { RefreshCw } from "@lucide/vue";
-import { computed } from "vue";
+import { RefreshCw } from '@lucide/vue'
+import { computed } from 'vue'
 
 const props = withDefaults(defineProps<{ loading?: boolean; spinnerValue?: string | null }>(), {
   loading: true,
-  spinnerValue: "default",
-});
+  spinnerValue: 'default',
+})
 
 const spinner = computed(() => {
-  const value = props.spinnerValue;
-  return value === "arc" || value === "wave" ? value : undefined;
-});
+  const value = props.spinnerValue
+  return value === 'arc' || value === 'wave' ? value : undefined
+})
 </script>
 
 <template>

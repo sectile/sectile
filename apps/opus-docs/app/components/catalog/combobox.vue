@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { environments } from "./sources/combobox.vue";
+import { ref } from 'vue'
+import Example, { environments } from './sources/combobox.vue'
 
-const environment = ref<string | null>("production");
+const environment = ref<string | null>('production')
 </script>
 
 <template>

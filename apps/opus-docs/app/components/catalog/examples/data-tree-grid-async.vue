@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/data-tree-grid-async.vue";
+import { ref } from 'vue'
+import Example from '../sources/data-tree-grid-async.vue'
 
-const loading = ref(false);
-const rowCount = ref(0);
+const loading = ref(false)
+const rowCount = ref(0)
 
 
 </script>

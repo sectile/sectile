@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example, { cardCount } from "../sources/virtual-masonry.vue";
+import Example, { cardCount } from '../sources/virtual-masonry.vue'
 </script>
 
 <template>

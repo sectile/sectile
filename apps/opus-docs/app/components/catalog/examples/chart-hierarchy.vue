@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import Example from "../sources/chart-hierarchy.vue";
+import { computed, ref } from 'vue'
+import Example from '../sources/chart-hierarchy.vue'
 
-const selected = ref<string | null>("treemap");
-const layout = computed(() => selected.value === "sunburst" ? "sunburst" : "treemap");
-const layouts = [{ value: "treemap", label: "트리맵" }, { value: "sunburst", label: "선버스트" }];
+const selected = ref<string | null>('treemap')
+const layout = computed(() => selected.value === 'sunburst' ? 'sunburst' : 'treemap')
+const layouts = [{ value: 'treemap', label: '트리맵' }, { value: 'sunburst', label: '선버스트' }]
 </script>
 
 <template>

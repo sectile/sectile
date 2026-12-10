@@ -1,32 +1,32 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useAsyncAction } from "@sectile/opus";
-import { computed, ref } from "vue";
-import { publicApiDeclaration, publicApiPath, resolveApiTypes, type PublicApiTypeReference } from "~/data/public-api";
-import { preparePlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
-import { load } from "#build/docs-public-api-load.js";
-import { types } from "#build/docs-public-api-types.js";
+import { defineComponentHandlers, useAsyncAction } from '@sectile/opus'
+import { computed, ref } from 'vue'
+import { publicApiDeclaration, publicApiPath, resolveApiTypes, type PublicApiTypeReference } from '~/data/public-api'
+import { preparePlaygroundCodeHighlight } from '~/utils/playground-code-highlight'
+import { load } from '#build/docs-public-api-load.js'
+import { types } from '#build/docs-public-api-types.js'
 
-const props = defineProps<{ item: PublicApiTypeReference; ancestors?: readonly string[] }>();
-const open = ref(false);
-const ancestors = computed(() => [...(props.ancestors ?? []), props.item.key]);
+const props = defineProps<{ item: PublicApiTypeReference; ancestors?: readonly string[] }>()
+const open = ref(false)
+const ancestors = computed(() => [...(props.ancestors ?? []), props.item.key])
 const { state, run: prepare } = useAsyncAction(async () => {
-  const detail = await load(props.item.key, props.item.name);
-  const declaration = publicApiDeclaration(detail);
-  if (!declaration) throw new Error(`Missing type declaration for ${props.item.name}`);
+  const detail = await load(props.item.key, props.item.name)
+  const declaration = publicApiDeclaration(detail)
+  if (!declaration) throw new Error(`Missing type declaration for ${props.item.name}`)
   return {
     description: detail?.description,
     related: resolveApiTypes(types, detail?.relatedTypes ?? [], ancestors.value),
-    highlight: await preparePlaygroundCodeHighlight(declaration, "typescript"),
-  };
-});
-const preview = computed(() => state.value.status === "succeeded" ? state.value.result : undefined);
+    highlight: await preparePlaygroundCodeHighlight(declaration, 'typescript'),
+  }
+})
+const preview = computed(() => state.value.status === 'succeeded' ? state.value.result : undefined)
 
-const typeDisclosureHandlers = defineComponentHandlers("Disclosure", {
-  async "update:modelValue"(value: boolean) {
-    if (value && !preview.value && (await prepare(undefined)).status !== "succeeded") return;
-    open.value = value;
+const typeDisclosureHandlers = defineComponentHandlers('Disclosure', {
+  async 'update:modelValue'(value: boolean) {
+    if (value && !preview.value && (await prepare(undefined)).status !== 'succeeded') return
+    open.value = value
   },
-});
+})
 </script>
 
 <template>

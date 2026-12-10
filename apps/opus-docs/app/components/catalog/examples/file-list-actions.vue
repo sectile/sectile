@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { fileListFiles } from "~/data/file-list-files";
-import FileListActionsExample from "../sources/file-list-actions.vue";
+import { ref } from 'vue'
+import { fileListFiles } from '~/data/file-list-files'
+import FileListActionsExample from '../sources/file-list-actions.vue'
 
-const files = fileListFiles.slice(0, 2);
-const selected = ref("");
+const files = fileListFiles.slice(0, 2)
+const selected = ref('')
 </script>
 
 <template>

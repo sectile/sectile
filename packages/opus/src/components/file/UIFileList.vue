@@ -1,115 +1,115 @@
 <script setup lang="ts" generic="Item extends FileListItem = FileListItem">
-import { Download, File as FileIcon } from "@lucide/vue";
-import { useTemporalFormatter } from "@sectile/vue/temporal/temporal-provider";
-import { computed, ref, shallowRef, useTemplateRef, watch } from "vue";
-import UIButton from "../button/UIButton.vue";
-import UILightbox from "../lightbox/UILightbox.vue";
-import type { LightboxItem } from "../lightbox/lightbox.contracts";
-import UIOverflowText from "../overflow-text/UIOverflowText.vue";
-import FileListTextPreview from "./FileListTextPreview.vue";
-import { useFileListMotion } from "./file-list.motion";
-import { isFileListText } from "./file-list-text";
-import type { FileListItem } from "./file-list.contracts";
-import { defaultTemporalFormatting } from "../temporal/temporal-display";
-import UIImage from "../image/UIImage.vue";
+import { Download, File as FileIcon } from '@lucide/vue'
+import { useTemporalFormatter } from '@sectile/vue/temporal/temporal-provider'
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import UIButton from '../button/UIButton.vue'
+import UILightbox from '../lightbox/UILightbox.vue'
+import type { LightboxItem } from '../lightbox/lightbox.contracts'
+import UIOverflowText from '../overflow-text/UIOverflowText.vue'
+import FileListTextPreview from './FileListTextPreview.vue'
+import { useFileListMotion } from './file-list.motion'
+import { isFileListText } from './file-list-text'
+import type { FileListItem } from './file-list.contracts'
+import { defaultTemporalFormatting } from '../temporal/temporal-display'
+import UIImage from '../image/UIImage.vue'
 
-const { items, layout = "list", label = "파일 목록", emptyLabel } = defineProps<{
-  items: readonly Item[];
-  layout?: "list" | "grid";
-  label?: string;
-  emptyLabel?: string;
-}>();
+const { items, layout = 'list', label = '파일 목록', emptyLabel } = defineProps<{
+  items: readonly Item[]
+  layout?: 'list' | 'grid'
+  label?: string
+  emptyLabel?: string
+}>()
 
 defineSlots<{
-  actions?(scope: { item: Item }): unknown;
-  metadata?(scope: { item: Item }): unknown;
-  empty?(): unknown;
-}>();
+  actions?(scope: { item: Item }): unknown
+  metadata?(scope: { item: Item }): unknown
+  empty?(): unknown
+}>()
 
-const temporal = useTemporalFormatter();
-const locale = computed(() => temporal.value?.locale ?? defaultTemporalFormatting.locale);
+const temporal = useTemporalFormatter()
+const locale = computed(() => temporal.value?.locale ?? defaultTemporalFormatting.locale)
 const dateFormatter = computed(() => new Intl.DateTimeFormat(locale.value, {
-  dateStyle: "medium",
+  dateStyle: 'medium',
   timeZone: temporal.value?.timeZone ?? defaultTemporalFormatting.timeZone,
-}));
-const numbers = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }));
-const sizeUnits = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
+}))
+const numbers = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }))
+const sizeUnits = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB']
 
 function formatSize(bytes?: number) {
-  if (bytes === undefined || !Number.isFinite(bytes) || bytes < 0) return;
-  let value = bytes;
-  let unit = 0;
+  if (bytes === undefined || !Number.isFinite(bytes) || bytes < 0) return
+  let value = bytes
+  let unit = 0
   while (value >= 1024 && unit < sizeUnits.length - 1) {
-    value /= 1024;
-    unit++;
+    value /= 1024
+    unit++
   }
-  return `${numbers.value.format(value)} ${sizeUnits[unit]}`;
+  return `${numbers.value.format(value)} ${sizeUnits[unit]}`
 }
 
 function formatDate(value?: string) {
-  if (!value) return;
-  const date = new Date(value);
-  if (Number.isFinite(date.valueOf())) return { value: date.toISOString(), label: dateFormatter.value.format(date) };
+  if (!value) return
+  const date = new Date(value)
+  if (Number.isFinite(date.valueOf())) return { value: date.toISOString(), label: dateFormatter.value.format(date) }
 }
 
 function fileKind(item: FileListItem) {
-  const dot = item.name.lastIndexOf(".");
-  return dot > 0 && dot < item.name.length - 1 ? item.name.slice(dot + 1).toUpperCase() : item.contentType;
+  const dot = item.name.lastIndexOf('.')
+  return dot > 0 && dot < item.name.length - 1 ? item.name.slice(dot + 1).toUpperCase() : item.contentType
 }
 
 function mediaPreview(item: FileListItem, name: string, type: string | undefined): LightboxItem | undefined {
-  const { id, thumbnailUrl, previewUrl, downloadUrl } = item;
-  if (!previewUrl) return;
-  const common = { id, label: name, thumbnail: thumbnailUrl, downloadSrc: downloadUrl };
-  if (type?.startsWith("image/")) return { ...common, kind: "image", src: previewUrl, alt: name };
-  if (type?.startsWith("video/")) return { ...common, kind: "video", sources: [{ src: previewUrl }], poster: thumbnailUrl };
+  const { id, thumbnailUrl, previewUrl, downloadUrl } = item
+  if (!previewUrl) return
+  const common = { id, label: name, thumbnail: thumbnailUrl, downloadSrc: downloadUrl }
+  if (type?.startsWith('image/')) return { ...common, kind: 'image', src: previewUrl, alt: name }
+  if (type?.startsWith('video/')) return { ...common, kind: 'video', sources: [{ src: previewUrl }], poster: thumbnailUrl }
 }
 
 const display = computed(() => {
-  const previews: LightboxItem[] = [];
-  const positions = new Map<string, number>();
+  const previews: LightboxItem[] = []
+  const positions = new Map<string, number>()
   const rows = items.map(item => {
-    const name = item.name.trim() ? item.name : "이름 없는 파일";
-    const type = item.contentType?.split(";", 1)[0]?.trim().toLowerCase();
-    const media = mediaPreview(item, name, type);
-    let position: number | undefined;
+    const name = item.name.trim() ? item.name : '이름 없는 파일'
+    const type = item.contentType?.split(';', 1)[0]?.trim().toLowerCase()
+    const media = mediaPreview(item, name, type)
+    let position: number | undefined
     if (media) {
-      position = previews.length;
-      positions.set(item.id, position);
-      previews.push(media);
+      position = previews.length
+      positions.set(item.id, position)
+      previews.push(media)
     }
-    const textUrl = !media && item.previewUrl && isFileListText(name, type) ? item.previewUrl : undefined;
-    const thumbnailTag = !item.previewUrl ? "div" : media || textUrl ? "button" : "a";
-    const previewLabel = thumbnailTag === "div" ? undefined : thumbnailTag === "a" ? "미리보기 (새 탭)" : "미리보기";
+    const textUrl = !media && item.previewUrl && isFileListText(name, type) ? item.previewUrl : undefined
+    const thumbnailTag = !item.previewUrl ? 'div' : media || textUrl ? 'button' : 'a'
+    const previewLabel = thumbnailTag === 'div' ? undefined : thumbnailTag === 'a' ? '미리보기 (새 탭)' : '미리보기'
     return { item, name, position, textUrl, thumbnailTag, previewLabel,
-      kind: fileKind(item), size: formatSize(item.size), date: formatDate(item.modifiedAt) };
-  });
-  return { rows, previews, positions };
-});
+      kind: fileKind(item), size: formatSize(item.size), date: formatDate(item.modifiedAt) }
+  })
+  return { rows, previews, positions }
+})
 
-const previewOpen = ref(false);
-const activePreviewID = ref<string>();
-const activePosition = computed(() => activePreviewID.value === undefined ? undefined : display.value.positions.get(activePreviewID.value));
+const previewOpen = ref(false)
+const activePreviewID = ref<string>()
+const activePosition = computed(() => activePreviewID.value === undefined ? undefined : display.value.positions.get(activePreviewID.value))
 const previewIndex = computed({
   get: () => activePosition.value ?? 0,
-  set: (position: number) => { activePreviewID.value = display.value.previews[position]?.id; },
-});
-watch(activePosition, position => { if (position === undefined) previewOpen.value = false; });
+  set: (position: number) => { activePreviewID.value = display.value.previews[position]?.id },
+})
+watch(activePosition, position => { if (position === undefined) previewOpen.value = false })
 
-const textPreviewOpen = ref(false);
-const textPreviewID = ref<string>();
-const textOpener = shallowRef<HTMLElement>();
-const activeText = computed(() => display.value.rows.find(row => row.item.id === textPreviewID.value && row.textUrl));
-watch(() => activeText.value?.textUrl, url => { if (!url) textPreviewOpen.value = false; });
+const textPreviewOpen = ref(false)
+const textPreviewID = ref<string>()
+const textOpener = shallowRef<HTMLElement>()
+const activeText = computed(() => display.value.rows.find(row => row.item.id === textPreviewID.value && row.textUrl))
+watch(() => activeText.value?.textUrl, url => { if (!url) textPreviewOpen.value = false })
 
 function openTextPreview(id: string, event: Event) {
-  textOpener.value = event.currentTarget as HTMLElement;
-  textPreviewID.value = id;
-  textPreviewOpen.value = true;
+  textOpener.value = event.currentTarget as HTMLElement
+  textPreviewID.value = id
+  textPreviewOpen.value = true
 }
 
-const frame = useTemplateRef<HTMLDivElement>("frame");
-const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () => items.length);
+const frame = useTemplateRef<HTMLDivElement>('frame')
+const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () => items.length)
 </script>
 
 <template>

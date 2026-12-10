@@ -1,32 +1,32 @@
 <script setup lang="ts">
-import { createTableData } from "@sectile/opus";
-import { computed } from "vue";
+import { createTableData } from '@sectile/opus'
+import { computed } from 'vue'
 
 const column = {
-  order: { id: "order", label: "주문 번호" },
-  location: { id: "location", label: "창고 위치" },
-  units: { id: "units", label: "포장 수량", align: "end" },
-  carrier: { id: "carrier", label: "택배사" },
-  tracking: { id: "tracking", label: "운송장 번호" },
-  destination: { id: "destination", label: "도착지" },
-} as const;
+  order: { id: 'order', label: '주문 번호' },
+  location: { id: 'location', label: '창고 위치' },
+  units: { id: 'units', label: '포장 수량', align: 'end' },
+  carrier: { id: 'carrier', label: '택배사' },
+  tracking: { id: 'tracking', label: '운송장 번호' },
+  destination: { id: 'destination', label: '도착지' },
+} as const
 
-const packingColumns = [column.order, column.location, column.destination, column.units];
+const packingColumns = [column.order, column.location, column.destination, column.units]
 
-const trackingColumns = [column.order, column.tracking, column.carrier, column.destination];
+const trackingColumns = [column.order, column.tracking, column.carrier, column.destination]
 
 const rows = [
-  { id: "O-2104", cells: { order: "O-2104", location: "A-03", units: 2, carrier: "우체국", tracking: "6890-1210-0401", destination: "서울" } },
-  { id: "O-2105", cells: { order: "O-2105", location: "B-12", units: 8, carrier: "롯데택배", tracking: "2480-3700-1012", destination: "부산" } },
-  { id: "O-2106", cells: { order: "O-2106", location: "A-07", units: 5, carrier: "우체국", tracking: "6890-1210-0403", destination: "제주" } },
-];
+  { id: 'O-2104', cells: { order: 'O-2104', location: 'A-03', units: 2, carrier: '우체국', tracking: '6890-1210-0401', destination: '서울' } },
+  { id: 'O-2105', cells: { order: 'O-2105', location: 'B-12', units: 8, carrier: '롯데택배', tracking: '2480-3700-1012', destination: '부산' } },
+  { id: 'O-2106', cells: { order: 'O-2106', location: 'A-07', units: 5, carrier: '우체국', tracking: '6890-1210-0403', destination: '제주' } },
+]
 
-const view = defineModel<string>("view", { default: "packing" });
+const view = defineModel<string>('view', { default: 'packing' })
 
 const data = computed(() => createTableData({
-  columns: view.value === "tracking" ? trackingColumns : packingColumns,
+  columns: view.value === 'tracking' ? trackingColumns : packingColumns,
   rows,
-}));
+}))
 </script>
 
 <template>

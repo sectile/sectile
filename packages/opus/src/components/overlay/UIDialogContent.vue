@@ -1,26 +1,26 @@
 <script setup lang="ts">
-import { DialogClose, DialogContent, type DialogPartProps } from "@sectile/vue/dialog";
-import DialogLayout from "./DialogLayout.vue";
-import OverlayPanelClose from "./OverlayPanelClose.vue";
-import { overlayPanelRecipe } from "./overlay-panel.style";
-import { withOverlayContentSlot } from "./overlay-content-slot";
+import { DialogClose, DialogContent, type DialogPartProps } from '@sectile/vue/dialog'
+import DialogLayout from './DialogLayout.vue'
+import OverlayPanelClose from './OverlayPanelClose.vue'
+import { overlayPanelRecipe } from './overlay-panel.style'
+import { withOverlayContentSlot } from './overlay-content-slot'
 
-const Content = withOverlayContentSlot(DialogContent);
+const Content = withOverlayContentSlot(DialogContent)
 
-const { as, asChild, showClose = true, closeLabel = "닫기", closeDisabled, movable, moveLabel, rememberPosition } = defineProps<DialogPartProps & {
-  showClose?: boolean;
-  closeLabel?: string;
-  closeDisabled?: boolean;
-  movable?: boolean;
-  moveLabel?: string;
-  rememberPosition?: boolean;
-}>();
-const savedPosition = { x: 0, y: 0 };
+const { as, asChild, showClose = true, closeLabel = '닫기', closeDisabled, movable, moveLabel, rememberPosition } = defineProps<DialogPartProps & {
+  showClose?: boolean
+  closeLabel?: string
+  closeDisabled?: boolean
+  movable?: boolean
+  moveLabel?: string
+  rememberPosition?: boolean
+}>()
+const savedPosition = { x: 0, y: 0 }
 defineSlots<{
-  default?(): unknown;
-  "footer-leading"?(): unknown;
-  actions?(): unknown;
-}>();
+  default?(): unknown
+  'footer-leading'?(): unknown
+  actions?(): unknown
+}>()
 </script>
 
 <template>

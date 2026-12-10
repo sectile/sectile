@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
 const slides = [
-  { id: "first", title: "첫 번째" },
-  { id: "second", title: "두 번째" },
-  { id: "third", title: "세 번째" },
-];
+  { id: 'first', title: '첫 번째' },
+  { id: 'second', title: '두 번째' },
+  { id: 'third', title: '세 번째' },
+]
 
-const activeSlide = ref<string | null>("first");
+const activeSlide = ref<string | null>('first')
 </script>
 
 <template>

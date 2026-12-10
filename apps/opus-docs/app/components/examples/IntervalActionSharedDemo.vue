@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { RefreshCw } from "@lucide/vue";
-import { useActionBinding } from "@sectile/opus";
-import { ref } from "vue";
+import { RefreshCw } from '@lucide/vue'
+import { useActionBinding } from '@sectile/opus'
+import { ref } from 'vue'
 
-const unread = defineModel<number>({ default: 3 });
-const pending = ref(false);
+const unread = defineModel<number>({ default: 3 })
+const pending = ref(false)
 const refresh = useActionBinding({
   pending,
   canInvoke: () => !pending.value,
   async invoke() {
-    pending.value = true;
+    pending.value = true
     try {
-      await new Promise(resolve => setTimeout(resolve, 1200));
-      unread.value += 1;
+      await new Promise(resolve => setTimeout(resolve, 1200))
+      unread.value += 1
     } finally {
-      pending.value = false;
+      pending.value = false
     }
   },
-});
+})
 </script>
 
 <template>

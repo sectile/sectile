@@ -1,31 +1,31 @@
 <script lang="ts">
-type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import("#components")["UIChart"]>["$slots"]["default"]>>[0], "state">;
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import('#components')['UIChart']>['$slots']['default']>>[0], 'state'>
 </script>
 
 <script setup lang="ts">
-import { defineComponent, watch } from "vue";
+import { defineComponent, watch } from 'vue'
 
-const state = defineModel<ExampleResult["state"]>("state");
+const state = defineModel<ExampleResult['state']>('state')
 
-const day = 86_400_000;
+const day = 86_400_000
 
 const observations = [28, 34, 42, 37, 57, 63, 53, 45, 49, 34, 41, 55].map((count, index) => ({
   id: index + 1,
   date: Date.UTC(2026, 0, 5 + index * 7),
   count,
-}));
+}))
 
 const ReportResult = defineComponent(
   (props: ExampleResult) => {
     watch(
       () => [props.state] as const,
-      ([value]) => { state.value = value; },
+      ([value]) => { state.value = value },
       { immediate: true },
-    );
-    return () => null;
+    )
+    return () => null
   },
-  { props: ["state"] },
-);
+  { props: ['state'] },
+)
 </script>
 
 <template>

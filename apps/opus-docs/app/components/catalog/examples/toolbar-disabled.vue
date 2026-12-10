@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { Bold, Italic, Underline } from "@lucide/vue";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { Bold, Italic, Underline } from '@lucide/vue'
+import { ref } from 'vue'
 
-const items = ["bold", "italic", "underline"] as const;
-const activeItem = ref<string | null>("bold");
-const marks = ref({ bold: false, underline: false });
-const toolbarHandlers = defineComponentHandlers("Toolbar", {
-  "invoke"({ value: id }) {
-    if (id === "bold" || id === "underline") marks.value[id] = !marks.value[id];
+const items = ['bold', 'italic', 'underline'] as const
+const activeItem = ref<string | null>('bold')
+const marks = ref({ bold: false, underline: false })
+const toolbarHandlers = defineComponentHandlers('Toolbar', {
+  'invoke'({ value: id }) {
+    if (id === 'bold' || id === 'underline') marks.value[id] = !marks.value[id]
   },
-});
+})
 </script>
 
 <template>

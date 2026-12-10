@@ -1,26 +1,26 @@
 <script setup lang="ts">
-import { type ComponentHandlers } from "@sectile/opus";
-import { computed, ref, shallowRef } from "vue";
-import Example, { minutesPerDay, number, time, timeWindow } from "../sources/chart-windowed-series.vue";
+import { type ComponentHandlers } from '@sectile/opus'
+import { computed, ref, shallowRef } from 'vue'
+import Example, { minutesPerDay, number, time, timeWindow } from '../sources/chart-windowed-series.vue'
 
-const result = shallowRef<ExampleResult>();
+const result = shallowRef<ExampleResult>()
 
-const projection = computed(() => result.value?.projection ?? null);
+const projection = computed(() => result.value?.projection ?? null)
 
-const state = computed(() => result.value?.state ?? null);
+const state = computed(() => result.value?.state ?? null)
 
-type ViewState = Parameters<NonNullable<ComponentHandlers<"Chart">["update:view"]>>[0];
+type ViewState = Parameters<NonNullable<ComponentHandlers<'Chart'>['update:view']>>[0]
 
-type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import("#components")["UIChart"]>["$slots"]["default"]>>[0], "projection" | "state">;
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import('#components')['UIChart']>['$slots']['default']>>[0], 'projection' | 'state'>
 
-const sampleCount = ref(0);
+const sampleCount = ref(0)
 
 function windowLabel(view: ViewState) {
-  const { minimum, maximum } = timeWindow(view);
-  return time.formatRange(minimum, maximum);
+  const { minimum, maximum } = timeWindow(view)
+  return time.formatRange(minimum, maximum)
 }
 
-defineOptions({ inheritAttrs: false });
+defineOptions({ inheritAttrs: false })
 </script>
 
 <template>

@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import IconButtonExample from "~/components/examples/IconButtonExample.vue";
-import IconButtonShapes from "~/components/examples/IconButtonShapes.vue";
-import shapesSource from "~/components/examples/IconButtonShapes.vue?example-code&raw";
+import { ref } from 'vue'
+import IconButtonExample from '~/components/examples/IconButtonExample.vue'
+import IconButtonShapes from '~/components/examples/IconButtonShapes.vue'
+import shapesSource from '~/components/examples/IconButtonShapes.vue?example-code&raw'
 
 definePageMeta({
-  title: "IconButton",
-  description: "아이콘 하나로 동작을 표시하며 정사각형과 원형을 선택할 수 있습니다.",
-});
+  title: 'IconButton',
+  description: '아이콘 하나로 동작을 표시하며 정사각형과 원형을 선택할 수 있습니다.',
+})
 
-const pressed = ref("");
+const pressed = ref('')
 </script>
 
 <template>

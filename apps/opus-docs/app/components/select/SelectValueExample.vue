@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref, useId } from "vue";
+import { ref, useId } from 'vue'
 
 const options = [
-  { value: "15", label: "15분" },
-  { value: "30", label: "30분" },
-  { value: "60", label: "1시간" },
-];
-const interval = ref<string | null>("30");
-const triggerId = useId();
+  { value: '15', label: '15분' },
+  { value: '30', label: '30분' },
+  { value: '60', label: '1시간' },
+]
+const interval = ref<string | null>('30')
+const triggerId = useId()
 </script>
 
 <template>

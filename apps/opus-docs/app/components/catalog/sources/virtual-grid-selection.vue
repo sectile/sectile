@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
+import { useTemplateRef } from 'vue'
 
-const items = Array.from({ length: 1600 }, (_, index) => index + 1);
+const items = Array.from({ length: 1600 }, (_, index) => index + 1)
 
-const selected = defineModel<number>("selected", { default: 12 });
+const selected = defineModel<number>('selected', { default: 12 })
 
-const grid = useTemplateRef("grid");
+const grid = useTemplateRef('grid')
 </script>
 
 <template>

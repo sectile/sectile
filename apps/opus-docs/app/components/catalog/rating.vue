@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./sources/rating.vue";
+import { ref } from 'vue'
+import Example from './sources/rating.vue'
 
-const rating = ref("4");
+const rating = ref('4')
 
-const readonly = ref(false);
+const readonly = ref(false)
 </script>
 
 <template>

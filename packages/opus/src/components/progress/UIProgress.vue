@@ -2,10 +2,10 @@
 import {
   ProgressIndicator, ProgressRoot, ProgressTrack, ProgressValueText,
   type ProgressRootProps, type ProgressRootSlotProps,
-} from "@sectile/vue/progress";
+} from '@sectile/vue/progress'
 
-const { showValue, ...rootProps } = defineProps<Omit<ProgressRootProps, "asChild"> & { showValue?: boolean }>();
-defineSlots<{ value?(state: ProgressRootSlotProps): unknown }>();
+const { showValue, ...rootProps } = defineProps<Omit<ProgressRootProps, 'asChild'> & { showValue?: boolean }>()
+defineSlots<{ value?(state: ProgressRootSlotProps): unknown }>()
 </script>
 
 <template>

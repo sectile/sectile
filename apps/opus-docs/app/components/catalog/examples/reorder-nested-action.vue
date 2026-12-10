@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { Star } from "@lucide/vue";
-import { ref } from "vue";
+import { Star } from '@lucide/vue'
+import { ref } from 'vue'
 
-const favorites = ref<string[]>([]);
-const items = ref<readonly string[]>(["기획", "디자인", "개발"]);
+const favorites = ref<string[]>([])
+const items = ref<readonly string[]>(['기획', '디자인', '개발'])
 
 function toggleFavorite(item: string) {
   favorites.value = favorites.value.includes(item)
     ? favorites.value.filter(id => id !== item)
-    : [...favorites.value, item];
+    : [...favorites.value, item]
 }
 </script>
 

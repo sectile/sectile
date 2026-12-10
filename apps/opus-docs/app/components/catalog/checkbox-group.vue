@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { channels } from "./sources/checkbox-group.vue";
+import { ref } from 'vue'
+import Example, { channels } from './sources/checkbox-group.vue'
 
-const selected = ref<readonly string[]>(["sms"]);
+const selected = ref<readonly string[]>(['sms'])
 </script>
 
 <template>

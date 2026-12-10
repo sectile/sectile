@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/lightbox-tools.vue";
+import { ref } from 'vue'
+import Example from '../sources/lightbox-tools.vue'
 
 const downloadable = ref(true)
 

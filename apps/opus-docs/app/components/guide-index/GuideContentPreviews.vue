@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import ToolbarExample from "../catalog/sources/toolbar.vue";
-import DescriptionListExample from "../examples/DescriptionListExample.vue";
+import ToolbarExample from '../catalog/sources/toolbar.vue'
+import DescriptionListExample from '../examples/DescriptionListExample.vue'
 
-defineProps<{ slug: string }>();
+defineProps<{ slug: string }>()
 </script>
 
 <template>

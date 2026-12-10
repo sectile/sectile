@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { total, cycleLength } from "../sources/chart-live-donut.vue";
+import { ref } from 'vue'
+import Example, { total, cycleLength } from '../sources/chart-live-donut.vue'
 
-const step = ref(0);
-const running = ref(false);
-const playbackRate = ref(1);
+const step = ref(0)
+const running = ref(false)
+const playbackRate = ref(1)
 
 function reset() {
-  running.value = false;
-  step.value = 0;
+  running.value = false
+  step.value = 0
 }
 </script>
 

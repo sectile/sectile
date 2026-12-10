@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { posterElementLabels, type PosterContent, type PosterElement } from "./poster-studio-data";
+import { posterElementLabels, type PosterContent, type PosterElement } from './poster-studio-data'
 
-defineProps<{ content: PosterContent; selectable?: boolean; selected?: PosterElement | null }>();
-const emit = defineEmits<{ select: [element: PosterElement | null] }>();
+defineProps<{ content: PosterContent; selectable?: boolean; selected?: PosterElement | null }>()
+const emit = defineEmits<{ select: [element: PosterElement | null] }>()
 </script>
 
 <template>

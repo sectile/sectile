@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
+import { useTemplateRef } from 'vue'
 
-const scrollport = useTemplateRef<HTMLElement>("scrollport");
+const scrollport = useTemplateRef<HTMLElement>('scrollport')
 const places = Array.from({ length: 240 }, (_, index) => ({
   id: `좌석 ${index + 1}`,
   x: (index % 20) * 108,
   y: Math.floor(index / 20) * 56,
   width: 96,
   height: 44,
-}));
+}))
 </script>
 
 <template>

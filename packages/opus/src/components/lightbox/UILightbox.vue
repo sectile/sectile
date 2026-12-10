@@ -1,106 +1,106 @@
 <script setup lang="ts">
 import {
   DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle,
-} from "@sectile/vue/dialog";
-import { useMediaGesture } from "@sectile/vue/media-gesture";
-import { ChevronLeft, ChevronRight, Download, X } from "@lucide/vue"
-import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type CSSProperties } from "vue";
-import { defineComponentHandlers } from "../../component-handlers";
-import UIButton from "../button/UIButton.vue";
-import { useLabelLanguage } from "../shared/control-labels";
-import { actionElement } from "../headless/action-source";
-import UIScrollArea from "../scroll/UIScrollArea.vue"
-import LightboxThumbnail from "./LightboxThumbnail.vue";
-import type { LightboxItem } from "./lightbox.contracts";
-import { useLightboxTransition } from "./lightbox.motion";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import { useOverlayLayoutMotion } from "../overlay/overlay-layout.motion";
+} from '@sectile/vue/dialog'
+import { useMediaGesture } from '@sectile/vue/media-gesture'
+import { ChevronLeft, ChevronRight, Download, X } from '@lucide/vue'
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type CSSProperties } from 'vue'
+import { defineComponentHandlers } from '../../component-handlers'
+import UIButton from '../button/UIButton.vue'
+import { useLabelLanguage } from '../shared/control-labels'
+import { actionElement } from '../headless/action-source'
+import UIScrollArea from '../scroll/UIScrollArea.vue'
+import LightboxThumbnail from './LightboxThumbnail.vue'
+import type { LightboxItem } from './lightbox.contracts'
+import { useLightboxTransition } from './lightbox.motion'
+import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import { useOverlayLayoutMotion } from '../overlay/overlay-layout.motion'
 
 const lightboxRecipe = defineRecipe({
-  slots: { overlay: { class: "ui-lightbox__overlay" }, panel: { class: "ui-lightbox__panel" } },
-  variants: { layout: attributeVariants("panel", ["data-layout"], ["fullscreen"]) },
-});
+  slots: { overlay: { class: 'ui-lightbox__overlay' }, panel: { class: 'ui-lightbox__panel' } },
+  variants: { layout: attributeVariants('panel', ['data-layout'], ['fullscreen']) },
+})
 
 const {
   items, label, labels, loop = true, thumbnails = true,
   viewTransition = false, downloadable = false, fullscreen = false, closeOnInteractOutside = true, unmountOnExit = false,
 } = defineProps<{
-  items: readonly LightboxItem[];
-  label?: string;
+  items: readonly LightboxItem[]
+  label?: string
   labels?: Partial<{
-    previous: string;
-    next: string;
-    close: string;
-    thumbnails: string;
-    error: string;
+    previous: string
+    next: string
+    close: string
+    thumbnails: string
+    error: string
     download: string
-  }>;
-  loop?: boolean;
-  thumbnails?: boolean;
+  }>
+  loop?: boolean
+  thumbnails?: boolean
   /** Use View Transitions for media zooming and navigation. */
   viewTransition?: boolean
   /** Show a download action for the current media when a download URL is available. */
   downloadable?: boolean
   /** Fill the browser viewport with the viewer. */
   fullscreen?: boolean
-  closeOnInteractOutside?: boolean;
-  unmountOnExit?: boolean;
-}>();
-const language = useLabelLanguage("ko");
+  closeOnInteractOutside?: boolean
+  unmountOnExit?: boolean
+}>()
+const language = useLabelLanguage('ko')
 const defaults = {
   ko: {
-    title: "미디어 보기", previous: "이전 미디어", next: "다음 미디어", close: "닫기",
-    thumbnails: "미디어 썸네일", error: "미디어를 불러오지 못했습니다.", download: "현재 미디어 다운로드",
+    title: '미디어 보기', previous: '이전 미디어', next: '다음 미디어', close: '닫기',
+    thumbnails: '미디어 썸네일', error: '미디어를 불러오지 못했습니다.', download: '현재 미디어 다운로드',
   },
   en: {
-    title: "Media viewer", previous: "Previous media", next: "Next media", close: "Close",
-    thumbnails: "Media thumbnails", error: "Could not load the media.", download: "Download current media",
+    title: 'Media viewer', previous: 'Previous media', next: 'Next media', close: 'Close',
+    thumbnails: 'Media thumbnails', error: 'Could not load the media.', download: 'Download current media',
   },
-};
-const defaultLabels = computed(() => defaults[language.value]);
-const viewerLabel = computed(() => label ?? defaultLabels.value.title);
-const open = defineModel<boolean>("open", { default: false });
-const index = defineModel<number>("index", { default: 0 });
+}
+const defaultLabels = computed(() => defaults[language.value])
+const viewerLabel = computed(() => label ?? defaultLabels.value.title)
+const open = defineModel<boolean>('open', { default: false })
+const index = defineModel<number>('index', { default: 0 })
 defineSlots<{
-  default?(scope: { items: readonly LightboxItem[]; openAt: typeof openAt }): unknown;
-  caption?(scope: { item: LightboxItem; index: number; total: number }): unknown;
-  actions?(scope: { item: LightboxItem; index: number; total: number }): unknown;
-}>();
+  default?(scope: { items: readonly LightboxItem[]; openAt: typeof openAt }): unknown
+  caption?(scope: { item: LightboxItem; index: number; total: number }): unknown
+  actions?(scope: { item: LightboxItem; index: number; total: number }): unknown
+}>()
 
-const gallery = useTemplateRef<HTMLElement>("gallery");
-const overlay = useTemplateRef<HTMLElement>("overlay");
-const panel = useTemplateRef<HTMLElement>("panel");
-const closeButton = useTemplateRef<InstanceType<typeof UIButton>>("closeButton")
-const visual = useTemplateRef<HTMLElement>("visual");
-const photo = useTemplateRef<HTMLImageElement>("photo");
-const video = useTemplateRef<HTMLVideoElement>("video");
-const thumbnailScroll = useTemplateRef<InstanceType<typeof UIScrollArea>>("thumbnailScroll")
-const opener = shallowRef<HTMLElement>();
-const mediaFailed = ref(false);
+const gallery = useTemplateRef<HTMLElement>('gallery')
+const overlay = useTemplateRef<HTMLElement>('overlay')
+const panel = useTemplateRef<HTMLElement>('panel')
+const closeButton = useTemplateRef<InstanceType<typeof UIButton>>('closeButton')
+const visual = useTemplateRef<HTMLElement>('visual')
+const photo = useTemplateRef<HTMLImageElement>('photo')
+const video = useTemplateRef<HTMLVideoElement>('video')
+const thumbnailScroll = useTemplateRef<InstanceType<typeof UIScrollArea>>('thumbnailScroll')
+const opener = shallowRef<HTMLElement>()
+const mediaFailed = ref(false)
 const mediaAspectRatio = ref(0)
-const photoProjection = shallowRef<CSSProperties>();
+const photoProjection = shallowRef<CSSProperties>()
 const viewTransitionsEnabled = () => viewTransition
 const transition = useLightboxTransition(viewTransitionsEnabled)
 const selectedIndex = computed(() =>
   Math.max(0, Math.min(items.length - 1, Number.isFinite(index.value) ? Math.trunc(index.value) : 0)),
-);
-const current = computed(() => items[selectedIndex.value]);
-const displayedOpen = computed(() => open.value && Boolean(current.value));
-const hasOpened = computed(previous => displayedOpen.value || previous === true);
-const styles = computed(() => lightboxRecipe({ layout: fullscreen ? "fullscreen" : undefined }))
+)
+const current = computed(() => items[selectedIndex.value])
+const displayedOpen = computed(() => open.value && Boolean(current.value))
+const hasOpened = computed(previous => displayedOpen.value || previous === true)
+const styles = computed(() => lightboxRecipe({ layout: fullscreen ? 'fullscreen' : undefined }))
 const downloadHref = computed(() => {
   const item = current.value
   const owner = panel.value?.ownerDocument
   if (!downloadable || !item || !owner) return
 
   const attachment = item.downloadSrc?.trim()
-  const source = attachment || (item.kind === "image" ? item.src : item.sources[0]?.src)
+  const source = attachment || (item.kind === 'image' ? item.src : item.sources[0]?.src)
   if (!source?.trim()) return
   try {
     const url = new URL(source, owner.baseURI)
-    if (url.protocol === "blob:" || url.protocol === "data:") return url.href
+    if (url.protocol === 'blob:' || url.protocol === 'data:') return url.href
     // Cross-origin downloads require an attachment response from the supplied URL.
-    if ((url.protocol === "https:" || url.protocol === "http:") && (attachment || url.origin === owner.location.origin)) {
+    if ((url.protocol === 'https:' || url.protocol === 'http:') && (attachment || url.origin === owner.location.origin)) {
       return url.href
     }
   } catch {
@@ -109,39 +109,39 @@ const downloadHref = computed(() => {
 })
 const layoutMotion = useOverlayLayoutMotion(() => panel.value, () => visual.value, {
   open: () => displayedOpen.value,
-  continuous: () => transition.isRunning() || visual.value?.hasAttribute("data-dragging") === true,
-});
+  continuous: () => transition.isRunning() || visual.value?.hasAttribute('data-dragging') === true,
+})
 const mediaKey = computed(() => {
-  const item = current.value;
-  if (!item) return undefined;
-  return JSON.stringify([item.id, item.kind, item.kind === "image" ? item.src : item.sources]);
-});
-const canGoBack = computed(() => items.length > 1 && (loop || selectedIndex.value > 0));
-const canGoForward = computed(() => items.length > 1 && (loop || selectedIndex.value < items.length - 1));
+  const item = current.value
+  if (!item) return undefined
+  return JSON.stringify([item.id, item.kind, item.kind === 'image' ? item.src : item.sources])
+})
+const canGoBack = computed(() => items.length > 1 && (loop || selectedIndex.value > 0))
+const canGoForward = computed(() => items.length > 1 && (loop || selectedIndex.value < items.length - 1))
 
 watch([mediaKey, displayedOpen], ([key, isOpen], [previousKey, wasOpen]) => {
-  clearSwipe();
-  video.value?.pause();
+  clearSwipe()
+  video.value?.pause()
   if (key !== previousKey) mediaAspectRatio.value = 0
   if (!isOpen && (wasOpen || !key)) {
-    photoProjection.value = undefined;
-    if (!transition.isClosing()) transition.stop(false);
+    photoProjection.value = undefined
+    if (!transition.isClosing()) transition.stop(false)
   }
-  if (key !== previousKey || isOpen) mediaFailed.value = false;
-}, { flush: "sync" });
+  if (key !== previousKey || isOpen) mediaFailed.value = false
+}, { flush: 'sync' })
 
 watch(viewTransitionsEnabled, enabled => {
   if (enabled) return
   transition.stop()
   photoProjection.value = undefined
-}, { flush: "sync" })
+}, { flush: 'sync' })
 
 watch([displayedOpen, panel, closeButton], ([isOpen, content, button]) => {
-  if (!isOpen || !content || content.contains(content.ownerDocument.activeElement)) return;
+  if (!isOpen || !content || content.contains(content.ownerDocument.activeElement)) return
 
   // On the first open, the dialog's initial focus target mounts with its content.
-  actionElement(button)?.focus({ preventScroll: true });
-}, { flush: "post" });
+  actionElement(button)?.focus({ preventScroll: true })
+}, { flush: 'post' })
 
 watch([() => thumbnailScroll.value, selectedIndex, displayedOpen, () => thumbnailScroll.value?.state.height], ([scroll, , isOpen]) => {
   const viewport = scroll?.element
@@ -153,16 +153,16 @@ watch([() => thumbnailScroll.value, selectedIndex, displayedOpen, () => thumbnai
   const inset = Number.parseFloat(getComputedStyle(selected).scrollMarginBlockStart) || 0
   const start = selected.offsetTop - inset
   const end = selected.offsetTop + selected.offsetHeight + inset
-  if (start < y) scroll.scrollTo({ top: start, behavior: "instant" })
-  else if (end > y + height) scroll.scrollTo({ top: end - height, behavior: "instant" })
+  if (start < y) scroll.scrollTo({ top: start, behavior: 'instant' })
+  else if (end > y + height) scroll.scrollTo({ top: end - height, behavior: 'instant' })
 
   if (viewport.contains(viewport.ownerDocument.activeElement)) selected.focus({ preventScroll: true })
-}, { flush: "post" })
+}, { flush: 'post' })
 
 function photoThumbnail(element: Element | null | undefined, item: LightboxItem) {
-  if (item.kind !== "image") return;
-  const image = element?.querySelector("img");
-  if (image?.getAttribute("src") === item.src && image.complete && image.naturalWidth) return image;
+  if (item.kind !== 'image') return
+  const image = element?.querySelector('img')
+  if (image?.getAttribute('src') === item.src && image.complete && image.naturalWidth) return image
 }
 
 function updateMediaAspectRatio() {
@@ -172,203 +172,203 @@ function updateMediaAspectRatio() {
 }
 
 function openAt(position: number, event?: Event) {
-  if (!Number.isInteger(position) || !items[position]) return;
-  transition.stop();
+  if (!Number.isInteger(position) || !items[position]) return
+  transition.stop()
   if (displayedOpen.value) {
-    goTo(position);
-    return;
+    goTo(position)
+    return
   }
 
-  opener.value = event?.currentTarget instanceof HTMLElement ? event.currentTarget : undefined;
-  const origin = photoThumbnail(opener.value, items[position]);
+  opener.value = event?.currentTarget instanceof HTMLElement ? event.currentTarget : undefined
+  const origin = photoThumbnail(opener.value, items[position])
   const bounds = origin && transition.canStart(origin.ownerDocument, origin)
     ? origin.getBoundingClientRect()
-    : undefined;
-  const pending: CSSProperties | undefined = bounds?.width && bounds.height ? { visibility: "hidden" } : undefined;
-  index.value = position;
-  photoProjection.value = pending;
-  open.value = true;
-  if (bounds && pending) void zoomFromThumbnail(bounds, pending);
+    : undefined
+  const pending: CSSProperties | undefined = bounds?.width && bounds.height ? { visibility: 'hidden' } : undefined
+  index.value = position
+  photoProjection.value = pending
+  open.value = true
+  if (bounds && pending) void zoomFromThumbnail(bounds, pending)
 }
 
 async function zoomFromThumbnail(bounds: DOMRect, pending: CSSProperties) {
-  await nextTick();
-  if (photoProjection.value !== pending) return;
-  const image = photo.value;
-  const scope = visual.value;
+  await nextTick()
+  if (photoProjection.value !== pending) return
+  const image = photo.value
+  const scope = visual.value
   if (!image || !scope) {
-    photoProjection.value = undefined;
-    return;
+    photoProjection.value = undefined
+    return
   }
 
   // Start the displayed photo at the thumbnail's position within the media stage.
-  const stage = scope.getBoundingClientRect();
+  const stage = scope.getBoundingClientRect()
   const projection = {
     left: `${bounds.left - stage.left}px`,
     top: `${bounds.top - stage.top}px`,
     width: `${bounds.width}px`,
     height: `${bounds.height}px`,
-  };
-  photoProjection.value = projection;
-  await nextTick();
-  if (photoProjection.value !== projection) return;
+  }
+  photoProjection.value = projection
+  await nextTick()
+  if (photoProjection.value !== projection) return
 
-  transition.start("open", () => { photoProjection.value = undefined; }, { media: image }, async () => {
-    await image.decode().catch(() => undefined);
-    if (image !== photo.value || !image.naturalWidth) return {};
+  transition.start('open', () => { photoProjection.value = undefined }, { media: image }, async () => {
+    await image.decode().catch(() => undefined)
+    if (image !== photo.value || !image.naturalWidth) return {}
     updateMediaAspectRatio()
-    await nextTick();
-    return { media: image };
-  }, scope);
+    await nextTick()
+    return { media: image }
+  }, scope)
 }
 
-function goTo(position: number, direction?: "next" | "previous") {
-  transition.stop();
-  const from = selectedIndex.value;
-  if (!items[position] || position === from) return;
+function goTo(position: number, direction?: 'next' | 'previous') {
+  transition.stop()
+  const from = selectedIndex.value
+  if (!items[position] || position === from) return
   const select = () => {
-    clearSwipe();
-    photoProjection.value = undefined;
-    index.value = position;
-  };
+    clearSwipe()
+    photoProjection.value = undefined
+    index.value = position
+  }
   if (visual.value) {
-    transition.start(direction ?? (position > from ? "next" : "previous"), select,
-      { media: visual.value }, () => ({ media: visual.value }), visual.value);
+    transition.start(direction ?? (position > from ? 'next' : 'previous'), select,
+      { media: visual.value }, () => ({ media: visual.value }), visual.value)
   } else {
-    select();
+    select()
   }
 }
 
 function move(offset: -1 | 1) {
-  transition.stop();
+  transition.stop()
   if (!canMove(offset)) {
-    clearSwipe();
-    return;
+    clearSwipe()
+    return
   }
-  const position = (selectedIndex.value + offset + items.length) % items.length;
-  goTo(position, offset === 1 ? "next" : "previous");
+  const position = (selectedIndex.value + offset + items.length) % items.length
+  goTo(position, offset === 1 ? 'next' : 'previous')
 }
 
 function onDialogOpenChange(value: boolean) {
   if (value) {
-    open.value = true;
-    return;
+    open.value = true
+    return
   }
-  if (transition.isClosing()) return;
-  transition.stop(false);
-  photoProjection.value = undefined;
-  clearSwipe();
-  const hide = () => { open.value = false; };
+  if (transition.isClosing()) return
+  transition.stop(false)
+  photoProjection.value = undefined
+  clearSwipe()
+  const hide = () => { open.value = false }
   const item = current.value
   if (!item || !panel.value || !transition.canStart(panel.value.ownerDocument)) {
-    hide();
-    return;
+    hide()
+    return
   }
 
   const thumbnail = photoThumbnail(gallery.value?.children[selectedIndex.value], item)
-    ?? photoThumbnail(opener.value, item);
-  const bounds = thumbnail?.getBoundingClientRect();
+    ?? photoThumbnail(opener.value, item)
+  const bounds = thumbnail?.getBoundingClientRect()
   const destination = bounds && bounds.bottom > 0 && bounds.top < (thumbnail?.ownerDocument.documentElement.clientHeight ?? 0)
     ? thumbnail
-    : undefined;
-  transition.start("close", hide, {
+    : undefined
+  transition.start('close', hide, {
     media: destination ? photo.value : null,
     panel: panel.value,
     overlay: overlay.value,
-  }, () => ({ media: destination }));
+  }, () => ({ media: destination }))
 }
 
 function onKeydown(event: KeyboardEvent) {
   const path = event.composedPath()
   if (items.length < 2 || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey
     || path.some(node => node instanceof Element
-      && node.matches('video, input, textarea, select, [contenteditable], [role="slider"]'))) return;
+      && node.matches('video, input, textarea, select, [contenteditable], [role="slider"]'))) return
 
   const thumbnailViewport = thumbnailScroll.value?.element
-  if (thumbnailViewport && path.includes(thumbnailViewport) && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+  if (thumbnailViewport && path.includes(thumbnailViewport) && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
     event.preventDefault()
-    move(event.key === "ArrowDown" ? 1 : -1)
-  } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-    event.preventDefault();
-    const rtl = event.currentTarget instanceof Element && getComputedStyle(event.currentTarget).direction === "rtl";
-    move((event.key === "ArrowRight") !== rtl ? 1 : -1);
-  } else if (event.key === "Home" || event.key === "End") {
-    event.preventDefault();
-    goTo(event.key === "Home" ? 0 : items.length - 1);
+    move(event.key === 'ArrowDown' ? 1 : -1)
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault()
+    const rtl = event.currentTarget instanceof Element && getComputedStyle(event.currentTarget).direction === 'rtl'
+    move((event.key === 'ArrowRight') !== rtl ? 1 : -1)
+  } else if (event.key === 'Home' || event.key === 'End') {
+    event.preventDefault()
+    goTo(event.key === 'Home' ? 0 : items.length - 1)
   }
 }
 
 function canMove(offset: -1 | 1) {
-  return offset === -1 ? canGoBack.value : canGoForward.value;
+  return offset === -1 ? canGoBack.value : canGoForward.value
 }
 
-let swipe: { x: number; y: number; dx: number; dy: number; width: number; rtl: boolean; horizontal: boolean } | undefined;
-let admitsTouch = false;
-const swipeActive = computed(() => displayedOpen.value && current.value?.kind === "image" && items.length > 1);
+let swipe: { x: number; y: number; dx: number; dy: number; width: number; rtl: boolean; horizontal: boolean } | undefined
+let admitsTouch = false
+const swipeActive = computed(() => displayedOpen.value && current.value?.kind === 'image' && items.length > 1)
 
 function resetSwipe() {
-  swipe = undefined;
-  visual.value?.removeAttribute("data-dragging");
-  visual.value?.style.removeProperty("--ui-lightbox-swipe-x");
+  swipe = undefined
+  visual.value?.removeAttribute('data-dragging')
+  visual.value?.style.removeProperty('--ui-lightbox-swipe-x')
 }
 
 const gesture = useMediaGesture({
   element: visual,
   active: swipeActive,
   dragThreshold: 10,
-  admitPointer: ({ pointerType, protectedOrigin }) => admitsTouch && pointerType === "touch" && !protectedOrigin,
+  admitPointer: ({ pointerType, protectedOrigin }) => admitsTouch && pointerType === 'touch' && !protectedOrigin,
   onStart: ({ point }) => {
-    const surface = visual.value;
-    if (!surface) return false;
-    resetSwipe();
+    const surface = visual.value
+    if (!surface) return false
+    resetSwipe()
     swipe = { x: point.x, y: point.y, dx: 0, dy: 0, width: surface.clientWidth,
-      rtl: getComputedStyle(surface).direction === "rtl", horizontal: false };
-    return true;
+      rtl: getComputedStyle(surface).direction === 'rtl', horizontal: false }
+    return true
   },
   onMove: input => {
-    const start = swipe;
-    const surface = visual.value;
-    if (!start || !surface || input.kind !== "drag") return;
-    const dx = start.dx = input.after.x - start.x;
-    const dy = start.dy = input.after.y - start.y;
+    const start = swipe
+    const surface = visual.value
+    if (!start || !surface || input.kind !== 'drag') return
+    const dx = start.dx = input.after.x - start.x
+    const dy = start.dy = input.after.y - start.y
     if (!start.horizontal) {
       if (Math.abs(dy) >= 10 && Math.abs(dy) >= Math.abs(dx)) {
-        clearSwipe();
-        return;
+        clearSwipe()
+        return
       }
-      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
-      start.horizontal = true;
-      surface.setAttribute("data-dragging", "");
-      layoutMotion.snap();
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return
+      start.horizontal = true
+      surface.setAttribute('data-dragging', '')
+      layoutMotion.snap()
     }
-    const offset = (dx < 0) !== start.rtl ? 1 : -1;
-    const distance = Math.min(Math.abs(dx), start.width * 0.45) * (canMove(offset) ? 1 : 0.2);
-    surface.style.setProperty("--ui-lightbox-swipe-x", `${Math.sign(dx) * distance}px`);
+    const offset = (dx < 0) !== start.rtl ? 1 : -1
+    const distance = Math.min(Math.abs(dx), start.width * 0.45) * (canMove(offset) ? 1 : 0.2)
+    surface.style.setProperty('--ui-lightbox-swipe-x', `${Math.sign(dx) * distance}px`)
   },
   onEnd: reason => {
-    const start = swipe;
-    if (!start) return;
-    swipe = undefined;
-    const threshold = Math.max(36, Math.min(72, start.width * 0.16));
-    if (reason !== "complete" || !start.horizontal || Math.abs(start.dx) < threshold || Math.abs(start.dx) < Math.abs(start.dy) * 1.2) {
-      resetSwipe();
-      return;
+    const start = swipe
+    if (!start) return
+    swipe = undefined
+    const threshold = Math.max(36, Math.min(72, start.width * 0.16))
+    if (reason !== 'complete' || !start.horizontal || Math.abs(start.dx) < threshold || Math.abs(start.dx) < Math.abs(start.dy) * 1.2) {
+      resetSwipe()
+      return
     }
     // Preserve the dragged position until the outgoing View Transition snapshot.
-    move((start.dx < 0) !== start.rtl ? 1 : -1);
+    move((start.dx < 0) !== start.rtl ? 1 : -1)
   },
-});
+})
 
 function clearSwipe() {
-  resetSwipe();
-  gesture.cancel();
+  resetSwipe()
+  gesture.cancel()
 }
 
 function onPointerDown(event: PointerEvent) {
-  admitsTouch = event.pointerType === "touch" && event.isPrimary;
-  if (event.pointerType === "touch" && !event.isPrimary) clearSwipe();
+  admitsTouch = event.pointerType === 'touch' && event.isPrimary
+  if (event.pointerType === 'touch' && !event.isPrimary) clearSwipe()
 }
-const dialogHandlers = defineComponentHandlers(DialogRoot, { "update:open": onDialogOpenChange });
+const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDialogOpenChange })
 </script>
 
 <template>

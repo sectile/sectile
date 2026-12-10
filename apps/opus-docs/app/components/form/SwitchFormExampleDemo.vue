@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
+import { defineFormHandlers } from '@sectile/opus'
 
-const submitted = defineModel<boolean | null>("submitted", { default: null });
+const submitted = defineModel<boolean | null>('submitted', { default: null })
 
 const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
-    submitted.value = values.description !== undefined;
+    submitted.value = values.description !== undefined
   },
-});
+})
 </script>
 
 <template>

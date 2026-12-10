@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Download } from "@lucide/vue";
+import { Download } from '@lucide/vue'
 
-let sequence = 0;
+let sequence = 0
 </script>
 
 <template>

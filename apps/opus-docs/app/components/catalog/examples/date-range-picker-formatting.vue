@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/date-range-picker-formatting.vue";
+import { ref } from 'vue'
+import Example from '../sources/date-range-picker-formatting.vue'
 
-const showWeekday = ref(false);
+const showWeekday = ref(false)
 </script>
 
 <template>

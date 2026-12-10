@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-let nextID = 0;
+let nextID = 0
 </script>
 
 <template>

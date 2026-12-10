@@ -3,7 +3,7 @@
 const tiles = Array.from({ length: 200 }, (_, index) => ({
   id: index + 1,
   extra: index % 6 === 2,
-}));
+}))
 </script>
 
 <template>

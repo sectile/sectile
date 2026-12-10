@@ -1,43 +1,43 @@
 <script setup lang="ts">
-import { onMounted, onScopeDispose, ref } from "vue";
-import DashboardAnatomy from "~/components/examples/DashboardAnatomy.vue";
-import DashboardExample from "~/components/examples/DashboardExample.vue";
-import layoutSource from "~/components/examples/DashboardExample.vue?example-code&raw";
-import projectSources from "~/components/examples/DashboardProjectsExample.vue?example-files&raw";
-import asideSource from "~/components/examples/DashboardAsideExample.vue?example-code&raw";
-import DashboardPanelSlotsExample from "~/components/examples/DashboardPanelSlotsExample.vue";
-import panelSource from "~/components/examples/DashboardPanelSlotsExample.vue?example-code&raw";
-import navigationSource from "~/components/examples/DashboardNavigationExample.vue?example-code&raw";
-import LayoutExampleGallery from "~/components/examples/LayoutExampleGallery.vue";
-import LayoutExamplePreview from "~/components/examples/LayoutExamplePreview.vue";
-import { dashboardParts } from "~/data/dashboard-parts";
-import { layoutExampleById } from "~/data/layout-examples";
+import { onMounted, onScopeDispose, ref } from 'vue'
+import DashboardAnatomy from '~/components/examples/DashboardAnatomy.vue'
+import DashboardExample from '~/components/examples/DashboardExample.vue'
+import layoutSource from '~/components/examples/DashboardExample.vue?example-code&raw'
+import projectSources from '~/components/examples/DashboardProjectsExample.vue?example-files&raw'
+import asideSource from '~/components/examples/DashboardAsideExample.vue?example-code&raw'
+import DashboardPanelSlotsExample from '~/components/examples/DashboardPanelSlotsExample.vue'
+import panelSource from '~/components/examples/DashboardPanelSlotsExample.vue?example-code&raw'
+import navigationSource from '~/components/examples/DashboardNavigationExample.vue?example-code&raw'
+import LayoutExampleGallery from '~/components/examples/LayoutExampleGallery.vue'
+import LayoutExamplePreview from '~/components/examples/LayoutExamplePreview.vue'
+import { dashboardParts } from '~/data/dashboard-parts'
+import { layoutExampleById } from '~/data/layout-examples'
 
 definePageMeta({
-  title: "Dashboard",
-  description: "프로젝트나 문서를 찾고 작업을 시작할 수 있도록 탐색, 상단 바, 본문을 배치합니다.",
+  title: 'Dashboard',
+  description: '프로젝트나 문서를 찾고 작업을 시작할 수 있도록 탐색, 상단 바, 본문을 배치합니다.',
   visualStates: false,
   componentParts: Object.keys(dashboardParts),
-});
+})
 
-const route = useRoute();
-const router = useRouter();
-const selectedPart = ref("UIDashboardPanel");
-const asideExample = layoutExampleById.get("dashboard-aside")!;
-const projectsExample = layoutExampleById.get("dashboard-example")!;
-const navigationExample = layoutExampleById.get("dashboard-navigation")!;
+const route = useRoute()
+const router = useRouter()
+const selectedPart = ref('UIDashboardPanel')
+const asideExample = layoutExampleById.get('dashboard-aside')!
+const projectsExample = layoutExampleById.get('dashboard-example')!
+const navigationExample = layoutExampleById.get('dashboard-navigation')!
 
 function selectLinkedPart(hash: string) {
-  const name = hash.slice(1);
-  if (Object.hasOwn(dashboardParts, name)) selectedPart.value = name;
+  const name = hash.slice(1)
+  if (Object.hasOwn(dashboardParts, name)) selectedPart.value = name
 }
 
-onMounted(() => selectLinkedPart(route.hash));
+onMounted(() => selectLinkedPart(route.hash))
 // Re-select the part when the current sidebar link is activated again.
 const removeRouteHook = router.afterEach((to) => {
-  if (to.path === route.path) selectLinkedPart(to.hash);
-});
-onScopeDispose(removeRouteHook);
+  if (to.path === route.path) selectLinkedPart(to.hash)
+})
+onScopeDispose(removeRouteHook)
 </script>
 
 <template>

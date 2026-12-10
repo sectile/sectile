@@ -1,117 +1,117 @@
 <script setup lang="ts">
-import { PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
-import { DisclosureRoot, DisclosureTrigger } from "@sectile/vue/disclosure";
-import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
-import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
-import UIButton from "../button/UIButton.vue";
-import UIDisclosureContent from "../disclosure/UIDisclosureContent.vue";
-import UIScrollArea from "../scroll/UIScrollArea.vue";
-import { defineRecipe } from "../shared/recipe-variants";
-import { useDashboardSidebar } from "./dashboard-sidebar.context";
+import { PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
+import { DisclosureRoot, DisclosureTrigger } from '@sectile/vue/disclosure'
+import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
+import UIButton from '../button/UIButton.vue'
+import UIDisclosureContent from '../disclosure/UIDisclosureContent.vue'
+import UIScrollArea from '../scroll/UIScrollArea.vue'
+import { defineRecipe } from '../shared/recipe-variants'
+import { useDashboardSidebar } from './dashboard-sidebar.context'
 
 const sidebarRecipe = defineRecipe({
-  slots: { content: { class: "ui-dashboard-sidebar__content" } },
+  slots: { content: { class: 'ui-dashboard-sidebar__content' } },
   variants: {
-    header: { present: { content: { "data-has-header": "true" } } },
+    header: { present: { content: { 'data-has-header': 'true' } } },
   },
-});
+})
 
 const { label, fade, toggleTarget, toggleButtonStyle } = defineProps<{
-  label: string;
-  fade?: boolean;
-  toggleTarget?: HTMLElement | null;
-  toggleButtonStyle?: Pick<InstanceType<typeof UIButton>["$props"], "size" | "variant">;
-}>();
+  label: string
+  fade?: boolean
+  toggleTarget?: HTMLElement | null
+  toggleButtonStyle?: Pick<InstanceType<typeof UIButton>['$props'], 'size' | 'variant'>
+}>()
 
-const sidebar = useDashboardSidebar();
-const collapsed = computed(() => sidebar?.collapsed.value ?? false);
-const collapsible = computed(() => sidebar?.collapsible.value ?? false);
-const collapseLabel = computed(() => `${label} ${collapsed.value ? "펼치기" : "접기"}`);
-const navigationId = useId();
-const open = ref(false);
-const narrow = ref<boolean>();
-const root = useTemplateRef<InstanceType<typeof DisclosureRoot>>("root");
-const toggle = useTemplateRef<InstanceType<typeof UIButton>>("toggle");
-const collapseToggle = useTemplateRef<InstanceType<typeof UIButton>>("collapseToggle");
-const navigation = useTemplateRef<HTMLElement>("navigation");
-const navigationScroll = useTemplateRef<InstanceType<typeof UIScrollArea>>("navigationScroll");
-const currentDestination = shallowRef<HTMLElement>();
+const sidebar = useDashboardSidebar()
+const collapsed = computed(() => sidebar?.collapsed.value ?? false)
+const collapsible = computed(() => sidebar?.collapsible.value ?? false)
+const collapseLabel = computed(() => `${label} ${collapsed.value ? '펼치기' : '접기'}`)
+const navigationId = useId()
+const open = ref(false)
+const narrow = ref<boolean>()
+const root = useTemplateRef<InstanceType<typeof DisclosureRoot>>('root')
+const toggle = useTemplateRef<InstanceType<typeof UIButton>>('toggle')
+const collapseToggle = useTemplateRef<InstanceType<typeof UIButton>>('collapseToggle')
+const navigation = useTemplateRef<HTMLElement>('navigation')
+const navigationScroll = useTemplateRef<InstanceType<typeof UIScrollArea>>('navigationScroll')
+const currentDestination = shallowRef<HTMLElement>()
 
 watch(root, (component, _, onCleanup) => {
-  const element = component?.$el;
-  if (!(element instanceof HTMLElement)) return;
+  const element = component?.$el
+  if (!(element instanceof HTMLElement)) return
 
   const measure = () => {
-    narrow.value = getComputedStyle(element).getPropertyValue("--ui-dashboard-sidebar-narrow").trim() === "1";
-  };
-  let inlineSize: number | undefined;
+    narrow.value = getComputedStyle(element).getPropertyValue('--ui-dashboard-sidebar-narrow').trim() === '1'
+  }
+  let inlineSize: number | undefined
   const observer = new ResizeObserver(([entry]) => {
-    const nextSize = entry?.contentBoxSize?.[0]?.inlineSize ?? entry?.contentRect.width;
-    if (nextSize === inlineSize) return;
-    inlineSize = nextSize;
-    measure();
-  });
-  observer.observe(element);
-  measure();
-  onCleanup(() => observer.disconnect());
-}, { flush: "post" });
+    const nextSize = entry?.contentBoxSize?.[0]?.inlineSize ?? entry?.contentRect.width
+    if (nextSize === inlineSize) return
+    inlineSize = nextSize
+    measure()
+  })
+  observer.observe(element)
+  measure()
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
 
 watch([collapsed, () => toggleTarget], ([compact, target], [wasCompact, previousTarget]) => {
-  const button = collapseToggle.value?.$el;
-  if (!(button instanceof HTMLElement)) return;
-  const active = button.ownerDocument.activeElement;
-  const element = root.value?.$el;
-  const restoreToggleFocus = active === button && target !== previousTarget;
-  const focusFromSidebar = compact && !wasCompact && active !== button && element instanceof HTMLElement && element.contains(active);
+  const button = collapseToggle.value?.$el
+  if (!(button instanceof HTMLElement)) return
+  const active = button.ownerDocument.activeElement
+  const element = root.value?.$el
+  const restoreToggleFocus = active === button && target !== previousTarget
+  const focusFromSidebar = compact && !wasCompact && active !== button && element instanceof HTMLElement && element.contains(active)
   if (restoreToggleFocus || focusFromSidebar) {
-    void nextTick(() => button.focus({ preventScroll: true }));
+    void nextTick(() => button.focus({ preventScroll: true }))
   }
-});
+})
 
 watch(navigation, (element, _, onCleanup) => {
-  currentDestination.value = undefined;
-  if (!element) return;
+  currentDestination.value = undefined
+  if (!element) return
 
   const updateCurrent = () => {
     const destinations = [...element.querySelectorAll<HTMLElement>(':is(a[href], button)[aria-current]:not([aria-current="false"], [aria-current=""])')]
-      .filter(item => !item.closest('[hidden], [inert], [aria-hidden="true"]'));
-    currentDestination.value = destinations.find(item => item.getAttribute("aria-current") === "page") ?? destinations[0];
-  };
+      .filter(item => !item.closest('[hidden], [inert], [aria-hidden="true"]'))
+    currentDestination.value = destinations.find(item => item.getAttribute('aria-current') === 'page') ?? destinations[0]
+  }
 
-  const observer = new MutationObserver(updateCurrent);
+  const observer = new MutationObserver(updateCurrent)
   observer.observe(element, {
     childList: true,
     subtree: true,
-    attributeFilter: ["aria-current", "aria-hidden", "hidden", "inert"],
-  });
-  updateCurrent();
-  onCleanup(() => observer.disconnect());
-}, { flush: "post" });
+    attributeFilter: ['aria-current', 'aria-hidden', 'hidden', 'inert'],
+  })
+  updateCurrent()
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
 
 // Compare the destination and viewport height even when scrolling replaces the state snapshot.
 watch([() => currentDestination.value, () => navigationScroll.value?.state.height], ([item, height]) => {
-  if (item && height) navigationScroll.value?.scrollToElement(item, { axis: "vertical" });
-}, { flush: "post" });
+  if (item && height) navigationScroll.value?.scrollToElement(item, { axis: 'vertical' })
+}, { flush: 'post' })
 
 defineExpose({
   scrollNavigationToTop() {
-    navigationScroll.value?.scrollToEdge("top", "instant");
+    navigationScroll.value?.scrollToEdge('top', 'instant')
   },
-});
+})
 
 function closeNavigation() {
-  if (!open.value) return;
-  open.value = false;
+  if (!open.value) return
+  open.value = false
 
-  const button = toggle.value?.$el;
+  const button = toggle.value?.$el
   if (button instanceof HTMLButtonElement && button.getClientRects().length) {
-    button.focus({ preventScroll: true });
+    button.focus({ preventScroll: true })
   }
 }
 
 function onNavigationClick(event: MouseEvent) {
   if (event.target instanceof Element && event.target.closest('a[href], button[aria-current]:not([aria-current="false"]), button[data-dashboard-destination]')) {
-    closeNavigation();
+    closeNavigation()
   }
 }
 </script>

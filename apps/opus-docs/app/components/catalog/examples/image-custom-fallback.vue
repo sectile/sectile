@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ImageOff } from "@lucide/vue";
+import { ImageOff } from '@lucide/vue'
 
-const invalidImage = "data:image/png;base64,AA==";
+const invalidImage = 'data:image/png;base64,AA=='
 </script>
 
 <template>

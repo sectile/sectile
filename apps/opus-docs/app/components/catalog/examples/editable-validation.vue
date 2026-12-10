@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const validate = (draft: string) => draft.trim().length >= 3;
+const validate = (draft: string) => draft.trim().length >= 3
 
-const text = ref("제품 설계");
+const text = ref('제품 설계')
 </script>
 
 <template>

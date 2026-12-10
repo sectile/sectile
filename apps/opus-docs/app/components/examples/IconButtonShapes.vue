@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Plus } from "@lucide/vue";
+import { Plus } from '@lucide/vue'
 
-const emit = defineEmits<{ activate: [label: string] }>();
+const emit = defineEmits<{ activate: [label: string] }>()
 </script>
 
 <template>

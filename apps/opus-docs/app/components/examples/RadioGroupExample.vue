@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { options } from "./RadioGroupExampleDemo.vue";
-import source from "./RadioGroupExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example, { options } from './RadioGroupExampleDemo.vue'
+import source from './RadioGroupExampleDemo.vue?example-code&raw'
 
-const density = ref("compact");
+const density = ref('compact')
 
-const horizontal = ref(false);
+const horizontal = ref(false)
 
-const readonly = ref(false);
+const readonly = ref(false)
 
-const disabled = ref(false);
+const disabled = ref(false)
 </script>
 
 <template>

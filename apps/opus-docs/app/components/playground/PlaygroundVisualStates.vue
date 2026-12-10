@@ -1,178 +1,178 @@
 <script lang="ts">
-import { visualExampleStyles, visualStyleScopes } from "~/utils/playground-visual-states";
+import { visualExampleStyles, visualStyleScopes } from '~/utils/playground-visual-states'
 
-const scopedAttribute = /data-v-[\da-f]{8}/g;
-let stylesheet: Promise<{ sheet: CSSStyleSheet; scopes: Set<string> }> | undefined;
+const scopedAttribute = /data-v-[\da-f]{8}/g
+let stylesheet: Promise<{ sheet: CSSStyleSheet; scopes: Set<string> }> | undefined
 
 function getStylesheet() {
-  return stylesheet ??= import("virtual:playground-interaction-styles").then(({ default: css }) => {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(css);
-    return { sheet, scopes: new Set(css.match(scopedAttribute)) };
-  });
+  return stylesheet ??= import('virtual:playground-interaction-styles').then(({ default: css }) => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(css)
+    return { sheet, scopes: new Set(css.match(scopedAttribute)) }
+  })
 }
 
 function getExampleStyles(root: Element, libraryScopes: Set<string>) {
-  const scopes = visualStyleScopes(root);
-  for (const scope of libraryScopes) scopes.delete(scope);
-  const css = visualExampleStyles(root.ownerDocument, scopes);
-  if (!css) return [];
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(css);
-  return [sheet];
+  const scopes = visualStyleScopes(root)
+  for (const scope of libraryScopes) scopes.delete(scope)
+  const css = visualExampleStyles(root.ownerDocument, scopes)
+  if (!css) return []
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(css)
+  return [sheet]
 }
 </script>
 
 <script setup lang="ts">
-import { computed, shallowRef, useTemplateRef, watch } from "vue";
-import PlaygroundStaticVisualStates from "./PlaygroundStaticVisualStates.vue";
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
+import PlaygroundStaticVisualStates from './PlaygroundStaticVisualStates.vue'
 import {
   fillCard, findVisualStateSpecimen, markVisualInteraction, roomyControl,
   visualStateKey, visualStateStylesheet, visualVariants,
   type VisualStateSnapshot, type VisualStateSpecimen, type VisualVariant,
-} from "~/utils/playground-visual-states";
+} from '~/utils/playground-visual-states'
 
-const { source } = defineProps<{ source: HTMLElement | null }>();
-const nuxtApp = useNuxtApp();
-const key = visualStateKey(useRoute().path);
-const routeData = nuxtApp.isHydrating ? nuxtApp.payload.data : nuxtApp.static.data;
+const { source } = defineProps<{ source: HTMLElement | null }>()
+const nuxtApp = useNuxtApp()
+const key = visualStateKey(useRoute().path)
+const routeData = nuxtApp.isHydrating ? nuxtApp.payload.data : nuxtApp.static.data
 // Null records an omitted section. Only a missing payload needs browser detection.
-const snapshot = routeData[key] as VisualStateSnapshot | null | undefined;
-const stylesheetURL = visualStateStylesheet(useRuntimeConfig().app.baseURL);
+const snapshot = routeData[key] as VisualStateSnapshot | null | undefined
+const stylesheetURL = visualStateStylesheet(useRuntimeConfig().app.baseURL)
 
-const board = useTemplateRef<HTMLElement>("board");
-const requested = shallowRef(false);
-const styles = shallowRef<Awaited<ReturnType<typeof getStylesheet>>>();
-const specimen = shallowRef<VisualStateSpecimen>();
-const equivalentStates = shallowRef(new Map<VisualVariant, VisualVariant>());
+const board = useTemplateRef<HTMLElement>('board')
+const requested = shallowRef(false)
+const styles = shallowRef<Awaited<ReturnType<typeof getStylesheet>>>()
+const specimen = shallowRef<VisualStateSpecimen>()
+const equivalentStates = shallowRef(new Map<VisualVariant, VisualVariant>())
 
 const displayedVariants = computed(() => {
-  const cards = new Map<VisualVariant, string[]>();
-  if (!specimen.value) return [];
+  const cards = new Map<VisualVariant, string[]>()
+  if (!specimen.value) return []
   for (const variant of visualVariants) {
-    if (!specimen.value.states.includes(variant.key)) continue;
-    const key = equivalentStates.value.get(variant.key) ?? variant.key;
-    const labels = cards.get(key) ?? [];
-    labels.push(variant.label);
-    cards.set(key, labels);
+    if (!specimen.value.states.includes(variant.key)) continue
+    const key = equivalentStates.value.get(variant.key) ?? variant.key
+    const labels = cards.get(key) ?? []
+    labels.push(variant.label)
+    cards.set(key, labels)
   }
-  return Array.from(cards, ([key, labels]) => ({ key, labels }));
-});
-const showsSection = computed(() => specimen.value?.keyboardScroll || displayedVariants.value.length > 1);
+  return Array.from(cards, ([key, labels]) => ({ key, labels }))
+})
+const showsSection = computed(() => specimen.value?.keyboardScroll || displayedVariants.value.length > 1)
 
 function copySpecimen(root: Element, target: Element | undefined, state: VisualVariant) {
-  const clone = root.cloneNode(true) as Element;
-  const originalNodes = [root, ...root.querySelectorAll("*")];
-  const clonedNodes = [clone, ...clone.querySelectorAll("*")];
-  const marker = target && clonedNodes[originalNodes.indexOf(target)];
-  if (marker) markVisualInteraction(marker, clone, state);
+  const clone = root.cloneNode(true) as Element
+  const originalNodes = [root, ...root.querySelectorAll('*')]
+  const clonedNodes = [clone, ...clone.querySelectorAll('*')]
+  const marker = target && clonedNodes[originalNodes.indexOf(target)]
+  if (marker) markVisualInteraction(marker, clone, state)
   for (const [index, original] of originalNodes.entries()) {
     if (original instanceof HTMLCanvasElement && original.width && original.height) {
-      const bitmap = clonedNodes[index] as HTMLCanvasElement;
-      bitmap.getContext("2d")?.drawImage(original, 0, 0);
-      const stage = bitmap.closest<HTMLElement>(".ui-chart-plot__stage");
+      const bitmap = clonedNodes[index] as HTMLCanvasElement
+      bitmap.getContext('2d')?.drawImage(original, 0, 0)
+      const stage = bitmap.closest<HTMLElement>('.ui-chart-plot__stage')
       if (stage) {
-        stage.style.blockSize = "auto";
-        stage.style.aspectRatio = `${original.width} / ${original.height}`;
+        stage.style.blockSize = 'auto'
+        stage.style.aspectRatio = `${original.width} / ${original.height}`
       }
     }
   }
-  return clone;
+  return clone
 }
 
 const paintProperties = [
-  "backgroundColor", "backgroundImage", "boxShadow", "color", "opacity", "filter",
-  "transform", "translate", "rotate", "scale", "fontWeight", "fontSize", "textDecorationLine",
-  "textDecorationColor", "fill", "stroke", "strokeWidth", "clipPath",
-] as const;
-const borderSides = ["top", "right", "bottom", "left"] as const;
+  'backgroundColor', 'backgroundImage', 'boxShadow', 'color', 'opacity', 'filter',
+  'transform', 'translate', 'rotate', 'scale', 'fontWeight', 'fontSize', 'textDecorationLine',
+  'textDecorationColor', 'fill', 'stroke', 'strokeWidth', 'clipPath',
+] as const
+const borderSides = ['top', 'right', 'bottom', 'left'] as const
 
 function paintStyle(style: CSSStyleDeclaration) {
   return [
     ...paintProperties.map(property => style[property]),
-    ...borderSides.map(side => style.getPropertyValue(`border-${side}-style`) === "none"
-      ? "" : style.getPropertyValue(`border-${side}`)),
-    style.outlineStyle === "none" ? "" : `${style.outline} ${style.outlineOffset}`,
-  ];
+    ...borderSides.map(side => style.getPropertyValue(`border-${side}-style`) === 'none'
+      ? '' : style.getPropertyValue(`border-${side}`)),
+    style.outlineStyle === 'none' ? '' : `${style.outline} ${style.outlineOffset}`,
+  ]
 }
 
 function appearance(root: Element) {
-  const frame = root.getBoundingClientRect();
-  return JSON.stringify([root, ...root.querySelectorAll("*")].flatMap((element, index) => {
-    const style = getComputedStyle(element);
-    if (style.visibility !== "visible" || style.opacity === "0" || !element.getClientRects().length) return [];
-    const { x, y, width, height } = element.getBoundingClientRect();
-    const geometry = [x - frame.x, y - frame.y, width, height].map(Math.round);
-    const generated = ["::before", "::after"].map(pseudo => getComputedStyle(element, pseudo));
+  const frame = root.getBoundingClientRect()
+  return JSON.stringify([root, ...root.querySelectorAll('*')].flatMap((element, index) => {
+    const style = getComputedStyle(element)
+    if (style.visibility !== 'visible' || style.opacity === '0' || !element.getClientRects().length) return []
+    const { x, y, width, height } = element.getBoundingClientRect()
+    const geometry = [x - frame.x, y - frame.y, width, height].map(Math.round)
+    const generated = ['::before', '::after'].map(pseudo => getComputedStyle(element, pseudo))
     return [[index, geometry, paintStyle(style), ...generated.map(pseudo =>
-      pseudo.content === "none" || pseudo.content === "normal" ? "" : [pseudo.content, paintStyle(pseudo)],
-    )]];
-  }));
+      pseudo.content === 'none' || pseudo.content === 'normal' ? '' : [pseudo.content, paintStyle(pseudo)],
+    )]]
+  }))
 }
 
 function loadStates() {
-  requested.value = true;
+  requested.value = true
 }
 
 watch(() => requested.value ? source : null, (element, _, onCleanup) => {
-  if (!element) return;
-  let frame = 0;
-  const observer = new MutationObserver(schedule);
+  if (!element) return
+  let frame = 0
+  const observer = new MutationObserver(schedule)
   function schedule() {
-    if (frame) return;
+    if (frame) return
     frame = requestAnimationFrame(() => {
-      frame = 0;
-      const match = findVisualStateSpecimen(element!, true);
-      if (!match) return;
-      specimen.value = match;
-      observer.disconnect();
-      if (!match.keyboardScroll) void getStylesheet().then(value => { styles.value = value; });
-    });
+      frame = 0
+      const match = findVisualStateSpecimen(element!, true)
+      if (!match) return
+      specimen.value = match
+      observer.disconnect()
+      if (!match.keyboardScroll) void getStylesheet().then(value => { styles.value = value })
+    })
   }
-  observer.observe(element, { childList: true, subtree: true });
-  schedule();
+  observer.observe(element, { childList: true, subtree: true })
+  schedule()
   onCleanup(() => {
-    observer.disconnect();
-    cancelAnimationFrame(frame);
-  });
-}, { immediate: true, flush: "post" });
+    observer.disconnect()
+    cancelAnimationFrame(frame)
+  })
+}, { immediate: true, flush: 'post' })
 
 watch([board, specimen], ([container, sample], _, onCleanup) => {
-  if (!container || !sample) return;
+  if (!container || !sample) return
   const updateWidth = () => {
-    container.style.setProperty("--sample-width", `${Math.ceil(sample.root.getBoundingClientRect().width)}px`);
-  };
-  const observer = new ResizeObserver(updateWidth);
-  observer.observe(sample.root);
-  updateWidth();
-  onCleanup(() => observer.disconnect());
-}, { flush: "post" });
+    container.style.setProperty('--sample-width', `${Math.ceil(sample.root.getBoundingClientRect().width)}px`)
+  }
+  const observer = new ResizeObserver(updateWidth)
+  observer.observe(sample.root)
+  updateWidth()
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
 
 watch([board, styles, specimen], ([container, library, sample]) => {
-  if (!container || !library || !sample) return;
-  const sheets = [library.sheet, ...getExampleStyles(sample.root, library.scopes)];
-  const clones = new Map<VisualVariant, Element>();
-  for (const host of container.querySelectorAll<HTMLElement>("[data-interaction]")) {
-    const state = host.dataset.interaction as VisualVariant;
-    const target = state === "hover" || state === "active" ? sample.pointer ?? sample.target : sample.target;
-    const clone = copySpecimen(sample.root, target, state);
-    const root = host.shadowRoot ?? host.attachShadow({ mode: "open" });
-    root.adoptedStyleSheets = sheets;
-    root.replaceChildren(clone);
-    clones.set(state, clone);
+  if (!container || !library || !sample) return
+  const sheets = [library.sheet, ...getExampleStyles(sample.root, library.scopes)]
+  const clones = new Map<VisualVariant, Element>()
+  for (const host of container.querySelectorAll<HTMLElement>('[data-interaction]')) {
+    const state = host.dataset.interaction as VisualVariant
+    const target = state === 'hover' || state === 'active' ? sample.pointer ?? sample.target : sample.target
+    const clone = copySpecimen(sample.root, target, state)
+    const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
+    root.adoptedStyleSheets = sheets
+    root.replaceChildren(clone)
+    clones.set(state, clone)
   }
-  const measured = new Map<string, VisualVariant>();
-  const same = new Map<VisualVariant, VisualVariant>();
+  const measured = new Map<string, VisualVariant>()
+  const same = new Map<VisualVariant, VisualVariant>()
   if (clones.size > 1) {
     for (const [state, clone] of clones) {
-      const signature = appearance(clone);
-      const representative = measured.get(signature);
-      if (representative) same.set(state, representative);
-      else measured.set(signature, state);
+      const signature = appearance(clone)
+      const representative = measured.get(signature)
+      if (representative) same.set(state, representative)
+      else measured.set(signature, state)
     }
   }
-  equivalentStates.value = same;
-}, { flush: "post" });
+  equivalentStates.value = same
+}, { flush: 'post' })
 </script>
 
 <template>

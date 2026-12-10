@@ -1,37 +1,37 @@
 <script setup lang="ts">
-import SelectIconExample from "~/components/select/SelectIconExample.vue";
-import iconSource from "~/components/select/SelectIconExample.vue?example-code&raw";
-import SelectTypeaheadExample from "~/components/examples/SelectTypeaheadExample.vue";
-import SelectTypeaheadExampleSource from "~/components/examples/SelectTypeaheadExample.vue?example-code&raw";
-import SelectFormExample from "~/components/form/SelectFormExample.vue";
-import formSource from "~/components/form/SelectFormExampleDemo.vue?example-code&raw";
-import SelectBasicExample from "~/components/select/SelectBasicExample.vue";
-import SelectDisabledOptionExample from "~/components/select/SelectDisabledOptionExample.vue";
-import disabledOptionSource from "~/components/select/SelectDisabledOptionExample.vue?example-code&raw";
-import SelectContentExample from "~/components/select/SelectContentExample.vue";
-import contentSource from "~/components/select/SelectContentExampleDemo.vue?example-code&raw";
-import SelectContentScrollExample from "~/components/select/SelectContentScrollExample.vue";
-import scrollSource from "~/components/select/SelectContentScrollExample.vue?example-code&raw";
-import SelectItemExample from "~/components/select/SelectItemExample.vue";
-import itemSource from "~/components/select/SelectItemExample.vue?example-code&raw";
-import SelectItemMarkerExample from "~/components/select/SelectItemMarkerExample.vue";
-import markerSource from "~/components/select/SelectItemMarkerExample.vue?example-code&raw";
-import SelectTriggerExample from "~/components/select/SelectTriggerExample.vue";
-import triggerSource from "~/components/select/SelectTriggerExampleDemo.vue?example-code&raw";
-import SelectValueExample from "~/components/select/SelectValueExample.vue";
-import valueSource from "~/components/select/SelectValueExample.vue?example-code&raw";
-import SelectPortalExample from "~/components/select/SelectPortalExample.vue";
-import portalSource from "~/components/select/SelectPortalExampleDemo.vue?example-code&raw";
+import SelectIconExample from '~/components/select/SelectIconExample.vue'
+import iconSource from '~/components/select/SelectIconExample.vue?example-code&raw'
+import SelectTypeaheadExample from '~/components/examples/SelectTypeaheadExample.vue'
+import SelectTypeaheadExampleSource from '~/components/examples/SelectTypeaheadExample.vue?example-code&raw'
+import SelectFormExample from '~/components/form/SelectFormExample.vue'
+import formSource from '~/components/form/SelectFormExampleDemo.vue?example-code&raw'
+import SelectBasicExample from '~/components/select/SelectBasicExample.vue'
+import SelectDisabledOptionExample from '~/components/select/SelectDisabledOptionExample.vue'
+import disabledOptionSource from '~/components/select/SelectDisabledOptionExample.vue?example-code&raw'
+import SelectContentExample from '~/components/select/SelectContentExample.vue'
+import contentSource from '~/components/select/SelectContentExampleDemo.vue?example-code&raw'
+import SelectContentScrollExample from '~/components/select/SelectContentScrollExample.vue'
+import scrollSource from '~/components/select/SelectContentScrollExample.vue?example-code&raw'
+import SelectItemExample from '~/components/select/SelectItemExample.vue'
+import itemSource from '~/components/select/SelectItemExample.vue?example-code&raw'
+import SelectItemMarkerExample from '~/components/select/SelectItemMarkerExample.vue'
+import markerSource from '~/components/select/SelectItemMarkerExample.vue?example-code&raw'
+import SelectTriggerExample from '~/components/select/SelectTriggerExample.vue'
+import triggerSource from '~/components/select/SelectTriggerExampleDemo.vue?example-code&raw'
+import SelectValueExample from '~/components/select/SelectValueExample.vue'
+import valueSource from '~/components/select/SelectValueExample.vue?example-code&raw'
+import SelectPortalExample from '~/components/select/SelectPortalExample.vue'
+import portalSource from '~/components/select/SelectPortalExampleDemo.vue?example-code&raw'
 
 definePageMeta({
-  title: "Select",
-  description: "목록에서 항목 하나를 선택합니다. 옵션에 설명과 상태 표시를 조합할 수 있습니다.",
-});
+  title: 'Select',
+  description: '목록에서 항목 하나를 선택합니다. 옵션에 설명과 상태 표시를 조합할 수 있습니다.',
+})
 
 const appearanceExamples = [
-  { id: "select-option-description", title: "옵션 보조 설명", description: "각 옵션의 description으로 이름 아래에 표시할 보조 설명을 지정합니다.", component: SelectItemExample, source: itemSource },
-  { id: "select-value", title: "선택값 직접 표시", description: "#value 슬롯에 선택값과 빈 상태의 문구를 넣습니다.", component: SelectValueExample, source: valueSource },
-];
+  { id: 'select-option-description', title: '옵션 보조 설명', description: '각 옵션의 description으로 이름 아래에 표시할 보조 설명을 지정합니다.', component: SelectItemExample, source: itemSource },
+  { id: 'select-value', title: '선택값 직접 표시', description: '#value 슬롯에 선택값과 빈 상태의 문구를 넣습니다.', component: SelectValueExample, source: valueSource },
+]
 </script>
 
 <template>

@@ -3,119 +3,119 @@ import {
   DashboardNavbar as UIDashboardNavbar,
   DashboardSidebar as UIDashboardSidebar,
   OverflowText,
-} from "@sectile/opus";
-import { Blocks, BookOpen, Braces, LayoutDashboard, MonitorPlay, Palette, PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
-import { catalogBySlug } from "~/data/catalog";
-import { relatedComponents } from "~/data/catalog-navigation";
-import { defaultDocsAppearance, docsHeaderButton, docsTheme, type DocsAppearance } from "~/data/docs-appearance";
-import { docsSection, docsSections, docsTopicNavigation, docsTopicPages } from "~/data/docs-navigation";
-import { apiGroups } from "~/data/public-api";
-import "~/styles/docs-appearance.css";
-import "~/styles/docs-guide.css";
-import documentLayout from "~/styles/docs-document-layout.css?raw";
-import { sitePageUrl } from "#shared/utils/site-url";
-import { items as publicApiItems } from "#build/docs-public-api.js";
+} from '@sectile/opus'
+import { Blocks, BookOpen, Braces, LayoutDashboard, MonitorPlay, Palette, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { catalogBySlug } from '~/data/catalog'
+import { relatedComponents } from '~/data/catalog-navigation'
+import { defaultDocsAppearance, docsHeaderButton, docsTheme, type DocsAppearance } from '~/data/docs-appearance'
+import { docsSection, docsSections, docsTopicNavigation, docsTopicPages } from '~/data/docs-navigation'
+import { apiGroups } from '~/data/public-api'
+import '~/styles/docs-appearance.css'
+import '~/styles/docs-guide.css'
+import documentLayout from '~/styles/docs-document-layout.css?raw'
+import { sitePageUrl } from '#shared/utils/site-url'
+import { items as publicApiItems } from '#build/docs-public-api.js'
 
-const route = useRoute();
-const { app: { baseURL }, public: { siteUrl } } = useRuntimeConfig();
-const brandMark = `${baseURL}opus-icon.svg`;
-const documentContent = useTemplateRef<HTMLElement>("documentContent");
-const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>("sidebar");
-const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>("navbar");
-const sidebarToggleTarget = useTemplateRef<HTMLSpanElement>("sidebarToggleTarget");
-const appearance = ref<DocsAppearance>({ ...defaultDocsAppearance });
-const theme = computed(() => docsTheme(appearance.value));
-const { sidebarCollapsed } = useDocsPreferences(baseURL);
-const sidebarToggleLabel = computed(() => sidebarCollapsed.value ? "문서 탐색 펼치기" : "문서 탐색 접기");
-const sidebarHeight = ref<number>();
-const measuredScrollPadding = ref<number>();
-const mounted = ref(false);
-const selectedPart = computed(() => mounted.value ? route.hash.slice(1) : "");
-const section = computed(() => docsSection(route.path));
-const topicPage = computed(() => docsTopicPages.find(topic => topic.path === route.path));
-const icons = { start: BookOpen, design: Palette, layouts: LayoutDashboard, showcase: MonitorPlay, components: Blocks, api: Braces };
-const navigationLabels = { start: "시작하기 문서", design: "시스템 문서", layouts: "레이아웃 목록", showcase: "쇼케이스 목록", components: "컴포넌트 목록", api: "API 목록" };
-const apiItem = computed(() => route.name === "api-name" ? publicApiItems.find(item => item.slug === route.params.name) : undefined);
+const route = useRoute()
+const { app: { baseURL }, public: { siteUrl } } = useRuntimeConfig()
+const brandMark = `${baseURL}opus-icon.svg`
+const documentContent = useTemplateRef<HTMLElement>('documentContent')
+const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>('sidebar')
+const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>('navbar')
+const sidebarToggleTarget = useTemplateRef<HTMLSpanElement>('sidebarToggleTarget')
+const appearance = ref<DocsAppearance>({ ...defaultDocsAppearance })
+const theme = computed(() => docsTheme(appearance.value))
+const { sidebarCollapsed } = useDocsPreferences(baseURL)
+const sidebarToggleLabel = computed(() => sidebarCollapsed.value ? '문서 탐색 펼치기' : '문서 탐색 접기')
+const sidebarHeight = ref<number>()
+const measuredScrollPadding = ref<number>()
+const mounted = ref(false)
+const selectedPart = computed(() => mounted.value ? route.hash.slice(1) : '')
+const section = computed(() => docsSection(route.path))
+const topicPage = computed(() => docsTopicPages.find(topic => topic.path === route.path))
+const icons = { start: BookOpen, design: Palette, layouts: LayoutDashboard, showcase: MonitorPlay, components: Blocks, api: Braces }
+const navigationLabels = { start: '시작하기 문서', design: '시스템 문서', layouts: '레이아웃 목록', showcase: '쇼케이스 목록', components: '컴포넌트 목록', api: 'API 목록' }
+const apiItem = computed(() => route.name === 'api-name' ? publicApiItems.find(item => item.slug === route.params.name) : undefined)
 const catalogPage = computed(() =>
-  route.name === "components-name" ? catalogBySlug.get(String(route.params.name)) : undefined,
-);
+  route.name === 'components-name' ? catalogBySlug.get(String(route.params.name)) : undefined,
+)
 const title = computed(() =>
   apiItem.value?.name ?? catalogPage.value?.guideTitle ?? catalogPage.value?.title ?? topicPage.value?.title ?? route.meta.title,
-);
+)
 const description = computed(() =>
   catalogPage.value?.description ?? topicPage.value?.description ?? route.meta.description,
-);
-const guides = useDocsGuides();
-const searchGuides = [...guides.entries.values()];
+)
+const guides = useDocsGuides()
+const searchGuides = [...guides.entries.values()]
 const groups = computed(() => {
-  const { id } = section.value;
-  if (id === "layouts") return guides.layouts;
-  if (id === "components") return guides.components;
-  return docsTopicNavigation[id] ?? [];
-});
+  const { id } = section.value
+  if (id === 'layouts') return guides.layouts
+  if (id === 'components') return guides.components
+  return docsTopicNavigation[id] ?? []
+})
 const category = computed(() => groups.value.find(group => group.items.some(item => item.path === route.path))?.title
-  ?? apiGroups.find(group => group.id === apiItem.value?.kind)?.title);
+  ?? apiGroups.find(group => group.id === apiItem.value?.kind)?.title)
 const related = computed(() => {
-  if (!route.path.startsWith("/components/")) return [];
-  const slug = route.path.split("/").filter(Boolean).at(-1)!;
+  if (!route.path.startsWith('/components/')) return []
+  const slug = route.path.split('/').filter(Boolean).at(-1)!
   return (relatedComponents[slug] ?? []).map(target => {
-    const entry = guides.entries.get(target);
-    if (!entry) throw new Error(`Missing related component ${slug} / ${target}`);
-    return entry;
-  });
-});
+    const entry = guides.entries.get(target)
+    if (!entry) throw new Error(`Missing related component ${slug} / ${target}`)
+    return entry
+  })
+})
 
 watch([sidebar, navbar, () => appearance.value.dashboard], ([sidebarComponent, navbarComponent], _, onCleanup) => {
-  const sidebarElement = sidebarComponent?.$el;
-  const header = navbarComponent?.$el?.parentElement;
-  if (!(sidebarElement instanceof HTMLElement) || !(header instanceof HTMLElement)) return;
+  const sidebarElement = sidebarComponent?.$el
+  const header = navbarComponent?.$el?.parentElement
+  if (!(sidebarElement instanceof HTMLElement) || !(header instanceof HTMLElement)) return
 
-  let frame = 0;
+  let frame = 0
   const measure = () => {
-    cancelAnimationFrame(frame);
+    cancelAnimationFrame(frame)
     frame = requestAnimationFrame(async () => {
-      sidebarHeight.value = sidebarElement.getBoundingClientRect().height;
-      await nextTick();
-      const inset = Number.parseFloat(getComputedStyle(header).insetBlockStart) || 0;
-      measuredScrollPadding.value = inset + header.getBoundingClientRect().height;
-    });
-  };
-  const observer = new ResizeObserver(measure);
-  observer.observe(header);
-  observer.observe(sidebarElement);
-  measure();
+      sidebarHeight.value = sidebarElement.getBoundingClientRect().height
+      await nextTick()
+      const inset = Number.parseFloat(getComputedStyle(header).insetBlockStart) || 0
+      measuredScrollPadding.value = inset + header.getBoundingClientRect().height
+    })
+  }
+  const observer = new ResizeObserver(measure)
+  observer.observe(header)
+  observer.observe(sidebarElement)
+  measure()
   onCleanup(() => {
-    observer.disconnect();
-    cancelAnimationFrame(frame);
-  });
-}, { flush: "post" });
+    observer.disconnect()
+    cancelAnimationFrame(frame)
+  })
+}, { flush: 'post' })
 
-const canonical = computed(() => title.value ? sitePageUrl(siteUrl, route.path) : undefined);
+const canonical = computed(() => title.value ? sitePageUrl(siteUrl, route.path) : undefined)
 useSeoMeta({
-  description: () => typeof description.value === "string" ? description.value : undefined,
-  ogSiteName: "Sectile Opus",
-  ogDescription: () => typeof description.value === "string" ? description.value : undefined,
-  ogTitle: () => title.value ? `${title.value} | Sectile Opus` : "Sectile Opus",
+  description: () => typeof description.value === 'string' ? description.value : undefined,
+  ogSiteName: 'Sectile Opus',
+  ogDescription: () => typeof description.value === 'string' ? description.value : undefined,
+  ogTitle: () => title.value ? `${title.value} | Sectile Opus` : 'Sectile Opus',
   ogUrl: () => canonical.value,
-});
+})
 useHead(() => ({
-  title: title.value ? `${title.value} | Sectile Opus` : "Sectile Opus",
-  style: [{ id: "docs-document-layout", textContent: documentLayout }],
+  title: title.value ? `${title.value} | Sectile Opus` : 'Sectile Opus',
+  style: [{ id: 'docs-document-layout', textContent: documentLayout }],
   link: [
-    { rel: "icon", type: "image/svg+xml", sizes: "any", href: brandMark },
-    ...(canonical.value ? [{ rel: "canonical" as const, href: canonical.value }] : []),
+    { rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: brandMark },
+    ...(canonical.value ? [{ rel: 'canonical' as const, href: canonical.value }] : []),
   ],
   htmlAttrs: {
-    lang: "ko",
-    "data-docs-theme": appearance.value.theme,
+    lang: 'ko',
+    'data-docs-theme': appearance.value.theme,
     style: measuredScrollPadding.value !== undefined
       ? `--playground-scroll-padding: ${measuredScrollPadding.value}px;`
       : undefined,
   },
-}));
+}))
 
-onMounted(() => { mounted.value = true; });
+onMounted(() => { mounted.value = true })
 </script>
 
 <template>

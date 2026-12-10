@@ -1,101 +1,101 @@
 <script setup lang="ts">
-import { ChevronRight } from "@lucide/vue";
-import { DisclosureTrigger } from "@sectile/vue/disclosure";
-import { TooltipArrow, TooltipContent, TooltipPortal, TooltipTrigger } from "@sectile/vue/tooltip";
-import { computed, ref, useId, useTemplateRef, watch, type AriaAttributes, type Component, type VNodeChild } from "vue";
-import type { RouteLocationRaw } from "vue-router";
-import { defineComponentHandlers } from "../../component-handlers";
-import { interactionStyleAttributes } from "../../styles/interaction.state";
-import UIButton from "../button/UIButton.vue";
-import { UITooltip } from "../overlay/tooltip";
-import { withAnimatedOverlayPart } from "../overlay/overlay-part.motion";
-import UIDisclosure from "../disclosure/UIDisclosure.vue";
-import UIDisclosureContent from "../disclosure/UIDisclosureContent.vue";
-import UIOverflowText from "../overflow-text/UIOverflowText.vue";
-import { useDashboardSidebar } from "./dashboard-sidebar.context";
+import { ChevronRight } from '@lucide/vue'
+import { DisclosureTrigger } from '@sectile/vue/disclosure'
+import { TooltipArrow, TooltipContent, TooltipPortal, TooltipTrigger } from '@sectile/vue/tooltip'
+import { computed, ref, useId, useTemplateRef, watch, type AriaAttributes, type Component, type VNodeChild } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
+import { defineComponentHandlers } from '../../component-handlers'
+import { interactionStyleAttributes } from '../../styles/interaction.state'
+import UIButton from '../button/UIButton.vue'
+import { UITooltip } from '../overlay/tooltip'
+import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
+import UIDisclosure from '../disclosure/UIDisclosure.vue'
+import UIDisclosureContent from '../disclosure/UIDisclosureContent.vue'
+import UIOverflowText from '../overflow-text/UIOverflowText.vue'
+import { useDashboardSidebar } from './dashboard-sidebar.context'
 
-const TooltipSurface = withAnimatedOverlayPart(TooltipContent, { frame: true });
+const TooltipSurface = withAnimatedOverlayPart(TooltipContent, { frame: true })
 const { label, description, shortLabel, icon, href, to, current, active, disclosureLabel } = defineProps<{
-  label?: string;
-  description?: string;
-  shortLabel?: string;
-  icon?: Component;
-  href?: string;
-  to?: RouteLocationRaw;
-  current?: AriaAttributes["aria-current"];
-  active?: boolean;
-  disclosureLabel?: string;
-}>();
-const expanded = defineModel<boolean>("expanded", { default: false });
-const slots = defineSlots<{ default?(): VNodeChild; media?(): VNodeChild; children?(): VNodeChild }>();
-const sidebar = useDashboardSidebar();
-const collapsed = computed(() => sidebar?.collapsed.value ?? false);
-const isLink = computed(() => (to ?? href) != null);
-const isCurrent = computed(() => active || (!!current && current !== "false"));
-const tooltipOpen = ref(false);
-const tooltip = useTemplateRef<InstanceType<typeof UITooltip>>("tooltip");
-const entry = useTemplateRef<HTMLDivElement>("entry");
-let pointerActivation = false;
-const contentId = useId();
-const descriptionId = useId();
+  label?: string
+  description?: string
+  shortLabel?: string
+  icon?: Component
+  href?: string
+  to?: RouteLocationRaw
+  current?: AriaAttributes['aria-current']
+  active?: boolean
+  disclosureLabel?: string
+}>()
+const expanded = defineModel<boolean>('expanded', { default: false })
+const slots = defineSlots<{ default?(): VNodeChild; media?(): VNodeChild; children?(): VNodeChild }>()
+const sidebar = useDashboardSidebar()
+const collapsed = computed(() => sidebar?.collapsed.value ?? false)
+const isLink = computed(() => (to ?? href) != null)
+const isCurrent = computed(() => active || (!!current && current !== 'false'))
+const tooltipOpen = ref(false)
+const tooltip = useTemplateRef<InstanceType<typeof UITooltip>>('tooltip')
+const entry = useTemplateRef<HTMLDivElement>('entry')
+let pointerActivation = false
+const contentId = useId()
+const descriptionId = useId()
 
 watch(collapsed, (compact) => {
-  if (!compact) closeTooltip();
-});
+  if (!compact) closeTooltip()
+})
 
 const compactText = computed(() => {
-  if (shortLabel?.trim()) return shortLabel.trim();
-  const text = label?.replace(/\s/gu, "") ?? "";
-  const characters = typeof Intl.Segmenter === "function"
+  if (shortLabel?.trim()) return shortLabel.trim()
+  const text = label?.replace(/\s/gu, '') ?? ''
+  const characters = typeof Intl.Segmenter === 'function'
     ? Array.from(new Intl.Segmenter().segment(text), ({ segment }) => segment)
-    : Array.from(text);
-  return characters.slice(0, 2).join("");
-});
+    : Array.from(text)
+  return characters.slice(0, 2).join('')
+})
 
 function toggleChildren() {
   if (collapsed.value) {
-    expanded.value = true;
-    sidebar?.setCollapsed(false);
+    expanded.value = true
+    sidebar?.setCollapsed(false)
   } else {
-    expanded.value = !expanded.value;
+    expanded.value = !expanded.value
   }
 }
 
-const toggleHandlers = defineComponentHandlers(UIButton, { click: toggleChildren });
+const toggleHandlers = defineComponentHandlers(UIButton, { click: toggleChildren })
 const actionHandlers = defineComponentHandlers(UIButton, {
   click() {
-    closeTooltip();
-    if (!isLink.value && slots.children) toggleChildren();
+    closeTooltip()
+    if (!isLink.value && slots.children) toggleChildren()
   },
-});
+})
 
 function closeTooltip() {
-  tooltipOpen.value = false;
-  tooltip.value?.requestClose();
+  tooltipOpen.value = false
+  tooltip.value?.requestClose()
 }
 
 function onPointerDown() {
   // Focus from a pointer press must not reopen the tooltip before the click arrives.
-  pointerActivation = true;
-  closeTooltip();
+  pointerActivation = true
+  closeTooltip()
 }
 
 function allowTooltip() {
-  pointerActivation = false;
+  pointerActivation = false
 }
 
 function onPointerLeave(event: PointerEvent) {
-  allowTooltip();
-  if (event.currentTarget instanceof HTMLElement && event.currentTarget.matches(":focus:not(:focus-visible)")) {
-    closeTooltip();
+  allowTooltip()
+  if (event.currentTarget instanceof HTMLElement && event.currentTarget.matches(':focus:not(:focus-visible)')) {
+    closeTooltip()
   }
 }
 
 const tooltipHandlers = defineComponentHandlers(UITooltip, {
-  "update:open"(open) {
-    tooltipOpen.value = collapsed.value && !pointerActivation && open;
+  'update:open'(open) {
+    tooltipOpen.value = collapsed.value && !pointerActivation && open
   },
-});
+})
 </script>
 
 <template>

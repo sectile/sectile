@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import type { Component } from "vue";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import UIItemIcon from "../shared/UIItemIcon.vue";
-import UIOverflowText from "../overflow-text/UIOverflowText.vue";
+import type { Component } from 'vue'
+import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import UIItemIcon from '../shared/UIItemIcon.vue'
+import UIOverflowText from '../overflow-text/UIOverflowText.vue'
 
 withDefaults(defineProps<{
-  tone?: "neutral" | "accent" | "success" | "warning" | "danger";
-  dot?: boolean;
-  icon?: Component;
-}>(), { tone: "neutral" });
+  tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger'
+  dot?: boolean
+  icon?: Component
+}>(), { tone: 'neutral' })
 
 const badgeRecipe = defineRecipe({
-  slots: { root: { class: "ui-badge" } },
-  variants: { tone: attributeVariants("root", ["data-tone"], ["neutral", "accent", "success", "warning", "danger"]) },
-  defaults: { tone: "neutral" },
-});
+  slots: { root: { class: 'ui-badge' } },
+  variants: { tone: attributeVariants('root', ['data-tone'], ['neutral', 'accent', 'success', 'warning', 'danger']) },
+  defaults: { tone: 'neutral' },
+})
 </script>
 
 <template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import App from "./async-action-bindings/App.vue";
-import sources from "./async-action-bindings/App.vue?example-files&raw";
+import App from './async-action-bindings/App.vue'
+import sources from './async-action-bindings/App.vue?example-files&raw'
 </script>
 
 <template>

@@ -1,62 +1,62 @@
 <script setup lang="ts">
-import { Check, ChevronDown, ChevronUp, Copy, Download, Search, TextWrap } from "@lucide/vue";
-import { computed, ref, useTemplateRef, watch } from "vue";
-import { isCompositionKey } from "../../utils/composition-key";
-import UIButton from "../button/UIButton.vue";
-import UIToggleButton from "../button/UIToggleButton.vue";
-import { useAsyncAction } from "../headless/async-action.controller";
-import UICopyToClipboard from "../headless/UICopyToClipboard.vue";
-import UIInput from "../text-input/UIInput.vue";
-import { fileListTextPreviewBytes, findFileListTextMatches, readFileListText } from "./file-list-text";
-import { OverlayPanelToolbar } from "../overlay/OverlayPanelSections.vue";
-import { UIDialog } from "../overlay/overlay-panel.composition";
+import { Check, ChevronDown, ChevronUp, Copy, Download, Search, TextWrap } from '@lucide/vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { isCompositionKey } from '../../utils/composition-key'
+import UIButton from '../button/UIButton.vue'
+import UIToggleButton from '../button/UIToggleButton.vue'
+import { useAsyncAction } from '../headless/async-action.controller'
+import UICopyToClipboard from '../headless/UICopyToClipboard.vue'
+import UIInput from '../text-input/UIInput.vue'
+import { fileListTextPreviewBytes, findFileListTextMatches, readFileListText } from './file-list-text'
+import { OverlayPanelToolbar } from '../overlay/OverlayPanelSections.vue'
+import { UIDialog } from '../overlay/overlay-panel.composition'
 
 const { fileId, name, url, downloadUrl, opener } = defineProps<{
-  fileId: string;
-  name: string;
-  url: string;
-  downloadUrl?: string;
-  opener?: HTMLElement;
-}>();
+  fileId: string
+  name: string
+  url: string
+  downloadUrl?: string
+  opener?: HTMLElement
+}>()
 
-const open = defineModel<boolean>("open", { required: true });
-const wrap = ref(false);
-const query = ref("");
-const matchIndex = ref(0);
-const highlight = useTemplateRef<HTMLElement>("highlight");
-const { state, run, cancel } = useAsyncAction(readFileListText);
-const text = computed(() => state.value.status === "succeeded" ? state.value.result.text : "");
-const matches = computed(() => findFileListTextMatches(text.value, query.value));
-const activeMatch = computed(() => matches.value[matchIndex.value]);
+const open = defineModel<boolean>('open', { required: true })
+const wrap = ref(false)
+const query = ref('')
+const matchIndex = ref(0)
+const highlight = useTemplateRef<HTMLElement>('highlight')
+const { state, run, cancel } = useAsyncAction(readFileListText)
+const text = computed(() => state.value.status === 'succeeded' ? state.value.result.text : '')
+const matches = computed(() => findFileListTextMatches(text.value, query.value))
+const activeMatch = computed(() => matches.value[matchIndex.value])
 const segments = computed(() => {
-  const match = activeMatch.value;
-  if (!match) return { before: text.value, current: "", after: "" };
+  const match = activeMatch.value
+  if (!match) return { before: text.value, current: '', after: '' }
   return {
     before: text.value.slice(0, match.start),
     current: text.value.slice(match.start, match.end),
     after: text.value.slice(match.end),
-  };
-});
+  }
+})
 
 watch([open, () => fileId, () => url], ([visible]) => {
-  query.value = "";
-  cancel();
-  if (visible) void run(url);
-}, { immediate: true });
-watch([query, text], () => { matchIndex.value = 0; });
+  query.value = ''
+  cancel()
+  if (visible) void run(url)
+}, { immediate: true })
+watch([query, text], () => { matchIndex.value = 0 })
 watch([highlight, activeMatch, wrap], ([element, match]) => {
-  if (open.value && match) element?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
-}, { flush: "post" });
+  if (open.value && match) element?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+}, { flush: 'post' })
 
 function moveMatch(direction: -1 | 1) {
-  const count = matches.value.length;
-  if (count) matchIndex.value = (matchIndex.value + direction + count) % count;
+  const count = matches.value.length
+  if (count) matchIndex.value = (matchIndex.value + direction + count) % count
 }
 
 function searchKey(event: KeyboardEvent) {
-  if (isCompositionKey(event)) return;
-  event.preventDefault();
-  moveMatch(event.shiftKey ? -1 : 1);
+  if (isCompositionKey(event)) return
+  event.preventDefault()
+  moveMatch(event.shiftKey ? -1 : 1)
 }
 </script>
 

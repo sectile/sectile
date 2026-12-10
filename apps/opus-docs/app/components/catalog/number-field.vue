@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./sources/number-field.vue";
+import { ref } from 'vue'
+import Example from './sources/number-field.vue'
 
-const units = ["cm", "mm"].map(value => ({ value, label: value }));
+const units = ['cm', 'mm'].map(value => ({ value, label: value }))
 
-const length = ref<string | null>("12.5");
+const length = ref<string | null>('12.5')
 
-const unit = ref<string | null>("cm");
+const unit = ref<string | null>('cm')
 
-const clearable = ref(true);
+const clearable = ref(true)
 
-const readonly = ref(false);
+const readonly = ref(false)
 </script>
 
 <template>

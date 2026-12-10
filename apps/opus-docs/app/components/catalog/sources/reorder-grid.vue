@@ -1,20 +1,20 @@
 <script lang="ts">
 
 const photos: Record<string, string> = {
-  "연분홍 꽃잎": "/lightbox/pink-flower.jpg",
-  "보랏빛 꽃 무리": "/lightbox/purple-flowers.jpg",
-  "꽃에 내려앉은 벌": "/lightbox/bees.jpg",
-  "꽃봉오리": "/lightbox/flower-poster.jpg",
-};
+  '연분홍 꽃잎': '/lightbox/pink-flower.jpg',
+  '보랏빛 꽃 무리': '/lightbox/purple-flowers.jpg',
+  '꽃에 내려앉은 벌': '/lightbox/bees.jpg',
+  '꽃봉오리': '/lightbox/flower-poster.jpg',
+}
 
 export const initialNodes: readonly { id: string; parentID: string | null }[] = [
-  { id: "album", parentID: null },
-  ...Object.keys(photos).map(id => ({ id, parentID: "album" })),
-];
+  { id: 'album', parentID: null },
+  ...Object.keys(photos).map(id => ({ id, parentID: 'album' })),
+]
 </script>
 
 <script setup lang="ts">
-const nodes = defineModel<typeof initialNodes>("nodes", { default: () => [...initialNodes] });
+const nodes = defineModel<typeof initialNodes>('nodes', { default: () => [...initialNodes] })
 </script>
 
 <template>

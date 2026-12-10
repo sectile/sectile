@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import Example, { current, referenceWeeks } from "../sources/chart-layer-summary.vue";
+import { computed, ref } from 'vue'
+import Example, { current, referenceWeeks } from '../sources/chart-layer-summary.vue'
 
-const selected = ref<string | null>("previous");
-const references = Object.entries(referenceWeeks);
-const options = references.map(([value, { label }]) => ({ value, label }));
+const selected = ref<string | null>('previous')
+const references = Object.entries(referenceWeeks)
+const options = references.map(([value, { label }]) => ({ value, label }))
 
-const reference = computed(() => references.find(([value]) => value === selected.value)?.[1] ?? referenceWeeks.previous);
-const currentTotal = current.reduce((sum, row) => sum + row.count, 0);
-const referenceTotal = computed(() => reference.value.data.reduce((sum, row) => sum + row.count, 0));
-const signed = new Intl.NumberFormat("ko-KR", { signDisplay: "exceptZero" });
+const reference = computed(() => references.find(([value]) => value === selected.value)?.[1] ?? referenceWeeks.previous)
+const currentTotal = current.reduce((sum, row) => sum + row.count, 0)
+const referenceTotal = computed(() => reference.value.data.reduce((sum, row) => sum + row.count, 0))
+const signed = new Intl.NumberFormat('ko-KR', { signDisplay: 'exceptZero' })
 </script>
 
 <template>

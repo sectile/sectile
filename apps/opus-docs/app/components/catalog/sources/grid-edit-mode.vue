@@ -1,31 +1,31 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
-const rows = [["title-1", "status-1"], ["title-2", "status-2"]];
+const rows = [['title-1', 'status-1'], ['title-2', 'status-2']]
 
 const values = ref<Record<string, string>>({
-  "title-1": "일정 계획", "status-1": "검토 중",
-  "title-2": "예약 화면", "status-2": "대기",
-});
+  'title-1': '일정 계획', 'status-1': '검토 중',
+  'title-2': '예약 화면', 'status-2': '대기',
+})
 
-const draft = ref("");
+const draft = ref('')
 
-const feedback = defineModel<string>("feedback", { default: "" });
+const feedback = defineModel<string>('feedback', { default: '' })
 
-const gridHandlers = defineComponentHandlers("Grid", {
-  "startEdit"({ value: id }) {
-    draft.value = values.value[id] ?? "";
-    feedback.value = "";
+const gridHandlers = defineComponentHandlers('Grid', {
+  'startEdit'({ value: id }) {
+    draft.value = values.value[id] ?? ''
+    feedback.value = ''
   },
-  "commitEdit"({ value: id }) {
-    values.value[id] = draft.value;
-    feedback.value = "셀 값을 저장했습니다.";
+  'commitEdit'({ value: id }) {
+    values.value[id] = draft.value
+    feedback.value = '셀 값을 저장했습니다.'
   },
-  "cancelEdit"() {
-    feedback.value = "편집을 취소했습니다.";
+  'cancelEdit'() {
+    feedback.value = '편집을 취소했습니다.'
   },
-});
+})
 </script>
 
 <template>

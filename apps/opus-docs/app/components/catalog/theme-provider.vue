@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example from "./sources/theme-provider.vue";
+import Example from './sources/theme-provider.vue'
 </script>
 
 <template>

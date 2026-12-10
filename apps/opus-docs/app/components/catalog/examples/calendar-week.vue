@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { type DateValue } from "@sectile/opus";
-import { ref } from "vue";
+import { type DateValue } from '@sectile/opus'
+import { ref } from 'vue'
 
-const day = ref<DateValue | null>({ year: 2026, month: 8, day: 24 });
+const day = ref<DateValue | null>({ year: 2026, month: 8, day: 24 })
 </script>
 
 <template>

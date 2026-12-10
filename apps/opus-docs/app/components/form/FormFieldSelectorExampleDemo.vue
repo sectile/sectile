@@ -1,27 +1,27 @@
 <script lang="ts">
-type ExampleResult = { selected: boolean };
+type ExampleResult = { selected: boolean }
 </script>
 
 <script setup lang="ts">
-import { defineComponent, ref, useId, watch } from "vue";
+import { defineComponent, ref, useId, watch } from 'vue'
 
-const selected = defineModel<ExampleResult["selected"]>("selected", { default: false });
+const selected = defineModel<ExampleResult['selected']>('selected', { default: false })
 
-const id = useId();
+const id = useId()
 
-const text = ref("안내문");
+const text = ref('안내문')
 
 const ReportResult = defineComponent(
   (props: ExampleResult) => {
     watch(
       () => [props.selected] as const,
-      ([value]) => { selected.value = value; },
+      ([value]) => { selected.value = value },
       { immediate: true },
-    );
-    return () => null;
+    )
+    return () => null
   },
-  { props: ["selected"] },
-);
+  { props: ['selected'] },
+)
 </script>
 
 <template>

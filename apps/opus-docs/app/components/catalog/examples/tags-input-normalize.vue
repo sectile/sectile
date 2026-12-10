@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const normalize = (value: string) => value.trim().toLowerCase();
+const normalize = (value: string) => value.trim().toLowerCase()
 
-const tags = ref<readonly string[]>(['frontend']);
+const tags = ref<readonly string[]>(['frontend'])
 </script>
 
 <template>

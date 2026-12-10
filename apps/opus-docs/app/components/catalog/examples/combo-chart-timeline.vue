@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { createChartData } from "@sectile/opus";
-import { computed } from "vue";
+import { createChartData } from '@sectile/opus'
+import { computed } from 'vue'
 
-const { step = 0 } = defineProps<{ step?: number }>();
-const requests = [[34, 31, 41], [164, 87, 53], [191, 176, 68], [92, 36, 83], [126, 146, 155]];
-const errors = [[0.2, 0.3, 0.4], [1.4, 0.7, 0.3], [2.7, 2.2, 0.8], [0.7, 2.9, 0.5], [0.4, 0.8, 0.6]];
-const chart = computed(() => createChartData("combo", {
-  data: ["검색", "결제", "알림"].map((x, id) => ({ id, x, requests: requests[step]![id]!, errors: errors[step]![id]! })),
-  series: [{ field: "requests", kind: "bar", label: "처리량" }, { field: "errors", kind: "line", axis: "secondary", label: "오류율" }],
-}));
+const { step = 0 } = defineProps<{ step?: number }>()
+const requests = [[34, 31, 41], [164, 87, 53], [191, 176, 68], [92, 36, 83], [126, 146, 155]]
+const errors = [[0.2, 0.3, 0.4], [1.4, 0.7, 0.3], [2.7, 2.2, 0.8], [0.7, 2.9, 0.5], [0.4, 0.8, 0.6]]
+const chart = computed(() => createChartData('combo', {
+  data: ['검색', '결제', '알림'].map((x, id) => ({ id, x, requests: requests[step]![id]!, errors: errors[step]![id]! })),
+  series: [{ field: 'requests', kind: 'bar', label: '처리량' }, { field: 'errors', kind: 'line', axis: 'secondary', label: '오류율' }],
+}))
 </script>
 
 <template>

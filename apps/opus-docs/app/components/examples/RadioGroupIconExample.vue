@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { Mail, Smartphone } from "@lucide/vue";
-import { ref } from "vue";
+import { Mail, Smartphone } from '@lucide/vue'
+import { ref } from 'vue'
 
 const options = [
-  { value: "email", label: "이메일", icon: Mail },
-  { value: "app", label: "앱 푸시", icon: Smartphone },
-];
-const channel = ref("email");
+  { value: 'email', label: '이메일', icon: Mail },
+  { value: 'app', label: '앱 푸시', icon: Smartphone },
+]
+const channel = ref('email')
 </script>
 
 <template>

@@ -1,30 +1,30 @@
 <script setup lang="ts">
-import type { CommandPaletteGroup, CommandPaletteItem } from "@sectile/opus";
-import { ref } from "vue";
+import type { CommandPaletteGroup, CommandPaletteItem } from '@sectile/opus'
+import { ref } from 'vue'
 
-type DocumentItem = CommandPaletteItem & { readonly keywords: string };
+type DocumentItem = CommandPaletteItem & { readonly keywords: string }
 
-const query = ref("");
+const query = ref('')
 
-const selectedCode = defineModel<string>("selectedCode", { default: "" });
+const selectedCode = defineModel<string>('selectedCode', { default: '' })
 
 const items: readonly DocumentItem[] = [
-  { id: "CS-021", label: "반품 접수 안내", description: "고객지원", keywords: "환불 교환" },
-  { id: "OP-103", label: "출고 대기 처리 절차", description: "물류팀", keywords: "배송 송장" },
-  { id: "FN-104", label: "월말 마감 체크리스트", description: "재무팀", keywords: "결산 정산" },
-  { id: "OP-215", label: "재고 실사 절차", description: "물류팀", keywords: "수량 창고" },
-];
+  { id: 'CS-021', label: '반품 접수 안내', description: '고객지원', keywords: '환불 교환' },
+  { id: 'OP-103', label: '출고 대기 처리 절차', description: '물류팀', keywords: '배송 송장' },
+  { id: 'FN-104', label: '월말 마감 체크리스트', description: '재무팀', keywords: '결산 정산' },
+  { id: 'OP-215', label: '재고 실사 절차', description: '물류팀', keywords: '수량 창고' },
+]
 
 const groups: readonly CommandPaletteGroup<DocumentItem>[] = [{
-  id: "documents", label: "업무 문서", items,
+  id: 'documents', label: '업무 문서', items,
   filter(term, candidates) {
-    const words = term.toLocaleLowerCase().split(/\s+/);
+    const words = term.toLocaleLowerCase().split(/\s+/)
     return candidates.filter(item => {
-      const text = `${item.id} ${item.label} ${item.description} ${item.keywords}`.toLocaleLowerCase();
-      return words.every(word => text.includes(word));
-    });
+      const text = `${item.id} ${item.label} ${item.description} ${item.keywords}`.toLocaleLowerCase()
+      return words.every(word => text.includes(word))
+    })
   },
-}];
+}]
 
 </script>
 

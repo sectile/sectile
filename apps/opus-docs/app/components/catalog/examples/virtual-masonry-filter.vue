@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { noteCount } from "../sources/virtual-masonry-filter.vue";
+import { ref } from 'vue'
+import Example, { noteCount } from '../sources/virtual-masonry-filter.vue'
 
-const selected = ref<"검토" | "인터뷰" | "현장 기록">();
-const visibleCount = ref(noteCount);
+const selected = ref<'검토' | '인터뷰' | '현장 기록'>()
+const visibleCount = ref(noteCount)
 </script>
 
 <template>

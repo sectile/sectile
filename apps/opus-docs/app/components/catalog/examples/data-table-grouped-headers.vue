@@ -1,37 +1,37 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from "@sectile/opus";
+import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
 const rows = [
-  { kind: "leaf", id: "web", cells: { channel: "웹", march: 680, april: 810, may: 990, june: 1040 } },
-  { kind: "leaf", id: "app", cells: { channel: "앱", march: 430, april: 528, may: 610, june: 860 } },
-  { kind: "leaf", id: "partner", cells: { channel: "제휴", march: 210, april: 245, may: 310, june: 390 } },
-] as const;
-const columns = ["channel", "march", "april", "may", "june"] as const;
+  { kind: 'leaf', id: 'web', cells: { channel: '웹', march: 680, april: 810, may: 990, june: 1040 } },
+  { kind: 'leaf', id: 'app', cells: { channel: '앱', march: 430, april: 528, may: 610, june: 860 } },
+  { kind: 'leaf', id: 'partner', cells: { channel: '제휴', march: 210, april: 245, may: 310, june: 390 } },
+] as const
+const columns = ['channel', 'march', 'april', 'may', 'june'] as const
 const table = useDataTable({
   source: request => ({
     ...request, rows, viewRevision: request.requestID,
-    matchingLeafCount: { kind: "known", value: rows.length },
-    visibleRowCount: { kind: "known", value: rows.length },
+    matchingLeafCount: { kind: 'known', value: rows.length },
+    visibleRowCount: { kind: 'known', value: rows.length },
     columnSchema: {
       revision: request.columnSchemaRevision,
       columns: columns.map(id => ({ id })),
       headers: [
-        { kind: "column", id: "channel", columnID: "channel" },
-        { kind: "group", id: "baseline", children: [
-          { kind: "column", id: "march", columnID: "march" },
-          { kind: "column", id: "april", columnID: "april" },
+        { kind: 'column', id: 'channel', columnID: 'channel' },
+        { kind: 'group', id: 'baseline', children: [
+          { kind: 'column', id: 'march', columnID: 'march' },
+          { kind: 'column', id: 'april', columnID: 'april' },
         ] },
-        { kind: "group", id: "experiment", children: [
-          { kind: "column", id: "may", columnID: "may" },
-          { kind: "column", id: "june", columnID: "june" },
+        { kind: 'group', id: 'experiment', children: [
+          { kind: 'column', id: 'may', columnID: 'may' },
+          { kind: 'column', id: 'june', columnID: 'june' },
         ] },
       ],
     },
     removedRowIDs: [],
   }),
-});
-const Table = createDataTableComponents(table);
-const number = new Intl.NumberFormat("ko-KR");
+})
+const Table = createDataTableComponents(table)
+const number = new Intl.NumberFormat('ko-KR')
 </script>
 
 <template>

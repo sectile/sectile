@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PanelRight } from "@lucide/vue";
+import { PanelRight } from '@lucide/vue'
 </script>
 
 <template>

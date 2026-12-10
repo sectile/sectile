@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
-import { object, string } from "valibot";
+import { defineFormHandlers } from '@sectile/opus'
+import { object, string } from 'valibot'
 
-const submitted = defineModel<string>("submitted", { default: "" });
+const submitted = defineModel<string>('submitted', { default: '' })
 
 const { schema, bindings: form } = defineFormHandlers({
   schema: object({ name: string() }),
   submit({ value }) {
-    submitted.value = value.name;
+    submitted.value = value.name
   },
   events: {
     reset() {
-      submitted.value = "";
+      submitted.value = ''
     },
   },
-});
+})
 </script>
 
 <template>

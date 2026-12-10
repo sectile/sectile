@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/alert-dialog-portal.vue";
+import { ref } from 'vue'
+import Example from '../sources/alert-dialog-portal.vue'
 
-const portal = ref(true);
+const portal = ref(true)
 </script>
 
 <template>

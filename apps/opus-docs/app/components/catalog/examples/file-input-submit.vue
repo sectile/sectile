@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ref, shallowRef } from "vue";
-import Example from "../sources/file-input-submit.vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ref, shallowRef } from 'vue'
+import Example from '../sources/file-input-submit.vue'
 
-const input = shallowRef<InstanceType<typeof import("#components").UIFileInput> | null>(null);
+const input = shallowRef<InstanceType<typeof import('#components').UIFileInput> | null>(null)
 
-const submitted = ref("");
+const submitted = ref('')
 
-const selectSampleHandlers = defineComponentHandlers("Button", {
+const selectSampleHandlers = defineComponentHandlers('Button', {
   click() {
-    input.value?.selectFiles([new File(["검토용 메모"], "review.txt", { type: "text/plain" })]);
+    input.value?.selectFiles([new File(['검토용 메모'], 'review.txt', { type: 'text/plain' })])
   },
-});
+})
 </script>
 
 <template>

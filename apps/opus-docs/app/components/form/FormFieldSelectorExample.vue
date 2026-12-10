@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./FormFieldSelectorExampleDemo.vue";
-import source from "./FormFieldSelectorExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './FormFieldSelectorExampleDemo.vue'
+import source from './FormFieldSelectorExampleDemo.vue?example-code&raw'
 
-const selected = ref(false);
+const selected = ref(false)
 
 
-defineOptions({ inheritAttrs: false });
+defineOptions({ inheritAttrs: false })
 </script>
 
 <template>

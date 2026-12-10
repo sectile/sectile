@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
 const options = [
-  { value: "production", label: "운영" },
-  { value: "staging", label: "검증", disabled: true },
-  { value: "development", label: "개발" },
-];
+  { value: 'production', label: '운영' },
+  { value: 'staging', label: '검증', disabled: true },
+  { value: 'development', label: '개발' },
+]
 
-const selected = ref('production');
+const selected = ref('production')
 </script>
 
 <template>

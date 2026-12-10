@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/number-field-incomplete.vue";
+import { ref } from 'vue'
+import Example from '../sources/number-field-incomplete.vue'
 
-const value = ref<string | null>("2");
+const value = ref<string | null>('2')
 </script>
 
 <template>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { units } from "../sources/date-time-picker-bounds.vue";
+import { ref } from 'vue'
+import Example, { units } from '../sources/date-time-picker-bounds.vue'
 
-const unit = ref<(typeof units)[number]["value"] | null>("minute");
+const unit = ref<(typeof units)[number]['value'] | null>('minute')
 </script>
 
 <template>

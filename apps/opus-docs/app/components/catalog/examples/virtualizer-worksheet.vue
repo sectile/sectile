@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { rows, columns } from "../sources/virtualizer-worksheet.vue";
+import { ref } from 'vue'
+import Example, { rows, columns } from '../sources/virtualizer-worksheet.vue'
 
-const current = ref("");
+const current = ref('')
 </script>
 
 <template>

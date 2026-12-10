@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { Check } from "@lucide/vue";
-import { SelectItem, SelectItemIndicator, SelectItemText } from "@sectile/vue/select";
-import { useId, type Component } from "vue";
-import { defineStyleRecipe } from "../../styles/style-recipe";
-import UIItemIcon from "../shared/UIItemIcon.vue";
-import { roleAttributes } from "../../styles/style-roles";
-import { useSelectContext } from "./select.context";
+import { Check } from '@lucide/vue'
+import { SelectItem, SelectItemIndicator, SelectItemText } from '@sectile/vue/select'
+import { useId, type Component } from 'vue'
+import { defineStyleRecipe } from '../../styles/style-recipe'
+import UIItemIcon from '../shared/UIItemIcon.vue'
+import { roleAttributes } from '../../styles/style-roles'
+import { useSelectContext } from './select.context'
 
-const rowStyle = defineStyleRecipe({ slots: { root: { role: "choice-row", slot: "root" } } });
+const rowStyle = defineStyleRecipe({ slots: { root: { role: 'choice-row', slot: 'root' } } })
 
-defineProps<{ value: string; label: string; description?: string; disabled?: boolean; icon?: Component }>();
-defineSlots<{ leading?(): unknown }>();
-const id = useId();
-const { readonly } = useSelectContext();
+defineProps<{ value: string; label: string; description?: string; disabled?: boolean; icon?: Component }>()
+defineSlots<{ leading?(): unknown }>()
+const id = useId()
+const { readonly } = useSelectContext()
 </script>
 
 <template>

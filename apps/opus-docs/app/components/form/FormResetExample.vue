@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
-const initialTitle = "회의 기록";
-const title = ref(initialTitle);
+const initialTitle = '회의 기록'
+const title = ref(initialTitle)
 
-const form = defineComponentHandlers("Form", {
+const form = defineComponentHandlers('Form', {
   reset() {
-    title.value = initialTitle;
+    title.value = initialTitle
   },
-});
+})
 </script>
 
 <template>

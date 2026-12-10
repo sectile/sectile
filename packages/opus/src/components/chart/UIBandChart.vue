@@ -1,26 +1,26 @@
 <script setup lang="ts" generic="Datum extends object">
-import type { ChartAxisInputValue } from "@sectile/chart/contract";
-import { ChartBand, ChartCartesian, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
-import { chartAxisValue, type ChartValueField } from "./cartesian-series";
-import { chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartAxisSettings, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from "./chart-data";
-import UIDataChartFrame from "./UIDataChartFrame.vue";
+import type { ChartAxisInputValue } from '@sectile/chart/contract'
+import { ChartBand, ChartCartesian, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
+import { chartAxisValue, type ChartValueField } from './cartesian-series'
+import { chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartAxisSettings, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import UIDataChartFrame from './UIDataChartFrame.vue'
 
-const props = withDefaults(defineProps<ChartRowsProps<Datum, "area"> & {
-  x?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue>;
-  y?: ChartAxisSettings;
-  lower?: ChartValueField<NoInfer<Datum>>;
-  upper?: ChartValueField<NoInfer<Datum>>;
-}>(), { tooltip: true });
-defineSlots<ChartTooltipSlots>();
+const props = withDefaults(defineProps<ChartRowsProps<Datum, 'area'> & {
+  x?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue>
+  y?: ChartAxisSettings
+  lower?: ChartValueField<NoInfer<Datum>>
+  upper?: ChartValueField<NoInfer<Datum>>
+}>(), { tooltip: true })
+defineSlots<ChartTooltipSlots>()
 
 const { rows, datumLabel } = useChartRows(props, row => {
-  const x = chartFieldValue(row, props.x?.field ?? "x");
-  const lower = chartFieldValue(row, props.lower ?? "lower");
-  const upper = chartFieldValue(row, props.upper ?? "upper");
-  if (!chartAxisValue(x)) return;
-  if (chartNumber(lower) && chartNumber(upper) && lower <= upper) return { x, lower, upper };
-  return { x, lower: null, upper: null };
-}, ({ x, lower, upper }) => lower === null || upper === null ? chartRowLabel(x) : chartRowLabel(x, lower, upper));
+  const x = chartFieldValue(row, props.x?.field ?? 'x')
+  const lower = chartFieldValue(row, props.lower ?? 'lower')
+  const upper = chartFieldValue(row, props.upper ?? 'upper')
+  if (!chartAxisValue(x)) return
+  if (chartNumber(lower) && chartNumber(upper) && lower <= upper) return { x, lower, upper }
+  return { x, lower: null, upper: null }
+}, ({ x, lower, upper }) => lower === null || upper === null ? chartRowLabel(x) : chartRowLabel(x, lower, upper))
 </script>
 
 <template>

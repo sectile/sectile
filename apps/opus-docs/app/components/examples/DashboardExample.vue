@@ -1,31 +1,31 @@
 <script setup lang="ts">
-import { useScrollSpy } from "@sectile/opus";
-import { Check, FileText, LayoutGrid, Link2 } from "@lucide/vue";
-import { computed, useTemplateRef } from "vue";
+import { useScrollSpy } from '@sectile/opus'
+import { Check, FileText, LayoutGrid, Link2 } from '@lucide/vue'
+import { computed, useTemplateRef } from 'vue'
 
 const sections = [
-  { id: "dashboard-basic-overview", label: "개요", icon: LayoutGrid, notes: [
-    "이번 주에는 도움말 검색과 첫 로그인 흐름을 개선합니다.",
-    "수요일에 변경 사항을 확인하고 금요일에 배포합니다.",
+  { id: 'dashboard-basic-overview', label: '개요', icon: LayoutGrid, notes: [
+    '이번 주에는 도움말 검색과 첫 로그인 흐름을 개선합니다.',
+    '수요일에 변경 사항을 확인하고 금요일에 배포합니다.',
   ] },
-  { id: "dashboard-basic-notes", label: "메모", icon: FileText, notes: [
-    "검색 결과가 없을 때 도움말 문의 링크를 연결합니다.",
-    "신규 사용자가 첫 로그인 안내를 건너뛸 수 있는지 확인합니다.",
+  { id: 'dashboard-basic-notes', label: '메모', icon: FileText, notes: [
+    '검색 결과가 없을 때 도움말 문의 링크를 연결합니다.',
+    '신규 사용자가 첫 로그인 안내를 건너뛸 수 있는지 확인합니다.',
   ] },
-] as const;
+] as const
 
-const content = useTemplateRef<HTMLElement>("content");
+const content = useTemplateRef<HTMLElement>('content')
 const { activeId } = useScrollSpy(
-  () => Array.from(content.value?.querySelectorAll<HTMLElement>(":scope > section[id]") ?? [],
+  () => Array.from(content.value?.querySelectorAll<HTMLElement>(':scope > section[id]') ?? [],
     element => ({ id: element.id, element })),
   { content, trackHash: true },
-);
-const currentSection = computed(() => activeId.value ?? sections[0].id);
+)
+const currentSection = computed(() => activeId.value ?? sections[0].id)
 
 function sectionLink() {
-  const url = new URL(window.location.href);
-  url.hash = currentSection.value;
-  return url.href;
+  const url = new URL(window.location.href)
+  url.hash = currentSection.value
+  return url.href
 }
 </script>
 

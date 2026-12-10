@@ -1,25 +1,25 @@
 <script lang="ts">
-export const recordCount = 600;
+export const recordCount = 600
 </script>
 
 <script setup lang="ts">
-import { Search } from "@lucide/vue";
-import { computed, ref, watch } from "vue";
+import { Search } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
 
-const names = ["서울", "부산", "인천", "대전", "광주", "대구"];
+const names = ['서울', '부산', '인천', '대전', '광주', '대구']
 
 const records = Array.from({ length: recordCount }, (_, index) => ({
   id: index + 1,
   name: `${names[index % names.length]} 물류 지점 #${index + 1}`,
-}));
+}))
 
-const search = ref("");
+const search = ref('')
 
-const matches = computed(() => records.filter(record => record.name.includes(search.value.trim())));
+const matches = computed(() => records.filter(record => record.name.includes(search.value.trim())))
 
-const matchCount = defineModel<number>("matchCount", { default: recordCount });
+const matchCount = defineModel<number>('matchCount', { default: recordCount })
 
-watch(matches, results => { matchCount.value = results.length; });
+watch(matches, results => { matchCount.value = results.length })
 </script>
 
 <template>

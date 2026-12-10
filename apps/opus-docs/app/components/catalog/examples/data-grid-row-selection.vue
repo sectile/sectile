@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { createDataGridComponents, useDataGrid } from "@sectile/opus";
+import { createDataGridComponents, useDataGrid } from '@sectile/opus'
 
 const tasks = [
-  { kind: "leaf", id: "1", cells: { selected: null, task: "시안 검토", status: "완료" } },
-  { kind: "leaf", id: "2", cells: { selected: null, task: "접근성 검사", status: "대기" } },
-] as const;
+  { kind: 'leaf', id: '1', cells: { selected: null, task: '시안 검토', status: '완료' } },
+  { kind: 'leaf', id: '2', cells: { selected: null, task: '접근성 검사', status: '대기' } },
+] as const
 
 const grid = useDataGrid({
   source: (request) => ({
     ...request,
     rows: tasks,
     viewRevision: request.requestID,
-    matchingLeafCount: { kind: "known", value: tasks.length },
-    visibleRowCount: { kind: "known", value: tasks.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: "selected" }, { id: "task" }, { id: "status" }], headers: [] },
+    matchingLeafCount: { kind: 'known', value: tasks.length },
+    visibleRowCount: { kind: 'known', value: tasks.length },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'selected' }, { id: 'task' }, { id: 'status' }], headers: [] },
     removedRowIDs: [],
   }),
-});
-const DataGrid = createDataGridComponents(grid);
+})
+const DataGrid = createDataGridComponents(grid)
 </script>
 
 <template>

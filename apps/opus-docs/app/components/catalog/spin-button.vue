@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { layouts } from "./sources/spin-button.vue";
+import { ref } from 'vue'
+import Example, { layouts } from './sources/spin-button.vue'
 
-const count = ref("5");
+const count = ref('5')
 
-const layoutOptions = layouts.map(value => ({ value, label: value }));
+const layoutOptions = layouts.map(value => ({ value, label: value }))
 
-const layout = ref<string | null>("stepper");
+const layout = ref<string | null>('stepper')
 
-const steps = ["1", "5"].map(value => ({ value, label: value }));
+const steps = ['1', '5'].map(value => ({ value, label: value }))
 
-const step = ref<string | null>("1");
+const step = ref<string | null>('1')
 </script>
 
 <template>

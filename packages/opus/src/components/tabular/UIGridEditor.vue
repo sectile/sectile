@@ -1,28 +1,28 @@
 <script setup lang="ts">
-import { useNativeInputFormControl } from "@sectile/vue/form";
-import { nextTick, onMounted, useTemplateRef } from "vue";
-import { definedControlAttrs, useInputState, type FormControlProps } from "../shared/control.attributes";
+import { useNativeInputFormControl } from '@sectile/vue/form'
+import { nextTick, onMounted, useTemplateRef } from 'vue'
+import { definedControlAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
 
-defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "for" });
+defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'for' })
 const props = withDefaults(defineProps<FormControlProps & { readonly?: boolean; disabled?: boolean; placeholder?: string }>(), {
   readonly: undefined,
   disabled: undefined,
   required: undefined,
-});
-const value = defineModel<string>({ required: true });
-const input = useTemplateRef<HTMLInputElement>("input");
-const { readonly, disabled, attrs } = useInputState(props);
+})
+const value = defineModel<string>({ required: true })
+const input = useTemplateRef<HTMLInputElement>('input')
+const { readonly, disabled, attrs } = useInputState(props)
 const field = useNativeInputFormControl(input, {
-  reset() { void nextTick(() => { if (input.value) input.value.value = value.value; }); },
-});
+  reset() { void nextTick(() => { if (input.value) input.value.value = value.value }) },
+})
 
 onMounted(async () => {
   // The grid restores its roving cell focus after processing the edit key.
-  await nextTick();
-  if (disabled.value) return;
-  input.value?.focus({ preventScroll: true });
-  input.value?.select();
-});
+  await nextTick()
+  if (disabled.value) return
+  input.value?.focus({ preventScroll: true })
+  input.value?.select()
+})
 </script>
 
 <template>

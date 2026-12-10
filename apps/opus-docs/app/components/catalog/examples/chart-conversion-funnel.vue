@@ -1,15 +1,15 @@
 <script setup lang="ts">
 const stages = [
-  { id: "view", stage: "상품 조회", sessions: 1200 },
-  { id: "cart", stage: "상품 담기", sessions: 640 },
-  { id: "checkout", stage: "결제 시작", sessions: 380 },
-  { id: "order", stage: "주문 완료", sessions: 250 },
-];
-const number = new Intl.NumberFormat("ko-KR");
-const percent = new Intl.NumberFormat("ko-KR", { style: "percent", maximumFractionDigits: 1 });
+  { id: 'view', stage: '상품 조회', sessions: 1200 },
+  { id: 'cart', stage: '상품 담기', sessions: 640 },
+  { id: 'checkout', stage: '결제 시작', sessions: 380 },
+  { id: 'order', stage: '주문 완료', sessions: 250 },
+]
+const number = new Intl.NumberFormat('ko-KR')
+const percent = new Intl.NumberFormat('ko-KR', { style: 'percent', maximumFractionDigits: 1 })
 const rates = new Map(stages.slice(1).map((stage, index) => [
   stage.stage, percent.format(stage.sessions / stages[index]!.sessions),
-]));
+]))
 </script>
 
 <template>

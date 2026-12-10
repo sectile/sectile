@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from "@sectile/opus";
+import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
-const periods = ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월"] as const;
+const periods = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월'] as const
 const rows = [
-  { kind: "leaf", id: "web", cells: { channel: "웹", periods: [630, 720, 850, 970, 1010, 1120, 1080, 1150] } },
-  { kind: "leaf", id: "app", cells: { channel: "앱", periods: [410, 490, 530, 600, 710, 760, 810, 940] } },
-  { kind: "leaf", id: "other", cells: { channel: "제휴", periods: [230, 235, 270, 250, 280, 310, 320, 340] } },
-] as const;
+  { kind: 'leaf', id: 'web', cells: { channel: '웹', periods: [630, 720, 850, 970, 1010, 1120, 1080, 1150] } },
+  { kind: 'leaf', id: 'app', cells: { channel: '앱', periods: [410, 490, 530, 600, 710, 760, 810, 940] } },
+  { kind: 'leaf', id: 'other', cells: { channel: '제휴', periods: [230, 235, 270, 250, 280, 310, 320, 340] } },
+] as const
 const table = useDataTable({
   source: request => ({
     ...request,
@@ -17,17 +17,17 @@ const table = useDataTable({
       },
     })),
     viewRevision: request.requestID,
-    matchingLeafCount: { kind: "known", value: rows.length },
-    visibleRowCount: { kind: "known", value: rows.length },
+    matchingLeafCount: { kind: 'known', value: rows.length },
+    visibleRowCount: { kind: 'known', value: rows.length },
     columnSchema: {
       revision: request.columnSchemaRevision,
-      columns: [{ id: "channel" }, ...periods.map(id => ({ id }))], headers: [],
+      columns: [{ id: 'channel' }, ...periods.map(id => ({ id }))], headers: [],
     },
     removedRowIDs: [],
   }),
-});
-const Table = createDataTableComponents(table);
-const number = new Intl.NumberFormat("ko-KR");
+})
+const Table = createDataTableComponents(table)
+const number = new Intl.NumberFormat('ko-KR')
 </script>
 
 <template>

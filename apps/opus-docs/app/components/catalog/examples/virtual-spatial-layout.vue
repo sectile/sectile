@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { stationCount } from "../sources/virtual-spatial-layout.vue";
+import { ref } from 'vue'
+import Example, { stationCount } from '../sources/virtual-spatial-layout.vue'
 
-const compact = ref(false);
+const compact = ref(false)
 </script>
 
 <template>

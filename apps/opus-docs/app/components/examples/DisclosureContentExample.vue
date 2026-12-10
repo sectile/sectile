@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
+import { useTemplateRef } from 'vue'
 
-defineProps<{ unmountOnExit?: boolean }>();
-const body = useTemplateRef<HTMLElement>("body");
+defineProps<{ unmountOnExit?: boolean }>()
+const body = useTemplateRef<HTMLElement>('body')
 </script>
 
 <template>

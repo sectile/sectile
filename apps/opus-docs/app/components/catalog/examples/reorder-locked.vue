@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { LockKeyhole } from "@lucide/vue";
-import { ref } from "vue";
+import { LockKeyhole } from '@lucide/vue'
+import { ref } from 'vue'
 
-const parentID = "페이지";
-const locked = "시스템 블록";
+const parentID = '페이지'
+const locked = '시스템 블록'
 const nodes = ref<readonly { id: string; parentID: string | null }[]>([
   { id: parentID, parentID: null },
-  ...[locked, "소개", "자주 묻는 질문"].map((id) => ({ id, parentID })),
-]);
+  ...[locked, '소개', '자주 묻는 질문'].map((id) => ({ id, parentID })),
+])
 </script>
 
 <template>

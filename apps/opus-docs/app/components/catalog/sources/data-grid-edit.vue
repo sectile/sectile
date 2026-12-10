@@ -1,35 +1,35 @@
 <script setup lang="ts">
-import { createDataGridComponents, createTabularSource, useDataGrid } from "@sectile/opus";
-import { onScopeDispose } from "vue";
+import { createDataGridComponents, createTabularSource, useDataGrid } from '@sectile/opus'
+import { onScopeDispose } from 'vue'
 
-const message = defineModel<string>("message", { default: "" });
+const message = defineModel<string>('message', { default: '' })
 
 let tasks = [
-  { kind: "leaf", id: "1", cells: { task: "시안 검토", status: "완료" } },
-  { kind: "leaf", id: "2", cells: { task: "접근성 검사", status: "대기" } },
-] satisfies { kind: "leaf"; id: string; cells: { task: string; status: string } }[];
+  { kind: 'leaf', id: '1', cells: { task: '시안 검토', status: '완료' } },
+  { kind: 'leaf', id: '2', cells: { task: '접근성 검사', status: '대기' } },
+] satisfies { kind: 'leaf'; id: string; cells: { task: string; status: string } }[]
 
 const grid = useDataGrid({
   source: createTabularSource({
-    columns: [{ id: "task" }, { id: "status", capabilities: ["edit"] }],
+    columns: [{ id: 'task' }, { id: 'status', capabilities: ['edit'] }],
     source: { read: () => ({ rows: tasks }) },
   }),
-});
+})
 
 const unsubscribe = grid.subscribeCommands((command) => {
-  if (command.type !== "commit-edit" || command.cell.columnID !== "status") return;
-  const value = String(command.value ?? "");
-  tasks = tasks.map((row) => row.id === command.cell.rowID ? { ...row, cells: { ...row.cells, status: value } } : row);
-  message.value = `${value} 상태로 저장했습니다.`;
-  grid.reload();
-});
+  if (command.type !== 'commit-edit' || command.cell.columnID !== 'status') return
+  const value = String(command.value ?? '')
+  tasks = tasks.map((row) => row.id === command.cell.rowID ? { ...row, cells: { ...row.cells, status: value } } : row)
+  message.value = `${value} 상태로 저장했습니다.`
+  grid.reload()
+})
 
-onScopeDispose(unsubscribe);
+onScopeDispose(unsubscribe)
 
-const DataGrid = createDataGridComponents(grid);
+const DataGrid = createDataGridComponents(grid)
 
 function editStatus(rowID: string) {
-  grid.dispatch({ type: "begin-edit", cell: { rowID, columnID: "status" } });
+  grid.dispatch({ type: 'begin-edit', cell: { rowID, columnID: 'status' } })
 }
 </script>
 

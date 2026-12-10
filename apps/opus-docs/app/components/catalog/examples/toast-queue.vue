@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/toast-queue.vue";
+import { ref } from 'vue'
+import Example from '../sources/toast-queue.vue'
 
-const expand = ref(false);
+const expand = ref(false)
 </script>
 
 <template>

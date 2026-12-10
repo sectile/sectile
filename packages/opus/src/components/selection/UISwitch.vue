@@ -1,43 +1,43 @@
 <script setup lang="ts">
-import { SwitchRoot, SwitchThumb, type SwitchSlotProps } from "@sectile/vue/switch";
-import { mergeProps, useId, type Component } from "vue";
-import { definedControlAttrs, useInputState, type FormControlProps } from "../shared/control.attributes";
-import UIItemIcon from "../shared/UIItemIcon.vue";
-import { choiceRecipe, type ControlSize } from "../shared/control.style";
+import { SwitchRoot, SwitchThumb, type SwitchSlotProps } from '@sectile/vue/switch'
+import { mergeProps, useId, type Component } from 'vue'
+import { definedControlAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
+import UIItemIcon from '../shared/UIItemIcon.vue'
+import { choiceRecipe, type ControlSize } from '../shared/control.style'
 
-defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
+defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'labelledby' })
 
 const {
   label,
   icon,
   description,
-  variant = "plain",
-  size = "md",
+  variant = 'plain',
+  size = 'md',
   modelValue = undefined,
   disabled = undefined,
   readonly = undefined,
   required = undefined,
   ...controlProps
 } = defineProps<{
-  label?: string;
-  icon?: Component;
-  description?: string;
-  variant?: "plain" | "outline" | "card";
-  size?: ControlSize;
-  modelValue?: boolean;
-  defaultValue?: boolean;
-  disabled?: boolean;
-  readonly?: boolean;
-  value?: string;
-} & FormControlProps>();
+  label?: string
+  icon?: Component
+  description?: string
+  variant?: 'plain' | 'outline' | 'card'
+  size?: ControlSize
+  modelValue?: boolean
+  defaultValue?: boolean
+  disabled?: boolean
+  readonly?: boolean
+  value?: string
+} & FormControlProps>()
 
-const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
+const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 defineSlots<{
-  label?(state: SwitchSlotProps): unknown;
-  thumb?(state: SwitchSlotProps): unknown;
-}>();
-const id = useId();
-const state = useInputState({ get disabled() { return disabled; }, get readonly() { return readonly; }, get required() { return required; } });
+  label?(state: SwitchSlotProps): unknown
+  thumb?(state: SwitchSlotProps): unknown
+}>()
+const id = useId()
+const state = useInputState({ get disabled() { return disabled }, get readonly() { return readonly }, get required() { return required } })
 </script>
 
 <template>

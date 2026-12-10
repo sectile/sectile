@@ -1,34 +1,34 @@
 <script lang="ts">
-export const itemCount = 320;
+export const itemCount = 320
 </script>
 
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { computed, ref } from "vue";
-import { Package } from "@lucide/vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { computed, ref } from 'vue'
+import { Package } from '@lucide/vue'
 
 const initial = Array.from({ length: itemCount }, (_, index) => ({
-  id: index + 1, name: ["라벨 롤", "유리 물병", "접이식 박스", "휴대용 조명"][index % 4]!,
+  id: index + 1, name: ['라벨 롤', '유리 물병', '접이식 박스', '휴대용 조명'][index % 4]!,
   stock: 6 + (17 * index) % 89,
-}));
+}))
 
-const levels = ref(initial);
+const levels = ref(initial)
 
-const ordered = computed(() => [...levels.value].sort((a, b) => a.stock - b.stock));
+const ordered = computed(() => [...levels.value].sort((a, b) => a.stock - b.stock))
 
-const incoming = defineModel<number>("incoming", { default: 0 });
+const incoming = defineModel<number>('incoming', { default: 0 })
 
 function itemAttributes(item: typeof initial[number]) {
-  return { "data-ui-virtual-current": item.id === incoming.value || undefined };
+  return { 'data-ui-virtual-current': item.id === incoming.value || undefined }
 }
 
-const receiveShipmentHandlers = defineComponentHandlers("Button", {
+const receiveShipmentHandlers = defineComponentHandlers('Button', {
   click() {
-    const first = ordered.value[0]!;
-    levels.value = levels.value.map(item => item.id === first.id ? { ...item, stock: item.stock + 18 } : item);
-    incoming.value = first.id;
+    const first = ordered.value[0]!
+    levels.value = levels.value.map(item => item.id === first.id ? { ...item, stock: item.stock + 18 } : item)
+    incoming.value = first.id
   },
-});
+})
 </script>
 
 <template>

@@ -1,25 +1,25 @@
 <script setup lang="ts">
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import { SelectContent, SelectViewport } from "@sectile/vue/select";
-import { useTemplateRef } from "vue";
-import { useOverlayLayoutMotion } from "../overlay/overlay-layout.motion";
-import { useOverlayOwnerStyle } from "../overlay/overlay-layer.style";
-import { roleAttributes } from "../../styles/style-roles";
-import UISelectItem from "./UISelectItem.vue";
-import { useSelectContext, type SelectOption } from "./select.context";
+import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import { SelectContent, SelectViewport } from '@sectile/vue/select'
+import { useTemplateRef } from 'vue'
+import { useOverlayLayoutMotion } from '../overlay/overlay-layout.motion'
+import { useOverlayOwnerStyle } from '../overlay/overlay-layer.style'
+import { roleAttributes } from '../../styles/style-roles'
+import UISelectItem from './UISelectItem.vue'
+import { useSelectContext, type SelectOption } from './select.context'
 
-defineProps<{ width?: "fit" | "trigger" }>();
+defineProps<{ width?: 'fit' | 'trigger' }>()
 const selectContentRecipe = defineRecipe({
-  slots: { root: roleAttributes("selection-panel", "root") },
-  variants: { width: attributeVariants("root", ["data-width"], ["fit", "trigger"]) },
-  defaults: { width: "fit" },
-});
-defineSlots<{ "option-leading"?(state: { option: SelectOption }): unknown }>();
+  slots: { root: roleAttributes('selection-panel', 'root') },
+  variants: { width: attributeVariants('root', ['data-width'], ['fit', 'trigger']) },
+  defaults: { width: 'fit' },
+})
+defineSlots<{ 'option-leading'?(state: { option: SelectOption }): unknown }>()
 
-const { options } = useSelectContext();
-const ownerStyle = useOverlayOwnerStyle();
-const surface = useTemplateRef<HTMLDivElement>("surface");
-useOverlayLayoutMotion(() => surface.value?.parentElement, () => surface.value, { trackAnchor: true });
+const { options } = useSelectContext()
+const ownerStyle = useOverlayOwnerStyle()
+const surface = useTemplateRef<HTMLDivElement>('surface')
+useOverlayLayoutMotion(() => surface.value?.parentElement, () => surface.value, { trackAnchor: true })
 </script>
 
 <template>

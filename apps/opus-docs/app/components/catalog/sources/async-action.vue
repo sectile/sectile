@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { AsyncActionState, AsyncWork } from "@sectile/opus";
-import { Check, Download } from "@lucide/vue";
+import type { AsyncActionState, AsyncWork } from '@sectile/opus'
+import { Check, Download } from '@lucide/vue'
 
-const { createExport } = defineProps<{ createExport: AsyncWork<void, string> }>();
-const status = defineModel<AsyncActionState<string>["status"]>("status", { default: "idle" });
+const { createExport } = defineProps<{ createExport: AsyncWork<void, string> }>()
+const status = defineModel<AsyncActionState<string>['status']>('status', { default: 'idle' })
 </script>
 
 <template>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 
 const items = [
-  { id: "colors", parentID: null },
-  { id: "scroll", parentID: null },
-];
+  { id: 'colors', parentID: null },
+  { id: 'scroll', parentID: null },
+]
 </script>
 
 <template>

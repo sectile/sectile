@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./DynamicFieldsExampleDemo.vue";
-import source from "./DynamicFieldsExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './DynamicFieldsExampleDemo.vue'
+import source from './DynamicFieldsExampleDemo.vue?example-code&raw'
 
-const submittedItems = ref<string[]>([]);
+const submittedItems = ref<string[]>([])
 </script>
 
 <template>

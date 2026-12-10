@@ -1,23 +1,23 @@
 <script lang="ts">
-const extension = ".csv";
+const extension = '.csv'
 
 const reports = [
-  { id: "orders", name: "2026년 11월 온라인 스토어 주문별 정산 내역" },
-  { id: "summary", name: "11월 정산 요약" },
-];
+  { id: 'orders', name: '2026년 11월 온라인 스토어 주문별 정산 내역' },
+  { id: 'summary', name: '11월 정산 요약' },
+]
 
 export const nodes = reports.map(({ id, name }) => ({
   id,
   parentID: null,
   label: name + extension,
   icon: FileSpreadsheet,
-}));
+}))
 </script>
 
 <script setup lang="ts">
-import { FileSpreadsheet } from "@lucide/vue";
+import { FileSpreadsheet } from '@lucide/vue'
 
-const selection = defineModel<readonly string[]>("selection", { default: () => ["orders"] });
+const selection = defineModel<readonly string[]>('selection', { default: () => ['orders'] })
 </script>
 
 <template>

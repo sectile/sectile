@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./sources/quantity-field.vue";
+import { ref } from 'vue'
+import Example from './sources/quantity-field.vue'
 
-const length = ref<{ value: string; unit: string } | null>({ value: "1.25", unit: "metre" });
+const length = ref<{ value: string; unit: string } | null>({ value: '1.25', unit: 'metre' })
 </script>
 
 <template>

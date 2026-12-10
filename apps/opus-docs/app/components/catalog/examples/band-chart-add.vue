@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { createChartData } from "@sectile/opus";
-import { computed } from "vue";
+import { createChartData } from '@sectile/opus'
+import { computed } from 'vue'
 
-const { step = 0 } = defineProps<{ step?: number }>();
-const days = [3, 4, 6];
-const chart = computed(() => createChartData("band", {
+const { step = 0 } = defineProps<{ step?: number }>()
+const days = [3, 4, 6]
+const chart = computed(() => createChartData('band', {
   data: [
     { id: 1, x: 1, lower: 14, upper: 21 },
     { id: 2, x: 2, lower: 12, upper: 23 },
@@ -13,8 +13,8 @@ const chart = computed(() => createChartData("band", {
     { id: 5, x: 5, lower: 13, upper: 25 },
     { id: 6, x: 6, lower: 10, upper: 23 },
   ].slice(0, days[step]),
-  x: { label: "예보일", unit: "일차", ticks: 6, domain: { kind: "numeric", minimum: 1, maximum: 6 } },
-}));
+  x: { label: '예보일', unit: '일차', ticks: 6, domain: { kind: 'numeric', minimum: 1, maximum: 6 } },
+}))
 </script>
 
 <template>

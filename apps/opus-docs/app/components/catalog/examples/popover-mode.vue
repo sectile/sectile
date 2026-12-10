@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/popover-mode.vue";
+import { ref } from 'vue'
+import Example from '../sources/popover-mode.vue'
 
-const hover = ref(true);
+const hover = ref(true)
 </script>
 
 <template>

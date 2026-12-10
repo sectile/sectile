@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
 const items = [
   { value: 'core', label: 'Core' },
@@ -7,7 +7,7 @@ const items = [
   { value: 'vue', label: 'Vue' },
 ]
 
-const selected = ref<readonly string[]>(['dom']);
+const selected = ref<readonly string[]>(['dom'])
 
 </script>
 

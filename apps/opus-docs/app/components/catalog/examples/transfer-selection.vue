@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/transfer-selection.vue";
+import { ref } from 'vue'
+import Example from '../sources/transfer-selection.vue'
 
-const sourceValue = ref<readonly string[]>([]);
+const sourceValue = ref<readonly string[]>([])
 </script>
 
 <template>

@@ -1,24 +1,24 @@
 <script setup lang="ts">
-import { Disclosure } from "@sectile/opus";
-import { computed, ref } from "vue";
-import type { DeclaredApiMember } from "~/data/catalog-reference";
-import { resolveApiTypes } from "~/data/public-api";
-import { types } from "#build/docs-public-api-types.js";
+import { Disclosure } from '@sectile/opus'
+import { computed, ref } from 'vue'
+import type { DeclaredApiMember } from '~/data/catalog-reference'
+import { resolveApiTypes } from '~/data/public-api'
+import { types } from '#build/docs-public-api-types.js'
 
-const props = defineProps<{ name: string; declaration?: DeclaredApiMember; contentId: string }>();
-const expandable = computed(() => Boolean(props.declaration));
-const relatedTypes = computed(() => resolveApiTypes(types, props.declaration?.relatedTypes ?? []));
-const open = ref(false);
+const props = defineProps<{ name: string; declaration?: DeclaredApiMember; contentId: string }>()
+const expandable = computed(() => Boolean(props.declaration))
+const relatedTypes = computed(() => resolveApiTypes(types, props.declaration?.relatedTypes ?? []))
+const open = ref(false)
 
 function setOpen(value: boolean) {
-  open.value = value;
+  open.value = value
 }
 
 function toggleFromRow(event: MouseEvent) {
-  if (!expandable.value || event.defaultPrevented || !(event.target instanceof Element)) return;
-  if (event.target.closest("a, button, .docs-reference-row__type")) return;
-  if (event.target.ownerDocument.getSelection()?.isCollapsed === false) return;
-  setOpen(!open.value);
+  if (!expandable.value || event.defaultPrevented || !(event.target instanceof Element)) return
+  if (event.target.closest('a, button, .docs-reference-row__type')) return
+  if (event.target.ownerDocument.getSelection()?.isCollapsed === false) return
+  setOpen(!open.value)
 }
 </script>
 

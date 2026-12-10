@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { mode = "hover" } = defineProps<{ mode?: "click" | "hover" }>();
+const { mode = 'hover' } = defineProps<{ mode?: 'click' | 'hover' }>()
 </script>
 
 <template>

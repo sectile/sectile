@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import PlaygroundAnatomy from "~/components/playground/PlaygroundAnatomy.vue";
-import { dashboardParts } from "~/data/dashboard-parts";
-import WireframePlaceholder from "./WireframePlaceholder.vue";
+import PlaygroundAnatomy from '~/components/playground/PlaygroundAnatomy.vue'
+import { dashboardParts } from '~/data/dashboard-parts'
+import WireframePlaceholder from './WireframePlaceholder.vue'
 
-const part = defineModel<string>({ required: true });
+const part = defineModel<string>({ required: true })
 </script>
 
 <template>

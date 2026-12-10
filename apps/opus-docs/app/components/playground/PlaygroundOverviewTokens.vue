@@ -1,53 +1,53 @@
 <script setup lang="ts">
-import { computed, useTemplateRef, watch } from "vue";
+import { computed, useTemplateRef, watch } from 'vue'
 
-const props = defineProps<{ tokenValues: Readonly<Record<string, string>> }>();
-const heading = useTemplateRef<HTMLElement>("heading");
+const props = defineProps<{ tokenValues: Readonly<Record<string, string>> }>()
+const heading = useTemplateRef<HTMLElement>('heading')
 
 const roles = [
-  { label: "강조 색상", prefixes: ["--ui-color-accent", "--ui-color-on-accent"] },
+  { label: '강조 색상', prefixes: ['--ui-color-accent', '--ui-color-on-accent'] },
   {
-    label: "텍스트와 상태",
-    prefixes: ["--ui-color-text", "--ui-color-placeholder", "--ui-color-disabled", "--ui-color-success", "--ui-color-warning", "--ui-color-danger"],
+    label: '텍스트와 상태',
+    prefixes: ['--ui-color-text', '--ui-color-placeholder', '--ui-color-disabled', '--ui-color-success', '--ui-color-warning', '--ui-color-danger'],
   },
-  { label: "표면", prefixes: ["--ui-color-surface"] },
+  { label: '표면', prefixes: ['--ui-color-surface'] },
   {
-    label: "테두리와 포커스",
-    prefixes: ["--ui-color-border", "--ui-color-divider", "--ui-color-focus", "--ui-focus-ring"],
+    label: '테두리와 포커스',
+    prefixes: ['--ui-color-border', '--ui-color-divider', '--ui-color-focus', '--ui-focus-ring'],
   },
-  { label: "타이포그래피", prefixes: ["--ui-font", "--ui-line-height"] },
-  { label: "간격", prefixes: ["--ui-space"] },
-  { label: "모서리", prefixes: ["--ui-radius", "--ui-panel-radius", "--ui-control-radius"] },
-  { label: "컨트롤 크기", prefixes: ["--ui-control"] },
-  { label: "레이어와 그림자", prefixes: ["--ui-layer", "--ui-shadow"] },
-  { label: "모션", prefixes: ["--ui-motion", "--ui-ease"] },
-];
+  { label: '타이포그래피', prefixes: ['--ui-font', '--ui-line-height'] },
+  { label: '간격', prefixes: ['--ui-space'] },
+  { label: '모서리', prefixes: ['--ui-radius', '--ui-panel-radius', '--ui-control-radius'] },
+  { label: '컨트롤 크기', prefixes: ['--ui-control'] },
+  { label: '레이어와 그림자', prefixes: ['--ui-layer', '--ui-shadow'] },
+  { label: '모션', prefixes: ['--ui-motion', '--ui-ease'] },
+]
 
-type TokenEntry = [name: string, value: string];
+type TokenEntry = [name: string, value: string]
 
 const tokenGroups = computed(() => {
-  const groups = roles.map((role) => ({ ...role, tokens: [] as TokenEntry[] }));
-  const other = { label: "기타", tokens: [] as TokenEntry[] };
+  const groups = roles.map((role) => ({ ...role, tokens: [] as TokenEntry[] }))
+  const other = { label: '기타', tokens: [] as TokenEntry[] }
 
   for (const entry of Object.entries(props.tokenValues)) {
-    const [name] = entry;
+    const [name] = entry
     const group = groups.find(({ prefixes }) =>
       prefixes.some((prefix) => name === prefix || name.startsWith(`${prefix}-`)),
-    );
-    (group ?? other).tokens.push(entry);
+    )
+    ;(group ?? other).tokens.push(entry)
   }
 
-  return [...groups, other].filter(({ tokens }) => tokens.length > 0);
-});
+  return [...groups, other].filter(({ tokens }) => tokens.length > 0)
+})
 
 watch(() => props.tokenValues, (_values, previous) => {
-  if (!Object.keys(previous).length && window.location.hash === "#design-tokens") {
-    heading.value?.scrollIntoView();
+  if (!Object.keys(previous).length && window.location.hash === '#design-tokens') {
+    heading.value?.scrollIntoView()
   }
-}, { flush: "post" });
+}, { flush: 'post' })
 
 function isColor(value: string) {
-  return import.meta.client && CSS.supports("color", value);
+  return import.meta.client && CSS.supports('color', value)
 }
 </script>
 

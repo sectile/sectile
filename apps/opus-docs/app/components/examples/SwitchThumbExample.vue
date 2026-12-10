@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Check } from "@lucide/vue";
-import { ref } from "vue";
+import { Check } from '@lucide/vue'
+import { ref } from 'vue'
 
-const enabled = ref(true);
+const enabled = ref(true)
 </script>
 
 <template>

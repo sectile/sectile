@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example, { count } from "./sources/virtualizer.vue";
+import Example, { count } from './sources/virtualizer.vue'
 </script>
 
 <template>

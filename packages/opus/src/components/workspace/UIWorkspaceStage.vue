@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { VNodeChild } from "vue"
+import type { VNodeChild } from 'vue'
 
 defineProps<{ label?: string }>()
 defineSlots<{ toolbar?(): VNodeChild; default(): VNodeChild }>()

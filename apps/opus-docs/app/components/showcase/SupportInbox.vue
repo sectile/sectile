@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus"
-import { ArrowLeft, Check, RotateCcw, Search } from "@lucide/vue"
-import { computed, nextTick, reactive, ref, useId, useTemplateRef } from "vue"
+import { defineComponentHandlers } from '@sectile/opus'
+import { ArrowLeft, Check, RotateCcw, Search } from '@lucide/vue'
+import { computed, nextTick, reactive, ref, useId, useTemplateRef } from 'vue'
 
 interface Message {
   person: string
@@ -19,43 +19,43 @@ interface Thread {
 }
 
 const threads = ref<Thread[]>([
-  { id: "CS-108", customer: "이해인", subject: "묶음 배송 주소를 바꿀 수 있나요?", closed: false, messages: [
-    { person: "이해인", time: "09:12", body: "주문 OR-1125 수령지를 매장에서 사무실로 바꾸고 싶습니다. 아직 출고 전이면 변경 부탁드립니다." },
-    { person: "운영팀", time: "09:28", body: "출고를 잠시 보류했습니다. 새 주소를 주문 상세에 입력하신 뒤 알려 주세요.", reply: true },
-    { person: "이해인", time: "10:04", body: "주문 상세에서 주소를 수정했습니다. 확인 부탁드립니다." },
+  { id: 'CS-108', customer: '이해인', subject: '묶음 배송 주소를 바꿀 수 있나요?', closed: false, messages: [
+    { person: '이해인', time: '09:12', body: '주문 OR-1125 수령지를 매장에서 사무실로 바꾸고 싶습니다. 아직 출고 전이면 변경 부탁드립니다.' },
+    { person: '운영팀', time: '09:28', body: '출고를 잠시 보류했습니다. 새 주소를 주문 상세에 입력하신 뒤 알려 주세요.', reply: true },
+    { person: '이해인', time: '10:04', body: '주문 상세에서 주소를 수정했습니다. 확인 부탁드립니다.' },
   ] },
-  { id: "CS-107", customer: "정수빈", subject: "소량 인쇄 최소 수량 문의", closed: false, messages: [
-    { person: "정수빈", time: "09:41", body: "A5 안내 리플릿이 30부 필요합니다. 디자인이 두 종류인데 각각 15부씩 제작할 수 있을까요?" },
+  { id: 'CS-107', customer: '정수빈', subject: '소량 인쇄 최소 수량 문의', closed: false, messages: [
+    { person: '정수빈', time: '09:41', body: 'A5 안내 리플릿이 30부 필요합니다. 디자인이 두 종류인데 각각 15부씩 제작할 수 있을까요?' },
   ] },
-  { id: "CS-106", customer: "윤지수", subject: "주문 영수증 재발급", closed: true, messages: [
-    { person: "윤지수", time: "어제", body: "지난주 주문 영수증을 다시 받을 수 있나요?" },
-    { person: "운영팀", time: "어제", body: "주문 내역의 결제 정보에서 영수증을 다시 다운로드할 수 있습니다.", reply: true },
+  { id: 'CS-106', customer: '윤지수', subject: '주문 영수증 재발급', closed: true, messages: [
+    { person: '윤지수', time: '어제', body: '지난주 주문 영수증을 다시 받을 수 있나요?' },
+    { person: '운영팀', time: '어제', body: '주문 내역의 결제 정보에서 영수증을 다시 다운로드할 수 있습니다.', reply: true },
   ] },
-  { id: "CS-105", customer: "한가람", subject: "포스터 인쇄용 PDF 확인", closed: false, messages: [
-    { person: "한가람", time: "어제", body: "A3 크기로 만든 PDF를 보냈습니다. 재단 여백을 3 mm 넣으면 되는지 확인해 주세요." },
+  { id: 'CS-105', customer: '한가람', subject: '포스터 인쇄용 PDF 확인', closed: false, messages: [
+    { person: '한가람', time: '어제', body: 'A3 크기로 만든 PDF를 보냈습니다. 재단 여백을 3 mm 넣으면 되는지 확인해 주세요.' },
   ] },
 ])
-const filters = [{ value: "all", label: "전체" }, { value: "open", label: "미처리" }, { value: "closed", label: "처리 완료" }]
-const clock = new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Seoul" })
-const filter = ref<string | null>("all")
-const query = ref("")
+const filters = [{ value: 'all', label: '전체' }, { value: 'open', label: '미처리' }, { value: 'closed', label: '처리 완료' }]
+const clock = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' })
+const filter = ref<string | null>('all')
+const query = ref('')
 const selectedId = ref(threads.value[0]!.id)
 const detailOpen = ref(false)
 const drafts = reactive<Partial<Record<string, string>>>({})
-const detailHeading = useTemplateRef<HTMLHeadingElement>("detailHeading")
-const messages = useTemplateRef("messages")
+const detailHeading = useTemplateRef<HTMLHeadingElement>('detailHeading')
+const messages = useTemplateRef('messages')
 const replyId = useId()
 const searchId = useId()
 
 const visibleThreads = computed(() => {
   const search = query.value.trim().toLowerCase()
-  return threads.value.filter(thread => (filter.value === "all" || thread.closed === (filter.value === "closed"))
+  return threads.value.filter(thread => (filter.value === 'all' || thread.closed === (filter.value === 'closed'))
     && [thread.id, thread.subject, thread.customer].some(text => text.toLowerCase().includes(search)))
 })
 const active = computed(() => visibleThreads.value.find(thread => thread.id === selectedId.value) ?? visibleThreads.value[0])
 let openedFrom: HTMLElement | null = null
 
-const threadHandlers = new Map(threads.value.map(({ id }) => [id, defineComponentHandlers("Button", {
+const threadHandlers = new Map(threads.value.map(({ id }) => [id, defineComponentHandlers('Button', {
   async click(event) {
     openedFrom = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
     selectedId.value = id
@@ -75,10 +75,10 @@ async function closeThread() {
 async function addReply(thread: Thread) {
   const body = drafts[thread.id]?.trim()
   if (!body || thread.closed) return
-  thread.messages.push({ person: "운영팀", time: clock.format(new Date()), body, reply: true })
+  thread.messages.push({ person: '운영팀', time: clock.format(new Date()), body, reply: true })
   delete drafts[thread.id]
   await nextTick()
-  if (active.value?.id === thread.id) messages.value?.scrollToEdge("bottom", "instant")
+  if (active.value?.id === thread.id) messages.value?.scrollToEdge('bottom', 'instant')
 }
 
 function toggleClosed(thread: Thread) {
@@ -86,7 +86,7 @@ function toggleClosed(thread: Thread) {
   if (!visibleThreads.value.some(item => item.id === thread.id)) void closeThread()
 }
 
-const closeThreadHandlers = defineComponentHandlers("Button", { click: closeThread })
+const closeThreadHandlers = defineComponentHandlers('Button', { click: closeThread })
 </script>
 
 <template>

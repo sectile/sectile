@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/data-table-selection.vue";
+import { ref } from 'vue'
+import Example from '../sources/data-table-selection.vue'
 
-const selectedCount = ref(0);
+const selectedCount = ref(0)
 </script>
 
 <template>

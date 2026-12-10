@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./SharedOverlayLifecycleExampleDemo.vue";
-import source from "./SharedOverlayLifecycleExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './SharedOverlayLifecycleExampleDemo.vue'
+import source from './SharedOverlayLifecycleExampleDemo.vue?example-code&raw'
 
-const open = ref(false);
-const target = ref<string>();
+const open = ref(false)
+const target = ref<string>()
 </script>
 
 <template>

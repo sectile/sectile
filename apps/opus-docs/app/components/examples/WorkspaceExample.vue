@@ -1,114 +1,114 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type CanvasViewportView } from "@sectile/opus";
-import { Grid2X2, Minus, PanelRight, Plus, Scan } from "@lucide/vue";
-import { computed, ref, useId, useTemplateRef, watch } from "vue";
-import WorkspaceCanvas from "./compositions/WorkspaceCanvas.vue";
-import WorkspaceLayout from "./compositions/WorkspaceLayout.vue";
+import { defineComponentHandlers, type CanvasViewportView } from '@sectile/opus'
+import { Grid2X2, Minus, PanelRight, Plus, Scan } from '@lucide/vue'
+import { computed, ref, useId, useTemplateRef, watch } from 'vue'
+import WorkspaceCanvas from './compositions/WorkspaceCanvas.vue'
+import WorkspaceLayout from './compositions/WorkspaceLayout.vue'
 
-const { fitOnOpen } = defineProps<{ fitOnOpen?: boolean }>();
+const { fitOnOpen } = defineProps<{ fitOnOpen?: boolean }>()
 const formats = {
-  print: { width: 210, height: 150, unit: "mm", pixelsPerUnit: 2, step: 5 },
-  digital: { width: 420, height: 300, unit: "px", pixelsPerUnit: 1, step: 10 },
-};
+  print: { width: 210, height: 150, unit: 'mm', pixelsPerUnit: 2, step: 5 },
+  digital: { width: 420, height: 300, unit: 'px', pixelsPerUnit: 1, step: 10 },
+}
 const starterObjects = [
-  { id: "block", name: "블록 1", x: 60, y: 54, width: 120, height: 68 },
-  { id: "circle", name: "블록 2", x: 250, y: 62, width: 88, height: 88 },
-  { id: "bar", name: "블록 3", x: 118, y: 184, width: 172, height: 62 },
-];
-const zoomLimits = { min: 25, max: 160 };
+  { id: 'block', name: '블록 1', x: 60, y: 54, width: 120, height: 68 },
+  { id: 'circle', name: '블록 2', x: 250, y: 62, width: 88, height: 88 },
+  { id: 'bar', name: '블록 3', x: 118, y: 184, width: 172, height: 62 },
+]
+const zoomLimits = { min: 25, max: 160 }
 
 function createDocument(value: string, label: string, format: keyof typeof formats) {
-  const canvas = formats[format];
-  const factor = canvas.pixelsPerUnit;
-  const view: CanvasViewportView | null = fitOnOpen ? null : { x: 0, y: 0, zoom: 100 };
+  const canvas = formats[format]
+  const factor = canvas.pixelsPerUnit
+  const view: CanvasViewportView | null = fitOnOpen ? null : { x: 0, y: 0, zoom: 100 }
   return {
-    value, label, canvas, selectedId: "block", view,
+    value, label, canvas, selectedId: 'block', view,
     objects: starterObjects.map(object => ({ ...object, x: object.x / factor, y: object.y / factor,
       width: object.width / factor, height: object.height / factor })),
-  };
+  }
 }
 
-const initialDocuments = [createDocument("print", "인쇄 시안", "print"), createDocument("digital", "웹 시안", "digital")];
-const documents = ref(initialDocuments);
-const activeId = ref("print");
-let nextDocument = 1;
-const activeDocument = computed(() => documents.value.find(document => document.value === activeId.value));
-const tabItems = computed(() => documents.value.map(({ value, label }) => ({ value, label, closeLabel: `${label} 닫기` })));
-const canvas = computed(() => activeDocument.value?.canvas ?? formats.print);
-const selected = computed(() => activeDocument.value?.objects.find(object => object.id === activeDocument.value?.selectedId));
-const showGrid = ref(true);
-const showProperties = ref(true);
-const zoom = computed(() => activeDocument.value?.view?.zoom ?? 100);
-const preview = useTemplateRef<InstanceType<typeof WorkspaceCanvas>>("preview");
-const layoutId = useId();
+const initialDocuments = [createDocument('print', '인쇄 시안', 'print'), createDocument('digital', '웹 시안', 'digital')]
+const documents = ref(initialDocuments)
+const activeId = ref('print')
+let nextDocument = 1
+const activeDocument = computed(() => documents.value.find(document => document.value === activeId.value))
+const tabItems = computed(() => documents.value.map(({ value, label }) => ({ value, label, closeLabel: `${label} 닫기` })))
+const canvas = computed(() => activeDocument.value?.canvas ?? formats.print)
+const selected = computed(() => activeDocument.value?.objects.find(object => object.id === activeDocument.value?.selectedId))
+const showGrid = ref(true)
+const showProperties = ref(true)
+const zoom = computed(() => activeDocument.value?.view?.zoom ?? 100)
+const preview = useTemplateRef<InstanceType<typeof WorkspaceCanvas>>('preview')
+const layoutId = useId()
 const dimensions = [
-  { id: "width", label: "가로" }, { id: "height", label: "세로" },
-  { id: "x", label: "X" }, { id: "y", label: "Y" },
-] as const;
-type Dimension = typeof dimensions[number]["id"];
-const pairedDimension: Record<Dimension, Dimension> = { width: "x", x: "width", height: "y", y: "height" };
+  { id: 'width', label: '가로' }, { id: 'height', label: '세로' },
+  { id: 'x', label: 'X' }, { id: 'y', label: 'Y' },
+] as const
+type Dimension = typeof dimensions[number]['id']
+const pairedDimension: Record<Dimension, Dimension> = { width: 'x', x: 'width', height: 'y', y: 'height' }
 const fields = dimensions.map(item => ({
   ...item,
   controlId: `${layoutId}-${item.id}`,
-  handlers: defineComponentHandlers("Input", {
-    "update:modelValue"(value) {
-      editDimension(item.id, String(value));
+  handlers: defineComponentHandlers('Input', {
+    'update:modelValue'(value) {
+      editDimension(item.id, String(value))
     },
   }),
-}));
-const drafts = ref<Record<Dimension, string>>({ width: "", height: "", x: "", y: "" });
-const errors = computed(() => Object.fromEntries(dimensions.map(({ id }) => [id, readDimension(id).error])));
+}))
+const drafts = ref<Record<Dimension, string>>({ width: '', height: '', x: '', y: '' })
+const errors = computed(() => Object.fromEntries(dimensions.map(({ id }) => [id, readDimension(id).error])))
 
 watch(selected, (object) => {
-  if (!object) return;
-  drafts.value = { width: String(object.width), height: String(object.height), x: String(object.x), y: String(object.y) };
-}, { immediate: true });
+  if (!object) return
+  drafts.value = { width: String(object.width), height: String(object.height), x: String(object.x), y: String(object.y) }
+}, { immediate: true })
 
-const addDocumentHandlers = defineComponentHandlers("Button", {
+const addDocumentHandlers = defineComponentHandlers('Button', {
   click() {
-    const number = nextDocument++;
-    const document = createDocument(`draft-${number}`, `인쇄 시안 ${number + 1}`, "print");
-    documents.value = [...documents.value, document];
-    activeId.value = document.value;
+    const number = nextDocument++
+    const document = createDocument(`draft-${number}`, `인쇄 시안 ${number + 1}`, 'print')
+    documents.value = [...documents.value, document]
+    activeId.value = document.value
   },
-});
+})
 
-const documentHandlers = defineComponentHandlers("Tabs", {
-  "closeRequest"({ value }) {
-    const index = documents.value.findIndex(document => document.value === value);
-    if (index === -1) return;
-    documents.value = documents.value.filter(document => document.value !== value);
-    if (activeId.value === value) activeId.value = (documents.value[index] ?? documents.value[index - 1])?.value ?? "";
+const documentHandlers = defineComponentHandlers('Tabs', {
+  'closeRequest'({ value }) {
+    const index = documents.value.findIndex(document => document.value === value)
+    if (index === -1) return
+    documents.value = documents.value.filter(document => document.value !== value)
+    if (activeId.value === value) activeId.value = (documents.value[index] ?? documents.value[index - 1])?.value ?? ''
   },
-  "reorderRequest"({ value: values }) {
-    const documentsById = new Map(documents.value.map(document => [document.value, document]));
-    const ordered = values.map(value => documentsById.get(value));
-    if (ordered.length === documents.value.length && ordered.every(document => document !== undefined)) documents.value = ordered;
+  'reorderRequest'({ value: values }) {
+    const documentsById = new Map(documents.value.map(document => [document.value, document]))
+    const ordered = values.map(value => documentsById.get(value))
+    if (ordered.length === documents.value.length && ordered.every(document => document !== undefined)) documents.value = ordered
   },
-});
+})
 
 function readDimension(field: Dimension) {
-  const text = drafts.value[field].trim();
-  const value = Number(text);
-  const object = selected.value;
-  if (!object) return { value, error: undefined };
-  const limits = { width: canvas.value.width - object.x, height: canvas.value.height - object.y, x: canvas.value.width - object.width, y: canvas.value.height - object.height };
-  const min = field === "width" || field === "height" ? 1 : 0;
-  const max = limits[field];
-  const valid = text !== "" && Number.isFinite(value) && value >= min && value <= max;
-  return { value, error: valid ? undefined : `${min}~${max} ${canvas.value.unit} 사이로 입력하세요.` };
+  const text = drafts.value[field].trim()
+  const value = Number(text)
+  const object = selected.value
+  if (!object) return { value, error: undefined }
+  const limits = { width: canvas.value.width - object.x, height: canvas.value.height - object.y, x: canvas.value.width - object.width, y: canvas.value.height - object.height }
+  const min = field === 'width' || field === 'height' ? 1 : 0
+  const max = limits[field]
+  const valid = text !== '' && Number.isFinite(value) && value >= min && value <= max
+  return { value, error: valid ? undefined : `${min}~${max} ${canvas.value.unit} 사이로 입력하세요.` }
 }
 
 function editDimension(field: Dimension, text: string) {
-  drafts.value[field] = text;
-  const next = readDimension(field);
-  const object = selected.value;
-  if (next.error || !object) return;
-  object[field] = next.value;
+  drafts.value[field] = text
+  const next = readDimension(field)
+  const object = selected.value
+  if (next.error || !object) return
+  object[field] = next.value
 
-  const paired = pairedDimension[field];
-  const pending = readDimension(paired);
-  if (!pending.error) object[paired] = pending.value;
+  const paired = pairedDimension[field]
+  const pending = readDimension(paired)
+  if (!pending.error) object[paired] = pending.value
 }
 </script>
 

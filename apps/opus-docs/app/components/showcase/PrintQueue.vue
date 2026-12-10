@@ -1,22 +1,22 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus"
-import { Pause, Play, Printer } from "@lucide/vue"
-import { computed, ref, watch } from "vue"
+import { defineComponentHandlers } from '@sectile/opus'
+import { Pause, Play, Printer } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
 
 const jobs = [
-  { id: "PR-241", title: "밤의 정원 공연 포스터", paper: "A3 미색지 160 g/m²", ink: "네이비 / 라임", total: 96 },
-  { id: "PR-242", title: "모루 아트홀 좌석 안내", paper: "A4 백색지 120 g/m²", ink: "블랙", total: 32 },
-  { id: "PR-243", title: "온유 쇼룸 엽서", paper: "A5 미색지 200 g/m²", ink: "버건디 / 블랙", total: 64 },
-  { id: "PR-240", title: "11월 상영 일정표", paper: "A4 백색지 120 g/m²", ink: "블랙", total: 48 },
+  { id: 'PR-241', title: '밤의 정원 공연 포스터', paper: 'A3 미색지 160 g/m²', ink: '네이비 / 라임', total: 96 },
+  { id: 'PR-242', title: '모루 아트홀 좌석 안내', paper: 'A4 백색지 120 g/m²', ink: '블랙', total: 32 },
+  { id: 'PR-243', title: '온유 쇼룸 엽서', paper: 'A5 미색지 200 g/m²', ink: '버건디 / 블랙', total: 64 },
+  { id: 'PR-240', title: '11월 상영 일정표', paper: 'A4 백색지 120 g/m²', ink: '블랙', total: 48 },
 ]
 const jobsById = new Map(jobs.map(job => [job.id, job]))
-const queue = ref<readonly string[]>(["PR-241", "PR-242", "PR-243"])
-const done = ref(["PR-240"])
+const queue = ref<readonly string[]>(['PR-241', 'PR-242', 'PR-243'])
+const done = ref(['PR-240'])
 const activeId = ref<string>()
 const running = ref(false)
 const printed = ref(0)
-const current = computed(() => jobsById.get(activeId.value ?? queue.value[0] ?? ""))
-const phase = computed(() => running.value ? "인쇄 중" : activeId.value ? "일시 정지" : "대기")
+const current = computed(() => jobsById.get(activeId.value ?? queue.value[0] ?? ''))
+const phase = computed(() => running.value ? '인쇄 중' : activeId.value ? '일시 정지' : '대기')
 
 watch(running, (working, _, onCleanup) => {
   if (!working) return
@@ -31,9 +31,9 @@ watch(running, (working, _, onCleanup) => {
     printed.value = 0
   }, 450)
   onCleanup(() => clearInterval(timer))
-}, { flush: "sync" })
+}, { flush: 'sync' })
 
-const togglePrintingHandlers = defineComponentHandlers("Button", {
+const togglePrintingHandlers = defineComponentHandlers('Button', {
   click() {
     if (running.value) {
       running.value = false

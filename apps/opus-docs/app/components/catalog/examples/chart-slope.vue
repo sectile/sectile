@@ -1,18 +1,18 @@
 <script setup lang="ts">
 
 const timings = [
-  { id: "web", label: "웹", before: 68, after: 48 },
-  { id: "mobile", label: "모바일", before: 46, after: 59 },
-  { id: "api", label: "API", before: 33, after: 26 },
-];
+  { id: 'web', label: '웹', before: 68, after: 48 },
+  { id: 'mobile', label: '모바일', before: 46, after: 59 },
+  { id: 'api', label: 'API', before: 33, after: 26 },
+]
 const series = timings.map(({ id, label, before, after }) => ({
   id,
   label,
   points: [
-    { id: `${id}-before`, phase: "개선 전", time: before },
-    { id: `${id}-after`, phase: "개선 후", time: after },
+    { id: `${id}-before`, phase: '개선 전', time: before },
+    { id: `${id}-after`, phase: '개선 후', time: after },
   ],
-}));
+}))
 </script>
 
 <template>

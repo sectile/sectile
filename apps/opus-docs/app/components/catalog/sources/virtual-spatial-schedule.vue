@@ -1,24 +1,24 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { CalendarClock } from "@lucide/vue";
+import { computed } from 'vue'
+import { CalendarClock } from '@lucide/vue'
 
-const delayed = defineModel<boolean>("delayed", { default: false });
+const delayed = defineModel<boolean>('delayed', { default: false })
 
-const tracks = ["정기 백업", "품질 검사", "스테이징 배포", "데이터 검증"];
+const tracks = ['정기 백업', '품질 검사', '스테이징 배포', '데이터 검증']
 
 const jobs = Array.from({ length: 128 }, (_, index) => ({
   id: index + 1, label: tracks[index % 4]!, lane: index % 4,
   start: 10 + Math.floor(index / 4) * 160 + (index % 4) * 16,
   duration: 94 + index % 4 * 12,
-}));
+}))
 
 const rect = computed(() => {
-  const shift = delayed.value ? 88 : 0;
+  const shift = delayed.value ? 88 : 0
   return (job: typeof jobs[number]) => ({
     x: job.start + (job.lane === 1 ? shift : 0), y: 10 + job.lane * 63,
     width: job.duration, height: 51,
-  });
-});
+  })
+})
 </script>
 
 <template>

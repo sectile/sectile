@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Keyboard } from "@lucide/vue";
+import { Keyboard } from '@lucide/vue'
 </script>
 
 <template>

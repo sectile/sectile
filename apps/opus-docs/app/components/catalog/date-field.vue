@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./sources/date-field.vue";
+import { ref } from 'vue'
+import Example from './sources/date-field.vue'
 
-const readonly = ref(false);
+const readonly = ref(false)
 </script>
 
 <template>

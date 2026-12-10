@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { FileText, FolderOpen, History } from "@lucide/vue";
-import type { CommandPaletteGroup, CommandPaletteItem } from "@sectile/opus";
+import { FileText, FolderOpen, History } from '@lucide/vue'
+import type { CommandPaletteGroup, CommandPaletteItem } from '@sectile/opus'
 
 const groups: readonly CommandPaletteGroup<CommandPaletteItem>[] = [{
-  id: "documents",
-  label: "빠른 명령",
+  id: 'documents',
+  label: '빠른 명령',
   items: [
-    { id: "open", label: "프로젝트 열기", icon: FolderOpen },
-    { id: "draft", label: "새 문서 만들기", icon: FileText },
-    { id: "history", label: "최근 변경 보기", icon: History },
+    { id: 'open', label: '프로젝트 열기', icon: FolderOpen },
+    { id: 'draft', label: '새 문서 만들기', icon: FileText },
+    { id: 'history', label: '최근 변경 보기', icon: History },
   ],
-}];
+}]
 </script>
 
 <template>

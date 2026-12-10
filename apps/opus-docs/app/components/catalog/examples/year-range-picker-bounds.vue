@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { type DateValue } from "@sectile/opus";
-import { ref } from "vue";
+import { type DateValue } from '@sectile/opus'
+import { ref } from 'vue'
 
-const min = { year: 2025, month: 1, day: 1 };
-const max = { year: 2030, month: 12, day: 31 };
-const range = ref<{ start: DateValue; end: DateValue } | null>(null);
+const min = { year: 2025, month: 1, day: 1 }
+const max = { year: 2030, month: 12, day: 31 }
+const range = ref<{ start: DateValue; end: DateValue } | null>(null)
 </script>
 
 <template>

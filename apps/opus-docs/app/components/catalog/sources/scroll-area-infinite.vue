@@ -1,77 +1,77 @@
 <script lang="ts">
 const actions = [
-  { title: "검토 요청", detail: "초안을 공유하고 의견을 요청했습니다." },
-  { title: "일정 변경", detail: "다음 점검 시간을 팀 일정에 반영했습니다." },
-  { title: "자료 첨부", detail: "검토할 자료를 작업 기록에 연결했습니다." },
-  { title: "검토 완료", detail: "수정 사항을 확인하고 검토를 완료했습니다." },
-  { title: "작업 배정", detail: "후속 작업을 담당자에게 배정했습니다." },
-  { title: "회의 기록", detail: "논의한 안건과 결정 사항을 추가했습니다." },
-];
+  { title: '검토 요청', detail: '초안을 공유하고 의견을 요청했습니다.' },
+  { title: '일정 변경', detail: '다음 점검 시간을 팀 일정에 반영했습니다.' },
+  { title: '자료 첨부', detail: '검토할 자료를 작업 기록에 연결했습니다.' },
+  { title: '검토 완료', detail: '수정 사항을 확인하고 검토를 완료했습니다.' },
+  { title: '작업 배정', detail: '후속 작업을 담당자에게 배정했습니다.' },
+  { title: '회의 기록', detail: '논의한 안건과 결정 사항을 추가했습니다.' },
+]
 
-const projects = ["11월 정산", "신제품 촬영", "예약 화면 개선", "디자인 시스템", "물류 운영", "고객 지원"];
+const projects = ['11월 정산', '신제품 촬영', '예약 화면 개선', '디자인 시스템', '물류 운영', '고객 지원']
 
-const people = ["정지우", "이서준", "김민지", "박다현", "최유진"];
+const people = ['정지우', '이서준', '김민지', '박다현', '최유진']
 
-const formatter = new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" });
+const formatter = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Seoul' })
 
-export const pageSize = 24;
-export const activityCount = 240;
+export const pageSize = 24
+export const activityCount = 240
 
 export function activityPage(offset: number) {
   return Array.from({ length: Math.max(0, Math.min(pageSize, activityCount - offset)) }, (_, item) => {
-    const index = offset + item;
-    const action = actions[index % actions.length]!;
-    const project = projects[Math.floor(index / actions.length) % projects.length]!;
-    const person = people[index % people.length]!;
-    const time = new Date(Date.UTC(2026, 10, 22, 7) - index * 37 * 60_000);
-    return { ...action, project, person, time: time.toISOString(), date: formatter.format(time) };
-  });
+    const index = offset + item
+    const action = actions[index % actions.length]!
+    const project = projects[Math.floor(index / actions.length) % projects.length]!
+    const person = people[index % people.length]!
+    const time = new Date(Date.UTC(2026, 10, 22, 7) - index * 37 * 60_000)
+    return { ...action, project, person, time: time.toISOString(), date: formatter.format(time) }
+  })
 }
 
-export type ActivityStatus = "idle" | "loading" | "failed";
+export type ActivityStatus = 'idle' | 'loading' | 'failed'
 </script>
 
 <script setup lang="ts">
-import { useInfiniteScroll, useScrollArea } from "@sectile/opus";
-import { computed, shallowRef } from "vue";
+import { useInfiniteScroll, useScrollArea } from '@sectile/opus'
+import { computed, shallowRef } from 'vue'
 
-type Activity = ReturnType<typeof activityPage>[number];
+type Activity = ReturnType<typeof activityPage>[number]
 
 const { auto = true, readActivities = activityPage } = defineProps<{
-  auto?: boolean;
-  readActivities?: (offset: number, signal: AbortSignal) => readonly Activity[] | Promise<readonly Activity[]>;
-}>();
+  auto?: boolean
+  readActivities?: (offset: number, signal: AbortSignal) => readonly Activity[] | Promise<readonly Activity[]>
+}>()
 
-const displayed = defineModel<number>("displayed", { default: pageSize });
+const displayed = defineModel<number>('displayed', { default: pageSize })
 
-const status = defineModel<ActivityStatus>("status", { default: "idle" });
+const status = defineModel<ActivityStatus>('status', { default: 'idle' })
 
-const history = shallowRef<readonly Activity[]>(activityPage(0));
+const history = shallowRef<readonly Activity[]>(activityPage(0))
 
-const hasMore = computed(() => history.value.length < activityCount);
+const hasMore = computed(() => history.value.length < activityCount)
 
-const viewport = shallowRef<HTMLDivElement | null>(null);
+const viewport = shallowRef<HTMLDivElement | null>(null)
 
-const content = shallowRef<HTMLElement | null>(null);
+const content = shallowRef<HTMLElement | null>(null)
 
-const scroll = useScrollArea(viewport, { content });
+const scroll = useScrollArea(viewport, { content })
 
 const { loading, failure, canLoadMore, loadMore } = useInfiniteScroll(scroll, {
   auto: () => auto,
   hasMore,
   distance: 24,
-  onLoadStatusChange({ current }) { status.value = current; },
+  onLoadStatusChange({ current }) { status.value = current },
   source: {
     async read(_, { signal }) {
-      const page = await readActivities(history.value.length, signal);
-      signal.throwIfAborted();
-      history.value = [...history.value, ...page];
-      displayed.value = history.value.length;
+      const page = await readActivities(history.value.length, signal)
+      signal.throwIfAborted()
+      history.value = [...history.value, ...page]
+      displayed.value = history.value.length
     },
   },
-});
+})
 
-const { state } = scroll;
+const { state } = scroll
 </script>
 
 <template>

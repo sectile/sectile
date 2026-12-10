@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/reorder-multiple.vue";
+import { ref } from 'vue'
+import Example from '../sources/reorder-multiple.vue'
 
-const selected = ref<readonly string[]>([]);
+const selected = ref<readonly string[]>([])
 </script>
 
 <template>

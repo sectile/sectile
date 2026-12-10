@@ -1,88 +1,88 @@
 <script setup lang="ts">
-import { ArrowRight, Check, Plus, Search, UserRound } from "@lucide/vue";
-import { computed, ref } from "vue";
-import ButtonUsageDemo from "./ButtonUsageDemo.vue";
-import source from "./ButtonUsageDemo.vue?example-code&raw";
+import { ArrowRight, Check, Plus, Search, UserRound } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import ButtonUsageDemo from './ButtonUsageDemo.vue'
+import source from './ButtonUsageDemo.vue?example-code&raw'
 
 const topics = {
   label: {
-    id: "button-label",
-    title: "라벨",
-    description: "기본 슬롯에 동작을 설명하는 텍스트를 넣습니다.",
+    id: 'button-label',
+    title: '라벨',
+    description: '기본 슬롯에 동작을 설명하는 텍스트를 넣습니다.',
   },
   appearance: {
-    id: "button-variant",
-    title: "강조 수준 바꾸기",
-    description: "variant로 버튼의 채움, 테두리, 배경을 비교합니다.",
+    id: 'button-variant',
+    title: '강조 수준 바꾸기',
+    description: 'variant로 버튼의 채움, 테두리, 배경을 비교합니다.',
   },
   size: {
-    id: "button-size",
-    title: "크기",
-    description: "`size`로 높이와 내부 여백을 조절합니다. 기본값은 `md`입니다.",
+    id: 'button-size',
+    title: '크기',
+    description: '`size`로 높이와 내부 여백을 조절합니다. 기본값은 `md`입니다.',
   },
   icons: {
-    id: "button-leading-icon",
-    title: "앞과 뒤에 아이콘 배치",
-    description: "icon으로 라벨 앞, trailing-icon으로 라벨 뒤에 아이콘을 배치합니다. 두 위치를 함께 사용할 수도 있습니다.",
+    id: 'button-leading-icon',
+    title: '앞과 뒤에 아이콘 배치',
+    description: 'icon으로 라벨 앞, trailing-icon으로 라벨 뒤에 아이콘을 배치합니다. 두 위치를 함께 사용할 수도 있습니다.',
   },
   loading: {
-    id: "button-loading",
-    title: "로딩",
-    description: "loading을 켜면 버튼 크기를 유지하면서 라벨과 아이콘 자리에 가운데 진행 표시를 띄웁니다.",
+    id: 'button-loading',
+    title: '로딩',
+    description: 'loading을 켜면 버튼 크기를 유지하면서 라벨과 아이콘 자리에 가운데 진행 표시를 띄웁니다.',
   },
   disabled: {
-    id: "button-disabled",
-    title: "비활성",
-    description: "disabled는 버튼이 활성화되지 않도록 하고 키보드 탭 순서에서도 제외합니다.",
+    id: 'button-disabled',
+    title: '비활성',
+    description: 'disabled는 버튼이 활성화되지 않도록 하고 키보드 탭 순서에서도 제외합니다.',
   },
-} as const;
+} as const
 
-const props = defineProps<{ topic: keyof typeof topics }>();
-const topic = computed(() => topics[props.topic]);
-const sizes = ["sm", "md", "lg"] as const;
-const variants = ["solid", "soft", "outline", "ghost"] as const;
-const sizeOptions = sizes.map(value => ({ value, label: value }));
-const variantOptions = variants.map(value => ({ value, label: value }));
-const icons = { Plus, ArrowRight, Check, Search, UserRound };
+const props = defineProps<{ topic: keyof typeof topics }>()
+const topic = computed(() => topics[props.topic])
+const sizes = ['sm', 'md', 'lg'] as const
+const variants = ['solid', 'soft', 'outline', 'ghost'] as const
+const sizeOptions = sizes.map(value => ({ value, label: value }))
+const variantOptions = variants.map(value => ({ value, label: value }))
+const icons = { Plus, ArrowRight, Check, Search, UserRound }
 const iconOptions = [
-  { value: "none", label: "없음" },
-  { value: "Plus", label: "추가" },
-  { value: "ArrowRight", label: "화살표" },
-  { value: "Check", label: "완료" },
-  { value: "Search", label: "검색" },
-  { value: "UserRound", label: "사용자" },
-];
+  { value: 'none', label: '없음' },
+  { value: 'Plus', label: '추가' },
+  { value: 'ArrowRight', label: '화살표' },
+  { value: 'Check', label: '완료' },
+  { value: 'Search', label: '검색' },
+  { value: 'UserRound', label: '사용자' },
+]
 
-const label = ref("문서 저장");
-const size = ref<string | null>("md");
-const variant = ref<string | null>("solid");
-const leading = ref<string | null>("Plus");
-const trailing = ref<string | null>("none");
-const loading = ref(true);
-const disabled = ref(true);
+const label = ref('문서 저장')
+const size = ref<string | null>('md')
+const variant = ref<string | null>('solid')
+const leading = ref<string | null>('Plus')
+const trailing = ref<string | null>('none')
+const loading = ref(true)
+const disabled = ref(true)
 
 function iconName(value: string | null) {
-  return Object.keys(icons).find(name => name === value) as keyof typeof icons | undefined;
+  return Object.keys(icons).find(name => name === value) as keyof typeof icons | undefined
 }
 
-const leadingIcon = computed(() => props.topic === "icons" ? iconName(leading.value) : undefined);
-const trailingIcon = computed(() => props.topic === "icons" ? iconName(trailing.value) : undefined);
+const leadingIcon = computed(() => props.topic === 'icons' ? iconName(leading.value) : undefined)
+const trailingIcon = computed(() => props.topic === 'icons' ? iconName(trailing.value) : undefined)
 const buttonLabel = computed(() => {
-  if (props.topic === "label") return label.value.trim() || "문서 저장";
-  if (props.topic === "icons") return "새 문서";
-  return "저장";
-});
+  if (props.topic === 'label') return label.value.trim() || '문서 저장'
+  if (props.topic === 'icons') return '새 문서'
+  return '저장'
+})
 const attributes = computed(() => ({
-  variant: props.topic === "appearance" ? variants.find(value => value === variant.value) : undefined,
-  size: props.topic === "size" ? sizes.find(value => value === size.value) : undefined,
-  loading: (props.topic === "loading" && loading.value) || undefined,
-  disabled: (props.topic === "disabled" && disabled.value) || undefined,
-}));
+  variant: props.topic === 'appearance' ? variants.find(value => value === variant.value) : undefined,
+  size: props.topic === 'size' ? sizes.find(value => value === size.value) : undefined,
+  loading: (props.topic === 'loading' && loading.value) || undefined,
+  disabled: (props.topic === 'disabled' && disabled.value) || undefined,
+}))
 const options = computed(() => ({
   ...attributes.value,
   icon: leadingIcon.value ? icons[leadingIcon.value] : undefined,
   trailingIcon: trailingIcon.value ? icons[trailingIcon.value] : undefined,
-}));
+}))
 </script>
 
 <template>

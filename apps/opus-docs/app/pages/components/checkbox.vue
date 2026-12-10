@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import CheckboxIconExample from "~/components/examples/CheckboxIconExample.vue";
-import iconSource from "~/components/examples/CheckboxIconExample.vue?example-code&raw";
-import CheckboxIndicatorExample from "~/components/examples/CheckboxIndicatorExample.vue";
-import CheckboxIndicatorExampleSource from "~/components/examples/CheckboxIndicatorExample.vue?example-code&raw";
-import CheckboxExample from "~/components/examples/CheckboxExample.vue";
-import CheckboxSelectAllExample from "~/components/examples/CheckboxSelectAllExample.vue";
-import selectAllSource from "~/components/examples/CheckboxSelectAllExample.vue?example-code&raw";
-import CheckboxIndeterminateExample from "~/components/examples/CheckboxIndeterminateExample.vue";
-import CheckboxFormExample from "~/components/form/CheckboxFormExample.vue";
-import formSource from "~/components/form/CheckboxFormExampleDemo.vue?example-code&raw";
+import CheckboxIconExample from '~/components/examples/CheckboxIconExample.vue'
+import iconSource from '~/components/examples/CheckboxIconExample.vue?example-code&raw'
+import CheckboxIndicatorExample from '~/components/examples/CheckboxIndicatorExample.vue'
+import CheckboxIndicatorExampleSource from '~/components/examples/CheckboxIndicatorExample.vue?example-code&raw'
+import CheckboxExample from '~/components/examples/CheckboxExample.vue'
+import CheckboxSelectAllExample from '~/components/examples/CheckboxSelectAllExample.vue'
+import selectAllSource from '~/components/examples/CheckboxSelectAllExample.vue?example-code&raw'
+import CheckboxIndeterminateExample from '~/components/examples/CheckboxIndeterminateExample.vue'
+import CheckboxFormExample from '~/components/form/CheckboxFormExample.vue'
+import formSource from '~/components/form/CheckboxFormExampleDemo.vue?example-code&raw'
 
 definePageMeta({
-  title: "Checkbox",
-  description: "독립 항목을 선택하거나, 일부만 선택된 상태를 표시합니다.",
-});
+  title: 'Checkbox',
+  description: '독립 항목을 선택하거나, 일부만 선택된 상태를 표시합니다.',
+})
 </script>
 
 <template>

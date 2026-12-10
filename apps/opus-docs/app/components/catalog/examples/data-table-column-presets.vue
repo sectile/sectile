@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/data-table-column-presets.vue";
+import { ref } from 'vue'
+import Example from '../sources/data-table-column-presets.vue'
 
 const views = [
-  { value: "packing", label: "출고 준비" },
-  { value: "tracking", label: "배송 추적" },
-];
+  { value: 'packing', label: '출고 준비' },
+  { value: 'tracking', label: '배송 추적' },
+]
 
-const view = ref("packing");
+const view = ref('packing')
 </script>
 
 <template>

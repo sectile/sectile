@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
-import Example from "../sources/file-input-clear.vue";
+import { shallowRef } from 'vue'
+import Example from '../sources/file-input-clear.vue'
 
-const attachment = shallowRef<InstanceType<typeof import("#components").UIFileInput> | null>(null);
+const attachment = shallowRef<InstanceType<typeof import('#components').UIFileInput> | null>(null)
 
-const sample = new File(["신규 문서 검토"], "검토 메모.txt", { type: "text/plain" });
+const sample = new File(['신규 문서 검토'], '검토 메모.txt', { type: 'text/plain' })
 </script>
 
 <template>

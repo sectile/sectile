@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
 const durations: Record<string, number> = {
-  "서비스 소개": 5,
-  "신기능 시연": 15,
-  "고객 사례 발표": 10,
-  "질의응답": 15,
-};
-const items = ref<readonly string[]>(Object.keys(durations));
+  '서비스 소개': 5,
+  '신기능 시연': 15,
+  '고객 사례 발표': 10,
+  '질의응답': 15,
+}
+const items = ref<readonly string[]>(Object.keys(durations))
 </script>
 
 <template>

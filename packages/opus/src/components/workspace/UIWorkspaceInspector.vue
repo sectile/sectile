@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { VNodeChild } from "vue"
-import UIScrollArea from "../scroll/UIScrollArea.vue"
+import type { VNodeChild } from 'vue'
+import UIScrollArea from '../scroll/UIScrollArea.vue'
 
 defineProps<{ title: string }>()
 defineSlots<{ header?(): VNodeChild; default(): VNodeChild }>()

@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import type { IntervalActionTrigger } from "@sectile/opus";
+import type { IntervalActionTrigger } from '@sectile/opus'
 
-defineProps<{ paused?: boolean; disabled?: boolean }>();
-const lastTrigger = defineModel<IntervalActionTrigger>();
-const shipmentStatus = defineModel<string>("shipmentStatus", { default: "집화 대기" });
-const shipmentStatuses = ["집화 대기", "집화 완료", "배송 중", "배송 완료"];
+defineProps<{ paused?: boolean; disabled?: boolean }>()
+const lastTrigger = defineModel<IntervalActionTrigger>()
+const shipmentStatus = defineModel<string>('shipmentStatus', { default: '집화 대기' })
+const shipmentStatuses = ['집화 대기', '집화 완료', '배송 중', '배송 완료']
 
 function lookup(trigger: IntervalActionTrigger) {
-  const next = shipmentStatuses[shipmentStatuses.indexOf(shipmentStatus.value) + 1];
-  if (next) shipmentStatus.value = next;
-  lastTrigger.value = trigger;
+  const next = shipmentStatuses[shipmentStatuses.indexOf(shipmentStatus.value) + 1]
+  if (next) shipmentStatus.value = next
+  lastTrigger.value = trigger
 }
 </script>
 

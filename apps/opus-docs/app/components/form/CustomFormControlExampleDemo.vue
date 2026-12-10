@@ -1,42 +1,42 @@
 <script setup lang="ts">
-import { defineFormHandlers, defineStyleRecipe } from "@sectile/opus";
-import { ref } from "vue";
+import { defineFormHandlers, defineStyleRecipe } from '@sectile/opus'
+import { ref } from 'vue'
 
-const initial = "OPS-2026";
+const initial = 'OPS-2026'
 
-const reference = ref(initial);
+const reference = ref(initial)
 
-const readonly = defineModel<boolean>("readonly", { default: false });
+const readonly = defineModel<boolean>('readonly', { default: false })
 
-const disabled = defineModel<boolean>("disabled", { default: false });
+const disabled = defineModel<boolean>('disabled', { default: false })
 
-const message = defineModel<string>("message", { default: "" });
+const message = defineModel<string>('message', { default: '' })
 
 const referenceInput = defineStyleRecipe({
-  slots: { root: { role: "field", slot: "root" } },
-  variants: { layout: { input: { root: { layout: "input" } } } },
-  defaults: { layout: "input" },
-})().root;
+  slots: { root: { role: 'field', slot: 'root' } },
+  variants: { layout: { input: { root: { layout: 'input' } } } },
+  defaults: { layout: 'input' },
+})().root
 
 function updateReference(event: Event) {
-  if (event instanceof InputEvent && event.isComposing) return;
-  if (event.currentTarget instanceof HTMLInputElement) reference.value = event.currentTarget.value;
+  if (event instanceof InputEvent && event.isComposing) return
+  if (event.currentTarget instanceof HTMLInputElement) reference.value = event.currentTarget.value
 }
 
 function resetReference() {
-  reference.value = initial;
+  reference.value = initial
 }
 
 const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
-    message.value = typeof values.reference === "string" ? `참조 번호 ${values.reference} 제출 완료` : "제출된 참조 번호 없음";
+    message.value = typeof values.reference === 'string' ? `참조 번호 ${values.reference} 제출 완료` : '제출된 참조 번호 없음'
   },
   events: {
     reset() {
-      message.value = "";
+      message.value = ''
     },
   },
-});
+})
 </script>
 
 <template>

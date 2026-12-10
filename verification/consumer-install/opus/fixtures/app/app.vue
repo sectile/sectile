@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const { state } = useScrollArea(null);
-const saves = ref(0);
-const handlers = defineComponentHandlers("Button", {
+const { state } = useScrollArea(null)
+const saves = ref(0)
+const handlers = defineComponentHandlers('Button', {
   click() {
-    saves.value++;
+    saves.value++
   },
-});
+})
 </script>
 
 <template>

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { rm } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { compactJavaScript } from './compact-javascript.mjs';
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { compactJavaScript } from './compact-javascript.mjs'
 
 /**
  * Keep language, environment and input policy in the package's TypeScript project.
@@ -14,19 +14,19 @@ import { compactJavaScript } from './compact-javascript.mjs';
  * compiles JavaScript and CSS, and `vue-tsc` emits the declarations.
  */
 export function packageBuildCommand(packageRoot, mode = 'production') {
-  assert.ok(mode === 'production' || mode === 'verification', `Unknown build mode: ${mode}`);
-  const cwd = resolve(packageRoot);
-  const manifest = JSON.parse(readFileSync(resolve(cwd, 'package.json'), 'utf8'));
-  assert.ok(manifest.devDependencies?.['@sectile/tooling'], 'Build from a package that declares @sectile/tooling.');
-  const production = mode === 'production';
-  const sfc = existsSync(resolve(cwd, 'vite.config.ts'));
-  assert.ok(production || !sfc, 'Single-file component packages build production output only.');
+  assert.ok(mode === 'production' || mode === 'verification', `Unknown build mode: ${mode}`)
+  const cwd = resolve(packageRoot)
+  const manifest = JSON.parse(readFileSync(resolve(cwd, 'package.json'), 'utf8'))
+  assert.ok(manifest.devDependencies?.['@sectile/tooling'], 'Build from a package that declares @sectile/tooling.')
+  const production = mode === 'production'
+  const sfc = existsSync(resolve(cwd, 'vite.config.ts'))
+  assert.ok(production || !sfc, 'Single-file component packages build production output only.')
   const project = production && existsSync(resolve(cwd, 'tsconfig.build.json'))
-    ? 'tsconfig.build.json' : 'tsconfig.json';
-  assert.ok(existsSync(resolve(cwd, project)), `Missing package project: ${project}`);
-  const require = createRequire(resolve(cwd, 'package.json'));
-  const compiler = sfc ? packageBin(require, 'vue-tsc', 'vue-tsc') : packageBin(require, 'typescript', 'tsc');
-  const output = production ? 'dist' : '.verification-dist';
+    ? 'tsconfig.build.json' : 'tsconfig.json'
+  assert.ok(existsSync(resolve(cwd, project)), `Missing package project: ${project}`)
+  const require = createRequire(resolve(cwd, 'package.json'))
+  const compiler = sfc ? packageBin(require, 'vue-tsc', 'vue-tsc') : packageBin(require, 'typescript', 'tsc')
+  const output = production ? 'dist' : '.verification-dist'
   const args = [
     compiler, '--project', project,
     '--noEmit', 'false', '--noEmitOnError', 'true',
@@ -38,21 +38,21 @@ export function packageBuildCommand(packageRoot, mode = 'production') {
     ...(sfc ? [] : ['--sourceMap', String(production), '--inlineSourceMap', 'false', '--inlineSources', 'false']),
     '--newLine', 'lf', '--pretty', 'false',
     ...(production ? [] : ['--isolatedDeclarations', 'false']),
-  ];
-  return { cwd, args, output: resolve(cwd, output), production, vite: sfc ? require.resolve('vite') : undefined };
+  ]
+  return { cwd, args, output: resolve(cwd, output), production, vite: sfc ? require.resolve('vite') : undefined }
 }
 
 function packageBin(require, name, bin) {
-  const manifestPath = require.resolve(`${name}/package.json`);
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  const path = typeof manifest.bin === 'string' ? manifest.bin : manifest.bin?.[bin];
-  assert.equal(typeof path, 'string', `${name} must expose its ${bin} CLI.`);
-  return resolve(dirname(manifestPath), path);
+  const manifestPath = require.resolve(`${name}/package.json`)
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  const path = typeof manifest.bin === 'string' ? manifest.bin : manifest.bin?.[bin]
+  assert.equal(typeof path, 'string', `${name} must expose its ${bin} CLI.`)
+  return resolve(dirname(manifestPath), path)
 }
 
 /** Run the package's Vite config with the published output policy fixed here. */
 async function buildWithVite(command) {
-  const { build } = await import(pathToFileURL(command.vite).href);
+  const { build } = await import(pathToFileURL(command.vite).href)
   await build({
     root: command.cwd,
     configFile: resolve(command.cwd, 'vite.config.ts'),
@@ -74,35 +74,35 @@ async function buildWithVite(command) {
         },
       },
     },
-  });
+  })
 }
 
 export function readBuildConfig(packageRoot, mode) {
-  const command = packageBuildCommand(packageRoot, mode);
+  const command = packageBuildCommand(packageRoot, mode)
   const result = spawnSync(process.execPath, [...command.args, '--showConfig'], {
     cwd: command.cwd, encoding: 'utf8',
-  });
-  if (result.error) throw result.error;
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  return JSON.parse(result.stdout);
+  })
+  if (result.error) throw result.error
+  assert.equal(result.status, 0, result.stdout + result.stderr)
+  return JSON.parse(result.stdout)
 }
 
 async function main() {
-  const [mode = 'production', ...options] = process.argv.slice(2);
+  const [mode = 'production', ...options] = process.argv.slice(2)
   assert.ok(options.length === 0 || (options.length === 1 && options[0] === '--show-config'),
-    'Usage: build.mjs [production|verification] [--show-config]');
-  const command = packageBuildCommand(process.cwd(), mode);
+    'Usage: build.mjs [production|verification] [--show-config]')
+  const command = packageBuildCommand(process.cwd(), mode)
   if (options[0] === '--show-config') {
-    console.log(JSON.stringify(readBuildConfig(command.cwd, mode), null, 2));
-    return;
+    console.log(JSON.stringify(readBuildConfig(command.cwd, mode), null, 2))
+    return
   }
-  await rm(command.output, { recursive: true, force: true });
-  if (command.vite) await buildWithVite(command);
-  const result = spawnSync(process.execPath, command.args, { cwd: command.cwd, stdio: 'inherit' });
-  if (result.error) throw result.error;
-  if (result.status !== 0) { process.exitCode = result.status ?? 1; return; }
-  if (command.production) await compactJavaScript(command.output, { allowUnmapped: command.vite !== undefined });
+  await rm(command.output, { recursive: true, force: true })
+  if (command.vite) await buildWithVite(command)
+  const result = spawnSync(process.execPath, command.args, { cwd: command.cwd, stdio: 'inherit' })
+  if (result.error) throw result.error
+  if (result.status !== 0) { process.exitCode = result.status ?? 1; return }
+  if (command.production) await compactJavaScript(command.output, { allowUnmapped: command.vite !== undefined })
 }
 
 if (process.argv[1] && existsSync(process.argv[1])
-  && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) await main();
+  && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) await main()

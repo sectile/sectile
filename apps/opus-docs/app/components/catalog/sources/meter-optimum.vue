@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
-const outsideOptimum = defineModel<boolean>("outsideOptimum", { default: false });
+const outsideOptimum = defineModel<boolean>('outsideOptimum', { default: false })
 
-const value = computed(() => outsideOptimum.value ? 80 : 25);
+const value = computed(() => outsideOptimum.value ? 80 : 25)
 </script>
 
 <template>

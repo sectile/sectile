@@ -1,39 +1,39 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ChevronRight } from "@lucide/vue";
-import { reactive, ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ChevronRight } from '@lucide/vue'
+import { reactive, ref } from 'vue'
 
-const owner = defineModel<string>("owner", { default: "민지" });
+const owner = defineModel<string>('owner', { default: '민지' })
 
 const labels = reactive(new Map([
-  ["platform-name", "플랫폼"], ["platform-owner", "제품 팀"],
-  ["site-name", "웹사이트"],
-]));
+  ['platform-name', '플랫폼'], ['platform-owner', '제품 팀'],
+  ['site-name', '웹사이트'],
+]))
 
 function read(id: string) {
-  return id === "site-owner" ? owner.value : labels.get(id) ?? "";
+  return id === 'site-owner' ? owner.value : labels.get(id) ?? ''
 }
 
 function write(id: string, value: string) {
-  if (id === "site-owner") owner.value = value;
-  else labels.set(id, value);
+  if (id === 'site-owner') owner.value = value
+  else labels.set(id, value)
 }
 
 const rows = [
-  { id: "platform", parentID: null, cells: ["platform-name", "platform-owner"] },
-  { id: "site", parentID: "platform", cells: ["site-name", "site-owner"] },
-];
+  { id: 'platform', parentID: null, cells: ['platform-name', 'platform-owner'] },
+  { id: 'site', parentID: 'platform', cells: ['site-name', 'site-owner'] },
+]
 
-const highlighted = ref<string | null>("site-owner");
+const highlighted = ref<string | null>('site-owner')
 
-const editMode = ref<"navigation" | "editing">("navigation");
+const editMode = ref<'navigation' | 'editing'>('navigation')
 
-const editOwnerHandlers = defineComponentHandlers("TabularEditTrigger", {
+const editOwnerHandlers = defineComponentHandlers('TabularEditTrigger', {
   click() {
-    highlighted.value = "site-owner";
-    editMode.value = "editing";
+    highlighted.value = 'site-owner'
+    editMode.value = 'editing'
   },
-});
+})
 </script>
 
 <template>

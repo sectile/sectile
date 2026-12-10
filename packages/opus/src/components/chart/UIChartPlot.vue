@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import { ChartPlot, useChartContext } from "@sectile/vue/chart";
-import { computed } from "vue";
-import { chartAxisTitle } from "./chart-renderer";
+import { ChartPlot, useChartContext } from '@sectile/vue/chart'
+import { computed } from 'vue'
+import { chartAxisTitle } from './chart-renderer'
 
-const { controller, snapshot } = useChartContext();
-const definition = computed(() => snapshot.value ? controller.value?.getDefinition() : undefined);
+const { controller, snapshot } = useChartContext()
+const definition = computed(() => snapshot.value ? controller.value?.getDefinition() : undefined)
 const titles = computed(() => {
-  const axes = definition.value?.axes ?? [];
-  const title = (side: "x" | "left" | "right") => axes
-    .filter(axis => (axis.orientation === "x" ? "x" : axis.side ?? "left") === side)
+  const axes = definition.value?.axes ?? []
+  const title = (side: 'x' | 'left' | 'right') => axes
+    .filter(axis => (axis.orientation === 'x' ? 'x' : axis.side ?? 'left') === side)
     .map(axis => chartAxisTitle(axis.label, axis.unit))
     .filter(Boolean)
-    .join(" / ");
-  return { x: title("x"), left: title("left"), right: title("right") };
-});
+    .join(' / ')
+  return { x: title('x'), left: title('left'), right: title('right') }
+})
 </script>
 
 <template>

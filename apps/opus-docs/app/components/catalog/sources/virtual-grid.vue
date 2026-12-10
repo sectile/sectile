@@ -1,14 +1,14 @@
 <script lang="ts">
-export const itemCount = 1000;
+export const itemCount = 1000
 </script>
 
 <script setup lang="ts">
 const items = Array.from({ length: itemCount }, (_, index) => ({
   id: `tile-${index}`,
-  title: ["휴대용 조명", "유리 물병", "수납 바구니", "책상 매트", "종이 노트"][index % 5]!,
-  code: `SKU-${String(index + 1).padStart(4, "0")}`,
+  title: ['휴대용 조명', '유리 물병', '수납 바구니', '책상 매트', '종이 노트'][index % 5]!,
+  code: `SKU-${String(index + 1).padStart(4, '0')}`,
   quantity: 10 + (index * 41) % 180,
-}));
+}))
 </script>
 
 <template>

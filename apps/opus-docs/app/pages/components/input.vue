@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import InputLongValueExample from "~/components/examples/InputLongValueExample.vue";
-import InputLongValueExampleSource from "~/components/examples/InputLongValueExample.vue?example-code&raw";
-import InputExample from "~/components/examples/InputExample.vue";
-import InputLeadingExample from "~/components/examples/InputLeadingExample.vue";
-import inputLeadingSource from "~/components/examples/InputLeadingExample.vue?example-code&raw";
-import InputStatesExample from "~/components/examples/InputStatesExample.vue";
-import inputStatesExampleSource from "~/components/examples/InputStatesExample.vue?example-code&raw";
+import InputLongValueExample from '~/components/examples/InputLongValueExample.vue'
+import InputLongValueExampleSource from '~/components/examples/InputLongValueExample.vue?example-code&raw'
+import InputExample from '~/components/examples/InputExample.vue'
+import InputLeadingExample from '~/components/examples/InputLeadingExample.vue'
+import inputLeadingSource from '~/components/examples/InputLeadingExample.vue?example-code&raw'
+import InputStatesExample from '~/components/examples/InputStatesExample.vue'
+import inputStatesExampleSource from '~/components/examples/InputStatesExample.vue?example-code&raw'
 
 definePageMeta({
-  title: "Input",
-  description: "텍스트를 입력하고 읽기 전용이나 오류 상태를 표시합니다.",
-});
+  title: 'Input',
+  description: '텍스트를 입력하고 읽기 전용이나 오류 상태를 표시합니다.',
+})
 </script>
 
 <template>

@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { createChartData } from "@sectile/opus";
-import { computed } from "vue";
+import { createChartData } from '@sectile/opus'
+import { computed } from 'vue'
 
-const { step = 0 } = defineProps<{ step?: number }>();
-const prices: readonly (readonly [number, number, number, number])[] = [[100, 105, 98, 103], [103, 109, 101, 106], [106, 107, 100, 102], [102, 108, 100, 107]];
-const past = prices.map(([open, high, low, close], index) => ({ date: Date.UTC(2026, 7, 10 + index), open, high, low, close }));
-const active = [[108, 106, 107], [127, 106, 125], [127, 89, 94], [127, 85, 88], [130, 85, 123]] as const;
+const { step = 0 } = defineProps<{ step?: number }>()
+const prices: readonly (readonly [number, number, number, number])[] = [[100, 105, 98, 103], [103, 109, 101, 106], [106, 107, 100, 102], [102, 108, 100, 107]]
+const past = prices.map(([open, high, low, close], index) => ({ date: Date.UTC(2026, 7, 10 + index), open, high, low, close }))
+const active = [[108, 106, 107], [127, 106, 125], [127, 89, 94], [127, 85, 88], [130, 85, 123]] as const
 const chart = computed(() => {
-  const [high, low, close] = active[step]!;
-  return createChartData("candlestick", { data: [...past, { date: Date.UTC(2026, 7, 14), open: 107, high, low, close }] });
-});
+  const [high, low, close] = active[step]!
+  return createChartData('candlestick', { data: [...past, { date: Date.UTC(2026, 7, 14), open: 107, high, low, close }] })
+})
 </script>
 
 <template>

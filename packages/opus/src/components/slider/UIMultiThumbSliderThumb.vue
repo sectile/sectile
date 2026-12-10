@@ -3,23 +3,23 @@ import {
   MultiThumbSliderThumb,
   type MultiThumbSliderThumbProps,
   type MultiThumbSliderThumbSlotProps,
-} from "@sectile/vue/multi-thumb-slider";
-import { Primitive } from "@sectile/vue/primitive";
+} from '@sectile/vue/multi-thumb-slider'
+import { Primitive } from '@sectile/vue/primitive'
 
-defineProps<MultiThumbSliderThumbProps>();
+defineProps<MultiThumbSliderThumbProps>()
 defineSlots<{
-  default?(state: MultiThumbSliderThumbSlotProps): unknown;
-}>();
+  default?(state: MultiThumbSliderThumbSlotProps): unknown
+}>()
 
 function canSeparateAtEdge({ index, percentage, percentages }: MultiThumbSliderThumbSlotProps) {
   // At a shared endpoint, bring forward the thumb that can move back into the range.
   if (percentage === 100) {
-    return index === percentages.indexOf(100) && percentages.lastIndexOf(100) > index;
+    return index === percentages.indexOf(100) && percentages.lastIndexOf(100) > index
   }
   if (percentage === 0) {
-    return index === percentages.lastIndexOf(0) && percentages.indexOf(0) < index;
+    return index === percentages.lastIndexOf(0) && percentages.indexOf(0) < index
   }
-  return false;
+  return false
 }
 </script>
 

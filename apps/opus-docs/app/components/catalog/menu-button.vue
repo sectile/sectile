@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example from "./sources/menu-button.vue";
+import Example from './sources/menu-button.vue'
 </script>
 
 <template>

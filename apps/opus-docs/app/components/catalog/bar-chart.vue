@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import BarChartExample from "./sources/bar-chart.vue";
+import BarChartExample from './sources/bar-chart.vue'
 </script>
 
 <template>

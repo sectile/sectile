@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { computed, type Component } from "vue";
-import type { ArrangedCatalogSection } from "~/data/catalog-example-sections";
-import { catalogExampleSourcePath } from "~/data/catalog-example-paths";
+import { computed, type Component } from 'vue'
+import type { ArrangedCatalogSection } from '~/data/catalog-example-sections'
+import { catalogExampleSourcePath } from '~/data/catalog-example-paths'
 
 const { sections, wide } = defineProps<{
-  sections: readonly ArrangedCatalogSection[];
-  wide?: boolean;
-}>();
+  sections: readonly ArrangedCatalogSection[]
+  wide?: boolean
+}>()
 
-const previews = import.meta.glob<Component>("../catalog/examples/*.vue", { import: "default" });
-const sources = import.meta.glob<string | undefined>(["../catalog/examples/*.vue", "../catalog/sources/*.vue"], {
-  import: "default", query: "?example-code&raw",
-});
+const previews = import.meta.glob<Component>('../catalog/examples/*.vue', { import: 'default' })
+const sources = import.meta.glob<string | undefined>(['../catalog/examples/*.vue', '../catalog/sources/*.vue'], {
+  import: 'default', query: '?example-code&raw',
+})
 
 const chapters = computed(() => sections.map(section => ({
   ...section,
   examples: section.examples.map(example => {
-    const path = `../catalog/examples/${example.id}.vue`;
-    const sourcePath = `../catalog/${catalogExampleSourcePath(`examples/${example.id}.vue`, example.sourceFile)}`;
+    const path = `../catalog/examples/${example.id}.vue`
+    const sourcePath = `../catalog/${catalogExampleSourcePath(`examples/${example.id}.vue`, example.sourceFile)}`
     return { ...example, load: previews[path]!, presentation: {
       id: example.id,
       title: example.title,
@@ -25,9 +25,9 @@ const chapters = computed(() => sections.map(section => ({
       source: sources[sourcePath]!,
       wide,
       timeline: example.timeline,
-    } };
+    } }
   }),
-})));
+})))
 </script>
 
 <template>

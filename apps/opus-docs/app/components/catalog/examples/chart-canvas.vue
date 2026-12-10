@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
-import Example, { views } from "../sources/chart-canvas.vue";
+import { shallowRef } from 'vue'
+import Example, { views } from '../sources/chart-canvas.vue'
 
-const bitmapSizes = shallowRef<Partial<Record<number, string>>>({});
+const bitmapSizes = shallowRef<Partial<Record<number, string>>>({})
 </script>
 
 <template>

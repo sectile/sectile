@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { provideFormBoundary, provideFormControlReset } from "@sectile/vue/form-boundary";
+import { provideFormBoundary, provideFormControlReset } from '@sectile/vue/form-boundary'
 import {
   createStandardQuantityPolicies,
   QuantityFieldInput,
@@ -7,102 +7,102 @@ import {
   type QuantityFieldRootProps,
   type QuantityFieldRootSlotProps,
   type StandardQuantityUnitSystem,
-} from "@sectile/vue/quantity-field";
-import { computed, defineComponent, h, shallowRef, type Component } from "vue";
-import { omitComponentListeners } from "../../component.events";
-import UIFieldClear from "../clear/UIFieldClear.vue";
-import { useFieldClear } from "../clear/clearable";
-import { definedControlAttrs } from "../shared/control.attributes";
-import { controlRecipe, type ControlSize } from "../shared/control.style";
-import UISelect from "../select/UISelect.vue";
+} from '@sectile/vue/quantity-field'
+import { computed, defineComponent, h, shallowRef, type Component } from 'vue'
+import { omitComponentListeners } from '../../component.events'
+import UIFieldClear from '../clear/UIFieldClear.vue'
+import { useFieldClear } from '../clear/clearable'
+import { definedControlAttrs } from '../shared/control.attributes'
+import { controlRecipe, type ControlSize } from '../shared/control.style'
+import UISelect from '../select/UISelect.vue'
 
-defineOptions({ inheritAttrs: false });
+defineOptions({ inheritAttrs: false })
 
-type QuantityPolicies = QuantityFieldRootProps["policies"];
+type QuantityPolicies = QuantityFieldRootProps['policies']
 
-const props = withDefaults(defineProps<Omit<QuantityFieldRootProps, "policies"> & {
-  unit: string;
-  unitSystem?: StandardQuantityUnitSystem;
-  unitRegistry?: QuantityPolicies["registry"];
-  unitProfile?: QuantityPolicies["unitSystem"];
-  evaluate?: NonNullable<QuantityPolicies["evaluator"]>["evaluate"];
-  precision?: number;
-  rounding?: QuantityPolicies["rounding"];
-  min?: string;
-  max?: string;
-  id?: string;
-  name?: string;
-  form?: string;
-  required?: boolean;
-  placeholder?: string;
-  size?: ControlSize;
-  displayUnits?: readonly string[];
-}>(), { disabled: undefined, readonly: undefined, required: undefined });
+const props = withDefaults(defineProps<Omit<QuantityFieldRootProps, 'policies'> & {
+  unit: string
+  unitSystem?: StandardQuantityUnitSystem
+  unitRegistry?: QuantityPolicies['registry']
+  unitProfile?: QuantityPolicies['unitSystem']
+  evaluate?: NonNullable<QuantityPolicies['evaluator']>['evaluate']
+  precision?: number
+  rounding?: QuantityPolicies['rounding']
+  min?: string
+  max?: string
+  id?: string
+  name?: string
+  form?: string
+  required?: boolean
+  placeholder?: string
+  size?: ControlSize
+  displayUnits?: readonly string[]
+}>(), { disabled: undefined, readonly: undefined, required: undefined })
 
 const emit = defineEmits<{
-  "update:modelValue": [value: QuantityFieldRootSlotProps["value"]];
-  "update:displayUnit": [unit: string];
-  "commit": [context: { readonly value: QuantityFieldRootSlotProps["value"];
-    readonly detail: { readonly displayUnit: string; readonly expression: string } }];
-}>();
+  'update:modelValue': [value: QuantityFieldRootSlotProps['value']]
+  'update:displayUnit': [unit: string]
+  'commit': [context: { readonly value: QuantityFieldRootSlotProps['value']
+    readonly detail: { readonly displayUnit: string; readonly expression: string } }]
+}>()
 const slots = defineSlots<{
-  default?(state: QuantityFieldRootSlotProps): unknown;
-  unit?(state: { unit: string; symbol: string }): unknown;
-}>();
+  default?(state: QuantityFieldRootSlotProps): unknown
+  unit?(state: { unit: string; symbol: string }): unknown
+}>()
 
-const usesDefaultContent = computed(() => !slots.default && !props.asChild);
+const usesDefaultContent = computed(() => !slots.default && !props.asChild)
 const policies = computed<QuantityPolicies>(() => {
   const base = props.unitRegistry
     ? { registry: props.unitRegistry, canonicalUnit: props.unit }
-    : createStandardQuantityPolicies(props.unit, props.unitSystem);
+    : createStandardQuantityPolicies(props.unit, props.unitSystem)
   return {
     ...base,
     ...definedControlAttrs({
       unitSystem: props.unitProfile, evaluator: props.evaluate ? { evaluate: props.evaluate } : undefined, precision: props.precision,
       rounding: props.rounding, min: props.min, max: props.max,
     }),
-  };
-});
-const selectedDisplayUnit = shallowRef<string>();
+  }
+})
+const selectedDisplayUnit = shallowRef<string>()
 const resolvedDisplayUnit = computed(() => {
-  const { canonicalUnit, registry, unitSystem } = policies.value;
-  if (props.displayUnit !== undefined) return props.displayUnit;
-  const selected = selectedDisplayUnit.value;
-  if (selected !== undefined && registry.compatible(canonicalUnit, selected)) return selected;
-  return props.defaultDisplayUnit ?? unitSystem?.getDefaultUnit(canonicalUnit) ?? canonicalUnit;
-});
+  const { canonicalUnit, registry, unitSystem } = policies.value
+  if (props.displayUnit !== undefined) return props.displayUnit
+  const selected = selectedDisplayUnit.value
+  if (selected !== undefined && registry.compatible(canonicalUnit, selected)) return selected
+  return props.defaultDisplayUnit ?? unitSystem?.getDefaultUnit(canonicalUnit) ?? canonicalUnit
+})
 const unitOptions = computed(() => [...new Set([...(props.displayUnits ?? []), resolvedDisplayUnit.value])].flatMap((id) => {
-  const { canonicalUnit, registry } = policies.value;
-  const entry = registry.get(id);
+  const { canonicalUnit, registry } = policies.value
+  const entry = registry.get(id)
   return entry && registry.compatible(canonicalUnit, id)
     ? [{ value: id, label: entry.symbol }]
-    : [];
-}));
+    : []
+}))
 
-const clear = useFieldClear();
+const clear = useFieldClear()
 if (usesDefaultContent.value) {
   provideFormControlReset(() => {
-    clear?.reset?.();
-    selectedDisplayUnit.value = undefined;
-  });
+    clear?.reset?.()
+    selectedDisplayUnit.value = undefined
+  })
 }
 
 const DisplayUnitSelect = defineComponent({
   inheritAttrs: false,
   setup(_, { attrs }) {
-    provideFormBoundary();
-    return () => h(UISelect as Component, attrs);
+    provideFormBoundary()
+    return () => h(UISelect as Component, attrs)
   },
-}) as unknown as typeof UISelect;
+}) as unknown as typeof UISelect
 
 function updateUnit(value: string | null) {
-  if (value === null) return;
-  if (props.displayUnit === undefined) selectedDisplayUnit.value = value;
-  emit("update:displayUnit", value);
+  if (value === null) return
+  if (props.displayUnit === undefined) selectedDisplayUnit.value = value
+  emit('update:displayUnit', value)
 }
 
 function unitSymbol(unit: string) {
-  return policies.value.registry.get(unit)?.symbol ?? unit;
+  return policies.value.registry.get(unit)?.symbol ?? unit
 }
 </script>
 

@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { Pause, Play } from "@lucide/vue";
-import { CarouselPause, type CarouselPartProps } from "@sectile/vue/carousel";
-import { computed } from "vue";
-import UIIconButton from "../button/UIIconButton.vue";
-import { useLabelLanguage } from "../shared/control-labels";
+import { Pause, Play } from '@lucide/vue'
+import { CarouselPause, type CarouselPartProps } from '@sectile/vue/carousel'
+import { computed } from 'vue'
+import UIIconButton from '../button/UIIconButton.vue'
+import { useLabelLanguage } from '../shared/control-labels'
 
-const props = defineProps<CarouselPartProps>();
-const language = useLabelLanguage("ko");
+const props = defineProps<CarouselPartProps>()
+const language = useLabelLanguage('ko')
 const defaults = {
-  ko: { play: "자동 재생 시작", pause: "자동 재생 일시 정지" },
-  en: { play: "Start autoplay", pause: "Pause autoplay" },
-};
-const labels = computed(() => defaults[language.value]);
+  ko: { play: '자동 재생 시작', pause: '자동 재생 일시 정지' },
+  en: { play: 'Start autoplay', pause: 'Pause autoplay' },
+}
+const labels = computed(() => defaults[language.value])
 </script>
 
 <template>

@@ -1,33 +1,33 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import DescriptionListExample from "~/components/examples/DescriptionListExample.vue";
-import source from "~/components/examples/DescriptionListExample.vue?example-code&raw";
-import DescriptionListItemSlotsExample from "~/components/examples/DescriptionListItemSlotsExample.vue";
-import itemSlotsSource from "~/components/examples/DescriptionListItemSlotsExample.vue?example-code&raw";
-import DescriptionListSpacingExample from "~/components/examples/DescriptionListSpacingExample.vue";
-import spacingSource from "~/components/examples/DescriptionListSpacingExample.vue?example-code&raw";
-import DescriptionListColumnsExample from "~/components/examples/DescriptionListColumnsExample.vue";
-import columnsSource from "~/components/examples/DescriptionListColumnsExample.vue?example-code&raw";
+import { computed, ref } from 'vue'
+import DescriptionListExample from '~/components/examples/DescriptionListExample.vue'
+import source from '~/components/examples/DescriptionListExample.vue?example-code&raw'
+import DescriptionListItemSlotsExample from '~/components/examples/DescriptionListItemSlotsExample.vue'
+import itemSlotsSource from '~/components/examples/DescriptionListItemSlotsExample.vue?example-code&raw'
+import DescriptionListSpacingExample from '~/components/examples/DescriptionListSpacingExample.vue'
+import spacingSource from '~/components/examples/DescriptionListSpacingExample.vue?example-code&raw'
+import DescriptionListColumnsExample from '~/components/examples/DescriptionListColumnsExample.vue'
+import columnsSource from '~/components/examples/DescriptionListColumnsExample.vue?example-code&raw'
 
 definePageMeta({
-  title: "DescriptionList",
-  description: "라벨과 값을 짝지어 표시합니다. 읽기 전용 요약과 편집 가능한 속성 목록에 사용할 수 있습니다.",
+  title: 'DescriptionList',
+  description: '라벨과 값을 짝지어 표시합니다. 읽기 전용 요약과 편집 가능한 속성 목록에 사용할 수 있습니다.',
   visualStates: false,
-});
+})
 
-const endAligned = ref(true);
-const compact = ref(true);
-const spaced = ref(false);
-const dividers = ref(true);
-const narrow = ref(false);
-const columnChoice = ref<string | null>("4");
+const endAligned = ref(true)
+const compact = ref(true)
+const spaced = ref(false)
+const dividers = ref(true)
+const narrow = ref(false)
+const columnChoice = ref<string | null>('4')
 const columnOptions = [
-  { value: "1", label: "1열", columns: 1 },
-  { value: "2", label: "2열", columns: 2 },
-  { value: "3", label: "3열", columns: 3 },
-  { value: "4", label: "4열", columns: 4 },
-] as const;
-const columns = computed(() => columnOptions.find(option => option.value === columnChoice.value)?.columns ?? 4);
+  { value: '1', label: '1열', columns: 1 },
+  { value: '2', label: '2열', columns: 2 },
+  { value: '3', label: '3열', columns: 3 },
+  { value: '4', label: '4열', columns: 4 },
+] as const
+const columns = computed(() => columnOptions.find(option => option.value === columnChoice.value)?.columns ?? 4)
 </script>
 
 <template>

@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { Folder } from "@lucide/vue";
-import { ref } from "vue";
+import { Folder } from '@lucide/vue'
+import { ref } from 'vue'
 
-const collapsed = ref(false);
-const projectsExpanded = ref(true);
-const page = ref<"projects" | "archive" | "library" | "profile" | "team">("projects");
-const section = ref<"overview" | "activity">("overview");
+const collapsed = ref(false)
+const projectsExpanded = ref(true)
+const page = ref<'projects' | 'archive' | 'library' | 'profile' | 'team'>('projects')
+const section = ref<'overview' | 'activity'>('overview')
 const pages = {
-  projects: "프로젝트 목록",
-  archive: "보관함",
-  library: "자료함",
-  profile: "프로필",
-  team: "팀 공간",
-};
+  projects: '프로젝트 목록',
+  archive: '보관함',
+  library: '자료함',
+  profile: '프로필',
+  team: '팀 공간',
+}
 </script>
 
 <template>

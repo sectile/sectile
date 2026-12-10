@@ -1,91 +1,91 @@
 <script setup lang="ts">
-import { Minus, Plus, Scan } from "@lucide/vue";
-import { computed, useId, useTemplateRef } from "vue";
-import UIIconButton from "../button/UIIconButton.vue";
-import { useTemporalDisplay } from "../temporal/temporal-display";
-import RulerAxis from "./RulerAxis.vue";
-import type { CanvasViewportProps, CanvasViewportView } from "./canvas-viewport.contracts";
-import { useCanvasViewportView } from "./canvas-viewport.view";
-import { rulerSpacing, type RulerProps } from "./ruler-options";
+import { Minus, Plus, Scan } from '@lucide/vue'
+import { computed, useId, useTemplateRef } from 'vue'
+import UIIconButton from '../button/UIIconButton.vue'
+import { useTemporalDisplay } from '../temporal/temporal-display'
+import RulerAxis from './RulerAxis.vue'
+import type { CanvasViewportProps, CanvasViewportView } from './canvas-viewport.contracts'
+import { useCanvasViewportView } from './canvas-viewport.view'
+import { rulerSpacing, type RulerProps } from './ruler-options'
 
-const props = withDefaults(defineProps<CanvasViewportProps>(), { interactive: true, controls: true });
-const unitId = useId();
-const view = defineModel<CanvasViewportView | null>("view", { default: null });
-defineSlots<{ default?(): unknown }>();
+const props = withDefaults(defineProps<CanvasViewportProps>(), { interactive: true, controls: true })
+const unitId = useId()
+const view = defineModel<CanvasViewportView | null>('view', { default: null })
+defineSlots<{ default?(): unknown }>()
 
-const area = useTemplateRef<HTMLDivElement>("area");
-const { size, ready, scale, zoom, limits, sheet, origin, panning, fit, zoomBy, wheel } = useCanvasViewportView(area, props, view);
-defineExpose({ fit, zoomBy });
+const area = useTemplateRef<HTMLDivElement>('area')
+const { size, ready, scale, zoom, limits, sheet, origin, panning, fit, zoomBy, wheel } = useCanvasViewportView(area, props, view)
+defineExpose({ fit, zoomBy })
 
-const { locale } = useTemporalDisplay();
-const labels = computed(() => locale.value.startsWith("ko")
-  ? { x: "가로 눈금", y: "세로 눈금", area: "작업 영역", controls: "배율 조작", zoomOut: "축소", zoomIn: "확대", fit: "작업 영역에 맞춤" }
-  : { x: "Horizontal ruler", y: "Vertical ruler", area: "Work area", controls: "Zoom controls", zoomOut: "Zoom out", zoomIn: "Zoom in", fit: "Fit to view" });
-const showRulers = computed(() => !!props.rulers && props.rulers.visible !== false);
-const unit = computed(() => props.rulers?.unit);
+const { locale } = useTemporalDisplay()
+const labels = computed(() => locale.value.startsWith('ko')
+  ? { x: '가로 눈금', y: '세로 눈금', area: '작업 영역', controls: '배율 조작', zoomOut: '축소', zoomIn: '확대', fit: '작업 영역에 맞춤' }
+  : { x: 'Horizontal ruler', y: 'Vertical ruler', area: 'Work area', controls: 'Zoom controls', zoomOut: 'Zoom out', zoomIn: 'Zoom in', fit: 'Fit to view' })
+const showRulers = computed(() => !!props.rulers && props.rulers.visible !== false)
+const unit = computed(() => props.rulers?.unit)
 const xAxis = computed(() => ({
   label: labels.value.x, ...props.rulers?.x, end: (props.rulers?.x?.start ?? 0) + props.width,
-}));
+}))
 const yAxis = computed(() => ({
   label: labels.value.y, ...props.rulers?.y, end: (props.rulers?.y?.start ?? 0) + props.height,
-}));
-const xSpacing = computed(() => rulerSpacing(scale.value, xAxis.value));
-const ySpacing = computed(() => rulerSpacing(scale.value, yAxis.value));
+}))
+const xSpacing = computed(() => rulerSpacing(scale.value, xAxis.value))
+const ySpacing = computed(() => rulerSpacing(scale.value, yAxis.value))
 const aspectRatio = computed(() => {
-  const ratio = props.width / props.height;
-  return props.width > 0 && props.height > 0 && ratio > 0 && Number.isFinite(ratio) ? ratio : 1;
-});
+  const ratio = props.width / props.height
+  return props.width > 0 && props.height > 0 && ratio > 0 && Number.isFinite(ratio) ? ratio : 1
+})
 
 function projectAxis(axis: RulerProps, length: number, origin: number, spacing: ReturnType<typeof rulerSpacing>) {
-  const axisStart = axis.start ?? 0;
-  const pixelsPerUnit = scale.value;
-  const { step, majorEvery } = spacing;
-  const interval = step * majorEvery;
+  const axisStart = axis.start ?? 0
+  const pixelsPerUnit = scale.value
+  const { step, majorEvery } = spacing
+  const interval = step * majorEvery
   if (length <= 0 || pixelsPerUnit <= 0 || interval <= 0
-    || ![origin, axisStart, interval, pixelsPerUnit].every(Number.isFinite)) return;
+    || ![origin, axisStart, interval, pixelsPerUnit].every(Number.isFinite)) return
 
   // Align the visible segment to the axis's major marks so panning keeps their phase.
-  const first = Math.floor(-origin / pixelsPerUnit / interval) * interval;
-  const start = axisStart + first;
-  const end = axisStart + (length - origin) / pixelsPerUnit;
-  const offset = origin + first * pixelsPerUnit;
-  if (end <= start || ![start, end, offset, length - offset].every(Number.isFinite)) return;
+  const first = Math.floor(-origin / pixelsPerUnit / interval) * interval
+  const start = axisStart + first
+  const end = axisStart + (length - origin) / pixelsPerUnit
+  const offset = origin + first * pixelsPerUnit
+  if (end <= start || ![start, end, offset, length - offset].every(Number.isFinite)) return
 
   return {
     axis: { ...axis, start, end, step, majorEvery },
     style: {
-      "--ui-canvas-viewport-axis-offset": `${offset}px`,
-      "--ui-canvas-viewport-axis-length": `${length - offset}px`,
+      '--ui-canvas-viewport-axis-offset': `${offset}px`,
+      '--ui-canvas-viewport-axis-length': `${length - offset}px`,
     },
-  };
+  }
 }
 
 const horizontal = computed(() => ready.value
   ? projectAxis(xAxis.value, size.value.width, origin.value.x, xSpacing.value)
-  : { axis: xAxis.value, style: undefined });
+  : { axis: xAxis.value, style: undefined })
 const vertical = computed(() => ready.value
   ? projectAxis(yAxis.value, size.value.height, origin.value.y, ySpacing.value)
-  : { axis: yAxis.value, style: undefined });
+  : { axis: yAxis.value, style: undefined })
 
 const sheetStyle = computed(() => {
-  if (!ready.value) return;
-  const { x, y } = origin.value;
+  if (!ready.value) return
+  const { x, y } = origin.value
   const style = {
-    "--ui-canvas-viewport-sheet-x": `${x}px`,
-    "--ui-canvas-viewport-sheet-y": `${y}px`,
-    "--ui-canvas-viewport-sheet-width": `${sheet.value.width}px`,
-    "--ui-canvas-viewport-sheet-height": `${sheet.value.height}px`,
-  };
-  if (!props.grid) return style;
+    '--ui-canvas-viewport-sheet-x': `${x}px`,
+    '--ui-canvas-viewport-sheet-y': `${y}px`,
+    '--ui-canvas-viewport-sheet-width': `${sheet.value.width}px`,
+    '--ui-canvas-viewport-sheet-height': `${sheet.value.height}px`,
+  }
+  if (!props.grid) return style
 
-  const gapX = xSpacing.value.step * scale.value;
-  const gapY = ySpacing.value.step * scale.value;
+  const gapX = xSpacing.value.step * scale.value
+  const gapY = ySpacing.value.step * scale.value
   return {
     ...style,
-    "--ui-canvas-viewport-grid-size": `${gapX}px ${gapY}px`,
-    "--ui-canvas-viewport-grid-major-size": `${gapX * xSpacing.value.majorEvery}px ${gapY * ySpacing.value.majorEvery}px`,
-  };
-});
+    '--ui-canvas-viewport-grid-size': `${gapX}px ${gapY}px`,
+    '--ui-canvas-viewport-grid-major-size': `${gapX * xSpacing.value.majorEvery}px ${gapY * ySpacing.value.majorEvery}px`,
+  }
+})
 </script>
 
 <template>

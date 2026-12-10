@@ -1,65 +1,65 @@
 <script setup lang="ts">
-import { provideFormBoundary } from "@sectile/vue/form-boundary";
+import { provideFormBoundary } from '@sectile/vue/form-boundary'
 import {
   YearPickerRoot,
   YearPickerCell,
   YearPickerContent,
   YearPickerGrid,
   YearPickerTrigger,
-} from "@sectile/vue/temporal/year-picker";
-import type { DateValue } from "@sectile/temporal/date-field";
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
-import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
-import UICalendarNavigationButton from "./UICalendarNavigationButton.vue";
-import { calendarNavigationTarget } from "./calendar.navigation";
-import { calendarPeriodRecipe } from "./calendar.style";
-import { useTemporalDisplay } from "./temporal-display";
+} from '@sectile/vue/temporal/year-picker'
+import type { DateValue } from '@sectile/temporal/date-field'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
+import UICalendarNavigationButton from './UICalendarNavigationButton.vue'
+import { calendarNavigationTarget } from './calendar.navigation'
+import { calendarPeriodRecipe } from './calendar.style'
+import { useTemporalDisplay } from './temporal-display'
 
 const { view, choosingMonth = false, yearFirst = false, min, max, labels } = defineProps<{
-  view: { year: number; month: number };
-  choosingMonth?: boolean;
-  yearFirst?: boolean;
-  week?: boolean;
-  disabled?: boolean;
-  min?: DateValue;
-  max?: DateValue;
-  labels?: { selectYear?: string; previousYears?: string; nextYears?: string };
-}>();
+  view: { year: number; month: number }
+  choosingMonth?: boolean
+  yearFirst?: boolean
+  week?: boolean
+  disabled?: boolean
+  min?: DateValue
+  max?: DateValue
+  labels?: { selectYear?: string; previousYears?: string; nextYears?: string }
+}>()
 
-const emit = defineEmits<{ "select-year": [year: number] }>();
-provideFormBoundary();
-const display = useTemporalDisplay();
-const selectYearLabel = computed(() => labels?.selectYear ?? (display.locale.value.startsWith("ko") ? "연도 선택" : "Select year"));
-const previousYearsLabel = computed(() => labels?.previousYears ?? (display.locale.value.startsWith("ko") ? "이전 연도 목록" : "Previous years"));
-const nextYearsLabel = computed(() => labels?.nextYears ?? (display.locale.value.startsWith("ko") ? "다음 연도 목록" : "Next years"));
-const currentYear = computed(() => ({ year: view.year, month: 1, day: 1 }));
+const emit = defineEmits<{ 'select-year': [year: number] }>()
+provideFormBoundary()
+const display = useTemporalDisplay()
+const selectYearLabel = computed(() => labels?.selectYear ?? (display.locale.value.startsWith('ko') ? '연도 선택' : 'Select year'))
+const previousYearsLabel = computed(() => labels?.previousYears ?? (display.locale.value.startsWith('ko') ? '이전 연도 목록' : 'Previous years'))
+const nextYearsLabel = computed(() => labels?.nextYears ?? (display.locale.value.startsWith('ko') ? '다음 연도 목록' : 'Next years'))
+const currentYear = computed(() => ({ year: view.year, month: 1, day: 1 }))
 const yearPolicies = computed(() => ({
   min: min && { year: min.year, month: 1, day: 1 },
   max: max && { year: max.year, month: 1, day: 1 },
-}));
-const highlightedYear = ref(currentYear.value);
-const yearOpen = ref(false);
-const period = useTemplateRef<HTMLElement>("period");
-watch(currentYear, (year) => { highlightedYear.value = year; });
+}))
+const highlightedYear = ref(currentYear.value)
+const yearOpen = ref(false)
+const period = useTemplateRef<HTMLElement>('period')
+watch(currentYear, (year) => { highlightedYear.value = year })
 watch(() => choosingMonth, async (next) => {
-  if (next) await nextTick();
-  if (next === choosingMonth) yearOpen.value = next && yearFirst;
-});
+  if (next) await nextTick()
+  if (next === choosingMonth) yearOpen.value = next && yearFirst
+})
 onMounted(async () => {
-  await nextTick();
-  yearOpen.value = choosingMonth && yearFirst;
-});
+  await nextTick()
+  yearOpen.value = choosingMonth && yearFirst
+})
 watch([yearOpen, () => choosingMonth], async ([showYears], _, onCleanup) => {
-  let cancelled = false;
-  onCleanup(() => { cancelled = true; });
+  let cancelled = false
+  onCleanup(() => { cancelled = true })
   // Sectile assigns the grid's tab stop after the newly rendered cells register.
-  await nextTick();
-  if (cancelled) return;
-  const selector = showYears ? ".ui-calendar-period-header__years [data-part='grid']" : ":scope > [data-part='grid']";
-  const grid = period.value?.querySelector<HTMLElement>(selector);
-  const cell = grid?.querySelector<HTMLElement>("[role='gridcell'][tabindex='0']");
-  (cell ?? grid)?.focus({ preventScroll: true });
-}, { flush: "post" });
+  await nextTick()
+  if (cancelled) return
+  const selector = showYears ? ".ui-calendar-period-header__years [data-part='grid']" : ":scope > [data-part='grid']"
+  const grid = period.value?.querySelector<HTMLElement>(selector)
+  const cell = grid?.querySelector<HTMLElement>("[role='gridcell'][tabindex='0']")
+  ;(cell ?? grid)?.focus({ preventScroll: true })
+}, { flush: 'post' })
 </script>
 
 <template>

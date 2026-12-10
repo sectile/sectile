@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
-import Example from "../sources/file-input-total.vue";
+import { shallowRef } from 'vue'
+import Example from '../sources/file-input-total.vue'
 
-const attachments = shallowRef<InstanceType<typeof import("#components").UIFileInput> | null>(null);
+const attachments = shallowRef<InstanceType<typeof import('#components').UIFileInput> | null>(null)
 
 function choose(each: number) {
-  const files = ["원고.txt", "수정 사항.txt"].map((name) => new File(["a".repeat(each)], name, { type: "text/plain" }));
-  attachments.value?.selectFiles(files);
+  const files = ['원고.txt', '수정 사항.txt'].map((name) => new File(['a'.repeat(each)], name, { type: 'text/plain' }))
+  attachments.value?.selectFiles(files)
 }
 </script>
 

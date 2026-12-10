@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { onMounted, ref, useTemplateRef } from "vue";
-import Example from "../sources/chart-entrance.vue";
+import { onMounted, ref, useTemplateRef } from 'vue'
+import Example from '../sources/chart-entrance.vue'
 
-const delayed = ref(true);
-const scrollport = useTemplateRef<HTMLDivElement>("scrollport");
+const delayed = ref(true)
+const scrollport = useTemplateRef<HTMLDivElement>('scrollport')
 
 function scrollChart(partial: boolean) {
-  const element = scrollport.value;
-  if (!element) return;
-  const maxScrollTop = element.scrollHeight - element.clientHeight;
-  element.scrollTop = partial ? maxScrollTop : maxScrollTop / 2;
+  const element = scrollport.value
+  if (!element) return
+  const maxScrollTop = element.scrollHeight - element.clientHeight
+  element.scrollTop = partial ? maxScrollTop : maxScrollTop / 2
 }
 
-onMounted(() => scrollChart(false));
+onMounted(() => scrollChart(false))
 </script>
 
 <template>

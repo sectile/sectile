@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/dialog-initial-focus.vue";
+import { ref } from 'vue'
+import Example from '../sources/dialog-initial-focus.vue'
 
-const savedName = ref("온라인 스토어");
+const savedName = ref('온라인 스토어')
 </script>
 
 <template>

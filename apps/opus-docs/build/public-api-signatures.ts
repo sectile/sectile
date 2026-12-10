@@ -1,8 +1,8 @@
-import ts from "typescript"
+import ts from 'typescript'
 
 const printer = ts.createPrinter({ removeComments: true })
 const generatedName = /\b__VLS_\w*/
-const declarationLabel = "타입 선언 참고"
+const declarationLabel = '타입 선언 참고'
 
 function codeOf(node: ts.Node) {
   return printer.printNode(ts.EmitHint.Unspecified, node, node.getSourceFile()).trim()
@@ -10,43 +10,43 @@ function codeOf(node: ts.Node) {
 
 function memberNames(members: ts.NodeArray<ts.TypeElement>, showLiterals = false) {
   return members.flatMap(member => {
-    if (ts.isIndexSignatureDeclaration(member)) return [`[${member.parameters.map(codeOf).join(", ")}]`]
+    if (ts.isIndexSignatureDeclaration(member)) return [`[${member.parameters.map(codeOf).join(', ')}]`]
     if (!member.name || generatedName.test(member.name.getText())) return []
     // Private unique-symbol brands validate assignment without adding a usable property.
     if (ts.isComputedPropertyName(member.name) && ts.isIdentifier(member.name.expression)) return []
     const name = codeOf(member.name)
     const type = ts.isPropertySignature(member) ? member.type : undefined
-    const optional = member.questionToken ? "?" : ""
+    const optional = member.questionToken ? '?' : ''
     if (showLiterals && type && (ts.isLiteralTypeNode(type) ||
       ts.isUnionTypeNode(type) && type.types.every(ts.isLiteralTypeNode))) {
       return [`${name}${optional}: ${briefType(type)}`]
     }
     const method = ts.isMethodSignature(member) || type && ts.isFunctionTypeNode(type)
-    return [name + optional + (method ? "()" : "")]
+    return [name + optional + (method ? '()' : '')]
   })
 }
 
 function limitedList(values: readonly string[], separator: string, limit: number) {
   const visible = values.slice(0, limit)
-  if (visible.length < values.length) visible.push("…")
+  if (visible.length < values.length) visible.push('…')
   return visible.join(separator)
 }
 
 function outlineType(node: ts.TypeNode): string {
   if (ts.isTypeLiteralNode(node)) {
-    return node.members.length ? `{ ${limitedList(memberNames(node.members, true), ", ", 8) || "…"} }` : "{}"
+    return node.members.length ? `{ ${limitedList(memberNames(node.members, true), ', ', 8) || '…'} }` : '{}'
   }
   if (ts.isParenthesizedTypeNode(node)) return `(${briefType(node.type)})`
   if (ts.isUnionTypeNode(node) || ts.isIntersectionTypeNode(node)) {
     return limitedList(node.types.map(type => ts.isTypeLiteralNode(type) ? outlineType(type) : briefType(type)),
-      ts.isUnionTypeNode(node) ? " | " : " & ", 4)
+      ts.isUnionTypeNode(node) ? ' | ' : ' & ', 4)
   }
   if (ts.isFunctionTypeNode(node) || ts.isConstructorTypeNode(node)) {
     const parameters = node.parameters.map(parameter => {
-      const name = `${parameter.dotDotDotToken ? "..." : ""}${codeOf(parameter.name)}${parameter.questionToken ? "?" : ""}`
+      const name = `${parameter.dotDotDotToken ? '...' : ''}${codeOf(parameter.name)}${parameter.questionToken ? '?' : ''}`
       return parameter.type ? `${name}: ${briefType(parameter.type)}` : name
     })
-    return `${ts.isConstructorTypeNode(node) ? "new " : ""}(${limitedList(parameters, ", ", 4)}) => ${briefType(node.type)}`
+    return `${ts.isConstructorTypeNode(node) ? 'new ' : ''}(${limitedList(parameters, ', ', 4)}) => ${briefType(node.type)}`
   }
   if (ts.isArrayTypeNode(node)) return `${briefType(node.elementType)}[]`
   if (ts.isTypeOperatorNode(node) && node.operator === ts.SyntaxKind.ReadonlyKeyword) {
@@ -55,8 +55,8 @@ function outlineType(node: ts.TypeNode): string {
   if (ts.isIndexedAccessTypeNode(node) && ts.isMappedTypeNode(node.objectType) && node.objectType.type) {
     return briefType(node.objectType.type)
   }
-  if (ts.isConditionalTypeNode(node)) return "조건부 타입"
-  if (ts.isMappedTypeNode(node)) return "매핑 타입"
+  if (ts.isConditionalTypeNode(node)) return '조건부 타입'
+  if (ts.isMappedTypeNode(node)) return '매핑 타입'
   return declarationLabel
 }
 
@@ -68,11 +68,11 @@ function briefType(node: ts.TypeNode): string {
     const argumentsText = node.typeArguments?.map(argument => {
       if (ts.isTypeLiteralNode(argument)) return outlineType(argument)
       return briefType(argument)
-    }).join(", ")
-    if (name === "NoInfer" && argumentsText) return argumentsText
-    return argumentsText ? `${name}<${argumentsText.length <= 72 ? argumentsText : "…"}>` : name
+    }).join(', ')
+    if (name === 'NoInfer' && argumentsText) return argumentsText
+    return argumentsText ? `${name}<${argumentsText.length <= 72 ? argumentsText : '…'}>` : name
   }
-  const text = codeOf(node).replace(/\r?\n[ \t]*/g, " ")
+  const text = codeOf(node).replace(/\r?\n[ \t]*/g, ' ')
   if (text.length <= 96 && !generatedName.test(text) && !/\bNoInfer</.test(text)) return text
   return outlineType(node)
 }
@@ -94,7 +94,7 @@ function validationRest(parameter: ts.ParameterDeclaration, checker: ts.TypeChec
 
 function omitInferenceMarkers<T extends ts.Node>(node: T, context: ts.TransformationContext): T {
   const visit: ts.Visitor = child => {
-    if (ts.isTypeReferenceNode(child) && ts.isIdentifier(child.typeName) && child.typeName.text === "NoInfer" &&
+    if (ts.isTypeReferenceNode(child) && ts.isIdentifier(child.typeName) && child.typeName.text === 'NoInfer' &&
       child.typeArguments?.length === 1) return visit(child.typeArguments[0]!)
     return ts.visitEachChild(child, visit, context)
   }
@@ -114,7 +114,7 @@ export function readCallSignature(
   const declaration = publicType(`declare function ${name}${authored
     ? authored.getSourceFile().text.slice(authored.name!.end, authored.end)
     : checker.signatureToString(signature, undefined, typeFlags)}`)
-  const viewNode = authored ?? ts.createSourceFile("signature.ts", declaration, ts.ScriptTarget.Latest, true)
+  const viewNode = authored ?? ts.createSourceFile('signature.ts', declaration, ts.ScriptTarget.Latest, true)
     .statements.find(ts.isFunctionDeclaration)
   if (!viewNode?.type) throw new Error(`Cannot describe the call signature for ${name}.`)
 
@@ -144,7 +144,7 @@ export function readCallSignature(
 export function summarizeReferenceType(code: string, expression: boolean) {
   const expanded = generatedName.test(code)
   if (expression && !expanded && code.length <= 120) return
-  const source = ts.createSourceFile("type.ts", expression ? `type Declaration = ${code}` : code, ts.ScriptTarget.Latest, true)
+  const source = ts.createSourceFile('type.ts', expression ? `type Declaration = ${code}` : code, ts.ScriptTarget.Latest, true)
   const statement = source.statements[0]
   if (!statement) return
   if (ts.isTypeAliasDeclaration(statement)) {
@@ -154,8 +154,8 @@ export function summarizeReferenceType(code: string, expression: boolean) {
   }
   if (ts.isInterfaceDeclaration(statement)) {
     const fields = memberNames(statement.members, true)
-    if (expanded || code.split("\n").length > 9 || fields.length < statement.members.length) {
-      return `{ ${limitedList(fields, ", ", 8) || "…"} }`
+    if (expanded || code.split('\n').length > 9 || fields.length < statement.members.length) {
+      return `{ ${limitedList(fields, ', ', 8) || '…'} }`
     }
   }
 }

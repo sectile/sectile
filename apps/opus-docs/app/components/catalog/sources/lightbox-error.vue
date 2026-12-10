@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { LightboxItem } from "@sectile/opus";
+import type { LightboxItem } from '@sectile/opus'
 
-const { items } = defineProps<{ items: readonly LightboxItem[] }>();
+const { items } = defineProps<{ items: readonly LightboxItem[] }>()
 </script>
 
 <template>

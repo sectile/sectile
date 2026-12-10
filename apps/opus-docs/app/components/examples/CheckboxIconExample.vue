@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Bell } from "@lucide/vue";
-import { ref } from "vue";
+import { Bell } from '@lucide/vue'
+import { ref } from 'vue'
 
-const alerts = ref(false);
+const alerts = ref(false)
 </script>
 
 <template>

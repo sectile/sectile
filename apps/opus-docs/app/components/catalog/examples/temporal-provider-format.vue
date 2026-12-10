@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { useTemporalDisplay, useTemporalReferenceDate } from "@sectile/opus";
-import { defineComponent, h } from "vue";
+import { useTemporalDisplay, useTemporalReferenceDate } from '@sectile/opus'
+import { defineComponent, h } from 'vue'
 
 const ReferenceDate = defineComponent({
   setup() {
-    const reference = useTemporalReferenceDate();
-    const display = useTemporalDisplay();
-    return () => h("span", display.date(reference.value));
+    const reference = useTemporalReferenceDate()
+    const display = useTemporalDisplay()
+    return () => h('span', display.date(reference.value))
   },
-});
+})
 
-const instant = Date.UTC(2026, 7, 22, 2);
+const instant = Date.UTC(2026, 7, 22, 2)
 </script>
 
 <template>

@@ -1,136 +1,136 @@
 <script setup lang="ts">
-import { Check, Copy } from "@lucide/vue";
-import { computed, ref, useId, useTemplateRef, watch } from "vue";
-import { codeLanguages } from "~/data/code-languages";
-import type { ExampleSource } from "~/utils/example-source-file";
-import type { CodeLanguage } from "~/utils/syntax-highlighting";
-import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight, type PlaygroundCodeHighlight } from "~/utils/playground-code-highlight";
-import { trimTrailingCodeLines } from "~/utils/code-line-normalization";
+import { Check, Copy } from '@lucide/vue'
+import { computed, ref, useId, useTemplateRef, watch } from 'vue'
+import { codeLanguages } from '~/data/code-languages'
+import type { ExampleSource } from '~/utils/example-source-file'
+import type { CodeLanguage } from '~/utils/syntax-highlighting'
+import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight, type PlaygroundCodeHighlight } from '~/utils/playground-code-highlight'
+import { trimTrailingCodeLines } from '~/utils/code-line-normalization'
 
 const props = defineProps<{
-  code?: string;
-  source?: ExampleSource;
-  prepared?: PlaygroundCodeHighlight;
-  language?: CodeLanguage;
-  label?: string;
-  filename?: string;
-  gutter?: boolean;
-  resizable?: boolean;
-  compact?: boolean;
-}>();
-const content = useTemplateRef<HTMLDivElement>("content");
-const codeBody = useTemplateRef<HTMLDivElement>("codeBody");
-const getSource = () => content.value?.querySelector("pre code")?.textContent;
-const contentId = useId();
-const heightStep = 24;
-const measuredHeight = ref(0);
-const maxHeight = ref(0);
-const minHeight = computed(() => Math.min(160, maxHeight.value));
-const minBlockSize = computed(() => `${minHeight.value}px`);
-const resizedHeight = ref<number>();
-const currentHeight = computed(() => clampHeight(resizedHeight.value ?? measuredHeight.value));
-let drag: { pointerId: number; y: number; height: number } | undefined;
+  code?: string
+  source?: ExampleSource
+  prepared?: PlaygroundCodeHighlight
+  language?: CodeLanguage
+  label?: string
+  filename?: string
+  gutter?: boolean
+  resizable?: boolean
+  compact?: boolean
+}>()
+const content = useTemplateRef<HTMLDivElement>('content')
+const codeBody = useTemplateRef<HTMLDivElement>('codeBody')
+const getSource = () => content.value?.querySelector('pre code')?.textContent
+const contentId = useId()
+const heightStep = 24
+const measuredHeight = ref(0)
+const maxHeight = ref(0)
+const minHeight = computed(() => Math.min(160, maxHeight.value))
+const minBlockSize = computed(() => `${minHeight.value}px`)
+const resizedHeight = ref<number>()
+const currentHeight = computed(() => clampHeight(resizedHeight.value ?? measuredHeight.value))
+let drag: { pointerId: number; y: number; height: number } | undefined
 
 function toggleFold(event: MouseEvent) {
-  if (!(event.target instanceof Element)) return;
-  const control = event.target.closest(".playground-code-fold, .playground-code-fold-marker");
-  const line = control?.closest(".line");
-  const code = line?.parentElement;
-  const button = line?.querySelector<HTMLButtonElement>(".playground-code-fold");
-  const marker = line?.querySelector<HTMLButtonElement>(".playground-code-fold-marker");
-  if (!button || !marker || !code) return;
+  if (!(event.target instanceof Element)) return
+  const control = event.target.closest('.playground-code-fold, .playground-code-fold-marker')
+  const line = control?.closest('.line')
+  const code = line?.parentElement
+  const button = line?.querySelector<HTMLButtonElement>('.playground-code-fold')
+  const marker = line?.querySelector<HTMLButtonElement>('.playground-code-fold-marker')
+  if (!button || !marker || !code) return
 
-  const expand = button.getAttribute("aria-expanded") === "false";
-  const { foldStart, foldEnd } = button.dataset;
-  button.setAttribute("aria-expanded", String(expand));
-  button.setAttribute("aria-label", `${foldStart}–${foldEnd}행 ${expand ? "접기" : "펼치기"}`);
-  if (control === marker) button.focus({ preventScroll: true });
-  marker.hidden = expand;
+  const expand = button.getAttribute('aria-expanded') === 'false'
+  const { foldStart, foldEnd } = button.dataset
+  button.setAttribute('aria-expanded', String(expand))
+  button.setAttribute('aria-label', `${foldStart}–${foldEnd}행 ${expand ? '접기' : '펼치기'}`)
+  if (control === marker) button.focus({ preventScroll: true })
+  marker.hidden = expand
 
   // A nested fold keeps its own state while its parent is collapsed.
-  let hiddenThrough = 0;
+  let hiddenThrough = 0
   for (const [index, row] of Array.from(code.children).entries()) {
-    if (!(row instanceof HTMLElement)) continue;
-    row.hidden = index + 1 <= hiddenThrough;
-    const fold = row.querySelector<HTMLButtonElement>(".playground-code-fold[aria-expanded='false']");
-    if (fold) hiddenThrough = Math.max(hiddenThrough, Number(fold.dataset.foldEnd));
+    if (!(row instanceof HTMLElement)) continue
+    row.hidden = index + 1 <= hiddenThrough
+    const fold = row.querySelector<HTMLButtonElement>(".playground-code-fold[aria-expanded='false']")
+    if (fold) hiddenThrough = Math.max(hiddenThrough, Number(fold.dataset.foldEnd))
   }
 }
 
 watch([content, codeBody, () => props.resizable], ([element, body, resizable], _, onCleanup) => {
   if (!element || !body || !resizable) {
-    maxHeight.value = 0;
-    measuredHeight.value = 0;
-    return;
+    maxHeight.value = 0
+    measuredHeight.value = 0
+    return
   }
   const measure = () => {
-    const scrollbarHeight = element.offsetHeight - element.clientHeight;
-    maxHeight.value = Math.ceil(body.getBoundingClientRect().height + scrollbarHeight);
-    measuredHeight.value = Math.round(element.getBoundingClientRect().height);
-  };
-  const observer = new ResizeObserver(measure);
-  measure();
-  observer.observe(element);
-  observer.observe(body);
-  onCleanup(() => observer.disconnect());
-}, { flush: "post" });
+    const scrollbarHeight = element.offsetHeight - element.clientHeight
+    maxHeight.value = Math.ceil(body.getBoundingClientRect().height + scrollbarHeight)
+    measuredHeight.value = Math.round(element.getBoundingClientRect().height)
+  }
+  const observer = new ResizeObserver(measure)
+  measure()
+  observer.observe(element)
+  observer.observe(body)
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
 
-watch(() => props.filename, () => content.value?.scrollTo(0, 0), { flush: "post" });
+watch(() => props.filename, () => content.value?.scrollTo(0, 0), { flush: 'post' })
 
 function clampHeight(height: number) {
-  return Math.max(minHeight.value, Math.min(maxHeight.value, Math.round(height)));
+  return Math.max(minHeight.value, Math.min(maxHeight.value, Math.round(height)))
 }
 
 function setHeight(height: number) {
-  resizedHeight.value = clampHeight(height);
+  resizedHeight.value = clampHeight(height)
 }
 
 function startResize(event: PointerEvent) {
-  if (!event.isPrimary || event.button !== 0 || !(event.currentTarget instanceof HTMLElement)) return;
-  drag = { pointerId: event.pointerId, y: event.clientY, height: measuredHeight.value };
-  event.currentTarget.setPointerCapture(event.pointerId);
+  if (!event.isPrimary || event.button !== 0 || !(event.currentTarget instanceof HTMLElement)) return
+  drag = { pointerId: event.pointerId, y: event.clientY, height: measuredHeight.value }
+  event.currentTarget.setPointerCapture(event.pointerId)
 }
 
 function moveResize(event: PointerEvent) {
-  if (drag?.pointerId === event.pointerId) setHeight(drag.height + event.clientY - drag.y);
+  if (drag?.pointerId === event.pointerId) setHeight(drag.height + event.clientY - drag.y)
 }
 
 function stopResize(event: PointerEvent) {
-  if (drag?.pointerId === event.pointerId) drag = undefined;
+  if (drag?.pointerId === event.pointerId) drag = undefined
 }
 
 function resizeWithKeyboard(event: KeyboardEvent) {
-  const current = currentHeight.value;
+  const current = currentHeight.value
   switch (event.key) {
-    case "ArrowUp": setHeight(current - heightStep); break;
-    case "ArrowDown": setHeight(current + heightStep); break;
-    case "Home": setHeight(minHeight.value); break;
-    case "End": setHeight(maxHeight.value); break;
-    default: return;
+    case 'ArrowUp': setHeight(current - heightStep); break
+    case 'ArrowDown': setHeight(current + heightStep); break
+    case 'Home': setHeight(minHeight.value); break
+    case 'End': setHeight(maxHeight.value); break
+    default: return
   }
-  event.preventDefault();
+  event.preventDefault()
 }
 
-const requestedCode = computed(() => props.code ?? props.prepared?.code);
-const requestedLanguage = computed(() => props.language ?? props.prepared?.language ?? "vue");
+const requestedCode = computed(() => props.code ?? props.prepared?.code)
+const requestedLanguage = computed(() => props.language ?? props.prepared?.language ?? 'vue')
 const readyHighlight = computed(() => {
-  const highlight = props.prepared;
+  const highlight = props.prepared
   return highlight?.code === requestedCode.value && highlight?.language === requestedLanguage.value
-    && highlight?.gutter === props.gutter ? highlight : undefined;
-});
-const needsInitialLoad = !readyHighlight.value && (requestedCode.value !== undefined || typeof props.source === "function");
+    && highlight?.gutter === props.gutter ? highlight : undefined
+})
+const needsInitialLoad = !readyHighlight.value && (requestedCode.value !== undefined || typeof props.source === 'function')
 // Component IDs repeat across pages during prerendering.
-const highlightKey = `playground-code:${useRoute().path}:${useId()}`;
+const highlightKey = `playground-code:${useRoute().path}:${useId()}`
 const highlightData = useAsyncData(
   highlightKey,
   async () => {
-    const { source, gutter } = props;
-    const code = requestedCode.value;
+    const { source, gutter } = props
+    const code = requestedCode.value
     if (code !== undefined) {
-      const highlight = readyHighlight.value ?? await preparePlaygroundCodeHighlight(code, requestedLanguage.value, gutter);
-      return { html: undefined, highlight };
+      const highlight = readyHighlight.value ?? await preparePlaygroundCodeHighlight(code, requestedLanguage.value, gutter)
+      return { html: undefined, highlight }
     }
-    return { html: typeof source === "function" ? await source() : source, highlight: undefined };
+    return { html: typeof source === 'function' ? await source() : source, highlight: undefined }
   },
   {
     immediate: needsInitialLoad,
@@ -143,26 +143,26 @@ const highlightData = useAsyncData(
       () => props.gutter,
     ],
   },
-);
-if (needsInitialLoad) await highlightData;
-const { data: highlighted, status: highlightStatus, refresh } = highlightData;
+)
+if (needsInitialLoad) await highlightData
+const { data: highlighted, status: highlightStatus, refresh } = highlightData
 
 // Initial SSR highlights also belong to the browser's source cache after hydration.
-if (import.meta.client && highlighted.value?.highlight) rememberPlaygroundCodeHighlight(highlighted.value.highlight);
+if (import.meta.client && highlighted.value?.highlight) rememberPlaygroundCodeHighlight(highlighted.value.highlight)
 
 // Keep the displayed revision until an update commits and copy that same revision.
-const displayedHighlight = computed(() => readyHighlight.value ?? highlighted.value?.highlight);
+const displayedHighlight = computed(() => readyHighlight.value ?? highlighted.value?.highlight)
 const renderedHTML = computed(() => {
-  if (requestedCode.value !== undefined) return displayedHighlight.value?.html;
-  return typeof props.source === "string" ? props.source : highlighted.value?.html;
-});
-const displayedCode = computed(() => requestedCode.value === undefined ? undefined : displayedHighlight.value?.code ?? requestedCode.value);
+  if (requestedCode.value !== undefined) return displayedHighlight.value?.html
+  return typeof props.source === 'string' ? props.source : highlighted.value?.html
+})
+const displayedCode = computed(() => requestedCode.value === undefined ? undefined : displayedHighlight.value?.code ?? requestedCode.value)
 const displayedLanguage = computed(() => codeLanguages[
   displayedCode.value === undefined ? requestedLanguage.value : displayedHighlight.value?.language ?? requestedLanguage.value
-]);
-const copySource = computed(() => displayedCode.value ?? getSource);
+])
+const copySource = computed(() => displayedCode.value ?? getSource)
 const compact = computed(() => !props.filename && !props.resizable && displayedCode.value !== undefined
-  && (props.compact || !/[\r\n]/.test(trimTrailingCodeLines(displayedCode.value))));
+  && (props.compact || !/[\r\n]/.test(trimTrailingCodeLines(displayedCode.value))))
 </script>
 
 <template>

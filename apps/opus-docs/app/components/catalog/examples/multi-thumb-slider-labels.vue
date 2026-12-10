@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const thumbs = ["minimum", "maximum"];
-const values = ref(["120000", "340000"]);
-const amount = new Intl.NumberFormat("ko-KR");
-const formatValue = (value: string) => `${amount.format(Number(value))}원`;
+const thumbs = ['minimum', 'maximum']
+const values = ref(['120000', '340000'])
+const amount = new Intl.NumberFormat('ko-KR')
+const formatValue = (value: string) => `${amount.format(Number(value))}원`
 </script>
 
 <template>

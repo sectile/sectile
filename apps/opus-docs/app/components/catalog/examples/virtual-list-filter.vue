@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { recordCount } from "../sources/virtual-list-filter.vue";
+import { ref } from 'vue'
+import Example, { recordCount } from '../sources/virtual-list-filter.vue'
 
-const matchCount = ref(recordCount);
+const matchCount = ref(recordCount)
 </script>
 
 <template>

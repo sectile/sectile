@@ -1,53 +1,53 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, EyeOff } from "@lucide/vue";
-import { computed, ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, EyeOff } from '@lucide/vue'
+import { computed, ref } from 'vue'
 
 const columns = [
-  { key: "stock", label: "재고" },
-  { key: "price", label: "단가" },
-] as const;
-type Column = typeof columns[number]["key"];
+  { key: 'stock', label: '재고' },
+  { key: 'price', label: '단가' },
+] as const
+type Column = typeof columns[number]['key']
 const inventory = [
-  { name: "노트", stock: 28, price: 4500 },
-  { name: "스티커", stock: 45, price: 2000 },
-  { name: "책갈피", stock: 12, price: 3500 },
-];
+  { name: '노트', stock: 28, price: 4500 },
+  { name: '스티커', stock: 45, price: 2000 },
+  { name: '책갈피', stock: 12, price: 3500 },
+]
 const commands = [
-  { id: "asc", parentID: null },
-  { id: "desc", parentID: null },
-  { id: "hide", parentID: null },
-];
-const hidden = ref<Column[]>([]);
-const sort = ref<{ key: Column; direction: "ascending" | "descending" }>();
-const visible = computed(() => columns.filter(column => !hidden.value.includes(column.key)));
+  { id: 'asc', parentID: null },
+  { id: 'desc', parentID: null },
+  { id: 'hide', parentID: null },
+]
+const hidden = ref<Column[]>([])
+const sort = ref<{ key: Column; direction: 'ascending' | 'descending' }>()
+const visible = computed(() => columns.filter(column => !hidden.value.includes(column.key)))
 const rows = computed(() => {
-  const current = sort.value;
+  const current = sort.value
   return current ? inventory.toSorted((a, b) =>
-    (a[current.key] - b[current.key]) * (current.direction === "ascending" ? 1 : -1)) : inventory;
-});
+    (a[current.key] - b[current.key]) * (current.direction === 'ascending' ? 1 : -1)) : inventory
+})
 
 function invoke(command: string, key: Column) {
-  if (command === "hide") {
-    hidden.value.push(key);
-    if (sort.value?.key === key) sort.value = undefined;
+  if (command === 'hide') {
+    hidden.value.push(key)
+    if (sort.value?.key === key) sort.value = undefined
   }
-  else if (command === "asc" || command === "desc") {
-    sort.value = { key, direction: command === "asc" ? "ascending" : "descending" };
+  else if (command === 'asc' || command === 'desc') {
+    sort.value = { key, direction: command === 'asc' ? 'ascending' : 'descending' }
   }
 }
 
 function toggleSort(key: Column) {
-  const ascending = sort.value?.key === key && sort.value.direction === "ascending";
-  invoke(ascending ? "desc" : "asc", key);
+  const ascending = sort.value?.key === key && sort.value.direction === 'ascending'
+  invoke(ascending ? 'desc' : 'asc', key)
 }
 
 function columnMenuHandlers(key: Column) {
-  return defineComponentHandlers("ContextMenu", {
-    "invoke"({ value: command }) {
-      invoke(command, key);
+  return defineComponentHandlers('ContextMenu', {
+    'invoke'({ value: command }) {
+      invoke(command, key)
     },
-  });
+  })
 }
 </script>
 

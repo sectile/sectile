@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import UISpinnerArc from "./UISpinnerArc.vue";
-import UISpinnerSpokes from "./UISpinnerSpokes.vue";
-import UISpinnerWave from "./UISpinnerWave.vue";
+import UISpinnerArc from './UISpinnerArc.vue'
+import UISpinnerSpokes from './UISpinnerSpokes.vue'
+import UISpinnerWave from './UISpinnerWave.vue'
 
-defineProps<{ label?: string; variant?: "spoke" | "wave" | "arc" }>();
+defineProps<{ label?: string; variant?: 'spoke' | 'wave' | 'arc' }>()
 </script>
 
 <template>

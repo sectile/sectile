@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/feed-focus.vue";
+import { ref } from 'vue'
+import Example from '../sources/feed-focus.vue'
 
-const status = ref("");
+const status = ref('')
 </script>
 
 <template>

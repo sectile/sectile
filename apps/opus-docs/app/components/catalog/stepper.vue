@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
 const steps = [
-  { value: "account", label: "계정" },
-  { value: "delivery", label: "배송" },
-  { value: "payment", label: "결제" },
-  { value: "review", label: "확인" },
-];
-const current = ref("delivery");
+  { value: 'account', label: '계정' },
+  { value: 'delivery', label: '배송' },
+  { value: 'payment', label: '결제' },
+  { value: 'review', label: '확인' },
+]
+const current = ref('delivery')
 </script>
 
 <template>

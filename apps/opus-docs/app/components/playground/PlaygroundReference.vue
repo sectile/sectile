@@ -1,46 +1,46 @@
 <script setup lang="ts">
-import { ArrowRight } from "@lucide/vue";
-import { computed } from "vue";
-import { referenceBlocks, type ReferenceRow } from "~/data/catalog-reference";
-import { publicApiPath, publicApiSlug, resolveGuideMember } from "~/data/public-api";
-import { items as publicApiItems } from "#build/docs-public-api.js";
-import { load } from "#build/docs-public-api-load.js";
+import { ArrowRight } from '@lucide/vue'
+import { computed } from 'vue'
+import { referenceBlocks, type ReferenceRow } from '~/data/catalog-reference'
+import { publicApiPath, publicApiSlug, resolveGuideMember } from '~/data/public-api'
+import { items as publicApiItems } from '#build/docs-public-api.js'
+import { load } from '#build/docs-public-api-load.js'
 
 const props = defineProps<{
-  component: string;
-  apiName?: string;
-  parts: readonly ReferenceRow[];
-  api: readonly ReferenceRow[];
-}>();
-const route = useRoute();
+  component: string
+  apiName?: string
+  parts: readonly ReferenceRow[]
+  api: readonly ReferenceRow[]
+}>()
+const route = useRoute()
 const { data: documentedApi, execute } = useAsyncData(`guide-api:${route.path}`, async () => {
-  const entries = props.api;
-  const names = new Set(entries.map(entry => entry.owner ?? props.component));
+  const entries = props.api
+  const names = new Set(entries.map(entry => entry.owner ?? props.component))
   const details = new Map(await Promise.all([...names].map(async name =>
-    [name, await load(publicApiSlug(name), name)] as const)));
+    [name, await load(publicApiSlug(name), name)] as const)))
   return entries.map(entry => {
-    const declaration = resolveGuideMember(details.get(entry.owner ?? props.component), entry);
+    const declaration = resolveGuideMember(details.get(entry.owner ?? props.component), entry)
     return {
       ...entry,
       description: declaration?.description || entry.description,
       declaration,
-    };
-  });
-}, { immediate: import.meta.server });
-const publicNames = new Set(publicApiItems.map(item => item.name));
-const primaryApi = computed(() => props.apiName ?? props.component);
+    }
+  })
+}, { immediate: import.meta.server })
+const publicNames = new Set(publicApiItems.map(item => item.name))
+const primaryApi = computed(() => props.apiName ?? props.component)
 const sections = computed(() => [
-  { id: "parts" as const, title: "구성 컴포넌트", entries: props.parts },
-  { id: "api" as const, title: "주요 API", entries: documentedApi.value ?? props.api },
+  { id: 'parts' as const, title: '구성 컴포넌트', entries: props.parts },
+  { id: 'api' as const, title: '주요 API', entries: documentedApi.value ?? props.api },
 ].filter(section => section.entries.length).map(section => ({
   ...section,
   blocks: referenceBlocks(section.entries, section.id, props.component).map(block => ({
     ...block,
   })),
-})));
+})))
 
 function loadDeclarations() {
-  if (props.api.length && !documentedApi.value) void execute();
+  if (props.api.length && !documentedApi.value) void execute()
 }
 </script>
 

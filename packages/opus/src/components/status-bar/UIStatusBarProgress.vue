@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import UIProgress from "../progress/UIProgress.vue";
+import UIProgress from '../progress/UIProgress.vue'
 
 defineProps<{
-  label: string;
-  value: number | null;
-  max?: number;
-}>();
+  label: string
+  value: number | null
+  max?: number
+}>()
 </script>
 
 <template>

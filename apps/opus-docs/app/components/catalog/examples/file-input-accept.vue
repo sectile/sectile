@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
-import Example from "../sources/file-input-accept.vue";
+import { shallowRef } from 'vue'
+import Example from '../sources/file-input-accept.vue'
 
-const attachment = shallowRef<InstanceType<typeof import("#components").UIFileInput> | null>(null);
+const attachment = shallowRef<InstanceType<typeof import('#components').UIFileInput> | null>(null)
 
-const csv = new File(["번호,현황\n1,완료"], "진행 현황.csv", { type: "text/csv" });
+const csv = new File(['번호,현황\n1,완료'], '진행 현황.csv', { type: 'text/csv' })
 
-const text = new File(["진행 현황"], "진행 현황.txt", { type: "text/plain" });
+const text = new File(['진행 현황'], '진행 현황.txt', { type: 'text/plain' })
 </script>
 
 <template>

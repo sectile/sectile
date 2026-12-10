@@ -1,64 +1,64 @@
 <script setup lang="ts">
-import type { IntervalActionTrigger } from "@sectile/opus";
-import { ref } from "vue";
-import AppearanceDemo from "~/components/examples/IntervalActionAppearanceDemo.vue";
-import appearanceSource from "~/components/examples/IntervalActionAppearanceDemo.vue?example-code&raw";
-import IntervalActionButtonDemo from "~/components/examples/IntervalActionButtonDemo.vue";
-import refreshSource from "~/components/examples/IntervalActionButtonDemo.vue?example-code&raw";
-import CountdownDemo from "~/components/examples/IntervalActionCountdownDemo.vue";
-import countdownSource from "~/components/examples/IntervalActionCountdownDemo.vue?example-code&raw";
-import ScheduleDemo from "~/components/examples/IntervalActionScheduleDemo.vue";
-import scheduleSource from "~/components/examples/IntervalActionScheduleDemo.vue?example-code&raw";
-import ResendDemo from "~/components/examples/IntervalActionResendDemo.vue";
-import resendSource from "~/components/examples/IntervalActionResendDemo.vue?example-code&raw";
-import RetryDemo from "~/components/examples/IntervalActionRetryDemo.vue";
-import retrySource from "~/components/examples/IntervalActionRetryDemo.vue?example-code&raw";
-import SharedDemo from "~/components/examples/IntervalActionSharedDemo.vue";
-import sharedSource from "~/components/examples/IntervalActionSharedDemo.vue?example-code&raw";
+import type { IntervalActionTrigger } from '@sectile/opus'
+import { ref } from 'vue'
+import AppearanceDemo from '~/components/examples/IntervalActionAppearanceDemo.vue'
+import appearanceSource from '~/components/examples/IntervalActionAppearanceDemo.vue?example-code&raw'
+import IntervalActionButtonDemo from '~/components/examples/IntervalActionButtonDemo.vue'
+import refreshSource from '~/components/examples/IntervalActionButtonDemo.vue?example-code&raw'
+import CountdownDemo from '~/components/examples/IntervalActionCountdownDemo.vue'
+import countdownSource from '~/components/examples/IntervalActionCountdownDemo.vue?example-code&raw'
+import ScheduleDemo from '~/components/examples/IntervalActionScheduleDemo.vue'
+import scheduleSource from '~/components/examples/IntervalActionScheduleDemo.vue?example-code&raw'
+import ResendDemo from '~/components/examples/IntervalActionResendDemo.vue'
+import resendSource from '~/components/examples/IntervalActionResendDemo.vue?example-code&raw'
+import RetryDemo from '~/components/examples/IntervalActionRetryDemo.vue'
+import retrySource from '~/components/examples/IntervalActionRetryDemo.vue?example-code&raw'
+import SharedDemo from '~/components/examples/IntervalActionSharedDemo.vue'
+import sharedSource from '~/components/examples/IntervalActionSharedDemo.vue?example-code&raw'
 
 definePageMeta({
-  title: "IntervalActionButton",
-  description: "같은 동작을 정해진 주기마다 실행하거나 버튼을 눌러 바로 실행합니다.",
+  title: 'IntervalActionButton',
+  description: '같은 동작을 정해진 주기마다 실행하거나 버튼을 눌러 바로 실행합니다.',
   visualStates: false,
-});
+})
 
-const lastRefresh = ref<IntervalActionTrigger>();
-const pendingOrders = ref(7);
-const availableStock = ref(24);
-const lastChecked = ref<IntervalActionTrigger>();
-const probes = ref(0);
-const lastLookup = ref<IntervalActionTrigger>();
-const shipmentStatus = ref("집화 대기");
-const recoveredBy = ref<IntervalActionTrigger>();
-const connectionError = ref("");
-const resent = ref(0);
-const unreadNotifications = ref(3);
-const paused = ref(false);
-const disabled = ref(false);
-const lineOnly = ref(false);
-const iconOnly = ref(false);
-const start = ref<string | null>("0");
-const countdownInterval = ref<string | null>("15");
-const countdownSize = ref<string | null>("sm");
+const lastRefresh = ref<IntervalActionTrigger>()
+const pendingOrders = ref(7)
+const availableStock = ref(24)
+const lastChecked = ref<IntervalActionTrigger>()
+const probes = ref(0)
+const lastLookup = ref<IntervalActionTrigger>()
+const shipmentStatus = ref('집화 대기')
+const recoveredBy = ref<IntervalActionTrigger>()
+const connectionError = ref('')
+const resent = ref(0)
+const unreadNotifications = ref(3)
+const paused = ref(false)
+const disabled = ref(false)
+const lineOnly = ref(false)
+const iconOnly = ref(false)
+const start = ref<string | null>('0')
+const countdownInterval = ref<string | null>('15')
+const countdownSize = ref<string | null>('sm')
 const countdownIntervals = [
-  { value: "15", label: "15초" },
-  { value: "75", label: "1분 15초" },
-  { value: "3599", label: "59분 59초" },
-  { value: "7200", label: "2시간" },
-  { value: "259200", label: "3일" },
-];
-const countdownSizes = ["sm", "md", "lg"] as const;
-const countdownSizeOptions = countdownSizes.map(value => ({ value, label: value }));
+  { value: '15', label: '15초' },
+  { value: '75', label: '1분 15초' },
+  { value: '3599', label: '59분 59초' },
+  { value: '7200', label: '2시간' },
+  { value: '259200', label: '3일' },
+]
+const countdownSizes = ['sm', 'md', 'lg'] as const
+const countdownSizeOptions = countdownSizes.map(value => ({ value, label: value }))
 const startOptions = [
-  { value: "0", label: "12시" },
-  { value: "45", label: "1시 30분" },
-  { value: "90", label: "3시" },
-  { value: "180", label: "6시" },
-  { value: "270", label: "9시" },
-];
-const variants = ["solid", "soft", "outline", "ghost"] as const;
-const variantOptions = variants.map(value => ({ value, label: value }));
-const variant = ref<string | null>("soft");
+  { value: '0', label: '12시' },
+  { value: '45', label: '1시 30분' },
+  { value: '90', label: '3시' },
+  { value: '180', label: '6시' },
+  { value: '270', label: '9시' },
+]
+const variants = ['solid', 'soft', 'outline', 'ghost'] as const
+const variantOptions = variants.map(value => ({ value, label: value }))
+const variant = ref<string | null>('soft')
 </script>
 
 <template>

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { VNodeChild } from "vue";
-import UIButton, { type UIButtonProps } from "../button/UIButton.vue";
-import UIOverflowText from "../overflow-text/UIOverflowText.vue";
+import type { VNodeChild } from 'vue'
+import UIButton, { type UIButtonProps } from '../button/UIButton.vue'
+import UIOverflowText from '../overflow-text/UIOverflowText.vue'
 
-const props = defineProps<Pick<UIButtonProps, "icon" | "disabled" | "action"> & { label: string }>();
-const emit = defineEmits<{ click: [event: MouseEvent] }>();
-defineSlots<{ default?(): VNodeChild }>();
+const props = defineProps<Pick<UIButtonProps, 'icon' | 'disabled' | 'action'> & { label: string }>()
+const emit = defineEmits<{ click: [event: MouseEvent] }>()
+defineSlots<{ default?(): VNodeChild }>()
 </script>
 
 <template>

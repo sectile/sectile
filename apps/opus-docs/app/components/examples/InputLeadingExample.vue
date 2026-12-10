@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const subdomain = ref("");
+const subdomain = ref('')
 </script>
 
 <template>

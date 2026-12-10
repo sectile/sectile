@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/reorder-sorted.vue";
+import { ref } from 'vue'
+import Example from '../sources/reorder-sorted.vue'
 
-const byName = ref(false);
+const byName = ref(false)
 </script>
 
 <template>

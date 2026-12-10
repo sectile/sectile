@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import ProgressCountExample from "~/components/examples/ProgressCountExample.vue";
-import ProgressCountExampleSource from "~/components/examples/ProgressCountExample.vue?example-code&raw";
-import ProgressValueExample from "~/components/examples/ProgressValueExample.vue";
-import ProgressValueExampleSource from "~/components/examples/ProgressValueExample.vue?example-code&raw";
-import ProgressExample from "~/components/examples/ProgressExample.vue";
-import ProgressIndeterminateExample from "~/components/examples/ProgressIndeterminateExample.vue";
-import indeterminateSource from "~/components/examples/ProgressIndeterminateExample.vue?example-code&raw";
+import ProgressCountExample from '~/components/examples/ProgressCountExample.vue'
+import ProgressCountExampleSource from '~/components/examples/ProgressCountExample.vue?example-code&raw'
+import ProgressValueExample from '~/components/examples/ProgressValueExample.vue'
+import ProgressValueExampleSource from '~/components/examples/ProgressValueExample.vue?example-code&raw'
+import ProgressExample from '~/components/examples/ProgressExample.vue'
+import ProgressIndeterminateExample from '~/components/examples/ProgressIndeterminateExample.vue'
+import indeterminateSource from '~/components/examples/ProgressIndeterminateExample.vue?example-code&raw'
 
 definePageMeta({
-  title: "Progress",
-  description: "전체 항목 중 완료된 비율을 진행 바로 표시합니다.",
+  title: 'Progress',
+  description: '전체 항목 중 완료된 비율을 진행 바로 표시합니다.',
   visualStates: false,
-});
+})
 </script>
 
 <template>

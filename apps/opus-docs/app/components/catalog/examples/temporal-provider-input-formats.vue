@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/temporal-provider-input-formats.vue";
+import { ref } from 'vue'
+import Example from '../sources/temporal-provider-input-formats.vue'
 
-const custom = ref(true);
+const custom = ref(true)
 
-const submitted = ref("");
+const submitted = ref('')
 </script>
 
 <template>

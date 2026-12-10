@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { directions } from "../sources/toast-swipe.vue";
+import { ref } from 'vue'
+import Example, { directions } from '../sources/toast-swipe.vue'
 
-const selected = ref<string | null>("right");
+const selected = ref<string | null>('right')
 
-const longerSwipe = ref(false);
+const longerSwipe = ref(false)
 </script>
 
 <template>

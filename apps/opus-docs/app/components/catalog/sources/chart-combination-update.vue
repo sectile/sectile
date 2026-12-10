@@ -1,25 +1,25 @@
 <script lang="ts">
-const months = ["4월", "5월", "6월", "7월", "8월", "9월"];
+const months = ['4월', '5월', '6월', '7월', '8월', '9월']
 
-export const counts = [142, 155, 182, 210, 195, 220];
+export const counts = [142, 155, 182, 210, 195, 220]
 
-export const revised = [142, 155, 196, 228, 267, 295];
+export const revised = [142, 155, 196, 228, 267, 295]
 
-export const targets = months.map((month, index) => ({ id: `target-${index}`, month, value: 160 + index * 22 }));
+export const targets = months.map((month, index) => ({ id: `target-${index}`, month, value: 160 + index * 22 }))
 </script>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
-const { updated = false } = defineProps<{ updated?: boolean }>();
+const { updated = false } = defineProps<{ updated?: boolean }>()
 
 const orders = computed(() => months.map((month, index) => ({
   id: month,
   month,
   value: (updated ? revised : counts)[index]!,
   target: targets[index]!.value,
-})));
-const series = [{ field: "value", kind: "bar", label: "주문 실적" }, { field: "target", kind: "line", label: "목표" }] as const;
+})))
+const series = [{ field: 'value', kind: 'bar', label: '주문 실적' }, { field: 'target', kind: 'line', label: '목표' }] as const
 </script>
 
 <template>

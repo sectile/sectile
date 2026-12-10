@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import App from "./app-provider/App.vue";
-import sources from "./app-provider/App.vue?example-files&raw";
+import App from './app-provider/App.vue'
+import sources from './app-provider/App.vue?example-files&raw'
 </script>
 
 <template>

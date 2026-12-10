@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { createChartData } from "@sectile/opus";
-import { computed } from "vue";
+import { createChartData } from '@sectile/opus'
+import { computed } from 'vue'
 
-const { step = 0 } = defineProps<{ step?: number }>();
-const readings = [22, 24, 26, 29, 28, 25, 24];
-const revisions = [[0, 11], [-5, 4], [4, 10], [7, 4], [1, 2]] as const;
-const chart = computed(() => createChartData("band", {
+const { step = 0 } = defineProps<{ step?: number }>()
+const readings = [22, 24, 26, 29, 28, 25, 24]
+const revisions = [[0, 11], [-5, 4], [4, 10], [7, 4], [1, 2]] as const
+const chart = computed(() => createChartData('band', {
   data: readings.map((expected, index) => {
-    const [shift, spread] = revisions[step]!;
-    return { id: index, x: index + 1, lower: expected + shift - spread, upper: expected + shift + spread };
+    const [shift, spread] = revisions[step]!
+    return { id: index, x: index + 1, lower: expected + shift - spread, upper: expected + shift + spread }
   }),
-  x: { label: "예보일", unit: "일차", ticks: 7 },
-}));
+  x: { label: '예보일', unit: '일차', ticks: 7 },
+}))
 </script>
 
 <template>

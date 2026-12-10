@@ -1,26 +1,26 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import Example, { activityCount, activityPage, pageSize, type ActivityStatus } from "../sources/scroll-area-infinite.vue";
+import { computed, ref } from 'vue'
+import Example, { activityCount, activityPage, pageSize, type ActivityStatus } from '../sources/scroll-area-infinite.vue'
 
-const auto = ref(true);
-const failNext = ref(false);
-const displayed = ref(pageSize);
-const status = ref<ActivityStatus>("idle");
+const auto = ref(true)
+const failNext = ref(false)
+const displayed = ref(pageSize)
+const status = ref<ActivityStatus>('idle')
 
-const hasMore = computed(() => displayed.value < activityCount);
+const hasMore = computed(() => displayed.value < activityCount)
 
 async function readActivities(offset: number, signal: AbortSignal) {
   await new Promise<void>(resolve => {
-    const timer = setTimeout(() => { signal.removeEventListener("abort", abort); resolve(); }, 350);
-    function abort() { clearTimeout(timer); resolve(); }
-    signal.addEventListener("abort", abort, { once: true });
-  });
-  signal.throwIfAborted();
+    const timer = setTimeout(() => { signal.removeEventListener('abort', abort); resolve() }, 350)
+    function abort() { clearTimeout(timer); resolve() }
+    signal.addEventListener('abort', abort, { once: true })
+  })
+  signal.throwIfAborted()
   if (failNext.value) {
-    failNext.value = false;
-    throw new Error("활동 내역을 불러오지 못했습니다.");
+    failNext.value = false
+    throw new Error('활동 내역을 불러오지 못했습니다.')
   }
-  return activityPage(offset);
+  return activityPage(offset)
 }
 </script>
 

@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import type { ToastProviderSlotProps } from "@sectile/opus";
-import { FileSpreadsheet } from "@lucide/vue";
+import type { ToastProviderSlotProps } from '@sectile/opus'
+import { FileSpreadsheet } from '@lucide/vue'
 
 const report = {
-  file: "november-orders.csv",
+  file: 'november-orders.csv',
   rows: 128,
-  size: "24 KB",
-};
-let nextID = 0;
+  size: '24 KB',
+}
+let nextID = 0
 
-function showExportSummary(toast: ToastProviderSlotProps["toast"]) {
+function showExportSummary(toast: ToastProviderSlotProps['toast']) {
   toast({
     id: `export-summary-${++nextID}`,
-    title: "주문 내보내기 완료",
-    description: "선택한 주문을 CSV로 정리했습니다.",
+    title: '주문 내보내기 완료',
+    description: '선택한 주문을 CSV로 정리했습니다.',
     durationMs: 8000,
-  });
+  })
 }
 </script>
 

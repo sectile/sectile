@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/data-table-filter-and-sort.vue";
+import { ref } from 'vue'
+import Example from '../sources/data-table-filter-and-sort.vue'
 
-const rowCount = ref<number>();
+const rowCount = ref<number>()
 </script>
 
 <template>

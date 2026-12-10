@@ -1,52 +1,52 @@
 <script setup lang="ts" generic="Datum extends object">
-import type { ChartHeatmapReduction } from "@sectile/chart/contract";
-import { CHART_CELL_STRIDE, type ChartProjection } from "@sectile/chart/projection";
-import { ChartCartesian, ChartHeatmap, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
-import { computed } from "vue";
-import { useLabelLanguage } from "../shared/control-labels";
-import type { ChartValueField } from "./cartesian-series";
-import { chartCategory, chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartFieldAxis, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from "./chart-data";
-import type { ChartTickFormatter } from "./chart-renderer";
-import UIChartScaleLegend from "./UIChartScaleLegend.vue";
-import UIDataChartFrame from "./UIDataChartFrame.vue";
+import type { ChartHeatmapReduction } from '@sectile/chart/contract'
+import { CHART_CELL_STRIDE, type ChartProjection } from '@sectile/chart/projection'
+import { ChartCartesian, ChartHeatmap, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
+import { computed } from 'vue'
+import { useLabelLanguage } from '../shared/control-labels'
+import type { ChartValueField } from './cartesian-series'
+import { chartCategory, chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartFieldAxis, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import type { ChartTickFormatter } from './chart-renderer'
+import UIChartScaleLegend from './UIChartScaleLegend.vue'
+import UIDataChartFrame from './UIDataChartFrame.vue'
 
-const props = withDefaults(defineProps<ChartRowsProps<Datum, "cell"> & {
-  x?: ChartFieldAxis<NoInfer<Datum>, ChartID>;
-  y?: ChartFieldAxis<NoInfer<Datum>, ChartID>;
-  value?: ChartValueField<NoInfer<Datum>>;
-  valueLabel?: string;
-  reduction?: ChartHeatmapReduction;
-  legend?: boolean;
-  formatTick?: ChartTickFormatter;
-}>(), { legend: true, tooltip: true });
-defineSlots<ChartTooltipSlots>();
+const props = withDefaults(defineProps<ChartRowsProps<Datum, 'cell'> & {
+  x?: ChartFieldAxis<NoInfer<Datum>, ChartID>
+  y?: ChartFieldAxis<NoInfer<Datum>, ChartID>
+  value?: ChartValueField<NoInfer<Datum>>
+  valueLabel?: string
+  reduction?: ChartHeatmapReduction
+  legend?: boolean
+  formatTick?: ChartTickFormatter
+}>(), { legend: true, tooltip: true })
+defineSlots<ChartTooltipSlots>()
 
-const language = useLabelLanguage("ko");
-const seriesLabel = computed(() => props.valueLabel ?? props.value ?? (language.value === "ko" ? "값" : "Value"));
+const language = useLabelLanguage('ko')
+const seriesLabel = computed(() => props.valueLabel ?? props.value ?? (language.value === 'ko' ? '값' : 'Value'))
 const { rows, datumLabel } = useChartRows(props, row => {
-  const x = chartFieldValue(row, props.x?.field ?? "x");
-  const y = chartFieldValue(row, props.y?.field ?? "y");
-  const value = chartFieldValue(row, props.value ?? "value");
-  if (chartCategory(x) && chartCategory(y) && chartNumber(value)) return { x, y, value };
-}, ({ x, y, value }) => chartRowLabel(x, y, value));
-const orderedRows = computed(() => ({ kind: "categorical" as const, values: [...new Set(rows.value.map(row => row.y))].reverse() }));
-const ranges = new WeakMap<ChartProjection, { minimum: number; maximum: number }>();
+  const x = chartFieldValue(row, props.x?.field ?? 'x')
+  const y = chartFieldValue(row, props.y?.field ?? 'y')
+  const value = chartFieldValue(row, props.value ?? 'value')
+  if (chartCategory(x) && chartCategory(y) && chartNumber(value)) return { x, y, value }
+}, ({ x, y, value }) => chartRowLabel(x, y, value))
+const orderedRows = computed(() => ({ kind: 'categorical' as const, values: [...new Set(rows.value.map(row => row.y))].reverse() }))
+const ranges = new WeakMap<ChartProjection, { minimum: number; maximum: number }>()
 function range(projection: ChartProjection | null) {
-  if (!projection) return { minimum: 0, maximum: 0 };
-  const cached = ranges.get(projection);
-  if (cached) return cached;
-  let minimum = Infinity;
-  let maximum = -Infinity;
+  if (!projection) return { minimum: 0, maximum: 0 }
+  const cached = ranges.get(projection)
+  if (cached) return cached
+  let minimum = Infinity
+  let maximum = -Infinity
   for (const batch of projection.batches) {
-    if (batch.type !== "cell") continue;
+    if (batch.type !== 'cell') continue
     for (let index = 4; index < batch.cells.length; index += CHART_CELL_STRIDE) {
-      minimum = Math.min(minimum, batch.cells[index]);
-      maximum = Math.max(maximum, batch.cells[index]);
+      minimum = Math.min(minimum, batch.cells[index])
+      maximum = Math.max(maximum, batch.cells[index])
     }
   }
-  const result = minimum === Infinity ? { minimum: 0, maximum: 0 } : { minimum, maximum };
-  ranges.set(projection, result);
-  return result;
+  const result = minimum === Infinity ? { minimum: 0, maximum: 0 } : { minimum, maximum }
+  ranges.set(projection, result)
+  return result
 }
 </script>
 

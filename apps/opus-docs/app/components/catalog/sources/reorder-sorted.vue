@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { computed, ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { computed, ref } from 'vue'
 
-const byName = defineModel<boolean>("byName", { default: false });
+const byName = defineModel<boolean>('byName', { default: false })
 
-const manualOrder = ref<readonly string[]>(["디자인", "개발", "기획"]);
+const manualOrder = ref<readonly string[]>(['디자인', '개발', '기획'])
 
-const collator = new Intl.Collator("ko");
+const collator = new Intl.Collator('ko')
 
-const visibleOrder = computed(() => byName.value ? [...manualOrder.value].sort(collator.compare) : manualOrder.value);
+const visibleOrder = computed(() => byName.value ? [...manualOrder.value].sort(collator.compare) : manualOrder.value)
 
-const reorderHandlers = defineComponentHandlers("SequenceReorder", {
-  "update:items"(items) {
-    manualOrder.value = items;
+const reorderHandlers = defineComponentHandlers('SequenceReorder', {
+  'update:items'(items) {
+    manualOrder.value = items
   },
-});
+})
 </script>
 
 <template>

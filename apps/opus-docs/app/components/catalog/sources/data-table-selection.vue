@@ -1,32 +1,32 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from "@sectile/opus";
+import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
-const selectedCount = defineModel<number>("selectedCount", { default: 0 });
+const selectedCount = defineModel<number>('selectedCount', { default: 0 })
 
 const users = [
-  { kind: "leaf", id: "1", cells: { selected: null, name: "민지", team: "디자인" } },
-  { kind: "leaf", id: "2", cells: { selected: null, name: "서준", team: "개발" } },
-  { kind: "leaf", id: "3", cells: { selected: null, name: "지우", team: "운영" } },
-] as const;
+  { kind: 'leaf', id: '1', cells: { selected: null, name: '민지', team: '디자인' } },
+  { kind: 'leaf', id: '2', cells: { selected: null, name: '서준', team: '개발' } },
+  { kind: 'leaf', id: '3', cells: { selected: null, name: '지우', team: '운영' } },
+] as const
 
 const table = useDataTable({
   onRowSelectionChange(selection) {
-    selectedCount.value = selection.kind === "all-matching"
+    selectedCount.value = selection.kind === 'all-matching'
       ? users.length - selection.excludedRowIDs.length
-      : selection.rowIDs.length;
+      : selection.rowIDs.length
   },
   source: (request) => ({
     ...request,
     rows: users,
     viewRevision: request.requestID,
-    matchingLeafCount: { kind: "known", value: users.length },
-    visibleRowCount: { kind: "known", value: users.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: "selected" }, { id: "name" }, { id: "team" }], headers: [] },
+    matchingLeafCount: { kind: 'known', value: users.length },
+    visibleRowCount: { kind: 'known', value: users.length },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'selected' }, { id: 'name' }, { id: 'team' }], headers: [] },
     removedRowIDs: [],
   }),
-});
+})
 
-const DataTable = createDataTableComponents(table);
+const DataTable = createDataTableComponents(table)
 </script>
 
 <template>

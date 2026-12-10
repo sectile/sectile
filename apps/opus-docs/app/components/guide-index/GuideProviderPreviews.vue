@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ArrowRight, CircleCheck, FileCheck2, MessageSquare } from "@lucide/vue";
-import { defineTheme } from "@sectile/opus";
-import { useId } from "vue";
-import GuidePreviewExamples from "./GuidePreviewExamples.vue";
+import { ArrowRight, CircleCheck, FileCheck2, MessageSquare } from '@lucide/vue'
+import { defineTheme } from '@sectile/opus'
+import { useId } from 'vue'
+import GuidePreviewExamples from './GuidePreviewExamples.vue'
 
-defineProps<{ slug: string }>();
+defineProps<{ slug: string }>()
 
-const target = useId();
-const baseTheme = defineTheme({ tokens: { "color-accent": "#195a45", "color-on-accent": "#fff" } });
-const editorTheme = defineTheme({ tokens: { "color-accent": "#553390" } });
+const target = useId()
+const baseTheme = defineTheme({ tokens: { 'color-accent': '#195a45', 'color-on-accent': '#fff' } })
+const editorTheme = defineTheme({ tokens: { 'color-accent': '#553390' } })
 </script>
 
 <template>

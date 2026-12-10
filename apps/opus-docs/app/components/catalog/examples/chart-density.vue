@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
-import Example, { callCount } from "../sources/chart-density.vue";
+import { shallowRef } from 'vue'
+import Example, { callCount } from '../sources/chart-density.vue'
 
-const drawn = shallowRef<Partial<Record<"raw" | "density", number>>>({});
+const drawn = shallowRef<Partial<Record<'raw' | 'density', number>>>({})
 </script>
 
 <template>

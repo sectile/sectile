@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import Example, { aggregateLatency, reductionLabels, reductions, samples } from "../sources/chart-aggregate-heatmap.vue";
+import { computed, ref } from 'vue'
+import Example, { aggregateLatency, reductionLabels, reductions, samples } from '../sources/chart-aggregate-heatmap.vue'
 
-const selected = ref<string | null>("mean");
-const reduction = computed(() => reductions.find(value => value === selected.value) ?? "mean");
-const options = reductions.map(value => ({ value, label: reductionLabels[value] }));
+const selected = ref<string | null>('mean')
+const reduction = computed(() => reductions.find(value => value === selected.value) ?? 'mean')
+const options = reductions.map(value => ({ value, label: reductionLabels[value] }))
 
-const exampleLatencies = samples.filter(sample => sample.region === "싱가포르" && sample.hour === "16시").map(sample => sample.latency);
-const result = computed(() => aggregateLatency(exampleLatencies, reduction.value));
+const exampleLatencies = samples.filter(sample => sample.region === '싱가포르' && sample.hour === '16시').map(sample => sample.latency)
+const result = computed(() => aggregateLatency(exampleLatencies, reduction.value))
 </script>
 
 <template>

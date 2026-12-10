@@ -1,47 +1,47 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from "@sectile/opus";
-import { onMounted, watch } from "vue";
+import { createDataTableComponents, useDataTable } from '@sectile/opus'
+import { onMounted, watch } from 'vue'
 
 const { running = true, updateRequest = 0 } = defineProps<{
-  running?: boolean;
-  updateRequest?: number;
-}>();
+  running?: boolean
+  updateRequest?: number
+}>()
 
-let rows = ["문서 검색", "파일 다운로드", "알림 조회", "계정 설정", "팀 초대"].map((service, index) => ({
-  id: service, kind: "leaf" as const, cells: { service, calls: 220 - index * 12 },
-}));
+let rows = ['문서 검색', '파일 다운로드', '알림 조회', '계정 설정', '팀 초대'].map((service, index) => ({
+  id: service, kind: 'leaf' as const, cells: { service, calls: 220 - index * 12 },
+}))
 
-const updateCount = defineModel<number>("updateCount", { default: 0 });
+const updateCount = defineModel<number>('updateCount', { default: 0 })
 
 const table = useDataTable({
   source: request => ({
     ...request, rows, viewRevision: request.requestID,
-    matchingLeafCount: { kind: "known", value: rows.length },
-    visibleRowCount: { kind: "known", value: rows.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: "service" }, { id: "calls" }], headers: [] },
+    matchingLeafCount: { kind: 'known', value: rows.length },
+    visibleRowCount: { kind: 'known', value: rows.length },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'service' }, { id: 'calls' }], headers: [] },
     removedRowIDs: [],
   }),
-});
+})
 
-const Table = createDataTableComponents(table);
+const Table = createDataTableComponents(table)
 
 function update() {
-  updateCount.value++;
+  updateCount.value++
   rows = rows.map(row => ({
     ...row, cells: { ...row.cells, calls: row.cells.calls + ((row.id.length * 13 + updateCount.value * 31 + row.id.charCodeAt(0)) % 83) },
-  })).sort((a, b) => b.cells.calls - a.cells.calls);
-  table.reload();
+  })).sort((a, b) => b.cells.calls - a.cells.calls)
+  table.reload()
 }
 
 onMounted(() => {
   watch(() => running, (active, _, onCleanup) => {
-    if (!active) return;
-    const timer = setInterval(update, 1400);
-    onCleanup(() => clearInterval(timer));
-  }, { immediate: true });
-});
+    if (!active) return
+    const timer = setInterval(update, 1400)
+    onCleanup(() => clearInterval(timer))
+  }, { immediate: true })
+})
 
-watch(() => updateRequest, update);
+watch(() => updateRequest, update)
 </script>
 
 <template>

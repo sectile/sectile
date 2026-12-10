@@ -1,10 +1,10 @@
 <script setup lang="ts">
-const expanded = defineModel<number>("expanded");
+const expanded = defineModel<number>('expanded')
 
 const notes = Array.from({ length: 60 }, (_, index) => ({
   id: index + 1,
-  title: ["탐색 키보드 점검", "시안 비교", "색상 대비 측정", "테스트 기기 기록"][index % 4],
-}));
+  title: ['탐색 키보드 점검', '시안 비교', '색상 대비 측정', '테스트 기기 기록'][index % 4],
+}))
 </script>
 
 <template>

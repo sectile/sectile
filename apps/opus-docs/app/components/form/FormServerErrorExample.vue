@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./FormServerErrorExampleDemo.vue";
-import source from "./FormServerErrorExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './FormServerErrorExampleDemo.vue'
+import source from './FormServerErrorExampleDemo.vue?example-code&raw'
 
-const saved = ref("");
-let rejectNext = true;
+const saved = ref('')
+let rejectNext = true
 async function saveTitle() {
   if (rejectNext) {
-    rejectNext = false;
-    throw new Error("저장 서비스가 응답하지 않았습니다.");
+    rejectNext = false
+    throw new Error('저장 서비스가 응답하지 않았습니다.')
   }
 }
 </script>

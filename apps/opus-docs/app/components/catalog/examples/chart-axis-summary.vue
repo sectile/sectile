@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/chart-axis-summary.vue";
+import { ref } from 'vue'
+import Example from '../sources/chart-axis-summary.vue'
 
-const logarithmic = ref(false);
-const summary = ref("");
+const logarithmic = ref(false)
+const summary = ref('')
 </script>
 
 <template>

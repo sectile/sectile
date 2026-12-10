@@ -1,33 +1,33 @@
 <script lang="ts">
 export const rows = [
-  { kind: "leaf", id: "EX-018", cells: { name: "장비 대여", amount: 86000, note: "워크숍에서 사용할 프로젝터 1대와 화면을 대여했습니다." } },
-  { kind: "leaf", id: "EX-027", cells: { name: "회의실 이용", amount: 145000, note: "외부 인터뷰 3회에 사용한 회의실 비용입니다." } },
-  { kind: "leaf", id: "EX-031", cells: { name: "교통비", amount: 32000, note: "행사 장소까지 이동하며 사용한 교통비입니다." } },
-] as const;
+  { kind: 'leaf', id: 'EX-018', cells: { name: '장비 대여', amount: 86000, note: '워크숍에서 사용할 프로젝터 1대와 화면을 대여했습니다.' } },
+  { kind: 'leaf', id: 'EX-027', cells: { name: '회의실 이용', amount: 145000, note: '외부 인터뷰 3회에 사용한 회의실 비용입니다.' } },
+  { kind: 'leaf', id: 'EX-031', cells: { name: '교통비', amount: 32000, note: '행사 장소까지 이동하며 사용한 교통비입니다.' } },
+] as const
 </script>
 
 <script setup lang="ts">
-import { ArrowUpRight, Receipt } from "@lucide/vue";
-import { createDataTableComponents, useDataTable } from "@sectile/opus";
+import { ArrowUpRight, Receipt } from '@lucide/vue'
+import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
-const opened = defineModel<(typeof rows)[number]>("opened");
+const opened = defineModel<(typeof rows)[number]>('opened')
 
-const won = new Intl.NumberFormat("ko-KR");
+const won = new Intl.NumberFormat('ko-KR')
 
 const table = useDataTable({
   source: request => ({
     ...request, rows, viewRevision: request.requestID,
-    matchingLeafCount: { kind: "known", value: rows.length },
-    visibleRowCount: { kind: "known", value: rows.length },
+    matchingLeafCount: { kind: 'known', value: rows.length },
+    visibleRowCount: { kind: 'known', value: rows.length },
     columnSchema: {
       revision: request.columnSchemaRevision,
-      columns: [{ id: "name" }, { id: "amount" }, { id: "note" }], headers: [],
+      columns: [{ id: 'name' }, { id: 'amount' }, { id: 'note' }], headers: [],
     },
     removedRowIDs: [],
   }),
-});
+})
 
-const Table = createDataTableComponents(table);
+const Table = createDataTableComponents(table)
 </script>
 
 <template>

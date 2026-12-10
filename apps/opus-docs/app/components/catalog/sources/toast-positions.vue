@@ -1,27 +1,27 @@
 <script lang="ts">
 export const positions = [
-  { value: "top-start", label: "왼쪽 위" },
-  { value: "top-center", label: "가운데 위" },
-  { value: "top-end", label: "오른쪽 위" },
-  { value: "bottom-start", label: "왼쪽 아래" },
-  { value: "bottom-center", label: "가운데 아래" },
-  { value: "bottom-end", label: "오른쪽 아래" },
-] as const;
+  { value: 'top-start', label: '왼쪽 위' },
+  { value: 'top-center', label: '가운데 위' },
+  { value: 'top-end', label: '오른쪽 위' },
+  { value: 'bottom-start', label: '왼쪽 아래' },
+  { value: 'bottom-center', label: '가운데 아래' },
+  { value: 'bottom-end', label: '오른쪽 아래' },
+] as const
 </script>
 
 <script setup lang="ts">
-import type { ToastProviderSlotProps } from "@sectile/opus";
-import { computed } from "vue";
+import type { ToastProviderSlotProps } from '@sectile/opus'
+import { computed } from 'vue'
 
-const selected = defineModel<string | null>("selected", { default: "bottom-end" });
+const selected = defineModel<string | null>('selected', { default: 'bottom-end' })
 
-const position = computed(() => positions.find(option => option.value === selected.value)?.value ?? "bottom-end");
+const position = computed(() => positions.find(option => option.value === selected.value)?.value ?? 'bottom-end')
 
-let sequence = 0;
+let sequence = 0
 
-function showReviewNotice(toast: ToastProviderSlotProps["toast"]) {
-  const number = ++sequence;
-  toast({ id: `position-${number}`, title: `보고서 검토 요청 ${number}` });
+function showReviewNotice(toast: ToastProviderSlotProps['toast']) {
+  const number = ++sequence
+  toast({ id: `position-${number}`, title: `보고서 검토 요청 ${number}` })
 }
 </script>
 

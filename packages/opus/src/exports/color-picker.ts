@@ -1,4 +1,4 @@
-export { UIColorPicker as ColorPicker } from "../components/color-picker/color-picker";
+export { UIColorPicker as ColorPicker } from '../components/color-picker/color-picker'
 export {
   ColorPickerNativeInput,
   ColorPickerTextInput,
@@ -7,4 +7,4 @@ export {
   ColorPickerSwatch,
   ColorPickerValueText,
   ColorPickerFormatTrigger,
-} from "@sectile/vue/color-picker";
+} from '@sectile/vue/color-picker'

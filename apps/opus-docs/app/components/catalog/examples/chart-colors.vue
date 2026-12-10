@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/chart-colors.vue";
+import { ref } from 'vue'
+import Example from '../sources/chart-colors.vue'
 
-const custom = ref(true);
+const custom = ref(true)
 </script>
 
 <template>

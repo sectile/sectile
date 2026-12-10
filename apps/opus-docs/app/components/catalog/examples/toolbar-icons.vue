@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { Bold, Italic } from "@lucide/vue";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { Bold, Italic } from '@lucide/vue'
+import { ref } from 'vue'
 
-const items = ["bold", "italic"];
-const formats = ref<string[]>([]);
-const toolbarHandlers = defineComponentHandlers("Toolbar", {
-  "invoke"({ value: format }) {
+const items = ['bold', 'italic']
+const formats = ref<string[]>([])
+const toolbarHandlers = defineComponentHandlers('Toolbar', {
+  'invoke'({ value: format }) {
     formats.value = formats.value.includes(format)
       ? formats.value.filter(value => value !== format)
-      : [...formats.value, format];
+      : [...formats.value, format]
   },
-});
+})
 </script>
 
 <template>

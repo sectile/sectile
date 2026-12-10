@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const block = defineModel<boolean>("block", { default: true });
+const block = defineModel<boolean>('block', { default: true })
 </script>
 
 <template>

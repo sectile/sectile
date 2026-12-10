@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/dialog-form.vue";
+import { ref } from 'vue'
+import Example from '../sources/dialog-form.vue'
 
-const tasks = ref(["보류 주문 확인"]);
+const tasks = ref(['보류 주문 확인'])
 </script>
 
 <template>

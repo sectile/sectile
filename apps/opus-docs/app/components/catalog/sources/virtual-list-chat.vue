@@ -1,45 +1,45 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useComponentTransition } from "@sectile/opus";
-import { nextTick, shallowRef, useTemplateRef, watch } from "vue";
-import { ArrowDown, MessageSquare } from "@lucide/vue";
+import { defineComponentHandlers, useComponentTransition } from '@sectile/opus'
+import { nextTick, shallowRef, useTemplateRef, watch } from 'vue'
+import { ArrowDown, MessageSquare } from '@lucide/vue'
 
-const replies = ["요청을 접수했습니다.", "첨부 파일을 확인했습니다.", "담당 팀에 전달했습니다.", "수정한 문서를 올렸습니다."];
+const replies = ['요청을 접수했습니다.', '첨부 파일을 확인했습니다.', '담당 팀에 전달했습니다.', '수정한 문서를 올렸습니다.']
 
-const messages = shallowRef(Array.from({ length: 120 }, (_, index) => index + 1));
+const messages = shallowRef(Array.from({ length: 120 }, (_, index) => index + 1))
 
-const list = useTemplateRef("list");
+const list = useTemplateRef('list')
 
-const atLatest = defineModel<boolean>("atLatest", { default: false });
+const atLatest = defineModel<boolean>('atLatest', { default: false })
 
-const unread = defineModel<number>("unread", { default: 0 });
+const unread = defineModel<number>('unread', { default: 0 })
 
-const { latest, transition } = useComponentTransition("VirtualList", "plan");
+const { latest, transition } = useComponentTransition('VirtualList', 'plan')
 
 watch(latest, change => {
-  if (!change) return;
-  const { placements } = change.current;
-  atLatest.value = placements.findLast(item => item.visible)?.id === messages.value.length;
-  if (atLatest.value) unread.value = 0;
-}, { flush: "sync" });
+  if (!change) return
+  const { placements } = change.current
+  atLatest.value = placements.findLast(item => item.visible)?.id === messages.value.length
+  if (atLatest.value) unread.value = 0
+}, { flush: 'sync' })
 
 function showLatest() {
-  list.value?.scrollToID(messages.value.length, "end");
+  list.value?.scrollToID(messages.value.length, 'end')
 }
 
-const receiveHandlers = defineComponentHandlers("Button", {
+const receiveHandlers = defineComponentHandlers('Button', {
   async click() {
-    const follow = atLatest.value;
-    messages.value = [...messages.value, messages.value.length + 1];
+    const follow = atLatest.value
+    messages.value = [...messages.value, messages.value.length + 1]
     if (!follow) {
-      unread.value++;
-      return;
+      unread.value++
+      return
     }
-    await nextTick();
-    showLatest();
+    await nextTick()
+    showLatest()
   },
-});
+})
 
-const showLatestHandlers = defineComponentHandlers("Button", { click: showLatest });
+const showLatestHandlers = defineComponentHandlers('Button', { click: showLatest })
 </script>
 
 <template>

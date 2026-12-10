@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const locked = defineModel<boolean>("locked", { default: true });
+const locked = defineModel<boolean>('locked', { default: true })
 
-const steps = ref<readonly string[]>(["준비", "검토", "승인"]);
+const steps = ref<readonly string[]>(['준비', '검토', '승인'])
 </script>
 
 <template>

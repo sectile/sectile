@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import baseStyles from "@sectile/opus/base.css?example-source&raw";
+import baseStyles from '@sectile/opus/base.css?example-source&raw'
 </script>
 
 <template>

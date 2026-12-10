@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const items = ref<readonly string[]>(["기획", "디자인", "개발"]);
+const items = ref<readonly string[]>(['기획', '디자인', '개발'])
 </script>
 
 <template>

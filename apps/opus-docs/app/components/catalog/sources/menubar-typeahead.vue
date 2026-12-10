@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
 const items = [
-  { id: "view", parentID: null },
-  { id: "left", parentID: "view" },
-  { id: "center", parentID: "view" },
-  { id: "right", parentID: "view" },
-];
+  { id: 'view', parentID: null },
+  { id: 'left', parentID: 'view' },
+  { id: 'center', parentID: 'view' },
+  { id: 'right', parentID: 'view' },
+]
 
-const searchText: Record<string, string> = { view: "보기", left: "Left", center: "Center", right: "Right" };
+const searchText: Record<string, string> = { view: '보기', left: 'Left', center: 'Center', right: 'Right' }
 
-const alignment = ref<"left" | "center" | "right">("left");
+const alignment = ref<'left' | 'center' | 'right'>('left')
 
-const handlers = defineComponentHandlers("Menubar", {
-  "invoke"({ value: id }) {
-    if (id === "left" || id === "center" || id === "right") alignment.value = id;
+const handlers = defineComponentHandlers('Menubar', {
+  'invoke'({ value: id }) {
+    if (id === 'left' || id === 'center' || id === 'right') alignment.value = id
   },
-});
+})
 </script>
 
 <template>

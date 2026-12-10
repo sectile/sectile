@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { computed, shallowRef } from "vue";
-import Example, { samplesInSelection, slowRequests, type Selection } from "../sources/chart-scatter-selection.vue";
+import { computed, shallowRef } from 'vue'
+import Example, { samplesInSelection, slowRequests, type Selection } from '../sources/chart-scatter-selection.vue'
 
-const selection = shallowRef<Selection>({ type: "points", ids: [] });
+const selection = shallowRef<Selection>({ type: 'points', ids: [] })
 const summary = computed(() => {
-  const samples = samplesInSelection(selection.value);
-  if (!samples.length) return "선택한 요청 없음";
-  const mean = Math.round(samples.reduce((sum, row) => sum + row.latency, 0) / samples.length);
-  return `선택 ${samples.length}건, 평균 응답 시간 ${mean}ms`;
-});
+  const samples = samplesInSelection(selection.value)
+  if (!samples.length) return '선택한 요청 없음'
+  const mean = Math.round(samples.reduce((sum, row) => sum + row.latency, 0) / samples.length)
+  return `선택 ${samples.length}건, 평균 응답 시간 ${mean}ms`
+})
 </script>
 
 <template>

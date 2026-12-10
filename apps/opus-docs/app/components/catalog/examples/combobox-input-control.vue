@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const query = ref("");
+const query = ref('')
 const environments = [
-  { id: "production", label: "운영" },
-  { id: "stage", label: "검증" },
-  { id: "development", label: "개발" },
-];
+  { id: 'production', label: '운영' },
+  { id: 'stage', label: '검증' },
+  { id: 'development', label: '개발' },
+]
 </script>
 
 <template>

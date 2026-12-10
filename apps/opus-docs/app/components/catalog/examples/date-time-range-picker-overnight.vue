@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { type DateTimeRange } from "@sectile/opus";
-import { ref } from "vue";
+import { type DateTimeRange } from '@sectile/opus'
+import { ref } from 'vue'
 
 const range = ref<DateTimeRange | null>({
   start: {
@@ -11,7 +11,7 @@ const range = ref<DateTimeRange | null>({
     date: { year: 2026, month: 8, day: 23 },
     time: { hour: 1, minute: 15, second: 0, millisecond: 0 },
   },
-});
+})
 </script>
 
 <template>

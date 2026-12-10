@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { X } from "@lucide/vue";
-import type { Component } from "vue";
-import UIButton from "../button/UIButton.vue";
+import { X } from '@lucide/vue'
+import type { Component } from 'vue'
+import UIButton from '../button/UIButton.vue'
 
-defineProps<{ part: Component; label: string; disabled?: boolean }>();
+defineProps<{ part: Component; label: string; disabled?: boolean }>()
 </script>
 
 <template>

@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import SpinnerAsyncExample from "~/components/examples/SpinnerAsyncExample.vue";
-import SpinnerAsyncExampleSource from "~/components/examples/SpinnerAsyncExampleDemo.vue?example-code&raw";
-import SpinnerExample from "~/components/examples/SpinnerExample.vue";
-import spinnerSource from "~/components/examples/SpinnerExample.vue?example-code&raw";
-import SpinnerStatusExample from "~/components/examples/SpinnerStatusExample.vue";
-import statusSource from "~/components/examples/SpinnerStatusExample.vue?example-code&raw";
+import { ref } from 'vue'
+import SpinnerAsyncExample from '~/components/examples/SpinnerAsyncExample.vue'
+import SpinnerAsyncExampleSource from '~/components/examples/SpinnerAsyncExampleDemo.vue?example-code&raw'
+import SpinnerExample from '~/components/examples/SpinnerExample.vue'
+import spinnerSource from '~/components/examples/SpinnerExample.vue?example-code&raw'
+import SpinnerStatusExample from '~/components/examples/SpinnerStatusExample.vue'
+import statusSource from '~/components/examples/SpinnerStatusExample.vue?example-code&raw'
 
 definePageMeta({
-  title: "Spinner",
-  description: "완료 시점을 알 수 없는 작업이 진행 중임을 표시합니다.",
-});
+  title: 'Spinner',
+  description: '완료 시점을 알 수 없는 작업이 진행 중임을 표시합니다.',
+})
 
 const variants = [
-  { value: "spoke", label: "방사형" },
-  { value: "wave", label: "웨이브" },
-  { value: "arc", label: "원호형" },
-] as const;
-const variant = ref<string | null>("spoke");
+  { value: 'spoke', label: '방사형' },
+  { value: 'wave', label: '웨이브' },
+  { value: 'arc', label: '원호형' },
+] as const
+const variant = ref<string | null>('spoke')
 </script>
 
 <template>

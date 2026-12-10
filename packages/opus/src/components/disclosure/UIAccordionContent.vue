@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { AccordionContent, type AccordionContentProps } from "@sectile/vue/accordion";
-import { useTemplateRef } from "vue";
-import { useAppearanceMotion } from "../shared/appearance.motion";
-import { useExitContent } from "../shared/exit-content";
-import { actionElement } from "../headless/action-source";
-import { trackExpandableSize } from "./disclosure-presence";
+import { AccordionContent, type AccordionContentProps } from '@sectile/vue/accordion'
+import { useTemplateRef } from 'vue'
+import { useAppearanceMotion } from '../shared/appearance.motion'
+import { useExitContent } from '../shared/exit-content'
+import { actionElement } from '../headless/action-source'
+import { trackExpandableSize } from './disclosure-presence'
 
-const { forcePresent = true, unmountOnExit = false, ...props } = defineProps<AccordionContentProps & { unmountOnExit?: boolean }>();
-const panel = useTemplateRef("panel");
-trackExpandableSize(() => actionElement(panel.value));
-const renderBody = useExitContent(() => unmountOnExit, () => actionElement(panel.value));
-const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent);
+const { forcePresent = true, unmountOnExit = false, ...props } = defineProps<AccordionContentProps & { unmountOnExit?: boolean }>()
+const panel = useTemplateRef('panel')
+trackExpandableSize(() => actionElement(panel.value))
+const renderBody = useExitContent(() => unmountOnExit, () => actionElement(panel.value))
+const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
 </script>
 
 <template>

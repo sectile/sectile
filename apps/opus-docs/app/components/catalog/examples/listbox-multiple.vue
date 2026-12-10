@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/listbox-multiple.vue";
+import { ref } from 'vue'
+import Example from '../sources/listbox-multiple.vue'
 
-const selected = ref<string | readonly string[]>([]);
+const selected = ref<string | readonly string[]>([])
 </script>
 
 <template>

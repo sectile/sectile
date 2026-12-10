@@ -1,10 +1,10 @@
 <script setup lang="ts">
 
 const items = [
-  { id: "documents", label: "문서", value: 42 },
-  { id: "media", label: "미디어", value: 31 },
-  { id: "archives", label: "보관 파일", value: 7 },
-];
+  { id: 'documents', label: '문서', value: 42 },
+  { id: 'media', label: '미디어', value: 31 },
+  { id: 'archives', label: '보관 파일', value: 7 },
+]
 </script>
 
 <template>

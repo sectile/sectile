@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
-const props = defineProps<{ text: string }>();
-const parts = computed(() => props.text.split(/(`[^`\r\n]+`|<kbd>[^<>\r\n]+<\/kbd>)/g));
+const props = defineProps<{ text: string }>()
+const parts = computed(() => props.text.split(/(`[^`\r\n]+`|<kbd>[^<>\r\n]+<\/kbd>)/g))
 </script>
 
 <template>

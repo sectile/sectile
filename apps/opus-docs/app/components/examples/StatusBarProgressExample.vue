@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
-const total = 6;
-const completed = ref<number | null>(null);
+const total = 6
+const completed = ref<number | null>(null)
 
-const advanceHandlers = defineComponentHandlers("StatusBarButton", {
+const advanceHandlers = defineComponentHandlers('StatusBarButton', {
   click() {
-    completed.value = completed.value === total ? null : (completed.value ?? 0) + 1;
+    completed.value = completed.value === total ? null : (completed.value ?? 0) + 1
   },
-});
+})
 </script>
 
 <template>

@@ -1,32 +1,32 @@
 <script setup lang="ts" generic="Datum extends object">
-import { ChartCartesian, ChartScatter, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
-import type { ChartAxisInputValue } from "@sectile/chart/contract";
-import { computed } from "vue";
-import { chartAxisValue, type ChartValueField } from "./cartesian-series";
-import { chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from "./chart-data";
-import UIDataChartFrame from "./UIDataChartFrame.vue";
+import { ChartCartesian, ChartScatter, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
+import type { ChartAxisInputValue } from '@sectile/chart/contract'
+import { computed } from 'vue'
+import { chartAxisValue, type ChartValueField } from './cartesian-series'
+import { chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import UIDataChartFrame from './UIDataChartFrame.vue'
 
-const props = withDefaults(defineProps<ChartRowsProps<Datum, "point" | "cell"> & {
-  x?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue | null | undefined>;
-  y?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue | null | undefined>;
-  size?: { field: ChartValueField<NoInfer<Datum>>; maximumRadius: number; domainMaximum?: number };
-  density?: boolean;
-}>(), { tooltip: true });
-defineSlots<ChartTooltipSlots>();
+const props = withDefaults(defineProps<ChartRowsProps<Datum, 'point' | 'cell'> & {
+  x?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue | null | undefined>
+  y?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue | null | undefined>
+  size?: { field: ChartValueField<NoInfer<Datum>>; maximumRadius: number; domainMaximum?: number }
+  density?: boolean
+}>(), { tooltip: true })
+defineSlots<ChartTooltipSlots>()
 
 const { rows, datumLabel } = useChartRows(props, row => {
-  const x = chartFieldValue(row, props.x?.field ?? "x");
-  const y = chartFieldValue(row, props.y?.field ?? "y");
-  const size = props.size ? row[props.size.field] : undefined;
+  const x = chartFieldValue(row, props.x?.field ?? 'x')
+  const y = chartFieldValue(row, props.y?.field ?? 'y')
+  const size = props.size ? row[props.size.field] : undefined
   if (chartAxisValue(x) && chartAxisValue(y) && (!props.size || (chartNumber(size) && size >= 0))) {
-    return { x, y, size: chartNumber(size) ? size : 0 };
+    return { x, y, size: chartNumber(size) ? size : 0 }
   }
-}, ({ x, y, size }) => props.size ? chartRowLabel(x, y, size) : chartRowLabel(x, y));
+}, ({ x, y, size }) => props.size ? chartRowLabel(x, y, size) : chartRowLabel(x, y))
 const sizeOptions = computed(() => props.size && {
   getValue: (row: (typeof rows.value)[number]) => row.size,
   maximumRadius: props.size.maximumRadius,
   domainMaximum: props.size.domainMaximum,
-});
+})
 </script>
 
 <template>

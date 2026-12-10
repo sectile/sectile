@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { Maximize, Minimize } from "@lucide/vue";
-import { ref } from "vue";
+import { Maximize, Minimize } from '@lucide/vue'
+import { ref } from 'vue'
 
-const feedback = ref("");
+const feedback = ref('')
 
 async function toggle(active: boolean, enter: () => Promise<{ ok: boolean }>, exit: () => Promise<{ ok: boolean }>) {
-  feedback.value = "";
-  const result = await (active ? exit() : enter());
-  if (!result.ok) feedback.value = active ? "전체 화면을 닫지 못했습니다." : "전체 화면을 열지 못했습니다.";
+  feedback.value = ''
+  const result = await (active ? exit() : enter())
+  if (!result.ok) feedback.value = active ? '전체 화면을 닫지 못했습니다.' : '전체 화면을 열지 못했습니다.'
 }
 </script>
 

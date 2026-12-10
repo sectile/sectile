@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import GuidePreviewExamples from "./GuidePreviewExamples.vue";
+import GuidePreviewExamples from './GuidePreviewExamples.vue'
 
-defineProps<{ slug: string }>();
+defineProps<{ slug: string }>()
 
-const date = (day: number) => ({ year: 2026, month: 12, day });
-const time = (hour: number, minute = 0) => ({ hour, minute, second: 0, millisecond: 0 });
+const date = (day: number) => ({ year: 2026, month: 12, day })
+const time = (hour: number, minute = 0) => ({ hour, minute, second: 0, millisecond: 0 })
 
 const previewWidths: Readonly<Record<string, string>> = {
-  "date-field": "15rem",
-  "date-range-field": "21rem",
-  "time-range-field": "17.5rem",
-  "date-time-field": "18.5rem",
-  "date-time-range-field": "18.5rem",
-};
+  'date-field': '15rem',
+  'date-range-field': '21rem',
+  'time-range-field': '17.5rem',
+  'date-time-field': '18.5rem',
+  'date-time-range-field': '18.5rem',
+}
 </script>
 
 <template>

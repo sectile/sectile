@@ -1,49 +1,49 @@
 <script setup lang="ts">
-import type { ToastProviderSlotProps } from "@sectile/opus";
-import { CircleAlert, CircleCheck } from "@lucide/vue";
-import { onBeforeUnmount, ref, shallowRef } from "vue";
+import type { ToastProviderSlotProps } from '@sectile/opus'
+import { CircleAlert, CircleCheck } from '@lucide/vue'
+import { onBeforeUnmount, ref, shallowRef } from 'vue'
 
-type ReportRow = { channel: string; count: number };
-type ToastInput = Parameters<ToastProviderSlotProps["toast"]>[0];
+type ReportRow = { channel: string; count: number }
+type ToastInput = Parameters<ToastProviderSlotProps['toast']>[0]
 const { createReport } = defineProps<{
-  createReport: (signal: AbortSignal) => Promise<readonly ReportRow[]>;
-}>();
+  createReport: (signal: AbortSignal) => Promise<readonly ReportRow[]>
+}>()
 
-const reportID = "report-update";
-const notices = shallowRef<readonly ToastInput[]>([]);
-const running = ref(false);
-const report = shallowRef<readonly ReportRow[] | null>(null);
-let request: AbortController | undefined;
+const reportID = 'report-update'
+const notices = shallowRef<readonly ToastInput[]>([])
+const running = ref(false)
+const report = shallowRef<readonly ReportRow[] | null>(null)
+let request: AbortController | undefined
 
-async function generate(toast: ToastProviderSlotProps["toast"], update: ToastProviderSlotProps["update"], retry = false) {
-  if (running.value) return;
-  const controller = new AbortController();
-  request = controller;
-  const loading = { title: "정산 보고서 생성 중", description: "11월 주문 내역을 모으고 있습니다.", kind: "loading", durationMs: null } as const;
-  running.value = true;
-  report.value = null;
-  if (retry) update(reportID, loading);
-  else toast({ id: reportID, ...loading });
+async function generate(toast: ToastProviderSlotProps['toast'], update: ToastProviderSlotProps['update'], retry = false) {
+  if (running.value) return
+  const controller = new AbortController()
+  request = controller
+  const loading = { title: '정산 보고서 생성 중', description: '11월 주문 내역을 모으고 있습니다.', kind: 'loading', durationMs: null } as const
+  running.value = true
+  report.value = null
+  if (retry) update(reportID, loading)
+  else toast({ id: reportID, ...loading })
 
   try {
-    const rows = await createReport(controller.signal);
-    if (controller.signal.aborted) return;
-    report.value = rows;
+    const rows = await createReport(controller.signal)
+    if (controller.signal.aborted) return
+    report.value = rows
     if (notices.value.some(({ id }) => id === reportID)) {
-      const total = rows.reduce((sum, row) => sum + row.count, 0);
-      update(reportID, { title: "정산 보고서 생성 완료", description: `11월 주문 ${total}건을 정리했습니다.`, kind: "success", durationMs: 5000 });
+      const total = rows.reduce((sum, row) => sum + row.count, 0)
+      update(reportID, { title: '정산 보고서 생성 완료', description: `11월 주문 ${total}건을 정리했습니다.`, kind: 'success', durationMs: 5000 })
     }
   } catch {
     if (!controller.signal.aborted && notices.value.some(({ id }) => id === reportID)) {
-      update(reportID, { title: "정산 보고서를 생성하지 못했습니다", description: "보고서 서버 응답이 지연됐습니다. 다시 시도할 수 있습니다.", kind: "error" });
+      update(reportID, { title: '정산 보고서를 생성하지 못했습니다', description: '보고서 서버 응답이 지연됐습니다. 다시 시도할 수 있습니다.', kind: 'error' })
     }
   } finally {
-    running.value = false;
-    request = undefined;
+    running.value = false
+    request = undefined
   }
 }
 
-onBeforeUnmount(() => request?.abort());
+onBeforeUnmount(() => request?.abort())
 </script>
 
 <template>

@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { GripVertical } from "@lucide/vue";
-import { ref } from "vue";
+import { GripVertical } from '@lucide/vue'
+import { ref } from 'vue'
 
 const nodes = ref<readonly { id: string; parentID: string | null }[]>([
-  { id: "디자인", parentID: null },
-  { id: "토큰", parentID: "디자인" },
-  { id: "테마", parentID: "토큰" },
-  { id: "컴포넌트", parentID: "디자인" },
-  { id: "개발", parentID: null },
-]);
+  { id: '디자인', parentID: null },
+  { id: '토큰', parentID: '디자인' },
+  { id: '테마', parentID: '토큰' },
+  { id: '컴포넌트', parentID: '디자인' },
+  { id: '개발', parentID: null },
+])
 
 </script>
 

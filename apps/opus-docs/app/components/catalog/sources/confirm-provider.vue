@@ -1,25 +1,25 @@
 <script lang="ts">
-export const drafts = ["첫 번째 항목", "두 번째 항목"];
+export const drafts = ['첫 번째 항목', '두 번째 항목']
 </script>
 
 <script setup lang="ts">
-import { createConfirmAction } from "@sectile/opus";
-import { computed } from "vue";
+import { createConfirmAction } from '@sectile/opus'
+import { computed } from 'vue'
 
-const removedIDs = defineModel<readonly string[]>("removedIDs", { default: () => [] });
+const removedIDs = defineModel<readonly string[]>('removedIDs', { default: () => [] })
 
-const rows = computed(() => drafts.filter(draft => !removedIDs.value.includes(draft)));
+const rows = computed(() => drafts.filter(draft => !removedIDs.value.includes(draft)))
 
 const remove = createConfirmAction<{ row: string; event: MouseEvent }>({
   createRequest: ({ row, event }) => ({
-    title: "항목을 삭제할까요?",
+    title: '항목을 삭제할까요?',
     description: `${row} 항목이 목록에서 사라집니다.`,
     trigger: event.currentTarget instanceof HTMLElement ? event.currentTarget : null,
   }),
   execute({ row }) {
-    removedIDs.value = [...removedIDs.value, row];
+    removedIDs.value = [...removedIDs.value, row]
   },
-});
+})
 </script>
 
 <template>

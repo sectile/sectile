@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { placements } from "../sources/popover-directions.vue";
+import { ref } from 'vue'
+import Example, { placements } from '../sources/popover-directions.vue'
 
-const selected = ref<string | null>("bottom");
+const selected = ref<string | null>('bottom')
 </script>
 
 <template>

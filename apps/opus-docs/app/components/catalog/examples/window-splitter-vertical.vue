@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const position = ref("45");
+const position = ref('45')
 </script>
 
 <template>

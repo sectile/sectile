@@ -1,42 +1,42 @@
 <script setup lang="ts">
-import { Copy, FilePlus, FolderOpen, FolderPlus, LayoutGrid, List, Maximize, Pencil, Save, Trash2 } from "@lucide/vue";
-import type { Menu } from "@sectile/opus";
+import { Copy, FilePlus, FolderOpen, FolderPlus, LayoutGrid, List, Maximize, Pencil, Save, Trash2 } from '@lucide/vue'
+import type { Menu } from '@sectile/opus'
 
-defineProps<{ slug: string }>();
+defineProps<{ slug: string }>()
 
-const panelPlacement = { position: "relative", inset: "auto", inlineSize: "100%", translate: "none" } as const;
+const panelPlacement = { position: 'relative', inset: 'auto', inlineSize: '100%', translate: 'none' } as const
 const fileCommands = [
-  { id: "new", parentID: null, label: "새 문서", icon: FilePlus, shortcut: "⌘ N" },
-  { id: "open", parentID: null, label: "문서 열기", icon: FolderOpen, shortcut: "⌘ O" },
-  { id: "save", parentID: null, label: "변경사항 저장", icon: Save, shortcut: "⌘ S", separatorBefore: true },
-];
+  { id: 'new', parentID: null, label: '새 문서', icon: FilePlus, shortcut: '⌘ N' },
+  { id: 'open', parentID: null, label: '문서 열기', icon: FolderOpen, shortcut: '⌘ O' },
+  { id: 'save', parentID: null, label: '변경사항 저장', icon: Save, shortcut: '⌘ S', separatorBefore: true },
+]
 const createCommands = [
-  { id: "document", parentID: null, label: "새 문서", icon: FilePlus },
-  { id: "folder", parentID: null, label: "새 폴더", icon: FolderPlus },
-];
+  { id: 'document', parentID: null, label: '새 문서', icon: FilePlus },
+  { id: 'folder', parentID: null, label: '새 폴더', icon: FolderPlus },
+]
 const viewCommands = [
-  { id: "list", parentID: null, label: "목록 보기", icon: List },
-  { id: "grid", parentID: null, label: "격자 보기", icon: LayoutGrid },
-  { id: "fullscreen", parentID: null, label: "전체 화면", icon: Maximize, separatorBefore: true },
-];
+  { id: 'list', parentID: null, label: '목록 보기', icon: List },
+  { id: 'grid', parentID: null, label: '격자 보기', icon: LayoutGrid },
+  { id: 'fullscreen', parentID: null, label: '전체 화면', icon: Maximize, separatorBefore: true },
+]
 const contextCommands = [
-  { id: "rename", parentID: null, label: "이름 변경", icon: Pencil },
-  { id: "duplicate", parentID: null, label: "복제", icon: Copy },
-  { id: "delete", parentID: null, label: "휴지통으로 이동", icon: Trash2, separatorBefore: true },
-];
+  { id: 'rename', parentID: null, label: '이름 변경', icon: Pencil },
+  { id: 'duplicate', parentID: null, label: '복제', icon: Copy },
+  { id: 'delete', parentID: null, label: '휴지통으로 이동', icon: Trash2, separatorBefore: true },
+]
 const menuBarCommands = [
-  { id: "file", parentID: null, label: "파일" },
-  { id: "edit", parentID: null, label: "편집" },
-  { id: "help", parentID: null, label: "도움말" },
-  ...fileCommands.map(command => ({ ...command, parentID: "file" })),
-];
-type MenuItems = InstanceType<typeof Menu>["$props"]["items"];
+  { id: 'file', parentID: null, label: '파일' },
+  { id: 'edit', parentID: null, label: '편집' },
+  { id: 'help', parentID: null, label: '도움말' },
+  ...fileCommands.map(command => ({ ...command, parentID: 'file' })),
+]
+type MenuItems = InstanceType<typeof Menu>['$props']['items']
 const commandsByMenu: Readonly<Partial<Record<string, MenuItems>>> = {
   menu: viewCommands,
-  "menu-button": createCommands,
+  'menu-button': createCommands,
   menubar: fileCommands,
-  "context-menu": contextCommands,
-};
+  'context-menu': contextCommands,
+}
 </script>
 
 <template>

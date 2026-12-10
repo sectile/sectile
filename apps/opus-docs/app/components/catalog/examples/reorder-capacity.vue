@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from "vue";
+import { ref, useTemplateRef } from 'vue'
 
-const lanes = ["대기", "검토 중"];
-const limit = 2;
-const capacity = (parentID: string | null) => parentID === "검토 중" ? limit : undefined;
-const reorder = useTemplateRef("reorder");
+const lanes = ['대기', '검토 중']
+const limit = 2
+const capacity = (parentID: string | null) => parentID === '검토 중' ? limit : undefined
+const reorder = useTemplateRef('reorder')
 const nodes = ref<readonly { id: string; parentID: string | null }[]>([
   ...lanes.map((id) => ({ id, parentID: null })),
-  { id: "공지 초안", parentID: "대기" },
-  { id: "주간 보고", parentID: "검토 중" },
-  { id: "업데이트 안내", parentID: "검토 중" },
-]);
+  { id: '공지 초안', parentID: '대기' },
+  { id: '주간 보고', parentID: '검토 중' },
+  { id: '업데이트 안내', parentID: '검토 중' },
+])
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example from "../sources/tags-input-paste.vue";
+import Example from '../sources/tags-input-paste.vue'
 </script>
 
 <template>

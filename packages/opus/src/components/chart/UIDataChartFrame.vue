@@ -1,22 +1,22 @@
 <script setup lang="ts">
-import { computed, provide, type Component } from "vue";
-import { ChartRenderer, type ChartRootSlotProps } from "@sectile/vue/chart";
-import { UIChart, type ChartAppearanceProps } from "./chart";
-import type { ChartID, ChartTooltipSlots } from "./chart-data";
-import { chartTooltipDetailsKey, type ChartTooltipDetailsGetter } from "./chart-tooltip";
-import UIChartPlot from "./UIChartPlot.vue";
+import { computed, provide, type Component } from 'vue'
+import { ChartRenderer, type ChartRootSlotProps } from '@sectile/vue/chart'
+import { UIChart, type ChartAppearanceProps } from './chart'
+import type { ChartID, ChartTooltipSlots } from './chart-data'
+import { chartTooltipDetailsKey, type ChartTooltipDetailsGetter } from './chart-tooltip'
+import UIChartPlot from './UIChartPlot.vue'
 
-const props = withDefaults(defineProps<Pick<ChartAppearanceProps, "styles" | "animate" | "grid" | "formatTick" | "tooltip" | "tooltipGroup" | "candlesticks"> & {
-  root?: Component;
-  label: string;
-  datumLabel?: (id: ChartID) => string;
-  tooltipDetails?: ChartTooltipDetailsGetter;
-  adjoiningBars?: boolean;
-  kind?: "distribution" | "band" | "interval" | "radar" | "hierarchy" | "sankey" | "waterfall";
-}>(), { tooltip: true });
-defineSlots<ChartTooltipSlots & { default?(scope: ChartRootSlotProps): unknown; overlay?(scope: ChartRootSlotProps): unknown }>();
-const dom = computed(() => ({ accessibilityLabel: props.label, getAccessibleDatumLabel: props.datumLabel }));
-provide(chartTooltipDetailsKey, id => props.tooltipDetails?.(id));
+const props = withDefaults(defineProps<Pick<ChartAppearanceProps, 'styles' | 'animate' | 'grid' | 'formatTick' | 'tooltip' | 'tooltipGroup' | 'candlesticks'> & {
+  root?: Component
+  label: string
+  datumLabel?: (id: ChartID) => string
+  tooltipDetails?: ChartTooltipDetailsGetter
+  adjoiningBars?: boolean
+  kind?: 'distribution' | 'band' | 'interval' | 'radar' | 'hierarchy' | 'sankey' | 'waterfall'
+}>(), { tooltip: true })
+defineSlots<ChartTooltipSlots & { default?(scope: ChartRootSlotProps): unknown; overlay?(scope: ChartRootSlotProps): unknown }>()
+const dom = computed(() => ({ accessibilityLabel: props.label, getAccessibleDatumLabel: props.datumLabel }))
+provide(chartTooltipDetailsKey, id => props.tooltipDetails?.(id))
 </script>
 
 <template>

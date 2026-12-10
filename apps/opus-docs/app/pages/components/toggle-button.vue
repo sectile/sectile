@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import ButtonToggleExample from "~/components/examples/ButtonToggleExample.vue";
-import ButtonToggleIconExample from "~/components/examples/ButtonToggleIconExample.vue";
-import iconSource from "~/components/examples/ButtonToggleIconExample.vue?example-code&raw";
+import ButtonToggleExample from '~/components/examples/ButtonToggleExample.vue'
+import ButtonToggleIconExample from '~/components/examples/ButtonToggleIconExample.vue'
+import iconSource from '~/components/examples/ButtonToggleIconExample.vue?example-code&raw'
 
 definePageMeta({
-  title: "ToggleButton",
-  description: "한 동작의 켜짐과 꺼짐을 전환합니다.",
-});
+  title: 'ToggleButton',
+  description: '한 동작의 켜짐과 꺼짐을 전환합니다.',
+})
 </script>
 
 <template>

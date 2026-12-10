@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { directions } from "../sources/drawer-directions.vue";
+import { ref } from 'vue'
+import Example, { directions } from '../sources/drawer-directions.vue'
 
-const selected = ref<string | null>("right");
+const selected = ref<string | null>('right')
 </script>
 
 <template>

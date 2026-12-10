@@ -1,41 +1,41 @@
 <script setup lang="ts" generic="Datum extends object">
-import { ChartBar, ChartCartesian, ChartRenderer, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
-import { computed } from "vue";
-import { UIChart } from "./chart";
-import type { ChartTooltipDatum } from "./chart-tooltip";
-import { useCartesianSeries, type CartesianSeriesChartProps, type ChartAxisOptions, type ChartCategoryField } from "./cartesian-series";
-import UIChartLegend from "./UIChartLegend.vue";
-import UIChartPlot from "./UIChartPlot.vue";
+import { ChartBar, ChartCartesian, ChartRenderer, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
+import { computed } from 'vue'
+import { UIChart } from './chart'
+import type { ChartTooltipDatum } from './chart-tooltip'
+import { useCartesianSeries, type CartesianSeriesChartProps, type ChartAxisOptions, type ChartCategoryField } from './cartesian-series'
+import UIChartLegend from './UIChartLegend.vue'
+import UIChartPlot from './UIChartPlot.vue'
 
-const props = withDefaults(defineProps<CartesianSeriesChartProps<Datum, "bar"> & {
-  category: ChartCategoryField<NoInfer<Datum>>;
-  categoryAxis?: ChartAxisOptions;
-  valueAxis?: ChartAxisOptions;
-  orientation?: "vertical" | "horizontal";
-  placement?: "grouped" | "stacked";
-}>(), { legend: true, orientation: "vertical", placement: "grouped", tooltip: undefined });
-defineSlots<{ tooltip?(datum: ChartTooltipDatum): unknown }>();
+const props = withDefaults(defineProps<CartesianSeriesChartProps<Datum, 'bar'> & {
+  category: ChartCategoryField<NoInfer<Datum>>
+  categoryAxis?: ChartAxisOptions
+  valueAxis?: ChartAxisOptions
+  orientation?: 'vertical' | 'horizontal'
+  placement?: 'grouped' | 'stacked'
+}>(), { legend: true, orientation: 'vertical', placement: 'grouped', tooltip: undefined })
+defineSlots<{ tooltip?(datum: ChartTooltipDatum): unknown }>()
 
-const { rows, layers, dom, legend: legendItems, styles: plotStyles } = useCartesianSeries(props, () => props.category, () => "bar");
-const horizontal = computed(() => props.orientation === "horizontal");
+const { rows, layers, dom, legend: legendItems, styles: plotStyles } = useCartesianSeries(props, () => props.category, () => 'bar')
+const horizontal = computed(() => props.orientation === 'horizontal')
 const categories = computed(() => {
-  const values = new Set(rows.value.flatMap(({ axis }) => typeof axis === "number" || typeof axis === "string" ? [axis] : []));
-  const ordered = [...values];
+  const values = new Set(rows.value.flatMap(({ axis }) => typeof axis === 'number' || typeof axis === 'string' ? [axis] : []))
+  const ordered = [...values]
   return {
     ...props.categoryAxis,
-    id: "category",
-    scale: "categorical",
-    domain: props.categoryAxis?.domain ?? { kind: "categorical", values: horizontal.value ? ordered.reverse() : ordered },
-  } as const;
-});
-const values = computed(() => ({ ...props.valueAxis, id: "value", scale: "linear" } as const));
-const x = computed(() => horizontal.value ? values.value : categories.value);
-const y = computed(() => horizontal.value ? categories.value : values.value);
-const stack = { stack: "values" };
+    id: 'category',
+    scale: 'categorical',
+    domain: props.categoryAxis?.domain ?? { kind: 'categorical', values: horizontal.value ? ordered.reverse() : ordered },
+  } as const
+})
+const values = computed(() => ({ ...props.valueAxis, id: 'value', scale: 'linear' } as const))
+const x = computed(() => horizontal.value ? values.value : categories.value)
+const y = computed(() => horizontal.value ? categories.value : values.value)
+const stack = { stack: 'values' }
 const bars = computed(() => layers.value.map(layer => ({
   ...layer,
   data: layer.data.flatMap(({ value, ...point }) => value === null ? [] : [{ ...point, value }]),
-})));
+})))
 </script>
 
 <template>

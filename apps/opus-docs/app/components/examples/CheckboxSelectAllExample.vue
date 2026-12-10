@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { type CheckboxValue } from "@sectile/opus";
-import { computed, ref } from "vue";
+import { type CheckboxValue } from '@sectile/opus'
+import { computed, ref } from 'vue'
 
-const build = ref<CheckboxValue>(false);
-const typecheck = ref<CheckboxValue>(false);
+const build = ref<CheckboxValue>(false)
+const typecheck = ref<CheckboxValue>(false)
 
 const all = computed<CheckboxValue>({
   get: () => build.value === true && typecheck.value === true,
   set: (checked) => {
-    build.value = checked === true;
-    typecheck.value = checked === true;
+    build.value = checked === true
+    typecheck.value = checked === true
   },
-});
+})
 </script>
 
 <template>

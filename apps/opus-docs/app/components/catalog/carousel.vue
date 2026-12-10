@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const slides = ["첫 번째", "두 번째", "세 번째"];
+const slides = ['첫 번째', '두 번째', '세 번째']
 
-const activeSlide = ref<string | null>(slides[0]!);
+const activeSlide = ref<string | null>(slides[0]!)
 </script>
 
 <template>

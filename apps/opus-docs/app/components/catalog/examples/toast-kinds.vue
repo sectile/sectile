@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import type { ToastProviderSlotProps } from "@sectile/opus";
-import { CircleAlert, CircleCheck, Info, TriangleAlert } from "@lucide/vue";
+import type { ToastProviderSlotProps } from '@sectile/opus'
+import { CircleAlert, CircleCheck, Info, TriangleAlert } from '@lucide/vue'
 
 const notices = {
-  info: { label: "안내", icon: Info, title: "자동 저장이 켜졌습니다", description: "편집 내용이 30초마다 저장됩니다." },
-  success: { label: "성공", icon: CircleCheck, title: "문서 공유를 완료했습니다", description: "검토팀 구성원이 문서를 열 수 있습니다." },
-  warning: { label: "주의", icon: TriangleAlert, title: "공유 링크가 곧 만료됩니다", description: "현재 링크는 내일 오전 9시까지 사용할 수 있습니다." },
-  error: { label: "오류", icon: CircleAlert, title: "첨부 파일을 저장하지 못했습니다", description: "파일 크기가 25 MB를 초과합니다." },
-};
-let nextID = 0;
+  info: { label: '안내', icon: Info, title: '자동 저장이 켜졌습니다', description: '편집 내용이 30초마다 저장됩니다.' },
+  success: { label: '성공', icon: CircleCheck, title: '문서 공유를 완료했습니다', description: '검토팀 구성원이 문서를 열 수 있습니다.' },
+  warning: { label: '주의', icon: TriangleAlert, title: '공유 링크가 곧 만료됩니다', description: '현재 링크는 내일 오전 9시까지 사용할 수 있습니다.' },
+  error: { label: '오류', icon: CircleAlert, title: '첨부 파일을 저장하지 못했습니다', description: '파일 크기가 25 MB를 초과합니다.' },
+}
+let nextID = 0
 
-function showNotice(toast: ToastProviderSlotProps["toast"], kind: keyof typeof notices) {
-  const { title, description } = notices[kind];
-  toast({ id: `kind-${++nextID}`, kind, title, description });
+function showNotice(toast: ToastProviderSlotProps['toast'], kind: keyof typeof notices) {
+  const { title, description } = notices[kind]
+  toast({ id: `kind-${++nextID}`, kind, title, description })
 }
 </script>
 

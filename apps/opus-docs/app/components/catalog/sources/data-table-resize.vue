@@ -1,30 +1,30 @@
 <script lang="ts">
-export const initialFilenameWidth = 175;
+export const initialFilenameWidth = 175
 </script>
 
 <script setup lang="ts">
-import { createDataTableComponents, createTabularSource, useDataTable } from "@sectile/opus";
-import { watch } from "vue";
+import { createDataTableComponents, createTabularSource, useDataTable } from '@sectile/opus'
+import { watch } from 'vue'
 
 const files = [
-  { kind: "leaf", id: "guide", cells: { filename: "신규 입점사 계약 검토 및 등록 절차.pdf", team: "운영", format: "PDF" } },
-  { kind: "leaf", id: "quality", cells: { filename: "모바일 결제 접근성 점검 결과.xlsx", team: "제품", format: "XLSX" } },
-  { kind: "leaf", id: "assets", cells: { filename: "가을 캠페인 모바일 배너 최종 시안.fig", team: "디자인", format: "FIG" } },
-] as const;
+  { kind: 'leaf', id: 'guide', cells: { filename: '신규 입점사 계약 검토 및 등록 절차.pdf', team: '운영', format: 'PDF' } },
+  { kind: 'leaf', id: 'quality', cells: { filename: '모바일 결제 접근성 점검 결과.xlsx', team: '제품', format: 'XLSX' } },
+  { kind: 'leaf', id: 'assets', cells: { filename: '가을 캠페인 모바일 배너 최종 시안.fig', team: '디자인', format: 'FIG' } },
+] as const
 
 const table = useDataTable({
   defaultColumnSizeState: { filename: initialFilenameWidth },
   source: createTabularSource({
-    columns: [{ id: "filename" }, { id: "team" }, { id: "format" }],
+    columns: [{ id: 'filename' }, { id: 'team' }, { id: 'format' }],
     source: { read: () => ({ rows: files }) },
   }),
-});
+})
 
-const filenameWidth = defineModel<number>("filenameWidth", { default: initialFilenameWidth });
+const filenameWidth = defineModel<number>('filenameWidth', { default: initialFilenameWidth })
 
-watch(() => table.columnSizes.value.filename, width => { filenameWidth.value = width ?? initialFilenameWidth; });
+watch(() => table.columnSizes.value.filename, width => { filenameWidth.value = width ?? initialFilenameWidth })
 
-const Table = createDataTableComponents(table);
+const Table = createDataTableComponents(table)
 </script>
 
 <template>

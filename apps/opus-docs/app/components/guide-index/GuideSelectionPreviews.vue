@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { regions } from "../catalog/cascade-select.vue";
-import { environments } from "../catalog/sources/combobox.vue";
-import { teams } from "../catalog/tree-select.vue";
-import SwitchCardExample from "../examples/SwitchCardExample.vue";
-import GuidePreviewExamples from "./GuidePreviewExamples.vue";
+import { regions } from '../catalog/cascade-select.vue'
+import { environments } from '../catalog/sources/combobox.vue'
+import { teams } from '../catalog/tree-select.vue'
+import SwitchCardExample from '../examples/SwitchCardExample.vue'
+import GuidePreviewExamples from './GuidePreviewExamples.vue'
 
-defineProps<{ slug: string }>();
+defineProps<{ slug: string }>()
 
-const densityOptions = [{ value: "compact", label: "촘촘하게" }, { value: "comfortable", label: "여유 있게" }];
-const sortOptions = [{ value: "updated", label: "최근 수정순" }, { value: "name", label: "이름순" }];
-const ratings = ["1", "2", "3", "4", "5"];
+const densityOptions = [{ value: 'compact', label: '촘촘하게' }, { value: 'comfortable', label: '여유 있게' }]
+const sortOptions = [{ value: 'updated', label: '최근 수정순' }, { value: 'name', label: '이름순' }]
+const ratings = ['1', '2', '3', '4', '5']
 </script>
 
 <template>

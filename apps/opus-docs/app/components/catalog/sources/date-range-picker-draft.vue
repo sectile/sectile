@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { useTemporalDisplay, type DateValue } from "@sectile/opus";
+import { useTemporalDisplay, type DateValue } from '@sectile/opus'
 
-const display = useTemporalDisplay();
+const display = useTemporalDisplay()
 
-const range = defineModel<{ start: DateValue; end: DateValue } | null>("range", { default: null });
+const range = defineModel<{ start: DateValue; end: DateValue } | null>('range', { default: null })
 </script>
 
 <template>

@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
 const commands = [
-  { id: "new-file", parentID: null, label: "새 파일" },
-  { id: "new-folder", parentID: null, label: "새 폴더" },
-];
+  { id: 'new-file', parentID: null, label: '새 파일' },
+  { id: 'new-folder', parentID: null, label: '새 폴더' },
+]
 
-const entries = ref(["회의 자료"]);
+const entries = ref(['회의 자료'])
 
-const menuHandlers = defineComponentHandlers("MenuButton", {
-  "invoke"({ value: id }) {
-    const kind = id === "new-file" ? "파일" : "폴더";
-    entries.value.push(`새 ${kind} ${entries.value.length}`);
+const menuHandlers = defineComponentHandlers('MenuButton', {
+  'invoke'({ value: id }) {
+    const kind = id === 'new-file' ? '파일' : '폴더'
+    entries.value.push(`새 ${kind} ${entries.value.length}`)
   },
-});
+})
 </script>
 
 <template>

@@ -1,14 +1,14 @@
 <script setup lang="ts">
 const nodes = [
-  { id: "available", parentID: null },
-  { id: "chosen", parentID: null },
-  { id: "이메일", parentID: "available" },
-  { id: "메시지", parentID: "available" },
-  { id: "웹 푸시", parentID: "available" },
-  { id: "모바일", parentID: "chosen" },
-];
+  { id: 'available', parentID: null },
+  { id: 'chosen', parentID: null },
+  { id: '이메일', parentID: 'available' },
+  { id: '메시지', parentID: 'available' },
+  { id: '웹 푸시', parentID: 'available' },
+  { id: '모바일', parentID: 'chosen' },
+]
 
-const sourceValue = defineModel<readonly string[]>("sourceValue", { default: () => [] });
+const sourceValue = defineModel<readonly string[]>('sourceValue', { default: () => [] })
 </script>
 
 <template>

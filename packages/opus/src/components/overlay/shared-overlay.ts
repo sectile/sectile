@@ -1,4 +1,4 @@
-import { computed, nextTick, onScopeDispose, shallowRef, watch, type Ref } from "vue"
+import { computed, nextTick, onScopeDispose, shallowRef, watch, type Ref } from 'vue'
 
 export interface SharedOverlayTarget<Value> {
   /** Content associated with the active trigger. */
@@ -49,7 +49,7 @@ export function useSharedOverlay<Value>(options: { readonly open?: Ref<boolean> 
   }
 
   function activate(value: Value, element: HTMLElement) {
-    if (!element.isConnected || element.closest("[hidden], [inert]")
+    if (!element.isConnected || element.closest('[hidden], [inert]')
       || element.matches(":disabled, [aria-disabled='true']")) return false
     if (selection.value?.element !== element || !Object.is(selection.value?.value, value)) {
       cancelFocus()
@@ -79,7 +79,7 @@ export function useSharedOverlay<Value>(options: { readonly open?: Ref<boolean> 
       if (!panel || !view) return
 
       function focusWhenVisible() {
-        if (!panel?.isConnected || panel.hidden || panel.inert || view?.getComputedStyle(panel).visibility === "hidden") return
+        if (!panel?.isConnected || panel.hidden || panel.inert || view?.getComputedStyle(panel).visibility === 'hidden') return
         cancelFocus()
         const focused = target?.(panel) ?? panel
         focused.focus({ preventScroll: true })
@@ -87,12 +87,12 @@ export function useSharedOverlay<Value>(options: { readonly open?: Ref<boolean> 
 
       // The positioner keeps an opening surface invisible until it can place it.
       pendingFocus = new view.MutationObserver(focusWhenVisible)
-      pendingFocus.observe(panel, { attributeFilter: ["style", "hidden", "inert"] })
+      pendingFocus.observe(panel, { attributeFilter: ['style', 'hidden', 'inert'] })
       focusWhenVisible()
     })
   }
 
-  watch(open, visible => { if (!visible) cancelFocus() }, { flush: "sync" })
+  watch(open, visible => { if (!visible) cancelFocus() }, { flush: 'sync' })
   onScopeDispose(cancelFocus)
 
   return {

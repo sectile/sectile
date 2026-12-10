@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import { ArrowLeft, Code2 } from "@lucide/vue";
-import { defineAsyncComponent } from "vue";
-import DocsAppWindow from "~/components/docs/DocsAppWindow.vue";
-import LayoutExamplePreview from "~/components/examples/LayoutExamplePreview.vue";
-import { layoutExampleById } from "~/data/layout-examples";
+import { ArrowLeft, Code2 } from '@lucide/vue'
+import { defineAsyncComponent } from 'vue'
+import DocsAppWindow from '~/components/docs/DocsAppWindow.vue'
+import LayoutExamplePreview from '~/components/examples/LayoutExamplePreview.vue'
+import { layoutExampleById } from '~/data/layout-examples'
 
-definePageMeta({ layoutPreview: true, key: route => route.path });
+definePageMeta({ layoutPreview: true, key: route => route.path })
 
-const route = useRoute();
-const example = layoutExampleById.get(String(route.params.example));
-if (!example) throw createError({ statusCode: 404, statusMessage: "Layout example not found" });
+const route = useRoute()
+const example = layoutExampleById.get(String(route.params.example))
+if (!example) throw createError({ statusCode: 404, statusMessage: 'Layout example not found' })
 
-const Preview = defineAsyncComponent(example.load);
-const guide = `/components/${example.layout}`;
-useSeoMeta({ title: `${example.title} | Sectile Opus`, description: example.summary });
+const Preview = defineAsyncComponent(example.load)
+const guide = `/components/${example.layout}`
+useSeoMeta({ title: `${example.title} | Sectile Opus`, description: example.summary })
 </script>
 
 <template>

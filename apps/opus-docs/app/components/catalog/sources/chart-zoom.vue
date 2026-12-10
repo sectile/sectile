@@ -1,45 +1,45 @@
 <script lang="ts">
-type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import("#components")["UIChart"]>["$slots"]["default"]>>[0], "state">;
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import('#components')['UIChart']>['$slots']['default']>>[0], 'state'>
 
-export const axes = [{ id: "load", label: "X축", orientation: "x" }, { id: "latency", label: "Y축", orientation: "y" }] as const;
+export const axes = [{ id: 'load', label: 'X축', orientation: 'x' }, { id: 'latency', label: 'Y축', orientation: 'y' }] as const
 </script>
 
 <script setup lang="ts">
-import { defineComponent, useId, watch } from "vue";
+import { defineComponent, useId, watch } from 'vue'
 
-const state = defineModel<ExampleResult["state"]>("state");
+const state = defineModel<ExampleResult['state']>('state')
 
-const instructionsId = useId();
+const instructionsId = useId()
 
-const axisIds = axes.map(({ id }) => id);
+const axisIds = axes.map(({ id }) => id)
 
-const controlLabels = { backward: "이전 범위", forward: "다음 범위", zoomIn: "확대", zoomOut: "축소", reset: "초기화" };
+const controlLabels = { backward: '이전 범위', forward: '다음 범위', zoomIn: '확대', zoomOut: '축소', reset: '초기화' }
 
-const loadDomain = { kind: "numeric", minimum: 0, maximum: 120 } as const;
+const loadDomain = { kind: 'numeric', minimum: 0, maximum: 120 } as const
 
-const latencyDomain = { kind: "numeric", minimum: 0, maximum: 180 } as const;
+const latencyDomain = { kind: 'numeric', minimum: 0, maximum: 180 } as const
 
-const initialLoad = { kind: "continuous", minimum: 20, maximum: 100 } as const;
+const initialLoad = { kind: 'continuous', minimum: 20, maximum: 100 } as const
 
-const initialLatency = { kind: "continuous", minimum: 30, maximum: 150 } as const;
+const initialLatency = { kind: 'continuous', minimum: 30, maximum: 150 } as const
 
 const samples = Array.from({ length: 64 }, (_, id) => {
-  const load = 10 + (id * 13) % 110;
-  const jitter = Math.sin(id * 184.3) * 22 + Math.cos(id * 91.1) * 9;
-  return { id, load, latency: Math.round(49 + load * 0.7 + jitter) };
-});
+  const load = 10 + (id * 13) % 110
+  const jitter = Math.sin(id * 184.3) * 22 + Math.cos(id * 91.1) * 9
+  return { id, load, latency: Math.round(49 + load * 0.7 + jitter) }
+})
 
 const ReportResult = defineComponent(
   (props: ExampleResult) => {
     watch(
       () => [props.state] as const,
-      ([value]) => { state.value = value; },
+      ([value]) => { state.value = value },
       { immediate: true },
-    );
-    return () => null;
+    )
+    return () => null
   },
-  { props: ["state"] },
-);
+  { props: ['state'] },
+)
 </script>
 
 <template>

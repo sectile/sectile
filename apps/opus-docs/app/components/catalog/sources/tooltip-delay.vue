@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { createTooltipGroup } from "@sectile/opus";
-import { Copy, Download, Link } from "@lucide/vue";
+import { createTooltipGroup } from '@sectile/opus'
+import { Copy, Download, Link } from '@lucide/vue'
 
-const group = createTooltipGroup({ skipDelay: 300 });
+const group = createTooltipGroup({ skipDelay: 300 })
 
 const tools = [
-  { label: "복사", icon: Copy, description: "선택한 텍스트를 복사합니다." },
-  { label: "다운로드", icon: Download, description: "문서를 PDF로 저장합니다." },
-  { label: "링크", icon: Link, description: "이 문서를 열 수 있는 링크입니다." },
-];
+  { label: '복사', icon: Copy, description: '선택한 텍스트를 복사합니다.' },
+  { label: '다운로드', icon: Download, description: '문서를 PDF로 저장합니다.' },
+  { label: '링크', icon: Link, description: '이 문서를 열 수 있는 링크입니다.' },
+]
 
-const grouped = defineModel<boolean>("grouped", { default: true });
+const grouped = defineModel<boolean>('grouped', { default: true })
 </script>
 
 <template>

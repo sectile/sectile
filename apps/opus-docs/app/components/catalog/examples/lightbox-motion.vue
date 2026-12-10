@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/lightbox-motion.vue";
+import { ref } from 'vue'
+import Example from '../sources/lightbox-motion.vue'
 
 const viewTransition = ref(false)
 </script>

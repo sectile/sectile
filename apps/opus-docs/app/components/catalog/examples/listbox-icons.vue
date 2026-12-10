@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { FlaskConical, Server } from "@lucide/vue";
-import { ref } from "vue";
+import { FlaskConical, Server } from '@lucide/vue'
+import { ref } from 'vue'
 
 const options = [
-  { value: "production", label: "운영", icon: Server },
-  { value: "staging", label: "검증", icon: FlaskConical },
-];
-const environment = ref("production");
+  { value: 'production', label: '운영', icon: Server },
+  { value: 'staging', label: '검증', icon: FlaskConical },
+]
+const environment = ref('production')
 </script>
 
 <template>

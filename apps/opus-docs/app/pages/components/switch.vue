@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import SwitchCardExample from "~/components/examples/SwitchCardExample.vue";
-import cardSource from "~/components/examples/SwitchCardExample.vue?example-code&raw";
-import SwitchIconExample from "~/components/examples/SwitchIconExample.vue";
-import iconSource from "~/components/examples/SwitchIconExample.vue?example-code&raw";
-import SwitchThumbExample from "~/components/examples/SwitchThumbExample.vue";
-import thumbSource from "~/components/examples/SwitchThumbExample.vue?example-code&raw";
-import SwitchDefaultExample from "~/components/examples/SwitchDefaultExample.vue";
-import SwitchDefaultExampleSource from "~/components/examples/SwitchDefaultExample.vue?example-code&raw";
-import SwitchExample from "~/components/examples/SwitchExample.vue";
-import SwitchFormExample from "~/components/form/SwitchFormExample.vue";
-import formSource from "~/components/form/SwitchFormExampleDemo.vue?example-code&raw";
+import SwitchCardExample from '~/components/examples/SwitchCardExample.vue'
+import cardSource from '~/components/examples/SwitchCardExample.vue?example-code&raw'
+import SwitchIconExample from '~/components/examples/SwitchIconExample.vue'
+import iconSource from '~/components/examples/SwitchIconExample.vue?example-code&raw'
+import SwitchThumbExample from '~/components/examples/SwitchThumbExample.vue'
+import thumbSource from '~/components/examples/SwitchThumbExample.vue?example-code&raw'
+import SwitchDefaultExample from '~/components/examples/SwitchDefaultExample.vue'
+import SwitchDefaultExampleSource from '~/components/examples/SwitchDefaultExample.vue?example-code&raw'
+import SwitchExample from '~/components/examples/SwitchExample.vue'
+import SwitchFormExample from '~/components/form/SwitchFormExample.vue'
+import formSource from '~/components/form/SwitchFormExampleDemo.vue?example-code&raw'
 
 definePageMeta({
-  title: "Switch",
-  description: "알림이나 자동 저장처럼 켜고 끄는 설정에 사용합니다.",
-});
+  title: 'Switch',
+  description: '알림이나 자동 저장처럼 켜고 끄는 설정에 사용합니다.',
+})
 </script>
 
 <template>

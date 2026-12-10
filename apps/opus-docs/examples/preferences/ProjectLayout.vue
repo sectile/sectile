@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { Folder } from "@lucide/vue"
-import { defineComponentHandlers, usePreference } from "@sectile/opus";
-import { useId } from "vue"
+import { Folder } from '@lucide/vue'
+import { defineComponentHandlers, usePreference } from '@sectile/opus'
+import { useId } from 'vue'
 
 const sidebarPreference = {
-  key: "sidebar-collapsed",
+  key: 'sidebar-collapsed',
   defaultValue: () => false,
-  validate: (value: unknown): value is boolean => typeof value === "boolean",
+  validate: (value: unknown): value is boolean => typeof value === 'boolean',
 }
 
 const { value: sidebarCollapsed, reset } = usePreference(sidebarPreference)
-const resetHandlers = defineComponentHandlers("Button", { click: reset })
+const resetHandlers = defineComponentHandlers('Button', { click: reset })
 const projectsId = useId()
 </script>
 

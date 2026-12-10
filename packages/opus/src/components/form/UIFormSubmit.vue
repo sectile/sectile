@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { FormSubmit, type FormSubmitSlotProps } from "@sectile/vue/form";
-import UIButton, { type UIButtonProps } from "../button/UIButton.vue";
+import { FormSubmit, type FormSubmitSlotProps } from '@sectile/vue/form'
+import UIButton, { type UIButtonProps } from '../button/UIButton.vue'
 
-const props = defineProps<Omit<UIButtonProps, "type" | "loading">>();
+const props = defineProps<Omit<UIButtonProps, 'type' | 'loading'>>()
 defineSlots<{
-  default?(state: FormSubmitSlotProps): unknown;
-  leading?(state: FormSubmitSlotProps): unknown;
-  trailing?(state: FormSubmitSlotProps): unknown;
-}>();
+  default?(state: FormSubmitSlotProps): unknown
+  leading?(state: FormSubmitSlotProps): unknown
+  trailing?(state: FormSubmitSlotProps): unknown
+}>()
 </script>
 
 <template>

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { Mail } from "@lucide/vue";
+import { Mail } from '@lucide/vue'
 
-const sent = defineModel<number>({ default: 0 });
+const sent = defineModel<number>({ default: 0 })
 
 function resend() {
-  sent.value += 1;
+  sent.value += 1
 }
 </script>
 

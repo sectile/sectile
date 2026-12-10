@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./ButtonExampleDemo.vue";
-import source from "./ButtonExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './ButtonExampleDemo.vue'
+import source from './ButtonExampleDemo.vue?example-code&raw'
 
-const guests = ref(1);
+const guests = ref(1)
 </script>
 
 <template>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-const route = useRoute();
-const restoringHistory = import.meta.client && useNuxtApp().$isDocsHistoryNavigation();
+const route = useRoute()
+const restoringHistory = import.meta.client && useNuxtApp().$isDocsHistoryNavigation()
 // Let the router scroll to anchors and saved positions after the full layout is mounted.
-const waitForPosition = Boolean(route.hash || route.query.code || restoringHistory);
+const waitForPosition = Boolean(route.hash || route.query.code || restoringHistory)
 </script>
 
 <template>

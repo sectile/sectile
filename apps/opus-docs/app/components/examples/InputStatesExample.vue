@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, useId } from "vue";
+import { computed, ref, useId } from 'vue'
 
-const hintId = useId();
-const email = ref("team");
+const hintId = useId()
+const email = ref('team')
 const hasEmailError = computed(
-  () => email.value !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value),
-);
+  () => email.value !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value),
+)
 </script>
 
 <template>

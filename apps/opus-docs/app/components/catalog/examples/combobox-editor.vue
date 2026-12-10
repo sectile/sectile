@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref } from 'vue'
 
-const query = ref("");
-const open = ref(false);
+const query = ref('')
+const open = ref(false)
 const environments = [
-  { id: "production", label: "운영" },
-  { id: "stage", label: "검증" },
-  { id: "development", label: "개발" },
-];
+  { id: 'production', label: '운영' },
+  { id: 'stage', label: '검증' },
+  { id: 'development', label: '개발' },
+]
 const editorValue = computed({
   get: () => query.value,
   set(value: string) {
-    query.value = value;
-    open.value = true;
+    query.value = value
+    open.value = true
   },
-});
+})
 </script>
 
 <template>

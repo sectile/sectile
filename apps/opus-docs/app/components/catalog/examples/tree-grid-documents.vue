@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { ChevronRight, FileText, Folder } from "@lucide/vue";
+import { ChevronRight, FileText, Folder } from '@lucide/vue'
 
 const files = [
-  { id: "team", parentID: null, name: "팀 문서", level: 1, folder: true, date: "—" },
-  { id: "notes", parentID: "team", name: "회의 기록", level: 2, folder: true, date: "—" },
-  { id: "nov", parentID: "notes", name: "11월 회의 기록", level: 3, folder: false, date: "11. 18." },
-  { id: "guide", parentID: "team", name: "온보딩 안내", level: 2, folder: false, date: "11. 12." },
-  { id: "policy", parentID: null, name: "보관 정책", level: 1, folder: false, date: "10. 24." },
-];
-const headers = ["이름", "수정일"];
-const rows = files.map(file => ({ id: file.id, parentID: file.parentID, cells: [file.id, `${file.id}-date`] }));
-const values = new Map(files.flatMap(file => [[file.id, file.name], [`${file.id}-date`, file.date]]));
+  { id: 'team', parentID: null, name: '팀 문서', level: 1, folder: true, date: '—' },
+  { id: 'notes', parentID: 'team', name: '회의 기록', level: 2, folder: true, date: '—' },
+  { id: 'nov', parentID: 'notes', name: '11월 회의 기록', level: 3, folder: false, date: '11. 18.' },
+  { id: 'guide', parentID: 'team', name: '온보딩 안내', level: 2, folder: false, date: '11. 12.' },
+  { id: 'policy', parentID: null, name: '보관 정책', level: 1, folder: false, date: '10. 24.' },
+]
+const headers = ['이름', '수정일']
+const rows = files.map(file => ({ id: file.id, parentID: file.parentID, cells: [file.id, `${file.id}-date`] }))
+const values = new Map(files.flatMap(file => [[file.id, file.name], [`${file.id}-date`, file.date]]))
 </script>
 
 <template>

@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import type { Component } from "vue";
-import DocsGuideCard from "../guide-index/DocsGuideCard.vue";
+import type { Component } from 'vue'
+import DocsGuideCard from '../guide-index/DocsGuideCard.vue'
 
 defineProps<{ items: readonly {
-  path: string;
-  title: string;
-  description: string;
-  icon?: Component;
-  logo?: string;
-  anchors?: readonly string[];
-}[] }>();
+  path: string
+  title: string
+  description: string
+  icon?: Component
+  logo?: string
+  anchors?: readonly string[]
+}[] }>()
 
-defineSlots<{ thumbnail?(props: { index: number }): unknown }>();
+defineSlots<{ thumbnail?(props: { index: number }): unknown }>()
 </script>
 
 <template>

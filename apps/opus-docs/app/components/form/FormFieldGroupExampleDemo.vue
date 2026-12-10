@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
-import { object, string } from "valibot";
-import { ref } from "vue";
+import { defineFormHandlers } from '@sectile/opus'
+import { object, string } from 'valibot'
+import { ref } from 'vue'
 
-const author = ref({ firstName: "", lastName: "" });
+const author = ref({ firstName: '', lastName: '' })
 
-const submitted = defineModel<string>("submitted", { default: "" });
+const submitted = defineModel<string>('submitted', { default: '' })
 
 const { schema, bindings: form } = defineFormHandlers({
   schema: object({ author: object({ firstName: string(), lastName: string() }) }),
   submit({ value: values }) {
-    submitted.value = `${values.author.firstName} ${values.author.lastName}`;
+    submitted.value = `${values.author.firstName} ${values.author.lastName}`
   },
-});
+})
 </script>
 
 <template>

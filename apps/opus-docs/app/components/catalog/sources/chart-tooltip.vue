@@ -1,15 +1,15 @@
 <script lang="ts">
-export const tooltipModes = ["default", "custom", "hidden"] as const;
-export type TooltipMode = typeof tooltipModes[number];
+export const tooltipModes = ['default', 'custom', 'hidden'] as const
+export type TooltipMode = typeof tooltipModes[number]
 </script>
 
 <script setup lang="ts">
-const { mode = "default" } = defineProps<{ mode?: TooltipMode }>();
+const { mode = 'default' } = defineProps<{ mode?: TooltipMode }>()
 const requests = [
-  { id: "web", team: "웹", count: 18 },
-  { id: "platform", team: "플랫폼", count: 28 },
-  { id: "design", team: "디자인", count: 12 },
-];
+  { id: 'web', team: '웹', count: 18 },
+  { id: 'platform', team: '플랫폼', count: 28 },
+  { id: 'design', team: '디자인', count: 12 },
+]
 </script>
 
 <template>

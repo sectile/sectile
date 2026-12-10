@@ -1,27 +1,27 @@
 <script setup lang="ts">
-import { createTableData } from "@sectile/opus";
+import { createTableData } from '@sectile/opus'
 
 const invoices = createTableData({
   columns: [
-    { id: "customer", label: "고객" },
-    { id: "status", label: "결제 상태" },
-    { id: "amount", label: "청구 금액", align: "end" },
-    { id: "paidOn", label: "결제일", align: "end" },
+    { id: 'customer', label: '고객' },
+    { id: 'status', label: '결제 상태' },
+    { id: 'amount', label: '청구 금액', align: 'end' },
+    { id: 'paidOn', label: '결제일', align: 'end' },
   ],
   rows: [
-    { id: "INV-1042", cells: { customer: "모노 스튜디오", status: "paid", amount: 1250000, paidOn: "2026-08-12" } },
-    { id: "INV-1043", cells: { customer: "오후 서점", status: "awaiting", amount: 96000, paidOn: null } },
-    { id: "INV-1044", cells: { customer: "나무 공방", status: "overdue", amount: 415000, paidOn: null } },
+    { id: 'INV-1042', cells: { customer: '모노 스튜디오', status: 'paid', amount: 1250000, paidOn: '2026-08-12' } },
+    { id: 'INV-1043', cells: { customer: '오후 서점', status: 'awaiting', amount: 96000, paidOn: null } },
+    { id: 'INV-1044', cells: { customer: '나무 공방', status: 'overdue', amount: 415000, paidOn: null } },
   ],
-});
+})
 
 const status = {
-  paid: { label: "결제 완료", tone: "success" },
-  awaiting: { label: "결제 대기", tone: "neutral" },
-  overdue: { label: "기한 초과", tone: "danger" },
-} as const;
-const won = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW" });
-const date = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: "UTC" });
+  paid: { label: '결제 완료', tone: 'success' },
+  awaiting: { label: '결제 대기', tone: 'neutral' },
+  overdue: { label: '기한 초과', tone: 'danger' },
+} as const
+const won = new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' })
+const date = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'UTC' })
 </script>
 
 <template>

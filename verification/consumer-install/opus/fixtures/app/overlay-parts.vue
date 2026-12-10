@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
-import type { TooltipArrow } from "@sectile/opus";
+import { useTemplateRef } from 'vue'
+import type { TooltipArrow } from '@sectile/opus'
 
-const arrow = useTemplateRef<InstanceType<typeof TooltipArrow>>("arrow");
+const arrow = useTemplateRef<InstanceType<typeof TooltipArrow>>('arrow')
 function click(event: MouseEvent) {
-  if (arrow.value?.$el?.isConnected) event.preventDefault();
+  if (arrow.value?.$el?.isConnected) event.preventDefault()
 }
 </script>
 

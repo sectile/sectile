@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
-import Example from "../sources/file-input-reject.vue";
+import { shallowRef } from 'vue'
+import Example from '../sources/file-input-reject.vue'
 
-const attachment = shallowRef<InstanceType<typeof import("#components").UIFileInput> | null>(null);
+const attachment = shallowRef<InstanceType<typeof import('#components').UIFileInput> | null>(null)
 
 function sample(bytes: number) {
-  attachment.value?.selectFiles([new File(["a".repeat(bytes)], `메모-${bytes}B.txt`, { type: "text/plain" })]);
+  attachment.value?.selectFiles([new File(['a'.repeat(bytes)], `메모-${bytes}B.txt`, { type: 'text/plain' })])
 }
 </script>
 

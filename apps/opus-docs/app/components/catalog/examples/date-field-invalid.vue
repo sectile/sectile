@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { useTemporalDisplay } from "@sectile/opus";
-import { ref } from "vue";
-import Example from "../sources/date-field-invalid.vue";
+import { useTemporalDisplay } from '@sectile/opus'
+import { ref } from 'vue'
+import Example from '../sources/date-field-invalid.vue'
 
-type DateValue = InstanceType<typeof import("#components").UIDateField>["$props"]["modelValue"];
+type DateValue = InstanceType<typeof import('#components').UIDateField>['$props']['modelValue']
 
-const value = ref<DateValue>({ year: 2026, month: 8, day: 22 });
+const value = ref<DateValue>({ year: 2026, month: 8, day: 22 })
 
-const display = useTemporalDisplay();
+const display = useTemporalDisplay()
 </script>
 
 <template>

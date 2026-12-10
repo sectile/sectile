@@ -1,30 +1,30 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useComponentTransition } from "@sectile/opus";
-import { nextTick, ref, watch } from "vue";
+import { defineComponentHandlers, useComponentTransition } from '@sectile/opus'
+import { nextTick, ref, watch } from 'vue'
 
-const grid = ref<{ scrollToID(id: number, alignment: "start"): unknown } | null>(null);
+const grid = ref<{ scrollToID(id: number, alignment: 'start'): unknown } | null>(null)
 
-const narrow = ref(false);
+const narrow = ref(false)
 
-const titles = Array.from({ length: 100 }, (_, index) => index + 1);
+const titles = Array.from({ length: 100 }, (_, index) => index + 1)
 
-const firstVisible = defineModel<string | number>("firstVisible");
+const firstVisible = defineModel<string | number>('firstVisible')
 
-const { latest, transition } = useComponentTransition("VirtualGrid", "plan");
+const { latest, transition } = useComponentTransition('VirtualGrid', 'plan')
 
 watch(latest, change => {
-  if (!change) return;
-  const { placements } = change.current;
-  firstVisible.value = placements.find(item => item.visible)?.id;
-}, { flush: "sync" });
+  if (!change) return
+  const { placements } = change.current
+  firstVisible.value = placements.find(item => item.visible)?.id
+}, { flush: 'sync' })
 
-const showItemHandlers = defineComponentHandlers("Button", {
+const showItemHandlers = defineComponentHandlers('Button', {
   async click() {
-    narrow.value = true;
-    await nextTick();
-    grid.value?.scrollToID(75, "start");
+    narrow.value = true
+    await nextTick()
+    grid.value?.scrollToID(75, 'start')
   },
-});
+})
 </script>
 
 <template>

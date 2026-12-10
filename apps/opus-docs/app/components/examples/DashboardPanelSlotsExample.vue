@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ListFilter, RotateCcw } from "@lucide/vue";
-import { computed, ref } from "vue";
+import { ListFilter, RotateCcw } from '@lucide/vue'
+import { computed, ref } from 'vue'
 
-const active = ref(false);
+const active = ref(false)
 const tasks = [
-  { title: "사용자 안내 문서", reviewed: false },
-  { title: "배포 체크리스트", reviewed: true },
-  { title: "업데이트 공지", reviewed: true },
-];
-const visible = computed(() => active.value ? tasks.filter(task => !task.reviewed) : tasks);
+  { title: '사용자 안내 문서', reviewed: false },
+  { title: '배포 체크리스트', reviewed: true },
+  { title: '업데이트 공지', reviewed: true },
+]
+const visible = computed(() => active.value ? tasks.filter(task => !task.reviewed) : tasks)
 </script>
 
 <template>

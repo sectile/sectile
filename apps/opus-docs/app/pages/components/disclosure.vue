@@ -1,22 +1,22 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import DisclosureDisabledExample from "~/components/examples/DisclosureDisabledExample.vue";
-import DisclosureDisabledExampleSource from "~/components/examples/DisclosureDisabledExample.vue?example-code&raw";
-import DisclosureExample from "~/components/examples/DisclosureExample.vue";
-import source from "~/components/examples/DisclosureExample.vue?example-code&raw";
-import DisclosureTriggerExample from "~/components/examples/DisclosureTriggerExample.vue";
-import triggerSource from "~/components/examples/DisclosureTriggerExample.vue?example-code&raw";
-import DisclosureContentExample from "~/components/examples/DisclosureContentExample.vue";
-import contentSource from "~/components/examples/DisclosureContentExample.vue?example-code&raw";
-import { disclosureParts } from "~/data/disclosure-parts";
+import { ref } from 'vue'
+import DisclosureDisabledExample from '~/components/examples/DisclosureDisabledExample.vue'
+import DisclosureDisabledExampleSource from '~/components/examples/DisclosureDisabledExample.vue?example-code&raw'
+import DisclosureExample from '~/components/examples/DisclosureExample.vue'
+import source from '~/components/examples/DisclosureExample.vue?example-code&raw'
+import DisclosureTriggerExample from '~/components/examples/DisclosureTriggerExample.vue'
+import triggerSource from '~/components/examples/DisclosureTriggerExample.vue?example-code&raw'
+import DisclosureContentExample from '~/components/examples/DisclosureContentExample.vue'
+import contentSource from '~/components/examples/DisclosureContentExample.vue?example-code&raw'
+import { disclosureParts } from '~/data/disclosure-parts'
 
 definePageMeta({
-  title: "Disclosure",
-  description: "버튼으로 연결된 콘텐츠를 펼치고 접습니다.",
+  title: 'Disclosure',
+  description: '버튼으로 연결된 콘텐츠를 펼치고 접습니다.',
   componentParts: Object.keys(disclosureParts),
-});
+})
 
-const unmountOnExit = ref(false);
+const unmountOnExit = ref(false)
 </script>
 
 <template>

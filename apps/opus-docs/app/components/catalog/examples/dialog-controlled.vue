@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ref, shallowRef } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ref, shallowRef } from 'vue'
 
-const open = ref(false);
-const trigger = shallowRef<HTMLElement | null>(null);
-const openHandlers = defineComponentHandlers("Button", {
+const open = ref(false)
+const trigger = shallowRef<HTMLElement | null>(null)
+const openHandlers = defineComponentHandlers('Button', {
   click(event) {
-    trigger.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-    open.value = true;
+    trigger.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
+    open.value = true
   },
-});
+})
 </script>
 
 <template>

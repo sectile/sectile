@@ -1,39 +1,39 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type ScrollAreaController } from "@sectile/opus";
-import { ref, useTemplateRef } from "vue";
+import { defineComponentHandlers, type ScrollAreaController } from '@sectile/opus'
+import { ref, useTemplateRef } from 'vue'
 
 const inspections = [
-  "출입문 잠금장치 점검",
-  "비상조명 배터리 교체",
-  "소화기 압력 확인",
-  "환기 필터 교체",
-  "승강기 정기 점검",
-  "냉방기 가동 상태 확인",
-  "옥상 배수구 청소",
-  "전기 분전반 열화 점검",
-  "화재 감지기 작동 확인",
-  "난방기 시운전",
-  "외부 배관 보온재 보수",
-  "동파 방지 장치 점검",
-].map((detail, index) => ({ id: String(index + 1), month: `${index + 1}월`, detail }));
-const months = inspections.map(({ id, month }) => ({ id, label: month, parentID: null }));
-const selected = ref<string>();
-const scrollArea = useTemplateRef<Pick<ScrollAreaController, "scrollToElement">>("scrollArea");
-const rows = new Map<string, HTMLElement>();
+  '출입문 잠금장치 점검',
+  '비상조명 배터리 교체',
+  '소화기 압력 확인',
+  '환기 필터 교체',
+  '승강기 정기 점검',
+  '냉방기 가동 상태 확인',
+  '옥상 배수구 청소',
+  '전기 분전반 열화 점검',
+  '화재 감지기 작동 확인',
+  '난방기 시운전',
+  '외부 배관 보온재 보수',
+  '동파 방지 장치 점검',
+].map((detail, index) => ({ id: String(index + 1), month: `${index + 1}월`, detail }))
+const months = inspections.map(({ id, month }) => ({ id, label: month, parentID: null }))
+const selected = ref<string>()
+const scrollArea = useTemplateRef<Pick<ScrollAreaController, 'scrollToElement'>>('scrollArea')
+const rows = new Map<string, HTMLElement>()
 
 function setRow(id: string, element: unknown) {
-  if (element instanceof HTMLElement) rows.set(id, element);
-  else rows.delete(id);
+  if (element instanceof HTMLElement) rows.set(id, element)
+  else rows.delete(id)
 }
 
-const monthHandlers = defineComponentHandlers("MenuButton", {
-  "invoke"({ value: id }) {
-    const row = rows.get(id);
-    if (!row) return;
-    selected.value = id;
-    scrollArea.value?.scrollToElement(row, { axis: "vertical", align: "center", behavior: "smooth" });
+const monthHandlers = defineComponentHandlers('MenuButton', {
+  'invoke'({ value: id }) {
+    const row = rows.get(id)
+    if (!row) return
+    selected.value = id
+    scrollArea.value?.scrollToElement(row, { axis: 'vertical', align: 'center', behavior: 'smooth' })
   },
-});
+})
 </script>
 
 <template>

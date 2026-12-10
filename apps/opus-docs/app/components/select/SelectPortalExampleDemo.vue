@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
 const options = [
-  { value: "compact", label: "촘촘하게" },
-  { value: "comfortable", label: "여백 넓게" },
-];
+  { value: 'compact', label: '촘촘하게' },
+  { value: 'comfortable', label: '여백 넓게' },
+]
 
-const selected = ref<string | null>("compact");
+const selected = ref<string | null>('compact')
 
-const portal = defineModel<boolean>("portal", { default: true });
+const portal = defineModel<boolean>('portal', { default: true })
 </script>
 
 <template>

@@ -1,45 +1,45 @@
 <script setup lang="ts">
-import { computed, shallowRef, useId, useTemplateRef, watch } from "vue";
-import { angularRulerLayout, measureRulerPath, pathRulerLayout, rulerLabelAngle, spatialRulerLayout, svgNumber } from "./scale-geometry";
-import { useRulerLabels } from "./ruler-labels";
-import { rulerSpacing, rulerTicks, type ScaleGeometry } from "./ruler-options";
-import { useElementSize } from "../headless/element-size";
+import { computed, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { angularRulerLayout, measureRulerPath, pathRulerLayout, rulerLabelAngle, spatialRulerLayout, svgNumber } from './scale-geometry'
+import { useRulerLabels } from './ruler-labels'
+import { rulerSpacing, rulerTicks, type ScaleGeometry } from './ruler-options'
+import { useElementSize } from '../headless/element-size'
 
-const props = defineProps<{ geometry: ScaleGeometry }>();
-const unitId = useId();
+const props = defineProps<{ geometry: ScaleGeometry }>()
+const unitId = useId()
 
-const root = useTemplateRef<SVGSVGElement>("root");
-const path = useTemplateRef<SVGPathElement>("path");
-const size = useElementSize(root);
-const hasSize = computed(() => size.value.width > 0 && size.value.height > 0);
-const viewport = computed(() => hasSize.value ? size.value : { width: 360, height: 240 });
-const pathData = computed(() => props.geometry.type === "path" ? props.geometry.d : undefined);
-const measuredPath = shallowRef<{ d: string; measurement: ReturnType<typeof measureRulerPath> }>();
+const root = useTemplateRef<SVGSVGElement>('root')
+const path = useTemplateRef<SVGPathElement>('path')
+const size = useElementSize(root)
+const hasSize = computed(() => size.value.width > 0 && size.value.height > 0)
+const viewport = computed(() => hasSize.value ? size.value : { width: 360, height: 240 })
+const pathData = computed(() => props.geometry.type === 'path' ? props.geometry.d : undefined)
+const measuredPath = shallowRef<{ d: string; measurement: ReturnType<typeof measureRulerPath> }>()
 watch([path, pathData, hasSize], ([element, d]) => {
-  measuredPath.value = element && d !== undefined ? { d, measurement: measureRulerPath(element) } : undefined;
-}, { flush: "post" });
+  measuredPath.value = element && d !== undefined ? { d, measurement: measureRulerPath(element) } : undefined
+}, { flush: 'post' })
 
 const layout = computed(() => {
-  const geometry = props.geometry;
+  const geometry = props.geometry
   switch (geometry.type) {
-    case "angle": return angularRulerLayout(geometry, viewport.value);
-    case "path": return pathRulerLayout(geometry, viewport.value, measuredPath.value?.d === geometry.d ? measuredPath.value.measurement : null);
-    case "space": return spatialRulerLayout(geometry, viewport.value);
+    case 'angle': return angularRulerLayout(geometry, viewport.value)
+    case 'path': return pathRulerLayout(geometry, viewport.value, measuredPath.value?.d === geometry.d ? measuredPath.value.measurement : null)
+    case 'space': return spatialRulerLayout(geometry, viewport.value)
   }
-});
+})
 
 const marks = computed(() => layout.value.tracks.flatMap((track, index) => {
-  const { start, end } = track;
-  const { step: fixedStep, majorEvery, formatLabel } = props.geometry;
-  const step = fixedStep ?? rulerSpacing(track.length / (end - start), props.geometry).step;
+  const { start, end } = track
+  const { step: fixedStep, majorEvery, formatLabel } = props.geometry
+  const step = fixedStep ?? rulerSpacing(track.length / (end - start), props.geometry).step
   const ticks = rulerTicks({
-    start, end, step, majorEvery, formatLabel, endMark: track.closed ? "omit" : "include",
-  });
+    start, end, step, majorEvery, formatLabel, endMark: track.closed ? 'omit' : 'include',
+  })
   return ticks.flatMap(tick => {
     // The projected axes share the same zero and origin marker.
-    if (index > 0 && tick.position === 0) return [];
-    const { point, normal } = track.sample(tick.position);
-    const length = tick.major ? 8 : 4;
+    if (index > 0 && tick.position === 0) return []
+    const { point, normal } = track.sample(tick.position)
+    const length = tick.major ? 8 : 4
     return [{
       key: `${index}:${tick.position}`,
       major: tick.major,
@@ -50,14 +50,14 @@ const marks = computed(() => layout.value.tracks.flatMap((track, index) => {
         normal,
         priority: tick.edge || tick.value === 0 ? 1 : 0, axisName: false,
       } : undefined,
-    }];
-  });
-}));
+    }]
+  })
+}))
 const labels = computed(() => [
   ...(layout.value.axisNames?.map(({ name, point, normal }) => ({ key: name, text: name, ...point, normal, priority: 2, axisName: true })) ?? []),
   ...marks.value.flatMap(mark => mark.label ? [{ key: mark.key, ...mark.label }] : []),
-]);
-const hiddenLabels = useRulerLabels(root, labels);
+])
+const hiddenLabels = useRulerLabels(root, labels)
 </script>
 
 <template>

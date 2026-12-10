@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { type DateTimeRange } from "@sectile/opus";
-import { ref } from "vue";
+import { type DateTimeRange } from '@sectile/opus'
+import { ref } from 'vue'
 
-const range = ref<DateTimeRange | null>(null);
+const range = ref<DateTimeRange | null>(null)
 </script>
 
 <template>

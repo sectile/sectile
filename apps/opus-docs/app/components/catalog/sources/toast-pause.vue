@@ -1,34 +1,34 @@
 <script lang="ts">
-import type { ToastProviderSlotProps } from "@sectile/opus";
+import type { ToastProviderSlotProps } from '@sectile/opus'
 
-type ExampleResult = { count: number; paused: boolean };
+type ExampleResult = { count: number; paused: boolean }
 </script>
 
 <script setup lang="ts">
-import { defineComponent, watch } from "vue";
+import { defineComponent, watch } from 'vue'
 
-const result = defineModel<ExampleResult>("result");
+const result = defineModel<ExampleResult>('result')
 
-let nextID = 0;
+let nextID = 0
 
-function showTimedNotice(toast: ToastProviderSlotProps["toast"]) {
+function showTimedNotice(toast: ToastProviderSlotProps['toast']) {
   toast({
     id: `pause-${++nextID}`,
-    title: "브라우저에서 떠나면 알림을 잠시 멈춥니다.",
-  });
+    title: '브라우저에서 떠나면 알림을 잠시 멈춥니다.',
+  })
 }
 
 const ReportResult = defineComponent(
   (props: ExampleResult) => {
     watch(
       () => [props.count, props.paused] as const,
-      ([count, paused]) => { result.value = { count, paused }; },
+      ([count, paused]) => { result.value = { count, paused } },
       { immediate: true },
-    );
-    return () => null;
+    )
+    return () => null
   },
-  { props: ["count","paused"] },
-);
+  { props: ['count','paused'] },
+)
 </script>
 
 <template>

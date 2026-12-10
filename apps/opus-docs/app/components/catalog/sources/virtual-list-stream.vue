@@ -1,44 +1,44 @@
 <script lang="ts">
-export const batchSize = 40;
-export const total = 480;
+export const batchSize = 40
+export const total = 480
 </script>
 
 <script setup lang="ts">
-import { useComponentTransition } from "@sectile/opus";
-import { onScopeDispose, shallowRef, useTemplateRef, watch } from "vue";
+import { useComponentTransition } from '@sectile/opus'
+import { onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
 
-const entries = shallowRef(Array.from({ length: batchSize }, (_, index) => index + 1));
-const loaded = defineModel<number>("loaded", { default: batchSize });
+const entries = shallowRef(Array.from({ length: batchSize }, (_, index) => index + 1))
+const loaded = defineModel<number>('loaded', { default: batchSize })
 
 
-const list = useTemplateRef("list");
+const list = useTemplateRef('list')
 
-const loading = defineModel<boolean>("loading", { default: false });
+const loading = defineModel<boolean>('loading', { default: false })
 
-let timer: ReturnType<typeof setTimeout> | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined
 
 function loadAfter(lastVisible: number) {
-  if (loading.value || entries.value.length >= total || lastVisible < entries.value.length - 3) return;
-  loading.value = true;
+  if (loading.value || entries.value.length >= total || lastVisible < entries.value.length - 3) return
+  loading.value = true
   timer = setTimeout(() => {
-    const offset = entries.value.length;
-    const count = Math.min(batchSize, total - offset);
-    entries.value = [...entries.value, ...Array.from({ length: count }, (_, index) => offset + index + 1)];
-    loaded.value = entries.value.length;
-    loading.value = false;
-  }, 450);
+    const offset = entries.value.length
+    const count = Math.min(batchSize, total - offset)
+    entries.value = [...entries.value, ...Array.from({ length: count }, (_, index) => offset + index + 1)]
+    loaded.value = entries.value.length
+    loading.value = false
+  }, 450)
 }
 
-onScopeDispose(() => clearTimeout(timer));
+onScopeDispose(() => clearTimeout(timer))
 
-const { latest, transition } = useComponentTransition("VirtualList", "plan");
+const { latest, transition } = useComponentTransition('VirtualList', 'plan')
 
 watch(latest, change => {
-  if (!change) return;
-  const { placements } = change.current;
-  const last = placements.findLast(item => item.visible);
-  if (last) loadAfter(Number(last.id));
-}, { flush: "sync" });
+  if (!change) return
+  const { placements } = change.current
+  const last = placements.findLast(item => item.visible)
+  if (last) loadAfter(Number(last.id))
+}, { flush: 'sync' })
 </script>
 
 <template>

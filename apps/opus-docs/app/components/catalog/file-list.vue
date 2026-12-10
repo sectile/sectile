@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { fileListFiles } from "~/data/file-list-files";
-import FileListExample from "./sources/file-list.vue";
+import { ref } from 'vue'
+import { fileListFiles } from '~/data/file-list-files'
+import FileListExample from './sources/file-list.vue'
 
-const layouts = [{ value: "list", label: "목록" }, { value: "grid", label: "갤러리" }];
-const layout = ref<"list" | "grid">("list");
+const layouts = [{ value: 'list', label: '목록' }, { value: 'grid', label: '갤러리' }]
+const layout = ref<'list' | 'grid'>('list')
 </script>
 
 <template>

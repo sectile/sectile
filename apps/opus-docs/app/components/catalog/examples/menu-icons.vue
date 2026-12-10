@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example from "../sources/menu-icons.vue";
+import Example from '../sources/menu-icons.vue'
 </script>
 
 <template>

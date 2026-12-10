@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { useTemporalDisplay } from "@sectile/opus";
-import { ref } from "vue";
-import Example from "../sources/date-range-field-order.vue";
+import { useTemporalDisplay } from '@sectile/opus'
+import { ref } from 'vue'
+import Example from '../sources/date-range-field-order.vue'
 
-const range = ref({ start: { year: 2026, month: 8, day: 22 }, end: { year: 2026, month: 8, day: 25 } });
+const range = ref({ start: { year: 2026, month: 8, day: 22 }, end: { year: 2026, month: 8, day: 25 } })
 
-const display = useTemporalDisplay();
+const display = useTemporalDisplay()
 </script>
 
 <template>

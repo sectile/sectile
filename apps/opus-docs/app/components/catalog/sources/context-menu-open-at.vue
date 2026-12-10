@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type ContextMenu } from "@sectile/opus";
-import { ref, useTemplateRef } from "vue";
+import { defineComponentHandlers, type ContextMenu } from '@sectile/opus'
+import { ref, useTemplateRef } from 'vue'
 
-const items = [{ id: "complete", parentID: null }];
-const completed = ref(false);
-const task = useTemplateRef<HTMLElement>("task");
-const menu = useTemplateRef<InstanceType<typeof ContextMenu>>("menu");
+const items = [{ id: 'complete', parentID: null }]
+const completed = ref(false)
+const task = useTemplateRef<HTMLElement>('task')
+const menu = useTemplateRef<InstanceType<typeof ContextMenu>>('menu')
 
-const menuHandlers = defineComponentHandlers("ContextMenu", {
-  "invoke"({ value }) {
-    if (value === "complete") completed.value = !completed.value;
+const menuHandlers = defineComponentHandlers('ContextMenu', {
+  'invoke'({ value }) {
+    if (value === 'complete') completed.value = !completed.value
   },
-});
+})
 
 function openMenu(event: MouseEvent) {
-  if (!task.value || !(event.currentTarget instanceof HTMLElement)) return;
-  menu.value?.openAt({ anchorRect: task.value.getBoundingClientRect(), restoreFocusTarget: event.currentTarget });
+  if (!task.value || !(event.currentTarget instanceof HTMLElement)) return
+  menu.value?.openAt({ anchorRect: task.value.getBoundingClientRect(), restoreFocusTarget: event.currentTarget })
 }
 </script>
 

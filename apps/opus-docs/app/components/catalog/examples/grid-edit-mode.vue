@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/grid-edit-mode.vue";
+import { ref } from 'vue'
+import Example from '../sources/grid-edit-mode.vue'
 
-const feedback = ref("");
+const feedback = ref('')
 </script>
 
 <template>

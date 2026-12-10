@@ -1,10 +1,10 @@
 <script setup lang="ts">
 const changes = [
-  { region: "동부", online: 18, retail: 7 },
-  { region: "서부", online: -8, retail: -13 },
-  { region: "남부", online: 12, retail: -4 },
-];
-const channels = [{ field: "online", label: "온라인" }, { field: "retail", label: "매장" }] as const;
+  { region: '동부', online: 18, retail: 7 },
+  { region: '서부', online: -8, retail: -13 },
+  { region: '남부', online: 12, retail: -4 },
+]
+const channels = [{ field: 'online', label: '온라인' }, { field: 'retail', label: '매장' }] as const
 </script>
 
 <template>

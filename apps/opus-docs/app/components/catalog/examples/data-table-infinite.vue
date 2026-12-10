@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { total, type TableStatus } from "../sources/data-table-infinite.vue";
+import { ref } from 'vue'
+import Example, { total, type TableStatus } from '../sources/data-table-infinite.vue'
 
-const status = ref<TableStatus>("idle");
-const rowCount = ref(0);
+const status = ref<TableStatus>('idle')
+const rowCount = ref(0)
 
 
 </script>

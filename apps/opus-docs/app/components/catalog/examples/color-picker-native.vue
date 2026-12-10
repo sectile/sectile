@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const selectedColor = ref("#4168be");
+const selectedColor = ref('#4168be')
 </script>
 
 <template>

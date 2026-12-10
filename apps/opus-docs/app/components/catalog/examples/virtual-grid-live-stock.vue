@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { itemCount } from "../sources/virtual-grid-live-stock.vue";
+import { ref } from 'vue'
+import Example, { itemCount } from '../sources/virtual-grid-live-stock.vue'
 
-const incoming = ref(0);
+const incoming = ref(0)
 </script>
 
 <template>

@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { useOverlay } from "@sectile/opus";
-import { computed } from "vue";
+import { useOverlay } from '@sectile/opus'
+import { computed } from 'vue'
 
-type Report = { id: string; name: string };
-type ReportDetail = { id: string; label: string; value: string };
+type Report = { id: string; name: string }
+type ReportDetail = { id: string; label: string; value: string }
 const { reports, readReport } = defineProps<{
-  reports: readonly Report[];
-  readReport: (id: string, signal: AbortSignal) => Promise<readonly ReportDetail[]>;
-}>();
+  reports: readonly Report[]
+  readReport: (id: string, signal: AbortSignal) => Promise<readonly ReportDetail[]>
+}>()
 const dialog = useOverlay({
   key: (report: Report) => report.id,
   async load(report: Report, { signal }) {
-    return { name: report.name, details: await readReport(report.id, signal) };
+    return { name: report.name, details: await readReport(report.id, signal) }
   },
-  messages: { loading: "정산 보고서를 불러오는 중…", error: "보고서를 아직 열 수 없습니다. 잠시 후 다시 시도하세요." },
-});
-const rows = computed(() => reports.map(report => ({ ...report, action: dialog.bind(() => report) })));
+  messages: { loading: '정산 보고서를 불러오는 중…', error: '보고서를 아직 열 수 없습니다. 잠시 후 다시 시도하세요.' },
+})
+const rows = computed(() => reports.map(report => ({ ...report, action: dialog.bind(() => report) })))
 </script>
 
 <template>

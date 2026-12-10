@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import Example from "./ButtonPrefetchExampleDemo.vue";
-import source from "./ButtonPrefetchExampleDemo.vue?example-code&raw";
+import Example from './ButtonPrefetchExampleDemo.vue'
+import source from './ButtonPrefetchExampleDemo.vue?example-code&raw'
 </script>
 
 <template>

@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
-import { object, picklist, string } from "valibot";
-import { ref } from "vue";
+import { defineFormHandlers } from '@sectile/opus'
+import { object, picklist, string } from 'valibot'
+import { ref } from 'vue'
 
-const contact = ref({ address: "", channel: "email" as string | null });
+const contact = ref({ address: '', channel: 'email' as string | null })
 
 const channels = [
-  { value: "email", label: "이메일" },
-  { value: "chat", label: "채팅" },
-];
+  { value: 'email', label: '이메일' },
+  { value: 'chat', label: '채팅' },
+]
 
-const submitted = defineModel<string>("submitted", { default: "" });
+const submitted = defineModel<string>('submitted', { default: '' })
 
 const { schema, bindings: form } = defineFormHandlers({
-  schema: object({ contact: object({ address: string(), channel: picklist(["email", "chat"]) }) }),
+  schema: object({ contact: object({ address: string(), channel: picklist(['email', 'chat']) }) }),
   submit({ value: values }) {
-    submitted.value = `${values.contact.address} (${values.contact.channel})`;
+    submitted.value = `${values.contact.address} (${values.contact.channel})`
   },
-});
+})
 </script>
 
 <template>

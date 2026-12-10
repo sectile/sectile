@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const selected = defineModel<string | null>("selected", { default: null });
+const selected = defineModel<string | null>('selected', { default: null })
 
 const rows = [['name', 'status'], ['Sectile', '준비됨']]
 </script>

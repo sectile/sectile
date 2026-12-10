@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
-import Example from "../sources/virtual-list-range-source.vue";
+import { shallowRef } from 'vue'
+import Example from '../sources/virtual-list-range-source.vue'
 
-const cache = shallowRef(new Map<number, string>());
+const cache = shallowRef(new Map<number, string>())
 </script>
 
 <template>

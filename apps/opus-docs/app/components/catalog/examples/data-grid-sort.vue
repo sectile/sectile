@@ -1,31 +1,31 @@
 <script setup lang="ts">
-import { createDataGridComponents, useDataGrid } from "@sectile/opus";
+import { createDataGridComponents, useDataGrid } from '@sectile/opus'
 
 const tasks = [
-  { kind: "leaf", id: "1", cells: { task: "시안 검토", status: "완료" } },
-  { kind: "leaf", id: "2", cells: { task: "접근성 검사", status: "대기" } },
-] as const;
+  { kind: 'leaf', id: '1', cells: { task: '시안 검토', status: '완료' } },
+  { kind: 'leaf', id: '2', cells: { task: '접근성 검사', status: '대기' } },
+] as const
 
 const grid = useDataGrid({
   source: (request) => {
-    const sort = request.query.sort.find((entry) => entry.columnID === "task");
-    const original = tasks;
+    const sort = request.query.sort.find((entry) => entry.columnID === 'task')
+    const original = tasks
     const rows = sort ? [...original].sort((a, b) => {
-      const order = a.cells.task.localeCompare(b.cells.task, "ko");
-      return sort.direction === "ascending" ? order : -order;
-    }) : original;
+      const order = a.cells.task.localeCompare(b.cells.task, 'ko')
+      return sort.direction === 'ascending' ? order : -order
+    }) : original
     return {
     ...request,
     rows,
     viewRevision: request.requestID,
-    matchingLeafCount: { kind: "known", value: tasks.length },
-    visibleRowCount: { kind: "known", value: tasks.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: "task" }, { id: "status" }], headers: [] },
+    matchingLeafCount: { kind: 'known', value: tasks.length },
+    visibleRowCount: { kind: 'known', value: tasks.length },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'task' }, { id: 'status' }], headers: [] },
     removedRowIDs: [],
-    };
+    }
   },
-});
-const DataGrid = createDataGridComponents(grid);
+})
+const DataGrid = createDataGridComponents(grid)
 </script>
 
 <template>

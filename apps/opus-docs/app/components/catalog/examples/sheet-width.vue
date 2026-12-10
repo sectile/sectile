@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/sheet-width.vue";
+import { ref } from 'vue'
+import Example from '../sources/sheet-width.vue'
 
-const block = ref(true);
+const block = ref(true)
 </script>
 
 <template>

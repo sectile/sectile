@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import Example, { trafficAt } from "../sources/chart-live-ranking.vue";
+import { computed, ref } from 'vue'
+import Example, { trafficAt } from '../sources/chart-live-ranking.vue'
 
-const hour = ref(0);
-const running = ref(false);
-const playbackRate = ref(1);
+const hour = ref(0)
+const running = ref(false)
+const playbackRate = ref(1)
 
-const leader = computed(() => trafficAt(hour.value).toSorted((a, b) => a.users - b.users).at(-1)!);
+const leader = computed(() => trafficAt(hour.value).toSorted((a, b) => a.users - b.users).at(-1)!)
 
-const timeLabel = computed(() => `${8 + hour.value % 16}:00`);
+const timeLabel = computed(() => `${8 + hour.value % 16}:00`)
 </script>
 
 <template>

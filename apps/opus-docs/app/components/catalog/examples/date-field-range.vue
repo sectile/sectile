@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { type DateValue, useTemporalDisplay } from "@sectile/opus";
-import { ref } from "vue";
-import Example from "../sources/date-field-range.vue";
+import { type DateValue, useTemporalDisplay } from '@sectile/opus'
+import { ref } from 'vue'
+import Example from '../sources/date-field-range.vue'
 
-const date = ref<DateValue | null>({ year: 2026, month: 8, day: 22 });
+const date = ref<DateValue | null>({ year: 2026, month: 8, day: 22 })
 
-const display = useTemporalDisplay();
+const display = useTemporalDisplay()
 </script>
 
 <template>

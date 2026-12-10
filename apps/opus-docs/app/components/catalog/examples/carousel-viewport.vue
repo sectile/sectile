@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
 const slides = [
-  { id: "frame", title: "틀의 구조", description: "틀의 각 부분과 고정 위치를 확인합니다." },
-  { id: "assembly", title: "조립 순서", description: "안쪽 부품부터 순서대로 결합합니다." },
-  { id: "review", title: "조립 확인", description: "연결부의 틈과 움직임을 확인합니다." },
-];
+  { id: 'frame', title: '틀의 구조', description: '틀의 각 부분과 고정 위치를 확인합니다.' },
+  { id: 'assembly', title: '조립 순서', description: '안쪽 부품부터 순서대로 결합합니다.' },
+  { id: 'review', title: '조립 확인', description: '연결부의 틈과 움직임을 확인합니다.' },
+]
 
-const activeSlide = ref<string | null>("frame");
+const activeSlide = ref<string | null>('frame')
 </script>
 
 <template>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/reorder-disabled.vue";
+import { ref } from 'vue'
+import Example from '../sources/reorder-disabled.vue'
 
-const locked = ref(true);
+const locked = ref(true)
 </script>
 
 <template>

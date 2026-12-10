@@ -1,34 +1,34 @@
 <script setup lang="ts" generic="Input extends object = Record<string, unknown>, Output extends object = Input">
-import { FormRoot, type FormCompositionDiagnostic, type FormRootProps, type FormRootSlotProps, type FormState, type FormSubmitHandler } from "@sectile/vue/form";
-import { useTemplateRef } from "vue";
-import { omitComponentListeners } from "../../component.events";
-import { createTransitionReporter, observeTransitionChange, type StateTransitionContext, type TransitionHandler } from "../../component-transitions";
-import type { FormSubmissionHandler } from "./form.contracts";
+import { FormRoot, type FormCompositionDiagnostic, type FormRootProps, type FormRootSlotProps, type FormState, type FormSubmitHandler } from '@sectile/vue/form'
+import { useTemplateRef } from 'vue'
+import { omitComponentListeners } from '../../component.events'
+import { createTransitionReporter, observeTransitionChange, type StateTransitionContext, type TransitionHandler } from '../../component-transitions'
+import type { FormSubmissionHandler } from './form.contracts'
 
-defineOptions({ inheritAttrs: false });
-type Transitions = { state: StateTransitionContext<FormState | undefined, "form"> & { readonly current: FormState } };
-const { layout = "vertical", submit, transition, ...formProps } = defineProps<Omit<FormRootProps<Input, Output>, "onSubmit"> & {
-  layout?: "vertical" | "horizontal";
-  transition?: TransitionHandler<Transitions>;
-  submit?: FormSubmissionHandler<Output>;
-}>();
+defineOptions({ inheritAttrs: false })
+type Transitions = { state: StateTransitionContext<FormState | undefined, 'form'> & { readonly current: FormState } }
+const { layout = 'vertical', submit, transition, ...formProps } = defineProps<Omit<FormRootProps<Input, Output>, 'onSubmit'> & {
+  layout?: 'vertical' | 'horizontal'
+  transition?: TransitionHandler<Transitions>
+  submit?: FormSubmissionHandler<Output>
+}>()
 const emit = defineEmits<{
-  submit: [event: SubmitEvent];
-  reset: [context: Record<string, never>];
-  diagnosticsChange: [diagnostics: readonly FormCompositionDiagnostic[]];
-}>();
-const submitValues: FormSubmitHandler<Output> = event => submit?.({ value: event.values, detail: { event } });
-const report = createTransitionReporter<Transitions>(() => transition);
-const stateChanged = observeTransitionChange<FormState | undefined, "form">(undefined, "form");
+  submit: [event: SubmitEvent]
+  reset: [context: Record<string, never>]
+  diagnosticsChange: [diagnostics: readonly FormCompositionDiagnostic[]]
+}>()
+const submitValues: FormSubmitHandler<Output> = event => submit?.({ value: event.values, detail: { event } })
+const report = createTransitionReporter<Transitions>(() => transition)
+const stateChanged = observeTransitionChange<FormState | undefined, 'form'>(undefined, 'form')
 function reportState(value: FormState) {
-  const context = stateChanged(value);
-  if (context) report({ name: "state", ...context, current: value });
+  const context = stateChanged(value)
+  if (context) report({ name: 'state', ...context, current: value })
 }
-const root = useTemplateRef<InstanceType<typeof FormRoot>>("root");
-defineExpose({ root });
+const root = useTemplateRef<InstanceType<typeof FormRoot>>('root')
+defineExpose({ root })
 defineSlots<{
-  default?(state: FormRootSlotProps): unknown;
-}>();
+  default?(state: FormRootSlotProps): unknown
+}>()
 </script>
 
 <template>

@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
 const nodes = ref<readonly { id: string; parentID: string | null }[]>([
-  { id: "available", parentID: null },
-  { id: "chosen", parentID: null },
-  { id: "이메일", parentID: "available" },
-  { id: "메시지", parentID: "available" },
-  { id: "모바일", parentID: "chosen" },
-]);
+  { id: 'available', parentID: null },
+  { id: 'chosen', parentID: null },
+  { id: '이메일', parentID: 'available' },
+  { id: '메시지', parentID: 'available' },
+  { id: '모바일', parentID: 'chosen' },
+])
 </script>
 
 <template>

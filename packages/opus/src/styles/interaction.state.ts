@@ -1,18 +1,18 @@
 export type InteractionStyleState = {
-  readonly disabled?: boolean;
-  readonly readonly?: boolean;
-  readonly pending?: boolean;
-  readonly selected?: boolean;
-};
+  readonly disabled?: boolean
+  readonly readonly?: boolean
+  readonly pending?: boolean
+  readonly selected?: boolean
+}
 
 export function interactionStyleAttributes({ disabled, readonly, pending, selected }: InteractionStyleState = {}) {
-  return disabled || readonly || pending || selected ? { "data-ui-feedback": "suppressed" } as const : {};
+  return disabled || readonly || pending || selected ? { 'data-ui-feedback': 'suppressed' } as const : {}
 }
 
 // Raw Sectile parts and adopted native elements can enter without a style recipe.
 // Normalize their state in the CSS build, where the actual DOM attributes are visible.
 export const interactionStateSelectors = {
-  ":--ui-feedback-suppressed": `:where(
+  ':--ui-feedback-suppressed': `:where(
     [data-ui-feedback="suppressed"], :disabled, [aria-disabled="true"], [data-disabled],
     [readonly], [aria-readonly="true"], [data-readonly], [data-readonly] *, [data-ui-readonly],
     [data-ui-input-state="disabled"], [data-ui-input-state="readonly"], [data-loading],
@@ -23,4 +23,4 @@ export const interactionStateSelectors = {
     [data-part="row"]:has(> [data-part="cell"] input:checked[data-part$="selection-control"]),
     :is([data-scope="menu"], [data-scope="menubar"], [data-scope="navigation-menu"])[aria-expanded="true"]
   )`,
-} as const;
+} as const

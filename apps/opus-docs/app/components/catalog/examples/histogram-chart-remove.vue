@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { createChartData } from "@sectile/opus";
-import { computed } from "vue";
+import { createChartData } from '@sectile/opus'
+import { computed } from 'vue'
 
-const { step = 0 } = defineProps<{ step?: number }>();
-const chart = computed(() => createChartData("histogram", {
+const { step = 0 } = defineProps<{ step?: number }>()
+const chart = computed(() => createChartData('histogram', {
   data: [
     [21, 26, 29, 31, 33, 38, 40, 47, 54, 57, 61],
     [74, 80, 85, 90],
     [111, 113, 118, 120],
   ].slice(0, 3 - step).flat(),
-}));
+}))
 </script>
 
 <template>

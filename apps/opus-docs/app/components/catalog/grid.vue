@@ -1,8 +1,8 @@
 <script setup lang="ts">
 
-const times = ["09:00", "10:30", "13:00", "14:30"];
-const days = ["월요일", "화요일", "수요일"];
-const rows = days.map(day => times.map(time => `${day} ${time}`));
+const times = ['09:00', '10:30', '13:00', '14:30']
+const days = ['월요일', '화요일', '수요일']
+const rows = days.map(day => times.map(time => `${day} ${time}`))
 </script>
 
 <template>

@@ -1,28 +1,28 @@
 <script setup lang="ts">
-import { defineComponentHandlers, WorkspaceInspectorSection as UIWorkspaceInspectorSection } from "@sectile/opus";
-import { useId } from "vue";
-import { posterElementLabels, posterPalettes, type PosterContent, type PosterElement } from "./poster-studio-data";
+import { defineComponentHandlers, WorkspaceInspectorSection as UIWorkspaceInspectorSection } from '@sectile/opus'
+import { useId } from 'vue'
+import { posterElementLabels, posterPalettes, type PosterContent, type PosterElement } from './poster-studio-data'
 
-const { selected } = defineProps<{ content: PosterContent; selected: PosterElement | null }>();
+const { selected } = defineProps<{ content: PosterContent; selected: PosterElement | null }>()
 const emit = defineEmits<{
-  text: [element: PosterElement, value: string];
-  palette: [palette: PosterContent["palette"]];
-  commit: [];
-}>();
-const textId = useId();
-const paletteId = useId();
+  text: [element: PosterElement, value: string]
+  palette: [palette: PosterContent['palette']]
+  commit: []
+}>()
+const textId = useId()
+const paletteId = useId()
 
-const textHandlers = defineComponentHandlers("Input", {
-  "update:modelValue"(value) {
-    if (selected && typeof value === "string") emit("text", selected, value);
+const textHandlers = defineComponentHandlers('Input', {
+  'update:modelValue'(value) {
+    if (selected && typeof value === 'string') emit('text', selected, value)
   },
-});
-const paletteHandlers = defineComponentHandlers("Select", {
-  "update:modelValue"(value) {
-    const palette = posterPalettes.find(item => item.value === value);
-    if (palette) emit("palette", palette.value);
+})
+const paletteHandlers = defineComponentHandlers('Select', {
+  'update:modelValue'(value) {
+    const palette = posterPalettes.find(item => item.value === value)
+    if (palette) emit('palette', palette.value)
   },
-});
+})
 </script>
 
 <template>

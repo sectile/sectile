@@ -1,47 +1,47 @@
 <script lang="ts">
-type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import("#components")["UIChart"]>["$slots"]["default"]>>[0], "projection">;
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import('#components')['UIChart']>['$slots']['default']>>[0], 'projection'>
 
-export const sampleCount = 100_000;
+export const sampleCount = 100_000
 
-export const format = new Intl.NumberFormat("ko-KR");
+export const format = new Intl.NumberFormat('ko-KR')
 </script>
 
 <script setup lang="ts">
-import { defineComponent, watch } from "vue";
+import { defineComponent, watch } from 'vue'
 
-const minute = 60_000;
+const minute = 60_000
 
-const start = Date.UTC(2026, 6, 1);
+const start = Date.UTC(2026, 6, 1)
 
 const samples = Array.from({ length: sampleCount }, (_, id) => ({
   id,
   time: start + id * minute,
   count: Math.round(60 + 13 * Math.sin(id / 1800) + 7 * Math.cos(id / 91) + (id % 3917 === 42 ? 17 : 0)),
-}));
+}))
 
-const projection = defineModel<ExampleResult["projection"]>("projection");
+const projection = defineModel<ExampleResult['projection']>('projection')
 
-const timeAxis = ["time"];
+const timeAxis = ['time']
 
-const axes = [{ id: "time", label: "시간축" }];
+const axes = [{ id: 'time', label: '시간축' }]
 
-const controlLabels = { backward: "이전 범위", forward: "다음 범위", zoomIn: "확대", zoomOut: "축소", reset: "전체 범위" };
+const controlLabels = { backward: '이전 범위', forward: '다음 범위', zoomIn: '확대', zoomOut: '축소', reset: '전체 범위' }
 
-const countDomain = { kind: "numeric", minimum: 20, maximum: 100 } as const;
+const countDomain = { kind: 'numeric', minimum: 20, maximum: 100 } as const
 
-const renderPolicy = { type: "fixed", maximumRepresentatives: 16_384 } as const;
+const renderPolicy = { type: 'fixed', maximumRepresentatives: 16_384 } as const
 
 const ReportResult = defineComponent(
   (props: ExampleResult) => {
     watch(
       () => [props.projection] as const,
-      ([value]) => { projection.value = value; },
+      ([value]) => { projection.value = value },
       { immediate: true },
-    );
-    return () => null;
+    )
+    return () => null
   },
-  { props: ["projection"] },
-);
+  { props: ['projection'] },
+)
 </script>
 
 <template>

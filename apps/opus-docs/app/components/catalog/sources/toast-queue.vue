@@ -1,9 +1,9 @@
 <script setup lang="ts">
-const expand = defineModel<boolean>("expand", { default: false });
+const expand = defineModel<boolean>('expand', { default: false })
 
-let sequence = 0;
+let sequence = 0
 
-const titles = ["편집 내용을 저장했습니다", "변경 내역을 동기화했습니다", "검토팀에 새 버전을 공유했습니다"];
+const titles = ['편집 내용을 저장했습니다', '변경 내역을 동기화했습니다', '검토팀에 새 버전을 공유했습니다']
 </script>
 
 <template>

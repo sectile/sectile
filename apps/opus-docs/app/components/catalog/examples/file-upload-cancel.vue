@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { type FileUploadAdapter } from "@sectile/opus";
+import { type FileUploadAdapter } from '@sectile/opus'
 
-const file = new File(["로컬 예제 파일"], "회의록.txt", { type: "text/plain" });
+const file = new File(['로컬 예제 파일'], '회의록.txt', { type: 'text/plain' })
 const adapter: FileUploadAdapter<File, string> = ({ file }) => {
-  let timer: ReturnType<typeof setTimeout>;
+  let timer: ReturnType<typeof setTimeout>
   const result = new Promise<string>(resolve => {
-    timer = setTimeout(() => resolve(file.name), 5000);
-  });
-  return { result, dispose: () => clearTimeout(timer) };
-};
+    timer = setTimeout(() => resolve(file.name), 5000)
+  })
+  return { result, dispose: () => clearTimeout(timer) }
+}
 </script>
 
 <template>

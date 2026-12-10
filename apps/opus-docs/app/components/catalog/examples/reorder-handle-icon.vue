@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { GripVertical } from "@lucide/vue";
-import { ref } from "vue";
+import { GripVertical } from '@lucide/vue'
+import { ref } from 'vue'
 
-const items = ref<readonly string[]>(["개요", "세부 정보", "변경 기록"]);
+const items = ref<readonly string[]>(['개요', '세부 정보', '변경 기록'])
 </script>
 
 <template>

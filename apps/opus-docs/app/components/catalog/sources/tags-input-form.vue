@@ -1,24 +1,24 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineFormHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
-const submitted = defineModel<string>("submitted", { default: "" });
+const submitted = defineModel<string>('submitted', { default: '' })
 
-const initialTags = ["프로젝트", "회의"];
+const initialTags = ['프로젝트', '회의']
 
-const tags = ref<readonly string[]>(initialTags);
+const tags = ref<readonly string[]>(initialTags)
 
 const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
-    const { topics } = values;
-    submitted.value = Array.isArray(topics) ? topics.join(", ") : String(topics ?? "");
+    const { topics } = values
+    submitted.value = Array.isArray(topics) ? topics.join(', ') : String(topics ?? '')
   },
   events: {
     reset() {
-      tags.value = initialTags;
+      tags.value = initialTags
     },
   },
-});
+})
 </script>
 
 <template>

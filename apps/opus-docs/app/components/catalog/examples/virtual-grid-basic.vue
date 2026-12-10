@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example, { itemCount } from "../sources/virtual-grid.vue";
+import Example, { itemCount } from '../sources/virtual-grid.vue'
 </script>
 
 <template>

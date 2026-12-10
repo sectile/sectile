@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
-import Example, { total, type VisibleRange } from "../sources/data-table-page-size.vue";
+import { shallowRef } from 'vue'
+import Example, { total, type VisibleRange } from '../sources/data-table-page-size.vue'
 
-const visibleRange = shallowRef<VisibleRange>();
+const visibleRange = shallowRef<VisibleRange>()
 
 
 </script>

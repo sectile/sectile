@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/reorder-actions.vue";
+import { ref } from 'vue'
+import Example from '../sources/reorder-actions.vue'
 
-const status = ref("");
+const status = ref('')
 </script>
 
 <template>

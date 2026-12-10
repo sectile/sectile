@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { FileCode, Folder } from "@lucide/vue";
-import { ref } from "vue";
+import { FileCode, Folder } from '@lucide/vue'
+import { ref } from 'vue'
 
 const nodes = [
-  { id: "src", parentID: null, label: "src", icon: Folder },
-  { id: "app", parentID: "src", label: "App.vue", icon: FileCode },
-  { id: "tokens", parentID: "src", label: "tokens.ts", icon: FileCode },
-];
-const selected = ref<readonly string[]>([]);
+  { id: 'src', parentID: null, label: 'src', icon: Folder },
+  { id: 'app', parentID: 'src', label: 'App.vue', icon: FileCode },
+  { id: 'tokens', parentID: 'src', label: 'tokens.ts', icon: FileCode },
+]
+const selected = ref<readonly string[]>([])
 </script>
 
 <template>

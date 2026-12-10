@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./CheckboxFormExampleDemo.vue";
-import source from "./CheckboxFormExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './CheckboxFormExampleDemo.vue'
+import source from './CheckboxFormExampleDemo.vue?example-code&raw'
 
-const submitted = ref<string | null>(null);
+const submitted = ref<string | null>(null)
 </script>
 
 <template>

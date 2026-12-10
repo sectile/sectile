@@ -1,41 +1,41 @@
 <script lang="ts">
-export const reductions = ["mean", "minimum", "maximum"] as const;
-export type Reduction = (typeof reductions)[number];
-export const reductionLabels: Record<Reduction, string> = { mean: "평균", minimum: "최솟값", maximum: "최댓값" };
+export const reductions = ['mean', 'minimum', 'maximum'] as const
+export type Reduction = (typeof reductions)[number]
+export const reductionLabels: Record<Reduction, string> = { mean: '평균', minimum: '최솟값', maximum: '최댓값' }
 
-const regions = ["서울", "도쿄", "싱가포르"];
-const hours = ["08시", "10시", "12시", "14시", "16시", "18시"];
+const regions = ['서울', '도쿄', '싱가포르']
+const hours = ['08시', '10시', '12시', '14시', '16시', '18시']
 const typicalLatencies = [
   [32, 46, 64, 72, 58, 36],
   [43, 55, 98, 126, 78, 51],
   [62, 80, 107, 140, 155, 93],
-];
+]
 const latencyOffsets = [
   [-12, -4, 5, 11],
   [-20, -7, 8, 19],
   [-6, -2, 3, 5],
-];
+]
 const cells = regions.flatMap((region, row) => hours.map((hour, column) => ({
   region,
   hour,
   latencies: latencyOffsets[(row + column) % latencyOffsets.length]!
     .map(offset => typicalLatencies[row]![column]! + offset),
-})));
+})))
 export const samples = cells.flatMap(({ region, hour, latencies }, index) =>
-  latencies.map((latency, run) => ({ id: `${index}-${run}`, region, hour, latency })));
+  latencies.map((latency, run) => ({ id: `${index}-${run}`, region, hour, latency })))
 
 export function aggregateLatency(latencies: readonly number[], reduction: Reduction) {
-  if (reduction === "minimum") return Math.min(...latencies);
-  if (reduction === "maximum") return Math.max(...latencies);
-  return latencies.reduce((sum, latency) => sum + latency, 0) / latencies.length;
+  if (reduction === 'minimum') return Math.min(...latencies)
+  if (reduction === 'maximum') return Math.max(...latencies)
+  return latencies.reduce((sum, latency) => sum + latency, 0) / latencies.length
 }
 </script>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
-const { reduction = "mean" } = defineProps<{ reduction?: Reduction }>();
-const label = computed(() => `${reductionLabels[reduction]} 응답 시간 (ms)`);
+const { reduction = 'mean' } = defineProps<{ reduction?: Reduction }>()
+const label = computed(() => `${reductionLabels[reduction]} 응답 시간 (ms)`)
 </script>
 
 <template>

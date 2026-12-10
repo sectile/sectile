@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { X } from "@lucide/vue";
-import { TagsInputItem, TagsInputItemDelete, TagsInputItemText } from "@sectile/vue/tags-input";
+import { X } from '@lucide/vue'
+import { TagsInputItem, TagsInputItemDelete, TagsInputItemText } from '@sectile/vue/tags-input'
 
-defineProps<{ index: number; readonly: boolean }>();
+defineProps<{ index: number; readonly: boolean }>()
 </script>
 
 <template>

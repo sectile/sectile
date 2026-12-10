@@ -1,63 +1,63 @@
 <script setup lang="ts">
-import { shallowRef, useId, useTemplateRef, watch } from "vue";
+import { shallowRef, useId, useTemplateRef, watch } from 'vue'
 
 const props = defineProps<{
-  label: string;
-  parts: Readonly<Record<string, string>>;
-}>();
+  label: string
+  parts: Readonly<Record<string, string>>
+}>()
 
-const selected = defineModel<string>({ required: true });
-const diagram = useTemplateRef<HTMLElement>("diagram");
-const descriptionId = useId();
-const preferredTarget = shallowRef<HTMLElement>();
+const selected = defineModel<string>({ required: true })
+const diagram = useTemplateRef<HTMLElement>('diagram')
+const descriptionId = useId()
+const preferredTarget = shallowRef<HTMLElement>()
 const indicator = shallowRef<{
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  alignEnd: boolean;
-  labelWidth: number;
-}>();
+  x: number
+  y: number
+  width: number
+  height: number
+  alignEnd: boolean
+  labelWidth: number
+}>()
 
 function selectTarget(event: Event) {
   const target = event.target instanceof Element
-    ? event.target.closest<HTMLElement>("[data-ui-anatomy-part]")
-    : null;
-  const part = target?.dataset.uiAnatomyPart;
+    ? event.target.closest<HTMLElement>('[data-ui-anatomy-part]')
+    : null
+  const part = target?.dataset.uiAnatomyPart
   if (target && part && Object.hasOwn(props.parts, part) && diagram.value?.contains(target)) {
-    preferredTarget.value = target;
-    selected.value = part;
+    preferredTarget.value = target
+    selected.value = part
   }
 }
 
 function onPointerOver(event: PointerEvent) {
-  if (event.pointerType !== "touch") selectTarget(event);
+  if (event.pointerType !== 'touch') selectTarget(event)
 }
 
 function selectPart(name: string) {
-  preferredTarget.value = undefined;
-  selected.value = name;
+  preferredTarget.value = undefined
+  selected.value = name
 }
 
 function previewPart(event: PointerEvent, name: string) {
-  if (event.pointerType !== "touch") selectPart(name);
+  if (event.pointerType !== 'touch') selectPart(name)
 }
 
 function measure() {
-  const canvas = diagram.value;
-  const preferred = preferredTarget.value;
+  const canvas = diagram.value
+  const preferred = preferredTarget.value
   const target = preferred?.dataset.uiAnatomyPart === selected.value && canvas?.contains(preferred)
     ? preferred
-    : canvas?.querySelector(`[data-ui-anatomy-part="${CSS.escape(selected.value)}"]`);
+    : canvas?.querySelector(`[data-ui-anatomy-part="${CSS.escape(selected.value)}"]`)
   if (!canvas || !target?.getClientRects().length) {
-    indicator.value = undefined;
-    return;
+    indicator.value = undefined
+    return
   }
 
-  const area = canvas.getBoundingClientRect();
-  const box = target.getBoundingClientRect();
-  const spaceFromStart = area.right - box.left;
-  const spaceFromEnd = box.right - area.left;
+  const area = canvas.getBoundingClientRect()
+  const box = target.getBoundingClientRect()
+  const spaceFromStart = area.right - box.left
+  const spaceFromEnd = box.right - area.left
   indicator.value = {
     x: box.left - area.left,
     y: box.top - area.top,
@@ -65,34 +65,34 @@ function measure() {
     height: box.height,
     alignEnd: spaceFromEnd > spaceFromStart,
     labelWidth: Math.max(spaceFromStart, spaceFromEnd),
-  };
+  }
 }
 
-watch([selected, preferredTarget], measure, { flush: "post" });
+watch([selected, preferredTarget], measure, { flush: 'post' })
 watch(diagram, (canvas, _previous, onCleanup) => {
-  if (!canvas) return;
-  const resizeObserver = new ResizeObserver(measure);
+  if (!canvas) return
+  const resizeObserver = new ResizeObserver(measure)
   const observeTargets = () => {
-    resizeObserver.disconnect();
-    resizeObserver.observe(canvas);
-    for (const target of canvas.querySelectorAll("[data-ui-anatomy-part]")) {
-      resizeObserver.observe(target);
+    resizeObserver.disconnect()
+    resizeObserver.observe(canvas)
+    for (const target of canvas.querySelectorAll('[data-ui-anatomy-part]')) {
+      resizeObserver.observe(target)
     }
-    measure();
-  };
-  const mutationObserver = new MutationObserver(observeTargets);
+    measure()
+  }
+  const mutationObserver = new MutationObserver(observeTargets)
   mutationObserver.observe(canvas, {
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["data-ui-anatomy-part"],
-  });
-  observeTargets();
+    attributeFilter: ['data-ui-anatomy-part'],
+  })
+  observeTargets()
   onCleanup(() => {
-    mutationObserver.disconnect();
-    resizeObserver.disconnect();
-  });
-}, { flush: "post" });
+    mutationObserver.disconnect()
+    resizeObserver.disconnect()
+  })
+}, { flush: 'post' })
 </script>
 
 <template>

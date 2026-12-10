@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const items = ["왼쪽", "가운데", "오른쪽"];
+const items = ['왼쪽', '가운데', '오른쪽']
 </script>
 
 <template>

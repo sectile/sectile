@@ -1,33 +1,33 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { onScopeDispose, ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { onScopeDispose, ref } from 'vue'
 
-const busy = ref(false);
+const busy = ref(false)
 
 const entries = [
-  ["배포 일정 공유", "검토 요청 접수"],
-  ["검토 요청 승인", "배포 일정 공유"],
-] as const;
+  ['배포 일정 공유', '검토 요청 접수'],
+  ['검토 요청 승인', '배포 일정 공유'],
+] as const
 
-const revision = ref<0 | 1>(0);
+const revision = ref<0 | 1>(0)
 
-const refreshed = defineModel<boolean>("refreshed", { default: false });
+const refreshed = defineModel<boolean>('refreshed', { default: false })
 
-let timer: ReturnType<typeof setTimeout> | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined
 
-const refreshHandlers = defineComponentHandlers("Button", {
+const refreshHandlers = defineComponentHandlers('Button', {
   click() {
-    busy.value = true;
-    refreshed.value = false;
+    busy.value = true
+    refreshed.value = false
     timer = setTimeout(() => {
-      revision.value = revision.value === 0 ? 1 : 0;
-      busy.value = false;
-      refreshed.value = true;
-    }, 1200);
+      revision.value = revision.value === 0 ? 1 : 0
+      busy.value = false
+      refreshed.value = true
+    }, 1200)
   },
-});
+})
 
-onScopeDispose(() => clearTimeout(timer));
+onScopeDispose(() => clearTimeout(timer))
 </script>
 
 <template>

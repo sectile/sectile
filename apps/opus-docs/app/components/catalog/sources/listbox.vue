@@ -1,13 +1,13 @@
 <script lang="ts">
 export const environments = [
-  { value: "production", label: "운영" },
-  { value: "staging", label: "검증" },
-  { value: "development", label: "개발" },
-] as const;
+  { value: 'production', label: '운영' },
+  { value: 'staging', label: '검증' },
+  { value: 'development', label: '개발' },
+] as const
 </script>
 
 <script setup lang="ts">
-const selected = defineModel<string>({ default: "production" });
+const selected = defineModel<string>({ default: 'production' })
 </script>
 
 <template>

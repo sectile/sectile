@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const length = defineModel<{ value: string; unit: string } | null>("length", { default: () => ({ value: "1.25", unit: "metre" }) });
+const length = defineModel<{ value: string; unit: string } | null>('length', { default: () => ({ value: '1.25', unit: 'metre' }) })
 </script>
 
 <template>

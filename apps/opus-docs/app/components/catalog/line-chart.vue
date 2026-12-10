@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import LineChartExample from "./sources/line-chart.vue";
+import LineChartExample from './sources/line-chart.vue'
 </script>
 
 <template>

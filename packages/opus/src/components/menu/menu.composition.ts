@@ -1,56 +1,56 @@
-import { ContextMenuContent, ContextMenuRoot, ContextMenuTrigger, MenuButtonContent, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from "@sectile/vue/menu";
-import type { ContextMenuOpenOptions, ContextMenuRootExpose } from "@sectile/vue/context-menu";
-import { defineComponent, h, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type InjectionKey, type PropType, type VNodeChild } from "vue"
-import type { RouteLocationRaw } from "vue-router";
-import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component.events";
-import { hasCustomControlContent } from "../shared/control.attributes"
-import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control.style";
-import { policyBindings, type DirectPolicyProps } from "../shared/policy-props";
-import UIMenuButtonTrigger from "./UIMenuButtonTrigger.vue";
-import UIMenuItem from "./UIMenuItem.vue";
-import UIMenuPanels from "./UIMenuPanels.vue"
-import { actionElement, provideCollectionActions, type CollectionActions } from "../collection/collection-actions";
-import { withAnimatedOverlayPart } from "../overlay/overlay-part.motion";
+import { ContextMenuContent, ContextMenuRoot, ContextMenuTrigger, MenuButtonContent, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from '@sectile/vue/menu'
+import type { ContextMenuOpenOptions, ContextMenuRootExpose } from '@sectile/vue/context-menu'
+import { defineComponent, h, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type InjectionKey, type PropType, type VNodeChild } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
+import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from '../../component.events'
+import { hasCustomControlContent } from '../shared/control.attributes'
+import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
+import { policyBindings, type DirectPolicyProps } from '../shared/policy-props'
+import UIMenuButtonTrigger from './UIMenuButtonTrigger.vue'
+import UIMenuItem from './UIMenuItem.vue'
+import UIMenuPanels from './UIMenuPanels.vue'
+import { actionElement, provideCollectionActions, type CollectionActions } from '../collection/collection-actions'
+import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 
-export const menuUnmountOnExit: InjectionKey<() => boolean> = Symbol("MenuUnmountOnExit");
-export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent, { unmountKey: menuUnmountOnExit });
-export const UIContextMenuContent = withAnimatedOverlayPart(ContextMenuContent, { unmountKey: menuUnmountOnExit });
+export const menuUnmountOnExit: InjectionKey<() => boolean> = Symbol('MenuUnmountOnExit')
+export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent, { unmountKey: menuUnmountOnExit })
+export const UIContextMenuContent = withAnimatedOverlayPart(ContextMenuContent, { unmountKey: menuUnmountOnExit })
 export const UIMenuSubContent = withAnimatedOverlayPart(MenuSubContent, {
   unmountKey: menuUnmountOnExit,
   isOpen(state, attrs) {
-    const menu = state as MenuRootSlotProps;
-    return menu.open && menu.openPath.includes(String(attrs.for));
+    const menu = state as MenuRootSlotProps
+    return menu.open && menu.openPath.includes(String(attrs.for))
   },
-});
+})
 
-type Command = MenuRootProps["items"][number] & {
-  readonly label?: string;
-  readonly shortcut?: string;
-  readonly icon?: Component;
-  readonly tone?: "danger";
-  readonly to?: RouteLocationRaw;
-  readonly href?: string;
-  readonly separatorBefore?: boolean;
-};
-type MenuRootComponent = typeof MenuRoot | typeof MenuButtonRoot | typeof ContextMenuRoot | typeof MenubarRoot;
-const menuPolicyProps = { isItemDisabled: "disabled" } as const;
-type InvokeEvents = { "invoke": [context: ValueEventContext<string>] };
-type ComposedMenu<Root extends MenuRootComponent> = new () => Omit<InstanceType<Root>, "$props" | "$slots" | "$emit"> & {
-  $props: ReplaceEventListeners<InstanceType<Root>["$props"], "items" | "policies" | "onInvoke", InvokeEvents>
-    & DirectPolicyProps<MenuRootProps["policies"], typeof menuPolicyProps> & {
-    items: readonly Command[];
-    triggerLabel?: string;
-    actions?: CollectionActions;
-    unmountOnExit?: boolean;
+type Command = MenuRootProps['items'][number] & {
+  readonly label?: string
+  readonly shortcut?: string
+  readonly icon?: Component
+  readonly tone?: 'danger'
+  readonly to?: RouteLocationRaw
+  readonly href?: string
+  readonly separatorBefore?: boolean
+}
+type MenuRootComponent = typeof MenuRoot | typeof MenuButtonRoot | typeof ContextMenuRoot | typeof MenubarRoot
+const menuPolicyProps = { isItemDisabled: 'disabled' } as const
+type InvokeEvents = { 'invoke': [context: ValueEventContext<string>] }
+type ComposedMenu<Root extends MenuRootComponent> = new () => Omit<InstanceType<Root>, '$props' | '$slots' | '$emit'> & {
+  $props: ReplaceEventListeners<InstanceType<Root>['$props'], 'items' | 'policies' | 'onInvoke', InvokeEvents>
+    & DirectPolicyProps<MenuRootProps['policies'], typeof menuPolicyProps> & {
+    items: readonly Command[]
+    triggerLabel?: string
+    actions?: CollectionActions
+    unmountOnExit?: boolean
   } & (Root extends typeof MenuButtonRoot ? { triggerIcon?: Component; size?: ControlSize }
-    : Root extends typeof MenubarRoot ? { size?: ControlSize } : object);
-  $slots: InstanceType<Root>["$slots"] & { trigger?: (state: MenuRootSlotProps) => VNodeChild };
-};
+    : Root extends typeof MenubarRoot ? { size?: ControlSize } : object)
+  $slots: InstanceType<Root>['$slots'] & { trigger?: (state: MenuRootSlotProps) => VNodeChild }
+}
 
 function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
-  trigger?: Component;
-  content?: Component;
-  menubar?: boolean;
+  trigger?: Component
+  content?: Component
+  menubar?: boolean
 }): ComposedMenu<Root> {
   return defineComponent({
     inheritAttrs: false,
@@ -63,29 +63,29 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       unmountOnExit: Boolean,
     },
     setup(props, { attrs: rawAttrs, expose, slots }) {
-      provide(menuUnmountOnExit, () => props.unmountOnExit);
-      const bindingsFor = policyBindings(rawAttrs, menuPolicyProps);
-      const actions = provideCollectionActions(() => props.actions, Boolean(parts.trigger));
-      const invoke = (value: string) => actions.invoke(value);
-      const forward = forwardComponentEvents({ onInvoke: ["onInvoke", valueEvent<string>] });
-      const contextMenu = root === ContextMenuRoot ? shallowRef<ContextMenuRootExpose | null>(null) : undefined;
+      provide(menuUnmountOnExit, () => props.unmountOnExit)
+      const bindingsFor = policyBindings(rawAttrs, menuPolicyProps)
+      const actions = provideCollectionActions(() => props.actions, Boolean(parts.trigger))
+      const invoke = (value: string) => actions.invoke(value)
+      const forward = forwardComponentEvents({ onInvoke: ['onInvoke', valueEvent<string>] })
+      const contextMenu = root === ContextMenuRoot ? shallowRef<ContextMenuRootExpose | null>(null) : undefined
       if (contextMenu) expose({
         openAt: (opening: ContextMenuOpenOptions) => contextMenu.value?.openAt(opening) ?? false,
-      } satisfies ContextMenuRootExpose);
+      } satisfies ContextMenuRootExpose)
 
       return () => {
-        const attrs = mergeProps(forward(bindingsFor()), { onInvoke: invoke, items: props.items, ref: contextMenu });
-        if (hasCustomControlContent(attrs, slots)) return h(root as Component, attrs, slots);
+        const attrs = mergeProps(forward(bindingsFor()), { onInvoke: invoke, items: props.items, ref: contextMenu })
+        if (hasCustomControlContent(attrs, slots)) return h(root as Component, attrs, slots)
 
-        const children = new Map<string | null, Command[]>();
-        const labels = new Map<string, string>();
+        const children = new Map<string | null, Command[]>()
+        const labels = new Map<string, string>()
         for (const item of props.items) {
-          labels.set(item.id, item.label ?? item.id);
-          const siblings = children.get(item.parentID);
-          if (siblings) siblings.push(item);
-          else children.set(item.parentID, [item]);
+          labels.set(item.id, item.label ?? item.id)
+          const siblings = children.get(item.parentID)
+          if (siblings) siblings.push(item)
+          else children.set(item.parentID, [item])
         }
-        const display = (id: string) => labels.get(id) ?? id;
+        const display = (id: string) => labels.get(id) ?? id
 
         function isBranch(id: string, parent: string | null) {
           return children.has(id) && !!children.get(parent)?.some(item => item.id === id)
@@ -96,8 +96,8 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
             const nodes = [h(UIMenuItem, {
               key: `item:${item.id}`, value: item.id, icon: item.icon, tone: item.tone, to: item.to, href: item.href,
               ...(parts.menubar && parent === null && props.size && controlRecipe({ size: props.size }).root),
-              as: parts.menubar && !item.to && !item.href ? "button" : undefined,
-            }, () => [display(item.id), item.shortcut && h("kbd", item.shortcut)])];
+              as: parts.menubar && !item.to && !item.href ? 'button' : undefined,
+            }, () => [display(item.id), item.shortcut && h('kbd', item.shortcut)])]
             if (item.separatorBefore) nodes.unshift(h(MenuSeparator, { key: `separator:${item.id}` }))
             return nodes
           })
@@ -112,8 +112,8 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
           ]
         }
 
-        const textValue = attrs.textValue ?? attrs["text-value"] ?? display;
-        const { "text-value": _textValue, ...bindings } = attrs;
+        const textValue = attrs.textValue ?? attrs['text-value'] ?? display
+        const { 'text-value': _textValue, ...bindings } = attrs
         return h(root as Component, { ...bindings, textValue }, {
           default: (state: MenuRootSlotProps) => parts.trigger && parts.content ? [
             h(parts.trigger, {
@@ -124,13 +124,13 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
               ...(parts.trigger === UIMenuButtonTrigger && !slots.trigger ? { loading: actions.pending.value } : {}),
               ...(parts.trigger === UIMenuButtonTrigger ? { size: props.size } : {}),
               ...(props.triggerIcon ? { icon: props.triggerIcon } : {}),
-            }, () => slots.trigger?.(state) ?? props.triggerLabel ?? String(attrs.label ?? "메뉴")),
+            }, () => slots.trigger?.(state) ?? props.triggerLabel ?? String(attrs.label ?? '메뉴')),
             h(parts.content, null, () => renderMenu(state)),
           ] : renderMenu(state),
-        });
-      };
+        })
+      }
     },
-  }) as unknown as ComposedMenu<Root>;
+  }) as unknown as ComposedMenu<Root>
 }
 
 export const UIMenu = withCommands(MenuRoot, {})

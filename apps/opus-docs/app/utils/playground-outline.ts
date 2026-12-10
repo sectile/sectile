@@ -1,13 +1,13 @@
-import { defineComponent, h, type PropType } from "vue";
+import { defineComponent, h, type PropType } from 'vue'
 
 export interface PlaygroundOutlineHeading {
-  id: string;
-  text: string;
-  level: number;
+  id: string
+  text: string
+  level: number
 }
 
 export function usePlaygroundOutline() {
-  return useState<{ path: string; headings: PlaygroundOutlineHeading[] }>("playground-outline");
+  return useState<{ path: string; headings: PlaygroundOutlineHeading[] }>('playground-outline')
 }
 
 export const PlaygroundOutlineLinks = defineComponent({
@@ -17,14 +17,14 @@ export const PlaygroundOutlineLinks = defineComponent({
   },
   emits: { select: (_event: MouseEvent, _id: string) => true },
   setup(props, { emit }) {
-    return () => h("ul", { "data-playground-outline-links": "" }, props.headings.map(heading =>
-      h("li", { key: heading.id, style: { "--outline-depth": heading.level - 2 } }, [
-        h("a", {
+    return () => h('ul', { 'data-playground-outline-links': '' }, props.headings.map(heading =>
+      h('li', { key: heading.id, style: { '--outline-depth': heading.level - 2 } }, [
+        h('a', {
           href: `#${heading.id}`,
-          "aria-current": props.activeId === heading.id ? "location" : undefined,
-          onClick: (event: MouseEvent) => emit("select", event, heading.id),
+          'aria-current': props.activeId === heading.id ? 'location' : undefined,
+          onClick: (event: MouseEvent) => emit('select', event, heading.id),
         }, heading.text),
       ]),
-    ));
+    ))
   },
-});
+})

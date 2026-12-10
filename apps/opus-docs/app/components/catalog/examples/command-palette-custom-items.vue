@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/command-palette-custom-items.vue";
+import { ref } from 'vue'
+import Example from '../sources/command-palette-custom-items.vue'
 
-const selectedCode = ref("");
+const selectedCode = ref('')
 </script>
 
 <template>

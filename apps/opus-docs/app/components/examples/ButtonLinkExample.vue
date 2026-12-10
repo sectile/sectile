@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import Example from "./ButtonLinkExampleDemo.vue";
-import source from "./ButtonLinkExampleDemo.vue?example-code&raw";
+import Example from './ButtonLinkExampleDemo.vue'
+import source from './ButtonLinkExampleDemo.vue?example-code&raw'
 </script>
 
 <template>

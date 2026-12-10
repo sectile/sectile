@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example from "../sources/file-input-readonly.vue";
+import Example from '../sources/file-input-readonly.vue'
 </script>
 
 <template>

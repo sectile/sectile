@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { computed, shallowRef } from "vue";
-import Example from "../sources/toast-pause.vue";
+import { computed, shallowRef } from 'vue'
+import Example from '../sources/toast-pause.vue'
 
-const result = shallowRef<ExampleResult>();
+const result = shallowRef<ExampleResult>()
 
-const count = computed(() => result.value?.count ?? 0);
+const count = computed(() => result.value?.count ?? 0)
 
-const paused = computed(() => result.value?.paused ?? false);
+const paused = computed(() => result.value?.paused ?? false)
 
-type ExampleResult = { count: number; paused: boolean };
+type ExampleResult = { count: number; paused: boolean }
 </script>
 
 <template>

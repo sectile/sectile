@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { useTemporalDisplay } from "@sectile/opus";
-import { ref } from "vue";
-import Example from "../sources/time-range-field-order.vue";
+import { useTemporalDisplay } from '@sectile/opus'
+import { ref } from 'vue'
+import Example from '../sources/time-range-field-order.vue'
 
-const range = ref({ start: { hour: 9, minute: 30, second: 0, millisecond: 0 }, end: { hour: 17, minute: 45, second: 0, millisecond: 0 } });
+const range = ref({ start: { hour: 9, minute: 30, second: 0, millisecond: 0 }, end: { hour: 17, minute: 45, second: 0, millisecond: 0 } })
 
-const display = useTemporalDisplay();
+const display = useTemporalDisplay()
 </script>
 
 <template>

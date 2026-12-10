@@ -54,7 +54,7 @@ export {
   UIChartCenter as ChartCenter,
   UIChartLegend as ChartLegend,
   UIChartScaleLegend as ChartScaleLegend,
-} from "../components/chart/chart.components";
-export { createChartFlowController, tryCreateChartFlowController } from "@sectile/chart/flow";
-export { createChartHierarchyController, tryCreateChartHierarchyController } from "@sectile/chart/hierarchy";
-export { createChartRadarController, tryCreateChartRadarController } from "@sectile/chart/radar";
+} from '../components/chart/chart.components'
+export { createChartFlowController, tryCreateChartFlowController } from '@sectile/chart/flow'
+export { createChartHierarchyController, tryCreateChartHierarchyController } from '@sectile/chart/hierarchy'
+export { createChartRadarController, tryCreateChartRadarController } from '@sectile/chart/radar'

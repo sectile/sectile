@@ -1,54 +1,54 @@
-import { CheckboxTreeDisclosure, CheckboxTreeItem, CheckboxTreeRoot } from "@sectile/vue/checkbox-tree";
-import { TreeViewDisclosure, TreeViewItem, TreeViewRoot } from "@sectile/vue/tree-view";
-import { computed, defineComponent, h, shallowRef, type Component, type VNodeChild } from "vue";
-import { controlFlag } from "../shared/control.attributes"
-import type { FormControlProps } from "../shared/control.attributes";
-import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control.style";
-import { withPolicyProps, type WithPolicyProps } from "../shared/policy-props";
-import { useCompositeValueForm } from "../form/composite-value";
-import UICheckboxBox from "../selection/UICheckboxBox.vue";
-import { renderTreeChoiceRows, treeChildren, type LabeledTreeNode } from "./tree-choice-rows";
-import { UICheckboxTreeGroup, UITreeViewGroup } from "./tree-groups";
+import { CheckboxTreeDisclosure, CheckboxTreeItem, CheckboxTreeRoot } from '@sectile/vue/checkbox-tree'
+import { TreeViewDisclosure, TreeViewItem, TreeViewRoot } from '@sectile/vue/tree-view'
+import { computed, defineComponent, h, shallowRef, type Component, type VNodeChild } from 'vue'
+import { controlFlag } from '../shared/control.attributes'
+import type { FormControlProps } from '../shared/control.attributes'
+import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
+import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
+import { useCompositeValueForm } from '../form/composite-value'
+import UICheckboxBox from '../selection/UICheckboxBox.vue'
+import { renderTreeChoiceRows, treeChildren, type LabeledTreeNode } from './tree-choice-rows'
+import { UICheckboxTreeGroup, UITreeViewGroup } from './tree-groups'
 
 type LabeledTreeRoot<Root> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
-    ? new () => Omit<Instance, "$props" | "$slots"> & {
-      $props: Omit<Props, "asChild"> & { nodes: readonly LabeledTreeNode[]; size?: ControlSize; unmountOnExit?: boolean } &
-        (Root extends typeof CheckboxTreeRoot ? FormControlProps : object);
-      $slots: { item?(state: { id: string; label: string }): VNodeChild };
+    ? new () => Omit<Instance, '$props' | '$slots'> & {
+      $props: Omit<Props, 'asChild'> & { nodes: readonly LabeledTreeNode[]; size?: ControlSize; unmountOnExit?: boolean } &
+        (Root extends typeof CheckboxTreeRoot ? FormControlProps : object)
+      $slots: { item?(state: { id: string; label: string }): VNodeChild }
     }
     : Root
-  : Root;
+  : Root
 
 function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeViewRoot>(
   name: string,
   root: Root,
-  parts: Pick<Parameters<typeof renderTreeChoiceRows>[0], "item" | "group" | "disclosure" | "beforeLabel">,
+  parts: Pick<Parameters<typeof renderTreeChoiceRows>[0], 'item' | 'group' | 'disclosure' | 'beforeLabel'>,
 ) {
   return defineComponent({
     name,
     inheritAttrs: false,
-    __sectileFormLabelMode: root === CheckboxTreeRoot ? "labelledby" : undefined,
+    __sectileFormLabelMode: root === CheckboxTreeRoot ? 'labelledby' : undefined,
     props: { size: controlSizeProp, unmountOnExit: Boolean },
     setup(props, { attrs, slots, expose }) {
-      const handle = shallowRef<{ element?: HTMLElement | null; focus?(options?: FocusOptions): void }>();
-      const nodes = () => attrs.nodes as readonly LabeledTreeNode[];
-      const children = computed(() => treeChildren(nodes()));
-      const byID = computed(() => new Map(nodes().map(node => [node.id, node])));
+      const handle = shallowRef<{ element?: HTMLElement | null; focus?(options?: FocusOptions): void }>()
+      const nodes = () => attrs.nodes as readonly LabeledTreeNode[]
+      const children = computed(() => treeChildren(nodes()))
+      const byID = computed(() => new Map(nodes().map(node => [node.id, node])))
       const renderForm = root === CheckboxTreeRoot ? useCompositeValueForm({
-        get name() { return attrs.name as string | undefined; },
-        get form() { return attrs.form as string | undefined; },
-        get required() { return controlFlag(attrs.required); },
-        get disabled() { return controlFlag(attrs.disabled); },
-        get readonly() { return controlFlag(attrs.readonly); },
+        get name() { return attrs.name as string | undefined },
+        get form() { return attrs.form as string | undefined },
+        get required() { return controlFlag(attrs.required) },
+        get disabled() { return controlFlag(attrs.disabled) },
+        get readonly() { return controlFlag(attrs.readonly) },
       }, {
         values: () => (attrs.modelValue as readonly string[] | undefined) ?? [],
         focus: '[role="treeitem"][tabindex="0"]',
-      }) : undefined;
+      }) : undefined
       expose({
-        get element() { return handle.value?.element ?? null; },
+        get element() { return handle.value?.element ?? null },
         focus: (options?: FocusOptions) => handle.value?.focus?.(options),
-      });
+      })
       return () => {
         const content = { default: () => renderTreeChoiceRows({
           ...parts,
@@ -57,30 +57,30 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
           renderLabel: (id, label) => slots.item?.({ id, label }),
           icon: id => byID.value.get(id)?.icon,
           children: parent => children.value.get(parent) ?? [],
-        }) };
-        const sizeAttrs = props.size && controlRecipe({ size: props.size }).root;
-        if (!renderForm) return h(root as Component, { ...attrs, ...sizeAttrs, asChild: false, ref: handle }, content);
-        const { name: _name, form: _form, required: _required, ...visual } = attrs;
+        }) }
+        const sizeAttrs = props.size && controlRecipe({ size: props.size }).root
+        if (!renderForm) return h(root as Component, { ...attrs, ...sizeAttrs, asChild: false, ref: handle }, content)
+        const { name: _name, form: _form, required: _required, ...visual } = attrs
         return renderForm(metadata => h(root as Component, {
           ...metadata, ...visual, ...sizeAttrs, asChild: false, disabled: metadata.disabled, readonly: metadata.readonly, ref: handle,
-        }, content));
-      };
+        }, content))
+      }
     },
-  }) as unknown as LabeledTreeRoot<Root>;
+  }) as unknown as LabeledTreeRoot<Root>
 }
 
-export const CheckboxTreeComposition: LabeledTreeRoot<typeof CheckboxTreeRoot> = createTreeChoice("UICheckboxTree", CheckboxTreeRoot, {
+export const CheckboxTreeComposition: LabeledTreeRoot<typeof CheckboxTreeRoot> = createTreeChoice('UICheckboxTree', CheckboxTreeRoot, {
   item: CheckboxTreeItem,
   group: UICheckboxTreeGroup,
   disclosure: CheckboxTreeDisclosure,
   beforeLabel: () => h(UICheckboxBox),
-});
+})
 
-const TreeViewComposition: LabeledTreeRoot<typeof TreeViewRoot> = createTreeChoice("UITreeView", TreeViewRoot, {
+const TreeViewComposition: LabeledTreeRoot<typeof TreeViewRoot> = createTreeChoice('UITreeView', TreeViewRoot, {
   item: TreeViewItem,
   group: UITreeViewGroup,
   disclosure: TreeViewDisclosure,
-});
-const treeViewPolicyProps = { eligible: true } as const;
+})
+const treeViewPolicyProps = { eligible: true } as const
 export const UITreeView: WithPolicyProps<typeof TreeViewComposition, typeof treeViewPolicyProps> =
-  withPolicyProps(TreeViewComposition, treeViewPolicyProps, ["element", "focus"]);
+  withPolicyProps(TreeViewComposition, treeViewPolicyProps, ['element', 'focus'])

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import installCommand from "../../examples/installation/install.sh?example-source&raw";
-import { frameworkGuides } from "~/data/integration-guides";
+import installCommand from '../../examples/installation/install.sh?example-source&raw'
+import { frameworkGuides } from '~/data/integration-guides'
 </script>
 
 <template>

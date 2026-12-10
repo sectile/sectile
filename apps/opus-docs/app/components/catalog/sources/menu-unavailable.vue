@@ -1,14 +1,14 @@
 <script lang="ts">
-export const original = 'Design system release';
+export const original = 'Design system release'
 </script>
 
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
+import { defineComponentHandlers } from '@sectile/opus'
 
-const title = defineModel<string>("title", { default: original });
+const title = defineModel<string>('title', { default: original })
 
 const menuHandlers = defineComponentHandlers('Menu', {
-  "invoke"({ value: id }) {
+  'invoke'({ value: id }) {
     if (id === 'uppercase') title.value = original.toUpperCase()
     if (id === 'reset') title.value = original
   },

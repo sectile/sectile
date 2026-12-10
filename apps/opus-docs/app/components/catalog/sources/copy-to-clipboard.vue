@@ -1,26 +1,26 @@
 <script lang="ts">
-type ExampleResult = { status: "idle" | "pending" | "copied" | "failed"; copied: boolean };
+type ExampleResult = { status: 'idle' | 'pending' | 'copied' | 'failed'; copied: boolean }
 </script>
 
 <script setup lang="ts">
-import { defineComponent, watch } from "vue";
-import { Check, Copy } from "@lucide/vue";
+import { defineComponent, watch } from 'vue'
+import { Check, Copy } from '@lucide/vue'
 
-const result = defineModel<ExampleResult>("result");
+const result = defineModel<ExampleResult>('result')
 
-const orderNumber = "ORD-2026-0148";
+const orderNumber = 'ORD-2026-0148'
 
 const ReportResult = defineComponent(
   (props: ExampleResult) => {
     watch(
       () => [props.status, props.copied] as const,
-      ([status, copied]) => { result.value = { status, copied }; },
+      ([status, copied]) => { result.value = { status, copied } },
       { immediate: true },
-    );
-    return () => null;
+    )
+    return () => null
   },
-  { props: ["status","copied"] },
-);
+  { props: ['status','copied'] },
+)
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const volume = defineModel<string>("volume", { default: "50" });
+const volume = defineModel<string>('volume', { default: '50' })
 </script>
 
 <template>

@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { FolderOpen, FilePlus } from "@lucide/vue";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { FolderOpen, FilePlus } from '@lucide/vue'
+import { ref } from 'vue'
 
 const commands = [
-  { id: "file", parentID: null, label: "파일" },
-  { id: "open", parentID: "file", label: "저장한 초안 불러오기", icon: FolderOpen },
-  { id: "new", parentID: "file", label: "새 초안", icon: FilePlus },
-];
-const savedTitle = "팀 주간 회의";
-const draft = ref(savedTitle);
-const handlers = defineComponentHandlers("Menubar", {
-  "invoke"({ value: id }) {
-    if (id === "open") draft.value = savedTitle;
-    if (id === "new") draft.value = "";
+  { id: 'file', parentID: null, label: '파일' },
+  { id: 'open', parentID: 'file', label: '저장한 초안 불러오기', icon: FolderOpen },
+  { id: 'new', parentID: 'file', label: '새 초안', icon: FilePlus },
+]
+const savedTitle = '팀 주간 회의'
+const draft = ref(savedTitle)
+const handlers = defineComponentHandlers('Menubar', {
+  'invoke'({ value: id }) {
+    if (id === 'open') draft.value = savedTitle
+    if (id === 'new') draft.value = ''
   },
-});
+})
 </script>
 
 <template>

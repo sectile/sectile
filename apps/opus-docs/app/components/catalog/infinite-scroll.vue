@@ -1,25 +1,25 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import InfiniteScrollDemo, { type Activity } from "./sources/infinite-scroll.vue";
+import { ref } from 'vue'
+import InfiniteScrollDemo, { type Activity } from './sources/infinite-scroll.vue'
 
-const total = 36;
+const total = 36
 const records = Array.from({ length: total }, (_, index) => ({
   id: index + 1,
   label: `검토 기록 ${index + 1}번`,
-}));
-const initialRecords = records.slice(0, 8);
-const loaded = ref(initialRecords.length);
-const failed = ref(false);
-let rejectNext = true;
+}))
+const initialRecords = records.slice(0, 8)
+const loaded = ref(initialRecords.length)
+const failed = ref(false)
+let rejectNext = true
 
 async function readPage(offset: number, signal: AbortSignal): Promise<readonly Activity[]> {
-  await new Promise<void>(resolve => setTimeout(resolve, 350));
-  signal.throwIfAborted();
+  await new Promise<void>(resolve => setTimeout(resolve, 350))
+  signal.throwIfAborted()
   if (rejectNext) {
-    rejectNext = false;
-    throw new Error("기록을 불러오지 못했습니다.");
+    rejectNext = false
+    throw new Error('기록을 불러오지 못했습니다.')
   }
-  return records.slice(offset, offset + 8);
+  return records.slice(offset, offset + 8)
 }
 </script>
 

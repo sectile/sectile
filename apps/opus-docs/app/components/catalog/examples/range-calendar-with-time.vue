@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { useTemporalDisplay, type TimeValue } from "@sectile/opus";
-import { ref } from "vue";
-import Example from "../sources/range-calendar-with-time.vue";
+import { useTemporalDisplay, type TimeValue } from '@sectile/opus'
+import { ref } from 'vue'
+import Example from '../sources/range-calendar-with-time.vue'
 
-const stay = ref({ start: { year: 2026, month: 8, day: 22 }, end: { year: 2026, month: 8, day: 25 } });
+const stay = ref({ start: { year: 2026, month: 8, day: 22 }, end: { year: 2026, month: 8, day: 25 } })
 
-const arrival = ref<TimeValue | null>({ hour: 15, minute: 30, second: 0, millisecond: 0 });
+const arrival = ref<TimeValue | null>({ hour: 15, minute: 30, second: 0, millisecond: 0 })
 
-const departure = ref<TimeValue | null>({ hour: 11, minute: 0, second: 0, millisecond: 0 });
+const departure = ref<TimeValue | null>({ hour: 11, minute: 0, second: 0, millisecond: 0 })
 
-const display = useTemporalDisplay();
+const display = useTemporalDisplay()
 </script>
 
 <template>

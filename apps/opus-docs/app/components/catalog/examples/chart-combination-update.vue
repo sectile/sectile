@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { counts, revised, targets } from "../sources/chart-combination-update.vue";
+import { ref } from 'vue'
+import Example, { counts, revised, targets } from '../sources/chart-combination-update.vue'
 
-const updated = ref(false);
+const updated = ref(false)
 </script>
 
 <template>

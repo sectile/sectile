@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { initialFilenameWidth } from "../sources/data-table-resize.vue";
+import { ref } from 'vue'
+import Example, { initialFilenameWidth } from '../sources/data-table-resize.vue'
 
-const filenameWidth = ref(initialFilenameWidth);
+const filenameWidth = ref(initialFilenameWidth)
 </script>
 
 <template>

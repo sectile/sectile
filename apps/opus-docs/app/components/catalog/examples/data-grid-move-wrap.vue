@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/data-grid-move-wrap.vue";
+import { ref } from 'vue'
+import Example from '../sources/data-grid-move-wrap.vue'
 
-const columnLabel = ref<string>();
+const columnLabel = ref<string>()
 </script>
 
 <template>

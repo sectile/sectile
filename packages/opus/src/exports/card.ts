@@ -1,1 +1,1 @@
-export { default as Card } from "../components/card/UICard.vue";
+export { default as Card } from '../components/card/UICard.vue'

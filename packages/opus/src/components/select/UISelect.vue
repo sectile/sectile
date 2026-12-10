@@ -1,93 +1,93 @@
 <script setup lang="ts">
-import { provideFormControlReset } from "@sectile/vue/form-boundary";
-import { SelectPortal, SelectRoot, type SelectRootProps } from "@sectile/vue/select";
-import { computed, provide, ref, useId, watch, type AriaAttributes } from "vue";
-import { defineComponentHandlers } from "../../component-handlers";
-import type { TransitionHandler } from "../../component-transitions";
-import { provideClearable, type ClearableProps } from "../clear/clearable";
-import { useControlValue } from "../shared/control-model"
-import { definedControlAttrs, useInputState } from "../shared/control.attributes";
-import type { ControlSize } from "../shared/control.style";
-import { createHighlightTransition, useSelectionOptions, type HighlightTransitions } from "../selection/selection-options";
-import UISelectContent from "./UISelectContent.vue";
-import UISelectTrigger from "./UISelectTrigger.vue";
-import { selectKey, type SelectOption } from "./select.context";
+import { provideFormControlReset } from '@sectile/vue/form-boundary'
+import { SelectPortal, SelectRoot, type SelectRootProps } from '@sectile/vue/select'
+import { computed, provide, ref, useId, watch, type AriaAttributes } from 'vue'
+import { defineComponentHandlers } from '../../component-handlers'
+import type { TransitionHandler } from '../../component-transitions'
+import { provideClearable, type ClearableProps } from '../clear/clearable'
+import { useControlValue } from '../shared/control-model'
+import { definedControlAttrs, useInputState } from '../shared/control.attributes'
+import type { ControlSize } from '../shared/control.style'
+import { createHighlightTransition, useSelectionOptions, type HighlightTransitions } from '../selection/selection-options'
+import UISelectContent from './UISelectContent.vue'
+import UISelectTrigger from './UISelectTrigger.vue'
+import { selectKey, type SelectOption } from './select.context'
 
-defineOptions({ inheritAttrs: false });
+defineOptions({ inheritAttrs: false })
 
 type SelectPosition = Pick<SelectRootProps,
-  "side" | "align" | "sideOffset" | "collisionPadding" | "collisionBoundary" | "avoidCollisions" |
-  "flip" | "shift" | "hideWhenDetached" | "strategy" | "tracking"
->;
+  'side' | 'align' | 'sideOffset' | 'collisionPadding' | 'collisionBoundary' | 'avoidCollisions' |
+  'flip' | 'shift' | 'hideWhenDetached' | 'strategy' | 'tracking'
+>
 
 const props = withDefaults(defineProps<Pick<SelectRootProps,
-  "modelValue" | "defaultValue" | "open" | "defaultOpen" | "disabled" | "readonly" |
-  "formOptions" | "renderedItems" | "textValue" | "typeaheadTimeoutMs" | "unmountOnExit" | "name" | "form" | "required"
+  'modelValue' | 'defaultValue' | 'open' | 'defaultOpen' | 'disabled' | 'readonly' |
+  'formOptions' | 'renderedItems' | 'textValue' | 'typeaheadTimeoutMs' | 'unmountOnExit' | 'name' | 'form' | 'required'
 > & SelectPosition & ClearableProps & {
-  id?: string;
-  label?: string;
-  ariaLabel?: string;
-  ariaLabelledby?: string;
-  ariaDescribedby?: string;
-  ariaInvalid?: AriaAttributes["aria-invalid"];
-  ariaErrormessage?: string;
-  options: readonly SelectOption[];
-  size?: ControlSize;
-  variant?: "outline" | "soft";
-  contentWidth?: "fit" | "trigger";
-  portal?: boolean | string | HTMLElement;
-  placeholder?: string;
-  position?: boolean;
-  eligible?: (id: string) => boolean;
-  boundary?: "stop" | "wrap";
-  maxScan?: number;
-  transition?: TransitionHandler<HighlightTransitions>;
+  id?: string
+  label?: string
+  ariaLabel?: string
+  ariaLabelledby?: string
+  ariaDescribedby?: string
+  ariaInvalid?: AriaAttributes['aria-invalid']
+  ariaErrormessage?: string
+  options: readonly SelectOption[]
+  size?: ControlSize
+  variant?: 'outline' | 'soft'
+  contentWidth?: 'fit' | 'trigger'
+  portal?: boolean | string | HTMLElement
+  placeholder?: string
+  position?: boolean
+  eligible?: (id: string) => boolean
+  boundary?: 'stop' | 'wrap'
+  maxScan?: number
+  transition?: TransitionHandler<HighlightTransitions>
 }>(), {
-  size: "md", placeholder: "선택", open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true,
+  size: 'md', placeholder: '선택', open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true,
   avoidCollisions: undefined, flip: undefined, shift: undefined, hideWhenDetached: undefined,
-});
+})
 
 const emit = defineEmits<{
-  "update:modelValue": [value: string | null];
-  "update:open": [open: boolean];
-}>();
-const highlightTransition = createHighlightTransition(() => props.transition);
+  'update:modelValue': [value: string | null]
+  'update:open': [open: boolean]
+}>()
+const highlightTransition = createHighlightTransition(() => props.transition)
 defineSlots<{
-  value?(state: { value: string | null; option: SelectOption | undefined }): unknown;
-  "option-leading"?(state: { option: SelectOption }): unknown;
-}>();
+  value?(state: { value: string | null; option: SelectOption | undefined }): unknown
+  'option-leading'?(state: { option: SelectOption }): unknown
+}>()
 
-const uid = useId();
-const policies = computed(() => definedControlAttrs({ eligible: props.eligible, boundary: props.boundary, maxScan: props.maxScan }));
+const uid = useId()
+const policies = computed(() => definedControlAttrs({ eligible: props.eligible, boundary: props.boundary, maxScan: props.maxScan }))
 const { readonly: isReadonly, editable, required: isRequired } = useInputState({
-  get disabled() { return props.options.length ? props.disabled : true; },
-  get readonly() { return props.readonly; },
-  get required() { return props.required; },
-});
-const initialOpen = Boolean(props.defaultOpen);
-const localOpen = ref(editable.value && initialOpen);
-const menuOpen = computed(() => editable.value && (props.open ?? localOpen.value));
+  get disabled() { return props.options.length ? props.disabled : true },
+  get readonly() { return props.readonly },
+  get required() { return props.required },
+})
+const initialOpen = Boolean(props.defaultOpen)
+const localOpen = ref(editable.value && initialOpen)
+const menuOpen = computed(() => editable.value && (props.open ?? localOpen.value))
 const selection = useControlValue(
   () => props.modelValue,
   props.defaultValue ?? null,
-  value => emit("update:modelValue", value),
-);
+  value => emit('update:modelValue', value),
+)
 
 provideFormControlReset(() => {
-  selection.reset();
-  if (props.open === undefined) localOpen.value = editable.value && initialOpen;
-});
+  selection.reset()
+  if (props.open === undefined) localOpen.value = editable.value && initialOpen
+})
 watch(editable, (available) => {
-  if (!available) localOpen.value = false;
-});
+  if (!available) localOpen.value = false
+})
 
 function updateOpen(open: boolean) {
-  if (!editable.value && open) return;
-  if (props.open === undefined) localOpen.value = open;
-  emit("update:open", open);
+  if (!editable.value && open) return
+  if (props.open === undefined) localOpen.value = open
+  emit('update:open', open)
 }
 
-const rootHandlers = defineComponentHandlers(SelectRoot, { "update:open": updateOpen });
+const rootHandlers = defineComponentHandlers(SelectRoot, { 'update:open': updateOpen })
 
 provideClearable({
   enabled: () => props.clearable,
@@ -96,23 +96,23 @@ provideClearable({
   readonly: () => isReadonly.value,
   hasValue: () => selection.value.value !== null,
   clear() {
-    selection.set(null);
-    if (menuOpen.value) updateOpen(false);
+    selection.set(null)
+    if (menuOpen.value) updateOpen(false)
   },
-});
+})
 
-const { values, disabledValues } = useSelectionOptions(() => props.options);
+const { values, disabledValues } = useSelectionOptions(() => props.options)
 const textValue = computed(() => {
-  if (props.textValue) return props.textValue;
-  const labels = new Map(props.options.map(({ value, label }) => [value, label]));
-  return (value: string) => labels.get(value) ?? value;
-});
+  if (props.textValue) return props.textValue
+  const labels = new Map(props.options.map(({ value, label }) => [value, label]))
+  return (value: string) => labels.get(value) ?? value
+})
 const positioning = computed(() => {
   const { side, align, sideOffset, collisionPadding, collisionBoundary, avoidCollisions, flip, shift,
-    hideWhenDetached, strategy, tracking, position } = props;
+    hideWhenDetached, strategy, tracking, position } = props
   return definedControlAttrs({ side, align, sideOffset: sideOffset ?? 6, collisionPadding, collisionBoundary,
-    avoidCollisions, flip, shift, hideWhenDetached, strategy: strategy ?? "fixed", tracking, position });
-});
+    avoidCollisions, flip, shift, hideWhenDetached, strategy: strategy ?? 'fixed', tracking, position })
+})
 
 provide(selectKey, {
   uid,
@@ -129,7 +129,7 @@ provide(selectKey, {
   size: computed(() => props.size),
   placeholder: computed(() => props.placeholder),
   readonly: isReadonly,
-});
+})
 </script>
 
 <template>

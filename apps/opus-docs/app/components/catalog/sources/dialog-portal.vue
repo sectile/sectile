@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const usePortal = defineModel<boolean>("usePortal", { default: true });
+const usePortal = defineModel<boolean>('usePortal', { default: true })
 </script>
 
 <template>

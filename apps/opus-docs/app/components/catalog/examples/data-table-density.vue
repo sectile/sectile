@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/data-table-density.vue";
+import { ref } from 'vue'
+import Example from '../sources/data-table-density.vue'
 
-const compact = ref(false);
+const compact = ref(false)
 </script>
 
 <template>

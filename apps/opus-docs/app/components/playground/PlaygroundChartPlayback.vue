@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
-const running = defineModel<boolean>("running", { required: true });
-const rate = defineModel<number>("rate", { required: true });
+const running = defineModel<boolean>('running', { required: true })
+const rate = defineModel<number>('rate', { required: true })
 const selectedRate = computed<string | null>({
   get: () => String(rate.value),
-  set: value => { if (value !== null) rate.value = Number(value); },
-});
-const rates = [1, 1.5, 2, 2.5, 3, 3.5, 4].map(value => ({ value: String(value), label: `${value}배속` }));
+  set: value => { if (value !== null) rate.value = Number(value) },
+})
+const rates = [1, 1.5, 2, 2.5, 3, 3.5, 4].map(value => ({ value: String(value), label: `${value}배속` }))
 </script>
 
 <template>

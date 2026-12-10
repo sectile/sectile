@@ -1,24 +1,24 @@
 <script setup lang="ts">
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverRootExpose } from "@sectile/vue/popover";
-import { useTemplateRef } from "vue";
-import UITabularColumnAction from "./UITabularColumnAction.vue";
-import { withAnimatedOverlayPart } from "../overlay/overlay-part.motion";
-import MountOnce from "../disclosure/MountOnce.vue";
+import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverRootExpose } from '@sectile/vue/popover'
+import { useTemplateRef } from 'vue'
+import UITabularColumnAction from './UITabularColumnAction.vue'
+import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
+import MountOnce from '../disclosure/MountOnce.vue'
 
-const FilterSurface = withAnimatedOverlayPart(PopoverContent, { frame: true });
+const FilterSurface = withAnimatedOverlayPart(PopoverContent, { frame: true })
 
-defineProps<{ label: string; value?: string; unmountOnExit?: boolean }>();
-defineSlots<{ default?(scope: { value: string }): unknown }>();
+defineProps<{ label: string; value?: string; unmountOnExit?: boolean }>()
+defineSlots<{ default?(scope: { value: string }): unknown }>()
 
-const popover = useTemplateRef<PopoverRootExpose>("popover");
+const popover = useTemplateRef<PopoverRootExpose>('popover')
 
 function dismissRadioFilter(event: KeyboardEvent) {
-  const target = event.target;
-  if (event.defaultPrevented || event.isComposing || !(target instanceof Element) || !target.closest(".ui-radio-group__options")) return;
+  const target = event.target
+  if (event.defaultPrevented || event.isComposing || !(target instanceof Element) || !target.closest('.ui-radio-group__options')) return
 
   // Sectile's radio group handles Escape as a clear before the popover can dismiss.
-  event.preventDefault();
-  popover.value?.requestClose();
+  event.preventDefault()
+  popover.value?.requestClose()
 }
 </script>
 

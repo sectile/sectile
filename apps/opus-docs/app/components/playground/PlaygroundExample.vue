@@ -1,73 +1,73 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useAsyncAction } from "@sectile/opus";
-import { computed, inject, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from "vue";
-import { playgroundExampleHeadingKey, playgroundPrimaryExampleKey } from "~/utils/playground-primary-example";
-import { guideThumbnailKey } from "~/utils/guide-thumbnail";
-import type { ExampleSource, ExampleSourceFile } from "~/utils/example-source-file";
-import PlaygroundCodeBlock from "./PlaygroundCodeBlock.vue";
-import PlaygroundSourceFiles from "./PlaygroundSourceFiles.vue";
+import { defineComponentHandlers, useAsyncAction } from '@sectile/opus'
+import { computed, inject, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { playgroundExampleHeadingKey, playgroundPrimaryExampleKey } from '~/utils/playground-primary-example'
+import { guideThumbnailKey } from '~/utils/guide-thumbnail'
+import type { ExampleSource, ExampleSourceFile } from '~/utils/example-source-file'
+import PlaygroundCodeBlock from './PlaygroundCodeBlock.vue'
+import PlaygroundSourceFiles from './PlaygroundSourceFiles.vue'
 
 const props = withDefaults(defineProps<{
-  id?: string;
-  title?: string;
-  description?: string;
-  source?: ExampleSource;
-  sources?: readonly ExampleSourceFile[];
-  wide?: boolean;
-  inline?: boolean;
-  previewInlineSize?: string;
-}>(), { id: "", title: "" });
+  id?: string
+  title?: string
+  description?: string
+  source?: ExampleSource
+  sources?: readonly ExampleSourceFile[]
+  wide?: boolean
+  inline?: boolean
+  previewInlineSize?: string
+}>(), { id: '', title: '' })
 
-const thumbnail = inject(guideThumbnailKey, false);
-if (!thumbnail && (!props.id || !props.title)) throw new Error("A document example requires an id and a title");
+const thumbnail = inject(guideThumbnailKey, false)
+if (!thumbnail && (!props.id || !props.title)) throw new Error('A document example requires an id and a title')
 if (!thumbnail && !props.sources?.length && props.source === undefined) {
-  throw new Error(`Missing copyable source for ${props.id}`);
+  throw new Error(`Missing copyable source for ${props.id}`)
 }
-const primaryExample = thumbnail ? undefined : inject(playgroundPrimaryExampleKey, undefined);
-const headingId = inject(playgroundExampleHeadingKey, undefined);
-const unregisterExample = primaryExample?.register(props.id);
-const isPrimaryExample = computed(() => primaryExample?.id.value === props.id);
-const preview = useTemplateRef<HTMLElement>("preview");
-onBeforeUnmount(() => unregisterExample?.());
+const primaryExample = thumbnail ? undefined : inject(playgroundPrimaryExampleKey, undefined)
+const headingId = inject(playgroundExampleHeadingKey, undefined)
+const unregisterExample = primaryExample?.register(props.id)
+const isPrimaryExample = computed(() => primaryExample?.id.value === props.id)
+const preview = useTemplateRef<HTMLElement>('preview')
+onBeforeUnmount(() => unregisterExample?.())
 
-const codePreferences = useState<Record<string, boolean>>("playground-code-preferences", () => ({}));
-const route = useRoute();
-const codeKey = `${route.path}#${props.id}`;
-const initiallyOpen = isPrimaryExample.value;
-const codeOpen = computed(() => codePreferences.value[codeKey] ?? initiallyOpen);
-type Preparation = { load: Exclude<ExampleSource, string>; html: string };
-const prepared = shallowRef<Preparation>();
+const codePreferences = useState<Record<string, boolean>>('playground-code-preferences', () => ({}))
+const route = useRoute()
+const codeKey = `${route.path}#${props.id}`
+const initiallyOpen = isPrimaryExample.value
+const codeOpen = computed(() => codePreferences.value[codeKey] ?? initiallyOpen)
+type Preparation = { load: Exclude<ExampleSource, string>; html: string }
+const prepared = shallowRef<Preparation>()
 const resolvedSource = computed(() => prepared.value && prepared.value.load === props.source
-  ? prepared.value.html : props.source);
+  ? prepared.value.html : props.source)
 const { state, run: prepare, cancel } = useAsyncAction(async (): Promise<Preparation> => {
-  const load = props.source;
-  const html = typeof load === "function" ? await load() : undefined;
-  if (typeof load !== "function" || !html) throw new Error("Example source is unavailable");
-  return { load, html };
-});
+  const load = props.source
+  const html = typeof load === 'function' ? await load() : undefined
+  if (typeof load !== 'function' || !html) throw new Error('Example source is unavailable')
+  return { load, html }
+})
 
-const codeLabel = computed(() => codeOpen.value ? "코드 접기" : state.value.status === "failed" ? "코드 다시 불러오기" : "코드 보기");
+const codeLabel = computed(() => codeOpen.value ? '코드 접기' : state.value.status === 'failed' ? '코드 다시 불러오기' : '코드 보기')
 
-const sourceDisclosureHandlers = defineComponentHandlers("Disclosure", {
-  async "update:modelValue"(open: boolean) {
-    if (!open || props.sources?.length || typeof resolvedSource.value === "string") {
-      cancel();
-      codePreferences.value[codeKey] = open;
-      return;
+const sourceDisclosureHandlers = defineComponentHandlers('Disclosure', {
+  async 'update:modelValue'(open: boolean) {
+    if (!open || props.sources?.length || typeof resolvedSource.value === 'string') {
+      cancel()
+      codePreferences.value[codeKey] = open
+      return
     }
 
-    const outcome = await prepare(undefined);
-    if (outcome.status !== "succeeded") return;
-    prepared.value = outcome.result;
-    codePreferences.value[codeKey] = true;
+    const outcome = await prepare(undefined)
+    if (outcome.status !== 'succeeded') return
+    prepared.value = outcome.result
+    codePreferences.value[codeKey] = true
   },
-});
+})
 
-watch([() => props.source, () => props.sources?.[0]], () => cancel());
+watch([() => props.source, () => props.sources?.[0]], () => cancel())
 // Query parameters can differ from the URL used to prerender this document.
 onMounted(() => watch(() => route.query.code, id => {
-  if (id === props.id) codePreferences.value[codeKey] = true;
-}, { immediate: true }));
+  if (id === props.id) codePreferences.value[codeKey] = true
+}, { immediate: true }))
 </script>
 
 <template>

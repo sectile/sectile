@@ -1,48 +1,48 @@
 <script setup lang="ts">
-import { createDataGridComponents, useDataGrid } from "@sectile/opus";
-import { computed } from "vue";
+import { createDataGridComponents, useDataGrid } from '@sectile/opus'
+import { computed } from 'vue'
 
 const tasks = [
-  { kind: "leaf", id: "review", cells: { task: "시안 검토", status: "완료" } },
-  { kind: "leaf", id: "audit", cells: { task: "접근성 검사", status: "대기" } },
-] as const;
-const filterID = "status-search";
+  { kind: 'leaf', id: 'review', cells: { task: '시안 검토', status: '완료' } },
+  { kind: 'leaf', id: 'audit', cells: { task: '접근성 검사', status: '대기' } },
+] as const
+const filterID = 'status-search'
 const statusOptions = [
-  { value: "all", label: "전체 상태" },
-  { value: "완료", label: "완료" },
-  { value: "대기", label: "대기" },
-];
+  { value: 'all', label: '전체 상태' },
+  { value: '완료', label: '완료' },
+  { value: '대기', label: '대기' },
+]
 const data = useDataGrid({
   source: (request) => {
-    const query = String(request.query.filters.find(filter => filter.id === filterID)?.value ?? "");
-    const rows = tasks.filter(row => !query || row.cells.status === query);
+    const query = String(request.query.filters.find(filter => filter.id === filterID)?.value ?? '')
+    const rows = tasks.filter(row => !query || row.cells.status === query)
     return {
       ...request,
       rows,
       viewRevision: request.requestID,
-      matchingLeafCount: { kind: "known", value: rows.length },
-      visibleRowCount: { kind: "known", value: rows.length },
-      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: "task" }, { id: "status", capabilities: ["filter"] }], headers: [] },
+      matchingLeafCount: { kind: 'known', value: rows.length },
+      visibleRowCount: { kind: 'known', value: rows.length },
+      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'task' }, { id: 'status', capabilities: ['filter'] }], headers: [] },
       removedRowIDs: [],
-    };
+    }
   },
-});
-const DataGrid = createDataGridComponents(data);
+})
+const DataGrid = createDataGridComponents(data)
 
 const statusFilter = computed({
   get() {
-    const filter = data.snapshot.value.tabular.state.query.filters.find(filter => filter.id === filterID);
-    return String(filter?.value ?? "all");
+    const filter = data.snapshot.value.tabular.state.query.filters.find(filter => filter.id === filterID)
+    return String(filter?.value ?? 'all')
   },
   set(status: string | null) {
-    const query = data.snapshot.value.tabular.state.query;
-    const filters = query.filters.filter(filter => filter.id !== filterID);
-    if (status && status !== "all") {
-      filters.push({ id: filterID, scope: "column", columnID: "status", predicate: "equals", value: status });
+    const query = data.snapshot.value.tabular.state.query
+    const filters = query.filters.filter(filter => filter.id !== filterID)
+    if (status && status !== 'all') {
+      filters.push({ id: filterID, scope: 'column', columnID: 'status', predicate: 'equals', value: status })
     }
-    data.dispatch({ type: "set-query", query: { ...query, filters } });
+    data.dispatch({ type: 'set-query', query: { ...query, filters } })
   },
-});
+})
 </script>
 
 <template>

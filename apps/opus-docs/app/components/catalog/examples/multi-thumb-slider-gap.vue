@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const thumbs = ["최소 가격", "최대 가격"];
-const values = ref(["120", "340"]);
+const thumbs = ['최소 가격', '최대 가격']
+const values = ref(['120', '340'])
 </script>
 
 <template>

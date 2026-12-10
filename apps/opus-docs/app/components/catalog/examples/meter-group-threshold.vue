@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref } from 'vue'
 
-const expanded = ref(false);
+const expanded = ref(false)
 const items = computed(() => [
-  { id: "docs", label: "문서", value: 25 },
-  { id: "media", label: "미디어", value: expanded.value ? 52 : 12 },
-]);
+  { id: 'docs', label: '문서', value: 25 },
+  { id: 'media', label: '미디어', value: expanded.value ? 52 : 12 },
+])
 </script>
 
 <template>

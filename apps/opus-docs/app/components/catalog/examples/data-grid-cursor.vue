@@ -1,35 +1,35 @@
 <script setup lang="ts">
-import { createDataGridComponents, useDataGrid, useDataGridContext } from "@sectile/opus";
-import { defineComponent, h } from "vue";
+import { createDataGridComponents, useDataGrid, useDataGridContext } from '@sectile/opus'
+import { defineComponent, h } from 'vue'
 
 const tasks = [
-  { kind: "leaf", id: "review", cells: { task: "시안 검토", status: "완료" } },
-  { kind: "leaf", id: "audit", cells: { task: "접근성 검사", status: "대기" } },
-] as const;
+  { kind: 'leaf', id: 'review', cells: { task: '시안 검토', status: '완료' } },
+  { kind: 'leaf', id: 'audit', cells: { task: '접근성 검사', status: '대기' } },
+] as const
 const data = useDataGrid({
   source: (request) => ({
     ...request,
     rows: tasks,
     viewRevision: request.requestID,
-    matchingLeafCount: { kind: "known", value: tasks.length },
-    visibleRowCount: { kind: "known", value: tasks.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: "task" }, { id: "status" }], headers: [] },
+    matchingLeafCount: { kind: 'known', value: tasks.length },
+    visibleRowCount: { kind: 'known', value: tasks.length },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'task' }, { id: 'status' }], headers: [] },
     removedRowIDs: [],
   }),
-});
-const DataGrid = createDataGridComponents(data);
+})
+const DataGrid = createDataGridComponents(data)
 
 const CursorSummary = defineComponent({
   setup() {
-    const { snapshot } = useDataGridContext();
+    const { snapshot } = useDataGridContext()
     return () => {
-      const address = snapshot.value.cursor.current;
-      const row = tasks.find(task => task.id === address?.rowID);
-      const column = address?.columnID === "status" ? "상태" : "작업";
-      return h("p", { "aria-live": "polite" }, row ? `${row.cells.task} 행의 ${column} 셀` : "현재 셀 없음");
-    };
+      const address = snapshot.value.cursor.current
+      const row = tasks.find(task => task.id === address?.rowID)
+      const column = address?.columnID === 'status' ? '상태' : '작업'
+      return h('p', { 'aria-live': 'polite' }, row ? `${row.cells.task} 행의 ${column} 셀` : '현재 셀 없음')
+    }
   },
-});
+})
 </script>
 
 <template>

@@ -1,46 +1,46 @@
 <script lang="ts">
-export const total = 600;
+export const total = 600
 
-export const cycleLength = 20;
+export const cycleLength = 20
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from "vue";
+import { computed, onMounted, watch } from 'vue'
 
-const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>();
+const { running = true, playbackRate = 1 } = defineProps<{ running?: boolean; playbackRate?: number }>()
 
-const step = defineModel<number>("step", { default: 0 });
+const step = defineModel<number>('step', { default: 0 })
 
 const states = computed(() => {
-  const progress = step.value % cycleLength;
-  const failures = 4 + Math.floor(progress / 4);
-  const completed = Math.min(total - failures - 2, 120 + progress * 25);
-  const processing = Math.min(total - failures - completed - 1, 38 + (progress % 4) * 5);
+  const progress = step.value % cycleLength
+  const failures = 4 + Math.floor(progress / 4)
+  const completed = Math.min(total - failures - 2, 120 + progress * 25)
+  const processing = Math.min(total - failures - completed - 1, 38 + (progress % 4) * 5)
   return [
-    { id: "completed", label: "완료", count: completed },
-    { id: "processing", label: "처리 중", count: processing },
-    { id: "queued", label: "대기", count: total - completed - failures - processing },
-    { id: "failed", label: "실패", count: failures },
-  ];
-});
+    { id: 'completed', label: '완료', count: completed },
+    { id: 'processing', label: '처리 중', count: processing },
+    { id: 'queued', label: '대기', count: total - completed - failures - processing },
+    { id: 'failed', label: '실패', count: failures },
+  ]
+})
 
-const percent = computed(() => Math.round((states.value[0]?.count ?? 0) / total * 100));
+const percent = computed(() => Math.round((states.value[0]?.count ?? 0) / total * 100))
 
 const dom = {
-  accessibilityLabel: "배치 작업의 진행 상태별 비중",
+  accessibilityLabel: '배치 작업의 진행 상태별 비중',
   getAccessibleDatumLabel(id: string | number) {
-    const state = states.value.find(row => row.id === id);
-    return state ? `${state.label} ${state.count}건` : String(id);
+    const state = states.value.find(row => row.id === id)
+    return state ? `${state.label} ${state.count}건` : String(id)
   },
-};
+}
 
 onMounted(() => {
   watch([() => running, () => playbackRate], ([active, rate], _, onCleanup) => {
-    if (!active) return;
-    const timer = setInterval(() => { step.value++; }, 750 / rate);
-    onCleanup(() => clearInterval(timer));
-  }, { immediate: true });
-});
+    if (!active) return
+    const timer = setInterval(() => { step.value++ }, 750 / rate)
+    onCleanup(() => clearInterval(timer))
+  }, { immediate: true })
+})
 </script>
 
 <template>

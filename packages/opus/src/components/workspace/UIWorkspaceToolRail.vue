@@ -1,30 +1,30 @@
 <script setup lang="ts">
-import { ref, useTemplateRef, watch, type VNodeChild } from "vue"
-import { UIToolbar } from "../collection/toolbar"
-import type { CollectionActions } from "../collection/collection-actions"
+import { ref, useTemplateRef, watch, type VNodeChild } from 'vue'
+import { UIToolbar } from '../collection/toolbar'
+import type { CollectionActions } from '../collection/collection-actions'
 
 defineProps<{ label: string; items: readonly string[]; actions?: CollectionActions }>()
 defineSlots<{ default(): VNodeChild }>()
 
-const rail = useTemplateRef<HTMLDivElement>("rail")
-const orientation = ref<"vertical" | "horizontal">("vertical")
+const rail = useTemplateRef<HTMLDivElement>('rail')
+const orientation = ref<'vertical' | 'horizontal'>('vertical')
 
 watch(rail, (element, _, onCleanup) => {
-  const workspace = element?.closest(".ui-workspace")
+  const workspace = element?.closest('.ui-workspace')
   const view = element?.ownerDocument.defaultView
   if (!element || !workspace || !view) return
 
   const measure = () => {
-    const value = view.getComputedStyle(element).getPropertyValue("--ui-workspace-tool-orientation").trim()
-    orientation.value = value === "horizontal" ? "horizontal" : "vertical"
+    const value = view.getComputedStyle(element).getPropertyValue('--ui-workspace-tool-orientation').trim()
+    orientation.value = value === 'horizontal' ? 'horizontal' : 'vertical'
   }
 
   measure()
-  if (typeof view.ResizeObserver !== "function") return
+  if (typeof view.ResizeObserver !== 'function') return
   const observer = new view.ResizeObserver(measure)
   observer.observe(workspace)
   onCleanup(() => observer.disconnect())
-}, { flush: "post" })
+}, { flush: 'post' })
 </script>
 
 <template>

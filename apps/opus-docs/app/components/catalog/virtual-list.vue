@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { rowCount, number } from "./sources/virtual-list.vue";
+import { ref } from 'vue'
+import Example, { rowCount, number } from './sources/virtual-list.vue'
 
-const visible = ref({ first: 1, last: 1, rendered: 0 });
+const visible = ref({ first: 1, last: 1, rendered: 0 })
 </script>
 
 <template>

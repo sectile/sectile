@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { type DateTimeValue } from "@sectile/opus";
-import { ref } from "vue";
+import { type DateTimeValue } from '@sectile/opus'
+import { ref } from 'vue'
 
 const appointment = ref<DateTimeValue | null>({
   date: { year: 2026, month: 8, day: 22 },
   time: { hour: 9, minute: 30, second: 0, millisecond: 0 },
-});
-const portal = ref(false);
+})
+const portal = ref(false)
 </script>
 
 <template>

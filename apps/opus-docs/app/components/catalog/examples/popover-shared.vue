@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { Columns3, List } from "@lucide/vue"
-import { ref } from "vue"
+import { Columns3, List } from '@lucide/vue'
+import { ref } from 'vue'
 
-const density = ref("normal")
-const visibleColumns = ref(["status", "owner"])
+const density = ref('normal')
+const visibleColumns = ref(['status', 'owner'])
 const densities = [
-  { value: "normal", label: "기본" },
-  { value: "compact", label: "촘촘하게" },
+  { value: 'normal', label: '기본' },
+  { value: 'compact', label: '촘촘하게' },
 ]
 const columns = [
-  { value: "status", label: "작업 상태" },
-  { value: "owner", label: "담당자" },
-  { value: "updated", label: "마지막 수정 시각" },
+  { value: 'status', label: '작업 상태' },
+  { value: 'owner', label: '담당자' },
+  { value: 'updated', label: '마지막 수정 시각' },
 ]
 </script>
 

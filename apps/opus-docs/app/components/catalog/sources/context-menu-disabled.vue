@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
 const commands = [
-  { id: "copy", parentID: null },
-  { id: "delete", parentID: null },
-];
+  { id: 'copy', parentID: null },
+  { id: 'delete', parentID: null },
+]
 
-const title = "주간 회의록";
+const title = '주간 회의록'
 
-const copies = ref<string[]>([]);
+const copies = ref<string[]>([])
 
-const menuHandlers = defineComponentHandlers("ContextMenu", {
-  "invoke"({ value: id }) {
-    if (id === "copy") copies.value.push(`${title} 사본 ${copies.value.length + 1}`);
+const menuHandlers = defineComponentHandlers('ContextMenu', {
+  'invoke'({ value: id }) {
+    if (id === 'copy') copies.value.push(`${title} 사본 ${copies.value.length + 1}`)
   },
-});
+})
 </script>
 
 <template>

@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { options } from "./SelectBasicExampleDemo.vue";
-import source from "./SelectBasicExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example, { options } from './SelectBasicExampleDemo.vue'
+import source from './SelectBasicExampleDemo.vue?example-code&raw'
 
-const density = ref<string | null>("comfortable");
+const density = ref<string | null>('comfortable')
 
-const clearable = ref(true);
+const clearable = ref(true)
 
-const readonly = ref(false);
+const readonly = ref(false)
 </script>
 
 <template>

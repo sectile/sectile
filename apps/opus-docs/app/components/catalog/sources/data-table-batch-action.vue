@@ -1,46 +1,46 @@
 <script setup lang="ts">
-import { computed, watch } from "vue";
-import { Archive } from "@lucide/vue";
-import { defineComponentHandlers, createDataTableComponents, useDataTable } from "@sectile/opus";
+import { computed, watch } from 'vue'
+import { Archive } from '@lucide/vue'
+import { defineComponentHandlers, createDataTableComponents, useDataTable } from '@sectile/opus'
 
-const removedIDs = defineModel<readonly string[]>("removedIDs", { default: () => [] });
-const selectedCount = defineModel<number>("selectedCount", { default: 0 });
+const removedIDs = defineModel<readonly string[]>('removedIDs', { default: () => [] })
+const selectedCount = defineModel<number>('selectedCount', { default: 0 })
 
-const initialRows = ["오류 추적", "검색 리뉴얼", "분석 이벤트", "접근성 점검"].map((name, index) => ({
-  id: String(index + 1), kind: "leaf" as const, cells: { select: null, name },
-}));
+const initialRows = ['오류 추적', '검색 리뉴얼', '분석 이벤트', '접근성 점검'].map((name, index) => ({
+  id: String(index + 1), kind: 'leaf' as const, cells: { select: null, name },
+}))
 
-const rows = computed(() => initialRows.filter(row => !removedIDs.value.includes(row.id)));
+const rows = computed(() => initialRows.filter(row => !removedIDs.value.includes(row.id)))
 
 const table = useDataTable({
   source: request => ({
     ...request, rows: rows.value, viewRevision: request.requestID,
-    matchingLeafCount: { kind: "known", value: rows.value.length },
-    visibleRowCount: { kind: "known", value: rows.value.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: "select" }, { id: "name" }], headers: [] },
+    matchingLeafCount: { kind: 'known', value: rows.value.length },
+    visibleRowCount: { kind: 'known', value: rows.value.length },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'select' }, { id: 'name' }], headers: [] },
     removedRowIDs: removedIDs.value,
   }),
-});
+})
 
-watch(rows, () => table.reload());
+watch(rows, () => table.reload())
 
-const Table = createDataTableComponents(table);
+const Table = createDataTableComponents(table)
 
 const selected = computed(() => {
-  const selection = table.snapshot.value.state.rowSelection;
-  return rows.value.filter(row => selection.kind === "all-matching"
+  const selection = table.snapshot.value.state.rowSelection
+  return rows.value.filter(row => selection.kind === 'all-matching'
     ? !selection.excludedRowIDs.includes(row.id)
-    : selection.rowIDs.includes(row.id));
-});
+    : selection.rowIDs.includes(row.id))
+})
 
-watch(() => selected.value.length, count => { selectedCount.value = count; });
+watch(() => selected.value.length, count => { selectedCount.value = count })
 
-const archiveHandlers = defineComponentHandlers("Button", {
+const archiveHandlers = defineComponentHandlers('Button', {
   click() {
-    removedIDs.value = [...removedIDs.value, ...selected.value.map(row => row.id)];
-    table.dispatch({ type: "set-row-selection", selection: { kind: "explicit-rows", rowIDs: [] } });
+    removedIDs.value = [...removedIDs.value, ...selected.value.map(row => row.id)]
+    table.dispatch({ type: 'set-row-selection', selection: { kind: 'explicit-rows', rowIDs: [] } })
   },
-});
+})
 </script>
 
 <template>

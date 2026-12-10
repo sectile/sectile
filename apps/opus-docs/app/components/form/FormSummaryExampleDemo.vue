@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
+import { defineFormHandlers } from '@sectile/opus'
 
-const saved = defineModel<string>("saved", { default: "" });
+const saved = defineModel<string>('saved', { default: '' })
 
 const { bindings: form } = defineFormHandlers({
   submit({ value }) {
-    const channels = [value.email && "이메일", value.app && "앱"].filter(Boolean);
-    if (!channels.length) return { ok: false, failure: { message: "알림을 받을 방법을 하나 이상 선택해 주세요." } };
-    saved.value = channels.join(", ");
-    return { ok: true };
+    const channels = [value.email && '이메일', value.app && '앱'].filter(Boolean)
+    if (!channels.length) return { ok: false, failure: { message: '알림을 받을 방법을 하나 이상 선택해 주세요.' } }
+    saved.value = channels.join(', ')
+    return { ok: true }
   },
-});
+})
 </script>
 
 <template>

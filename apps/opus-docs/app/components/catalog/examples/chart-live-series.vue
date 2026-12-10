@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { ref, shallowRef, useTemplateRef } from "vue";
-import Example, { initialLatest } from "../sources/chart-live-series.vue";
+import { ref, shallowRef, useTemplateRef } from 'vue'
+import Example, { initialLatest } from '../sources/chart-live-series.vue'
 
-const latest = shallowRef(initialLatest);
+const latest = shallowRef(initialLatest)
 
-const running = ref(false);
-const playbackRate = ref(1);
+const running = ref(false)
+const playbackRate = ref(1)
 
-const updateLabel = ref("초기 관측");
+const updateLabel = ref('초기 관측')
 
-const series = useTemplateRef<InstanceType<typeof Example>>("series");
+const series = useTemplateRef<InstanceType<typeof Example>>('series')
 </script>
 
 <template>

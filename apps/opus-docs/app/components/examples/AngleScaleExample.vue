@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import Example from "./AngleScaleExampleDemo.vue";
-import source from "./AngleScaleExampleDemo.vue?example-code&raw";
+import { computed, ref } from 'vue'
+import Example from './AngleScaleExampleDemo.vue'
+import source from './AngleScaleExampleDemo.vue?example-code&raw'
 
-const range = ref<string | null>("half");
-const direction = ref<string | null>("initial");
+const range = ref<string | null>('half')
+const direction = ref<string | null>('initial')
 
-const end = computed(() => range.value === "full" ? 360 : 180);
-const rotation = computed(() => direction.value === "rotated" ? 45 : 0);
+const end = computed(() => range.value === 'full' ? 360 : 180)
+const rotation = computed(() => direction.value === 'rotated' ? 45 : 0)
 
-const ranges = [{ value: "half", label: "반원 (180°)" }, { value: "full", label: "원 전체 (360°)" }];
+const ranges = [{ value: 'half', label: '반원 (180°)' }, { value: 'full', label: '원 전체 (360°)' }]
 
-const directions = [{ value: "initial", label: "오른쪽 (0°)" }, { value: "rotated", label: "오른쪽 위 (45°)" }];
+const directions = [{ value: 'initial', label: '오른쪽 (0°)' }, { value: 'rotated', label: '오른쪽 위 (45°)' }]
 </script>
 
 <template>

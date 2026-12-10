@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { providePreferences, type PreferenceStorageOption } from "@sectile/opus";
-import ProjectLayout from "./ProjectLayout.vue"
+import { providePreferences, type PreferenceStorageOption } from '@sectile/opus'
+import ProjectLayout from './ProjectLayout.vue'
 
-const { storage = "local" } = defineProps<{ storage?: PreferenceStorageOption }>()
-providePreferences({ namespace: "project-console", storage })
+const { storage = 'local' } = defineProps<{ storage?: PreferenceStorageOption }>()
+providePreferences({ namespace: 'project-console', storage })
 </script>
 
 <template>

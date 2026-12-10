@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const title = ref("");
+const title = ref('')
 
 function validate(values: Record<string, unknown>) {
-  const text = typeof values.title === "string" ? values.title : "";
+  const text = typeof values.title === 'string' ? values.title : ''
   return {
     issues: text.trim().length < 3
-      ? [{ path: "title", message: "세 글자 이상 입력하세요." }]
+      ? [{ path: 'title', message: '세 글자 이상 입력하세요.' }]
       : [],
-  };
+  }
 }
 </script>
 

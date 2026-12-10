@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
-type Quantity = { value: string; unit: string };
+import { ref } from 'vue'
+type Quantity = { value: string; unit: string }
 
-const length = defineModel<Quantity | null>("length", { default: () => ({ value: "1.25", unit: "metre" }) });
+const length = defineModel<Quantity | null>('length', { default: () => ({ value: '1.25', unit: 'metre' }) })
 
-const weight = defineModel<Quantity | null>("weight", { default: () => ({ value: "0.65", unit: "kilogram" }) });
+const weight = defineModel<Quantity | null>('weight', { default: () => ({ value: '0.65', unit: 'kilogram' }) })
 
-const lengthUnit = ref("metre");
-const weightUnit = ref("kilogram");
+const lengthUnit = ref('metre')
+const weightUnit = ref('kilogram')
 </script>
 
 <template>

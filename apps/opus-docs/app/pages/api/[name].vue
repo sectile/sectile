@@ -1,61 +1,61 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { docsTopicPages } from "~/data/docs-navigation";
-import { publicApiDeclaration, publicApiPath, publicApiSlug, resolveApiTypes } from "~/data/public-api";
-import { items } from "#build/docs-public-api.js";
-import { load } from "#build/docs-public-api-load.js";
-import { types } from "#build/docs-public-api-types.js";
+import { computed } from 'vue'
+import { docsTopicPages } from '~/data/docs-navigation'
+import { publicApiDeclaration, publicApiPath, publicApiSlug, resolveApiTypes } from '~/data/public-api'
+import { items } from '#build/docs-public-api.js'
+import { load } from '#build/docs-public-api-load.js'
+import { types } from '#build/docs-public-api-types.js'
 
 definePageMeta({
   key: route => route.path,
   validate: route => items.some(item => item.slug === route.params.name),
-});
+})
 
-const route = useRoute();
-const item = items.find(item => item.slug === route.params.name)!;
+const route = useRoute()
+const item = items.find(item => item.slug === route.params.name)!
 const { data: detail } = await useAsyncData(`docs-api:${item.slug}`, async () => {
-  const [detail, { withMemberExampleLinks }] = await Promise.all([load(item.slug, item.name), import("~/data/api-example-links")]);
-  return detail && withMemberExampleLinks(detail);
-});
-const declaration = computed(() => publicApiDeclaration(detail.value));
+  const [detail, { withMemberExampleLinks }] = await Promise.all([load(item.slug, item.name), import('~/data/api-example-links')])
+  return detail && withMemberExampleLinks(detail)
+})
+const declaration = computed(() => publicApiDeclaration(detail.value))
 const signature = computed(() => detail.value?.signature)
-const guideTopic = docsTopicPages.find(topic => "relatedApi" in topic && topic.relatedApi.some(name => name === item.name));
-const guidePath = guideTopic?.path ?? (item.guide ? `/components/${item.guide}` : undefined);
-const guideTarget = guidePath ? { path: guidePath, hash: item.guidePart ? `#${item.guidePart}` : "" } : undefined;
-const importName = item.factory ?? item.name;
-const importCode = `import { ${item.kind === "type" ? "type " : ""}${importName} } from "@sectile/opus"`;
-const returnedComponents = items.filter(component => component.factory === item.name);
+const guideTopic = docsTopicPages.find(topic => 'relatedApi' in topic && topic.relatedApi.some(name => name === item.name))
+const guidePath = guideTopic?.path ?? (item.guide ? `/components/${item.guide}` : undefined)
+const guideTarget = guidePath ? { path: guidePath, hash: item.guidePart ? `#${item.guidePart}` : '' } : undefined
+const importName = item.factory ?? item.name
+const importCode = `import { ${item.kind === 'type' ? 'type ' : ''}${importName} } from "@sectile/opus"`
+const returnedComponents = items.filter(component => component.factory === item.name)
 const sections = computed(() => {
-  const members = detail.value?.members ?? [];
+  const members = detail.value?.members ?? []
   function withLabel(member: typeof members[number], label: string) {
-    return { member, label, example: member.exampleLink };
+    return { member, label, example: member.exampleLink }
   }
-  const models = new Set(members.filter(member => member.name.startsWith("@update:")).map(member => member.name.slice(8)));
+  const models = new Set(members.filter(member => member.name.startsWith('@update:')).map(member => member.name.slice(8)))
   const groups = [
-    { id: "models", title: "모델", matches: (name: string) => models.has(name) },
-    { id: "props", title: "속성", matches: (name: string) => !name.startsWith("#") && !name.startsWith("@") && !models.has(name) },
-    { id: "slots", title: "슬롯", matches: (name: string) => name.startsWith("#") },
-    { id: "events", title: "이벤트", matches: (name: string) => name.startsWith("@") },
-  ];
+    { id: 'models', title: '모델', matches: (name: string) => models.has(name) },
+    { id: 'props', title: '속성', matches: (name: string) => !name.startsWith('#') && !name.startsWith('@') && !models.has(name) },
+    { id: 'slots', title: '슬롯', matches: (name: string) => name.startsWith('#') },
+    { id: 'events', title: '이벤트', matches: (name: string) => name.startsWith('@') },
+  ]
   const memberGroups = groups.map(group => ({
     ...group,
     rows: members.filter(member => group.matches(member.name)).map(member => withLabel(member,
-      group.id === "models" ? member.name === "model-value" ? "v-model" : `v-model:${member.name}` : member.name)),
-  }));
+      group.id === 'models' ? member.name === 'model-value' ? 'v-model' : `v-model:${member.name}` : member.name)),
+  }))
   return [...memberGroups, {
-    id: "transitions", title: "상태 전이", rows: (detail.value?.transitions ?? []).map(member => withLabel(member, member.name)),
+    id: 'transitions', title: '상태 전이', rows: (detail.value?.transitions ?? []).map(member => withLabel(member, member.name)),
   }, {
-    id: "methods", title: "메서드", rows: (detail.value?.methods ?? []).map(member => withLabel(member, member.name)),
-  }].filter(group => group.rows.length);
-});
+    id: 'methods', title: '메서드', rows: (detail.value?.methods ?? []).map(member => withLabel(member, member.name)),
+  }].filter(group => group.rows.length)
+})
 
-const typeAncestors = [item.slug];
+const typeAncestors = [item.slug]
 const relatedTypes = computed(() => resolveApiTypes(types, [
   ...(detail.value?.relatedTypes ?? []),
   ...(detail.value?.members ?? []).flatMap(member => member.relatedTypes ?? []),
   ...(detail.value?.transitions ?? []).flatMap(member => member.relatedTypes ?? []),
   ...(detail.value?.methods ?? []).flatMap(member => member.relatedTypes ?? []),
-], typeAncestors));
+], typeAncestors))
 </script>
 
 <template>

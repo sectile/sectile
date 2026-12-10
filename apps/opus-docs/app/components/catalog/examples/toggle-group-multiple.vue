@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const items = ["굵게", "기울임", "밑줄"];
+const items = ['굵게', '기울임', '밑줄']
 </script>
 
 <template>

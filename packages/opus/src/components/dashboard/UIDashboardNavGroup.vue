@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, useId } from "vue";
-import { useDashboardSidebar } from "./dashboard-sidebar.context";
+import { computed, useId } from 'vue'
+import { useDashboardSidebar } from './dashboard-sidebar.context'
 
-defineProps<{ label?: string }>();
+defineProps<{ label?: string }>()
 
-const labelId = useId();
-const sidebar = useDashboardSidebar();
-const collapsed = computed(() => sidebar?.collapsed.value ?? false);
+const labelId = useId()
+const sidebar = useDashboardSidebar()
+const collapsed = computed(() => sidebar?.collapsed.value ?? false)
 </script>
 
 <template>

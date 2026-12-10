@@ -1,25 +1,25 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
-import { useOverlayLayoutMotion } from "./overlay-layout.motion";
-import OverlayMoveControls from "./OverlayMoveControls.vue";
-import OverlayPanelSections from "./OverlayPanelSections.vue";
-import type { OverlayMovePoint } from "./overlay-drag-position";
+import { useTemplateRef } from 'vue'
+import { useOverlayLayoutMotion } from './overlay-layout.motion'
+import OverlayMoveControls from './OverlayMoveControls.vue'
+import OverlayPanelSections from './OverlayPanelSections.vue'
+import type { OverlayMovePoint } from './overlay-drag-position'
 
 const { animateSize = false, movable = false, moveLabel, savedPosition } = defineProps<{
-  animateSize?: boolean;
-  movable?: boolean;
-  moveLabel?: string;
-  savedPosition?: OverlayMovePoint;
-}>();
+  animateSize?: boolean
+  movable?: boolean
+  moveLabel?: string
+  savedPosition?: OverlayMovePoint
+}>()
 defineSlots<{
-  default?(): unknown;
-  close?(): unknown;
-  "footer-leading"?(): unknown;
-  actions?(): unknown;
-}>();
+  default?(): unknown
+  close?(): unknown
+  'footer-leading'?(): unknown
+  actions?(): unknown
+}>()
 
-const surface = useTemplateRef<HTMLDivElement>("surface");
-const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => surface.value, { enabled: () => animateSize });
+const surface = useTemplateRef<HTMLDivElement>('surface')
+const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => surface.value, { enabled: () => animateSize })
 </script>
 
 <template>

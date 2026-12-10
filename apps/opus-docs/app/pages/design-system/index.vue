@@ -1,60 +1,60 @@
 <script setup lang="ts">
-import { PanelsTopLeft, PanelTop, SlidersHorizontal, Workflow } from "@lucide/vue"
-import { onMounted, onUnmounted, shallowRef, useTemplateRef } from "vue";
-import { styleTokens } from "@sectile/opus";
-import { docsTopics } from "~/data/docs-navigation";
+import { PanelsTopLeft, PanelTop, SlidersHorizontal, Workflow } from '@lucide/vue'
+import { onMounted, onUnmounted, shallowRef, useTemplateRef } from 'vue'
+import { styleTokens } from '@sectile/opus'
+import { docsTopics } from '~/data/docs-navigation'
 
 const systemGuides = [
-  { ...docsTopics.baseStyles, title: "브라우저 기본 스타일 확인하기", icon: PanelTop },
-  { ...docsTopics.preferences, title: "UI 환경설정 저장하기", icon: SlidersHorizontal },
+  { ...docsTopics.baseStyles, title: '브라우저 기본 스타일 확인하기', icon: PanelTop },
+  { ...docsTopics.preferences, title: 'UI 환경설정 저장하기', icon: SlidersHorizontal },
   { ...docsTopics.componentEvents, icon: Workflow },
   { ...docsTopics.sharedOverlay, icon: PanelsTopLeft },
-];
+]
 
 const colors = [
-  { label: "강조", token: "--ui-color-accent" },
-  { label: "본문", token: "--ui-color-text" },
-  { label: "보조 텍스트", token: "--ui-color-text-muted" },
-  { label: "보조 표면", token: "--ui-color-surface-muted" },
-  { label: "테두리", token: "--ui-color-border" },
-  { label: "오류", token: "--ui-color-danger" },
-];
+  { label: '강조', token: '--ui-color-accent' },
+  { label: '본문', token: '--ui-color-text' },
+  { label: '보조 텍스트', token: '--ui-color-text-muted' },
+  { label: '보조 표면', token: '--ui-color-surface-muted' },
+  { label: '테두리', token: '--ui-color-border' },
+  { label: '오류', token: '--ui-color-danger' },
+]
 
 const typeScale = [
-  { label: "본문", token: "--ui-font-size-body" },
-  { label: "작은 본문", token: "--ui-font-size-body-sm" },
-  { label: "메타데이터", token: "--ui-font-size-metadata" },
-];
+  { label: '본문', token: '--ui-font-size-body' },
+  { label: '작은 본문', token: '--ui-font-size-body-sm' },
+  { label: '메타데이터', token: '--ui-font-size-metadata' },
+]
 
-const tokenValues = shallowRef<Record<string, string>>({});
-const preview = useTemplateRef<HTMLElement>("preview");
-let reducedMotion: MediaQueryList | undefined;
-let observer: MutationObserver | undefined;
+const tokenValues = shallowRef<Record<string, string>>({})
+const preview = useTemplateRef<HTMLElement>('preview')
+let reducedMotion: MediaQueryList | undefined
+let observer: MutationObserver | undefined
 
 function readTokens() {
-  const element = preview.value;
-  if (!element) return;
-  const style = getComputedStyle(element);
+  const element = preview.value
+  if (!element) return
+  const style = getComputedStyle(element)
   tokenValues.value = Object.fromEntries(
     Object.values(styleTokens).map(({ variable }) => [variable, style.getPropertyValue(variable).trim()]),
-  );
+  )
 }
 
 onMounted(() => {
-  readTokens();
-  reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  reducedMotion.addEventListener("change", readTokens);
-  const scope = preview.value?.closest("[data-ui-theme]");
+  readTokens()
+  reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  reducedMotion.addEventListener('change', readTokens)
+  const scope = preview.value?.closest('[data-ui-theme]')
   if (scope) {
-    observer = new MutationObserver(readTokens);
-    observer.observe(scope, { attributes: true, attributeFilter: ["style"] });
+    observer = new MutationObserver(readTokens)
+    observer.observe(scope, { attributes: true, attributeFilter: ['style'] })
   }
-});
+})
 
 onUnmounted(() => {
-  reducedMotion?.removeEventListener("change", readTokens);
-  observer?.disconnect();
-});
+  reducedMotion?.removeEventListener('change', readTokens)
+  observer?.disconnect()
+})
 </script>
 
 <template>

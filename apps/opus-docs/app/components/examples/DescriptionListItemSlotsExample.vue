@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const name = ref("워크스페이스 개선");
-const channel = ref<string | null>("staging");
+const name = ref('워크스페이스 개선')
+const channel = ref<string | null>('staging')
 const channels = [
-  { value: "staging", label: "스테이징" },
-  { value: "production", label: "프로덕션" },
-];
+  { value: 'staging', label: '스테이징' },
+  { value: 'production', label: '프로덕션' },
+]
 const details = [
-  { id: "name", label: "릴리스 이름", input: true },
-  { id: "channel", label: "배포 환경", input: true },
-  { id: "status", label: "검토 상태", value: "검토 중", tone: "accent" },
-  { id: "version", label: "버전", value: "1.4.0" },
-] as const;
+  { id: 'name', label: '릴리스 이름', input: true },
+  { id: 'channel', label: '배포 환경', input: true },
+  { id: 'status', label: '검토 상태', value: '검토 중', tone: 'accent' },
+  { id: 'version', label: '버전', value: '1.4.0' },
+] as const
 </script>
 
 <template>

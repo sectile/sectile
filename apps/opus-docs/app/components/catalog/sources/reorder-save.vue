@@ -1,32 +1,32 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { ref } from 'vue'
 
-const { initialOrder = ["표지", "요약", "참고 자료"], saveOrder } = defineProps<{
-  initialOrder?: readonly string[];
-  saveOrder: (order: readonly string[]) => Promise<void>;
-}>();
-const items = ref<readonly string[]>(initialOrder);
+const { initialOrder = ['표지', '요약', '참고 자료'], saveOrder } = defineProps<{
+  initialOrder?: readonly string[]
+  saveOrder: (order: readonly string[]) => Promise<void>
+}>()
+const items = ref<readonly string[]>(initialOrder)
 
-const state = defineModel<"ready" | "saving" | "failed" | "saved">("state", { default: "ready" });
+const state = defineModel<'ready' | 'saving' | 'failed' | 'saved'>('state', { default: 'ready' })
 
-const reorderHandlers = defineComponentHandlers("SequenceReorder", {
-  async "update:items"(nextOrder) {
-    if (state.value === "saving") return;
+const reorderHandlers = defineComponentHandlers('SequenceReorder', {
+  async 'update:items'(nextOrder) {
+    if (state.value === 'saving') return
 
-    const previous = items.value;
-    items.value = nextOrder;
-    state.value = "saving";
+    const previous = items.value
+    items.value = nextOrder
+    state.value = 'saving'
 
     try {
-      await saveOrder(nextOrder);
-      state.value = "saved";
+      await saveOrder(nextOrder)
+      state.value = 'saved'
     } catch {
-      items.value = previous;
-      state.value = "failed";
+      items.value = previous
+      state.value = 'failed'
     }
   },
-});
+})
 
 </script>
 

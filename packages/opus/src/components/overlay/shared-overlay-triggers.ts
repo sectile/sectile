@@ -1,22 +1,22 @@
-import type { PopoverRootProps } from "@sectile/vue/popover"
-import { useId, type VNode } from "vue"
-import { useDelayedAction } from "../../utils/delayed-action"
-import { useSharedOverlay } from "./shared-overlay"
+import type { PopoverRootProps } from '@sectile/vue/popover'
+import { useId, type VNode } from 'vue'
+import { useDelayedAction } from '../../utils/delayed-action'
+import { useSharedOverlay } from './shared-overlay'
 
 export interface SharedOverlayPosition {
   /** Preferred side of the active trigger. */
-  side?: PopoverRootProps["side"]
+  side?: PopoverRootProps['side']
   /** Alignment along the active trigger's chosen side. */
-  align?: PopoverRootProps["align"]
+  align?: PopoverRootProps['align']
   /** Distance from the active trigger in pixels. */
   sideOffset?: number
 }
 
 export interface SharedOverlayTriggerBindings {
-  "aria-controls"?: string
-  "aria-describedby"?: string
-  "aria-expanded"?: boolean
-  "aria-haspopup"?: "dialog"
+  'aria-controls'?: string
+  'aria-describedby'?: string
+  'aria-expanded'?: boolean
+  'aria-haspopup'?: 'dialog'
   onClick?: (event: MouseEvent) => void
   onKeydown?: (event: KeyboardEvent) => void
   onPointerenter?: (event: PointerEvent) => void
@@ -34,7 +34,7 @@ export interface SharedOverlaySlots {
 }
 
 interface TriggerBindings extends SharedOverlayTriggerBindings {
-  "data-ui-overlay-group"?: string
+  'data-ui-overlay-group'?: string
   onVnodeBeforeUnmount(vnode: VNode): void
 }
 
@@ -76,7 +76,7 @@ export function useSharedOverlayTriggers(
 
   function isTriggerEvent(event: Event) {
     return event.composedPath().some(node => node instanceof HTMLElement
-      && node.getAttribute("data-ui-overlay-group") === groupID)
+      && node.getAttribute('data-ui-overlay-group') === groupID)
   }
 
   function trigger(value: string): TriggerBindings {
@@ -103,17 +103,17 @@ export function useSharedOverlayTriggers(
       }
 
       return {
-        "aria-haspopup": "dialog",
-        "aria-expanded": expanded,
-        "aria-controls": expanded ? panel()?.id : undefined,
-        "data-ui-overlay-group": groupID,
+        'aria-haspopup': 'dialog',
+        'aria-expanded': expanded,
+        'aria-controls': expanded ? panel()?.id : undefined,
+        'data-ui-overlay-group': groupID,
         onClick(event) {
           if (event.defaultPrevented) return
           if (overlay.open.value && overlay.active.value?.value === value && event.currentTarget === overlay.anchor.value) close()
           else open(event, event.detail === 0)
         },
         onKeydown(event) {
-          if (event.defaultPrevented || event.key !== "ArrowDown" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+          if (event.defaultPrevented || event.key !== 'ArrowDown' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
           event.preventDefault()
           open(event, true)
         },
@@ -122,9 +122,9 @@ export function useSharedOverlayTriggers(
     }
 
     return {
-      "aria-describedby": expanded ? panel()?.id : undefined,
+      'aria-describedby': expanded ? panel()?.id : undefined,
       onPointerenter(event) {
-        if (event.pointerType === "touch") return
+        if (event.pointerType === 'touch') return
         const element = event.currentTarget as HTMLElement
         if (element.matches(":disabled, [aria-disabled='true']")) return
         hovered = element
@@ -138,7 +138,7 @@ export function useSharedOverlayTriggers(
       onPointerdown: close,
       onFocus(event) {
         const element = event.currentTarget as HTMLElement
-        if (!element.matches(":focus-visible")) return
+        if (!element.matches(':focus-visible')) return
         cancelDelay()
         if (overlay.activate(value, element)) focused = element
       },

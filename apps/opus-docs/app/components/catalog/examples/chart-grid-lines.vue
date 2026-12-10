@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { ref, shallowRef } from "vue";
-import Example from "../sources/chart-grid-lines.vue";
+import { ref, shallowRef } from 'vue'
+import Example from '../sources/chart-grid-lines.vue'
 
-const projection = shallowRef<ExampleResult["projection"]>();
+const projection = shallowRef<ExampleResult['projection']>()
 
-type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import("#components")["UIChart"]>["$slots"]["default"]>>[0], "projection">;
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import('#components')['UIChart']>['$slots']['default']>>[0], 'projection'>
 
-const vertical = ref(true);
+const vertical = ref(true)
 
-const horizontal = ref(true);
+const horizontal = ref(true)
 
-const dense = ref(false);
+const dense = ref(false)
 
-defineOptions({ inheritAttrs: false });
+defineOptions({ inheritAttrs: false })
 </script>
 
 <template>

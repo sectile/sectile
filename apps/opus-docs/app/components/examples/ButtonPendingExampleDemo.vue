@@ -1,31 +1,31 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { onScopeDispose, ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { onScopeDispose, ref } from 'vue'
 
-const pending = ref(false);
+const pending = ref(false)
 
-const completed = defineModel<number>("completed", { default: 0 });
+const completed = defineModel<number>('completed', { default: 0 })
 
-const draft = ref("다음 주 회의 안건");
+const draft = ref('다음 주 회의 안건')
 
-const saved = defineModel<string>("saved", { default: "" });
+const saved = defineModel<string>('saved', { default: '' })
 
-let timer: ReturnType<typeof setTimeout> | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined
 
-const saveHandlers = defineComponentHandlers("Button", {
+const saveHandlers = defineComponentHandlers('Button', {
   click() {
-    const title = draft.value.trim();
-    if (!title || pending.value) return;
-    pending.value = true;
+    const title = draft.value.trim()
+    if (!title || pending.value) return
+    pending.value = true
     timer = setTimeout(() => {
-      saved.value = title;
-      completed.value++;
-      pending.value = false;
-    }, 1200);
+      saved.value = title
+      completed.value++
+      pending.value = false
+    }, 1200)
   },
-});
+})
 
-onScopeDispose(() => clearTimeout(timer));
+onScopeDispose(() => clearTimeout(timer))
 </script>
 
 <template>

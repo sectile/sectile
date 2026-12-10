@@ -1,30 +1,30 @@
 <script setup lang="ts">
-import type { VNodeChild } from "vue";
-import { defineRecipe } from "../shared/recipe-variants";
+import type { VNodeChild } from 'vue'
+import { defineRecipe } from '../shared/recipe-variants'
 
 defineProps<{
-  label: string;
-  toolsLabel?: string;
-  inspectorLabel?: string;
-  floatingControls?: boolean;
-}>();
+  label: string
+  toolsLabel?: string
+  inspectorLabel?: string
+  floatingControls?: boolean
+}>()
 
 defineSlots<{
-  header?(): VNodeChild;
-  tools?(): VNodeChild;
-  default(): VNodeChild;
-  inspector?(): VNodeChild;
-  status?(): VNodeChild;
-}>();
+  header?(): VNodeChild
+  tools?(): VNodeChild
+  default(): VNodeChild
+  inspector?(): VNodeChild
+  status?(): VNodeChild
+}>()
 
 const workspaceRecipe = defineRecipe({
-  slots: { root: { class: "ui-workspace" }, body: { class: "ui-workspace__body" } },
+  slots: { root: { class: 'ui-workspace' }, body: { class: 'ui-workspace__body' } },
   variants: {
-    tools: { visible: { body: { "data-tools": "visible" } } },
-    inspector: { visible: { body: { "data-inspector": "visible" } } },
-    controls: { floating: { root: { "data-floating-controls": "" } } },
+    tools: { visible: { body: { 'data-tools': 'visible' } } },
+    inspector: { visible: { body: { 'data-inspector': 'visible' } } },
+    controls: { floating: { root: { 'data-floating-controls': '' } } },
   },
-});
+})
 </script>
 
 <template>

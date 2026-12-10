@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/slider-format.vue";
+import { ref } from 'vue'
+import Example from '../sources/slider-format.vue'
 
-const value = ref("40");
+const value = ref('40')
 </script>
 
 <template>

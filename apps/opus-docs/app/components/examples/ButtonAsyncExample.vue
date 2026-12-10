@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { onScopeDispose } from "vue";
-import ButtonAsyncSource from "./ButtonAsyncSource.vue";
-import source from "./ButtonAsyncSource.vue?example-code&raw";
+import { onScopeDispose } from 'vue'
+import ButtonAsyncSource from './ButtonAsyncSource.vue'
+import source from './ButtonAsyncSource.vue?example-code&raw'
 
-let firstAttempt = true;
-let timer: ReturnType<typeof setTimeout> | undefined;
-onScopeDispose(() => clearTimeout(timer));
+let firstAttempt = true
+let timer: ReturnType<typeof setTimeout> | undefined
+onScopeDispose(() => clearTimeout(timer))
 
 function saveDraft() {
   return new Promise<void>((resolve, reject) => {
     timer = setTimeout(() => {
       if (firstAttempt) {
-        firstAttempt = false;
-        reject(new Error("저장에 실패했습니다."));
-        return;
+        firstAttempt = false
+        reject(new Error('저장에 실패했습니다.'))
+        return
       }
-      resolve();
-    }, 1500);
-  });
+      resolve()
+    }, 1500)
+  })
 }
 </script>
 

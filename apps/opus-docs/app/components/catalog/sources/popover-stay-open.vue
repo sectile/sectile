@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const dismissible = defineModel<boolean>("dismissible", { default: false });
+const dismissible = defineModel<boolean>('dismissible', { default: false })
 </script>
 
 <template>

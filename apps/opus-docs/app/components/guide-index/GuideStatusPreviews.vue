@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import GuidePreviewExamples from "./GuidePreviewExamples.vue";
+import GuidePreviewExamples from './GuidePreviewExamples.vue'
 
-defineProps<{ slug: string }>();
+defineProps<{ slug: string }>()
 
 const progressExamples = [
-  { label: "파일 전송", value: 64, status: "64%" },
-  { label: "접근성 검사", value: 100, status: "완료" },
-  { label: "검색 색인", value: null, status: "계산 중" },
-];
+  { label: '파일 전송', value: 64, status: '64%' },
+  { label: '접근성 검사', value: 100, status: '완료' },
+  { label: '검색 색인', value: null, status: '계산 중' },
+]
 </script>
 
 <template>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { defineTheme } from "@sectile/opus";
+import { defineTheme } from '@sectile/opus'
 
-const mint = defineTheme({ tokens: { "color-accent": "#195a45", "color-on-accent": "#fff", "color-surface": "#eefbf6" } });
+const mint = defineTheme({ tokens: { 'color-accent': '#195a45', 'color-on-accent': '#fff', 'color-surface': '#eefbf6' } })
 
-const violet = defineTheme({ tokens: { "color-accent": "#553390", "color-on-accent": "#fff", "color-surface": "#f8f2ff" } });
+const violet = defineTheme({ tokens: { 'color-accent': '#553390', 'color-on-accent': '#fff', 'color-surface': '#f8f2ff' } })
 </script>
 
 <template>

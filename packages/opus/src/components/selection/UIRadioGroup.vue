@@ -1,54 +1,54 @@
 <script setup lang="ts">
-import { RadioGroupItem, RadioGroupRoot, type RadioGroupItemSlotProps } from "@sectile/vue/radio-group";
-import { provideFormControlReset } from "@sectile/vue/form-boundary";
-import { computed, useId } from "vue";
-import { useControlValue } from "../shared/control-model"
-import { definedControlAttrs, useInputState, type FormControlProps } from "../shared/control.attributes";
-import { useSelectionOptions, type SelectionOption } from "./selection-options";
-import UIItemIcon from "../shared/UIItemIcon.vue";
-import { choiceRecipe, type ControlSize } from "../shared/control.style";
+import { RadioGroupItem, RadioGroupRoot, type RadioGroupItemSlotProps } from '@sectile/vue/radio-group'
+import { provideFormControlReset } from '@sectile/vue/form-boundary'
+import { computed, useId } from 'vue'
+import { useControlValue } from '../shared/control-model'
+import { definedControlAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
+import { useSelectionOptions, type SelectionOption } from './selection-options'
+import UIItemIcon from '../shared/UIItemIcon.vue'
+import { choiceRecipe, type ControlSize } from '../shared/control.style'
 
 export interface RadioGroupOption extends SelectionOption {}
 
-defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
+defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'labelledby' })
 
 const {
   label,
   options,
   size,
-  variant = "plain",
-  orientation = "vertical",
+  variant = 'plain',
+  orientation = 'vertical',
   disabled = undefined,
   readonly = undefined,
   required = undefined,
   ...controlProps
 } = defineProps<FormControlProps & {
-  label?: string;
-  options: readonly RadioGroupOption[];
-  size?: ControlSize;
-  variant?: "plain" | "card";
-  orientation?: "horizontal" | "vertical";
-  modelValue?: string;
-  defaultValue?: string;
-  disabled?: boolean;
-  readonly?: boolean;
-}>();
+  label?: string
+  options: readonly RadioGroupOption[]
+  size?: ControlSize
+  variant?: 'plain' | 'card'
+  orientation?: 'horizontal' | 'vertical'
+  modelValue?: string
+  defaultValue?: string
+  disabled?: boolean
+  readonly?: boolean
+}>()
 
-const emit = defineEmits<{ "update:modelValue": [value: string] }>();
+const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 defineSlots<{
-  label?(): unknown;
-  optionLabel?(state: RadioGroupItemSlotProps & { option: RadioGroupOption }): unknown;
-}>();
-const id = useId();
-const recipe = computed(() => choiceRecipe({ appearance: variant, size }));
-const state = useInputState({ get disabled() { return disabled; }, get readonly() { return readonly; }, get required() { return required; } });
-const { values, disabledValues } = useSelectionOptions(() => options);
+  label?(): unknown
+  optionLabel?(state: RadioGroupItemSlotProps & { option: RadioGroupOption }): unknown
+}>()
+const id = useId()
+const recipe = computed(() => choiceRecipe({ appearance: variant, size }))
+const state = useInputState({ get disabled() { return disabled }, get readonly() { return readonly }, get required() { return required } })
+const { values, disabledValues } = useSelectionOptions(() => options)
 const selection = useControlValue(
   () => controlProps.modelValue,
-  controlProps.defaultValue ?? "",
-  value => emit("update:modelValue", value),
-);
-provideFormControlReset(selection.reset);
+  controlProps.defaultValue ?? '',
+  value => emit('update:modelValue', value),
+)
+provideFormControlReset(selection.reset)
 </script>
 
 <template>

@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { createChartData } from "@sectile/opus";
+import { createChartData } from '@sectile/opus'
 
-const chart = createChartData("bar", {
+const chart = createChartData('bar', {
   data: [
-    { id: "apr", month: "4월", online: 24, retail: 14, partner: 9 },
-    { id: "may", month: "5월", online: 22, retail: 19, partner: 17 },
-    { id: "jun", month: "6월", online: 40, retail: 17, partner: 28 },
-    { id: "jul", month: "7월", online: 31, retail: 48, partner: 20 },
+    { id: 'apr', month: '4월', online: 24, retail: 14, partner: 9 },
+    { id: 'may', month: '5월', online: 22, retail: 19, partner: 17 },
+    { id: 'jun', month: '6월', online: 40, retail: 17, partner: 28 },
+    { id: 'jul', month: '7월', online: 31, retail: 48, partner: 20 },
   ],
-  category: "month",
+  category: 'month',
   series: [
-    { field: "online", label: "온라인" },
-    { field: "retail", label: "매장" },
-    { field: "partner", label: "제휴" },
+    { field: 'online', label: '온라인' },
+    { field: 'retail', label: '매장' },
+    { field: 'partner', label: '제휴' },
   ],
-});
+})
 </script>
 
 <template>

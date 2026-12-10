@@ -1,70 +1,70 @@
 <script setup lang="ts" generic="ID extends string = string, Receipt = unknown">
-import { useFileUploadGroup, type FileUploadAdapter, type FileUploadItem } from "@sectile/vue/form/file-upload";
-import { computed, toRef } from "vue";
-import { createTransitionReporter, type TransitionHandler } from "../../component-transitions";
-import UIButton from "../button/UIButton.vue";
-import { useInputState } from "../shared/control.attributes";
-import type { ControlSize } from "../shared/control.style";
-import FileUploadQueueRow from "./FileUploadQueueRow.vue";
-import { useActionBinding } from "../headless/action-binding";
-import type { FileUploadQueueItemStatusTransitionContext } from "./file-upload.events";
+import { useFileUploadGroup, type FileUploadAdapter, type FileUploadItem } from '@sectile/vue/form/file-upload'
+import { computed, toRef } from 'vue'
+import { createTransitionReporter, type TransitionHandler } from '../../component-transitions'
+import UIButton from '../button/UIButton.vue'
+import { useInputState } from '../shared/control.attributes'
+import type { ControlSize } from '../shared/control.style'
+import FileUploadQueueRow from './FileUploadQueueRow.vue'
+import { useActionBinding } from '../headless/action-binding'
+import type { FileUploadQueueItemStatusTransitionContext } from './file-upload.events'
 
-type Transitions = { itemStatus: FileUploadQueueItemStatusTransitionContext<ID, Receipt> };
+type Transitions = { itemStatus: FileUploadQueueItemStatusTransitionContext<ID, Receipt> }
 const props = withDefaults(defineProps<{
-  items: readonly FileUploadItem<ID, File>[];
-  adapter: FileUploadAdapter<File, Receipt>;
-  concurrency?: number;
-  size?: ControlSize;
-  label?: string;
-  disabled?: boolean;
-  readonly?: boolean;
-  transition?: TransitionHandler<Transitions>;
-}>(), { label: "파일 전송 대기열", disabled: undefined, readonly: undefined });
+  items: readonly FileUploadItem<ID, File>[]
+  adapter: FileUploadAdapter<File, Receipt>
+  concurrency?: number
+  size?: ControlSize
+  label?: string
+  disabled?: boolean
+  readonly?: boolean
+  transition?: TransitionHandler<Transitions>
+}>(), { label: '파일 전송 대기열', disabled: undefined, readonly: undefined })
 
-const report = createTransitionReporter<Transitions>(() => props.transition);
+const report = createTransitionReporter<Transitions>(() => props.transition)
 
-const { disabled, readonly, editable, attrs: stateAttrs } = useInputState(props);
-const queue = useFileUploadGroup({ items: toRef(props, "items"), adapter: toRef(props, "adapter"), concurrency: () => props.concurrency ?? 3 });
-const { snapshot, ready, error, useItem } = queue;
-const busy = computed(() => Boolean(snapshot.value?.state.active || snapshot.value?.state.pending));
-const canStart = computed(() => editable.value && ready.value && !error.value);
-const completed = computed(() => snapshot.value?.state.counts.succeeded ?? 0);
-const allComplete = computed(() => props.items.length > 0 && completed.value === props.items.length);
+const { disabled, readonly, editable, attrs: stateAttrs } = useInputState(props)
+const queue = useFileUploadGroup({ items: toRef(props, 'items'), adapter: toRef(props, 'adapter'), concurrency: () => props.concurrency ?? 3 })
+const { snapshot, ready, error, useItem } = queue
+const busy = computed(() => Boolean(snapshot.value?.state.active || snapshot.value?.state.pending))
+const canStart = computed(() => editable.value && ready.value && !error.value)
+const completed = computed(() => snapshot.value?.state.counts.succeeded ?? 0)
+const allComplete = computed(() => props.items.length > 0 && completed.value === props.items.length)
 
 function start(ids?: readonly ID[]) {
-  return canStart.value ? queue.start(ids) : undefined;
+  return canStart.value ? queue.start(ids) : undefined
 }
 
 function cancel(ids?: readonly ID[]) {
-  return editable.value && ready.value ? queue.cancel(ids) : undefined;
+  return editable.value && ready.value ? queue.cancel(ids) : undefined
 }
 
 function reset() {
-  return canStart.value && !busy.value ? queue.reset() : undefined;
+  return canStart.value && !busy.value ? queue.reset() : undefined
 }
 
 const startAction = useActionBinding({
   pending: busy,
   canInvoke: () => canStart.value && !busy.value && props.items.length > 0,
-  invoke: () => { start(); },
-});
+  invoke: () => { start() },
+})
 const cancelAction = useActionBinding({
   pending: false,
   canInvoke: () => editable.value && ready.value && busy.value,
-  invoke: () => { cancel(); },
-});
+  invoke: () => { cancel() },
+})
 
 function itemStatusChange(...changes: FileUploadQueueItemStatusTransitionContext<ID, Receipt>[]) {
-  report(...changes.map(context => ({ name: "itemStatus" as const, ...context })));
+  report(...changes.map(context => ({ name: 'itemStatus' as const, ...context })))
 }
 
 defineExpose<{
-  start: typeof start;
-  cancel: typeof cancel;
-  reset: typeof reset;
-  snapshot: typeof snapshot;
-  getItem: typeof queue.getItem;
-}>({ start, cancel, reset, snapshot, getItem: queue.getItem });
+  start: typeof start
+  cancel: typeof cancel
+  reset: typeof reset
+  snapshot: typeof snapshot
+  getItem: typeof queue.getItem
+}>({ start, cancel, reset, snapshot, getItem: queue.getItem })
 </script>
 
 <template>

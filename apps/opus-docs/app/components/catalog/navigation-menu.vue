@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import type { NavigationMenuEntry } from "@sectile/opus"
+import type { NavigationMenuEntry } from '@sectile/opus'
 
 const items: readonly NavigationMenuEntry[] = [
-  { id: "install", label: "설치하기", to: "/installation" },
+  { id: 'install', label: '설치하기', to: '/installation' },
   {
-    id: "components",
-    label: "컴포넌트",
+    id: 'components',
+    label: '컴포넌트',
     children: [
-      { id: "button", label: "Button", to: "/components/button" },
-      { id: "input", label: "Input", to: "/components/input" },
+      { id: 'button', label: 'Button', to: '/components/button' },
+      { id: 'input', label: 'Input', to: '/components/input' },
     ],
   },
-  { id: "api", label: "API 레퍼런스", to: "/api" },
+  { id: 'api', label: 'API 레퍼런스', to: '/api' },
 ]
 </script>
 

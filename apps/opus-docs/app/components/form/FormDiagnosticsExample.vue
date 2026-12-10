@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { FormCompositionDiagnostic } from "@sectile/opus";
-import { ref, shallowRef } from "vue";
+import type { FormCompositionDiagnostic } from '@sectile/opus'
+import { ref, shallowRef } from 'vue'
 
-const connected = ref(true);
-const diagnostics = shallowRef<readonly FormCompositionDiagnostic[]>([]);
+const connected = ref(true)
+const diagnostics = shallowRef<readonly FormCompositionDiagnostic[]>([])
 </script>
 
 <template>

@@ -1,57 +1,57 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { MessageSquare } from "@lucide/vue";
-import { computed, onBeforeUnmount, ref, useId } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { MessageSquare } from '@lucide/vue'
+import { computed, onBeforeUnmount, ref, useId } from 'vue'
 
-const prefix = useId();
+const prefix = useId()
 
 const comments = ref([
-  { id: "mobile", title: "모바일 확인", time: "15:40", message: "모바일에서 결제를 완료했습니다." },
-  { id: "alerts", title: "알림 확인", time: "15:22", message: "오류 알림이 정상적으로 도착했습니다." },
-  { id: "rollout", title: "테스트 시작", time: "15:06", message: "검토 환경에 변경 사항을 적용했습니다." },
-]);
+  { id: 'mobile', title: '모바일 확인', time: '15:40', message: '모바일에서 결제를 완료했습니다.' },
+  { id: 'alerts', title: '알림 확인', time: '15:22', message: '오류 알림이 정상적으로 도착했습니다.' },
+  { id: 'rollout', title: '테스트 시작', time: '15:06', message: '검토 환경에 변경 사항을 적용했습니다.' },
+])
 
-const incoming = { id: "confirmed", title: "최종 확인", time: "15:48", message: "테스트를 모두 마쳤습니다." };
+const incoming = { id: 'confirmed', title: '최종 확인', time: '15:48', message: '테스트를 모두 마쳤습니다.' }
 
-const items = computed(() => comments.value.map(({ id }) => id));
+const items = computed(() => comments.value.map(({ id }) => id))
 
-const getPosition = (id: string) => items.value.indexOf(id) + 1;
+const getPosition = (id: string) => items.value.indexOf(id) + 1
 
-const revision = ref(0);
+const revision = ref(0)
 
-const requestGeneration = ref<number>();
+const requestGeneration = ref<number>()
 
-const receiving = ref(false);
+const receiving = ref(false)
 
-const received = ref(false);
+const received = ref(false)
 
-const status = defineModel<string>("status", { default: "" });
+const status = defineModel<string>('status', { default: '' })
 
-let timer: ReturnType<typeof setTimeout> | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined
 
-const simulateIncomingCommentHandlers = defineComponentHandlers("Button", {
+const simulateIncomingCommentHandlers = defineComponentHandlers('Button', {
   click() {
-    receiving.value = true;
-    status.value = "새 댓글이 도착할 예정입니다.";
+    receiving.value = true
+    status.value = '새 댓글이 도착할 예정입니다.'
     timer = setTimeout(() => {
-      comments.value = [incoming, ...comments.value];
-      requestGeneration.value = undefined;
-      revision.value++;
-      receiving.value = false;
-      received.value = true;
-      status.value = "새 댓글 1개가 맨 위에 추가됐습니다.";
-    }, 3000);
+      comments.value = [incoming, ...comments.value]
+      requestGeneration.value = undefined
+      revision.value++
+      receiving.value = false
+      received.value = true
+      status.value = '새 댓글 1개가 맨 위에 추가됐습니다.'
+    }, 3000)
   },
-});
+})
 
-const feedHandlers = defineComponentHandlers("Feed", {
-  "windowRequest"({ detail: { revision: fromRevision, requestGeneration: generation } }) {
-    requestGeneration.value = generation;
-    revision.value = fromRevision + 1;
+const feedHandlers = defineComponentHandlers('Feed', {
+  'windowRequest'({ detail: { revision: fromRevision, requestGeneration: generation } }) {
+    requestGeneration.value = generation
+    revision.value = fromRevision + 1
   },
-});
+})
 
-onBeforeUnmount(() => clearTimeout(timer));
+onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>

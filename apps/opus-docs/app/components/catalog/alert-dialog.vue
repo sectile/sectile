@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./sources/alert-dialog.vue";
+import { ref } from 'vue'
+import Example from './sources/alert-dialog.vue'
 
-const count = ref(0);
+const count = ref(0)
 </script>
 
 <template>

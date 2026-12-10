@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { environments } from "./sources/listbox.vue";
+import { ref } from 'vue'
+import Example, { environments } from './sources/listbox.vue'
 
-const selected = ref("production");
+const selected = ref('production')
 </script>
 
 <template>

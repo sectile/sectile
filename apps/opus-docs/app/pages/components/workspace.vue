@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import LayoutExampleGallery from "~/components/examples/LayoutExampleGallery.vue";
-import sources from "~/components/examples/WorkspaceExample.vue?example-files&raw";
-import propertySource from "~/components/examples/WorkspacePropertyExample.vue?example-code&raw";
-import { layoutExampleById } from "~/data/layout-examples";
+import LayoutExampleGallery from '~/components/examples/LayoutExampleGallery.vue'
+import sources from '~/components/examples/WorkspaceExample.vue?example-files&raw'
+import propertySource from '~/components/examples/WorkspacePropertyExample.vue?example-code&raw'
+import { layoutExampleById } from '~/data/layout-examples'
 
 definePageMeta({
-  title: "Workspace",
-  description: "도구, 작업 영역, 속성 패널을 하나의 레이아웃에 배치합니다.",
+  title: 'Workspace',
+  description: '도구, 작업 영역, 속성 패널을 하나의 레이아웃에 배치합니다.',
   visualStates: false,
-});
+})
 
-const propertyExample = layoutExampleById.get("workspace-property")!;
-const workspaceExample = layoutExampleById.get("workspace-example")!;
+const propertyExample = layoutExampleById.get('workspace-property')!
+const workspaceExample = layoutExampleById.get('workspace-example')!
 </script>
 
 <template>

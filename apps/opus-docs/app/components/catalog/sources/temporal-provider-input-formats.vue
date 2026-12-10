@@ -1,28 +1,28 @@
 <script setup lang="ts">
-import { defineFormHandlers, type DateTimeValue, type TemporalInputFormats } from "@sectile/opus";
-import { ref } from "vue";
+import { defineFormHandlers, type DateTimeValue, type TemporalInputFormats } from '@sectile/opus'
+import { ref } from 'vue'
 
 const inputFormats: TemporalInputFormats = {
-  date: { order: ["day", "month", "year"], separator: "/" },
-  time: { hourCycle: "h12", separator: ".", dayPeriods: ["오전", "오후"] },
-  dateTime: { order: ["time", "date"], separator: ", " },
-};
+  date: { order: ['day', 'month', 'year'], separator: '/' },
+  time: { hourCycle: 'h12', separator: '.', dayPeriods: ['오전', '오후'] },
+  dateTime: { order: ['time', 'date'], separator: ', ' },
+}
 
-const custom = defineModel<boolean>("custom", { default: true });
+const custom = defineModel<boolean>('custom', { default: true })
 
-const date = ref({ year: 2026, month: 8, day: 22 });
+const date = ref({ year: 2026, month: 8, day: 22 })
 
-const time = ref({ hour: 17, minute: 30, second: 0, millisecond: 0 });
+const time = ref({ hour: 17, minute: 30, second: 0, millisecond: 0 })
 
-const appointment = ref<DateTimeValue | null>({ date: date.value, time: time.value });
+const appointment = ref<DateTimeValue | null>({ date: date.value, time: time.value })
 
-const submitted = defineModel<string>("submitted", { default: "" });
+const submitted = defineModel<string>('submitted', { default: '' })
 
 const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
-    submitted.value = JSON.stringify(values);
+    submitted.value = JSON.stringify(values)
   },
-});
+})
 </script>
 
 <template>

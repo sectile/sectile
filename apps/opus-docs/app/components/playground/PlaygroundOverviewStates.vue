@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref } from 'vue'
 
-const normal = ref("");
-const requiredText = ref("");
-const hasError = computed(() => requiredText.value.trim() === "");
+const normal = ref('')
+const requiredText = ref('')
+const hasError = computed(() => requiredText.value.trim() === '')
 const statuses = [
-  { value: "planned", label: "예정" },
-  { value: "active", label: "진행 중" },
-  { value: "complete", label: "완료" },
-];
+  { value: 'planned', label: '예정' },
+  { value: 'active', label: '진행 중' },
+  { value: 'complete', label: '완료' },
+]
 
-const readonlyText = ref("이름");
-const disabledText = ref("이름");
-const selected = ref<string | null>("active");
+const readonlyText = ref('이름')
+const disabledText = ref('이름')
+const selected = ref<string | null>('active')
 </script>
 
 <template>

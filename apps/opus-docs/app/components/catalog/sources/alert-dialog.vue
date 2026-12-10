@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { CircleAlert } from "@lucide/vue";
+import { CircleAlert } from '@lucide/vue'
 
-const count = defineModel<number>("count", { default: 0 });
+const count = defineModel<number>('count', { default: 0 })
 
 function accept(close: () => void) {
-  count.value++;
-  close();
+  count.value++
+  close()
 }
 </script>
 

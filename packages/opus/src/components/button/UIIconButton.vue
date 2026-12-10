@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import type { Component } from "vue";
-import UIButton, { type UIButtonProps } from "./UIButton.vue";
+import type { Component } from 'vue'
+import UIButton, { type UIButtonProps } from './UIButton.vue'
 
-export interface UIIconButtonProps extends Omit<UIButtonProps, "block" | "trailingIcon" | "label" | "icon"> {
-  label: string;
-  icon: Component;
-  shape?: "square" | "circle";
+export interface UIIconButtonProps extends Omit<UIButtonProps, 'block' | 'trailingIcon' | 'label' | 'icon'> {
+  label: string
+  icon: Component
+  shape?: 'square' | 'circle'
 }
 
-const { shape = "square", prefetch = undefined, noPrefetch = undefined, ...button } = defineProps<UIIconButtonProps>();
-const emit = defineEmits<{ click: [event: MouseEvent] }>();
+const { shape = 'square', prefetch = undefined, noPrefetch = undefined, ...button } = defineProps<UIIconButtonProps>()
+const emit = defineEmits<{ click: [event: MouseEvent] }>()
 </script>
 
 <template>

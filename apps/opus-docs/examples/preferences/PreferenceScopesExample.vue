@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { providePreferences, type PreferenceStorageOption } from "@sectile/opus";
-import WorkspaceGridPreference from "./compositions/WorkspaceGridPreference.vue"
+import { providePreferences, type PreferenceStorageOption } from '@sectile/opus'
+import WorkspaceGridPreference from './compositions/WorkspaceGridPreference.vue'
 
-const { storage = "local" } = defineProps<{ storage?: PreferenceStorageOption }>()
-const namespace = "editor"
+const { storage = 'local' } = defineProps<{ storage?: PreferenceStorageOption }>()
+const namespace = 'editor'
 providePreferences({ namespace, storage })
 </script>
 

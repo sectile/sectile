@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/slider-step.vue";
+import { ref } from 'vue'
+import Example from '../sources/slider-step.vue'
 
-const volume = ref("50");
+const volume = ref('50')
 </script>
 
 <template>

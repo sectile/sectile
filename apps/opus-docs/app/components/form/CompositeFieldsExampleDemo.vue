@@ -1,26 +1,26 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
+import { defineFormHandlers } from '@sectile/opus'
 
-const teams = [{ id: "design", parentID: null, label: "디자인" }];
+const teams = [{ id: 'design', parentID: null, label: '디자인' }]
 
-const channels = [{ value: "email", label: "이메일" }, { value: "chat", label: "채팅" }];
+const channels = [{ value: 'email', label: '이메일' }, { value: 'chat', label: '채팅' }]
 
-const periods = [{ value: "am", label: "오전" }, { value: "pm", label: "오후" }];
+const periods = [{ value: 'am', label: '오전' }, { value: 'pm', label: '오후' }]
 
-const date = { year: 2026, month: 8, day: 22 };
+const date = { year: 2026, month: 8, day: 22 }
 
-const submitted = defineModel<string>("submitted", { default: "" });
+const submitted = defineModel<string>('submitted', { default: '' })
 
 const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
-    submitted.value = JSON.stringify(values);
+    submitted.value = JSON.stringify(values)
   },
   events: {
     reset() {
-      submitted.value = "";
+      submitted.value = ''
     },
   },
-});
+})
 </script>
 
 <template>

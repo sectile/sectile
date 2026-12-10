@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown } from "@lucide/vue";
+import { ChevronDown } from '@lucide/vue'
 </script>
 
 <template>

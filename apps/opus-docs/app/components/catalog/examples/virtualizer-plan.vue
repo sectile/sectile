@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy, useVirtualizer } from "@sectile/opus";
-import { computed, shallowRef } from "vue";
+import { createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy, useVirtualizer } from '@sectile/opus'
+import { computed, shallowRef } from 'vue'
 
-const count = 30;
+const count = 30
 const ids = Array.from({ length: count * count }, (_, index) =>
   `${Math.floor(index / count) + 1}행 ${index % count + 1}열`,
-);
+)
 const state = shallowRef(createDenseTrackGridLayout({
-  rows: createUniformExtentIndex(count, { kind: "exact", value: 36 }),
-  columns: createUniformExtentIndex(count, { kind: "exact", value: 96 }),
+  rows: createUniformExtentIndex(count, { kind: 'exact', value: 36 }),
+  columns: createUniformExtentIndex(count, { kind: 'exact', value: 96 }),
   ids,
-}));
-const scrollport = shallowRef<HTMLElement | null>(null);
-const surface = shallowRef<HTMLElement | null>(null);
-const { plan } = useVirtualizer({ state, strategy: trackGridLayoutStrategy, scrollport, surface });
-const visibleCount = computed(() => plan.value?.placements.filter(item => item.visible).length ?? 0);
-const firstVisible = computed(() => plan.value?.placements.find(item => item.visible)?.id);
+}))
+const scrollport = shallowRef<HTMLElement | null>(null)
+const surface = shallowRef<HTMLElement | null>(null)
+const { plan } = useVirtualizer({ state, strategy: trackGridLayoutStrategy, scrollport, surface })
+const visibleCount = computed(() => plan.value?.placements.filter(item => item.visible).length ?? 0)
+const firstVisible = computed(() => plan.value?.placements.find(item => item.visible)?.id)
 </script>
 
 <template>

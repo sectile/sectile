@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const progress = ref(25);
+const progress = ref(25)
 </script>
 
 <template>

@@ -10,25 +10,25 @@ import {
   WorkspaceInspector as UIWorkspaceInspector,
   WorkspaceStage as UIWorkspaceStage,
   WorkspaceToolRail as UIWorkspaceToolRail,
-} from "@sectile/opus";
-import { Eye, Frame, Hand, Minus, MousePointer2, Plus, Redo2, Ruler, SlidersHorizontal, Undo2 } from "@lucide/vue";
-import { computed, ref, useTemplateRef, watch } from "vue";
-import WorkspaceCanvas from "../examples/compositions/WorkspaceCanvas.vue";
-import type { PosterContent, PosterElement } from "./poster-studio-data";
-import StudioArtwork from "./StudioArtwork.vue";
-import StudioProperties from "./StudioProperties.vue";
+} from '@sectile/opus'
+import { Eye, Frame, Hand, Minus, MousePointer2, Plus, Redo2, Ruler, SlidersHorizontal, Undo2 } from '@lucide/vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import WorkspaceCanvas from '../examples/compositions/WorkspaceCanvas.vue'
+import type { PosterContent, PosterElement } from './poster-studio-data'
+import StudioArtwork from './StudioArtwork.vue'
+import StudioProperties from './StudioProperties.vue'
 
-const artworkHandlers = defineComponentHandlers(StudioArtwork, { select: selectElement });
+const artworkHandlers = defineComponentHandlers(StudioArtwork, { select: selectElement })
 const propertyHandlers = defineComponentHandlers(StudioProperties, {
   text: editText,
   palette: editPalette,
   commit: commitEdit,
-});
+})
 
 const formats = {
-  print: { id: "print", label: "A4 포스터", width: 210, height: 297, unit: "mm", pixelsPerUnit: 1.5, step: 5 },
-  social: { id: "social", label: "소셜 홍보", width: 1080, height: 1080, unit: "px", pixelsPerUnit: 0.34, step: 25 },
-} as const;
+  print: { id: 'print', label: 'A4 포스터', width: 210, height: 297, unit: 'mm', pixelsPerUnit: 1.5, step: 5 },
+  social: { id: 'social', label: '소셜 홍보', width: 1080, height: 1080, unit: 'px', pixelsPerUnit: 0.34, step: 25 },
+} as const
 
 function createDesign(format: keyof typeof formats, content: PosterContent) {
   return {
@@ -37,60 +37,60 @@ function createDesign(format: keyof typeof formats, content: PosterContent) {
     selectedElement: null as PosterElement | null,
     undo: [] as PosterContent[],
     redo: [] as PosterContent[],
-  };
+  }
 }
 
 const designs = ref([
-  createDesign("print", { title: "밤의 정원", subtitle: "피아노와 현악기를 위한 겨울 실내 공연", palette: "midnight" }),
-  createDesign("social", { title: "밤의 정원", subtitle: "12월 12일, 모루 아트홀에서 만나요.", palette: "apricot" }),
-]);
-const tabItems = designs.value.map(({ id, label }) => ({ value: id, label }));
-const selected = ref("print");
-const toolItems = ["select", "pan", "fit"];
-const tool = ref<"select" | "pan">("select");
-const showRulers = ref(true);
-const active = computed(() => designs.value.find(item => item.id === selected.value) ?? designs.value[0]!);
-const zoom = computed(() => active.value.view?.zoom ?? 100);
-const zoomLimits = { min: 20, max: 180 };
-const canvasView = useTemplateRef<InstanceType<typeof WorkspaceCanvas>>("canvasView");
-let editing: PosterElement | null = null;
+  createDesign('print', { title: '밤의 정원', subtitle: '피아노와 현악기를 위한 겨울 실내 공연', palette: 'midnight' }),
+  createDesign('social', { title: '밤의 정원', subtitle: '12월 12일, 모루 아트홀에서 만나요.', palette: 'apricot' }),
+])
+const tabItems = designs.value.map(({ id, label }) => ({ value: id, label }))
+const selected = ref('print')
+const toolItems = ['select', 'pan', 'fit']
+const tool = ref<'select' | 'pan'>('select')
+const showRulers = ref(true)
+const active = computed(() => designs.value.find(item => item.id === selected.value) ?? designs.value[0]!)
+const zoom = computed(() => active.value.view?.zoom ?? 100)
+const zoomLimits = { min: 20, max: 180 }
+const canvasView = useTemplateRef<InstanceType<typeof WorkspaceCanvas>>('canvasView')
+let editing: PosterElement | null = null
 
 function commitEdit() {
-  editing = null;
+  editing = null
 }
 
-watch(selected, commitEdit, { flush: "sync" });
+watch(selected, commitEdit, { flush: 'sync' })
 
 function selectElement(element: PosterElement | null) {
-  commitEdit();
-  active.value.selectedElement = element;
+  commitEdit()
+  active.value.selectedElement = element
 }
 
 function editText(element: PosterElement, value: string) {
-  const design = active.value;
-  if (design.content[element] === value) return;
-  if (editing !== element) design.undo.push(design.content);
-  editing = element;
-  design.redo.length = 0;
-  design.content = { ...design.content, [element]: value };
+  const design = active.value
+  if (design.content[element] === value) return
+  if (editing !== element) design.undo.push(design.content)
+  editing = element
+  design.redo.length = 0
+  design.content = { ...design.content, [element]: value }
 }
 
-function editPalette(palette: PosterContent["palette"]) {
-  const design = active.value;
-  if (design.content.palette === palette) return;
-  commitEdit();
-  design.undo.push(design.content);
-  design.redo.length = 0;
-  design.content = { ...design.content, palette };
+function editPalette(palette: PosterContent['palette']) {
+  const design = active.value
+  if (design.content.palette === palette) return
+  commitEdit()
+  design.undo.push(design.content)
+  design.redo.length = 0
+  design.content = { ...design.content, palette }
 }
 
-function moveHistory(from: "undo" | "redo", to: "undo" | "redo") {
-  commitEdit();
-  const design = active.value;
-  const content = design[from].pop();
-  if (!content) return;
-  design[to].push(design.content);
-  design.content = content;
+function moveHistory(from: 'undo' | 'redo', to: 'undo' | 'redo') {
+  commitEdit()
+  const design = active.value
+  const content = design[from].pop()
+  if (!content) return
+  design[to].push(design.content)
+  design.content = content
 }
 
 </script>

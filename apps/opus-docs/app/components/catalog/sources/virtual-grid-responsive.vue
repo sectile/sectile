@@ -2,7 +2,7 @@
 const items = Array.from({ length: 1000 }, (_, index) => ({
   id: `tile-${index}`,
   title: `항목 ${index + 1}`,
-}));
+}))
 </script>
 
 <template>

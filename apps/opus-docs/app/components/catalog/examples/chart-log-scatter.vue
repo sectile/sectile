@@ -1,16 +1,16 @@
 <script setup lang="ts">
 
-const sizes = [1, 2, 4, 8, 15, 28, 60, 125, 280, 550, 1300, 2800];
+const sizes = [1, 2, 4, 8, 15, 28, 60, 125, 280, 550, 1300, 2800]
 const original = sizes.map((size, index) => ({
   id: `original-${index}`,
   size,
   time: Math.round(14 + 2.1 * size + (index * 19) % 42),
-}));
+}))
 const optimized = sizes.map((size, index) => ({
   id: `optimized-${index}`,
   size,
   time: Math.round(10 + 0.62 * size + (index * 13) % 27),
-}));
+}))
 </script>
 
 <template>

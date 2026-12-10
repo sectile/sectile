@@ -1,41 +1,41 @@
 <script setup lang="ts">
-import { Ellipsis } from "@lucide/vue";
-import { PaginationItem, PaginationRoot, type PaginationControlLabelResolver, type PaginationRootProps, type PaginationRootSlotProps } from "@sectile/vue/pagination";
-import { computed } from "vue";
-import { interactionStyleAttributes } from "../../styles/interaction.state";
-import UIButton from "../button/UIButton.vue";
-import { useLabelLanguage } from "../shared/control-labels";
-import { controlRecipe, type ControlSize } from "../shared/control.style";
-import { defineRecipe } from "../shared/recipe-variants";
-import { paginationControlLabels, UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from "./pagination.parts";
-import { vPaginationMotion } from "./pagination.motion";
+import { Ellipsis } from '@lucide/vue'
+import { PaginationItem, PaginationRoot, type PaginationControlLabelResolver, type PaginationRootProps, type PaginationRootSlotProps } from '@sectile/vue/pagination'
+import { computed } from 'vue'
+import { interactionStyleAttributes } from '../../styles/interaction.state'
+import UIButton from '../button/UIButton.vue'
+import { useLabelLanguage } from '../shared/control-labels'
+import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { defineRecipe } from '../shared/recipe-variants'
+import { paginationControlLabels, UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from './pagination.parts'
+import { vPaginationMotion } from './pagination.motion'
 
 const paginationRecipe = defineRecipe({
-  slots: { root: { class: "ui-pagination" } },
-  variants: { composition: { default: { root: { class: "ui-pagination--default" } } } },
-});
+  slots: { root: { class: 'ui-pagination' } },
+  variants: { composition: { default: { root: { class: 'ui-pagination--default' } } } },
+})
 
 const props = withDefaults(defineProps<PaginationRootProps & { size?: ControlSize }>(), {
-  size: "sm",
+  size: 'sm',
   siblingCount: 1,
   showControls: true,
   showEdges: true,
-});
-const language = useLabelLanguage("ko");
+})
+const language = useLabelLanguage('ko')
 const rootProps = computed(() => {
-  const { size: _size, ...pagination } = props;
-  const currentLanguage = language.value;
+  const { size: _size, ...pagination } = props
+  const currentLanguage = language.value
   return {
     ...pagination,
-    label: pagination.label ?? (currentLanguage === "ko" ? "페이지 탐색" : "Pagination"),
-    getPageLabel: pagination.getPageLabel ?? ((page: number) => currentLanguage === "ko" ? `${page} 페이지` : `Page ${page}`),
+    label: pagination.label ?? (currentLanguage === 'ko' ? '페이지 탐색' : 'Pagination'),
+    getPageLabel: pagination.getPageLabel ?? ((page: number) => currentLanguage === 'ko' ? `${page} 페이지` : `Page ${page}`),
     getControlLabel: pagination.getControlLabel ?? ((control: Parameters<PaginationControlLabelResolver>[0]) =>
       paginationControlLabels[control][currentLanguage]),
-  };
-});
+  }
+})
 
-defineEmits<{ "update:modelValue": [page: number]; "update:itemsPerPage": [size: number] }>();
-defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>();
+defineEmits<{ 'update:modelValue': [page: number]; 'update:itemsPerPage': [size: number] }>()
+defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
 </script>
 
 <template>

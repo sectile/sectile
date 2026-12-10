@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@sectile/opus";
-import { AlignCenter, AlignLeft, AlignRight } from "@lucide/vue";
-import { ref } from "vue";
+import { defineComponentHandlers } from '@sectile/opus'
+import { AlignCenter, AlignLeft, AlignRight } from '@lucide/vue'
+import { ref } from 'vue'
 
-const items = ["left", "center", "right"] as const;
-const activeItem = ref<string | null>("left");
-const alignment = ref<"left" | "center" | "right">("left");
-const toolbarHandlers = defineComponentHandlers("Toolbar", {
-  "invoke"({ value: id }) {
-    if (id === "left" || id === "center" || id === "right") alignment.value = id;
+const items = ['left', 'center', 'right'] as const
+const activeItem = ref<string | null>('left')
+const alignment = ref<'left' | 'center' | 'right'>('left')
+const toolbarHandlers = defineComponentHandlers('Toolbar', {
+  'invoke'({ value: id }) {
+    if (id === 'left' || id === 'center' || id === 'right') alignment.value = id
   },
-});
+})
 </script>
 
 <template>

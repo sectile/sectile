@@ -1,9 +1,9 @@
 <script setup lang="ts">
 const options = [
-  { value: "csv", label: "CSV" },
-  { value: "md", label: "Markdown" },
-  { value: "pdf", label: "PDF" },
-];
+  { value: 'csv', label: 'CSV' },
+  { value: 'md', label: 'Markdown' },
+  { value: 'pdf', label: 'PDF' },
+]
 </script>
 
 <template>

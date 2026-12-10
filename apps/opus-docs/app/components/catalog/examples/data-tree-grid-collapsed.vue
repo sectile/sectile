@@ -1,36 +1,36 @@
 <script setup lang="ts">
-import { createDataTreeGridComponents, useDataTreeGrid } from "@sectile/opus";
-import { ChevronRight } from "@lucide/vue";
+import { createDataTreeGridComponents, useDataTreeGrid } from '@sectile/opus'
+import { ChevronRight } from '@lucide/vue'
 
 const children = [
-  { kind: "leaf", id: "site", cells: { service: "웹사이트", team: "프런트엔드" } },
-  { kind: "leaf", id: "api", cells: { service: "API", team: "백엔드" } },
-] as const;
+  { kind: 'leaf', id: 'site', cells: { service: '웹사이트', team: '프런트엔드' } },
+  { kind: 'leaf', id: 'api', cells: { service: 'API', team: '백엔드' } },
+] as const
 
 const tree = useDataTreeGrid({
   source: (request) => {
-    const expanded = request.expansion.includes("platform");
+    const expanded = request.expansion.includes('platform')
     const group = {
-      kind: "group", id: "platform", parentGroupID: null, depth: 0, expanded,
-      cells: { service: "플랫폼", team: "서비스 팀" },
-    } as const;
-    const rows = expanded ? [group, ...children] : [group];
+      kind: 'group', id: 'platform', parentGroupID: null, depth: 0, expanded,
+      cells: { service: '플랫폼', team: '서비스 팀' },
+    } as const
+    const rows = expanded ? [group, ...children] : [group]
     return {
       ...request,
       rows,
       viewRevision: request.requestID,
-      matchingLeafCount: { kind: "known", value: children.length },
-      visibleRowCount: { kind: "known", value: rows.length },
+      matchingLeafCount: { kind: 'known', value: children.length },
+      visibleRowCount: { kind: 'known', value: rows.length },
       columnSchema: {
         revision: request.columnSchemaRevision,
-        columns: [{ id: "service" }, { id: "team" }],
+        columns: [{ id: 'service' }, { id: 'team' }],
         headers: [],
       },
       removedRowIDs: [],
-    };
+    }
   },
-});
-const DataTreeGrid = createDataTreeGridComponents(tree);
+})
+const DataTreeGrid = createDataTreeGridComponents(tree)
 </script>
 
 <template>

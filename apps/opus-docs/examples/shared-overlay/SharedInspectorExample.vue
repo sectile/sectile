@@ -1,42 +1,42 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useSharedOverlay } from "@sectile/opus";
-import { Frame, Type, X } from "@lucide/vue"
-import { computed, useId, useTemplateRef } from "vue"
+import { defineComponentHandlers, useSharedOverlay } from '@sectile/opus'
+import { Frame, Type, X } from '@lucide/vue'
+import { computed, useId, useTemplateRef } from 'vue'
 
 const targets = [
   {
-    label: "캔버스", side: "start", width: "min(14rem, 70%)", icon: Frame,
+    label: '캔버스', side: 'start', width: 'min(14rem, 70%)', icon: Frame,
     properties: [
-      { label: "크기", value: "1080 × 1350 px" },
-      { label: "배경", value: "아이보리" },
+      { label: '크기', value: '1080 × 1350 px' },
+      { label: '배경', value: '아이보리' },
     ],
   },
   {
-    label: "제목 레이어", side: "end", width: "min(19rem, 90%)", icon: Type,
+    label: '제목 레이어', side: 'end', width: 'min(19rem, 90%)', icon: Type,
     properties: [
-      { label: "글꼴", value: "Pretendard Bold" },
-      { label: "글자 크기", value: "72 px" },
-      { label: "자간", value: "-1.5 px" },
-      { label: "정렬", value: "가운데" },
+      { label: '글꼴', value: 'Pretendard Bold' },
+      { label: '글자 크기', value: '72 px' },
+      { label: '자간', value: '-1.5 px' },
+      { label: '정렬', value: '가운데' },
     ],
   },
 ] as const
 
 const { active, anchor, open, activate, close, focusPanel } = useSharedOverlay<(typeof targets)[number]>()
-const panel = useTemplateRef<InstanceType<typeof import("#components").UIOverlayMotionSurface>>("panel")
+const panel = useTemplateRef<InstanceType<typeof import('#components').UIOverlayMotionSurface>>('panel')
 const panelID = useId()
 const titleID = useId()
 
 const style = computed(() => {
   const target = active.value?.value
   if (!target) return
-  const inset = target.side === "start" ? "insetInlineStart" : "insetInlineEnd"
+  const inset = target.side === 'start' ? 'insetInlineStart' : 'insetInlineEnd'
   return { [inset]: 0, inlineSize: target.width }
 })
 
 const triggers = targets.map(target => ({
   target,
-  handlers: defineComponentHandlers("Button", {
+  handlers: defineComponentHandlers('Button', {
     click(event) {
       const element = event.currentTarget
       if (!(element instanceof HTMLElement) || !activate(target, element)) return
@@ -56,7 +56,7 @@ function dismiss(event: KeyboardEvent) {
   closePanel()
 }
 
-const closeHandlers = defineComponentHandlers("Button", { click: closePanel })
+const closeHandlers = defineComponentHandlers('Button', { click: closePanel })
 </script>
 
 <template>

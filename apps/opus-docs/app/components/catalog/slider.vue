@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { orientations } from "./sources/slider.vue";
+import { ref } from 'vue'
+import Example, { orientations } from './sources/slider.vue'
 
-const value = ref("40");
+const value = ref('40')
 
-const options = orientations.map(value => ({ value, label: value }));
+const options = orientations.map(value => ({ value, label: value }))
 
-const orientation = ref<string | null>("horizontal");
+const orientation = ref<string | null>('horizontal')
 
-const readonly = ref(false);
+const readonly = ref(false)
 
-const rightToLeft = ref(false);
+const rightToLeft = ref(false)
 </script>
 
 <template>

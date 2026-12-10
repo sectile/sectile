@@ -1,85 +1,85 @@
 <script lang="ts">
-export const total = 20_000;
+export const total = 20_000
 
-export const number = new Intl.NumberFormat("ko-KR");
+export const number = new Intl.NumberFormat('ko-KR')
 </script>
 
 <script setup lang="ts">
-import { createDenseTrackGridLayout, createUniformExtentIndex, createDataTableComponents, trackGridLayoutStrategy, useDataTable, useVirtualizer } from "@sectile/opus";
-import { computed, shallowRef, useTemplateRef, watch } from "vue";
+import { createDenseTrackGridLayout, createUniformExtentIndex, createDataTableComponents, trackGridLayoutStrategy, useDataTable, useVirtualizer } from '@sectile/opus'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 
 const access = (start: number, size: number, revision: number) => ({
-  kind: "window" as const,
+  kind: 'window' as const,
   window: { start, size, total, revision, requestGeneration: 0, pending: null },
-});
+})
 
 const table = useDataTable({
   defaultAccessState: access(0, 12, 0),
   source: request => {
-    const { start, count } = request.access.kind === "window" ? request.access : { start: 0, count: 12 };
+    const { start, count } = request.access.kind === 'window' ? request.access : { start: 0, count: 12 }
     const rows = Array.from({ length: count }, (_, index) => {
-      const id = start + index;
+      const id = start + index
       return {
-        kind: "leaf" as const, id: String(id),
-        cells: { name: `배송 기록 ${number.format(id + 1)}`, destination: ["서울", "부산", "대전"][id % 3]! },
-      };
-    });
+        kind: 'leaf' as const, id: String(id),
+        cells: { name: `배송 기록 ${number.format(id + 1)}`, destination: ['서울', '부산', '대전'][id % 3]! },
+      }
+    })
     return {
       ...request, rows, viewRevision: request.requestID,
-      matchingLeafCount: { kind: "known", value: total },
-      visibleRowCount: { kind: "known", value: total },
-      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: "name" }, { id: "destination" }], headers: [] },
+      matchingLeafCount: { kind: 'known', value: total },
+      visibleRowCount: { kind: 'known', value: total },
+      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }, { id: 'destination' }], headers: [] },
       removedRowIDs: [],
-    };
+    }
   },
-});
+})
 
 const rows = computed(() => {
-  const accepted = table.acceptedViewState.value;
-  return accepted.kind === "none" ? [] : accepted.view.rows;
-});
+  const accepted = table.acceptedViewState.value
+  return accepted.kind === 'none' ? [] : accepted.view.rows
+})
 
-const start = computed(() => Number(rows.value[0]?.id ?? 0));
+const start = computed(() => Number(rows.value[0]?.id ?? 0))
 
-const rowCount = defineModel<number>("rowCount", { default: 0 });
+const rowCount = defineModel<number>('rowCount', { default: 0 })
 
-watch(() => rows.value.length, count => { rowCount.value = count; }, { immediate: true });
+watch(() => rows.value.length, count => { rowCount.value = count }, { immediate: true })
 
-const rowHeight = 48;
+const rowHeight = 48
 
-const headerHeight = 36;
+const headerHeight = 36
 
-const scrollport = useTemplateRef<HTMLElement>("scrollport");
+const scrollport = useTemplateRef<HTMLElement>('scrollport')
 
-const surface = useTemplateRef<HTMLElement>("surface");
+const surface = useTemplateRef<HTMLElement>('surface')
 
-const ids = Array.from({ length: total }, (_, index) => index);
+const ids = Array.from({ length: total }, (_, index) => index)
 
 const layout = shallowRef(createDenseTrackGridLayout({
-  rows: createUniformExtentIndex(total, { kind: "exact", value: rowHeight }),
-  columns: createUniformExtentIndex(1, { kind: "exact", value: 1 }),
+  rows: createUniformExtentIndex(total, { kind: 'exact', value: rowHeight }),
+  columns: createUniformExtentIndex(1, { kind: 'exact', value: 1 }),
   ids,
-}));
+}))
 
-const Table = createDataTableComponents(table);
+const Table = createDataTableComponents(table)
 
 const { scrollTo } = useVirtualizer({
   state: layout, strategy: trackGridLayoutStrategy, scrollport, surface,
   viewportInsets: { top: headerHeight },
   overscan: rowHeight * 4,
   onPlanChange({ placements }) {
-    const first = placements[0];
-    const last = placements.at(-1);
-    const current = table.snapshot.value.state.accessState;
-    if (!first || !last || current.kind !== "window") return;
-    const start = Number(first.id);
-    const size = Number(last.id) - start + 1;
-    if (start === current.window.start && size === current.window.size) return;
-    table.dispatch({ type: "set-access", accessState: access(start, size, current.window.revision + 1) });
+    const first = placements[0]
+    const last = placements.at(-1)
+    const current = table.snapshot.value.state.accessState
+    if (!first || !last || current.kind !== 'window') return
+    const start = Number(first.id)
+    const size = Number(last.id) - start + 1
+    if (start === current.window.start && size === current.window.size) return
+    table.dispatch({ type: 'set-access', accessState: access(start, size, current.window.revision + 1) })
   },
-});
+})
 
-const end = computed(() => start.value + rows.value.length);
+const end = computed(() => start.value + rows.value.length)
 </script>
 
 <template>

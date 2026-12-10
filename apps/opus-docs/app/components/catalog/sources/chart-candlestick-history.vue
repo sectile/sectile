@@ -8,16 +8,16 @@ export const candles = [
   high: high!,
   low: low!,
   close: close!,
-}));
+}))
 
 </script>
 
 <script setup lang="ts">
-import { createChartData } from "@sectile/opus";
-import { computed } from "vue";
+import { createChartData } from '@sectile/opus'
+import { computed } from 'vue'
 
-const { days = 10 } = defineProps<{ days?: 5 | 10 }>();
-const chart = computed(() => createChartData("candlestick", { data: candles.slice(-days) }));
+const { days = 10 } = defineProps<{ days?: 5 | 10 }>()
+const chart = computed(() => createChartData('candlestick', { data: candles.slice(-days) }))
 </script>
 
 <template>

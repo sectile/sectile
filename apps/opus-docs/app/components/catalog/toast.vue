@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useToast } from "@sectile/opus";
-import { useId } from "vue";
+import { defineComponentHandlers, useToast } from '@sectile/opus'
+import { useId } from 'vue'
 
-const { toast } = useToast();
-const prefix = useId();
-let sequence = 0;
+const { toast } = useToast()
+const prefix = useId()
+let sequence = 0
 
-const showSavedNoticeHandlers = defineComponentHandlers("Button", {
+const showSavedNoticeHandlers = defineComponentHandlers('Button', {
   click() {
-    toast({ id: `${prefix}-${++sequence}`, kind: "success", title: "변경사항 저장 완료" });
+    toast({ id: `${prefix}-${++sequence}`, kind: 'success', title: '변경사항 저장 완료' })
   },
-});
+})
 </script>
 
 <template>

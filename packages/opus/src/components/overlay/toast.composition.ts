@@ -1,26 +1,26 @@
-import { CircleCheck, X } from "@lucide/vue";
-import { ToastClose, ToastDescription, ToastRoot, ToastTitle, type ToastRootSlotProps } from "@sectile/vue/toast";
-import { defineComponent, h, type Component, type PropType } from "vue";
-import UIButton from "../button/UIButton.vue";
-import UIItemIcon from "../shared/UIItemIcon.vue";
-import { hasCustomControlContent } from "../shared/control.attributes"
-import { withAnimatedOverlayPart } from "./overlay-part.motion";
+import { CircleCheck, X } from '@lucide/vue'
+import { ToastClose, ToastDescription, ToastRoot, ToastTitle, type ToastRootSlotProps } from '@sectile/vue/toast'
+import { defineComponent, h, type Component, type PropType } from 'vue'
+import UIButton from '../button/UIButton.vue'
+import UIItemIcon from '../shared/UIItemIcon.vue'
+import { hasCustomControlContent } from '../shared/control.attributes'
+import { withAnimatedOverlayPart } from './overlay-part.motion'
 
-const ToastSurface = withAnimatedOverlayPart(ToastRoot, { frame: false, trackAnchor: false, compress: true });
+const ToastSurface = withAnimatedOverlayPart(ToastRoot, { frame: false, trackAnchor: false, compress: true })
 
 export const UIToast = defineComponent({
-  name: "UIToast",
+  name: 'UIToast',
   inheritAttrs: false,
   props: { icon: [Object, Function] as PropType<Component> },
   setup(props, { attrs, slots }) {
     return () => h(ToastSurface as Component, attrs, hasCustomControlContent(attrs, slots)
       ? slots
       : { default: ({ toast }: ToastRootSlotProps) => [
-        (props.icon || toast?.kind === "success") &&
-          h(UIItemIcon, { icon: props.icon ?? CircleCheck, class: "ui-toast__status-icon" }),
+        (props.icon || toast?.kind === 'success') &&
+          h(UIItemIcon, { icon: props.icon ?? CircleCheck, class: 'ui-toast__status-icon' }),
         h(ToastTitle),
         toast?.description && h(ToastDescription),
-        h(ToastClose as Component, { asChild: true }, () => h(UIButton, { size: "sm", variant: "ghost", icon: X })),
-      ] });
+        h(ToastClose as Component, { asChild: true }, () => h(UIButton, { size: 'sm', variant: 'ghost', icon: X })),
+      ] })
   },
-}) as unknown as { new(): InstanceType<typeof ToastRoot> & { $props: { icon?: Component } } };
+}) as unknown as { new(): InstanceType<typeof ToastRoot> & { $props: { icon?: Component } } }

@@ -1,89 +1,89 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type MediaGestureInput } from "@sectile/opus";
-import { Minus, Plus, RotateCcw } from "@lucide/vue";
-import { ref, useTemplateRef } from "vue";
+import { defineComponentHandlers, type MediaGestureInput } from '@sectile/opus'
+import { Minus, Plus, RotateCcw } from '@lucide/vue'
+import { ref, useTemplateRef } from 'vue'
 const purpleFlowers = {
-  "id": "purple-flowers",
-  "kind": "image",
-  "label": "보랏빛 꽃 무리",
-  "description": "여러 송이가 한데 모여 있는 모습입니다.",
-  "src": "/lightbox/purple-flowers.jpg",
-  "alt": "작은 보랏빛 꽃 여러 송이가 화면 안에 모여 있는 모습"
-} as const;
+  'id': 'purple-flowers',
+  'kind': 'image',
+  'label': '보랏빛 꽃 무리',
+  'description': '여러 송이가 한데 모여 있는 모습입니다.',
+  'src': '/lightbox/purple-flowers.jpg',
+  'alt': '작은 보랏빛 꽃 여러 송이가 화면 안에 모여 있는 모습'
+} as const
 
-const viewport = useTemplateRef<HTMLElement>("viewport");
+const viewport = useTemplateRef<HTMLElement>('viewport')
 
-const view = ref({ scale: 1.25, x: 0, y: 0 });
+const view = ref({ scale: 1.25, x: 0, y: 0 })
 
-const dragging = ref(false);
+const dragging = ref(false)
 
-const maxScale = 3;
+const maxScale = 3
 
 function limitScale(scale: number) {
-  return Math.min(maxScale, Math.max(1, scale));
+  return Math.min(maxScale, Math.max(1, scale))
 }
 
 function setView(scale: number, x: number, y: number) {
-  const edge = (scale - 1) / 2;
+  const edge = (scale - 1) / 2
   view.value = {
     scale,
     x: Math.max(-edge, Math.min(edge, x)),
     y: Math.max(-edge, Math.min(edge, y)),
-  };
+  }
 }
 
 function pan(dx: number, dy: number) {
-  const surface = viewport.value;
-  if (!surface?.clientWidth || !surface.clientHeight) return;
-  const { scale, x, y } = view.value;
-  setView(scale, x + dx / surface.clientWidth, y + dy / surface.clientHeight);
+  const surface = viewport.value
+  if (!surface?.clientWidth || !surface.clientHeight) return
+  const { scale, x, y } = view.value
+  setView(scale, x + dx / surface.clientWidth, y + dy / surface.clientHeight)
 }
 
 function zoomBy(change: number) {
-  const { scale, x, y } = view.value;
-  const next = limitScale(scale + change);
-  setView(next, x * next / scale, y * next / scale);
+  const { scale, x, y } = view.value
+  const next = limitScale(scale + change)
+  setView(next, x * next / scale, y * next / scale)
 }
 
 function reset() {
-  setView(1, 0, 0);
+  setView(1, 0, 0)
 }
 
 function move(input: MediaGestureInput) {
-  dragging.value = true;
-  if (input.kind === "drag") {
-    pan(input.after.x - input.before.x, input.after.y - input.before.y);
-    return;
+  dragging.value = true
+  if (input.kind === 'drag') {
+    pan(input.after.x - input.before.x, input.after.y - input.before.y)
+    return
   }
 
-  const bounds = viewport.value?.getBoundingClientRect();
-  if (!bounds?.width || !bounds.height) return;
+  const bounds = viewport.value?.getBoundingClientRect()
+  if (!bounds?.width || !bounds.height) return
 
-  const [beforeA, beforeB] = input.before;
-  const [afterA, afterB] = input.after;
-  const beforeDistance = Math.hypot(beforeA.x - beforeB.x, beforeA.y - beforeB.y);
-  if (beforeDistance < 1) return;
-  const distance = Math.hypot(afterA.x - afterB.x, afterA.y - afterB.y);
-  const { scale, x, y } = view.value;
-  const next = limitScale(scale * distance / beforeDistance);
-  const ratio = next / scale;
+  const [beforeA, beforeB] = input.before
+  const [afterA, afterB] = input.after
+  const beforeDistance = Math.hypot(beforeA.x - beforeB.x, beforeA.y - beforeB.y)
+  if (beforeDistance < 1) return
+  const distance = Math.hypot(afterA.x - afterB.x, afterA.y - afterB.y)
+  const { scale, x, y } = view.value
+  const next = limitScale(scale * distance / beforeDistance)
+  const ratio = next / scale
 
   // Keep the image point between the fingers under their moving midpoint.
-  const beforeX = ((beforeA.x + beforeB.x) / 2 - bounds.left) / bounds.width - 0.5;
-  const beforeY = ((beforeA.y + beforeB.y) / 2 - bounds.top) / bounds.height - 0.5;
-  const afterX = ((afterA.x + afterB.x) / 2 - bounds.left) / bounds.width - 0.5;
-  const afterY = ((afterA.y + afterB.y) / 2 - bounds.top) / bounds.height - 0.5;
-  setView(next, afterX - (beforeX - x) * ratio, afterY - (beforeY - y) * ratio);
+  const beforeX = ((beforeA.x + beforeB.x) / 2 - bounds.left) / bounds.width - 0.5
+  const beforeY = ((beforeA.y + beforeB.y) / 2 - bounds.top) / bounds.height - 0.5
+  const afterX = ((afterA.x + afterB.x) / 2 - bounds.left) / bounds.width - 0.5
+  const afterY = ((afterA.y + afterB.y) / 2 - bounds.top) / bounds.height - 0.5
+  setView(next, afterX - (beforeX - x) * ratio, afterY - (beforeY - y) * ratio)
 }
 
-const gestureHandlers = defineComponentHandlers("MediaGesture", {
-  "gestureMove": ({ value }) => move(value),
-  "gestureEnd"() {
-    dragging.value = false;
+const gestureHandlers = defineComponentHandlers('MediaGesture', {
+  'gestureMove': ({ value }) => move(value),
+  'gestureEnd'() {
+    dragging.value = false
   },
-});
+})
 
-const resetHandlers = defineComponentHandlers("Button", { click: reset });
+const resetHandlers = defineComponentHandlers('Button', { click: reset })
 </script>
 
 <template>

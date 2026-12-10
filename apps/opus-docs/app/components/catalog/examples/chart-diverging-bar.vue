@@ -1,13 +1,13 @@
 <script setup lang="ts">
 
 const changes = [
-  { id: "hosting", area: "호스팅", change: -24 },
-  { id: "storage", area: "저장소", change: 12 },
-  { id: "network", area: "네트워크", change: -8 },
-  { id: "compute", area: "연산", change: 28 },
-  { id: "monitoring", area: "모니터링", change: 5 },
-];
-const signed = new Intl.NumberFormat("ko-KR", { signDisplay: "exceptZero" });
+  { id: 'hosting', area: '호스팅', change: -24 },
+  { id: 'storage', area: '저장소', change: 12 },
+  { id: 'network', area: '네트워크', change: -8 },
+  { id: 'compute', area: '연산', change: 28 },
+  { id: 'monitoring', area: '모니터링', change: 5 },
+]
+const signed = new Intl.NumberFormat('ko-KR', { signDisplay: 'exceptZero' })
 </script>
 
 <template>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Check, Minus } from "@lucide/vue";
-import { choiceRecipe } from "../shared/control.style";
+import { Check, Minus } from '@lucide/vue'
+import { choiceRecipe } from '../shared/control.style'
 
-const { mark } = choiceRecipe();
+const { mark } = choiceRecipe()
 </script>
 
 <template>

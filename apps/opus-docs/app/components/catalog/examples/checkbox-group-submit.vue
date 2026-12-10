@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/checkbox-group-submit.vue";
+import { ref } from 'vue'
+import Example from '../sources/checkbox-group-submit.vue'
 
-const result = ref<string[]>([]);
+const result = ref<string[]>([])
 </script>
 
 <template>

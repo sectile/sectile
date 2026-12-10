@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/checkbox-group-required.vue";
+import { ref } from 'vue'
+import Example from '../sources/checkbox-group-required.vue'
 
-const submitted = ref("");
+const submitted = ref('')
 
-const succeeded = ref(false);
+const succeeded = ref(false)
 </script>
 
 <template>

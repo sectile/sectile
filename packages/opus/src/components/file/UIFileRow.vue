@@ -1,40 +1,40 @@
 <script setup lang="ts">
-import { FileText } from "@lucide/vue";
-import { computed, onMounted, ref, useTemplateRef, watchEffect } from "vue";
-import { controlRecipe, type ControlSize } from "../shared/control.style";
-import { defineRecipe } from "../shared/recipe-variants";
-import UIOverflowText from "../overflow-text/UIOverflowText.vue";
+import { FileText } from '@lucide/vue'
+import { computed, onMounted, ref, useTemplateRef, watchEffect } from 'vue'
+import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { defineRecipe } from '../shared/recipe-variants'
+import UIOverflowText from '../overflow-text/UIOverflowText.vue'
 
-const props = defineProps<{ file?: File | null; placeholder?: string; preview?: boolean; size?: ControlSize }>();
-const row = useTemplateRef<HTMLDivElement>("row");
-const name = computed(() => props.file?.name ?? props.placeholder ?? "파일 선택");
-const mounted = ref(false);
-const image = ref("");
-const number = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 1 });
+const props = defineProps<{ file?: File | null; placeholder?: string; preview?: boolean; size?: ControlSize }>()
+const row = useTemplateRef<HTMLDivElement>('row')
+const name = computed(() => props.file?.name ?? props.placeholder ?? '파일 선택')
+const mounted = ref(false)
+const image = ref('')
+const number = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 })
 const fileRowRecipe = defineRecipe({
-  slots: { root: { class: "ui-field-control ui-inset-frame ui-file-row" } },
+  slots: { root: { class: 'ui-field-control ui-inset-frame ui-file-row' } },
   variants: {
-    picker: { present: { root: { "data-pickable": "" } } },
-    value: { empty: { root: { "data-empty": "true" } } },
+    picker: { present: { root: { 'data-pickable': '' } } },
+    value: { empty: { root: { 'data-empty': 'true' } } },
   },
-});
+})
 
-onMounted(() => { mounted.value = true; });
+onMounted(() => { mounted.value = true })
 watchEffect((onCleanup) => {
-  const file = props.file;
-  if (!mounted.value || !props.preview || !file?.type.startsWith("image/")) return;
-  const url = URL.createObjectURL(file);
-  image.value = url;
+  const file = props.file
+  if (!mounted.value || !props.preview || !file?.type.startsWith('image/')) return
+  const url = URL.createObjectURL(file)
+  image.value = url
   onCleanup(() => {
-    URL.revokeObjectURL(url);
-    image.value = "";
-  });
-});
+    URL.revokeObjectURL(url)
+    image.value = ''
+  })
+})
 
 function formatSize(bytes: number) {
-  if (bytes < 1024) return `${number.format(bytes)} B`;
-  if (bytes < 1024 ** 2) return `${number.format(bytes / 1024)} KB`;
-  return `${number.format(bytes / 1024 ** 2)} MB`;
+  if (bytes < 1024) return `${number.format(bytes)} B`
+  if (bytes < 1024 ** 2) return `${number.format(bytes / 1024)} KB`
+  return `${number.format(bytes / 1024 ** 2)} MB`
 }
 </script>
 

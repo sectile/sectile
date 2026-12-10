@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
-import Example, { axes } from "../sources/chart-zoom.vue";
+import { shallowRef } from 'vue'
+import Example, { axes } from '../sources/chart-zoom.vue'
 
-const state = shallowRef<ExampleResult["state"]>();
+const state = shallowRef<ExampleResult['state']>()
 
-type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import("#components")["UIChart"]>["$slots"]["default"]>>[0], "state">;
+type ExampleResult = Pick<Parameters<NonNullable<InstanceType<typeof import('#components')['UIChart']>['$slots']['default']>>[0], 'state'>
 
-defineOptions({ inheritAttrs: false });
+defineOptions({ inheritAttrs: false })
 </script>
 
 <template>

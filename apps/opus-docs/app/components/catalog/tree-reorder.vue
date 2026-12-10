@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { FileText, Folder } from "@lucide/vue";
-import { ref } from "vue";
+import { FileText, Folder } from '@lucide/vue'
+import { ref } from 'vue'
 
-const folders = ["브랜드 자료", "이미지", "출시 자료"];
+const folders = ['브랜드 자료', '이미지', '출시 자료']
 const nodes = ref<readonly { id: string; parentID: string | null }[]>([
-  { id: "브랜드 자료", parentID: null },
-  { id: "브랜드 가이드.pdf", parentID: "브랜드 자료" },
-  { id: "이미지", parentID: "브랜드 자료" },
-  { id: "대표 이미지.jpg", parentID: "이미지" },
-  { id: "출시 자료", parentID: null },
-  { id: "출시 체크리스트.pdf", parentID: "출시 자료" },
-]);
-const canMove = ({ parentID }: { parentID: string | null }) => parentID === null || folders.includes(parentID);
+  { id: '브랜드 자료', parentID: null },
+  { id: '브랜드 가이드.pdf', parentID: '브랜드 자료' },
+  { id: '이미지', parentID: '브랜드 자료' },
+  { id: '대표 이미지.jpg', parentID: '이미지' },
+  { id: '출시 자료', parentID: null },
+  { id: '출시 체크리스트.pdf', parentID: '출시 자료' },
+])
+const canMove = ({ parentID }: { parentID: string | null }) => parentID === null || folders.includes(parentID)
 </script>
 
 <template>

@@ -1,82 +1,82 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Minus, Plus, RotateCcw } from "@lucide/vue";
-import { DEFAULT_CHART_PLOT_INSETS } from "@sectile/chart/layout";
-import { ChartPanControl, ChartResetView, ChartViewControls, ChartZoomControl } from "@sectile/vue/chart";
-import { computed, inject } from "vue";
-import { useLabelLanguage } from "../shared/control-labels";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import { chartPointerNavigationKey } from "./chart.navigation";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Minus, Plus, RotateCcw } from '@lucide/vue'
+import { DEFAULT_CHART_PLOT_INSETS } from '@sectile/chart/layout'
+import { ChartPanControl, ChartResetView, ChartViewControls, ChartZoomControl } from '@sectile/vue/chart'
+import { computed, inject } from 'vue'
+import { useLabelLanguage } from '../shared/control-labels'
+import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import { chartPointerNavigationKey } from './chart.navigation'
 
 const chartToolbarRecipe = defineRecipe({
-  slots: { axes: { class: "ui-chart-view-toolbar__axes" } },
-  variants: { orientation: attributeVariants("axes", ["data-orientation"], ["x", "y"]) },
-});
+  slots: { axes: { class: 'ui-chart-view-toolbar__axes' } },
+  variants: { orientation: attributeVariants('axes', ['data-orientation'], ['x', 'y']) },
+})
 
-type ViewAction = "backward" | "forward" | "zoomIn" | "zoomOut" | "reset";
+type ViewAction = 'backward' | 'forward' | 'zoomIn' | 'zoomOut' | 'reset'
 
 const {
   axes,
   label,
   labels = {},
 } = defineProps<{
-  axes: readonly { id: string | number; label: string; orientation?: "x" | "y" }[];
-  label?: string;
-  labels?: Partial<Record<ViewAction, string>>;
-}>();
+  axes: readonly { id: string | number; label: string; orientation?: 'x' | 'y' }[]
+  label?: string
+  labels?: Partial<Record<ViewAction, string>>
+}>()
 
 const defaults = {
   ko: {
-    label: "차트 조작",
-    backward: "뒤로 이동",
-    forward: "앞으로 이동",
-    zoomIn: "확대",
-    zoomOut: "축소",
-    reset: "보기 초기화",
+    label: '차트 조작',
+    backward: '뒤로 이동',
+    forward: '앞으로 이동',
+    zoomIn: '확대',
+    zoomOut: '축소',
+    reset: '보기 초기화',
   },
   en: {
-    label: "Chart controls",
-    backward: "Pan backward",
-    forward: "Pan forward",
-    zoomIn: "Zoom in",
-    zoomOut: "Zoom out",
-    reset: "Reset view",
+    label: 'Chart controls',
+    backward: 'Pan backward',
+    forward: 'Pan forward',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    reset: 'Reset view',
   },
-};
-const language = useLabelLanguage("en");
-const defaultLabels = computed(() => defaults[language.value]);
-const pointerNavigation = inject(chartPointerNavigationKey, undefined);
+}
+const language = useLabelLanguage('en')
+const defaultLabels = computed(() => defaults[language.value])
+const pointerNavigation = inject(chartPointerNavigationKey, undefined)
 
 function isAxisOwned(axis: string | number) {
-  return pointerNavigation?.value?.axes.includes(axis) === true;
+  return pointerNavigation?.value?.axes.includes(axis) === true
 }
 
 function guardAxisClick(event: MouseEvent, axis: string | number) {
-  if (!isAxisOwned(axis)) return;
-  event.preventDefault();
-  event.stopPropagation();
+  if (!isAxisOwned(axis)) return
+  event.preventDefault()
+  event.stopPropagation()
 }
 
 const panControls = {
   x: [
-    { direction: "backward", icon: ChevronLeft },
-    { direction: "forward", icon: ChevronRight },
+    { direction: 'backward', icon: ChevronLeft },
+    { direction: 'forward', icon: ChevronRight },
   ],
   y: [
-    { direction: "forward", icon: ChevronUp },
-    { direction: "backward", icon: ChevronDown },
+    { direction: 'forward', icon: ChevronUp },
+    { direction: 'backward', icon: ChevronDown },
   ],
-} as const;
+} as const
 
 const groups = computed(() => [
-  { orientation: "x" as const, axes: axes.filter(axis => axis.orientation !== "y") },
-  { orientation: "y" as const, axes: axes.filter(axis => axis.orientation === "y") },
-].filter(group => group.axes.length));
+  { orientation: 'x' as const, axes: axes.filter(axis => axis.orientation !== 'y') },
+  { orientation: 'y' as const, axes: axes.filter(axis => axis.orientation === 'y') },
+].filter(group => group.axes.length))
 
-const { top, right, bottom, left } = DEFAULT_CHART_PLOT_INSETS;
-const insets = { "--ui-chart-view-insets": `${top}px ${right}px ${bottom}px ${left}px` };
+const { top, right, bottom, left } = DEFAULT_CHART_PLOT_INSETS
+const insets = { '--ui-chart-view-insets': `${top}px ${right}px ${bottom}px ${left}px` }
 
 function actionLabel(axis: string, action: ViewAction) {
-  return `${axis} ${labels[action] ?? defaultLabels.value[action]}`;
+  return `${axis} ${labels[action] ?? defaultLabels.value[action]}`
 }
 </script>
 

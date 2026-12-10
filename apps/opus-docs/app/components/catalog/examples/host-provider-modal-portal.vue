@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
+import { useTemplateRef } from 'vue'
 
-const dialog = useTemplateRef<HTMLDialogElement>("dialog");
+const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 </script>
 
 <template>

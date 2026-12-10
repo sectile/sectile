@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example from "../sources/context-menu-disabled.vue";
+import Example from '../sources/context-menu-disabled.vue'
 </script>
 
 <template>

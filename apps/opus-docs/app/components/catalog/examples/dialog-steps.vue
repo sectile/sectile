@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import Example, { roles } from "../sources/dialog-steps.vue";
+import { computed, ref } from 'vue'
+import Example, { roles } from '../sources/dialog-steps.vue'
 
-const assigned = ref("viewer");
+const assigned = ref('viewer')
 
-const currentRole = computed(() => roles.find(role => role.value === assigned.value)!);
+const currentRole = computed(() => roles.find(role => role.value === assigned.value)!)
 </script>
 
 <template>

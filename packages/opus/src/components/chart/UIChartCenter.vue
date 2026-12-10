@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ value: string | number; label: string }>();
+defineProps<{ value: string | number; label: string }>()
 </script>
 
 <template>

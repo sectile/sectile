@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { CanvasViewportView } from "@sectile/opus";
+import type { CanvasViewportView } from '@sectile/opus'
 
-const view = defineModel<CanvasViewportView | null>("view", { default: null });
+const view = defineModel<CanvasViewportView | null>('view', { default: null })
 
-const rulersVisible = defineModel<boolean>("rulersVisible", { default: true });
+const rulersVisible = defineModel<boolean>('rulersVisible', { default: true })
 
-const grid = defineModel<boolean>("grid", { default: true });
+const grid = defineModel<boolean>('grid', { default: true })
 </script>
 
 <template>

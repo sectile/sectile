@@ -10,5 +10,5 @@ export {
   type ReorderInteractionTransitionContext,
   UIReorderFeedback as ReorderFeedback,
   UIReorderGroup as ReorderGroup,
-} from "../components/reorder/reorder";
-export { default as ReorderGridItem } from "../components/reorder/UIReorderGridItem.vue";
+} from '../components/reorder/reorder'
+export { default as ReorderGridItem } from '../components/reorder/UIReorderGridItem.vue'

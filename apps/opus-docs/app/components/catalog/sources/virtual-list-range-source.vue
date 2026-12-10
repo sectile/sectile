@@ -1,49 +1,49 @@
 <script lang="ts">
-const defaultCache = () => new Map<number, string>();
+const defaultCache = () => new Map<number, string>()
 </script>
 
 <script setup lang="ts">
-import { useComponentTransition } from "@sectile/opus";
-import { onScopeDispose, useTemplateRef, watch } from "vue";
+import { useComponentTransition } from '@sectile/opus'
+import { onScopeDispose, useTemplateRef, watch } from 'vue'
 
-const total = 10_000;
+const total = 10_000
 
-const pageSize = 50;
+const pageSize = 50
 
-const ids = Array.from({ length: total }, (_, index) => index + 1);
+const ids = Array.from({ length: total }, (_, index) => index + 1)
 
-const cache = defineModel<ReturnType<typeof defaultCache>>("cache", { default: defaultCache });
+const cache = defineModel<ReturnType<typeof defaultCache>>('cache', { default: defaultCache })
 
-const pending = new Map<number, ReturnType<typeof setTimeout>>();
+const pending = new Map<number, ReturnType<typeof setTimeout>>()
 
-const list = useTemplateRef("list");
+const list = useTemplateRef('list')
 
-const services = ["검색 요청", "문서 게시", "파일 변환", "알림 발송"];
+const services = ['검색 요청', '문서 게시', '파일 변환', '알림 발송']
 
 function loadRange(visibleIDs: readonly number[]) {
-  const pages = new Set(visibleIDs.map(id => Math.floor((id - 1) / pageSize)));
+  const pages = new Set(visibleIDs.map(id => Math.floor((id - 1) / pageSize)))
   for (const page of pages) {
-    const start = page * pageSize + 1;
-    if (pending.has(page) || cache.value.has(start)) continue;
+    const start = page * pageSize + 1
+    if (pending.has(page) || cache.value.has(start)) continue
     pending.set(page, setTimeout(() => {
-      const next = new Map(cache.value);
-      for (let id = start; id < start + pageSize; id++) next.set(id, services[id % services.length]!);
-      cache.value = next;
-      pending.delete(page);
-    }, 520));
+      const next = new Map(cache.value)
+      for (let id = start; id < start + pageSize; id++) next.set(id, services[id % services.length]!)
+      cache.value = next
+      pending.delete(page)
+    }, 520))
   }
 }
 
-onScopeDispose(() => pending.forEach(timer => clearTimeout(timer)));
+onScopeDispose(() => pending.forEach(timer => clearTimeout(timer)))
 
-const { latest, transition } = useComponentTransition("VirtualList", "plan");
+const { latest, transition } = useComponentTransition('VirtualList', 'plan')
 
 watch(latest, change => {
-  if (!change) return;
-  const { placements } = change.current;
-  const visibleIDs = placements.filter(item => item.visible).map(item => Number(item.id));
-  loadRange(visibleIDs);
-}, { flush: "sync" });
+  if (!change) return
+  const { placements } = change.current
+  const visibleIDs = placements.filter(item => item.visible).map(item => Number(item.id))
+  loadRange(visibleIDs)
+}, { flush: 'sync' })
 </script>
 
 <template>

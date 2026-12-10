@@ -2,48 +2,48 @@
 import {
   Popover, PopoverAnchor, PopoverContent, PopoverPortal, actionFeature, createDOMActionSource, dataFeature, defineComponentContract,
   defineStyleRecipe, styleFeature, useDataSource, useOverlay,
-} from "@sectile/opus";
-import { computed, useId, useTemplateRef } from "vue";
+} from '@sectile/opus'
+import { computed, useId, useTemplateRef } from 'vue'
 
-type Customer = { readonly id: string; readonly label: string };
-const props = defineProps<{ customers: readonly Customer[] }>();
-const value = defineModel<string | null>({ default: null });
+type Customer = { readonly id: string; readonly label: string }
+const props = defineProps<{ customers: readonly Customer[] }>()
+const value = defineModel<string | null>({ default: null })
 const sources = useDataSource({
   read: (_query: string) => props.customers,
-}, { initial: { query: "", result: props.customers } });
+}, { initial: { query: '', result: props.customers } })
 const overlay = useOverlay({
-  triggerInput: () => "",
+  triggerInput: () => '',
   async load(query: string, { signal }) {
-    const result = await sources.request(query);
-    signal.throwIfAborted();
-    if (result.status === "failed") throw result.error;
-    return result.status === "succeeded" ? result.result : [];
+    const result = await sources.request(query)
+    signal.throwIfAborted()
+    if (result.status === 'failed') throw result.error
+    return result.status === 'succeeded' ? result.result : []
   },
-});
+})
 
 const recipe = defineStyleRecipe({
   slots: {
-    trigger: { role: "field", slot: "root" },
-    panel: { role: "selection-panel", slot: "root" },
-    viewport: { role: "selection-panel", slot: "viewport" },
-    option: { role: "choice-row", slot: "root" },
+    trigger: { role: 'field', slot: 'root' },
+    panel: { role: 'selection-panel', slot: 'root' },
+    viewport: { role: 'selection-panel', slot: 'viewport' },
+    option: { role: 'choice-row', slot: 'root' },
   },
-});
+})
 const definition = defineComponentContract({
-  name: "CustomerPicker", kind: "component",
-  slots: ["trigger", "panel", "viewport", "option"],
+  name: 'CustomerPicker', kind: 'component',
+  slots: ['trigger', 'panel', 'viewport', 'option'],
   features: { style: styleFeature, action: actionFeature, data: dataFeature<string, readonly Customer[]>() },
-});
-const { bindings } = definition.bind({ style: { recipe }, data: sources, action: overlay.bind(() => "") });
-const view = bindings.style.recipe();
-const trigger = useTemplateRef<HTMLButtonElement>("trigger");
-const origin = createDOMActionSource({ focusTarget: () => trigger.value, feedbackTarget: () => trigger.value });
-const list = useId();
-const selected = computed(() => bindings.data.snapshot.value.data?.result.find(customer => customer.id === value.value));
+})
+const { bindings } = definition.bind({ style: { recipe }, data: sources, action: overlay.bind(() => '') })
+const view = bindings.style.recipe()
+const trigger = useTemplateRef<HTMLButtonElement>('trigger')
+const origin = createDOMActionSource({ focusTarget: () => trigger.value, feedbackTarget: () => trigger.value })
+const list = useId()
+const selected = computed(() => bindings.data.snapshot.value.data?.result.find(customer => customer.id === value.value))
 
 function choose(id: string) {
-  value.value = id;
-  return overlay.close();
+  value.value = id
+  return overlay.close()
 }
 </script>
 

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
 const tabs = [
-  { value: "overview", label: "개요" },
-  { value: "activity", label: "활동" },
-  { value: "settings", label: "설정" },
-];
-const activeTab = ref("overview");
+  { value: 'overview', label: '개요' },
+  { value: 'activity', label: '활동' },
+  { value: 'settings', label: '설정' },
+]
+const activeTab = ref('overview')
 </script>
 
 <template>

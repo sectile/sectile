@@ -1,68 +1,68 @@
 <script setup lang="ts">
-import { computed, useId, useTemplateRef } from "vue";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import UIScrollFade from "./UIScrollFade.vue";
-import { scrollEdges, useScrollArea, type ScrollAreaController, type ScrollEdge, type ScrollState } from "./scroll-area.controller";
+import { computed, useId, useTemplateRef } from 'vue'
+import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import UIScrollFade from './UIScrollFade.vue'
+import { scrollEdges, useScrollArea, type ScrollAreaController, type ScrollEdge, type ScrollState } from './scroll-area.controller'
 
-type ScrollAreaSlot = Pick<ScrollAreaController, "scrollTo" | "scrollBy" | "scrollToEdge" | "scrollToElement" | "refresh"> & {
-  viewportId: string;
-  state: ScrollState;
-  isScrolling: boolean;
-};
+type ScrollAreaSlot = Pick<ScrollAreaController, 'scrollTo' | 'scrollBy' | 'scrollToEdge' | 'scrollToElement' | 'refresh'> & {
+  viewportId: string
+  state: ScrollState
+  isScrolling: boolean
+}
 const scrollAreaRecipe = defineRecipe({
-  slots: { root: { class: "ui-scroll-area" }, viewport: { class: "ui-scroll-area__viewport" } },
+  slots: { root: { class: 'ui-scroll-area' }, viewport: { class: 'ui-scroll-area__viewport' } },
   variants: {
-    axis: attributeVariants("root", ["data-axis"], ["vertical", "horizontal", "both"]),
+    axis: attributeVariants('root', ['data-axis'], ['vertical', 'horizontal', 'both']),
     scrollbar: {
-      ...attributeVariants("viewport", ["data-scrollbar"], ["native", "hidden"]),
-      thin: { viewport: { class: "ui-scrollbar", "data-scrollbar": "thin" } },
+      ...attributeVariants('viewport', ['data-scrollbar'], ['native', 'hidden']),
+      thin: { viewport: { class: 'ui-scrollbar', 'data-scrollbar': 'thin' } },
     },
   },
-  defaults: { axis: "vertical", scrollbar: "thin" },
-});
+  defaults: { axis: 'vertical', scrollbar: 'thin' },
+})
 
 const props = withDefaults(defineProps<{
-  label?: string;
-  viewportId?: string;
-  axis?: "vertical" | "horizontal" | "both";
-  scrollbar?: "thin" | "native" | "hidden";
-  fade?: boolean | readonly ScrollEdge[];
-  sticky?: readonly (HTMLElement | null)[];
-  tabindex?: number;
-}>(), { axis: "vertical", scrollbar: "thin", fade: false, tabindex: 0 });
-const styles = computed(() => scrollAreaRecipe({ axis: props.axis, scrollbar: props.scrollbar }));
+  label?: string
+  viewportId?: string
+  axis?: 'vertical' | 'horizontal' | 'both'
+  scrollbar?: 'thin' | 'native' | 'hidden'
+  fade?: boolean | readonly ScrollEdge[]
+  sticky?: readonly (HTMLElement | null)[]
+  tabindex?: number
+}>(), { axis: 'vertical', scrollbar: 'thin', fade: false, tabindex: 0 })
+const styles = computed(() => scrollAreaRecipe({ axis: props.axis, scrollbar: props.scrollbar }))
 
 defineSlots<{
-  default?(state: ScrollAreaSlot): unknown;
-  header?(state: ScrollAreaSlot): unknown;
-  footer?(state: ScrollAreaSlot): unknown;
-  controls?(state: ScrollAreaSlot): unknown;
-  fade?(state: ScrollAreaSlot & { edge: ScrollEdge; visible: boolean }): unknown;
-}>();
+  default?(state: ScrollAreaSlot): unknown
+  header?(state: ScrollAreaSlot): unknown
+  footer?(state: ScrollAreaSlot): unknown
+  controls?(state: ScrollAreaSlot): unknown
+  fade?(state: ScrollAreaSlot & { edge: ScrollEdge; visible: boolean }): unknown
+}>()
 
-const id = useId();
-const viewport = useTemplateRef<HTMLDivElement>("viewport");
-const content = useTemplateRef<InstanceType<typeof UIScrollFade>>("content");
-const controller = useScrollArea(viewport, { content: () => content.value?.element });
-const { state, isScrolling, scrollTo, scrollBy, scrollToEdge, scrollToElement, refresh } = controller;
+const id = useId()
+const viewport = useTemplateRef<HTMLDivElement>('viewport')
+const content = useTemplateRef<InstanceType<typeof UIScrollFade>>('content')
+const controller = useScrollArea(viewport, { content: () => content.value?.element })
+const { state, isScrolling, scrollTo, scrollBy, scrollToEdge, scrollToElement, refresh } = controller
 const slotState = computed(() => ({
   viewportId: props.viewportId ?? id, state: state.value, isScrolling: isScrolling.value,
   scrollTo, scrollBy, scrollToEdge, scrollToElement, refresh,
-}));
+}))
 const fadeEdges = computed(() => {
-  const { axis, fade } = props;
-  if (!fade) return [];
+  const { axis, fade } = props
+  if (!fade) return []
   return scrollEdges.filter((edge) => {
-    const edgeAxis = edge === "top" || edge === "bottom" ? "vertical" : "horizontal";
-    return (axis === "both" || axis === edgeAxis) && (fade === true || fade.includes(edge));
-  });
-});
+    const edgeAxis = edge === 'top' || edge === 'bottom' ? 'vertical' : 'horizontal'
+    return (axis === 'both' || axis === edgeAxis) && (fade === true || fade.includes(edge))
+  })
+})
 const fadePosition = computed(() => {
-  const insets = content.value?.insets;
-  return Object.fromEntries(scrollEdges.map(edge => [`--ui-scroll-inset-${edge}`, `${insets?.[edge] ?? 0}px`]));
-});
+  const insets = content.value?.insets
+  return Object.fromEntries(scrollEdges.map(edge => [`--ui-scroll-inset-${edge}`, `${insets?.[edge] ?? 0}px`]))
+})
 
-defineExpose({ ...controller, controller });
+defineExpose({ ...controller, controller })
 </script>
 
 <template>

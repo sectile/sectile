@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./ButtonToggleExampleDemo.vue";
-import source from "./ButtonToggleExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './ButtonToggleExampleDemo.vue'
+import source from './ButtonToggleExampleDemo.vue?example-code&raw'
 
-const readonly = ref(false);
+const readonly = ref(false)
 
-const disabled = ref(false);
+const disabled = ref(false)
 </script>
 
 <template>

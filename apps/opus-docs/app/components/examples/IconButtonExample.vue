@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./IconButtonExampleDemo.vue";
-import source from "./IconButtonExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './IconButtonExampleDemo.vue'
+import source from './IconButtonExampleDemo.vue?example-code&raw'
 
 const spinners = [
-  { value: "default", label: "기본 스피너" },
-  { value: "arc", label: "원호" },
-  { value: "wave", label: "물결" },
-];
+  { value: 'default', label: '기본 스피너' },
+  { value: 'arc', label: '원호' },
+  { value: 'wave', label: '물결' },
+]
 
-const spinnerValue = ref<string | null>("default");
+const spinnerValue = ref<string | null>('default')
 
-const loading = ref(true);
+const loading = ref(true)
 </script>
 
 <template>

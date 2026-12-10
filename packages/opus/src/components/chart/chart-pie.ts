@@ -1,8 +1,8 @@
-import { ChartDonut, ChartPie, type ChartDonutComponent } from "@sectile/vue/chart";
-import { defineComponent, h, type Component } from "vue";
+import { ChartDonut, ChartPie, type ChartDonutComponent } from '@sectile/vue/chart'
+import { defineComponent, h, type Component } from 'vue'
 
 export const UIChartPie: ChartDonutComponent = defineComponent({
-  name: "UIChartPie",
+  name: 'UIChartPie',
   inheritAttrs: false,
   props: {
     innerRadius: { type: Number, default: 0 },
@@ -11,6 +11,6 @@ export const UIChartPie: ChartDonutComponent = defineComponent({
   setup(props, { attrs }) {
     return () => props.innerRadius === 0 && props.outerRadius === 1
       ? h(ChartPie as Component, attrs)
-      : h(ChartDonut as Component, { ...attrs, innerRadius: props.innerRadius, outerRadius: props.outerRadius });
+      : h(ChartDonut as Component, { ...attrs, innerRadius: props.innerRadius, outerRadius: props.outerRadius })
   },
-}) as unknown as ChartDonutComponent;
+}) as unknown as ChartDonutComponent

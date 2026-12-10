@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { calibratedLength, calibratedUnit } from "./PathScaleExampleDemo.vue";
-import source from "./PathScaleExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example, { calibratedLength, calibratedUnit } from './PathScaleExampleDemo.vue'
+import source from './PathScaleExampleDemo.vue?example-code&raw'
 
-const calibrated = ref(true);
+const calibrated = ref(true)
 
-const cuts = [{ value: "arch", label: "둥근 모서리" }, { value: "curved", label: "물결 모서리" }];
+const cuts = [{ value: 'arch', label: '둥근 모서리' }, { value: 'curved', label: '물결 모서리' }]
 
-const cut = ref<string | null>("arch");
+const cut = ref<string | null>('arch')
 </script>
 
 <template>

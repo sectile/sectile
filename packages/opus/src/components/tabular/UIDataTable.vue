@@ -1,22 +1,22 @@
 <script setup lang="ts" generic="Cells extends WireCells<Cells> = TabularCellRecord, ID extends ColumnID<Cells> = ColumnID<Cells>">
-import type { TabularCellRecord } from "@sectile/tabular";
-import { useAttrs, type VNodeChild } from "vue";
-import { createComponentEvents } from "../../component.events";
-import { useLocalDataView, type ColumnID, type LocalDataTableEvents, type LocalDataTableProps, type TableCell, type WireCells } from "./local-data";
+import type { TabularCellRecord } from '@sectile/tabular'
+import { useAttrs, type VNodeChild } from 'vue'
+import { createComponentEvents } from '../../component.events'
+import { useLocalDataView, type ColumnID, type LocalDataTableEvents, type LocalDataTableProps, type TableCell, type WireCells } from './local-data'
 
-defineOptions({ inheritAttrs: false });
-const props = defineProps<LocalDataTableProps<Cells, ID>>();
-const slots = defineSlots<{ cell?: (scope: TableCell<NoInfer<Cells>, NoInfer<ID>>) => VNodeChild }>();
+defineOptions({ inheritAttrs: false })
+const props = defineProps<LocalDataTableProps<Cells, ID>>()
+const slots = defineSlots<{ cell?: (scope: TableCell<NoInfer<Cells>, NoInfer<ID>>) => VNodeChild }>()
 
-const events = createComponentEvents<LocalDataTableEvents>();
+const events = createComponentEvents<LocalDataTableEvents>()
 
-const Render = useLocalDataView<Cells, ID, "table">("table", props, useAttrs(), slots, {
-  "onCommand": context => events.emit("command", context),
-  "onError"(context) {
-    if (!events.hasListeners("error")) throw context.error;
-    events.emit("error", context);
+const Render = useLocalDataView<Cells, ID, 'table'>('table', props, useAttrs(), slots, {
+  'onCommand': context => events.emit('command', context),
+  'onError'(context) {
+    if (!events.hasListeners('error')) throw context.error
+    events.emit('error', context)
   },
-});
+})
 </script>
 
 <template>

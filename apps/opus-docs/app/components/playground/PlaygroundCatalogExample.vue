@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { computed, type Component } from "vue";
-import { useExampleRestore, type ExampleRestore } from "~/composables/example-restoration";
-import type { ExamplePresentation } from "~/utils/example-source-file";
+import { computed, type Component } from 'vue'
+import { useExampleRestore, type ExampleRestore } from '~/composables/example-restoration'
+import type { ExamplePresentation } from '~/utils/example-source-file'
 
 const props = defineProps<{
-  example: ExamplePresentation;
-  preview?: Component;
-  framed?: boolean;
-  restore?: ExampleRestore;
-}>();
+  example: ExamplePresentation
+  preview?: Component
+  framed?: boolean
+  restore?: ExampleRestore
+}>()
 
-const restoreBindings = useExampleRestore(props.restore);
+const restoreBindings = useExampleRestore(props.restore)
 const presentation = computed(() => {
-  const { timeline, ...frame } = props.example;
-  return frame;
-});
+  const { timeline, ...frame } = props.example
+  return frame
+})
 </script>
 
 <template>

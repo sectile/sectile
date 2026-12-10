@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { CheckboxIndicator, CheckboxRoot, type CheckboxSlotProps, type CheckboxValue as SectileCheckboxValue } from "@sectile/vue/checkbox";
-import { mergeProps, useId, type Component } from "vue";
-import { definedControlAttrs, useInputState, type FormControlProps } from "../shared/control.attributes";
-import UICheckboxBox from "./UICheckboxBox.vue";
-import UIItemIcon from "../shared/UIItemIcon.vue";
-import { choiceRecipe, type ControlSize } from "../shared/control.style";
+import { CheckboxIndicator, CheckboxRoot, type CheckboxSlotProps, type CheckboxValue as SectileCheckboxValue } from '@sectile/vue/checkbox'
+import { mergeProps, useId, type Component } from 'vue'
+import { definedControlAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
+import UICheckboxBox from './UICheckboxBox.vue'
+import UIItemIcon from '../shared/UIItemIcon.vue'
+import { choiceRecipe, type ControlSize } from '../shared/control.style'
 
-export type CheckboxValue = SectileCheckboxValue;
+export type CheckboxValue = SectileCheckboxValue
 
-defineOptions({ inheritAttrs: false, __sectileFormLabelMode: "labelledby" });
+defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'labelledby' })
 
 const {
   label,
@@ -21,24 +21,24 @@ const {
   required = undefined,
   ...controlProps
 } = defineProps<{
-  label?: string;
-  icon?: Component;
-  description?: string;
-  size?: ControlSize;
-  modelValue?: CheckboxValue;
-  defaultValue?: CheckboxValue;
-  disabled?: boolean;
-  readonly?: boolean;
-  value?: string;
-} & FormControlProps>();
+  label?: string
+  icon?: Component
+  description?: string
+  size?: ControlSize
+  modelValue?: CheckboxValue
+  defaultValue?: CheckboxValue
+  disabled?: boolean
+  readonly?: boolean
+  value?: string
+} & FormControlProps>()
 
-const emit = defineEmits<{ "update:modelValue": [value: CheckboxValue] }>();
+const emit = defineEmits<{ 'update:modelValue': [value: CheckboxValue] }>()
 defineSlots<{
-  label?(state: CheckboxSlotProps): unknown;
-  indicator?(state: CheckboxSlotProps): unknown;
-}>();
-const id = useId();
-const state = useInputState({ get disabled() { return disabled; }, get readonly() { return readonly; }, get required() { return required; } });
+  label?(state: CheckboxSlotProps): unknown
+  indicator?(state: CheckboxSlotProps): unknown
+}>()
+const id = useId()
+const state = useInputState({ get disabled() { return disabled }, get readonly() { return readonly }, get required() { return required } })
 </script>
 
 <template>

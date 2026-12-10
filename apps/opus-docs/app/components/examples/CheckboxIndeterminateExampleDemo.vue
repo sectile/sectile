@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { type CheckboxValue } from "@sectile/opus";
+import { type CheckboxValue } from '@sectile/opus'
 
-const checked = defineModel<CheckboxValue>({ default: "indeterminate" });
+const checked = defineModel<CheckboxValue>({ default: 'indeterminate' })
 
-const label = "선택 상태";
+const label = '선택 상태'
 </script>
 
 <template>

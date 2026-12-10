@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-const currentPage = ref(6);
+const currentPage = ref(6)
 
 </script>
 

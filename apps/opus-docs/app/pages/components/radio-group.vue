@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import RadioGroupIconExample from "~/components/examples/RadioGroupIconExample.vue";
-import iconSource from "~/components/examples/RadioGroupIconExample.vue?example-code&raw";
-import RadioGroupDescriptionExample from "~/components/examples/RadioGroupDescriptionExample.vue";
-import RadioGroupDescriptionExampleSource from "~/components/examples/RadioGroupDescriptionExample.vue?example-code&raw";
-import RadioGroupExample from "~/components/examples/RadioGroupExample.vue";
-import RadioGroupDisabledExample from "~/components/examples/RadioGroupDisabledExample.vue";
-import radioGroupDisabledExampleSource from "~/components/examples/RadioGroupDisabledExample.vue?example-code&raw";
-import RadioGroupFormExample from "~/components/form/RadioGroupFormExample.vue";
-import formSource from "~/components/form/RadioGroupFormExampleDemo.vue?example-code&raw";
+import RadioGroupIconExample from '~/components/examples/RadioGroupIconExample.vue'
+import iconSource from '~/components/examples/RadioGroupIconExample.vue?example-code&raw'
+import RadioGroupDescriptionExample from '~/components/examples/RadioGroupDescriptionExample.vue'
+import RadioGroupDescriptionExampleSource from '~/components/examples/RadioGroupDescriptionExample.vue?example-code&raw'
+import RadioGroupExample from '~/components/examples/RadioGroupExample.vue'
+import RadioGroupDisabledExample from '~/components/examples/RadioGroupDisabledExample.vue'
+import radioGroupDisabledExampleSource from '~/components/examples/RadioGroupDisabledExample.vue?example-code&raw'
+import RadioGroupFormExample from '~/components/form/RadioGroupFormExample.vue'
+import formSource from '~/components/form/RadioGroupFormExampleDemo.vue?example-code&raw'
 
 definePageMeta({
-  title: "RadioGroup",
-  description: "여러 선택지 중 하나를 선택합니다. 목록과 카드에서 같은 선택 상태를 비교할 수 있습니다.",
-});
+  title: 'RadioGroup',
+  description: '여러 선택지 중 하나를 선택합니다. 목록과 카드에서 같은 선택 상태를 비교할 수 있습니다.',
+})
 </script>
 
 <template>

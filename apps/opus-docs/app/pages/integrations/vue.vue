@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import vueSetup from "../../../examples/installation/src/main.ts?example-source&raw";
-import autoImportExample from "../../../examples/installation/src/App.vue?example-source&raw";
-import vueAppSetup from "../../../examples/installation/custom/src/main.ts?example-source&raw";
-import appButtonExample from "../../../examples/installation/custom/src/App.vue?example-source&raw";
-import directImportExample from "../../../examples/installation/direct/src/App.vue?example-source&raw";
+import vueSetup from '../../../examples/installation/src/main.ts?example-source&raw'
+import autoImportExample from '../../../examples/installation/src/App.vue?example-source&raw'
+import vueAppSetup from '../../../examples/installation/custom/src/main.ts?example-source&raw'
+import appButtonExample from '../../../examples/installation/custom/src/App.vue?example-source&raw'
+import directImportExample from '../../../examples/installation/direct/src/App.vue?example-source&raw'
 </script>
 
 <template>

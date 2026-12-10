@@ -1,42 +1,42 @@
 <script setup lang="ts" generic="Datum extends object">
-import type { ChartWaterfallRole } from "@sectile/chart/contract";
-import { ChartCartesian, ChartWaterfall, ChartXAxis, ChartYAxis } from "@sectile/vue/chart";
-import { computed } from "vue";
-import { useLabelLanguage } from "../shared/control-labels";
-import type { ChartAxisOptions, ChartCategoryField, ChartValueField, FieldOf } from "./cartesian-series";
-import { chartCategory, chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from "./chart-data";
-import type { ChartGrid } from "./chart-renderer";
-import UIChartLegend from "./UIChartLegend.vue";
-import UIDataChartFrame from "./UIDataChartFrame.vue";
+import type { ChartWaterfallRole } from '@sectile/chart/contract'
+import { ChartCartesian, ChartWaterfall, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
+import { computed } from 'vue'
+import { useLabelLanguage } from '../shared/control-labels'
+import type { ChartAxisOptions, ChartCategoryField, ChartValueField, FieldOf } from './cartesian-series'
+import { chartCategory, chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import type { ChartGrid } from './chart-renderer'
+import UIChartLegend from './UIChartLegend.vue'
+import UIDataChartFrame from './UIDataChartFrame.vue'
 
-type WaterfallDeltaField<Row> = Row extends unknown ? ChartValueField<Row> : never;
+type WaterfallDeltaField<Row> = Row extends unknown ? ChartValueField<Row> : never
 
-const props = withDefaults(defineProps<ChartRowsProps<Datum, "bar" | "line"> & {
-  category?: ChartCategoryField<NoInfer<Datum>>;
-  delta?: WaterfallDeltaField<NoInfer<Datum>>;
-  role?: FieldOf<NoInfer<Datum>, ChartWaterfallRole | undefined>;
-  openingValue?: number;
-  categoryAxis?: ChartAxisOptions;
-  valueAxis?: ChartAxisOptions;
-  legend?: boolean;
-  grid?: ChartGrid;
-}>(), { openingValue: 0, tooltip: true, legend: true });
-defineSlots<ChartTooltipSlots>();
+const props = withDefaults(defineProps<ChartRowsProps<Datum, 'bar' | 'line'> & {
+  category?: ChartCategoryField<NoInfer<Datum>>
+  delta?: WaterfallDeltaField<NoInfer<Datum>>
+  role?: FieldOf<NoInfer<Datum>, ChartWaterfallRole | undefined>
+  openingValue?: number
+  categoryAxis?: ChartAxisOptions
+  valueAxis?: ChartAxisOptions
+  legend?: boolean
+  grid?: ChartGrid
+}>(), { openingValue: 0, tooltip: true, legend: true })
+defineSlots<ChartTooltipSlots>()
 
-const language = useLabelLanguage("ko");
+const language = useLabelLanguage('ko')
 const legendItems = computed(() => {
-  const labels = language.value === "ko" ? ["증가", "감소", "합계"] : ["Increase", "Decrease", "Total"];
-  const colors = ["--ui-chart-rise", "--ui-chart-fall", "--ui-chart-total"];
-  return labels.map((label, index) => ({ label, color: `var(${colors[index]})` }));
-});
+  const labels = language.value === 'ko' ? ['증가', '감소', '합계'] : ['Increase', 'Decrease', 'Total']
+  const colors = ['--ui-chart-rise', '--ui-chart-fall', '--ui-chart-total']
+  return labels.map((label, index) => ({ label, color: `var(${colors[index]})` }))
+})
 const { rows, datumLabel } = useChartRows(props, (row): { category: ChartID; role: ChartWaterfallRole; delta: number } | undefined => {
-  const category = chartFieldValue(row, props.category ?? "category");
-  if (!chartCategory(category)) return;
-  const role = chartFieldValue(row, props.role ?? "role");
-  const change = chartFieldValue(row, props.delta ?? "delta");
-  if (role === "subtotal" || role === "total") return { category, role, delta: 0 };
-  if (chartNumber(change)) return { category, role: "change" as const, delta: change };
-}, ({ category, role, delta }) => role === "change" ? chartRowLabel(category, delta) : String(category));
+  const category = chartFieldValue(row, props.category ?? 'category')
+  if (!chartCategory(category)) return
+  const role = chartFieldValue(row, props.role ?? 'role')
+  const change = chartFieldValue(row, props.delta ?? 'delta')
+  if (role === 'subtotal' || role === 'total') return { category, role, delta: 0 }
+  if (chartNumber(change)) return { category, role: 'change' as const, delta: change }
+}, ({ category, role, delta }) => role === 'change' ? chartRowLabel(category, delta) : String(category))
 </script>
 
 <template>

@@ -1,40 +1,40 @@
 <script setup lang="ts">
-import { ChevronRight } from "@lucide/vue";
-import type { MenuItemProps, MenuItemSlotProps } from "@sectile/vue/menu";
-import { useTemplateRef, type Component, type ComponentPublicInstance } from "vue";
-import type { RouteLocationRaw } from "vue-router";
-import type { LinkPrefetchProps } from "../shared/link-component";
-import { MenuItemLink } from "./menu-item-link";
-import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
-import UISpinner from "../progress/UISpinner.vue";
-import { actionElement, useCollectionActionItem } from "../collection/collection-actions";
+import { ChevronRight } from '@lucide/vue'
+import type { MenuItemProps, MenuItemSlotProps } from '@sectile/vue/menu'
+import { useTemplateRef, type Component, type ComponentPublicInstance } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
+import type { LinkPrefetchProps } from '../shared/link-component'
+import { MenuItemLink } from './menu-item-link'
+import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import UISpinner from '../progress/UISpinner.vue'
+import { actionElement, useCollectionActionItem } from '../collection/collection-actions'
 
 const menuItemRecipe = defineRecipe({
   slots: { root: {} },
-  variants: { tone: attributeVariants("root", ["data-ui-menu-tone"], ["danger"]) },
-});
+  variants: { tone: attributeVariants('root', ['data-ui-menu-tone'], ['danger']) },
+})
 
-defineOptions({ inheritAttrs: false });
+defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<MenuItemProps & LinkPrefetchProps & {
-  icon?: Component;
-  tone?: "danger";
-  href?: string;
-  to?: RouteLocationRaw;
-  external?: boolean;
-  replace?: boolean;
-}>(), { prefetch: undefined, noPrefetch: undefined });
-const element = useTemplateRef<ComponentPublicInstance>("element");
+  icon?: Component
+  tone?: 'danger'
+  href?: string
+  to?: RouteLocationRaw
+  external?: boolean
+  replace?: boolean
+}>(), { prefetch: undefined, noPrefetch: undefined })
+const element = useTemplateRef<ComponentPublicInstance>('element')
 const action = useCollectionActionItem(
   () => props.value,
   () => actionElement(element.value),
   () => props.to != null || props.href != null,
   () => !props.asChild,
-);
+)
 defineSlots<{
-  default?(state: MenuItemSlotProps): unknown;
-  leading?(state: MenuItemSlotProps): unknown;
-  trailing?(state: MenuItemSlotProps): unknown;
-}>();
+  default?(state: MenuItemSlotProps): unknown
+  leading?(state: MenuItemSlotProps): unknown
+  trailing?(state: MenuItemSlotProps): unknown
+}>()
 </script>
 
 <template>

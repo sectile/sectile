@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
 const options = [
-  { value: "compact", label: "간결하게" },
-  { value: "automatic", label: "시스템 설정 사용", disabled: true },
-  { value: "comfortable", label: "여유 있게" },
-];
+  { value: 'compact', label: '간결하게' },
+  { value: 'automatic', label: '시스템 설정 사용', disabled: true },
+  { value: 'comfortable', label: '여유 있게' },
+]
 
-const selected = ref("compact");
+const selected = ref('compact')
 </script>
 
 <template>

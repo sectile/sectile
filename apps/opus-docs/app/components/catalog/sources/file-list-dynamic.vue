@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { FileListItem } from "@sectile/opus";
+import type { FileListItem } from '@sectile/opus'
 
-const { items = [{ id: "notes", name: "회의록.md", size: 1248 }] } = defineProps<{
-  items?: readonly FileListItem[];
-}>();
+const { items = [{ id: 'notes', name: '회의록.md', size: 1248 }] } = defineProps<{
+  items?: readonly FileListItem[]
+}>()
 </script>
 
 <template>

@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref } from 'vue'
 
-defineProps<{ tokenValues: Readonly<Record<string, string>> }>();
+defineProps<{ tokenValues: Readonly<Record<string, string>> }>()
 
 const examples = [
-  { label: "빠른 전환", token: "--ui-motion-fast" },
-  { label: "기본 전환", token: "--ui-motion-standard" },
-];
-const atEnd = ref(false);
+  { label: '빠른 전환', token: '--ui-motion-fast' },
+  { label: '기본 전환', token: '--ui-motion-standard' },
+]
+const atEnd = ref(false)
 </script>
 
 <template>

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp, ArrowUpDown, ListFilter } from "@lucide/vue";
-import UIButton from "../button/UIButton.vue";
+import { ArrowDown, ArrowUp, ArrowUpDown, ListFilter } from '@lucide/vue'
+import UIButton from '../button/UIButton.vue'
 
 defineProps<{
-  kind: "sort" | "filter";
-  label: string;
-  active?: boolean;
-}>();
+  kind: 'sort' | 'filter'
+  label: string
+  active?: boolean
+}>()
 </script>
 
 <template>

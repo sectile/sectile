@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/tooltip-delay.vue";
+import { ref } from 'vue'
+import Example from '../sources/tooltip-delay.vue'
 
-const grouped = ref(true);
+const grouped = ref(true)
 </script>
 
 <template>

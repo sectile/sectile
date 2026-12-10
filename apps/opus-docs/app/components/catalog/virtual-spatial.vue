@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example, { nodeCount } from "./sources/virtual-spatial.vue";
+import Example, { nodeCount } from './sources/virtual-spatial.vue'
 </script>
 
 <template>

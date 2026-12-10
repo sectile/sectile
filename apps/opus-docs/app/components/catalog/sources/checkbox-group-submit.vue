@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
+import { defineFormHandlers } from '@sectile/opus'
 
-const channels = ["메일", "문자", "앱"];
+const channels = ['메일', '문자', '앱']
 
-const result = defineModel<string[]>("result", { default: () => [] });
+const result = defineModel<string[]>('result', { default: () => [] })
 
 const { bindings: form } = defineFormHandlers({
   submit({ value: values }) {
-    const { channels } = values;
-    result.value = Array.isArray(channels) ? channels.map(String) : typeof channels === "string" ? [channels] : [];
+    const { channels } = values
+    result.value = Array.isArray(channels) ? channels.map(String) : typeof channels === 'string' ? [channels] : []
   },
-});
+})
 </script>
 
 <template>

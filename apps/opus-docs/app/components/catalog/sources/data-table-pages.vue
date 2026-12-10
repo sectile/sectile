@@ -1,63 +1,63 @@
 <script lang="ts">
-export const total = 25_000;
+export const total = 25_000
 
-const pageSize = 6;
+const pageSize = 6
 
-export const lastPage = Math.ceil(total / pageSize);
+export const lastPage = Math.ceil(total / pageSize)
 
-export const number = new Intl.NumberFormat("ko-KR");
+export const number = new Intl.NumberFormat('ko-KR')
 </script>
 
 <script setup lang="ts">
-import { defineComponent, watch } from "vue";
-import { ChevronLeft, ChevronRight } from "@lucide/vue";
-import { createDataTableComponents, useDataTable } from "@sectile/opus";
+import { defineComponent, watch } from 'vue'
+import { ChevronLeft, ChevronRight } from '@lucide/vue'
+import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
-const page = defineModel<number>("page");
+const page = defineModel<number>('page')
 
 const pageAccess = (page: number) => ({
-  kind: "page" as const, page, itemsPerPage: pageSize, visibleRowCount: null, pagination: null,
-});
+  kind: 'page' as const, page, itemsPerPage: pageSize, visibleRowCount: null, pagination: null,
+})
 
 const table = useDataTable({
   defaultAccessState: pageAccess(1),
   source: (request) => {
-    const first = request.access.kind === "page" ? (request.access.page - 1) * request.access.itemsPerPage : request.access.start;
-    const count = request.access.kind === "page" ? request.access.itemsPerPage : request.access.count;
+    const first = request.access.kind === 'page' ? (request.access.page - 1) * request.access.itemsPerPage : request.access.start
+    const count = request.access.kind === 'page' ? request.access.itemsPerPage : request.access.count
     const rows = Array.from({ length: Math.min(count, total - first) }, (_, offset) => {
-      const id = first + offset + 1;
+      const id = first + offset + 1
       return {
-        kind: "leaf" as const, id: String(id),
-        cells: { code: `REQ-${String(id).padStart(5, "0")}`, channel: ["웹", "앱", "제휴"][id % 3]!, count: 20 + (id * 37) % 480 },
-      };
-    });
+        kind: 'leaf' as const, id: String(id),
+        cells: { code: `REQ-${String(id).padStart(5, '0')}`, channel: ['웹', '앱', '제휴'][id % 3]!, count: 20 + (id * 37) % 480 },
+      }
+    })
     return {
       ...request, rows, viewRevision: request.requestID,
-      matchingLeafCount: { kind: "known", value: total },
-      visibleRowCount: { kind: "known", value: total },
-      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: "code" }, { id: "channel" }, { id: "count" }], headers: [] },
+      matchingLeafCount: { kind: 'known', value: total },
+      visibleRowCount: { kind: 'known', value: total },
+      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'code' }, { id: 'channel' }, { id: 'count' }], headers: [] },
       removedRowIDs: [],
-    };
+    }
   },
-});
+})
 
-const Table = createDataTableComponents(table);
+const Table = createDataTableComponents(table)
 
 function goToPage(page: number) {
-  table.dispatch({ type: "set-access", accessState: pageAccess(page) });
+  table.dispatch({ type: 'set-access', accessState: pageAccess(page) })
 }
 
 const ReportPage = defineComponent(
   (props: { currentPage?: number }) => {
     watch(
       () => props.currentPage,
-      currentPage => { page.value = currentPage; },
+      currentPage => { page.value = currentPage },
       { immediate: true },
-    );
-    return () => null;
+    )
+    return () => null
   },
-  { props: ["currentPage"] },
-);
+  { props: ['currentPage'] },
+)
 </script>
 
 <template>

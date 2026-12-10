@@ -1,83 +1,83 @@
 <script setup lang="ts">
-import { createDataTableComponents, createTabularSource, useDataTable } from "@sectile/opus";
-import { computed, watchEffect } from "vue";
+import { createDataTableComponents, createTabularSource, useDataTable } from '@sectile/opus'
+import { computed, watchEffect } from 'vue'
 
 const expenseRequests = [
-  { kind: "leaf", id: "E-121", cells: { title: "촬영 장비 임대", status: "대기", amount: 320000 } },
-  { kind: "leaf", id: "E-122", cells: { title: "테스트 기기 구매", status: "승인", amount: 1250000 } },
-  { kind: "leaf", id: "E-123", cells: { title: "세미나 장소 대관", status: "대기", amount: 960000 } },
-  { kind: "leaf", id: "E-124", cells: { title: "워크숍 소모품", status: "대기", amount: 85000 } },
-  { kind: "leaf", id: "E-125", cells: { title: "디자인 도구 구독", status: "승인", amount: 220000 } },
-  { kind: "leaf", id: "E-126", cells: { title: "팀 회의 다과", status: "승인", amount: 64000 } },
-  { kind: "leaf", id: "E-127", cells: { title: "전시회 입장권", status: "대기", amount: 175000 } },
-  { kind: "leaf", id: "E-128", cells: { title: "협력사 정보보호 교육 및 접근성 검증 자료 제작", status: "승인", amount: 480000 } },
-] as const;
+  { kind: 'leaf', id: 'E-121', cells: { title: '촬영 장비 임대', status: '대기', amount: 320000 } },
+  { kind: 'leaf', id: 'E-122', cells: { title: '테스트 기기 구매', status: '승인', amount: 1250000 } },
+  { kind: 'leaf', id: 'E-123', cells: { title: '세미나 장소 대관', status: '대기', amount: 960000 } },
+  { kind: 'leaf', id: 'E-124', cells: { title: '워크숍 소모품', status: '대기', amount: 85000 } },
+  { kind: 'leaf', id: 'E-125', cells: { title: '디자인 도구 구독', status: '승인', amount: 220000 } },
+  { kind: 'leaf', id: 'E-126', cells: { title: '팀 회의 다과', status: '승인', amount: 64000 } },
+  { kind: 'leaf', id: 'E-127', cells: { title: '전시회 입장권', status: '대기', amount: 175000 } },
+  { kind: 'leaf', id: 'E-128', cells: { title: '협력사 정보보호 교육 및 접근성 검증 자료 제작', status: '승인', amount: 480000 } },
+] as const
 
 const source = createTabularSource({
-  columns: [{ id: "title", capabilities: ["filter"] }, { id: "status", capabilities: ["filter"] }, { id: "amount", capabilities: ["sort"] }],
+  columns: [{ id: 'title', capabilities: ['filter'] }, { id: 'status', capabilities: ['filter'] }, { id: 'amount', capabilities: ['sort'] }],
   source: {
     read({ query }) {
-      const status = query.filters.find(filter => filter.id === "status")?.value;
-      const itemIDs = query.filters.find(filter => filter.id === "title")?.value;
-      const sort = query.sort.find(entry => entry.columnID === "amount");
+      const status = query.filters.find(filter => filter.id === 'status')?.value
+      const itemIDs = query.filters.find(filter => filter.id === 'title')?.value
+      const sort = query.sort.find(entry => entry.columnID === 'amount')
       const rows = expenseRequests.filter(row =>
-        (!status || row.cells.status === status) && (!Array.isArray(itemIDs) || itemIDs.includes(row.id)));
+        (!status || row.cells.status === status) && (!Array.isArray(itemIDs) || itemIDs.includes(row.id)))
       if (sort) {
-        const direction = sort.direction === "ascending" ? 1 : -1;
-        rows.sort((a, b) => direction * (a.cells.amount - b.cells.amount));
+        const direction = sort.direction === 'ascending' ? 1 : -1
+        rows.sort((a, b) => direction * (a.cells.amount - b.cells.amount))
       }
-      return { rows };
+      return { rows }
     },
   },
-});
+})
 
-const table = useDataTable({ source });
+const table = useDataTable({ source })
 
-const rowCount = defineModel<number>("rowCount");
+const rowCount = defineModel<number>('rowCount')
 
 watchEffect(() => {
-  const state = table.acceptedViewState.value;
-  rowCount.value = state.kind === "none" ? undefined : state.view.rows.length;
-});
+  const state = table.acceptedViewState.value
+  rowCount.value = state.kind === 'none' ? undefined : state.view.rows.length
+})
 
 const statusOptions = [
-  { value: "all", label: "모든 상태" },
-  { value: "대기", label: "대기" },
-  { value: "승인", label: "승인" },
-];
-const itemOptions = expenseRequests.map(row => ({ value: row.id, label: row.cells.title }));
+  { value: 'all', label: '모든 상태' },
+  { value: '대기', label: '대기' },
+  { value: '승인', label: '승인' },
+]
+const itemOptions = expenseRequests.map(row => ({ value: row.id, label: row.cells.title }))
 
-const won = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW" });
+const won = new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' })
 
-const Table = createDataTableComponents(table);
+const Table = createDataTableComponents(table)
 
-function setColumnFilter(columnID: "status" | "title", predicate: "equals" | "one-of", value?: string | readonly string[]) {
-  const query = table.snapshot.value.state.query;
-  const filters = query.filters.filter(filter => filter.id !== columnID);
+function setColumnFilter(columnID: 'status' | 'title', predicate: 'equals' | 'one-of', value?: string | readonly string[]) {
+  const query = table.snapshot.value.state.query
+  const filters = query.filters.filter(filter => filter.id !== columnID)
   if (value !== undefined) {
-    filters.push({ id: columnID, scope: "column", columnID, predicate, value });
+    filters.push({ id: columnID, scope: 'column', columnID, predicate, value })
   }
-  table.dispatch({ type: "set-query", query: { ...query, filters } });
+  table.dispatch({ type: 'set-query', query: { ...query, filters } })
 }
 
 const statusFilter = computed({
   get() {
-    return String(table.snapshot.value.state.query.filters.find(filter => filter.id === "status")?.value ?? "all");
+    return String(table.snapshot.value.state.query.filters.find(filter => filter.id === 'status')?.value ?? 'all')
   },
   set(value: string) {
-    setColumnFilter("status", "equals", value === "all" ? undefined : value);
+    setColumnFilter('status', 'equals', value === 'all' ? undefined : value)
   },
-});
+})
 
 const itemFilter = computed({
   get(): readonly string[] {
-    const value = table.snapshot.value.state.query.filters.find(filter => filter.id === "title")?.value;
-    return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
+    const value = table.snapshot.value.state.query.filters.find(filter => filter.id === 'title')?.value
+    return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []
   },
   set(value: readonly string[]) {
-    setColumnFilter("title", "one-of", value.length ? value : undefined);
+    setColumnFilter('title', 'one-of', value.length ? value : undefined)
   },
-});
+})
 </script>
 
 <template>

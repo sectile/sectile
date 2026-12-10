@@ -1,31 +1,31 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import Example, { unit } from "./RulerScaleExampleDemo.vue";
-import source from "./RulerScaleExampleDemo.vue?example-code&raw";
+import { computed, ref } from 'vue'
+import Example, { unit } from './RulerScaleExampleDemo.vue'
+import source from './RulerScaleExampleDemo.vue?example-code&raw'
 
 const scales = [
-  { value: "from-zero", label: "0부터 100", start: 0, end: 100 },
-  { value: "centered", label: "중앙이 0인 눈금", start: -250, end: 250 },
-] as const;
+  { value: 'from-zero', label: '0부터 100', start: 0, end: 100 },
+  { value: 'centered', label: '중앙이 0인 눈금', start: -250, end: 250 },
+] as const
 
-const selected = ref<string | null>("from-zero");
+const selected = ref<string | null>('from-zero')
 
-const direction = ref<string | null>("horizontal");
+const direction = ref<string | null>('horizontal')
 
-const fixedSpacing = ref(false);
+const fixedSpacing = ref(false)
 
-const scale = computed(() => selected.value === "centered" ? scales[1] : scales[0]);
+const scale = computed(() => selected.value === 'centered' ? scales[1] : scales[0])
 
-const orientation = computed(() => direction.value === "vertical" ? "vertical" : "horizontal");
+const orientation = computed(() => direction.value === 'vertical' ? 'vertical' : 'horizontal')
 
-const step = computed(() => fixedSpacing.value ? (scale.value.end - scale.value.start) / 20 : undefined);
+const step = computed(() => fixedSpacing.value ? (scale.value.end - scale.value.start) / 20 : undefined)
 
 const orientations = [
-  { value: "horizontal", label: "가로" },
-  { value: "vertical", label: "세로" },
-] as const;
+  { value: 'horizontal', label: '가로' },
+  { value: 'vertical', label: '세로' },
+] as const
 
-const narrow = ref(false);
+const narrow = ref(false)
 </script>
 
 <template>

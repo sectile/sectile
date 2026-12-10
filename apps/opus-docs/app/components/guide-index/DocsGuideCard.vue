@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ArrowRight } from "@lucide/vue";
-import type { Component } from "vue";
-import type { GuidePreview } from "~/data/guide-previews";
-import DocsGuideThumbnail from "./DocsGuideThumbnail.vue";
+import { ArrowRight } from '@lucide/vue'
+import type { Component } from 'vue'
+import type { GuidePreview } from '~/data/guide-previews'
+import DocsGuideThumbnail from './DocsGuideThumbnail.vue'
 
-defineProps<{ preview?: GuidePreview; path: string; title: string; description?: string; linkLabel?: string; linkIcon?: Component; heading?: "h2" | "h3" }>();
+defineProps<{ preview?: GuidePreview; path: string; title: string; description?: string; linkLabel?: string; linkIcon?: Component; heading?: 'h2' | 'h3' }>()
 </script>
 
 <template>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "./SelectContentExampleDemo.vue";
-import source from "./SelectContentExampleDemo.vue?example-code&raw";
+import { ref } from 'vue'
+import Example from './SelectContentExampleDemo.vue'
+import source from './SelectContentExampleDemo.vue?example-code&raw'
 
-const matchTrigger = ref(false);
+const matchTrigger = ref(false)
 </script>
 
 <template>

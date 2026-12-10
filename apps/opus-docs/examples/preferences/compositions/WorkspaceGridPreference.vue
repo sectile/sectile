@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { defineComponentHandlers, providePreferences } from "@sectile/opus";
+import { defineComponentHandlers, providePreferences } from '@sectile/opus'
 
 const { namespace, label } = defineProps<{ namespace: string; label: string }>()
 const gridPreference = {
-  key: "show-grid",
+  key: 'show-grid',
   defaultValue: () => true,
-  validate: (value: unknown): value is boolean => typeof value === "boolean",
+  validate: (value: unknown): value is boolean => typeof value === 'boolean',
 }
 
 const preferences = providePreferences({ namespace })
 const { value: showGrid, reset } = preferences.usePreference(gridPreference)
-const resetHandlers = defineComponentHandlers("Button", { click: reset })
+const resetHandlers = defineComponentHandlers('Button', { click: reset })
 </script>
 
 <template>

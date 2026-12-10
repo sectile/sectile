@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example from "./sources/media-gesture.vue";
+import Example from './sources/media-gesture.vue'
 </script>
 
 <template>

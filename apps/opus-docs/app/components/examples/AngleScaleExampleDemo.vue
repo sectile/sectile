@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { end = 180, rotation = 0 } = defineProps<{ end?: number; rotation?: number }>();
+const { end = 180, rotation = 0 } = defineProps<{ end?: number; rotation?: number }>()
 </script>
 
 <template>

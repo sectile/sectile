@@ -1,30 +1,30 @@
-import { onScopeDispose } from "vue";
+import { onScopeDispose } from 'vue'
 
 export function useDelayedAction() {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let disposed = false;
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let disposed = false
 
   function cancel() {
-    clearTimeout(timer);
-    timer = undefined;
+    clearTimeout(timer)
+    timer = undefined
   }
 
   function schedule(action: () => void, delay: number) {
-    if (disposed) return;
-    cancel();
+    if (disposed) return
+    cancel()
     if (delay <= 0) {
-      action();
-      return;
+      action()
+      return
     }
     timer = setTimeout(() => {
-      timer = undefined;
-      action();
-    }, delay);
+      timer = undefined
+      action()
+    }, delay)
   }
 
   onScopeDispose(() => {
-    disposed = true;
-    cancel();
-  });
-  return { schedule, cancel };
+    disposed = true
+    cancel()
+  })
+  return { schedule, cancel }
 }

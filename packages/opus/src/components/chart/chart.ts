@@ -1,88 +1,88 @@
-import { ChartBar, ChartCartesian, ChartLine, ChartNavigation, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents, type ChartAxisProps, type ChartNavigationProps, type ChartRootProps, type ChartRootPublicProps, type ChartRootSlotProps } from "@sectile/vue/chart";
-import { computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide, shallowRef, unref, watch, type Component, type InjectionKey, type PropType, type ShallowRef, type VNodeChild } from "vue";
+import { ChartBar, ChartCartesian, ChartLine, ChartNavigation, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents, type ChartAxisProps, type ChartNavigationProps, type ChartRootProps, type ChartRootPublicProps, type ChartRootSlotProps } from '@sectile/vue/chart'
+import { computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide, shallowRef, unref, watch, type Component, type InjectionKey, type PropType, type ShallowRef, type VNodeChild } from 'vue'
 import { errorEvent, forwardComponentEvents, valueEvent,
-  type ErrorEventContext, type ReplaceEventListeners, type ValueEventContext } from "../../component.events";
-import { bindFactoryParts } from "../../component-registration";
-import { publicFactories } from "../../public-registry";
-import { defineRecipe } from "../shared/recipe-variants";
-import { chartOverlayDefaults, createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from "./chart-renderer";
-import { chartHoverSuspendedKey, chartPointerNavigationKey } from "./chart.navigation";
-import type { ChartCandlestickLayers } from "./chart-candlesticks";
-import UIChartLegend from "./UIChartLegend.vue";
-import UIChartPlot from "./UIChartPlot.vue";
-import UIChartSelectionPreview from "./UIChartSelectionPreview.vue";
-import UIChartTooltip from "./UIChartTooltip.vue";
-import type { ChartTooltipDatum, ChartTooltipGroup } from "./chart-tooltip";
-import { useThemeScope } from "../../styles/theme";
-import { chartSeriesIDsKey, chartStylePresentation, chartStylesKey, type ChartStyles } from "./chart.style";
-import type { ChartID } from "./chart-data";
-import { chartEmphasisKey, type ChartEmphasisState } from "./chart-emphasis";
+  type ErrorEventContext, type ReplaceEventListeners, type ValueEventContext } from '../../component.events'
+import { bindFactoryParts } from '../../component-registration'
+import { publicFactories } from '../../public-registry'
+import { defineRecipe } from '../shared/recipe-variants'
+import { chartOverlayDefaults, createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from './chart-renderer'
+import { chartHoverSuspendedKey, chartPointerNavigationKey } from './chart.navigation'
+import type { ChartCandlestickLayers } from './chart-candlesticks'
+import UIChartLegend from './UIChartLegend.vue'
+import UIChartPlot from './UIChartPlot.vue'
+import UIChartSelectionPreview from './UIChartSelectionPreview.vue'
+import UIChartTooltip from './UIChartTooltip.vue'
+import type { ChartTooltipDatum, ChartTooltipGroup } from './chart-tooltip'
+import { useThemeScope } from '../../styles/theme'
+import { chartSeriesIDsKey, chartStylePresentation, chartStylesKey, type ChartStyles } from './chart.style'
+import type { ChartID } from './chart-data'
+import { chartEmphasisKey, type ChartEmphasisState } from './chart-emphasis'
 
 const chartRecipe = defineRecipe({
   slots: { root: {} },
   variants: {
-    renderer: { themed: { root: { "data-ui-chart-themed": "" } } },
-    tooltip: { shared: { root: { "data-ui-chart-shared-tooltip": "" } } },
+    renderer: { themed: { root: { 'data-ui-chart-themed': '' } } },
+    tooltip: { shared: { root: { 'data-ui-chart-shared-tooltip': '' } } },
   },
-});
+})
 
-type ChartDOM = ChartRootProps["dom"];
-type ChartInstance = InstanceType<typeof ChartRoot>;
-const chartNavigationKey: InjectionKey<ShallowRef<ChartNavigationProps | undefined>> = Symbol("chartNavigation");
+type ChartDOM = ChartRootProps['dom']
+type ChartInstance = InstanceType<typeof ChartRoot>
+const chartNavigationKey: InjectionKey<ShallowRef<ChartNavigationProps | undefined>> = Symbol('chartNavigation')
 type ChartSeries = {
-  readonly data: readonly unknown[];
-  readonly label?: string;
-  readonly type?: "line" | "bar";
-  readonly x: Omit<ChartAxisProps, "id"> & { readonly field: string };
-  readonly y: Omit<ChartAxisProps, "id"> & { readonly field: string };
-};
+  readonly data: readonly unknown[]
+  readonly label?: string
+  readonly type?: 'line' | 'bar'
+  readonly x: Omit<ChartAxisProps, 'id'> & { readonly field: string }
+  readonly y: Omit<ChartAxisProps, 'id'> & { readonly field: string }
+}
 export interface ChartAppearanceProps {
-  readonly styles?: ChartStyles;
-  readonly series?: ChartSeries;
-  readonly candlesticks?: ChartCandlestickLayers;
+  readonly styles?: ChartStyles
+  readonly series?: ChartSeries
+  readonly candlesticks?: ChartCandlestickLayers
   readonly animate?: {
-    readonly enter?: boolean | { readonly delay?: number };
-    readonly update?: boolean;
-    readonly leave?: boolean;
-    readonly threshold?: number;
-  };
-  readonly grid?: ChartGrid;
-  readonly formatTick?: ChartTickFormatter;
-  readonly tooltip?: boolean | "shared";
-  readonly tooltipGroup?: ChartTooltipGroup;
+    readonly enter?: boolean | { readonly delay?: number }
+    readonly update?: boolean
+    readonly leave?: boolean
+    readonly threshold?: number
+  }
+  readonly grid?: ChartGrid
+  readonly formatTick?: ChartTickFormatter
+  readonly tooltip?: boolean | 'shared'
+  readonly tooltipGroup?: ChartTooltipGroup
 }
 
 function renderSeries(series: ChartSeries) {
-  const layer = { id: "series", data: series.data, xAxis: "x", yAxis: "y", label: series.label };
+  const layer = { id: 'series', data: series.data, xAxis: 'x', yAxis: 'y', label: series.label }
   return [
-    series.label && h(UIChartLegend, { items: [{ label: series.label, series: layer.id, mark: series.type ?? "line" }] }),
+    series.label && h(UIChartLegend, { items: [{ label: series.label, series: layer.id, mark: series.type ?? 'line' }] }),
     h(ChartCartesian, null, () => [
-      h(ChartXAxis, { scale: series.type === "bar" ? "categorical" : "linear", ...series.x, id: "x" }),
-      h(ChartYAxis, { scale: "linear", ...series.y, id: "y" }),
-      series.type === "bar" ? h(ChartBar, layer) : h(ChartLine, layer),
+      h(ChartXAxis, { scale: series.type === 'bar' ? 'categorical' : 'linear', ...series.x, id: 'x' }),
+      h(ChartYAxis, { scale: 'linear', ...series.y, id: 'y' }),
+      series.type === 'bar' ? h(ChartBar, layer) : h(ChartLine, layer),
     ]),
     h(UIChartPlot, null, () => h(ChartRenderer)),
-  ];
+  ]
 }
 
-type ChartCommand<ID extends string | number> = Parameters<NonNullable<ChartRootPublicProps<ID>["onCommand"]>>[0];
-type ChartProps<ID extends string | number> = ReplaceEventListeners<ChartRootPublicProps<ID>, "onCommand" | "onError", {
-  "command": [context: ValueEventContext<ChartCommand<ID>>];
-  "error": [context: ErrorEventContext<unknown>];
-}> & ChartAppearanceProps;
+type ChartCommand<ID extends string | number> = Parameters<NonNullable<ChartRootPublicProps<ID>['onCommand']>>[0]
+type ChartProps<ID extends string | number> = ReplaceEventListeners<ChartRootPublicProps<ID>, 'onCommand' | 'onError', {
+  'command': [context: ValueEventContext<ChartCommand<ID>>]
+  'error': [context: ErrorEventContext<unknown>]
+}> & ChartAppearanceProps
 
 interface UIChartComponent {
   new <ID extends string | number = string | number>(props: ChartProps<ID>): {
-    $props: ChartProps<ID>;
+    $props: ChartProps<ID>
     $slots: {
-      default?: (scope: ChartRootSlotProps<ID>) => VNodeChild;
-      tooltip?: (datum: ChartTooltipDatum<ID>) => VNodeChild;
-    };
-    readonly controller: ShallowRef<ChartRootSlotProps<ID>["controller"]>;
-    getCanvas(): HTMLCanvasElement | null;
-    getDeclarationDiagnostics: ChartInstance["getDeclarationDiagnostics"];
-    refresh: ChartInstance["refresh"];
-  };
+      default?: (scope: ChartRootSlotProps<ID>) => VNodeChild
+      tooltip?: (datum: ChartTooltipDatum<ID>) => VNodeChild
+    }
+    readonly controller: ShallowRef<ChartRootSlotProps<ID>['controller']>
+    getCanvas(): HTMLCanvasElement | null
+    getDeclarationDiagnostics: ChartInstance['getDeclarationDiagnostics']
+    refresh: ChartInstance['refresh']
+  }
 }
 
 function themedRoot(
@@ -90,63 +90,63 @@ function themedRoot(
   boundController?: Parameters<typeof createChartComponents>[0],
 ) {
   return defineComponent({
-    name: "UIChart",
+    name: 'UIChart',
     inheritAttrs: false,
     props: {
       dom: Object as PropType<ChartDOM>,
       styles: Object as PropType<ChartStyles>,
       series: Object as PropType<ChartSeries>,
       candlesticks: Object as PropType<ChartCandlestickLayers>,
-      animate: Object as PropType<ChartAppearanceProps["animate"]>,
-      grid: { type: String as PropType<ChartGrid>, default: "auto" },
+      animate: Object as PropType<ChartAppearanceProps['animate']>,
+      grid: { type: String as PropType<ChartGrid>, default: 'auto' },
       formatTick: Function as PropType<ChartTickFormatter>,
-      tooltip: { type: [Boolean, String] as PropType<ChartAppearanceProps["tooltip"]>, default: true },
+      tooltip: { type: [Boolean, String] as PropType<ChartAppearanceProps['tooltip']>, default: true },
       tooltipGroup: Function as PropType<ChartTooltipGroup>,
     },
     setup(props, { attrs, slots, expose }) {
       const forward = forwardComponentEvents({
-        onCommand: ["onCommand", valueEvent],
-        onError: ["onError", errorEvent],
-      });
-      const root = shallowRef<(ChartInstance & { $el: HTMLElement }) | null>(null);
-      const navigation = shallowRef<ChartNavigationProps>();
-      provide(chartNavigationKey, navigation);
-      const pointerNavigation = shallowRef<ChartRootSlotProps["pointerNavigation"]>(null);
-      provide(chartPointerNavigationKey, pointerNavigation);
-      const hoverSuspended = shallowRef(false);
-      provide(chartHoverSuspendedKey, hoverSuspended);
-      const styles = computed(() => chartStylePresentation(props.styles));
-      provide(chartStylesKey, styles);
+        onCommand: ['onCommand', valueEvent],
+        onError: ['onError', errorEvent],
+      })
+      const root = shallowRef<(ChartInstance & { $el: HTMLElement }) | null>(null)
+      const navigation = shallowRef<ChartNavigationProps>()
+      provide(chartNavigationKey, navigation)
+      const pointerNavigation = shallowRef<ChartRootSlotProps['pointerNavigation']>(null)
+      provide(chartPointerNavigationKey, pointerNavigation)
+      const hoverSuspended = shallowRef(false)
+      provide(chartHoverSuspendedKey, hoverSuspended)
+      const styles = computed(() => chartStylePresentation(props.styles))
+      provide(chartStylesKey, styles)
       const emphasis: ChartEmphasisState = {
         inspected: shallowRef<ChartID | null | undefined>(),
         series: shallowRef<ChartID | undefined>(),
         focus: shallowRef<ChartID | undefined>(),
-      };
-      provide(chartEmphasisKey, emphasis);
-      const seriesIDs = inject(chartSeriesIDsKey, undefined);
-      function getCanvas() {
-        const element = root.value?.$el;
-        if (!element) return null;
-        for (const canvas of element.querySelectorAll<HTMLCanvasElement>('canvas[data-scope="chart"][data-part="renderer"]')) {
-          if (canvas.closest('[data-scope="chart"][data-part="root"]') === element) return canvas;
-        }
-        return null;
       }
-      const theme = useThemeScope();
-      const useTheme = props.dom?.renderer === undefined && props.dom?.renderStyle === undefined;
-      const overlay = { ...chartOverlayDefaults, ...props.dom?.overlay };
-      const animateUpdates = () => props.animate?.update === true;
-      const animateLeave = () => props.animate?.leave === true;
+      provide(chartEmphasisKey, emphasis)
+      const seriesIDs = inject(chartSeriesIDsKey, undefined)
+      function getCanvas() {
+        const element = root.value?.$el
+        if (!element) return null
+        for (const canvas of element.querySelectorAll<HTMLCanvasElement>('canvas[data-scope="chart"][data-part="renderer"]')) {
+          if (canvas.closest('[data-scope="chart"][data-part="root"]') === element) return canvas
+        }
+        return null
+      }
+      const theme = useThemeScope()
+      const useTheme = props.dom?.renderer === undefined && props.dom?.renderStyle === undefined
+      const overlay = { ...chartOverlayDefaults, ...props.dom?.overlay }
+      const animateUpdates = () => props.animate?.update === true
+      const animateLeave = () => props.animate?.leave === true
       function animationThreshold() {
-        const threshold = props.animate?.threshold ?? 0;
+        const threshold = props.animate?.threshold ?? 0
         return (props.animate?.enter || animateLeave()) && Number.isFinite(threshold)
-          ? Math.max(0, Math.min(threshold, 1)) : 0;
+          ? Math.max(0, Math.min(threshold, 1)) : 0
       }
       function enterDelay() {
-        const enter = props.animate?.enter;
-        if (!enter) return;
-        const delay = enter === true ? 0 : enter.delay ?? 0;
-        return Number.isFinite(delay) ? Math.max(0, Math.min(delay, 2_147_483_647)) : 0;
+        const enter = props.animate?.enter
+        if (!enter) return
+        const delay = enter === true ? 0 : enter.delay ?? 0
+        return Number.isFinite(delay) ? Math.max(0, Math.min(delay, 2_147_483_647)) : 0
       }
       const renderer = useTheme
         ? createUIChartRenderer(
@@ -165,51 +165,51 @@ function themedRoot(
           {
             inspected: () => emphasis.inspected.value,
             series: () => emphasis.series.value,
-            onFocusChange: series => { emphasis.focus.value = series; },
+            onFocusChange: series => { emphasis.focus.value = series },
           },
         )
-        : undefined;
-      watch([emphasis.inspected, emphasis.series], () => renderer?.refreshEmphasis(), { flush: "sync" });
+        : undefined
+      watch([emphasis.inspected, emphasis.series], () => renderer?.refreshEmphasis(), { flush: 'sync' })
 
       function resumeHover(event: PointerEvent) {
-        if (!hoverSuspended.value || pointerNavigation.value || event.buttons || event.pointerType === "touch"
-          || event.target !== getCanvas()) return;
-        hoverSuspended.value = false;
+        if (!hoverSuspended.value || pointerNavigation.value || event.buttons || event.pointerType === 'touch'
+          || event.target !== getCanvas()) return
+        hoverSuspended.value = false
         // Sectile has queued the hit-test for this move on the canvas.
-        root.value?.refresh();
+        root.value?.refresh()
       }
 
       function suspendWheelHover(event: WheelEvent) {
         // The canvas listener consumes the wheel only when navigation changed the view.
-        if (!event.defaultPrevented || event.target !== getCanvas() || hoverSuspended.value) return;
-        hoverSuspended.value = true;
-        renderer?.refreshAppearance();
+        if (!event.defaultPrevented || event.target !== getCanvas() || hoverSuspended.value) return
+        hoverSuspended.value = true
+        renderer?.refreshAppearance()
       }
 
       expose({
-        get controller() { return root.value?.controller ?? null; },
+        get controller() { return root.value?.controller ?? null },
         getCanvas() {
-          renderer?.paintPending();
-          return getCanvas();
+          renderer?.paintPending()
+          return getCanvas()
         },
         getDeclarationDiagnostics: () => root.value?.getDeclarationDiagnostics?.(),
         refresh: () => root.value?.refresh?.(),
-      });
+      })
       onMounted(() => {
-        if (renderer?.getDiagnostics().liveResources === 0) root.value?.refresh?.();
-      });
+        if (renderer?.getDiagnostics().liveResources === 0) root.value?.refresh?.()
+      })
       watch(
         [() => props.candlesticks, animateUpdates, enterDelay, animateLeave, animationThreshold,
           () => props.grid, () => props.formatTick, () => props.tooltip, () => theme?.style.value],
         () => renderer?.refreshAppearance(),
-        { flush: "post" },
-      );
-      watch(styles, () => renderer?.refreshAppearance(), { deep: true, flush: "post" });
-      onBeforeUnmount(() => renderer?.disconnect());
+        { flush: 'post' },
+      )
+      watch(styles, () => renderer?.refreshAppearance(), { deep: true, flush: 'post' })
+      onBeforeUnmount(() => renderer?.disconnect())
 
       return () => {
-        const shared = props.tooltip === "shared";
-        const selectionNavigation = navigation.value?.drag === "select" ? navigation.value : undefined;
+        const shared = props.tooltip === 'shared'
+        const selectionNavigation = navigation.value?.drag === 'select' ? navigation.value : undefined
         // Keep one slot shape: a changed shape remounts the canvas, and the connected chart keeps sizing the old one.
         const chartSlots = {
           ...slots,
@@ -224,11 +224,11 @@ function themedRoot(
               groupValue: props.tooltipGroup,
             }, { default: slots.tooltip }),
           ],
-        };
+        }
         return h(rootComponent as unknown as Component, mergeProps(forward(attrs), {
           style: styles.value.style,
           ref: root,
-          "data-ui-chart-hover-suspended": hoverSuspended.value || undefined,
+          'data-ui-chart-hover-suspended': hoverSuspended.value || undefined,
           onPointermove: resumeHover,
           onWheel: suspendWheelHover,
           dom: {
@@ -237,61 +237,61 @@ function themedRoot(
               renderer,
               overlay,
               onCommand: (command: Parameters<typeof renderer.handleCommand>[0]) => {
-                renderer.handleCommand(command);
-                props.dom?.onCommand?.(command);
+                renderer.handleCommand(command)
+                props.dom?.onCommand?.(command)
               },
             }),
-            onPointerNavigationChange: (next: ChartRootSlotProps["pointerNavigation"]) => {
-              const wasActive = pointerNavigation.value !== null;
-              pointerNavigation.value = next;
-              if (next !== null) hoverSuspended.value = true;
-              if (wasActive !== (next !== null)) renderer?.refreshAppearance();
-              props.dom?.onPointerNavigationChange?.(next);
+            onPointerNavigationChange: (next: ChartRootSlotProps['pointerNavigation']) => {
+              const wasActive = pointerNavigation.value !== null
+              pointerNavigation.value = next
+              if (next !== null) hoverSuspended.value = true
+              if (wasActive !== (next !== null)) renderer?.refreshAppearance()
+              props.dom?.onPointerNavigationChange?.(next)
             },
           },
-          ...chartRecipe({ renderer: renderer ? "themed" : undefined, tooltip: shared ? "shared" : undefined }).root,
-        }), chartSlots);
-      };
+          ...chartRecipe({ renderer: renderer ? 'themed' : undefined, tooltip: shared ? 'shared' : undefined }).root,
+        }), chartSlots)
+      }
     },
-  }) as unknown as UIChartComponent;
+  }) as unknown as UIChartComponent
 }
 
-export const UIChart = themedRoot(ChartRoot);
+export const UIChart = themedRoot(ChartRoot)
 
 export const UIChartNavigation = defineComponent({
-  name: "UIChartNavigation",
+  name: 'UIChartNavigation',
   inheritAttrs: false,
   props: ChartNavigation.props,
   setup(props, { attrs, slots }) {
-    const navigation = inject(chartNavigationKey, undefined);
+    const navigation = inject(chartNavigationKey, undefined)
     if (navigation) {
-      navigation.value = props;
+      navigation.value = props
       onBeforeUnmount(() => {
-        if (navigation.value === props) navigation.value = undefined;
-      });
+        if (navigation.value === props) navigation.value = undefined
+      })
     }
-    return () => h(ChartNavigation, { ...attrs, ...props }, slots);
+    return () => h(ChartNavigation, { ...attrs, ...props }, slots)
   },
-}) as typeof ChartNavigation;
+}) as typeof ChartNavigation
 
-const themedSuites = new WeakMap<object, object>();
+const themedSuites = new WeakMap<object, object>()
 
 type UIChartComponents<ID extends string | number> = Readonly<
-  Pick<ReturnType<typeof createChartComponents<ID>>, "Provider"> & {
-    Root: UIChartComponent;
+  Pick<ReturnType<typeof createChartComponents<ID>>, 'Provider'> & {
+    Root: UIChartComponent
   }
->;
+>
 
 export function createUIChartComponents<ID extends string | number>(
   controller: Parameters<typeof createChartComponents<ID>>[0],
 ): UIChartComponents<ID> {
-  const suite = createChartComponents(controller);
-  const cached = themedSuites.get(suite) as UIChartComponents<ID> | undefined;
-  if (cached) return cached;
-  const themed: UIChartComponents<ID> = Object.freeze(bindFactoryParts("createChartComponents", publicFactories.createChartComponents, controller, {
+  const suite = createChartComponents(controller)
+  const cached = themedSuites.get(suite) as UIChartComponents<ID> | undefined
+  if (cached) return cached
+  const themed: UIChartComponents<ID> = Object.freeze(bindFactoryParts('createChartComponents', publicFactories.createChartComponents, controller, {
     Provider: suite.Provider,
     Root: themedRoot(suite.Root as typeof ChartRoot, controller),
-  }));
-  themedSuites.set(suite, themed);
-  return themed;
+  }))
+  themedSuites.set(suite, themed)
+  return themed
 }

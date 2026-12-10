@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Example, { total, trend, number } from "../sources/chart-pareto.vue";
+import Example, { total, trend, number } from '../sources/chart-pareto.vue'
 </script>
 
 <template>

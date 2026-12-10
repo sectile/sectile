@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/popover-portal.vue";
+import { ref } from 'vue'
+import Example from '../sources/popover-portal.vue'
 
-const portal = ref(true);
+const portal = ref(true)
 </script>
 
 <template>

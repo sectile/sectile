@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ fit?: boolean }>();
+defineProps<{ fit?: boolean }>()
 </script>
 
 <template>

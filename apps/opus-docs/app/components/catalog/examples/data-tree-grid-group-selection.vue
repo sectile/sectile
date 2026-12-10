@@ -1,55 +1,55 @@
 <script setup lang="ts">
-import { createDataTreeGridComponents, createTabularSource, defineComponentHandlers, useDataTreeGrid, type TabularGroupSelectionAggregate, type TabularRowSelection } from "@sectile/opus";
-import { ChevronRight } from "@lucide/vue";
-import { computed, watch } from "vue";
+import { createDataTreeGridComponents, createTabularSource, defineComponentHandlers, useDataTreeGrid, type TabularGroupSelectionAggregate, type TabularRowSelection } from '@sectile/opus'
+import { ChevronRight } from '@lucide/vue'
+import { computed, watch } from 'vue'
 
-const site = { kind: "leaf", id: "site", parentGroupID: "platform", depth: 1, cells: { selected: null, service: "웹사이트", team: "프런트엔드" } } as const;
-const api = { kind: "leaf", id: "api", parentGroupID: "integrations", depth: 2, cells: { selected: null, service: "파트너 API", team: "백엔드" } } as const;
-const support = { kind: "leaf", id: "support", parentGroupID: null, depth: 0, cells: { selected: null, service: "고객 지원", team: "운영" } } as const;
+const site = { kind: 'leaf', id: 'site', parentGroupID: 'platform', depth: 1, cells: { selected: null, service: '웹사이트', team: '프런트엔드' } } as const
+const api = { kind: 'leaf', id: 'api', parentGroupID: 'integrations', depth: 2, cells: { selected: null, service: '파트너 API', team: '백엔드' } } as const
+const support = { kind: 'leaf', id: 'support', parentGroupID: null, depth: 0, cells: { selected: null, service: '고객 지원', team: '운영' } } as const
 
 // The example service holds full group membership independently of the visible rows.
 const membership: Readonly<Record<string, readonly string[]>> = {
   platform: [site.id, api.id],
   integrations: [api.id],
-};
-const membershipRevision = 1;
+}
+const membershipRevision = 1
 
 const tree = useDataTreeGrid({
-  defaultExpansion: ["platform"],
+  defaultExpansion: ['platform'],
   source: createTabularSource({
-    columns: [{ id: "selected" }, { id: "service" }, { id: "team" }],
+    columns: [{ id: 'selected' }, { id: 'service' }, { id: 'team' }],
     source: {
       read({ expansion }) {
-        const platformOpen = expansion.includes("platform");
-        const integrationsOpen = expansion.includes("integrations");
+        const platformOpen = expansion.includes('platform')
+        const integrationsOpen = expansion.includes('integrations')
         const platform = {
-          kind: "group", id: "platform", parentGroupID: null, depth: 0, expanded: platformOpen,
-          cells: { selected: null, service: "플랫폼", team: "서비스 팀" },
-        } as const;
+          kind: 'group', id: 'platform', parentGroupID: null, depth: 0, expanded: platformOpen,
+          cells: { selected: null, service: '플랫폼', team: '서비스 팀' },
+        } as const
         const integrations = {
-          kind: "group", id: "integrations", parentGroupID: "platform", depth: 1, expanded: integrationsOpen,
-          cells: { selected: null, service: "외부 연동", team: "파트너 팀" },
-        } as const;
+          kind: 'group', id: 'integrations', parentGroupID: 'platform', depth: 1, expanded: integrationsOpen,
+          cells: { selected: null, service: '외부 연동', team: '파트너 팀' },
+        } as const
         return {
           rows: platformOpen ? [platform, site, integrations, ...(integrationsOpen ? [api] : []), support] : [platform, support],
           matchingLeafCount: 3,
-        };
+        }
       },
     },
   }),
-});
-const DataTreeGrid = createDataTreeGridComponents(tree);
-const state = computed(() => tree.snapshot.value.tabular.state);
+})
+const DataTreeGrid = createDataTreeGridComponents(tree)
+const state = computed(() => tree.snapshot.value.tabular.state)
 watch([() => state.value.sourceGeneration, () => state.value.queryRevision], ([sourceGeneration, queryRevision]) => {
-  tree.dispatch({ type: "sync-group-membership-revision", sourceGeneration, queryRevision, membershipRevision });
-}, { immediate: true });
+  tree.dispatch({ type: 'sync-group-membership-revision', sourceGeneration, queryRevision, membershipRevision })
+}, { immediate: true })
 
 function selected(id: string, selection: TabularRowSelection) {
-  return selection.kind === "explicit-rows" ? selection.rowIDs.includes(id) : !selection.excludedRowIDs.includes(id);
+  return selection.kind === 'explicit-rows' ? selection.rowIDs.includes(id) : !selection.excludedRowIDs.includes(id)
 }
 
 const aggregates = computed(() => {
-  const { sourceGeneration, queryRevision, rowSelectionRevision, rowSelection, groupSelection } = state.value;
+  const { sourceGeneration, queryRevision, rowSelectionRevision, rowSelection, groupSelection } = state.value
   return new Map<string, TabularGroupSelectionAggregate | null>(Object.entries(membership).map(([groupID, ids]) => [
     groupID,
     groupSelection.membershipRevision === membershipRevision ? {
@@ -57,25 +57,25 @@ const aggregates = computed(() => {
       totalLeafCount: ids.length,
       selectedLeafCount: ids.filter(id => selected(id, rowSelection)).length,
     } : null,
-  ]));
-});
+  ]))
+})
 
 const treeHandlers = defineComponentHandlers(DataTreeGrid.Root, {
-  async "command"({ value: command }) {
-    if (command.type !== "request-bulk-selection" || command.target.kind !== "group-leaves" || !command.target.intent) return;
-    const { scope, requestID, rowSelection, selected: selectGroup } = command.target.intent;
-    await new Promise<void>(resolve => setTimeout(resolve, 200));
-    if (tree.getSnapshot().tabular.state.groupSelection.pending?.requestID !== requestID) return;
+  async 'command'({ value: command }) {
+    if (command.type !== 'request-bulk-selection' || command.target.kind !== 'group-leaves' || !command.target.intent) return
+    const { scope, requestID, rowSelection, selected: selectGroup } = command.target.intent
+    await new Promise<void>(resolve => setTimeout(resolve, 200))
+    if (tree.getSnapshot().tabular.state.groupSelection.pending?.requestID !== requestID) return
 
-    const ids = membership[scope.groupID];
+    const ids = membership[scope.groupID]
     if (scope.membershipRevision !== membershipRevision || !ids) {
-      tree.dispatch({ type: "fail-group-leaf-selection", requestID, scope });
-      return;
+      tree.dispatch({ type: 'fail-group-leaf-selection', requestID, scope })
+      return
     }
-    const changedRowIDs = ids.filter(id => selected(id, rowSelection) !== selectGroup);
-    tree.dispatch({ type: "resolve-group-leaf-selection", requestID, scope, changedRowIDs });
+    const changedRowIDs = ids.filter(id => selected(id, rowSelection) !== selectGroup)
+    tree.dispatch({ type: 'resolve-group-leaf-selection', requestID, scope, changedRowIDs })
   },
-});
+})
 </script>
 
 <template>

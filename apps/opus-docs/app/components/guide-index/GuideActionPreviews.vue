@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ArrowRight, Check, Copy, Download, Eye, FileText, Pin, RefreshCw, Star } from "@lucide/vue";
-import PrimitiveExample from "../catalog/primitive.vue";
-import IconButtonShapes from "../examples/IconButtonShapes.vue";
-import GuidePreviewExamples from "./GuidePreviewExamples.vue";
+import { ArrowRight, Check, Copy, Download, Eye, FileText, Pin, RefreshCw, Star } from '@lucide/vue'
+import PrimitiveExample from '../catalog/primitive.vue'
+import IconButtonShapes from '../examples/IconButtonShapes.vue'
+import GuidePreviewExamples from './GuidePreviewExamples.vue'
 
-defineProps<{ slug: string }>();
+defineProps<{ slug: string }>()
 
-const orderNumber = "ORD-2026-0148";
+const orderNumber = 'ORD-2026-0148'
 </script>
 
 <template>

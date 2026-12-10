@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { defineComponentHandlers, Button, useConfirm, useToast } from "@sectile/opus";
+import { defineComponentHandlers, Button, useConfirm, useToast } from '@sectile/opus'
 
-const { confirm } = useConfirm();
-const { toast } = useToast();
-let nextNoticeID = 0;
+const { confirm } = useConfirm()
+const { toast } = useToast()
+let nextNoticeID = 0
 
-const approveHandlers = defineComponentHandlers("Button", {
+const approveHandlers = defineComponentHandlers('Button', {
   async click() {
-    if (!await confirm({ title: "정산 보고서를 승인할까요?", description: "보고서의 검토를 완료합니다." })) return;
-    toast({ id: `approval-${++nextNoticeID}`, kind: "success", title: "정산 보고서를 승인했습니다." });
+    if (!await confirm({ title: '정산 보고서를 승인할까요?', description: '보고서의 검토를 완료합니다.' })) return
+    toast({ id: `approval-${++nextNoticeID}`, kind: 'success', title: '정산 보고서를 승인했습니다.' })
   },
-});
+})
 </script>
 
 <template>

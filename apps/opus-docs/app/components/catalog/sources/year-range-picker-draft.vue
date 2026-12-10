@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { type DateValue } from "@sectile/opus";
+import { type DateValue } from '@sectile/opus'
 
-const referenceDate = { year: 2026, month: 1, day: 1 };
+const referenceDate = { year: 2026, month: 1, day: 1 }
 
-const range = defineModel<{ start: DateValue; end: DateValue } | null>("range", { default: null });
+const range = defineModel<{ start: DateValue; end: DateValue } | null>('range', { default: null })
 </script>
 
 <template>

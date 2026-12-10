@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example from "../sources/dialog-async.vue";
+import { ref } from 'vue'
+import Example from '../sources/dialog-async.vue'
 
-const saved = ref("12월 5일에 지급 예정액을 확인해 주세요.");
+const saved = ref('12월 5일에 지급 예정액을 확인해 주세요.')
 </script>
 
 <template>

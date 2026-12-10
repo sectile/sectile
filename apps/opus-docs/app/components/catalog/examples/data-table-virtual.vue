@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import Example, { total, number } from "../sources/data-table-virtual.vue";
+import { ref } from 'vue'
+import Example, { total, number } from '../sources/data-table-virtual.vue'
 
-const rowCount = ref(0);
+const rowCount = ref(0)
 </script>
 
 <template>

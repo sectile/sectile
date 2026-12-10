@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { CircleAlert } from "@lucide/vue";
+import { CircleAlert } from '@lucide/vue'
 
 const notices = [
-  { id: "saved", kind: "success", title: "변경사항을 저장했습니다." },
-  { id: "upload", kind: "error", title: "파일 크기가 25 MB를 초과합니다." },
-] as const;
+  { id: 'saved', kind: 'success', title: '변경사항을 저장했습니다.' },
+  { id: 'upload', kind: 'error', title: '파일 크기가 25 MB를 초과합니다.' },
+] as const
 </script>
 
 <template>

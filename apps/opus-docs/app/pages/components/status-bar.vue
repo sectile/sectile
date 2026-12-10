@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import StatusBarTextExample from "~/components/examples/StatusBarTextExample.vue";
-import textSource from "~/components/examples/StatusBarTextExample.vue?example-code&raw";
-import StatusBarButtonExample from "~/components/examples/StatusBarButtonExample.vue";
-import buttonSource from "~/components/examples/StatusBarButtonExample.vue?example-code&raw";
-import StatusBarToggleExample from "~/components/examples/StatusBarToggleExample.vue";
-import toggleSource from "~/components/examples/StatusBarToggleExample.vue?example-code&raw";
-import StatusBarProgressExample from "~/components/examples/StatusBarProgressExample.vue";
-import progressSource from "~/components/examples/StatusBarProgressExample.vue?example-code&raw";
-import StatusBarZoomExample from "~/components/examples/StatusBarZoomExample.vue";
-import zoomSource from "~/components/examples/StatusBarZoomExample.vue?example-code&raw";
+import StatusBarTextExample from '~/components/examples/StatusBarTextExample.vue'
+import textSource from '~/components/examples/StatusBarTextExample.vue?example-code&raw'
+import StatusBarButtonExample from '~/components/examples/StatusBarButtonExample.vue'
+import buttonSource from '~/components/examples/StatusBarButtonExample.vue?example-code&raw'
+import StatusBarToggleExample from '~/components/examples/StatusBarToggleExample.vue'
+import toggleSource from '~/components/examples/StatusBarToggleExample.vue?example-code&raw'
+import StatusBarProgressExample from '~/components/examples/StatusBarProgressExample.vue'
+import progressSource from '~/components/examples/StatusBarProgressExample.vue?example-code&raw'
+import StatusBarZoomExample from '~/components/examples/StatusBarZoomExample.vue'
+import zoomSource from '~/components/examples/StatusBarZoomExample.vue?example-code&raw'
 
 definePageMeta({
-  title: "StatusBar",
-  description: "작업 화면 아래에 현재 값, 짧은 조작, 진행 상태를 배치합니다.",
-  componentParts: ["StatusBarText", "StatusBarButton", "StatusBarToggle", "StatusBarProgress"],
+  title: 'StatusBar',
+  description: '작업 화면 아래에 현재 값, 짧은 조작, 진행 상태를 배치합니다.',
+  componentParts: ['StatusBarText', 'StatusBarButton', 'StatusBarToggle', 'StatusBarProgress'],
   visualStates: false,
-});
+})
 </script>
 
 <template>

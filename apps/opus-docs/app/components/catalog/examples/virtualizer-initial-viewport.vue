@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy } from "@sectile/opus";
+import { createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy } from '@sectile/opus'
 
-const count = 30;
+const count = 30
 const ids = Array.from({ length: count * count }, (_, index) =>
   `${Math.floor(index / count) + 1}행 ${index % count + 1}열`,
-);
+)
 const state = createDenseTrackGridLayout({
-  rows: createUniformExtentIndex(count, { kind: "exact", value: 36 }),
-  columns: createUniformExtentIndex(count, { kind: "exact", value: 96 }),
+  rows: createUniformExtentIndex(count, { kind: 'exact', value: 36 }),
+  columns: createUniformExtentIndex(count, { kind: 'exact', value: 96 }),
   ids,
-});
+})
 </script>
 
 <template>

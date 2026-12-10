@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { useTemporalDisplay, type DateValue, type TimeValue } from "@sectile/opus";
-import { ref } from "vue";
-import Example from "../sources/calendar-with-time.vue";
+import { useTemporalDisplay, type DateValue, type TimeValue } from '@sectile/opus'
+import { ref } from 'vue'
+import Example from '../sources/calendar-with-time.vue'
 
-const date = ref<DateValue | null>({ year: 2026, month: 8, day: 22 });
+const date = ref<DateValue | null>({ year: 2026, month: 8, day: 22 })
 
-const time = ref<TimeValue | null>(null);
+const time = ref<TimeValue | null>(null)
 
-const display = useTemporalDisplay();
+const display = useTemporalDisplay()
 </script>
 
 <template>

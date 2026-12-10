@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
+import { useTemplateRef } from 'vue'
 
-const scrollport = useTemplateRef<HTMLElement>("scrollport");
+const scrollport = useTemplateRef<HTMLElement>('scrollport')
 const rows = Array.from({ length: 500 }, (_, index) => ({
   id: index + 1,
   label: `변경 기록 ${index + 1}`,
-}));
+}))
 </script>
 
 <template>

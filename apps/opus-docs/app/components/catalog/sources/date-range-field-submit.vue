@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
-import { object, optional, string } from "valibot";
-import { ref } from "vue";
+import { defineFormHandlers } from '@sectile/opus'
+import { object, optional, string } from 'valibot'
+import { ref } from 'vue'
 
-type Range = NonNullable<InstanceType<typeof import("#components").UIDateRangeField>["$props"]["modelValue"]>;
+type Range = NonNullable<InstanceType<typeof import('#components').UIDateRangeField>['$props']['modelValue']>
 
-const initialRange: Range = { start: { year: 2026, month: 8, day: 22 }, end: { year: 2026, month: 8, day: 25 } };
+const initialRange: Range = { start: { year: 2026, month: 8, day: 22 }, end: { year: 2026, month: 8, day: 25 } }
 
-const range = ref<Range | null>(initialRange);
+const range = ref<Range | null>(initialRange)
 
-const submitted = defineModel<string>("submitted", { default: "" });
+const submitted = defineModel<string>('submitted', { default: '' })
 
 const { schema, bindings: form } = defineFormHandlers({
   schema: object({ period: optional(object({ start: optional(string()), end: optional(string()) })) }),
   submit({ value: values }) {
-    const { start, end } = values.period ?? {};
-    submitted.value = start && end ? `${start} ~ ${end}` : "";
+    const { start, end } = values.period ?? {}
+    submitted.value = start && end ? `${start} ~ ${end}` : ''
   },
-});
+})
 </script>
 
 <template>

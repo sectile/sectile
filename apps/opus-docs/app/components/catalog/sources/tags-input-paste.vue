@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
+import { shallowRef } from 'vue'
 
-const tags = shallowRef<readonly string[]>(["디자인"]);
+const tags = shallowRef<readonly string[]>(['디자인'])
 
-const sample = "디자인, 접근성, 성능";
+const sample = '디자인, 접근성, 성능'
 </script>
 
 <template>

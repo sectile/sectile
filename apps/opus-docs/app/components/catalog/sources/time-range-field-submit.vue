@@ -1,31 +1,31 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@sectile/opus";
-import { object, optional, string } from "valibot";
-import { computed, ref } from "vue";
+import { defineFormHandlers } from '@sectile/opus'
+import { object, optional, string } from 'valibot'
+import { computed, ref } from 'vue'
 
-type Range = NonNullable<InstanceType<typeof import("#components").UITimeRangeField>["$props"]["modelValue"]>;
+type Range = NonNullable<InstanceType<typeof import('#components').UITimeRangeField>['$props']['modelValue']>
 
 const initialRange: Range = {
   start: { hour: 9, minute: 0, second: 0, millisecond: 0 },
   end: { hour: 17, minute: 30, second: 0, millisecond: 0 },
-};
+}
 
-const range = ref<Range | null>(initialRange);
+const range = ref<Range | null>(initialRange)
 
 const fieldValues = computed({
   get: () => range.value ?? initialRange,
-  set: (value: Range) => { range.value = value; },
-});
+  set: (value: Range) => { range.value = value },
+})
 
-const submitted = defineModel<string>("submitted", { default: "" });
+const submitted = defineModel<string>('submitted', { default: '' })
 
 const { schema, bindings: form } = defineFormHandlers({
   schema: object({ period: optional(object({ start: optional(string()), end: optional(string()) })) }),
   submit({ value: values }) {
-    const { start, end } = values.period ?? {};
-    submitted.value = start && end ? `${start} ~ ${end}` : "";
+    const { start, end } = values.period ?? {}
+    submitted.value = start && end ? `${start} ~ ${end}` : ''
   },
-});
+})
 </script>
 
 <template>

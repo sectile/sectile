@@ -1,50 +1,50 @@
 <script setup lang="ts" generic="Value extends object">
-import { appendFormFieldPath, encodeFormFieldPath } from "@sectile/form/path";
-import { type FormFieldProps, type FormFieldSlotProps } from "@sectile/vue/form";
-import { nextTick } from "vue";
-import UIFormField from "./UIFormField.vue";
-import UIFormFieldGroupControls from "./UIFormFieldGroupControls.vue";
+import { appendFormFieldPath, encodeFormFieldPath } from '@sectile/form/path'
+import { type FormFieldProps, type FormFieldSlotProps } from '@sectile/vue/form'
+import { nextTick } from 'vue'
+import UIFormField from './UIFormField.vue'
+import UIFormFieldGroupControls from './UIFormFieldGroupControls.vue'
 
-type Key = Extract<keyof Value, string>;
+type Key = Extract<keyof Value, string>
 type ModelBindings<Part> = {
-  modelValue: Part;
-  "onUpdate:modelValue": (value: Part) => void;
-};
+  modelValue: Part
+  'onUpdate:modelValue': (value: Part) => void
+}
 
 const { label, description, ...fieldProps } = defineProps<
-  Omit<FormFieldProps, "as" | "asChild" | "labelMode"> & {
-    label?: string;
-    description?: string;
+  Omit<FormFieldProps, 'as' | 'asChild' | 'labelMode'> & {
+    label?: string
+    description?: string
   }
->();
-const model = defineModel<Value>({ required: true });
+>()
+const model = defineModel<Value>({ required: true })
 defineSlots<{
-  default?(state: FormFieldSlotProps & { field: typeof field; bindModel: typeof bindModel }): unknown;
-  label?(state: FormFieldSlotProps): unknown;
-  description?(state: FormFieldSlotProps): unknown;
-  message?(state: FormFieldSlotProps): unknown;
-}>();
+  default?(state: FormFieldSlotProps & { field: typeof field; bindModel: typeof bindModel }): unknown
+  label?(state: FormFieldSlotProps): unknown
+  description?(state: FormFieldSlotProps): unknown
+  message?(state: FormFieldSlotProps): unknown
+}>()
 
 // Merge sibling updates until Vue delivers the new group value.
-let pending: Value | undefined;
+let pending: Value | undefined
 
 function field<Part extends Key>(key: Part): ModelBindings<Value[Part]> & { name?: string } {
-  const name = fieldProps.name === undefined ? undefined : encodeFormFieldPath(appendFormFieldPath(fieldProps.name, [key]));
-  return { name, ...bindModel(key) };
+  const name = fieldProps.name === undefined ? undefined : encodeFormFieldPath(appendFormFieldPath(fieldProps.name, [key]))
+  return { name, ...bindModel(key) }
 }
 
 function bindModel<Part extends Key>(key: Part): ModelBindings<Value[Part]> {
   return {
     modelValue: model.value[key],
-    "onUpdate:modelValue": (value) => {
-      const current = pending ?? model.value;
-      if (Object.is(current[key], value)) return;
-      const firstUpdate = pending === undefined;
-      pending = { ...current, [key]: value };
-      model.value = pending;
-      if (firstUpdate) void nextTick(() => { pending = undefined; });
+    'onUpdate:modelValue': (value) => {
+      const current = pending ?? model.value
+      if (Object.is(current[key], value)) return
+      const firstUpdate = pending === undefined
+      pending = { ...current, [key]: value }
+      model.value = pending
+      if (firstUpdate) void nextTick(() => { pending = undefined })
     },
-  };
+  }
 }
 </script>
 
