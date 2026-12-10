@@ -38,9 +38,16 @@ export interface TreeViewRootProps {
 }
 export interface TreeViewPolicies<ID extends string = string> { readonly eligible?: (id: ID) => boolean }
 
+const noChildren: readonly string[] = /* @__PURE__ */ Object.freeze([])
+
 export type TreeViewEligiblePredicate<ID extends string = string> = NonNullable<TreeViewPolicies<ID>['eligible']>
-export interface TreeViewRootSlotProps { readonly value: readonly string[]; readonly expandedValues: readonly string[]; readonly highlightedValue: string | null; readonly disabled: boolean; readonly: boolean }
-export interface TreeViewItemSlotProps extends Omit<TreeViewRootSlotProps, 'value'> { readonly value: string; readonly selectedValues: readonly string[]; readonly selected: boolean; readonly expanded: boolean; readonly highlighted: boolean; readonly disabled: boolean }
+export interface TreeViewRootSlotProps {
+  readonly value: readonly string[]; readonly expandedValues: readonly string[]; readonly highlightedValue: string | null; readonly disabled: boolean; readonly: boolean
+  /** Children of `parent`, or the roots for `null`, from the root's own tree index. */
+  getChildren(parent: string | null): readonly string[]
+  isBranch(id: string): boolean
+}
+export interface TreeViewItemSlotProps extends Omit<TreeViewRootSlotProps, 'value' | 'getChildren' | 'isBranch'> { readonly value: string; readonly selectedValues: readonly string[]; readonly selected: boolean; readonly expanded: boolean; readonly highlighted: boolean; readonly disabled: boolean }
 export interface TreeViewPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface TreeViewGroupProps extends TreeViewPartProps, ConditionalPresenceProps { readonly for: string }
 
@@ -83,7 +90,7 @@ export const TreeViewRoot = defineComponent({
       value: props.modelValue !== undefined ? props.modelValue : localValue.value,
       expandedValues: props.expandedValues !== undefined ? props.expandedValues : localExpanded.value,
       highlightedValue: props.highlightedValue !== undefined ? props.highlightedValue : localHighlight.value,
-      disabled: props.disabled, readonly: props.readonly,
+      disabled: props.disabled, readonly: props.readonly, getChildren, isBranch,
     }))
     const refreshParts = (): void => {
       if (element.value === undefined || connection.value === undefined) return
@@ -146,6 +153,12 @@ export const TreeViewRoot = defineComponent({
       const result = tryCreateTree(props.nodes)
       return result.ok ? result.value : undefined
     })
+    const getChildren = (parent: string | null): readonly string[] => {
+      const tree = structure.value
+      if (!tree) return noChildren
+      return parent === null ? tree.roots.ids : tree.childrenOf(parent)?.ids ?? noChildren
+    }
+    const isBranch = (id: string): boolean => structure.value?.isLeaf(id) === false
     // A boolean keeps root rendering independent of ordinary highlight movement.
     const currentAvailable = computed(() => {
       const current = state.value.highlightedValue

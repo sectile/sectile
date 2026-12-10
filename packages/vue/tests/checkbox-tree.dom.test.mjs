@@ -23,6 +23,21 @@ test('Vue checkbox tree renders Core checked and disabled hierarchy during SSR',
   assert.doesNotMatch(html, /aria-selected/u)
 })
 
+test('Vue tree roots expose their tree index to the default slot', async () => {
+  const { TreeViewRoot } = await import('../.verification-dist/tree-view.js')
+  for (const root of [TreeViewRoot, Root]) {
+    let state
+    await renderToString(createSSRApp({ render: () => h(root, { nodes, label: 'Folders' }, { default: slot => { state = slot; return [] } }) }))
+    assert.deepEqual(state.getChildren(null), ['root'])
+    assert.deepEqual(state.getChildren('root'), ['a', 'b'])
+    assert.deepEqual(state.getChildren('a'), [])
+    assert.deepEqual(state.getChildren('missing'), [])
+    assert.equal(state.isBranch('root'), true)
+    assert.equal(state.isBranch('a'), false)
+    assert.equal(state.isBranch('missing'), false)
+  }
+})
+
 test('Vue checkbox tree preserves controlled proposals and aggregates unmounted leaves', async () => {
   const host = document.createElement('div'); document.body.append(host)
   const value = shallowRef(['a']), proposals = []

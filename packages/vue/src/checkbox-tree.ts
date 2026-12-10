@@ -139,9 +139,16 @@ const CheckboxTreeRootImplementation = /* @__PURE__ */ defineComponent({
       if (current() && requestedHighlight !== state.cursor.current && (previous || controlled.highlighted)) emit('update:highlightedValue', state.cursor.current)
     }
     build()
+    const getChildren = (parent: string | null): readonly string[] => {
+      const tree = controller.value?.tree
+      if (!tree) return empty
+      return parent === null ? tree.roots.ids : tree.childrenOf(parent)?.ids ?? empty
+    }
+    const isBranch = (id: string): boolean => controller.value?.tree.isLeaf(id) === false
     const state = computed<TreeViewRootSlotProps>(() => ({
       value: accepted.value?.state.selection.selected ?? empty, expandedValues: accepted.value?.state.expansion.ids ?? empty,
       highlightedValue: accepted.value?.state.cursor.current ?? null, disabled: props.disabled || !active.value, readonly: props.readonly,
+      getChildren, isBranch,
     }))
     const slot = captureCollectionSlot(() => state.value)
     const selection = computed(() => accepted.value?.state.selection)
