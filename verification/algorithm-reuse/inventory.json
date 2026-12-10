@@ -2613,7 +2613,7 @@
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
       "path": "packages/dom/src/overlay/menu/control.ts",
-      "line": 326,
+      "line": 338,
       "evidence": ".includes(",
       "rule": "dom-host-authority",
       "classification": "reuse",

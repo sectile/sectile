@@ -30,6 +30,8 @@ export const MenuItemLink = defineComponent({
       }
 
       return renderLink(props, attrs, link => renderItem(mergeProps({
+        // The menu owner activates links on Enter and Space through their click.
+        // This guard runs before the link component's own navigation handler.
         onClickCapture(event: MouseEvent) {
           if ((event.currentTarget as HTMLAnchorElement).getAttribute('aria-disabled') === 'true') {
             event.preventDefault()
@@ -41,15 +43,6 @@ export const MenuItemLink = defineComponent({
         as: 'a',
         ...link,
         href: disabled ? undefined : link['href'],
-        onKeydown(event: KeyboardEvent) {
-          if (event.defaultPrevented || (event.key !== 'Enter' && event.key !== ' ')
-            || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-          const anchor = event.currentTarget as HTMLAnchorElement
-          if (!anchor.hasAttribute('href')) return
-          // Route all menu link activation through the click and its menu selection.
-          event.preventDefault()
-          if (!event.repeat) anchor.click()
-        },
       })), disabled)
     }
   },
