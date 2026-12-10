@@ -9,16 +9,6 @@ export type LabeledTreeNode<ID extends string = string> = {
   readonly icon?: Component
 }
 
-export function treeChildren<ID extends string>(nodes: readonly LabeledTreeNode<ID>[]) {
-  const children = new Map<ID | null, ID[]>()
-  for (const { id, parentID } of nodes) {
-    const siblings = children.get(parentID)
-    if (siblings) siblings.push(id)
-    else children.set(parentID, [id])
-  }
-  return children
-}
-
 export function renderTreeChoiceRows<ID extends string>(options: {
   item: Component
   group: Component

@@ -1,5 +1,5 @@
 import { CheckboxTreeDisclosure, CheckboxTreeItem, CheckboxTreeRoot } from '@sectile/vue/checkbox-tree'
-import { TreeViewDisclosure, TreeViewItem, TreeViewRoot } from '@sectile/vue/tree-view'
+import { TreeViewDisclosure, TreeViewItem, TreeViewRoot, type TreeViewRootSlotProps } from '@sectile/vue/tree-view'
 import { computed, defineComponent, h, shallowRef, type Component, type VNodeChild } from 'vue'
 import { controlFlag } from '../shared/control.attributes'
 import type { FormControlProps } from '../shared/control.attributes'
@@ -7,7 +7,7 @@ import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/cont
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { useCompositeValueForm } from '../form/composite-value'
 import UICheckboxBox from '../selection/UICheckboxBox.vue'
-import { renderTreeChoiceRows, treeChildren, type LabeledTreeNode } from './tree-choice-rows'
+import { renderTreeChoiceRows, type LabeledTreeNode } from './tree-choice-rows'
 import { UICheckboxTreeGroup, UITreeViewGroup } from './tree-groups'
 
 type LabeledTreeRoot<Root> = Root extends abstract new (...args: never[]) => infer Instance
@@ -33,7 +33,6 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
     setup(props, { attrs, slots, expose }) {
       const handle = shallowRef<{ element?: HTMLElement | null; focus?(options?: FocusOptions): void }>()
       const nodes = () => attrs['nodes'] as readonly LabeledTreeNode[]
-      const children = computed(() => treeChildren(nodes()))
       const byID = computed(() => new Map(nodes().map(node => [node.id, node])))
       const renderForm = root === CheckboxTreeRoot ? useCompositeValueForm({
         get name() { return attrs['name'] as string | undefined },
@@ -50,13 +49,14 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
         focus: (options?: FocusOptions) => handle.value?.focus?.(options),
       })
       return () => {
-        const content = { default: () => renderTreeChoiceRows({
+        const content = { default: (state: TreeViewRootSlotProps) => renderTreeChoiceRows({
           ...parts,
           unmountOnExit: props.unmountOnExit,
           label: id => byID.value.get(id)?.label ?? id,
           renderLabel: (id, label) => slots['item']?.({ id, label }),
           icon: id => byID.value.get(id)?.icon,
-          children: parent => children.value.get(parent) ?? [],
+          children: state.getChildren,
+          isBranch: state.isBranch,
         }) }
         const sizeAttrs = props.size && controlRecipe({ size: props.size }).root
         if (!renderForm) return h(root as Component, { ...attrs, ...sizeAttrs, asChild: false, ref: handle }, content)

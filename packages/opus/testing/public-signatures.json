@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "fcd5eefb5ab2a56e11fb789fc4b27ffde72be9134fcee7541f74dddfc8e8ad66",
+  "fingerprint": "862dc8ba9981643eafe07bf9eddd0acb7208dcf8539651815792b25c1b076a33",
   "files": [
     {
       "path": "dist/component-contract.d.ts",
@@ -623,7 +623,7 @@
     },
     {
       "path": "dist/components/hierarchical/tree-choice-rows.d.ts",
-      "sha256": "72aac110e487d988c6912e15d25b09f840c237da8645f309a8b9f008020b529a"
+      "sha256": "d78e3a42ee0f5eeb4f6acce2479103d70129474fb0769ddc795049290948dc8b"
     },
     {
       "path": "dist/components/hierarchical/tree-choice.composition.d.ts",
