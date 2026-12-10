@@ -51,7 +51,7 @@ export function renderBreakingDocumentation(fragments) {
       const replacement = entry.replacement === null
         ? entry.removalReason
         : `${entry.replacement.package}${entry.replacement.subpath === '.' ? '' : entry.replacement.subpath.slice(1)}${entry.replacement.exportName === undefined ? '' : `#${entry.replacement.exportName}`}`;
-      lines.push(`| ${entry.id.split(':')[0]} | ${entry.package} | \`${entry.before.subpath}\` | ${entry.symbols.map((symbol) => `\`${symbol}\``).join(', ')} | ${replacement} |`);
+      lines.push(`| ${entry.id.includes(':') ? entry.id.split(':')[0] : '—'} | ${entry.package} | \`${entry.before.subpath}\` | ${entry.symbols.map((symbol) => `\`${symbol}\``).join(', ')} | ${replacement} |`);
     }
   }
   return `${lines.join('\n')}\n`;
@@ -78,7 +78,7 @@ export function validateEntries(entries, differences, packageName) {
   const keys = entries.map(({ before, change }) => `${before?.subpath}:${change}`);
   assert.equal(new Set(keys).size, keys.length, `${packageName}: duplicate breaking entry`);
   for (const entry of entries) {
-    assert.match(entry.id, /^WI-[0-9]{3}:[a-z0-9./-]+$/u, `${packageName}: invalid breaking entry id`);
+    assert.match(entry.id, /^(?:WI-[0-9]{3}:)?[a-z0-9./-]+$/u, `${packageName}: invalid breaking entry id`);
     assert.ok(['removed', 'renamed', 'signature-changed'].includes(entry.change), `${entry.id}: invalid change kind`);
     assert.equal(typeof entry.before?.subpath, 'string', `${entry.id}: before subpath required`);
     assert.ok(Array.isArray(entry.symbols) && entry.symbols.length > 0, `${entry.id}: affected symbols required`);
