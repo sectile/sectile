@@ -9,12 +9,18 @@ function toHangulInitials(text: string): string {
   })
 }
 
-/** 대소문자를 구분하지 않고 검색어가 텍스트에 포함되는지 확인합니다. 한글 초성만 입력하면 공백을 무시하고 연속된 초성을 찾습니다. */
+/**
+ * Opus's default search policy: a case-insensitive substring match, plus consecutive Hangul
+ * initial consonants when the query has nothing else, ignoring spaces. Sectile leaves matching
+ * to the caller, so Opus passes this through Combobox `matches`, TreeSelect search resolution,
+ * and command palette groups, and each of those accepts a replacement.
+ * Case folding does not use the host locale, so server and browser agree.
+ */
 export function isSearchMatch(text: string, query: string): boolean {
-  const term = query.trim().normalize('NFC').toLocaleLowerCase()
+  const term = query.trim().normalize('NFC').toLowerCase()
   if (!term) return true
 
-  const value = text.normalize('NFC').toLocaleLowerCase()
+  const value = text.normalize('NFC').toLowerCase()
   if (value.includes(term)) return true
 
   const initials = term.replace(/\s+/gu, '')

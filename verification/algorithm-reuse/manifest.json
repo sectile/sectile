@@ -201,6 +201,14 @@
       "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet."
     },
     {
+      "id": "opus-search-policy-bounded",
+      "detectors": ["*"],
+      "paths": ["packages/opus/src/utils/search-text.ts"],
+      "classification": "bounded-small",
+      "owner": null,
+      "rationale": "Audit C6 keeps the default search policy in Opus because Sectile leaves matching to the caller; each call scans one label against one query."
+    },
+    {
       "id": "opus-audit-migration",
       "detectors": ["*"],
       "prefixes": ["packages/opus/src/"],

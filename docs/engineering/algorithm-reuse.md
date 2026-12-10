@@ -8,8 +8,8 @@ Findings: 674; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 | Classification | Count |
 |---|---:|
-| bounded-small | 58 |
-| migration-required | 181 |
+| bounded-small | 60 |
+| migration-required | 179 |
 | result-proportional | 189 |
 | reuse | 246 |
 
@@ -165,8 +165,6 @@ Findings: 674; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/text-input/pin-input.ts:66` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-geometry.ts:23` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-resize.ts:24` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/search-text.ts:18` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/search-text.ts:22` | linear-membership |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/accordion.ts:189` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/carousel.ts:194` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/cascade-list.ts:232` | controller-rebuild |

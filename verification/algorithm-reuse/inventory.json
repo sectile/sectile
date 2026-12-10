@@ -5044,23 +5044,23 @@
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
       "path": "packages/opus/src/utils/search-text.ts",
-      "line": 18,
+      "line": 24,
       "evidence": ".includes(",
-      "rule": "opus-audit-migration",
-      "classification": "migration-required",
-      "owner": "UI-AUDIT",
-      "rationale": "Imported UI logic that ui-consolidation-audit.md assigns to Sectile owners or to presentation-only Opus; each audit group reclassifies its findings when it lands."
+      "rule": "opus-search-policy-bounded",
+      "classification": "bounded-small",
+      "owner": null,
+      "rationale": "Audit C6 keeps the default search policy in Opus because Sectile leaves matching to the caller; each call scans one label against one query."
     },
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
       "path": "packages/opus/src/utils/search-text.ts",
-      "line": 22,
+      "line": 28,
       "evidence": ".includes(",
-      "rule": "opus-audit-migration",
-      "classification": "migration-required",
-      "owner": "UI-AUDIT",
-      "rationale": "Imported UI logic that ui-consolidation-audit.md assigns to Sectile owners or to presentation-only Opus; each audit group reclassifies its findings when it lands."
+      "rule": "opus-search-policy-bounded",
+      "classification": "bounded-small",
+      "owner": null,
+      "rationale": "Audit C6 keeps the default search policy in Opus because Sectile leaves matching to the caller; each call scans one label against one query."
     },
     {
       "detector": "derived-index-construction",

@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "2c1e6e58d75fb61fec773a32420ca5ab14cd5efbf80b701a417942c8c3046b81",
+  "fingerprint": "fcd5eefb5ab2a56e11fb789fc4b27ffde72be9134fcee7541f74dddfc8e8ad66",
   "files": [
     {
       "path": "dist/component-contract.d.ts",
@@ -1307,7 +1307,7 @@
     },
     {
       "path": "dist/utils/search-text.d.ts",
-      "sha256": "bb07c20dcc50c0b7e05cd4a6b876127ef80f72b358bb7365f3f92a1641e5b5d2"
+      "sha256": "bd4c2997fab137f94c05e6590386830c37b32085fe5d89d8f25b7e913116f407"
     },
     {
       "path": "dist/utils/svg-images.d.ts",
