@@ -32,6 +32,8 @@ export interface TransferPolicies<ID extends StableID = StableID> {
 export type TransferEvent<ID extends StableID = StableID> =
   | { readonly type: 'listbox'; readonly side: TransferSide; readonly event: ListboxEvent<ID> }
   | { readonly type: 'move'; readonly from: TransferSide; readonly ids?: readonly ID[] }
+  /** Moves every item on `from` that `eligible` and `canMove` allow, as one move. */
+  | { readonly type: 'move-all'; readonly from: TransferSide }
 export type TransferCommand<ID extends StableID = StableID> =
   | { readonly type: 'membership-changed'; readonly nodes: readonly TreeNodeInput<ID>[] }
   | { readonly type: 'selection-changed'; readonly side: TransferSide; readonly selected: readonly ID[] }
@@ -73,6 +75,18 @@ export function tryCreateTransferState<ID extends StableID>(nodes: readonly Tree
   return right.ok ? ok(transferState(owner.value, sourceID, targetID, left.value, right.value)) : right
 }
 
+/**
+ * Whether a `move-all` from `side` would move anything. Stops at the first movable item, so it
+ * reads O(k) policy calls for the first movable position k and O(n) when none moves.
+ */
+export function canMoveAllTransferItems<ID extends StableID>(state: TransferState<ID>, side: TransferSide, policies: TransferPolicies<NoInfer<ID>> = {}): boolean {
+  if (!isSide(side)) throw new TypeError('Transfer side must be source or target.')
+  const owner = unwrap(ownerOf(state))
+  unwrap(checkPolicies(policies))
+  if (policies.disabled === true || policies.readonly === true) return false
+  return movableItems(owner, side, policies, 1).length > 0
+}
+
 /** Borrows the canonical child domain; no topology or item index is reconstructed. */
 export function getTransferItems<ID extends StableID>(state: TransferState<ID>, side: TransferSide): Sequence<ID> {
   if (!isSide(side)) throw new TypeError('Transfer side must be source or target.')
@@ -84,12 +98,13 @@ export function applyTransferEvent<ID extends StableID>(state: TransferState<ID>
   if (!owner.ok) return owner
   const policy = checkPolicies(policies)
   if (!policy.ok) return policy
-  if (event === null || typeof event !== 'object' || (event.type !== 'move' && event.type !== 'listbox')) return invalidEvent()
+  if (event === null || typeof event !== 'object' || (event.type !== 'move' && event.type !== 'move-all' && event.type !== 'listbox')) return invalidEvent()
   if (policies.disabled === true) return createMachineUpdate(state)
-  if (event.type === 'move') {
-    const { from, ids } = event
+  if (event.type === 'move' || event.type === 'move-all') {
+    const { from } = event
     if (!isSide(from)) return invalidEvent()
     if (policies.readonly === true) return createMachineUpdate(state)
+    const ids = event.type === 'move' ? event.ids : movableItems(owner.value, from, policies, Infinity)
     return move(state, owner.value, from, ids, policies)
   }
   const { side, event: action } = event
@@ -184,6 +199,16 @@ function move<ID extends StableID>(state: TransferState<ID>, owner: TransferOwne
   return publish(state, next, focus)
 }
 
+/** Items on `from` the policies let move, in order, up to `limit`. */
+function movableItems<ID extends StableID>(owner: TransferOwner<ID>, from: TransferSide, policies: TransferPolicies<ID>, limit: number): ID[] {
+  const to = from === 'source' ? 'target' : 'source', ids: ID[] = []
+  for (const id of owner[from].ids) {
+    if (policies.eligible?.(id) === false || policies.canMove?.(id, from, to) === false) continue
+    ids.push(id)
+    if (ids.length >= limit) break
+  }
+  return ids
+}
 function syncPane<ID extends StableID>(domain: Sequence<ID>, previous: ListboxState<ID>, input: ListboxStateInput<ID> | undefined, policies: TransferPolicies<ID>): Result<ListboxState<ID>> {
   const rebased = rebaseListboxState(domain, previous, 'multiple', navigationPolicy(policies))
   if (!rebased.ok || input === undefined) return rebased

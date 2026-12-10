@@ -66,6 +66,18 @@ test('Native Transfer respects disabled/read-only state, bounded item admission 
   assert.equal(createTransferController({nodes,sourceID:'left',targetID:'right',disabledItems:['left']}).error.code,'disabled-item-outside-domain')
   assert.equal(createTransferController({nodes,sourceID:'left',targetID:'right',policies:{eligible:1}}).error.code,'invalid-eligibility-policy')
 })
+test('Native Transfer move-all skips disabled and ineligible items and reports whether a side can move',()=>{
+  const owner=create({disabledItems:['a'],policies:{canMove:(id,from)=>from!=='target'||id!=='c'}})
+  try{
+    assert.equal(owner.canMoveAll('source'),true);assert.equal(owner.canMoveAll('target'),false)
+    assert.equal(owner.handleEvent({type:'move-all',from:'source'}).ok,true)
+    assert.deepEqual(owner.getItems('source').ids,['a']);assert.deepEqual(owner.getItems('target').ids,['c','b'])
+    assert.equal(owner.canMoveAll('source'),false);assert.equal(owner.canMoveAll('target'),true)
+    owner.syncInteraction({readOnly:true});assert.equal(owner.canMoveAll('target'),false)
+    assert.equal(owner.handleEvent({type:'move-all',from:'target'}).error.code,'interaction-read-only')
+    owner.syncInteraction({});owner.dispose();assert.equal(owner.canMoveAll('target'),false)
+  }finally{owner.dispose()}
+})
 test('Native Transfer drains committed callback failures and preserves the first exception',()=>{
   const first=Error('move'),effect=Error('effect'),last=Error('update');let updates=0
   const owner=create({source:{defaultValue:['a'],defaultHighlightedValue:'a'},onMove:()=>{throw first},onEffect:()=>{throw effect},onUpdate:()=>{updates++;throw last}})

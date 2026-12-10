@@ -43,6 +43,19 @@ test('Transfer Vue keys/clicks share accepted membership and submit target conte
     click(item(mounted.host,'a'));await drain();assert.equal(root.value.move('target'),true);await drain();assert.deepEqual(state.targetItems,['c'])
   }finally{mounted.close()}
 })
+test('Transfer move-all parts move every enabled item and disable themselves when nothing can move',async()=>{
+  const root=shallowRef(),readOnly=shallowRef(false);let state
+  const mounted=mount(()=>h(Root,{ref:root,nodes,sourceId:'left',targetId:'right',disabledItems:['a'],readonly:readOnly.value},{default:current=>{state=current;return[
+    ...parts(current),h(Move,{from:'source',all:true},()=>'Assign all'),h(Move,{from:'target',all:true},()=>'Remove all')]}}))
+  try{
+    await drain();const [assignAll,removeAll]=mounted.host.querySelectorAll('[data-move="all"]')
+    assert.equal(assignAll.disabled,false);click(assignAll);await drain()
+    assert.deepEqual(state.sourceItems,['a']);assert.deepEqual(state.targetItems,['c','b']);assert.equal(assignAll.disabled,true)
+    readOnly.value=true;await drain();assert.equal(removeAll.disabled,true);assert.equal(root.value.moveAll('target'),false);assert.deepEqual(state.targetItems,['c','b'])
+    readOnly.value=false;await drain();assert.equal(removeAll.disabled,false);assert.equal(root.value.moveAll('target'),true);await drain()
+    assert.deepEqual(state.sourceItems,['a','c','b']);assert.equal(removeAll.disabled,true)
+  }finally{mounted.close()}
+})
 test('Transfer Vue controlled moves remain atomic until the parent accepts a complete frame',async()=>{
   const input=shallowRef(nodes),sourceValue=shallowRef(['a']),targetValue=shallowRef(['c']),sourceCursor=shallowRef('a'),targetCursor=shallowRef('c');const proposals=[];let state
   const mounted=mount(()=>h(Root,{nodes:input.value,sourceId:'left',targetId:'right',controlled:true,sourceValue:sourceValue.value,targetValue:targetValue.value,

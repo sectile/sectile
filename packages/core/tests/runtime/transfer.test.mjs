@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createTransferState, tryCreateTransferState, getTransferItems, applyTransferEvent, synchronizeTransferState, reconcileTransferState } from '../../.verification-dist/transfer.js'
+import { createTransferState, tryCreateTransferState, getTransferItems, applyTransferEvent, synchronizeTransferState, reconcileTransferState, canMoveAllTransferItems } from '../../.verification-dist/transfer.js'
 
 const nodes = [
   { id: 'available', parentID: null }, { id: 'chosen', parentID: null },
@@ -77,6 +77,26 @@ test('Transfer rejects complete stale, duplicate, disabled and over-capacity mov
   for(const policies of [{capacity:{target:-1}},{capacity:[]},{maxScan:-1},{eligible:1}]) assert.equal(applyTransferEvent(state,{type:'move',from:'source'},policies).ok,false)
 })
 
+test('Transfer move-all moves every movable item as one move and reports whether anything would move', () => {
+  const state = create({ source: { selected: ['b'] } }), calls = []
+  const eligible = id => { calls.push(id); return id !== 'a' }
+  assert.equal(canMoveAllTransferItems(state, 'source'), true); assert.equal(canMoveAllTransferItems(state, 'source', { eligible }), true)
+  assert.deepEqual(calls, ['a', 'b'])
+  const moved = value(applyTransferEvent(state, { type: 'move-all', from: 'source' }, { eligible }))
+  assert.deepEqual(items(moved.state, 'source'), ['a']); assert.deepEqual(items(moved.state, 'target'), ['c', 'b'])
+  assert.equal(canMoveAllTransferItems(moved.state, 'source', { eligible }), false)
+  assert.equal(value(applyTransferEvent(moved.state, { type: 'move-all', from: 'source' }, { eligible })).state, moved.state)
+  const back = value(applyTransferEvent(state, { type: 'move-all', from: 'target' }, { canMove: (id, from, to) => from === 'target' && to === 'source' }))
+  assert.deepEqual(items(back.state, 'source'), ['a', 'b', 'c']); assert.deepEqual(items(back.state, 'target'), [])
+  for (const policies of [{ disabled: true }, { readonly: true }]) {
+    assert.equal(canMoveAllTransferItems(state, 'source', policies), false)
+    assert.equal(value(applyTransferEvent(state, { type: 'move-all', from: 'source' }, policies)).state, state)
+  }
+  assert.equal(applyTransferEvent(state, { type: 'move-all', from: 'source' }, { capacity: { target: 2 } }).error.code, 'transfer-capacity-exceeded')
+  assert.equal(applyTransferEvent(state, { type: 'move-all', from: 'side' }).error.code, 'invalid-transfer-event')
+  assert.throws(() => canMoveAllTransferItems(state, 'side'), TypeError)
+  assert.throws(() => canMoveAllTransferItems({ ...state }, 'source'))
+})
 test('Transfer controlled refusal keeps selection and focus until membership is accepted', () => {
   const state=create({source:{selected:['a'],current:'a'}})
   const proposed=value(applyTransferEvent(state,{type:'move',from:'source'})).state

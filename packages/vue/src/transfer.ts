@@ -39,11 +39,15 @@ export type TransferEmits<ID extends string=string>={
   activate:[side:TransferSide,id:NoInfer<ID>]
 }
 export interface TransferSlots<ID extends string=string>{default?:(state:TransferRootSlotProps<ID>)=>VNodeChild}
-export interface TransferExpose<ID extends string=string>{readonly element:HTMLElement|null;focus(side?:TransferSide):void;move(from:TransferSide,ids?:readonly NoInfer<ID>[]):boolean}
+export interface TransferExpose<ID extends string=string>{readonly element:HTMLElement|null;focus(side?:TransferSide):void;move(from:TransferSide,ids?:readonly NoInfer<ID>[]):boolean
+  /** Moves every item on `from` that is neither disabled nor ineligible. */
+  moveAll(from:TransferSide):boolean}
 export interface TransferListProps extends TransferPartProps {readonly side:TransferSide;readonly label?:string}
 export interface TransferItemProps extends TransferPartProps {readonly value:string;readonly disabled?:never}
 export interface TransferItemSlotProps {readonly value:string;readonly selected:boolean;readonly highlighted:boolean;readonly disabled:boolean}
-export interface TransferMoveProps extends TransferPartProps {readonly from:TransferSide;readonly disabled?:boolean}
+export interface TransferMoveProps extends TransferPartProps {readonly from:TransferSide;readonly disabled?:boolean
+  /** Moves every movable item on `from` instead of the selection, and is disabled while none can move. */
+  readonly all?:boolean}
 interface Context {
   readonly state:ComputedRef<TransferRootSlotProps>;readonly snapshot:ComputedRef<TransferState<string>>
   readonly sourceItems:ComputedRef<ReturnType<TransferController<string>['getItems']>>;readonly targetItems:ComputedRef<ReturnType<TransferController<string>['getItems']>>
@@ -51,7 +55,7 @@ interface Context {
   elementID(side:TransferSide,id:string):string;isDisabled(id:string):boolean
   registerList(side:TransferSide,element:HTMLElement|undefined):void
   registerItem(side:TransferSide,element:HTMLElement,id:string):void;releaseItem(element:HTMLElement,id:string):void
-  move(from:TransferSide):boolean
+  move(from:TransferSide):boolean;moveAll(from:TransferSide):boolean;canMoveAll(from:TransferSide):boolean
 }
 const key=/* @__PURE__ */ Symbol('SectileTransfer'),listKey=/* @__PURE__ */ Symbol('SectileTransferList')
 const empty:readonly string[]=/* @__PURE__ */ Object.freeze([])
@@ -60,7 +64,8 @@ function useRoot(name:string):Context{const root=inject<Context>(key);if(!root)t
 // Saved public methods hold a retireable port, not the component setup context.
 function createExposure(target:TransferExpose){
   let port:TransferExpose|undefined=target
-  return {value:{get element(){return port?.element??null},focus:(side?:TransferSide)=>port?.focus(side),move:(from:TransferSide,ids?:readonly string[])=>port?.move(from,ids)??false},retire:()=>{port=undefined}}
+  return {value:{get element(){return port?.element??null},focus:(side?:TransferSide)=>port?.focus(side),move:(from:TransferSide,ids?:readonly string[])=>port?.move(from,ids)??false,
+    moveAll:(from:TransferSide)=>port?.moveAll(from)??false},retire:()=>{port=undefined}}
 }
 
 const RootImplementation=/* @__PURE__ */ defineComponent({
@@ -147,12 +152,17 @@ const RootImplementation=/* @__PURE__ */ defineComponent({
         if(ref.value&&ref.value.contains(ref.value.ownerDocument.activeElement))restore={side,old:ref.value};ref.value=node;scheduleAttach()},
       registerItem:(side,node,id)=>{if(!alive)return;rows.set(node,{side,id});connection?.setItemAttributes(node,{side,id})},
       releaseItem:(node,id)=>{if(rows.get(node)?.id===id){rows.delete(node);connection?.releaseItem(node,id)}},
-      move:from=>move(from)})
+      move:from=>move(from),moveAll:from=>moveAll(from),
+      canMoveAll:from=>{accepted.value;return alive&&active.value&&!disabled.value&&!readonly.value&&controller.value?.canMoveAll(from)===true}})
     const move=(from:TransferSide,ids?:readonly string[]):boolean=>{
       if(!alive||!active.value)return false
       return connection?connection.move(from,ids):controller.value?.handleEvent({type:'move',from,...(ids===undefined?{}:{ids})}).ok===true
     }
-    const exposure=createExposure({get element(){return element.value??null},focus(side:TransferSide='target'){if(alive&&active.value)(side==='source'?sourceRoot.value:targetRoot.value)?.focus()},move})
+    const moveAll=(from:TransferSide):boolean=>{
+      if(!alive||!active.value)return false
+      return connection?connection.moveAll(from):controller.value?.handleEvent({type:'move-all',from}).ok===true
+    }
+    const exposure=createExposure({get element(){return element.value??null},focus(side:TransferSide='target'){if(alive&&active.value)(side==='source'?sourceRoot.value:targetRoot.value)?.focus()},move,moveAll})
     expose(exposure.value)
     onMounted(()=>{mounted=true;attachment.cancel();attach()})
     onBeforeUnmount(()=>{alive=false;mounted=false;generation++;exposure.retire();attachment.cancel();resetTask.cancel();restore=undefined
@@ -211,8 +221,9 @@ export const TransferItem=/* @__PURE__ */ defineComponent({
   },
 })
 export const TransferMove=/* @__PURE__ */ defineComponent({
-  name:'SectileTransferMove',inheritAttrs:false,props:{as:{type:[String,Object,Function] as PropType<PrimitiveAs>,default:'button'},asChild:{type:Boolean,default:false},from:{type:String as PropType<TransferSide>,required:true},disabled:{type:Boolean,default:false}},
+  name:'SectileTransferMove',inheritAttrs:false,props:{as:{type:[String,Object,Function] as PropType<PrimitiveAs>,default:'button'},asChild:{type:Boolean,default:false},from:{type:String as PropType<TransferSide>,required:true},disabled:{type:Boolean,default:false},all:{type:Boolean,default:false}},
   setup(props,{attrs,slots}){const root=useRoot('TransferMove');return():VNodeChild=>h(Primitive,mergeProps(attrs,{as:props.as,asChild:props.asChild,type:props.as==='button'?'button':undefined,
-    disabled:props.disabled||root.state.value.disabled||root.state.value.readonly,'data-scope':'transfer','data-part':'move',
-    onClick:(event:MouseEvent)=>{if(!event.defaultPrevented&&!props.disabled)root.move(props.from)}}),slots)},
+    disabled:props.disabled||root.state.value.disabled||root.state.value.readonly||(props.all&&!root.canMoveAll(props.from)),'data-scope':'transfer','data-part':'move',
+    'data-move':props.all?'all':undefined,
+    onClick:(event:MouseEvent)=>{if(!event.defaultPrevented&&!props.disabled)(props.all?root.moveAll:root.move)(props.from)}}),slots)},
 })

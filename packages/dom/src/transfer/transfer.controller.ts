@@ -6,7 +6,7 @@ import { findListboxTypeaheadMatch } from '@sectile/core/listbox'
 import { rejectRevisionInput, type RevisionResult, type RevisionSnapshot } from '@sectile/core/revision'
 import type { Sequence } from '@sectile/core/sequence'
 import type { TreeNodeInput } from '@sectile/core/tree'
-import { applyTransferEvent, getTransferItems, reconcileTransferState, synchronizeTransferState, tryCreateTransferState,
+import { applyTransferEvent, canMoveAllTransferItems, getTransferItems, reconcileTransferState, synchronizeTransferState, tryCreateTransferState,
   type TransferCommand, type TransferControlledParts, type TransferEvent, type TransferPolicies, type TransferSide, type TransferState, type TransferSyncInput } from '@sectile/core/transfer'
 import { createDisabledItems } from '../choice/disabled-items.js'
 import { toListboxEvent, type KeyboardInput, type ListboxTypeaheadOptions } from '../listbox.js'
@@ -63,6 +63,8 @@ export interface TransferController<ID extends StableID = StableID> {
   getActive(): boolean
   getInteraction(): InteractionState
   isDisabled(id: ID): boolean | null
+  /** Whether a `move-all` from `side` would move an item that is neither disabled nor ineligible. */
+  canMoveAll(side: TransferSide): boolean
   syncInteraction(input: InteractionStateInput): Result<InteractionState>
   syncControlledValues(values: TransferControlledValues<NoInfer<ID>>): Result<RevisionSnapshot<TransferState<ID>>>
   handleEvent(event: TransferEvent<NoInfer<ID>>, expectedRevision?: number): RevisionResult<TransferState<ID>, TransferEffect<ID>>
@@ -203,6 +205,11 @@ class DOMTransferController<ID extends StableID> implements TransferController<I
   public isDisabled(id: ID): boolean | null {
     if (!this.getItems('source').contains(id) && !this.getItems('target').contains(id)) return null
     return this.#scope.retired || this.#scope.interaction.disabled || this.#scope.disabled?.has(id) === true || this.#scope.policies?.eligible?.(id) === false
+  }
+  public canMoveAll(side: TransferSide): boolean {
+    const { interaction } = this.#scope
+    if (this.#scope.retired || interaction.disabled || interaction.readOnly) return false
+    return canMoveAllTransferItems(this.getSnapshot().state, side, activePolicies(this.#scope))
   }
   public syncInteraction(input: InteractionStateInput): Result<InteractionState> {
     if (this.#scope.retired) return this.#retired()

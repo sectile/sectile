@@ -33,6 +33,8 @@ export interface TransferConnection<ID extends StableID = StableID> {
   handleEvent(event: TransferEvent<NoInfer<ID>>): boolean
   handleKeyboardEvent(side: TransferSide,event: KeyboardEvent): boolean
   move(from: TransferSide,ids?: readonly NoInfer<ID>[]): boolean
+  /** Moves every item on `from` that is neither disabled nor ineligible. */
+  moveAll(from: TransferSide): boolean
   focus(side: TransferSide): void
   render(): void
   suspend(): void
@@ -103,6 +105,7 @@ class DOMTransferConnection<ID extends StableID> implements TransferConnection<I
     return this.#invoke(scope,()=>scope.controller.handleEvent(event))
   }
   public move(from:TransferSide,ids?:readonly ID[]):boolean{return this.handleEvent({type:'move',from,...(ids===undefined?{}:{ids})})}
+  public moveAll(from:TransferSide):boolean{return this.handleEvent({type:'move-all',from})}
   public handleKeyboardEvent(side:TransferSide,event:KeyboardEvent):boolean{
     const scope=this.#scope;if(!scope||!this.getActive()||event.defaultPrevented)return false
     if(!this.#allowed(scope,side,event.target)||this.#scope!==scope)return false
