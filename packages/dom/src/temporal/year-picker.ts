@@ -3,7 +3,7 @@ import { unwrap } from '@sectile/core/result';
 import type { FacadeConnection } from '@sectile/core/adapter-runtime';
 import { applyYearPickerEvent, tryCreateYearPickerState, tryCreateYearPickerValue, type YearPickerCellValue, type YearPickerValue, type YearPickerEvent } from '@sectile/temporal/year-picker';
 import { tryCreateDatePicker, type DatePickerConnection, type DatePickerControlledValues, type DatePickerOptions } from './date-picker.js';
-import type { DOMTemporalResult } from './internal/result.js';
+import type { DOMTemporalResult } from './internal/temporal.result.js';
 
 export type YearPickerConnection = Omit<DatePickerConnection, 'setCellAttributes' | 'handleEvent'> & {
   setCellAttributes(element: HTMLElement, value: YearPickerCellValue | YearPickerValue): void;

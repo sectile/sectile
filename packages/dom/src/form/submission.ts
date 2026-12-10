@@ -1,6 +1,6 @@
 import type { FormIssue, FormSubmissionFailure } from '@sectile/form/state';
 import type { StableID } from '@sectile/core';
-import type { FormSubmissionElement } from './contracts.js';
+import type { FormSubmissionElement } from './form.contracts.js';
 
 export function createNativeFormData(
   form: HTMLFormElement,

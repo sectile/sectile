@@ -7,7 +7,7 @@ import {
   type DisclosureCommand, type DisclosureEvent, type DisclosureState,
 } from '@sectile/core/disclosure';
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
-import { setInteractionAttributes } from './interaction/attributes.js';
+import { setInteractionAttributes } from './interaction/interaction.attributes.js';
 import { applyHiddenValue, connectFoundReveal, type HiddenValue } from './interaction/visibility.js';
 export type { HiddenValue } from './interaction/visibility.js';
 

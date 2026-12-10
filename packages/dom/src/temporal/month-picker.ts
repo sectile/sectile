@@ -3,7 +3,7 @@ import { unwrap } from '@sectile/core/result';
 import type { FacadeConnection } from '@sectile/core/adapter-runtime';
 import { applyMonthPickerEvent, tryCreateMonthPickerState, tryCreateMonthPickerValue, type MonthPickerCellValue, type MonthPickerValue } from '@sectile/temporal/month-picker';
 import { tryCreateDatePicker, createCalendarYear, type DatePickerConnection, type DatePickerControlledValues, type DatePickerOptions } from './date-picker.js';
-import type { DOMTemporalResult } from './internal/result.js';
+import type { DOMTemporalResult } from './internal/temporal.result.js';
 import type { MonthPickerEvent } from '@sectile/temporal/month-picker';
 
 export type MonthPickerConnection = Omit<DatePickerConnection, 'setCellAttributes' | 'handleEvent'> & {

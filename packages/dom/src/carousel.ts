@@ -15,7 +15,7 @@ import {
 } from '@sectile/core/carousel';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
-import { projectAccessibleLabel, setInteractionAttributes } from './interaction/attributes.js';
+import { projectAccessibleLabel, setInteractionAttributes } from './interaction/interaction.attributes.js';
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js';
 import { eventOrigin, protectsNativeInteraction } from './interaction/gesture.js';
 

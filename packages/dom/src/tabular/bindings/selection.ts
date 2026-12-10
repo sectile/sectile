@@ -14,7 +14,7 @@ import type {
   TabularDOMRowSelectionActivation,
   TabularDOMBulkSelectionState,
   BulkSelectionBindingOptions,
-} from '../contracts.js';
+} from '../tabular.contracts.js';
 import {
   type BindingScope,
   bindEvent,

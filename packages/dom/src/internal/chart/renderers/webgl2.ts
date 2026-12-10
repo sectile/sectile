@@ -1,7 +1,7 @@
 import type { ChartAxisLayout } from '@sectile/chart/layout';
 import type { Result } from '@sectile/core/result';
-import { invalidRenderer } from '../result.js';
-import { normalizeRenderStyle } from '../style.js';
+import { invalidRenderer } from '../chart.result.js';
+import { normalizeRenderStyle } from '../chart.style.js';
 import { chartPaintBatches, polygonPaint } from './batches.js';
 import type {
   ChartDataBatch,
@@ -14,7 +14,7 @@ import type {
   ChartRendererCapabilities,
   ChartRendererDiagnostics,
   NormalizedChartRenderStyle,
-} from '../contracts.js';
+} from '../chart.contracts.js';
 
 const SCALE_FUNCTION = `
 float chartMap(float value, vec2 domain, vec2 range, float logarithmic) {

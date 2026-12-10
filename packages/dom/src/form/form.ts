@@ -41,8 +41,8 @@ import type {
   FormValidateContext,
   FormValidateHandler,
   FormValidationResult,
-} from './contracts.js';
-export * from './contracts.js';
+} from './form.contracts.js';
+export * from './form.contracts.js';
 import {
   formParticipantValuesEqual,
   orderedParticipants,

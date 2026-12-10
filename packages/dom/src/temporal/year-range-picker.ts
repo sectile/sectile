@@ -4,7 +4,7 @@ import type { FacadeConnection } from '@sectile/core/adapter-runtime';
 import { applyYearRangePickerEvent, tryCreateYearRangePickerState, type YearRangePickerEvent } from '@sectile/temporal/year-range-picker';
 import { tryCreateYearPickerValue, type YearPickerCellValue, type YearPickerValue } from '@sectile/temporal/year-picker';
 import { tryCreateDateRangePicker, type DateRangePickerConnection, type DateRangePickerControlledValues, type DateRangePickerOptions } from './date-range-picker.js';
-import type { DOMTemporalResult } from './internal/result.js';
+import type { DOMTemporalResult } from './internal/temporal.result.js';
 
 export type YearRangePickerConnection = Omit<DateRangePickerConnection, 'setCellAttributes' | 'handleEvent'> & {
   setCellAttributes(element: HTMLElement, value: YearPickerCellValue | YearPickerValue): void;

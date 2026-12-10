@@ -1,6 +1,6 @@
 import { boundRects, isFiniteRect, rectContainsPoint, type Rect } from '@sectile/core/geometry';
 import { isEventInside } from '../interact-outside.js';
-import type { PopupFocusHoverBinding, PopupFocusHoverHooks } from './popup/connection.js';
+import type { PopupFocusHoverBinding, PopupFocusHoverHooks } from './popup/popup.connection.js';
 
 declare const tooltipGroupBrand: unique symbol;
 export interface TooltipGroup { readonly [tooltipGroupBrand]: true }

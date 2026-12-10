@@ -1,6 +1,6 @@
 import { unwrap } from '@sectile/core/result';
 import { permitsInteraction } from '@sectile/core/interaction';
-import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './internal/result.js';
+import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './internal/temporal.result.js';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import { sameTextEditingState, type TextEditingState } from '@sectile/core/text';
 import {
@@ -19,7 +19,7 @@ import {
   type DateTimeFieldFormat,
 } from '@sectile/temporal/date-time-field';
 import { type FacadeConnection } from '@sectile/core/adapter-runtime';
-import { setFieldValidity, setInteractionAttributes } from '../interaction/attributes.js';
+import { setFieldValidity, setInteractionAttributes } from '../interaction/interaction.attributes.js';
 import { TemporalFieldBinding } from './internal/field-binding.js';
 import { cancelDraftOnEscape, settleDraftOnBlur } from '../text/draft-settlement.js';
 import { nativeFieldSelectionEvent, synchronizeControlledFieldInput, synchronizeFieldInputSelection } from '../text/controlled-input.js';

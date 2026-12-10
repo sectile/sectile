@@ -3,7 +3,7 @@ import { createRevisionSnapshot, type RevisionSnapshot } from '@sectile/core/rev
 import { requireInteraction, tryCreateInteractionState, type InteractionState, type InteractionStateInput } from '@sectile/core/interaction';
 import { failResult, okResult, unwrap, type CoreErrorCode, type Result, type SectileError } from '@sectile/core/result';
 import { tryCreateFilePolicy, type FilePolicy, type FilePolicyErrorCode, type FilePolicyOptions, type FileSelection } from '@sectile/form/files';
-import { createDOMAttributeBinding, type DOMAttributeBinding } from '../../interaction/attributes.js';
+import { createDOMAttributeBinding, type DOMAttributeBinding } from '../../interaction/interaction.attributes.js';
 import { createResetDispatchTask } from '../reset-dispatch.js';
 import { tryCreateNativeFileListBinding, type NativeFileListBinding, type NativeFileListErrorCode } from './native-files.js';
 

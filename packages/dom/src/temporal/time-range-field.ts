@@ -5,7 +5,7 @@ import type { TextEditingState } from '@sectile/core/text';
 import { timeFieldMaximum, timeFieldNumericSegment, formatTimeFieldValue, type TimeFieldFormat, type TimeValue } from '@sectile/temporal/time-field';
 import { applyTimeRangeFieldEvent, tryCreateTimeRangeFieldState, type TimeRange, type TimeRangeFieldEvent, type TimeRangeFieldPolicies, type TimeRangeFieldState } from '@sectile/temporal/time-range-field';
 import { getTimeFieldPlaceholder } from './time-field.js';
-import { createDOMTemporalFacadeConnection, type DOMTemporalResult } from './internal/result.js';
+import { createDOMTemporalFacadeConnection, type DOMTemporalResult } from './internal/temporal.result.js';
 import { constructRangeField, type RangeFieldAdapter } from './internal/range-field.js';
 
 export type { TimeRange } from '@sectile/temporal/time-range-field';

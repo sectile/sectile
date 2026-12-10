@@ -6,14 +6,14 @@ import { createFacadeConnection, type FacadeConnection } from '@sectile/core/ada
 import type { PopupAnchorPositionedHandler, PositionAlign, PositionOptions, PositionRect, PositionSide } from './position.js';
 import { PositionedPopup, snapshotPositionRect } from './overlay/positioned-popup.js';
 export type { PopupPositionOptions } from './overlay/positioned-popup.js';
-import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/connection.js';
+import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/popup.connection.js';
 import type { InteractOutsideHandler } from './interact-outside.js';
-import type { PopupOpenChangeHandler } from './overlay/popup/connection.js';
-export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/connection.js';
+import type { PopupOpenChangeHandler } from './overlay/popup/popup.connection.js';
+export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js';
 
 export type { InteractOutsideEvent, InteractOutsideHandler } from './interact-outside.js';
-export type { PopupDismissalOptions } from './overlay/popup/connection.js';
-export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/connection.js';
+export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js';
+export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js';
 
 export type PopoverSide = PositionSide;
 export type PopoverAlign = PositionAlign;
@@ -111,4 +111,4 @@ function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConn
   connection.updatePosition();
   return { ok: true, value: connection };
 }
-export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/connection.js';
+export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js';

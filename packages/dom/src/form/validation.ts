@@ -2,7 +2,7 @@ import { getFormFieldIDByPath, type FormIssue, type FormState, type FormSubmissi
 import type { FormFieldPath } from '@sectile/form/path';
 import type { StandardSchemaV1 } from '@sectile/form/schema';
 import type { StableID } from '@sectile/core';
-import type { FormParticipant, FormValidationIssue, FormValidationResult } from './contracts.js';
+import type { FormParticipant, FormValidationIssue, FormValidationResult } from './form.contracts.js';
 import { readParticipantName, validationTargets } from './participants.js';
 
 export function collectNativeIssues<ID extends StableID>(

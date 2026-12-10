@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Window } from 'happy-dom';
-import { createForm, defineFormSubmission } from '../.verification-dist/form/connection.js';
+import { createForm, defineFormSubmission } from '../.verification-dist/form/form.js';
 
 test('DOM Form honors earlier submit cancellation and later reset cancellation', async () => {
   const dom = installDOM();

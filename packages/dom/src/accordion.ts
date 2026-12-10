@@ -15,7 +15,7 @@ import { findDelegatedStableID } from './identity/delegated-event.js';
 import { stableIDToken } from './identity.js';
 import { createDisabledItems } from './choice/disabled-items.js';
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
-import { setInteractionAttributes } from './interaction/attributes.js';
+import { setInteractionAttributes } from './interaction/interaction.attributes.js';
 import { afterFoundReveal, applyHiddenValue } from './interaction/visibility.js';
 import type { KeyboardInput } from './interaction/keyboard.js';
 

@@ -13,7 +13,7 @@ import {
   createControlledComponentController,
   type ControlledComponentController,
 } from '@sectile/core/adapter-runtime';
-import { setInteractionAttributes } from '../../interaction/attributes.js';
+import { setInteractionAttributes } from '../../interaction/interaction.attributes.js';
 import {
   createDOMLayerID,
   getDOMLayerManager,

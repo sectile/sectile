@@ -1,4 +1,4 @@
-import type { VirtualScrollport, VirtualizerEnvironment } from './contracts.js';
+import type { VirtualScrollport, VirtualizerEnvironment } from './virtual.contracts.js';
 import type { VirtualInsets, VirtualPoint } from '@sectile/virtual/layout';
 import type { VirtualSurfaceFrame } from '@sectile/virtual/surface';
 import { createVirtualSurfaceFrame } from '@sectile/virtual/surface';

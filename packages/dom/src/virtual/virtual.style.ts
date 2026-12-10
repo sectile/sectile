@@ -1,6 +1,6 @@
 import type { StableID } from '@sectile/core';
 import type { VirtualLayoutPlan, VirtualPlacement } from '@sectile/virtual/layout';
-import type { VirtualItemStyleOptions } from './contracts.js';
+import type { VirtualItemStyleOptions } from './virtual.contracts.js';
 
 export function virtualSurfaceStyle<ID extends StableID>(
   plan: VirtualLayoutPlan<ID>,

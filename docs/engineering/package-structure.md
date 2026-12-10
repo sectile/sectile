@@ -112,12 +112,12 @@ contracts and factories. Its private implementation is colocated under
 
 ```text
 chart/
-  contracts.ts
+  chart.contracts.ts
   navigation-options.ts
-  result.ts
+  chart.result.ts
   create.ts
-  connection.ts
-  navigation.ts
+  chart.connection.ts
+  chart.navigation.ts
   overlay.ts
   renderers/
     canvas2d.ts
@@ -128,7 +128,7 @@ Contracts contain only types. Navigation option normalization and construction
 errors are lower-level operations shared by creation and reconfiguration.
 `create.ts` selects renderers and constructs connections; navigation imports
 normalization directly, not the public composition entrypoint. The common error
-constructor in `result.ts` preserves the same construction result contract
+constructor in `chart.result.ts` preserves the same construction result contract
 without depending on renderer or connection initialization.
 
 Connection IDs and host resources remain under one connection owner. Renderer
@@ -161,7 +161,7 @@ temporal/
   year-picker.ts
   year-range-picker.ts
   internal/
-    result.ts
+    temporal.result.ts
     date-picker-cell.ts
     period-picker.ts
     reference-date.ts
@@ -188,16 +188,16 @@ connection family rather than a second runtime facade:
 
 ```text
 form/
-  contracts.ts       # public host contracts and defineFormSubmission
+  form.contracts.ts  # public host contracts and defineFormSubmission
   participants.ts    # native value/name/target/document-order projection
   validation.ts      # native/schema issue and summary translation
   submission.ts      # FormData, submitter and managed-submission helpers
-  connection.ts      # one state, subscription and browser-resource owner
+  form.ts            # one state, subscription and browser-resource owner
 ```
 
 The lower owners do not import connection orchestration. They translate bounded
 browser values and host metadata only; portable field, issue, validation,
-submission and path transitions remain in `@sectile/form`. `connection.ts`
+submission and path transitions remain in `@sectile/form`. `form.ts`
 continues to call the canonical Form state machine and re-exports the unchanged
 DOM Form public contracts.
 
@@ -222,21 +222,22 @@ profiles grouped under `src/tabular/`:
 
 ```text
 tabular/
-  table.ts
-  grid.ts
-  tree-grid.ts
-  contracts.ts
-  result.ts
+  data-table.ts
+  data-grid.ts
+  data-tree-grid.ts
+  tabular.contracts.ts
+  tabular.result.ts
   projection.ts
-  query.ts
+  tabular.query.ts
   bindings/
     scope.ts
     columns.ts
     editor.ts
     selection.ts
   grid/
-    contracts.ts
-    connection.ts
+    data-grid.attributes.ts
+    data-grid.contracts.ts
+    data-grid.connection.ts
 ```
 
 Common contracts sit below host results, header projection and control bindings.
@@ -272,10 +273,10 @@ overlay/
   modal/
     effects.ts      # inert/aria isolation, scroll lock and MutationObserver
   popup/
-    connection.ts   # focus, layer, modal, visibility and outside-interaction owner
+    popup.connection.ts    # focus, layer, modal, visibility and outside-interaction owner
   position/
-    engine.ts       # physical layout discovery, observers and scheduled projection
-    connection.ts   # one engine lifetime behind host PositionOptions
+    engine.ts              # physical layout discovery, observers and scheduled projection
+    position.connection.ts # one engine lifetime behind host PositionOptions
     picker.ts       # Temporal picker adapter
   presence/
     motion.ts       # exit-motion listeners and fallback timer
@@ -304,7 +305,7 @@ The remaining shared control support is grouped below the public profiles:
 ```text
 interaction/
   keyboard.ts       # shared keyboard input contracts and direction translation
-  attributes.ts     # disabled/read-only/native validity projection
+  interaction.attributes.ts # disabled/read-only/native validity projection
   visibility.ts     # element-local hidden attribute ownership and restoration
 scalar/
   checked-control.ts # checked/pressed controller and publication lifecycle
@@ -370,7 +371,7 @@ host support is grouped below it under `src/text/`:
 
 ```text
 text/
-  contracts.ts         # public TextInput and TextElement contracts
+  text.contracts.ts    # public TextInput and TextElement contracts
   element-binding.ts   # native input/search/composition listener owner
   controlled-input.ts  # controlled text/selection reconciliation
 ```
@@ -394,12 +395,12 @@ Its `src/virtual.ts` facade exposes the owners grouped under `src/virtual/`:
 
 ```text
 virtual/
-  contracts.ts    # public generic host contracts and internal result type
-  scroll-host.ts  # physical owners, surface-frame reads, bounds and environment
-  viewport.ts     # inset normalization and geometry/overscan equality
-  measurement.ts  # axis measurement resolver
-  style.ts        # surface and item style projection
-  connection.ts   # registrations, measurement queue, scheduling and settlement
+  virtual.contracts.ts  # public generic host contracts and internal result type
+  scroll-host.ts        # physical owners, surface-frame reads, bounds and environment
+  virtual-viewport.ts   # inset normalization and geometry/overscan equality
+  measurement.ts        # axis measurement resolver
+  virtual.style.ts      # surface and item style projection
+  virtual.connection.ts # registrations, measurement queue, scheduling and settlement
 ```
 
 Contracts and stateless helpers never import the connection or public facade.

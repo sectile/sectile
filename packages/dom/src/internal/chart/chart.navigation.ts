@@ -9,7 +9,7 @@ import type {
   DOMChartNavigation,
   DOMChartPointerNavigation,
   NormalizedDOMChartNavigation,
-} from './contracts.js';
+} from './chart.contracts.js';
 import { tryNormalizeDOMChartNavigation } from './navigation-options.js';
 
 type ChartWindow = Window & typeof globalThis;

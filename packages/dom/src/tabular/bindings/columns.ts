@@ -2,7 +2,7 @@ import type {
   TabularDOMColumnSizeState,
   TabularDOMColumnSizeOptions,
   TabularDOMColumnResizeHandleOptions,
-} from '../contracts.js';
+} from '../tabular.contracts.js';
 import type {
   TabularColumnID,
   TabularResult,
@@ -10,7 +10,7 @@ import type {
 import {
   domFailure,
   ok,
-} from '../result.js';
+} from '../tabular.result.js';
 import {
   type BindingScope,
   bindEvent,

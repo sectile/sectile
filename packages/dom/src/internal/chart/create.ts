@@ -10,13 +10,13 @@ import type {
   DOMChartConnection,
   ChartRenderPolicy,
   NormalizedChartRenderPolicy,
-} from './contracts.js';
+} from './chart.contracts.js';
 import { Canvas2DChartRenderer } from './renderers/canvas2d.js';
 import { WebGL2ChartRenderer } from './renderers/webgl2.js';
-import { DOMChart } from './connection.js';
+import { DOMChart } from './chart.connection.js';
 import { tryNormalizeDOMChartNavigation } from './navigation-options.js';
-import { invalidRenderer } from './result.js';
-import { normalizeRenderStyle } from './style.js';
+import { invalidRenderer } from './chart.result.js';
+import { normalizeRenderStyle } from './chart.style.js';
 
 export function detectChartRendererCapabilities(canvas: HTMLCanvasElement): ChartRendererCapabilities {
   const probe = canvas.ownerDocument.createElement('canvas');

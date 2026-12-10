@@ -5,7 +5,7 @@ import { applyMonthRangePickerEvent, tryCreateMonthRangePickerState } from '@sec
 import { tryCreateMonthPickerValue, type MonthPickerCellValue, type MonthPickerValue } from '@sectile/temporal/month-picker';
 import { tryCreateDateRangePicker, type DateRangePickerConnection, type DateRangePickerControlledValues, type DateRangePickerOptions } from './date-range-picker.js';
 import { createCalendarYear } from './date-picker.js';
-import type { DOMTemporalResult } from './internal/result.js';
+import type { DOMTemporalResult } from './internal/temporal.result.js';
 import type { MonthRangePickerEvent } from '@sectile/temporal/month-range-picker';
 
 export type MonthRangePickerConnection = Omit<DateRangePickerConnection, 'setCellAttributes' | 'handleEvent'> & {

@@ -4,7 +4,7 @@ import { sameStableIDOrder, tryNormalizeStableIDs, type StableID } from '@sectil
 import { failResult, okResult, unwrap, type Result } from '@sectile/core/result';
 import { tryCreateFilePolicy, type FileMetadata, type FilePolicy } from '@sectile/form/files';
 import { applyFileUploadEvent, tryCreateFileUploadState, type FileUploadState } from '@sectile/form/uploads';
-import { tryCreateFileUpload, type FileUploadAdapter, type FileUploadConnection, type FileUploadHostErrorCode } from './connection.js';
+import { tryCreateFileUpload, type FileUploadAdapter, type FileUploadConnection, type FileUploadHostErrorCode } from './file-upload.connection.js';
 
 export interface FileUploadItem<ID extends StableID = StableID, T extends FileMetadata = FileMetadata> { readonly id: ID; readonly file: T }
 export type FileUploadItemSnapshot<T extends FileMetadata = FileMetadata, Receipt = unknown> = RevisionSnapshot<FileUploadState<T, Receipt>>;

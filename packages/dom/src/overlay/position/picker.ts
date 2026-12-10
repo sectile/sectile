@@ -2,7 +2,7 @@ import {
   createPosition,
   manualPositionConnection,
   type PositionConnection,
-} from './connection.js';
+} from './position.connection.js';
 import type { PositionOptions } from '../../position.js';
 
 export interface PickerPositionOptions extends PositionOptions {

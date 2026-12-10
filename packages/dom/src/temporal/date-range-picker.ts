@@ -1,5 +1,5 @@
 import { unwrap, type Result } from '@sectile/core/result';
-import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './internal/result.js';
+import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './internal/temporal.result.js';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import { compareDateValues, dateRangeContains, formatDateValue, parseDateFieldValue, reformatDateFieldState, tryCreateDateFieldState, type DateFieldFormat, type DateFieldGranularity, type DateFieldState, type DateRange, type DateValue } from '@sectile/temporal/date-field';
 import { calendarID, createCalendarMonth, createCalendarWeek, createCalendarYear, isCalendarValueAvailable, type CalendarMonthValue } from '@sectile/temporal/calendar';

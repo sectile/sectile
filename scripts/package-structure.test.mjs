@@ -639,7 +639,7 @@ test('DOM Temporal support stays below field, calendar and picker composition', 
   assertStructure(inspectStructure(graph, policy, classes));
   const dependencies = new Map(graph.modules.map(({ path }) => [path, []]));
   for (const edge of graph.edges) if (edge.target !== null) dependencies.get(edge.source).push(edge.target);
-  for (const entry of ['internal/result', 'internal/date-picker-cell', 'internal/reference-date', 'internal/period-picker']) {
+  for (const entry of ['internal/temporal.result', 'internal/date-picker-cell', 'internal/reference-date', 'internal/period-picker']) {
     const source = `packages/dom/src/temporal/${entry}.ts`;
     const visited = new Set();
     const pending = [source];
@@ -670,7 +670,7 @@ test('DOM Form lower owners stay below connection orchestration', async () => {
   const dependencies = new Map(graph.modules.map(({ path }) => [path, []]));
   for (const edge of graph.edges) if (edge.target !== null) dependencies.get(edge.source).push(edge.target);
   for (const [entry, allowed] of [
-    ['form/contracts', ['form-contracts']],
+    ['form/form.contracts', ['form-contracts']],
     ['form/participants', ['form-contracts', 'form-participants']],
     ['form/validation', ['form-contracts', 'form-participants', 'form-validation']],
     ['form/submission', ['form-contracts', 'form-submission']],
@@ -688,7 +688,7 @@ test('DOM Form lower owners stay below connection orchestration', async () => {
     }
     const witness = graph.edges.find((edge) => edge.source === source);
     assert.ok(witness, source);
-    const reverse = { ...witness, source, target: 'packages/dom/src/form/connection.ts' };
+    const reverse = { ...witness, source, target: 'packages/dom/src/form/form.ts' };
     assert.throws(() => assertStructure(inspectStructure({ ...graph, edges: [...graph.edges, reverse] }, policy, classes)), /direction|cycle/u);
   }
 });
@@ -817,7 +817,7 @@ test('DOM text helpers stay below the public Text host and field adapters', asyn
   for (const edge of graph.edges) if (edge.target !== null) dependencies.get(edge.source).push(edge.target);
 
   for (const [entry, allowed] of [
-    ['text/contracts', ['text-contracts']],
+    ['text/text.contracts', ['text-contracts']],
     ['text/element-binding', ['text-contracts', 'text-binding']],
     ['text/controlled-input', ['text-controlled']],
   ]) {
@@ -888,7 +888,7 @@ test('DOM scalar and interaction support remain below public control profiles', 
 
   for (const [entry, role] of [
     ['interaction/keyboard', 'interaction-keyboard'],
-    ['interaction/attributes', 'interaction-attributes'],
+    ['interaction/interaction.attributes', 'interaction-attributes'],
     ['interaction/visibility', 'interaction-visibility'],
     ['scalar/checked-control', 'scalar-checked'],
     ['scalar/percentage', 'scalar-percentage'],
@@ -904,7 +904,7 @@ test('DOM scalar and interaction support remain below public control profiles', 
       if (owner.package === 'dom') assert.equal(owner.role, role, path);
       pending.push(...dependencies.get(path));
     }
-    for (const target of ['checkbox.ts', 'tabs.ts', 'meter.ts', 'overlay/popup/connection.ts', 'index.ts']) {
+    for (const target of ['checkbox.ts', 'tabs.ts', 'meter.ts', 'overlay/popup/popup.connection.ts', 'index.ts']) {
       for (const phase of ['type', 'value']) {
         const reverse = { source, target: `packages/dom/src/${target}`, targetPackage: '@sectile/dom', phase, kind: 'import' };
         assert.throws(() => assertStructure(inspectStructure({ ...graph, edges: [...graph.edges, reverse] }, policy, classes)), /direction|facade|cycle/u);
@@ -932,7 +932,7 @@ test('DOM overlay infrastructure keeps lower resource owners below public profil
     ['overlay/layer/binding', ['overlay-layer-manager', 'overlay-layer-binding', 'overlay-layer-regions', 'overlay-interact']],
     ['overlay/modal/effects', ['overlay-modal']],
     ['overlay/position/engine', ['overlay-position-engine', 'viewport']],
-    ['overlay/position/connection', ['positioning', 'overlay-position-engine', 'overlay-position-connection', 'viewport']],
+    ['overlay/position/position.connection', ['positioning', 'overlay-position-engine', 'overlay-position-connection', 'viewport']],
     ['overlay/position/picker', ['positioning', 'overlay-position-engine', 'overlay-position-connection', 'overlay-position-picker', 'viewport']],
     ['overlay/presence/motion', ['overlay-presence-motion']],
     ['interact-outside', ['overlay-interact']],
@@ -950,7 +950,7 @@ test('DOM overlay infrastructure keeps lower resource owners below public profil
       if (owner.package === 'dom') assert.ok(composedTreeSupport || allowed.includes(owner.role), path);
       pending.push(...dependencies.get(path));
     }
-    for (const target of ['overlay/popup/connection.ts', 'overlay/menu/control.ts', 'dialog.ts', 'popover.ts', 'menu.ts']) {
+    for (const target of ['overlay/popup/popup.connection.ts', 'overlay/menu/control.ts', 'dialog.ts', 'popover.ts', 'menu.ts']) {
       for (const phase of ['type', 'value']) {
         const reverse = { source, target: `packages/dom/src/${target}`, targetPackage: '@sectile/dom', phase, kind: 'import' };
         assert.throws(() => assertStructure(inspectStructure({ ...graph, edges: [...graph.edges, reverse] }, policy, classes)), /direction|cycle/u);
@@ -959,7 +959,7 @@ test('DOM overlay infrastructure keeps lower resource owners below public profil
   }
 
   for (const [source, targets] of [
-    ['packages/dom/src/overlay/popup/connection.ts', ['dialog.ts', 'alert-dialog.ts', 'drawer.ts', 'popover.ts', 'tooltip.ts']],
+    ['packages/dom/src/overlay/popup/popup.connection.ts', ['dialog.ts', 'alert-dialog.ts', 'drawer.ts', 'popover.ts', 'tooltip.ts']],
     ['packages/dom/src/overlay/menu/control.ts', ['menu.ts', 'menubar.ts', 'navigation-menu.ts', 'menu-button.ts']],
   ]) {
     for (const target of targets) {
@@ -980,11 +980,11 @@ test('DOM Virtual helpers stay below the connection and public facade', async ()
   const dependencies = new Map(graph.modules.map(({ path }) => [path, []]));
   for (const edge of graph.edges) if (edge.target !== null) dependencies.get(edge.source).push(edge.target);
   for (const [entry, allowed] of [
-    ['contracts', ['virtual-contracts']],
+    ['virtual.contracts', ['virtual-contracts']],
     ['scroll-host', ['virtual-contracts', 'virtual-scroll-host']],
-    ['viewport', ['virtual-viewport']],
+    ['virtual-viewport', ['virtual-viewport']],
     ['measurement', ['virtual-contracts', 'virtual-measurement']],
-    ['style', ['virtual-contracts', 'virtual-style']],
+    ['virtual.style', ['virtual-contracts', 'virtual-style']],
   ]) {
     const source = `packages/dom/src/virtual/${entry}.ts`;
     const pending = [source];
@@ -997,7 +997,7 @@ test('DOM Virtual helpers stay below the connection and public facade', async ()
       if (owner.package === 'dom') assert.ok(allowed.includes(owner.role), path);
       pending.push(...dependencies.get(path));
     }
-    for (const target of ['virtual/connection.ts', 'virtual.ts']) {
+    for (const target of ['virtual/virtual.connection.ts', 'virtual.ts']) {
       for (const phase of ['type', 'value']) {
         const reverse = { source, target: `packages/dom/src/${target}`, targetPackage: '@sectile/dom', phase, kind: 'import' };
         assert.throws(() => assertStructure(inspectStructure({ ...graph, edges: [...graph.edges, reverse] }, policy, classes)), /direction|facade|cycle/u);
@@ -1015,11 +1015,11 @@ test('DOM Tabular contracts and bindings stay below profile connections', async 
   const dependencies = new Map(graph.modules.map(({ path }) => [path, []]));
   for (const edge of graph.edges) if (edge.target !== null) dependencies.get(edge.source).push(edge.target);
   const owners = [
-    ['contracts', ['tabular-contracts']],
-    ['grid/contracts', ['tabular-contracts', 'tabular-grid-contracts']],
-    ['result', ['tabular-contracts', 'tabular-result']],
+    ['tabular.contracts', ['tabular-contracts']],
+    ['grid/data-grid.contracts', ['tabular-contracts', 'tabular-grid-contracts']],
+    ['tabular.result', ['tabular-contracts', 'tabular-result']],
     ['projection', ['foundation', 'tabular-contracts', 'tabular-projection']],
-    ['query', ['tabular-query']],
+    ['tabular.query', ['tabular-query']],
     ['bindings/scope', ['tabular-scope']],
     ['bindings/columns', ['tabular-contracts', 'tabular-result', 'tabular-scope', 'tabular-columns']],
     ['bindings/editor', ['tabular-contracts', 'tabular-result', 'tabular-editor']],
@@ -1037,15 +1037,15 @@ test('DOM Tabular contracts and bindings stay below profile connections', async 
       if (owner.package === 'dom') assert.ok(allowed.includes(owner.role), path);
       pending.push(...dependencies.get(path));
     }
-    for (const target of ['table', 'grid', 'tree-grid', 'grid/connection']) {
+    for (const target of ['data-table', 'data-grid', 'data-tree-grid', 'grid/data-grid.connection']) {
       for (const phase of ['type', 'value']) {
         const reverse = { source, target: `packages/dom/src/tabular/${target}.ts`, targetPackage: '@sectile/dom', phase, kind: 'import' };
         assert.throws(() => assertStructure(inspectStructure({ ...graph, edges: [...graph.edges, reverse] }, policy, classes)), /direction|cycle/u);
       }
     }
   }
-  const source = 'packages/dom/src/tabular/grid/connection.ts';
-  for (const target of ['tabular/table.ts', 'tabular/grid.ts', 'tabular/tree-grid.ts', 'tabular.ts']) {
+  const source = 'packages/dom/src/tabular/grid/data-grid.connection.ts';
+  for (const target of ['tabular/data-table.ts', 'tabular/data-grid.ts', 'tabular/data-tree-grid.ts', 'tabular.ts']) {
     const reverse = { source, target: `packages/dom/src/${target}`, targetPackage: '@sectile/dom', phase: 'type', kind: 'import' };
     assert.throws(() => assertStructure(inspectStructure({ ...graph, edges: [...graph.edges, reverse] }, policy, classes)), /direction|facade|cycle/u);
   }

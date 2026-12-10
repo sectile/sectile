@@ -11,7 +11,7 @@ import type { StableID } from '@sectile/core';
 import type {
   FormParticipant,
   FormSubmissionElement,
-} from './contracts.js';
+} from './form.contracts.js';
 
 export function readFormParticipantValue<ID extends StableID>(
   participant: FormParticipant<ID>,

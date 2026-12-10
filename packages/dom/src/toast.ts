@@ -7,7 +7,7 @@ import { createSemanticController, type SemanticController } from '@sectile/core
 import { createHiddenBinding, type HiddenBinding } from './interaction/visibility.js';
 import { createIntervalClock, isNativeIntervalDelay, type NativeIntervalClock } from './interaction/clock.js';
 import { eventOrigin, protectsNativeInteraction } from './interaction/gesture.js';
-import { projectAccessibleLabel } from './interaction/attributes.js';
+import { projectAccessibleLabel } from './interaction/interaction.attributes.js';
 import { attachTopLayerRegion, repaintTopLayerRegion } from './overlay/layer/regions.js';
 export type { ToastInput, ToastItem, ToastKind } from '@sectile/core/toast';
 export { createToastState } from '@sectile/core/toast';

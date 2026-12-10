@@ -1,12 +1,12 @@
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import { permitsInteraction } from '@sectile/core/interaction';
 import type { TextEditingState, TextEvent } from '@sectile/core/text';
-import { setFieldValidity, setInteractionAttributes } from '../../interaction/attributes.js';
+import { setFieldValidity, setInteractionAttributes } from '../../interaction/interaction.attributes.js';
 import { TemporalFieldBinding } from './field-binding.js';
 import { cancelDraftOnEscape, settleDraftOnBlur } from '../../text/draft-settlement.js';
 import { nativeFieldSelectionEvent, synchronizeControlledFieldInput, synchronizeFieldInputSelection } from '../../text/controlled-input.js';
 import { toTextEvent, type TextInput } from '../../text.js';
-import { createDOMTemporalController, type DOMTemporalController, type DOMTemporalResult } from './result.js';
+import { createDOMTemporalController, type DOMTemporalController, type DOMTemporalResult } from './temporal.result.js';
 import { optionalInputState, rangeFormats } from './range-field-options.js';
 
 type Endpoint = 'start' | 'end';

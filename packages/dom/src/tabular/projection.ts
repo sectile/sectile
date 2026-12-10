@@ -10,7 +10,7 @@ import type {
   TabularHeaderMetrics,
   TabularDOMHeaderReference,
   ResolvedTabularHeaderReference,
-} from './contracts.js';
+} from './tabular.contracts.js';
 import {
   stableIDElementToken,
 } from '../identity.js';

@@ -1,5 +1,5 @@
 import type { TextEditingState } from '@sectile/core/text';
-import type { DOMTemporalResult } from './result.js';
+import type { DOMTemporalResult } from './temporal.result.js';
 import { tryCreateTimeFieldState, type TimeFieldFormat, type TimeValue } from '@sectile/temporal/time-field';
 
 export function admitPickerTimes<T>(result: DOMTemporalResult<T>, format: TimeFieldFormat | undefined,

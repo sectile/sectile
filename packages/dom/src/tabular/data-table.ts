@@ -30,7 +30,7 @@ import type {
   TabularDOMEditorOptions,
   TabularHeaderMetrics,
   TabularDOMRowSelectionAnchor,
-} from './contracts.js';
+} from './tabular.contracts.js';
 import {
   unwrap,
 } from '@sectile/core/result';
@@ -44,7 +44,7 @@ import {
   ok,
   validateRegistrationGeneration,
   domFailure,
-} from './result.js';
+} from './tabular.result.js';
 import {
   BindingScope,
   bindEvent,
@@ -61,7 +61,7 @@ import {
 import {
   queryWithSort,
   queryWithFilter,
-} from './query.js';
+} from './tabular.query.js';
 import {
   setRowSelectionControlAttributes,
   rowSelected,
@@ -69,7 +69,7 @@ import {
   bindRowSelectionActivation,
   prepareBulkSelectionBinding,
 } from './bindings/selection.js';
-import type { BulkSelectionBindingOptions } from './contracts.js';
+import type { BulkSelectionBindingOptions } from './tabular.contracts.js';
 import {
   setEditorAttributes,
   readEditorValue,

@@ -18,7 +18,7 @@ import {
   createPosition,
   manualPositionConnection,
   type PositionConnection,
-} from './overlay/position/connection.js';
+} from './overlay/position/position.connection.js';
 import type { PositionOptions } from './position.js';
 import { createHiddenBinding, type HiddenBinding } from './interaction/visibility.js';
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js';

@@ -8,11 +8,11 @@ import {
   tryCreateDisabledIdentitySet,
   type ControlledComponentController,
 } from '@sectile/core/adapter-runtime';
-import { setInteractionAttributes } from '../../interaction/attributes.js';
+import { setInteractionAttributes } from '../../interaction/interaction.attributes.js';
 import { horizontalArrow, type ReadingDirection } from '../../interaction/keyboard.js';
 import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerBindingOptions, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from '../layer/binding.js';
 import type { PositionOptions, PositionRect } from '../../position.js';
-import { createPosition, manualPositionConnection, snapshotPositionRect, type PositionConnection } from '../position/connection.js';
+import { createPosition, manualPositionConnection, snapshotPositionRect, type PositionConnection } from '../position/position.connection.js';
 import { isFocusReturnTarget, restoreOutsideFocus } from '../focus.js';
 import { createHiddenBinding, type HiddenBinding } from '../../interaction/visibility.js';
 import { DOMCompositeFocusEntry } from '../../composite/focus-entry.js';

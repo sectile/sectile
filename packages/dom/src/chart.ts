@@ -19,7 +19,7 @@ export type {
   DOMChartLifecycleDiagnostics,
   DOMChartConnection,
   NormalizedChartRenderPolicy,
-} from './internal/chart/contracts.js';
+} from './internal/chart/chart.contracts.js';
 export {
   detectChartRendererCapabilities,
   createChartRenderer,

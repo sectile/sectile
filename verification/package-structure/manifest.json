@@ -2677,19 +2677,19 @@
           "role": "controls",
           "kind": "owner"
         },
-        "src/form/connection.ts": {
+        "src/form/form.ts": {
           "role": "form-connection",
           "kind": "owner"
         },
-        "src/form/contracts.ts": {
+        "src/form/form.contracts.ts": {
           "role": "form-contracts",
           "kind": "owner"
         },
         "src/form/reset-dispatch.ts": { "role": "form-reset-dispatch", "kind": "owner" },
         "src/form/file-input/native-files.ts": { "role": "form-native-files", "kind": "owner" },
-        "src/form/file-input/connection.ts": { "role": "form-file-input", "kind": "owner" },
+        "src/form/file-input/file-input.ts": { "role": "form-file-input", "kind": "owner" },
         "src/form/file-upload.ts": { "role": "form-file-upload", "kind": "facade" },
-        "src/form/file-upload/connection.ts": { "role": "form-file-upload", "kind": "owner" },
+        "src/form/file-upload/file-upload.connection.ts": { "role": "form-file-upload", "kind": "owner" },
         "src/form/file-upload/group.ts": { "role": "form-file-upload", "kind": "owner" },
         "src/form/participants.ts": {
           "role": "form-participants",
@@ -2779,11 +2779,11 @@
           "role": "choice-cascade",
           "kind": "owner"
         },
-        "src/internal/chart/connection.ts": {
+        "src/internal/chart/chart.connection.ts": {
           "role": "chart-connection",
           "kind": "owner"
         },
-        "src/internal/chart/contracts.ts": {
+        "src/internal/chart/chart.contracts.ts": {
           "role": "chart-contracts",
           "kind": "owner"
         },
@@ -2795,7 +2795,7 @@
           "role": "chart-options",
           "kind": "owner"
         },
-        "src/internal/chart/navigation.ts": {
+        "src/internal/chart/chart.navigation.ts": {
           "role": "chart-navigation",
           "kind": "owner"
         },
@@ -2815,11 +2815,11 @@
           "role": "chart-renderers",
           "kind": "owner"
         },
-        "src/internal/chart/result.ts": {
+        "src/internal/chart/chart.result.ts": {
           "role": "chart-options",
           "kind": "owner"
         },
-        "src/internal/chart/style.ts": {
+        "src/internal/chart/chart.style.ts": {
           "role": "chart-options",
           "kind": "owner"
         },
@@ -2836,11 +2836,11 @@
           "kind": "owner"
         },
         "src/tree-select.ts": { "role": "controls", "kind": "owner" },
-        "src/tree-select/connection.ts": { "role": "controls", "kind": "owner" },
-        "src/tree-select/controller.ts": { "role": "controls", "kind": "owner" },
+        "src/tree-select/tree-select.connection.ts": { "role": "controls", "kind": "owner" },
+        "src/tree-select/tree-select.controller.ts": { "role": "controls", "kind": "owner" },
         "src/transfer.ts": { "role": "controls", "kind": "owner" },
-        "src/transfer/controller.ts": { "role": "controls", "kind": "owner" },
-        "src/transfer/connection.ts": { "role": "controls", "kind": "owner" },
+        "src/transfer/transfer.controller.ts": { "role": "controls", "kind": "owner" },
+        "src/transfer/transfer.connection.ts": { "role": "controls", "kind": "owner" },
         "src/checkbox-tree.ts": {
           "role": "controls",
           "kind": "owner"
@@ -2869,7 +2869,7 @@
           "role": "interaction-visibility",
           "kind": "owner"
         },
-        "src/interaction/attributes.ts": {
+        "src/interaction/interaction.attributes.ts": {
           "role": "interaction-attributes",
           "kind": "owner"
         },
@@ -2908,7 +2908,7 @@
           "role": "overlay-position-picker",
           "kind": "owner"
         },
-        "src/overlay/popup/connection.ts": {
+        "src/overlay/popup/popup.connection.ts": {
           "role": "overlay-popup",
           "kind": "owner"
         },
@@ -2916,7 +2916,7 @@
           "role": "overlay-surface-move",
           "kind": "owner"
         },
-        "src/overlay/position/connection.ts": {
+        "src/overlay/position/position.connection.ts": {
           "role": "overlay-position-connection",
           "kind": "owner"
         },
@@ -2945,7 +2945,7 @@
           "role": "text-metrics",
           "kind": "owner"
         },
-        "src/text/contracts.ts": {
+        "src/text/text.contracts.ts": {
           "role": "text-contracts",
           "kind": "owner"
         },
@@ -3073,23 +3073,23 @@
           "role": "tabular-selection",
           "kind": "owner"
         },
-        "src/tabular/contracts.ts": {
+        "src/tabular/tabular.contracts.ts": {
           "role": "tabular-contracts",
           "kind": "owner"
         },
-        "src/tabular/grid.ts": {
+        "src/tabular/data-grid.ts": {
           "role": "tabular-grid",
           "kind": "owner"
         },
-        "src/tabular/grid/attributes.ts": {
+        "src/tabular/grid/data-grid.attributes.ts": {
           "role": "tabular-grid-attributes",
           "kind": "owner"
         },
-        "src/tabular/grid/connection.ts": {
+        "src/tabular/grid/data-grid.connection.ts": {
           "role": "tabular-grid-connection",
           "kind": "owner"
         },
-        "src/tabular/grid/contracts.ts": {
+        "src/tabular/grid/data-grid.contracts.ts": {
           "role": "tabular-grid-contracts",
           "kind": "owner"
         },
@@ -3097,19 +3097,19 @@
           "role": "tabular-projection",
           "kind": "owner"
         },
-        "src/tabular/query.ts": {
+        "src/tabular/tabular.query.ts": {
           "role": "tabular-query",
           "kind": "owner"
         },
-        "src/tabular/result.ts": {
+        "src/tabular/tabular.result.ts": {
           "role": "tabular-result",
           "kind": "owner"
         },
-        "src/tabular/table.ts": {
+        "src/tabular/data-table.ts": {
           "role": "tabular-table",
           "kind": "owner"
         },
-        "src/tabular/tree-grid.ts": {
+        "src/tabular/data-tree-grid.ts": {
           "role": "tabular-grid",
           "kind": "owner"
         },
@@ -3178,7 +3178,7 @@
         "src/temporal/internal/picker-popup.ts": { "role": "temporal-picker", "kind": "owner" },
         "src/temporal/internal/submit.ts": { "role": "temporal-support", "kind": "owner" },
         "src/temporal/internal/field-binding.ts": { "role": "temporal-field", "kind": "owner" },
-        "src/temporal/internal/result.ts": {
+        "src/temporal/internal/temporal.result.ts": {
           "role": "temporal-support",
           "kind": "owner"
         },
@@ -3250,7 +3250,7 @@
           "role": "virtual-api",
           "kind": "facade"
         },
-        "src/virtual/contracts.ts": {
+        "src/virtual/virtual.contracts.ts": {
           "role": "virtual-contracts",
           "kind": "owner"
         },
@@ -3258,7 +3258,7 @@
           "role": "virtual-scroll-host",
           "kind": "owner"
         },
-        "src/virtual/viewport.ts": {
+        "src/virtual/virtual-viewport.ts": {
           "role": "virtual-viewport",
           "kind": "owner"
         },
@@ -3266,11 +3266,11 @@
           "role": "virtual-measurement",
           "kind": "owner"
         },
-        "src/virtual/style.ts": {
+        "src/virtual/virtual.style.ts": {
           "role": "virtual-style",
           "kind": "owner"
         },
-        "src/virtual/connection.ts": {
+        "src/virtual/virtual.connection.ts": {
           "role": "virtual-connection",
           "kind": "owner"
         },

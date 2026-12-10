@@ -1,5 +1,5 @@
 import type { StableID } from '@sectile/core';
-import type { VirtualMeasurementResolver } from './contracts.js';
+import type { VirtualMeasurementResolver } from './virtual.contracts.js';
 import type { ExtentUpdate } from '@sectile/virtual/extent-index';
 
 export function createAxisMeasurementResolver<State, ID extends StableID>(

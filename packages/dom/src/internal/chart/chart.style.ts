@@ -1,6 +1,6 @@
 import type { Result } from '@sectile/core/result';
-import type { ChartRenderStyle, NormalizedChartRenderStyle } from './contracts.js';
-import { invalidRenderer } from './result.js';
+import type { ChartRenderStyle, NormalizedChartRenderStyle } from './chart.contracts.js';
+import { invalidRenderer } from './chart.result.js';
 
 /** Fixed-size external style admission shared by construction and updates. */
 export function normalizeRenderStyle(style: ChartRenderStyle = {}, previous?: NormalizedChartRenderStyle): Result<NormalizedChartRenderStyle> {

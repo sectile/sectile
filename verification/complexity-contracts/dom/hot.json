@@ -54,7 +54,7 @@
     {
       "id": "chart.disconnect",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/internal/chart/connection.ts",
+      "source": "packages/dom/src/internal/chart/chart.connection.ts",
       "benchmarkIDs": [
         "VAL-013:dom-chart-disconnect-zero"
       ],
@@ -101,7 +101,7 @@
     {
       "id": "chart.hit-coherence",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/internal/chart/connection.ts",
+      "source": "packages/dom/src/internal/chart/chart.connection.ts",
       "benchmarkIDs": [
         "VAL-014:dom-chart-hit-coherence"
       ],
@@ -148,7 +148,7 @@
     {
       "id": "chart.navigation-dispatch",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/internal/chart/navigation.ts",
+      "source": "packages/dom/src/internal/chart/chart.navigation.ts",
       "benchmarkIDs": [
         "VAL-012:dom-chart-navigation-burst",
         "VAL-013:dom-chart-navigation-lifecycle"
@@ -253,7 +253,7 @@
     {
       "id": "chart.style-update",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/internal/chart/connection.ts",
+      "source": "packages/dom/src/internal/chart/chart.connection.ts",
       "benchmarkIDs": [
         "VAL-012:dom-chart-retained-paint"
       ],
@@ -454,7 +454,7 @@
     {
       "id": "form.initial-participants",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/form/connection.ts",
+      "source": "packages/dom/src/form/form.ts",
       "benchmarkIDs": [
         "ISSUE-134:dom-form-initial-participants"
       ],
@@ -546,7 +546,7 @@
     {
       "id": "form.participant-event-target",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/form/connection.ts",
+      "source": "packages/dom/src/form/form.ts",
       "benchmarkIDs": [
         "ISSUE-159:dom-form-event-target-work"
       ],
@@ -614,7 +614,7 @@
     {
       "id": "form.subscribe",
       "inherits": "lifecycle-v1",
-      "source": "packages/dom/src/form/connection.ts",
+      "source": "packages/dom/src/form/form.ts",
       "benchmarkIDs": [
         "VAL-032:dom-form-subscribe-resources"
       ],
@@ -649,7 +649,7 @@
     {
       "id": "form.subscription-dispatch",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/form/connection.ts",
+      "source": "packages/dom/src/form/form.ts",
       "benchmarkIDs": [
         "VAL-032:dom-form-selector-dispatch-work"
       ],
@@ -706,7 +706,7 @@
     {
       "id": "form.unsubscribe",
       "inherits": "lifecycle-v1",
-      "source": "packages/dom/src/form/connection.ts",
+      "source": "packages/dom/src/form/form.ts",
       "benchmarkIDs": [
         "VAL-032:dom-form-unsubscribe-work"
       ],
@@ -1576,7 +1576,7 @@
     {
       "id": "tabular.cell-header-indexed-projection",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/tabular/table.ts",
+      "source": "packages/dom/src/tabular/data-table.ts",
       "benchmarkIDs": [
         "VAL-005:dom-tabular-cell-header-index"
       ],
@@ -1647,7 +1647,7 @@
     {
       "id": "tabular.grid-event-target",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/tabular/grid/connection.ts",
+      "source": "packages/dom/src/tabular/grid/data-grid.connection.ts",
       "benchmarkIDs": [
         "VAL-007:dom-tabular-grid-event-target"
       ],
@@ -1708,7 +1708,7 @@
     {
       "id": "tabular.grid-indexed-projection",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/tabular/grid/connection.ts",
+      "source": "packages/dom/src/tabular/grid/data-grid.connection.ts",
       "benchmarkIDs": [
         "VAL-006:dom-tabular-grid-index"
       ],
@@ -1831,7 +1831,7 @@
     {
       "id": "tabular.row-indexed-lookup",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/tabular/table.ts",
+      "source": "packages/dom/src/tabular/data-table.ts",
       "benchmarkIDs": [
         "VAL-004:dom-tabular-row-index"
       ],
@@ -2032,7 +2032,7 @@
     {
       "id": "transfer.controller",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/transfer/controller.ts",
+      "source": "packages/dom/src/transfer/transfer.controller.ts",
       "benchmarkIDs": ["dom:transfer-controller-work"],
       "specificationCeiling": "O(n + d + s * log(s + 1) + q + t + c)",
       "contract": {
@@ -2057,7 +2057,7 @@
     {
       "id": "transfer.presentation",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/transfer/connection.ts",
+      "source": "packages/dom/src/transfer/transfer.connection.ts",
       "benchmarkIDs": ["dom:transfer-presentation-work"],
       "specificationCeiling": "O(1 + m + h)",
       "contract": {
@@ -2078,7 +2078,7 @@
     {
       "id": "transfer.typeahead",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/transfer/controller.ts",
+      "source": "packages/dom/src/transfer/transfer.controller.ts",
       "benchmarkIDs": ["dom:transfer-typeahead-work"],
       "specificationCeiling": "O(q + s + c)",
       "contract": {
@@ -2099,7 +2099,7 @@
     {
       "id": "tree-select.controller",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/tree-select/controller.ts",
+      "source": "packages/dom/src/tree-select/tree-select.controller.ts",
       "benchmarkIDs": ["dom:tree-select-controller-work"],
       "specificationCeiling": "O(n + r + d + e + s * log(s + 1) + q)",
       "contract": {
@@ -2124,7 +2124,7 @@
     {
       "id": "tree-select.presentation",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/tree-select/connection.ts",
+      "source": "packages/dom/src/tree-select/tree-select.connection.ts",
       "benchmarkIDs": ["dom:tree-select-presentation-work"],
       "specificationCeiling": "O(1 + m + q)",
       "contract": {
@@ -2147,7 +2147,7 @@
     {
       "id": "tree-select.retire",
       "inherits": "constant-v1",
-      "source": "packages/dom/src/tree-select/controller.ts",
+      "source": "packages/dom/src/tree-select/tree-select.controller.ts",
       "benchmarkIDs": ["dom:tree-select-controller-work"],
       "specificationCeiling": "O(1)",
       "contract": {
@@ -2169,7 +2169,7 @@
     {
       "id": "virtual.disconnect",
       "inherits": "lifecycle-v1",
-      "source": "packages/dom/src/virtual/connection.ts",
+      "source": "packages/dom/src/virtual/virtual.connection.ts",
       "benchmarkIDs": [
         "VAL-004:dom-virtual-disconnect-zero",
         "VAL-001:dom-document-virtual-disconnect-zero"
@@ -2245,7 +2245,7 @@
     {
       "id": "virtual.frame",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/virtual/connection.ts",
+      "source": "packages/dom/src/virtual/virtual.connection.ts",
       "benchmarkIDs": [
         "VAL-004:dom-virtual-frame-transaction",
         "VAL-010:dom-virtual-frame-work",
@@ -2329,7 +2329,7 @@
     {
       "id": "virtual.scroll",
       "inherits": "linear-v1",
-      "source": "packages/dom/src/virtual/connection.ts",
+      "source": "packages/dom/src/virtual/virtual.connection.ts",
       "benchmarkIDs": [
         "VAL-004:dom-virtual-scroll-frame-cache",
         "VAL-010:dom-virtual-scroll-work",

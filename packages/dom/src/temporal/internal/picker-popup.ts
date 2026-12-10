@@ -1,9 +1,9 @@
 import { failResult, okResult, type Result } from '@sectile/core/result';
 import { createHiddenBinding, type HiddenBinding } from '../../interaction/visibility.js';
-import { setInteractionAttributes } from '../../interaction/attributes.js';
+import { setInteractionAttributes } from '../../interaction/interaction.attributes.js';
 import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerBindingOptions, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription, type DOMLayerReparentErrorCode } from '../../overlay/layer/binding.js';
 import { createPickerPosition, type PickerPositionOptions } from '../../overlay/position/picker.js';
-import type { PositionConnection } from '../../overlay/position/connection.js';
+import type { PositionConnection } from '../../overlay/position/position.connection.js';
 import { focusDatePickerEntry } from './date-picker-cell.js';
 
 export interface PickerPopupElements {

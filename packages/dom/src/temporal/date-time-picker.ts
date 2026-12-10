@@ -1,5 +1,5 @@
 import { unwrap, type Result } from '@sectile/core/result';
-import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './internal/result.js';
+import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './internal/temporal.result.js';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import { compareDateValues, formatDateFieldValue, type DateValue } from '@sectile/temporal/date-field';
 import { compareDateTimeValues, type DateTimeValue } from '@sectile/temporal/date-time-field';

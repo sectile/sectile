@@ -3,7 +3,7 @@ import type {
   TabularDOMRowSelectionAnchor,
   TabularDOMColumnSizeState,
   TabularDOMColumnResizeHandleOptions,
-} from '../contracts.js';
+} from '../tabular.contracts.js';
 import type {
   GridDOMEditorOptions,
   GridDOMCellOptions,
@@ -22,7 +22,7 @@ import type {
   GridDOMSelectionControlOptions,
   GridDOMBulkSelectionControlOptions,
   GridDOMDisclosureOptions,
-} from './contracts.js';
+} from './data-grid.contracts.js';
 import type {
   TabularCellAddress,
   TabularRowID,
@@ -58,12 +58,12 @@ import {
   gridCellAttributes,
   gridRowDisclosureAttributes,
   gridEditorAttributes,
-} from './attributes.js';
+} from './data-grid.attributes.js';
 import {
   validateRegistrationGeneration,
   domFailure,
   ok,
-} from '../result.js';
+} from '../tabular.result.js';
 import {
   cellKey,
   setEditorAttributes,
@@ -72,7 +72,7 @@ import {
 import {
   queryWithSort,
   queryWithFilter,
-} from '../query.js';
+} from '../tabular.query.js';
 import {
   setRowSelectionControlAttributes,
   rowSelected,

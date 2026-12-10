@@ -2,7 +2,7 @@ import { createFacadeConnection, type FacadeConnection } from '@sectile/core/ada
 import { failResult, unwrap } from '@sectile/core/result';
 import type { Result, StableID } from '@sectile/core';
 import type { PositionOptions, PositionRect } from './position.js';
-import { snapshotPositionRect } from './overlay/position/connection.js';
+import { snapshotPositionRect } from './overlay/position/position.connection.js';
 import { createMenuControl, type ContextMenuControl, type ContextMenuOpenOptions, type MenuHostOptions, type MenuConstructionErrorCode } from './overlay/menu/control.js';
 export type { ContextMenuOpenOptions, MenuConstructionErrorCode, MenuItemRegistration } from './overlay/menu/control.js';
 

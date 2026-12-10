@@ -7,7 +7,7 @@ import type { RevisionSnapshot } from '@sectile/core/revision';
 import { applyMultiThumbSliderEvent, getMultiThumbSliderThumbBounds, tryCreateMultiThumbSliderState, type MultiThumbSliderCommand, type MultiThumbSliderEvent, type MultiThumbSliderPolicies, type MultiThumbSliderState } from '@sectile/core/multi-thumb-slider';
 export type { MultiThumbSliderPolicies } from '@sectile/core/multi-thumb-slider';
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
-import { setInteractionAttributes } from './interaction/attributes.js';
+import { setInteractionAttributes } from './interaction/interaction.attributes.js';
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js';
 
 export interface MultiThumbSliderOptions<ID extends StableID = StableID> extends BoundedRangeInput {

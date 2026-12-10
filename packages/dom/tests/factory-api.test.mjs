@@ -91,13 +91,13 @@ test('Form is exposed only through its optional subpath', async () => {
   assert.equal(rootModule.createForm, undefined);
   assert.equal(rootModule.createFileInput, undefined);
 
-  const formModule = await import('../.verification-dist/form/connection.js');
+  const formModule = await import('../.verification-dist/form/form.js');
   assert.equal(typeof formModule.createForm, 'function');
   const fileInputPath = packageManifest.exports['./form/file-input'].import.replace('./dist/', '../.verification-dist/');
   const fileModule = await import(fileInputPath);
   assert.equal(typeof fileModule.createFileInput, 'function');
   assert.equal(typeof fileModule.tryCreateFileInput, 'function');
-  const formSource = await readFile(new URL('../.verification-dist/form/connection.js', import.meta.url), 'utf8');
+  const formSource = await readFile(new URL('../.verification-dist/form/form.js', import.meta.url), 'utf8');
   assert.match(formSource, /@sectile\/form/);
 });
 
@@ -135,9 +135,9 @@ test('Tabular controls are exposed only through their optional subpath', async (
   assert.equal(typeof tabularModule.createDataTreeGrid, 'function');
 
   const tabularSource = await readFile(new URL('../.verification-dist/tabular.js', import.meta.url), 'utf8');
-  assert.match(tabularSource, /\.\/tabular\/table\.js/);
-  assert.match(tabularSource, /\.\/tabular\/grid\.js/);
-  assert.match(tabularSource, /\.\/tabular\/tree-grid\.js/);
+  assert.match(tabularSource, /\.\/tabular\/data-table\.js/);
+  assert.match(tabularSource, /\.\/tabular\/data-grid\.js/);
+  assert.match(tabularSource, /\.\/tabular\/data-tree-grid\.js/);
 });
 
 test('Chart rendering is exposed only through its optional subpath', async () => {
@@ -161,7 +161,7 @@ test('Chart rendering is exposed only through its optional subpath', async () =>
     pinch: false, keyboard: false, controlAlternative: undefined,
   });
 
-  const chartSource = await readFile(new URL('../.verification-dist/internal/chart/connection.js', import.meta.url), 'utf8');
+  const chartSource = await readFile(new URL('../.verification-dist/internal/chart/chart.connection.js', import.meta.url), 'utf8');
   assert.match(chartSource, /@sectile\/chart/);
 });
 

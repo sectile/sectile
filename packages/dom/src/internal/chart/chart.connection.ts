@@ -16,10 +16,10 @@ import type {
   DOMChartOverlayOptions,
   NormalizedDOMChartNavigation,
   NormalizedChartRenderPolicy,
-} from './contracts.js';
-import { ChartNavigationAdapter } from './navigation.js';
+} from './chart.contracts.js';
+import { ChartNavigationAdapter } from './chart.navigation.js';
 import { ChartOverlay } from './overlay.js';
-import { invalidRenderer } from './result.js';
+import { invalidRenderer } from './chart.result.js';
 import { stableIDElementToken } from '../../identity.js';
 
 let connectionID = 0;

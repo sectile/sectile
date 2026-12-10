@@ -22,7 +22,7 @@ import { toTextEvent, type TextInput } from './text.js';
 import type { TextElement } from './text.js';
 import { DOMTextElementBinding } from './text/element-binding.js';
 import { textCaretAnchor } from './text/caret.js';
-import { setInteractionAttributes } from './interaction/attributes.js';
+import { setInteractionAttributes } from './interaction/interaction.attributes.js';
 import { findDelegatedStableID } from './identity/delegated-event.js';
 import { stableIDElementToken, stableIDToken } from './identity.js';
 import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/layer/binding.js';
@@ -30,7 +30,7 @@ import {
   createPosition,
   manualPositionConnection,
   type PositionConnection,
-} from './overlay/position/connection.js';
+} from './overlay/position/position.connection.js';
 import type { PositionOptions } from './position.js';
 import { createHiddenBinding, type HiddenBinding } from './interaction/visibility.js';
 

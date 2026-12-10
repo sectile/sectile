@@ -1,5 +1,5 @@
 import { unwrap, type Result } from '@sectile/core/result';
-import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './internal/result.js';
+import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './internal/temporal.result.js';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import { compareDateValues, type DateValue } from '@sectile/temporal/date-field';
 import { formatDateTimeRange, formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange } from '@sectile/temporal/date-time-field';
@@ -15,7 +15,7 @@ import {
 export type { DateTimeRangePickerPolicies } from '@sectile/temporal/date-time-range-picker';
 import { compareTimeValues, type TimeValue } from '@sectile/temporal/time-field';
 import { type FacadeConnection } from '@sectile/core/adapter-runtime';
-import { setInteractionAttributes } from '../interaction/attributes.js';
+import { setInteractionAttributes } from '../interaction/interaction.attributes.js';
 import {
   setDatePickerCellAttributes,
   setDatePickerGridFocusEntry,

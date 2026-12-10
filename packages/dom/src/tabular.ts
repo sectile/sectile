@@ -1,3 +1,3 @@
-export * from './tabular/table.js';
-export * from './tabular/grid.js';
-export * from './tabular/tree-grid.js';
+export * from './tabular/data-table.js';
+export * from './tabular/data-grid.js';
+export * from './tabular/data-tree-grid.js';

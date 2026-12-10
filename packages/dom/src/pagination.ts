@@ -18,10 +18,10 @@ import {
   type PaginationState,
 } from '@sectile/core/pagination';
 import type { RevisionSnapshot } from '@sectile/core/revision';
-import { projectAccessibleLabel } from './interaction/attributes.js';
+import { projectAccessibleLabel } from './interaction/interaction.attributes.js';
 export type { PaginationControl, PaginationItem, PaginationItemRange } from '@sectile/core/pagination';
 import { findDelegatedID } from './identity/delegated-event.js';
-import { setInteractionAttributes } from './interaction/attributes.js';
+import { setInteractionAttributes } from './interaction/interaction.attributes.js';
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
 
 export interface PaginationOptions extends Omit<PaginationModelOptions, 'itemsPerPage'> {

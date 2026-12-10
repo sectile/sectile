@@ -4,9 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
 import { createClientTabularSource, resolveClientTabularRequest } from '@sectile/tabular/source';
 import { createDataTreeGridVirtualAdapter } from '@sectile/tabular/virtual';
-import { createDataTable } from '../.verification-dist/tabular/table.js';
-import { createDataGrid, tryCreateDataGrid } from '../.verification-dist/tabular/grid.js';
-import { createDataTreeGrid } from '../.verification-dist/tabular/tree-grid.js';
+import { createDataTable } from '../.verification-dist/tabular/data-table.js';
+import { createDataGrid, tryCreateDataGrid } from '../.verification-dist/tabular/data-grid.js';
+import { createDataTreeGrid } from '../.verification-dist/tabular/data-tree-grid.js';
 import manifest from '../package.json' with { type: 'json' };
 
 const columns = [
@@ -1432,7 +1432,7 @@ test('DOM Tabular profiles remain Virtual-free behind the aggregate subpath', as
   assert.equal(manifest.exports['./data-table'], undefined);
   assert.equal(manifest.exports['./data-grid'], undefined);
   assert.equal(manifest.exports['./data-tree-grid'], undefined);
-  for (const name of ['table', 'grid', 'tree-grid']) {
+  for (const name of ['data-table', 'data-grid', 'data-tree-grid']) {
     const source = await readFile(new URL(`../.verification-dist/tabular/${name}.js`, import.meta.url), 'utf8');
     assert.doesNotMatch(source, /@sectile\/virtual|\.\/virtual/u);
   }

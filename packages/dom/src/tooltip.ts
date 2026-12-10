@@ -8,15 +8,15 @@ import { applyTooltipEvent, tryCreateTooltipState, type TooltipCommand, type Too
 import type { PopupAnchorPositionedHandler, PositionAlign, PositionOptions, PositionRect, PositionSide } from './position.js';
 import { PositionedPopup, snapshotPositionRect } from './overlay/positioned-popup.js';
 export type { PopupPositionOptions } from './overlay/positioned-popup.js';
-import { createDOMPopup, readPopupOpen, type DOMPopupConnection, type PopupBehaviorOptions, type PopupBehaviorErrorCode } from './overlay/popup/connection.js';
+import { createDOMPopup, readPopupOpen, type DOMPopupConnection, type PopupBehaviorOptions, type PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js';
 import { connectTooltipInteraction } from './overlay/tooltip-interaction.js';
 import type { TooltipTimingOptions } from './overlay/tooltip-interaction.js';
 export { createTooltipGroup, type TooltipGroup, type TooltipTimingOptions } from './overlay/tooltip-interaction.js';
 export { getTooltipTriggerAttributes, connectTooltipDescription, type TooltipTriggerAttributes, type TooltipTriggerAttributesOptions } from './overlay/tooltip-interaction.js';
 
 export type TooltipSide = PositionSide;
-export type { PopupDismissalOptions } from './overlay/popup/connection.js';
-export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/connection.js';
+export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js';
+export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js';
 export type TooltipAlign = PositionAlign;
 export interface TooltipOptions extends PositionOptions, TooltipTimingOptions {
   readonly root: HTMLElement;
@@ -33,7 +33,7 @@ export interface TooltipOptions extends PositionOptions, TooltipTimingOptions {
   readonly closeOnInteractOutside?: boolean;
   readonly interactOutsideExclusions?: readonly HTMLElement[];
   readonly onInteractOutside?: InteractOutsideHandler;
-  readonly onOpenChange?: import('./overlay/popup/connection.js').PopupOpenChangeHandler;
+  readonly onOpenChange?: import('./overlay/popup/popup.connection.js').PopupOpenChangeHandler;
   readonly onAnchorPositioned?: PopupAnchorPositionedHandler;
   readonly onUpdate?: () => void;
   readonly manageVisibility?: boolean;
@@ -43,7 +43,7 @@ export interface TooltipOptions extends PositionOptions, TooltipTimingOptions {
 }
 
 export type TooltipOpenChangeHandler = NonNullable<TooltipOptions['onOpenChange']>;
-export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/connection.js';
+export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js';
 export type TooltipUpdateHandler = NonNullable<TooltipOptions['onUpdate']>;
 export type TooltipBehaviorOptions = PopupBehaviorOptions & {
   readonly modal: false;
@@ -98,4 +98,4 @@ function tryCreateTooltipConnection(o: TooltipOptions): Result<TooltipConnection
   connection.updatePosition();
   return { ok: true, value: connection };
 }
-export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/connection.js';
+export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js';

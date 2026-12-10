@@ -21,13 +21,13 @@ import type {
   GridDOMDisclosureOptions,
   GridDOMEditorOptions,
   GridDOMConnectionOptions,
-} from './grid/contracts.js';
+} from './grid/data-grid.contracts.js';
 import type {
   TabularDOMColumnSizeState,
   TabularDOMColumnResizeHandleOptions,
   TabularDOMEditorElement,
   TabularDOMEditorValueParser,
-} from './contracts.js';
+} from './tabular.contracts.js';
 import type {
   TabularResult,
   TabularViewResponse,
@@ -42,7 +42,7 @@ import {
 } from './bindings/columns.js';
 import {
   DOMTabularGrid,
-} from './grid/connection.js';
+} from './grid/data-grid.connection.js';
 
 export type DataTreeGridDOMCommand = SemanticDataTreeGridCommand | GridRevealCellCommand | GridRevealRowCommand;
 

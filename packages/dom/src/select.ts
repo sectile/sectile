@@ -8,14 +8,14 @@ export type { SelectPolicies } from '@sectile/core/select';
 import { findDelegatedStableID } from './identity/delegated-event.js';
 import { stableIDToken } from './identity.js';
 import { createDisabledItems } from './choice/disabled-items.js';
-import { setInteractionAttributes } from './interaction/attributes.js';
+import { setInteractionAttributes } from './interaction/interaction.attributes.js';
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
 import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/layer/binding.js';
 import {
   createPosition,
   manualPositionConnection,
   type PositionConnection,
-} from './overlay/position/connection.js';
+} from './overlay/position/position.connection.js';
 import type { PositionOptions } from './position.js';
 import type { LayerHostConnection } from './layer-host.js';
 import { createHiddenBinding, type HiddenBinding } from './interaction/visibility.js';

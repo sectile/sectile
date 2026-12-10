@@ -3,8 +3,8 @@ import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Window } from 'happy-dom';
-import { createFileInput, tryCreateFileInput } from '../.verification-dist/form/file-input/connection.js';
-import { createForm } from '../.verification-dist/form/connection.js';
+import { createFileInput, tryCreateFileInput } from '../.verification-dist/form/file-input/file-input.js';
+import { createForm } from '../.verification-dist/form/form.js';
 
 function fixture(t) {
   const window = new Window(), { document } = window;

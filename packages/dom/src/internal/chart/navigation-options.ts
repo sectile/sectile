@@ -1,8 +1,8 @@
 import type { Result, StableID } from '@sectile/core';
 import { tryNormalizeStableIDs } from '@sectile/core/identity';
 import { unwrap } from '@sectile/core/result';
-import type { DOMChartNavigation, NormalizedDOMChartNavigation } from './contracts.js';
-import { invalidRenderer } from './result.js';
+import type { DOMChartNavigation, NormalizedDOMChartNavigation } from './chart.contracts.js';
+import { invalidRenderer } from './chart.result.js';
 
 export function normalizeDOMChartNavigation<ID extends StableID>(
   navigation: DOMChartNavigation<ID> = {},

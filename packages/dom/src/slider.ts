@@ -14,7 +14,7 @@ import {
   type SliderState,
 } from '@sectile/core/slider';
 import type { RevisionResult, RevisionSnapshot } from '@sectile/core/revision';
-import { setInteractionAttributes } from './interaction/attributes.js';
+import { setInteractionAttributes } from './interaction/interaction.attributes.js';
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js';
 
 export interface KeyboardInput {

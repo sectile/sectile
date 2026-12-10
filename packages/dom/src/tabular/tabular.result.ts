@@ -1,6 +1,6 @@
 import type {
   TabularDOMRegistrationOptions,
-} from './contracts.js';
+} from './tabular.contracts.js';
 import type {
   TabularResult,
 } from '@sectile/tabular';

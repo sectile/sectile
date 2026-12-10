@@ -1,5 +1,5 @@
 import { getChartDataBatch, type ChartDataBatch, type ChartPolygonBatch, type ChartProjection, type ChartProjectionBatch } from '@sectile/chart/projection';
-import type { ChartRGBA } from '../contracts.js';
+import type { ChartRGBA } from '../chart.contracts.js';
 
 type ChartPaintBatch = { readonly kind: 'screen'; readonly batch: ChartProjectionBatch }
   | { readonly kind: 'data'; readonly batch: ChartDataBatch; readonly part: number };

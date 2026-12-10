@@ -3,7 +3,7 @@ import { compareDateValues, dateRangeContains, type DateValue } from '@sectile/t
 import { calendarID, isCalendarValueAvailable } from '@sectile/temporal/calendar';
 import type { DatePickerPolicies, DatePickerState } from '@sectile/temporal/date-picker';
 import type { DateRangePickerState } from '@sectile/temporal/date-range-picker';
-import type { DOMTemporalResult } from './result.js';
+import type { DOMTemporalResult } from './temporal.result.js';
 import { setDatePickerCellAvailability } from './date-picker-cell.js';
 
 /** Private host capabilities supplied only by period entrypoints. */

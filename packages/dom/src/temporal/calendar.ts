@@ -1,6 +1,6 @@
 import { type FacadeConnection } from '@sectile/core/adapter-runtime';
 import { unwrap } from '@sectile/core/result';
-import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './internal/result.js';
+import { createDOMTemporalController, createDOMTemporalFacadeConnection, type DOMTemporalController, type DOMTemporalResult } from './internal/temporal.result.js';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import {
   applyCalendarEvent,
@@ -22,7 +22,7 @@ import {
   getCalendarGridAttributes,
   setDatePickerCellAttributes,
 } from './internal/date-picker-cell.js';
-import { setInteractionAttributes } from '../interaction/attributes.js';
+import { setInteractionAttributes } from '../interaction/interaction.attributes.js';
 import { currentReferenceDate } from './internal/reference-date.js';
 
 export type {

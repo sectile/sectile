@@ -13,17 +13,17 @@ export type {
   VirtualizerConnection,
   VirtualizerMutationOptions,
   VirtualItemStyleOptions,
-} from './virtual/contracts.js';
+} from './virtual/virtual.contracts.js';
 export {
   createVirtualizer,
-} from './virtual/connection.js';
+} from './virtual/virtual.connection.js';
 export {
   createAxisMeasurementResolver,
 } from './virtual/measurement.js';
 export {
   virtualSurfaceStyle,
   virtualItemStyle,
-} from './virtual/style.js';
+} from './virtual/virtual.style.js';
 export type {
   ExtentUpdate,
 } from '@sectile/virtual/extent-index';

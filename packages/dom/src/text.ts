@@ -14,11 +14,11 @@ import {
   type TextEditingState,
   type TextEvent,
 } from '@sectile/core/text';
-import type { TextElement, TextInput } from './text/contracts.js';
+import type { TextElement, TextInput } from './text/text.contracts.js';
 import { DOMTextElementBinding } from './text/element-binding.js';
-import { setInteractionAttributes } from './interaction/attributes.js';
+import { setInteractionAttributes } from './interaction/interaction.attributes.js';
 
-export type { TextElement, TextInput } from './text/contracts.js';
+export type { TextElement, TextInput } from './text/text.contracts.js';
 export { observeTextInk, type TextInkMetrics, type TextInkConnection } from './text/metrics.js';
 
 export interface TextValueChangeDetails {

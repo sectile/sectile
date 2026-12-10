@@ -327,14 +327,14 @@
       "default": "./dist/form/file-upload.js"
     },
     "./form/file-input": {
-      "types": "./dist/form/file-input/connection.d.ts",
-      "import": "./dist/form/file-input/connection.js",
-      "default": "./dist/form/file-input/connection.js"
+      "types": "./dist/form/file-input/file-input.d.ts",
+      "import": "./dist/form/file-input/file-input.js",
+      "default": "./dist/form/file-input/file-input.js"
     },
     "./form": {
-      "types": "./dist/form/connection.d.ts",
-      "import": "./dist/form/connection.js",
-      "default": "./dist/form/connection.js"
+      "types": "./dist/form/form.d.ts",
+      "import": "./dist/form/form.js",
+      "default": "./dist/form/form.js"
     },
     "./reorder": {
       "types": "./dist/reorder.d.ts",

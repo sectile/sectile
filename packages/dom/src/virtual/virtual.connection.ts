@@ -24,7 +24,7 @@ import type {
   VirtualScrollWriter,
   VirtualizerEnvironment,
   DOMVirtualResult,
-} from './contracts.js';
+} from './virtual.contracts.js';
 import type { VirtualScrollHost, VirtualScrollPaint } from './scroll-host.js';
 import type { VirtualErrorCode } from '@sectile/virtual';
 import {
@@ -36,7 +36,7 @@ import {
   hasLeftwardScroll,
   connectVirtualScrollPaint,
 } from './scroll-host.js';
-import { isScrollJump, normalizeViewportInsets, scrollPrefetch, sameOverscan, sameInsets, sameRect } from './viewport.js';
+import { isScrollJump, normalizeViewportInsets, scrollPrefetch, sameOverscan, sameInsets, sameRect } from './virtual-viewport.js';
 import { unwrap, SectileResultError } from '@sectile/core/result';
 import { pointDelta, rectContainsRect } from '@sectile/core/geometry';
 import {

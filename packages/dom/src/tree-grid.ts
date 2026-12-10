@@ -17,14 +17,14 @@ import {
 } from '@sectile/core/tree-grid';
 import { findDelegatedStableID } from './identity/delegated-event.js';
 import { stableIDToken } from './identity.js';
-import { projectAccessibleLabel, setInteractionAttributes, setDisclosureAccessibility } from './interaction/attributes.js';
+import { projectAccessibleLabel, setInteractionAttributes, setDisclosureAccessibility } from './interaction/interaction.attributes.js';
 import { DOMCompositeFocusEntry } from './composite/focus-entry.js';
 
 export {
   getDisclosureAccessibilityAttributes,
   type DisclosureAccessibilityAttributes,
   type DisclosureAccessibilityOptions,
-} from './interaction/attributes.js';
+} from './interaction/interaction.attributes.js';
 export type {
   TreeGridEditMode,
   TreeGridPolicies,

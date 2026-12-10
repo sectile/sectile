@@ -4,13 +4,13 @@ import { unwrap } from '@sectile/core/result';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import { tryCreateTree, type Tree, type TreeNodeInput } from '@sectile/core/tree';
 import type { TreeSelectEvent, TreeSelectSearchRequest, TreeSelectState } from '@sectile/core/tree-select';
-import { createTreeSelectController, toTreeSelectEvent, type TreeSelectController, type TreeSelectControllerOptions, type TreeSelectControlledValues } from './controller.js';
+import { createTreeSelectController, toTreeSelectEvent, type TreeSelectController, type TreeSelectControllerOptions, type TreeSelectControlledValues } from './tree-select.controller.js';
 import { stableIDElementToken, stableIDToken } from '../identity.js';
 import { findDelegatedStableID } from '../identity/delegated-event.js';
-import { setDisclosureAccessibility, setInteractionAttributes } from '../interaction/attributes.js';
+import { setDisclosureAccessibility, setInteractionAttributes } from '../interaction/interaction.attributes.js';
 import { createHiddenBinding, type HiddenBinding } from '../interaction/visibility.js';
 import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription, type DOMLayerReparentErrorCode } from '../overlay/layer/binding.js';
-import { createPosition, manualPositionConnection, type PositionConnection } from '../overlay/position/connection.js';
+import { createPosition, manualPositionConnection, type PositionConnection } from '../overlay/position/position.connection.js';
 import type { LayerHostConnection } from '../layer-host.js';
 import type { PositionOptions } from '../position.js';
 

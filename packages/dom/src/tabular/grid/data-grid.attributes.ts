@@ -16,8 +16,8 @@ import type {
   GridDOMRowOptions,
   GridDOMSortTriggerOptions,
   GridDOMState,
-} from './contracts.js';
-import type { ResolvedTabularHeaderReference } from '../contracts.js';
+} from './data-grid.contracts.js';
+import type { ResolvedTabularHeaderReference } from '../tabular.contracts.js';
 import {
   currentView,
   expandedGroupIDs,

@@ -7,9 +7,9 @@ import type {InteractionState} from '@sectile/core/interaction';
 import {getListboxRootAttributes,getListboxItemAttributes} from '../listbox.js';
 import {stableIDElementToken} from '../identity.js';
 import {findDelegatedIdentity,isNativeInteractionTarget} from '../identity/delegated-event.js';
-import {createDOMAttributeBinding,type DOMAttributeBinding} from '../interaction/attributes.js';
+import {createDOMAttributeBinding,type DOMAttributeBinding} from '../interaction/interaction.attributes.js';
 import type {ReadingDirection} from '../interaction/keyboard.js';
-import {createTransferController,type TransferController,type TransferControllerOptions,type TransferControlledValues,type TransferEffect} from './controller.js';
+import {createTransferController,type TransferController,type TransferControllerOptions,type TransferControlledValues,type TransferEffect} from './transfer.controller.js';
 
 export interface TransferConnectionOptions<ID extends StableID = StableID> {
   readonly controller: TransferController<ID>;

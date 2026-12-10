@@ -2,7 +2,7 @@ import type { StableID } from '@sectile/core';
 import type { ChartState } from '@sectile/chart/interaction';
 import type { ChartAxisLayout, ChartPlotLayout } from '@sectile/chart/layout';
 import { getChartDataBatch, type ChartProjection, type ChartRadialGuideLayout } from '@sectile/chart/projection';
-import type { DOMChartOverlayOptions } from './contracts.js';
+import type { DOMChartOverlayOptions } from './chart.contracts.js';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const MAXIMUM_OVERLAY_TICKS = 512;

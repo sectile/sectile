@@ -22,7 +22,7 @@ import type { Tree, TreeNodeInput } from '@sectile/core/tree';
 import type { Sequence } from '@sectile/core/sequence';
 import { unwrap, failResult } from '@sectile/core/result';
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
-import { setInteractionAttributes, createDOMAttributeBinding, type DOMAttributeBinding } from './interaction/attributes.js';
+import { setInteractionAttributes, createDOMAttributeBinding, type DOMAttributeBinding } from './interaction/interaction.attributes.js';
 import type { ReadingDirection } from './interaction/keyboard.js';
 import { stableIDToken } from './identity.js';
 import {findDelegatedIdentity,isNativeInteractionTarget} from './identity/delegated-event.js';

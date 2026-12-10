@@ -1,10 +1,10 @@
 import type { PopupAnchorPositionedHandler, PositionOptions, PositionRect } from '../position.js';
-export { snapshotPositionRect } from './position/connection.js';
-import type { PopupBehaviorErrorCode, PopupBehaviorOptions, PopupDismissalOptions } from './popup/connection.js';
-import { assertPopupWritable, type DOMPopupConnection, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription, type LayerHostConnection, type LayerHostTransferErrorCode } from './popup/connection.js';
+export { snapshotPositionRect } from './position/position.connection.js';
+import type { PopupBehaviorErrorCode, PopupBehaviorOptions, PopupDismissalOptions } from './popup/popup.connection.js';
+import { assertPopupWritable, type DOMPopupConnection, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription, type LayerHostConnection, type LayerHostTransferErrorCode } from './popup/popup.connection.js';
 import type { Result } from '@sectile/core';
 import type { RevisionSnapshot } from '@sectile/core/revision';
-import { assertPositionOptions, snapshotPositionRect, createPosition, manualPositionConnection, type DOMPositionOptions, type PositionConnection } from './position/connection.js';
+import { assertPositionOptions, snapshotPositionRect, createPosition, manualPositionConnection, type DOMPositionOptions, type PositionConnection } from './position/position.connection.js';
 
 /** Replacement positioning options. Omitted fields use the construction defaults. */
 export interface PopupPositionOptions extends PositionOptions {
@@ -102,7 +102,7 @@ export class PositionedPopup<State extends { readonly open: boolean }, Event> im
   public syncBehavior(options: PopupBehaviorOptions): Result<void, PopupBehaviorErrorCode> { return this.#popup.syncBehavior(options); }
   public syncDisabled(disabled: boolean): Result<void> { return this.#popup.syncDisabled(disabled); }
   public syncControlledValue(open: boolean): Result<RevisionSnapshot<State>> { return this.#popup.syncControlledValue(open); }
-  public handleEvent(event: Event, inputMethod?: import('./popup/connection.js').PopupInputMethod, reason?: import('./popup/connection.js').PopupCloseReason): boolean { return this.#popup.handleEvent(event, inputMethod, reason); }
+  public handleEvent(event: Event, inputMethod?: import('./popup/popup.connection.js').PopupInputMethod, reason?: import('./popup/popup.connection.js').PopupCloseReason): boolean { return this.#popup.handleEvent(event, inputMethod, reason); }
   public refresh(): void { this.#popup.refresh(); this.updatePosition(); }
   public prepareMove(): void { this.#popup.prepareMove(); }
   public completeMove(restoreFocus = true): void { this.#popup.completeMove(restoreFocus); if (restoreFocus) this.updatePosition(); }

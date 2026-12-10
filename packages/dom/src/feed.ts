@@ -12,7 +12,7 @@ import { unwrap } from '@sectile/core/result';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import { tryCreateSequence, type Sequence } from '@sectile/core/sequence';
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime';
-import { setInteractionAttributes } from './interaction/attributes.js';
+import { setInteractionAttributes } from './interaction/interaction.attributes.js';
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
 import { readAxisAlignedScale } from './internal/viewport.js';
 

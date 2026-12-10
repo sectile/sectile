@@ -6,7 +6,7 @@ import { rejectRevisionInput } from '@sectile/core/revision';
 import { tryCreateTree, type Tree, type TreeNodeInput } from '@sectile/core/tree';
 import { applyTreeViewCheckEvent, tryCreateTreeSelection, tryCreateTreeViewCheckState, type TreeSelectionOptions } from '@sectile/core/tree-view';
 import { createTreeController } from './composite/tree-controller.js';
-import { setDisclosureAccessibility } from './interaction/attributes.js';
+import { setDisclosureAccessibility } from './interaction/interaction.attributes.js';
 import { connectTreeView, type TreeViewController, type TreeViewControllerOptions, type TreeViewConnection, type TreeViewConnectionOptions } from './tree-view.js';
 
 export interface CheckboxTreeControllerOptions<ID extends StableID = StableID>

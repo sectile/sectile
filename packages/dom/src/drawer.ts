@@ -1,7 +1,7 @@
 import type { LayerHostConnection, LayerHostTransferErrorCode, LayerReservation } from './layer-host.js';
-import type { PopupDismissalOptions } from './overlay/popup/connection.js';
-export type { PopupDismissalOptions } from './overlay/popup/connection.js';
-export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/connection.js';
+import type { PopupDismissalOptions } from './overlay/popup/popup.connection.js';
+export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js';
+export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js';
 import type { Result } from '@sectile/core';
 import { rectContainsPoint } from '@sectile/core/geometry';
 import {
@@ -14,11 +14,11 @@ import {
 } from '@sectile/core/drawer';
 import { failResult, okResult, unwrap } from '@sectile/core/result';
 import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime';
-import { assertPopupWritable, createDOMPopup, type DOMPopupConnection, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/popup/connection.js';
+import { assertPopupWritable, createDOMPopup, type DOMPopupConnection, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js';
 import { isEventInside, type InteractOutsideHandler } from './interact-outside.js';
 import { eventOrigin, gestureParent, protectsNativeInteraction } from './interaction/gesture.js';
-import type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/connection.js';
-export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/connection.js';
+import type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js';
+export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js';
 
 export type { DrawerSide } from '@sectile/core/drawer';
 export type { InteractOutsideEvent, InteractOutsideHandler } from './interact-outside.js';
@@ -195,7 +195,7 @@ class ManagedDrawer implements DrawerConnection {
   public syncLayerParent(parent: HTMLElement | null): Result<void, DOMLayerReparentErrorCode> { return this.#popup.syncLayerParent(parent); }
   public syncLayerHost(host: LayerHostConnection | undefined): Result<void, LayerHostTransferErrorCode> { return this.#popup.syncLayerHost(host); }
   public syncDismissal(options: PopupDismissalOptions): Result<void> { return this.#popup.syncDismissal(options); }
-  public syncBehavior(options: import('./overlay/popup/connection.js').PopupBehaviorOptions): Result<void, import('./overlay/popup/connection.js').PopupBehaviorErrorCode> { return this.#popup.syncBehavior(options); }
+  public syncBehavior(options: import('./overlay/popup/popup.connection.js').PopupBehaviorOptions): Result<void, import('./overlay/popup/popup.connection.js').PopupBehaviorErrorCode> { return this.#popup.syncBehavior(options); }
   public syncDisabled(disabled: boolean): Result<void> {
     const result = this.#popup.syncDisabled(disabled);
     if (result.ok) {
@@ -508,4 +508,4 @@ function protectsTextSelection(event: PointerEvent, root: HTMLElement): boolean 
   return false;
 }
 
-export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/connection.js';
+export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js';

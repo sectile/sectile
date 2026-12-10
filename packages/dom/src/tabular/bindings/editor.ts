@@ -2,7 +2,7 @@ import type {
   TabularDOMEditorElement,
   TabularDOMEditorValueParser,
   TabularDOMEditorOptions,
-} from '../contracts.js';
+} from '../tabular.contracts.js';
 import type {
   TabularResult,
   TabularWireValue,
@@ -10,7 +10,7 @@ import type {
 } from '@sectile/tabular';
 import {
   ok,
-} from '../result.js';
+} from '../tabular.result.js';
 
 export function readEditorValue(
   element: TabularDOMEditorElement,

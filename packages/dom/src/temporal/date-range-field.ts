@@ -5,7 +5,7 @@ import type { TextEditingState } from '@sectile/core/text';
 import { dateFieldMaximum, dateFieldNumericSegment, formatDateFieldValue, type DateFieldFormat, type DateFieldGranularity, type DateValue, type DateRange } from '@sectile/temporal/date-field';
 import { applyDateRangeFieldEvent, tryCreateDateRangeFieldState, type DateRangeFieldEvent, type DateRangeFieldPolicies, type DateRangeFieldState } from '@sectile/temporal/date-range-field';
 import { getDateFieldPlaceholder } from './date-field.js';
-import { createDOMTemporalFacadeConnection, type DOMTemporalResult } from './internal/result.js';
+import { createDOMTemporalFacadeConnection, type DOMTemporalResult } from './internal/temporal.result.js';
 import { constructRangeField, type RangeFieldAdapter } from './internal/range-field.js';
 
 export interface DateRangeFieldOptions {

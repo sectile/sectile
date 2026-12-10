@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { Window } from 'happy-dom';
-import { createFileInput } from '../.verification-dist/form/file-input/connection.js';
+import { createFileInput } from '../.verification-dist/form/file-input/file-input.js';
 
 async function dispose() {
   const window = new Window(), input = window.document.createElement('input'); input.type = 'file'; window.document.body.append(input);

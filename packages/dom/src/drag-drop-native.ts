@@ -1,5 +1,5 @@
 import { failResult, okResult, type Result, type SectileError } from '@sectile/core/result';
-import { createDOMAttributeBinding, type DOMAttributeBinding } from './interaction/attributes.js';
+import { createDOMAttributeBinding, type DOMAttributeBinding } from './interaction/interaction.attributes.js';
 import { eventOrigin, gestureParent, protectsNativeInteraction } from './interaction/gesture.js';
 import type { DataTransferErrorCode, DataTransferFormat } from './drag-drop.js';
 

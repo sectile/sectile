@@ -4,7 +4,7 @@ import type { Result } from '@sectile/core';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import { applyTagsInputEvent, tryCreateTagsInputState, type TagsInputCommand, type TagsInputEvent, type TagsInputPolicies, type TagsInputState } from '@sectile/core/tags-input';
 export type { TagsInputPolicies } from '@sectile/core/tags-input';
-import { projectAccessibleLabel, setInteractionAttributes } from './interaction/attributes.js';
+import { projectAccessibleLabel, setInteractionAttributes } from './interaction/interaction.attributes.js';
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime';
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js';
 

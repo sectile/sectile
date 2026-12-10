@@ -15,7 +15,7 @@ import type {
   TabularDOMHeaderReference,
   TabularDOMRegistrationOptions,
   TabularDOMEditorOptions,
-} from '../contracts.js';
+} from '../tabular.contracts.js';
 
 export interface GridDOMCursorState { readonly current: TabularCellAddress | null }
 
@@ -99,7 +99,7 @@ export type GridDOMFilterControlOptions =
 
 export interface GridDOMSelectionControlOptions { readonly rowID: TabularRowID; readonly disabled?: boolean }
 
-export type { BulkSelectionBindingOptions as GridDOMBulkSelectionControlOptions } from '../contracts.js';
+export type { BulkSelectionBindingOptions as GridDOMBulkSelectionControlOptions } from '../tabular.contracts.js';
 
 export interface GridDOMDisclosureOptions { readonly rowID: TabularGroupID; readonly disabled?: boolean }
 
