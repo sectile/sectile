@@ -1,9 +1,10 @@
 import type { StableID } from '@sectile/core'
 
-export type ChartLayerKind = 'line' | 'scatter' | 'band' | 'bar' | 'interval' | 'box' | 'waterfall' | 'heatmap' | 'pie' | 'donut'
+export type ChartLayerKind = 'line' | 'scatter' | 'band' | 'bar' | 'interval' | 'box' | 'candlestick' | 'waterfall' | 'heatmap' | 'pie' | 'donut'
 export type ChartAxisValue = number | string
 export type ChartWaterfallRole = 'change' | 'subtotal' | 'total'
 export type ChartBoxSummary = readonly [lowerWhisker: number, q1: number, median: number, q3: number, upperWhisker: number]
+export type ChartCandlestickPrices = readonly [open: number, high: number, low: number, close: number]
 
 export type ChartProfile =
   | 'point'
@@ -75,6 +76,7 @@ export interface ChartDatumInfo<ID extends StableID = StableID> {
   readonly lower?: number
   readonly upper?: number
   readonly summary?: ChartBoxSummary
+  readonly prices?: ChartCandlestickPrices
   readonly size?: number
 }
 
@@ -90,6 +92,8 @@ export interface ChartDatumColumns {
   readonly delta?: Float64Array
   readonly upper?: Float64Array
   readonly summaries?: Float64Array
+  /** Open, high, low and close for each candlestick, four values per datum. */
+  readonly prices?: Float64Array
   readonly size?: Float64Array
 }
 

@@ -3,6 +3,7 @@ import {
   type ChartAxisDomain,
   type ChartBarPlacement,
   type ChartBoxSummary,
+  type ChartCandlestickPrices,
   type ChartLayerDefinition,
   type ChartWaterfallRole,
   type NormalizedChartAxisDefinition,
@@ -38,6 +39,7 @@ interface PendingDatum<ID extends StableID> {
   readonly delta?: number
   readonly upper?: number
   readonly summary?: ChartBoxSummary
+  readonly prices?: ChartCandlestickPrices
   readonly size?: number
 }
 
@@ -424,6 +426,46 @@ function collectLayer<ID extends StableID>(
     }
     return chartOK(Object.freeze(output))
   }
+  if (kind === 'candlestick') {
+    if ((xAxis.scale !== 'linear' && xAxis.scale !== 'temporal') || yAxis.scale !== 'linear') {
+      return invalidDefinition('Candlesticks require a linear or temporal X axis and a linear Y axis.')
+    }
+    const { body } = layer
+    if (body !== undefined && (body === null || typeof body !== 'object'
+      || (body.ratio !== undefined && (!finitePositive(body.ratio) || body.ratio > 1))
+      || (body.maximum !== undefined && !finiteNonNegative(body.maximum)))) {
+      return invalidDefinition('Candlestick body ratio must be in (0, 1] and its maximum width finite and non-negative.')
+    }
+    const xSource = axisValueSource(layer.getX, xAxis, 'x')
+    const price = (getValue: ((datum: unknown) => number) | undefined, field: string) =>
+      ({ ...(getValue === undefined ? { field } : { getValue }), canonicalField: 'y', kind: 'numeric' } as const)
+    const sources = [price(layer.getOpen, 'open'), price(layer.getHigh, 'high'), price(layer.getLow, 'low'), price(layer.getClose, 'close')]
+    let previous = Number.NEGATIVE_INFINITY
+    for (let index = 0; index < size; index++) {
+      const datum = data[index]
+      const id = tryResolveChartIdentity(datum, getId, maxIDCodeUnits)
+      if (!id.ok) return id
+      const x = tryResolveChartValue(datum, xSource)
+      if (!x.ok) return x
+      if ((x.value as number) <= previous) return invalidDefinition('Candlestick X values must increase.')
+      previous = x.value as number
+      const prices: number[] = []
+      for (const source of sources) {
+        const value = tryResolveChartValue(datum, source)
+        if (!value.ok) return value
+        prices.push(value.value as number)
+      }
+      const [open, high, low, close] = prices as [number, number, number, number]
+      if (low > Math.min(open, close) || high < Math.max(open, close)) {
+        return invalidDefinition('Candlestick open and close must lie between its low and high.')
+      }
+      observe(xValues, x.value)
+      observe(yValues, low)
+      observe(yValues, high)
+      output.push(Object.freeze({ id: id.value, x: x.value, y: close, prices: Object.freeze([open, high, low, close] as const) }))
+    }
+    return chartOK(Object.freeze(output))
+  }
   const { getX, getY } = layer
   if (kind === 'line' && layer.missing !== undefined && layer.missing !== 'break') {
     return invalidDefinition('Line missing values must use break mode.')
@@ -493,12 +535,15 @@ function datumColumns<ID extends StableID>(layer: PendingLayer<ID>, axes: Readon
     ? datums.map((datum) => datum[key] as ChartAxisValue) : Float64Array.from(datums, (datum) => datum[key] as number)
   const summaries = kind === 'box' ? new Float64Array(datums.length * 5) : undefined
   if (summaries !== undefined) datums.forEach((datum, index) => { summaries.set(datum.summary as ChartBoxSummary, index * 5) })
+  const prices = kind === 'candlestick' ? new Float64Array(datums.length * 4) : undefined
+  if (prices !== undefined) datums.forEach((datum, index) => { prices.set(datum.prices as ChartCandlestickPrices, index * 4) })
   return {
     kind, x: axisColumn(layer.definition.xAxis, 'x'), y: axisColumn(layer.definition.yAxis, 'y'),
     ...(kind === 'heatmap' ? { value: Float64Array.from(datums, (datum) => datum.value as number) } : {}),
     ...(kind === 'interval' ? { end: Float64Array.from(datums, (datum) => datum.end as number) } : {}),
     ...(kind === 'band' ? { upper: Float64Array.from(datums, (datum) => datum.upper as number) } : {}),
     ...(summaries === undefined ? {} : { summaries }),
+    ...(prices === undefined ? {} : { prices }),
     ...(kind === 'scatter' && layer.definition.size !== undefined ? { size: Float64Array.from(datums, (datum) => datum.size as number) } : {}),
     ...(kind === 'waterfall' ? {
       start: Float64Array.from(datums, (datum) => datum.start as number),
@@ -548,6 +593,20 @@ function compileLayer<ID extends StableID>(
   if (definition.kind === 'interval') return compileCategoricalRanges(pending, yAxis, false, (datum) => [datum.x as number, datum.end as number])
   if (definition.kind === 'waterfall') return compileCategoricalRanges(pending, xAxis, true, (datum) => [datum.start as number, datum.end as number])
   if (definition.kind === 'box') return compileCategoricalRanges(pending, xAxis, true, (datum) => [datum.summary?.[0] as number, datum.summary?.[4] as number])
+  if (definition.kind === 'candlestick') {
+    // A zero-width segment from low to high selects each candle by its X and price range.
+    const data = pending.datums.map((datum) => {
+      const x = geometryValue(datum.x as ChartAxisValue, xAxis)
+      const [, high, low] = datum.prices as ChartCandlestickPrices
+      return Object.freeze({ id: datum.id, x1: x, y1: low, x2: x, y2: high })
+    })
+    if (data.some((datum) => datum.x1 === null)) return invalidDefinition('Candlestick X values must be finite.')
+    const candlestickBody = Object.freeze({ ratio: definition.body?.ratio ?? 0.64, maximum: definition.body?.maximum ?? 14 })
+    return chartOK({
+      model: Object.freeze({ id: definition.id, profile: 'cartesian-segment', data: Object.freeze(data) }) as ChartLayer<ID>,
+      layer: Object.freeze({ ...resolvedLayer(definition, 'cartesian-segment', 'exact'), candlestickBody }),
+    })
+  }
   if (definition.kind === 'heatmap') return compileHeatmap(pending, xAxis, yAxis)
   if (definition.kind === 'band' || (definition.kind === 'line' && (definition.missing === 'break' || definition.interpolation === 'step-after'))) {
     return compileLineRuns(pending, xAxis, yAxis)

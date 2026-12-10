@@ -25,8 +25,9 @@ for (const path of await files('dist')) {
   else if (path.endsWith('.js')) javascriptBytes += size
 }
 // Clock-aligned temporal ticks brought the measured runtime footprint to 321,299 bytes, and
-// treemap spacing brought it to 323,111 bytes. Column and axis-band queries bring it to 325,558 bytes.
-assert.ok(javascriptBytes < 326_000, `JavaScript footprint ${javascriptBytes} exceeds ceiling`)
+// treemap spacing brought it to 323,111 bytes. Column and axis-band queries brought it to 325,558 bytes,
+// and the candlestick layer brings it to 332,399 bytes.
+assert.ok(javascriptBytes < 333_000, `JavaScript footprint ${javascriptBytes} exceeds ceiling`)
 
 async function files(directory) {
   const result = []

@@ -266,6 +266,47 @@ test('each box keeps one source identity across its body, median and clipped whi
   ] }] }), /nondecreasing/u)
 })
 
+test('each candle is one datum whose body spans open to close and whose wicks reach the high and low', () => {
+  const definition = { coordinate: { kind: 'cartesian', axes: axes.map((axis) => ({ ...axis, domain: { kind: 'numeric', minimum: 0, maximum: 20 } })) },
+    layers: [{ id: 'prices', kind: 'candlestick', xAxis: 'x', yAxis: 'y', body: { ratio: 0.5, maximum: 100 }, data: [
+      { id: 'rise', x: 5, open: 8, high: 14, low: 6, close: 12 },
+      { id: 'fall', x: 10, open: 12, high: 12, low: 2, close: 4 },
+      { id: 'flat', x: 18, open: 9, high: 9, low: 9, close: 9 },
+    ] }] }
+  const chart = createChartDefinition(definition)
+  const frame = createChartProjection(chart, { viewport: { width: 500, height: 450 } })
+  assert.deepEqual(frame.batches.map(({ type, layerIndex, part }) => [type, layerIndex, part]), [['rectangle', 0, undefined], ['polyline', 0, 1]])
+  assert.equal(frame.diagnostics.representedDatums, 3)
+  assert.deepEqual(getChartDatumInfo(chart.model, 'fall').prices, [12, 12, 2, 4])
+  assert.equal(getChartDatumInfo(chart.model, 'fall').y, 4)
+  const [x, y] = frame.layout.axes
+  const [body, wicks] = frame.batches
+  const rectangle = (index) => Array.from(body.rectangles.slice(index * 4, index * 4 + 4))
+  // Bodies are half the distance to the nearer neighbor: 5 units apart for the first two, 8 for the last.
+  const unit = x.scale.normalize(1) - x.scale.normalize(0)
+  const [left, top, width, height] = rectangle(0)
+  assert.ok(Math.abs(width - unit * 2.5) < 1e-3)
+  assert.ok(Math.abs(left + width / 2 - x.scale.normalize(5)) < 1e-3)
+  assert.ok(Math.abs(top - y.scale.normalize(12)) < 1e-3 && Math.abs(top + height - y.scale.normalize(8)) < 1e-3)
+  assert.ok(Math.abs(rectangle(2)[2] - unit * 4) < 1e-3)
+  assert.equal(rectangle(2)[3], 0)
+  // The rising candle has two wicks, the falling one only a lower wick and the flat one none.
+  assert.equal(wicks.draw.segments.length / 4, 3)
+  for (const value of [6.5, 10, 13.5]) {
+    const hits = hitTestChartProjection(frame, { x: x.scale.normalize(5), y: y.scale.normalize(value), radius: .001, maximumHits: 8 })
+    assert.deepEqual(hits.map(({ id }) => id), ['rise'])
+  }
+  assert.equal(hitTestChartProjection(frame, { x: x.scale.normalize(10), y: y.scale.normalize(3), radius: .001 })[0].id, 'fall')
+
+  const [rise, fall] = definition.layers[0].data
+  for (const [data, message] of [[[fall, { ...rise, x: 10 }], /increase/u], [[{ ...rise, low: 13 }, fall], /between/u]]) {
+    assert.throws(() => createChartDefinition({ ...definition, layers: [{ ...definition.layers[0], data }] }), message)
+  }
+  assert.throws(() => createChartDefinition({ ...definition, layers: [{ ...definition.layers[0], body: { ratio: 2 } }] }), /ratio/u)
+  assert.throws(() => createChartDefinition({ coordinate: { kind: 'cartesian', axes: [{ ...axes[0], scale: 'categorical' }, axes[1]] },
+    layers: definition.layers }), /linear or temporal/u)
+})
+
 test('sized scatter uses CSS area, saturates, retains zero IDs and hits a disk across the plot edge', () => {
   const data = [{ id: 'small', x: 3, y: 2, v: 1 }, { id: 'large', x: 6, y: 5, v: 4 },
     { id: 'zero', x: 5, y: 4, v: 0 }, { id: 'partial', x: -.25, y: 8, v: 16 }]

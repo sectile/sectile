@@ -10,7 +10,7 @@ import type { ChartScaleKind } from './scale.js'
 
 export type ChartCoordinateKind = 'cartesian' | 'radial'
 export type ChartAxisOrientation = 'x' | 'y'
-export type { ChartAxisValue, ChartBoxSummary, ChartLayerKind, ChartWaterfallRole } from './internal/model/model.contracts.js'
+export type { ChartAxisValue, ChartBoxSummary, ChartCandlestickPrices, ChartLayerKind, ChartWaterfallRole } from './internal/model/model.contracts.js'
 export type ChartCategory = string | number
 export type ChartTemporalValue = number | Date
 export type ChartAxisInputValue = number | string | Date
@@ -170,6 +170,21 @@ export interface ChartBoxLayerDefinition<Datum = unknown, ID extends StableID = 
   readonly getSummary?: ChartAccessor<Datum, ChartBoxSummary>
 }
 
+/**
+ * One candle per datum on a continuous X axis, in increasing X order. Prices default to the
+ * `open`, `high`, `low` and `close` fields; open and close must lie between low and high.
+ */
+export interface ChartCandlestickLayerDefinition<Datum = unknown, ID extends StableID = StableID>
+  extends Omit<ChartCartesianLayerDefinitionBase<Datum, ID>, 'getY'> {
+  readonly kind: 'candlestick'
+  readonly getOpen?: ChartAccessor<Datum, number>
+  readonly getHigh?: ChartAccessor<Datum, number>
+  readonly getLow?: ChartAccessor<Datum, number>
+  readonly getClose?: ChartAccessor<Datum, number>
+  /** Body width: `ratio` of the distance to the nearer neighbor candle (default 0.64), at most `maximum` pixels (default 14). */
+  readonly body?: { readonly ratio?: number; readonly maximum?: number }
+}
+
 export interface ChartWaterfallLayerDefinition<Datum = unknown, ID extends StableID = StableID>
   extends Omit<ChartCartesianLayerDefinitionBase<Datum, ID>, 'getX' | 'getY'> {
   readonly kind: 'waterfall'
@@ -216,6 +231,7 @@ export type ChartCartesianLayerDefinition<Datum = unknown, ID extends StableID =
   | ChartBarLayerDefinition<Datum, ID>
   | ChartIntervalLayerDefinition<Datum, ID>
   | ChartBoxLayerDefinition<Datum, ID>
+  | ChartCandlestickLayerDefinition<Datum, ID>
   | ChartWaterfallLayerDefinition<Datum, ID>
   | ChartHeatmapLayerDefinition<Datum, ID>
 

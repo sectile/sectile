@@ -39,6 +39,7 @@ import { unwrap } from '@sectile/core/result'
 import { packClippedLineSegments } from './line-segments.js'
 import { clipFilledQuadrilateral, FilledPathWriter, filledVertexLimit } from './filled-path.js'
 import { projectBoxParts } from './box-parts.js'
+import { projectCandlestickParts } from './candlestick-parts.js'
 import { projectSizedPoints, selectSizedPoints } from './sized-points.js'
 
 export { DEFAULT_MAXIMUM_CHART_REPRESENTATIVES, MAXIMUM_CHART_REPRESENTATIVES } from './projection.input.js'
@@ -867,6 +868,19 @@ function projectDefinitionLayer<ID extends StableID>(
       if (colors !== undefined && color !== undefined) for (let offset = 0; offset < colors.length; offset += 4) colors.set(color, offset)
       parts.push(Object.freeze({ ...strokes, draw: Object.freeze({ ...draw, ...(colors === undefined ? {} : { colors }) }) }))
     }
+    return chartOK({ batch: null, dataBatch: null, parts, representedDatums: selected.length,
+      emittedPrimitives: selected.length, aggregateRepresentatives: 0, visitedIndexNodes: visible.visitedNodes, revision })
+  }
+  if (semantics.kind === 'candlestick') {
+    const prices = getChartModelData<ID>(model).datumSemantics.get(layer.id)?.columns.prices
+    if (prices === undefined || semantics.candlestickBody === undefined) return invalidProjection('Candlestick prices must be available before projection.')
+    const geometry = projectCandlestickParts(layer, prices, layerIndex, selected, xAxis, yAxis, semantics.candlestickBody)
+    if (!geometry.ok) return geometry
+    const body = decorateExactBatch(model, geometry.value.body, revision, geometry.value.body.identityIndices)
+    const wicks = decorateExactBatch(model, geometry.value.wicks, revision, geometry.value.wicks.identityIndices)
+    const parts: ChartProjectionBatch[] = []
+    if (body.identityIndices.length > 0) parts.push(body)
+    if (wicks.draw !== undefined && wicks.draw.segments.length > 0) parts.push(wicks)
     return chartOK({ batch: null, dataBatch: null, parts, representedDatums: selected.length,
       emittedPrimitives: selected.length, aggregateRepresentatives: 0, visitedIndexNodes: visible.visitedNodes, revision })
   }

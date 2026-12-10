@@ -121,6 +121,9 @@ export function getChartDatumInfo<ID extends StableID>(model: ChartModelState<ID
   const at = offset * 5
   const summary = values === undefined ? undefined : Object.freeze([values[at] as number, values[at + 1] as number,
     values[at + 2] as number, values[at + 3] as number, values[at + 4] as number] as const)
+  const candles = columns.prices
+  const prices = candles === undefined ? undefined : Object.freeze([candles[offset * 4] as number, candles[offset * 4 + 1] as number,
+    candles[offset * 4 + 2] as number, candles[offset * 4 + 3] as number] as const)
   return Object.freeze({ id, layerID: layer.id, kind: columns.kind,
     ...(x === undefined ? {} : { x }), ...(y === undefined ? {} : { y }),
     ...(typeof candidate === 'number' ? { value: candidate } : {}),
@@ -129,6 +132,7 @@ export function getChartDatumInfo<ID extends StableID>(model: ChartModelState<ID
     ...(delta === undefined ? {} : { delta }),
     ...(upper === undefined || typeof y !== 'number' ? {} : { lower: y, upper }),
     ...(summary === undefined ? {} : { summary }),
+    ...(prices === undefined ? {} : { prices }),
     ...(size === undefined ? {} : { size }),
   })
 }

@@ -34,6 +34,7 @@ export interface ResolvedChartLayer<ID extends StableID = StableID> {
   readonly interpolation?: 'step-after'
   readonly sizing?: Readonly<{ readonly maximumRadius: number; readonly domainMaximum: number; readonly largestRadius: number }>
   readonly heatmap?: ChartHeatmapGeometry
+  readonly candlestickBody?: Readonly<{ readonly ratio: number; readonly maximum: number }>
 }
 
 export interface ChartDefinitionDiagnostics {
