@@ -105,6 +105,8 @@ function themedRoot(
       provide(chartPointerNavigationKey, pointerNavigation)
       const hoverSuspended = shallowRef(false)
       provide(chartHoverSuspendedKey, hoverSuspended)
+      const tooltipDescription = shallowRef<string>()
+      const describeCursor = (elementID: string | undefined) => { tooltipDescription.value = elementID }
       const styles = computed(() => chartStylePresentation(props.styles))
       provide(chartStylesKey, styles)
       const emphasis: ChartEmphasisState = {
@@ -213,6 +215,7 @@ function themedRoot(
               ...(props.dom?.getAccessibleDatumLabel === undefined ? {} : { getLabel: props.dom.getAccessibleDatumLabel }),
               ...(props.formatTick === undefined ? {} : { formatTick: props.formatTick }),
               shared,
+              describe: describeCursor,
               ...(props.tooltipGroup === undefined ? {} : { groupValue: props.tooltipGroup }),
             }, { default: slots['tooltip'] }),
           ],
@@ -225,6 +228,7 @@ function themedRoot(
           onWheel: suspendWheelHover,
           dom: {
             ...props.dom,
+            ...(tooltipDescription.value === undefined ? {} : { cursorDescription: tooltipDescription.value }),
             ...(renderer && {
               renderer,
               overlay,

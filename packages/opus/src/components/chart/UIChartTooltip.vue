@@ -23,6 +23,8 @@ const props = defineProps<{
   shared?: boolean
   groupValue?: ChartTooltipGroup
   formatTick?: ChartTickFormatter
+  /** Names the tooltip as the cursor datum's description through the chart owner. */
+  describe?: (elementID: string | undefined) => void
 }>()
 defineSlots<{ default?(datum: ChartTooltipDatum): unknown }>()
 const getDetails = inject(chartTooltipDetailsKey, undefined)
@@ -302,17 +304,10 @@ watch(target, next => {
 })
 watch(target, positionTooltip, { flush: 'post' })
 
-watch([open, focus, mode], ([visible, node, input], _, onCleanup) => {
-  if (!visible || !node || input !== 'focus') return
-  const descriptions = new Set(node.getAttribute('aria-describedby')?.split(/\s+/).filter(Boolean))
-  descriptions.add(id)
-  node.setAttribute('aria-describedby', [...descriptions].join(' '))
-  onCleanup(() => {
-    const remaining = node.getAttribute('aria-describedby')?.split(/\s+/).filter(token => token && token !== id)
-    if (remaining?.length) node.setAttribute('aria-describedby', remaining.join(' '))
-    else node.removeAttribute('aria-describedby')
-  })
-}, { flush: 'post' })
+// The chart owner keeps the description on the focused root or cursor option as the cursor moves.
+watch(() => open.value && focus.value && mode.value === 'focus' ? id : undefined, elementID => {
+  props.describe?.(elementID)
+}, { immediate: true, flush: 'post' })
 
 onMounted(() => {
   host = surface.value?.element?.parentElement ?? null
@@ -390,6 +385,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  props.describe?.(undefined)
   resize.disconnect()
   listeners?.abort()
   stopFollow()
