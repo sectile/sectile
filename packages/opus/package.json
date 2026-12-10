@@ -88,6 +88,7 @@
   },
   "scripts": {
     "build": "sectile-build production",
+    "typecheck": "sectile-typecheck-sfc --noEmit",
     "check:styles": "node scripts/check.styles.ts",
     "test": "node --test tests/*.test.mjs",
     "build:docs-dev": "vite build --outDir .cache/opus-docs --emptyOutDir"
@@ -122,6 +123,7 @@
     "@vitejs/plugin-vue": "6.1.1",
     "nuxt": "4.7.1",
     "typescript": "6.0.3",
+    "typescript-sfc": "npm:typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2",
     "vite": "8.4.1",
     "vue": "3.5.47",
     "vue-router": "5.6.1",

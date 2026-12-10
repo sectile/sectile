@@ -11,7 +11,8 @@ import { compactJavaScript } from './compact-javascript.mjs'
 /**
  * Keep language, environment and input policy in the package's TypeScript project.
  * A package with a `vite.config.ts` has single-file components: its Vite config
- * compiles JavaScript and CSS, and `vue-tsc` emits the declarations.
+ * compiles JavaScript and CSS, and `vue-tsc` emits the declarations on the
+ * TypeScript 7 bridge, the same launcher as `sectile-typecheck-sfc`.
  */
 export function packageBuildCommand(packageRoot, mode = 'production') {
   assert.ok(mode === 'production' || mode === 'verification', `Unknown build mode: ${mode}`)
@@ -25,11 +26,13 @@ export function packageBuildCommand(packageRoot, mode = 'production') {
     ? 'tsconfig.build.json' : 'tsconfig.json'
   assert.ok(existsSync(resolve(cwd, project)), `Missing package project: ${project}`)
   const require = createRequire(resolve(cwd, 'package.json'))
-  const compiler = sfc ? packageBin(require, 'vue-tsc', 'vue-tsc') : packageBin(require, 'typescript', 'tsc')
+  const compiler = sfc ? fileURLToPath(new URL('typecheck-sfc.mjs', import.meta.url)) : packageBin(require, 'typescript', 'tsc')
   const output = production ? 'dist' : '.verification-dist'
   const args = [
     compiler, '--project', project,
-    '--noEmit', 'false', '--noEmitOnError', 'true',
+    // The TypeScript 7 bridge emits nothing under noEmitOnError and still exits 0;
+    // a type error fails an SFC build through the exit status instead.
+    '--noEmit', 'false', '--noEmitOnError', String(!sfc),
     '--composite', 'false', '--incremental', 'false',
     ...(sfc ? [] : ['--allowImportingTsExtensions', 'false']),
     '--declaration', String(production), '--declarationMap', 'false',
@@ -39,7 +42,18 @@ export function packageBuildCommand(packageRoot, mode = 'production') {
     '--newLine', 'lf', '--pretty', 'false',
     ...(production ? [] : ['--isolatedDeclarations', 'false']),
   ]
-  return { cwd, args, output: resolve(cwd, output), production, vite: sfc ? require.resolve('vite') : undefined }
+  return { cwd, args, output: resolve(cwd, output), production, vite: sfc ? require.resolve('vite') : undefined, manifest }
+}
+
+/** Fail when a declaration file named by the package exports was not emitted. */
+export function missingExportDeclarations(command) {
+  const paths = new Set()
+  const visit = (value, condition) => {
+    if (typeof value === 'string') { if (condition === 'types') paths.add(value); return }
+    if (value && typeof value === 'object') for (const [key, next] of Object.entries(value)) visit(next, key)
+  }
+  visit(command.manifest.exports)
+  return [...paths].filter((path) => !existsSync(resolve(command.cwd, path))).sort()
 }
 
 function packageBin(require, name, bin) {
@@ -101,6 +115,10 @@ async function main() {
   const result = spawnSync(process.execPath, command.args, { cwd: command.cwd, stdio: 'inherit' })
   if (result.error) throw result.error
   if (result.status !== 0) { process.exitCode = result.status ?? 1; return }
+  if (command.production) {
+    const missing = missingExportDeclarations(command)
+    assert.deepEqual(missing, [], `Exported declarations were not emitted: ${missing.join(', ')}`)
+  }
   if (command.production) await compactJavaScript(command.output, { allowUnmapped: command.vite !== undefined })
 }
 

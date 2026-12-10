@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  AsyncAction, Chart, ChartPie, ChartRadial, CommandPalette, FileUpload, IconButton, Tabs, VirtualMasonry, Virtualizer, createDenseTrackGridLayout, createUniformExtentIndex,
+  AsyncAction, Chart, ChartPie, ChartRadial, CommandPalette, FileUpload, Form, IconButton, Tabs, VirtualMasonry, Virtualizer, createDenseTrackGridLayout, createUniformExtentIndex,
   defineComponentHandlers, defineFormHandlers, trackGridLayoutStrategy, useComponentEvent, useComponentTransition,
 } from '@sectile/opus'
 import { applyMasonryMeasurements, masonryRectAt } from '@sectile/virtual/masonry-layout'
@@ -207,6 +207,24 @@ test('Form handler bindings return the runtime schema and separate submission ca
   assert.equal(form.schema, schema)
   assert.deepEqual(form.bindings, { onSubmit: observe, onReset: reset, submit })
   assert.deepEqual(defineFormHandlers({ submit }), { schema: undefined, bindings: { submit } })
+})
+
+test('Form forwards only the native submit event its own form element receives', async (t) => {
+  const submitted = []
+  const root = createNode()
+  const form = { ...createNode(), tag: 'form', dataset: {}, addEventListener() {}, removeEventListener() {} }
+  const app = createTestRenderer(() => form).createApp({
+    render: () => h(Form, { onSubmit: (event) => submitted.push(event) }),
+  })
+  app.mount(root)
+  t.after(() => app.unmount())
+  await nextTick()
+  assert.deepEqual(root.children, [form])
+  assert.equal(typeof form.props.onSubmitCapture, 'function')
+  const own = { target: form, currentTarget: form }
+  form.props.onSubmitCapture({ target: {}, currentTarget: form })
+  form.props.onSubmitCapture(own)
+  assert.deepEqual(submitted, [own])
 })
 
 test('Vue model bindings, observation and direct listeners compose on one event', (t) => {

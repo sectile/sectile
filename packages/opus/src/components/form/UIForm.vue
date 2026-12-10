@@ -18,6 +18,10 @@ const emit = defineEmits<{
   diagnosticsChange: [diagnostics: readonly FormCompositionDiagnostic[]]
 }>()
 const submitValues: FormSubmitHandler<Output> = event => submit?.({ value: event.values, detail: { event } })
+// FormRoot has no capture listener prop, so this one reaches the native form and receives its SubmitEvent.
+function forwardSubmit(event: SubmitEvent) {
+  if (event.target === event.currentTarget) emit('submit', event)
+}
 const report = createTransitionReporter<Transitions>(() => transition)
 const stateChanged = observeTransitionChange<FormState | undefined, 'form'>(undefined, 'form')
 function reportState(value: FormState) {
@@ -32,9 +36,9 @@ defineSlots<{
 </script>
 
 <template>
-  <FormRoot v-bind="{ ...omitComponentListeners($attrs, 'onReset', 'onStateChange'), ...formProps }"
+  <FormRoot v-bind="{ ...omitComponentListeners($attrs, 'onReset', 'onStateChange'), ...formProps, onSubmitCapture: forwardSubmit }"
     ref="root" v-slot="state" class="ui-form" :data-layout="layout" :on-submit="submit ? submitValues : undefined"
-    @submit.capture.self="emit('submit', $event)" @reset="emit('reset', {})" @state-change="reportState"
+    @reset="emit('reset', {})" @state-change="reportState"
     @diagnostics-change="emit('diagnosticsChange', $event)">
     <slot v-bind="state" />
   </FormRoot>

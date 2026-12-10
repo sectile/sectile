@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -126,7 +127,8 @@ test('package build modes share effective source policy and isolate their output
       assert.equal(config.compilerOptions.outDir, mode === 'production' ? './dist' : './.verification-dist')
       assert.equal(config.compilerOptions.declaration, mode === 'production')
       assert.equal(config.compilerOptions.sourceMap, mode === 'production')
-      assert.equal(config.compilerOptions.noEmitOnError, true)
+      // The TypeScript 7 bridge for SFC packages emits nothing under noEmitOnError.
+      assert.equal(config.compilerOptions.noEmitOnError, !existsSync(join(packageRoot, 'vite.config.ts')))
       if (directory === 'core' || directory === 'chart') {
         assert.equal(config.files.some((path) => path.includes('/internal/reference/')), mode === 'verification')
       }
@@ -245,6 +247,23 @@ test('shared package builder preserves other outputs and fails closed on invalid
     await assert.rejects(readFile(join(fixture, 'dist/index.js')), { code: 'ENOENT' })
     assert.equal(await readFile(join(fixture, '.verification-dist/index.js'), 'utf8'), verification)
   } finally { await rm(fixture, { recursive: true, force: true }) }
+})
+
+test('a production build names every exported declaration it did not emit', async () => {
+  const { mkdir, mkdtemp, rm, writeFile } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { missingExportDeclarations } = await import('@sectile/tooling/build')
+  const cwd = await mkdtemp(join(tmpdir(), 'sectile-declarations-'))
+  try {
+    await mkdir(join(cwd, 'dist'))
+    await writeFile(join(cwd, 'dist/index.d.ts'), 'export {}\n')
+    const manifest = { exports: {
+      '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+      './form': { types: './dist/form.d.ts', default: './dist/form.js' },
+      './styles.css': './dist/styles.css',
+    } }
+    assert.deepEqual(missingExportDeclarations({ cwd, manifest }), ['./dist/form.d.ts'])
+  } finally { await rm(cwd, { recursive: true, force: true }) }
 })
 
 test('Vue tests use managed Happy DOM windows', async () => {
