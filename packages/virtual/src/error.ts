@@ -1,4 +1,4 @@
-import type { CoreErrorCode, Result, SectileError } from '@sectile/core';
+import type { CoreErrorCode, Result, SectileError } from '@sectile/core'
 
 export type VirtualOwnErrorCode =
   | 'extent-index-ceiling-exceeded'
@@ -22,8 +22,8 @@ export type VirtualOwnErrorCode =
   | 'virtual-layout-region-overlap'
   | 'virtual-layout-scroll-target-invalid'
   | 'virtual-layout-snapshot-invalid'
-  | 'virtual-layout-window-mismatch';
+  | 'virtual-layout-window-mismatch'
 
-export type VirtualErrorCode = CoreErrorCode | VirtualOwnErrorCode;
-export type VirtualError<Code extends VirtualErrorCode = VirtualErrorCode> = SectileError<Code>;
-export type VirtualResult<T, Code extends VirtualErrorCode = VirtualErrorCode> = Result<T, Code>;
+export type VirtualErrorCode = CoreErrorCode | VirtualOwnErrorCode
+export type VirtualError<Code extends VirtualErrorCode = VirtualErrorCode> = SectileError<Code>
+export type VirtualResult<T, Code extends VirtualErrorCode = VirtualErrorCode> = Result<T, Code>

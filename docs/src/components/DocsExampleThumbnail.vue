@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import type { ExampleDefinition } from '../examples/catalog.js';
-import DocsIcon from './DocsIcon.vue';
-const props = defineProps<{ example: ExampleDefinition }>();
+import { computed } from 'vue'
+import type { ExampleDefinition } from '../examples/catalog.js'
+import DocsIcon from './DocsIcon.vue'
+const props = defineProps<{ example: ExampleDefinition }>()
 const descriptions: Readonly<Record<string, readonly [string, string, string]>> = {
   Calendar: ['Delivery date', 'October 2026', 'Selected day: 3'],
   VirtualList: ['Deliveries', '500 items', 'Nearby rows only'],
@@ -12,7 +12,7 @@ const descriptions: Readonly<Record<string, readonly [string, string, string]>> 
   Popover: ['Delivery details', 'Email notifications', 'Close details'],
   Dialog: ['Notification settings', 'Manage delivery preferences.', 'Close'],
   Disclosure: ['Delivery preferences', 'Present → exiting → hidden', 'Hide details'],
-};
+}
 const summary = computed(
   () =>
     descriptions[props.example.subject] ?? [
@@ -20,7 +20,7 @@ const summary = computed(
       props.example.title,
       props.example.focus,
     ],
-);
+)
 </script>
 
 <template>

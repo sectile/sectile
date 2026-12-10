@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   AlertDialogClose,
   AlertDialogContent,
@@ -9,8 +9,8 @@ import {
   AlertDialogRoot,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@sectile/vue/alert-dialog';
-const archived = ref(false);
+} from '@sectile/vue/alert-dialog'
+const archived = ref(false)
 </script>
 
 <template>

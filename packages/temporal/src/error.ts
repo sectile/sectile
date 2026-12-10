@@ -1,4 +1,4 @@
-import type { CoreErrorCode, Result, SectileError } from '@sectile/core';
+import type { CoreErrorCode, Result, SectileError } from '@sectile/core'
 
 export type TemporalOwnErrorCode =
   | 'calendar-month-unavailable'
@@ -108,8 +108,8 @@ export type TemporalOwnErrorCode =
   | 'unsupported-date-range-picker-set-value'
   | 'unsupported-date-time-field-event'
   | 'unsupported-time-field-event'
-  | 'year-picker-page-size-exceeded';
+  | 'year-picker-page-size-exceeded'
 
-export type TemporalErrorCode = CoreErrorCode | TemporalOwnErrorCode;
-export type TemporalError<Code extends TemporalErrorCode = TemporalErrorCode> = SectileError<Code>;
-export type TemporalResult<T, Code extends TemporalErrorCode = TemporalErrorCode> = Result<T, Code>;
+export type TemporalErrorCode = CoreErrorCode | TemporalOwnErrorCode
+export type TemporalError<Code extends TemporalErrorCode = TemporalErrorCode> = SectileError<Code>
+export type TemporalResult<T, Code extends TemporalErrorCode = TemporalErrorCode> = Result<T, Code>

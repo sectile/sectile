@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { createTabularQuery } from '@sectile/tabular/query';
-import { createDataTreeGridComponents, useDataTreeGrid } from '@sectile/vue/data-tree-grid';
-import { createMemberInitialView, createMemberSource } from '../local-source/example.js';
+import { createTabularQuery } from '@sectile/tabular/query'
+import { createDataTreeGridComponents, useDataTreeGrid } from '@sectile/vue/data-tree-grid'
+import { createMemberInitialView, createMemberSource } from '../local-source/example.js'
 
-const source = createMemberSource();
+const source = createMemberSource()
 const query = createTabularQuery({
   groups: [{ id: 'member-role', columnID: 'role', policy: 'role' }],
-});
+})
 const grid = useDataTreeGrid({
   source,
   defaultQuery: query,
   initialView: createMemberInitialView(source, query),
-});
-const Members = createDataTreeGridComponents(grid);
+})
+const Members = createDataTreeGridComponents(grid)
 </script>
 
 <template>

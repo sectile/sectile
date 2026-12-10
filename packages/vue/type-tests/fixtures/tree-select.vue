@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue';
-import { TreeSelectRoot, TreeSelectInput, TreeSelectContent, TreeSelectItem, type TreeSelectSearchRequest } from '@sectile/vue/tree-select';
-const nodes = [{ id: 'root', parentID: null }, { id: 'leaf', parentID: 'root' }] as const;
-const value = shallowRef<readonly ('root' | 'leaf')[]>(['leaf']);
-const results = shallowRef<{ request: TreeSelectSearchRequest; results: readonly ('root' | 'leaf')[] }>();
-const count = (ids: readonly ('root' | 'leaf')[]): number => ids.length;
+import { shallowRef } from 'vue'
+import { TreeSelectRoot, TreeSelectInput, TreeSelectContent, TreeSelectItem, type TreeSelectSearchRequest } from '@sectile/vue/tree-select'
+const nodes = [{ id: 'root', parentID: null }, { id: 'leaf', parentID: 'root' }] as const
+const value = shallowRef<readonly ('root' | 'leaf')[]>(['leaf'])
+const results = shallowRef<{ request: TreeSelectSearchRequest; results: readonly ('root' | 'leaf')[] }>()
+const count = (ids: readonly ('root' | 'leaf')[]): number => ids.length
 </script>
 <template>
   <TreeSelectRoot :nodes="nodes" v-model="value" :results="results" @search="request => { results = { request, results: ['leaf'] } }">

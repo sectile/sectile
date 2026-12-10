@@ -6,13 +6,13 @@ export type FormControlFamily =
   | 'scalar'
   | 'selection'
   | 'token'
-  | 'compound';
+  | 'compound'
 
-export type FormControlIntegrationPhase = 'simple' | 'compound';
+export type FormControlIntegrationPhase = 'simple' | 'compound'
 
 export interface FormControlInventoryEntry {
-  readonly family: FormControlFamily;
-  readonly phase: FormControlIntegrationPhase;
+  readonly family: FormControlFamily
+  readonly phase: FormControlIntegrationPhase
 }
 
 /**
@@ -60,4 +60,4 @@ export const formValueControlInventory = Object.freeze({
   MonthRangePickerRoot: { family: 'compound', phase: 'compound' },
   YearPickerRoot: { family: 'compound', phase: 'compound' },
   YearRangePickerRoot: { family: 'compound', phase: 'compound' },
-} satisfies Record<string, FormControlInventoryEntry>);
+} satisfies Record<string, FormControlInventoryEntry>)

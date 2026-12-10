@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { Primitive } from '@sectile/vue/primitive';
+import { ref } from 'vue'
+import { Primitive } from '@sectile/vue/primitive'
 
-const activations = ref(0);
+const activations = ref(0)
 </script>
 
 <template>

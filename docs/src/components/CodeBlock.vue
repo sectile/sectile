@@ -1,40 +1,40 @@
 <script setup lang="ts">
-import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue';
-import type { CodeLanguage, CodeToken } from '../code-highlighting.js';
-import { codePresentation } from '../code-disclosure.js';
-import CopyButton from './CopyButton.vue';
-import DocsDisclosure from './DocsDisclosure.vue';
-import DocsNotice from './DocsNotice.vue';
+import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
+import type { CodeLanguage, CodeToken } from '../code-highlighting.js'
+import { codePresentation } from '../code-disclosure.js'
+import CopyButton from './CopyButton.vue'
+import DocsDisclosure from './DocsDisclosure.vue'
+import DocsNotice from './DocsNotice.vue'
 
-const props = withDefaults(defineProps<{ source: string; language: CodeLanguage; label?: string; active?: boolean }>(), { active: true });
-const source = computed(() => props.source.trim());
-const presentation = computed(() => codePresentation(source.value));
-const codeOpen = ref(presentation.value.initiallyOpen);
-const tokens = shallowRef<readonly CodeToken[]>();
-const highlightingFailed = ref(false);
-const message = ref('');
-watch(() => props.source, () => { message.value = ''; });
-let generation = 0;
-onScopeDispose(() => { generation++; });
+const props = withDefaults(defineProps<{ source: string; language: CodeLanguage; label?: string; active?: boolean }>(), { active: true })
+const source = computed(() => props.source.trim())
+const presentation = computed(() => codePresentation(source.value))
+const codeOpen = ref(presentation.value.initiallyOpen)
+const tokens = shallowRef<readonly CodeToken[]>()
+const highlightingFailed = ref(false)
+const message = ref('')
+watch(() => props.source, () => { message.value = '' })
+let generation = 0
+onScopeDispose(() => { generation++ })
 
 // SSR and initial client markup stay identical. Closed disclosures do not load
 // the engine or tokenize hidden snippets. Vue escapes every token as text.
 onMounted(() => {
   watch([source, () => props.language, () => props.active, codeOpen], async ([code, language, active, expanded]) => {
-    const request = ++generation;
-    tokens.value = undefined;
-    highlightingFailed.value = false;
-    if (!active || !expanded) return;
+    const request = ++generation
+    tokens.value = undefined
+    highlightingFailed.value = false
+    if (!active || !expanded) return
     try {
-      const { highlightCode } = await import('../code-highlighting.js');
-      if (request !== generation) return;
-      const result = await highlightCode(code, language);
-      if (request === generation) tokens.value = result;
+      const { highlightCode } = await import('../code-highlighting.js')
+      if (request !== generation) return
+      const result = await highlightCode(code, language)
+      if (request === generation) tokens.value = result
     } catch {
-      if (request === generation) highlightingFailed.value = true;
+      if (request === generation) highlightingFailed.value = true
     }
-  }, { immediate: true });
-});
+  }, { immediate: true })
+})
 
 </script>
 

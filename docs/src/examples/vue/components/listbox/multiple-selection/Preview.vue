@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { ListboxItem, ListboxRoot } from '@sectile/vue/listbox';
-const destinations = ['Email', 'SMS', 'Push'];
-const selected = ref<readonly string[]>(['Email']);
+import { ref } from 'vue'
+import { ListboxItem, ListboxRoot } from '@sectile/vue/listbox'
+const destinations = ['Email', 'SMS', 'Push']
+const selected = ref<readonly string[]>(['Email'])
 </script>
 
 <template>

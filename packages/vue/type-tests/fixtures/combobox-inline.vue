@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ComboboxRoot, ComboboxInput, ComboboxContent, ComboboxItem, type ComboboxRootProps } from '@sectile/vue/combobox';
-const props = defineProps<ComboboxRootProps>();
-const mode: 'inline' | 'popup' | undefined = props.presentation;
-void mode;
+import { ComboboxRoot, ComboboxInput, ComboboxContent, ComboboxItem, type ComboboxRootProps } from '@sectile/vue/combobox'
+const props = defineProps<ComboboxRootProps>()
+const mode: 'inline' | 'popup' | undefined = props.presentation
+void mode
 </script>
 <template>
   <ComboboxRoot :items="props.items" :rendered-items="props.renderedItems" presentation="inline" :open="true" :item-id="id => 'option-' + id">

@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { VirtualList } from '@sectile/vue/virtual/list';
+import { ref } from 'vue'
+import { VirtualList } from '@sectile/vue/virtual/list'
 
 const rows = Array.from({ length: 500 }, (_, index) => ({
   id: index,
   label: `Delivery ${index + 1}`,
-}));
-const getID = (row: (typeof rows)[number]) => row.id;
-const rendered = ref(0);
+}))
+const getID = (row: (typeof rows)[number]) => row.id
+const rendered = ref(0)
 </script>
 
 <template>

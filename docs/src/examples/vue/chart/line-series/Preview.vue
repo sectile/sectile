@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue';
+import { shallowRef } from 'vue'
 import {
   ChartCartesian,
   ChartLine,
@@ -9,7 +9,7 @@ import {
   ChartRoot,
   ChartXAxis,
   ChartYAxis,
-} from '@sectile/vue/chart';
+} from '@sectile/vue/chart'
 
 const deliveries = shallowRef([
   { id: 'mon', day: 1, count: 12 },
@@ -17,7 +17,7 @@ const deliveries = shallowRef([
   { id: 'wed', day: 3, count: 14 },
   { id: 'thu', day: 4, count: 24 },
   { id: 'fri', day: 5, count: 20 },
-]);
+])
 </script>
 
 <template>

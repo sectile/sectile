@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   ColorPickerNativeInput,
   ColorPickerRoot,
   ColorPickerTextInput,
   ColorPickerValueText,
-} from '@sectile/vue/color-picker';
+} from '@sectile/vue/color-picker'
 
-const color = ref('#4659d4');
+const color = ref('#4659d4')
 </script>
 
 <template>

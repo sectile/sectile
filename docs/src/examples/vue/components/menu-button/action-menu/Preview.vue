@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   MenuButtonContent,
   MenuButtonRoot,
   MenuButtonTrigger,
   MenuItem,
-} from '@sectile/vue/menu-button';
+} from '@sectile/vue/menu-button'
 const actions = [
   { id: 'Archive', parentID: null },
   { id: 'Forward', parentID: null },
   { id: 'Print', parentID: null },
-];
-const lastAction = ref('none');
+]
+const lastAction = ref('none')
 </script>
 
 <template>

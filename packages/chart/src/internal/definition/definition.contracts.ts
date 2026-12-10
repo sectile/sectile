@@ -4,48 +4,48 @@ import type {
   ChartHeatmapReduction,
   ChartLayerDefinition,
   NormalizedChartCoordinateDefinition,
-} from '../../contract.js';
-import type { ResolvedChartAxis } from '../layout/layout.contracts.js';
-import type { ChartModelState, ChartProfile } from '../model/model.contracts.js';
-import type { StableID } from '@sectile/core';
+} from '../../contract.js'
+import type { ResolvedChartAxis } from '../layout/layout.contracts.js'
+import type { ChartModelState, ChartProfile } from '../model/model.contracts.js'
+import type { StableID } from '@sectile/core'
 
 export interface ChartDefinition<Datum = unknown, ID extends StableID = StableID> {
-  readonly coordinate: ChartCoordinateDefinition<Datum, ID>;
-  readonly layers: readonly ChartLayerDefinition<Datum, ID>[];
+  readonly coordinate: ChartCoordinateDefinition<Datum, ID>
+  readonly layers: readonly ChartLayerDefinition<Datum, ID>[]
 }
 
 export interface ChartHeatmapGeometry {
-  readonly xEdges: Float64Array;
-  readonly yEdges: Float64Array;
+  readonly xEdges: Float64Array
+  readonly yEdges: Float64Array
 }
 
 export interface ResolvedChartLayer<ID extends StableID = StableID> {
-  readonly id: ID;
-  readonly kind: ChartLayerDefinition['kind'];
-  readonly profile: ChartProfile;
-  readonly label?: string;
-  readonly xAxis?: ID;
-  readonly yAxis?: ID;
-  readonly projection: 'exact' | 'density' | 'heatmap-aggregate';
-  readonly reduction?: ChartHeatmapReduction;
-  readonly barPlacement?: ChartBarPlacement;
+  readonly id: ID
+  readonly kind: ChartLayerDefinition['kind']
+  readonly profile: ChartProfile
+  readonly label?: string
+  readonly xAxis?: ID
+  readonly yAxis?: ID
+  readonly projection: 'exact' | 'density' | 'heatmap-aggregate'
+  readonly reduction?: ChartHeatmapReduction
+  readonly barPlacement?: ChartBarPlacement
   /** Compact boundaries between connected observations in an explicitly gapped line. */
-  readonly lineRuns?: Uint32Array;
-  readonly interpolation?: 'step-after';
-  readonly sizing?: Readonly<{ readonly maximumRadius: number; readonly domainMaximum: number; readonly largestRadius: number }>;
-  readonly heatmap?: ChartHeatmapGeometry;
+  readonly lineRuns?: Uint32Array
+  readonly interpolation?: 'step-after'
+  readonly sizing?: Readonly<{ readonly maximumRadius: number; readonly domainMaximum: number; readonly largestRadius: number }>
+  readonly heatmap?: ChartHeatmapGeometry
 }
 
 export interface ChartDefinitionDiagnostics {
-  readonly resolvedAxes: number;
-  readonly resolvedLayers: number;
-  readonly resolvedDatums: number;
+  readonly resolvedAxes: number
+  readonly resolvedLayers: number
+  readonly resolvedDatums: number
 }
 
 export interface ChartDefinitionState<ID extends StableID = StableID> {
-  readonly coordinate: NormalizedChartCoordinateDefinition<unknown, ID>;
-  readonly axes: readonly ResolvedChartAxis<ID>[];
-  readonly layers: readonly ResolvedChartLayer<ID>[];
-  readonly model: ChartModelState<ID>;
-  readonly diagnostics: ChartDefinitionDiagnostics;
+  readonly coordinate: NormalizedChartCoordinateDefinition<unknown, ID>
+  readonly axes: readonly ResolvedChartAxis<ID>[]
+  readonly layers: readonly ResolvedChartLayer<ID>[]
+  readonly model: ChartModelState<ID>
+  readonly diagnostics: ChartDefinitionDiagnostics
 }

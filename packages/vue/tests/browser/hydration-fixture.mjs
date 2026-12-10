@@ -1,17 +1,17 @@
-import { Teleport, defineComponent, h, nextTick, onMounted, ref, shallowRef } from 'vue';
-import { CalendarRoot } from '../../.verification-dist/temporal/calendar.js';
-import { DialogContent, DialogRoot, DialogTrigger } from '../../.verification-dist/overlay/dialog.js';
-import { DisclosureContent, DisclosureRoot, DisclosureTrigger } from '../../.verification-dist/disclosure.js';
-import { HostProvider } from '../../.verification-dist/host-provider.js';
-import { MeterRoot } from '../../.verification-dist/meter.js';
+import { Teleport, defineComponent, h, nextTick, onMounted, ref, shallowRef } from 'vue'
+import { CalendarRoot } from '../../.verification-dist/temporal/calendar.js'
+import { DialogContent, DialogRoot, DialogTrigger } from '../../.verification-dist/overlay/dialog.js'
+import { DisclosureContent, DisclosureRoot, DisclosureTrigger } from '../../.verification-dist/disclosure.js'
+import { HostProvider } from '../../.verification-dist/host-provider.js'
+import { MeterRoot } from '../../.verification-dist/meter.js'
 import {
   MeterGroupIndicator,
   MeterGroupRoot,
   MeterGroupSegment,
   MeterGroupTrack,
-} from '../../.verification-dist/meter-group.js';
-import { PinInputInput, PinInputRoot } from '../../.verification-dist/pin-input.js';
-import { ProgressRoot } from '../../.verification-dist/progress.js';
+} from '../../.verification-dist/meter-group.js'
+import { PinInputInput, PinInputRoot } from '../../.verification-dist/pin-input.js'
+import { ProgressRoot } from '../../.verification-dist/progress.js'
 import {
   FormField,
   FormLabel,
@@ -21,25 +21,25 @@ import {
   FormSubmit,
   defineFormSubmission,
   useNativeInputFormControl,
-} from '../../.verification-dist/form.js';
-import { TextField } from '../../.verification-dist/text.js';
+} from '../../.verification-dist/form.js'
+import { TextField } from '../../.verification-dist/text.js'
 
-export const referenceDate = Object.freeze({ year: 2026, month: 8, day: 26 });
+export const referenceDate = Object.freeze({ year: 2026, month: 8, day: 26 })
 
 const ExternalFormControl = defineComponent({
   name: 'BrowserExternalFormControl',
   setup() {
-    const mounted = ref(false);
-    const element = shallowRef(null);
-    const participation = useNativeInputFormControl(element);
+    const mounted = ref(false)
+    const element = shallowRef(null)
+    const participation = useNativeInputFormControl(element)
     onMounted(() => {
-      mounted.value = true;
+      mounted.value = true
       void nextTick(() => {
-        if (element.value === null) return;
-        element.value.defaultValue = 'external-default';
-        element.value.value = 'external-default';
-      });
-    });
+        if (element.value === null) return
+        element.value.defaultValue = 'external-default'
+        element.value.value = 'external-default'
+      })
+    })
     return () => mounted.value
       ? h(Teleport, { to: '#external-form-control' }, h('input', {
           ...participation.controlProps.value,
@@ -47,18 +47,18 @@ const ExternalFormControl = defineComponent({
           ref: element,
           form: 'browser-form',
         }))
-      : null;
+      : null
   },
-});
+})
 
 export function createHydrationFixture() {
-  const updated = ref(false);
-  const submitted = ref('');
+  const updated = ref(false)
+  const submitted = ref('')
   const submission = defineFormSubmission({
     onSubmit: ({ formData }) => {
-      submitted.value = JSON.stringify(Object.fromEntries(formData));
+      submitted.value = JSON.stringify(Object.fromEntries(formData))
     },
-  });
+  })
   return {
     render: () => h(HostProvider, null, {
       default: () => h('main', { id: 'verification-root' }, [
@@ -112,8 +112,8 @@ export function createHydrationFixture() {
                 h('input', {
                   id: 'browser-native-input',
                   onVnodeMounted: ({ el }) => {
-                    el.defaultValue = 'native-default';
-                    el.value = 'native-default';
+                    el.defaultValue = 'native-default'
+                    el.value = 'native-default'
                   },
                 }),
                 h(FormMessage),
@@ -191,9 +191,9 @@ export function createHydrationFixture() {
         h('button', {
           id: 'update-range-projections',
           type: 'button',
-          onClick: () => { updated.value = true; },
+          onClick: () => { updated.value = true },
         }, 'Update range projections'),
       ]),
     }),
-  };
+  }
 }

@@ -80,7 +80,7 @@
   "footprint": {
     "javascriptBytes": 175872,
     "declarationBytes": 50782,
-    "sourceMapBytes": 125931,
+    "sourceMapBytes": 125930,
     "packedBytes": 77888,
     "declarationFiles": 18,
     "publicSubpaths": 9

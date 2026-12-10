@@ -5,4 +5,4 @@ export const visuallyHiddenInputStyle = Object.freeze({
   margin: '0',
   opacity: '0',
   pointerEvents: 'none',
-});
+})

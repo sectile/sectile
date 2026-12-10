@@ -1,44 +1,44 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed } from 'vue'
 import {
   createDataGridComponents,
   useDataGrid,
   type DataGridAccessState,
-} from '@sectile/vue/data-grid';
-import { createMemberInitialView } from '../local-source/example.js';
-import { createRecoverableMemberSource } from './example.js';
+} from '@sectile/vue/data-grid'
+import { createMemberInitialView } from '../local-source/example.js'
+import { createRecoverableMemberSource } from './example.js'
 
-const local = createRecoverableMemberSource();
+const local = createRecoverableMemberSource()
 const access: DataGridAccessState = {
   kind: 'page',
   page: 1,
   itemsPerPage: 2,
   visibleRowCount: null,
   pagination: null,
-};
+}
 const grid = useDataGrid({
   source: local.source,
   defaultAccessState: access,
   initialView: createMemberInitialView(local.source, undefined, access),
-});
-const Members = createDataGridComponents(grid);
-const currentAccess = computed(() => grid.snapshot.value.tabular.state.accessState);
-const page = computed(() => (currentAccess.value.kind === 'page' ? currentAccess.value.page : 1));
+})
+const Members = createDataGridComponents(grid)
+const currentAccess = computed(() => grid.snapshot.value.tabular.state.accessState)
+const page = computed(() => (currentAccess.value.kind === 'page' ? currentAccess.value.page : 1))
 const pageCount = computed(() => {
-  const current = currentAccess.value;
+  const current = currentAccess.value
   return current.kind === 'page'
     ? Math.max(1, Math.ceil((current.visibleRowCount ?? 0) / current.itemsPerPage))
-    : 1;
-});
+    : 1
+})
 const errorMessage = computed(() =>
   grid.error.value instanceof Error
     ? grid.error.value.message
     : 'The request failed. Retry to load this page.',
-);
+)
 function move(step: number) {
-  const current = currentAccess.value;
-  if (current.kind !== 'page') return;
-  const target = current.page + step;
+  const current = currentAccess.value
+  if (current.kind !== 'page') return
+  const target = current.page + step
   const result = grid.dispatch({
     type: 'set-access',
     accessState: {
@@ -49,12 +49,12 @@ function move(step: number) {
           ? null
           : { page: target, itemsPerPage: current.itemsPerPage },
     },
-  });
-  if (!result.ok) throw new Error(result.error.message);
+  })
+  if (!result.ok) throw new Error(result.error.message)
 }
 function failReload() {
-  local.failNextRequest();
-  grid.reload();
+  local.failNextRequest()
+  grid.reload()
 }
 </script>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   CarouselIndicator,
   CarouselIndicatorGroup,
@@ -9,14 +9,14 @@ import {
   CarouselSlide,
   CarouselTrack,
   CarouselViewport,
-} from '@sectile/vue/carousel';
-const slides = ['Standard', 'Express', 'Collection'];
-const selected = ref<string | null>('Standard');
+} from '@sectile/vue/carousel'
+const slides = ['Standard', 'Express', 'Collection']
+const selected = ref<string | null>('Standard')
 const descriptions: Record<string, string> = {
   Standard: 'Delivered within three working days.',
   Express: 'Delivered on the next working day.',
   Collection: 'Collect from your nearest service point.',
-};
+}
 </script>
 
 <template>

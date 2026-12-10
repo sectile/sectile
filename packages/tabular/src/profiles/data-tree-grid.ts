@@ -1,4 +1,4 @@
-import { unwrap } from '@sectile/core/result';
+import { unwrap } from '@sectile/core/result'
 import {
   createGridProfileController,
   type GridCursorState,
@@ -13,28 +13,28 @@ import {
   type GridProfileRow,
   type GridProfileState,
   type GridProfileUpdate,
-} from './grid.js';
-import type { TabularResult } from '../tabular.contracts.js';
+} from './grid.js'
+import type { TabularResult } from '../tabular.contracts.js'
 
-export type DataTreeGridCursorState = GridCursorState;
-export type DataTreeGridEditState = GridEditState;
-export type DataTreeGridExpansionState = GridExpansionState;
-export type DataTreeGridRow = GridProfileRow;
-export type DataTreeGridState = GridProfileState;
-export type DataTreeGridProjection = GridProfileProjection;
-export type DataTreeGridEvent = GridProfileEvent;
-export type DataTreeGridCommand = GridProfileCommand;
-export type DataTreeGridControlledValues = GridProfileControlledValues;
-export type DataTreeGridUpdate = GridProfileUpdate;
+export type DataTreeGridCursorState = GridCursorState
+export type DataTreeGridEditState = GridEditState
+export type DataTreeGridExpansionState = GridExpansionState
+export type DataTreeGridRow = GridProfileRow
+export type DataTreeGridState = GridProfileState
+export type DataTreeGridProjection = GridProfileProjection
+export type DataTreeGridEvent = GridProfileEvent
+export type DataTreeGridCommand = GridProfileCommand
+export type DataTreeGridControlledValues = GridProfileControlledValues
+export type DataTreeGridUpdate = GridProfileUpdate
 export interface DataTreeGridOptions extends GridProfileOptions {}
 export interface DataTreeGridController extends GridProfileController {}
 
 export function createDataTreeGrid(options: DataTreeGridOptions): DataTreeGridController {
-  return unwrap(tryCreateDataTreeGrid(options));
+  return unwrap(tryCreateDataTreeGrid(options))
 }
 
 export function tryCreateDataTreeGrid(options: DataTreeGridOptions): TabularResult<DataTreeGridController> {
-  return createGridProfileController('data-tree-grid', options);
+  return createGridProfileController('data-tree-grid', options)
 }
 
 export function applyDataTreeGridEvent(
@@ -42,7 +42,7 @@ export function applyDataTreeGridEvent(
   event: DataTreeGridEvent,
   expectedRevision?: number,
 ): TabularResult<DataTreeGridUpdate> {
-  return controller.dispatch(event, expectedRevision);
+  return controller.dispatch(event, expectedRevision)
 }
 
 export type {
@@ -50,4 +50,4 @@ export type {
   TabularControlledValues,
   TabularViewResponse,
   TabularWireValue,
-} from '../tabular.contracts.js';
+} from '../tabular.contracts.js'

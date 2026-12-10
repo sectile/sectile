@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { ChartViewState } from '@sectile/chart/contract';
-import type { ChartSelection } from '@sectile/chart/interaction';
-import { ref } from 'vue';
+import type { ChartViewState } from '@sectile/chart/contract'
+import type { ChartSelection } from '@sectile/chart/interaction'
+import { ref } from 'vue'
 import {
   ChartAxisView,
   ChartBand,
@@ -29,30 +29,30 @@ import {
   ChartXAxis,
   ChartYAxis,
   ChartZoomControl,
-} from '@sectile/vue/chart';
+} from '@sectile/vue/chart'
 
-type ID = number | 'month' | 'revenue' | 'sales' | 'forecast' | 'accounts' | 'density' | 'region-share' | 'channel-share';
+type ID = number | 'month' | 'revenue' | 'sales' | 'forecast' | 'accounts' | 'density' | 'region-share' | 'channel-share'
 
 const sales = [
   { id: 1, month: new Date('2026-01-01T00:00:00Z'), revenue: 120 },
   { id: 2, month: Date.parse('2026-02-01T00:00:00Z'), revenue: 148 },
-] as const;
-const forecast = sales.map((datum) => ({ ...datum, id: datum.id + 10, revenue: datum.revenue * 1.08 }));
-const forecastRange = forecast.map((datum) => ({ ...datum, id: datum.id + 1000, lower: datum.revenue - 10, upper: datum.revenue + 10 }));
-const accounts = sales.map((datum) => ({ ...datum, id: datum.id + 20 }));
-const accountMonths = accounts.map((datum, index) => ({ id: datum.id, month: `Month ${index + 1}`, revenue: datum.revenue }));
-const groupedMonths = accountMonths.map((datum) => ({ ...datum, id: datum.id + 100 }));
-const deployments = [{ id: 'canary', start: new Date(0), end: 3_600_000, lane: 'Deployment' }];
-const balances = [{ id: 'change', month: 'Month 1', role: 'change', delta: -15 }, { id: 'total', month: 'Month 2', role: 'total' }] as const;
-const summaries = [{ id: 'summary', month: 'Month 1', summary: [0, 2, 3, 6, 8] }] as const;
-const density = sales.map((datum) => ({ ...datum, id: datum.id + 30, value: datum.revenue }));
+] as const
+const forecast = sales.map((datum) => ({ ...datum, id: datum.id + 10, revenue: datum.revenue * 1.08 }))
+const forecastRange = forecast.map((datum) => ({ ...datum, id: datum.id + 1000, lower: datum.revenue - 10, upper: datum.revenue + 10 }))
+const accounts = sales.map((datum) => ({ ...datum, id: datum.id + 20 }))
+const accountMonths = accounts.map((datum, index) => ({ id: datum.id, month: `Month ${index + 1}`, revenue: datum.revenue }))
+const groupedMonths = accountMonths.map((datum) => ({ ...datum, id: datum.id + 100 }))
+const deployments = [{ id: 'canary', start: new Date(0), end: 3_600_000, lane: 'Deployment' }]
+const balances = [{ id: 'change', month: 'Month 1', role: 'change', delta: -15 }, { id: 'total', month: 'Month 2', role: 'total' }] as const
+const summaries = [{ id: 'summary', month: 'Month 1', summary: [0, 2, 3, 6, 8] }] as const
+const density = sales.map((datum) => ({ ...datum, id: datum.id + 30, value: datum.revenue }))
 const shares = [
   { id: 101, label: 'Enterprise', value: 72 },
   { id: 102, label: 'SMB', value: 28 },
-] as const;
-const channelShares = shares.map((datum) => ({ ...datum, id: datum.id + 100 }));
-const selection = ref<ChartSelection<ID>>({ type: 'points', ids: [] });
-const view = ref<ChartViewState<ID> | null>(null);
+] as const
+const channelShares = shares.map((datum) => ({ ...datum, id: datum.id + 100 }))
+const selection = ref<ChartSelection<ID>>({ type: 'points', ids: [] })
+const view = ref<ChartViewState<ID> | null>(null)
 </script>
 
 <template>

@@ -1,99 +1,99 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import { createChartController, tryCreateChartController } from '../../.verification-dist/controller.js';
-import { tryCreateChartState } from '../../.verification-dist/interaction.js';
-import { cloneChartProjection } from '../../.verification-dist/projection.js';
-import { createLinearScale } from '../../.verification-dist/scale.js';
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createChartController, tryCreateChartController } from '../../.verification-dist/controller.js'
+import { tryCreateChartState } from '../../.verification-dist/interaction.js'
+import { cloneChartProjection } from '../../.verification-dist/projection.js'
+import { createLinearScale } from '../../.verification-dist/scale.js'
 
 const options = () => ({ model: { layers: [{ id: 'points', profile: 'point', data: [
   { id: 1, x: 0, y: 0 }, { id: '1', x: 1, y: 1 },
-] }] } });
+] }] } })
 
 test('projection cache keys retain the same captured viewport and representative demand', () => {
-  const controller = createChartController(options());
-  let widthReads = 0;
-  let maximumReads = 0;
+  const controller = createChartController(options())
+  let widthReads = 0
+  let maximumReads = 0
   const first = controller.project({
-    viewport: { get width() { widthReads += 1; return widthReads === 1 ? 100 : 200; }, height: 100 },
-    get maximumRepresentatives() { maximumReads += 1; return maximumReads === 1 ? 1 : 2; },
-  });
-  assert.equal(first.ok, true);
-  assert.equal(first.value.viewport.width, 100);
-  assert.equal(first.value.diagnostics.representedDatums, 1);
-  assert.equal(widthReads, 1);
-  assert.equal(maximumReads, 1);
-  assert.equal(controller.project({ viewport: { width: 100, height: 100 }, maximumRepresentatives: 1 }).value, first.value);
-  const second = controller.project({ viewport: { width: 200, height: 100 }, maximumRepresentatives: 2 }).value;
-  assert.notEqual(second, first.value);
-  assert.equal(second.viewport.width, 200);
-  assert.equal(second.diagnostics.representedDatums, 2);
-  controller.dispose();
-});
+    viewport: { get width() { widthReads += 1; return widthReads === 1 ? 100 : 200 }, height: 100 },
+    get maximumRepresentatives() { maximumReads += 1; return maximumReads === 1 ? 1 : 2 },
+  })
+  assert.equal(first.ok, true)
+  assert.equal(first.value.viewport.width, 100)
+  assert.equal(first.value.diagnostics.representedDatums, 1)
+  assert.equal(widthReads, 1)
+  assert.equal(maximumReads, 1)
+  assert.equal(controller.project({ viewport: { width: 100, height: 100 }, maximumRepresentatives: 1 }).value, first.value)
+  const second = controller.project({ viewport: { width: 200, height: 100 }, maximumRepresentatives: 2 }).value
+  assert.notEqual(second, first.value)
+  assert.equal(second.viewport.width, 200)
+  assert.equal(second.diagnostics.representedDatums, 2)
+  controller.dispose()
+})
 
 test('controller serializes model and interaction transitions by revision', () => {
-  const controller = createChartController(options());
-  const initial = controller.getSnapshot();
-  const noOp = controller.dispatch({ type: 'set-active', id: null }).value;
-  assert.equal(noOp.snapshot, initial);
+  const controller = createChartController(options())
+  const initial = controller.getSnapshot()
+  const noOp = controller.dispatch({ type: 'set-active', id: null }).value
+  assert.equal(noOp.snapshot, initial)
 
-  const focused = controller.dispatch({ type: 'move-focus', direction: 'next' }).value;
-  assert.equal(focused.snapshot.revision, 1);
-  assert.equal(focused.snapshot.state.cursor, 1);
-  assert.equal(controller.dispatch({ type: 'move-focus', direction: 'next' }, 0).error.code, 'stale-revision');
+  const focused = controller.dispatch({ type: 'move-focus', direction: 'next' }).value
+  assert.equal(focused.snapshot.revision, 1)
+  assert.equal(focused.snapshot.state.cursor, 1)
+  assert.equal(controller.dispatch({ type: 'move-focus', direction: 'next' }, 0).error.code, 'stale-revision')
 
   const patched = controller.applyPatch({
     operations: [{ type: 'insert', layerID: 'points', index: 2, data: [{ id: 2, x: 2, y: 2 }] }],
-  }).value;
-  assert.equal(patched.revision, 2);
-  assert.equal(patched.state.generation, 1);
-  assert.equal(controller.getModel().size, 3);
-});
+  }).value
+  assert.equal(patched.revision, 2)
+  assert.equal(patched.state.generation, 1)
+  assert.equal(controller.getModel().size, 3)
+})
 
 test('cached projections still observe mutable input fields once per request', () => {
-  const controller = createChartController(options());
-  let width = 100, xOffset = 0, top = 0;
-  let widthReads = 0, offsetReads = 0, topReads = 0;
+  const controller = createChartController(options())
+  let width = 100, xOffset = 0, top = 0
+  let widthReads = 0, offsetReads = 0, topReads = 0
   const input = {
-    viewport: { get width() { widthReads++; return width; }, height: 100 },
-    viewTransform: { xScale: 1, get xOffset() { offsetReads++; return xOffset; }, yScale: 1, yOffset: 0 },
-    insets: { get top() { topReads++; return top; }, right: 0, bottom: 0, left: 0 },
-  };
-  const first = controller.project(input);
-  assert.equal(first.ok, true);
-  assert.equal(controller.project(input).value, first.value);
-  assert.deepEqual([widthReads, offsetReads, topReads], [2, 2, 2]);
-  width = 200;
-  const resized = controller.project(input);
-  assert.equal(resized.value.viewport.width, 200);
-  assert.notEqual(resized.value, first.value);
-  xOffset = 0.25;
-  const moved = controller.project(input);
-  assert.notEqual(moved.value, resized.value);
-  top = 10;
-  const inset = controller.project(input);
-  assert.notEqual(inset.value, moved.value);
-  assert.equal(controller.project(input).value, inset.value);
-  assert.deepEqual([widthReads, offsetReads, topReads], [6, 6, 6]);
-  controller.dispose();
-});
+    viewport: { get width() { widthReads++; return width }, height: 100 },
+    viewTransform: { xScale: 1, get xOffset() { offsetReads++; return xOffset }, yScale: 1, yOffset: 0 },
+    insets: { get top() { topReads++; return top }, right: 0, bottom: 0, left: 0 },
+  }
+  const first = controller.project(input)
+  assert.equal(first.ok, true)
+  assert.equal(controller.project(input).value, first.value)
+  assert.deepEqual([widthReads, offsetReads, topReads], [2, 2, 2])
+  width = 200
+  const resized = controller.project(input)
+  assert.equal(resized.value.viewport.width, 200)
+  assert.notEqual(resized.value, first.value)
+  xOffset = 0.25
+  const moved = controller.project(input)
+  assert.notEqual(moved.value, resized.value)
+  top = 10
+  const inset = controller.project(input)
+  assert.notEqual(inset.value, moved.value)
+  assert.equal(controller.project(input).value, inset.value)
+  assert.deepEqual([widthReads, offsetReads, topReads], [6, 6, 6])
+  controller.dispose()
+})
 
 test('CHT-04: controlled ownership remains shape-stable and converges only through sync', () => {
-  const controller = createChartController({ ...options(), controlled: { cursor: 1 } });
-  const commands = [];
-  controller.subscribeCommands((command) => commands.push(command.type));
-  const requested = controller.dispatch({ type: 'set-cursor', id: '1' }).value;
-  assert.equal(requested.snapshot.revision, 0);
-  assert.equal(requested.snapshot.state.cursor, 1);
-  assert.equal(requested.commands[0].type, 'cursor-change-requested');
-  assert.deepEqual(commands, ['cursor-change-requested']);
-  const synced = controller.syncControlledValues({ cursor: '1' }).value;
-  assert.equal(synced.revision, 1);
-  assert.equal(synced.state.cursor, '1');
+  const controller = createChartController({ ...options(), controlled: { cursor: 1 } })
+  const commands = []
+  controller.subscribeCommands((command) => commands.push(command.type))
+  const requested = controller.dispatch({ type: 'set-cursor', id: '1' }).value
+  assert.equal(requested.snapshot.revision, 0)
+  assert.equal(requested.snapshot.state.cursor, 1)
+  assert.equal(requested.commands[0].type, 'cursor-change-requested')
+  assert.deepEqual(commands, ['cursor-change-requested'])
+  const synced = controller.syncControlledValues({ cursor: '1' }).value
+  assert.equal(synced.revision, 1)
+  assert.equal(synced.state.cursor, '1')
   assert.deepEqual(commands, [
     'cursor-change-requested', 'render-requested', 'focus-datum', 'announce-datum',
-  ]);
-  assert.equal(controller.syncControlledValues({}).error.code, 'chart-controller-invalid');
-});
+  ])
+  assert.equal(controller.syncControlledValues({}).error.code, 'chart-controller-invalid')
+})
 
 test('controlled identity state reconciles to a new model domain and requests owner convergence', () => {
   const controller = createChartController({
@@ -103,125 +103,125 @@ test('controlled identity state reconciles to a new model domain and requests ow
       cursor: '1',
       selection: { type: 'points', ids: ['1'] },
     },
-  });
-  const commands = [];
-  controller.subscribeCommands((command) => commands.push(command));
+  })
+  const commands = []
+  controller.subscribeCommands((command) => commands.push(command))
 
   const replaced = controller.replaceModel({
     layers: [{ id: 'points', profile: 'point', data: [{ id: 1, x: 0, y: 0 }] }],
-  });
-  assert.equal(replaced.ok, true);
-  assert.equal(replaced.value.state.activeDatum, null);
-  assert.equal(replaced.value.state.cursor, null);
-  assert.deepEqual(replaced.value.state.selection, { type: 'points', ids: [] });
+  })
+  assert.equal(replaced.ok, true)
+  assert.equal(replaced.value.state.activeDatum, null)
+  assert.equal(replaced.value.state.cursor, null)
+  assert.deepEqual(replaced.value.state.selection, { type: 'points', ids: [] })
   assert.deepEqual(commands.map((command) => command.type), [
     'active-change-requested', 'cursor-change-requested', 'selection-change-requested', 'render-requested',
-  ]);
+  ])
 
   const stale = controller.syncControlledValues({
     activeDatum: '1', cursor: '1', selection: { type: 'points', ids: ['1'] },
-  });
-  assert.equal(stale.ok, false);
-  assert.equal(stale.error.code, 'chart-datum-missing');
+  })
+  assert.equal(stale.ok, false)
+  assert.equal(stale.error.code, 'chart-datum-missing')
 
   const accepted = controller.syncControlledValues({
     activeDatum: null, cursor: null, selection: { type: 'points', ids: [] },
-  });
-  assert.equal(accepted.ok, true);
-  assert.equal(accepted.value, replaced.value);
-});
+  })
+  assert.equal(accepted.ok, true)
+  assert.equal(accepted.value, replaced.value)
+})
 
 test('initial values seed state without claiming controlled ownership', () => {
-  const controller = createChartController({ ...options(), initialValues: { cursor: 1 } });
-  assert.equal(controller.getSnapshot().state.cursor, 1);
-  const moved = controller.dispatch({ type: 'set-cursor', id: '1' }).value;
-  assert.equal(moved.snapshot.state.cursor, '1');
-  assert.equal(moved.commands.some((command) => command.type === 'cursor-change-requested'), false);
-});
+  const controller = createChartController({ ...options(), initialValues: { cursor: 1 } })
+  assert.equal(controller.getSnapshot().state.cursor, 1)
+  const moved = controller.dispatch({ type: 'set-cursor', id: '1' }).value
+  assert.equal(moved.snapshot.state.cursor, '1')
+  assert.equal(moved.commands.some((command) => command.type === 'cursor-change-requested'), false)
+})
 
 test('command subscriptions release exactly once and dispose clears controller resources', () => {
-  const controller = createChartController(options());
-  const commands = [];
-  const unsubscribe = controller.subscribeCommands((command) => commands.push(command.type));
-  controller.dispatch({ type: 'set-active', id: 1 });
-  assert.deepEqual(commands, ['render-requested']);
-  unsubscribe(); unsubscribe();
-  controller.dispatch({ type: 'set-active', id: '1' });
-  assert.deepEqual(commands, ['render-requested']);
-  controller.dispose(); controller.dispose();
-  assert.equal(controller.dispatch({ type: 'set-active', id: 1 }).error.code, 'chart-controller-disposed');
-  assert.equal(controller.project({ viewport: { width: 100, height: 100 } }).error.code, 'chart-controller-disposed');
-});
+  const controller = createChartController(options())
+  const commands = []
+  const unsubscribe = controller.subscribeCommands((command) => commands.push(command.type))
+  controller.dispatch({ type: 'set-active', id: 1 })
+  assert.deepEqual(commands, ['render-requested'])
+  unsubscribe(); unsubscribe()
+  controller.dispatch({ type: 'set-active', id: '1' })
+  assert.deepEqual(commands, ['render-requested'])
+  controller.dispose(); controller.dispose()
+  assert.equal(controller.dispatch({ type: 'set-active', id: 1 }).error.code, 'chart-controller-disposed')
+  assert.equal(controller.project({ viewport: { width: 100, height: 100 } }).error.code, 'chart-controller-disposed')
+})
 
 test('snapshot subscriptions publish committed state once and release idempotently', () => {
-  const controller = createChartController(options());
-  const revisions = [];
-  const unsubscribe = controller.subscribeSnapshots((snapshot) => revisions.push(snapshot.revision));
-  controller.dispatch({ type: 'set-active', id: 1 });
-  controller.dispatch({ type: 'set-active', id: 1 });
-  controller.applyPatch({ operations: [{ type: 'insert', layerID: 'points', index: 2, data: [{ id: 2, x: 2, y: 2 }] }] });
-  assert.deepEqual(revisions, [1, 2]);
-  unsubscribe(); unsubscribe();
-  controller.dispatch({ type: 'set-active', id: '1' });
-  assert.deepEqual(revisions, [1, 2]);
-});
+  const controller = createChartController(options())
+  const revisions = []
+  const unsubscribe = controller.subscribeSnapshots((snapshot) => revisions.push(snapshot.revision))
+  controller.dispatch({ type: 'set-active', id: 1 })
+  controller.dispatch({ type: 'set-active', id: 1 })
+  controller.applyPatch({ operations: [{ type: 'insert', layerID: 'points', index: 2, data: [{ id: 2, x: 2, y: 2 }] }] })
+  assert.deepEqual(revisions, [1, 2])
+  unsubscribe(); unsubscribe()
+  controller.dispatch({ type: 'set-active', id: '1' })
+  assert.deepEqual(revisions, [1, 2])
+})
 
 test('CHT-06: publication records serialize reentrant transitions after the active record', () => {
-  const controller = createChartController(options());
-  const order = [];
+  const controller = createChartController(options())
+  const order = []
   controller.subscribeSnapshots((snapshot) => {
-    order.push(`snapshot:${snapshot.revision}`);
+    order.push(`snapshot:${snapshot.revision}`)
     if (snapshot.revision === 1) {
       const nested = controller.applyPatch({
         operations: [{ type: 'insert', layerID: 'points', index: 2, data: [{ id: 2, x: 2, y: 2 }] }],
-      });
-      assert.equal(nested.ok, true);
-      assert.equal(nested.value.revision, 2);
+      })
+      assert.equal(nested.ok, true)
+      assert.equal(nested.value.revision, 2)
     }
-  });
-  controller.subscribeCommands((command) => order.push(`command:${command.type}:${command.generation}`));
+  })
+  controller.subscribeCommands((command) => order.push(`command:${command.type}:${command.generation}`))
 
-  const outer = controller.dispatch({ type: 'set-active', id: 1 }).value;
-  assert.equal(outer.snapshot.revision, 1);
-  assert.equal(controller.getSnapshot().revision, 2);
+  const outer = controller.dispatch({ type: 'set-active', id: 1 }).value
+  assert.equal(outer.snapshot.revision, 1)
+  assert.equal(controller.getSnapshot().revision, 2)
   assert.deepEqual(order, [
     'snapshot:1',
     'command:render-requested:0',
     'snapshot:2',
     'command:render-requested:1',
-  ]);
-});
+  ])
+})
 
 test('publication drains every captured listener and rethrows the first user error', () => {
-  const controller = createChartController(options());
-  const first = new Error('first snapshot failure');
-  const second = new Error('later command failure');
-  const calls = [];
-  controller.subscribeSnapshots(() => { calls.push('snapshot:first'); throw first; });
-  controller.subscribeSnapshots(() => calls.push('snapshot:second'));
-  controller.subscribeCommands(() => { calls.push('command:first'); throw second; });
-  controller.subscribeCommands(() => calls.push('command:second'));
+  const controller = createChartController(options())
+  const first = new Error('first snapshot failure')
+  const second = new Error('later command failure')
+  const calls = []
+  controller.subscribeSnapshots(() => { calls.push('snapshot:first'); throw first })
+  controller.subscribeSnapshots(() => calls.push('snapshot:second'))
+  controller.subscribeCommands(() => { calls.push('command:first'); throw second })
+  controller.subscribeCommands(() => calls.push('command:second'))
 
-  assert.throws(() => controller.dispatch({ type: 'set-active', id: 1 }), (error) => error === first);
-  assert.equal(controller.getSnapshot().revision, 1);
-  assert.deepEqual(calls, ['snapshot:first', 'snapshot:second', 'command:first', 'command:second']);
-});
+  assert.throws(() => controller.dispatch({ type: 'set-active', id: 1 }), (error) => error === first)
+  assert.equal(controller.getSnapshot().revision, 1)
+  assert.deepEqual(calls, ['snapshot:first', 'snapshot:second', 'command:first', 'command:second'])
+})
 
 test('publication rejects the 1,025th synchronous cascade before state commit', () => {
-  const controller = createChartController(options());
-  let rejection;
+  const controller = createChartController(options())
+  let rejection
   controller.subscribeCommands((command) => {
-    if (command.type !== 'render-requested' || rejection !== undefined) return;
-    const active = controller.getSnapshot().state.activeDatum;
-    const nested = controller.dispatch({ type: 'set-active', id: active === 1 ? '1' : 1 });
-    if (!nested.ok) rejection = nested.error;
-  });
+    if (command.type !== 'render-requested' || rejection !== undefined) return
+    const active = controller.getSnapshot().state.activeDatum
+    const nested = controller.dispatch({ type: 'set-active', id: active === 1 ? '1' : 1 })
+    if (!nested.ok) rejection = nested.error
+  })
 
-  const outer = controller.dispatch({ type: 'set-active', id: 1 }).value;
-  assert.equal(outer.snapshot.revision, 1);
-  assert.equal(controller.getSnapshot().revision, 1_024);
-  assert.equal(rejection.code, 'chart-publication-ceiling-exceeded');
-});
+  const outer = controller.dispatch({ type: 'set-active', id: 1 }).value
+  assert.equal(outer.snapshot.revision, 1)
+  assert.equal(controller.getSnapshot().revision, 1_024)
+  assert.equal(rejection.code, 'chart-publication-ceiling-exceeded')
+})
 
 const definition = (data) => ({
   coordinate: { kind: 'cartesian', axes: [
@@ -229,49 +229,49 @@ const definition = (data) => ({
     { id: 'value', orientation: 'y', scale: 'linear', field: 'amount' },
   ] },
   layers: [{ kind: 'line', id: 'series', data, xAxis: 7, yAxis: 'value' }],
-});
+})
 
 function skewedControllerSelection(type, fields) {
-  const reads = {};
-  const selection = {};
+  const reads = {}
+  const selection = {}
   for (const [field, [first, later]] of Object.entries({ type: [type, 'points'], ...fields })) {
     Object.defineProperty(selection, field, {
       enumerable: true,
       get() {
-        reads[field] = (reads[field] ?? 0) + 1;
-        return reads[field] === 1 ? first : later;
+        reads[field] = (reads[field] ?? 0) + 1
+        return reads[field] === 1 ? first : later
       },
-    });
+    })
   }
-  return { selection, reads };
+  return { selection, reads }
 }
 
 test('controller selection boundaries retain the fields that passed validation', () => {
   const data = [
     { id: 1, recordedAt: 0, amount: 4 },
     { id: 2, recordedAt: 1_000, amount: 8 },
-  ];
-  const viewCapabilities = [{ axisID: 7 }, { axisID: 'value' }];
+  ]
+  const viewCapabilities = [{ axisID: 7 }, { axisID: 'value' }]
 
   const initialSelection = skewedControllerSelection('axis-interval', {
     axisID: [7, 'missing'],
     start: [100, Number.NaN],
     end: [900, Number.NaN],
-  });
+  })
   const created = tryCreateChartController({
     definition: definition(data),
     viewCapabilities,
     initialValues: { selection: initialSelection.selection },
-  });
-  assert.equal(created.ok, true);
-  assert.deepEqual(initialSelection.reads, { type: 1, axisID: 1, start: 1, end: 1 });
+  })
+  assert.equal(created.ok, true)
+  assert.deepEqual(initialSelection.reads, { type: 1, axisID: 1, start: 1, end: 1 })
   assert.deepEqual(created.value.getSnapshot().state.selection, {
     type: 'axis-interval', axisID: 7, start: 100, end: 900,
-  });
+  })
   assert.equal(tryCreateChartState(created.value.getModel(), {
     view: created.value.getSnapshot().state.view,
     selection: created.value.getSnapshot().state.selection,
-  }).ok, true);
+  }).ok, true)
 
   const region = skewedControllerSelection('domain-region', {
     xAxisID: [7, 'missing-x'],
@@ -280,42 +280,42 @@ test('controller selection boundaries retain the fields that passed validation',
     yAxisID: ['value', 'missing-y'],
     yStart: [4, Number.NaN],
     yEnd: [8, Number.NaN],
-  });
-  const dispatched = created.value.dispatch({ type: 'set-selection', selection: region.selection });
-  assert.equal(dispatched.ok, true);
+  })
+  const dispatched = created.value.dispatch({ type: 'set-selection', selection: region.selection })
+  assert.equal(dispatched.ok, true)
   assert.deepEqual(region.reads, {
     type: 1, xAxisID: 1, xStart: 1, xEnd: 1, yAxisID: 1, yStart: 1, yEnd: 1,
-  });
+  })
   assert.deepEqual(dispatched.value.snapshot.state.selection, {
     type: 'domain-region', xAxisID: 7, xStart: 100, xEnd: 900,
     yAxisID: 'value', yStart: 4, yEnd: 8,
-  });
+  })
   assert.equal(tryCreateChartState(created.value.getModel(), {
     view: dispatched.value.snapshot.state.view,
     selection: dispatched.value.snapshot.state.selection,
-  }).ok, true);
+  }).ok, true)
 
   const controlled = createChartController({
     definition: definition(data),
     viewCapabilities,
     controlled: { selection: { type: 'axis-interval', axisID: 7, start: 0, end: 500 } },
-  });
+  })
   const syncedSelection = skewedControllerSelection('axis-interval', {
     axisID: [7, 'missing'],
     start: [200, Number.NaN],
     end: [800, Number.NaN],
-  });
-  const synced = controlled.syncControlledValues({ selection: syncedSelection.selection });
-  assert.equal(synced.ok, true);
-  assert.deepEqual(syncedSelection.reads, { type: 1, axisID: 1, start: 1, end: 1 });
+  })
+  const synced = controlled.syncControlledValues({ selection: syncedSelection.selection })
+  assert.equal(synced.ok, true)
+  assert.deepEqual(syncedSelection.reads, { type: 1, axisID: 1, start: 1, end: 1 })
   assert.deepEqual(synced.value.state.selection, {
     type: 'axis-interval', axisID: 7, start: 200, end: 800,
-  });
+  })
   assert.equal(tryCreateChartState(controlled.getModel(), {
     view: synced.value.state.view,
     selection: synced.value.state.selection,
-  }).ok, true);
-});
+  }).ok, true)
+})
 
 test('controller owns declarative definitions and axis-domain view capabilities', () => {
   const controller = createChartController({
@@ -324,18 +324,18 @@ test('controller owns declarative definitions and axis-domain view capabilities'
       { id: '2', recordedAt: 1_000, amount: 8 },
     ]),
     viewCapabilities: [{ axisID: 7, minimumSpan: 1 }],
-  });
-  assert.equal(controller.getDefinition().axes[0].id, 7);
-  assert.deepEqual(controller.getModel().identities, [1, '2']);
-  assert.equal(controller.getSnapshot().state.view.axes[0].axisID, 7);
+  })
+  assert.equal(controller.getDefinition().axes[0].id, 7)
+  assert.deepEqual(controller.getModel().identities, [1, '2'])
+  assert.equal(controller.getSnapshot().state.view.axes[0].axisID, 7)
 
-  const projection = controller.project({ viewport: { width: 320, height: 180 } }).value;
-  assert.equal(projection.layerRevisions[0].layerID, 'series');
-  const explicitView = controller.getSnapshot().state.view;
-  const externalFirst = controller.project({ viewport: { width: 320, height: 180 }, view: explicitView }).value;
-  const externalSecond = controller.project({ viewport: { width: 320, height: 180 }, view: explicitView }).value;
-  assert.notEqual(externalSecond, externalFirst);
-});
+  const projection = controller.project({ viewport: { width: 320, height: 180 } }).value
+  assert.equal(projection.layerRevisions[0].layerID, 'series')
+  const explicitView = controller.getSnapshot().state.view
+  const externalFirst = controller.project({ viewport: { width: 320, height: 180 }, view: explicitView }).value
+  const externalSecond = controller.project({ viewport: { width: 320, height: 180 }, view: explicitView }).value
+  assert.notEqual(externalSecond, externalFirst)
+})
 
 test('definition-backed controllers reject raw model patches without changing resolved semantics', () => {
   const controller = createChartController({
@@ -343,81 +343,81 @@ test('definition-backed controllers reject raw model patches without changing re
       { id: 1, recordedAt: 0, amount: 4 },
       { id: 2, recordedAt: 1_000, amount: 8 },
     ]),
-  });
-  const initialModel = controller.getModel();
-  const initialDefinition = controller.getDefinition();
-  const initialSnapshot = controller.getSnapshot();
-  const initialProjection = controller.project({ viewport: { width: 320, height: 180 } }).value;
+  })
+  const initialModel = controller.getModel()
+  const initialDefinition = controller.getDefinition()
+  const initialSnapshot = controller.getSnapshot()
+  const initialProjection = controller.project({ viewport: { width: 320, height: 180 } }).value
 
   const patched = controller.applyPatch({
     operations: [{ type: 'insert', layerID: 'series', index: 2, data: [{ id: 3, x: 2_000, y: 12 }] }],
-  });
+  })
 
-  assert.equal(patched.ok, false);
-  assert.equal(patched.error.class, 'transition-rejection');
-  assert.equal(patched.error.code, 'chart-patch-invalid');
-  assert.match(patched.error.message, /replaceDefinition/);
-  assert.equal(controller.getModel(), initialModel);
-  assert.equal(controller.getDefinition(), initialDefinition);
-  assert.equal(controller.getSnapshot(), initialSnapshot);
-  assert.equal(controller.getDefinition().diagnostics.resolvedDatums, 2);
-  assert.equal(controller.project({ viewport: { width: 320, height: 180 } }).value, initialProjection);
-});
+  assert.equal(patched.ok, false)
+  assert.equal(patched.error.class, 'transition-rejection')
+  assert.equal(patched.error.code, 'chart-patch-invalid')
+  assert.match(patched.error.message, /replaceDefinition/)
+  assert.equal(controller.getModel(), initialModel)
+  assert.equal(controller.getDefinition(), initialDefinition)
+  assert.equal(controller.getSnapshot(), initialSnapshot)
+  assert.equal(controller.getDefinition().diagnostics.resolvedDatums, 2)
+  assert.equal(controller.project({ viewport: { width: 320, height: 180 } }).value, initialProjection)
+})
 
 test('controlled view domain reconciliation requests owner acceptance before settlement', () => {
   const initialDefinition = definition([
     { id: 1, recordedAt: 0, amount: 4 },
     { id: 2, recordedAt: 1_000, amount: 8 },
-  ]);
-  const capabilities = [{ axisID: 7, update: 'follow-end' }];
-  const seed = createChartController({ definition: initialDefinition, viewCapabilities: capabilities });
-  const ownerView = seed.getSnapshot().state.view;
+  ])
+  const capabilities = [{ axisID: 7, update: 'follow-end' }]
+  const seed = createChartController({ definition: initialDefinition, viewCapabilities: capabilities })
+  const ownerView = seed.getSnapshot().state.view
   const controller = createChartController({
     definition: initialDefinition,
     viewCapabilities: capabilities,
     controlled: { view: ownerView },
-  });
-  const commands = [];
-  controller.subscribeCommands((command) => commands.push(command));
+  })
+  const commands = []
+  controller.subscribeCommands((command) => commands.push(command))
 
   const replaced = controller.replaceDefinition(definition([
     { id: 1, recordedAt: 0, amount: 4 },
     { id: 2, recordedAt: 1_000, amount: 8 },
     { id: 3, recordedAt: 2_000, amount: 12 },
-  ]));
-  assert.equal(replaced.ok, true);
-  assert.deepEqual(replaced.value.state.view.axes[0].base, { kind: 'continuous', minimum: 0, maximum: 2_000 });
-  assert.deepEqual(replaced.value.state.view.axes[0].visible, { kind: 'continuous', minimum: 1_000, maximum: 2_000 });
-  assert.deepEqual(commands.map((command) => command.type), ['view-change-requested', 'render-requested']);
-  const proposal = commands.find((command) => command.type === 'view-change-requested');
-  assert.equal(proposal.phase, 'settled');
+  ]))
+  assert.equal(replaced.ok, true)
+  assert.deepEqual(replaced.value.state.view.axes[0].base, { kind: 'continuous', minimum: 0, maximum: 2_000 })
+  assert.deepEqual(replaced.value.state.view.axes[0].visible, { kind: 'continuous', minimum: 1_000, maximum: 2_000 })
+  assert.deepEqual(commands.map((command) => command.type), ['view-change-requested', 'render-requested'])
+  const proposal = commands.find((command) => command.type === 'view-change-requested')
+  assert.equal(proposal.phase, 'settled')
 
-  const stale = controller.syncControlledValues({ view: ownerView });
-  assert.equal(stale.ok, false);
-  assert.equal(stale.error.code, 'chart-view-invalid');
+  const stale = controller.syncControlledValues({ view: ownerView })
+  assert.equal(stale.ok, false)
+  assert.equal(stale.error.code, 'chart-view-invalid')
 
-  const accepted = controller.syncControlledValues({ view: proposal.view });
-  assert.equal(accepted.ok, true);
-  assert.equal(accepted.value, replaced.value);
+  const accepted = controller.syncControlledValues({ view: proposal.view })
+  assert.equal(accepted.ok, true)
+  assert.equal(accepted.value, replaced.value)
   assert.deepEqual(commands.map((command) => command.type), [
     'view-change-requested', 'render-requested', 'view-phase',
-  ]);
-  assert.equal(commands.at(-1).phase, 'settled');
-  seed.dispose();
-});
+  ])
+  assert.equal(commands.at(-1).phase, 'settled')
+  seed.dispose()
+})
 
 test('projection failures remain typed and identical after the controller cache is warm', () => {
-  const controller = createChartController(options());
-  const cold = controller.project({});
-  assert.equal(cold.ok, false);
-  assert.equal(cold.error.code, 'chart-projection-invalid');
+  const controller = createChartController(options())
+  const cold = controller.project({})
+  assert.equal(cold.ok, false)
+  assert.equal(cold.error.code, 'chart-projection-invalid')
 
-  const warmed = controller.project({ viewport: { width: 320, height: 180 } });
-  assert.equal(warmed.ok, true);
+  const warmed = controller.project({ viewport: { width: 320, height: 180 } })
+  assert.equal(warmed.ok, true)
 
-  const warm = controller.project({});
-  assert.deepEqual(warm, cold);
-});
+  const warm = controller.project({})
+  assert.deepEqual(warm, cold)
+})
 
 test('CHT-05: declarative projection cache is equivalent and bypasses ineligible inputs', () => {
   const controller = createChartController({
@@ -425,18 +425,18 @@ test('CHT-05: declarative projection cache is equivalent and bypasses ineligible
       { id: 1, recordedAt: 0, amount: 4 },
       { id: 2, recordedAt: 1_000, amount: 8 },
     ]),
-  });
-  const compactInsets = { top: 10, right: 10, bottom: 10, left: 10 };
-  const wideInsets = { top: 20, right: 20, bottom: 20, left: 20 };
-  const first = controller.project({ viewport: { width: 320, height: 180 }, insets: compactInsets }).value;
-  const repeated = controller.project({ viewport: { width: 320, height: 180 }, insets: { ...compactInsets } }).value;
+  })
+  const compactInsets = { top: 10, right: 10, bottom: 10, left: 10 }
+  const wideInsets = { top: 20, right: 20, bottom: 20, left: 20 }
+  const first = controller.project({ viewport: { width: 320, height: 180 }, insets: compactInsets }).value
+  const repeated = controller.project({ viewport: { width: 320, height: 180 }, insets: { ...compactInsets } }).value
   const uncached = controller.project({
     viewport: { width: 320, height: 180 }, insets: compactInsets,
     view: controller.getSnapshot().state.view,
-  }).value;
-  const second = controller.project({ viewport: { width: 320, height: 180 }, insets: wideInsets }).value;
-  assert.equal(repeated, first);
-  assert.notEqual(uncached, first);
+  }).value
+  const second = controller.project({ viewport: { width: 320, height: 180 }, insets: wideInsets }).value
+  assert.equal(repeated, first)
+  assert.notEqual(uncached, first)
   const comparableProjection = projection => ({
     ...projection,
     layout: projection.layout && {
@@ -447,102 +447,102 @@ test('CHT-05: declarative projection cache is equivalent and bypasses ineligible
         geometryScale: { kind: geometryScale.kind, range: geometryScale.range },
       })),
     },
-  });
-  assert.deepEqual(comparableProjection(uncached), comparableProjection(first));
+  })
+  assert.deepEqual(comparableProjection(uncached), comparableProjection(first))
   for (let index = 0; index < first.layout.axes.length; index += 1) {
-    const cachedAxis = first.layout.axes[index];
-    const uncachedAxis = uncached.layout.axes[index];
+    const cachedAxis = first.layout.axes[index]
+    const uncachedAxis = uncached.layout.axes[index]
     for (const tick of cachedAxis.ticks) {
-      assert.equal(uncachedAxis.scale.normalize(tick.value), cachedAxis.scale.normalize(tick.value));
-      assert.equal(uncachedAxis.scale.invert(tick.position), cachedAxis.scale.invert(tick.position));
+      assert.equal(uncachedAxis.scale.normalize(tick.value), cachedAxis.scale.normalize(tick.value))
+      assert.equal(uncachedAxis.scale.invert(tick.position), cachedAxis.scale.invert(tick.position))
     }
   }
-  assert.notEqual(second, first);
-  assert.equal(first.layout.plot.x, 10);
-  assert.equal(second.layout.plot.x, 20);
+  assert.notEqual(second, first)
+  assert.equal(first.layout.plot.x, 10)
+  assert.equal(second.layout.plot.x, 20)
 
   const withPrevious = controller.project({
     viewport: { width: 320, height: 180 },
     insets: wideInsets,
     previous: second,
-  }).value;
-  assert.notEqual(withPrevious, second);
-  assert.deepEqual(withPrevious.delta, { enter: [], update: [], exit: [] });
+  }).value
+  assert.notEqual(withPrevious, second)
+  assert.deepEqual(withPrevious.delta, { enter: [], update: [], exit: [] })
 
-  const modelController = createChartController(options());
-  const xScale = createLinearScale({ minimum: 0, maximum: 1 }, { start: 0, end: 320 });
-  const yScale = createLinearScale({ minimum: 0, maximum: 1 }, { start: 180, end: 0 });
-  const customFirst = modelController.project({ viewport: { width: 320, height: 180 }, xScale, yScale }).value;
-  const customSecond = modelController.project({ viewport: { width: 320, height: 180 }, xScale, yScale }).value;
-  assert.notEqual(customSecond, customFirst);
-});
+  const modelController = createChartController(options())
+  const xScale = createLinearScale({ minimum: 0, maximum: 1 }, { start: 0, end: 320 })
+  const yScale = createLinearScale({ minimum: 0, maximum: 1 }, { start: 180, end: 0 })
+  const customFirst = modelController.project({ viewport: { width: 320, height: 180 }, xScale, yScale }).value
+  const customSecond = modelController.project({ viewport: { width: 320, height: 180 }, xScale, yScale }).value
+  assert.notEqual(customSecond, customFirst)
+})
 
 test('projection clones cannot contaminate the retained controller cache', () => {
-  const controller = createChartController(options());
-  const first = controller.project({ viewport: { width: 320, height: 180 } }).value;
-  const cloned = cloneChartProjection(first);
-  const original = first.batches[0].positions[0];
-  cloned.batches[0].positions[0] = original + 100;
+  const controller = createChartController(options())
+  const first = controller.project({ viewport: { width: 320, height: 180 } }).value
+  const cloned = cloneChartProjection(first)
+  const original = first.batches[0].positions[0]
+  cloned.batches[0].positions[0] = original + 100
 
-  const repeated = controller.project({ viewport: { width: 320, height: 180 } }).value;
-  assert.equal(repeated, first);
-  assert.equal(repeated.batches[0].positions[0], original);
-  controller.dispose();
-});
+  const repeated = controller.project({ viewport: { width: 320, height: 180 } }).value
+  assert.equal(repeated, first)
+  assert.equal(repeated.batches[0].positions[0], original)
+  controller.dispose()
+})
 
 test('controlled values and nested capabilities remain isolated from caller mutation', () => {
-  const selection = { type: 'points', ids: [1] };
-  const modelController = createChartController({ ...options(), controlled: { selection } });
-  selection.ids[0] = '1';
+  const selection = { type: 'points', ids: [1] }
+  const modelController = createChartController({ ...options(), controlled: { selection } })
+  selection.ids[0] = '1'
   modelController.applyPatch({
     operations: [{ type: 'insert', layerID: 'points', index: 2, data: [{ id: 2, x: 2, y: 2 }] }],
-  });
-  assert.deepEqual(modelController.getSnapshot().state.selection, { type: 'points', ids: [1] });
+  })
+  assert.deepEqual(modelController.getSnapshot().state.selection, { type: 'points', ids: [1] })
 
-  const syncedSelection = { type: 'points', ids: ['1'] };
-  modelController.syncControlledValues({ selection: syncedSelection });
-  syncedSelection.ids[0] = 1;
+  const syncedSelection = { type: 'points', ids: ['1'] }
+  modelController.syncControlledValues({ selection: syncedSelection })
+  syncedSelection.ids[0] = 1
   modelController.applyPatch({
     operations: [{ type: 'insert', layerID: 'points', index: 3, data: [{ id: 3, x: 3, y: 3 }] }],
-  });
-  assert.deepEqual(modelController.getSnapshot().state.selection, { type: 'points', ids: ['1'] });
+  })
+  assert.deepEqual(modelController.getSnapshot().state.selection, { type: 'points', ids: ['1'] })
 
-  const initial = { kind: 'continuous', minimum: 0, maximum: 500 };
-  const capabilities = [{ axisID: 7, initial, update: 'reset' }];
+  const initial = { kind: 'continuous', minimum: 0, maximum: 500 }
+  const capabilities = [{ axisID: 7, initial, update: 'reset' }]
   const definitionController = createChartController({
     definition: definition([
       { id: 1, recordedAt: 0, amount: 4 },
       { id: 2, recordedAt: 1_000, amount: 8 },
     ]),
     viewCapabilities: capabilities,
-  });
-  initial.maximum = 1_000;
-  capabilities[0].update = 'preserve';
+  })
+  initial.maximum = 1_000
+  capabilities[0].update = 'preserve'
   definitionController.replaceDefinition(definition([
     { id: 1, recordedAt: 0, amount: 4 },
     { id: 2, recordedAt: 1_000, amount: 8 },
     { id: 3, recordedAt: 2_000, amount: 12 },
-  ]));
-  const axis = definitionController.getSnapshot().state.view.axes[0];
-  assert.equal(axis.initial.maximum, 500);
-  assert.equal(axis.visible.maximum, 500);
-});
+  ]))
+  const axis = definitionController.getSnapshot().state.view.axes[0]
+  assert.equal(axis.initial.maximum, 500)
+  assert.equal(axis.visible.maximum, 500)
+})
 
 test('declarative replacement repairs only changed layers and reconciles the retained view', () => {
   const initialData = [
     { id: 1, recordedAt: 0, amount: 4 },
     { id: 2, recordedAt: 1_000, amount: 8 },
-  ];
+  ]
   const controller = createChartController({
     definition: definition(initialData),
     viewCapabilities: [{ axisID: 7, update: 'preserve' }],
-  });
-  const priorLayer = controller.getModel().layerAt(0);
+  })
+  const priorLayer = controller.getModel().layerAt(0)
   const replaced = controller.replaceDefinition(definition([
     initialData[0], initialData[1], { id: 3, recordedAt: 2_000, amount: 12 },
-  ])).value;
-  assert.equal(replaced.state.generation, 1);
-  assert.notEqual(controller.getModel().layerAt(0), priorLayer);
-  assert.equal(controller.getDefinition().diagnostics.resolvedDatums, 3);
-  assert.equal(replaced.state.view.axes[0].base.maximum, 2_000);
-});
+  ])).value
+  assert.equal(replaced.state.generation, 1)
+  assert.notEqual(controller.getModel().layerAt(0), priorLayer)
+  assert.equal(controller.getDefinition().diagnostics.resolvedDatums, 3)
+  assert.equal(replaced.state.view.axes[0].base.maximum, 2_000)
+})

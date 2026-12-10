@@ -9,4 +9,4 @@ export {
   type MenuRootProps as MenubarRootProps,
   type MenuRootSlotProps as MenubarRootSlotProps,
   type MenuSubContentProps as MenubarContentProps,
-} from './menu.js';
+} from './menu.js'

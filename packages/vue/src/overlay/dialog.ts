@@ -1,5 +1,5 @@
-import { createDialog, type DialogConnection, type DialogOptions } from '@sectile/dom/dialog';
-export type { PopupCloseReason } from '@sectile/dom/dialog';
+import { createDialog, type DialogConnection, type DialogOptions } from '@sectile/dom/dialog'
+export type { PopupCloseReason } from '@sectile/dom/dialog'
 import {
   createPopupComponents,
   type PopupFactoryOptions,
@@ -7,24 +7,24 @@ import {
   type PopupPortalProps,
   type PopupRootProps,
   type PopupRootSlotProps,
-} from './popup.js';
+} from './popup.js'
 
 const parts = createPopupComponents({
   scope: 'dialog', role: 'dialog', modal: true, triggerMode: 'click', closeOnInteractOutside: true,
   create: (options: PopupFactoryOptions): DialogConnection => createDialog(options as DialogOptions),
-});
+})
 
-export const DialogRoot = parts.Root;
-export type DialogOpenChangeHandler = PopupFactoryOptions['onOpenChange'];
-export type DialogInteractOutsideHandler = NonNullable<PopupFactoryOptions['onInteractOutside']>;
-export const DialogTrigger = parts.Trigger;
-export const DialogPortal = parts.Portal;
-export const DialogOverlay = parts.Overlay;
-export const DialogContent = parts.Content;
-export const DialogTitle = parts.Title;
-export const DialogDescription = parts.Description;
-export const DialogClose = parts.Close;
-export type DialogRootProps = Omit<PopupRootProps, 'position'>;
-export type DialogRootSlotProps = PopupRootSlotProps;
-export type DialogPartProps = PopupPartProps;
-export type DialogPortalProps = PopupPortalProps;
+export const DialogRoot = parts.Root
+export type DialogOpenChangeHandler = PopupFactoryOptions['onOpenChange']
+export type DialogInteractOutsideHandler = NonNullable<PopupFactoryOptions['onInteractOutside']>
+export const DialogTrigger = parts.Trigger
+export const DialogPortal = parts.Portal
+export const DialogOverlay = parts.Overlay
+export const DialogContent = parts.Content
+export const DialogTitle = parts.Title
+export const DialogDescription = parts.Description
+export const DialogClose = parts.Close
+export type DialogRootProps = Omit<PopupRootProps, 'position'>
+export type DialogRootSlotProps = PopupRootSlotProps
+export type DialogPartProps = PopupPartProps
+export type DialogPortalProps = PopupPortalProps

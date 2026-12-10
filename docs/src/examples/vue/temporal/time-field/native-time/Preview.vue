@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { createTimeValue, formatTimeValue, type TimeValue } from '@sectile/temporal/time-field';
-import { TimeField } from '@sectile/vue/temporal/time-field';
-const time = ref<TimeValue | null>(createTimeValue(9, 30));
+import { ref } from 'vue'
+import { createTimeValue, formatTimeValue, type TimeValue } from '@sectile/temporal/time-field'
+import { TimeField } from '@sectile/vue/temporal/time-field'
+const time = ref<TimeValue | null>(createTimeValue(9, 30))
 </script>
 
 <template>

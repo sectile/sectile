@@ -1,56 +1,56 @@
 <script setup lang="ts">
-import DocsPageHeader from './components/DocsPageHeader.vue';
-import DocsPageLayout from './components/DocsPageLayout.vue';
-import DocsSection from './components/DocsSection.vue';
-import DocsRouteLink from './components/DocsRouteLink.vue';
-import { computed, nextTick, ref, watch, watchEffect } from 'vue';
-import { areas, areaPath, components, componentPath, examplesFor, findExample, hosts } from './examples/catalog.js';
-import { currentPath, currentRoute } from './router.js';
-import CodeBlock from './components/CodeBlock.vue';
-import ExampleGallery from './components/ExampleGallery.vue';
-import ExamplePage from './components/ExamplePage.vue';
-import GuidePage from './components/GuidePage.vue';
-import AccessibilityReference from './components/AccessibilityReference.vue';
-import { componentAccessibility, domainAccessibility } from './accessibility.js';
-import DomainAccessibility from './components/DomainAccessibility.vue';
-import DocsButton from './components/DocsButton.vue';
-import DocsHeader from './components/DocsHeader.vue';
-import DocsSidebar from './components/DocsSidebar.vue';
-import DocsBreadcrumbs from './components/DocsBreadcrumbs.vue';
-import DocsExampleList from './components/DocsExampleList.vue';
-import DocsLinkList from './components/DocsLinkList.vue';
-import { DisclosureRoot } from '@sectile/vue/disclosure';
+import DocsPageHeader from './components/DocsPageHeader.vue'
+import DocsPageLayout from './components/DocsPageLayout.vue'
+import DocsSection from './components/DocsSection.vue'
+import DocsRouteLink from './components/DocsRouteLink.vue'
+import { computed, nextTick, ref, watch, watchEffect } from 'vue'
+import { areas, areaPath, components, componentPath, examplesFor, findExample, hosts } from './examples/catalog.js'
+import { currentPath, currentRoute } from './router.js'
+import CodeBlock from './components/CodeBlock.vue'
+import ExampleGallery from './components/ExampleGallery.vue'
+import ExamplePage from './components/ExamplePage.vue'
+import GuidePage from './components/GuidePage.vue'
+import AccessibilityReference from './components/AccessibilityReference.vue'
+import { componentAccessibility, domainAccessibility } from './accessibility.js'
+import DomainAccessibility from './components/DomainAccessibility.vue'
+import DocsButton from './components/DocsButton.vue'
+import DocsHeader from './components/DocsHeader.vue'
+import DocsSidebar from './components/DocsSidebar.vue'
+import DocsBreadcrumbs from './components/DocsBreadcrumbs.vue'
+import DocsExampleList from './components/DocsExampleList.vue'
+import DocsLinkList from './components/DocsLinkList.vue'
+import { DisclosureRoot } from '@sectile/vue/disclosure'
 
-const menuOpen = ref(false);
-const header = ref<InstanceType<typeof DocsHeader>>();
-const main = ref<HTMLElement>();
-const activeHost = computed(() => hosts.find((host) => host.id === currentRoute.value?.host) ?? hosts[0]);
-const activeArea = computed(() => areas.find((area) => area.id === currentRoute.value?.area));
-const activeExample = computed(() => findExample(currentRoute.value?.exampleId ?? ''));
-const areaExamples = computed(() => activeArea.value ? examplesFor(activeHost.value.id, activeArea.value.id) : []);
-const subjectExamples = computed(() => areaExamples.value.filter((example) => example.subject === currentRoute.value?.subject));
-const installation = 'pnpm add @sectile/vue';
-const guides = [{"to":"/vue/guides/styling","title":"Styling","description":"Classes, component parts, and state attributes"},{"to":"/vue/guides/state","title":"State ownership","description":"Controlled values and component-owned defaults"}];
-const interactions = [{"to":"/vue/components/checkbox","title":"Checkbox","description":"Checked state, composition, and styling"},{"to":"/vue/components/dialog","title":"Dialog","description":"Open state, dismissal, and modal focus"},{"to":"/vue/form","title":"Form","description":"Native fields and validated submission"}];
+const menuOpen = ref(false)
+const header = ref<InstanceType<typeof DocsHeader>>()
+const main = ref<HTMLElement>()
+const activeHost = computed(() => hosts.find((host) => host.id === currentRoute.value?.host) ?? hosts[0])
+const activeArea = computed(() => areas.find((area) => area.id === currentRoute.value?.area))
+const activeExample = computed(() => findExample(currentRoute.value?.exampleId ?? ''))
+const areaExamples = computed(() => activeArea.value ? examplesFor(activeHost.value.id, activeArea.value.id) : [])
+const subjectExamples = computed(() => areaExamples.value.filter((example) => example.subject === currentRoute.value?.subject))
+const installation = 'pnpm add @sectile/vue'
+const guides = [{'to':'/vue/guides/styling','title':'Styling','description':'Classes, component parts, and state attributes'},{'to':'/vue/guides/state','title':'State ownership','description':'Controlled values and component-owned defaults'}]
+const interactions = [{'to':'/vue/components/checkbox','title':'Checkbox','description':'Checked state, composition, and styling'},{'to':'/vue/components/dialog','title':'Dialog','description':'Open state, dismissal, and modal focus'},{'to':'/vue/form','title':'Form','description':'Native fields and validated submission'}]
 const breadcrumbs = computed(() => {
-  const items: { to: string; label: string }[] = [{ to: `/${activeHost.value.id}`, label: activeHost.value.label }];
-  if (activeArea.value) items.push({ to: areaPath(activeHost.value.id, activeArea.value.id), label: activeArea.value.label });
-  if (activeExample.value && activeHost.value.id === 'vue' && activeArea.value?.id === 'components') items.push({ to: componentPath(activeExample.value.subject), label: activeExample.value.subject });
-  return items;
-});
-const activeComponent = computed(() => components.find((component) => component.subject === currentRoute.value?.subject));
+  const items: { to: string; label: string }[] = [{ to: `/${activeHost.value.id}`, label: activeHost.value.label }]
+  if (activeArea.value) items.push({ to: areaPath(activeHost.value.id, activeArea.value.id), label: activeArea.value.label })
+  if (activeExample.value && activeHost.value.id === 'vue' && activeArea.value?.id === 'components') items.push({ to: componentPath(activeExample.value.subject), label: activeExample.value.subject })
+  return items
+})
+const activeComponent = computed(() => components.find((component) => component.subject === currentRoute.value?.subject))
 watchEffect(() => {
-  if (typeof document !== 'undefined') document.title = `${currentRoute.value?.title ?? 'Not found'} · Sectile`;
-});
+  if (typeof document !== 'undefined') document.title = `${currentRoute.value?.title ?? 'Not found'} · Sectile`
+})
 watch(currentPath, async () => {
-  menuOpen.value = false;
-  await nextTick();
-  main.value?.focus({ preventScroll: true });
-});
+  menuOpen.value = false
+  await nextTick()
+  main.value?.focus({ preventScroll: true })
+})
 function closeMenu(event: KeyboardEvent): void {
-  if (event.key !== 'Escape' || !menuOpen.value) return;
-  menuOpen.value = false;
-  header.value?.focusMenu();
+  if (event.key !== 'Escape' || !menuOpen.value) return
+  menuOpen.value = false
+  header.value?.focusMenu()
 }
 </script>
 

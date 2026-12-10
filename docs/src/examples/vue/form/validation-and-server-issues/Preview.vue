@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   FormDescription,
   FormField,
@@ -10,15 +10,15 @@ import {
   FormSubmit,
   FormSummary,
   type FormSubmitHandler,
-} from '@sectile/vue/form';
-import { submitNotificationEmail, validateNotificationEmail } from './example.js';
+} from '@sectile/vue/form'
+import { submitNotificationEmail, validateNotificationEmail } from './example.js'
 
-const submitted = ref('');
+const submitted = ref('')
 const submit: FormSubmitHandler = async (event) => {
-  const result = await submitNotificationEmail(event);
-  if (result?.ok) submitted.value = String(event.formData.get('email') ?? '');
-  return result;
-};
+  const result = await submitNotificationEmail(event)
+  if (result?.ok) submitted.value = String(event.formData.get('email') ?? '')
+  return result
+}
 </script>
 
 <template>

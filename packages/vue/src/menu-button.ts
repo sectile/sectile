@@ -11,4 +11,4 @@ export {
   type MenuPartProps,
   type MenuRootSlotProps,
   type MenuSubContentProps,
-} from './menu.js';
+} from './menu.js'

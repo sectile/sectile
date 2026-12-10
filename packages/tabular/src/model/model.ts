@@ -1,11 +1,11 @@
-import { unwrap } from '@sectile/core/result';
-import { fail, ok, validateID } from '../foundation.js';
-import { canonicalizeTabularAccessState } from './access.js';
-import { canonicalizeTabularColumnState } from './columns.js';
-export { projectTabularHeaders } from './columns.js';
-import { canonicalizeTabularExpansion } from './expansion.js';
-import { canonicalizeRowSelection } from './selection.js';
-import { tryCreateTabularQuery } from '../source/query.js';
+import { unwrap } from '@sectile/core/result'
+import { fail, ok, validateID } from '../foundation.js'
+import { canonicalizeTabularAccessState } from './access.js'
+import { canonicalizeTabularColumnState } from './columns.js'
+export { projectTabularHeaders } from './columns.js'
+import { canonicalizeTabularExpansion } from './expansion.js'
+import { canonicalizeRowSelection } from './selection.js'
+import { tryCreateTabularQuery } from '../source/query.js'
 import type {
   TabularAccessState,
   TabularCellAddress,
@@ -26,7 +26,7 @@ import type {
   TabularSnapshot,
   TabularState,
   TabularUpdate,
-} from '../tabular.contracts.js';
+} from '../tabular.contracts.js'
 
 const DEFAULT_TABULAR_LIMITS: TabularLimits = Object.freeze({
   maxIDCodeUnits: 1_024,
@@ -45,7 +45,7 @@ const DEFAULT_TABULAR_LIMITS: TabularLimits = Object.freeze({
   maxQueryValueDepth: 32,
   maxQueryValueCodeUnits: 1_048_576,
   maxQueryValueNodes: 100_000,
-});
+})
 
 const EMPTY_QUERY: TabularQuery = Object.freeze({
   sort: Object.freeze([]),
@@ -53,53 +53,53 @@ const EMPTY_QUERY: TabularQuery = Object.freeze({
   groups: Object.freeze([]),
   aggregates: Object.freeze([]),
   pivots: Object.freeze([]),
-});
+})
 
 const CONTROLLED_KEYS = Object.freeze([
   'query', 'rowSelection', 'columnState', 'accessState', 'expansion',
-] as const);
+] as const)
 
 export function createTabularModel(options: TabularOptions): TabularModel {
-  return unwrap(tryCreateTabularModel(options));
+  return unwrap(tryCreateTabularModel(options))
 }
 
 export function tryCreateTabularModel(options: TabularOptions): TabularResult<TabularModel> {
   if (options === null || typeof options !== 'object') {
-    return fail('construction', 'invalid-column-definition', 'Tabular columns must be an array.');
+    return fail('construction', 'invalid-column-definition', 'Tabular columns must be an array.')
   }
-  let inputColumns: readonly TabularColumnDefinition[];
+  let inputColumns: readonly TabularColumnDefinition[]
   try {
-    inputColumns = options.columns;
+    inputColumns = options.columns
   } catch {
-    return fail('construction', 'invalid-column-definition', 'Tabular columns must be readable.');
+    return fail('construction', 'invalid-column-definition', 'Tabular columns must be readable.')
   }
   if (!Array.isArray(inputColumns)) {
-    return fail('construction', 'invalid-column-definition', 'Tabular columns must be an array.');
+    return fail('construction', 'invalid-column-definition', 'Tabular columns must be an array.')
   }
-  const limitsResult = normalizeLimits(options.limits);
-  if (!limitsResult.ok) return limitsResult;
-  const limits = limitsResult.value;
+  const limitsResult = normalizeLimits(options.limits)
+  if (!limitsResult.ok) return limitsResult
+  const limits = limitsResult.value
   if (inputColumns.length > limits.maxColumns) {
     return fail('resource-rejection', 'column-ceiling-exceeded', 'Column count exceeds the configured ceiling.', {
       actual: inputColumns.length,
       ceiling: limits.maxColumns,
-    });
+    })
   }
-  const columnsResult = normalizeColumns(inputColumns, limits);
-  if (!columnsResult.ok) return columnsResult;
-  const headersResult = normalizeHeaders(options.headers ?? [], columnsResult.value, limits);
-  if (!headersResult.ok) return headersResult;
-  const controlledResult = normalizeControlled(options.controlled, options.initialValues);
-  if (!controlledResult.ok) return controlledResult;
+  const columnsResult = normalizeColumns(inputColumns, limits)
+  if (!columnsResult.ok) return columnsResult
+  const headersResult = normalizeHeaders(options.headers ?? [], columnsResult.value, limits)
+  if (!headersResult.ok) return headersResult
+  const controlledResult = normalizeControlled(options.controlled, options.initialValues)
+  if (!controlledResult.ok) return controlledResult
   const preliminary: TabularModel = Object.freeze({
     columns: columnsResult.value,
     headers: headersResult.value,
     limits,
     controlled: controlledResult.value,
     initialValues: Object.freeze({ ...(options.initialValues ?? {}) }),
-  });
-  const initialState = tryCreateTabularState(preliminary, options.initialValues);
-  if (!initialState.ok) return initialState;
+  })
+  const initialState = tryCreateTabularState(preliminary, options.initialValues)
+  if (!initialState.ok) return initialState
   return ok(Object.freeze({
     ...preliminary,
     initialValues: Object.freeze({
@@ -109,7 +109,7 @@ export function tryCreateTabularModel(options: TabularOptions): TabularResult<Ta
       accessState: initialState.value.accessState,
       expansion: initialState.value.expansion,
     }),
-  }));
+  }))
 }
 
 export function tryCreateTabularState(
@@ -118,8 +118,8 @@ export function tryCreateTabularState(
 ): TabularResult<TabularState> {
   const suppliedValues = values === undefined
     ? model.initialValues
-    : { ...model.initialValues, ...values };
-  const columnOrder = model.columns.map((column) => column.id);
+    : { ...model.initialValues, ...values }
+  const columnOrder = model.columns.map((column) => column.id)
   const defaults: TabularControlledValues = {
     query: EMPTY_QUERY,
     rowSelection: Object.freeze({ kind: 'explicit-rows', rowIDs: Object.freeze([]) }),
@@ -137,15 +137,15 @@ export function tryCreateTabularState(
       pagination: null,
     }),
     expansion: Object.freeze([]),
-  };
-  const merged: TabularControlledValues = { ...defaults, ...suppliedValues };
+  }
+  const merged: TabularControlledValues = { ...defaults, ...suppliedValues }
   for (const key of CONTROLLED_KEYS) {
     if (model.controlled[key] && suppliedValues[key] === undefined) {
-      return fail('construction', 'controlled-value-required', `Controlled ${key} requires an initial value.`, { key });
+      return fail('construction', 'controlled-value-required', `Controlled ${key} requires an initial value.`, { key })
     }
   }
-  const reconciled = validateSlices(model, merged);
-  if (!reconciled.ok) return reconciled;
+  const reconciled = validateSlices(model, merged)
+  if (!reconciled.ok) return reconciled
   return ok(Object.freeze({
     ...reconciled.value,
     rowSelectionRevision: 0,
@@ -158,10 +158,10 @@ export function tryCreateTabularState(
     projectionGeneration: 0,
     requestState: Object.freeze({ kind: 'idle', pendingRequest: null }),
     acceptedViewState: Object.freeze({ kind: 'none' }),
-  }));
+  }))
 }
 
-const EMPTY_GROUP_SELECTION = Object.freeze({ membershipRevision: null, requestRevision: 0, pending: null, error: null });
+const EMPTY_GROUP_SELECTION = Object.freeze({ membershipRevision: null, requestRevision: 0, pending: null, error: null })
 
 export function applyTabularEvent(
   model: TabularModel,
@@ -173,19 +173,19 @@ export function applyTabularEvent(
     return fail('transition-rejection', 'stale-revision', 'Expected revision does not match the Tabular snapshot.', {
       expectedRevision,
       currentRevision: snapshot.revision,
-    });
+    })
   }
   if (snapshot.revision === Number.MAX_SAFE_INTEGER) {
-    return fail('resource-rejection', 'revision-ceiling-reached', 'Tabular revision cannot advance further.');
+    return fail('resource-rejection', 'revision-ceiling-reached', 'Tabular revision cannot advance further.')
   }
   const next = event.type === 'reset'
     ? tryCreateTabularState(model, controlledSubset(model, snapshot.state))
-    : reconcileTabularState(model, snapshot.state, event.values);
-  if (!next.ok) return next;
+    : reconcileTabularState(model, snapshot.state, event.values)
+  if (!next.ok) return next
   return ok(Object.freeze({
     snapshot: Object.freeze({ revision: snapshot.revision + 1, state: next.value }),
     commands: Object.freeze([]),
-  }));
+  }))
 }
 
 export function reconcileTabularState(
@@ -194,33 +194,33 @@ export function reconcileTabularState(
   values: TabularControlledValues,
 ): TabularResult<TabularState> {
   for (const key of CONTROLLED_KEYS) {
-    const provided = values[key] !== undefined;
+    const provided = values[key] !== undefined
     if (provided !== model.controlled[key]) {
       return fail('transition-rejection', provided ? 'uncontrolled-value-update' : 'controlled-value-required',
         provided
           ? `Uncontrolled ${key} cannot be synchronized externally.`
-          : `Controlled ${key} requires its external value.`, { key });
+          : `Controlled ${key} requires its external value.`, { key })
     }
   }
-  const query = model.controlled.query ? canonicalizeTabularStateQuery(model, values.query as TabularQuery, state) : ok(state.query);
-  if (!query.ok) return query;
+  const query = model.controlled.query ? canonicalizeTabularStateQuery(model, values.query as TabularQuery, state) : ok(state.query)
+  if (!query.ok) return query
   const rowSelection = model.controlled.rowSelection
     ? canonicalizeRowSelection(values.rowSelection as TabularRowSelection, model.limits)
-    : ok(state.rowSelection);
-  if (!rowSelection.ok) return rowSelection;
-  const schema = state.acceptedViewState.kind === 'none' ? model : state.acceptedViewState.view.columnSchema;
+    : ok(state.rowSelection)
+  if (!rowSelection.ok) return rowSelection
+  const schema = state.acceptedViewState.kind === 'none' ? model : state.acceptedViewState.view.columnSchema
   const columnState = model.controlled.columnState
     ? canonicalizeTabularColumnState(values.columnState as TabularColumnState, schema.columns, schema.headers)
-    : ok(state.columnState);
-  if (!columnState.ok) return columnState;
+    : ok(state.columnState)
+  if (!columnState.ok) return columnState
   const accessState = model.controlled.accessState
     ? canonicalizeTabularAccessState(values.accessState as TabularAccessState)
-    : ok(state.accessState);
-  if (!accessState.ok) return accessState;
+    : ok(state.accessState)
+  if (!accessState.ok) return accessState
   const expansion = model.controlled.expansion
     ? canonicalizeTabularExpansion(values.expansion as readonly string[], model.limits)
-    : ok(state.expansion);
-  if (!expansion.ok) return expansion;
+    : ok(state.expansion)
+  if (!expansion.ok) return expansion
   return ok(Object.freeze({
     ...state,
     query: query.value,
@@ -228,7 +228,7 @@ export function reconcileTabularState(
     columnState: columnState.value,
     accessState: accessState.value,
     expansion: expansion.value,
-  }));
+  }))
 }
 
 export function canonicalizeTabularStateQuery(
@@ -236,10 +236,10 @@ export function canonicalizeTabularStateQuery(
   input: TabularQuery,
   state?: Pick<TabularState, 'acceptedViewState'>,
 ): TabularResult<TabularQuery> {
-  const query = tryCreateTabularQuery(input, model.limits);
-  if (!query.ok) return query;
-  const schema = state?.acceptedViewState;
-  const columns = new Set((schema === undefined || schema.kind === 'none' ? model.columns : schema.view.columnSchema.columns).map(column => column.id));
+  const query = tryCreateTabularQuery(input, model.limits)
+  if (!query.ok) return query
+  const schema = state?.acceptedViewState
+  const columns = new Set((schema === undefined || schema.kind === 'none' ? model.columns : schema.view.columnSchema.columns).map(column => column.id))
   for (const descriptor of [
     ...query.value.sort,
     ...query.value.groups,
@@ -251,28 +251,28 @@ export function canonicalizeTabularStateQuery(
       return fail('construction', 'invalid-query-descriptor', 'Query descriptor column must exist in the Tabular model.', {
         id: descriptor.id,
         columnID: descriptor.columnID,
-      });
+      })
     }
   }
-  return query;
+  return query
 }
 
 export function encodeTabularCellID(
   address: TabularCellAddress,
   limits: Pick<TabularLimits, 'maxIDCodeUnits'> = DEFAULT_TABULAR_LIMITS,
 ): TabularCellID {
-  return unwrap(tryEncodeTabularCellID(address, limits));
+  return unwrap(tryEncodeTabularCellID(address, limits))
 }
 
 function tryEncodeTabularCellID(
   address: TabularCellAddress,
   limits: Pick<TabularLimits, 'maxIDCodeUnits'> = DEFAULT_TABULAR_LIMITS,
 ): TabularResult<TabularCellID> {
-  const rowError = validateID(address?.rowID, 'rowID', limits);
-  if (rowError !== null) return { ok: false, error: rowError };
-  const columnError = validateID(address?.columnID, 'columnID', limits);
-  if (columnError !== null) return { ok: false, error: columnError };
-  return ok(`c1:${address.rowID.length}:${address.rowID}${address.columnID.length}:${address.columnID}`);
+  const rowError = validateID(address?.rowID, 'rowID', limits)
+  if (rowError !== null) return { ok: false, error: rowError }
+  const columnError = validateID(address?.columnID, 'columnID', limits)
+  if (columnError !== null) return { ok: false, error: columnError }
+  return ok(`c1:${address.rowID.length}:${address.rowID}${address.columnID.length}:${address.columnID}`)
 }
 
 export function tryDecodeTabularCellID(
@@ -280,94 +280,94 @@ export function tryDecodeTabularCellID(
   limits: Pick<TabularLimits, 'maxIDCodeUnits'> = DEFAULT_TABULAR_LIMITS,
 ): TabularResult<TabularCellAddress> {
   if (typeof cellID !== 'string' || !cellID.startsWith('c1:')) {
-    return fail('construction', 'invalid-cell-codec', 'Cell ID has an unsupported codec version.');
+    return fail('construction', 'invalid-cell-codec', 'Cell ID has an unsupported codec version.')
   }
-  const maxIDCodeUnits = limits.maxIDCodeUnits;
+  const maxIDCodeUnits = limits.maxIDCodeUnits
   if (Number.isSafeInteger(maxIDCodeUnits) && maxIDCodeUnits > 0) {
-    const payloadCodeUnits = cellID.length - 5 - (String(maxIDCodeUnits).length * 2);
+    const payloadCodeUnits = cellID.length - 5 - (String(maxIDCodeUnits).length * 2)
     if (payloadCodeUnits > 0 && Math.ceil(payloadCodeUnits / 2) > maxIDCodeUnits) {
-      return fail('construction', 'invalid-cell-codec', 'Cell ID exceeds the configured codec length.');
+      return fail('construction', 'invalid-cell-codec', 'Cell ID exceeds the configured codec length.')
     }
   }
-  const first = parseLength(cellID, 3);
-  if (first === null) return fail('construction', 'invalid-cell-codec', 'Cell ID row length is malformed.');
-  const rowStart = first.end;
-  const rowEnd = rowStart + first.length;
-  if (rowEnd > cellID.length) return fail('construction', 'invalid-cell-codec', 'Cell ID row length exceeds its payload.');
-  const second = parseLength(cellID, rowEnd);
-  if (second === null) return fail('construction', 'invalid-cell-codec', 'Cell ID column length is malformed.');
-  const columnStart = second.end;
-  const columnEnd = columnStart + second.length;
-  if (columnEnd !== cellID.length) return fail('construction', 'invalid-cell-codec', 'Cell ID contains trailing or missing data.');
-  const rowID = cellID.slice(rowStart, rowEnd);
-  const columnID = cellID.slice(columnStart, columnEnd);
-  const rowError = validateID(rowID, 'rowID', limits);
-  if (rowError !== null) return { ok: false, error: rowError };
-  const columnError = validateID(columnID, 'columnID', limits);
-  if (columnError !== null) return { ok: false, error: columnError };
-  return ok(Object.freeze({ rowID, columnID }));
+  const first = parseLength(cellID, 3)
+  if (first === null) return fail('construction', 'invalid-cell-codec', 'Cell ID row length is malformed.')
+  const rowStart = first.end
+  const rowEnd = rowStart + first.length
+  if (rowEnd > cellID.length) return fail('construction', 'invalid-cell-codec', 'Cell ID row length exceeds its payload.')
+  const second = parseLength(cellID, rowEnd)
+  if (second === null) return fail('construction', 'invalid-cell-codec', 'Cell ID column length is malformed.')
+  const columnStart = second.end
+  const columnEnd = columnStart + second.length
+  if (columnEnd !== cellID.length) return fail('construction', 'invalid-cell-codec', 'Cell ID contains trailing or missing data.')
+  const rowID = cellID.slice(rowStart, rowEnd)
+  const columnID = cellID.slice(columnStart, columnEnd)
+  const rowError = validateID(rowID, 'rowID', limits)
+  if (rowError !== null) return { ok: false, error: rowError }
+  const columnError = validateID(columnID, 'columnID', limits)
+  if (columnError !== null) return { ok: false, error: columnError }
+  return ok(Object.freeze({ rowID, columnID }))
 }
 
 function normalizeLimits(input: Partial<TabularLimits> | undefined): TabularResult<TabularLimits> {
-  let result: TabularLimits;
+  let result: TabularLimits
   try {
-    result = { ...DEFAULT_TABULAR_LIMITS, ...input };
+    result = { ...DEFAULT_TABULAR_LIMITS, ...input }
   } catch {
-    return fail('construction', 'invalid-limit', 'Tabular limits must be readable.');
+    return fail('construction', 'invalid-limit', 'Tabular limits must be readable.')
   }
   for (const [key, value] of Object.entries(result)) {
     if (!Number.isSafeInteger(value) || value <= 0) {
-      return fail('construction', 'invalid-limit', 'Every Tabular limit must be a positive safe integer.', { key, value });
+      return fail('construction', 'invalid-limit', 'Every Tabular limit must be a positive safe integer.', { key, value })
     }
   }
-  return ok(Object.freeze(result));
+  return ok(Object.freeze(result))
 }
 
 function normalizeColumns(
   columns: readonly TabularColumnDefinition[],
   limits: TabularLimits,
 ): TabularResult<readonly TabularColumnDefinition[]> {
-  const ids = new Set<string>();
-  const fallbackHeaderIDs = new Set<string>();
-  const result: TabularColumnDefinition[] = [];
+  const ids = new Set<string>()
+  const fallbackHeaderIDs = new Set<string>()
+  const result: TabularColumnDefinition[] = []
   for (const column of columns) {
     if (column === null || typeof column !== 'object') {
-      return fail('construction', 'invalid-column-definition', 'Every column must be an object.');
+      return fail('construction', 'invalid-column-definition', 'Every column must be an object.')
     }
     try {
-      const id = column.id;
-      const label = column.label;
-      const inputCapabilities = column.capabilities;
-      const initialVisible = column.initialVisible;
-      const initialPin = column.initialPin;
-      const headerNodeID = column.headerNodeID;
-      const idError = validateID(id, 'columnID', limits);
-      if (idError !== null) return { ok: false, error: idError };
-      if (ids.has(id)) return fail('construction', 'duplicate-identity', 'Column identities must be unique.', { id });
-      ids.add(id);
-      const fallbackHeaderID = headerNodeID ?? id;
-      const fallbackIDError = validateID(fallbackHeaderID, 'headerNodeID', limits);
-      if (fallbackIDError !== null) return { ok: false, error: fallbackIDError };
+      const id = column.id
+      const label = column.label
+      const inputCapabilities = column.capabilities
+      const initialVisible = column.initialVisible
+      const initialPin = column.initialPin
+      const headerNodeID = column.headerNodeID
+      const idError = validateID(id, 'columnID', limits)
+      if (idError !== null) return { ok: false, error: idError }
+      if (ids.has(id)) return fail('construction', 'duplicate-identity', 'Column identities must be unique.', { id })
+      ids.add(id)
+      const fallbackHeaderID = headerNodeID ?? id
+      const fallbackIDError = validateID(fallbackHeaderID, 'headerNodeID', limits)
+      if (fallbackIDError !== null) return { ok: false, error: fallbackIDError }
       if (fallbackHeaderIDs.has(fallbackHeaderID)) {
-        return fail('construction', 'duplicate-identity', 'Fallback header identities must be unique.', { id: fallbackHeaderID });
+        return fail('construction', 'duplicate-identity', 'Fallback header identities must be unique.', { id: fallbackHeaderID })
       }
-      fallbackHeaderIDs.add(fallbackHeaderID);
+      fallbackHeaderIDs.add(fallbackHeaderID)
       if (label !== undefined && typeof label !== 'string') {
-        return fail('construction', 'invalid-column-definition', 'Column label must be a string.', { id });
+        return fail('construction', 'invalid-column-definition', 'Column label must be a string.', { id })
       }
-      const capabilities = inputCapabilities ?? [];
-      const validCapabilities = new Set(['sort', 'filter', 'group', 'aggregate', 'pivot', 'edit']);
+      const capabilities = inputCapabilities ?? []
+      const validCapabilities = new Set(['sort', 'filter', 'group', 'aggregate', 'pivot', 'edit'])
       if (!Array.isArray(capabilities) || capabilities.some((value) => !validCapabilities.has(value))) {
-        return fail('construction', 'invalid-column-definition', 'Column capabilities are invalid.', { id });
+        return fail('construction', 'invalid-column-definition', 'Column capabilities are invalid.', { id })
       }
       if (new Set(capabilities).size !== capabilities.length) {
-        return fail('construction', 'duplicate-identity', 'Column capabilities must be unique.', { id });
+        return fail('construction', 'duplicate-identity', 'Column capabilities must be unique.', { id })
       }
       if (initialVisible !== undefined && typeof initialVisible !== 'boolean') {
-        return fail('construction', 'invalid-column-definition', 'initialVisible must be boolean.', { id });
+        return fail('construction', 'invalid-column-definition', 'initialVisible must be boolean.', { id })
       }
       if (initialPin !== undefined && !['start', 'center', 'end'].includes(initialPin)) {
-        return fail('construction', 'invalid-column-definition', 'initialPin must be a logical pin region.', { id });
+        return fail('construction', 'invalid-column-definition', 'initialPin must be a logical pin region.', { id })
       }
       result.push(Object.freeze({
         id,
@@ -376,12 +376,12 @@ function normalizeColumns(
         ...(initialVisible === undefined ? {} : { initialVisible }),
         ...(initialPin === undefined ? {} : { initialPin }),
         ...(headerNodeID === undefined ? {} : { headerNodeID }),
-      }));
+      }))
     } catch {
-      return fail('construction', 'invalid-column-definition', 'Column properties must be readable.');
+      return fail('construction', 'invalid-column-definition', 'Column properties must be readable.')
     }
   }
-  return ok(Object.freeze(result));
+  return ok(Object.freeze(result))
 }
 
 function normalizeHeaders(
@@ -389,62 +389,62 @@ function normalizeHeaders(
   columns: readonly TabularColumnDefinition[],
   limits: TabularLimits,
 ): TabularResult<readonly TabularHeaderNode[]> {
-  if (!Array.isArray(headers)) return fail('construction', 'invalid-header-node', 'Headers must be an array.');
-  const headerIDs = new Set<string>();
-  const columnIDs = new Set(columns.map((column) => column.id));
-  const leafColumns = new Set<string>();
+  if (!Array.isArray(headers)) return fail('construction', 'invalid-header-node', 'Headers must be an array.')
+  const headerIDs = new Set<string>()
+  const columnIDs = new Set(columns.map((column) => column.id))
+  const leafColumns = new Set<string>()
   const visit = (node: TabularHeaderNode, depth: number): TabularResult<TabularHeaderNode> => {
     if (depth > limits.maxGroupDepth) {
-      return fail('resource-rejection', 'group-depth-ceiling-exceeded', 'Header depth exceeds the configured ceiling.');
+      return fail('resource-rejection', 'group-depth-ceiling-exceeded', 'Header depth exceeds the configured ceiling.')
     }
     if (node === null || typeof node !== 'object' || Array.isArray(node)) {
-      return fail('construction', 'invalid-header-node', 'Every header node must be an object.');
+      return fail('construction', 'invalid-header-node', 'Every header node must be an object.')
     }
     try {
-      const id = node.id;
-      const kind = node.kind;
-      const label = node.label;
-      const idError = validateID(id, 'headerNodeID', limits);
-      if (idError !== null) return { ok: false, error: idError };
-      if (headerIDs.has(id)) return fail('construction', 'duplicate-identity', 'Header identities must be unique.', { id });
-      headerIDs.add(id);
+      const id = node.id
+      const kind = node.kind
+      const label = node.label
+      const idError = validateID(id, 'headerNodeID', limits)
+      if (idError !== null) return { ok: false, error: idError }
+      if (headerIDs.has(id)) return fail('construction', 'duplicate-identity', 'Header identities must be unique.', { id })
+      headerIDs.add(id)
       if (kind === 'column') {
-        const columnID = node.columnID;
+        const columnID = node.columnID
         if (!columnIDs.has(columnID) || leafColumns.has(columnID)) {
           return fail('construction', leafColumns.has(columnID) ? 'duplicate-identity' : 'invalid-header-node',
-            'Header leaves must reference one existing column exactly once.', { columnID });
+            'Header leaves must reference one existing column exactly once.', { columnID })
         }
-        leafColumns.add(columnID);
-        return ok(Object.freeze({ kind, id, columnID, ...(label === undefined ? {} : { label }) }));
+        leafColumns.add(columnID)
+        return ok(Object.freeze({ kind, id, columnID, ...(label === undefined ? {} : { label }) }))
       }
-      const inputChildren = kind === 'group' ? node.children : null;
+      const inputChildren = kind === 'group' ? node.children : null
       if (kind !== 'group' || !Array.isArray(inputChildren) || inputChildren.length === 0) {
-        return fail('construction', 'invalid-header-node', 'Header groups require at least one child.');
+        return fail('construction', 'invalid-header-node', 'Header groups require at least one child.')
       }
-      const children: TabularHeaderNode[] = [];
+      const children: TabularHeaderNode[] = []
       for (const child of inputChildren) {
-        const childResult = visit(child, depth + 1);
-        if (!childResult.ok) return childResult;
-        children.push(childResult.value);
+        const childResult = visit(child, depth + 1)
+        if (!childResult.ok) return childResult
+        children.push(childResult.value)
       }
-      return ok(Object.freeze({ kind, id, ...(label === undefined ? {} : { label }), children: Object.freeze(children) }));
+      return ok(Object.freeze({ kind, id, ...(label === undefined ? {} : { label }), children: Object.freeze(children) }))
     } catch {
-      return fail('construction', 'invalid-header-node', 'Header properties must be readable.');
+      return fail('construction', 'invalid-header-node', 'Header properties must be readable.')
     }
-  };
-  const result: TabularHeaderNode[] = [];
+  }
+  const result: TabularHeaderNode[] = []
   for (const header of headers) {
-    const normalized = visit(header, 1);
-    if (!normalized.ok) return normalized;
-    result.push(normalized.value);
+    const normalized = visit(header, 1)
+    if (!normalized.ok) return normalized
+    result.push(normalized.value)
   }
   if (headers.length > 0 && leafColumns.size !== columns.length) {
     return fail('construction', 'invalid-header-node', 'Explicit headers must reference every model column exactly once.', {
       expectedLeafCount: columns.length,
       actualLeafCount: leafColumns.size,
-    });
+    })
   }
-  return ok(Object.freeze(result));
+  return ok(Object.freeze(result))
 }
 
 function normalizeControlled(
@@ -457,72 +457,72 @@ function normalizeControlled(
     columnState: controlled?.columnState ?? false,
     accessState: controlled?.accessState ?? false,
     expansion: controlled?.expansion ?? false,
-  };
+  }
   for (const key of CONTROLLED_KEYS) {
     if (typeof result[key] !== 'boolean') {
-      return fail('construction', 'invalid-controlled-shape', 'Controlled ownership flags must be boolean.', { key });
+      return fail('construction', 'invalid-controlled-shape', 'Controlled ownership flags must be boolean.', { key })
     }
     if (result[key] && values?.[key] === undefined) {
-      return fail('construction', 'controlled-value-required', `Controlled ${key} requires an initial value.`, { key });
+      return fail('construction', 'controlled-value-required', `Controlled ${key} requires an initial value.`, { key })
     }
   }
-  return ok(Object.freeze(result));
+  return ok(Object.freeze(result))
 }
 
 function validateSlices(
   model: TabularModel,
   values: TabularControlledValues,
 ): TabularResult<Required<TabularControlledValues>> {
-  const query = values.query;
-  const rowSelection = values.rowSelection;
-  const columnState = values.columnState;
-  const accessState = values.accessState;
-  const expansion = values.expansion;
+  const query = values.query
+  const rowSelection = values.rowSelection
+  const columnState = values.columnState
+  const accessState = values.accessState
+  const expansion = values.expansion
   if (query === undefined || rowSelection === undefined || columnState === undefined || accessState === undefined || expansion === undefined) {
-    return fail('construction', 'invalid-controlled-shape', 'Every Tabular state slice must be present.');
+    return fail('construction', 'invalid-controlled-shape', 'Every Tabular state slice must be present.')
   }
-  const canonicalQuery = canonicalizeTabularStateQuery(model, query);
-  if (!canonicalQuery.ok) return canonicalQuery;
-  const canonicalSelection = canonicalizeRowSelection(rowSelection, model.limits);
-  if (!canonicalSelection.ok) return canonicalSelection;
-  const columnResult = canonicalizeTabularColumnState(columnState, model.columns, model.headers);
-  if (!columnResult.ok) return columnResult;
-  const canonicalAccess = canonicalizeTabularAccessState(accessState);
-  if (!canonicalAccess.ok) return canonicalAccess;
-  const canonicalExpansion = canonicalizeTabularExpansion(expansion, model.limits);
-  if (!canonicalExpansion.ok) return canonicalExpansion;
+  const canonicalQuery = canonicalizeTabularStateQuery(model, query)
+  if (!canonicalQuery.ok) return canonicalQuery
+  const canonicalSelection = canonicalizeRowSelection(rowSelection, model.limits)
+  if (!canonicalSelection.ok) return canonicalSelection
+  const columnResult = canonicalizeTabularColumnState(columnState, model.columns, model.headers)
+  if (!columnResult.ok) return columnResult
+  const canonicalAccess = canonicalizeTabularAccessState(accessState)
+  if (!canonicalAccess.ok) return canonicalAccess
+  const canonicalExpansion = canonicalizeTabularExpansion(expansion, model.limits)
+  if (!canonicalExpansion.ok) return canonicalExpansion
   return ok(Object.freeze({
     query: canonicalQuery.value,
     rowSelection: canonicalSelection.value,
     columnState: columnResult.value,
     accessState: canonicalAccess.value,
     expansion: canonicalExpansion.value,
-  }));
+  }))
 }
 
 function controlledSubset(model: TabularModel, state: TabularState): TabularControlledValues {
   const result: {
-    query?: TabularQuery;
-    rowSelection?: TabularRowSelection;
-    columnState?: TabularColumnState;
-    accessState?: TabularAccessState;
-    expansion?: readonly string[];
-  } = {};
-  for (const key of CONTROLLED_KEYS) if (model.controlled[key]) result[key] = state[key] as never;
-  return result;
+    query?: TabularQuery
+    rowSelection?: TabularRowSelection
+    columnState?: TabularColumnState
+    accessState?: TabularAccessState
+    expansion?: readonly string[]
+  } = {}
+  for (const key of CONTROLLED_KEYS) if (model.controlled[key]) result[key] = state[key] as never
+  return result
 }
 
 function ceiling<T>(code: Parameters<typeof fail<T>>[1], actual: number, limit: number): TabularResult<T> {
-  return fail('resource-rejection', code, 'Tabular state exceeds its configured ceiling.', { actual, ceiling: limit });
+  return fail('resource-rejection', code, 'Tabular state exceeds its configured ceiling.', { actual, ceiling: limit })
 }
 
 function parseLength(input: string, start: number): { readonly length: number; readonly end: number } | null {
-  const separator = input.indexOf(':', start);
-  if (separator === -1) return null;
-  const digits = input.slice(start, separator);
-  if (!/^(?:0|[1-9]\d*)$/u.test(digits)) return null;
-  const length = Number(digits);
-  return Number.isSafeInteger(length) ? { length, end: separator + 1 } : null;
+  const separator = input.indexOf(':', start)
+  if (separator === -1) return null
+  const digits = input.slice(start, separator)
+  if (!/^(?:0|[1-9]\d*)$/u.test(digits)) return null
+  const length = Number(digits)
+  return Number.isSafeInteger(length) ? { length, end: separator + 1 } : null
 }
 
 export type {
@@ -561,4 +561,4 @@ export type {
   TabularUpdate,
   TabularWireValue,
   TabularWireCells,
-} from '../tabular.contracts.js';
+} from '../tabular.contracts.js'

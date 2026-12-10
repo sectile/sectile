@@ -5,30 +5,30 @@ import {
   tryCreateCollectionWindowState,
   type CollectionWindowDirection,
   type CollectionWindowState,
-} from './collection-window.js';
-import { createCursorState, type CursorState } from './internal/state/cursor.state.js';
-import { createMachineUpdate } from './internal/kernel/machine.js';
-import { fail, ok } from './internal/kernel/foundation.js';
-import { unwrap } from './result.js';
-import type { Sequence } from './structures/sequence.js';
-import type { Result, StableID } from './shared.js';
+} from './collection-window.js'
+import { createCursorState, type CursorState } from './internal/state/cursor.state.js'
+import { createMachineUpdate } from './internal/kernel/machine.js'
+import { fail, ok } from './internal/kernel/foundation.js'
+import { unwrap } from './result.js'
+import type { Sequence } from './structures/sequence.js'
+import type { Result, StableID } from './shared.js'
 
-export type FeedDirection = CollectionWindowDirection;
+export type FeedDirection = CollectionWindowDirection
 
 export interface FeedWindowMetadata {
-  readonly requestGeneration?: number;
-  readonly start?: number;
-  readonly total?: number | null;
+  readonly requestGeneration?: number
+  readonly start?: number
+  readonly total?: number | null
 }
 
 export interface FeedState<ID extends StableID = StableID> {
-  readonly cursor: CursorState<ID>;
-  readonly revision: number;
-  readonly requestGeneration: number;
-  readonly start: number;
-  readonly size: number;
-  readonly total: number | null;
-  readonly pending: FeedDirection | null;
+  readonly cursor: CursorState<ID>
+  readonly revision: number
+  readonly requestGeneration: number
+  readonly start: number
+  readonly size: number
+  readonly total: number | null
+  readonly pending: FeedDirection | null
 }
 
 export type FeedEvent<ID extends StableID = StableID> =
@@ -37,29 +37,29 @@ export type FeedEvent<ID extends StableID = StableID> =
   | 'request-before'
   | 'request-after'
   | 'clear-request'
-  | { readonly type: 'focus'; readonly id: ID };
+  | { readonly type: 'focus'; readonly id: ID }
 
 export type FeedCommand<ID extends StableID = StableID> =
   | { readonly type: 'focus'; readonly id: ID }
   | {
-      readonly type: 'request-window';
-      readonly direction: FeedDirection;
-      readonly anchor: ID | null;
-      readonly revision: number;
-      readonly requestGeneration: number;
-    };
+      readonly type: 'request-window'
+      readonly direction: FeedDirection
+      readonly anchor: ID | null
+      readonly revision: number
+      readonly requestGeneration: number
+    }
 
 export interface FeedUpdate<ID extends StableID = StableID> {
-  readonly state: FeedState<ID>;
-  readonly commands: readonly FeedCommand<ID>[];
+  readonly state: FeedState<ID>
+  readonly commands: readonly FeedCommand<ID>[]
 }
 
 export interface FeedWindowReplacement<ID extends StableID = StableID> {
-  readonly revision: number;
-  readonly requestGeneration?: number;
-  readonly start?: number;
-  readonly total?: number | null;
-  readonly current?: ID | null;
+  readonly revision: number
+  readonly requestGeneration?: number
+  readonly start?: number
+  readonly total?: number | null
+  readonly current?: ID | null
 }
 
 export function createFeedState<ID extends StableID>(
@@ -69,7 +69,7 @@ export function createFeedState<ID extends StableID>(
   pending: FeedDirection | null = null,
   metadata: FeedWindowMetadata = {},
 ): FeedState<ID> {
-  return unwrap(tryCreateFeedState(items, current, revision, pending, metadata));
+  return unwrap(tryCreateFeedState(items, current, revision, pending, metadata))
 }
 
 export function tryCreateFeedState<ID extends StableID>(
@@ -80,9 +80,9 @@ export function tryCreateFeedState<ID extends StableID>(
   metadata: FeedWindowMetadata = {},
 ): Result<FeedState<ID>> {
   if (current !== null && !items.contains(current)) {
-    return fail('construction', 'feed-cursor-outside-window', 'Feed cursor must identify an item in the current window.');
+    return fail('construction', 'feed-cursor-outside-window', 'Feed cursor must identify an item in the current window.')
   }
-  const requestGeneration = metadata.requestGeneration ?? (pending === null ? 0 : 1);
+  const requestGeneration = metadata.requestGeneration ?? (pending === null ? 0 : 1)
   const collectionWindow = tryCreateCollectionWindowState<ID>({
     revision,
     requestGeneration,
@@ -95,9 +95,9 @@ export function tryCreateFeedState<ID extends StableID>(
       anchor: current,
       revision,
     },
-  });
-  if (!collectionWindow.ok) return collectionWindow;
-  return ok(fromWindow(createCursorState(current), collectionWindow.value));
+  })
+  if (!collectionWindow.ok) return collectionWindow
+  return ok(fromWindow(createCursorState(current), collectionWindow.value))
 }
 
 export function applyFeedEvent<ID extends StableID>(
@@ -111,15 +111,15 @@ export function applyFeedEvent<ID extends StableID>(
     state.revision,
     state.pending,
     { requestGeneration: state.requestGeneration, start: state.start, total: state.total },
-  );
-  if (!valid.ok) return transitionFailure(valid);
+  )
+  if (!valid.ok) return transitionFailure(valid)
   if (state.size !== items.size) {
     return fail(
       'transition-rejection',
       'feed-window-size-mismatch',
       'Feed state size must match the current item window.',
       { stateSize: state.size, itemSize: items.size },
-    );
+    )
   }
 
   if (event === 'clear-request' || event === 'request-before' || event === 'request-after') {
@@ -129,36 +129,36 @@ export function applyFeedEvent<ID extends StableID>(
           type: 'request-window',
           direction: event === 'request-before' ? 'before' : 'after',
           anchor: state.cursor.current,
-        });
-    if (!updated.ok) return updated;
+        })
+    if (!updated.ok) return updated
     const commands: FeedCommand<ID>[] = updated.value.commands.map(({ request }) => ({
       type: 'request-window',
       direction: request.direction,
       anchor: request.anchor,
       revision: request.revision,
       requestGeneration: request.generation,
-    }));
-    return createMachineUpdate(fromWindow(state.cursor, updated.value.state), commands);
+    }))
+    return createMachineUpdate(fromWindow(state.cursor, updated.value.state), commands)
   }
 
-  let id: ID | null;
+  let id: ID | null
   if (typeof event === 'object') {
     if (!items.contains(event.id)) {
-      return fail('transition-rejection', 'feed-target-unavailable', 'Direct feed focus requires an item in the current window.');
+      return fail('transition-rejection', 'feed-target-unavailable', 'Direct feed focus requires an item in the current window.')
     }
-    id = event.id;
+    id = event.id
   } else if (state.cursor.current === null) {
-    id = items.at(event === 'next' ? 0 : items.size - 1);
+    id = items.at(event === 'next' ? 0 : items.size - 1)
   } else {
-    const moved = items.move(state.cursor.current, event === 'next' ? 1 : -1, 'stop');
-    id = moved.kind === 'found' ? moved.id : state.cursor.current;
+    const moved = items.move(state.cursor.current, event === 'next' ? 1 : -1, 'stop')
+    id = moved.kind === 'found' ? moved.id : state.cursor.current
   }
   return id === null || id === state.cursor.current
     ? createMachineUpdate(state)
     : createMachineUpdate(
         Object.freeze({ ...state, cursor: createCursorState(id) }),
         [{ type: 'focus', id }],
-      );
+      )
 }
 
 export function synchronizeFeedWindow<ID extends StableID>(
@@ -174,15 +174,15 @@ export function synchronizeFeedWindow<ID extends StableID>(
     start: replacement.start ?? state.start,
     size: items.size,
     total: replacement.total === undefined ? state.total : replacement.total,
-  });
-  if (!synchronized.ok) return synchronized;
+  })
+  if (!synchronized.ok) return synchronized
   const current = replacement.current === undefined
     ? state.cursor.current ?? items.at(0)
-    : replacement.current;
+    : replacement.current
   if (current !== null && !items.contains(current)) {
-    return fail('transition-rejection', 'feed-cursor-outside-window', 'Replacement cursor must identify an item in the new feed window.');
+    return fail('transition-rejection', 'feed-cursor-outside-window', 'Replacement cursor must identify an item in the new feed window.')
   }
-  return ok(fromWindow(createCursorState(current), synchronized.value));
+  return ok(fromWindow(createCursorState(current), synchronized.value))
 }
 
 function toWindow<ID extends StableID>(
@@ -200,7 +200,7 @@ function toWindow<ID extends StableID>(
       anchor: state.cursor.current,
       revision: state.revision,
     },
-  });
+  })
 }
 
 function fromWindow<ID extends StableID>(
@@ -215,10 +215,10 @@ function fromWindow<ID extends StableID>(
     size: collectionWindow.size,
     total: collectionWindow.total,
     pending: collectionWindow.pending?.direction ?? null,
-  });
+  })
 }
 
 function transitionFailure<T>(result: Result<T>): Result<never> {
-  if (result.ok) throw new Error('Expected a failed result.');
-  return fail('transition-rejection', result.error.code, result.error.message, result.error.details);
+  if (result.ok) throw new Error('Expected a failed result.')
+  return fail('transition-rejection', result.error.code, result.error.message, result.error.details)
 }

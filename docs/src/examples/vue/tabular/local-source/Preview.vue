@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from '@sectile/vue/data-table';
-import { resolveMembers } from './example.js';
+import { createDataTableComponents, useDataTable } from '@sectile/vue/data-table'
+import { resolveMembers } from './example.js'
 
-const table = useDataTable({ source: resolveMembers });
-const Members = createDataTableComponents(table);
+const table = useDataTable({ source: resolveMembers })
+const Members = createDataTableComponents(table)
 </script>
 
 <template>

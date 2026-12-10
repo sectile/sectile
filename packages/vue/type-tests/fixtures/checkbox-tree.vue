@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue';
-import { CheckboxTreeRoot, CheckboxTreeItem } from '@sectile/vue/checkbox-tree';
-const nodes = [{ id: 'root', parentID: null }, { id: 'leaf', parentID: 'root' }] as const;
-const value = shallowRef<readonly ('root' | 'leaf')[]>(['leaf']);
-const count = (ids: readonly ('root' | 'leaf')[]): number => ids.length;
+import { shallowRef } from 'vue'
+import { CheckboxTreeRoot, CheckboxTreeItem } from '@sectile/vue/checkbox-tree'
+const nodes = [{ id: 'root', parentID: null }, { id: 'leaf', parentID: 'root' }] as const
+const value = shallowRef<readonly ('root' | 'leaf')[]>(['leaf'])
+const count = (ids: readonly ('root' | 'leaf')[]): number => ids.length
 </script>
 <template>
   <CheckboxTreeRoot :nodes="nodes" v-model="value">

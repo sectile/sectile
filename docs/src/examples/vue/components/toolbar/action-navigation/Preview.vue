@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { ToolbarItem, ToolbarRoot } from '@sectile/vue/toolbar';
-const actions = ['Archive', 'Forward', 'Print'];
-const lastAction = ref('none');
+import { ref } from 'vue'
+import { ToolbarItem, ToolbarRoot } from '@sectile/vue/toolbar'
+const actions = ['Archive', 'Forward', 'Print']
+const lastAction = ref('none')
 </script>
 
 <template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { SelectRoot } from '@sectile/vue/select';
-import { TagsInputRoot } from '@sectile/vue/tags-input';
-import { SpinButtonRoot } from '@sectile/vue/spin-button';
+import { SelectRoot } from '@sectile/vue/select'
+import { TagsInputRoot } from '@sectile/vue/tags-input'
+import { SpinButtonRoot } from '@sectile/vue/spin-button'
 </script>
 
 <template>

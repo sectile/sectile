@@ -1,64 +1,64 @@
 <script setup lang="ts">
-import { onMounted, onScopeDispose, shallowRef, watch } from 'vue';
-import { Primitive } from '@sectile/vue/primitive';
-import DocsLink from './DocsLink.vue';
-import { connectOutline, outlineRailOffset, outlineRailPath, type OutlineEntry, type OutlineWindow } from '../page-outline.js';
-const props = defineProps<{ content: HTMLElement | null }>();
-const entries = shallowRef<OutlineEntry[]>([]);
-const visible = shallowRef({ first: -1, last: -1 });
-const list = shallowRef<HTMLElement | null>(null);
-const rail = shallowRef<SVGElement | null>(null);
-const geometry = shallowRef({ path: '', height: 0, width: 0 });
-let boundaries: number[] = [];
-let viewport: OutlineWindow = { start: 0, end: 0, first: -1, last: -1 };
-let stop: (() => void) | undefined;
+import { onMounted, onScopeDispose, shallowRef, watch } from 'vue'
+import { Primitive } from '@sectile/vue/primitive'
+import DocsLink from './DocsLink.vue'
+import { connectOutline, outlineRailOffset, outlineRailPath, type OutlineEntry, type OutlineWindow } from '../page-outline.js'
+const props = defineProps<{ content: HTMLElement | null }>()
+const entries = shallowRef<OutlineEntry[]>([])
+const visible = shallowRef({ first: -1, last: -1 })
+const list = shallowRef<HTMLElement | null>(null)
+const rail = shallowRef<SVGElement | null>(null)
+const geometry = shallowRef({ path: '', height: 0, width: 0 })
+let boundaries: number[] = []
+let viewport: OutlineWindow = { start: 0, end: 0, first: -1, last: -1 }
+let stop: (() => void) | undefined
 function paint() {
-  const top = outlineRailOffset(boundaries, viewport.start);
-  const bottom = outlineRailOffset(boundaries, viewport.end);
-  rail.value?.style?.setProperty('--docs-toc-start', `${top}px`);
-  rail.value?.style?.setProperty('--docs-toc-end', `${Math.max(0, geometry.value.height - bottom)}px`);
+  const top = outlineRailOffset(boundaries, viewport.start)
+  const bottom = outlineRailOffset(boundaries, viewport.end)
+  rail.value?.style?.setProperty('--docs-toc-start', `${top}px`)
+  rail.value?.style?.setProperty('--docs-toc-end', `${Math.max(0, geometry.value.height - bottom)}px`)
 }
 function measureRail() {
-  const element = list.value;
-  if (!element?.getBoundingClientRect) return;
-  const origin = element.getBoundingClientRect().top;
-  const rows = Array.from(element.children);
-  boundaries = rows.map(row => row.getBoundingClientRect().top - origin);
-  boundaries.push(rows.length ? rows[rows.length - 1]!.getBoundingClientRect().bottom - origin : 0);
-  const indent = Number.parseFloat(element.ownerDocument.defaultView!.getComputedStyle(element).getPropertyValue('--docs-toc-indent'));
-  geometry.value = { path: outlineRailPath(entries.value, boundaries, indent), height: boundaries.at(-1) ?? 0, width: indent + 2 };
-  paint();
+  const element = list.value
+  if (!element?.getBoundingClientRect) return
+  const origin = element.getBoundingClientRect().top
+  const rows = Array.from(element.children)
+  boundaries = rows.map(row => row.getBoundingClientRect().top - origin)
+  boundaries.push(rows.length ? rows[rows.length - 1]!.getBoundingClientRect().bottom - origin : 0)
+  const indent = Number.parseFloat(element.ownerDocument.defaultView!.getComputedStyle(element).getPropertyValue('--docs-toc-indent'))
+  geometry.value = { path: outlineRailPath(entries.value, boundaries, indent), height: boundaries.at(-1) ?? 0, width: indent + 2 }
+  paint()
 }
 onMounted(() => {
   stop = watch(() => props.content, (content, _, cleanup) => {
-    entries.value = [];
-    visible.value = { first: -1, last: -1 };
-    viewport = { start: 0, end: 0, first: -1, last: -1 };
-    boundaries = [];
-    geometry.value = { path: '', height: 0, width: 0 };
-    if (content) cleanup(connectOutline(content, value => { entries.value = value; }, value => {
-      viewport = value;
-      if (value.first !== visible.value.first || value.last !== visible.value.last) visible.value = { first: value.first, last: value.last };
-      paint();
-    }));
-  }, { immediate: true, flush: 'post' });
+    entries.value = []
+    visible.value = { first: -1, last: -1 }
+    viewport = { start: 0, end: 0, first: -1, last: -1 }
+    boundaries = []
+    geometry.value = { path: '', height: 0, width: 0 }
+    if (content) cleanup(connectOutline(content, value => { entries.value = value }, value => {
+      viewport = value
+      if (value.first !== visible.value.first || value.last !== visible.value.last) visible.value = { first: value.first, last: value.last }
+      paint()
+    }))
+  }, { immediate: true, flush: 'post' })
   watch([list, entries], ([element], _, cleanup) => {
-    if (!element?.getBoundingClientRect) return;
-    const view = element.ownerDocument.defaultView;
-    let disposed = false;
-    let frame: number | undefined;
+    if (!element?.getBoundingClientRect) return
+    const view = element.ownerDocument.defaultView
+    let disposed = false
+    let frame: number | undefined
     const schedule = () => {
-      if (!disposed && frame === undefined) frame = view!.requestAnimationFrame(() => { frame = undefined; if (!disposed) measureRail(); });
-    };
-    const observer = view?.ResizeObserver ? new view.ResizeObserver(schedule) : undefined;
-    observer?.observe(element);
-    for (const row of element.children) observer?.observe(row);
-    measureRail();
-    cleanup(() => { disposed = true; observer?.disconnect(); if (frame !== undefined) view!.cancelAnimationFrame(frame); });
-  }, { immediate: true, flush: 'post' });
-  watch(rail, paint, { flush: 'post' });
-});
-onScopeDispose(() => stop?.());
+      if (!disposed && frame === undefined) frame = view!.requestAnimationFrame(() => { frame = undefined; if (!disposed) measureRail() })
+    }
+    const observer = view?.ResizeObserver ? new view.ResizeObserver(schedule) : undefined
+    observer?.observe(element)
+    for (const row of element.children) observer?.observe(row)
+    measureRail()
+    cleanup(() => { disposed = true; observer?.disconnect(); if (frame !== undefined) view!.cancelAnimationFrame(frame) })
+  }, { immediate: true, flush: 'post' })
+  watch(rail, paint, { flush: 'post' })
+})
+onScopeDispose(() => stop?.())
 </script>
 
 <template>

@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue';
-import { Primitive, type PrimitiveAs } from '@sectile/vue/primitive';
+import { shallowRef } from 'vue'
+import { Primitive, type PrimitiveAs } from '@sectile/vue/primitive'
 
 withDefaults(defineProps<{
-  as?: PrimitiveAs;
-  asChild?: boolean;
-  variant?: 'primary' | 'secondary' | 'quiet';
-}>(), { variant: 'secondary', as: 'button', asChild: false });
+  as?: PrimitiveAs
+  asChild?: boolean
+  variant?: 'primary' | 'secondary' | 'quiet'
+}>(), { variant: 'secondary', as: 'button', asChild: false })
 
-const element = shallowRef<HTMLElement | null>(null);
-function setElement(value: unknown): void { element.value = value as HTMLElement | null; }
-defineExpose({ element, focus: (options?: FocusOptions) => element.value?.focus(options) });
+const element = shallowRef<HTMLElement | null>(null)
+function setElement(value: unknown): void { element.value = value as HTMLElement | null }
+defineExpose({ element, focus: (options?: FocusOptions) => element.value?.focus(options) })
 </script>
 
 <template>

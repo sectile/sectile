@@ -1,5 +1,5 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ title: string; description: string; level?: 1 | 2; headingId?: string | undefined }>(), { level: 1 });
+withDefaults(defineProps<{ title: string; description: string; level?: 1 | 2; headingId?: string | undefined }>(), { level: 1 })
 </script>
 
 <template>

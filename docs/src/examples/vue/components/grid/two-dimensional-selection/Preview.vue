@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { GridCell, GridRoot, GridRow } from '@sectile/vue/grid';
+import { ref } from 'vue'
+import { GridCell, GridRoot, GridRow } from '@sectile/vue/grid'
 const rows = [
   ['A1', 'A2', 'A3'],
   ['B1', 'B2', 'B3'],
-];
-const selected = ref<string | null>('A1');
+]
+const selected = ref<string | null>('A1')
 const labels: Record<string, string> = {
   A1: '09:00',
   A2: '10:00',
@@ -13,7 +13,7 @@ const labels: Record<string, string> = {
   B1: '13:00',
   B2: '14:00',
   B3: '15:00',
-};
+}
 </script>
 
 <template>

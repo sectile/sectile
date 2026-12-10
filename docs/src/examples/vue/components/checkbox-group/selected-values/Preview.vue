@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   CheckboxGroupIndicator,
   CheckboxGroupItem,
   CheckboxGroupRoot,
-} from '@sectile/vue/checkbox-group';
-const channels = ['Email', 'SMS', 'Push'];
-const selected = ref<readonly string[]>(['Email']);
+} from '@sectile/vue/checkbox-group'
+const channels = ['Email', 'SMS', 'Push']
+const selected = ref<readonly string[]>(['Email'])
 </script>
 
 <template>

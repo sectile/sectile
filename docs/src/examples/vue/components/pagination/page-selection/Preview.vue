@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   PaginationItem,
   PaginationNext,
   PaginationPrevious,
   PaginationRoot,
-} from '@sectile/vue/pagination';
-const page = ref(1);
-const pageSize = ref(10);
+} from '@sectile/vue/pagination'
+const page = ref(1)
+const pageSize = ref(10)
 </script>
 
 <template>

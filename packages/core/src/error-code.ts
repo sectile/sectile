@@ -424,4 +424,4 @@ export type CoreErrorCode =
   | 'unsupported-json-data-key'
   | 'unsupported-number-field-event'
   | 'unsupported-terminal-key'
-  | 'unsupported-terminal-text-input';
+  | 'unsupported-terminal-text-input'

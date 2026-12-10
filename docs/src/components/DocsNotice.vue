@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Primitive } from '@sectile/vue/primitive';
-withDefaults(defineProps<{ live?: boolean; tone?: 'neutral' | 'error' }>(), { live: false, tone: 'neutral' });
+import { Primitive } from '@sectile/vue/primitive'
+withDefaults(defineProps<{ live?: boolean; tone?: 'neutral' | 'error' }>(), { live: false, tone: 'neutral' })
 </script>
 
 <template>

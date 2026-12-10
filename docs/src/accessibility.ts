@@ -1,27 +1,27 @@
 export interface AccessibilityReference {
-  readonly keyboard: readonly (readonly [keys: string, action: string])[];
-  readonly semantics: readonly string[];
-  readonly focus: string;
-  readonly authoring: readonly string[];
+  readonly keyboard: readonly (readonly [keys: string, action: string])[]
+  readonly semantics: readonly string[]
+  readonly focus: string
+  readonly authoring: readonly string[]
 }
 
-const nativeButtons = [['Tab / Shift+Tab', 'Move between enabled controls.'], ['Enter / Space on buttons', 'Activate the focused native button.']] as const;
+const nativeButtons = [['Tab / Shift+Tab', 'Move between enabled controls.'], ['Enter / Space on buttons', 'Activate the focused native button.']] as const
 const linearNavigation = [
   ['Arrow Left / Arrow Right', 'Move in a horizontal group. Previous and next reverse in RTL.'],
   ['Arrow Up / Arrow Down', 'Move in a vertical group.'],
   ['Home / End', 'Move to the first or last eligible item.'],
-] as const;
-const tabKeys = [...linearNavigation, ['Enter / Space', 'Activate the focused tab. In automatic activation mode, movement also selects the tab.']] as const;
-const choiceKeys = [...linearNavigation, ['Space', 'Toggle the current option according to the selection mode.'], ['Enter', 'Select and activate the current option; activationMode="toggle" instead toggles it.'], ['Escape', 'Clear selection when clearOnEscape is enabled.']] as const;
-const rangeKeys = [['Arrow Right / Arrow Up', 'Increase by one step.'], ['Arrow Left / Arrow Down', 'Decrease by one step.'], ['Home / End', 'Set the minimum or maximum permitted value.']] as const;
-const gridKeys = [['Arrow keys', 'Move between eligible cells.'], ['Space', 'Select the current cell.'], ['Enter / F2', 'Start editing when a cell editor is available.'], ['Enter', 'Commit while editing.'], ['Escape', 'Cancel while editing.']] as const;
-const cascadeKeys = [['Arrow Up / Arrow Down', 'Move within the current column.'], ['Arrow Right', 'Open a branch and move into its child column.'], ['Arrow Left', 'Return to the parent column.'], ['Home / End', 'Move to the first or last eligible item in the column.'], ['Enter / Space', 'Open a branch or commit a leaf.']] as const;
-const menuKeys = [['Arrow Up / Arrow Down', 'Move at the current menu level.'], ['Arrow Right / Arrow Left', 'Open a submenu or return to its parent; directions reverse in RTL.'], ['Home / End', 'Move to the first or last eligible item at this level.'], ['Enter / Space', 'Invoke a leaf or open its submenu.'], ['Escape', 'Close the current level and return to its owner.'], ['Printable characters', 'Find an eligible item by its text value.']] as const;
-const menuAuthoring = ['Name the root and each item. Supply textValue for typeahead when visible content is not plain text.', 'Use menu items for actions. Ordinary page links generally belong in native navigation, not an application menu.'];
-const modalFocus = 'With the default autoFocus, trapFocus and restoreFocus settings, opening moves focus inside, Tab stays in the modal, and closing restores the opening control. Changing these policies makes your application responsible for a replacement focus path.';
-const popupAuthoring = ['Render Title and Description parts, or supply a label for the title. Keep every generated name and description reference connected to an existing element.', 'Provide a visible close or cancel button. Choose initialFocus deliberately for long content or destructive actions; keep the return target mounted.'];
-const inputAuthoring = ['Give the visible input a persistent label; a placeholder is not its name.', 'Connect help and validation text with aria-describedby. Explain invalid input in text rather than only changing its color.'];
-const roving = 'Tab enters the current eligible item; arrow movement changes DOM focus inside the group. Tab then leaves the group. Disabled items are skipped.';
+] as const
+const tabKeys = [...linearNavigation, ['Enter / Space', 'Activate the focused tab. In automatic activation mode, movement also selects the tab.']] as const
+const choiceKeys = [...linearNavigation, ['Space', 'Toggle the current option according to the selection mode.'], ['Enter', 'Select and activate the current option; activationMode="toggle" instead toggles it.'], ['Escape', 'Clear selection when clearOnEscape is enabled.']] as const
+const rangeKeys = [['Arrow Right / Arrow Up', 'Increase by one step.'], ['Arrow Left / Arrow Down', 'Decrease by one step.'], ['Home / End', 'Set the minimum or maximum permitted value.']] as const
+const gridKeys = [['Arrow keys', 'Move between eligible cells.'], ['Space', 'Select the current cell.'], ['Enter / F2', 'Start editing when a cell editor is available.'], ['Enter', 'Commit while editing.'], ['Escape', 'Cancel while editing.']] as const
+const cascadeKeys = [['Arrow Up / Arrow Down', 'Move within the current column.'], ['Arrow Right', 'Open a branch and move into its child column.'], ['Arrow Left', 'Return to the parent column.'], ['Home / End', 'Move to the first or last eligible item in the column.'], ['Enter / Space', 'Open a branch or commit a leaf.']] as const
+const menuKeys = [['Arrow Up / Arrow Down', 'Move at the current menu level.'], ['Arrow Right / Arrow Left', 'Open a submenu or return to its parent; directions reverse in RTL.'], ['Home / End', 'Move to the first or last eligible item at this level.'], ['Enter / Space', 'Invoke a leaf or open its submenu.'], ['Escape', 'Close the current level and return to its owner.'], ['Printable characters', 'Find an eligible item by its text value.']] as const
+const menuAuthoring = ['Name the root and each item. Supply textValue for typeahead when visible content is not plain text.', 'Use menu items for actions. Ordinary page links generally belong in native navigation, not an application menu.']
+const modalFocus = 'With the default autoFocus, trapFocus and restoreFocus settings, opening moves focus inside, Tab stays in the modal, and closing restores the opening control. Changing these policies makes your application responsible for a replacement focus path.'
+const popupAuthoring = ['Render Title and Description parts, or supply a label for the title. Keep every generated name and description reference connected to an existing element.', 'Provide a visible close or cancel button. Choose initialFocus deliberately for long content or destructive actions; keep the return target mounted.']
+const inputAuthoring = ['Give the visible input a persistent label; a placeholder is not its name.', 'Connect help and validation text with aria-describedby. Explain invalid input in text rather than only changing its color.']
+const roving = 'Tab enters the current eligible item; arrow movement changes DOM focus inside the group. Tab then leaves the group. Disabled items are skipped.'
 
 // Public Vue behavior, not a generic APG key map. CheckboxGroup intentionally
 // differs from its DOM connection.
@@ -300,18 +300,18 @@ export const componentAccessibility: Readonly<Record<string, AccessibilityRefere
     focus: 'Toggling keeps focus on the trigger. Tab reaches content controls only while they are available.',
     authoring: ['Use meaningful trigger text. Keep the trigger and content relationship intact.', 'Retained exit content must not remain keyboard interactive. Give any non-native trigger a complete native-equivalent activation path.'],
   },
-};
-
-export interface DomainAccessibilityReference extends AccessibilityReference {
-  readonly id: string;
-  readonly title: string;
 }
 
-const dateKeys = [['Arrow Left / Arrow Right', 'Move to the previous or next eligible day.'], ['Arrow Up / Arrow Down', 'Move by one week.'], ['Home / End', 'Move to the start or end of the configured week.'], ['Page Up / Page Down', 'Move by one month.'], ['Shift+Page Up / Shift+Page Down', 'Move by one year.'], ['Enter / Space', 'Select the highlighted date.']] as const;
-const periodKeys = [['Arrow Left / Arrow Right', 'Move to the previous or next month/year cell.'], ['Arrow Up / Arrow Down', 'Move one row in the period grid.'], ['Home / End', 'Move to the start or end of the period page.'], ['Page Up / Page Down', 'Move to the previous or next period page.'], ['Enter / Space', 'Select the highlighted month/year.'], ['Escape', 'Close the popup.']] as const;
-const dateSemantics = ['The date surface is a grid and its cells expose selection and disabled state. Highlighted navigation is separate from the committed date or range.'];
-const dateAuthoring = ['Name the calendar/grid, navigation buttons and full dates, not only the day number. Supply row structure and meaningful weekday headers in the rendered grid.', 'Explain locale, week start, timezone and unavailable dates. Keep focusable dates mounted and make selected, current and disabled dates distinguishable without relying only on color.', 'When using the shared year view, Left/Right moves one month and Up/Down moves one three-column row; Page Up/Down changes year and Home/End reaches January/December.'];
-const fieldKeys = [['Arrow Up / Arrow Down', 'Increase or decrease the segment at the input selection in text mode.'], ['Enter / Escape', 'Commit or cancel the draft outside composition.'], ['Native input keys', 'Edit and select text normally. Native date/time mode delegates arrows, Home and End to the browser.']] as const;
+export interface DomainAccessibilityReference extends AccessibilityReference {
+  readonly id: string
+  readonly title: string
+}
+
+const dateKeys = [['Arrow Left / Arrow Right', 'Move to the previous or next eligible day.'], ['Arrow Up / Arrow Down', 'Move by one week.'], ['Home / End', 'Move to the start or end of the configured week.'], ['Page Up / Page Down', 'Move by one month.'], ['Shift+Page Up / Shift+Page Down', 'Move by one year.'], ['Enter / Space', 'Select the highlighted date.']] as const
+const periodKeys = [['Arrow Left / Arrow Right', 'Move to the previous or next month/year cell.'], ['Arrow Up / Arrow Down', 'Move one row in the period grid.'], ['Home / End', 'Move to the start or end of the period page.'], ['Page Up / Page Down', 'Move to the previous or next period page.'], ['Enter / Space', 'Select the highlighted month/year.'], ['Escape', 'Close the popup.']] as const
+const dateSemantics = ['The date surface is a grid and its cells expose selection and disabled state. Highlighted navigation is separate from the committed date or range.']
+const dateAuthoring = ['Name the calendar/grid, navigation buttons and full dates, not only the day number. Supply row structure and meaningful weekday headers in the rendered grid.', 'Explain locale, week start, timezone and unavailable dates. Keep focusable dates mounted and make selected, current and disabled dates distinguishable without relying only on color.', 'When using the shared year view, Left/Right moves one month and Up/Down moves one three-column row; Page Up/Down changes year and Home/End reaches January/December.']
+const fieldKeys = [['Arrow Up / Arrow Down', 'Increase or decrease the segment at the input selection in text mode.'], ['Enter / Escape', 'Commit or cancel the draft outside composition.'], ['Native input keys', 'Edit and select text normally. Native date/time mode delegates arrows, Home and End to the browser.']] as const
 
 export const domainAccessibility: Readonly<Record<'form' | 'temporal' | 'virtual' | 'tabular' | 'chart', readonly DomainAccessibilityReference[]>> = {
   form: [{
@@ -390,4 +390,4 @@ export const domainAccessibility: Readonly<Record<'form' | 'temporal' | 'virtual
       authoring: ['Provide a title, units, trend summary and accessible table or equivalent view of values.', 'Distinguish series by names, patterns or shapes as well as color. Expose tooltip/annotation information through focus or persistent text, not hover alone.', 'Explain clipping, aggregation and missing data so the textual alternative describes the same information.'],
     },
   ],
-};
+}

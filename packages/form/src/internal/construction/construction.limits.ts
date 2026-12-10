@@ -1,13 +1,13 @@
-import type { FormErrorCode, FormResult as Result } from '../../error.js';
-import { fail, ok } from '../form.result.js';
+import type { FormErrorCode, FormResult as Result } from '../../error.js'
+import { fail, ok } from '../form.result.js'
 
 export interface Limits {
-  readonly maxEntries: number;
-  readonly maxPathSegments: number;
-  readonly maxArrayIndex: number;
+  readonly maxEntries: number
+  readonly maxPathSegments: number
+  readonly maxArrayIndex: number
   /** Field/issue records plus related-ID slots; retained by canonical Form states for later issue mutations. */
-  readonly maxOutputNodes: number;
-  readonly maxPathCodeUnits: number;
+  readonly maxOutputNodes: number
+  readonly maxPathCodeUnits: number
 }
 
 export const DEFAULT_LIMITS: Limits = Object.freeze({
@@ -16,21 +16,21 @@ export const DEFAULT_LIMITS: Limits = Object.freeze({
   maxArrayIndex: 100_000,
   maxOutputNodes: 200_000,
   maxPathCodeUnits: 1_048_576,
-});
+})
 
 export function normalizeLimits(
   input: Partial<Limits> | undefined,
 ): Result<Limits> {
   if (input !== undefined && (input === null || typeof input !== 'object' || Array.isArray(input))) {
-    return fail('construction', 'form-limit-invalid', 'Form construction limits must be an object.');
+    return fail('construction', 'form-limit-invalid', 'Form construction limits must be an object.')
   }
-  const limits = { ...DEFAULT_LIMITS, ...input };
+  const limits = { ...DEFAULT_LIMITS, ...input }
   for (const [key, value] of Object.entries(limits)) {
     if (!Number.isSafeInteger(value) || value <= 0) {
-      return fail('construction', 'form-limit-invalid', 'Form construction limits must be positive safe integers.', { key, value });
+      return fail('construction', 'form-limit-invalid', 'Form construction limits must be positive safe integers.', { key, value })
     }
   }
-  return ok(Object.freeze(limits));
+  return ok(Object.freeze(limits))
 }
 
 export function exceeded<T>(
@@ -38,5 +38,5 @@ export function exceeded<T>(
   actual: number,
   ceiling: number,
 ): Result<T> {
-  return fail('resource-rejection', code, 'Form construction input exceeds its configured ceiling.', { actual, ceiling });
+  return fail('resource-rejection', code, 'Form construction input exceeds its configured ceiling.', { actual, ceiling })
 }

@@ -1,5 +1,5 @@
-import { unwrap } from '../../result.js';
-import type{Result}from'../../shared.js';import{fail,ok}from'../kernel/foundation.js';import{createMachineUpdate}from'../kernel/machine.js';
+import { unwrap } from '../../result.js'
+import type{Result}from'../../shared.js';import{fail,ok}from'../kernel/foundation.js';import{createMachineUpdate}from'../kernel/machine.js'
 export interface PopupState{readonly open:boolean}export type PopupEvent='open'|'close'|'toggle'|{readonly type:'set-open';readonly open:boolean};export type PopupCommand={readonly type:'popup-opened'}|{readonly type:'popup-closed'};export interface PopupUpdate{readonly state:PopupState;readonly commands:readonly PopupCommand[]}
 export function createPopupState(open=false):PopupState{return unwrap(tryCreatePopupState(open))}
 export function tryCreatePopupState(open=false):Result<PopupState>{return typeof open==='boolean'?ok(Object.freeze({open})):fail('construction','invalid-popup-state','Popup open state must be boolean.')}

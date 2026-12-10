@@ -3,5 +3,5 @@ export function shouldCommitMeasuredHeight(
   cachedHeight: number,
   measuredHeight: number,
 ): boolean {
-  return !hasMeasurement || cachedHeight !== measuredHeight;
+  return !hasMeasurement || cachedHeight !== measuredHeight
 }

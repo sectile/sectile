@@ -7,8 +7,8 @@ import {
   ToastRoot,
   ToastTitle,
   ToastViewport,
-} from '@sectile/vue/toast';
-let generation = 0;
+} from '@sectile/vue/toast'
+let generation = 0
 </script>
 
 <template>

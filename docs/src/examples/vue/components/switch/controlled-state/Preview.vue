@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { SwitchRoot, SwitchThumb } from '@sectile/vue/switch';
+import { ref } from 'vue'
+import { SwitchRoot, SwitchThumb } from '@sectile/vue/switch'
 
-const enabled = ref(false);
+const enabled = ref(false)
 </script>
 
 <template>

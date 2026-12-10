@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   DialogClose,
   DialogContent,
@@ -9,9 +9,9 @@ import {
   DialogRoot,
   DialogTitle,
   DialogTrigger,
-} from '@sectile/vue/dialog';
+} from '@sectile/vue/dialog'
 
-const open = ref(false);
+const open = ref(false)
 </script>
 
 <template>

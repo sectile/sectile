@@ -1,9 +1,9 @@
 import type {
   TabularDOMRegistrationOptions,
-} from './tabular.contracts.js';
+} from './tabular.contracts.js'
 import type {
   TabularResult,
-} from '@sectile/tabular';
+} from '@sectile/tabular'
 
 export function validateRegistrationGeneration(
   current: number,
@@ -13,9 +13,9 @@ export function validateRegistrationGeneration(
     return domFailure('stale-revision', 'DOM registration projection generation is stale.', {
       expectedProjectionGeneration: options.expectedProjectionGeneration,
       currentProjectionGeneration: current,
-    });
+    })
   }
-  return ok(true);
+  return ok(true)
 }
 
 export function domFailure<T>(
@@ -23,7 +23,7 @@ export function domFailure<T>(
   message: string,
   details?: Readonly<Record<string, unknown>>,
 ): TabularResult<T> {
-  return { ok: false, error: { class: 'construction', code, message, ...(details === undefined ? {} : { details }) } };
+  return { ok: false, error: { class: 'construction', code, message, ...(details === undefined ? {} : { details }) } }
 }
 
-export function ok<T>(value: T): TabularResult<T> { return { ok: true, value }; }
+export function ok<T>(value: T): TabularResult<T> { return { ok: true, value } }

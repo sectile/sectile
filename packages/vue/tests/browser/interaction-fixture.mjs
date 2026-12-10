@@ -1,104 +1,104 @@
 // Browser-driven keyboard/IME witnesses. The runner supplies native input.
-import { Fragment, Teleport, TransitionGroup, createApp, h, nextTick, ref, shallowRef } from 'vue';
-import { DialogRoot, DialogTrigger, DialogContent, DialogClose, DialogPortal } from '@sectile/vue/dialog';
-import { DrawerRoot, DrawerTrigger, DrawerContent, DrawerPortal } from '@sectile/vue/drawer';
-import { TextField } from '@sectile/vue/text';
-import { ComboboxRoot, ComboboxInput } from '@sectile/vue/combobox';
-import { SelectRoot, SelectTrigger, SelectContent, SelectItem } from '@sectile/vue/select';
-import { ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuItem } from '@sectile/vue/context-menu';
-import { NumberField } from '@sectile/vue/number-field';
-import { SpinButtonRoot, SpinButtonInput } from '@sectile/vue/spin-button';
-import { createPopover } from '@sectile/dom/popover';
-import { createDialog } from '@sectile/dom/dialog';
-import { connectLayerHost } from '@sectile/dom/layer-host';
-import { createToast } from '@sectile/dom/toast';
-import { PopoverRoot, PopoverTrigger, PopoverContent } from '@sectile/vue/popover';
-import { TooltipRoot, TooltipTrigger, TooltipContent } from '@sectile/vue/tooltip';
-import { MenuButtonRoot, MenuButtonTrigger, MenuButtonContent } from '@sectile/vue/menu-button';
-import { NavigationMenuRoot, NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink } from '@sectile/vue/navigation-menu';
-import { createCarousel } from '@sectile/dom/carousel';
-import { connectMediaGesture } from '@sectile/dom/media-gesture';
-import { SequenceReorderRoot, SequenceReorderItem, TreeReorderDropTarget, TreeReorderHandle, TreeReorderItem, TreeReorderRoot } from '@sectile/vue/reorder';
-import { TagsInputRoot, TagsInputInput } from '@sectile/vue/tags-input';
-import { PinInputRoot, PinInputInput } from '@sectile/vue/pin-input';
-import { ToastProvider, ToastViewport } from '@sectile/vue/toast';
-import { EditableRoot, EditableInput, EditablePreview, EditableEditTrigger } from '@sectile/vue/editable';
-import { ColorPickerRoot, ColorPickerTextInput } from '@sectile/vue/color-picker';
-import { QuantityFieldRoot, QuantityFieldInput, createStandardQuantityPolicies } from '@sectile/vue/quantity-field';
-import { DateField } from '@sectile/vue/temporal/date-field';
-import { TimeField } from '@sectile/vue/temporal/time-field';
-import { DateTimeField } from '@sectile/vue/temporal/date-time-field';
-import { TimePickerRoot, TimePickerInput } from '@sectile/vue/temporal/time-picker';
-import { createDateFieldFormat } from '@sectile/temporal/date-field';
-import { createTimeFieldFormat } from '@sectile/temporal/time-field';
-import { createDateTimeFieldFormat } from '@sectile/temporal/date-time-field';
-import { DateRangeFieldRoot, DateRangeFieldStartInput, DateRangeFieldEndInput } from '@sectile/vue/temporal/date-range-field';
-import { TimeRangeFieldRoot, TimeRangeFieldStartInput, TimeRangeFieldEndInput } from '@sectile/vue/temporal/time-range-field';
-import { DatePickerRoot, DatePickerInput, DatePickerTrigger, DatePickerContent, DatePickerGrid } from '@sectile/vue/temporal/date-picker';
-import { TreeGridRoot, TreeGridRow, TreeGridCell, TreeGridEditor } from '@sectile/vue/tree-grid';
-import { useDataGrid, createDataGridComponents } from '@sectile/vue/data-grid';
-import { useDataTreeGrid, createDataTreeGridComponents } from '@sectile/vue/data-tree-grid';
-import { TreeSelectRoot, TreeSelectInput, TreeSelectContent, TreeSelectItem, TreeSelectValue } from '@sectile/vue/tree-select';
-import { DateTimeRangeFieldRoot, DateTimeRangeFieldStartInput, DateTimeRangeFieldEndInput } from '@sectile/vue/temporal/date-time-range-field';
+import { Fragment, Teleport, TransitionGroup, createApp, h, nextTick, ref, shallowRef } from 'vue'
+import { DialogRoot, DialogTrigger, DialogContent, DialogClose, DialogPortal } from '@sectile/vue/dialog'
+import { DrawerRoot, DrawerTrigger, DrawerContent, DrawerPortal } from '@sectile/vue/drawer'
+import { TextField } from '@sectile/vue/text'
+import { ComboboxRoot, ComboboxInput } from '@sectile/vue/combobox'
+import { SelectRoot, SelectTrigger, SelectContent, SelectItem } from '@sectile/vue/select'
+import { ContextMenuRoot, ContextMenuTrigger, ContextMenuContent, ContextMenuItem } from '@sectile/vue/context-menu'
+import { NumberField } from '@sectile/vue/number-field'
+import { SpinButtonRoot, SpinButtonInput } from '@sectile/vue/spin-button'
+import { createPopover } from '@sectile/dom/popover'
+import { createDialog } from '@sectile/dom/dialog'
+import { connectLayerHost } from '@sectile/dom/layer-host'
+import { createToast } from '@sectile/dom/toast'
+import { PopoverRoot, PopoverTrigger, PopoverContent } from '@sectile/vue/popover'
+import { TooltipRoot, TooltipTrigger, TooltipContent } from '@sectile/vue/tooltip'
+import { MenuButtonRoot, MenuButtonTrigger, MenuButtonContent } from '@sectile/vue/menu-button'
+import { NavigationMenuRoot, NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink } from '@sectile/vue/navigation-menu'
+import { createCarousel } from '@sectile/dom/carousel'
+import { connectMediaGesture } from '@sectile/dom/media-gesture'
+import { SequenceReorderRoot, SequenceReorderItem, TreeReorderDropTarget, TreeReorderHandle, TreeReorderItem, TreeReorderRoot } from '@sectile/vue/reorder'
+import { TagsInputRoot, TagsInputInput } from '@sectile/vue/tags-input'
+import { PinInputRoot, PinInputInput } from '@sectile/vue/pin-input'
+import { ToastProvider, ToastViewport } from '@sectile/vue/toast'
+import { EditableRoot, EditableInput, EditablePreview, EditableEditTrigger } from '@sectile/vue/editable'
+import { ColorPickerRoot, ColorPickerTextInput } from '@sectile/vue/color-picker'
+import { QuantityFieldRoot, QuantityFieldInput, createStandardQuantityPolicies } from '@sectile/vue/quantity-field'
+import { DateField } from '@sectile/vue/temporal/date-field'
+import { TimeField } from '@sectile/vue/temporal/time-field'
+import { DateTimeField } from '@sectile/vue/temporal/date-time-field'
+import { TimePickerRoot, TimePickerInput } from '@sectile/vue/temporal/time-picker'
+import { createDateFieldFormat } from '@sectile/temporal/date-field'
+import { createTimeFieldFormat } from '@sectile/temporal/time-field'
+import { createDateTimeFieldFormat } from '@sectile/temporal/date-time-field'
+import { DateRangeFieldRoot, DateRangeFieldStartInput, DateRangeFieldEndInput } from '@sectile/vue/temporal/date-range-field'
+import { TimeRangeFieldRoot, TimeRangeFieldStartInput, TimeRangeFieldEndInput } from '@sectile/vue/temporal/time-range-field'
+import { DatePickerRoot, DatePickerInput, DatePickerTrigger, DatePickerContent, DatePickerGrid } from '@sectile/vue/temporal/date-picker'
+import { TreeGridRoot, TreeGridRow, TreeGridCell, TreeGridEditor } from '@sectile/vue/tree-grid'
+import { useDataGrid, createDataGridComponents } from '@sectile/vue/data-grid'
+import { useDataTreeGrid, createDataTreeGridComponents } from '@sectile/vue/data-tree-grid'
+import { TreeSelectRoot, TreeSelectInput, TreeSelectContent, TreeSelectItem, TreeSelectValue } from '@sectile/vue/tree-select'
+import { DateTimeRangeFieldRoot, DateTimeRangeFieldStartInput, DateTimeRangeFieldEndInput } from '@sectile/vue/temporal/date-time-range-field'
 import {
   DateTimeRangePickerRoot, DateTimeRangePickerStartTimeInput, DateTimeRangePickerEndTimeInput, DateTimeRangePickerTrigger,
   DateTimeRangePickerContent, DateTimeRangePickerGrid, DateTimeRangePickerCell, DateTimeRangePickerTimeChoices, DateTimeRangePickerStartDateTimeInput,
-} from '@sectile/vue/temporal/date-time-range-picker';
+} from '@sectile/vue/temporal/date-time-range-picker'
 
-const host = document.querySelector('#probe');
-const style = document.createElement('style');
-style.textContent = '[data-probe-panel]{opacity:1;transition:opacity 600ms linear}[data-probe-panel][data-state=closed]{opacity:0}';
-document.head.append(style);
-let app, media, topLayerHostState, topLayerToastState;
-const settle = async () => { await nextTick(); await nextTick(); };
-const reset = () => { media?.disconnect(); media = undefined; app?.unmount(); app = undefined; host.replaceChildren(); composing.clear(); };
-const events = [], writes = [], valueWrites = [], nativeMutations = [];
-const mutation = record => { if (nativeMutations.length === 100) nativeMutations.shift(); nativeMutations.push(record); };
+const host = document.querySelector('#probe')
+const style = document.createElement('style')
+style.textContent = '[data-probe-panel]{opacity:1;transition:opacity 600ms linear}[data-probe-panel][data-state=closed]{opacity:0}'
+document.head.append(style)
+let app, media, topLayerHostState, topLayerToastState
+const settle = async () => { await nextTick(); await nextTick() }
+const reset = () => { media?.disconnect(); media = undefined; app?.unmount(); app = undefined; host.replaceChildren(); composing.clear() }
+const events = [], writes = [], valueWrites = [], nativeMutations = []
+const mutation = record => { if (nativeMutations.length === 100) nativeMutations.shift(); nativeMutations.push(record) }
 for (const prototype of [HTMLInputElement.prototype, HTMLTextAreaElement.prototype]) {
   for (const key of ['defaultValue','placeholder','type','readOnly','disabled']) {
-    const property = Object.getOwnPropertyDescriptor(prototype,key); if (!property?.set) continue;
-    Object.defineProperty(prototype,key,{...property,set(next){mutation({id:this.id,key,value:next,composing:composing.has(this)});property.set.call(this,next);}});
+    const property = Object.getOwnPropertyDescriptor(prototype,key); if (!property?.set) continue
+    Object.defineProperty(prototype,key,{...property,set(next){mutation({id:this.id,key,value:next,composing:composing.has(this)});property.set.call(this,next)}})
   }
 }
 for (const method of ['setAttribute','removeAttribute']) {
-  const original=Element.prototype[method];
-  Element.prototype[method]=function(...args){if(this instanceof HTMLInputElement||this instanceof HTMLTextAreaElement)mutation({id:this.id,method,args,composing:composing.has(this)});return original.apply(this,args);};
+  const original=Element.prototype[method]
+  Element.prototype[method]=function(...args){if(this instanceof HTMLInputElement||this instanceof HTMLTextAreaElement)mutation({id:this.id,method,args,composing:composing.has(this)});return original.apply(this,args)}
 }
-const composing = new Set();
+const composing = new Set()
 for (const type of ['compositionstart', 'compositionupdate', 'compositionend', 'input', 'keydown', 'keyup']) document.addEventListener(type, event => {
-  if (type === 'compositionstart') composing.add(event.target);
-  if (type === 'compositionend') composing.delete(event.target);
+  if (type === 'compositionstart') composing.add(event.target)
+  if (type === 'compositionend') composing.delete(event.target)
   if (events.length < 1000) {
     const record = { id: event.target.id, type, data: event.data, value: event.target.value,
       ...(type.startsWith('key') ? { key: event.key, code: event.code, composing: event.isComposing,
-        alt: event.altKey, ctrl: event.ctrlKey, meta: event.metaKey, shift: event.shiftKey } : {}) };
-    events.push(record);
-    queueMicrotask(() => { record.prevented = event.defaultPrevented; });
+        alt: event.altKey, ctrl: event.ctrlKey, meta: event.metaKey, shift: event.shiftKey } : {}) }
+    events.push(record)
+    queueMicrotask(() => { record.prevented = event.defaultPrevented })
   }
-}, true);
+}, true)
 for (const prototype of [HTMLInputElement.prototype, HTMLTextAreaElement.prototype]) {
-const value = Object.getOwnPropertyDescriptor(prototype, 'value');
-const selection=prototype.setSelectionRange;
-prototype.setSelectionRange=function(...args){const record={id:this.id,selection:args,composing:composing.has(this)};
-  if(valueWrites.length<1000)valueWrites.push(record);if(record.composing)writes.push(record);return selection.apply(this,args);};
+const value = Object.getOwnPropertyDescriptor(prototype, 'value')
+const selection=prototype.setSelectionRange
+prototype.setSelectionRange=function(...args){const record={id:this.id,selection:args,composing:composing.has(this)}
+  if(valueWrites.length<1000)valueWrites.push(record);if(record.composing)writes.push(record);return selection.apply(this,args)}
 Object.defineProperty(prototype, 'value', { ...value, set(next) {
-  if(valueWrites.length<1000)valueWrites.push({id:this.id,before:value.get.call(this),value:next,composing:composing.has(this)});
-  if (composing.has(this)) writes.push({ id: this.id, value: next });
-  value.set.call(this, next);
-} });
+  if(valueWrites.length<1000)valueWrites.push({id:this.id,before:value.get.call(this),value:next,composing:composing.has(this)})
+  if (composing.has(this)) writes.push({ id: this.id, value: next })
+  value.set.call(this, next)
+} })
 }
 
 window.sectileProbe = {
   async escapeOwnership() {
-    reset();
-    const result = { cancels: 0, commits: [] };
-    this.escapeResult = result;
+    reset()
+    const result = { cancels: 0, commits: [] }
+    this.escapeResult = result
     app = createApp({
       setup() {
-        let modal;
+        let modal
         return () => [
           h('button', { id: 'escape-native-open', onClick: () => modal.showModal() }, 'Open native dialog'),
-          h('dialog', { id: 'escape-native', ref: element => { modal = element; }, onCancel: () => { result.cancels++; } }, [
+          h('dialog', { id: 'escape-native', ref: element => { modal = element }, onCancel: () => { result.cancels++ } }, [
             h(SelectRoot, { items: ['name'], defaultValue: 'name', position: false }, () => [
               h(SelectTrigger, { id: 'escape-select-trigger' }, () => 'Sort order'),
               h(SelectContent, {}, () => h(SelectItem, { value: 'name' }, () => 'Name')),
@@ -107,134 +107,134 @@ window.sectileProbe = {
           h(DialogRoot, {}, () => [
             h(DialogTrigger, { 'data-escape-opener': '' }, () => 'Open editor'),
             h(DialogContent, { 'data-escape-editor': '', label: 'Edit count' }, () =>
-              h(NumberField, { id: 'escape-number', defaultValue: '12', 'onUpdate:modelValue': value => { result.commits.push(value); } })),
+              h(NumberField, { id: 'escape-number', defaultValue: '12', 'onUpdate:modelValue': value => { result.commits.push(value) } })),
           ]),
-        ];
+        ]
       },
-    });
-    app.mount(host);
-    await settle();
+    })
+    app.mount(host)
+    await settle()
   },
   async contextInvocation(controlled) {
-    reset();
-    const items = [{ id: 'rename', parentID: null }];
-    const open = shallowRef(false), opening = shallowRef(), flip = shallowRef(true);
-    const requests = [];
-    this.contextRequests = requests;
-    let caller, owner;
+    reset()
+    const items = [{ id: 'rename', parentID: null }]
+    const open = shallowRef(false), opening = shallowRef(), flip = shallowRef(true)
+    const requests = []
+    this.contextRequests = requests
+    let caller, owner
     const openAtSelection = () => {
-      const request = { anchorRect: { x: 240, y: 160, width: 30, height: 25 }, restoreFocusTarget: caller };
-      if (controlled) { opening.value = request; open.value = true; }
-      else owner.openAt(request);
-    };
+      const request = { anchorRect: { x: 240, y: 160, width: 30, height: 25 }, restoreFocusTarget: caller }
+      if (controlled) { opening.value = request; open.value = true }
+      else owner.openAt(request)
+    }
     app = createApp({ render: () => [
-      h('button', { id: 'context-open-at', ref: element => { caller = element; }, onClick: openAtSelection }, 'Selection commands'),
-      h('button', { id: 'context-reconfigure', onClick: () => { flip.value = !flip.value; } }, 'Reconfigure'),
-      h('button', { id: 'context-accept', onClick: () => { opening.value = undefined; open.value = true; } }, 'Accept opening'),
-      h('button', { id: 'context-reject', onClick: () => { opening.value = null; } }, 'Reject opening'),
+      h('button', { id: 'context-open-at', ref: element => { caller = element }, onClick: openAtSelection }, 'Selection commands'),
+      h('button', { id: 'context-reconfigure', onClick: () => { flip.value = !flip.value } }, 'Reconfigure'),
+      h('button', { id: 'context-accept', onClick: () => { opening.value = undefined; open.value = true } }, 'Accept opening'),
+      h('button', { id: 'context-reject', onClick: () => { opening.value = null } }, 'Reject opening'),
       h(ContextMenuRoot, {
-        ref: value => { owner = value; }, items, flip: flip.value,
+        ref: value => { owner = value }, items, flip: flip.value,
         ...(controlled ? {
           open: open.value, opening: opening.value,
           'onUpdate:open': value => {
-            requests.push(value);
-            if (!value) { open.value = false; opening.value = undefined; }
+            requests.push(value)
+            if (!value) { open.value = false; opening.value = undefined }
           },
         } : {}),
       }, () => [
         h(ContextMenuTrigger, {
           'data-context-trigger': '', style: { display: 'block', marginTop: '28px', padding: '18px' },
-          onContextmenu: event => { this.contextPointer = [event.clientX, event.clientY]; },
+          onContextmenu: event => { this.contextPointer = [event.clientX, event.clientY] },
         }, () => 'Canvas surface'),
         h(ContextMenuContent, { 'data-context-content': '' }, () => h(ContextMenuItem, { value: 'rename' }, () => 'Rename')),
       ]),
-    ] });
-    app.mount(host);
-    await settle();
+    ] })
+    app.mount(host)
+    await settle()
   },
   async treeSelectLabel(refuse = false) {
-    reset();
-    const nodes = [{ id: 'oak', parentID: null }, { id: 'birch', parentID: null }];
-    const names = { oak: 'Oak', birch: 'Birch' };
-    const open = ref(false);
-    const selectedLabel = ids => ids.map(id => names[id]).join(', ');
+    reset()
+    const nodes = [{ id: 'oak', parentID: null }, { id: 'birch', parentID: null }]
+    const names = { oak: 'Oak', birch: 'Birch' }
+    const open = ref(false)
+    const selectedLabel = ids => ids.map(id => names[id]).join(', ')
     app = createApp({ render: () => h('form', null, h(TreeSelectRoot, {
       nodes, name: 'tree', position: false, label: 'Tree', defaultQuery: 'o', matches: ['oak', 'birch'], selectedLabel,
-      ...(refuse ? { modelValue: ['oak'], open: open.value, 'onUpdate:open': next => { if (next) open.value = next; } } : { defaultValue: ['oak'] }),
+      ...(refuse ? { modelValue: ['oak'], open: open.value, 'onUpdate:open': next => { if (next) open.value = next } } : { defaultValue: ['oak'] }),
     }, () => [
       h(TreeSelectInput, { asChild: true, 'aria-describedby': 'tree-help tree-value' }, () => h('input')),
       h(TreeSelectValue, { id: 'tree-value' }),
       h('span', { id: 'tree-help' }, 'Type to search'),
       h(TreeSelectContent, null, () => nodes.map(node => h(TreeSelectItem, { value: node.id }, () => names[node.id]))),
-    ])) });
-    app.mount(host);
-    await settle();
+    ])) })
+    app.mount(host)
+    await settle()
   },
   async remoteGroupSelection() {
-    reset();
-    const controller = useDataTreeGrid({ defaultRowSelection: { kind: 'explicit-rows', rowIDs: ['a', 'outside'] } });
-    const state = () => controller.getSnapshot().tabular.state;
-    const Grid = createDataTreeGridComponents(controller);
-    const aggregate = ref(null);
-    const intents = [];
+    reset()
+    const controller = useDataTreeGrid({ defaultRowSelection: { kind: 'explicit-rows', rowIDs: ['a', 'outside'] } })
+    const state = () => controller.getSnapshot().tabular.state
+    const Grid = createDataTreeGridComponents(controller)
+    const aggregate = ref(null)
+    const intents = []
     const syncMembership = (membershipRevision) => {
-      const { sourceGeneration, queryRevision } = state();
-      controller.dispatch({ type: 'sync-group-membership-revision', sourceGeneration, queryRevision, membershipRevision });
-    };
+      const { sourceGeneration, queryRevision } = state()
+      controller.dispatch({ type: 'sync-group-membership-revision', sourceGeneration, queryRevision, membershipRevision })
+    }
     const refresh = () => {
-      const { sourceGeneration, queryRevision, rowSelectionRevision, groupSelection, rowSelection } = state();
+      const { sourceGeneration, queryRevision, rowSelectionRevision, groupSelection, rowSelection } = state()
       aggregate.value = { totalLeafCount: 2, selectedLeafCount: rowSelection.rowIDs.filter(id => id === 'a' || id === 'b').length,
-        scope: { groupID: 'g', sourceGeneration, queryRevision, rowSelectionRevision, membershipRevision: groupSelection.membershipRevision } };
-    };
-    syncMembership(1);
-    refresh();
+        scope: { groupID: 'g', sourceGeneration, queryRevision, rowSelectionRevision, membershipRevision: groupSelection.membershipRevision } }
+    }
+    syncMembership(1)
+    refresh()
     this.remoteGroup = {
-      async membership(revision) { syncMembership(revision); await settle(); },
-      async refresh() { refresh(); await settle(); },
+      async membership(revision) { syncMembership(revision); await settle() },
+      async refresh() { refresh(); await settle() },
       async reply(index, changedRowIDs) {
-        const { requestID, scope } = intents[index];
+        const { requestID, scope } = intents[index]
         controller.dispatch(changedRowIDs === null ? { type: 'fail-group-leaf-selection', requestID, scope }
-          : { type: 'resolve-group-leaf-selection', requestID, scope, changedRowIDs });
-        await settle();
-        return { selected: state().rowSelection.rowIDs, error: state().groupSelection.error?.code };
+          : { type: 'resolve-group-leaf-selection', requestID, scope, changedRowIDs })
+        await settle()
+        return { selected: state().rowSelection.rowIDs, error: state().groupSelection.error?.code }
       },
-    };
+    }
     app = createApp({ render: () => h(Grid.Provider, null, () => h(Grid.Root, {
-      onCommand(command) { if (command.type === 'request-bulk-selection') intents.push(command.target.intent); },
+      onCommand(command) { if (command.type === 'request-bulk-selection') intents.push(command.target.intent) },
     }, () => h(Grid.BulkSelectionControl, {
       asChild: true, target: { kind: 'group-leaves', groupID: 'g' }, groupSelection: aggregate.value,
-    }, () => h('input', { type: 'checkbox', 'aria-label': 'Remote group' })))) });
-    app.onUnmount(() => controller.dispose());
-    app.mount(host);
-    await settle();
+    }, () => h('input', { type: 'checkbox', 'aria-label': 'Remote group' })))) })
+    app.onUnmount(() => controller.dispose())
+    app.mount(host)
+    await settle()
   },
   async timePickerPrecision() {
-    reset();
-    const precision = ref('millisecond');
-    const errors = [];
-    let picker;
-    this.timePrecision = async next => { precision.value = next; await settle(); return errors; };
-    this.timePickerChoice = async () => { picker.selectChoice('minute', 45); await settle(); };
+    reset()
+    const precision = ref('millisecond')
+    const errors = []
+    let picker
+    this.timePrecision = async next => { precision.value = next; await settle(); return errors }
+    this.timePickerChoice = async () => { picker.selectChoice('minute', 45); await settle() }
     app = createApp({ render: () => h(TimePickerRoot, {
-      precision: precision.value, defaultValue: { hour: 9, minute: 30, second: 1, millisecond: 125 }, ref: instance => { picker = instance; },
-    }, () => h(TimePickerInput, { id: 'time-precision' })) });
-    app.config.errorHandler = error => errors.push(error.code);
-    app.mount(host);
-    this.timePrecisionInput = host.querySelector('#time-precision');
-    await settle();
+      precision: precision.value, defaultValue: { hour: 9, minute: 30, second: 1, millisecond: 125 }, ref: instance => { picker = instance },
+    }, () => h(TimePickerInput, { id: 'time-precision' })) })
+    app.config.errorHandler = error => errors.push(error.code)
+    app.mount(host)
+    this.timePrecisionInput = host.querySelector('#time-precision')
+    await settle()
   },
   async dateTimeRangeChoices(custom = false) {
-    reset();
-    const value = ref(null), proposals = [];
-    const start = { year: 2026, month: 8, day: 22 }, end = { ...start, day: 24 };
+    reset()
+    const value = ref(null), proposals = []
+    const start = { year: 2026, month: 8, day: 22 }, end = { ...start, day: 24 }
     const format = custom ? createDateTimeFieldFormat({
       date: createDateFieldFormat({ order: ['year', 'month', 'day'] }),
       time: createTimeFieldFormat({ precision: 'minute', literals: ['', '·', ''] }), separator: ' @ ',
-    }) : undefined;
-    this.dateTimeRangeProposals = proposals;
+    }) : undefined
+    this.dateTimeRangeProposals = proposals
     app = createApp({ render: () => h(DateTimeRangePickerRoot, {
       modelValue: value.value, referenceDate: start, position: false, format,
-      'onUpdate:modelValue': next => { proposals.push(next); value.value = next; },
+      'onUpdate:modelValue': next => { proposals.push(next); value.value = next },
     }, () => [
       h(DateTimeRangePickerStartTimeInput, { 'aria-label': 'Start input' }),
       h(DateTimeRangePickerEndTimeInput, { 'aria-label': 'End input' }),
@@ -246,57 +246,57 @@ window.sectileProbe = {
         h(DateTimeRangePickerTimeChoices, { endpoint: 'start', label: 'Start choices' }),
         h(DateTimeRangePickerTimeChoices, { endpoint: 'end', label: 'End choices' }),
       ]),
-    ]) });
-    app.mount(host); await settle();
+    ]) })
+    app.mount(host); await settle()
   },
   async dateClipboard() {
-    await this.field('date');
-    const input = host.querySelector('#date');
-    const source = document.createElement('input');
-    source.id = 'clipboard-source';
-    source.value = '19';
-    host.append(source);
-    const events = this.dateClipboardEvents = [];
+    await this.field('date')
+    const input = host.querySelector('#date')
+    const source = document.createElement('input')
+    source.id = 'clipboard-source'
+    source.value = '19'
+    host.append(source)
+    const events = this.dateClipboardEvents = []
     input.addEventListener('paste', event => {
-      events.push({ type: 'paste', trusted: event.isTrusted, text: event.clipboardData.getData('text/plain') });
-    });
+      events.push({ type: 'paste', trusted: event.isTrusted, text: event.clipboardData.getData('text/plain') })
+    })
     input.addEventListener('beforeinput', event => {
-      if (event.data === 'x') queueMicrotask(() => events.push({ type: 'rejection', trusted: event.isTrusted, prevented: event.defaultPrevented }));
-    });
+      if (event.data === 'x') queueMicrotask(() => events.push({ type: 'rejection', trusted: event.isTrusted, prevented: event.defaultPrevented }))
+    })
   },
   async composedTrigger(kind) {
-    reset();
-    const open = ref(false), disabled = ref(false), moved = ref(false), errors = [], requests = [];
+    reset()
+    const open = ref(false), disabled = ref(false), moved = ref(false), errors = [], requests = []
     const [Root, Trigger, Content] = kind === 'menu'
-      ? [MenuButtonRoot, MenuButtonTrigger, MenuButtonContent] : [PopoverRoot, PopoverTrigger, PopoverContent];
-    this.composed = { get open() { return open.value; }, errors, requests };
-    this.moveComposed = async () => { moved.value = true; await settle(); };
-    this.disableComposed = async () => { disabled.value = true; await settle(); };
+      ? [MenuButtonRoot, MenuButtonTrigger, MenuButtonContent] : [PopoverRoot, PopoverTrigger, PopoverContent]
+    this.composed = { get open() { return open.value }, errors, requests }
+    this.moveComposed = async () => { moved.value = true; await settle() }
+    this.disableComposed = async () => { disabled.value = true; await settle() }
     app = createApp({ render: () => h(Root, { ...(kind === 'menu' ? { items: [{ id: 'a', parentID: null }] } : {}),
       label: 'Actions', position: false, autoFocus: false, open: open.value, disabled: disabled.value,
-      'onUpdate:open': value => { requests.push(value); open.value = value; } }, { default: () => [
+      'onUpdate:open': value => { requests.push(value); open.value = value } }, { default: () => [
       h(TooltipRoot, { position: false, disabled: disabled.value }, { default: () => [
         h(Teleport, { to: document.body, disabled: !moved.value }, [h(TooltipTrigger, { asChild: true }, {
           default: () => h(Trigger, { asChild: true }, { default: () => h(Fragment, null, [h('button', { 'data-composed-native': '' }, 'Open actions')]) }),
         })]), h(TooltipContent, null, { default: () => 'Action help' }),
       ] }), h(Content, { tabindex: -1 }),
-    ] }) });
-    app.config.errorHandler = error => errors.push(String(error));
-    app.mount(host); await settle();
+    ] }) })
+    app.config.errorHandler = error => errors.push(String(error))
+    app.mount(host); await settle()
   },
   async navigationMenu() {
-    reset();
+    reset()
     const items = [
       { id: 'docs', parentID: null }, { id: 'guide', parentID: 'docs' },
       { id: 'more', parentID: 'docs' }, { id: 'api', parentID: 'more' },
       { id: 'unavailable', parentID: null }, { id: 'blocked', parentID: 'unavailable' },
-    ];
+    ]
     const trigger = (value, label) => h(NavigationMenuTrigger, {
       value, as: 'button', type: 'button', 'data-navigation-probe': value,
-    }, () => label);
+    }, () => label)
     const link = (value, label) => h(NavigationMenuLink, {
       value, as: 'a', href: '#navigation-' + value, 'data-navigation-probe': value,
-    }, () => label);
+    }, () => label)
     app = createApp({
       render: () => h(NavigationMenuRoot, {
         as: 'nav', label: 'Documentation', items, disabledItems: ['unavailable'],
@@ -310,294 +310,294 @@ window.sectileProbe = {
         trigger('unavailable', 'Unavailable'),
         h(NavigationMenuContent, { for: 'unavailable' }, () => link('blocked', 'Blocked')),
       ]),
-    });
-    app.mount(host);
-    await settle();
+    })
+    app.mount(host)
+    await settle()
   },
   navigationMenuState() {
-    const values = selector => Array.from(host.querySelectorAll(selector), element => element.dataset.navigationProbe);
+    const values = selector => Array.from(host.querySelectorAll(selector), element => element.dataset.navigationProbe)
     return {
       focused: document.activeElement?.getAttribute('data-navigation-probe') ?? null,
       expanded: values('[data-navigation-probe][aria-expanded="true"]'),
       highlighted: values('[data-navigation-probe][data-highlighted]'),
-    };
+    }
   },
   // A top-layer host paints every hosted layer in Core order while Sectile
   // keeps dismissal, refusal and focus. Stages leave pixels for the runner.
   topLayerHost(stage) {
-    const state = topLayerHostState;
-    const shown = element => element.matches(':popover-open');
+    const state = topLayerHostState
+    const shown = element => element.matches(':popover-open')
     // Hit testing follows paint order, so the topmost element names the painted layer.
     const hit = (x, y) => {
-      const target = document.elementFromPoint(x, y);
-      return ['popover', 'overlay', 'dialog', 'refused', 'cover'].find(name => topLayerHostState?.[name]?.contains(target)) ?? null;
-    };
+      const target = document.elementFromPoint(x, y)
+      return ['popover', 'overlay', 'dialog', 'refused', 'cover'].find(name => topLayerHostState?.[name]?.contains(target)) ?? null
+    }
     if (stage === 'open') {
-      reset();
-      const style = document.createElement('style');
+      reset()
+      const style = document.createElement('style')
       // Caller-owned admission of the UA [popover] style.
-      style.textContent = '[data-top-layer-probe]{inset:auto;margin:0;padding:0;border:0;overflow:visible;color:inherit}';
-      const cover = document.createElement('div');
-      cover.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgb(255,0,0);';
-      const popover = document.createElement('div'), input = document.createElement('input'), open = document.createElement('button');
-      const overlay = document.createElement('div'), dialog = document.createElement('div'), close = document.createElement('button');
-      const refused = document.createElement('div');
-      popover.style.cssText = 'position:fixed;left:100px;top:100px;width:200px;height:200px;background:rgb(0,128,0);';
-      overlay.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;background:rgb(255,255,0);';
-      dialog.style.cssText = 'position:fixed;left:200px;top:200px;width:200px;height:200px;background:rgb(0,0,255);';
-      refused.style.cssText = 'position:fixed;left:500px;top:100px;width:100px;height:100px;background:rgb(0,128,0);';
-      for (const element of [popover, overlay, dialog, refused]) element.dataset.topLayerProbe = '';
-      input.id = 'top-layer-input'; open.id = 'top-layer-open'; close.id = 'top-layer-close';
-      popover.append(input, open); dialog.append(close);
-      document.head.append(style); document.body.append(cover, popover, overlay, dialog, refused);
-      const host = connectLayerHost({ element: document.body, policy: { key: 'probe-top-layer', capacity: 4, topLayer: true } });
-      if (!host.ok) throw new Error(host.error.message);
-      const popup = createPopover({ root: popover, layerHost: host.value, defaultOpen: true, autoFocus: true, initialFocus: input, label: 'Top-layer popover' });
-      const modal = createDialog({ root: dialog, overlay, layerHost: host.value, defaultOpen: false, label: 'Top-layer dialog', restoreFocusTarget: open });
-      const controlled = createPopover({ root: refused, layerHost: host.value, open: true, onOpenChange() {}, autoFocus: false, label: 'Refusing popover' });
-      open.addEventListener('click', () => modal.handleEvent('open'));
-      topLayerHostState = { style, cover, popover, input, open, overlay, dialog, close, refused, host: host.value, popup, modal, controlled };
+      style.textContent = '[data-top-layer-probe]{inset:auto;margin:0;padding:0;border:0;overflow:visible;color:inherit}'
+      const cover = document.createElement('div')
+      cover.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgb(255,0,0);'
+      const popover = document.createElement('div'), input = document.createElement('input'), open = document.createElement('button')
+      const overlay = document.createElement('div'), dialog = document.createElement('div'), close = document.createElement('button')
+      const refused = document.createElement('div')
+      popover.style.cssText = 'position:fixed;left:100px;top:100px;width:200px;height:200px;background:rgb(0,128,0);'
+      overlay.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;background:rgb(255,255,0);'
+      dialog.style.cssText = 'position:fixed;left:200px;top:200px;width:200px;height:200px;background:rgb(0,0,255);'
+      refused.style.cssText = 'position:fixed;left:500px;top:100px;width:100px;height:100px;background:rgb(0,128,0);'
+      for (const element of [popover, overlay, dialog, refused]) element.dataset.topLayerProbe = ''
+      input.id = 'top-layer-input'; open.id = 'top-layer-open'; close.id = 'top-layer-close'
+      popover.append(input, open); dialog.append(close)
+      document.head.append(style); document.body.append(cover, popover, overlay, dialog, refused)
+      const host = connectLayerHost({ element: document.body, policy: { key: 'probe-top-layer', capacity: 4, topLayer: true } })
+      if (!host.ok) throw new Error(host.error.message)
+      const popup = createPopover({ root: popover, layerHost: host.value, defaultOpen: true, autoFocus: true, initialFocus: input, label: 'Top-layer popover' })
+      const modal = createDialog({ root: dialog, overlay, layerHost: host.value, defaultOpen: false, label: 'Top-layer dialog', restoreFocusTarget: open })
+      const controlled = createPopover({ root: refused, layerHost: host.value, open: true, onOpenChange() {}, autoFocus: false, label: 'Refusing popover' })
+      open.addEventListener('click', () => modal.handleEvent('open'))
+      topLayerHostState = { style, cover, popover, input, open, overlay, dialog, close, refused, host: host.value, popup, modal, controlled }
       return { popover: shown(popover), refused: shown(refused), focused: document.activeElement === input,
-        attributes: [popover, refused].map(element => element.getAttribute('popover')), hits: [hit(150, 150), hit(550, 150), hit(800, 600)] };
+        attributes: [popover, refused].map(element => element.getAttribute('popover')), hits: [hit(150, 150), hit(550, 150), hit(800, 600)] }
     }
     if (stage === 'modal') {
-      state.open.click();
+      state.open.click()
       return { popover: shown(state.popover), overlay: shown(state.overlay), dialog: shown(state.dialog),
         focused: document.activeElement === state.close, inert: state.popover.inert || state.popover.closest('[inert]') !== null,
-        hits: [hit(250, 250), hit(150, 150), hit(550, 150)] };
+        hits: [hit(250, 250), hit(150, 150), hit(550, 150)] }
     }
     if (stage === 'moved') {
       // Reinsertion removes the node first, which hides a shown popover.
-      state.modal.prepareMove(); document.body.append(state.overlay, state.dialog); state.modal.completeMove();
+      state.modal.prepareMove(); document.body.append(state.overlay, state.dialog); state.modal.completeMove()
       return { overlay: shown(state.overlay), dialog: shown(state.dialog), focused: document.activeElement === state.close,
-        hits: [hit(250, 250), hit(150, 150)] };
+        hits: [hit(250, 250), hit(150, 150)] }
     }
     if (stage === 'dismissed') {
       return { popover: shown(state.popover), overlay: shown(state.overlay), dialog: shown(state.dialog),
-        dialogAttribute: state.dialog.getAttribute('popover'), focused: document.activeElement === state.open, hits: [hit(150, 150)] };
+        dialogAttribute: state.dialog.getAttribute('popover'), focused: document.activeElement === state.open, hits: [hit(150, 150)] }
     }
-    if (stage === 'refused') return { refused: shown(state.refused), open: state.controlled.getSnapshot().state.open };
-    state.controlled.disconnect(); state.modal.disconnect(); state.popup.disconnect(); state.host.disconnect();
-    const elements = [state.popover, state.overlay, state.dialog, state.refused];
-    const result = { shown: elements.filter(shown).length, attributes: elements.filter(element => element.hasAttribute('popover')).length };
-    for (const element of [state.style, state.cover, ...elements]) element.remove();
-    topLayerHostState = undefined;
-    return result;
+    if (stage === 'refused') return { refused: shown(state.refused), open: state.controlled.getSnapshot().state.open }
+    state.controlled.disconnect(); state.modal.disconnect(); state.popup.disconnect(); state.host.disconnect()
+    const elements = [state.popover, state.overlay, state.dialog, state.refused]
+    const result = { shown: elements.filter(shown).length, attributes: elements.filter(element => element.hasAttribute('popover')).length }
+    for (const element of [state.style, state.cover, ...elements]) element.remove()
+    topLayerHostState = undefined
+    return result
   },
   // A toast viewport stays above top-layer hosted layers without losing focus or hover.
   topLayerToast(stage) {
     const hit = (x, y) => {
-      const target = document.elementFromPoint(x, y);
-      return ['viewport', 'popover', 'second', 'cover'].find(name => topLayerToastState?.[name]?.contains(target)) ?? null;
-    };
-    let state = topLayerToastState;
+      const target = document.elementFromPoint(x, y)
+      return ['viewport', 'popover', 'second', 'cover'].find(name => topLayerToastState?.[name]?.contains(target)) ?? null
+    }
+    let state = topLayerToastState
     // (200,450) is the toast under both popovers; (60,360) and (45,520) are each popover over the cover strip.
     const read = () => (state = topLayerToastState, { region: state.viewport.matches(':popover-open'), attribute: state.viewport.getAttribute('popover'),
       focused: document.activeElement === state.action, paused: state.toast.getSnapshot().state.paused,
-      focusouts: state.focusouts, leaves: state.leaves, hits: [hit(200, 450), hit(60, 360), hit(45, 520)] });
+      focusouts: state.focusouts, leaves: state.leaves, hits: [hit(200, 450), hit(60, 360), hit(45, 520)] })
     if (stage === 'prepare') {
-      reset();
-      const style = document.createElement('style');
-      style.textContent = '[data-top-layer-probe]{inset:auto;margin:0;padding:0;border:0;overflow:visible;color:inherit}';
-      const cover = document.createElement('div'), popover = document.createElement('div'), second = document.createElement('div');
-      const viewport = document.createElement('section'), list = document.createElement('ol'), item = document.createElement('li'), action = document.createElement('button');
-      cover.style.cssText = 'position:fixed;left:0;top:0;width:90px;height:100vh;z-index:2147483647;background:rgb(255,0,0);';
-      popover.style.cssText = 'position:fixed;left:50px;top:350px;width:300px;height:200px;background:rgb(0,128,0);';
-      second.style.cssText = 'position:fixed;left:40px;top:420px;width:320px;height:120px;background:rgb(0,96,0);';
-      viewport.style.cssText = 'position:fixed;left:100px;top:400px;width:200px;height:100px;background:rgb(0,0,255);';
-      for (const element of [popover, second, viewport]) element.dataset.topLayerProbe = '';
-      action.id = 'top-layer-toast-action'; action.textContent = 'Undo'; action.style.cssText = 'width:200px;height:100px;';
-      item.append(action); list.append(item); viewport.append(list);
-      document.head.append(style); document.body.append(cover, popover, second, viewport);
-      const host = connectLayerHost({ element: document.body, policy: { key: 'probe-top-layer-toast', capacity: 2, topLayer: true } });
-      if (!host.ok) throw new Error(host.error.message);
-      const toast = createToast({ root: viewport, initialToasts: [{ id: 'saved', title: 'Saved', durationMs: null }], autoDismiss: false });
-      toast.setToastAttributes(item, 'saved');
-      const make = (root, label) => createPopover({ root, layerHost: host.value, defaultOpen: false, autoFocus: false, closeOnInteractOutside: false, label });
+      reset()
+      const style = document.createElement('style')
+      style.textContent = '[data-top-layer-probe]{inset:auto;margin:0;padding:0;border:0;overflow:visible;color:inherit}'
+      const cover = document.createElement('div'), popover = document.createElement('div'), second = document.createElement('div')
+      const viewport = document.createElement('section'), list = document.createElement('ol'), item = document.createElement('li'), action = document.createElement('button')
+      cover.style.cssText = 'position:fixed;left:0;top:0;width:90px;height:100vh;z-index:2147483647;background:rgb(255,0,0);'
+      popover.style.cssText = 'position:fixed;left:50px;top:350px;width:300px;height:200px;background:rgb(0,128,0);'
+      second.style.cssText = 'position:fixed;left:40px;top:420px;width:320px;height:120px;background:rgb(0,96,0);'
+      viewport.style.cssText = 'position:fixed;left:100px;top:400px;width:200px;height:100px;background:rgb(0,0,255);'
+      for (const element of [popover, second, viewport]) element.dataset.topLayerProbe = ''
+      action.id = 'top-layer-toast-action'; action.textContent = 'Undo'; action.style.cssText = 'width:200px;height:100px;'
+      item.append(action); list.append(item); viewport.append(list)
+      document.head.append(style); document.body.append(cover, popover, second, viewport)
+      const host = connectLayerHost({ element: document.body, policy: { key: 'probe-top-layer-toast', capacity: 2, topLayer: true } })
+      if (!host.ok) throw new Error(host.error.message)
+      const toast = createToast({ root: viewport, initialToasts: [{ id: 'saved', title: 'Saved', durationMs: null }], autoDismiss: false })
+      toast.setToastAttributes(item, 'saved')
+      const make = (root, label) => createPopover({ root, layerHost: host.value, defaultOpen: false, autoFocus: false, closeOnInteractOutside: false, label })
       topLayerToastState = { style, cover, popover, second, viewport, action, host: host.value, toast,
-        popup: make(popover, 'Covered popover'), stacked: make(second, 'Stacked popover'), focusouts: 0, leaves: 0 };
-      viewport.addEventListener('focusout', () => { topLayerToastState.focusouts++; });
-      viewport.addEventListener('mouseleave', () => { topLayerToastState.leaves++; });
-      action.focus();
-      return read();
+        popup: make(popover, 'Covered popover'), stacked: make(second, 'Stacked popover'), focusouts: 0, leaves: 0 }
+      viewport.addEventListener('focusout', () => { topLayerToastState.focusouts++ })
+      viewport.addEventListener('mouseleave', () => { topLayerToastState.leaves++ })
+      action.focus()
+      return read()
     }
-    if (stage === 'open') { state.popup.handleEvent('open'); return read(); }
+    if (stage === 'open') { state.popup.handleEvent('open'); return read() }
     // A later layer replays the already promoted region above it.
-    if (stage === 'stack') { state.stacked.handleEvent('open'); return read(); }
-    if (stage === 'close') { state.stacked.handleEvent('close'); state.popup.handleEvent('close'); return read(); }
-    if (stage === 'read') return read();
-    state.stacked.disconnect(); state.popup.disconnect(); state.toast.disconnect(); state.host.disconnect();
-    const result = { attributes: [state.viewport, state.popover, state.second].filter(element => element.hasAttribute('popover')).length };
-    for (const element of [state.style, state.cover, state.popover, state.second, state.viewport]) element.remove();
-    topLayerToastState = undefined;
-    return result;
+    if (stage === 'stack') { state.stacked.handleEvent('open'); return read() }
+    if (stage === 'close') { state.stacked.handleEvent('close'); state.popup.handleEvent('close'); return read() }
+    if (stage === 'read') return read()
+    state.stacked.disconnect(); state.popup.disconnect(); state.toast.disconnect(); state.host.disconnect()
+    const result = { attributes: [state.viewport, state.popover, state.second].filter(element => element.hasAttribute('popover')).length }
+    for (const element of [state.style, state.cover, state.popover, state.second, state.viewport]) element.remove()
+    topLayerToastState = undefined
+    return result
   },
   // A shown popover escapes its clipping, transformed parent; placement must not.
   async topLayerPositioning() {
-    reset();
-    const frames = async () => { for (let index = 0; index < 3; index++) await new Promise(requestAnimationFrame); };
-    const spacer = document.createElement('div'), clip = document.createElement('div'), anchor = document.createElement('button');
-    spacer.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:3000px;';
+    reset()
+    const frames = async () => { for (let index = 0; index < 3; index++) await new Promise(requestAnimationFrame) }
+    const spacer = document.createElement('div'), clip = document.createElement('div'), anchor = document.createElement('button')
+    spacer.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:3000px;'
     // A clip boundary would flip the root above the anchor and shift it left.
-    clip.style.cssText = 'position:absolute;left:40px;top:0;width:120px;height:180px;overflow:hidden;transform:translateX(5px);';
-    anchor.style.cssText = 'position:absolute;left:300px;top:140px;width:60px;height:40px;padding:0;border:0;';
-    document.body.append(spacer, clip, anchor);
-    const rows = [];
+    clip.style.cssText = 'position:absolute;left:40px;top:0;width:120px;height:180px;overflow:hidden;transform:translateX(5px);'
+    anchor.style.cssText = 'position:absolute;left:300px;top:140px;width:60px;height:40px;padding:0;border:0;'
+    document.body.append(spacer, clip, anchor)
+    const rows = []
     try {
       for (const strategy of ['absolute', 'fixed']) for (const mode of ['collision', 'native', 'frame']) {
-        const root = document.createElement('div');
-        root.popover = 'manual'; root.style.cssText = 'width:120px;height:80px;';
-        clip.append(root); root.showPopover();
+        const root = document.createElement('div')
+        root.popover = 'manual'; root.style.cssText = 'width:120px;height:80px;'
+        clip.append(root); root.showPopover()
         const popup = createPopover({ root, anchor, side: 'bottom', align: 'center', strategy, sideOffset: 8,
           flip: mode !== 'native', shift: mode !== 'native', tracking: mode === 'frame' ? 'animation-frame' : 'events',
-          defaultOpen: true, autoFocus: false, label: 'Top-layer probe' });
+          defaultOpen: true, autoFocus: false, label: 'Top-layer probe' })
         const sample = async () => {
-          await frames();
-          const a = anchor.getBoundingClientRect(), r = root.getBoundingClientRect();
-          return { dx: r.x + r.width / 2 - (a.x + a.width / 2), dy: r.y - (a.bottom + 8), side: root.dataset.side };
-        };
+          await frames()
+          const a = anchor.getBoundingClientRect(), r = root.getBoundingClientRect()
+          return { dx: r.x + r.width / 2 - (a.x + a.width / 2), dy: r.y - (a.bottom + 8), side: root.dataset.side }
+        }
         try {
-          const before = await sample();
-          scrollTo(0, 100);
-          const scrolled = await sample();
-          rows.push({ strategy, mode, route: root.dataset.positionRoute, before, scrolled });
-        } finally { scrollTo(0, 0); popup.disconnect(); root.hidePopover(); root.remove(); }
+          const before = await sample()
+          scrollTo(0, 100)
+          const scrolled = await sample()
+          rows.push({ strategy, mode, route: root.dataset.positionRoute, before, scrolled })
+        } finally { scrollTo(0, 0); popup.disconnect(); root.hidePopover(); root.remove() }
       }
-    } finally { spacer.remove(); clip.remove(); anchor.remove(); scrollTo(0, 0); }
-    return rows;
+    } finally { spacer.remove(); clip.remove(); anchor.remove(); scrollTo(0, 0) }
+    return rows
   },
   async positioning() {
-    reset();
-    const rows = [];
-    const previousDirection = document.documentElement.dir;
-    const frames = async () => { for (let index = 0; index < 3; index++) await new Promise(requestAnimationFrame); };
+    reset()
+    const rows = []
+    const previousDirection = document.documentElement.dir
+    const frames = async () => { for (let index = 0; index < 3; index++) await new Promise(requestAnimationFrame) }
     try {
       for (const direction of ['ltr', 'rtl']) for (const strategy of ['fixed', 'absolute']) {
-        document.documentElement.dir = direction;
+        document.documentElement.dir = direction
         for (const edge of [false, true]) for (const side of ['top', 'right', 'bottom', 'left']) for (const align of ['start', 'center', 'end']) {
-          const anchor = document.createElement('button');
-          anchor.style.cssText = `position:absolute;left:${edge ? innerWidth - 40 : 350}px;top:280px;width:60px;height:40px;padding:0;border:0;`;
-          const roots = [document.createElement('div'), document.createElement('div')];
-          for (const root of roots) root.style.cssText = 'width:180px;height:100px;';
-          document.body.append(anchor, ...roots);
-          const a = anchor.getBoundingClientRect();
-          const options = { anchor, side, align, strategy, sideOffset: 8, flip: false, shift: false, defaultOpen: true, autoFocus: false, label: 'Placement probe' };
-          const native = createPopover({ ...options, root: roots[0] });
-          const javascript = createPopover({ ...options, root: roots[1], anchorRect: { x: a.x, y: a.y, width: a.width, height: a.height } });
+          const anchor = document.createElement('button')
+          anchor.style.cssText = `position:absolute;left:${edge ? innerWidth - 40 : 350}px;top:280px;width:60px;height:40px;padding:0;border:0;`
+          const roots = [document.createElement('div'), document.createElement('div')]
+          for (const root of roots) root.style.cssText = 'width:180px;height:100px;'
+          document.body.append(anchor, ...roots)
+          const a = anchor.getBoundingClientRect()
+          const options = { anchor, side, align, strategy, sideOffset: 8, flip: false, shift: false, defaultOpen: true, autoFocus: false, label: 'Placement probe' }
+          const native = createPopover({ ...options, root: roots[0] })
+          const javascript = createPopover({ ...options, root: roots[1], anchorRect: { x: a.x, y: a.y, width: a.width, height: a.height } })
           try {
-            await frames();
-            const n = roots[0].getBoundingClientRect(), j = roots[1].getBoundingClientRect();
+            await frames()
+            const n = roots[0].getBoundingClientRect(), j = roots[1].getBoundingClientRect()
             rows.push({ direction, strategy, edge, side, align, nativeRoute: roots[0].dataset.positionRoute,
-              jsRoute: roots[1].dataset.positionRoute, native: { x: n.x, y: n.y }, js: { x: j.x, y: j.y } });
-          } finally { native.disconnect(); javascript.disconnect(); anchor.remove(); for (const root of roots) root.remove(); }
+              jsRoute: roots[1].dataset.positionRoute, native: { x: n.x, y: n.y }, js: { x: j.x, y: j.y } })
+          } finally { native.disconnect(); javascript.disconnect(); anchor.remove(); for (const root of roots) root.remove() }
         }
       }
-      const anchor = document.createElement('button'), root = document.createElement('div');
-      anchor.style.cssText = `position:absolute;left:250px;top:${innerHeight - 90}px;width:60px;height:40px;border:0;padding:0;`;
-      root.style.cssText = 'width:180px;height:500px;max-height:var(--sectile-position-available-height);overflow:auto;';
-      document.body.append(anchor, root);
+      const anchor = document.createElement('button'), root = document.createElement('div')
+      anchor.style.cssText = `position:absolute;left:250px;top:${innerHeight - 90}px;width:60px;height:40px;border:0;padding:0;`
+      root.style.cssText = 'width:180px;height:500px;max-height:var(--sectile-position-available-height);overflow:auto;'
+      document.body.append(anchor, root)
       const popup = createPopover({ root, anchor, side: 'bottom', align: 'start', strategy: 'fixed', avoidCollisions: false,
-        defaultOpen: true, autoFocus: false, label: 'Size probe' });
-      let size;
+        defaultOpen: true, autoFocus: false, label: 'Size probe' })
+      let size
       try { await frames(); size = { route: root.dataset.positionRoute, height: root.getBoundingClientRect().height,
-        expected: Math.max(0, innerHeight - anchor.getBoundingClientRect().bottom - 16) }; }
-      finally { popup.disconnect(); anchor.remove(); root.remove(); }
-      document.documentElement.dir = 'ltr';
-      const scroller = document.createElement('div'), track = document.createElement('div'), button = document.createElement('button');
-      const panel = document.createElement('div');
-      scroller.style.cssText = 'position:absolute;left:100px;top:100px;width:300px;overflow:auto;';
-      track.style.cssText = 'width:800px;height:60px;'; button.style.cssText = 'margin-left:200px;width:60px;height:40px;';
-      panel.style.cssText = 'width:180px;height:100px;'; track.append(button); scroller.append(track); document.body.append(scroller, panel);
+        expected: Math.max(0, innerHeight - anchor.getBoundingClientRect().bottom - 16) } }
+      finally { popup.disconnect(); anchor.remove(); root.remove() }
+      document.documentElement.dir = 'ltr'
+      const scroller = document.createElement('div'), track = document.createElement('div'), button = document.createElement('button')
+      const panel = document.createElement('div')
+      scroller.style.cssText = 'position:absolute;left:100px;top:100px;width:300px;overflow:auto;'
+      track.style.cssText = 'width:800px;height:60px;'; button.style.cssText = 'margin-left:200px;width:60px;height:40px;'
+      panel.style.cssText = 'width:180px;height:100px;'; track.append(button); scroller.append(track); document.body.append(scroller, panel)
       const portaled = createPopover({ root: panel, anchor: button, side: 'bottom', align: 'start', strategy: 'fixed', avoidCollisions: false,
-        defaultOpen: true, autoFocus: false, label: 'Scroll probe' });
-      let scroll;
-      try { await frames(); const before = button.getBoundingClientRect().x;
+        defaultOpen: true, autoFocus: false, label: 'Scroll probe' })
+      let scroll
+      try { await frames(); const before = button.getBoundingClientRect().x
         scroller.scrollLeft = 80; await frames(); scroll = { delta: before - button.getBoundingClientRect().x,
-          anchorX: button.getBoundingClientRect().x, popupX: panel.getBoundingClientRect().x, route: panel.dataset.positionRoute }; }
-      finally { portaled.disconnect(); scroller.remove(); panel.remove(); }
-      return { rows, size, scroll };
-    } finally { document.documentElement.dir = previousDirection; }
+          anchorX: button.getBoundingClientRect().x, popupX: panel.getBoundingClientRect().x, route: panel.dataset.positionRoute } }
+      finally { portaled.disconnect(); scroller.remove(); panel.remove() }
+      return { rows, size, scroll }
+    } finally { document.documentElement.dir = previousDirection }
   },
   async anchorRetargeting(kind, initialTracking) {
-    reset();
-    const [Root, Content] = kind === 'popover' ? [PopoverRoot, PopoverContent] : [TooltipRoot, TooltipContent];
+    reset()
+    const [Root, Content] = kind === 'popover' ? [PopoverRoot, PopoverContent] : [TooltipRoot, TooltipContent]
     const targets = [120, 350, 560].map((x, index) => {
-      const button = document.createElement('button');
-      button.style.cssText = `position:fixed;left:${x}px;top:110px;width:80px;height:32px;`;
-      button.textContent = String(index + 1);
-      return button;
-    });
-    host.before(...targets);
-    const anchor = shallowRef(targets[0]), tracking = ref(initialTracking), open = ref(true), wide = ref(false);
-    const positioned = [];
-    const content = () => host.querySelector('[data-retarget-panel]');
-    const frame = () => new Promise(requestAnimationFrame);
-    const place = async () => { await frame(); await frame(); await frame(); };
+      const button = document.createElement('button')
+      button.style.cssText = `position:fixed;left:${x}px;top:110px;width:80px;height:32px;`
+      button.textContent = String(index + 1)
+      return button
+    })
+    host.before(...targets)
+    const anchor = shallowRef(targets[0]), tracking = ref(initialTracking), open = ref(true), wide = ref(false)
+    const positioned = []
+    const content = () => host.querySelector('[data-retarget-panel]')
+    const frame = () => new Promise(requestAnimationFrame)
+    const place = async () => { await frame(); await frame(); await frame() }
     app = createApp({ render: () => h(Root, {
       open: open.value, anchor: anchor.value, tracking: tracking.value, autoFocus: false,
       avoidCollisions: false, hideWhenDetached: true, strategy: 'fixed', side: 'bottom', align: 'start',
       onAnchorPositioned: target => positioned.push({ target: targets.indexOf(target), x: content().getBoundingClientRect().x }),
     }, { default: () => h(Content, { 'data-retarget-panel': '', style: { width: wide.value ? '240px' : '150px', height: '40px' } },
-      { default: () => kind === 'popover' ? h('input', { id: 'retarget-input' }) : 'Supporting text' }) }) });
+      { default: () => kind === 'popover' ? h('input', { id: 'retarget-input' }) : 'Supporting text' }) }) })
     try {
-      app.mount(host);
-      await settle();
-      await place();
-      const panel = content();
+      app.mount(host)
+      await settle()
+      await place()
+      const panel = content()
       const snapshot = () => {
-        const bounds = panel.getBoundingClientRect();
+        const bounds = panel.getBoundingClientRect()
         return {
           x: bounds.x, route: panel.dataset.positionRoute ?? null, visible: getComputedStyle(panel).visibility === 'visible',
           hit: panel.contains(document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)),
           focused: document.activeElement?.id === 'retarget-input', retained: content() === panel,
-        };
-      };
-      if (kind === 'popover') panel.querySelector('input').focus();
-      const initial = snapshot();
-      await frame();
-      anchor.value = targets[1];
-      wide.value = true;
-      await settle();
-      const pending = snapshot();
-      await place();
-      const placed = snapshot();
+        }
+      }
+      if (kind === 'popover') panel.querySelector('input').focus()
+      const initial = snapshot()
+      await frame()
+      anchor.value = targets[1]
+      wide.value = true
+      await settle()
+      const pending = snapshot()
+      await place()
+      const placed = snapshot()
 
       if (initialTracking === 'animation-frame') {
-        await frame();
-        anchor.value = targets[0];
-        await settle();
-        anchor.value = targets[2];
-        await settle();
-        const superseding = snapshot();
-        await place();
-        const latest = snapshot();
-        await frame();
-        anchor.value = targets[0];
-        await settle();
-        open.value = false;
-        await settle();
-        await place();
-        return { initial, pending, placed, superseding, latest, closed: panel.hidden, positioned };
+        await frame()
+        anchor.value = targets[0]
+        await settle()
+        anchor.value = targets[2]
+        await settle()
+        const superseding = snapshot()
+        await place()
+        const latest = snapshot()
+        await frame()
+        anchor.value = targets[0]
+        await settle()
+        open.value = false
+        await settle()
+        await place()
+        return { initial, pending, placed, superseding, latest, closed: panel.hidden, positioned }
       }
 
-      targets[1].remove();
-      await place();
-      const detached = snapshot();
-      host.before(targets[1]);
-      await place();
-      const reattached = snapshot();
-      tracking.value = 'animation-frame';
-      await settle();
-      const switching = snapshot();
-      await place();
-      const fallback = { ...snapshot(), anchorName: targets[1].style.getPropertyValue('anchor-name') };
-      tracking.value = 'events';
-      await settle();
-      const native = snapshot();
-      return { initial, pending, placed, detached, reattached, switching, fallback, native, positioned };
+      targets[1].remove()
+      await place()
+      const detached = snapshot()
+      host.before(targets[1])
+      await place()
+      const reattached = snapshot()
+      tracking.value = 'animation-frame'
+      await settle()
+      const switching = snapshot()
+      await place()
+      const fallback = { ...snapshot(), anchorName: targets[1].style.getPropertyValue('anchor-name') }
+      tracking.value = 'events'
+      await settle()
+      const native = snapshot()
+      return { initial, pending, placed, detached, reattached, switching, fallback, native, positioned }
     } finally {
-      reset();
-      for (const target of targets) target.remove();
+      reset()
+      for (const target of targets) target.remove()
     }
   },
   events, writes, valueWrites, nativeMutations,
@@ -605,139 +605,139 @@ window.sectileProbe = {
     'date','time','datetime','date-start','date-end','time-start','time-end','picker','tags','spin','editable','pin','color','treegrid','tabular-editor','tabular-filter',
     'tree-select','tree-select-uncontrolled','datetime-start','datetime-end'],
   async reference(id) {
-    await this.field(id);
-    const source=document.getElementById(id),reference=source.cloneNode(false);reference.id='native-reference';
-    reset();document.body.append(reference);
+    await this.field(id)
+    const source=document.getElementById(id),reference=source.cloneNode(false);reference.id='native-reference'
+    reset();document.body.append(reference)
   },
   async field(id) {
-    if (['native','text','combo'].includes(id)) { await this.native(); this.reconfigure=this.changeItems; return; }
-    reset();events.length=0;writes.length=0;
-    const value=ref(''), config=ref({label:'Input'}), multiline=ref(false), tags=ref([]), treeNodes=ref([{id:'root',parentID:null}]);let render, grid, rangeDraft;
-    const update=next=>{value.value=next;}, input=part=>h(part,{id});
-    const compound=(Root,Input,props={})=>()=>h(Root,{...props,...config.value},{default:()=>input(Input)});
+    if (['native','text','combo'].includes(id)) { await this.native(); this.reconfigure=this.changeItems; return }
+    reset();events.length=0;writes.length=0
+    const value=ref(''), config=ref({label:'Input'}), multiline=ref(false), tags=ref([]), treeNodes=ref([{id:'root',parentID:null}]);let render, grid, rangeDraft
+    const update=next=>{value.value=next}, input=part=>h(part,{id})
+    const compound=(Root,Input,props={})=>()=>h(Root,{...props,...config.value},{default:()=>input(Input)})
     const range=(Root,Start,End)=>()=>h(Root,config.value,{default:state=>{
-      const start=id.endsWith('start');rangeDraft=start?state.startText:state.endText;
-      return [h(Start,{id:start?id:`${id}-start`}),h(End,{id:start?`${id}-end`:id})];
-    }});
-    if(id==='native-textarea')render=()=>h('textarea',{id});
+      const start=id.endsWith('start');rangeDraft=start?state.startText:state.endText
+      return [h(Start,{id:start?id:`${id}-start`}),h(End,{id:start?`${id}-end`:id})]
+    }})
+    if(id==='native-textarea')render=()=>h('textarea',{id})
     else if(id.startsWith('text')||id==='textarea') render=()=>h(TextField,{id,...config.value,
       ...(id==='text-uncontrolled'?{defaultValue:''}:{modelValue:value.value,'onUpdate:modelValue':update}),
-      multiline:id==='textarea'||multiline.value});
-    else if(id==='combo-uncontrolled') render=compound(ComboboxRoot,ComboboxInput,{items:[]});
-    else if(id==='number') render=()=>h(NumberField,{id,...config.value,modelValue:value.value||null,'onUpdate:modelValue':update});
-    else if(id==='quantity') render=compound(QuantityFieldRoot,QuantityFieldInput,{policies:createStandardQuantityPolicies('metre')});
-    else if(['date','time','datetime'].includes(id)) render=()=>h({date:DateField,time:TimeField,datetime:DateTimeField}[id],{id,...config.value});
-    else if(id.startsWith('datetime-')) render=range(DateTimeRangeFieldRoot,DateTimeRangeFieldStartInput,DateTimeRangeFieldEndInput);
-    else if(id.startsWith('date-')) render=range(DateRangeFieldRoot,DateRangeFieldStartInput,DateRangeFieldEndInput);
-    else if(id.startsWith('time-')) render=range(TimeRangeFieldRoot,TimeRangeFieldStartInput,TimeRangeFieldEndInput);
+      multiline:id==='textarea'||multiline.value})
+    else if(id==='combo-uncontrolled') render=compound(ComboboxRoot,ComboboxInput,{items:[]})
+    else if(id==='number') render=()=>h(NumberField,{id,...config.value,modelValue:value.value||null,'onUpdate:modelValue':update})
+    else if(id==='quantity') render=compound(QuantityFieldRoot,QuantityFieldInput,{policies:createStandardQuantityPolicies('metre')})
+    else if(['date','time','datetime'].includes(id)) render=()=>h({date:DateField,time:TimeField,datetime:DateTimeField}[id],{id,...config.value})
+    else if(id.startsWith('datetime-')) render=range(DateTimeRangeFieldRoot,DateTimeRangeFieldStartInput,DateTimeRangeFieldEndInput)
+    else if(id.startsWith('date-')) render=range(DateRangeFieldRoot,DateRangeFieldStartInput,DateRangeFieldEndInput)
+    else if(id.startsWith('time-')) render=range(TimeRangeFieldRoot,TimeRangeFieldStartInput,TimeRangeFieldEndInput)
     else if(id==='picker') render=()=>h(DatePickerRoot,{position:false,referenceDate:{year:2026,month:10,day:25},...config.value},()=>[
       input(DatePickerInput),h(DatePickerTrigger),h(DatePickerContent,{},()=>h(DatePickerGrid)),
-    ]);
+    ])
     else if(id==='tags') render=()=>h(TagsInputRoot,{...config.value,inputValue:value.value,'onUpdate:inputValue':update,
-      modelValue:tags.value,'onUpdate:modelValue':next=>{tags.value=next;}},{default:()=>input(TagsInputInput)});
-    else if(id==='spin') render=compound(SpinButtonRoot,SpinButtonInput,{min:'-1000',max:'1000',defaultValue:'0',defaultDraft:''});
-    else if(id==='color') render=compound(ColorPickerRoot,ColorPickerTextInput,{defaultDraft:''});
+      modelValue:tags.value,'onUpdate:modelValue':next=>{tags.value=next}},{default:()=>input(TagsInputInput)})
+    else if(id==='spin') render=compound(SpinButtonRoot,SpinButtonInput,{min:'-1000',max:'1000',defaultValue:'0',defaultDraft:''})
+    else if(id==='color') render=compound(ColorPickerRoot,ColorPickerTextInput,{defaultDraft:''})
     else if(id==='pin') render=()=>h(PinInputRoot,{length:4,...config.value,modelValue:value.value,'onUpdate:modelValue':update},
-      {default:()=>Array.from({length:4},(_,index)=>h(PinInputInput,{index,id:index===0?id:`pin-${index}`}))});
+      {default:()=>Array.from({length:4},(_,index)=>h(PinInputInput,{index,id:index===0?id:`pin-${index}`}))})
     else if(id==='editable') render=()=>h(EditableRoot,{...config.value,modelValue:value.value,'onUpdate:modelValue':update},
-      {default:()=>[h(EditablePreview),input(EditableInput),h(EditableEditTrigger,{id:'activate-editor'},()=> 'Edit')]});
+      {default:()=>[h(EditablePreview),input(EditableInput),h(EditableEditTrigger,{id:'activate-editor'},()=> 'Edit')]})
     else if(id==='treegrid') render=()=>h(TreeGridRoot,{...config.value,rows:[{id:'root',parentID:null,cells:['name']}],getCellValue:()=>value.value,
       setCellValue:(_id,next)=>update(next),defaultHighlightedValue:'name',defaultEditMode:'editing'},
-      {default:()=>h(TreeGridRow,{value:'root',rowIndex:1},{default:()=>h(TreeGridCell,{value:'name',columnIndex:1},{default:()=>h(TreeGridEditor,{for:'name',id})})})});
+      {default:()=>h(TreeGridRow,{value:'root',rowIndex:1},{default:()=>h(TreeGridCell,{value:'name',columnIndex:1},{default:()=>h(TreeGridEditor,{for:'name',id})})})})
     else if(id.startsWith('tree-select')) render=()=>h(TreeSelectRoot,{nodes:treeNodes.value,position:false,...config.value,
       ...(id==='tree-select'?{query:value.value}:{defaultValue:['root'],selectedLabel:()=> 'Selected root'}),
-      'onUpdate:query':update},()=>[input(TreeSelectInput),h(TreeSelectContent),...(id==='tree-select-uncontrolled'?[h(TreeSelectValue)]:[])]);
+      'onUpdate:query':update},()=>[input(TreeSelectInput),h(TreeSelectContent),...(id==='tree-select-uncontrolled'?[h(TreeSelectValue)]:[])])
     else if(id.startsWith('tabular')) {
       app=createApp({setup(){
         const response=request=>({protocolVersion:1,requestID:request.requestID,sourceGeneration:request.sourceGeneration,queryRevision:request.queryRevision,
           expansionRevision:request.expansionRevision,viewRevision:1,access:request.access,matchingLeafCount:{kind:'known',value:1},visibleRowCount:{kind:'known',value:1},
-          rows:[{kind:'leaf',id:'row',cells:{name:''}}],columnSchema:{revision:request.columnSchemaRevision,columns:[{id:'name',capabilities:['edit','filter']}],headers:[]},removedRowIDs:[]});
-        grid=useDataGrid({source:async request=>response(request)});const request=grid.requestState.value.pendingRequest;
-        const admitted=grid.synchronizeView(response(request));if(!admitted.ok)throw Error(admitted.error.message);
-        const parts=createDataGridComponents(grid);
+          rows:[{kind:'leaf',id:'row',cells:{name:''}}],columnSchema:{revision:request.columnSchemaRevision,columns:[{id:'name',capabilities:['edit','filter']}],headers:[]},removedRowIDs:[]})
+        grid=useDataGrid({source:async request=>response(request)});const request=grid.requestState.value.pendingRequest
+        const admitted=grid.synchronizeView(response(request));if(!admitted.ok)throw Error(admitted.error.message)
+        const parts=createDataGridComponents(grid)
         return ()=>h(parts.Provider,{},()=>h(parts.Root,{},()=>id==='tabular-filter'
           ?h(parts.FilterControl,{id,scope:'column',column:'name',predicate:'contains'})
-          :h(parts.Cell,{rowID:'row',column:'name'},{default:()=>h(parts.Editor,{id,rowID:'row',column:'name'})})));
-      }});
+          :h(parts.Cell,{rowID:'row',column:'name'},{default:()=>h(parts.Editor,{id,rowID:'row',column:'name'})})))
+      }})
     }
-    if(!app) { if(!render)throw Error(`Unknown native field ${id}`);app=createApp({render}); }
-    app.mount(host);await settle();
-    if(id==='editable') { host.querySelector('#activate-editor').click();await settle(); }
-    if(id==='tabular-editor') { const cell=host.querySelector('[data-part=cell]');cell.click();cell.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));await settle(); }
-    const target=host.querySelector(`#${id}`)??host.querySelector('input:not([type=hidden]),textarea');if(target)target.id=id;
-    this.reconfigure=()=>{config.value={label:'Changed label'};if(id==='text-representation')multiline.value=true;
-      if(id.startsWith('tree-select'))treeNodes.value=[...treeNodes.value,{id:'extra',parentID:null}];};
-    this.nativeState=()=>({value:value.value,tags:tags.value,rangeDraft});
+    if(!app) { if(!render)throw Error(`Unknown native field ${id}`);app=createApp({render}) }
+    app.mount(host);await settle()
+    if(id==='editable') { host.querySelector('#activate-editor').click();await settle() }
+    if(id==='tabular-editor') { const cell=host.querySelector('[data-part=cell]');cell.click();cell.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));await settle() }
+    const target=host.querySelector(`#${id}`)??host.querySelector('input:not([type=hidden]),textarea');if(target)target.id=id
+    this.reconfigure=()=>{config.value={label:'Changed label'};if(id==='text-representation')multiline.value=true
+      if(id.startsWith('tree-select'))treeNodes.value=[...treeNodes.value,{id:'extra',parentID:null}]}
+    this.nativeState=()=>({value:value.value,tags:tags.value,rangeDraft})
   },
   async reorder() {
-    reset(); const changes=[], lifecycle=[];let state;
+    reset(); const changes=[], lifecycle=[];let state
     app=createApp({render:()=>h(SequenceReorderRoot,{items:['a','b','c'],keyboardMode:'preview',
       'onUpdate:items':value=>changes.push(value),'onInteraction-change':value=>lifecycle.push(value)},
-    {default:current=>{state=current;return current.items.map(value=>h(SequenceReorderItem,{value,key:value,id:`reorder-${value}`},()=>value));}})});
-    app.mount(host);await settle();
-    this.reorderState=()=>({items:state.items,interaction:state.interaction,preview:state.getPreviewState(),changes,lifecycle});
+    {default:current=>{state=current;return current.items.map(value=>h(SequenceReorderItem,{value,key:value,id:`reorder-${value}`},()=>value))}})})
+    app.mount(host);await settle()
+    this.reorderState=()=>({items:state.items,interaction:state.interaction,preview:state.getPreviewState(),changes,lifecycle})
   },
   async reorderColumns() {
-    reset();
-    const lanes = ['todo', 'done'];
-    const order = shallowRef([...lanes.map(id => ({ id, parentID: null })), { id: 'card', parentID: 'todo' }]);
-    let behavior = 'accept';
+    reset()
+    const lanes = ['todo', 'done']
+    const order = shallowRef([...lanes.map(id => ({ id, parentID: null })), { id: 'card', parentID: 'todo' }])
+    let behavior = 'accept'
     app = createApp({ render: () => h('div', [
       h('style', '.card-leave-active{transition:opacity 120ms}.card-leave-to{opacity:0}'),
       h('button', { id: 'outside-board' }, 'Outside board'),
       h(TreeReorderRoot, {
         id: 'reorder-board', layout: 'columns', label: 'Board', nodes: order.value, controlled: true, handleOnly: true,
         'onUpdate:nodes': nodes => {
-          if (behavior === 'reject') return;
-          order.value = nodes;
-          if (behavior === 'exit') document.querySelector('#outside-board').focus();
+          if (behavior === 'reject') return
+          order.value = nodes
+          if (behavior === 'exit') document.querySelector('#outside-board').focus()
         },
       }, ({ getChildren }) => lanes.map(id => h(TreeReorderDropTarget, { key: id, id: 'lane-' + id, parentID: id, label: id, style: 'min-height:30px' }, () =>
         h(TransitionGroup, { tag: 'div', name: 'card' }, () => {
-          const children = getChildren(id);
+          const children = getChildren(id)
           return children.length === 0 ? [h('p', { key: 'hint' }, 'Drop a card here')] : children.map(value =>
-            h(TreeReorderItem, { key: value, value }, () => h(TreeReorderHandle, { label: 'Move card' }, () => 'Move card')));
+            h(TreeReorderItem, { key: value, value }, () => h(TreeReorderHandle, { label: 'Move card' }, () => 'Move card')))
         })))),
-    ]) });
-    app.mount(host);
-    await settle();
-    this.setReorderColumnBehavior = value => { behavior = value; };
+    ]) })
+    app.mount(host)
+    await settle()
+    this.setReorderColumnBehavior = value => { behavior = value }
   },
   async reorderNested() {
-    reset();
-    const order = shallowRef([{ id: 'parent', parentID: null }, { id: 'leaf', parentID: null }]);
+    reset()
+    const order = shallowRef([{ id: 'parent', parentID: null }, { id: 'leaf', parentID: null }])
     app = createApp({ render: () => h(TreeReorderRoot, {
-      nodes: order.value, controlled: true, 'onUpdate:nodes': next => { order.value = next; },
+      nodes: order.value, controlled: true, 'onUpdate:nodes': next => { order.value = next },
     }, ({ getChildren }) => {
       const group = parent => h(TransitionGroup, { tag: 'div', ...(parent !== null ? { role: 'group' } : {}) }, () =>
         getChildren(parent).map(id => h(TreeReorderItem, { key: id, value: id, 'data-parent-id': parent ?? 'root' }, () =>
           id === 'parent' ? [h('span', 'Parent'), group('parent')]
-            : h(TreeReorderHandle, { label: 'Move leaf', id: 'move-leaf' }, () => 'Move'))));
-      return group(null);
-    }) });
-    app.mount(host);
-    await settle();
+            : h(TreeReorderHandle, { label: 'Move leaf', id: 'move-leaf' }, () => 'Move'))))
+      return group(null)
+    }) })
+    app.mount(host)
+    await settle()
   },
   async native() {
-    reset(); events.length = 0; writes.length = 0;
-    const text = ref(''), combo = ref(''), items = ref([{ id: 'a', label: '한글' }]);
+    reset(); events.length = 0; writes.length = 0
+    const text = ref(''), combo = ref(''), items = ref([{ id: 'a', label: '한글' }])
     app = createApp({ render: () => h('div', [
       h('input', { id: 'native' }),
-      h(TextField, { id: 'text', modelValue: text.value, 'onUpdate:modelValue': next => { text.value = next; } }),
-      h(ComboboxRoot, { items: items.value, inputValue: combo.value, 'onUpdate:inputValue': next => { combo.value = next; } }, { default: () => h(ComboboxInput, { id: 'combo' }) }),
-    ]) });
-    app.mount(host); await settle();
-    this.models = () => ({ text: text.value, combo: combo.value });
-    this.changeItems = () => { items.value = [...items.value, { id: 'b', label: '새 항목' }]; };
+      h(TextField, { id: 'text', modelValue: text.value, 'onUpdate:modelValue': next => { text.value = next } }),
+      h(ComboboxRoot, { items: items.value, inputValue: combo.value, 'onUpdate:inputValue': next => { combo.value = next } }, { default: () => h(ComboboxInput, { id: 'combo' }) }),
+    ]) })
+    app.mount(host); await settle()
+    this.models = () => ({ text: text.value, combo: combo.value })
+    this.changeItems = () => { items.value = [...items.value, { id: 'b', label: '새 항목' }] }
   },
   async popups(portal, controlled) {
-    reset();
-    const parent = ref(false), child = ref(false);
-    const props = (open, label) => ({ label, ...(controlled ? { open: open.value, 'onUpdate:open': next => { open.value = next; } } : {}) });
+    reset()
+    const parent = ref(false), child = ref(false)
+    const props = (open, label) => ({ label, ...(controlled ? { open: open.value, 'onUpdate:open': next => { open.value = next } } : {}) })
     const panel = (name, children) => {
-      const content = () => h(DialogContent, { 'data-probe-panel': name }, { default: children });
-      return portal ? h(DialogPortal, {}, { default: content }) : content();
-    };
+      const content = () => h(DialogContent, { 'data-probe-panel': name }, { default: children })
+      return portal ? h(DialogPortal, {}, { default: content }) : content()
+    }
     app = createApp({ render: () => h(DialogRoot, props(parent, 'Parent'), { default: () => [
       h(DialogTrigger, { id: 'parent-trigger' }, { default: () => 'Parent' }),
       panel('parent', () => [h(DialogClose, { id: 'parent-close' }, { default: () => 'Close parent' }),
@@ -746,94 +746,94 @@ window.sectileProbe = {
           panel('child', () => h(DialogClose, { id: 'child-close' }, { default: () => 'Close child' })),
         ] }),
       ]),
-    ] }) });
-    app.mount(host); await settle();
+    ] }) })
+    app.mount(host); await settle()
   },
   async toast() {
-    reset();
-    let state;
+    reset()
+    let state
     app = createApp({ render: () => h('div', [
       h('input', { id: 'toast-input', autocomplete: 'name' }),
       h(ToastProvider, null, { default: current => {
-        state = current;
-        return h(ToastViewport, { id: 'toast-viewport' });
+        state = current
+        return h(ToastViewport, { id: 'toast-viewport' })
       } }),
-    ]) });
-    app.mount(host); await settle();
-    const input = document.getElementById('toast-input');
-    input.focus(); await settle();
-    const before = state.toasts;
-    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true });
-    Object.defineProperty(event, 'key', { value: undefined });
-    input.dispatchEvent(event); await settle();
+    ]) })
+    app.mount(host); await settle()
+    const input = document.getElementById('toast-input')
+    input.focus(); await settle()
+    const before = state.toasts
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'key', { value: undefined })
+    input.dispatchEvent(event); await settle()
     return { prevented: event.defaultPrevented, focused: document.activeElement.id,
-      queueUnchanged: state.toasts === before, count: state.toasts.length };
+      queueUnchanged: state.toasts === before, count: state.toasts.length }
   },
   async defects() {
-    reset();
-    const opener = document.createElement('button'), root = document.createElement('div');
-    opener.id = 'opener'; host.append(opener, root); opener.focus();
-    root.innerHTML = '<button disabled>Disabled</button><div hidden><button>Hidden</button></div><button id="visible">Visible</button>';
-    const popup = createPopover({ root, defaultOpen: true, autoFocus: true, position: false });
-    const initialFocus = document.activeElement.id;
-    popup.destroy(); host.replaceChildren();
-    app = createApp({ render: () => h(NumberField, { modelValue: null, placeholder: 'Enter a number' }) });
-    app.mount(host); await settle();
-    const placeholder = host.querySelector('input').getAttribute('placeholder'); reset();
-    const min = ref('0.5'), model = ref('4'), errors = [];
-    app = createApp({ render: () => h(SpinButtonRoot, { min: min.value, max: '1000', step: '0.01', modelValue: model.value }, { default: () => h(SpinButtonInput) }) });
-    app.config.errorHandler = error => errors.push(error.message);
-    app.mount(host); await settle();
-    const input = host.querySelector('input'); input.focus(); input.setSelectionRange(1, 1);
-    min.value = '0.16'; model.value = '0.16'; await settle();
-    const spin = { errors: errors.slice(), text: input.value, focused: document.activeElement === input };
+    reset()
+    const opener = document.createElement('button'), root = document.createElement('div')
+    opener.id = 'opener'; host.append(opener, root); opener.focus()
+    root.innerHTML = '<button disabled>Disabled</button><div hidden><button>Hidden</button></div><button id="visible">Visible</button>'
+    const popup = createPopover({ root, defaultOpen: true, autoFocus: true, position: false })
+    const initialFocus = document.activeElement.id
+    popup.destroy(); host.replaceChildren()
+    app = createApp({ render: () => h(NumberField, { modelValue: null, placeholder: 'Enter a number' }) })
+    app.mount(host); await settle()
+    const placeholder = host.querySelector('input').getAttribute('placeholder'); reset()
+    const min = ref('0.5'), model = ref('4'), errors = []
+    app = createApp({ render: () => h(SpinButtonRoot, { min: min.value, max: '1000', step: '0.01', modelValue: model.value }, { default: () => h(SpinButtonInput) }) })
+    app.config.errorHandler = error => errors.push(error.message)
+    app.mount(host); await settle()
+    const input = host.querySelector('input'); input.focus(); input.setSelectionRange(1, 1)
+    min.value = '0.16'; model.value = '0.16'; await settle()
+    const spin = { errors: errors.slice(), text: input.value, focused: document.activeElement === input }
     // An invalid replacement keeps the prior connection usable.
-    min.value = '2'; model.value = '0'; await settle();
-    const rejected = { errors: errors.slice(), text: input.value }; reset();
-    const keys = [];
+    min.value = '2'; model.value = '0'; await settle()
+    const rejected = { errors: errors.slice(), text: input.value }; reset()
+    const keys = []
     for (const scenario of ['input', 'range', 'alt', 'prevented', 'root']) {
-      const root = document.createElement('div'), input = document.createElement('input');
-      if (scenario === 'range') input.type = 'range'; root.append(input); host.append(root);
-      const carousel = createCarousel({ root, slides: ['a', 'b', 'c'], defaultValue: 'a' });
-      const event = new KeyboardEvent('keydown', { key: scenario === 'range' ? 'End' : 'ArrowRight', altKey: scenario === 'alt', bubbles: true, cancelable: true });
+      const root = document.createElement('div'), input = document.createElement('input')
+      if (scenario === 'range') input.type = 'range'; root.append(input); host.append(root)
+      const carousel = createCarousel({ root, slides: ['a', 'b', 'c'], defaultValue: 'a' })
+      const event = new KeyboardEvent('keydown', { key: scenario === 'range' ? 'End' : 'ArrowRight', altKey: scenario === 'alt', bubbles: true, cancelable: true })
       if (scenario === 'prevented') event.preventDefault();
-      (scenario === 'root' ? root : input).dispatchEvent(event);
-      keys.push({ scenario, value: carousel.getSnapshot().state.cursor.current });
-      carousel.destroy(); root.remove();
+      (scenario === 'root' ? root : input).dispatchEvent(event)
+      keys.push({ scenario, value: carousel.getSnapshot().state.cursor.current })
+      carousel.destroy(); root.remove()
     }
-    return { initialFocus, placeholder, spin, rejected, keys };
+    return { initialFocus, placeholder, spin, rejected, keys }
   },
   async retainedDrawer(compound) {
-    reset();
-    const open = ref(false), target = ref();
+    reset()
+    const open = ref(false), target = ref()
     const button = () => h('button', { id: 'retained-trigger', onClick: () => {
-      target.value = document.activeElement; open.value = true;
-    } }, 'Open retained drawer');
+      target.value = document.activeElement; open.value = true
+    } }, 'Open retained drawer')
     app = createApp({ render: () => h(DrawerRoot, {
       presentation: open.value ? 'overlay' : 'inline', open: open.value, unmountOnExit: false,
       ...(!compound && target.value ? { restoreFocusTarget: target.value } : {}),
-      'onUpdate:open': value => { open.value = value; },
+      'onUpdate:open': value => { open.value = value },
     }, { default: () => h(DrawerPortal, { disabled: !open.value }, {
       default: () => h(DrawerContent, { 'data-retained-panel': '' }, { default: () => [
         compound ? h(DrawerTrigger, { asChild: true }, { default: button }) : button(),
         h('input', { id: 'retained-input' }),
       ] }),
-    }) }) });
-    app.mount(host); await settle();
+    }) }) })
+    app.mount(host); await settle()
   },
   mediaGesture() {
-    reset();
-    const root = document.createElement('div'); root.style.cssText = 'width:400px;height:160px;touch-action:none';
-    root.innerHTML = '<button id="media-button" type="button"><img id="media-image" alt="Open image" style="display:block;width:120px;height:80px" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></button><button id="media-ordinary" type="button">Ordinary action</button>';
-    host.append(root);
-    const stats = this.mediaStats = { activations: 0, ordinary: 0, starts: 0, moves: 0, ends: [] };
-    root.querySelector('#media-button').onclick = () => { stats.activations++; };
-    root.querySelector('#media-ordinary').onclick = () => { stats.ordinary++; };
+    reset()
+    const root = document.createElement('div'); root.style.cssText = 'width:400px;height:160px;touch-action:none'
+    root.innerHTML = '<button id="media-button" type="button"><img id="media-image" alt="Open image" style="display:block;width:120px;height:80px" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></button><button id="media-ordinary" type="button">Ordinary action</button>'
+    host.append(root)
+    const stats = this.mediaStats = { activations: 0, ordinary: 0, starts: 0, moves: 0, ends: [] }
+    root.querySelector('#media-button').onclick = () => { stats.activations++ }
+    root.querySelector('#media-ordinary').onclick = () => { stats.ordinary++ }
     const result = connectMediaGesture({ element: root,
       admitPointer: input => !input.protectedOrigin || input.origin.closest('#media-button') !== null,
-      onStart() { stats.starts++; return true; }, onMove() { stats.moves++; }, onEnd(reason) { stats.ends.push(reason); },
-    });
-    if (!result.ok) throw new Error(result.error.message);
-    media = result.value;
+      onStart() { stats.starts++; return true }, onMove() { stats.moves++ }, onEnd(reason) { stats.ends.push(reason) },
+    })
+    if (!result.ok) throw new Error(result.error.message)
+    media = result.value
   },
-};
+}

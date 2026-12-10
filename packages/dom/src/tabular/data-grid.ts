@@ -6,7 +6,7 @@ import {
   type DataGridProjection,
   type DataGridEvent,
   tryCreateDataGrid as tryCreateSemanticDataGrid,
-} from '@sectile/tabular/data-grid';
+} from '@sectile/tabular/data-grid'
 import type {
   GridRevealCellCommand,
   GridDOMControlledValues,
@@ -19,27 +19,27 @@ import type {
   GridDOMBulkSelectionControlOptions,
   GridDOMEditorOptions,
   GridDOMConnectionOptions,
-} from './grid/data-grid.contracts.js';
+} from './grid/data-grid.contracts.js'
 import type {
   TabularDOMColumnSizeState,
   TabularDOMColumnResizeHandleOptions,
   TabularDOMEditorElement,
   TabularDOMEditorValueParser,
-} from './tabular.contracts.js';
+} from './tabular.contracts.js'
 import type {
   TabularResult,
   TabularViewResponse,
   TabularCellAddress,
-} from '@sectile/tabular';
+} from '@sectile/tabular'
 import {
   unwrap,
-} from '@sectile/core/result';
+} from '@sectile/core/result'
 import {
   validateColumnSizeOptions,
-} from './bindings/columns.js';
+} from './bindings/columns.js'
 import {
   DOMTabularGrid,
-} from './grid/data-grid.connection.js';
+} from './grid/data-grid.connection.js'
 
 export {
   getTabularGridRootAttributes,
@@ -51,21 +51,21 @@ export {
   getTabularGridEditorAttributes,
   type TabularGridAttributeContext,
   type TabularGridAttributes,
-} from './grid/data-grid.attributes.js';
+} from './grid/data-grid.attributes.js'
 
-export type DataGridDOMCommand = SemanticDataGridCommand | GridRevealCellCommand;
+export type DataGridDOMCommand = SemanticDataGridCommand | GridRevealCellCommand
 
-export type DataGridDOMCommandHandler = (command: DataGridDOMCommand) => void;
+export type DataGridDOMCommandHandler = (command: DataGridDOMCommand) => void
 
-export type DataGridSnapshotChangeHandler = (snapshot: DataGridState) => void;
+export type DataGridSnapshotChangeHandler = (snapshot: DataGridState) => void
 
-export type DataGridColumnSizeChangeHandler = (state: DataGridColumnSizeState) => void;
+export type DataGridColumnSizeChangeHandler = (state: DataGridColumnSizeState) => void
 
-export type DataGridColumnSizeState = TabularDOMColumnSizeState;
+export type DataGridColumnSizeState = TabularDOMColumnSizeState
 
 export interface DataGridControlledValues extends GridDOMControlledValues {}
 
-export type DataGridColumnHeaderOptions = GridDOMColumnHeaderOptions;
+export type DataGridColumnHeaderOptions = GridDOMColumnHeaderOptions
 
 export interface DataGridRowOptions extends GridDOMRowOptions {}
 
@@ -73,71 +73,71 @@ export interface DataGridCellOptions extends GridDOMCellOptions {}
 
 export interface DataGridSortTriggerOptions extends GridDOMSortTriggerOptions {}
 
-export type DataGridFilterControlOptions = GridDOMFilterControlOptions;
+export type DataGridFilterControlOptions = GridDOMFilterControlOptions
 
 export interface DataGridRowSelectionControlOptions extends GridDOMSelectionControlOptions {}
 
-export type DataGridBulkSelectionControlOptions = GridDOMBulkSelectionControlOptions;
+export type DataGridBulkSelectionControlOptions = GridDOMBulkSelectionControlOptions
 
-export type DataGridColumnResizeHandleOptions = TabularDOMColumnResizeHandleOptions;
+export type DataGridColumnResizeHandleOptions = TabularDOMColumnResizeHandleOptions
 
-export type DataGridEditorElement = TabularDOMEditorElement;
+export type DataGridEditorElement = TabularDOMEditorElement
 
-export type DataGridEditorValueParser = TabularDOMEditorValueParser;
+export type DataGridEditorValueParser = TabularDOMEditorValueParser
 
 export interface DataGridEditorOptions extends GridDOMEditorOptions {}
 
 export interface DataGridConnectionOptions extends Omit<GridDOMConnectionOptions<SemanticDataGridController, SemanticDataGridCommand>, 'onCommand' | 'onSnapshotChange'> {
-  readonly controller: SemanticDataGridController;
-  readonly onCommand?: DataGridDOMCommandHandler;
-  readonly onSnapshotChange?: DataGridSnapshotChangeHandler;
+  readonly controller: SemanticDataGridController
+  readonly onCommand?: DataGridDOMCommandHandler
+  readonly onSnapshotChange?: DataGridSnapshotChangeHandler
 }
 
 export interface DataGridOptions extends SemanticDataGridOptions, Omit<DataGridConnectionOptions, 'controller'> {}
 
 export interface DataGridConnection {
-  readonly controller: SemanticDataGridController;
-  getSnapshot(): DataGridState;
-  getProjection(): DataGridProjection;
-  getColumnSizeState(): DataGridColumnSizeState;
-  syncControlledValues(values: DataGridControlledValues): TabularResult<DataGridState>;
-  synchronizeView(response: TabularViewResponse): TabularResult<DataGridState>;
-  requestView(): TabularResult<DataGridState>;
-  abandonRequest(requestID: number): TabularResult<DataGridState>;
-  handleEvent(event: DataGridEvent): boolean;
-  setGridAttributes(element?: HTMLElement): void;
-  setColumnHeaderAttributes(element: HTMLElement, options: DataGridColumnHeaderOptions): void;
-  setRowAttributes(element: HTMLElement, options: DataGridRowOptions): void;
-  setCellAttributes(element: HTMLElement, options: DataGridCellOptions): void;
-  registerRow(element: HTMLElement, options: DataGridRowOptions): TabularResult<() => void>;
-  registerCell(element: HTMLElement, options: DataGridCellOptions): TabularResult<() => void>;
-  bindSortTrigger(element: HTMLElement, options: DataGridSortTriggerOptions): () => void;
-  bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: DataGridFilterControlOptions): () => void;
-  bindRowSelectionControl(element: HTMLElement, options: DataGridRowSelectionControlOptions): () => void;
-  bindBulkSelectionControl(element: HTMLElement, options: DataGridBulkSelectionControlOptions): () => void;
-  bindEditor(element: DataGridEditorElement, options: DataGridEditorOptions): () => void;
-  bindColumnResizeHandle(element: HTMLElement, options: DataGridColumnResizeHandleOptions): () => void;
-  requestRevealCell(cell: TabularCellAddress, expectedProjectionGeneration?: number): boolean;
-  focusCurrent(): void;
+  readonly controller: SemanticDataGridController
+  getSnapshot(): DataGridState
+  getProjection(): DataGridProjection
+  getColumnSizeState(): DataGridColumnSizeState
+  syncControlledValues(values: DataGridControlledValues): TabularResult<DataGridState>
+  synchronizeView(response: TabularViewResponse): TabularResult<DataGridState>
+  requestView(): TabularResult<DataGridState>
+  abandonRequest(requestID: number): TabularResult<DataGridState>
+  handleEvent(event: DataGridEvent): boolean
+  setGridAttributes(element?: HTMLElement): void
+  setColumnHeaderAttributes(element: HTMLElement, options: DataGridColumnHeaderOptions): void
+  setRowAttributes(element: HTMLElement, options: DataGridRowOptions): void
+  setCellAttributes(element: HTMLElement, options: DataGridCellOptions): void
+  registerRow(element: HTMLElement, options: DataGridRowOptions): TabularResult<() => void>
+  registerCell(element: HTMLElement, options: DataGridCellOptions): TabularResult<() => void>
+  bindSortTrigger(element: HTMLElement, options: DataGridSortTriggerOptions): () => void
+  bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: DataGridFilterControlOptions): () => void
+  bindRowSelectionControl(element: HTMLElement, options: DataGridRowSelectionControlOptions): () => void
+  bindBulkSelectionControl(element: HTMLElement, options: DataGridBulkSelectionControlOptions): () => void
+  bindEditor(element: DataGridEditorElement, options: DataGridEditorOptions): () => void
+  bindColumnResizeHandle(element: HTMLElement, options: DataGridColumnResizeHandleOptions): () => void
+  requestRevealCell(cell: TabularCellAddress, expectedProjectionGeneration?: number): boolean
+  focusCurrent(): void
   /** Reapply owned attributes, or apply projection changes only when force is false. */
-  refresh(force?: boolean): void;
-  disconnect(): void;
+  refresh(force?: boolean): void
+  disconnect(): void
 }
 
 export function createDataGrid(options: DataGridOptions): DataGridConnection {
-  return unwrap(tryCreateDataGrid(options));
+  return unwrap(tryCreateDataGrid(options))
 }
 
 export function tryCreateDataGrid(options: DataGridOptions): TabularResult<DataGridConnection> {
-  const host = validateColumnSizeOptions(options);
-  if (!host.ok) return host;
-  const semantic = tryCreateSemanticDataGrid(options);
-  if (!semantic.ok) return semantic;
-  return { ok: true, value: createDataGridConnection({ ...options, controller: semantic.value }, true) };
+  const host = validateColumnSizeOptions(options)
+  if (!host.ok) return host
+  const semantic = tryCreateSemanticDataGrid(options)
+  if (!semantic.ok) return semantic
+  return { ok: true, value: createDataGridConnection({ ...options, controller: semantic.value }, true) }
 }
 
 export function connectDataGrid(options: DataGridConnectionOptions): DataGridConnection {
-  return createDataGridConnection(options, false);
+  return createDataGridConnection(options, false)
 }
 
 function createDataGridConnection(options: DataGridConnectionOptions, ownsController: boolean): DataGridConnection {
@@ -145,7 +145,7 @@ function createDataGridConnection(options: DataGridConnectionOptions, ownsContro
     options as GridDOMConnectionOptions<SemanticDataGridController, SemanticDataGridCommand>,
     false,
     ownsController,
-  );
+  )
   return Object.freeze({
     controller: options.controller,
     getSnapshot: () => base.getSnapshot(),
@@ -172,7 +172,7 @@ function createDataGridConnection(options: DataGridConnectionOptions, ownsContro
     focusCurrent: () => base.focusCurrent(),
     refresh: (force?: boolean) => base.refresh(force),
     disconnect: () => base.disconnect(),
-  });
+  })
 }
 
 export type {
@@ -184,7 +184,7 @@ export type {
   DataGridProjection,
   DataGridState,
   DataGridUpdate,
-} from '@sectile/tabular/data-grid';
+} from '@sectile/tabular/data-grid'
 
 export type {
   TabularCellAddress,
@@ -196,4 +196,4 @@ export type {
   TabularRow,
   TabularRowSelection,
   TabularViewResponse,
-} from '@sectile/tabular';
+} from '@sectile/tabular'

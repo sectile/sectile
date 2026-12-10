@@ -1,158 +1,158 @@
 import {
   solveAnchoredLayout,
   type AnchoredLayout,
-} from '@sectile/core/anchored-layout';
-import { readAxisAlignedScale, readViewportRect as viewportRect } from '../../internal/viewport.js';
-import { gestureParent as parentElement } from '../../interaction/gesture.js';
+} from '@sectile/core/anchored-layout'
+import { readAxisAlignedScale, readViewportRect as viewportRect } from '../../internal/viewport.js'
+import { gestureParent as parentElement } from '../../interaction/gesture.js'
 import {
   intersectRects,
   type Insets,
   type Rect,
   type RectAlign,
   type RectSide,
-} from '@sectile/core/geometry';
+} from '@sectile/core/geometry'
 
-export type PositionRoute = 'css-anchor' | 'javascript';
-export type PositionStrategy = 'absolute' | 'fixed';
-export type PositionTracking = 'events' | 'animation-frame';
+export type PositionRoute = 'css-anchor' | 'javascript'
+export type PositionStrategy = 'absolute' | 'fixed'
+export type PositionTracking = 'events' | 'animation-frame'
 
 export interface PositionEngineCapabilities {
-  readonly anchorName: boolean;
-  readonly positionAnchor: boolean;
-  readonly positionArea: boolean;
-  readonly positionVisibility: boolean;
-  readonly anchorGeometry: boolean;
+  readonly anchorName: boolean
+  readonly positionAnchor: boolean
+  readonly positionArea: boolean
+  readonly positionVisibility: boolean
+  readonly anchorGeometry: boolean
 }
 
 export interface PositionEngineOptions {
-  readonly root: HTMLElement;
-  readonly reference: HTMLElement;
-  readonly anchorRect?: Rect | undefined;
-  readonly measureAnchorRect?: (() => Rect | undefined) | undefined;
-  readonly arrow?: HTMLElement | undefined;
-  readonly side?: RectSide | undefined;
-  readonly align?: RectAlign | undefined;
-  readonly sideOffset?: number | undefined;
-  readonly collisionPadding?: number | Partial<Insets> | undefined;
-  readonly collisionBoundary?: 'viewport' | Element | undefined;
-  readonly avoidCollisions?: boolean | undefined;
-  readonly flip?: boolean | undefined;
-  readonly shift?: boolean | undefined;
-  readonly arrowPadding?: number | undefined;
-  readonly hideWhenDetached?: boolean | undefined;
-  readonly strategy?: PositionStrategy | undefined;
-  readonly tracking?: PositionTracking | undefined;
-  readonly observeLayoutShift?: boolean;
-  readonly requiresLayoutObservables?: boolean;
-  readonly capabilities?: PositionEngineCapabilities;
-  readonly onLayout?: (layout: AnchoredLayout) => void;
+  readonly root: HTMLElement
+  readonly reference: HTMLElement
+  readonly anchorRect?: Rect | undefined
+  readonly measureAnchorRect?: (() => Rect | undefined) | undefined
+  readonly arrow?: HTMLElement | undefined
+  readonly side?: RectSide | undefined
+  readonly align?: RectAlign | undefined
+  readonly sideOffset?: number | undefined
+  readonly collisionPadding?: number | Partial<Insets> | undefined
+  readonly collisionBoundary?: 'viewport' | Element | undefined
+  readonly avoidCollisions?: boolean | undefined
+  readonly flip?: boolean | undefined
+  readonly shift?: boolean | undefined
+  readonly arrowPadding?: number | undefined
+  readonly hideWhenDetached?: boolean | undefined
+  readonly strategy?: PositionStrategy | undefined
+  readonly tracking?: PositionTracking | undefined
+  readonly observeLayoutShift?: boolean
+  readonly requiresLayoutObservables?: boolean
+  readonly capabilities?: PositionEngineCapabilities
+  readonly onLayout?: (layout: AnchoredLayout) => void
   /** Completion notification without requesting measured layout observables. */
-  readonly onPositioned?: (() => void) | undefined;
+  readonly onPositioned?: (() => void) | undefined
 }
 
 export interface PositionEngineDiagnostics {
-  readonly route: PositionRoute;
-  readonly discoveryRuns: number;
-  readonly discoveredAncestors: number;
-  readonly scheduledUpdates: number;
-  readonly coalescedUpdates: number;
-  readonly completedUpdates: number;
-  readonly staleUpdates: number;
-  readonly measurementReads: number;
-  readonly projectionWrites: number;
-  readonly candidateCount: number;
-  readonly sourceSubscriptions: number;
-  readonly resizeObservers: number;
-  readonly layoutObservers: number;
-  readonly pendingFrames: number;
+  readonly route: PositionRoute
+  readonly discoveryRuns: number
+  readonly discoveredAncestors: number
+  readonly scheduledUpdates: number
+  readonly coalescedUpdates: number
+  readonly completedUpdates: number
+  readonly staleUpdates: number
+  readonly measurementReads: number
+  readonly projectionWrites: number
+  readonly candidateCount: number
+  readonly sourceSubscriptions: number
+  readonly resizeObservers: number
+  readonly layoutObservers: number
+  readonly pendingFrames: number
 }
 
 export interface PositionSourceRegistryDiagnostics {
-  readonly physicalListeners: number;
-  readonly callbacks: number;
-  readonly dispatches: number;
-  readonly affectedDispatches: number;
+  readonly physicalListeners: number
+  readonly callbacks: number
+  readonly dispatches: number
+  readonly affectedDispatches: number
 }
 
 export interface PositionEngineConnection {
-  readonly route: PositionRoute;
-  connect(): void;
-  update(): void;
+  readonly route: PositionRoute
+  connect(): void
+  update(): void
   /** Stop all tracking and return the cleanup for the last projected styles. */
-  retire(): () => void;
-  disconnect(): void;
-  diagnostics(): PositionEngineDiagnostics;
+  retire(): () => void
+  disconnect(): void
+  diagnostics(): PositionEngineDiagnostics
 }
 
 interface MutableDiagnostics {
-  discoveryRuns: number;
-  discoveredAncestors: number;
-  scheduledUpdates: number;
-  coalescedUpdates: number;
-  completedUpdates: number;
-  staleUpdates: number;
-  measurementReads: number;
-  projectionWrites: number;
-  candidateCount: number;
-  sourceSubscriptions: number;
-  resizeObservers: number;
-  layoutObservers: number;
-  pendingFrames: number;
+  discoveryRuns: number
+  discoveredAncestors: number
+  scheduledUpdates: number
+  coalescedUpdates: number
+  completedUpdates: number
+  staleUpdates: number
+  measurementReads: number
+  projectionWrites: number
+  candidateCount: number
+  sourceSubscriptions: number
+  resizeObservers: number
+  layoutObservers: number
+  pendingFrames: number
 }
 
 interface SourceEntry {
-  readonly callbacks: Set<() => void>;
-  readonly listener: EventListener;
+  readonly callbacks: Set<() => void>
+  readonly listener: EventListener
 }
 
 interface DiscoveredAncestors {
   /** The root paints in the top layer, so no ancestor clips, contains or scales it. */
-  readonly topLayer: boolean;
-  readonly clipping: readonly Element[];
-  readonly referenceClipping: readonly ReferenceClip[];
-  readonly fixedBlock: Element | null;
-  readonly hasScaleBasis: boolean;
-  readonly sources: readonly Element[];
+  readonly topLayer: boolean
+  readonly clipping: readonly Element[]
+  readonly referenceClipping: readonly ReferenceClip[]
+  readonly fixedBlock: Element | null
+  readonly hasScaleBasis: boolean
+  readonly sources: readonly Element[]
 }
 
 interface ReferenceClip {
-  readonly element: Element;
-  readonly x: boolean;
-  readonly y: boolean;
+  readonly element: Element
+  readonly x: boolean
+  readonly y: boolean
 }
 
 interface OwnedValue {
-  readonly previous: string | null;
-  applied: string;
+  readonly previous: string | null
+  applied: string
 }
 
 interface Measurement {
-  readonly reference: Rect;
-  readonly floating: { readonly width: number; readonly height: number };
-  readonly boundary: Rect;
-  readonly arrow: { readonly width: number; readonly height: number } | null;
+  readonly reference: Rect
+  readonly floating: { readonly width: number; readonly height: number }
+  readonly boundary: Rect
+  readonly arrow: { readonly width: number; readonly height: number } | null
   readonly offsetParent: {
-    readonly rect: Rect;
-    readonly scrollLeft: number;
-    readonly scrollTop: number;
-    readonly clientLeft: number;
-    readonly clientTop: number;
-    readonly scaleX: number;
-    readonly scaleY: number;
-  } | null;
-  readonly detached: boolean;
-  readonly referenceHidden: boolean | undefined;
+    readonly rect: Rect
+    readonly scrollLeft: number
+    readonly scrollTop: number
+    readonly clientLeft: number
+    readonly clientTop: number
+    readonly scaleX: number
+    readonly scaleY: number
+  } | null
+  readonly detached: boolean
+  readonly referenceHidden: boolean | undefined
 }
 
-const scrollSources = new WeakMap<EventTarget, SourceEntry>();
-const resizeSources = new WeakMap<EventTarget, SourceEntry>();
-const registry = { physicalListeners: 0, callbacks: 0, dispatches: 0, affectedDispatches: 0 };
-const cssAnchorVisibility = 'anchor-valid anchor-visible';
-let anchorSequence = 0;
+const scrollSources = new WeakMap<EventTarget, SourceEntry>()
+const resizeSources = new WeakMap<EventTarget, SourceEntry>()
+const registry = { physicalListeners: 0, callbacks: 0, dispatches: 0, affectedDispatches: 0 }
+const cssAnchorVisibility = 'anchor-valid anchor-visible'
+let anchorSequence = 0
 
 export function detectPositionEngineCapabilities(view: Window): PositionEngineCapabilities {
-  const css = (view as Window & { readonly CSS?: { supports(property: string, value: string): boolean } }).CSS;
-  const supports = (property: string, value: string): boolean => typeof css?.supports === 'function' && css.supports(property, value);
+  const css = (view as Window & { readonly CSS?: { supports(property: string, value: string): boolean } }).CSS
+  const supports = (property: string, value: string): boolean => typeof css?.supports === 'function' && css.supports(property, value)
   return Object.freeze({
     anchorName: supports('anchor-name', '--sectile-probe'),
     positionAnchor: supports('position-anchor', '--sectile-probe'),
@@ -167,70 +167,70 @@ export function detectPositionEngineCapabilities(view: Window): PositionEngineCa
       && supports('justify-self', 'unsafe left') && supports('justify-self', 'unsafe right')
       && supports('align-self', 'unsafe start') && supports('align-self', 'unsafe end')
       && supports('translate', '-100% -50%'),
-  });
+  })
 }
 
 interface ResolvedPositionEngineOptions extends PositionEngineOptions {
-  readonly flip: boolean;
-  readonly shift: boolean;
+  readonly flip: boolean
+  readonly shift: boolean
 }
 
 function resolvePositionOptions(options: PositionEngineOptions): ResolvedPositionEngineOptions {
   return { ...options, flip: options.flip ?? options.avoidCollisions ?? true,
-    shift: options.shift ?? options.avoidCollisions ?? true };
+    shift: options.shift ?? options.avoidCollisions ?? true }
 }
 
 export function selectPositionRoute(options: PositionEngineOptions): PositionRoute {
-  return selectResolvedPositionRoute(resolvePositionOptions(options));
+  return selectResolvedPositionRoute(resolvePositionOptions(options))
 }
 
 function selectResolvedPositionRoute(options: ResolvedPositionEngineOptions): PositionRoute {
-  if (options.anchorRect !== undefined || options.measureAnchorRect !== undefined) return 'javascript';
-  const view = options.root.ownerDocument.defaultView;
-  if (view === null || options.reference.ownerDocument !== options.root.ownerDocument) return 'javascript';
-  const capabilities = options.capabilities ?? detectPositionEngineCapabilities(view);
+  if (options.anchorRect !== undefined || options.measureAnchorRect !== undefined) return 'javascript'
+  const view = options.root.ownerDocument.defaultView
+  if (view === null || options.reference.ownerDocument !== options.root.ownerDocument) return 'javascript'
+  const capabilities = options.capabilities ?? detectPositionEngineCapabilities(view)
   const complete = capabilities.anchorName
     && capabilities.anchorGeometry
     && capabilities.positionAnchor
     && capabilities.positionArea
-    && (!(options.hideWhenDetached ?? false) || capabilities.positionVisibility);
+    && (!(options.hideWhenDetached ?? false) || capabilities.positionVisibility)
   const semantic = (options.collisionBoundary === undefined || options.collisionBoundary === 'viewport')
     && options.arrow === undefined
     && !options.flip && !options.shift
     && options.tracking !== 'animation-frame'
     && options.requiresLayoutObservables !== true
-    && options.onLayout === undefined;
-  return complete && semantic && viewportPositionArea(options, view) ? 'css-anchor' : 'javascript';
+    && options.onLayout === undefined
+  return complete && semantic && viewportPositionArea(options, view) ? 'css-anchor' : 'javascript'
 }
 
 // Percentage size limits in a position area must describe the same viewport
 // boundary as Core. A clipped or independently containing ancestor needs JS.
 function viewportPositionArea(options: PositionEngineOptions, view: Window): boolean {
-  const viewport = view.visualViewport;
-  if (viewport != null && (viewport.scale !== 1 || viewport.offsetLeft !== 0 || viewport.offsetTop !== 0)) return false;
-  if (inTopLayer(options.root)) return true;
-  const fixed = options.strategy === 'fixed';
+  const viewport = view.visualViewport
+  if (viewport != null && (viewport.scale !== 1 || viewport.offsetLeft !== 0 || viewport.offsetTop !== 0)) return false
+  if (inTopLayer(options.root)) return true
+  const fixed = options.strategy === 'fixed'
   for (let current = parentElement(options.root); current !== null; current = parentElement(current)) {
-    const style = view.getComputedStyle(current);
+    const style = view.getComputedStyle(current)
     if (clipsOrScrolls(style) || !initialContainingBlockStyle(style, fixed)
-      || (style.writingMode && style.writingMode !== 'horizontal-tb')) return false;
+      || (style.writingMode && style.writingMode !== 'horizontal-tb')) return false
   }
-  return true;
+  return true
 }
 
 // A shown popover's containing block is the viewport (fixed) or the initial
 // containing block (absolute), independent of every DOM ancestor.
 function inTopLayer(root: Element): boolean {
   try {
-    return root.matches(':popover-open');
+    return root.matches(':popover-open')
   } catch {
     // Engines without the Popover API reject the selector and have no top layer.
-    return false;
+    return false
   }
 }
 
 export function readPositionSourceRegistryDiagnostics(): PositionSourceRegistryDiagnostics {
-  return Object.freeze({ ...registry });
+  return Object.freeze({ ...registry })
 }
 
 export function createPositionEngine(
@@ -239,12 +239,12 @@ export function createPositionEngine(
   firstPositioned?: () => void,
   routeInvalidated?: () => void,
 ): PositionEngineConnection {
-  assertOptions(options);
-  const request = resolvePositionOptions(options);
-  options = request;
-  if (options.anchorRect !== undefined) options = { ...options, anchorRect: snapshotPositionRect(options.anchorRect) };
-  const route = selectResolvedPositionRoute(request);
-  const view = options.root.ownerDocument.defaultView!;
+  assertOptions(options)
+  const request = resolvePositionOptions(options)
+  options = request
+  if (options.anchorRect !== undefined) options = { ...options, anchorRect: snapshotPositionRect(options.anchorRect) }
+  const route = selectResolvedPositionRoute(request)
+  const view = options.root.ownerDocument.defaultView!
   const diagnostics: MutableDiagnostics = {
     discoveryRuns: 0,
     discoveredAncestors: 0,
@@ -259,93 +259,93 @@ export function createPositionEngine(
     resizeObservers: 0,
     layoutObservers: 0,
     pendingFrames: 0,
-  };
-  const ownedStyles = new Map<HTMLElement, Map<string, OwnedValue>>();
-  const ownedData = new Map<HTMLElement, Map<string, OwnedValue>>();
-  const disposers: (() => void)[] = [];
-  const ancestorSubscriptions = new Map<EventTarget, () => void>();
-  let clippingAncestors: readonly Element[] = Object.freeze([]);
-  const trackReferenceVisibility = options.hideWhenDetached === true && options.anchorRect === undefined && options.measureAnchorRect === undefined;
-  let referenceClippingAncestors: readonly ReferenceClip[] = Object.freeze([]);
-  let fixedBlock: Element | null = null;
-  let hasScaleBasis = false;
-  let topLayer = false;
-  let resizeObserver: ResizeObserver | undefined;
-  let layoutObserver: IntersectionObserver | undefined;
-  let referencePaintObserver: MutationObserver | undefined;
-  let frame: number | ReturnType<typeof setTimeout> | undefined;
-  let frameKind: 'raf' | 'timeout' | undefined;
-  let connected = false;
-  let generation = 0;
-  let anchorName: string | undefined;
+  }
+  const ownedStyles = new Map<HTMLElement, Map<string, OwnedValue>>()
+  const ownedData = new Map<HTMLElement, Map<string, OwnedValue>>()
+  const disposers: (() => void)[] = []
+  const ancestorSubscriptions = new Map<EventTarget, () => void>()
+  let clippingAncestors: readonly Element[] = Object.freeze([])
+  const trackReferenceVisibility = options.hideWhenDetached === true && options.anchorRect === undefined && options.measureAnchorRect === undefined
+  let referenceClippingAncestors: readonly ReferenceClip[] = Object.freeze([])
+  let fixedBlock: Element | null = null
+  let hasScaleBasis = false
+  let topLayer = false
+  let resizeObserver: ResizeObserver | undefined
+  let layoutObserver: IntersectionObserver | undefined
+  let referencePaintObserver: MutationObserver | undefined
+  let frame: number | ReturnType<typeof setTimeout> | undefined
+  let frameKind: 'raf' | 'timeout' | undefined
+  let connected = false
+  let generation = 0
+  let anchorName: string | undefined
   const notifyFirstPositioned = (notify: () => void): void => {
-    firstPositioned = undefined;
-    const expectedGeneration = generation;
+    firstPositioned = undefined
+    const expectedGeneration = generation
     queueMicrotask(() => {
-      if (connected && generation === expectedGeneration) notify();
-    });
-  };
+      if (connected && generation === expectedGeneration) notify()
+    })
+  }
 
   const releasePrevious = (): void => {
-    const release = releasePreviousProjection;
-    releasePreviousProjection = undefined;
-    release?.();
-  };
+    const release = releasePreviousProjection
+    releasePreviousProjection = undefined
+    release?.()
+  }
 
   const setJavaScriptPositioning = (): void => {
-    writeStyle(ownedStyles, options.root, 'position', options.strategy ?? 'absolute', diagnostics);
-    if (options.arrow !== undefined) writeStyle(ownedStyles, options.arrow, 'position', 'absolute', diagnostics);
-  };
+    writeStyle(ownedStyles, options.root, 'position', options.strategy ?? 'absolute', diagnostics)
+    if (options.arrow !== undefined) writeStyle(ownedStyles, options.arrow, 'position', 'absolute', diagnostics)
+  }
 
   const cancelFrame = (): void => {
-    if (frame === undefined) return;
-    if (frameKind === 'raf') view.cancelAnimationFrame(frame as number);
-    else clearTimeout(frame as ReturnType<typeof setTimeout>);
-    frame = undefined;
-    frameKind = undefined;
-    diagnostics.pendingFrames = 0;
-  };
+    if (frame === undefined) return
+    if (frameKind === 'raf') view.cancelAnimationFrame(frame as number)
+    else clearTimeout(frame as ReturnType<typeof setTimeout>)
+    frame = undefined
+    frameKind = undefined
+    diagnostics.pendingFrames = 0
+  }
 
   const schedule = (): void => {
-    if (!connected || route === 'css-anchor') return;
+    if (!connected || route === 'css-anchor') return
     if (frame !== undefined) {
-      diagnostics.coalescedUpdates += 1;
-      return;
+      diagnostics.coalescedUpdates += 1
+      return
     }
-    const expectedGeneration = generation;
-    diagnostics.scheduledUpdates += 1;
+    const expectedGeneration = generation
+    diagnostics.scheduledUpdates += 1
     const run = (): void => {
-      frame = undefined;
-      frameKind = undefined;
-      diagnostics.pendingFrames = 0;
+      frame = undefined
+      frameKind = undefined
+      diagnostics.pendingFrames = 0
       if (!connected || generation !== expectedGeneration) {
-        diagnostics.staleUpdates += 1;
-        return;
+        diagnostics.staleUpdates += 1
+        return
       }
-      updateJavaScript();
-      if (connected && options.tracking === 'animation-frame') schedule();
-    };
-    if (typeof view.requestAnimationFrame === 'function') {
-      frameKind = 'raf';
-      frame = view.requestAnimationFrame(run);
-    } else {
-      frameKind = 'timeout';
-      frame = setTimeout(run, 0);
+      updateJavaScript()
+      if (connected && options.tracking === 'animation-frame') schedule()
     }
-    diagnostics.pendingFrames = 1;
-  };
+    if (typeof view.requestAnimationFrame === 'function') {
+      frameKind = 'raf'
+      frame = view.requestAnimationFrame(run)
+    } else {
+      frameKind = 'timeout'
+      frame = setTimeout(run, 0)
+    }
+    diagnostics.pendingFrames = 1
+  }
 
   const updateJavaScript = (): void => {
     if (releasePreviousProjection !== undefined) {
-      releasePrevious();
-      setJavaScriptPositioning();
+      releasePrevious()
+      setJavaScriptPositioning()
     }
     // Showing or hiding the root changes its containing block and clipping chain.
-    if (inTopLayer(options.root) !== topLayer) discover();
-    const measurement = measure(options, clippingAncestors, referenceClippingAncestors, fixedBlock, hasScaleBasis, topLayer, diagnostics);
+    if (inTopLayer(options.root) !== topLayer) discover()
+    const measurement = measure(options, clippingAncestors, referenceClippingAncestors, fixedBlock, hasScaleBasis, topLayer, diagnostics)
     if (measurement === null) {
-      writeStyle(ownedStyles, options.root, 'visibility', 'hidden', diagnostics);
-      return;
+      writeStyle(ownedStyles, options.root, 'visibility', 'hidden', diagnostics)
+      return
     }
     const layout = solveAnchoredLayout({
       reference: measurement.reference,
@@ -359,310 +359,310 @@ export function createPositionEngine(
       shift: request.shift,
       arrow: measurement.arrow,
       arrowPadding: options.arrowPadding ?? 8,
-    });
-    diagnostics.candidateCount += layout.candidateCount;
-    projectJavaScript(options, layout, measurement, topLayer, ownedStyles, ownedData, diagnostics);
-    diagnostics.completedUpdates += 1;
-    if (firstPositioned !== undefined) notifyFirstPositioned(firstPositioned);
-    options.onLayout?.(layout);
-    options.onPositioned?.();
-  };
+    })
+    diagnostics.candidateCount += layout.candidateCount
+    projectJavaScript(options, layout, measurement, topLayer, ownedStyles, ownedData, diagnostics)
+    diagnostics.completedUpdates += 1
+    if (firstPositioned !== undefined) notifyFirstPositioned(firstPositioned)
+    options.onLayout?.(layout)
+    options.onPositioned?.()
+  }
 
   const reconcileAncestors = (ancestors: DiscoveredAncestors): void => {
-    const nextSources = new Set<EventTarget>(ancestors.sources);
-    const added: Array<readonly [EventTarget, () => void]> = [];
+    const nextSources = new Set<EventTarget>(ancestors.sources)
+    const added: Array<readonly [EventTarget, () => void]> = []
     try {
       for (const source of ancestors.sources) {
-        if (!ancestorSubscriptions.has(source)) added.push([source, subscribeSource(source, 'scroll', schedule)]);
+        if (!ancestorSubscriptions.has(source)) added.push([source, subscribeSource(source, 'scroll', schedule)])
       }
     } catch (error) {
-      for (let index = added.length - 1; index >= 0; index -= 1) added[index]![1]();
-      throw error;
+      for (let index = added.length - 1; index >= 0; index -= 1) added[index]![1]()
+      throw error
     }
     for (const [source, dispose] of ancestorSubscriptions) {
-      if (nextSources.has(source)) continue;
-      dispose();
-      ancestorSubscriptions.delete(source);
-      diagnostics.sourceSubscriptions -= 1;
+      if (nextSources.has(source)) continue
+      dispose()
+      ancestorSubscriptions.delete(source)
+      diagnostics.sourceSubscriptions -= 1
     }
     for (const [source, dispose] of added) {
-      ancestorSubscriptions.set(source, dispose);
-      diagnostics.sourceSubscriptions += 1;
+      ancestorSubscriptions.set(source, dispose)
+      diagnostics.sourceSubscriptions += 1
     }
-    clippingAncestors = ancestors.clipping;
-    referenceClippingAncestors = ancestors.referenceClipping;
-    fixedBlock = ancestors.fixedBlock;
-    hasScaleBasis = ancestors.hasScaleBasis;
-    topLayer = ancestors.topLayer;
-    diagnostics.discoveredAncestors = ancestors.sources.length;
-  };
+    clippingAncestors = ancestors.clipping
+    referenceClippingAncestors = ancestors.referenceClipping
+    fixedBlock = ancestors.fixedBlock
+    hasScaleBasis = ancestors.hasScaleBasis
+    topLayer = ancestors.topLayer
+    diagnostics.discoveredAncestors = ancestors.sources.length
+  }
 
   const observeReferencePaint = (): void => {
-    if (referencePaintObserver === undefined) return;
-    referencePaintObserver.disconnect();
+    if (referencePaintObserver === undefined) return
+    referencePaintObserver.disconnect()
     for (let current: Element | null = options.reference; current !== null; current = parentElement(current)) {
-      referencePaintObserver.observe(current, { attributeFilter: ['class', 'style', 'hidden'] });
+      referencePaintObserver.observe(current, { attributeFilter: ['class', 'style', 'hidden'] })
     }
-  };
+  }
 
   const discover = (): void => {
-    diagnostics.discoveryRuns += 1;
-    reconcileAncestors(discoverOverflowAncestors(options.reference, options.root, view, trackReferenceVisibility, inTopLayer(options.root)));
-  };
+    diagnostics.discoveryRuns += 1
+    reconcileAncestors(discoverOverflowAncestors(options.reference, options.root, view, trackReferenceVisibility, inTopLayer(options.root)))
+  }
 
   const connect = (): void => {
-    if (connected) return;
-    connected = true;
-    generation += 1;
+    if (connected) return
+    connected = true
+    generation += 1
     // A layer host may show or hide the root as a popover after connection.
     // A CSS route chosen for a top-layer root no longer holds once the root
     // returns to its ancestors' containing block; the owner selects again.
     const toggled = route === 'css-anchor'
       ? (): void => {
-          if (!connected || anchorName === undefined) return;
-          if (routeInvalidated !== undefined && !viewportPositionArea(options, view)) { routeInvalidated(); return; }
-          projectCSS(options, anchorName, ownedStyles, ownedData, diagnostics);
+          if (!connected || anchorName === undefined) return
+          if (routeInvalidated !== undefined && !viewportPositionArea(options, view)) { routeInvalidated(); return }
+          projectCSS(options, anchorName, ownedStyles, ownedData, diagnostics)
         }
-      : schedule;
-    options.root.addEventListener('toggle', toggled);
-    disposers.push(() => options.root.removeEventListener('toggle', toggled));
+      : schedule
+    options.root.addEventListener('toggle', toggled)
+    disposers.push(() => options.root.removeEventListener('toggle', toggled))
     if (route === 'css-anchor') {
-      releasePrevious();
-      anchorName = `--sectile-anchor-${++anchorSequence}`;
-      projectCSS(options, anchorName, ownedStyles, ownedData, diagnostics);
-      diagnostics.completedUpdates += 1;
-      if (firstPositioned !== undefined) notifyFirstPositioned(firstPositioned);
-      options.onPositioned?.();
-      return;
+      releasePrevious()
+      anchorName = `--sectile-anchor-${++anchorSequence}`
+      projectCSS(options, anchorName, ownedStyles, ownedData, diagnostics)
+      diagnostics.completedUpdates += 1
+      if (firstPositioned !== undefined) notifyFirstPositioned(firstPositioned)
+      options.onPositioned?.()
+      return
     }
-    discover();
-    disposers.push(subscribeSource(view, 'scroll', schedule));
-    diagnostics.sourceSubscriptions += 1;
-    disposers.push(subscribeSource(view, 'resize', schedule));
-    diagnostics.sourceSubscriptions += 1;
+    discover()
+    disposers.push(subscribeSource(view, 'scroll', schedule))
+    diagnostics.sourceSubscriptions += 1
+    disposers.push(subscribeSource(view, 'resize', schedule))
+    diagnostics.sourceSubscriptions += 1
     if (options.measureAnchorRect !== undefined) {
-      disposers.push(subscribeSource(options.reference, 'scroll', schedule));
-      diagnostics.sourceSubscriptions += 1;
+      disposers.push(subscribeSource(options.reference, 'scroll', schedule))
+      diagnostics.sourceSubscriptions += 1
       for (const event of ['input', 'select', 'compositionend'] as const) {
-        options.reference.addEventListener(event, schedule);
-        disposers.push(() => options.reference.removeEventListener(event, schedule));
-        diagnostics.sourceSubscriptions += 1;
+        options.reference.addEventListener(event, schedule)
+        disposers.push(() => options.reference.removeEventListener(event, schedule))
+        diagnostics.sourceSubscriptions += 1
       }
     }
-    const visualViewport = view.visualViewport;
+    const visualViewport = view.visualViewport
     if (visualViewport != null) {
-      disposers.push(subscribeSource(visualViewport, 'scroll', schedule));
-      disposers.push(subscribeSource(visualViewport, 'resize', schedule));
-      diagnostics.sourceSubscriptions += 2;
+      disposers.push(subscribeSource(visualViewport, 'scroll', schedule))
+      disposers.push(subscribeSource(visualViewport, 'resize', schedule))
+      diagnostics.sourceSubscriptions += 2
     }
     if (typeof view.ResizeObserver === 'function') {
-      resizeObserver = new view.ResizeObserver(schedule);
-      resizeObserver.observe(options.reference);
-      resizeObserver.observe(options.root);
-      if (options.collisionBoundary !== undefined && options.collisionBoundary !== 'viewport') resizeObserver.observe(options.collisionBoundary);
-      diagnostics.resizeObservers = 1;
+      resizeObserver = new view.ResizeObserver(schedule)
+      resizeObserver.observe(options.reference)
+      resizeObserver.observe(options.root)
+      if (options.collisionBoundary !== undefined && options.collisionBoundary !== 'viewport') resizeObserver.observe(options.collisionBoundary)
+      diagnostics.resizeObservers = 1
     }
     if (options.observeLayoutShift !== false && typeof view.IntersectionObserver === 'function') {
-      layoutObserver = new view.IntersectionObserver(schedule);
-      layoutObserver.observe(options.reference);
-      diagnostics.layoutObservers = 1;
+      layoutObserver = new view.IntersectionObserver(schedule)
+      layoutObserver.observe(options.reference)
+      diagnostics.layoutObservers = 1
     }
     if (trackReferenceVisibility && options.tracking !== 'animation-frame' && typeof view.MutationObserver === 'function') {
       referencePaintObserver = new view.MutationObserver(() => {
-        if (!connected) return;
-        discover();
-        schedule();
-      });
-      observeReferencePaint();
-      diagnostics.layoutObservers += 1;
+        if (!connected) return
+        discover()
+        schedule()
+      })
+      observeReferencePaint()
+      diagnostics.layoutObservers += 1
     }
     if (releasePreviousProjection === undefined) {
-      setJavaScriptPositioning();
+      setJavaScriptPositioning()
       if (options.root.style.left === '' && options.root.style.top === '') {
-        writeStyle(ownedStyles, options.root, 'visibility', 'hidden', diagnostics);
+        writeStyle(ownedStyles, options.root, 'visibility', 'hidden', diagnostics)
       }
     }
-    schedule();
-  };
+    schedule()
+  }
 
   const stopTracking = (): void => {
-    if (!connected) return;
-    connected = false;
-    generation += 1;
-    cancelFrame();
-    for (const dispose of [...ancestorSubscriptions.values()].reverse()) dispose();
-    ancestorSubscriptions.clear();
-    for (let index = disposers.length - 1; index >= 0; index -= 1) disposers[index]!();
-    disposers.length = 0;
-    resizeObserver?.disconnect();
-    resizeObserver = undefined;
-    layoutObserver?.disconnect();
-    layoutObserver = undefined;
-    referencePaintObserver?.disconnect();
-    referencePaintObserver = undefined;
-    diagnostics.sourceSubscriptions = 0;
-    diagnostics.resizeObservers = 0;
-    diagnostics.layoutObservers = 0;
-    clippingAncestors = Object.freeze([]);
-    referenceClippingAncestors = Object.freeze([]);
-    fixedBlock = null;
-    hasScaleBasis = false;
-    topLayer = false;
-    anchorName = undefined;
-  };
+    if (!connected) return
+    connected = false
+    generation += 1
+    cancelFrame()
+    for (const dispose of [...ancestorSubscriptions.values()].reverse()) dispose()
+    ancestorSubscriptions.clear()
+    for (let index = disposers.length - 1; index >= 0; index -= 1) disposers[index]!()
+    disposers.length = 0
+    resizeObserver?.disconnect()
+    resizeObserver = undefined
+    layoutObserver?.disconnect()
+    layoutObserver = undefined
+    referencePaintObserver?.disconnect()
+    referencePaintObserver = undefined
+    diagnostics.sourceSubscriptions = 0
+    diagnostics.resizeObservers = 0
+    diagnostics.layoutObservers = 0
+    clippingAncestors = Object.freeze([])
+    referenceClippingAncestors = Object.freeze([])
+    fixedBlock = null
+    hasScaleBasis = false
+    topLayer = false
+    anchorName = undefined
+  }
 
   const clearProjection = (): void => {
-    restoreOwned(ownedStyles, false);
-    restoreOwned(ownedData, true);
-  };
+    restoreOwned(ownedStyles, false)
+    restoreOwned(ownedData, true)
+  }
 
   return Object.freeze({
     route,
     connect,
     update: (): void => {
-      if (!connected) return;
+      if (!connected) return
       if (route === 'css-anchor') {
-        if (anchorName !== undefined) projectCSS(options, anchorName, ownedStyles, ownedData, diagnostics);
-        options.onPositioned?.();
+        if (anchorName !== undefined) projectCSS(options, anchorName, ownedStyles, ownedData, diagnostics)
+        options.onPositioned?.()
       } else {
-        discover();
-        observeReferencePaint();
-        schedule();
+        discover()
+        observeReferencePaint()
+        schedule()
       }
     },
     retire: (): (() => void) => {
-      stopTracking();
-      return clearProjection;
+      stopTracking()
+      return clearProjection
     },
     disconnect: (): void => {
-      stopTracking();
-      clearProjection();
+      stopTracking()
+      clearProjection()
     },
     diagnostics: (): PositionEngineDiagnostics => Object.freeze({ route, ...diagnostics }),
-  });
+  })
 }
 
 function assertOptions(options: PositionEngineOptions): void {
-  if (options.root.ownerDocument.defaultView === null) throw new TypeError('Positioning requires an attached DOM document with a Window.');
-  assertPositionOptions(options);
+  if (options.root.ownerDocument.defaultView === null) throw new TypeError('Positioning requires an attached DOM document with a Window.')
+  assertPositionOptions(options)
 }
 
 /** Own only the four coordinates, never caller object identity or extra fields. */
 export function snapshotPositionRect(value: Rect | null | undefined): Rect | undefined {
-  if (value == null) return undefined;
-  const { x, y, width, height } = value;
+  if (value == null) return undefined
+  const { x, y, width, height } = value
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(width) || !Number.isFinite(height)
-    || width < 0 || height < 0) throw new TypeError('Position anchorRect requires finite coordinates and non-negative finite dimensions.');
-  return Object.freeze({ x, y, width, height });
+    || width < 0 || height < 0) throw new TypeError('Position anchorRect requires finite coordinates and non-negative finite dimensions.')
+  return Object.freeze({ x, y, width, height })
 }
 
 export function assertPositionOptions(options: Omit<PositionEngineOptions, 'root' | 'reference' | 'anchorRect'>): void {
   for (const key of ['avoidCollisions', 'flip', 'shift'] as const) {
-    if (options[key] !== undefined && typeof options[key] !== 'boolean') throw new TypeError(`Position ${key} must be boolean.`);
+    if (options[key] !== undefined && typeof options[key] !== 'boolean') throw new TypeError(`Position ${key} must be boolean.`)
   }
-  if (!Number.isFinite(options.sideOffset ?? 8)) throw new TypeError('Position sideOffset must be finite.');
-  if (!Number.isFinite(options.arrowPadding ?? 8) || (options.arrowPadding ?? 8) < 0) throw new TypeError('Position arrowPadding must be a non-negative finite number.');
-  assertPadding(options.collisionPadding);
-  if (options.side !== undefined && options.side !== 'top' && options.side !== 'right' && options.side !== 'bottom' && options.side !== 'left') throw new TypeError('Position side is invalid.');
-  if (options.align !== undefined && options.align !== 'start' && options.align !== 'center' && options.align !== 'end') throw new TypeError('Position alignment is invalid.');
-  if (options.strategy !== undefined && options.strategy !== 'absolute' && options.strategy !== 'fixed') throw new TypeError('Position strategy is invalid.');
-  if (options.tracking !== undefined && options.tracking !== 'events' && options.tracking !== 'animation-frame') throw new TypeError('Position tracking mode is invalid.');
+  if (!Number.isFinite(options.sideOffset ?? 8)) throw new TypeError('Position sideOffset must be finite.')
+  if (!Number.isFinite(options.arrowPadding ?? 8) || (options.arrowPadding ?? 8) < 0) throw new TypeError('Position arrowPadding must be a non-negative finite number.')
+  assertPadding(options.collisionPadding)
+  if (options.side !== undefined && options.side !== 'top' && options.side !== 'right' && options.side !== 'bottom' && options.side !== 'left') throw new TypeError('Position side is invalid.')
+  if (options.align !== undefined && options.align !== 'start' && options.align !== 'center' && options.align !== 'end') throw new TypeError('Position alignment is invalid.')
+  if (options.strategy !== undefined && options.strategy !== 'absolute' && options.strategy !== 'fixed') throw new TypeError('Position strategy is invalid.')
+  if (options.tracking !== undefined && options.tracking !== 'events' && options.tracking !== 'animation-frame') throw new TypeError('Position tracking mode is invalid.')
 }
 
 function assertPadding(value: number | Partial<Insets> | undefined): void {
-  if (value === undefined) return;
+  if (value === undefined) return
   if (typeof value === 'number') {
-    if (!Number.isFinite(value) || value < 0) throw new TypeError('Position collisionPadding must be non-negative and finite.');
-    return;
+    if (!Number.isFinite(value) || value < 0) throw new TypeError('Position collisionPadding must be non-negative and finite.')
+    return
   }
   for (const side of ['top', 'right', 'bottom', 'left'] as const) {
-    const padding = value[side];
-    if (padding !== undefined && (!Number.isFinite(padding) || padding < 0)) throw new TypeError('Position collisionPadding must be non-negative and finite.');
+    const padding = value[side]
+    if (padding !== undefined && (!Number.isFinite(padding) || padding < 0)) throw new TypeError('Position collisionPadding must be non-negative and finite.')
   }
 }
 
 function subscribeSource(target: EventTarget, type: 'scroll' | 'resize', callback: () => void): () => void {
-  const owner = type === 'scroll' ? scrollSources : resizeSources;
-  let entry = owner.get(target);
+  const owner = type === 'scroll' ? scrollSources : resizeSources
+  let entry = owner.get(target)
   if (entry === undefined) {
-    const callbacks = new Set<() => void>();
+    const callbacks = new Set<() => void>()
     const listener: EventListener = () => {
-      registry.dispatches += 1;
-      registry.affectedDispatches += callbacks.size;
-      for (const notify of callbacks) notify();
-    };
-    entry = { callbacks, listener };
-    owner.set(target, entry);
-    target.addEventListener(type, listener, { passive: true });
-    registry.physicalListeners += 1;
+      registry.dispatches += 1
+      registry.affectedDispatches += callbacks.size
+      for (const notify of callbacks) notify()
+    }
+    entry = { callbacks, listener }
+    owner.set(target, entry)
+    target.addEventListener(type, listener, { passive: true })
+    registry.physicalListeners += 1
   }
-  entry.callbacks.add(callback);
-  registry.callbacks += 1;
-  let active = true;
+  entry.callbacks.add(callback)
+  registry.callbacks += 1
+  let active = true
   return (): void => {
-    if (!active) return;
-    active = false;
-    const current = owner.get(target);
-    if (current === undefined || !current.callbacks.delete(callback)) return;
-    registry.callbacks -= 1;
-    if (current.callbacks.size > 0) return;
-    target.removeEventListener(type, current.listener);
-    owner.delete(target);
-    registry.physicalListeners -= 1;
-  };
+    if (!active) return
+    active = false
+    const current = owner.get(target)
+    if (current === undefined || !current.callbacks.delete(callback)) return
+    registry.callbacks -= 1
+    if (current.callbacks.size > 0) return
+    target.removeEventListener(type, current.listener)
+    owner.delete(target)
+    registry.physicalListeners -= 1
+  }
 }
 
 function discoverOverflowAncestors(reference: Element, root: Element, view: Window, trackReferenceVisibility: boolean,
   topLayer: boolean): DiscoveredAncestors {
-  const clipping: Element[] = [];
-  const referenceClipping: ReferenceClip[] = [];
-  const sources: Element[] = [];
-  const clippingSeen = new Set<Element>();
-  const sourceSeen = new Set<Element>();
-  let fixedBlock: Element | null = null;
-  let hasScaleBasis = false;
+  const clipping: Element[] = []
+  const referenceClipping: ReferenceClip[] = []
+  const sources: Element[] = []
+  const clippingSeen = new Set<Element>()
+  const sourceSeen = new Set<Element>()
+  let fixedBlock: Element | null = null
+  let hasScaleBasis = false
   for (const [start, clipsRoot] of [[reference, false], [root, true]] as const) {
     // Reference ancestors still move the anchor; a top-layer root's own ancestors do not affect it.
-    if (clipsRoot && topLayer) continue;
-    let current: Element | null = parentElement(start);
+    if (clipsRoot && topLayer) continue
+    let current: Element | null = parentElement(start)
     while (current !== null) {
-      const style = view.getComputedStyle(current);
+      const style = view.getComputedStyle(current)
       if (clipsRoot) {
-        if (fixedBlock === null && establishesFixedContainingBlock(style)) fixedBlock = current;
+        if (fixedBlock === null && establishesFixedContainingBlock(style)) fixedBlock = current
         hasScaleBasis ||= !initialStyle(style.transform, 'none') || !initialStyle(style.scale, 'none')
-          || !initialStyle(style.zoom, '1') && !initialStyle(style.zoom, 'normal');
+          || !initialStyle(style.zoom, '1') && !initialStyle(style.zoom, 'normal')
       }
       if (clipsOrScrolls(style)) {
         if (!sourceSeen.has(current)) {
-          sourceSeen.add(current);
-          sources.push(current);
+          sourceSeen.add(current)
+          sources.push(current)
         }
         if (clipsRoot && !clippingSeen.has(current)) {
-          clippingSeen.add(current);
-          clipping.push(current);
+          clippingSeen.add(current)
+          clipping.push(current)
         }
         if (!clipsRoot && trackReferenceVisibility) {
           referenceClipping.push({ element: current,
-            x: overflowValue(style.overflowX || style.overflow), y: overflowValue(style.overflowY || style.overflow) });
+            x: overflowValue(style.overflowX || style.overflow), y: overflowValue(style.overflowY || style.overflow) })
         }
       }
-      current = parentElement(current);
+      current = parentElement(current)
     }
   }
   return Object.freeze({ topLayer, clipping: Object.freeze(clipping), referenceClipping: Object.freeze(referenceClipping),
-    fixedBlock, hasScaleBasis, sources: Object.freeze(sources) });
+    fixedBlock, hasScaleBasis, sources: Object.freeze(sources) })
 }
 
 function clipsOrScrolls(style: CSSStyleDeclaration): boolean {
-  return overflowValue(style.overflow) || overflowValue(style.overflowX) || overflowValue(style.overflowY);
+  return overflowValue(style.overflow) || overflowValue(style.overflowX) || overflowValue(style.overflowY)
 }
 
 function overflowValue(value: string): boolean {
-  return value === 'auto' || value === 'scroll' || value === 'overlay' || value === 'hidden' || value === 'clip';
+  return value === 'auto' || value === 'scroll' || value === 'overlay' || value === 'hidden' || value === 'clip'
 }
 
 function initialStyle(value: string | undefined, initial: string): boolean {
-  return value === undefined || value === '' || value === initial;
+  return value === undefined || value === '' || value === initial
 }
 
 // Initial ancestor styles preserve the viewport containing block. A plain BODY
@@ -672,7 +672,7 @@ function initialContainingBlockStyle(style: CSSStyleDeclaration, allowPositioned
     && initialStyle(style.translate, 'none') && initialStyle(style.rotate, 'none') && initialStyle(style.scale, 'none')
     && initialStyle(style.perspective, 'none') && initialStyle(style.filter, 'none') && initialStyle(style.backdropFilter, 'none')
     && initialStyle(style.contain, 'none') && initialStyle(style.willChange, 'auto')
-    && initialStyle(style.contentVisibility, 'visible') && initialStyle(style.containerType, 'normal');
+    && initialStyle(style.contentVisibility, 'visible') && initialStyle(style.containerType, 'normal')
 }
 
 function establishesFixedContainingBlock(style: CSSStyleDeclaration): boolean {
@@ -680,89 +680,89 @@ function establishesFixedContainingBlock(style: CSSStyleDeclaration): boolean {
     || !initialStyle(style.rotate, 'none') || !initialStyle(style.scale, 'none')
     || !initialStyle(style.perspective, 'none') || !initialStyle(style.filter, 'none')
     || !initialStyle(style.backdropFilter, 'none') || /\b(layout|paint|content|strict)\b/u.test(style.contain)
-    || style.contentVisibility === 'auto' || /\b(transform|translate|rotate|scale|perspective|filter|backdrop-filter|contain)\b/u.test(style.willChange);
+    || style.contentVisibility === 'auto' || /\b(transform|translate|rotate|scale|perspective|filter|backdrop-filter|contain)\b/u.test(style.willChange)
 }
 
 function measure(options: PositionEngineOptions, ancestors: readonly Element[], referenceAncestors: readonly ReferenceClip[],
   fixedBlock: Element | null, hasScaleBasis: boolean, topLayer: boolean, diagnostics: MutableDiagnostics): Measurement | null {
-  const view = options.root.ownerDocument.defaultView!;
-  const dynamic = options.measureAnchorRect;
+  const view = options.root.ownerDocument.defaultView!
+  const dynamic = options.measureAnchorRect
   const referenceRect = dynamic === undefined
     ? options.anchorRect ?? rect(options.reference.getBoundingClientRect())
-    : snapshotPositionRect(dynamic());
-  if (referenceRect === undefined) return null;
-  const floatingRect = rect(options.root.getBoundingClientRect());
-  const collisionElement = options.collisionBoundary === 'viewport' ? undefined : options.collisionBoundary;
-  const measureReferenceVisibility = options.hideWhenDetached === true && dynamic === undefined && options.anchorRect === undefined;
-  const viewport = collisionElement === undefined || measureReferenceVisibility ? viewportRect(options.root.ownerDocument, view) : undefined;
-  let boundary = collisionElement === undefined ? viewport! : rect(collisionElement.getBoundingClientRect());
-  diagnostics.measurementReads += options.anchorRect === undefined && dynamic === undefined ? 3 : 2;
-  if (collisionElement !== undefined && measureReferenceVisibility) diagnostics.measurementReads += 1;
+    : snapshotPositionRect(dynamic())
+  if (referenceRect === undefined) return null
+  const floatingRect = rect(options.root.getBoundingClientRect())
+  const collisionElement = options.collisionBoundary === 'viewport' ? undefined : options.collisionBoundary
+  const measureReferenceVisibility = options.hideWhenDetached === true && dynamic === undefined && options.anchorRect === undefined
+  const viewport = collisionElement === undefined || measureReferenceVisibility ? viewportRect(options.root.ownerDocument, view) : undefined
+  let boundary = collisionElement === undefined ? viewport! : rect(collisionElement.getBoundingClientRect())
+  diagnostics.measurementReads += options.anchorRect === undefined && dynamic === undefined ? 3 : 2
+  if (collisionElement !== undefined && measureReferenceVisibility) diagnostics.measurementReads += 1
   for (const ancestor of ancestors) {
-    const clipped = intersectRects(boundary, rect(ancestor.getBoundingClientRect()));
-    diagnostics.measurementReads += 1;
-    boundary = clipped ?? Object.freeze({ x: boundary.x, y: boundary.y, width: 0, height: 0 });
+    const clipped = intersectRects(boundary, rect(ancestor.getBoundingClientRect()))
+    diagnostics.measurementReads += 1
+    boundary = clipped ?? Object.freeze({ x: boundary.x, y: boundary.y, width: 0, height: 0 })
   }
-  let arrow: { readonly width: number; readonly height: number } | null = null;
+  let arrow: { readonly width: number; readonly height: number } | null = null
   if (options.arrow !== undefined) {
-    const measured = options.arrow.getBoundingClientRect();
-    diagnostics.measurementReads += 1;
-    arrow = Object.freeze({ width: measured.width, height: measured.height });
+    const measured = options.arrow.getBoundingClientRect()
+    diagnostics.measurementReads += 1
+    arrow = Object.freeze({ width: measured.width, height: measured.height })
   }
-  let offsetParent: Measurement['offsetParent'] = null;
-  const fixed = options.strategy === 'fixed';
-  const parent = topLayer ? null : fixed ? options.root.offsetParent ?? fixedBlock : options.root.offsetParent;
+  let offsetParent: Measurement['offsetParent'] = null
+  const fixed = options.strategy === 'fixed'
+  const parent = topLayer ? null : fixed ? options.root.offsetParent ?? fixedBlock : options.root.offsetParent
   if (topLayer) {
     // Fixed resolves against the viewport; absolute against the scrolled initial containing block.
     if (!fixed) {
       offsetParent = Object.freeze({
         rect: Object.freeze({ x: -view.scrollX, y: -view.scrollY, width: 0, height: 0 }),
         scrollLeft: 0, scrollTop: 0, clientLeft: 0, clientTop: 0, scaleX: 1, scaleY: 1,
-      });
+      })
     }
-  } else if (!fixed || parent !== null) diagnostics.measurementReads += 1;
+  } else if (!fixed || parent !== null) diagnostics.measurementReads += 1
   if (parent != null) {
-    let initial = false;
+    let initial = false
     if (parent === options.root.ownerDocument.body) {
-      initial = initialContainingBlockStyle(view.getComputedStyle(parent), fixed);
-      diagnostics.measurementReads += 1;
+      initial = initialContainingBlockStyle(view.getComputedStyle(parent), fixed)
+      diagnostics.measurementReads += 1
     }
     if (initial && !fixed) {
       offsetParent = Object.freeze({
         rect: Object.freeze({ x: -view.scrollX, y: -view.scrollY, width: 0, height: 0 }),
         scrollLeft: 0, scrollTop: 0, clientLeft: 0, clientTop: 0, scaleX: 1, scaleY: 1,
-      });
+      })
     } else if (!initial) {
-      const scale = hasScaleBasis || fixed && fixedBlock === null ? readAxisAlignedScale(parent, view) : undefined;
-      diagnostics.measurementReads += scale?.styleReads ?? 0;
+      const scale = hasScaleBasis || fixed && fixedBlock === null ? readAxisAlignedScale(parent, view) : undefined
+      diagnostics.measurementReads += scale?.styleReads ?? 0
       offsetParent = Object.freeze({
         rect: rect(parent.getBoundingClientRect()),
         scrollLeft: parent.scrollLeft, scrollTop: parent.scrollTop,
         clientLeft: parent.clientLeft, clientTop: parent.clientTop,
         scaleX: scale?.x ?? 1, scaleY: scale?.y ?? 1,
-      });
-      diagnostics.measurementReads += 1;
+      })
+      diagnostics.measurementReads += 1
     }
   }
-  const detached = !options.reference.isConnected || !options.root.isConnected;
-  let referenceHidden: boolean | undefined;
+  const detached = !options.reference.isConnected || !options.root.isConnected
+  let referenceHidden: boolean | undefined
   if (!detached && measureReferenceVisibility) {
-    const style = view.getComputedStyle(options.reference);
-    diagnostics.measurementReads += 1;
-    referenceHidden = style.visibility === 'hidden' || style.visibility === 'collapse' || style.display === 'none';
-    let visible = intersectRects(referenceRect, viewport!);
+    const style = view.getComputedStyle(options.reference)
+    diagnostics.measurementReads += 1
+    referenceHidden = style.visibility === 'hidden' || style.visibility === 'collapse' || style.display === 'none'
+    let visible = intersectRects(referenceRect, viewport!)
     for (const ancestor of referenceAncestors) {
-      if (referenceHidden || visible === null) break;
-      const bounds = rect(ancestor.element.getBoundingClientRect());
+      if (referenceHidden || visible === null) break
+      const bounds = rect(ancestor.element.getBoundingClientRect())
       visible = intersectRects(visible, {
         x: ancestor.x ? bounds.x : visible.x,
         y: ancestor.y ? bounds.y : visible.y,
         width: ancestor.x ? bounds.width : visible.width,
         height: ancestor.y ? bounds.height : visible.height,
-      });
-      diagnostics.measurementReads += 1;
+      })
+      diagnostics.measurementReads += 1
     }
-    referenceHidden ||= visible === null || visible.width === 0 || visible.height === 0;
+    referenceHidden ||= visible === null || visible.width === 0 || visible.height === 0
   }
   return Object.freeze({
     reference: referenceRect,
@@ -772,11 +772,11 @@ function measure(options: PositionEngineOptions, ancestors: readonly Element[], 
     offsetParent,
     detached,
     referenceHidden,
-  });
+  })
 }
 
 function rect(value: DOMRectReadOnly): Rect {
-  return Object.freeze({ x: value.left, y: value.top, width: Math.max(0, value.width), height: Math.max(0, value.height) });
+  return Object.freeze({ x: value.left, y: value.top, width: Math.max(0, value.width), height: Math.max(0, value.height) })
 }
 
 function projectJavaScript(
@@ -788,34 +788,34 @@ function projectJavaScript(
   data: Map<HTMLElement, Map<string, OwnedValue>>,
   diagnostics: MutableDiagnostics,
 ): void {
-  let x = layout.rect.x;
-  let y = layout.rect.y;
-  const scaleX = measurement.offsetParent?.scaleX ?? 1;
-  const scaleY = measurement.offsetParent?.scaleY ?? 1;
+  let x = layout.rect.x
+  let y = layout.rect.y
+  const scaleX = measurement.offsetParent?.scaleX ?? 1
+  const scaleY = measurement.offsetParent?.scaleY ?? 1
   if (measurement.offsetParent !== null) {
-    x = (x - measurement.offsetParent.rect.x) / scaleX + measurement.offsetParent.scrollLeft - measurement.offsetParent.clientLeft;
-    y = (y - measurement.offsetParent.rect.y) / scaleY + measurement.offsetParent.scrollTop - measurement.offsetParent.clientTop;
+    x = (x - measurement.offsetParent.rect.x) / scaleX + measurement.offsetParent.scrollLeft - measurement.offsetParent.clientLeft
+    y = (y - measurement.offsetParent.rect.y) / scaleY + measurement.offsetParent.scrollTop - measurement.offsetParent.clientTop
   }
-  const hidden = measurement.detached || (measurement.referenceHidden ?? layout.referenceHidden);
-  writeStyle(styles, options.root, 'position', options.strategy ?? 'absolute', diagnostics);
-  writeStyle(styles, options.root, 'left', `${x}px`, diagnostics);
-  writeStyle(styles, options.root, 'top', `${y}px`, diagnostics);
-  projectTopLayerInsets(styles, options.root, topLayer, javaScriptTopLayerInsets, diagnostics);
-  writeStyle(styles, options.root, 'visibility', (options.hideWhenDetached ?? false) && hidden ? 'hidden' : '', diagnostics);
-  writeStyle(styles, options.root, '--sectile-position-available-width', `${layout.availableSize.width / scaleX}px`, diagnostics);
-  writeStyle(styles, options.root, '--sectile-position-available-height', `${layout.availableSize.height / scaleY}px`, diagnostics);
-  writeStyle(styles, options.root, '--sectile-position-anchor-width', `${measurement.reference.width / scaleX}px`, diagnostics);
-  writeStyle(styles, options.root, '--sectile-position-anchor-height', `${measurement.reference.height / scaleY}px`, diagnostics);
-  writeData(data, options.root, 'positionRoute', 'javascript', diagnostics);
-  writeData(data, options.root, 'side', layout.side, diagnostics);
-  writeData(data, options.root, 'align', layout.align, diagnostics);
-  writeData(data, options.root, 'referenceHidden', String(hidden), diagnostics);
+  const hidden = measurement.detached || (measurement.referenceHidden ?? layout.referenceHidden)
+  writeStyle(styles, options.root, 'position', options.strategy ?? 'absolute', diagnostics)
+  writeStyle(styles, options.root, 'left', `${x}px`, diagnostics)
+  writeStyle(styles, options.root, 'top', `${y}px`, diagnostics)
+  projectTopLayerInsets(styles, options.root, topLayer, javaScriptTopLayerInsets, diagnostics)
+  writeStyle(styles, options.root, 'visibility', (options.hideWhenDetached ?? false) && hidden ? 'hidden' : '', diagnostics)
+  writeStyle(styles, options.root, '--sectile-position-available-width', `${layout.availableSize.width / scaleX}px`, diagnostics)
+  writeStyle(styles, options.root, '--sectile-position-available-height', `${layout.availableSize.height / scaleY}px`, diagnostics)
+  writeStyle(styles, options.root, '--sectile-position-anchor-width', `${measurement.reference.width / scaleX}px`, diagnostics)
+  writeStyle(styles, options.root, '--sectile-position-anchor-height', `${measurement.reference.height / scaleY}px`, diagnostics)
+  writeData(data, options.root, 'positionRoute', 'javascript', diagnostics)
+  writeData(data, options.root, 'side', layout.side, diagnostics)
+  writeData(data, options.root, 'align', layout.align, diagnostics)
+  writeData(data, options.root, 'referenceHidden', String(hidden), diagnostics)
   if (options.arrow !== undefined) {
-    writeStyle(styles, options.arrow, 'position', 'absolute', diagnostics);
-    writeData(data, options.arrow, 'side', layout.side, diagnostics);
-    writeStyle(styles, options.arrow, 'left', layout.arrow === null ? '' : `${layout.arrow.x / scaleX}px`, diagnostics);
-    writeStyle(styles, options.arrow, 'top', layout.arrow === null ? '' : `${layout.arrow.y / scaleY}px`, diagnostics);
-    writeData(data, options.arrow, 'centerOffset', String(layout.arrow?.centerOffset ?? 0), diagnostics);
+    writeStyle(styles, options.arrow, 'position', 'absolute', diagnostics)
+    writeData(data, options.arrow, 'side', layout.side, diagnostics)
+    writeStyle(styles, options.arrow, 'left', layout.arrow === null ? '' : `${layout.arrow.x / scaleX}px`, diagnostics)
+    writeStyle(styles, options.arrow, 'top', layout.arrow === null ? '' : `${layout.arrow.y / scaleY}px`, diagnostics)
+    writeData(data, options.arrow, 'centerOffset', String(layout.arrow?.centerOffset ?? 0), diagnostics)
   }
 }
 
@@ -826,49 +826,49 @@ function projectCSS(
   data: Map<HTMLElement, Map<string, OwnedValue>>,
   diagnostics: MutableDiagnostics,
 ): void {
-  const side = options.side ?? 'bottom';
-  const align = options.align ?? 'center';
-  const topLayer = inTopLayer(options.root);
-  writeStyle(styles, options.reference, 'anchor-name', anchorName, diagnostics);
-  writeStyle(styles, options.root, 'position-anchor', anchorName, diagnostics);
+  const side = options.side ?? 'bottom'
+  const align = options.align ?? 'center'
+  const topLayer = inTopLayer(options.root)
+  writeStyle(styles, options.reference, 'anchor-name', anchorName, diagnostics)
+  writeStyle(styles, options.root, 'position-anchor', anchorName, diagnostics)
   // In the top layer both strategies place the root against the anchor alone.
   // WebKit applies anchor scroll compensation to an absolute top-layer root in
   // addition to the document scroll, so the CSS route uses the viewport there.
-  writeStyle(styles, options.root, 'position', topLayer ? 'fixed' : options.strategy ?? 'absolute', diagnostics);
-  writeStyle(styles, options.root, 'position-area', side, diagnostics);
+  writeStyle(styles, options.root, 'position', topLayer ? 'fixed' : options.strategy ?? 'absolute', diagnostics)
+  writeStyle(styles, options.root, 'position-area', side, diagnostics)
   // Disable the browser's implicit overflow alignment: shift=false owns this.
-  writeStyle(styles, options.root, 'justify-self', side === 'left' ? 'unsafe right' : 'unsafe left', diagnostics);
-  writeStyle(styles, options.root, 'align-self', side === 'top' ? 'unsafe end' : 'unsafe start', diagnostics);
-  for (const inset of ['top', 'right', 'bottom', 'left'] as const) writeStyle(styles, options.root, inset, 'auto', diagnostics);
-  const vertical = side === 'top' || side === 'bottom';
+  writeStyle(styles, options.root, 'justify-self', side === 'left' ? 'unsafe right' : 'unsafe left', diagnostics)
+  writeStyle(styles, options.root, 'align-self', side === 'top' ? 'unsafe end' : 'unsafe start', diagnostics)
+  for (const inset of ['top', 'right', 'bottom', 'left'] as const) writeStyle(styles, options.root, inset, 'auto', diagnostics)
+  const vertical = side === 'top' || side === 'bottom'
   const crossEdge = align === 'center' ? 'center' : vertical
     ? align === 'start' ? 'left' : 'right'
-    : align === 'start' ? 'top' : 'bottom';
-  writeStyle(styles, options.root, vertical ? 'left' : 'top', `anchor(${crossEdge})`, diagnostics);
-  writeStyle(styles, options.root, side === 'top' ? 'bottom' : side === 'bottom' ? 'top' : side === 'left' ? 'right' : 'left', '0px', diagnostics);
-  const crossTranslate = align === 'start' ? '0%' : align === 'center' ? '-50%' : '-100%';
-  writeStyle(styles, options.root, 'translate', vertical ? `${crossTranslate} 0%` : `0% ${crossTranslate}`, diagnostics);
-  writeStyle(styles, options.root, 'position-try-fallbacks', '', diagnostics);
-  writeStyle(styles, options.root, 'position-visibility', (options.hideWhenDetached ?? false) ? cssAnchorVisibility : '', diagnostics);
+    : align === 'start' ? 'top' : 'bottom'
+  writeStyle(styles, options.root, vertical ? 'left' : 'top', `anchor(${crossEdge})`, diagnostics)
+  writeStyle(styles, options.root, side === 'top' ? 'bottom' : side === 'bottom' ? 'top' : side === 'left' ? 'right' : 'left', '0px', diagnostics)
+  const crossTranslate = align === 'start' ? '0%' : align === 'center' ? '-50%' : '-100%'
+  writeStyle(styles, options.root, 'translate', vertical ? `${crossTranslate} 0%` : `0% ${crossTranslate}`, diagnostics)
+  writeStyle(styles, options.root, 'position-try-fallbacks', '', diagnostics)
+  writeStyle(styles, options.root, 'position-visibility', (options.hideWhenDetached ?? false) ? cssAnchorVisibility : '', diagnostics)
   // Zeroed margins precede the side margin so the offset wins.
-  projectTopLayerInsets(styles, options.root, topLayer, cssTopLayerInsets, diagnostics);
-  writeStyle(styles, options.root, sideMargin(side), `${options.sideOffset ?? 8}px`, diagnostics);
-  writeStyle(styles, options.root, '--sectile-position-anchor-width', 'anchor-size(width)', diagnostics);
-  writeStyle(styles, options.root, '--sectile-position-anchor-height', 'anchor-size(height)', diagnostics);
-  const padding = cssPadding(options.collisionPadding);
-  const offset = options.sideOffset ?? 8;
+  projectTopLayerInsets(styles, options.root, topLayer, cssTopLayerInsets, diagnostics)
+  writeStyle(styles, options.root, sideMargin(side), `${options.sideOffset ?? 8}px`, diagnostics)
+  writeStyle(styles, options.root, '--sectile-position-anchor-width', 'anchor-size(width)', diagnostics)
+  writeStyle(styles, options.root, '--sectile-position-anchor-height', 'anchor-size(height)', diagnostics)
+  const padding = cssPadding(options.collisionPadding)
+  const offset = options.sideOffset ?? 8
   // Percentages resolve against the selected position area. anchor() itself is
   // invalid in max-width/max-height, including when substituted through var().
   const availableWidth = `max(0px, calc(100% - ${side === 'left' ? padding.left + offset
-    : side === 'right' ? padding.right + offset : padding.left + padding.right}px))`;
+    : side === 'right' ? padding.right + offset : padding.left + padding.right}px))`
   const availableHeight = `max(0px, calc(100% - ${side === 'top' ? padding.top + offset
-    : side === 'bottom' ? padding.bottom + offset : padding.top + padding.bottom}px))`;
-  writeStyle(styles, options.root, '--sectile-position-available-width', availableWidth, diagnostics);
-  writeStyle(styles, options.root, '--sectile-position-available-height', availableHeight, diagnostics);
-  writeData(data, options.root, 'positionRoute', 'css-anchor', diagnostics);
-  writeData(data, options.root, 'side', side, diagnostics);
-  writeData(data, options.root, 'align', align, diagnostics);
-  writeData(data, options.root, 'referenceHidden', 'false', diagnostics);
+    : side === 'bottom' ? padding.bottom + offset : padding.top + padding.bottom}px))`
+  writeStyle(styles, options.root, '--sectile-position-available-width', availableWidth, diagnostics)
+  writeStyle(styles, options.root, '--sectile-position-available-height', availableHeight, diagnostics)
+  writeData(data, options.root, 'positionRoute', 'css-anchor', diagnostics)
+  writeData(data, options.root, 'side', side, diagnostics)
+  writeData(data, options.root, 'align', align, diagnostics)
+  writeData(data, options.root, 'referenceHidden', 'false', diagnostics)
 }
 
 // The UA [popover] rule sets `inset: 0` and `margin: auto`; a shown root must
@@ -876,9 +876,9 @@ function projectCSS(
 // Longhands keep each caller value individually restorable.
 const topLayerMargins = Object.freeze([
   ['margin-top', '0px'], ['margin-right', '0px'], ['margin-bottom', '0px'], ['margin-left', '0px'],
-] as const);
-const javaScriptTopLayerInsets = Object.freeze([['right', 'auto'], ['bottom', 'auto'], ...topLayerMargins] as const);
-const cssTopLayerInsets = topLayerMargins;
+] as const)
+const javaScriptTopLayerInsets = Object.freeze([['right', 'auto'], ['bottom', 'auto'], ...topLayerMargins] as const)
+const cssTopLayerInsets = topLayerMargins
 
 function projectTopLayerInsets(
   styles: Map<HTMLElement, Map<string, OwnedValue>>,
@@ -888,38 +888,38 @@ function projectTopLayerInsets(
   diagnostics: MutableDiagnostics,
 ): void {
   if (topLayer) {
-    for (const [property, value] of properties) writeStyle(styles, root, property, value, diagnostics);
-    return;
+    for (const [property, value] of properties) writeStyle(styles, root, property, value, diagnostics)
+    return
   }
-  const owned = styles.get(root);
-  if (owned === undefined) return;
+  const owned = styles.get(root)
+  if (owned === undefined) return
   for (const [property] of properties) {
-    const value = owned.get(property);
-    if (value === undefined) continue;
-    owned.delete(property);
-    if (root.style.getPropertyValue(property) !== value.applied) continue;
-    if (value.previous === null || value.previous === '') root.style.removeProperty(property);
-    else root.style.setProperty(property, value.previous);
+    const value = owned.get(property)
+    if (value === undefined) continue
+    owned.delete(property)
+    if (root.style.getPropertyValue(property) !== value.applied) continue
+    if (value.previous === null || value.previous === '') root.style.removeProperty(property)
+    else root.style.setProperty(property, value.previous)
   }
 }
 
 function cssPadding(value: number | Partial<Insets> | undefined): Insets {
   if (typeof value === 'number') {
-    return Object.freeze({ top: value, right: value, bottom: value, left: value });
+    return Object.freeze({ top: value, right: value, bottom: value, left: value })
   }
   return Object.freeze({
     top: value?.top ?? 8,
     right: value?.right ?? 8,
     bottom: value?.bottom ?? 8,
     left: value?.left ?? 8,
-  });
+  })
 }
 
 function sideMargin(side: RectSide): string {
-  if (side === 'top') return 'margin-bottom';
-  if (side === 'right') return 'margin-left';
-  if (side === 'bottom') return 'margin-top';
-  return 'margin-right';
+  if (side === 'top') return 'margin-bottom'
+  if (side === 'right') return 'margin-left'
+  if (side === 'bottom') return 'margin-top'
+  return 'margin-right'
 }
 
 function writeStyle(
@@ -929,19 +929,19 @@ function writeStyle(
   value: string,
   diagnostics: MutableDiagnostics,
 ): void {
-  let properties = owners.get(element);
+  let properties = owners.get(element)
   if (properties === undefined) {
-    properties = new Map();
-    owners.set(element, properties);
+    properties = new Map()
+    owners.set(element, properties)
   }
-  let owned = properties.get(property);
+  let owned = properties.get(property)
   if (owned === undefined) {
-    owned = { previous: element.style.getPropertyValue(property), applied: '' };
-    properties.set(property, owned);
+    owned = { previous: element.style.getPropertyValue(property), applied: '' }
+    properties.set(property, owned)
   }
-  element.style.setProperty(property, value);
-  owned.applied = element.style.getPropertyValue(property);
-  diagnostics.projectionWrites += 1;
+  element.style.setProperty(property, value)
+  owned.applied = element.style.getPropertyValue(property)
+  diagnostics.projectionWrites += 1
 }
 
 function writeData(
@@ -951,31 +951,31 @@ function writeData(
   value: string,
   diagnostics: MutableDiagnostics,
 ): void {
-  let properties = owners.get(element);
+  let properties = owners.get(element)
   if (properties === undefined) {
-    properties = new Map();
-    owners.set(element, properties);
+    properties = new Map()
+    owners.set(element, properties)
   }
-  let owned = properties.get(property);
+  let owned = properties.get(property)
   if (owned === undefined) {
-    owned = { previous: element.dataset[property] ?? null, applied: value };
-    properties.set(property, owned);
-  } else owned.applied = value;
-  element.dataset[property] = value;
-  diagnostics.projectionWrites += 1;
+    owned = { previous: element.dataset[property] ?? null, applied: value }
+    properties.set(property, owned)
+  } else owned.applied = value
+  element.dataset[property] = value
+  diagnostics.projectionWrites += 1
 }
 
 function restoreOwned(owners: Map<HTMLElement, Map<string, OwnedValue>>, dataset: boolean): void {
   for (const [element, properties] of owners) {
     for (const [property, owned] of properties) {
-      const current = dataset ? element.dataset[property] ?? '' : element.style.getPropertyValue(property);
-      if (current !== owned.applied) continue;
+      const current = dataset ? element.dataset[property] ?? '' : element.style.getPropertyValue(property)
+      if (current !== owned.applied) continue
       if (dataset) {
-        if (owned.previous === null) delete element.dataset[property];
-        else element.dataset[property] = owned.previous;
-      } else if (owned.previous === null || owned.previous === '') element.style.removeProperty(property);
-      else element.style.setProperty(property, owned.previous);
+        if (owned.previous === null) delete element.dataset[property]
+        else element.dataset[property] = owned.previous
+      } else if (owned.previous === null || owned.previous === '') element.style.removeProperty(property)
+      else element.style.setProperty(property, owned.previous)
     }
   }
-  owners.clear();
+  owners.clear()
 }

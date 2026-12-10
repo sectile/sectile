@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import {TransferRoot,TransferList,TransferItem,TransferMove,type TransferMoveProposal} from '@sectile/vue/transfer';
-const nodes=[{id:'available',parentID:null},{id:'assigned',parentID:null},{id:'item',parentID:'available'}] as const;
-const count=(values:readonly ('available'|'assigned'|'item')[]):number=>values.length;
-const moved=(proposal:TransferMoveProposal<'available'|'assigned'|'item'>):number=>proposal.nodes.length;
+import {TransferRoot,TransferList,TransferItem,TransferMove,type TransferMoveProposal} from '@sectile/vue/transfer'
+const nodes=[{id:'available',parentID:null},{id:'assigned',parentID:null},{id:'item',parentID:'available'}] as const
+const count=(values:readonly ('available'|'assigned'|'item')[]):number=>values.length
+const moved=(proposal:TransferMoveProposal<'available'|'assigned'|'item'>):number=>proposal.nodes.length
 </script>
 <template>
   <TransferRoot :nodes="nodes" source-id="available" target-id="assigned" :typeahead="{ textValue: id => id, maxQueryLength: 16 }" @move="moved">

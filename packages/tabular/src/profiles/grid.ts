@@ -1,9 +1,9 @@
-import { type DataTableController, type DataTableEvent, type DataTableOptions, tryCreateDataTable } from './data-table.js';
-import { synchronizeTabularView } from '../source/source.js';
-import { scanGridAxis } from '@sectile/core/grid';
-import { fail, nextRevision, ok } from '../foundation.js';
-import { dataTableModelOf, prepareControlledDataTableState, projectDataTableState } from './table-state.js';
-import { createPreparedViewResponse, visibleRowIndexOf } from '../source/source.view.js';
+import { type DataTableController, type DataTableEvent, type DataTableOptions, tryCreateDataTable } from './data-table.js'
+import { synchronizeTabularView } from '../source/source.js'
+import { scanGridAxis } from '@sectile/core/grid'
+import { fail, nextRevision, ok } from '../foundation.js'
+import { dataTableModelOf, prepareControlledDataTableState, projectDataTableState } from './table-state.js'
+import { createPreparedViewResponse, visibleRowIndexOf } from '../source/source.view.js'
 import type {
   TabularCellAddress,
   TabularColumnSchema,
@@ -19,64 +19,64 @@ import type {
   TabularSnapshot,
   TabularViewResponse,
   TabularWireValue,
-} from '../tabular.contracts.js';
+} from '../tabular.contracts.js'
 
-export type GridProfileKind = 'data-grid' | 'data-tree-grid';
-export type GridDirection = 'left' | 'right' | 'up' | 'down';
-export type GridEditCancelReason = 'escape' | 'focus-transfer' | 'cell-removed' | 'source-reset' | 'application';
+export type GridProfileKind = 'data-grid' | 'data-tree-grid'
+export type GridDirection = 'left' | 'right' | 'up' | 'down'
+export type GridEditCancelReason = 'escape' | 'focus-transfer' | 'cell-removed' | 'source-reset' | 'application'
 
 export interface GridCursorState {
-  readonly current: TabularCellAddress | null;
+  readonly current: TabularCellAddress | null
 }
 
 export type GridEditState =
   | { readonly kind: 'navigation' }
-  | { readonly kind: 'editing'; readonly cell: TabularCellAddress };
+  | { readonly kind: 'editing'; readonly cell: TabularCellAddress }
 
 export interface GridProfileState {
-  readonly revision: number;
-  readonly tabular: TabularSnapshot;
-  readonly cursor: GridCursorState;
-  readonly edit: GridEditState;
+  readonly revision: number
+  readonly tabular: TabularSnapshot
+  readonly cursor: GridCursorState
+  readonly edit: GridEditState
 }
 
 export interface GridProfileRow {
-  readonly row: TabularRow;
-  readonly rowID: TabularRowID | TabularGroupID;
-  readonly parentRowID: TabularGroupID | null;
-  readonly depth: number;
-  readonly cells: readonly TabularCellAddress[];
+  readonly row: TabularRow
+  readonly rowID: TabularRowID | TabularGroupID
+  readonly parentRowID: TabularGroupID | null
+  readonly depth: number
+  readonly cells: readonly TabularCellAddress[]
 }
 
 export interface GridExpansionState {
-  readonly expandedRowIDs: readonly TabularGroupID[];
+  readonly expandedRowIDs: readonly TabularGroupID[]
 }
 
 export interface GridProfileProjection {
-  readonly generation: number;
-  readonly rows: readonly GridProfileRow[];
+  readonly generation: number
+  readonly rows: readonly GridProfileRow[]
   readonly columns: {
-    readonly start: readonly TabularColumnID[];
-    readonly center: readonly TabularColumnID[];
-    readonly end: readonly TabularColumnID[];
-  };
-  readonly cursor: GridCursorState;
-  readonly edit: GridEditState;
-  readonly rowSelection: TabularRowSelection;
-  readonly expansion: GridExpansionState;
+    readonly start: readonly TabularColumnID[]
+    readonly center: readonly TabularColumnID[]
+    readonly end: readonly TabularColumnID[]
+  }
+  readonly cursor: GridCursorState
+  readonly edit: GridEditState
+  readonly rowSelection: TabularRowSelection
+  readonly expansion: GridExpansionState
 }
 
 interface GridProfileDomain {
-  readonly generation: number;
-  readonly rows: readonly GridProfileRow[];
-  readonly columns: GridProfileProjection['columns'];
-  readonly orderedColumns: readonly TabularColumnID[];
-  readonly cells: readonly TabularCellAddress[];
-  readonly cellsByRow: ReadonlyMap<TabularRowID | TabularGroupID, ReadonlyMap<TabularColumnID, TabularCellAddress>>;
-  readonly rowByID: ReadonlyMap<TabularRowID | TabularGroupID, GridProfileRow>;
-  readonly rowIndexByID: ReadonlyMap<TabularRowID | TabularGroupID, number>;
-  readonly columnIndexByID: ReadonlyMap<TabularColumnID, number>;
-  readonly editableColumnIDs: ReadonlySet<TabularColumnID>;
+  readonly generation: number
+  readonly rows: readonly GridProfileRow[]
+  readonly columns: GridProfileProjection['columns']
+  readonly orderedColumns: readonly TabularColumnID[]
+  readonly cells: readonly TabularCellAddress[]
+  readonly cellsByRow: ReadonlyMap<TabularRowID | TabularGroupID, ReadonlyMap<TabularColumnID, TabularCellAddress>>
+  readonly rowByID: ReadonlyMap<TabularRowID | TabularGroupID, GridProfileRow>
+  readonly rowIndexByID: ReadonlyMap<TabularRowID | TabularGroupID, number>
+  readonly columnIndexByID: ReadonlyMap<TabularColumnID, number>
+  readonly editableColumnIDs: ReadonlySet<TabularColumnID>
 }
 
 export type GridInteractionEvent =
@@ -85,65 +85,65 @@ export type GridInteractionEvent =
   | { readonly type: 'begin-edit'; readonly cell?: TabularCellAddress }
   | { readonly type: 'commit-edit'; readonly value: TabularWireValue }
   | { readonly type: 'cancel-edit'; readonly reason: GridEditCancelReason }
-  | { readonly type: 'set-row-expanded'; readonly rowID: TabularGroupID; readonly open: boolean };
+  | { readonly type: 'set-row-expanded'; readonly rowID: TabularGroupID; readonly open: boolean }
 
-export type GridProfileEvent = Exclude<DataTableEvent, { readonly type: 'request-value-commit' }> | GridInteractionEvent;
+export type GridProfileEvent = Exclude<DataTableEvent, { readonly type: 'request-value-commit' }> | GridInteractionEvent
 
 export type GridEditCommand =
   | { readonly type: 'begin-edit'; readonly cell: TabularCellAddress }
   | { readonly type: 'commit-edit'; readonly cell: TabularCellAddress; readonly value: TabularWireValue }
-  | { readonly type: 'cancel-edit'; readonly cell: TabularCellAddress; readonly reason: GridEditCancelReason };
+  | { readonly type: 'cancel-edit'; readonly cell: TabularCellAddress; readonly reason: GridEditCancelReason }
 
-export type GridProfileCommand = TabularCommand | GridEditCommand;
+export type GridProfileCommand = TabularCommand | GridEditCommand
 
 export interface GridProfileUpdate {
-  readonly snapshot: GridProfileState;
-  readonly commands: readonly GridProfileCommand[];
+  readonly snapshot: GridProfileState
+  readonly commands: readonly GridProfileCommand[]
 }
 
 export interface GridProfileControlledOwnership extends TabularControlledOwnership {
-  readonly cursor?: boolean;
-  readonly edit?: boolean;
+  readonly cursor?: boolean
+  readonly edit?: boolean
 }
 
 export interface GridProfileControlledValues extends TabularControlledValues {
-  readonly cursor?: GridCursorState;
-  readonly edit?: GridEditState;
+  readonly cursor?: GridCursorState
+  readonly edit?: GridEditState
 }
 
 export interface GridProfileOptions extends Omit<DataTableOptions, 'controlled' | 'initialValues'> {
-  readonly controlled?: GridProfileControlledOwnership;
-  readonly initialValues?: GridProfileControlledValues;
-  readonly isCellDisabled?: (cell: TabularCellAddress) => boolean;
-  readonly onCursorChange?: (state: GridCursorState) => void;
-  readonly onEditStateChange?: (state: GridEditState) => void;
+  readonly controlled?: GridProfileControlledOwnership
+  readonly initialValues?: GridProfileControlledValues
+  readonly isCellDisabled?: (cell: TabularCellAddress) => boolean
+  readonly onCursorChange?: (state: GridCursorState) => void
+  readonly onEditStateChange?: (state: GridEditState) => void
 }
 
 export interface GridProfileController {
-  getSnapshot(): GridProfileState;
-  getProjection(): GridProfileProjection;
-  dispatch(event: GridProfileEvent, expectedRevision?: number): TabularResult<GridProfileUpdate>;
-  synchronizeView(response: TabularViewResponse): TabularResult<GridProfileState>;
-  syncControlledValues(values: GridProfileControlledValues): TabularResult<GridProfileState>;
-  requestView(): TabularResult<GridProfileState>;
-  abandonRequest(requestID: number): TabularResult<GridProfileState>;
-  subscribeCommands(listener: (command: GridProfileCommand) => void): () => void;
-  attachRequestExecutor(listener: (command: Extract<GridProfileCommand, { readonly type: 'request-view' }>) => void): TabularResult<() => void>;
-  dispose(): void;
+  getSnapshot(): GridProfileState
+  getProjection(): GridProfileProjection
+  dispatch(event: GridProfileEvent, expectedRevision?: number): TabularResult<GridProfileUpdate>
+  synchronizeView(response: TabularViewResponse): TabularResult<GridProfileState>
+  syncControlledValues(values: GridProfileControlledValues): TabularResult<GridProfileState>
+  requestView(): TabularResult<GridProfileState>
+  abandonRequest(requestID: number): TabularResult<GridProfileState>
+  subscribeCommands(listener: (command: GridProfileCommand) => void): () => void
+  attachRequestExecutor(listener: (command: Extract<GridProfileCommand, { readonly type: 'request-view' }>) => void): TabularResult<() => void>
+  dispose(): void
 }
 
 function nextGridProfileRevision(revision: number): TabularResult<number> {
-  return nextRevision(revision);
+  return nextRevision(revision)
 }
 
 export function createGridProfileController(
   kind: GridProfileKind,
   options: GridProfileOptions,
 ): TabularResult<GridProfileController> {
-  const interaction = normalizeInteractionOptions(options);
-  if (!interaction.ok) return interaction;
-  const controlled = options.controlled ?? {};
-  const initialValues = options.initialValues ?? {};
+  const interaction = normalizeInteractionOptions(options)
+  if (!interaction.ok) return interaction
+  const controlled = options.controlled ?? {}
+  const initialValues = options.initialValues ?? {}
   const base = tryCreateDataTable({
     ...options,
     controlled: {
@@ -160,285 +160,285 @@ export function createGridProfileController(
       ...(initialValues.accessState === undefined ? {} : { accessState: initialValues.accessState }),
       ...(initialValues.expansion === undefined ? {} : { expansion: initialValues.expansion }),
     },
-  });
-  return base.ok ? ok(new GridProfileRuntime(kind, options, base.value, interaction.value)) : base;
+  })
+  return base.ok ? ok(new GridProfileRuntime(kind, options, base.value, interaction.value)) : base
 }
 
 interface NormalizedInteractionOptions {
-  readonly controlledCursor: boolean;
-  readonly controlledEdit: boolean;
-  readonly cursor: GridCursorState | undefined;
-  readonly edit: GridEditState | undefined;
+  readonly controlledCursor: boolean
+  readonly controlledEdit: boolean
+  readonly cursor: GridCursorState | undefined
+  readonly edit: GridEditState | undefined
 }
 
 class GridProfileRuntime implements GridProfileController {
-  readonly #kind: GridProfileKind;
-  readonly #options: GridProfileOptions;
-  readonly #base: DataTableController;
-  readonly #controlledCursor: boolean;
-  readonly #controlledEdit: boolean;
-  readonly #listeners = new Set<(command: GridProfileCommand) => void>();
-  readonly #unsubscribeBase: () => void;
-  #snapshot: GridProfileState;
-  #domain: GridProfileDomain | null = null;
-  #domainRows: readonly TabularRow[] | null = null;
-  #domainColumnState: TabularSnapshot['state']['columnState'] | null = null;
-  #domainSchema: TabularColumnSchema | null = null;
-  #pendingDefaultCursor: GridCursorState | undefined;
-  #pendingDefaultEdit: GridEditState | undefined;
-  #baseCommandSuppressionDepth = 0;
-  #disposed = false;
+  readonly #kind: GridProfileKind
+  readonly #options: GridProfileOptions
+  readonly #base: DataTableController
+  readonly #controlledCursor: boolean
+  readonly #controlledEdit: boolean
+  readonly #listeners = new Set<(command: GridProfileCommand) => void>()
+  readonly #unsubscribeBase: () => void
+  #snapshot: GridProfileState
+  #domain: GridProfileDomain | null = null
+  #domainRows: readonly TabularRow[] | null = null
+  #domainColumnState: TabularSnapshot['state']['columnState'] | null = null
+  #domainSchema: TabularColumnSchema | null = null
+  #pendingDefaultCursor: GridCursorState | undefined
+  #pendingDefaultEdit: GridEditState | undefined
+  #baseCommandSuppressionDepth = 0
+  #disposed = false
 
   public constructor(kind: GridProfileKind, options: GridProfileOptions, base: DataTableController, interaction: NormalizedInteractionOptions) {
-    this.#kind = kind;
-    this.#options = options;
-    this.#base = base;
-    this.#controlledCursor = interaction.controlledCursor;
-    this.#controlledEdit = interaction.controlledEdit;
-    this.#pendingDefaultCursor = interaction.controlledCursor ? undefined : interaction.cursor;
-    this.#pendingDefaultEdit = interaction.controlledEdit ? undefined : interaction.edit;
-    const initialCursor = interaction.controlledCursor ? interaction.cursor?.current ?? null : null;
-    const initialEdit = interaction.controlledEdit && interaction.edit?.kind === 'editing' ? interaction.edit.cell : null;
-    this.#snapshot = freezeState(0, base.getSnapshot(), initialCursor, initialEdit);
+    this.#kind = kind
+    this.#options = options
+    this.#base = base
+    this.#controlledCursor = interaction.controlledCursor
+    this.#controlledEdit = interaction.controlledEdit
+    this.#pendingDefaultCursor = interaction.controlledCursor ? undefined : interaction.cursor
+    this.#pendingDefaultEdit = interaction.controlledEdit ? undefined : interaction.edit
+    const initialCursor = interaction.controlledCursor ? interaction.cursor?.current ?? null : null
+    const initialEdit = interaction.controlledEdit && interaction.edit?.kind === 'editing' ? interaction.edit.cell : null
+    this.#snapshot = freezeState(0, base.getSnapshot(), initialCursor, initialEdit)
     this.#unsubscribeBase = base.subscribeCommands((command) => {
-      if (this.#baseCommandSuppressionDepth === 0 && command.type !== 'request-value-commit') this.#emit(command);
-    });
+      if (this.#baseCommandSuppressionDepth === 0 && command.type !== 'request-value-commit') this.#emit(command)
+    })
   }
 
-  public getSnapshot(): GridProfileState { return this.#snapshot; }
+  public getSnapshot(): GridProfileState { return this.#snapshot }
 
   public getProjection(): GridProfileProjection {
-    const base = this.#base.getProjection();
-    return projectDomain(this.#domainFor(this.#snapshot, base), this.#snapshot, base);
+    const base = this.#base.getProjection()
+    return projectDomain(this.#domainFor(this.#snapshot, base), this.#snapshot, base)
   }
 
   public dispatch(event: GridProfileEvent, expectedRevision: number = this.#snapshot.revision): TabularResult<GridProfileUpdate> {
-    const ready = this.#ready(expectedRevision);
-    if (!ready.ok) return ready;
-    const operationBase = this.#snapshot;
-    if ((event as { readonly type: string }).type === 'request-value-commit') return profileFailure('Grid profiles use explicit edit events.');
-    if (event.type === 'set-row-expanded') return this.#setRowExpanded(event.rowID, event.open);
-    if (isInteractionEvent(event)) return this.#dispatchInteraction(event);
+    const ready = this.#ready(expectedRevision)
+    if (!ready.ok) return ready
+    const operationBase = this.#snapshot
+    if ((event as { readonly type: string }).type === 'request-value-commit') return profileFailure('Grid profiles use explicit edit events.')
+    if (event.type === 'set-row-expanded') return this.#setRowExpanded(event.rowID, event.open)
+    if (isInteractionEvent(event)) return this.#dispatchInteraction(event)
 
-    const previousBase = this.#base.getProjection();
-    const previous = this.#domainFor(this.#snapshot, previousBase);
-    if (contextRow(previous, event)) return profileFailure('Context-only rows cannot be selected.');
-    const changed = this.#withoutBaseEmission(() => this.#base.dispatch(event));
-    if (!changed.ok) return changed;
+    const previousBase = this.#base.getProjection()
+    const previous = this.#domainFor(this.#snapshot, previousBase)
+    if (contextRow(previous, event)) return profileFailure('Context-only rows cannot be selected.')
+    const changed = this.#withoutBaseEmission(() => this.#base.dispatch(event))
+    if (!changed.ok) return changed
     const candidate = freezeState(
       this.#snapshot.revision,
       changed.value.snapshot,
       this.#snapshot.cursor.current,
       this.#snapshot.edit.kind === 'editing' ? this.#snapshot.edit.cell : null,
-    );
-    const nextBase = this.#base.getProjection();
-    const reconciled = reconcileInteractionState(this.#kind, previous, this.#domainFor(candidate, nextBase), candidate, this.#options, event.type === 'replace-source' ? 'source-reset' : 'cell-removed');
-    const interaction = this.#resolveInteraction(reconciled.cursor, reconciled.edit, reconciled.commands);
-    const commands = Object.freeze([...interaction.commands, ...withoutNativeCommit(changed.value.commands)]);
+    )
+    const nextBase = this.#base.getProjection()
+    const reconciled = reconcileInteractionState(this.#kind, previous, this.#domainFor(candidate, nextBase), candidate, this.#options, event.type === 'replace-source' ? 'source-reset' : 'cell-removed')
+    const interaction = this.#resolveInteraction(reconciled.cursor, reconciled.edit, reconciled.commands)
+    const commands = Object.freeze([...interaction.commands, ...withoutNativeCommit(changed.value.commands)])
     const operationSnapshot = freezeState(
       operationBase.revision + 1,
       changed.value.snapshot,
       interaction.cursor.current,
       interaction.edit.kind === 'editing' ? interaction.edit.cell : null,
-    );
-    if (this.#snapshot === operationBase) this.#snapshot = operationSnapshot;
-    this.#publishInteraction(operationBase, reconciled.cursor, reconciled.edit, commands);
-    return ok(Object.freeze({ snapshot: operationSnapshot, commands }));
+    )
+    if (this.#snapshot === operationBase) this.#snapshot = operationSnapshot
+    this.#publishInteraction(operationBase, reconciled.cursor, reconciled.edit, commands)
+    return ok(Object.freeze({ snapshot: operationSnapshot, commands }))
   }
 
   public synchronizeView(response: TabularViewResponse): TabularResult<GridProfileState> {
-    if (this.#disposed) return gridProfileDisposed('synchronize view responses');
-    const interactionBefore = this.#snapshot;
-    const pending = this.#snapshot.tabular.state.requestState.pendingRequest;
-    if (pending === null) return fail('transition-rejection', 'stale-request', 'No request is pending for this response.');
+    if (this.#disposed) return gridProfileDisposed('synchronize view responses')
+    const interactionBefore = this.#snapshot
+    const pending = this.#snapshot.tabular.state.requestState.pendingRequest
+    if (pending === null) return fail('transition-rejection', 'stale-request', 'No request is pending for this response.')
     const currentView = this.#snapshot.tabular.state.acceptedViewState.kind === 'none'
       ? null
-      : this.#snapshot.tabular.state.acceptedViewState.view;
-    const prepared = synchronizeTabularView(pending, response, currentView, this.#options.limits);
-    if (!prepared.ok) return prepared;
-    const profile = validateProfileRows(this.#kind, prepared.value.rows);
-    if (!profile.ok) return profile;
-    const revision = nextGridProfileRevision(this.#snapshot.revision);
-    if (!revision.ok) return revision;
-    const previousBase = this.#base.getProjection();
-    const previous = this.#domainFor(this.#snapshot, previousBase);
-    const synchronized = this.#base.synchronizeView(createPreparedViewResponse(pending, currentView, prepared.value));
-    if (!synchronized.ok) return synchronized;
-    let cursor = this.#snapshot.cursor;
-    let edit = this.#snapshot.edit;
-    const nextBase = this.#base.getProjection();
-    const provisional = freezeState(this.#snapshot.revision, synchronized.value, cursor.current, edit.kind === 'editing' ? edit.cell : null);
-    const nextDomain = this.#domainFor(provisional, nextBase);
+      : this.#snapshot.tabular.state.acceptedViewState.view
+    const prepared = synchronizeTabularView(pending, response, currentView, this.#options.limits)
+    if (!prepared.ok) return prepared
+    const profile = validateProfileRows(this.#kind, prepared.value.rows)
+    if (!profile.ok) return profile
+    const revision = nextGridProfileRevision(this.#snapshot.revision)
+    if (!revision.ok) return revision
+    const previousBase = this.#base.getProjection()
+    const previous = this.#domainFor(this.#snapshot, previousBase)
+    const synchronized = this.#base.synchronizeView(createPreparedViewResponse(pending, currentView, prepared.value))
+    if (!synchronized.ok) return synchronized
+    let cursor = this.#snapshot.cursor
+    let edit = this.#snapshot.edit
+    const nextBase = this.#base.getProjection()
+    const provisional = freezeState(this.#snapshot.revision, synchronized.value, cursor.current, edit.kind === 'editing' ? edit.cell : null)
+    const nextDomain = this.#domainFor(provisional, nextBase)
     if (nextDomain.cells.length > 0 && this.#pendingDefaultCursor !== undefined) {
-      cursor = this.#pendingDefaultCursor;
-      this.#pendingDefaultCursor = undefined;
+      cursor = this.#pendingDefaultCursor
+      this.#pendingDefaultCursor = undefined
     }
     if (nextDomain.cells.length > 0 && this.#pendingDefaultEdit !== undefined) {
-      edit = this.#pendingDefaultEdit;
-      this.#pendingDefaultEdit = undefined;
+      edit = this.#pendingDefaultEdit
+      this.#pendingDefaultEdit = undefined
     }
     const candidate = freezeState(
       this.#snapshot.revision,
       synchronized.value,
       cursor.current,
       edit.kind === 'editing' ? edit.cell : null,
-    );
-    const reconciled = reconcileInteractionState(this.#kind, previous, this.#domainFor(candidate, nextBase), candidate, this.#options, 'cell-removed');
-    const interaction = this.#resolveInteraction(reconciled.cursor, reconciled.edit, reconciled.commands);
-    this.#snapshot = freezeState(revision.value, synchronized.value, interaction.cursor.current, interaction.edit.kind === 'editing' ? interaction.edit.cell : null);
-    this.#publishInteraction(interactionBefore, reconciled.cursor, reconciled.edit, interaction.commands);
-    return ok(this.#snapshot);
+    )
+    const reconciled = reconcileInteractionState(this.#kind, previous, this.#domainFor(candidate, nextBase), candidate, this.#options, 'cell-removed')
+    const interaction = this.#resolveInteraction(reconciled.cursor, reconciled.edit, reconciled.commands)
+    this.#snapshot = freezeState(revision.value, synchronized.value, interaction.cursor.current, interaction.edit.kind === 'editing' ? interaction.edit.cell : null)
+    this.#publishInteraction(interactionBefore, reconciled.cursor, reconciled.edit, interaction.commands)
+    return ok(this.#snapshot)
   }
 
   public syncControlledValues(values: GridProfileControlledValues): TabularResult<GridProfileState> {
-    if (this.#disposed) return gridProfileDisposed('synchronize controlled values');
-    const inputCursor = values.cursor;
-    const inputEdit = values.edit;
+    if (this.#disposed) return gridProfileDisposed('synchronize controlled values')
+    const inputCursor = values.cursor
+    const inputEdit = values.edit
     if ((inputCursor !== undefined) !== this.#controlledCursor || (inputEdit !== undefined) !== this.#controlledEdit) {
-      return fail('transition-rejection', 'invalid-controlled-shape', 'Controlled grid values must preserve construction-time cursor and edit ownership.');
+      return fail('transition-rejection', 'invalid-controlled-shape', 'Controlled grid values must preserve construction-time cursor and edit ownership.')
     }
-    const cursor = inputCursor === undefined ? ok(this.#snapshot.cursor) : normalizeCursor(inputCursor);
-    if (!cursor.ok) return cursor;
-    const edit = inputEdit === undefined ? ok(this.#snapshot.edit) : normalizeEdit(inputEdit);
-    if (!edit.ok) return edit;
-    const previousBase = this.#base.getProjection();
-    const previous = this.#domainFor(this.#snapshot, previousBase);
-    const { cursor: _cursor, edit: _edit, ...tabularValues } = values;
-    const model = dataTableModelOf(this.#base);
-    const prepared = prepareControlledDataTableState(model, this.#snapshot.tabular.state, tabularValues);
-    if (!prepared.ok) return prepared;
-    const revision = nextGridProfileRevision(this.#snapshot.revision);
-    if (!revision.ok) return revision;
-    const tabularRevision = nextRevision(this.#snapshot.tabular.revision);
-    if (!tabularRevision.ok) return tabularRevision;
+    const cursor = inputCursor === undefined ? ok(this.#snapshot.cursor) : normalizeCursor(inputCursor)
+    if (!cursor.ok) return cursor
+    const edit = inputEdit === undefined ? ok(this.#snapshot.edit) : normalizeEdit(inputEdit)
+    if (!edit.ok) return edit
+    const previousBase = this.#base.getProjection()
+    const previous = this.#domainFor(this.#snapshot, previousBase)
+    const { cursor: _cursor, edit: _edit, ...tabularValues } = values
+    const model = dataTableModelOf(this.#base)
+    const prepared = prepareControlledDataTableState(model, this.#snapshot.tabular.state, tabularValues)
+    if (!prepared.ok) return prepared
+    const revision = nextGridProfileRevision(this.#snapshot.revision)
+    if (!revision.ok) return revision
+    const tabularRevision = nextRevision(this.#snapshot.tabular.revision)
+    if (!tabularRevision.ok) return tabularRevision
     const preparedSnapshot = Object.freeze({
       revision: tabularRevision.value,
       state: prepared.value.state,
-    });
+    })
     const candidate = freezeState(
       this.#snapshot.revision,
       preparedSnapshot,
       cursor.value.current,
       edit.value.kind === 'editing' ? edit.value.cell : null,
-    );
-    const nextBase = projectDataTableState(prepared.value.state);
-    const nextDomain = this.#domainFor(candidate, nextBase);
-    const valid = validateInteractionState(this.#kind, nextDomain, cursor.value, edit.value, this.#options);
-    if (!valid.ok) return valid;
-    const reconciled = reconcileInteractionState(this.#kind, previous, nextDomain, candidate, this.#options, 'cell-removed');
+    )
+    const nextBase = projectDataTableState(prepared.value.state)
+    const nextDomain = this.#domainFor(candidate, nextBase)
+    const valid = validateInteractionState(this.#kind, nextDomain, cursor.value, edit.value, this.#options)
+    if (!valid.ok) return valid
+    const reconciled = reconcileInteractionState(this.#kind, previous, nextDomain, candidate, this.#options, 'cell-removed')
     const canonicalValues: TabularControlledValues = Object.freeze({
       ...(tabularValues.query === undefined ? {} : { query: prepared.value.state.query }),
       ...(tabularValues.rowSelection === undefined ? {} : { rowSelection: prepared.value.state.rowSelection }),
       ...(tabularValues.columnState === undefined ? {} : { columnState: prepared.value.state.columnState }),
       ...(tabularValues.accessState === undefined ? {} : { accessState: prepared.value.state.accessState }),
       ...(tabularValues.expansion === undefined ? {} : { expansion: prepared.value.state.expansion }),
-    });
-    const previousRequestID = this.#snapshot.tabular.state.requestState.pendingRequest?.requestID ?? null;
-    let synchronized: TabularResult<TabularSnapshot>;
-    let publicationError: unknown;
-    let publicationFailed = false;
+    })
+    const previousRequestID = this.#snapshot.tabular.state.requestState.pendingRequest?.requestID ?? null
+    let synchronized: TabularResult<TabularSnapshot>
+    let publicationError: unknown
+    let publicationFailed = false
     try {
-      synchronized = this.#withoutBaseEmission(() => this.#base.syncControlledValues(canonicalValues));
+      synchronized = this.#withoutBaseEmission(() => this.#base.syncControlledValues(canonicalValues))
     } catch (error) {
-      publicationFailed = true;
-      publicationError = error;
-      synchronized = ok(this.#base.getSnapshot());
+      publicationFailed = true
+      publicationError = error
+      synchronized = ok(this.#base.getSnapshot())
     }
-    if (!synchronized.ok) return synchronized;
-    const nextCursor = this.#controlledCursor ? cursor.value : reconciled.cursor;
-    const nextEdit = this.#controlledEdit ? edit.value : reconciled.edit;
-    this.#snapshot = freezeState(revision.value, synchronized.value, nextCursor.current, nextEdit.kind === 'editing' ? nextEdit.cell : null);
-    const pending = synchronized.value.state.requestState.pendingRequest;
+    if (!synchronized.ok) return synchronized
+    const nextCursor = this.#controlledCursor ? cursor.value : reconciled.cursor
+    const nextEdit = this.#controlledEdit ? edit.value : reconciled.edit
+    this.#snapshot = freezeState(revision.value, synchronized.value, nextCursor.current, nextEdit.kind === 'editing' ? nextEdit.cell : null)
+    const pending = synchronized.value.state.requestState.pendingRequest
     const baseCommands: readonly GridProfileCommand[] = pending !== null && pending.requestID !== previousRequestID
       ? Object.freeze([Object.freeze({ type: 'request-view' as const, request: pending })])
-      : Object.freeze([]);
-    const interactionCommands = this.#controlledCursor || this.#controlledEdit ? Object.freeze([]) : reconciled.commands;
-    try { this.#emitAll(Object.freeze([...interactionCommands, ...baseCommands])); }
+      : Object.freeze([])
+    const interactionCommands = this.#controlledCursor || this.#controlledEdit ? Object.freeze([]) : reconciled.commands
+    try { this.#emitAll(Object.freeze([...interactionCommands, ...baseCommands])) }
     catch (error) {
-      if (!publicationFailed) { publicationFailed = true; publicationError = error; }
+      if (!publicationFailed) { publicationFailed = true; publicationError = error }
     }
-    if (publicationFailed) throw publicationError;
-    return ok(this.#snapshot);
+    if (publicationFailed) throw publicationError
+    return ok(this.#snapshot)
   }
 
   public requestView(): TabularResult<GridProfileState> {
-    const updated = this.dispatch({ type: 'request-view' });
-    return updated.ok ? ok(updated.value.snapshot) : updated;
+    const updated = this.dispatch({ type: 'request-view' })
+    return updated.ok ? ok(updated.value.snapshot) : updated
   }
 
   public abandonRequest(requestID: number): TabularResult<GridProfileState> {
-    if (this.#disposed) return gridProfileDisposed('abandon requests');
-    const revision = nextGridProfileRevision(this.#snapshot.revision);
-    if (!revision.ok) return revision;
-    const abandoned = this.#base.abandonRequest(requestID);
-    if (!abandoned.ok) return abandoned;
+    if (this.#disposed) return gridProfileDisposed('abandon requests')
+    const revision = nextGridProfileRevision(this.#snapshot.revision)
+    if (!revision.ok) return revision
+    const abandoned = this.#base.abandonRequest(requestID)
+    if (!abandoned.ok) return abandoned
     this.#snapshot = freezeState(
       revision.value,
       abandoned.value,
       this.#snapshot.cursor.current,
       this.#snapshot.edit.kind === 'editing' ? this.#snapshot.edit.cell : null,
-    );
-    return ok(this.#snapshot);
+    )
+    return ok(this.#snapshot)
   }
 
   public subscribeCommands(listener: (command: GridProfileCommand) => void): () => void {
-    if (!this.#disposed) this.#listeners.add(listener);
-    let active = true;
-    return () => { if (active) { active = false; this.#listeners.delete(listener); } };
+    if (!this.#disposed) this.#listeners.add(listener)
+    let active = true
+    return () => { if (active) { active = false; this.#listeners.delete(listener) } }
   }
 
   public attachRequestExecutor(listener: (command: Extract<GridProfileCommand, { readonly type: 'request-view' }>) => void): TabularResult<() => void> {
-    if (this.#disposed) return gridProfileDisposed('attach request executors');
-    return this.#base.attachRequestExecutor(listener);
+    if (this.#disposed) return gridProfileDisposed('attach request executors')
+    return this.#base.attachRequestExecutor(listener)
   }
 
   public dispose(): void {
-    if (this.#disposed) return;
-    this.#disposed = true;
-    this.#unsubscribeBase();
-    this.#listeners.clear();
-    this.#domain = null;
-    this.#domainRows = null;
-    this.#domainColumnState = null;
-    this.#domainSchema = null;
-    this.#base.dispose();
+    if (this.#disposed) return
+    this.#disposed = true
+    this.#unsubscribeBase()
+    this.#listeners.clear()
+    this.#domain = null
+    this.#domainRows = null
+    this.#domainColumnState = null
+    this.#domainSchema = null
+    this.#base.dispose()
   }
 
   #dispatchInteraction(event: Exclude<GridInteractionEvent, { readonly type: 'set-row-expanded' }>): TabularResult<GridProfileUpdate> {
-    const interactionBefore = this.#snapshot;
-    const base = this.#base.getProjection();
-    const result = reduceInteraction(this.#kind, this.#snapshot, this.#domainFor(this.#snapshot, base), event, this.#options);
-    if (!result.ok) return result;
-    const interaction = this.#resolveInteraction(result.value.cursor, result.value.edit, result.value.commands);
+    const interactionBefore = this.#snapshot
+    const base = this.#base.getProjection()
+    const result = reduceInteraction(this.#kind, this.#snapshot, this.#domainFor(this.#snapshot, base), event, this.#options)
+    if (!result.ok) return result
+    const interaction = this.#resolveInteraction(result.value.cursor, result.value.edit, result.value.commands)
     this.#snapshot = freezeState(
       this.#snapshot.revision + 1,
       this.#snapshot.tabular,
       interaction.cursor.current,
       interaction.edit.kind === 'editing' ? interaction.edit.cell : null,
-    );
-    this.#publishInteraction(interactionBefore, result.value.cursor, result.value.edit, interaction.commands);
-    return ok(Object.freeze({ snapshot: this.#snapshot, commands: interaction.commands }));
+    )
+    this.#publishInteraction(interactionBefore, result.value.cursor, result.value.edit, interaction.commands)
+    return ok(Object.freeze({ snapshot: this.#snapshot, commands: interaction.commands }))
   }
 
   #setRowExpanded(rowID: TabularGroupID, open: boolean): TabularResult<GridProfileUpdate> {
-    if (this.#kind !== 'data-tree-grid') return profileFailure('DataGrid does not own hierarchical expansion.');
-    const base = this.#base.getProjection();
-    const row = this.#domainFor(this.#snapshot, base).rowByID.get(rowID)?.row;
-    if (row?.kind !== 'group') return profileFailure('Tree-grid expansion requires a projected group row.');
-    const current = this.#snapshot.tabular.state.expansion;
+    if (this.#kind !== 'data-tree-grid') return profileFailure('DataGrid does not own hierarchical expansion.')
+    const base = this.#base.getProjection()
+    const row = this.#domainFor(this.#snapshot, base).rowByID.get(rowID)?.row
+    if (row?.kind !== 'group') return profileFailure('Tree-grid expansion requires a projected group row.')
+    const current = this.#snapshot.tabular.state.expansion
     const next = open
       ? current.includes(rowID) ? current : Object.freeze([...current, rowID])
-      : Object.freeze(current.filter((id) => id !== rowID));
-    return this.dispatch({ type: 'set-expansion', expansion: next });
+      : Object.freeze(current.filter((id) => id !== rowID))
+    return this.dispatch({ type: 'set-expansion', expansion: next })
   }
 
   #ready(expectedRevision: number): TabularResult<true> {
-    if (this.#disposed) return gridProfileDisposed('dispatch events');
+    if (this.#disposed) return gridProfileDisposed('dispatch events')
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision !== this.#snapshot.revision) {
-      return fail('transition-rejection', 'stale-revision', 'Expected grid profile revision is stale.', { expectedRevision, currentRevision: this.#snapshot.revision });
+      return fail('transition-rejection', 'stale-revision', 'Expected grid profile revision is stale.', { expectedRevision, currentRevision: this.#snapshot.revision })
     }
-    const revision = nextGridProfileRevision(expectedRevision);
-    return revision.ok ? ok(true) : revision;
+    const revision = nextGridProfileRevision(expectedRevision)
+    return revision.ok ? ok(true) : revision
   }
 
   #domainFor(
@@ -447,39 +447,39 @@ class GridProfileRuntime implements GridProfileController {
   ): GridProfileDomain {
     const schema = state.tabular.state.acceptedViewState.kind === 'none'
       ? null
-      : state.tabular.state.acceptedViewState.view.columnSchema;
+      : state.tabular.state.acceptedViewState.view.columnSchema
     if (this.#domain !== null
       && this.#domainRows === base.rows
       && this.#domainColumnState === state.tabular.state.columnState
-      && this.#domainSchema === schema) return this.#domain;
-    this.#domain = createProfileDomain(this.#kind, state, base);
-    this.#domainRows = base.rows;
-    this.#domainColumnState = state.tabular.state.columnState;
-    this.#domainSchema = schema;
-    return this.#domain;
+      && this.#domainSchema === schema) return this.#domain
+    this.#domain = createProfileDomain(this.#kind, state, base)
+    this.#domainRows = base.rows
+    this.#domainColumnState = state.tabular.state.columnState
+    this.#domainSchema = schema
+    return this.#domain
   }
 
-  #emit(command: GridProfileCommand): void { this.#emitAll([command]); }
+  #emit(command: GridProfileCommand): void { this.#emitAll([command]) }
 
   #emitAll(commands: readonly GridProfileCommand[]): void {
-    const listeners = [...this.#listeners];
-    let firstError: unknown;
-    let failed = false;
+    const listeners = [...this.#listeners]
+    let firstError: unknown
+    let failed = false
     for (const command of commands) {
       for (const listener of listeners) {
-        try { listener(command); }
+        try { listener(command) }
         catch (error) {
-          if (!failed) { failed = true; firstError = error; }
+          if (!failed) { failed = true; firstError = error }
         }
       }
     }
-    if (failed) throw firstError;
+    if (failed) throw firstError
   }
 
   #withoutBaseEmission<Value>(operation: () => Value): Value {
-    this.#baseCommandSuppressionDepth += 1;
-    try { return operation(); }
-    finally { this.#baseCommandSuppressionDepth -= 1; }
+    this.#baseCommandSuppressionDepth += 1
+    try { return operation() }
+    finally { this.#baseCommandSuppressionDepth -= 1 }
   }
 
   #resolveInteraction(
@@ -487,28 +487,28 @@ class GridProfileRuntime implements GridProfileController {
     edit: GridEditState,
     commands: readonly GridEditCommand[],
   ): { readonly cursor: GridCursorState; readonly edit: GridEditState; readonly commands: readonly GridEditCommand[] } {
-    const cursorChanged = !sameCursor(this.#snapshot.cursor, cursor);
-    const editChanged = !sameEdit(this.#snapshot.edit, edit);
-    const blocked = (cursorChanged && this.#controlledCursor) || (editChanged && this.#controlledEdit);
+    const cursorChanged = !sameCursor(this.#snapshot.cursor, cursor)
+    const editChanged = !sameEdit(this.#snapshot.edit, edit)
+    const blocked = (cursorChanged && this.#controlledCursor) || (editChanged && this.#controlledEdit)
     return blocked
       ? Object.freeze({ cursor: this.#snapshot.cursor, edit: this.#snapshot.edit, commands: Object.freeze([]) })
-      : Object.freeze({ cursor, edit, commands });
+      : Object.freeze({ cursor, edit, commands })
   }
 
   #notifyInteraction(previous: GridProfileState, cursor: GridCursorState, edit: GridEditState): void {
-    let firstError: unknown;
-    let failed = false;
+    let firstError: unknown
+    let failed = false
     if (!sameCursor(previous.cursor, cursor)) {
-      try { this.#options.onCursorChange?.(cursor); }
-      catch (error) { failed = true; firstError = error; }
+      try { this.#options.onCursorChange?.(cursor) }
+      catch (error) { failed = true; firstError = error }
     }
     if (!sameEdit(previous.edit, edit)) {
-      try { this.#options.onEditStateChange?.(edit); }
+      try { this.#options.onEditStateChange?.(edit) }
       catch (error) {
-        if (!failed) { failed = true; firstError = error; }
+        if (!failed) { failed = true; firstError = error }
       }
     }
-    if (failed) throw firstError;
+    if (failed) throw firstError
   }
 
   #publishInteraction(
@@ -517,15 +517,15 @@ class GridProfileRuntime implements GridProfileController {
     edit: GridEditState,
     commands: readonly GridProfileCommand[],
   ): void {
-    let firstError: unknown;
-    let failed = false;
-    try { this.#emitAll(commands); }
-    catch (error) { failed = true; firstError = error; }
-    try { this.#notifyInteraction(previous, cursor, edit); }
+    let firstError: unknown
+    let failed = false
+    try { this.#emitAll(commands) }
+    catch (error) { failed = true; firstError = error }
+    try { this.#notifyInteraction(previous, cursor, edit) }
     catch (error) {
-      if (!failed) { failed = true; firstError = error; }
+      if (!failed) { failed = true; firstError = error }
     }
-    if (failed) throw firstError;
+    if (failed) throw firstError
   }
 }
 
@@ -537,42 +537,42 @@ function reduceInteraction(
   options: GridProfileOptions,
 ): TabularResult<{ readonly cursor: GridCursorState; readonly edit: GridEditState; readonly commands: readonly GridEditCommand[] }> {
   if (event.type === 'focus-cell') {
-    const target = findCell(domain, event.cell);
-    if (target === null || disabled(options, event.cell)) return invalidEditTarget(event.cell, 'Focus target must be an enabled projected cell.');
+    const target = findCell(domain, event.cell)
+    if (target === null || disabled(options, event.cell)) return invalidEditTarget(event.cell, 'Focus target must be an enabled projected cell.')
     if (state.edit.kind === 'editing' && sameCell(state.edit.cell, event.cell)) {
-      return ok(Object.freeze({ cursor: freezeCursor(event.cell), edit: state.edit, commands: Object.freeze([]) }));
+      return ok(Object.freeze({ cursor: freezeCursor(event.cell), edit: state.edit, commands: Object.freeze([]) }))
     }
     const commands = state.edit.kind === 'editing' && !sameCell(state.edit.cell, event.cell)
       ? Object.freeze([freezeCancel(state.edit.cell, 'focus-transfer')])
-      : Object.freeze([]);
-    return ok(Object.freeze({ cursor: freezeCursor(event.cell), edit: freezeNavigation(), commands }));
+      : Object.freeze([])
+    return ok(Object.freeze({ cursor: freezeCursor(event.cell), edit: freezeNavigation(), commands }))
   }
   if (event.type === 'move-cell') {
-    if (state.edit.kind === 'editing') return invalidEditTarget(state.edit.cell, 'Navigation is suspended while editing.');
-    const target = moveCell(domain, state.cursor.current, event.direction, event.boundary ?? 'stop', options);
-    return ok(Object.freeze({ cursor: freezeCursor(target), edit: state.edit, commands: Object.freeze([]) }));
+    if (state.edit.kind === 'editing') return invalidEditTarget(state.edit.cell, 'Navigation is suspended while editing.')
+    const target = moveCell(domain, state.cursor.current, event.direction, event.boundary ?? 'stop', options)
+    return ok(Object.freeze({ cursor: freezeCursor(target), edit: state.edit, commands: Object.freeze([]) }))
   }
   if (event.type === 'begin-edit') {
-    const cell = event.cell ?? state.cursor.current;
-    if (cell === null || !editableCell(kind, domain, cell, options)) return invalidEditTarget(cell, 'Editing requires an enabled editable leaf cell.');
-    const commands: GridEditCommand[] = [];
-    if (state.edit.kind === 'editing' && !sameCell(state.edit.cell, cell)) commands.push(freezeCancel(state.edit.cell, 'focus-transfer'));
-    if (state.edit.kind !== 'editing' || !sameCell(state.edit.cell, cell)) commands.push(Object.freeze({ type: 'begin-edit', cell: freezeCell(cell) }));
-    return ok(Object.freeze({ cursor: freezeCursor(cell), edit: freezeEditing(cell), commands: Object.freeze(commands) }));
+    const cell = event.cell ?? state.cursor.current
+    if (cell === null || !editableCell(kind, domain, cell, options)) return invalidEditTarget(cell, 'Editing requires an enabled editable leaf cell.')
+    const commands: GridEditCommand[] = []
+    if (state.edit.kind === 'editing' && !sameCell(state.edit.cell, cell)) commands.push(freezeCancel(state.edit.cell, 'focus-transfer'))
+    if (state.edit.kind !== 'editing' || !sameCell(state.edit.cell, cell)) commands.push(Object.freeze({ type: 'begin-edit', cell: freezeCell(cell) }))
+    return ok(Object.freeze({ cursor: freezeCursor(cell), edit: freezeEditing(cell), commands: Object.freeze(commands) }))
   }
-  if (state.edit.kind !== 'editing') return invalidEditTarget(state.cursor.current, 'Edit completion requires an active edit.');
+  if (state.edit.kind !== 'editing') return invalidEditTarget(state.cursor.current, 'Edit completion requires an active edit.')
   if (event.type === 'commit-edit') {
     return ok(Object.freeze({
       cursor: state.cursor,
       edit: freezeNavigation(),
       commands: Object.freeze([Object.freeze({ type: 'commit-edit', cell: state.edit.cell, value: event.value })]),
-    }));
+    }))
   }
   return ok(Object.freeze({
     cursor: state.cursor,
     edit: freezeNavigation(),
     commands: Object.freeze([freezeCancel(state.edit.cell, event.reason)]),
-  }));
+  }))
 }
 
 function projectDomain(
@@ -588,7 +588,7 @@ function projectDomain(
     edit: state.edit,
     rowSelection: base.rowSelection,
     expansion: Object.freeze({ expandedRowIDs: base.expansion }),
-  });
+  })
 }
 
 function createProfileDomain(
@@ -596,24 +596,24 @@ function createProfileDomain(
   state: GridProfileState,
   base: ReturnType<DataTableController['getProjection']>,
 ): GridProfileDomain {
-  const columns = Object.freeze({ start: base.columns.start, center: base.columns.center, end: base.columns.end });
-  const orderedColumns = Object.freeze([...columns.start, ...columns.center, ...columns.end]);
-  const cells: TabularCellAddress[] = [];
-  const cellsByRow = new Map<TabularRowID | TabularGroupID, ReadonlyMap<TabularColumnID, TabularCellAddress>>();
-  const rowByID = new Map<TabularRowID | TabularGroupID, GridProfileRow>();
-  const acceptedView = state.tabular.state.acceptedViewState.kind === 'none' ? null : state.tabular.state.acceptedViewState.view;
+  const columns = Object.freeze({ start: base.columns.start, center: base.columns.center, end: base.columns.end })
+  const orderedColumns = Object.freeze([...columns.start, ...columns.center, ...columns.end])
+  const cells: TabularCellAddress[] = []
+  const cellsByRow = new Map<TabularRowID | TabularGroupID, ReadonlyMap<TabularColumnID, TabularCellAddress>>()
+  const rowByID = new Map<TabularRowID | TabularGroupID, GridProfileRow>()
+  const acceptedView = state.tabular.state.acceptedViewState.kind === 'none' ? null : state.tabular.state.acceptedViewState.view
   const retainedRowIndexes = kind === 'data-grid' && acceptedView !== null
     ? visibleRowIndexOf(acceptedView).indexes
-    : null;
+    : null
   const mutableRowIndexes = retainedRowIndexes === null
     ? new Map<TabularRowID | TabularGroupID, number>()
-    : null;
-  const rowIndexByID: ReadonlyMap<TabularRowID | TabularGroupID, number> = retainedRowIndexes ?? mutableRowIndexes!;
-  const columnIndexByID = new Map<TabularColumnID, number>();
-  for (let index = 0; index < orderedColumns.length; index += 1) columnIndexByID.set(orderedColumns[index]!, index);
-  const rows = profileRows(kind, base.rows, orderedColumns, cells, cellsByRow, rowByID, mutableRowIndexes);
-  const schema = acceptedView?.columnSchema.columns ?? Object.freeze([]);
-  const editableColumnIDs = new Set(schema.filter((column) => column.capabilities?.includes('edit') === true).map((column) => column.id));
+    : null
+  const rowIndexByID: ReadonlyMap<TabularRowID | TabularGroupID, number> = retainedRowIndexes ?? mutableRowIndexes!
+  const columnIndexByID = new Map<TabularColumnID, number>()
+  for (let index = 0; index < orderedColumns.length; index += 1) columnIndexByID.set(orderedColumns[index]!, index)
+  const rows = profileRows(kind, base.rows, orderedColumns, cells, cellsByRow, rowByID, mutableRowIndexes)
+  const schema = acceptedView?.columnSchema.columns ?? Object.freeze([])
+  const editableColumnIDs = new Set(schema.filter((column) => column.capabilities?.includes('edit') === true).map((column) => column.id))
   return Object.freeze({
     generation: base.generation,
     rows,
@@ -625,7 +625,7 @@ function createProfileDomain(
     rowIndexByID,
     columnIndexByID,
     editableColumnIDs,
-  });
+  })
 }
 
 function profileRows(
@@ -637,64 +637,64 @@ function profileRows(
   rowByID: Map<TabularRowID | TabularGroupID, GridProfileRow>,
   rowIndexByID: Map<TabularRowID | TabularGroupID, number> | null,
 ): readonly GridProfileRow[] {
-  const output: GridProfileRow[] = [];
-  const ancestors: TabularGroupID[] = [];
+  const output: GridProfileRow[] = []
+  const ancestors: TabularGroupID[] = []
   for (const row of rows) {
-    let parentRowID: TabularGroupID | null = null;
-    let depth = 0;
+    let parentRowID: TabularGroupID | null = null
+    let depth = 0
     if (row.kind === 'group') {
-      ancestors.length = row.depth;
-      parentRowID = row.parentGroupID;
-      depth = row.depth;
-      ancestors[row.depth] = row.id;
+      ancestors.length = row.depth
+      parentRowID = row.parentGroupID
+      depth = row.depth
+      ancestors[row.depth] = row.id
     } else if (kind === 'data-tree-grid') {
-      parentRowID = ancestors.at(-1) ?? null;
-      depth = ancestors.length;
+      parentRowID = ancestors.at(-1) ?? null
+      depth = ancestors.length
     }
     const rowCells = (row as { readonly contextOnly?: boolean }).contextOnly === true
       ? []
-      : columns.map((columnID) => freezeCell({ rowID: row.id, columnID }));
-    const byColumn = new Map<TabularColumnID, TabularCellAddress>();
-    for (const cell of rowCells) byColumn.set(cell.columnID, cell);
+      : columns.map((columnID) => freezeCell({ rowID: row.id, columnID }))
+    const byColumn = new Map<TabularColumnID, TabularCellAddress>()
+    for (const cell of rowCells) byColumn.set(cell.columnID, cell)
     const profile = Object.freeze({
       row,
       rowID: row.id,
       parentRowID,
       depth,
       cells: Object.freeze(rowCells),
-    });
-    rowIndexByID?.set(row.id, output.length);
-    rowByID.set(row.id, profile);
-    cellsByRow.set(row.id, byColumn);
-    cells.push(...rowCells);
-    output.push(profile);
+    })
+    rowIndexByID?.set(row.id, output.length)
+    rowByID.set(row.id, profile)
+    cellsByRow.set(row.id, byColumn)
+    cells.push(...rowCells)
+    output.push(profile)
   }
-  return Object.freeze(output);
+  return Object.freeze(output)
 }
 
 function validateProfileRows(kind: GridProfileKind, rows: readonly TabularRow[]): TabularResult<true> {
-  if (kind === 'data-grid' && rows.some((row) => row.kind === 'group')) return profileFailure('DataGrid accepts only flat leaf-row views.');
-  if (kind === 'data-grid') return ok(true);
-  const ancestors: TabularGroupID[] = [];
+  if (kind === 'data-grid' && rows.some((row) => row.kind === 'group')) return profileFailure('DataGrid accepts only flat leaf-row views.')
+  if (kind === 'data-grid') return ok(true)
+  const ancestors: TabularGroupID[] = []
   for (const row of rows) {
-    if (row.kind !== 'group') continue;
-    const expectedParent = row.depth === 0 ? null : ancestors[row.depth - 1] ?? null;
-    if (row.parentGroupID !== expectedParent) return profileFailure('DataTreeGrid group rows must form one ordered visible ancestry.');
-    ancestors.length = row.depth;
-    ancestors[row.depth] = row.id;
+    if (row.kind !== 'group') continue
+    const expectedParent = row.depth === 0 ? null : ancestors[row.depth - 1] ?? null
+    if (row.parentGroupID !== expectedParent) return profileFailure('DataTreeGrid group rows must form one ordered visible ancestry.')
+    ancestors.length = row.depth
+    ancestors[row.depth] = row.id
   }
-  return ok(true);
+  return ok(true)
 }
 
 function contextRow(domain: GridProfileDomain, event: GridProfileEvent): boolean {
   const context = (id: TabularRowID | TabularGroupID): boolean => (
     domain.rowByID.get(id)?.row as { readonly contextOnly?: boolean } | undefined
-  )?.contextOnly === true;
-  if (event.type === 'toggle-row-selection') return context(event.rowID);
-  if (event.type === 'set-row-selection-range') return context(event.anchorRowID) || context(event.rowID);
+  )?.contextOnly === true
+  if (event.type === 'toggle-row-selection') return context(event.rowID)
+  if (event.type === 'set-row-selection-range') return context(event.anchorRowID) || context(event.rowID)
   return event.type === 'set-row-selection'
     && event.selection.kind === 'explicit-rows'
-    && event.selection.rowIDs.some(context);
+    && event.selection.rowIDs.some(context)
 }
 
 function reconcileInteractionState(
@@ -705,17 +705,17 @@ function reconcileInteractionState(
   options: GridProfileOptions,
   reason: GridEditCancelReason,
 ): { readonly cursor: GridCursorState; readonly edit: GridEditState; readonly commands: readonly GridEditCommand[] } {
-  const current = state.cursor.current;
-  const retained = current !== null && findCell(next, current) !== null && !disabled(options, current);
-  const fallback = retained ? current : current === null ? null : fallbackCell(previous, next, current, options);
+  const current = state.cursor.current
+  const retained = current !== null && findCell(next, current) !== null && !disabled(options, current)
+  const fallback = retained ? current : current === null ? null : fallbackCell(previous, next, current, options)
   const editRetained = state.edit.kind === 'editing'
     && fallback !== null
     && sameCell(state.edit.cell, fallback)
-    && editableCell(kind, next, fallback, options);
+    && editableCell(kind, next, fallback, options)
   const commands = state.edit.kind === 'editing' && !editRetained
     ? Object.freeze([freezeCancel(state.edit.cell, reason)])
-    : Object.freeze([]);
-  return Object.freeze({ cursor: freezeCursor(fallback), edit: editRetained ? state.edit : freezeNavigation(), commands });
+    : Object.freeze([])
+  return Object.freeze({ cursor: freezeCursor(fallback), edit: editRetained ? state.edit : freezeNavigation(), commands })
 }
 
 function fallbackCell(
@@ -724,21 +724,21 @@ function fallbackCell(
   current: TabularCellAddress,
   options: GridProfileOptions,
 ): TabularCellAddress | null {
-  const row = previous.rowIndexByID.get(current.rowID) ?? -1;
-  const column = previous.columnIndexByID.get(current.columnID) ?? -1;
-  const index = row < 0 || column < 0 ? -1 : row * previous.orderedColumns.length + column;
+  const row = previous.rowIndexByID.get(current.rowID) ?? -1
+  const column = previous.columnIndexByID.get(current.columnID) ?? -1
+  const index = row < 0 || column < 0 ? -1 : row * previous.orderedColumns.length + column
   for (let cursor = index + 1; cursor < previous.cells.length; cursor += 1) {
-    const before = previous.cells[cursor]!;
-    const candidate = findCell(next, before);
-    if (candidate !== null && !disabled(options, candidate)) return candidate;
+    const before = previous.cells[cursor]!
+    const candidate = findCell(next, before)
+    if (candidate !== null && !disabled(options, candidate)) return candidate
   }
   for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
-    const before = previous.cells[cursor]!;
-    const candidate = findCell(next, before);
-    if (candidate !== null && !disabled(options, candidate)) return candidate;
+    const before = previous.cells[cursor]!
+    const candidate = findCell(next, before)
+    if (candidate !== null && !disabled(options, candidate)) return candidate
   }
-  for (const candidate of next.cells) if (!disabled(options, candidate)) return candidate;
-  return null;
+  for (const candidate of next.cells) if (!disabled(options, candidate)) return candidate
+  return null
 }
 
 function moveCell(
@@ -748,35 +748,35 @@ function moveCell(
   boundary: 'stop' | 'wrap-axis',
   options: GridProfileOptions,
 ): TabularCellAddress | null {
-  if (boundary !== 'stop' && boundary !== 'wrap-axis') return current;
-  const rows = domain.rows;
-  const columns = domain.orderedColumns;
-  if (rows.length === 0 || columns.length === 0) return null;
+  if (boundary !== 'stop' && boundary !== 'wrap-axis') return current
+  const rows = domain.rows
+  const columns = domain.orderedColumns
+  if (rows.length === 0 || columns.length === 0) return null
   if (current === null) {
     if (direction === 'left' || direction === 'up') {
-      for (let index = domain.cells.length - 1; index >= 0; index -= 1) if (!disabled(options, domain.cells[index]!)) return domain.cells[index]!;
-      return null;
+      for (let index = domain.cells.length - 1; index >= 0; index -= 1) if (!disabled(options, domain.cells[index]!)) return domain.cells[index]!
+      return null
     }
-    for (const cell of domain.cells) if (!disabled(options, cell)) return cell;
-    return null;
+    for (const cell of domain.cells) if (!disabled(options, cell)) return cell
+    return null
   }
-  const row = domain.rowIndexByID.get(current.rowID) ?? -1;
-  const column = domain.columnIndexByID.get(current.columnID) ?? -1;
-  if (row < 0 || column < 0) return fallbackCell(domain, domain, current, options);
+  const row = domain.rowIndexByID.get(current.rowID) ?? -1
+  const column = domain.columnIndexByID.get(current.columnID) ?? -1
+  if (row < 0 || column < 0) return fallbackCell(domain, domain, current, options)
   const movement = scanGridAxis(rows.length, columns.length, { row, column }, direction, {
     boundary,
     accepts: (candidateRow, candidateColumn) => {
       const candidate = domain.cellsByRow
         .get(rows[candidateRow]!.rowID)
-        ?.get(columns[candidateColumn]!);
-      return candidate !== undefined && !disabled(options, candidate);
+        ?.get(columns[candidateColumn]!)
+      return candidate !== undefined && !disabled(options, candidate)
     },
-  });
-  if (movement.kind !== 'found') return current;
+  })
+  if (movement.kind !== 'found') return current
   return domain.cellsByRow
     .get(rows[movement.position.row]!.rowID)
     ?.get(columns[movement.position.column]!)
-    ?? current;
+    ?? current
 }
 
 function editableCell(
@@ -785,21 +785,21 @@ function editableCell(
   cell: TabularCellAddress,
   options: GridProfileOptions,
 ): boolean {
-  const row = domain.rowByID.get(cell.rowID)?.row;
-  if (row === undefined || row.kind !== 'leaf' || disabled(options, cell)) return false;
-  return domain.editableColumnIDs.has(cell.columnID) && (kind === 'data-grid' || row.kind === 'leaf');
+  const row = domain.rowByID.get(cell.rowID)?.row
+  if (row === undefined || row.kind !== 'leaf' || disabled(options, cell)) return false
+  return domain.editableColumnIDs.has(cell.columnID) && (kind === 'data-grid' || row.kind === 'leaf')
 }
 
 function findCell(domain: GridProfileDomain, cell: TabularCellAddress): TabularCellAddress | null {
-  return domain.cellsByRow.get(cell.rowID)?.get(cell.columnID) ?? null;
+  return domain.cellsByRow.get(cell.rowID)?.get(cell.columnID) ?? null
 }
 
 function withoutNativeCommit(commands: readonly { readonly type: string }[]): readonly GridProfileCommand[] {
-  return Object.freeze(commands.filter((command) => command.type !== 'request-value-commit') as GridProfileCommand[]);
+  return Object.freeze(commands.filter((command) => command.type !== 'request-value-commit') as GridProfileCommand[])
 }
 
 function isInteractionEvent(event: GridProfileEvent): event is Exclude<GridInteractionEvent, { readonly type: 'set-row-expanded' }> {
-  return event.type === 'focus-cell' || event.type === 'move-cell' || event.type === 'begin-edit' || event.type === 'commit-edit' || event.type === 'cancel-edit';
+  return event.type === 'focus-cell' || event.type === 'move-cell' || event.type === 'begin-edit' || event.type === 'commit-edit' || event.type === 'cancel-edit'
 }
 
 function freezeState(
@@ -808,54 +808,54 @@ function freezeState(
   current: TabularCellAddress | null,
   editing: TabularCellAddress | null,
 ): GridProfileState {
-  return Object.freeze({ revision, tabular, cursor: freezeCursor(current), edit: editing === null ? freezeNavigation() : freezeEditing(editing) });
+  return Object.freeze({ revision, tabular, cursor: freezeCursor(current), edit: editing === null ? freezeNavigation() : freezeEditing(editing) })
 }
 
 function normalizeInteractionOptions(options: GridProfileOptions): TabularResult<NormalizedInteractionOptions> {
-  const controlledCursor = options.controlled?.cursor ?? false;
-  const controlledEdit = options.controlled?.edit ?? false;
+  const controlledCursor = options.controlled?.cursor ?? false
+  const controlledEdit = options.controlled?.edit ?? false
   if (typeof controlledCursor !== 'boolean' || typeof controlledEdit !== 'boolean') {
-    return fail('construction', 'invalid-controlled-shape', 'Grid cursor and edit controlled flags must be boolean.');
+    return fail('construction', 'invalid-controlled-shape', 'Grid cursor and edit controlled flags must be boolean.')
   }
   if (controlledCursor && options.initialValues?.cursor === undefined) {
-    return fail('construction', 'controlled-value-required', 'Controlled grid cursor requires an initial value.');
+    return fail('construction', 'controlled-value-required', 'Controlled grid cursor requires an initial value.')
   }
   if (controlledEdit && options.initialValues?.edit === undefined) {
-    return fail('construction', 'controlled-value-required', 'Controlled grid edit state requires an initial value.');
+    return fail('construction', 'controlled-value-required', 'Controlled grid edit state requires an initial value.')
   }
-  const cursor = options.initialValues?.cursor === undefined ? ok(undefined) : normalizeCursor(options.initialValues.cursor);
-  if (!cursor.ok) return cursor;
-  const edit = options.initialValues?.edit === undefined ? ok(undefined) : normalizeEdit(options.initialValues.edit);
-  if (!edit.ok) return edit;
-  return ok(Object.freeze({ controlledCursor, controlledEdit, cursor: cursor.value, edit: edit.value }));
+  const cursor = options.initialValues?.cursor === undefined ? ok(undefined) : normalizeCursor(options.initialValues.cursor)
+  if (!cursor.ok) return cursor
+  const edit = options.initialValues?.edit === undefined ? ok(undefined) : normalizeEdit(options.initialValues.edit)
+  if (!edit.ok) return edit
+  return ok(Object.freeze({ controlledCursor, controlledEdit, cursor: cursor.value, edit: edit.value }))
 }
 
 function normalizeCursor(input: GridCursorState): TabularResult<GridCursorState> {
   if (input === null || typeof input !== 'object' || !('current' in input)) {
-    return fail('construction', 'invalid-controlled-shape', 'Grid cursor must contain a current cell or null.');
+    return fail('construction', 'invalid-controlled-shape', 'Grid cursor must contain a current cell or null.')
   }
-  if (input.current === null) return ok(freezeCursor(null));
-  const cell = normalizeCell(input.current);
-  return cell.ok ? ok(freezeCursor(cell.value)) : cell;
+  if (input.current === null) return ok(freezeCursor(null))
+  const cell = normalizeCell(input.current)
+  return cell.ok ? ok(freezeCursor(cell.value)) : cell
 }
 
 function normalizeEdit(input: GridEditState): TabularResult<GridEditState> {
   if (input === null || typeof input !== 'object') {
-    return fail('construction', 'invalid-controlled-shape', 'Grid edit state must be navigation or editing.');
+    return fail('construction', 'invalid-controlled-shape', 'Grid edit state must be navigation or editing.')
   }
-  if (input.kind === 'navigation') return ok(freezeNavigation());
-  if (input.kind !== 'editing') return fail('construction', 'invalid-controlled-shape', 'Grid edit state must be navigation or editing.');
-  const cell = normalizeCell(input.cell);
-  return cell.ok ? ok(freezeEditing(cell.value)) : cell;
+  if (input.kind === 'navigation') return ok(freezeNavigation())
+  if (input.kind !== 'editing') return fail('construction', 'invalid-controlled-shape', 'Grid edit state must be navigation or editing.')
+  const cell = normalizeCell(input.cell)
+  return cell.ok ? ok(freezeEditing(cell.value)) : cell
 }
 
 function normalizeCell(input: TabularCellAddress): TabularResult<TabularCellAddress> {
   if (input === null || typeof input !== 'object'
     || typeof input.rowID !== 'string' || input.rowID.length === 0
     || typeof input.columnID !== 'string' || input.columnID.length === 0) {
-    return fail('construction', 'invalid-controlled-shape', 'Grid interaction cells require non-empty row and column IDs.');
+    return fail('construction', 'invalid-controlled-shape', 'Grid interaction cells require non-empty row and column IDs.')
   }
-  return ok(freezeCell(input));
+  return ok(freezeCell(input))
 }
 
 function validateInteractionState(
@@ -866,40 +866,40 @@ function validateInteractionState(
   options: GridProfileOptions,
 ): TabularResult<true> {
   if (cursor.current !== null && (findCell(domain, cursor.current) === null || disabled(options, cursor.current))) {
-    return invalidEditTarget(cursor.current, 'Controlled cursor must identify an enabled projected cell or null.');
+    return invalidEditTarget(cursor.current, 'Controlled cursor must identify an enabled projected cell or null.')
   }
   if (edit.kind === 'editing'
     && (cursor.current === null || !sameCell(cursor.current, edit.cell) || !editableCell(kind, domain, edit.cell, options))) {
-    return invalidEditTarget(edit.cell, 'Controlled editing requires the same enabled editable projected cursor cell.');
+    return invalidEditTarget(edit.cell, 'Controlled editing requires the same enabled editable projected cursor cell.')
   }
-  return ok(true);
+  return ok(true)
 }
 
 function freezeCursor(cell: TabularCellAddress | null): GridCursorState {
-  return Object.freeze({ current: cell === null ? null : freezeCell(cell) });
+  return Object.freeze({ current: cell === null ? null : freezeCell(cell) })
 }
 
-function freezeNavigation(): GridEditState { return Object.freeze({ kind: 'navigation' }); }
-function freezeEditing(cell: TabularCellAddress): GridEditState { return Object.freeze({ kind: 'editing', cell: freezeCell(cell) }); }
-function freezeCell(cell: TabularCellAddress): TabularCellAddress { return Object.freeze({ rowID: cell.rowID, columnID: cell.columnID }); }
-function freezeCancel(cell: TabularCellAddress, reason: GridEditCancelReason): GridEditCommand { return Object.freeze({ type: 'cancel-edit', cell: freezeCell(cell), reason }); }
-function sameCell(left: TabularCellAddress, right: TabularCellAddress): boolean { return left.rowID === right.rowID && left.columnID === right.columnID; }
+function freezeNavigation(): GridEditState { return Object.freeze({ kind: 'navigation' }) }
+function freezeEditing(cell: TabularCellAddress): GridEditState { return Object.freeze({ kind: 'editing', cell: freezeCell(cell) }) }
+function freezeCell(cell: TabularCellAddress): TabularCellAddress { return Object.freeze({ rowID: cell.rowID, columnID: cell.columnID }) }
+function freezeCancel(cell: TabularCellAddress, reason: GridEditCancelReason): GridEditCommand { return Object.freeze({ type: 'cancel-edit', cell: freezeCell(cell), reason }) }
+function sameCell(left: TabularCellAddress, right: TabularCellAddress): boolean { return left.rowID === right.rowID && left.columnID === right.columnID }
 function sameCursor(left: GridCursorState, right: GridCursorState): boolean {
-  return left.current === null ? right.current === null : right.current !== null && sameCell(left.current, right.current);
+  return left.current === null ? right.current === null : right.current !== null && sameCell(left.current, right.current)
 }
 function sameEdit(left: GridEditState, right: GridEditState): boolean {
-  return left.kind === 'navigation' ? right.kind === 'navigation' : right.kind === 'editing' && sameCell(left.cell, right.cell);
+  return left.kind === 'navigation' ? right.kind === 'navigation' : right.kind === 'editing' && sameCell(left.cell, right.cell)
 }
-function disabled(options: GridProfileOptions, cell: TabularCellAddress): boolean { return options.isCellDisabled?.(cell) === true; }
+function disabled(options: GridProfileOptions, cell: TabularCellAddress): boolean { return options.isCellDisabled?.(cell) === true }
 
 function invalidEditTarget<T>(cell: TabularCellAddress | null, message: string): TabularResult<T> {
-  return fail('transition-rejection', 'invalid-edit-target', message, { cell });
+  return fail('transition-rejection', 'invalid-edit-target', message, { cell })
 }
 
 function profileFailure<T>(message: string): TabularResult<T> {
-  return fail('transition-rejection', 'profile-view-mismatch', message);
+  return fail('transition-rejection', 'profile-view-mismatch', message)
 }
 
 function gridProfileDisposed<T>(operation: string): TabularResult<T> {
-  return fail('transition-rejection', 'controller-disposed', `Disposed grid profile controller cannot ${operation}.`);
+  return fail('transition-rejection', 'controller-disposed', `Disposed grid profile controller cannot ${operation}.`)
 }

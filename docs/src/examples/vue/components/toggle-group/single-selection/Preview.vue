@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { ToggleGroupItem, ToggleGroupRoot } from '@sectile/vue/toggle-group';
+import { ref } from 'vue'
+import { ToggleGroupItem, ToggleGroupRoot } from '@sectile/vue/toggle-group'
 
-const alignments = ['Left', 'Center', 'Right'];
-const selected = ref<readonly string[]>(['Left']);
+const alignments = ['Left', 'Center', 'Right']
+const selected = ref<readonly string[]>(['Left'])
 </script>
 
 <template>

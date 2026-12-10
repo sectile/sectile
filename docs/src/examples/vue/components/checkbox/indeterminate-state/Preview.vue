@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { CheckboxIndicator, CheckboxRoot, type CheckboxValue } from '@sectile/vue/checkbox';
+import { ref } from 'vue'
+import { CheckboxIndicator, CheckboxRoot, type CheckboxValue } from '@sectile/vue/checkbox'
 
-const checked = ref<CheckboxValue>('indeterminate');
+const checked = ref<CheckboxValue>('indeterminate')
 </script>
 
 <template>

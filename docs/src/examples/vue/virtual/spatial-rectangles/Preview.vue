@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { VirtualSpatial } from '@sectile/vue/virtual/spatial';
+import { VirtualSpatial } from '@sectile/vue/virtual/spatial'
 const parcels = Array.from({ length: 120 }, (_, index) => ({
   id: index,
   label: `Parcel ${index + 1}`,
   rect: { x: (index % 3) * 160, y: Math.floor(index / 3) * 80, width: 144, height: 64 },
-}));
-const getID = (parcel: (typeof parcels)[number]) => parcel.id;
-const getRect = (parcel: (typeof parcels)[number]) => parcel.rect;
+}))
+const getID = (parcel: (typeof parcels)[number]) => parcel.id
+const getRect = (parcel: (typeof parcels)[number]) => parcel.rect
 </script>
 
 <template>

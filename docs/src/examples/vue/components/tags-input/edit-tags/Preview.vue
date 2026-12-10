@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   TagsInputClear,
   TagsInputInput,
@@ -7,8 +7,8 @@ import {
   TagsInputItemDelete,
   TagsInputItemText,
   TagsInputRoot,
-} from '@sectile/vue/tags-input';
-const tags = ref<readonly string[]>(['priority']);
+} from '@sectile/vue/tags-input'
+const tags = ref<readonly string[]>(['priority'])
 </script>
 
 <template>

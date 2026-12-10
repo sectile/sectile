@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { VirtualGrid } from '@sectile/vue/virtual/grid';
+import { VirtualGrid } from '@sectile/vue/virtual/grid'
 const rows = Array.from({ length: 200 }, (_, index) => ({
   id: index,
   label: `Parcel ${index + 1}`,
-}));
-const getID = (row: (typeof rows)[number]) => row.id;
+}))
+const getID = (row: (typeof rows)[number]) => row.id
 </script>
 
 <template>

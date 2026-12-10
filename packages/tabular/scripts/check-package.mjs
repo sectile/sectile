@@ -1,43 +1,43 @@
-import assert from 'node:assert/strict';
-import { readdir, readFile, stat } from 'node:fs/promises';
-import { join } from 'node:path';
-import { checkAllGroupEvidence } from './lib/evidence.mjs';
+import assert from 'node:assert/strict'
+import { readdir, readFile, stat } from 'node:fs/promises'
+import { join } from 'node:path'
+import { checkAllGroupEvidence } from './lib/evidence.mjs'
 
-const manifest = JSON.parse(await readFile('package.json', 'utf8'));
-assert.deepEqual(manifest.files, ['dist']);
-assert.equal(manifest.sideEffects, false);
-assert.match(manifest.dependencies?.['@sectile/core'] ?? '', /^workspace:\^\d+\.\d+\.\d+$/u);
-assert.match(manifest.peerDependencies?.['@sectile/virtual'] ?? '', /^workspace:\^\d+\.\d+\.\d+$/u);
-assert.equal(manifest.peerDependenciesMeta?.['@sectile/virtual']?.optional, true);
-assert.deepEqual(Object.keys(manifest.exports['./virtual']).sort(), ['default', 'import', 'types']);
+const manifest = JSON.parse(await readFile('package.json', 'utf8'))
+assert.deepEqual(manifest.files, ['dist'])
+assert.equal(manifest.sideEffects, false)
+assert.match(manifest.dependencies?.['@sectile/core'] ?? '', /^workspace:\^\d+\.\d+\.\d+$/u)
+assert.match(manifest.peerDependencies?.['@sectile/virtual'] ?? '', /^workspace:\^\d+\.\d+\.\d+$/u)
+assert.equal(manifest.peerDependenciesMeta?.['@sectile/virtual']?.optional, true)
+assert.deepEqual(Object.keys(manifest.exports['./virtual']).sort(), ['default', 'import', 'types'])
 
 for (const [subpath, target] of Object.entries(manifest.exports)) {
-  if (subpath === './package.json') continue;
-  assert.equal(target.import, target.default);
-  assert.equal((await stat(target.import.slice(2))).isFile(), true);
-  assert.equal((await stat(target.types.slice(2))).isFile(), true);
+  if (subpath === './package.json') continue
+  assert.equal(target.import, target.default)
+  assert.equal((await stat(target.import.slice(2))).isFile(), true)
+  assert.equal((await stat(target.types.slice(2))).isFile(), true)
 }
 
-const rootJavaScript = await readFile('dist/index.js', 'utf8');
-const rootModule = await import('../dist/index.js');
-assert.deepEqual(Object.keys(rootModule), []);
-assert.equal(rootJavaScript.includes('@sectile/virtual'), false);
-const virtualModule = await import('../dist/virtual.js');
-assert.equal(typeof virtualModule.createDataTableVirtualAdapter, 'function');
-assert.equal(typeof virtualModule.createDataGridVirtualAdapter, 'function');
-assert.equal(typeof virtualModule.createDataTreeGridVirtualAdapter, 'function');
-await checkAllGroupEvidence();
+const rootJavaScript = await readFile('dist/index.js', 'utf8')
+const rootModule = await import('../dist/index.js')
+assert.deepEqual(Object.keys(rootModule), [])
+assert.equal(rootJavaScript.includes('@sectile/virtual'), false)
+const virtualModule = await import('../dist/virtual.js')
+assert.equal(typeof virtualModule.createDataTableVirtualAdapter, 'function')
+assert.equal(typeof virtualModule.createDataGridVirtualAdapter, 'function')
+assert.equal(typeof virtualModule.createDataTreeGridVirtualAdapter, 'function')
+await checkAllGroupEvidence()
 
-let javascriptBytes = 0;
-let declarationBytes = 0;
-let sourceMapBytes = 0;
+let javascriptBytes = 0
+let declarationBytes = 0
+let sourceMapBytes = 0
 for (const path of await files('dist')) {
-  const size = (await stat(path)).size;
-  if (path.endsWith('.map')) sourceMapBytes += size;
-  else if (path.endsWith('.d.ts')) declarationBytes += size;
-  else if (path.endsWith('.js')) javascriptBytes += size;
+  const size = (await stat(path)).size
+  if (path.endsWith('.map')) sourceMapBytes += size
+  else if (path.endsWith('.d.ts')) declarationBytes += size
+  else if (path.endsWith('.js')) javascriptBytes += size
 }
-assert.ok(javascriptBytes < 176_000, `JavaScript footprint ${javascriptBytes} exceeds ceiling`);
+assert.ok(javascriptBytes < 176_000, `JavaScript footprint ${javascriptBytes} exceeds ceiling`)
 
 const evidence = {
   status: 'passed',
@@ -45,15 +45,15 @@ const evidence = {
   virtualPeerOptional: true,
   exports: Object.keys(manifest.exports).sort(),
   footprint: { javascriptBytes, declarationBytes, sourceMapBytes },
-};
-console.log(JSON.stringify(evidence, null, 2));
+}
+console.log(JSON.stringify(evidence, null, 2))
 
 async function files(directory) {
-  const result = [];
+  const result = []
   for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) result.push(...await files(path));
-    else if (entry.isFile()) result.push(path);
+    const path = join(directory, entry.name)
+    if (entry.isDirectory()) result.push(...await files(path))
+    else if (entry.isFile()) result.push(path)
   }
-  return result;
+  return result
 }

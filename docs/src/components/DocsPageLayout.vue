@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue';
-import DocsTableOfContents from './DocsTableOfContents.vue';
-const content = shallowRef<HTMLElement | null>(null);
+import { shallowRef } from 'vue'
+import DocsTableOfContents from './DocsTableOfContents.vue'
+const content = shallowRef<HTMLElement | null>(null)
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   FormDescription,
   FormField,
@@ -8,10 +8,10 @@ import {
   FormReset,
   FormRoot,
   FormSubmit,
-} from '@sectile/vue/form';
-import { validateEmailAvailability } from './example.js';
+} from '@sectile/vue/form'
+import { validateEmailAvailability } from './example.js'
 
-const saved = ref('');
+const saved = ref('')
 </script>
 
 <template>

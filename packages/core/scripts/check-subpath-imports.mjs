@@ -1,15 +1,15 @@
-import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
-import { spawnSync } from 'node:child_process';
-import { resolve, join } from 'node:path';
-import { tmpdir } from 'node:os';
+import assert from 'node:assert/strict'
+import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { spawnSync } from 'node:child_process'
+import { resolve, join } from 'node:path'
+import { tmpdir } from 'node:os'
 
-const directory = await mkdtemp(join(tmpdir(), 'sectile-subpaths-'));
-const typescriptCLI = resolve('node_modules/typescript/lib/tsc.js');
+const directory = await mkdtemp(join(tmpdir(), 'sectile-subpaths-'))
+const typescriptCLI = resolve('node_modules/typescript/lib/tsc.js')
 try {
-  const scope = join(directory, 'node_modules', '@sectile');
-  await mkdir(scope, { recursive: true });
-  await symlink(resolve('.'), join(scope, 'core'), process.platform === 'win32' ? 'junction' : 'dir');
+  const scope = join(directory, 'node_modules', '@sectile')
+  await mkdir(scope, { recursive: true })
+  await symlink(resolve('.'), join(scope, 'core'), process.platform === 'win32' ? 'junction' : 'dir')
   await writeFile(join(directory, 'consumer.mjs'), `
     import * as root from '@sectile/core';
     import { createSequence } from '@sectile/core/sequence';
@@ -36,9 +36,9 @@ try {
     for (const value of [createSequence, createRange, createIndexSpanSet, createSelectionExpression, createMetricIndex, createRect, solveAnchoredLayout, createRgba8, parseColorText, createGrid, createTree, unwrap, createSelectionState, createListboxState, createComboboxState, createSliderState, createTreeViewState, createTreeGridModel, createTreeGridModelFromRows, createRevisionSnapshot, createTextEditingState]) {
       if (typeof value !== 'function') throw new Error('missing runtime export');
     }
-  `);
-  const runtime = spawnSync(process.execPath, ['consumer.mjs'], { cwd: directory, encoding: 'utf8' });
-  assert.equal(runtime.status, 0, runtime.stderr);
+  `)
+  const runtime = spawnSync(process.execPath, ['consumer.mjs'], { cwd: directory, encoding: 'utf8' })
+  assert.equal(runtime.status, 0, runtime.stderr)
   await writeFile(join(directory, 'consumer.ts'), `
     import type { CoreErrorCode, Result } from '@sectile/core';
     import type { HostAdapter } from '@sectile/core/adapter-runtime';
@@ -100,20 +100,20 @@ try {
     // @ts-expect-error Core codes remain a closed package-local contract
     const unknownCoreCode: CoreErrorCode = 'consumer-invented-error';
     void [a, b, spanSet, selectionExpression, metricIndex, rect, anchored, color, parsedColor, c, d, selection, e, f, g, h, i, j, k, l, unknownCoreCode];
-  `);
+  `)
   await writeFile(join(directory, 'tsconfig.json'), JSON.stringify({
     compilerOptions: {
       target: 'ES2022', module: 'NodeNext', moduleResolution: 'NodeNext', strict: true,
       skipLibCheck: false, noEmit: true,
     },
     files: ['consumer.ts'],
-  }));
+  }))
   const typecheck = spawnSync(process.execPath, [typescriptCLI, '--project', 'tsconfig.json', '--pretty', 'false'], {
     cwd: directory,
     encoding: 'utf8',
-  });
-  assert.equal(typecheck.status, 0, `${typecheck.stdout}\n${typecheck.stderr}`);
-  console.log(JSON.stringify({ status: 'passed', subpaths: 21, typeConsumer: 'passed' }, null, 2));
+  })
+  assert.equal(typecheck.status, 0, `${typecheck.stdout}\n${typecheck.stderr}`)
+  console.log(JSON.stringify({ status: 'passed', subpaths: 21, typeConsumer: 'passed' }, null, 2))
 } finally {
-  await rm(directory, { recursive: true, force: true });
+  await rm(directory, { recursive: true, force: true })
 }

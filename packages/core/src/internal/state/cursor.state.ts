@@ -1,22 +1,22 @@
-import type { StableID } from '../../shared.js';
-import { assertNever } from '../kernel/foundation.js';
+import type { StableID } from '../../shared.js'
+import { assertNever } from '../kernel/foundation.js'
 
-export type CursorFallback = 'none' | 'first' | 'last';
+export type CursorFallback = 'none' | 'first' | 'last'
 
 export interface CursorDomain<ID extends StableID = StableID> {
-  readonly size: number;
-  at(index: number): ID | null;
-  contains(id: ID): boolean;
+  readonly size: number
+  at(index: number): ID | null
+  contains(id: ID): boolean
 }
 
 export interface CursorState<ID extends StableID = StableID> {
-  readonly current: ID | null;
+  readonly current: ID | null
 }
 
 export function createCursorState<ID extends StableID>(
   current: ID | null = null,
 ): CursorState<ID> {
-  return Object.freeze({ current });
+  return Object.freeze({ current })
 }
 
 export function reconcileCursor<ID extends StableID>(
@@ -24,22 +24,22 @@ export function reconcileCursor<ID extends StableID>(
   domain: CursorDomain<ID>,
   fallback: CursorFallback,
 ): CursorState<ID> {
-  if (state.current !== null && domain.contains(state.current)) return state;
+  if (state.current !== null && domain.contains(state.current)) return state
 
-  let next: ID | null;
+  let next: ID | null
   switch (fallback) {
     case 'none':
-      next = null;
-      break;
+      next = null
+      break
     case 'first':
-      next = domain.at(0);
-      break;
+      next = domain.at(0)
+      break
     case 'last':
-      next = domain.at(domain.size - 1);
-      break;
+      next = domain.at(domain.size - 1)
+      break
     default:
-      return assertNever(fallback);
+      return assertNever(fallback)
   }
 
-  return state.current === next ? state : createCursorState(next);
+  return state.current === next ? state : createCursorState(next)
 }

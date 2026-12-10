@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { ref, useId } from 'vue';
+import { ref, useId } from 'vue'
 import {
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
   NavigationMenuRoot,
-} from '@sectile/vue/navigation-menu';
+} from '@sectile/vue/navigation-menu'
 const items = [
   { id: 'Overview', parentID: null },
   { id: 'Activity', parentID: null },
-];
-const destinationID = useId();
-const destination = ref('none');
+]
+const destinationID = useId()
+const destination = ref('none')
 </script>
 
 <template>

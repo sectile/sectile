@@ -9,24 +9,24 @@ import {
   useFormFieldController,
   useFormFieldSelector,
   useFormSelector,
-} from '@sectile/vue/form';
+} from '@sectile/vue/form'
 
-const dirty = useFormSelector((state) => state.dirty);
-dirty.value satisfies boolean;
-const emailValid = useFormFieldSelector('email', (field) => field?.valid ?? true);
-emailValid.value satisfies boolean;
-const email = useFormFieldController('email');
-email.setMeta({ dirty: true, touched: true });
+const dirty = useFormSelector((state) => state.dirty)
+dirty.value satisfies boolean
+const emailValid = useFormFieldSelector('email', (field) => field?.valid ?? true)
+emailValid.value satisfies boolean
+const email = useFormFieldController('email')
+email.setMeta({ dirty: true, touched: true })
 email.replaceIssues('server', [{
   id: 'email-unavailable',
   fieldId: 'email',
   source: 'server',
   message: 'Unavailable',
-}]);
-email.clearIssues('server');
+}])
+email.clearIssues('server')
 
 // @ts-expect-error valid is derived and cannot be assigned as field metadata.
-email.setMeta({ valid: false });
+email.setMeta({ valid: false })
 </script>
 
 <template>

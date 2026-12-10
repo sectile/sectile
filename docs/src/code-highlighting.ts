@@ -1,23 +1,23 @@
-import { createHighlighterCore } from 'shiki/core';
-import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
+import { createHighlighterCore } from 'shiki/core'
+import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
 
-export type CodeLanguage = 'vue' | 'ts' | 'css' | 'bash';
+export type CodeLanguage = 'vue' | 'ts' | 'css' | 'bash'
 
 export interface CodeToken {
-  readonly content: string;
-  readonly color?: string | undefined;
+  readonly content: string
+  readonly color?: string | undefined
 }
 
 // This module is loaded only when code is requested. One app-owned highlighter
 // retains a fixed grammar set; rendered tokens belong to each CodeBlock.
-let highlighter: ReturnType<typeof createHighlighterCore> | undefined;
+let highlighter: ReturnType<typeof createHighlighterCore> | undefined
 const grammars = {
   bash: () => import('shiki/langs/bash.mjs'),
   css: () => import('shiki/langs/css.mjs'),
   ts: () => import('shiki/langs/typescript.mjs'),
   vue: () => import('shiki/langs/vue.mjs'),
-};
-const loaded: Partial<Record<CodeLanguage, Promise<void>>> = {};
+}
+const loaded: Partial<Record<CodeLanguage, Promise<void>>> = {}
 
 export async function highlightCode(source: string, language: CodeLanguage): Promise<readonly CodeToken[]> {
   highlighter ??= createHighlighterCore({
@@ -39,20 +39,20 @@ export async function highlightCode(source: string, language: CodeLanguage): Pro
       ],
     }],
   }).catch((error: unknown) => {
-    highlighter = undefined;
-    throw error;
-  });
-  const engine = await highlighter;
+    highlighter = undefined
+    throw error
+  })
+  const engine = await highlighter
   loaded[language] ??= grammars[language]().then(({ default: grammar }) => engine.loadLanguage(grammar)).catch((error: unknown) => {
-    delete loaded[language];
-    throw error;
-  });
-  await loaded[language];
-  const lines = engine.codeToTokens(source, { lang: language, theme: 'sectile-docs' }).tokens;
-  const separators = source.match(/\r\n|\n|\r/gu) ?? [];
+    delete loaded[language]
+    throw error
+  })
+  await loaded[language]
+  const lines = engine.codeToTokens(source, { lang: language, theme: 'sectile-docs' }).tokens
+  const separators = source.match(/\r\n|\n|\r/gu) ?? []
   return lines.flatMap((line, index) => {
-    const tokens: CodeToken[] = line.map(({ content, color }) => ({ content, color }));
-    if (index < separators.length) tokens.push({ content: separators[index]! });
-    return tokens;
-  });
+    const tokens: CodeToken[] = line.map(({ content, color }) => ({ content, color }))
+    if (index < separators.length) tokens.push({ content: separators[index]! })
+    return tokens
+  })
 }

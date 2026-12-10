@@ -1,26 +1,26 @@
 <script setup lang="ts">
-import { onScopeDispose, ref, watch } from 'vue';
-import DocsButton from './DocsButton.vue';
+import { onScopeDispose, ref, watch } from 'vue'
+import DocsButton from './DocsButton.vue'
 
-const props = defineProps<{ source: string }>();
-const emit = defineEmits<{ copied: []; error: [message: string] }>();
-const status = ref<'idle' | 'copied' | 'failed'>('idle');
-const failure = 'Copy unavailable. Select the code to copy it.';
-let generation = 0;
-watch(() => props.source, () => { generation++; status.value = 'idle'; });
-onScopeDispose(() => { generation++; });
+const props = defineProps<{ source: string }>()
+const emit = defineEmits<{ copied: []; error: [message: string] }>()
+const status = ref<'idle' | 'copied' | 'failed'>('idle')
+const failure = 'Copy unavailable. Select the code to copy it.'
+let generation = 0
+watch(() => props.source, () => { generation++; status.value = 'idle' })
+onScopeDispose(() => { generation++ })
 
 async function copy(): Promise<void> {
-  const request = ++generation;
+  const request = ++generation
   try {
-    await navigator.clipboard.writeText(props.source);
-    if (request !== generation) return;
-    status.value = 'copied';
-    emit('copied');
+    await navigator.clipboard.writeText(props.source)
+    if (request !== generation) return
+    status.value = 'copied'
+    emit('copied')
   } catch {
-    if (request !== generation) return;
-    status.value = 'failed';
-    emit('error', failure);
+    if (request !== generation) return
+    status.value = 'failed'
+    emit('error', failure)
   }
 }
 </script>

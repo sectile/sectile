@@ -14,5 +14,5 @@ export {
   type MenuItemSlotProps as ContextMenuItemSlotProps,
   type MenuPartProps as ContextMenuPartProps,
   type MenuSubContentProps as ContextMenuSubContentProps,
-} from './menu.js';
-export type { ContextMenuOpenOptions } from '@sectile/dom/context-menu';
+} from './menu.js'
+export type { ContextMenuOpenOptions } from '@sectile/dom/context-menu'

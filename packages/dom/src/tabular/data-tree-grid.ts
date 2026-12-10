@@ -6,7 +6,7 @@ import {
   type DataTreeGridProjection,
   type DataTreeGridEvent,
   tryCreateDataTreeGrid as tryCreateSemanticDataTreeGrid,
-} from '@sectile/tabular/data-tree-grid';
+} from '@sectile/tabular/data-tree-grid'
 import type {
   GridRevealCellCommand,
   GridRevealRowCommand,
@@ -21,42 +21,42 @@ import type {
   GridDOMDisclosureOptions,
   GridDOMEditorOptions,
   GridDOMConnectionOptions,
-} from './grid/data-grid.contracts.js';
+} from './grid/data-grid.contracts.js'
 import type {
   TabularDOMColumnSizeState,
   TabularDOMColumnResizeHandleOptions,
   TabularDOMEditorElement,
   TabularDOMEditorValueParser,
-} from './tabular.contracts.js';
+} from './tabular.contracts.js'
 import type {
   TabularResult,
   TabularViewResponse,
   TabularCellAddress,
   TabularRowID,
-} from '@sectile/tabular';
+} from '@sectile/tabular'
 import {
   unwrap,
-} from '@sectile/core/result';
+} from '@sectile/core/result'
 import {
   validateColumnSizeOptions,
-} from './bindings/columns.js';
+} from './bindings/columns.js'
 import {
   DOMTabularGrid,
-} from './grid/data-grid.connection.js';
+} from './grid/data-grid.connection.js'
 
-export type DataTreeGridDOMCommand = SemanticDataTreeGridCommand | GridRevealCellCommand | GridRevealRowCommand;
+export type DataTreeGridDOMCommand = SemanticDataTreeGridCommand | GridRevealCellCommand | GridRevealRowCommand
 
-export type DataTreeGridDOMCommandHandler = (command: DataTreeGridDOMCommand) => void;
+export type DataTreeGridDOMCommandHandler = (command: DataTreeGridDOMCommand) => void
 
-export type DataTreeGridSnapshotChangeHandler = (snapshot: DataTreeGridState) => void;
+export type DataTreeGridSnapshotChangeHandler = (snapshot: DataTreeGridState) => void
 
-export type DataTreeGridColumnSizeChangeHandler = (state: DataTreeGridColumnSizeState) => void;
+export type DataTreeGridColumnSizeChangeHandler = (state: DataTreeGridColumnSizeState) => void
 
-export type DataTreeGridColumnSizeState = TabularDOMColumnSizeState;
+export type DataTreeGridColumnSizeState = TabularDOMColumnSizeState
 
 export interface DataTreeGridControlledValues extends GridDOMControlledValues {}
 
-export type DataTreeGridColumnHeaderOptions = GridDOMColumnHeaderOptions;
+export type DataTreeGridColumnHeaderOptions = GridDOMColumnHeaderOptions
 
 export interface DataTreeGridRowOptions extends GridDOMRowOptions {}
 
@@ -66,76 +66,76 @@ export interface DataTreeGridCellOptions extends GridDOMCellOptions {}
 
 export interface DataTreeGridSortTriggerOptions extends GridDOMSortTriggerOptions {}
 
-export type DataTreeGridFilterControlOptions = GridDOMFilterControlOptions;
+export type DataTreeGridFilterControlOptions = GridDOMFilterControlOptions
 
 export interface DataTreeGridRowSelectionControlOptions extends GridDOMSelectionControlOptions {}
 
-export type DataTreeGridBulkSelectionControlOptions = GridDOMBulkSelectionControlOptions;
+export type DataTreeGridBulkSelectionControlOptions = GridDOMBulkSelectionControlOptions
 
 export interface DataTreeGridRowDisclosureOptions extends GridDOMDisclosureOptions {}
 
-export type DataTreeGridColumnResizeHandleOptions = TabularDOMColumnResizeHandleOptions;
+export type DataTreeGridColumnResizeHandleOptions = TabularDOMColumnResizeHandleOptions
 
-export type DataTreeGridEditorElement = TabularDOMEditorElement;
+export type DataTreeGridEditorElement = TabularDOMEditorElement
 
-export type DataTreeGridEditorValueParser = TabularDOMEditorValueParser;
+export type DataTreeGridEditorValueParser = TabularDOMEditorValueParser
 
 export interface DataTreeGridEditorOptions extends GridDOMEditorOptions {}
 
 export interface DataTreeGridConnectionOptions extends Omit<GridDOMConnectionOptions<SemanticDataTreeGridController, SemanticDataTreeGridCommand>, 'onCommand' | 'onSnapshotChange'> {
-  readonly controller: SemanticDataTreeGridController;
-  readonly onCommand?: DataTreeGridDOMCommandHandler;
-  readonly onSnapshotChange?: DataTreeGridSnapshotChangeHandler;
+  readonly controller: SemanticDataTreeGridController
+  readonly onCommand?: DataTreeGridDOMCommandHandler
+  readonly onSnapshotChange?: DataTreeGridSnapshotChangeHandler
 }
 
 export interface DataTreeGridOptions extends SemanticDataTreeGridOptions, Omit<DataTreeGridConnectionOptions, 'controller'> {}
 
 export interface DataTreeGridConnection {
-  readonly controller: SemanticDataTreeGridController;
-  getSnapshot(): DataTreeGridState;
-  getProjection(): DataTreeGridProjection;
-  getColumnSizeState(): DataTreeGridColumnSizeState;
-  syncControlledValues(values: DataTreeGridControlledValues): TabularResult<DataTreeGridState>;
-  synchronizeView(response: TabularViewResponse): TabularResult<DataTreeGridState>;
-  requestView(): TabularResult<DataTreeGridState>;
-  abandonRequest(requestID: number): TabularResult<DataTreeGridState>;
-  handleEvent(event: DataTreeGridEvent): boolean;
-  setGridAttributes(element?: HTMLElement): void;
-  setColumnHeaderAttributes(element: HTMLElement, options: DataTreeGridColumnHeaderOptions): void;
-  setRowAttributes(element: HTMLElement, options: DataTreeGridRowOptions): void;
-  setTreeRowAttributes(element: HTMLElement, options: DataTreeGridTreeRowOptions): void;
-  setCellAttributes(element: HTMLElement, options: DataTreeGridCellOptions): void;
-  registerRow(element: HTMLElement, options: DataTreeGridRowOptions): TabularResult<() => void>;
-  registerCell(element: HTMLElement, options: DataTreeGridCellOptions): TabularResult<() => void>;
-  bindSortTrigger(element: HTMLElement, options: DataTreeGridSortTriggerOptions): () => void;
-  bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: DataTreeGridFilterControlOptions): () => void;
-  bindRowSelectionControl(element: HTMLElement, options: DataTreeGridRowSelectionControlOptions): () => void;
-  bindBulkSelectionControl(element: HTMLElement, options: DataTreeGridBulkSelectionControlOptions): () => void;
-  bindRowDisclosure(element: HTMLElement, options: DataTreeGridRowDisclosureOptions): () => void;
-  bindEditor(element: DataTreeGridEditorElement, options: DataTreeGridEditorOptions): () => void;
-  bindColumnResizeHandle(element: HTMLElement, options: DataTreeGridColumnResizeHandleOptions): () => void;
-  requestRevealCell(cell: TabularCellAddress, expectedProjectionGeneration?: number): boolean;
-  requestRevealRow(rowID: TabularRowID, expectedProjectionGeneration?: number): boolean;
-  focusCurrent(): void;
+  readonly controller: SemanticDataTreeGridController
+  getSnapshot(): DataTreeGridState
+  getProjection(): DataTreeGridProjection
+  getColumnSizeState(): DataTreeGridColumnSizeState
+  syncControlledValues(values: DataTreeGridControlledValues): TabularResult<DataTreeGridState>
+  synchronizeView(response: TabularViewResponse): TabularResult<DataTreeGridState>
+  requestView(): TabularResult<DataTreeGridState>
+  abandonRequest(requestID: number): TabularResult<DataTreeGridState>
+  handleEvent(event: DataTreeGridEvent): boolean
+  setGridAttributes(element?: HTMLElement): void
+  setColumnHeaderAttributes(element: HTMLElement, options: DataTreeGridColumnHeaderOptions): void
+  setRowAttributes(element: HTMLElement, options: DataTreeGridRowOptions): void
+  setTreeRowAttributes(element: HTMLElement, options: DataTreeGridTreeRowOptions): void
+  setCellAttributes(element: HTMLElement, options: DataTreeGridCellOptions): void
+  registerRow(element: HTMLElement, options: DataTreeGridRowOptions): TabularResult<() => void>
+  registerCell(element: HTMLElement, options: DataTreeGridCellOptions): TabularResult<() => void>
+  bindSortTrigger(element: HTMLElement, options: DataTreeGridSortTriggerOptions): () => void
+  bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: DataTreeGridFilterControlOptions): () => void
+  bindRowSelectionControl(element: HTMLElement, options: DataTreeGridRowSelectionControlOptions): () => void
+  bindBulkSelectionControl(element: HTMLElement, options: DataTreeGridBulkSelectionControlOptions): () => void
+  bindRowDisclosure(element: HTMLElement, options: DataTreeGridRowDisclosureOptions): () => void
+  bindEditor(element: DataTreeGridEditorElement, options: DataTreeGridEditorOptions): () => void
+  bindColumnResizeHandle(element: HTMLElement, options: DataTreeGridColumnResizeHandleOptions): () => void
+  requestRevealCell(cell: TabularCellAddress, expectedProjectionGeneration?: number): boolean
+  requestRevealRow(rowID: TabularRowID, expectedProjectionGeneration?: number): boolean
+  focusCurrent(): void
   /** Reapply owned attributes, or apply projection changes only when force is false. */
-  refresh(force?: boolean): void;
-  disconnect(): void;
+  refresh(force?: boolean): void
+  disconnect(): void
 }
 
 export function createDataTreeGrid(options: DataTreeGridOptions): DataTreeGridConnection {
-  return unwrap(tryCreateDataTreeGrid(options));
+  return unwrap(tryCreateDataTreeGrid(options))
 }
 
 export function tryCreateDataTreeGrid(options: DataTreeGridOptions): TabularResult<DataTreeGridConnection> {
-  const host = validateColumnSizeOptions(options);
-  if (!host.ok) return host;
-  const semantic = tryCreateSemanticDataTreeGrid(options);
-  if (!semantic.ok) return semantic;
-  return { ok: true, value: createDataTreeGridConnection({ ...options, controller: semantic.value }, true) };
+  const host = validateColumnSizeOptions(options)
+  if (!host.ok) return host
+  const semantic = tryCreateSemanticDataTreeGrid(options)
+  if (!semantic.ok) return semantic
+  return { ok: true, value: createDataTreeGridConnection({ ...options, controller: semantic.value }, true) }
 }
 
 export function connectDataTreeGrid(options: DataTreeGridConnectionOptions): DataTreeGridConnection {
-  return createDataTreeGridConnection(options, false);
+  return createDataTreeGridConnection(options, false)
 }
 
 function createDataTreeGridConnection(options: DataTreeGridConnectionOptions, ownsController: boolean): DataTreeGridConnection {
@@ -143,7 +143,7 @@ function createDataTreeGridConnection(options: DataTreeGridConnectionOptions, ow
     options as GridDOMConnectionOptions<SemanticDataTreeGridController, SemanticDataTreeGridCommand>,
     true,
     ownsController,
-  );
+  )
   return Object.freeze({
     controller: options.controller,
     getSnapshot: () => base.getSnapshot(),
@@ -173,7 +173,7 @@ function createDataTreeGridConnection(options: DataTreeGridConnectionOptions, ow
     focusCurrent: () => base.focusCurrent(),
     refresh: (force?: boolean) => base.refresh(force),
     disconnect: () => base.disconnect(),
-  });
+  })
 }
 
 export type {
@@ -187,7 +187,7 @@ export type {
   DataTreeGridRow,
   DataTreeGridState,
   DataTreeGridUpdate,
-} from '@sectile/tabular/data-tree-grid';
+} from '@sectile/tabular/data-tree-grid'
 
 export type {
   TabularCellAddress,
@@ -199,4 +199,4 @@ export type {
   TabularRow,
   TabularRowSelection,
   TabularViewResponse,
-} from '@sectile/tabular';
+} from '@sectile/tabular'

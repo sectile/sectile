@@ -9,10 +9,10 @@ export type TopLayerPainter = (
   current: readonly HTMLElement[],
   desired: readonly HTMLElement[],
   wanted: ReadonlySet<HTMLElement>,
-) => readonly HTMLElement[];
+) => readonly HTMLElement[]
 
 function popoverOpen(element: HTMLElement): boolean {
-  try { return element.matches(':popover-open'); } catch { return false; }
+  try { return element.matches(':popover-open') } catch { return false }
 }
 
 /**
@@ -21,31 +21,31 @@ function popoverOpen(element: HTMLElement): boolean {
  * rest; only an insertion or reordering below a shown element replays.
  */
 export const paintTopLayer: TopLayerPainter = (document, current, desired, wanted) => {
-  const kept: HTMLElement[] = [];
+  const kept: HTMLElement[] = []
   for (let index = current.length - 1; index >= 0; index--) {
-    const element = current[index]!;
-    const open = popoverOpen(element);
-    if (wanted.has(element) && open) { kept.push(element); continue; }
-    if (open) element.hidePopover();
-    if (!wanted.has(element)) element.removeAttribute('popover');
+    const element = current[index]!
+    const open = popoverOpen(element)
+    if (wanted.has(element) && open) { kept.push(element); continue }
+    if (open) element.hidePopover()
+    if (!wanted.has(element)) element.removeAttribute('popover')
   }
-  kept.reverse();
-  let common = 0;
-  while (common < kept.length && common < desired.length && kept[common] === desired[common]) common++;
-  const replayed = kept.slice(common);
-  const focused = document?.activeElement as HTMLElement | null | undefined;
-  const keepFocus = focused != null && replayed.some(element => element.contains(focused)) ? focused : undefined;
-  for (let index = replayed.length - 1; index >= 0; index--) replayed[index]!.hidePopover();
-  const shown = desired.slice(0, common);
+  kept.reverse()
+  let common = 0
+  while (common < kept.length && common < desired.length && kept[common] === desired[common]) common++
+  const replayed = kept.slice(common)
+  const focused = document?.activeElement as HTMLElement | null | undefined
+  const keepFocus = focused != null && replayed.some(element => element.contains(focused)) ? focused : undefined
+  for (let index = replayed.length - 1; index >= 0; index--) replayed[index]!.hidePopover()
+  const shown = desired.slice(0, common)
   for (let index = common; index < desired.length; index++) {
-    const element = desired[index]!;
-    element.setAttribute('popover', 'manual');
-    try { element.showPopover(); }
-    catch { element.removeAttribute('popover'); continue; }
+    const element = desired[index]!
+    element.setAttribute('popover', 'manual')
+    try { element.showPopover() }
+    catch { element.removeAttribute('popover'); continue }
     // A cancelled beforetoggle leaves the element hidden; do not own it as shown.
-    if (!popoverOpen(element)) { element.removeAttribute('popover'); continue; }
-    shown.push(element);
+    if (!popoverOpen(element)) { element.removeAttribute('popover'); continue }
+    shown.push(element)
   }
-  if (keepFocus !== undefined && keepFocus.isConnected && document?.activeElement !== keepFocus) keepFocus.focus({ preventScroll: true });
-  return shown;
-};
+  if (keepFocus !== undefined && keepFocus.isConnected && document?.activeElement !== keepFocus) keepFocus.focus({ preventScroll: true })
+  return shown
+}

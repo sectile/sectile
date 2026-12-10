@@ -11,81 +11,81 @@ import {
   type PropType,
   type SlotsType,
   type VNodeChild,
-} from 'vue';
-import { createMeterGroupState, type MeterGroupState } from '@sectile/core/meter-group';
+} from 'vue'
+import { createMeterGroupState, type MeterGroupState } from '@sectile/core/meter-group'
 import {
   getMeterGroupRootAttributes,
   getMeterGroupAttributes,
   type MeterGroupAttributes,
   type MeterGroupAttributeRecord,
-} from '@sectile/dom/meter-group';
-import { Primitive, type PrimitiveAs } from './primitive.js';
-import { normalizeDecimalInput } from './input/decimal-input.js';
+} from '@sectile/dom/meter-group'
+import { Primitive, type PrimitiveAs } from './primitive.js'
+import { normalizeDecimalInput } from './input/decimal-input.js'
 
 export interface MeterGroupEntry {
-  readonly id: string;
-  readonly value: number | string;
-  readonly label: string;
+  readonly id: string
+  readonly value: number | string
+  readonly label: string
 }
-export type MeterGroupValueFormatter = (value: string, entry: MeterGroupEntry) => string;
-export type MeterGroupTotalFormatter = (total: string, max: string) => string;
+export type MeterGroupValueFormatter = (value: string, entry: MeterGroupEntry) => string
+export type MeterGroupTotalFormatter = (total: string, max: string) => string
 export interface MeterGroupRootProps {
-  readonly items: readonly MeterGroupEntry[];
-  readonly max?: number | string;
-  readonly low?: number | string;
-  readonly high?: number | string;
-  readonly optimum?: number | string;
-  readonly label?: string;
-  readonly formatValue?: MeterGroupValueFormatter;
-  readonly formatTotal?: MeterGroupTotalFormatter;
-  readonly as?: PrimitiveAs;
-  readonly asChild?: boolean;
+  readonly items: readonly MeterGroupEntry[]
+  readonly max?: number | string
+  readonly low?: number | string
+  readonly high?: number | string
+  readonly optimum?: number | string
+  readonly label?: string
+  readonly formatValue?: MeterGroupValueFormatter
+  readonly formatTotal?: MeterGroupTotalFormatter
+  readonly as?: PrimitiveAs
+  readonly asChild?: boolean
 }
 export interface MeterGroupSegmentSlotProps {
-  readonly id: string;
-  readonly label: string;
-  readonly value: string;
-  readonly valueText: string;
-  readonly start: string;
-  readonly end: string;
-  readonly percentage: number;
-  readonly startPercentage: number;
-  readonly endPercentage: number;
+  readonly id: string
+  readonly label: string
+  readonly value: string
+  readonly valueText: string
+  readonly start: string
+  readonly end: string
+  readonly percentage: number
+  readonly startPercentage: number
+  readonly endPercentage: number
 }
 export interface MeterGroupRootSlotProps {
-  readonly segments: readonly MeterGroupSegmentSlotProps[];
-  readonly max: string;
-  readonly total: string;
-  readonly remaining: string;
-  readonly percentage: number;
-  readonly zone: 'optimum' | 'suboptimal' | 'even-less-good';
-  readonly valueText: string;
+  readonly segments: readonly MeterGroupSegmentSlotProps[]
+  readonly max: string
+  readonly total: string
+  readonly remaining: string
+  readonly percentage: number
+  readonly zone: 'optimum' | 'suboptimal' | 'even-less-good'
+  readonly valueText: string
 }
 export interface MeterGroupSegmentProps { readonly id: string; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface MeterGroupItemProps { readonly id: string; readonly as?: PrimitiveAs; readonly asChild?: boolean }
-export type MeterGroupItemSlotProps = MeterGroupSegmentSlotProps;
+export type MeterGroupItemSlotProps = MeterGroupSegmentSlotProps
 export interface MeterGroupPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 
 /** One O(n) immutable publication; mounted parts use revision-owned O(1) lookups. */
 interface MeterGroupProjection {
-  readonly state: MeterGroupState<string>;
-  readonly attributes: MeterGroupAttributes<string>;
-  readonly slotsByID: ReadonlyMap<string, MeterGroupSegmentSlotProps>;
-  readonly slot: MeterGroupRootSlotProps;
+  readonly state: MeterGroupState<string>
+  readonly attributes: MeterGroupAttributes<string>
+  readonly slotsByID: ReadonlyMap<string, MeterGroupSegmentSlotProps>
+  readonly slot: MeterGroupRootSlotProps
 }
 interface MeterGroupContext { readonly projection: ComputedRef<MeterGroupProjection | undefined> }
 interface MeterGroupEntryContext { readonly segment: ComputedRef<MeterGroupSegmentSlotProps> }
 
-const meterGroupKey = Symbol('SectileMeterGroupRoot');
-const meterGroupEntryKey = Symbol('SectileMeterGroupEntry');
+const meterGroupKey = Symbol('SectileMeterGroupRoot')
+const meterGroupEntryKey = Symbol('SectileMeterGroupEntry')
 const partProps = {
   as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
   asChild: { type: Boolean, default: false },
-};
+}
 const keyedPartProps = {
   id: { type: String, required: true as const },
   ...partProps,
-};
+}
 
 export const MeterGroupRoot = defineComponent({
   name: 'SectileMeterGroupRoot',
@@ -104,31 +104,31 @@ export const MeterGroupRoot = defineComponent({
   },
   slots: Object as SlotsType<{ default: (props: MeterGroupRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
-    const active = shallowRef(true);
+    const active = shallowRef(true)
     const projection = computed<MeterGroupProjection | undefined>(() => {
-      if (!active.value) return undefined;
-      const entries = new Map(props.items.map((entry) => [entry.id, entry]));
+      if (!active.value) return undefined
+      const entries = new Map(props.items.map((entry) => [entry.id, entry]))
       const state = createMeterGroupState({
         items: props.items.map((entry) => ({ id: entry.id, value: normalizeDecimalInput(entry.value) })),
         max: normalizeDecimalInput(props.max),
         ...(props.low === undefined ? {} : { low: normalizeDecimalInput(props.low) }),
         ...(props.high === undefined ? {} : { high: normalizeDecimalInput(props.high) }),
         ...(props.optimum === undefined ? {} : { optimum: normalizeDecimalInput(props.optimum) }),
-      });
-      const attributes = getMeterGroupAttributes(state);
-      const formatValue = props.formatValue;
-      const slotsByID = new Map<string, MeterGroupSegmentSlotProps>();
+      })
+      const attributes = getMeterGroupAttributes(state)
+      const formatValue = props.formatValue
+      const slotsByID = new Map<string, MeterGroupSegmentSlotProps>()
       const segments = Object.freeze(state.segments.map((segment) => {
-        const entry = entries.get(segment.id);
-        if (entry === undefined) throw new Error('Internal invariant breach: MeterGroup entry lookup failed.');
+        const entry = entries.get(segment.id)
+        if (entry === undefined) throw new Error('Internal invariant breach: MeterGroup entry lookup failed.')
         const projected = attributes.segment(segment.id, { label: entry.label,
           ...(formatValue === undefined ? {} : { formatValue: value => formatValue(value, entry) }),
-        });
-        if (!projected.ok) throw new Error('Internal invariant breach: MeterGroup segment projection failed.');
-        const slot = projectSegment(segment.start, segment.end, entry, projected.value);
-        slotsByID.set(slot.id, slot);
-        return slot;
-      }));
+        })
+        if (!projected.ok) throw new Error('Internal invariant breach: MeterGroup segment projection failed.')
+        const slot = projectSegment(segment.start, segment.end, entry, projected.value)
+        slotsByID.set(slot.id, slot)
+        return slot
+      }))
       const projected = Object.freeze({
         state,
         attributes,
@@ -142,46 +142,46 @@ export const MeterGroupRoot = defineComponent({
           zone: state.zone,
           valueText: props.formatTotal?.(state.total, state.max) ?? `${state.total} / ${state.max}`,
         }),
-      });
+      })
       // A caller formatter can synchronously dispose its component during projection.
-      return active.value ? projected : undefined;
-    });
+      return active.value ? projected : undefined
+    })
     onScopeDispose(() => {
-      active.value = false;
+      active.value = false
       // Invalidate and refresh the lazy cache even if a public instance survives unmount.
-      void projection.value;
-    });
-    provide<MeterGroupContext>(meterGroupKey, { projection });
+      void projection.value
+    })
+    provide<MeterGroupContext>(meterGroupKey, { projection })
     // A retained VNode reads the live owner instead of keeping an old index/snapshot.
-    const content = (): VNodeChild => projection.value === undefined ? undefined : slots['default']?.(projection.value.slot);
+    const content = (): VNodeChild => projection.value === undefined ? undefined : slots['default']?.(projection.value.slot)
     return (): VNodeChild => {
-      const current = projection.value;
-      if (current === undefined) return null;
+      const current = projection.value
+      if (current === undefined) return null
       const projected = getMeterGroupRootAttributes(current.state, {
         ...(props.label === undefined ? {} : { label: props.label }),
         ...(typeof attrs['aria-labelledby'] === 'string' ? { labelledBy: attrs['aria-labelledby'] } : {}),
         ...(typeof attrs['aria-describedby'] === 'string' ? { describedBy: attrs['aria-describedby'] } : {}),
-      });
+      })
       return h(Primitive, mergeProps(attrs, projected, {
         as: props.as,
         asChild: props.asChild,
-      }), { default: content });
-    };
+      }), { default: content })
+    }
   },
-});
+})
 
 export const MeterGroupTrack = defineComponent({
   name: 'SectileMeterGroupTrack',
   inheritAttrs: false,
   props: partProps,
   setup(props, { attrs, slots }) {
-    const root = useMeterGroup('MeterGroupTrack');
+    const root = useMeterGroup('MeterGroupTrack')
     return (): VNodeChild => h(Primitive, mergeProps(attrs, readProjection(root).attributes.track, {
       as: props.as,
       asChild: props.asChild,
-    }), slots);
+    }), slots)
   },
-});
+})
 
 export const MeterGroupSegment = defineComponent({
   name: 'SectileMeterGroupSegment',
@@ -189,23 +189,23 @@ export const MeterGroupSegment = defineComponent({
   props: keyedPartProps,
   slots: Object as SlotsType<{ default: (props: MeterGroupSegmentSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
-    const root = useMeterGroup('MeterGroupSegment');
-    const segment = computed(() => segmentByID(root, props.id ?? '', 'MeterGroupSegment'));
-    provide<MeterGroupEntryContext>(meterGroupEntryKey, { segment });
+    const root = useMeterGroup('MeterGroupSegment')
+    const segment = computed(() => segmentByID(root, props.id ?? '', 'MeterGroupSegment'))
+    provide<MeterGroupEntryContext>(meterGroupEntryKey, { segment })
     return (): VNodeChild => {
-      const current = segment.value;
+      const current = segment.value
       const projected = readProjection(root).attributes.segment(current.id, {
         label: current.label,
         formatValue: () => current.valueText,
-      });
-      if (!projected.ok) throw new TypeError(`MeterGroupSegment id ${current.id} is unavailable.`);
+      })
+      if (!projected.ok) throw new TypeError(`MeterGroupSegment id ${current.id} is unavailable.`)
       return h(Primitive, mergeProps(attrs, projected.value, {
         as: props.as,
         asChild: props.asChild,
-      }), { default: () => slots['default']?.(current) });
-    };
+      }), { default: () => slots['default']?.(current) })
+    }
   },
-});
+})
 
 export const MeterGroupIndicator = entryPart('SectileMeterGroupIndicator', 'indicator', 'div', (segment) => ({
   'aria-hidden': 'true',
@@ -217,7 +217,7 @@ export const MeterGroupIndicator = entryPart('SectileMeterGroupIndicator', 'indi
     `--sectile-meter-group-start-percentage: ${segment.startPercentage}%`,
     `--sectile-meter-group-end-percentage: ${segment.endPercentage}%`,
   ].join('; '),
-}));
+}))
 
 export const MeterGroupValueText = defineComponent({
   name: 'SectileMeterGroupValueText',
@@ -227,17 +227,17 @@ export const MeterGroupValueText = defineComponent({
     asChild: { type: Boolean, default: false },
   },
   setup(props, { attrs, slots }) {
-    const root = useMeterGroup('MeterGroupValueText');
+    const root = useMeterGroup('MeterGroupValueText')
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as,
       asChild: props.asChild,
       'data-scope': 'meter-group',
       'data-part': 'value-text',
-    }), { default: () => slots['default']?.(readProjection(root).slot) ?? readProjection(root).slot.valueText });
+    }), { default: () => slots['default']?.(readProjection(root).slot) ?? readProjection(root).slot.valueText })
   },
-});
+})
 
-export const MeterGroupList = meterGroupPart('SectileMeterGroupList', 'list', 'ul', { 'aria-hidden': 'true' });
+export const MeterGroupList = meterGroupPart('SectileMeterGroupList', 'list', 'ul', { 'aria-hidden': 'true' })
 
 export const MeterGroupItem = defineComponent({
   name: 'SectileMeterGroupItem',
@@ -249,9 +249,9 @@ export const MeterGroupItem = defineComponent({
   },
   slots: Object as SlotsType<{ default: (props: MeterGroupItemSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
-    const root = useMeterGroup('MeterGroupItem');
-    const segment = computed(() => segmentByID(root, props.id, 'MeterGroupItem'));
-    provide<MeterGroupEntryContext>(meterGroupEntryKey, { segment });
+    const root = useMeterGroup('MeterGroupItem')
+    const segment = computed(() => segmentByID(root, props.id, 'MeterGroupItem'))
+    provide<MeterGroupEntryContext>(meterGroupEntryKey, { segment })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as,
       asChild: props.asChild,
@@ -259,16 +259,16 @@ export const MeterGroupItem = defineComponent({
       'data-part': 'item',
       'data-id': segment.value.id,
       'aria-hidden': 'true',
-    }), { default: () => slots['default']?.(segment.value) });
+    }), { default: () => slots['default']?.(segment.value) })
   },
-});
+})
 
 export const MeterGroupItemIndicator = entryPart('SectileMeterGroupItemIndicator', 'item-indicator', 'span', (segment) => ({
   'aria-hidden': 'true',
   'data-percentage': segment.percentage,
-}));
-export const MeterGroupItemLabel = entryTextPart('SectileMeterGroupItemLabel', 'item-label', (segment) => segment.label);
-export const MeterGroupItemValue = entryTextPart('SectileMeterGroupItemValue', 'item-value', (segment) => segment.valueText);
+}))
+export const MeterGroupItemLabel = entryTextPart('SectileMeterGroupItemLabel', 'item-label', (segment) => segment.label)
+export const MeterGroupItemValue = entryTextPart('SectileMeterGroupItemValue', 'item-value', (segment) => segment.valueText)
 
 function projectSegment(
   start: string,
@@ -286,19 +286,19 @@ function projectSegment(
     percentage: Number(attributes['data-percentage']),
     startPercentage: Number(attributes['data-start-percentage']),
     endPercentage: Number(attributes['data-end-percentage']),
-  });
+  })
 }
 
 function segmentByID(root: MeterGroupContext, id: string, part: string): MeterGroupSegmentSlotProps {
-  const segment = readProjection(root).slotsByID.get(id);
-  if (segment === undefined) throw new TypeError(`${part} id ${id} is unavailable.`);
-  return segment;
+  const segment = readProjection(root).slotsByID.get(id)
+  if (segment === undefined) throw new TypeError(`${part} id ${id} is unavailable.`)
+  return segment
 }
 
 function readProjection(root: MeterGroupContext): MeterGroupProjection {
-  const current = root.projection.value;
-  if (current === undefined) throw new TypeError('MeterGroup is disposed.');
-  return current;
+  const current = root.projection.value
+  if (current === undefined) throw new TypeError('MeterGroup is disposed.')
+  return current
 }
 
 function meterGroupPart(
@@ -315,15 +315,15 @@ function meterGroupPart(
       asChild: { type: Boolean, default: false },
     },
     setup(props, { attrs, slots }) {
-      useMeterGroup(name);
+      useMeterGroup(name)
       return (): VNodeChild => h(Primitive, mergeProps(attrs, extra, {
         as: props.as,
         asChild: props.asChild,
         'data-scope': 'meter-group',
         'data-part': part,
-      }), slots);
+      }), slots)
     },
-  });
+  })
 }
 
 function entryPart(
@@ -340,16 +340,16 @@ function entryPart(
       asChild: { type: Boolean, default: false },
     },
     setup(props, { attrs, slots }) {
-      const entry = useMeterGroupEntry(name);
+      const entry = useMeterGroupEntry(name)
       return (): VNodeChild => h(Primitive, mergeProps(attrs, project(entry.segment.value), {
         as: props.as,
         asChild: props.asChild,
         'data-scope': 'meter-group',
         'data-part': part,
         'data-id': entry.segment.value.id,
-      }), slots);
+      }), slots)
     },
-  });
+  })
 }
 
 function entryTextPart(
@@ -365,26 +365,26 @@ function entryTextPart(
       asChild: { type: Boolean, default: false },
     },
     setup(props, { attrs, slots }) {
-      const entry = useMeterGroupEntry(name);
+      const entry = useMeterGroupEntry(name)
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
         as: props.as,
         asChild: props.asChild,
         'data-scope': 'meter-group',
         'data-part': part,
         'data-id': entry.segment.value.id,
-      }), { default: () => slots['default']?.(entry.segment.value) ?? text(entry.segment.value) });
+      }), { default: () => slots['default']?.(entry.segment.value) ?? text(entry.segment.value) })
     },
-  });
+  })
 }
 
 function useMeterGroup(part: string): MeterGroupContext {
-  const root = inject<MeterGroupContext>(meterGroupKey);
-  if (root === undefined) throw new TypeError(`${part} must be used inside MeterGroupRoot.`);
-  return root;
+  const root = inject<MeterGroupContext>(meterGroupKey)
+  if (root === undefined) throw new TypeError(`${part} must be used inside MeterGroupRoot.`)
+  return root
 }
 
 function useMeterGroupEntry(part: string): MeterGroupEntryContext {
-  const entry = inject<MeterGroupEntryContext>(meterGroupEntryKey);
-  if (entry === undefined) throw new TypeError(`${part} must be used inside MeterGroupSegment or MeterGroupItem.`);
-  return entry;
+  const entry = inject<MeterGroupEntryContext>(meterGroupEntryKey)
+  if (entry === undefined) throw new TypeError(`${part} must be used inside MeterGroupSegment or MeterGroupItem.`)
+  return entry
 }

@@ -2,12 +2,12 @@ import {
   createPosition,
   manualPositionConnection,
   type PositionConnection,
-} from './position.connection.js';
-import type { PositionOptions } from '../../position.js';
+} from './position.connection.js'
+import type { PositionOptions } from '../../position.js'
 
 export interface PickerPositionOptions extends PositionOptions {
-  readonly position?: boolean;
-  readonly anchor?: HTMLElement;
+  readonly position?: boolean
+  readonly anchor?: HTMLElement
 }
 
 export function createPickerPosition(
@@ -15,7 +15,7 @@ export function createPickerPosition(
   trigger: HTMLElement,
   options: PickerPositionOptions,
 ): PositionConnection {
-  if (options.position === false) return manualPositionConnection;
+  if (options.position === false) return manualPositionConnection
   return createPosition({
     root,
     reference: options.anchor ?? trigger,
@@ -30,5 +30,5 @@ export function createPickerPosition(
     hideWhenDetached: options.hideWhenDetached,
     strategy: options.strategy,
     tracking: options.tracking,
-  });
+  })
 }

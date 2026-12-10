@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { CascadeListRoot, CascadeListColumn, CascadeListItem } from '@sectile/vue/cascade-list';
+import { ref } from 'vue'
+import { CascadeListRoot, CascadeListColumn, CascadeListItem } from '@sectile/vue/cascade-list'
 
-const selected = ref<string | null>('seoul');
+const selected = ref<string | null>('seoul')
 const nodes = [
   { id: 'korea', parentID: null },
   { id: 'japan', parentID: null },
   { id: 'seoul', parentID: 'korea' },
   { id: 'busan', parentID: 'korea' },
   { id: 'tokyo', parentID: 'japan' },
-];
+]
 const labels: Record<string, string> = {
   korea: 'Korea',
   japan: 'Japan',
   seoul: 'Seoul',
   busan: 'Busan',
   tokyo: 'Tokyo',
-};
-const textValue = (id: string) => labels[id] ?? id;
+}
+const textValue = (id: string) => labels[id] ?? id
 </script>
 
 <template>

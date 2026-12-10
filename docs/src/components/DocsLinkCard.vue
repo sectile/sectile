@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import DocsRouteLink from './DocsRouteLink.vue';
-withDefaults(defineProps<{ to: string; title: string; description: string; stacked?: boolean }>(), { stacked: false });
+import DocsRouteLink from './DocsRouteLink.vue'
+withDefaults(defineProps<{ to: string; title: string; description: string; stacked?: boolean }>(), { stacked: false })
 </script>
 
 <template>

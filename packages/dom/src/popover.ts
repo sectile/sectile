@@ -1,79 +1,79 @@
-import type { LayerHostConnection } from './layer-host.js';
-import { applyPopoverEvent, tryCreatePopoverState, type PopoverCommand, type PopoverEvent, type PopoverState } from '@sectile/core/popover';
-import { unwrap } from '@sectile/core/result';
-import type { Result } from '@sectile/core';
-import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime';
-import type { PopupAnchorPositionedHandler, PositionAlign, PositionOptions, PositionRect, PositionSide } from './position.js';
-import { PositionedPopup, snapshotPositionRect } from './overlay/positioned-popup.js';
-export type { PopupPositionOptions } from './overlay/positioned-popup.js';
-import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/popup.connection.js';
-import type { InteractOutsideHandler } from './interact-outside.js';
-import type { PopupOpenChangeHandler } from './overlay/popup/popup.connection.js';
-export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js';
+import type { LayerHostConnection } from './layer-host.js'
+import { applyPopoverEvent, tryCreatePopoverState, type PopoverCommand, type PopoverEvent, type PopoverState } from '@sectile/core/popover'
+import { unwrap } from '@sectile/core/result'
+import type { Result } from '@sectile/core'
+import { createFacadeConnection, type FacadeConnection } from '@sectile/core/adapter-runtime'
+import type { PopupAnchorPositionedHandler, PositionAlign, PositionOptions, PositionRect, PositionSide } from './position.js'
+import { PositionedPopup, snapshotPositionRect } from './overlay/positioned-popup.js'
+export type { PopupPositionOptions } from './overlay/positioned-popup.js'
+import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/popup.connection.js'
+import type { InteractOutsideHandler } from './interact-outside.js'
+import type { PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
+export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
 
-export type { InteractOutsideEvent, InteractOutsideHandler } from './interact-outside.js';
-export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js';
-export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js';
+export type { InteractOutsideEvent, InteractOutsideHandler } from './interact-outside.js'
+export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js'
+export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js'
 
-export type PopoverSide = PositionSide;
-export type PopoverAlign = PositionAlign;
+export type PopoverSide = PositionSide
+export type PopoverAlign = PositionAlign
 export interface PopoverOptions extends PositionOptions {
-  readonly root: HTMLElement;
-  readonly trigger?: HTMLElement;
-  readonly anchor?: HTMLElement;
+  readonly root: HTMLElement
+  readonly trigger?: HTMLElement
+  readonly anchor?: HTMLElement
   /** Viewport snapshot; trigger/anchor remains the document and lifecycle context. */
-  readonly anchorRect?: PositionRect;
-  readonly arrow?: HTMLElement;
-  readonly open?: boolean;
-  readonly defaultOpen?: boolean;
-  readonly disabled?: boolean;
-  readonly modal?: boolean;
-  readonly label?: string;
-  readonly labelledBy?: string;
-  readonly describedBy?: string;
-  readonly initialFocus?: HTMLElement;
-  readonly autoFocus?: boolean;
-  readonly restoreFocus?: boolean;
+  readonly anchorRect?: PositionRect
+  readonly arrow?: HTMLElement
+  readonly open?: boolean
+  readonly defaultOpen?: boolean
+  readonly disabled?: boolean
+  readonly modal?: boolean
+  readonly label?: string
+  readonly labelledBy?: string
+  readonly describedBy?: string
+  readonly initialFocus?: HTMLElement
+  readonly autoFocus?: boolean
+  readonly restoreFocus?: boolean
   /** Borrowed initiating target; independent of positioning anchor or trigger ownership. */
-  readonly restoreFocusTarget?: HTMLElement;
-  readonly trapFocus?: boolean;
-  readonly closeOnEscape?: boolean;
-  readonly closeOnInteractOutside?: boolean;
-  readonly interactOutsideExclusions?: readonly HTMLElement[];
-  readonly onInteractOutside?: InteractOutsideHandler;
-  readonly onOpenChange?: PopupOpenChangeHandler;
-  readonly onAnchorPositioned?: PopupAnchorPositionedHandler;
-  readonly onInitialFocus?: () => void;
-  readonly onFocusRestore?: () => void;
-  readonly onUpdate?: () => void;
-  readonly manageVisibility?: boolean;
-  readonly retainExit?: boolean;
-  readonly layerHost?: LayerHostConnection;
-  readonly position?: boolean;
+  readonly restoreFocusTarget?: HTMLElement
+  readonly trapFocus?: boolean
+  readonly closeOnEscape?: boolean
+  readonly closeOnInteractOutside?: boolean
+  readonly interactOutsideExclusions?: readonly HTMLElement[]
+  readonly onInteractOutside?: InteractOutsideHandler
+  readonly onOpenChange?: PopupOpenChangeHandler
+  readonly onAnchorPositioned?: PopupAnchorPositionedHandler
+  readonly onInitialFocus?: () => void
+  readonly onFocusRestore?: () => void
+  readonly onUpdate?: () => void
+  readonly manageVisibility?: boolean
+  readonly retainExit?: boolean
+  readonly layerHost?: LayerHostConnection
+  readonly position?: boolean
 }
 
-export type PopoverOpenChangeHandler = NonNullable<PopoverOptions['onOpenChange']>;
-export type PopoverInitialFocusHandler = NonNullable<PopoverOptions['onInitialFocus']>;
-export type PopoverFocusRestoreHandler = NonNullable<PopoverOptions['onFocusRestore']>;
-export type PopoverInteractOutsideHandler = NonNullable<PopoverOptions['onInteractOutside']>;
-export type PopoverUpdateHandler = NonNullable<PopoverOptions['onUpdate']>;
+export type PopoverOpenChangeHandler = NonNullable<PopoverOptions['onOpenChange']>
+export type PopoverInitialFocusHandler = NonNullable<PopoverOptions['onInitialFocus']>
+export type PopoverFocusRestoreHandler = NonNullable<PopoverOptions['onFocusRestore']>
+export type PopoverInteractOutsideHandler = NonNullable<PopoverOptions['onInteractOutside']>
+export type PopoverUpdateHandler = NonNullable<PopoverOptions['onUpdate']>
 export interface PopoverConnection extends DOMPopupConnection<PopoverState, PopoverEvent> {
-  updatePosition(): void;
-  syncPosition(options: import('./overlay/positioned-popup.js').PopupPositionOptions): void;
+  updatePosition(): void
+  syncPosition(options: import('./overlay/positioned-popup.js').PopupPositionOptions): void
 }
 
 export function createPopover(options: PopoverOptions): FacadeConnection<PopoverConnection> {
-  return unwrap(tryCreatePopover(options));
+  return unwrap(tryCreatePopover(options))
 }
 
 export function tryCreatePopover(options: PopoverOptions): Result<FacadeConnection<PopoverConnection>> {
-  return createFacadeConnection(options, tryCreatePopoverConnection);
+  return createFacadeConnection(options, tryCreatePopoverConnection)
 }
 
 function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConnection> {
-  if (options.anchorRect !== undefined) options = { ...options, anchorRect: snapshotPositionRect(options.anchorRect)! };
-  let connection: PositionedPopup<PopoverState, PopoverEvent> | undefined;
-  const modal = options.modal ?? false;
+  if (options.anchorRect !== undefined) options = { ...options, anchorRect: snapshotPositionRect(options.anchorRect)! }
+  let connection: PositionedPopup<PopoverState, PopoverEvent> | undefined
+  const modal = options.modal ?? false
   const popup = createDOMPopup<PopoverState, PopoverEvent, PopoverCommand>({
     root: options.root,
     trigger: options.trigger,
@@ -101,14 +101,14 @@ function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConn
     manageVisibility: options.manageVisibility,
     retainExit: options.retainExit, layerHost: options.layerHost,
     onOpenChange: options.onOpenChange,
-    onPresentationSuspend: () => { connection?.suspendResources(); },
-    onPresentationResume: () => { connection?.resumeResources(); },
+    onPresentationSuspend: () => { connection?.suspendResources() },
+    onPresentationResume: () => { connection?.resumeResources() },
     command: (command) => command.type === 'request-initial-focus' ? options.onInitialFocus?.() : options.onFocusRestore?.(),
-    onUpdate: () => { connection?.updatePosition(); options.onUpdate?.(); },
-  });
-  if (!popup.ok) return popup;
-  connection = new PositionedPopup<PopoverState, PopoverEvent>(popup.value, options);
-  connection.updatePosition();
-  return { ok: true, value: connection };
+    onUpdate: () => { connection?.updatePosition(); options.onUpdate?.() },
+  })
+  if (!popup.ok) return popup
+  connection = new PositionedPopup<PopoverState, PopoverEvent>(popup.value, options)
+  connection.updatePosition()
+  return { ok: true, value: connection }
 }
-export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js';
+export type { DOMLayerReparentErrorCode, DOMLayerPresentationErrorCode, DOMLayerPresentationSnapshot, DOMLayerPresentationListener, DOMLayerPresentationSubscription } from './overlay/popup/popup.connection.js'

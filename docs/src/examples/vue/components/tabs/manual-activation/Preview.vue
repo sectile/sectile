@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '@sectile/vue/tabs';
+import { ref } from 'vue'
+import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '@sectile/vue/tabs'
 
-const sections = ['Overview', 'Activity', 'Billing'];
-const selected = ref('Overview');
+const sections = ['Overview', 'Activity', 'Billing']
+const selected = ref('Overview')
 </script>
 
 <template>

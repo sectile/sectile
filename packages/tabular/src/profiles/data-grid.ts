@@ -1,4 +1,4 @@
-import { unwrap } from '@sectile/core/result';
+import { unwrap } from '@sectile/core/result'
 import {
   createGridProfileController,
   type GridCursorState,
@@ -11,26 +11,26 @@ import {
   type GridProfileProjection,
   type GridProfileState,
   type GridProfileUpdate,
-} from './grid.js';
-import type { TabularResult } from '../tabular.contracts.js';
+} from './grid.js'
+import type { TabularResult } from '../tabular.contracts.js'
 
-export type DataGridCursorState = GridCursorState;
-export type DataGridEditState = GridEditState;
-export type DataGridState = GridProfileState;
-export type DataGridProjection = GridProfileProjection;
-export type DataGridEvent = GridProfileEvent;
-export type DataGridCommand = GridProfileCommand;
-export type DataGridControlledValues = GridProfileControlledValues;
-export type DataGridUpdate = GridProfileUpdate;
+export type DataGridCursorState = GridCursorState
+export type DataGridEditState = GridEditState
+export type DataGridState = GridProfileState
+export type DataGridProjection = GridProfileProjection
+export type DataGridEvent = GridProfileEvent
+export type DataGridCommand = GridProfileCommand
+export type DataGridControlledValues = GridProfileControlledValues
+export type DataGridUpdate = GridProfileUpdate
 export interface DataGridOptions extends GridProfileOptions {}
 export interface DataGridController extends GridProfileController {}
 
 export function createDataGrid(options: DataGridOptions): DataGridController {
-  return unwrap(tryCreateDataGrid(options));
+  return unwrap(tryCreateDataGrid(options))
 }
 
 export function tryCreateDataGrid(options: DataGridOptions): TabularResult<DataGridController> {
-  return createGridProfileController('data-grid', options);
+  return createGridProfileController('data-grid', options)
 }
 
 export function applyDataGridEvent(
@@ -38,7 +38,7 @@ export function applyDataGridEvent(
   event: DataGridEvent,
   expectedRevision?: number,
 ): TabularResult<DataGridUpdate> {
-  return controller.dispatch(event, expectedRevision);
+  return controller.dispatch(event, expectedRevision)
 }
 
 export type {
@@ -46,4 +46,4 @@ export type {
   TabularControlledValues,
   TabularViewResponse,
   TabularWireValue,
-} from '../tabular.contracts.js';
+} from '../tabular.contracts.js'

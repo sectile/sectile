@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import DocsPageHeader from './DocsPageHeader.vue';
-import DocsSection from './DocsSection.vue';
-import DocsRouteLink from './DocsRouteLink.vue';
-import { components, componentPath } from '../examples/catalog.js';
-import CodeBlock from './CodeBlock.vue';
+import DocsPageHeader from './DocsPageHeader.vue'
+import DocsSection from './DocsSection.vue'
+import DocsRouteLink from './DocsRouteLink.vue'
+import { components, componentPath } from '../examples/catalog.js'
+import CodeBlock from './CodeBlock.vue'
 
 const labelExample = `<label for="notification-email">Notification email</label>
 <TextField
@@ -13,7 +13,7 @@ const labelExample = `<label for="notification-email">Notification email</label>
   autocomplete="email"
   aria-describedby="notification-email-help"
 />
-<p id="notification-email-help">We send deployment reports to this address.</p>`;
+<p id="notification-email-help">We send deployment reports to this address.</p>`
 const focusExample = `.control:focus-visible {
   outline: 2px solid var(--app-focus);
   outline-offset: 3px;
@@ -25,7 +25,7 @@ const focusExample = `.control:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .popup { animation: none; transition: none; }
-}`;
+}`
 </script>
 
 <template>

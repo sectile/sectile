@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VirtualMasonry } from '@sectile/vue/virtual/masonry';
+import { VirtualMasonry } from '@sectile/vue/virtual/masonry'
 const rows = Array.from({ length: 120 }, (_, index) => ({
   id: index,
   label: `Delivery ${index + 1}`,
@@ -7,8 +7,8 @@ const rows = Array.from({ length: 120 }, (_, index) => ({
     index % 3 === 0
       ? 'Leave at reception and record the recipient’s name. If reception is closed, use the collection point and notify the recipient.'
       : 'Leave at reception.',
-}));
-const getID = (row: (typeof rows)[number]) => row.id;
+}))
+const getID = (row: (typeof rows)[number]) => row.id
 </script>
 
 <template>

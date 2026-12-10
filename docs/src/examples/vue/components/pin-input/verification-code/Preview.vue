@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { PinInputInput, PinInputRoot } from '@sectile/vue/pin-input';
-const code = ref('');
+import { ref } from 'vue'
+import { PinInputInput, PinInputRoot } from '@sectile/vue/pin-input'
+const code = ref('')
 </script>
 
 <template>

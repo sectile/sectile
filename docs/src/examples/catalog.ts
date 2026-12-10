@@ -1,9 +1,9 @@
 export const hosts = [
   { id: 'vue', label: 'Vue', description: 'Headless Vue components and Vue-first package integrations.' },
   { id: 'dom', label: 'DOM', description: 'Direct DOM connections for application-owned markup.' },
-] as const;
+] as const
 
-export type ExampleHost = (typeof hosts)[number]['id'];
+export type ExampleHost = (typeof hosts)[number]['id']
 
 export const areas = [
   { id: 'components', label: 'Components', description: 'Focused interaction patterns such as checkboxes, dialogs, selects, menus, and overlays.' },
@@ -12,20 +12,20 @@ export const areas = [
   { id: 'virtual', label: 'Virtual', description: 'Large collections, measurement, anchoring, scrollports, grids, masonry, and spatial layouts.' },
   { id: 'tabular', label: 'Tabular', description: 'Tables, grids, trees, data sources, selection, editing, and virtualization.' },
   { id: 'chart', label: 'Chart', description: 'Chart data, scales, interaction, visible ranges, rendering, and large-data policies.' },
-] as const;
+] as const
 
-export type ExampleArea = (typeof areas)[number]['id'];
-export type ExampleKind = 'behavior' | 'styling';
-export type PreviewFixture = 'control' | 'form' | 'surface' | 'viewport' | 'table' | 'chart';
+export type ExampleArea = (typeof areas)[number]['id']
+export type ExampleKind = 'behavior' | 'styling'
+export type PreviewFixture = 'control' | 'form' | 'surface' | 'viewport' | 'table' | 'chart'
 
 export interface ComponentDefinition {
-  readonly subject: string;
-  readonly slug: string;
-  readonly description: string;
-  readonly module: string;
-  readonly parts: readonly string[];
-  readonly composition: readonly string[];
-  readonly interaction: readonly string[];
+  readonly subject: string
+  readonly slug: string
+  readonly description: string
+  readonly module: string
+  readonly parts: readonly string[]
+  readonly composition: readonly string[]
+  readonly interaction: readonly string[]
 }
 
 export const components: readonly ComponentDefinition[] = [
@@ -40,93 +40,93 @@ export const components: readonly ComponentDefinition[] = [
     interaction: ['The example changes directional tab navigation and visual direction together. Portal targets and custom ID generators are separate optional host policies.'],
   },
   {
-    "subject": "CascadeList",
-    "slug": "cascade-list",
-    "module": "@sectile/vue/cascade-list",
-    "description": "Choose a leaf from visible country and city columns.",
-    "parts": [
-      "CascadeListRoot",
-      "CascadeListColumn",
-      "CascadeListItem"
+    'subject': 'CascadeList',
+    'slug': 'cascade-list',
+    'module': '@sectile/vue/cascade-list',
+    'description': 'Choose a leaf from visible country and city columns.',
+    'parts': [
+      'CascadeListRoot',
+      'CascadeListColumn',
+      'CascadeListItem'
     ],
-    "composition": [
-      "Declare flat nodes with stable IDs and parentID. Render one column per root slot columns entry, then its matching item IDs."
+    'composition': [
+      'Declare flat nodes with stable IDs and parentID. Render one column per root slot columns entry, then its matching item IDs.'
     ],
-    "interaction": [
-      "Branches open another column; leaf selection commits the city. Disabled items remain unavailable to pointer and keyboard input."
+    'interaction': [
+      'Branches open another column; leaf selection commits the city. Disabled items remain unavailable to pointer and keyboard input.'
     ]
   },
   {
-    "subject": "CascadeSelect",
-    "slug": "cascade-select",
-    "module": "@sectile/vue/cascade-select",
-    "description": "Choose a hierarchical leaf from a trigger-controlled panel.",
-    "parts": [
-      "CascadeSelectRoot",
-      "CascadeSelectTrigger",
-      "CascadeSelectContent",
-      "CascadeSelectColumn",
-      "CascadeSelectItem",
-      "CascadeSelectValue"
+    'subject': 'CascadeSelect',
+    'slug': 'cascade-select',
+    'module': '@sectile/vue/cascade-select',
+    'description': 'Choose a hierarchical leaf from a trigger-controlled panel.',
+    'parts': [
+      'CascadeSelectRoot',
+      'CascadeSelectTrigger',
+      'CascadeSelectContent',
+      'CascadeSelectColumn',
+      'CascadeSelectItem',
+      'CascadeSelectValue'
     ],
-    "composition": [
-      "Declare nodes and render columns inside Content. Value formats the selected path with textValue; the trigger controls panel visibility."
+    'composition': [
+      'Declare nodes and render columns inside Content. Value formats the selected path with textValue; the trigger controls panel visibility.'
     ],
-    "interaction": [
-      "Open the panel, navigate country and city columns, then choose a leaf. This in-flow example disables floating positioning explicitly."
+    'interaction': [
+      'Open the panel, navigate country and city columns, then choose a leaf. This in-flow example disables floating positioning explicitly.'
     ]
   },
   {
-    "subject": "ColorPicker",
-    "slug": "color-picker",
-    "module": "@sectile/vue/color-picker",
-    "description": "Edit one committed color through native and text inputs.",
-    "parts": [
-      "ColorPickerRoot",
-      "ColorPickerNativeInput",
-      "ColorPickerTextInput",
-      "ColorPickerValueText"
+    'subject': 'ColorPicker',
+    'slug': 'color-picker',
+    'module': '@sectile/vue/color-picker',
+    'description': 'Edit one committed color through native and text inputs.',
+    'parts': [
+      'ColorPickerRoot',
+      'ColorPickerNativeInput',
+      'ColorPickerTextInput',
+      'ColorPickerValueText'
     ],
-    "composition": [
-      "Bind the committed CSS color string. Compose the native and text inputs inside one root; draft text and formatting are distinct optional controls."
+    'composition': [
+      'Bind the committed CSS color string. Compose the native and text inputs inside one root; draft text and formatting are distinct optional controls.'
     ],
-    "interaction": [
-      "Commit a valid color through either editor. This example disables alpha and leaves the native picker appearance to the operating system."
+    'interaction': [
+      'Commit a valid color through either editor. This example disables alpha and leaves the native picker appearance to the operating system.'
     ]
   },
   {
-    "subject": "Reorder",
-    "slug": "reorder",
-    "module": "@sectile/vue/reorder",
-    "description": "Reorder a bounded sequence with pointer or keyboard input.",
-    "parts": [
-      "SequenceReorderRoot",
-      "SequenceReorderItem"
+    'subject': 'Reorder',
+    'slug': 'reorder',
+    'module': '@sectile/vue/reorder',
+    'description': 'Reorder a bounded sequence with pointer or keyboard input.',
+    'parts': [
+      'SequenceReorderRoot',
+      'SequenceReorderItem'
     ],
-    "composition": [
-      "Bind items as stable IDs and render the root slot sequence, keyed by ID. Labels are application-owned and separate from identity."
+    'composition': [
+      'Bind items as stable IDs and render the root slot sequence, keyed by ID. Labels are application-owned and separate from identity.'
     ],
-    "interaction": [
-      "Drag an item or use Alt+ArrowUp/Down, Alt+Home and Alt+End while it is focused. The root emits a new order; the application retains it."
+    'interaction': [
+      'Drag an item or use Alt+ArrowUp/Down, Alt+Home and Alt+End while it is focused. The root emits a new order; the application retains it.'
     ]
   },
   {
-    "subject": "TreeGrid",
-    "slug": "tree-grid",
-    "module": "@sectile/vue/tree-grid",
-    "description": "Expand a row group and edit its cells.",
-    "parts": [
-      "TreeGridRoot",
-      "TreeGridRow",
-      "TreeGridCell",
-      "TreeGridDisclosure",
-      "TreeGridEditor"
+    'subject': 'TreeGrid',
+    'slug': 'tree-grid',
+    'module': '@sectile/vue/tree-grid',
+    'description': 'Expand a row group and edit its cells.',
+    'parts': [
+      'TreeGridRoot',
+      'TreeGridRow',
+      'TreeGridCell',
+      'TreeGridDisclosure',
+      'TreeGridEditor'
     ],
-    "composition": [
-      "Supply rows with ID, parentID and stable cell IDs. Keep expansion and selected cell separate. Provide getCellValue/setCellValue; render row visibility from expanded IDs."
+    'composition': [
+      'Supply rows with ID, parentID and stable cell IDs. Keep expansion and selected cell separate. Provide getCellValue/setCellValue; render row visibility from expanded IDs.'
     ],
-    "interaction": [
-      "Arrow keys navigate cells; Enter edits or commits and Escape cancels. Expansion controls visible descendants independently of cell selection."
+    'interaction': [
+      'Arrow keys navigate cells; Enter edits or commits and Escape cancels. Expansion controls visible descendants independently of cell selection.'
     ]
   },
   {
@@ -151,519 +151,519 @@ export const components: readonly ComponentDefinition[] = [
     interaction: ['Drag or use keyboard navigation on the separator. min and max constrain the first pane; the second receives the remaining percentage.'],
   },
   {
-    "subject": "Grid",
-    "slug": "grid",
-    "module": "@sectile/vue/grid",
-    "description": "Select a delivery slot in a two-row grid with coordinated cell navigation.",
-    "parts": [
-      "GridRoot",
-      "GridRow",
-      "GridCell"
+    'subject': 'Grid',
+    'slug': 'grid',
+    'module': '@sectile/vue/grid',
+    'description': 'Select a delivery slot in a two-row grid with coordinated cell navigation.',
+    'parts': [
+      'GridRoot',
+      'GridRow',
+      'GridCell'
     ],
-    "composition": [
-      "Supply rows of stable cell IDs and render matching cells. Bind v-model to the selected ID; highlightedValue is a separate focus-navigation value."
+    'composition': [
+      'Supply rows of stable cell IDs and render matching cells. Bind v-model to the selected ID; highlightedValue is a separate focus-navigation value.'
     ],
-    "interaction": [
-      "Arrow keys move through the grid. Selection and editing are separate capabilities; this example does not use cell editors."
+    'interaction': [
+      'Arrow keys move through the grid. Selection and editing are separate capabilities; this example does not use cell editors.'
     ]
   },
   {
-    "subject": "TreeView",
-    "slug": "tree-view",
-    "module": "@sectile/vue/tree-view",
-    "description": "Select a delivery service while controlling branch expansion separately.",
-    "parts": [
-      "TreeViewRoot",
-      "TreeViewItem",
-      "TreeViewGroup",
-      "TreeViewDisclosure"
+    'subject': 'TreeView',
+    'slug': 'tree-view',
+    'module': '@sectile/vue/tree-view',
+    'description': 'Select a delivery service while controlling branch expansion separately.',
+    'parts': [
+      'TreeViewRoot',
+      'TreeViewItem',
+      'TreeViewGroup',
+      'TreeViewDisclosure'
     ],
-    "composition": [
-      "Nodes declare stable IDs and parentID relationships. Compose child groups under their branch item and associate each disclosure with that branch."
+    'composition': [
+      'Nodes declare stable IDs and parentID relationships. Compose child groups under their branch item and associate each disclosure with that branch.'
     ],
-    "interaction": [
-      "Tree navigation follows the visible hierarchy. Expansion and selected values are separate arrays."
+    'interaction': [
+      'Tree navigation follows the visible hierarchy. Expansion and selected values are separate arrays.'
     ]
   },
   {
-    "subject": "Feed",
-    "slug": "feed",
-    "module": "@sectile/vue/feed",
-    "description": "Append a small local batch in response to a feed window request.",
-    "parts": [
-      "FeedRoot",
-      "FeedItem",
-      "FeedLoadNewer"
+    'subject': 'Feed',
+    'slug': 'feed',
+    'module': '@sectile/vue/feed',
+    'description': 'Append a small local batch in response to a feed window request.',
+    'parts': [
+      'FeedRoot',
+      'FeedItem',
+      'FeedLoadNewer'
     ],
-    "composition": [
-      "Supply items, revision and requestGeneration. Answer requestWindow with a newer revision and the matching generation so stale requests are distinguishable."
+    'composition': [
+      'Supply items, revision and requestGeneration. Answer requestWindow with a newer revision and the matching generation so stale requests are distinguishable.'
     ],
-    "interaction": [
-      "The load control requests more items. The application supplies data; this example is local, bounded to 15 items and synchronous."
+    'interaction': [
+      'The load control requests more items. The application supplies data; this example is local, bounded to 15 items and synchronous.'
     ]
   },
   {
-    "subject": "Menu",
-    "slug": "menu",
-    "module": "@sectile/vue/menu",
-    "description": "Expose a persistently visible action menu with a nested sharing group.",
-    "parts": [
-      "MenuRoot",
-      "MenuItem",
-      "MenuSubContent"
+    'subject': 'Menu',
+    'slug': 'menu',
+    'module': '@sectile/vue/menu',
+    'description': 'Expose a persistently visible action menu with a nested sharing group.',
+    'parts': [
+      'MenuRoot',
+      'MenuItem',
+      'MenuSubContent'
     ],
-    "composition": [
-      "Items declare ID and parentID; null identifies top-level actions. Match item values and associate each submenu with its parent ID."
+    'composition': [
+      'Items declare ID and parentID; null identifies top-level actions. Match item values and associate each submenu with its parent ID.'
     ],
-    "interaction": [
-      "Arrow keys navigate the menu hierarchy. Activating a leaf emits invoke; the application performs the action."
+    'interaction': [
+      'Arrow keys navigate the menu hierarchy. Activating a leaf emits invoke; the application performs the action.'
     ]
   },
   {
-    "subject": "Menubar",
-    "slug": "menubar",
-    "module": "@sectile/vue/menubar",
-    "description": "Expose top-level application menus with nested actions.",
-    "parts": [
-      "MenubarRoot",
-      "MenubarItem",
-      "MenubarContent"
+    'subject': 'Menubar',
+    'slug': 'menubar',
+    'module': '@sectile/vue/menubar',
+    'description': 'Expose top-level application menus with nested actions.',
+    'parts': [
+      'MenubarRoot',
+      'MenubarItem',
+      'MenubarContent'
     ],
-    "composition": [
-      "Declare flat ID/parentID nodes. Keep top-level items in one horizontal row and connect each submenu to its parent with for."
+    'composition': [
+      'Declare flat ID/parentID nodes. Keep top-level items in one horizontal row and connect each submenu to its parent with for.'
     ],
-    "interaction": [
-      "Keyboard navigation moves through top-level menus and their children. Leaf activation emits an application action ID."
+    'interaction': [
+      'Keyboard navigation moves through top-level menus and their children. Leaf activation emits an application action ID.'
     ]
   },
   {
-    "subject": "NavigationMenu",
-    "slug": "navigation-menu",
-    "module": "@sectile/vue/navigation-menu",
-    "description": "Compose navigation links while keeping their destinations and routing in the application.",
-    "parts": [
-      "NavigationMenuRoot",
-      "NavigationMenuList",
-      "NavigationMenuItem",
-      "NavigationMenuLink"
+    'subject': 'NavigationMenu',
+    'slug': 'navigation-menu',
+    'module': '@sectile/vue/navigation-menu',
+    'description': 'Compose navigation links while keeping their destinations and routing in the application.',
+    'parts': [
+      'NavigationMenuRoot',
+      'NavigationMenuList',
+      'NavigationMenuItem',
+      'NavigationMenuLink'
     ],
-    "composition": [
-      "Declare stable nodes and render link values that match them. Use as=a and an application-owned href for each link."
+    'composition': [
+      'Declare stable nodes and render link values that match them. Use as=a and an application-owned href for each link.'
     ],
-    "interaction": [
-      "NavigationMenu coordinates keyboard navigation. The native link and application router determine the destination."
+    'interaction': [
+      'NavigationMenu coordinates keyboard navigation. The native link and application router determine the destination.'
     ]
   },
   {
-    "subject": "Tooltip",
-    "slug": "tooltip",
-    "module": "@sectile/vue/tooltip",
-    "description": "Add supplementary help that is available from keyboard focus as well as pointer hover.",
-    "parts": [
-      "TooltipRoot",
-      "TooltipTrigger",
-      "TooltipPortal",
-      "TooltipContent"
+    'subject': 'Tooltip',
+    'slug': 'tooltip',
+    'module': '@sectile/vue/tooltip',
+    'description': 'Add supplementary help that is available from keyboard focus as well as pointer hover.',
+    'parts': [
+      'TooltipRoot',
+      'TooltipTrigger',
+      'TooltipPortal',
+      'TooltipContent'
     ],
-    "composition": [
-      "Keep the trigger and portaled content under the same root. Use a visible trigger label; the tooltip supplies a supplementary description."
+    'composition': [
+      'Keep the trigger and portaled content under the same root. Use a visible trigger label; the tooltip supplies a supplementary description.'
     ],
-    "interaction": [
-      "Focus or hover opens the tooltip. Do not place actions or inputs in tooltip content."
+    'interaction': [
+      'Focus or hover opens the tooltip. Do not place actions or inputs in tooltip content.'
     ]
   },
   {
-    "subject": "AlertDialog",
-    "slug": "alert-dialog",
-    "module": "@sectile/vue/alert-dialog",
-    "description": "Ask for confirmation before changing the preview request state.",
-    "parts": [
-      "AlertDialogRoot",
-      "AlertDialogTrigger",
-      "AlertDialogPortal",
-      "AlertDialogOverlay",
-      "AlertDialogContent",
-      "AlertDialogTitle",
-      "AlertDialogDescription",
-      "AlertDialogClose"
+    'subject': 'AlertDialog',
+    'slug': 'alert-dialog',
+    'module': '@sectile/vue/alert-dialog',
+    'description': 'Ask for confirmation before changing the preview request state.',
+    'parts': [
+      'AlertDialogRoot',
+      'AlertDialogTrigger',
+      'AlertDialogPortal',
+      'AlertDialogOverlay',
+      'AlertDialogContent',
+      'AlertDialogTitle',
+      'AlertDialogDescription',
+      'AlertDialogClose'
     ],
-    "composition": [
-      "Provide a title, description and explicit cancel/confirm actions. Application code decides what a confirmation does."
+    'composition': [
+      'Provide a title, description and explicit cancel/confirm actions. Application code decides what a confirmation does.'
     ],
-    "interaction": [
-      "The alert dialog protects focus during the decision. A close control dismisses it; this example does not perform a server mutation."
+    'interaction': [
+      'The alert dialog protects focus during the decision. A close control dismisses it; this example does not perform a server mutation.'
     ]
   },
   {
-    "subject": "Drawer",
-    "slug": "drawer",
-    "module": "@sectile/vue/drawer",
-    "description": "Present delivery details in a modal panel attached to the right edge.",
-    "parts": [
-      "DrawerRoot",
-      "DrawerTrigger",
-      "DrawerPortal",
-      "DrawerOverlay",
-      "DrawerContent",
-      "DrawerTitle",
-      "DrawerDescription",
-      "DrawerClose"
+    'subject': 'Drawer',
+    'slug': 'drawer',
+    'module': '@sectile/vue/drawer',
+    'description': 'Present delivery details in a modal panel attached to the right edge.',
+    'parts': [
+      'DrawerRoot',
+      'DrawerTrigger',
+      'DrawerPortal',
+      'DrawerOverlay',
+      'DrawerContent',
+      'DrawerTitle',
+      'DrawerDescription',
+      'DrawerClose'
     ],
-    "composition": [
-      "Choose side on the root and place labeled content in its portal. Bind v-model:open when the application owns visibility."
+    'composition': [
+      'Choose side on the root and place labeled content in its portal. Bind v-model:open when the application owns visibility.'
     ],
-    "interaction": [
-      "Close the panel with its control or Escape. Modal focus handling keeps interaction within the open panel."
+    'interaction': [
+      'Close the panel with its control or Escape. Modal focus handling keeps interaction within the open panel.'
     ]
   },
   {
-    "subject": "Toast",
-    "slug": "toast",
-    "module": "@sectile/vue/toast",
-    "description": "Show bounded, dismissible feedback without interrupting the current task.",
-    "parts": [
-      "ToastProvider",
-      "ToastPortal",
-      "ToastViewport",
-      "ToastRoot",
-      "ToastTitle",
-      "ToastDescription",
-      "ToastClose"
+    'subject': 'Toast',
+    'slug': 'toast',
+    'module': '@sectile/vue/toast',
+    'description': 'Show bounded, dismissible feedback without interrupting the current task.',
+    'parts': [
+      'ToastProvider',
+      'ToastPortal',
+      'ToastViewport',
+      'ToastRoot',
+      'ToastTitle',
+      'ToastDescription',
+      'ToastClose'
     ],
-    "composition": [
-      "The provider owns notifications; the slot exposes toast and dismissal actions. Give every pushed notification a unique ID and each root its matching value."
+    'composition': [
+      'The provider owns notifications; the slot exposes toast and dismissal actions. Give every pushed notification a unique ID and each root its matching value.'
     ],
-    "interaction": [
-      "Notifications can expire or be dismissed. maxVisible bounds the visible collection; this example disables the global hotkey."
+    'interaction': [
+      'Notifications can expire or be dismissed. maxVisible bounds the visible collection; this example disables the global hotkey.'
     ]
   },
   {
-    "subject": "MenuButton",
-    "slug": "menu-button",
-    "module": "@sectile/vue/menu-button",
-    "description": "Open message actions from one trigger while retaining explicit unavailable items.",
-    "parts": [
-      "MenuButtonRoot",
-      "MenuButtonTrigger",
-      "MenuButtonContent",
-      "MenuItem"
+    'subject': 'MenuButton',
+    'slug': 'menu-button',
+    'module': '@sectile/vue/menu-button',
+    'description': 'Open message actions from one trigger while retaining explicit unavailable items.',
+    'parts': [
+      'MenuButtonRoot',
+      'MenuButtonTrigger',
+      'MenuButtonContent',
+      'MenuItem'
     ],
-    "composition": [
-      "Supply action nodes with stable IDs and matching MenuItem values. Handle invoke to run an application action."
+    'composition': [
+      'Supply action nodes with stable IDs and matching MenuItem values. Handle invoke to run an application action.'
     ],
-    "interaction": [
-      "The trigger opens the menu; arrow keys move through enabled actions. Activation emits the action ID. Escape dismisses the menu."
+    'interaction': [
+      'The trigger opens the menu; arrow keys move through enabled actions. Activation emits the action ID. Escape dismisses the menu.'
     ]
   },
   {
-    "subject": "Toolbar",
-    "slug": "toolbar",
-    "module": "@sectile/vue/toolbar",
-    "description": "Coordinate keyboard focus among message actions without treating them as selected values.",
-    "parts": [
-      "ToolbarRoot",
-      "ToolbarItem"
+    'subject': 'Toolbar',
+    'slug': 'toolbar',
+    'module': '@sectile/vue/toolbar',
+    'description': 'Coordinate keyboard focus among message actions without treating them as selected values.',
+    'parts': [
+      'ToolbarRoot',
+      'ToolbarItem'
     ],
-    "composition": [
-      "Provide item values and matching action buttons. The invoke event identifies the action; v-model represents the highlighted item rather than a pressed selection."
+    'composition': [
+      'Provide item values and matching action buttons. The invoke event identifies the action; v-model represents the highlighted item rather than a pressed selection.'
     ],
-    "interaction": [
-      "Arrow keys move between enabled actions. Enter or Space invokes the focused action."
+    'interaction': [
+      'Arrow keys move between enabled actions. Enter or Space invokes the focused action.'
     ]
   },
   {
-    "subject": "Pagination",
-    "slug": "pagination",
-    "module": "@sectile/vue/pagination",
-    "description": "Navigate six delivery pages while the application owns both the page number and page size.",
-    "parts": [
-      "PaginationRoot",
-      "PaginationItem",
-      "PaginationPrevious",
-      "PaginationNext"
+    'subject': 'Pagination',
+    'slug': 'pagination',
+    'module': '@sectile/vue/pagination',
+    'description': 'Navigate six delivery pages while the application owns both the page number and page size.',
+    'parts': [
+      'PaginationRoot',
+      'PaginationItem',
+      'PaginationPrevious',
+      'PaginationNext'
     ],
-    "composition": [
-      "Bind page and itemsPerPage together when using controlled state. Render page items from the root slot and leave fetching to the application."
+    'composition': [
+      'Bind page and itemsPerPage together when using controlled state. Render page items from the root slot and leave fetching to the application.'
     ],
-    "interaction": [
-      "Controls and page buttons update the selected page. The slot exposes page count and the current item range."
+    'interaction': [
+      'Controls and page buttons update the selected page. The slot exposes page count and the current item range.'
     ]
   },
   {
-    "subject": "CheckboxGroup",
-    "slug": "checkbox-group",
-    "module": "@sectile/vue/checkbox-group",
-    "description": "Coordinate several independently checked notification channels in one application array.",
-    "parts": [
-      "CheckboxGroupRoot",
-      "CheckboxGroupItem",
-      "CheckboxGroupIndicator"
+    'subject': 'CheckboxGroup',
+    'slug': 'checkbox-group',
+    'module': '@sectile/vue/checkbox-group',
+    'description': 'Coordinate several independently checked notification channels in one application array.',
+    'parts': [
+      'CheckboxGroupRoot',
+      'CheckboxGroupItem',
+      'CheckboxGroupIndicator'
     ],
-    "composition": [
-      "Provide ordered items and matching values. Keep each checkbox outline outside its conditional indicator."
+    'composition': [
+      'Provide ordered items and matching values. Keep each checkbox outline outside its conditional indicator.'
     ],
-    "interaction": [
-      "Activate each checkbox to add or remove its value. The root emits the selected string collection."
+    'interaction': [
+      'Activate each checkbox to add or remove its value. The root emits the selected string collection.'
     ]
   },
   {
-    "subject": "MultiThumbSlider",
-    "slug": "multi-thumb-slider",
-    "module": "@sectile/vue/multi-thumb-slider",
-    "description": "Choose a price interval with two separately named and focusable thumbs.",
-    "parts": [
-      "MultiThumbSliderRoot",
-      "MultiThumbSliderTrack",
-      "MultiThumbSliderRange",
-      "MultiThumbSliderThumb"
+    'subject': 'MultiThumbSlider',
+    'slug': 'multi-thumb-slider',
+    'module': '@sectile/vue/multi-thumb-slider',
+    'description': 'Choose a price interval with two separately named and focusable thumbs.',
+    'parts': [
+      'MultiThumbSliderRoot',
+      'MultiThumbSliderTrack',
+      'MultiThumbSliderRange',
+      'MultiThumbSliderThumb'
     ],
-    "composition": [
-      "Supply stable thumb IDs and values in the same order. Each value must lie on the configured exact step."
+    'composition': [
+      'Supply stable thumb IDs and values in the same order. Each value must lie on the configured exact step.'
     ],
-    "interaction": [
-      "Pointer or keyboard input moves the active thumb. Supply a distinct accessible label for each endpoint."
+    'interaction': [
+      'Pointer or keyboard input moves the active thumb. Supply a distinct accessible label for each endpoint.'
     ]
   },
   {
-    "subject": "Carousel",
-    "slug": "carousel",
-    "module": "@sectile/vue/carousel",
-    "description": "Switch delivery services while the outgoing slide remains present for its exit transition.",
-    "parts": [
-      "CarouselRoot",
-      "CarouselViewport",
-      "CarouselTrack",
-      "CarouselSlide",
-      "CarouselIndicatorGroup",
-      "CarouselIndicator",
-      "CarouselPrevious",
-      "CarouselNext"
+    'subject': 'Carousel',
+    'slug': 'carousel',
+    'module': '@sectile/vue/carousel',
+    'description': 'Switch delivery services while the outgoing slide remains present for its exit transition.',
+    'parts': [
+      'CarouselRoot',
+      'CarouselViewport',
+      'CarouselTrack',
+      'CarouselSlide',
+      'CarouselIndicatorGroup',
+      'CarouselIndicator',
+      'CarouselPrevious',
+      'CarouselNext'
     ],
-    "composition": [
-      "Supply slide IDs and matching slide values. Place overlapping slides in one grid cell and style active/inactive data-state attributes."
+    'composition': [
+      'Supply slide IDs and matching slide values. Place overlapping slides in one grid cell and style active/inactive data-state attributes.'
     ],
-    "interaction": [
-      "The outgoing slide becomes inert while its transition finishes. Reduced motion removes the transition; autoplay is disabled in this example."
+    'interaction': [
+      'The outgoing slide becomes inert while its transition finishes. Reduced motion removes the transition; autoplay is disabled in this example.'
     ]
   },
   {
-    "subject": "Select",
-    "slug": "select",
-    "module": "@sectile/vue/select",
-    "description": "Select one delivery method while an unavailable option remains visible but cannot be chosen.",
-    "parts": [
-      "SelectRoot",
-      "SelectTrigger",
-      "SelectValue",
-      "SelectContent",
-      "SelectViewport",
-      "SelectItem",
-      "SelectItemText"
+    'subject': 'Select',
+    'slug': 'select',
+    'module': '@sectile/vue/select',
+    'description': 'Select one delivery method while an unavailable option remains visible but cannot be chosen.',
+    'parts': [
+      'SelectRoot',
+      'SelectTrigger',
+      'SelectValue',
+      'SelectContent',
+      'SelectViewport',
+      'SelectItem',
+      'SelectItemText'
     ],
-    "composition": [
-      "Provide ordered item values, matching items and a visible trigger. Bind v-model to the selected string or null."
+    'composition': [
+      'Provide ordered item values, matching items and a visible trigger. Bind v-model to the selected string or null.'
     ],
-    "interaction": [
-      "The trigger opens the list. Arrow keys navigate enabled choices; Enter accepts a choice and Escape dismisses the list."
+    'interaction': [
+      'The trigger opens the list. Arrow keys navigate enabled choices; Enter accepts a choice and Escape dismisses the list.'
     ]
   },
   {
-    "subject": "Combobox",
-    "slug": "combobox",
-    "module": "@sectile/vue/combobox",
-    "description": "Search a small member collection while keeping the query separate from the selected member ID.",
-    "parts": [
-      "ComboboxRoot",
-      "ComboboxInput",
-      "ComboboxContent",
-      "ComboboxItem",
-      "ComboboxEmpty"
+    'subject': 'Combobox',
+    'slug': 'combobox',
+    'module': '@sectile/vue/combobox',
+    'description': 'Search a small member collection while keeping the query separate from the selected member ID.',
+    'parts': [
+      'ComboboxRoot',
+      'ComboboxInput',
+      'ComboboxContent',
+      'ComboboxItem',
+      'ComboboxEmpty'
     ],
-    "composition": [
-      "Each item has a stable id and label. v-model owns the accepted ID; v-model:inputValue owns the editable search text."
+    'composition': [
+      'Each item has a stable id and label. v-model owns the accepted ID; v-model:inputValue owns the editable search text.'
     ],
-    "interaction": [
-      "Typing filters matches. Arrow keys highlight an available result and Enter accepts it. ComboboxEmpty describes a query with no results."
+    'interaction': [
+      'Typing filters matches. Arrow keys highlight an available result and Enter accepts it. ComboboxEmpty describes a query with no results.'
     ]
   },
   {
-    "subject": "Listbox",
-    "slug": "listbox",
-    "module": "@sectile/vue/listbox",
-    "description": "Choose several notification destinations from a persistently visible list.",
-    "parts": [
-      "ListboxRoot",
-      "ListboxItem",
-      "ListboxItemIndicator"
+    'subject': 'Listbox',
+    'slug': 'listbox',
+    'module': '@sectile/vue/listbox',
+    'description': 'Choose several notification destinations from a persistently visible list.',
+    'parts': [
+      'ListboxRoot',
+      'ListboxItem',
+      'ListboxItemIndicator'
     ],
-    "composition": [
-      "Supply item values and selectionMode. In multiple mode, bind v-model to an array of selected strings."
+    'composition': [
+      'Supply item values and selectionMode. In multiple mode, bind v-model to an array of selected strings.'
     ],
-    "interaction": [
-      "Arrow keys navigate items. Each item exposes aria-selected so selection can be styled without relying on its text."
+    'interaction': [
+      'Arrow keys navigate items. Each item exposes aria-selected so selection can be styled without relying on its text.'
     ]
   },
   {
-    "subject": "TagsInput",
-    "slug": "tags-input",
-    "module": "@sectile/vue/tags-input",
-    "description": "Edit a collection of delivery tags with a native text input and explicit removal controls.",
-    "parts": [
-      "TagsInputRoot",
-      "TagsInputInput",
-      "TagsInputItem",
-      "TagsInputItemText",
-      "TagsInputItemDelete",
-      "TagsInputClear"
+    'subject': 'TagsInput',
+    'slug': 'tags-input',
+    'module': '@sectile/vue/tags-input',
+    'description': 'Edit a collection of delivery tags with a native text input and explicit removal controls.',
+    'parts': [
+      'TagsInputRoot',
+      'TagsInputInput',
+      'TagsInputItem',
+      'TagsInputItemText',
+      'TagsInputItemDelete',
+      'TagsInputClear'
     ],
-    "composition": [
-      "Bind v-model to an array of strings. Give each item its current index and put its text and removal control inside that item."
+    'composition': [
+      'Bind v-model to an array of strings. Give each item its current index and put its text and removal control inside that item.'
     ],
-    "interaction": [
-      "Enter commits a typed tag. A removal control deletes one tag; Clear removes the whole collection."
+    'interaction': [
+      'Enter commits a typed tag. A removal control deletes one tag; Clear removes the whole collection.'
     ]
   },
   {
-    "subject": "PinInput",
-    "slug": "pin-input",
-    "module": "@sectile/vue/pin-input",
-    "description": "Collect a four-character verification code in coordinated input segments.",
-    "parts": [
-      "PinInputRoot",
-      "PinInputInput"
+    'subject': 'PinInput',
+    'slug': 'pin-input',
+    'module': '@sectile/vue/pin-input',
+    'description': 'Collect a four-character verification code in coordinated input segments.',
+    'parts': [
+      'PinInputRoot',
+      'PinInputInput'
     ],
-    "composition": [
-      "Set length and use zero-based input indexes. Bind v-model to the complete string. otp requests one-time-code input semantics; it does not verify a code."
+    'composition': [
+      'Set length and use zero-based input indexes. Bind v-model to the complete string. otp requests one-time-code input semantics; it does not verify a code.'
     ],
-    "interaction": [
-      "Typing advances between segments. The root slot exposes complete when all segments are filled."
+    'interaction': [
+      'Typing advances between segments. The root slot exposes complete when all segments are filled.'
     ]
   },
   {
-    "subject": "Editable",
-    "slug": "editable",
-    "module": "@sectile/vue/editable",
-    "description": "Edit a delivery name while keeping the saved value separate from its active draft.",
-    "parts": [
-      "EditableRoot",
-      "EditableArea",
-      "EditablePreview",
-      "EditableInput",
-      "EditableEditTrigger",
-      "EditableSubmitTrigger",
-      "EditableCancelTrigger"
+    'subject': 'Editable',
+    'slug': 'editable',
+    'module': '@sectile/vue/editable',
+    'description': 'Edit a delivery name while keeping the saved value separate from its active draft.',
+    'parts': [
+      'EditableRoot',
+      'EditableArea',
+      'EditablePreview',
+      'EditableInput',
+      'EditableEditTrigger',
+      'EditableSubmitTrigger',
+      'EditableCancelTrigger'
     ],
-    "composition": [
-      "Keep the preview, input and action triggers under the same root. Bind v-model to the committed string; submitOnBlur=false keeps saving explicit."
+    'composition': [
+      'Keep the preview, input and action triggers under the same root. Bind v-model to the committed string; submitOnBlur=false keeps saving explicit.'
     ],
-    "interaction": [
-      "Edit starts a draft. Save commits that draft; Cancel restores the committed value."
+    'interaction': [
+      'Edit starts a draft. Save commits that draft; Cancel restores the committed value.'
     ]
   },
   {
-    "subject": "NumberField",
-    "slug": "number-field",
-    "module": "@sectile/vue/number-field",
-    "description": "Enter a parcel weight while keeping its committed decimal value as a string.",
-    "parts": [
-      "NumberField"
+    'subject': 'NumberField',
+    'slug': 'number-field',
+    'module': '@sectile/vue/number-field',
+    'description': 'Enter a parcel weight while keeping its committed decimal value as a string.',
+    'parts': [
+      'NumberField'
     ],
-    "composition": [
-      "Bind v-model to a string or null and provide a visible label. A draft can differ from the committed value while the user is editing."
+    'composition': [
+      'Bind v-model to a string or null and provide a visible label. A draft can differ from the committed value while the user is editing.'
     ],
-    "interaction": [
-      "Native editing and composition are retained. A null value represents an empty field."
+    'interaction': [
+      'Native editing and composition are retained. A null value represents an empty field.'
     ]
   },
   {
-    "subject": "SpinButton",
-    "slug": "spin-button",
-    "module": "@sectile/vue/spin-button",
-    "description": "Edit a parcel quantity directly or advance through an exact range with increment and decrement controls.",
-    "parts": [
-      "SpinButtonRoot",
-      "SpinButtonInput",
-      "SpinButtonIncrement",
-      "SpinButtonDecrement"
+    'subject': 'SpinButton',
+    'slug': 'spin-button',
+    'module': '@sectile/vue/spin-button',
+    'description': 'Edit a parcel quantity directly or advance through an exact range with increment and decrement controls.',
+    'parts': [
+      'SpinButtonRoot',
+      'SpinButtonInput',
+      'SpinButtonIncrement',
+      'SpinButtonDecrement'
     ],
-    "composition": [
-      "Provide min and max on the root. Place the input and stepping triggers under that root; v-model receives decimal strings."
+    'composition': [
+      'Provide min and max on the root. Place the input and stepping triggers under that root; v-model receives decimal strings.'
     ],
-    "interaction": [
-      "Arrow keys and the step controls change the quantity. Text editing and committed values are coordinated by the input."
+    'interaction': [
+      'Arrow keys and the step controls change the quantity. Text editing and committed values are coordinated by the input.'
     ]
   },
   {
-    "subject": "Slider",
-    "slug": "slider",
-    "module": "@sectile/vue/slider",
-    "description": "Choose notification volume from an exact range with pointer and keyboard input.",
-    "parts": [
-      "SliderRoot",
-      "SliderTrack",
-      "SliderRange",
-      "SliderThumb",
-      "SliderInput"
+    'subject': 'Slider',
+    'slug': 'slider',
+    'module': '@sectile/vue/slider',
+    'description': 'Choose notification volume from an exact range with pointer and keyboard input.',
+    'parts': [
+      'SliderRoot',
+      'SliderTrack',
+      'SliderRange',
+      'SliderThumb',
+      'SliderInput'
     ],
-    "composition": [
-      "Place the range and thumb inside the track. Bind v-model to a value that lies exactly on the configured step."
+    'composition': [
+      'Place the range and thumb inside the track. Bind v-model to a value that lies exactly on the configured step.'
     ],
-    "interaction": [
-      "Arrow keys advance one step. Home and End move to the range endpoints. Supply an accessible label for the thumb."
+    'interaction': [
+      'Arrow keys advance one step. Home and End move to the range endpoints. Supply an accessible label for the thumb.'
     ]
   },
   {
-    "subject": "Progress",
-    "slug": "progress",
-    "module": "@sectile/vue/progress",
-    "description": "Report completed work against a maximum without making the indicator itself editable.",
-    "parts": [
-      "ProgressRoot",
-      "ProgressTrack",
-      "ProgressIndicator",
-      "ProgressValueText"
+    'subject': 'Progress',
+    'slug': 'progress',
+    'module': '@sectile/vue/progress',
+    'description': 'Report completed work against a maximum without making the indicator itself editable.',
+    'parts': [
+      'ProgressRoot',
+      'ProgressTrack',
+      'ProgressIndicator',
+      'ProgressValueText'
     ],
-    "composition": [
-      "Supply value and max on the root. A null value represents indeterminate progress; known progress exposes its percentage as a CSS variable."
+    'composition': [
+      'Supply value and max on the root. A null value represents indeterminate progress; known progress exposes its percentage as a CSS variable.'
     ],
-    "interaction": [
-      "Progress communicates status rather than accepting input. This example uses separate application buttons to advance its simulated upload."
+    'interaction': [
+      'Progress communicates status rather than accepting input. This example uses separate application buttons to advance its simulated upload.'
     ]
   },
   {
-    "subject": "Meter",
-    "slug": "meter",
-    "module": "@sectile/vue/meter",
-    "description": "Describe a measured value within a range and show whether its configured thresholds are preferable.",
-    "parts": [
-      "MeterRoot",
-      "MeterTrack",
-      "MeterIndicator",
-      "MeterValueText"
+    'subject': 'Meter',
+    'slug': 'meter',
+    'module': '@sectile/vue/meter',
+    'description': 'Describe a measured value within a range and show whether its configured thresholds are preferable.',
+    'parts': [
+      'MeterRoot',
+      'MeterTrack',
+      'MeterIndicator',
+      'MeterValueText'
     ],
-    "composition": [
-      "Provide value, min and max. low, high and optimum describe the preferred part of the range. Keep a visible explanation of the measurement."
+    'composition': [
+      'Provide value, min and max. low, high and optimum describe the preferred part of the range. Keep a visible explanation of the measurement.'
     ],
-    "interaction": [
-      "A meter reports a measurement, not task completion. The slot exposes zone so the application can show equivalent text alongside color."
+    'interaction': [
+      'A meter reports a measurement, not task completion. The slot exposes zone so the application can show equivalent text alongside color.'
     ]
   },
   {
-    "subject": "Timer",
-    "slug": "timer",
-    "module": "@sectile/vue/timer",
-    "description": "Start, pause, resume and reset a ten-second countdown without starting it on page load.",
-    "parts": [
-      "TimerRoot",
-      "TimerControl",
-      "TimerItem",
-      "TimerActionTrigger"
+    'subject': 'Timer',
+    'slug': 'timer',
+    'module': '@sectile/vue/timer',
+    'description': 'Start, pause, resume and reset a ten-second countdown without starting it on page load.',
+    'parts': [
+      'TimerRoot',
+      'TimerControl',
+      'TimerItem',
+      'TimerActionTrigger'
     ],
-    "composition": [
-      "Configure startMs, targetMs and countdown on the root. TimerItem renders a named time part; action triggers control the same timer."
+    'composition': [
+      'Configure startMs, targetMs and countdown on the root. TimerItem renders a named time part; action triggers control the same timer.'
     ],
-    "interaction": [
-      "The timer starts only when requested here. It owns its scheduled updates and disconnects when the root unmounts."
+    'interaction': [
+      'The timer starts only when requested here. It owns its scheduled updates and disconnects when the root unmounts.'
     ]
   },
   {
@@ -743,34 +743,34 @@ export const components: readonly ComponentDefinition[] = [
     composition: ['Place the trigger and content inside DisclosureRoot. Bind v-model when your application owns the open state.'],
     interaction: ['Style the content’s data-state attribute with CSS transitions. During an exit, content remains present but inert; once the transition ends it becomes hidden. Reopening during an exit keeps the content available. A reduced-motion rule can disable the transition.'],
   },
-];
+]
 
 export function componentPath(subject: string): string {
-  const component = components.find((entry) => entry.subject === subject);
-  if (!component) throw new TypeError(`Unknown documented component: ${subject}`);
-  return `/vue/components/${component.slug}`;
+  const component = components.find((entry) => entry.subject === subject)
+  if (!component) throw new TypeError(`Unknown documented component: ${subject}`)
+  return `/vue/components/${component.slug}`
 }
 
 export interface ExampleDefinition {
-  readonly id: string;
-  readonly host: ExampleHost;
-  readonly area: ExampleArea;
-  readonly subject: string;
-  readonly slug: string;
-  readonly title: string;
-  readonly description: string;
-  readonly focus: string;
-  readonly kind: ExampleKind;
-  readonly fixture: PreviewFixture;
-  readonly tags: readonly string[];
-  readonly sourceOwner: ExampleHost;
-  readonly previewPath: string;
+  readonly id: string
+  readonly host: ExampleHost
+  readonly area: ExampleArea
+  readonly subject: string
+  readonly slug: string
+  readonly title: string
+  readonly description: string
+  readonly focus: string
+  readonly kind: ExampleKind
+  readonly fixture: PreviewFixture
+  readonly tags: readonly string[]
+  readonly sourceOwner: ExampleHost
+  readonly previewPath: string
   readonly code: readonly {
-    readonly label: string;
-    readonly language: 'vue' | 'ts';
-    readonly path: string;
-  }[];
-  readonly related: readonly string[];
+    readonly label: string
+    readonly language: 'vue' | 'ts'
+    readonly path: string
+  }[]
+  readonly related: readonly string[]
 }
 
 export const examples: readonly ExampleDefinition[] = [
@@ -801,363 +801,363 @@ export const examples: readonly ExampleDefinition[] = [
     code: [{ label: 'Vue', language: 'vue', path: './vue/components/host-provider/rtl-tabs/Preview.vue' }], related: [],
   },
   {
-    "id": "vue-components-cascade-list-visible-columns",
-    "host": "vue",
-    "area": "components",
-    "subject": "CascadeList",
-    "slug": "cascade-list/visible-columns",
-    "title": "Hierarchical delivery cities",
-    "description": "Choose a leaf from visible country and city columns.",
-    "focus": "Hierarchical delivery cities",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "CascadeList"
+    'id': 'vue-components-cascade-list-visible-columns',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'CascadeList',
+    'slug': 'cascade-list/visible-columns',
+    'title': 'Hierarchical delivery cities',
+    'description': 'Choose a leaf from visible country and city columns.',
+    'focus': 'Hierarchical delivery cities',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'CascadeList'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/cascade-list/visible-columns/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/cascade-list/visible-columns/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/cascade-list/visible-columns/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/cascade-list/visible-columns/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-cascade-select-hierarchical-choice",
-    "host": "vue",
-    "area": "components",
-    "subject": "CascadeSelect",
-    "slug": "cascade-select/hierarchical-choice",
-    "title": "Collapsible city selection",
-    "description": "Choose a hierarchical leaf from a trigger-controlled panel.",
-    "focus": "Collapsible city selection",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "CascadeSelect"
+    'id': 'vue-components-cascade-select-hierarchical-choice',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'CascadeSelect',
+    'slug': 'cascade-select/hierarchical-choice',
+    'title': 'Collapsible city selection',
+    'description': 'Choose a hierarchical leaf from a trigger-controlled panel.',
+    'focus': 'Collapsible city selection',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'CascadeSelect'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/cascade-select/hierarchical-choice/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/cascade-select/hierarchical-choice/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/cascade-select/hierarchical-choice/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/cascade-select/hierarchical-choice/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-color-picker-native-and-text",
-    "host": "vue",
-    "area": "components",
-    "subject": "ColorPicker",
-    "slug": "color-picker/native-and-text",
-    "title": "Native and text color input",
-    "description": "Edit one committed color through native and text inputs.",
-    "focus": "Native and text color input",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "ColorPicker"
+    'id': 'vue-components-color-picker-native-and-text',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'ColorPicker',
+    'slug': 'color-picker/native-and-text',
+    'title': 'Native and text color input',
+    'description': 'Edit one committed color through native and text inputs.',
+    'focus': 'Native and text color input',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'ColorPicker'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/color-picker/native-and-text/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/color-picker/native-and-text/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/color-picker/native-and-text/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/color-picker/native-and-text/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-reorder-delivery-sequence",
-    "host": "vue",
-    "area": "components",
-    "subject": "Reorder",
-    "slug": "reorder/delivery-sequence",
-    "title": "Delivery stop order",
-    "description": "Reorder a bounded sequence with pointer or keyboard input.",
-    "focus": "Delivery stop order",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "Reorder"
+    'id': 'vue-components-reorder-delivery-sequence',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Reorder',
+    'slug': 'reorder/delivery-sequence',
+    'title': 'Delivery stop order',
+    'description': 'Reorder a bounded sequence with pointer or keyboard input.',
+    'focus': 'Delivery stop order',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'Reorder'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/reorder/delivery-sequence/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/reorder/delivery-sequence/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/reorder/delivery-sequence/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/reorder/delivery-sequence/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-tree-grid-editable-parcels",
-    "host": "vue",
-    "area": "components",
-    "subject": "TreeGrid",
-    "slug": "tree-grid/editable-parcels",
-    "title": "Editable parcel hierarchy",
-    "description": "Expand a row group and edit its cells.",
-    "focus": "Editable parcel hierarchy",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "TreeGrid"
+    'id': 'vue-components-tree-grid-editable-parcels',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'TreeGrid',
+    'slug': 'tree-grid/editable-parcels',
+    'title': 'Editable parcel hierarchy',
+    'description': 'Expand a row group and edit its cells.',
+    'focus': 'Editable parcel hierarchy',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'TreeGrid'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/tree-grid/editable-parcels/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/tree-grid/editable-parcels/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/tree-grid/editable-parcels/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/tree-grid/editable-parcels/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-temporal-date-popover",
-    "host": "vue",
-    "area": "temporal",
-    "subject": "DatePicker",
-    "slug": "date-popover",
-    "title": "Choose a delivery date",
-    "description": "Calendar selection and typed date input.",
-    "focus": "Calendar selection and typed date input",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "day",
-      "single selection"
+    'id': 'vue-temporal-date-popover',
+    'host': 'vue',
+    'area': 'temporal',
+    'subject': 'DatePicker',
+    'slug': 'date-popover',
+    'title': 'Choose a delivery date',
+    'description': 'Calendar selection and typed date input.',
+    'focus': 'Calendar selection and typed date input',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'day',
+      'single selection'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/temporal/date-popover/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/temporal/date-popover/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/temporal/date-popover/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/temporal/date-popover/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-temporal-date-range-popover",
-    "host": "vue",
-    "area": "temporal",
-    "subject": "DateRangePicker",
-    "slug": "date-range-popover",
-    "title": "Choose a delivery window",
-    "description": "Range endpoints and calendar selection.",
-    "focus": "Range endpoints and calendar selection",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "day",
-      "range"
+    'id': 'vue-temporal-date-range-popover',
+    'host': 'vue',
+    'area': 'temporal',
+    'subject': 'DateRangePicker',
+    'slug': 'date-range-popover',
+    'title': 'Choose a delivery window',
+    'description': 'Range endpoints and calendar selection.',
+    'focus': 'Range endpoints and calendar selection',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'day',
+      'range'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/temporal/date-range-popover/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/temporal/date-range-popover/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/temporal/date-range-popover/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/temporal/date-range-popover/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-temporal-inline-range-calendar",
-    "host": "vue",
-    "area": "temporal",
-    "subject": "RangeCalendar",
-    "slug": "inline-range-calendar",
-    "title": "Inline date range",
-    "description": "Visible range selection.",
-    "focus": "Visible range selection",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "day",
-      "range"
+    'id': 'vue-temporal-inline-range-calendar',
+    'host': 'vue',
+    'area': 'temporal',
+    'subject': 'RangeCalendar',
+    'slug': 'inline-range-calendar',
+    'title': 'Inline date range',
+    'description': 'Visible range selection.',
+    'focus': 'Visible range selection',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'day',
+      'range'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/temporal/inline-range-calendar/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/temporal/inline-range-calendar/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/temporal/inline-range-calendar/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/temporal/inline-range-calendar/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-temporal-month-selection",
-    "host": "vue",
-    "area": "temporal",
-    "subject": "MonthPicker",
-    "slug": "month-selection",
-    "title": "Choose a billing month",
-    "description": "Month-granularity selection.",
-    "focus": "Month-granularity selection",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "month",
-      "single selection"
+    'id': 'vue-temporal-month-selection',
+    'host': 'vue',
+    'area': 'temporal',
+    'subject': 'MonthPicker',
+    'slug': 'month-selection',
+    'title': 'Choose a billing month',
+    'description': 'Month-granularity selection.',
+    'focus': 'Month-granularity selection',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'month',
+      'single selection'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/temporal/month-selection/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/temporal/month-selection/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/temporal/month-selection/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/temporal/month-selection/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-temporal-month-range-selection",
-    "host": "vue",
-    "area": "temporal",
-    "subject": "MonthRangePicker",
-    "slug": "month-range-selection",
-    "title": "Choose a billing period",
-    "description": "Month-granularity range selection.",
-    "focus": "Month-granularity range selection",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "month",
-      "range"
+    'id': 'vue-temporal-month-range-selection',
+    'host': 'vue',
+    'area': 'temporal',
+    'subject': 'MonthRangePicker',
+    'slug': 'month-range-selection',
+    'title': 'Choose a billing period',
+    'description': 'Month-granularity range selection.',
+    'focus': 'Month-granularity range selection',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'month',
+      'range'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/temporal/month-range-selection/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/temporal/month-range-selection/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/temporal/month-range-selection/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/temporal/month-range-selection/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-temporal-year-selection",
-    "host": "vue",
-    "area": "temporal",
-    "subject": "YearPicker",
-    "slug": "year-selection",
-    "title": "Choose a reporting year",
-    "description": "Year-granularity selection.",
-    "focus": "Year-granularity selection",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "year",
-      "single selection"
+    'id': 'vue-temporal-year-selection',
+    'host': 'vue',
+    'area': 'temporal',
+    'subject': 'YearPicker',
+    'slug': 'year-selection',
+    'title': 'Choose a reporting year',
+    'description': 'Year-granularity selection.',
+    'focus': 'Year-granularity selection',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'year',
+      'single selection'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/temporal/year-selection/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/temporal/year-selection/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/temporal/year-selection/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/temporal/year-selection/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-temporal-year-range-selection",
-    "host": "vue",
-    "area": "temporal",
-    "subject": "YearRangePicker",
-    "slug": "year-range-selection",
-    "title": "Choose reporting years",
-    "description": "Year-granularity range selection.",
-    "focus": "Year-granularity range selection",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "year",
-      "range"
+    'id': 'vue-temporal-year-range-selection',
+    'host': 'vue',
+    'area': 'temporal',
+    'subject': 'YearRangePicker',
+    'slug': 'year-range-selection',
+    'title': 'Choose reporting years',
+    'description': 'Year-granularity range selection.',
+    'focus': 'Year-granularity range selection',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'year',
+      'range'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/temporal/year-range-selection/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/temporal/year-range-selection/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/temporal/year-range-selection/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/temporal/year-range-selection/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-temporal-date-time-selection",
-    "host": "vue",
-    "area": "temporal",
-    "subject": "DateTimePicker",
-    "slug": "date-time-selection",
-    "title": "Choose a dispatch date and time",
-    "description": "Calendar date and typed local time.",
-    "focus": "Calendar date and typed local time",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "day",
-      "single selection"
+    'id': 'vue-temporal-date-time-selection',
+    'host': 'vue',
+    'area': 'temporal',
+    'subject': 'DateTimePicker',
+    'slug': 'date-time-selection',
+    'title': 'Choose a dispatch date and time',
+    'description': 'Calendar date and typed local time.',
+    'focus': 'Calendar date and typed local time',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'day',
+      'single selection'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/temporal/date-time-selection/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/temporal/date-time-selection/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/temporal/date-time-selection/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/temporal/date-time-selection/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-temporal-date-time-range-selection",
-    "host": "vue",
-    "area": "temporal",
-    "subject": "DateTimeRangePicker",
-    "slug": "date-time-range-selection",
-    "title": "Choose a dispatch interval",
-    "description": "Local date-time range endpoints.",
-    "focus": "Local date-time range endpoints",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "day",
-      "range"
+    'id': 'vue-temporal-date-time-range-selection',
+    'host': 'vue',
+    'area': 'temporal',
+    'subject': 'DateTimeRangePicker',
+    'slug': 'date-time-range-selection',
+    'title': 'Choose a dispatch interval',
+    'description': 'Local date-time range endpoints.',
+    'focus': 'Local date-time range endpoints',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'day',
+      'range'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/temporal/date-time-range-selection/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/temporal/date-time-range-selection/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/temporal/date-time-range-selection/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/temporal/date-time-range-selection/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
     id: 'vue-components-meter-group-storage-budget', host: 'vue', area: 'components', subject: 'MeterGroup', slug: 'meter-group/storage-budget',
@@ -1181,975 +1181,975 @@ export const examples: readonly ExampleDefinition[] = [
     code: [{ label: 'Vue', language: 'vue', path: './vue/components/window-splitter/bounded-panes/Preview.vue' }], related: [],
   },
   {
-    "id": "vue-virtual-measured-list",
-    "host": "vue",
-    "area": "virtual",
-    "subject": "VirtualList",
-    "slug": "measured-list",
-    "title": "Measured delivery notes",
-    "description": "Virtualize different note lengths with mounted-content size ownership.",
-    "focus": "Measured delivery notes",
-    "kind": "behavior",
-    "fixture": "viewport",
-    "tags": [
-      "VirtualList",
-      "size ownership"
+    'id': 'vue-virtual-measured-list',
+    'host': 'vue',
+    'area': 'virtual',
+    'subject': 'VirtualList',
+    'slug': 'measured-list',
+    'title': 'Measured delivery notes',
+    'description': 'Virtualize different note lengths with mounted-content size ownership.',
+    'focus': 'Measured delivery notes',
+    'kind': 'behavior',
+    'fixture': 'viewport',
+    'tags': [
+      'VirtualList',
+      'size ownership'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/virtual/measured-list/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/virtual/measured-list/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/virtual/measured-list/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/virtual/measured-list/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-virtual-responsive-grid",
-    "host": "vue",
-    "area": "virtual",
-    "subject": "VirtualGrid",
-    "slug": "responsive-grid",
-    "title": "Responsive virtual lanes",
-    "description": "Pack fixed-height parcels into one to three responsive lanes.",
-    "focus": "Responsive virtual lanes",
-    "kind": "behavior",
-    "fixture": "viewport",
-    "tags": [
-      "VirtualGrid",
-      "size ownership"
+    'id': 'vue-virtual-responsive-grid',
+    'host': 'vue',
+    'area': 'virtual',
+    'subject': 'VirtualGrid',
+    'slug': 'responsive-grid',
+    'title': 'Responsive virtual lanes',
+    'description': 'Pack fixed-height parcels into one to three responsive lanes.',
+    'focus': 'Responsive virtual lanes',
+    'kind': 'behavior',
+    'fixture': 'viewport',
+    'tags': [
+      'VirtualGrid',
+      'size ownership'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/virtual/responsive-grid/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/virtual/responsive-grid/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/virtual/responsive-grid/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/virtual/responsive-grid/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-virtual-masonry-notes",
-    "host": "vue",
-    "area": "virtual",
-    "subject": "VirtualMasonry",
-    "slug": "masonry-notes",
-    "title": "Measured masonry cards",
-    "description": "Start with an estimate and refine the heights of mounted delivery notes.",
-    "focus": "Measured masonry cards",
-    "kind": "behavior",
-    "fixture": "viewport",
-    "tags": [
-      "VirtualMasonry",
-      "size ownership"
+    'id': 'vue-virtual-masonry-notes',
+    'host': 'vue',
+    'area': 'virtual',
+    'subject': 'VirtualMasonry',
+    'slug': 'masonry-notes',
+    'title': 'Measured masonry cards',
+    'description': 'Start with an estimate and refine the heights of mounted delivery notes.',
+    'focus': 'Measured masonry cards',
+    'kind': 'behavior',
+    'fixture': 'viewport',
+    'tags': [
+      'VirtualMasonry',
+      'size ownership'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/virtual/masonry-notes/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/virtual/masonry-notes/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/virtual/masonry-notes/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/virtual/masonry-notes/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-virtual-spatial-rectangles",
-    "host": "vue",
-    "area": "virtual",
-    "subject": "VirtualSpatial",
-    "slug": "spatial-rectangles",
-    "title": "Declared spatial rectangles",
-    "description": "Project application-owned rectangles into a two-dimensional scrollport.",
-    "focus": "Declared spatial rectangles",
-    "kind": "behavior",
-    "fixture": "viewport",
-    "tags": [
-      "VirtualSpatial",
-      "size ownership"
+    'id': 'vue-virtual-spatial-rectangles',
+    'host': 'vue',
+    'area': 'virtual',
+    'subject': 'VirtualSpatial',
+    'slug': 'spatial-rectangles',
+    'title': 'Declared spatial rectangles',
+    'description': 'Project application-owned rectangles into a two-dimensional scrollport.',
+    'focus': 'Declared spatial rectangles',
+    'kind': 'behavior',
+    'fixture': 'viewport',
+    'tags': [
+      'VirtualSpatial',
+      'size ownership'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/virtual/spatial-rectangles/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/virtual/spatial-rectangles/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/virtual/spatial-rectangles/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/virtual/spatial-rectangles/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-grid-two-dimensional-selection",
-    "host": "vue",
-    "area": "components",
-    "subject": "Grid",
-    "slug": "grid/two-dimensional-selection",
-    "title": "Two-dimensional selection",
-    "description": "Select a delivery slot in a two-row grid with coordinated cell navigation.",
-    "focus": "Two-dimensional selection",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Grid"
+    'id': 'vue-components-grid-two-dimensional-selection',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Grid',
+    'slug': 'grid/two-dimensional-selection',
+    'title': 'Two-dimensional selection',
+    'description': 'Select a delivery slot in a two-row grid with coordinated cell navigation.',
+    'focus': 'Two-dimensional selection',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'Grid'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/grid/two-dimensional-selection/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/grid/two-dimensional-selection/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/grid/two-dimensional-selection/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/grid/two-dimensional-selection/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-tree-view-expanded-selection",
-    "host": "vue",
-    "area": "components",
-    "subject": "TreeView",
-    "slug": "tree-view/expanded-selection",
-    "title": "Expansion and selection",
-    "description": "Select a delivery service while controlling branch expansion separately.",
-    "focus": "Expansion and selection",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "TreeView"
+    'id': 'vue-components-tree-view-expanded-selection',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'TreeView',
+    'slug': 'tree-view/expanded-selection',
+    'title': 'Expansion and selection',
+    'description': 'Select a delivery service while controlling branch expansion separately.',
+    'focus': 'Expansion and selection',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'TreeView'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/tree-view/expanded-selection/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/tree-view/expanded-selection/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/tree-view/expanded-selection/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/tree-view/expanded-selection/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-feed-window-request",
-    "host": "vue",
-    "area": "components",
-    "subject": "Feed",
-    "slug": "feed/window-request",
-    "title": "Accepting a window request",
-    "description": "Append a small local batch in response to a feed window request.",
-    "focus": "Accepting a window request",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Feed"
+    'id': 'vue-components-feed-window-request',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Feed',
+    'slug': 'feed/window-request',
+    'title': 'Accepting a window request',
+    'description': 'Append a small local batch in response to a feed window request.',
+    'focus': 'Accepting a window request',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'Feed'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/feed/window-request/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/feed/window-request/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/feed/window-request/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/feed/window-request/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-menu-nested-actions",
-    "host": "vue",
-    "area": "components",
-    "subject": "Menu",
-    "slug": "menu/nested-actions",
-    "title": "Nested action menus",
-    "description": "Expose a persistently visible action menu with a nested sharing group.",
-    "focus": "Nested action menus",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Menu"
+    'id': 'vue-components-menu-nested-actions',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Menu',
+    'slug': 'menu/nested-actions',
+    'title': 'Nested action menus',
+    'description': 'Expose a persistently visible action menu with a nested sharing group.',
+    'focus': 'Nested action menus',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'Menu'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/menu/nested-actions/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/menu/nested-actions/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/menu/nested-actions/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/menu/nested-actions/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-menubar-nested-actions",
-    "host": "vue",
-    "area": "components",
-    "subject": "Menubar",
-    "slug": "menubar/nested-actions",
-    "title": "A menu bar with submenus",
-    "description": "Expose top-level application menus with nested actions.",
-    "focus": "A menu bar with submenus",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Menubar"
+    'id': 'vue-components-menubar-nested-actions',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Menubar',
+    'slug': 'menubar/nested-actions',
+    'title': 'A menu bar with submenus',
+    'description': 'Expose top-level application menus with nested actions.',
+    'focus': 'A menu bar with submenus',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'Menubar'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/menubar/nested-actions/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/menubar/nested-actions/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/menubar/nested-actions/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/menubar/nested-actions/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-navigation-menu-link-destinations",
-    "host": "vue",
-    "area": "components",
-    "subject": "NavigationMenu",
-    "slug": "navigation-menu/link-destinations",
-    "title": "Application-owned destinations",
-    "description": "Compose navigation links while keeping their destinations and routing in the application.",
-    "focus": "Application-owned destinations",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "NavigationMenu"
+    'id': 'vue-components-navigation-menu-link-destinations',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'NavigationMenu',
+    'slug': 'navigation-menu/link-destinations',
+    'title': 'Application-owned destinations',
+    'description': 'Compose navigation links while keeping their destinations and routing in the application.',
+    'focus': 'Application-owned destinations',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'NavigationMenu'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/navigation-menu/link-destinations/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/navigation-menu/link-destinations/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/navigation-menu/link-destinations/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/navigation-menu/link-destinations/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-tooltip-focus-hover",
-    "host": "vue",
-    "area": "components",
-    "subject": "Tooltip",
-    "slug": "tooltip/focus-hover",
-    "title": "A focus and hover tooltip",
-    "description": "Add supplementary help that is available from keyboard focus as well as pointer hover.",
-    "focus": "A focus and hover tooltip",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "Tooltip"
+    'id': 'vue-components-tooltip-focus-hover',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Tooltip',
+    'slug': 'tooltip/focus-hover',
+    'title': 'A focus and hover tooltip',
+    'description': 'Add supplementary help that is available from keyboard focus as well as pointer hover.',
+    'focus': 'A focus and hover tooltip',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'Tooltip'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/tooltip/focus-hover/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/tooltip/focus-hover/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/tooltip/focus-hover/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/tooltip/focus-hover/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-alert-dialog-explicit-confirmation",
-    "host": "vue",
-    "area": "components",
-    "subject": "AlertDialog",
-    "slug": "alert-dialog/explicit-confirmation",
-    "title": "Explicit confirmation",
-    "description": "Ask for confirmation before changing the preview request state.",
-    "focus": "Explicit confirmation",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "AlertDialog"
+    'id': 'vue-components-alert-dialog-explicit-confirmation',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'AlertDialog',
+    'slug': 'alert-dialog/explicit-confirmation',
+    'title': 'Explicit confirmation',
+    'description': 'Ask for confirmation before changing the preview request state.',
+    'focus': 'Explicit confirmation',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'AlertDialog'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/alert-dialog/explicit-confirmation/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/alert-dialog/explicit-confirmation/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/alert-dialog/explicit-confirmation/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/alert-dialog/explicit-confirmation/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-drawer-side-panel",
-    "host": "vue",
-    "area": "components",
-    "subject": "Drawer",
-    "slug": "drawer/side-panel",
-    "title": "A right-side drawer",
-    "description": "Present delivery details in a modal panel attached to the right edge.",
-    "focus": "A right-side drawer",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "Drawer"
+    'id': 'vue-components-drawer-side-panel',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Drawer',
+    'slug': 'drawer/side-panel',
+    'title': 'A right-side drawer',
+    'description': 'Present delivery details in a modal panel attached to the right edge.',
+    'focus': 'A right-side drawer',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'Drawer'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/drawer/side-panel/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/drawer/side-panel/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/drawer/side-panel/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/drawer/side-panel/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-toast-transient-feedback",
-    "host": "vue",
-    "area": "components",
-    "subject": "Toast",
-    "slug": "toast/transient-feedback",
-    "title": "Transient feedback",
-    "description": "Show bounded, dismissible feedback without interrupting the current task.",
-    "focus": "Transient feedback",
-    "kind": "behavior",
-    "fixture": "surface",
-    "tags": [
-      "Toast"
+    'id': 'vue-components-toast-transient-feedback',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Toast',
+    'slug': 'toast/transient-feedback',
+    'title': 'Transient feedback',
+    'description': 'Show bounded, dismissible feedback without interrupting the current task.',
+    'focus': 'Transient feedback',
+    'kind': 'behavior',
+    'fixture': 'surface',
+    'tags': [
+      'Toast'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/toast/transient-feedback/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/toast/transient-feedback/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/toast/transient-feedback/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/toast/transient-feedback/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-menu-button-action-menu",
-    "host": "vue",
-    "area": "components",
-    "subject": "MenuButton",
-    "slug": "menu-button/action-menu",
-    "title": "An action menu",
-    "description": "Open message actions from one trigger while retaining explicit unavailable items.",
-    "focus": "An action menu",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "MenuButton"
+    'id': 'vue-components-menu-button-action-menu',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'MenuButton',
+    'slug': 'menu-button/action-menu',
+    'title': 'An action menu',
+    'description': 'Open message actions from one trigger while retaining explicit unavailable items.',
+    'focus': 'An action menu',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'MenuButton'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/menu-button/action-menu/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/menu-button/action-menu/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/menu-button/action-menu/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/menu-button/action-menu/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-dialog-exit-transition",
-    "host": "vue",
-    "area": "components",
-    "subject": "Dialog",
-    "slug": "dialog/exit-transition",
-    "title": "Retained dialog reopening",
-    "description": "Close and reopen a modal during its CSS exit transition without replacing its state owner.",
-    "focus": "Retained dialog reopening",
-    "kind": "styling",
-    "fixture": "surface",
-    "tags": [
-      "Dialog"
+    'id': 'vue-components-dialog-exit-transition',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Dialog',
+    'slug': 'dialog/exit-transition',
+    'title': 'Retained dialog reopening',
+    'description': 'Close and reopen a modal during its CSS exit transition without replacing its state owner.',
+    'focus': 'Retained dialog reopening',
+    'kind': 'styling',
+    'fixture': 'surface',
+    'tags': [
+      'Dialog'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/dialog/exit-transition/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/dialog/exit-transition/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/dialog/exit-transition/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/dialog/exit-transition/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-toolbar-action-navigation",
-    "host": "vue",
-    "area": "components",
-    "subject": "Toolbar",
-    "slug": "toolbar/action-navigation",
-    "title": "Keyboard action navigation",
-    "description": "Coordinate keyboard focus among message actions without treating them as selected values.",
-    "focus": "Keyboard action navigation",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Toolbar"
+    'id': 'vue-components-toolbar-action-navigation',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Toolbar',
+    'slug': 'toolbar/action-navigation',
+    'title': 'Keyboard action navigation',
+    'description': 'Coordinate keyboard focus among message actions without treating them as selected values.',
+    'focus': 'Keyboard action navigation',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'Toolbar'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/toolbar/action-navigation/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/toolbar/action-navigation/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/toolbar/action-navigation/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/toolbar/action-navigation/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-pagination-page-selection",
-    "host": "vue",
-    "area": "components",
-    "subject": "Pagination",
-    "slug": "pagination/page-selection",
-    "title": "Application-owned pagination",
-    "description": "Navigate six delivery pages while the application owns both the page number and page size.",
-    "focus": "Application-owned pagination",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Pagination"
+    'id': 'vue-components-pagination-page-selection',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Pagination',
+    'slug': 'pagination/page-selection',
+    'title': 'Application-owned pagination',
+    'description': 'Navigate six delivery pages while the application owns both the page number and page size.',
+    'focus': 'Application-owned pagination',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'Pagination'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/pagination/page-selection/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/pagination/page-selection/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/pagination/page-selection/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/pagination/page-selection/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-checkbox-group-selected-values",
-    "host": "vue",
-    "area": "components",
-    "subject": "CheckboxGroup",
-    "slug": "checkbox-group/selected-values",
-    "title": "A selected-value collection",
-    "description": "Coordinate several independently checked notification channels in one application array.",
-    "focus": "A selected-value collection",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "CheckboxGroup"
+    'id': 'vue-components-checkbox-group-selected-values',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'CheckboxGroup',
+    'slug': 'checkbox-group/selected-values',
+    'title': 'A selected-value collection',
+    'description': 'Coordinate several independently checked notification channels in one application array.',
+    'focus': 'A selected-value collection',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'CheckboxGroup'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/checkbox-group/selected-values/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/checkbox-group/selected-values/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/checkbox-group/selected-values/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/checkbox-group/selected-values/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-multi-thumb-slider-interval-selection",
-    "host": "vue",
-    "area": "components",
-    "subject": "MultiThumbSlider",
-    "slug": "multi-thumb-slider/interval-selection",
-    "title": "An interval with two thumbs",
-    "description": "Choose a price interval with two separately named and focusable thumbs.",
-    "focus": "An interval with two thumbs",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "MultiThumbSlider"
+    'id': 'vue-components-multi-thumb-slider-interval-selection',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'MultiThumbSlider',
+    'slug': 'multi-thumb-slider/interval-selection',
+    'title': 'An interval with two thumbs',
+    'description': 'Choose a price interval with two separately named and focusable thumbs.',
+    'focus': 'An interval with two thumbs',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'MultiThumbSlider'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/multi-thumb-slider/interval-selection/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/multi-thumb-slider/interval-selection/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/multi-thumb-slider/interval-selection/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/multi-thumb-slider/interval-selection/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-carousel-presence-crossfade",
-    "host": "vue",
-    "area": "components",
-    "subject": "Carousel",
-    "slug": "carousel/presence-crossfade",
-    "title": "Crossfading with retained Presence",
-    "description": "Switch delivery services while the outgoing slide remains present for its exit transition.",
-    "focus": "Crossfading with retained Presence",
-    "kind": "styling",
-    "fixture": "control",
-    "tags": [
-      "Carousel"
+    'id': 'vue-components-carousel-presence-crossfade',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Carousel',
+    'slug': 'carousel/presence-crossfade',
+    'title': 'Crossfading with retained Presence',
+    'description': 'Switch delivery services while the outgoing slide remains present for its exit transition.',
+    'focus': 'Crossfading with retained Presence',
+    'kind': 'styling',
+    'fixture': 'control',
+    'tags': [
+      'Carousel'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/carousel/presence-crossfade/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/carousel/presence-crossfade/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/carousel/presence-crossfade/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/carousel/presence-crossfade/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-temporal-date-field-bounded-date",
-    "host": "vue",
-    "area": "temporal",
-    "subject": "DateField",
-    "slug": "date-field/bounded-date",
-    "title": "A bounded date field",
-    "description": "Edit a date restricted to October 2026 with a string draft and a structured committed value.",
-    "focus": "A bounded date field",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "DateField",
-      "structured value"
+    'id': 'vue-temporal-date-field-bounded-date',
+    'host': 'vue',
+    'area': 'temporal',
+    'subject': 'DateField',
+    'slug': 'date-field/bounded-date',
+    'title': 'A bounded date field',
+    'description': 'Edit a date restricted to October 2026 with a string draft and a structured committed value.',
+    'focus': 'A bounded date field',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'DateField',
+      'structured value'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/temporal/date-field/bounded-date/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/temporal/date-field/bounded-date/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/temporal/date-field/bounded-date/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/temporal/date-field/bounded-date/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-temporal-time-field-native-time",
-    "host": "vue",
-    "area": "temporal",
-    "subject": "TimeField",
-    "slug": "time-field/native-time",
-    "title": "A native time input",
-    "description": "Edit a time of day using the browser’s native input and inspect the structured application value.",
-    "focus": "A native time input",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "TimeField",
-      "structured value"
+    'id': 'vue-temporal-time-field-native-time',
+    'host': 'vue',
+    'area': 'temporal',
+    'subject': 'TimeField',
+    'slug': 'time-field/native-time',
+    'title': 'A native time input',
+    'description': 'Edit a time of day using the browser’s native input and inspect the structured application value.',
+    'focus': 'A native time input',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'TimeField',
+      'structured value'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/temporal/time-field/native-time/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/temporal/time-field/native-time/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/temporal/time-field/native-time/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/temporal/time-field/native-time/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-temporal-date-time-field-local-date-time",
-    "host": "vue",
-    "area": "temporal",
-    "subject": "DateTimeField",
-    "slug": "date-time-field/local-date-time",
-    "title": "A local appointment",
-    "description": "Combine a date and time without implying a time zone or an absolute instant.",
-    "focus": "A local appointment",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "DateTimeField",
-      "structured value"
+    'id': 'vue-temporal-date-time-field-local-date-time',
+    'host': 'vue',
+    'area': 'temporal',
+    'subject': 'DateTimeField',
+    'slug': 'date-time-field/local-date-time',
+    'title': 'A local appointment',
+    'description': 'Combine a date and time without implying a time zone or an absolute instant.',
+    'focus': 'A local appointment',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'DateTimeField',
+      'structured value'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/temporal/date-time-field/local-date-time/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/temporal/date-time-field/local-date-time/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/temporal/date-time-field/local-date-time/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/temporal/date-time-field/local-date-time/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-temporal-date-range-field-travel-dates",
-    "host": "vue",
-    "area": "temporal",
-    "subject": "DateRangeField",
-    "slug": "date-range-field/travel-dates",
-    "title": "Coordinated arrival and departure",
-    "description": "Edit two endpoints as a single ordered date range.",
-    "focus": "Coordinated arrival and departure",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "DateRangeField",
-      "structured value"
+    'id': 'vue-temporal-date-range-field-travel-dates',
+    'host': 'vue',
+    'area': 'temporal',
+    'subject': 'DateRangeField',
+    'slug': 'date-range-field/travel-dates',
+    'title': 'Coordinated arrival and departure',
+    'description': 'Edit two endpoints as a single ordered date range.',
+    'focus': 'Coordinated arrival and departure',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'DateRangeField',
+      'structured value'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/temporal/date-range-field/travel-dates/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/temporal/date-range-field/travel-dates/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/temporal/date-range-field/travel-dates/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/temporal/date-range-field/travel-dates/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-temporal-time-range-field-collection-window",
-    "host": "vue",
-    "area": "temporal",
-    "subject": "TimeRangeField",
-    "slug": "time-range-field/collection-window",
-    "title": "A collection time window",
-    "description": "Edit the beginning and end of a same-day collection window.",
-    "focus": "A collection time window",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "TimeRangeField",
-      "structured value"
+    'id': 'vue-temporal-time-range-field-collection-window',
+    'host': 'vue',
+    'area': 'temporal',
+    'subject': 'TimeRangeField',
+    'slug': 'time-range-field/collection-window',
+    'title': 'A collection time window',
+    'description': 'Edit the beginning and end of a same-day collection window.',
+    'focus': 'A collection time window',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'TimeRangeField',
+      'structured value'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/temporal/time-range-field/collection-window/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/temporal/time-range-field/collection-window/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/temporal/time-range-field/collection-window/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/temporal/time-range-field/collection-window/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-select-disabled-options",
-    "host": "vue",
-    "area": "components",
-    "subject": "Select",
-    "slug": "select/disabled-options",
-    "title": "Unavailable delivery methods",
-    "description": "Select one delivery method while an unavailable option remains visible but cannot be chosen.",
-    "focus": "Unavailable delivery methods",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Select"
+    'id': 'vue-components-select-disabled-options',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Select',
+    'slug': 'select/disabled-options',
+    'title': 'Unavailable delivery methods',
+    'description': 'Select one delivery method while an unavailable option remains visible but cannot be chosen.',
+    'focus': 'Unavailable delivery methods',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'Select'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/select/disabled-options/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/select/disabled-options/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/select/disabled-options/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/select/disabled-options/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-combobox-search-results",
-    "host": "vue",
-    "area": "components",
-    "subject": "Combobox",
-    "slug": "combobox/search-results",
-    "title": "Searchable members",
-    "description": "Search a small member collection while keeping the query separate from the selected member ID.",
-    "focus": "Searchable members",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Combobox"
+    'id': 'vue-components-combobox-search-results',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Combobox',
+    'slug': 'combobox/search-results',
+    'title': 'Searchable members',
+    'description': 'Search a small member collection while keeping the query separate from the selected member ID.',
+    'focus': 'Searchable members',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'Combobox'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/combobox/search-results/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/combobox/search-results/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/combobox/search-results/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/combobox/search-results/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-listbox-multiple-selection",
-    "host": "vue",
-    "area": "components",
-    "subject": "Listbox",
-    "slug": "listbox/multiple-selection",
-    "title": "Multiple destinations",
-    "description": "Choose several notification destinations from a persistently visible list.",
-    "focus": "Multiple destinations",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Listbox"
+    'id': 'vue-components-listbox-multiple-selection',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Listbox',
+    'slug': 'listbox/multiple-selection',
+    'title': 'Multiple destinations',
+    'description': 'Choose several notification destinations from a persistently visible list.',
+    'focus': 'Multiple destinations',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'Listbox'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/listbox/multiple-selection/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/listbox/multiple-selection/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/listbox/multiple-selection/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/listbox/multiple-selection/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-tags-input-edit-tags",
-    "host": "vue",
-    "area": "components",
-    "subject": "TagsInput",
-    "slug": "tags-input/edit-tags",
-    "title": "Adding and removing tags",
-    "description": "Edit a collection of delivery tags with a native text input and explicit removal controls.",
-    "focus": "Adding and removing tags",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "TagsInput"
+    'id': 'vue-components-tags-input-edit-tags',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'TagsInput',
+    'slug': 'tags-input/edit-tags',
+    'title': 'Adding and removing tags',
+    'description': 'Edit a collection of delivery tags with a native text input and explicit removal controls.',
+    'focus': 'Adding and removing tags',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'TagsInput'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/tags-input/edit-tags/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/tags-input/edit-tags/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/tags-input/edit-tags/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/tags-input/edit-tags/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-pin-input-verification-code",
-    "host": "vue",
-    "area": "components",
-    "subject": "PinInput",
-    "slug": "pin-input/verification-code",
-    "title": "A verification code",
-    "description": "Collect a four-character verification code in coordinated input segments.",
-    "focus": "A verification code",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "PinInput"
+    'id': 'vue-components-pin-input-verification-code',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'PinInput',
+    'slug': 'pin-input/verification-code',
+    'title': 'A verification code',
+    'description': 'Collect a four-character verification code in coordinated input segments.',
+    'focus': 'A verification code',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'PinInput'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/pin-input/verification-code/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/pin-input/verification-code/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/pin-input/verification-code/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/pin-input/verification-code/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-editable-commit-cancel",
-    "host": "vue",
-    "area": "components",
-    "subject": "Editable",
-    "slug": "editable/commit-cancel",
-    "title": "Saving or cancelling a draft",
-    "description": "Edit a delivery name while keeping the saved value separate from its active draft.",
-    "focus": "Saving or cancelling a draft",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Editable"
+    'id': 'vue-components-editable-commit-cancel',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Editable',
+    'slug': 'editable/commit-cancel',
+    'title': 'Saving or cancelling a draft',
+    'description': 'Edit a delivery name while keeping the saved value separate from its active draft.',
+    'focus': 'Saving or cancelling a draft',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'Editable'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/editable/commit-cancel/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/editable/commit-cancel/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/editable/commit-cancel/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/editable/commit-cancel/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-number-field-decimal-value",
-    "host": "vue",
-    "area": "components",
-    "subject": "NumberField",
-    "slug": "number-field/decimal-value",
-    "title": "Exact decimal input",
-    "description": "Enter a parcel weight while keeping its committed decimal value as a string.",
-    "focus": "Exact decimal input",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "NumberField",
-      "v-model"
+    'id': 'vue-components-number-field-decimal-value',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'NumberField',
+    'slug': 'number-field/decimal-value',
+    'title': 'Exact decimal input',
+    'description': 'Enter a parcel weight while keeping its committed decimal value as a string.',
+    'focus': 'Exact decimal input',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'NumberField',
+      'v-model'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/number-field/decimal-value/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/number-field/decimal-value/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/number-field/decimal-value/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/number-field/decimal-value/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-spin-button-bounded-quantity",
-    "host": "vue",
-    "area": "components",
-    "subject": "SpinButton",
-    "slug": "spin-button/bounded-quantity",
-    "title": "A bounded quantity",
-    "description": "Edit a parcel quantity directly or advance through an exact range with increment and decrement controls.",
-    "focus": "A bounded quantity",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "SpinButton",
-      "v-model"
+    'id': 'vue-components-spin-button-bounded-quantity',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'SpinButton',
+    'slug': 'spin-button/bounded-quantity',
+    'title': 'A bounded quantity',
+    'description': 'Edit a parcel quantity directly or advance through an exact range with increment and decrement controls.',
+    'focus': 'A bounded quantity',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'SpinButton',
+      'v-model'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/spin-button/bounded-quantity/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/spin-button/bounded-quantity/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/spin-button/bounded-quantity/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/spin-button/bounded-quantity/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-slider-stepped-value",
-    "host": "vue",
-    "area": "components",
-    "subject": "Slider",
-    "slug": "slider/stepped-value",
-    "title": "A stepped slider",
-    "description": "Choose notification volume from an exact range with pointer and keyboard input.",
-    "focus": "A stepped slider",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Slider",
-      "v-model"
+    'id': 'vue-components-slider-stepped-value',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Slider',
+    'slug': 'slider/stepped-value',
+    'title': 'A stepped slider',
+    'description': 'Choose notification volume from an exact range with pointer and keyboard input.',
+    'focus': 'A stepped slider',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'Slider',
+      'v-model'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/slider/stepped-value/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/slider/stepped-value/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/slider/stepped-value/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/slider/stepped-value/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-progress-determinate-value",
-    "host": "vue",
-    "area": "components",
-    "subject": "Progress",
-    "slug": "progress/determinate-value",
-    "title": "Determinate upload progress",
-    "description": "Report completed work against a maximum without making the indicator itself editable.",
-    "focus": "Determinate upload progress",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Progress",
-      "v-model"
+    'id': 'vue-components-progress-determinate-value',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Progress',
+    'slug': 'progress/determinate-value',
+    'title': 'Determinate upload progress',
+    'description': 'Report completed work against a maximum without making the indicator itself editable.',
+    'focus': 'Determinate upload progress',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'Progress',
+      'v-model'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/progress/determinate-value/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/progress/determinate-value/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/progress/determinate-value/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/progress/determinate-value/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-meter-threshold-zones",
-    "host": "vue",
-    "area": "components",
-    "subject": "Meter",
-    "slug": "meter/threshold-zones",
-    "title": "Storage threshold zones",
-    "description": "Describe a measured value within a range and show whether its configured thresholds are preferable.",
-    "focus": "Storage threshold zones",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Meter",
-      "v-model"
+    'id': 'vue-components-meter-threshold-zones',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Meter',
+    'slug': 'meter/threshold-zones',
+    'title': 'Storage threshold zones',
+    'description': 'Describe a measured value within a range and show whether its configured thresholds are preferable.',
+    'focus': 'Storage threshold zones',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'Meter',
+      'v-model'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/meter/threshold-zones/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/meter/threshold-zones/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/meter/threshold-zones/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/meter/threshold-zones/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
-    "id": "vue-components-timer-countdown-controls",
-    "host": "vue",
-    "area": "components",
-    "subject": "Timer",
-    "slug": "timer/countdown-controls",
-    "title": "A controlled countdown",
-    "description": "Start, pause, resume and reset a ten-second countdown without starting it on page load.",
-    "focus": "A controlled countdown",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Timer",
-      "v-model"
+    'id': 'vue-components-timer-countdown-controls',
+    'host': 'vue',
+    'area': 'components',
+    'subject': 'Timer',
+    'slug': 'timer/countdown-controls',
+    'title': 'A controlled countdown',
+    'description': 'Start, pause, resume and reset a ten-second countdown without starting it on page load.',
+    'focus': 'A controlled countdown',
+    'kind': 'behavior',
+    'fixture': 'control',
+    'tags': [
+      'Timer',
+      'v-model'
     ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/timer/countdown-controls/Preview.vue",
-    "code": [
+    'sourceOwner': 'vue',
+    'previewPath': './vue/components/timer/countdown-controls/Preview.vue',
+    'code': [
       {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/timer/countdown-controls/Preview.vue"
+        'label': 'Vue',
+        'language': 'vue',
+        'path': './vue/components/timer/countdown-controls/Preview.vue'
       }
     ],
-    "related": []
+    'related': []
   },
   {
     id: 'vue-temporal-calendar-selection', host: 'vue', area: 'temporal', subject: 'Calendar',
     slug: 'calendar-selection', title: 'Selecting a calendar date',
     description: 'Choose a calendar day, move to the previous or next month, and inspect the application value. A fixed reference date keeps this example deterministic.', focus: 'Calendar selection with a reference date',
-    kind: 'behavior', fixture: 'surface', tags: ["v-model","referenceDate","keyboard"], sourceOwner: 'vue',
+    kind: 'behavior', fixture: 'surface', tags: ['v-model','referenceDate','keyboard'], sourceOwner: 'vue',
     previewPath: './vue/temporal/calendar-selection/Preview.vue',
     code: [{ label: 'Vue', language: 'vue', path: './vue/temporal/calendar-selection/Preview.vue' }], related: [],
   },
@@ -2157,7 +2157,7 @@ export const examples: readonly ExampleDefinition[] = [
     id: 'vue-virtual-fixed-list', host: 'vue', area: 'virtual', subject: 'VirtualList',
     slug: 'fixed-list', title: 'Fixed-height virtual list',
     description: 'Scroll through 500 deliveries while only nearby placements are mounted. Each row has an exact 44px extent and the root owns scrolling.', focus: 'Fixed sizing and bounded mounted rows',
-    kind: 'behavior', fixture: 'viewport', tags: ["sizePolicy","getID","overscan"], sourceOwner: 'vue',
+    kind: 'behavior', fixture: 'viewport', tags: ['sizePolicy','getID','overscan'], sourceOwner: 'vue',
     previewPath: './vue/virtual/fixed-list/Preview.vue',
     code: [{ label: 'Vue', language: 'vue', path: './vue/virtual/fixed-list/Preview.vue' }], related: [],
   },
@@ -2173,7 +2173,7 @@ export const examples: readonly ExampleDefinition[] = [
     id: 'vue-tabular-local-source', host: 'vue', area: 'tabular', subject: 'DataTable',
     slug: 'local-source', title: 'A native table from a source',
     description: 'Render project members from a local resolver with native table semantics. The source runs after mounting; loading and retry presentation belong to the application.', focus: 'Typed source response and native table composition',
-    kind: 'behavior', fixture: 'table', tags: ["source","Provider","native table"], sourceOwner: 'vue',
+    kind: 'behavior', fixture: 'table', tags: ['source','Provider','native table'], sourceOwner: 'vue',
     previewPath: './vue/tabular/local-source/Preview.vue',
     code: [{ label: 'Vue', language: 'vue', path: './vue/tabular/local-source/Preview.vue' }, { label: 'TypeScript · source resolver', language: 'ts', path: './vue/tabular/local-source/example.ts' }], related: [],
   },
@@ -2197,7 +2197,7 @@ export const examples: readonly ExampleDefinition[] = [
     id: 'vue-chart-line-series', host: 'vue', area: 'chart', subject: 'Chart',
     slug: 'line-series', title: 'A labeled line series',
     description: 'Map delivery records to two numeric axes and a line layer. Drawing begins after mounting; keyboard navigation uses application-provided record labels.', focus: 'Declarative axes, stable IDs and accessible records',
-    kind: 'behavior', fixture: 'chart', tags: ["ChartLine","keyboard","stable IDs"], sourceOwner: 'vue',
+    kind: 'behavior', fixture: 'chart', tags: ['ChartLine','keyboard','stable IDs'], sourceOwner: 'vue',
     previewPath: './vue/chart/line-series/Preview.vue',
     code: [{ label: 'Vue', language: 'vue', path: './vue/chart/line-series/Preview.vue' }], related: [],
   },
@@ -2471,78 +2471,78 @@ export const examples: readonly ExampleDefinition[] = [
     code: [{ label: 'TypeScript', language: 'ts', path: './dom/components/checkbox/native-connection/example.ts' }],
     related: [],
   },
-] as const;
+] as const
 
 export function examplePath(example: ExampleDefinition): string {
-  return `/${example.host}/${example.area}/${example.slug}`;
+  return `/${example.host}/${example.area}/${example.slug}`
 }
 
 export function areaPath(host: ExampleHost, area: ExampleArea): string {
-  return `/${host}/${area}`;
+  return `/${host}/${area}`
 }
 
 export function examplesFor(host: ExampleHost, area: ExampleArea): readonly ExampleDefinition[] {
-  return examples.filter((example) => example.host === host && example.area === area);
+  return examples.filter((example) => example.host === host && example.area === area)
 }
 
 export function findExample(id: string): ExampleDefinition | undefined {
-  return examples.find((example) => example.id === id);
+  return examples.find((example) => example.id === id)
 }
 
 export interface ExampleCatalogIssue {
-  readonly code: 'duplicate-id' | 'duplicate-path' | 'empty-focus' | 'host-source-mismatch' | 'unknown-related' | 'cross-host-related';
-  readonly exampleId: string;
-  readonly message: string;
+  readonly code: 'duplicate-id' | 'duplicate-path' | 'empty-focus' | 'host-source-mismatch' | 'unknown-related' | 'cross-host-related'
+  readonly exampleId: string
+  readonly message: string
 }
 
 export function validateExampleCatalog(catalog: readonly ExampleDefinition[]): readonly ExampleCatalogIssue[] {
-  const issues: ExampleCatalogIssue[] = [];
-  const ids = new Set<string>();
-  const paths = new Set<string>();
-  const byId = new Map(catalog.map((example) => [example.id, example]));
+  const issues: ExampleCatalogIssue[] = []
+  const ids = new Set<string>()
+  const paths = new Set<string>()
+  const byId = new Map(catalog.map((example) => [example.id, example]))
 
   for (const example of catalog) {
     if (ids.has(example.id)) {
-      issues.push({ code: 'duplicate-id', exampleId: example.id, message: `Duplicate example id: ${example.id}` });
+      issues.push({ code: 'duplicate-id', exampleId: example.id, message: `Duplicate example id: ${example.id}` })
     }
-    ids.add(example.id);
+    ids.add(example.id)
 
-    const path = examplePath(example);
+    const path = examplePath(example)
     if (paths.has(path)) {
-      issues.push({ code: 'duplicate-path', exampleId: example.id, message: `Duplicate example path: ${path}` });
+      issues.push({ code: 'duplicate-path', exampleId: example.id, message: `Duplicate example path: ${path}` })
     }
-    paths.add(path);
+    paths.add(path)
 
     if (example.focus.trim().length === 0) {
-      issues.push({ code: 'empty-focus', exampleId: example.id, message: `Example ${example.id} must have one primary focus.` });
+      issues.push({ code: 'empty-focus', exampleId: example.id, message: `Example ${example.id} must have one primary focus.` })
     }
-    const sourcePrefix = `./${example.host}/`;
+    const sourcePrefix = `./${example.host}/`
     if (
       example.sourceOwner !== example.host
       || !example.previewPath.startsWith(sourcePrefix)
       || example.code.some((section) => !section.path.startsWith(sourcePrefix))
     ) {
-      issues.push({ code: 'host-source-mismatch', exampleId: example.id, message: `Example ${example.id} source must stay inside the ${example.host} tree.` });
+      issues.push({ code: 'host-source-mismatch', exampleId: example.id, message: `Example ${example.id} source must stay inside the ${example.host} tree.` })
     }
   }
 
   for (const example of catalog) {
     for (const relatedId of example.related) {
-      const related = byId.get(relatedId);
+      const related = byId.get(relatedId)
       if (related === undefined) {
-        issues.push({ code: 'unknown-related', exampleId: example.id, message: `Unknown related example: ${relatedId}` });
+        issues.push({ code: 'unknown-related', exampleId: example.id, message: `Unknown related example: ${relatedId}` })
       } else if (related.host !== example.host) {
-        issues.push({ code: 'cross-host-related', exampleId: example.id, message: `Related examples cannot cross from ${example.host} to ${related.host}.` });
+        issues.push({ code: 'cross-host-related', exampleId: example.id, message: `Related examples cannot cross from ${example.host} to ${related.host}.` })
       }
     }
   }
 
-  return issues;
+  return issues
 }
 
 export function assertValidExampleCatalog(catalog: readonly ExampleDefinition[] = examples): void {
-  const issues = validateExampleCatalog(catalog);
-  if (issues.length > 0) throw new TypeError(issues.map((issue) => issue.message).join('\n'));
+  const issues = validateExampleCatalog(catalog)
+  if (issues.length > 0) throw new TypeError(issues.map((issue) => issue.message).join('\n'))
 }
 
-assertValidExampleCatalog();
+assertValidExampleCatalog()

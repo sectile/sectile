@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   PopoverClose,
   PopoverContent,
@@ -8,9 +8,9 @@ import {
   PopoverRoot,
   PopoverTitle,
   PopoverTrigger,
-} from '@sectile/vue/popover';
+} from '@sectile/vue/popover'
 
-const open = ref(false);
+const open = ref(false)
 </script>
 
 <template>

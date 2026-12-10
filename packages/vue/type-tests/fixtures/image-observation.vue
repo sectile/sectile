@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue';
-import { useImage } from '@sectile/vue/image';
+import { useTemplateRef } from 'vue'
+import { useImage } from '@sectile/vue/image'
 
-const props = defineProps<{ src?: string }>();
-const element = useTemplateRef<HTMLImageElement>('portrait');
-const { snapshot, error } = useImage({ element, source: () => props });
+const props = defineProps<{ src?: string }>()
+const element = useTemplateRef<HTMLImageElement>('portrait')
+const { snapshot, error } = useImage({ element, source: () => props })
 </script>
 
 <template>

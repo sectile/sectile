@@ -1,4 +1,4 @@
-import type { ErrorClass } from '@sectile/core';
+import type { ErrorClass } from '@sectile/core'
 
 export type FormErrorCode =
   | 'form-field-id-duplicate'
@@ -50,30 +50,30 @@ export type FormErrorCode =
   | 'form-validation-trigger-invalid'
   | 'form-value-entry-invalid'
   | 'form-state-input-invalid'
-  | 'form-value-path-collision';
+  | 'form-value-path-collision'
 
 export interface FormError<Code extends string = FormErrorCode> {
-  readonly class: ErrorClass;
-  readonly code: Code;
-  readonly message: string;
-  readonly details?: Readonly<Record<string, unknown>>;
+  readonly class: ErrorClass
+  readonly code: Code
+  readonly message: string
+  readonly details?: Readonly<Record<string, unknown>>
 }
 
 export type FormResult<T, Code extends string = FormErrorCode> =
   | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly error: FormError<Code> };
+  | { readonly ok: false; readonly error: FormError<Code> }
 
 export class FormResultError<Code extends string = FormErrorCode>
   extends Error implements FormError<Code> {
-  public readonly class: ErrorClass;
-  public readonly code: Code;
-  public readonly details?: Readonly<Record<string, unknown>>;
+  public readonly class: ErrorClass
+  public readonly code: Code
+  public readonly details?: Readonly<Record<string, unknown>>
 
   public constructor(error: FormError<Code>) {
-    super(error.message, { cause: error });
-    this.name = 'FormResultError';
-    this.class = error.class;
-    this.code = error.code;
-    if (error.details !== undefined) this.details = error.details;
+    super(error.message, { cause: error })
+    this.name = 'FormResultError'
+    this.class = error.class
+    this.code = error.code
+    if (error.details !== undefined) this.details = error.details
   }
 }

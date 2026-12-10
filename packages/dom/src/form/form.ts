@@ -14,11 +14,11 @@ import {
   type FormSubmissionFailure,
   type FormValidationIntent,
   type FormValidationTrigger,
-} from '@sectile/form/state';
-import { tryCreateFormValues, type FormValues } from '@sectile/form/values';
-import type { FormSchema, StandardSchemaV1 } from '@sectile/form/schema';
-import { FormResultError, type FormResult } from '@sectile/form/error';
-import type { StableID } from '@sectile/core';
+} from '@sectile/form/state'
+import { tryCreateFormValues, type FormValues } from '@sectile/form/values'
+import type { FormSchema, StandardSchemaV1 } from '@sectile/form/schema'
+import { FormResultError, type FormResult } from '@sectile/form/error'
+import type { StableID } from '@sectile/core'
 import type {
   FormAnnounceSummaryHandler,
   FormConnection,
@@ -41,8 +41,8 @@ import type {
   FormValidateContext,
   FormValidateHandler,
   FormValidationResult,
-} from './form.contracts.js';
-export * from './form.contracts.js';
+} from './form.contracts.js'
+export * from './form.contracts.js'
 import {
   formParticipantValuesEqual,
   orderedParticipants,
@@ -50,7 +50,7 @@ import {
   readFormParticipantValue,
   readParticipantName,
   reorderParticipants,
-} from './participants.js';
+} from './participants.js'
 import {
   collectNativeIssues,
   mapValidationIssues,
@@ -59,7 +59,7 @@ import {
   standardSchemaPath,
   summaryMessage,
   validationException,
-} from './validation.js';
+} from './validation.js'
 import {
   createNativeFormData,
   defaultSubmissionFailure,
@@ -68,8 +68,8 @@ import {
   isPromiseLike,
   nativeSubmitterForm,
   normalizeSubmissionIssues,
-} from './submission.js';
-import { createResetDispatchTask } from './reset-dispatch.js';
+} from './submission.js'
+import { createResetDispatchTask } from './reset-dispatch.js'
 
 // The summary is a permanent alert region so assistive technology registers it
 // before issue text arrives (WCAG technique ARIA19). The alert role already
@@ -77,15 +77,15 @@ import { createResetDispatchTask } from './reset-dispatch.js';
 // double-speaks in VoiceOver on iOS.
 const summaryAttributes = [
   ['data-scope', 'form'], ['data-part', 'summary'], ['role', 'alert'], ['tabindex', '-1'],
-] as const;
+] as const
 
 interface SelectorSubscription<Input> {
-  readonly select: (input: Input) => unknown;
-  readonly listener: (selected: unknown, previous: unknown) => void;
-  readonly equals: (previous: unknown, next: unknown) => boolean;
-  selected: unknown;
-  active: boolean;
-  readonly createdRevision: number;
+  readonly select: (input: Input) => unknown
+  readonly listener: (selected: unknown, previous: unknown) => void
+  readonly equals: (previous: unknown, next: unknown) => boolean
+  selected: unknown
+  active: boolean
+  readonly createdRevision: number
 }
 
 export function createForm<
@@ -95,9 +95,9 @@ export function createForm<
 >(
   options: FormOptions<ID, Input, Output>,
 ): FormConnection<ID, Input, Output> {
-  const result = tryCreateForm(options);
-  if (!result.ok) throw new FormResultError(result.error);
-  return result.value;
+  const result = tryCreateForm(options)
+  if (!result.ok) throw new FormResultError(result.error)
+  return result.value
 }
 
 export function tryCreateForm<
@@ -107,20 +107,20 @@ export function tryCreateForm<
 >(
   options: FormOptions<ID, Input, Output>,
 ): FormResult<FormConnection<ID, Input, Output>> {
-  const participants = new Map<ID, FormParticipant<ID>>();
-  const participantBaselines = new Map<ID, unknown>();
-  const participantValues = new Map<ID, unknown>();
-  let preparingParticipants = false;
+  const participants = new Map<ID, FormParticipant<ID>>()
+  const participantBaselines = new Map<ID, unknown>()
+  const participantValues = new Map<ID, unknown>()
+  let preparingParticipants = false
   for (const participant of options.participants ?? []) {
-    const replacing = participants.has(participant.id);
-    const currentValue = readFormParticipantValue(participant);
-    participants.set(participant.id, participant);
-    participantValues.set(participant.id, currentValue);
-    if (!replacing) participantBaselines.set(participant.id, currentValue);
-    participant.element.dataset['scope'] = 'form';
-    participant.element.dataset['part'] = 'field';
+    const replacing = participants.has(participant.id)
+    const currentValue = readFormParticipantValue(participant)
+    participants.set(participant.id, participant)
+    participantValues.set(participant.id, currentValue)
+    if (!replacing) participantBaselines.set(participant.id, currentValue)
+    participant.element.dataset['scope'] = 'form'
+    participant.element.dataset['part'] = 'field'
   }
-  const initialParticipants = orderedParticipants(participants);
+  const initialParticipants = orderedParticipants(participants)
   const initialFields: FormFieldInput<ID>[] = initialParticipants.map((participant) => ({
     id: participant.id,
     name: readParticipantName(participant),
@@ -129,120 +129,120 @@ export function tryCreateForm<
       participantValues.get(participant.id),
       participantBaselines.get(participant.id),
     ),
-  }));
+  }))
   const initial = tryCreateFormState<ID>({
     fields: initialFields,
     issues: options.issues ?? [],
-  });
-  if (!initial.ok) return initial;
+  })
+  if (!initial.ok) return initial
 
-  const participantObservers = new Map<ID, () => void>();
-  const participantTargetOwners = new WeakMap<Node, FormParticipant<ID>>();
-  const handledParticipantEvents = new WeakSet<Event>();
-  const pendingReinitializations = new Map<number, FormReinitializeOptions>();
-  const formSubscribers = new Set<SelectorSubscription<FormState<ID>>>();
-  const fieldSubscribers = new Map<ID, Set<SelectorSubscription<FormFieldState<ID> | null>>>();
+  const participantObservers = new Map<ID, () => void>()
+  const participantTargetOwners = new WeakMap<Node, FormParticipant<ID>>()
+  const handledParticipantEvents = new WeakSet<Event>()
+  const pendingReinitializations = new Map<number, FormReinitializeOptions>()
+  const formSubscribers = new Set<SelectorSubscription<FormState<ID>>>()
+  const fieldSubscribers = new Map<ID, Set<SelectorSubscription<FormFieldState<ID> | null>>>()
   const pendingNotifications: Array<{
-    readonly event: FormEvent<ID>;
-    readonly previous: FormState<ID>;
-    readonly next: FormState<ID>;
-    readonly revision: number;
-  }> = [];
-  let state = initial.value;
-  let revision = 0;
-  let active = true;
-  let observing = true;
-  let suspending = false;
-  let observationGeneration = 0;
-  let resetGeneration = 0;
-  let applyingReset = false;
-  const pendingResets = new Set<Event>();
-  let recoveringFocus = false;
-  let invalidBatchPending = false;
-  let invalidBatchGeneration = 0;
-  let validationSequence = 0;
-  let validationController: AbortController | null = null;
-  let nativeResume: { readonly token: number; readonly submitter: HTMLElement | null; readonly generation: number } | null = null;
-  let nativeResumeToken = 0;
-  let summary: HTMLElement | undefined = options.summary;
-  let renderSummaryContent = options.renderSummaryContent ?? true;
-  let manageSummaryVisibility = options.manageSummaryVisibility ?? true;
-  let schemaOption: FormSchema<Input, Output> | undefined = options.schema;
-  let validateOption: FormValidateHandler<ID, Input> | undefined = options.validate;
-  let validateOn = new Set<FormInteractionValidationTrigger>(options.validateOn ?? []);
-  let revalidateOn = new Set<FormInteractionValidationTrigger>(options.revalidateOn ?? ['input']);
-  let submitHandler: FormSubmitHandler<ID, Output> | undefined = options.onSubmit;
-  let submitErrorMapper: FormSubmitErrorMapper<ID> | undefined = options.mapSubmitError;
-  let resetHandler: FormResetHandler | undefined = options.onReset;
-  let announceSummaryHandler: FormAnnounceSummaryHandler<ID> | undefined = options.onAnnounceSummary;
-  let stateChangeHandler: FormStateChangeHandler<ID> | undefined = options.onStateChange;
-  let updateHandler: FormUpdateHandler | undefined = options.onUpdate;
-  let subscriptionErrorHandler: ((error: unknown) => void) | undefined = options.onSubscriptionError;
-  let dispatchingNotifications = false;
+    readonly event: FormEvent<ID>
+    readonly previous: FormState<ID>
+    readonly next: FormState<ID>
+    readonly revision: number
+  }> = []
+  let state = initial.value
+  let revision = 0
+  let active = true
+  let observing = true
+  let suspending = false
+  let observationGeneration = 0
+  let resetGeneration = 0
+  let applyingReset = false
+  const pendingResets = new Set<Event>()
+  let recoveringFocus = false
+  let invalidBatchPending = false
+  let invalidBatchGeneration = 0
+  let validationSequence = 0
+  let validationController: AbortController | null = null
+  let nativeResume: { readonly token: number; readonly submitter: HTMLElement | null; readonly generation: number } | null = null
+  let nativeResumeToken = 0
+  let summary: HTMLElement | undefined = options.summary
+  let renderSummaryContent = options.renderSummaryContent ?? true
+  let manageSummaryVisibility = options.manageSummaryVisibility ?? true
+  let schemaOption: FormSchema<Input, Output> | undefined = options.schema
+  let validateOption: FormValidateHandler<ID, Input> | undefined = options.validate
+  let validateOn = new Set<FormInteractionValidationTrigger>(options.validateOn ?? [])
+  let revalidateOn = new Set<FormInteractionValidationTrigger>(options.revalidateOn ?? ['input'])
+  let submitHandler: FormSubmitHandler<ID, Output> | undefined = options.onSubmit
+  let submitErrorMapper: FormSubmitErrorMapper<ID> | undefined = options.mapSubmitError
+  let resetHandler: FormResetHandler | undefined = options.onReset
+  let announceSummaryHandler: FormAnnounceSummaryHandler<ID> | undefined = options.onAnnounceSummary
+  let stateChangeHandler: FormStateChangeHandler<ID> | undefined = options.onStateChange
+  let updateHandler: FormUpdateHandler | undefined = options.onUpdate
+  let subscriptionErrorHandler: ((error: unknown) => void) | undefined = options.onSubscriptionError
+  let dispatchingNotifications = false
   let summaryOwner: {
-    readonly element: HTMLElement;
-    readonly attributes: readonly (string | null)[];
-    readonly content: readonly ChildNode[];
-    renderedNode: ChildNode | null | undefined;
-    renderedText: string | null;
-    hidden: string | null | undefined;
-  } | null = null;
+    readonly element: HTMLElement
+    readonly attributes: readonly (string | null)[]
+    readonly content: readonly ChildNode[]
+    renderedNode: ChildNode | null | undefined
+    renderedText: string | null
+    hidden: string | null | undefined
+  } | null = null
 
   const detachPendingValidationForTopologyChange = (): AbortController | null => {
-    const retired = validationController;
-    validationController = null;
-    validationSequence += 1;
-    return retired;
-  };
+    const retired = validationController
+    validationController = null
+    validationSequence += 1
+    return retired
+  }
 
-  options.form.dataset['scope'] = 'form';
-  options.form.dataset['part'] = 'root';
+  options.form.dataset['scope'] = 'form'
+  options.form.dataset['part'] = 'root'
   const restoreSummaryAttribute = (element: HTMLElement, name: string, value: string | null): void => {
-    if (value === null) element.removeAttribute(name);
-    else element.setAttribute(name, value);
-  };
+    if (value === null) element.removeAttribute(name)
+    else element.setAttribute(name, value)
+  }
   const releaseSummary = (): void => {
-    const owner = summaryOwner;
-    summaryOwner = null;
-    summary = undefined;
-    if (owner === null) return;
-    const { element } = owner;
+    const owner = summaryOwner
+    summaryOwner = null
+    summary = undefined
+    if (owner === null) return
+    const { element } = owner
     for (let index = 0; index < summaryAttributes.length; index += 1) {
-      const [name, installed] = summaryAttributes[index]!;
+      const [name, installed] = summaryAttributes[index]!
       if (element.getAttribute(name) === installed) {
-        restoreSummaryAttribute(element, name, owner.attributes[index] ?? null);
+        restoreSummaryAttribute(element, name, owner.attributes[index] ?? null)
       }
     }
     if (owner.hidden !== undefined && element.getAttribute('hidden') === owner.hidden) {
-      restoreSummaryAttribute(element, 'hidden', owner.attributes[summaryAttributes.length] ?? null);
+      restoreSummaryAttribute(element, 'hidden', owner.attributes[summaryAttributes.length] ?? null)
     }
     if (owner.renderedNode !== undefined
       && element.textContent === owner.renderedText
       && element.childNodes.length === (owner.renderedNode === null ? 0 : 1)
       && element.firstChild === owner.renderedNode) {
-      element.replaceChildren(...owner.content);
+      element.replaceChildren(...owner.content)
     }
-  };
+  }
   const syncSummary = (
     issues: FormState<ID>['allIssues'] = state.allIssues,
     failure: FormSubmissionFailure | null = state.submission.failure,
   ): void => {
-    const owner = summaryOwner;
-    if (owner === null) return;
+    const owner = summaryOwner
+    if (owner === null) return
     if (renderSummaryContent) {
-      const text = summaryMessage(issues, failure);
-      owner.element.textContent = text;
-      owner.renderedText = text;
-      owner.renderedNode = owner.element.firstChild;
+      const text = summaryMessage(issues, failure)
+      owner.element.textContent = text
+      owner.renderedText = text
+      owner.renderedNode = owner.element.firstChild
     }
     if (manageSummaryVisibility) {
-      owner.element.hidden = issues.length === 0 && failure === null;
-      owner.hidden = owner.element.getAttribute('hidden');
+      owner.element.hidden = issues.length === 0 && failure === null
+      owner.hidden = owner.element.getAttribute('hidden')
     }
-  };
+  }
   const configureSummary = (element: HTMLElement | undefined): void => {
-    summary = element;
-    if (element === undefined) return;
+    summary = element
+    if (element === undefined) return
     summaryOwner = {
       element,
       attributes: [...summaryAttributes.map(([name]) => element.getAttribute(name)), element.getAttribute('hidden')],
@@ -250,93 +250,93 @@ export function tryCreateForm<
       renderedNode: undefined,
       renderedText: null,
       hidden: undefined,
-    };
-    for (const [name, value] of summaryAttributes) element.setAttribute(name, value);
-    syncSummary();
-  };
-  configureSummary(summary);
+    }
+    for (const [name, value] of summaryAttributes) element.setAttribute(name, value)
+    syncSummary()
+  }
+  configureSummary(summary)
 
   const sameTriggers = (
     left: ReadonlySet<FormInteractionValidationTrigger>,
     right: readonly FormInteractionValidationTrigger[],
-  ): boolean => left.size === right.length && right.every((trigger) => left.has(trigger));
+  ): boolean => left.size === right.length && right.every((trigger) => left.has(trigger))
   const reconfigure = (next: FormReconfigureOptions<ID, Input, Output>): void => {
-    if (!active) return;
-    const nextValidateOn = next.validateOn ?? [];
-    const nextRevalidateOn = next.revalidateOn ?? ['input'];
+    if (!active) return
+    const nextValidateOn = next.validateOn ?? []
+    const nextRevalidateOn = next.revalidateOn ?? ['input']
     const validationChanged = schemaOption !== next.schema
       || validateOption !== next.validate
       || !sameTriggers(validateOn, nextValidateOn)
-      || !sameTriggers(revalidateOn, nextRevalidateOn);
-    releaseSummary();
-    renderSummaryContent = next.renderSummaryContent ?? true;
-    manageSummaryVisibility = next.manageSummaryVisibility ?? true;
-    configureSummary(next.summary);
-    schemaOption = next.schema;
-    validateOption = next.validate;
-    validateOn = new Set<FormInteractionValidationTrigger>(nextValidateOn);
-    revalidateOn = new Set<FormInteractionValidationTrigger>(nextRevalidateOn);
-    submitHandler = next.onSubmit;
-    submitErrorMapper = next.mapSubmitError;
-    resetHandler = next.onReset;
-    announceSummaryHandler = next.onAnnounceSummary;
-    stateChangeHandler = next.onStateChange;
-    updateHandler = next.onUpdate;
-    subscriptionErrorHandler = next.onSubscriptionError;
-    if (!validationChanged) return;
-    const sequence = validationSequence + 1;
-    transition({ type: 'validation-invalidated' }, true);
-    if (!active || sequence !== validationSequence) return;
-    transition({ type: 'replace-issues', source: 'validate', issues: [] });
-    if (!active || sequence !== validationSequence) return;
-    transition({ type: 'replace-issues', source: 'schema', issues: [] });
-  };
+      || !sameTriggers(revalidateOn, nextRevalidateOn)
+    releaseSummary()
+    renderSummaryContent = next.renderSummaryContent ?? true
+    manageSummaryVisibility = next.manageSummaryVisibility ?? true
+    configureSummary(next.summary)
+    schemaOption = next.schema
+    validateOption = next.validate
+    validateOn = new Set<FormInteractionValidationTrigger>(nextValidateOn)
+    revalidateOn = new Set<FormInteractionValidationTrigger>(nextRevalidateOn)
+    submitHandler = next.onSubmit
+    submitErrorMapper = next.mapSubmitError
+    resetHandler = next.onReset
+    announceSummaryHandler = next.onAnnounceSummary
+    stateChangeHandler = next.onStateChange
+    updateHandler = next.onUpdate
+    subscriptionErrorHandler = next.onSubscriptionError
+    if (!validationChanged) return
+    const sequence = validationSequence + 1
+    transition({ type: 'validation-invalidated' }, true)
+    if (!active || sequence !== validationSequence) return
+    transition({ type: 'replace-issues', source: 'validate', issues: [] })
+    if (!active || sequence !== validationSequence) return
+    transition({ type: 'replace-issues', source: 'schema', issues: [] })
+  }
 
-  const snapshot = (): FormSnapshot<ID> => Object.freeze({ revision, state });
+  const snapshot = (): FormSnapshot<ID> => Object.freeze({ revision, state })
   const reportSubscriptionError = (error: unknown): void => {
-    try { subscriptionErrorHandler?.(error); } catch { /* subscriber failures stay isolated */ }
-  };
+    try { subscriptionErrorHandler?.(error) } catch { /* subscriber failures stay isolated */ }
+  }
   const dispatchSubscriptions = <Value>(
     subscriptions: ReadonlySet<SelectorSubscription<Value>> | undefined,
     value: Value,
     notificationRevision: number,
   ): void => {
-    if (subscriptions === undefined || subscriptions.size === 0) return;
+    if (subscriptions === undefined || subscriptions.size === 0) return
     for (const subscription of [...subscriptions]) {
-      if (!subscription.active || subscription.createdRevision >= notificationRevision) continue;
-      let selected: unknown;
+      if (!subscription.active || subscription.createdRevision >= notificationRevision) continue
+      let selected: unknown
       try {
-        selected = subscription.select(value);
+        selected = subscription.select(value)
       } catch (error) {
-        reportSubscriptionError(error);
-        continue;
+        reportSubscriptionError(error)
+        continue
       }
-      let equal: boolean;
+      let equal: boolean
       try {
-        equal = subscription.equals(subscription.selected, selected);
+        equal = subscription.equals(subscription.selected, selected)
       } catch (error) {
-        reportSubscriptionError(error);
-        continue;
+        reportSubscriptionError(error)
+        continue
       }
-      if (equal) continue;
-      const previous = subscription.selected;
-      subscription.selected = selected;
+      if (equal) continue
+      const previous = subscription.selected
+      subscription.selected = selected
       try {
-        subscription.listener(selected, previous);
+        subscription.listener(selected, previous)
       } catch (error) {
-        reportSubscriptionError(error);
+        reportSubscriptionError(error)
       }
     }
-  };
+  }
   const affectedFieldIDs = (
     event: FormEvent<ID>,
     previous: FormState<ID>,
     next: FormState<ID>,
   ): readonly ID[] | null => {
     if (event === 'reset' || (typeof event !== 'string' && event.type === 'reinitialize')) {
-      return null;
+      return null
     }
-    if (typeof event === 'string') return [];
+    if (typeof event === 'string') return []
     if (
       event.type === 'register-field'
       || event.type === 'unregister-field'
@@ -345,195 +345,195 @@ export function tryCreateForm<
       || event.type === 'upsert-field-issue'
       || event.type === 'remove-field-issue'
       || event.type === 'clear-field-issues'
-    ) return [event.type === 'register-field' ? event.field.id : event.id];
+    ) return [event.type === 'register-field' ? event.field.id : event.id]
     const source = event.type === 'replace-issues'
       ? event.source
       : event.type === 'field-value-changed'
         || event.type === 'submit-failed' || event.type === 'submit-succeeded'
         || (event.type === 'validation-started' && event.intent === 'submission')
         ? 'server'
-        : null;
-    if (source === null) return [];
+        : null
+    if (source === null) return []
     return [...new Set([
       ...getFormFieldIDsByIssueSource(previous, source),
       ...getFormFieldIDsByIssueSource(next, source),
-    ])];
-  };
+    ])]
+  }
   const notify = (event: FormEvent<ID>, previous: FormState<ID>): void => {
-    revision += 1;
-    pendingNotifications.push({ event, previous, next: state, revision });
-    if (dispatchingNotifications) return;
-    dispatchingNotifications = true;
+    revision += 1
+    pendingNotifications.push({ event, previous, next: state, revision })
+    if (dispatchingNotifications) return
+    dispatchingNotifications = true
     try {
       for (let index = 0; index < pendingNotifications.length; index += 1) {
-        const notification = pendingNotifications[index]!;
-        stateChangeHandler?.(notification.next);
-        updateHandler?.();
-        dispatchSubscriptions(formSubscribers, notification.next, notification.revision);
-        if (!active) break;
+        const notification = pendingNotifications[index]!
+        stateChangeHandler?.(notification.next)
+        updateHandler?.()
+        dispatchSubscriptions(formSubscribers, notification.next, notification.revision)
+        if (!active) break
         const affected = affectedFieldIDs(
           notification.event,
           notification.previous,
           notification.next,
-        );
+        )
         if (affected === null) {
           for (const [id, subscriptions] of fieldSubscribers) {
             dispatchSubscriptions(
               subscriptions,
               getFormField(notification.next, id),
               notification.revision,
-            );
+            )
           }
-          continue;
+          continue
         }
         for (const id of affected) {
           dispatchSubscriptions(
             fieldSubscribers.get(id),
             getFormField(notification.next, id),
             notification.revision,
-          );
+          )
         }
       }
     } finally {
-      pendingNotifications.length = 0;
-      dispatchingNotifications = false;
+      pendingNotifications.length = 0
+      dispatchingNotifications = false
     }
-  };
+  }
   const transition = (
     event: FormEvent<ID>,
     retirePendingValidation = false,
   ): readonly FormCommand<ID>[] | null => {
-    if (!active) return null;
-    const result = applyFormEvent(state, event);
-    if (!result.ok) return null;
-    const previous = state;
+    if (!active) return null
+    const result = applyFormEvent(state, event)
+    if (!result.ok) return null
+    const previous = state
     const retiredValidation = retirePendingValidation
       ? detachPendingValidationForTopologyChange()
-      : null;
-    state = result.value.state;
+      : null
+    state = result.value.state
     try {
       if (!Object.is(previous, state)) {
-        syncSummary();
-        notify(event, previous);
+        syncSummary()
+        notify(event, previous)
       }
     } finally {
-      retiredValidation?.abort();
+      retiredValidation?.abort()
     }
-    return result.value.commands;
-  };
+    return result.value.commands
+  }
   const field = (id: ID): FormFieldState<ID> | undefined => (
     getFormField(state, id) ?? undefined
-  );
+  )
   const updateParticipant = (
     participant: FormParticipant<ID>,
     flags: { readonly touched?: boolean; readonly dirty?: boolean } = {},
   ): boolean => {
-    const current = field(participant.id);
-    if (current === undefined) return false;
-    const touched = flags.touched ?? current.touched;
-    const dirty = flags.dirty ?? current.dirty;
-    if (touched === current.touched && dirty === current.dirty) return true;
+    const current = field(participant.id)
+    if (current === undefined) return false
+    const touched = flags.touched ?? current.touched
+    const dirty = flags.dirty ?? current.dirty
+    if (touched === current.touched && dirty === current.dirty) return true
     return transition({
       type: 'set-field-meta',
       id: participant.id,
       meta: { touched, dirty },
-    }) !== null;
-  };
+    }) !== null
+  }
   const valuesEqual = (
     participant: FormParticipant<ID>,
     current: unknown,
     baseline: unknown,
-  ): boolean => formParticipantValuesEqual(participant, current, baseline);
-  const readValue = (participant: FormParticipant<ID>): unknown => readFormParticipantValue(participant);
+  ): boolean => formParticipantValuesEqual(participant, current, baseline)
+  const readValue = (participant: FormParticipant<ID>): unknown => readFormParticipantValue(participant)
   const captureParticipant = (participant: FormParticipant<ID>): unknown => {
-    const value = readValue(participant);
-    participantValues.set(participant.id, value);
-    return value;
-  };
+    const value = readValue(participant)
+    participantValues.set(participant.id, value)
+    return value
+  }
   const captureAllCurrentValues = (): void => {
-    if (!active) return;
+    if (!active) return
     for (const participant of participants.values()) {
-      const value = captureParticipant(participant);
-      participantBaselines.set(participant.id, value);
+      const value = captureParticipant(participant)
+      participantBaselines.set(participant.id, value)
     }
-  };
+  }
   const retirePendingResets = (): void => {
-    resetGeneration += 1;
-    pendingResets.clear();
-    resetDispatch.clear();
-  };
+    resetGeneration += 1
+    pendingResets.clear()
+    resetDispatch.clear()
+  }
   const reinitialize = (reinitializeOptions: FormReinitializeOptions = {}): void => {
-    if (!active) return;
-    retirePendingResets();
-    const canceledPendingValidation = state.validation.status === 'validating';
-    nativeResume = null;
-    pendingReinitializations.clear();
-    captureAllCurrentValues();
+    if (!active) return
+    retirePendingResets()
+    const canceledPendingValidation = state.validation.status === 'validating'
+    nativeResume = null
+    pendingReinitializations.clear()
+    captureAllCurrentValues()
     const transitionOptions = canceledPendingValidation && reinitializeOptions.preserve?.validation === true
       ? { ...reinitializeOptions, preserve: { ...reinitializeOptions.preserve, validation: false } }
-      : reinitializeOptions;
-    transition({ type: 'reinitialize', options: transitionOptions }, true);
-  };
+      : reinitializeOptions
+    transition({ type: 'reinitialize', options: transitionOptions }, true)
+  }
   const focusInvalid = (startId: ID): boolean => {
-    const invalid = state.fields.filter((candidate) => !candidate.valid);
-    const start = Math.max(0, invalid.findIndex((candidate) => candidate.id === startId));
-    const ordered = [...invalid.slice(start), ...invalid.slice(0, start)];
+    const invalid = state.fields.filter((candidate) => !candidate.valid)
+    const start = Math.max(0, invalid.findIndex((candidate) => candidate.id === startId))
+    const ordered = [...invalid.slice(start), ...invalid.slice(0, start)]
     for (const candidate of ordered) {
-      const participant = participants.get(candidate.id);
-      if (participant === undefined || participant.active === false) continue;
+      const participant = participants.get(candidate.id)
+      if (participant === undefined || participant.active === false) continue
       if (participant.focus !== undefined) {
-        if (participant.focus() !== false) return true;
-        continue;
+        if (participant.focus() !== false) return true
+        continue
       }
       const control = participant.focusTarget
         ?? participant.semanticControl
-        ?? participant.element;
-      const focusable = control as HTMLElement & { readonly disabled?: boolean };
-      if (focusable.hidden || focusable.disabled === true) continue;
-      focusable.focus();
-      if (focusable.ownerDocument.activeElement === focusable) return true;
+        ?? participant.element
+      const focusable = control as HTMLElement & { readonly disabled?: boolean }
+      if (focusable.hidden || focusable.disabled === true) continue
+      focusable.focus()
+      if (focusable.ownerDocument.activeElement === focusable) return true
     }
-    return false;
-  };
+    return false
+  }
   const announce = (issueIds: readonly StableID[]): void => {
-    const issues = orderedIssues(state).filter((issue) => issueIds.includes(issue.id));
-    syncSummary(issues);
-    announceSummaryHandler?.(issues, state.submission.failure);
-  };
+    const issues = orderedIssues(state).filter((issue) => issueIds.includes(issue.id))
+    syncSummary(issues)
+    announceSummaryHandler?.(issues, state.submission.failure)
+  }
   const announceFailure = (): void => {
-    const failure = state.submission.failure;
-    if (failure === null) return;
-    syncSummary([], failure);
-    announceSummaryHandler?.([], failure);
-  };
+    const failure = state.submission.failure
+    if (failure === null) return
+    syncSummary([], failure)
+    announceSummaryHandler?.([], failure)
+  }
   const execute = (commands: readonly FormCommand<ID>[]): void => {
-    let focused = false;
+    let focused = false
     for (const command of commands) {
-      if (!observing && command.type !== 'reset-field') continue;
+      if (!observing && command.type !== 'reset-field') continue
       if (command.type === 'focus-field') {
-        recoveringFocus = true;
+        recoveringFocus = true
         try {
-          focused = focusInvalid(command.id) || focused;
+          focused = focusInvalid(command.id) || focused
         } finally {
-          recoveringFocus = false;
+          recoveringFocus = false
         }
       }
       if (command.type === 'announce-summary') {
-        announce(command.issueIds);
+        announce(command.issueIds)
         if (!focused && command.issueIds.length > 0 && summary !== undefined) {
-          recoveringFocus = true;
+          recoveringFocus = true
           try {
-            summary.focus();
-            focused = summary.ownerDocument.activeElement === summary;
+            summary.focus()
+            focused = summary.ownerDocument.activeElement === summary
           } finally {
-            recoveringFocus = false;
+            recoveringFocus = false
           }
         }
       }
-      if (command.type === 'announce-submission-failure') announceFailure();
-      if (command.type === 'reset-field') participants.get(command.id)?.reset?.();
+      if (command.type === 'announce-submission-failure') announceFailure()
+      if (command.type === 'reset-field') participants.get(command.id)?.reset?.()
     }
-  };
+  }
   const finishValidation = (
     sequence: number,
     generation: number,
@@ -548,52 +548,52 @@ export function tryCreateForm<
     includeNative: boolean,
     resumeNative: boolean,
   ): void => {
-    if (!active || sequence !== validationSequence) return;
+    if (!active || sequence !== validationSequence) return
     if (intent === 'submission') {
       transition({
         type: 'replace-issues',
         source: 'native',
         issues: includeNative ? collectNativeIssues(participants) : [],
         generation,
-      });
+      })
     }
     transition({
       type: 'replace-issues',
       source: 'validate',
       issues: mapValidationIssues(state, 'validate', custom.issues ?? []),
       generation,
-    });
+    })
     if (intent === 'submission') {
       const schemaIssues = schema?.issues === undefined
         ? []
         : schema.issues.map((issue) => {
-            const path = standardSchemaPath(issue.path);
-            return { message: issue.message, ...(path === undefined ? {} : { path }) };
-          });
+            const path = standardSchemaPath(issue.path)
+            return { message: issue.message, ...(path === undefined ? {} : { path }) }
+          })
       transition({
         type: 'replace-issues',
         source: 'schema',
         issues: mapValidationIssues(state, 'schema', schemaIssues),
         generation,
-      });
+      })
     }
-    const commands = transition({ type: 'validation-completed', trigger, intent, generation });
-    if (commands === null) return;
-    execute(commands);
-    if (intent !== 'submission') return;
-    const request = commands.find((command) => command.type === 'submit-requested');
+    const commands = transition({ type: 'validation-completed', trigger, intent, generation })
+    if (commands === null) return
+    execute(commands)
+    if (intent !== 'submission') return
+    const request = commands.find((command) => command.type === 'submit-requested')
     if (request === undefined || !canStartSubmission(request.generation)) {
-      event?.preventDefault();
-      return;
+      event?.preventDefault()
+      return
     }
-    if (event === null) return;
+    if (event === null) return
     if (submitHandler === undefined) {
-      if (resumeNative) resumeNativeSubmission(submitter, request.generation);
-      return;
+      if (resumeNative) resumeNativeSubmission(submitter, request.generation)
+      return
     }
-    event.preventDefault();
-    const submissionGeneration = request.generation;
-    if (transition({ type: 'submit-started', generation: submissionGeneration }) === null) return;
+    event.preventDefault()
+    const submissionGeneration = request.generation
+    if (transition({ type: 'submit-started', generation: submissionGeneration }) === null) return
     const payload: FormSubmitPayload<ID, Output> = Object.freeze({
       event,
       formData,
@@ -601,67 +601,67 @@ export function tryCreateForm<
       submitter,
       state,
       reinitialize: (reinitializeOptions = {}) => {
-        if (!active || submissionGeneration !== state.submission.generation) return;
-        pendingReinitializations.set(submissionGeneration, reinitializeOptions);
+        if (!active || submissionGeneration !== state.submission.generation) return
+        pendingReinitializations.set(submissionGeneration, reinitializeOptions)
       },
-    });
-    let result: FormSubmitResult<ID>;
+    })
+    let result: FormSubmitResult<ID>
     try {
-      const candidate = submitHandler(payload);
+      const candidate = submitHandler(payload)
       if (isPromiseLike(candidate)) {
         void Promise.resolve(candidate).then(
           (resolved) => settleManagedSubmission(submissionGeneration, resolved),
           (error: unknown) => failManagedSubmission(submissionGeneration, error),
-        );
-        return;
+        )
+        return
       }
-      result = candidate;
+      result = candidate
     } catch (error) {
-      failManagedSubmission(submissionGeneration, error);
-      return;
+      failManagedSubmission(submissionGeneration, error)
+      return
     }
-    settleManagedSubmission(submissionGeneration, result);
-  };
+    settleManagedSubmission(submissionGeneration, result)
+  }
   const settleManagedSubmission = (
     generation: number,
     result: FormSubmitResult<ID>,
   ): void => {
-    if (!active || generation !== state.submission.generation) return;
+    if (!active || generation !== state.submission.generation) return
     if (typeof result === 'object' && result !== null && result.ok === false) {
-      pendingReinitializations.delete(generation);
+      pendingReinitializations.delete(generation)
       let commands = transition({
         type: 'submit-failed',
         generation,
         failure: result.failure
           ?? (result.issues === undefined ? defaultSubmissionFailure() : null),
         issues: normalizeSubmissionIssues(result.issues ?? []),
-      });
+      })
       if (commands === null && state.submission.status === 'submitting') {
         commands = transition({
           type: 'submit-failed',
           generation,
           failure: defaultSubmissionFailure(),
-        });
+        })
       }
-      if (commands !== null) execute(commands);
-      return;
+      if (commands !== null) execute(commands)
+      return
     }
-    const succeeded = transition({ type: 'submit-succeeded', generation });
-    if (succeeded === null) return;
-    const requested = pendingReinitializations.get(generation);
-    pendingReinitializations.delete(generation);
-    if (requested !== undefined) reinitialize(requested);
-  };
+    const succeeded = transition({ type: 'submit-succeeded', generation })
+    if (succeeded === null) return
+    const requested = pendingReinitializations.get(generation)
+    pendingReinitializations.delete(generation)
+    if (requested !== undefined) reinitialize(requested)
+  }
   const failManagedSubmission = (generation: number, reason: unknown): void => {
-    if (!active || generation !== state.submission.generation) return;
-    let failure: FormSubmissionFailure;
+    if (!active || generation !== state.submission.generation) return
+    let failure: FormSubmissionFailure
     try {
-      failure = submitErrorMapper?.(reason) ?? defaultSubmissionFailure();
+      failure = submitErrorMapper?.(reason) ?? defaultSubmissionFailure()
     } catch {
-      failure = defaultSubmissionFailure();
+      failure = defaultSubmissionFailure()
     }
-    settleManagedSubmission(generation, { ok: false, failure });
-  };
+    settleManagedSubmission(generation, { ok: false, failure })
+  }
   const runValidation = (
     trigger: FormValidationTrigger,
     intent: FormValidationIntent,
@@ -669,43 +669,43 @@ export function tryCreateForm<
     event: SubmitEvent | null = null,
     submitter: HTMLElement | null = null,
   ): void => {
-    if (!active || !observing) return;
-    if (preparingParticipants) { event?.preventDefault(); return; }
+    if (!active || !observing) return
+    if (preparingParticipants) { event?.preventDefault(); return }
     if (state.submission.status === 'submitting') {
-      event?.preventDefault();
-      return;
+      event?.preventDefault()
+      return
     }
-    try { prepareParticipants(); }
+    try { prepareParticipants() }
     catch (error) {
-      event?.preventDefault();
-      if (active) transition({ type: 'validation-invalidated' }, true);
-      throw error;
+      event?.preventDefault()
+      if (active) transition({ type: 'validation-invalidated' }, true)
+      throw error
     }
-    if (!active || !observing) { event?.preventDefault(); return; }
-    const retired = detachPendingValidationForTopologyChange();
-    const sequence = validationSequence;
-    retired?.abort();
-    if (!active || sequence !== validationSequence) return;
-    const controller = new AbortController();
-    validationController = controller;
-    const commands = transition({ type: 'validation-started', trigger, intent });
-    if (commands === null) return;
-    if (!active || sequence !== validationSequence) return;
-    execute(commands);
-    if (!active || sequence !== validationSequence) return;
-    const generation = state.validation.generation;
+    if (!active || !observing) { event?.preventDefault(); return }
+    const retired = detachPendingValidationForTopologyChange()
+    const sequence = validationSequence
+    retired?.abort()
+    if (!active || sequence !== validationSequence) return
+    const controller = new AbortController()
+    validationController = controller
+    const commands = transition({ type: 'validation-started', trigger, intent })
+    if (commands === null) return
+    if (!active || sequence !== validationSequence) return
+    execute(commands)
+    if (!active || sequence !== validationSequence) return
+    const generation = state.validation.generation
 
-    let formData: FormData;
-    try { formData = createNativeFormData(options.form, submitter); }
+    let formData: FormData
+    try { formData = createNativeFormData(options.form, submitter) }
     catch (error) {
-      event?.preventDefault();
-      if (active && sequence === validationSequence) transition({ type: 'validation-invalidated' }, true);
-      throw error;
+      event?.preventDefault()
+      if (active && sequence === validationSequence) transition({ type: 'validation-invalidated' }, true)
+      throw error
     }
-    if (!active || !observing || sequence !== validationSequence) { event?.preventDefault(); return; }
+    if (!active || !observing || sequence !== validationSequence) { event?.preventDefault(); return }
     const values = tryCreateFormValues(
       [...formData.entries()].map(([path, value]) => ({ path, value })),
-    );
+    )
     if (!values.ok) {
       if (intent === 'submission') {
         transition({
@@ -713,7 +713,7 @@ export function tryCreateForm<
           source: 'native',
           issues: includeNativeValidation(options.form, submitter) ? collectNativeIssues(participants) : [],
           generation,
-        });
+        })
       }
       transition({
         type: 'replace-issues',
@@ -724,47 +724,47 @@ export function tryCreateForm<
           source: 'validate',
         })],
         generation,
-      });
+      })
       if (intent === 'submission') {
-        transition({ type: 'replace-issues', source: 'schema', issues: [], generation });
+        transition({ type: 'replace-issues', source: 'schema', issues: [], generation })
       }
-      const completed = transition({ type: 'validation-completed', trigger, intent, generation });
-      if (completed !== null) execute(completed);
-      event?.preventDefault();
-      return;
+      const completed = transition({ type: 'validation-completed', trigger, intent, generation })
+      if (completed !== null) execute(completed)
+      event?.preventDefault()
+      return
     }
-    const input = values.value as Input;
+    const input = values.value as Input
     const context: FormValidateContext<ID> = Object.freeze({
       trigger,
       intent,
       changedFieldId,
       signal: controller.signal,
-    });
-    let custom: FormValidationResult = {};
-    let customPromise: PromiseLike<FormValidationResult> | null = null;
-    let schema: StandardSchemaV1.Result<Output> | null = null;
-    let schemaPromise: PromiseLike<StandardSchemaV1.Result<Output>> | null = null;
+    })
+    let custom: FormValidationResult = {}
+    let customPromise: PromiseLike<FormValidationResult> | null = null
+    let schema: StandardSchemaV1.Result<Output> | null = null
+    let schemaPromise: PromiseLike<StandardSchemaV1.Result<Output>> | null = null
     try {
-      const candidate = validateOption?.(input, context) ?? {};
-      if (isPromiseLike(candidate)) customPromise = candidate;
-      else custom = candidate;
+      const candidate = validateOption?.(input, context) ?? {}
+      if (isPromiseLike(candidate)) customPromise = candidate
+      else custom = candidate
     } catch (error) {
-      custom = validationException(error);
+      custom = validationException(error)
     }
-    if (!active || sequence !== validationSequence) return;
+    if (!active || sequence !== validationSequence) return
     if (intent === 'submission' && schemaOption !== undefined) {
       try {
-        const candidate = schemaOption['~standard'].validate(input);
-        if (isPromiseLike(candidate)) schemaPromise = candidate;
-        else schema = candidate;
+        const candidate = schemaOption['~standard'].validate(input)
+        if (isPromiseLike(candidate)) schemaPromise = candidate
+        else schema = candidate
       } catch (error) {
-        schema = schemaException(error);
+        schema = schemaException(error)
       }
     }
     const includeNative = intent === 'submission'
-      && includeNativeValidation(options.form, submitter);
+      && includeNativeValidation(options.form, submitter)
     if (customPromise !== null || schemaPromise !== null) {
-      event?.preventDefault();
+      event?.preventDefault()
       void Promise.all([
         customPromise === null
           ? Promise.resolve(custom).catch(validationException)
@@ -773,7 +773,7 @@ export function tryCreateForm<
           ? Promise.resolve(schema).catch(schemaException)
           : Promise.resolve(schemaPromise).catch(schemaException),
       ]).then(([customResult, schemaResult]) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) return
         finishValidation(
           sequence,
           generation,
@@ -787,9 +787,9 @@ export function tryCreateForm<
           schemaResult,
           includeNative,
           event !== null && submitHandler === undefined,
-        );
-      });
-      return;
+        )
+      })
+      return
     }
     finishValidation(
       sequence,
@@ -804,67 +804,67 @@ export function tryCreateForm<
       schema,
       includeNative,
       false,
-    );
-  };
+    )
+  }
   const canStartSubmission = (generation: number): boolean => (
     active && observing && isFormSubmissionRequested(state, generation)
-  );
+  )
   const resumeNativeSubmission = (submitter: HTMLElement | null, generation: number): void => {
-    if (!active) return;
-    const token = ++nativeResumeToken;
-    nativeResume = { token, submitter, generation };
+    if (!active) return
+    const token = ++nativeResumeToken
+    nativeResume = { token, submitter, generation }
     try {
       const associatedForm = submitter === null
         ? null
-        : nativeSubmitterForm(submitter);
+        : nativeSubmitterForm(submitter)
       if (
         submitter !== null
         && isNativeSubmitter(submitter)
         && associatedForm === options.form
       ) {
-        options.form.requestSubmit(submitter as HTMLButtonElement | HTMLInputElement);
+        options.form.requestSubmit(submitter as HTMLButtonElement | HTMLInputElement)
       } else {
-        options.form.requestSubmit();
+        options.form.requestSubmit()
       }
     } finally {
       queueMicrotask(() => {
-        if (nativeResume?.token === token) nativeResume = null;
-      });
+        if (nativeResume?.token === token) nativeResume = null
+      })
     }
-  };
+  }
   const submit = (event: SubmitEvent): void => {
     const submitter = event.submitter instanceof HTMLElement && isNativeSubmitter(event.submitter)
       ? event.submitter
-      : null;
+      : null
     if (nativeResume !== null && nativeResume.submitter === submitter) {
-      const generation = nativeResume.generation;
-      nativeResume = null;
-      if (!canStartSubmission(generation)) event.preventDefault();
-      return;
+      const generation = nativeResume.generation
+      nativeResume = null
+      if (!canStartSubmission(generation)) event.preventDefault()
+      return
     }
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented) return
     if (state.validation.status === 'validating' && state.validation.intent === 'submission') {
-      event.preventDefault();
-      return;
+      event.preventDefault()
+      return
     }
-    runValidation('submit', 'submission', null, event, submitter);
-  };
+    runValidation('submit', 'submission', null, event, submitter)
+  }
   const submitInvalidBatch = (): void => {
-    invalidBatchPending = false;
-    if (!active) return;
-    runValidation('submit', 'submission', null);
-  };
+    invalidBatchPending = false
+    if (!active) return
+    runValidation('submit', 'submission', null)
+  }
   const participantFor = (target: EventTarget | null): FormParticipant<ID> | undefined => {
-    if (!(target instanceof Node)) return undefined;
-    let node: Node | null = target;
+    if (!(target instanceof Node)) return undefined
+    let node: Node | null = target
     while (node !== null) {
-      const participant = participantTargetOwners.get(node);
-      if (participant !== undefined && participants.get(participant.id) === participant) return participant;
-      if (node === options.form) break;
-      node = node.parentNode;
+      const participant = participantTargetOwners.get(node)
+      if (participant !== undefined && participants.get(participant.id) === participant) return participant
+      if (node === options.form) break
+      node = node.parentNode
     }
-    return undefined;
-  };
+    return undefined
+  }
   const invalidateAfterInteraction = (
     trigger: FormInteractionValidationTrigger,
     participant: FormParticipant<ID> | undefined,
@@ -872,174 +872,174 @@ export function tryCreateForm<
       ? state.validation.intent
       : null,
   ): void => {
-    if (previousIntent !== null && !revalidateOn.has(trigger)) return;
-    const sequence = validationSequence + 1;
-    transition({ type: 'validation-invalidated' }, true);
-    if (!active || sequence !== validationSequence) return;
-    const intent = previousIntent ?? (validateOn.has(trigger) ? 'interaction' : null);
-    if (intent !== null) runValidation(trigger, intent, participant?.id ?? null);
-  };
+    if (previousIntent !== null && !revalidateOn.has(trigger)) return
+    const sequence = validationSequence + 1
+    transition({ type: 'validation-invalidated' }, true)
+    if (!active || sequence !== validationSequence) return
+    const intent = previousIntent ?? (validateOn.has(trigger) ? 'interaction' : null)
+    if (intent !== null) runValidation(trigger, intent, participant?.id ?? null)
+  }
   const onValueInteraction = (event: Event): void => {
-    if (!active || !observing) return;
-    if (handledParticipantEvents.has(event)) return;
-    handledParticipantEvents.add(event);
-    const participant = participantFor(event.target);
-    if (participant?.active === false) return;
-    if (participant === undefined) return;
-    const generation = observationGeneration;
+    if (!active || !observing) return
+    if (handledParticipantEvents.has(event)) return
+    handledParticipantEvents.add(event)
+    const participant = participantFor(event.target)
+    if (participant?.active === false) return
+    if (participant === undefined) return
+    const generation = observationGeneration
     const updateValue = (): void => {
-      if (!active || !observing || participant.active === false || generation !== observationGeneration || participants.get(participant.id) !== participant) return;
-      const previous = participantValues.get(participant.id);
-      const current = readValue(participant);
-      if (valuesEqual(participant, current, previous)) return;
+      if (!active || !observing || participant.active === false || generation !== observationGeneration || participants.get(participant.id) !== participant) return
+      const previous = participantValues.get(participant.id)
+      const current = readValue(participant)
+      if (valuesEqual(participant, current, previous)) return
       const previousIntent = state.validation.status === 'invalid'
         ? state.validation.intent
-        : null;
-      participantValues.set(participant.id, current);
-      const baseline = participantBaselines.get(participant.id);
+        : null
+      participantValues.set(participant.id, current)
+      const baseline = participantBaselines.get(participant.id)
       updateParticipant(participant, {
         dirty: !valuesEqual(participant, current, baseline),
-      });
-      const sequence = validationSequence;
-      transition({ type: 'field-value-changed', id: participant.id });
-      if (sequence === validationSequence) invalidateAfterInteraction('input', participant, previousIntent);
-    };
-    if (event.type === 'input' || event.type === 'change') updateValue();
-    else queueMicrotask(updateValue);
-  };
+      })
+      const sequence = validationSequence
+      transition({ type: 'field-value-changed', id: participant.id })
+      if (sequence === validationSequence) invalidateAfterInteraction('input', participant, previousIntent)
+    }
+    if (event.type === 'input' || event.type === 'change') updateValue()
+    else queueMicrotask(updateValue)
+  }
   const onBlur = (event: Event): void => {
-    if (!active || !observing) return;
-    if (recoveringFocus || handledParticipantEvents.has(event)) return;
-    handledParticipantEvents.add(event);
-    const participant = participantFor(event.target);
-    if (participant?.active === false) return;
-    if (participant !== undefined) updateParticipant(participant, { touched: true });
-    invalidateAfterInteraction('blur', participant);
-  };
+    if (!active || !observing) return
+    if (recoveringFocus || handledParticipantEvents.has(event)) return
+    handledParticipantEvents.add(event)
+    const participant = participantFor(event.target)
+    if (participant?.active === false) return
+    if (participant !== undefined) updateParticipant(participant, { touched: true })
+    invalidateAfterInteraction('blur', participant)
+  }
   const onInvalid = (event: Event): void => {
-    if (!active || !observing) return;
-    if (handledParticipantEvents.has(event)) return;
-    handledParticipantEvents.add(event);
-    const participant = participantFor(event.target);
-    if (participant?.active === false) return;
-    if (participant !== undefined) updateParticipant(participant, { touched: true });
-    if (invalidBatchPending) return;
-    invalidBatchPending = true;
-    const generation = observationGeneration;
-    const batchGeneration = invalidBatchGeneration;
-    queueMicrotask(() => { if (generation === observationGeneration && batchGeneration === invalidBatchGeneration) submitInvalidBatch(); });
-  };
-  const onSubmit = (event: Event): void => { if (active && observing) submit(event as SubmitEvent); };
+    if (!active || !observing) return
+    if (handledParticipantEvents.has(event)) return
+    handledParticipantEvents.add(event)
+    const participant = participantFor(event.target)
+    if (participant?.active === false) return
+    if (participant !== undefined) updateParticipant(participant, { touched: true })
+    if (invalidBatchPending) return
+    invalidBatchPending = true
+    const generation = observationGeneration
+    const batchGeneration = invalidBatchGeneration
+    queueMicrotask(() => { if (generation === observationGeneration && batchGeneration === invalidBatchGeneration) submitInvalidBatch() })
+  }
+  const onSubmit = (event: Event): void => { if (active && observing) submit(event as SubmitEvent) }
   const prepareParticipants = (): void => {
-    if (preparingParticipants) throw new TypeError('Form preparation cannot recursively serialize the same form.');
-    preparingParticipants = true;
+    if (preparingParticipants) throw new TypeError('Form preparation cannot recursively serialize the same form.')
+    preparingParticipants = true
     try {
       for (const participant of [...participants.values()]) {
-        if (participants.get(participant.id) === participant) participant.prepareSubmission?.();
+        if (participants.get(participant.id) === participant) participant.prepareSubmission?.()
       }
-    } finally { preparingParticipants = false; }
-  };
+    } finally { preparingParticipants = false }
+  }
   const prepareFormData = (submitter: HTMLElement | null): FormData => {
-    prepareParticipants();
-    return createNativeFormData(options.form, submitter);
-  };
+    prepareParticipants()
+    return createNativeFormData(options.form, submitter)
+  }
   const reset = (): void => {
-    if (!active || applyingReset) return;
-    const generation = resetGeneration;
-    applyingReset = true;
+    if (!active || applyingReset) return
+    const generation = resetGeneration
+    applyingReset = true
     try {
-      nativeResume = null;
-      pendingReinitializations.clear();
-      const commands = transition('reset', true);
-      if (!active || generation !== resetGeneration) return;
-      if (commands !== null) execute(commands);
-      if (!active || generation !== resetGeneration) return;
-      resetHandler?.();
-      queueMicrotask(() => { if (generation === resetGeneration) captureAllCurrentValues(); });
+      nativeResume = null
+      pendingReinitializations.clear()
+      const commands = transition('reset', true)
+      if (!active || generation !== resetGeneration) return
+      if (commands !== null) execute(commands)
+      if (!active || generation !== resetGeneration) return
+      resetHandler?.()
+      queueMicrotask(() => { if (generation === resetGeneration) captureAllCurrentValues() })
     } finally {
-      applyingReset = false;
+      applyingReset = false
     }
-  };
+  }
   const settleReset = (event: Event): void => {
-    if (pendingResets.delete(event) && !event.defaultPrevented) reset();
-  };
+    if (pendingResets.delete(event) && !event.defaultPrevented) reset()
+  }
   const resetDispatch = createResetDispatchTask(() => {
-    for (const event of [...pendingResets]) settleReset(event);
-  });
+    for (const event of [...pendingResets]) settleReset(event)
+  })
   const onReset = (event: Event): void => {
-    if (!active || !observing || applyingReset || event.target !== options.form || event.defaultPrevented) return;
-    pendingResets.add(event);
-    resetDispatch.schedule(event);
-  };
+    if (!active || !observing || applyingReset || event.target !== options.form || event.defaultPrevented) return
+    pendingResets.add(event)
+    resetDispatch.schedule(event)
+  }
   const resetFromConnection = (): void => {
-    if (!active || applyingReset) return;
-    const generation = resetGeneration;
-    let dispatched: Event | undefined;
-    const capture = (event: Event): void => { if (event.target === options.form) dispatched = event; };
-    options.form.addEventListener('reset', capture, true);
+    if (!active || applyingReset) return
+    const generation = resetGeneration
+    let dispatched: Event | undefined
+    const capture = (event: Event): void => { if (event.target === options.form) dispatched = event }
+    options.form.addEventListener('reset', capture, true)
     try {
-      options.form.reset();
+      options.form.reset()
     } finally {
-      options.form.removeEventListener('reset', capture, true);
+      options.form.removeEventListener('reset', capture, true)
     }
-    if (dispatched === undefined || generation !== resetGeneration) return;
-    pendingResets.delete(dispatched);
-    if (!dispatched.defaultPrevented) reset();
-  };
+    if (dispatched === undefined || generation !== resetGeneration) return
+    pendingResets.delete(dispatched)
+    if (!dispatched.defaultPrevented) reset()
+  }
 
   const bindForm = (): void => {
-    options.form.addEventListener('input', onValueInteraction);
-    options.form.addEventListener('change', onValueInteraction);
-    options.form.addEventListener('blur', onBlur, true);
-    options.form.addEventListener('invalid', onInvalid, true);
-    options.form.addEventListener('submit', onSubmit);
-    options.form.addEventListener('reset', onReset);
-  };
-  bindForm();
+    options.form.addEventListener('input', onValueInteraction)
+    options.form.addEventListener('change', onValueInteraction)
+    options.form.addEventListener('blur', onBlur, true)
+    options.form.addEventListener('invalid', onInvalid, true)
+    options.form.addEventListener('submit', onSubmit)
+    options.form.addEventListener('reset', onReset)
+  }
+  bindForm()
 
   const observeParticipant = (participant: FormParticipant<ID>): void => {
-    participantObservers.get(participant.id)?.();
-    participantObservers.delete(participant.id);
-    if (!active || !observing) return;
-    const targets = participantTargets(participant);
-    for (const target of targets) participantTargetOwners.set(target, participant);
-    const externalTargets = participant.active === false ? [] : targets.filter((target) => !options.form.contains(target));
+    participantObservers.get(participant.id)?.()
+    participantObservers.delete(participant.id)
+    if (!active || !observing) return
+    const targets = participantTargets(participant)
+    for (const target of targets) participantTargetOwners.set(target, participant)
+    const externalTargets = participant.active === false ? [] : targets.filter((target) => !options.form.contains(target))
     const roots = externalTargets.filter((target) => !externalTargets.some(
       (candidate) => candidate !== target && candidate.contains(target),
-    ));
+    ))
     participantObservers.set(participant.id, () => {
       for (const target of roots) {
-        target.removeEventListener('input', onValueInteraction);
-        target.removeEventListener('change', onValueInteraction);
-        target.removeEventListener('blur', onBlur, true);
-        target.removeEventListener('invalid', onInvalid, true);
+        target.removeEventListener('input', onValueInteraction)
+        target.removeEventListener('change', onValueInteraction)
+        target.removeEventListener('blur', onBlur, true)
+        target.removeEventListener('invalid', onInvalid, true)
       }
       for (const target of targets) {
-        if (participantTargetOwners.get(target) === participant) participantTargetOwners.delete(target);
+        if (participantTargetOwners.get(target) === participant) participantTargetOwners.delete(target)
       }
-    });
+    })
     for (const target of roots) {
-      target.addEventListener('input', onValueInteraction);
-      target.addEventListener('change', onValueInteraction);
-      target.addEventListener('blur', onBlur, true);
-      target.addEventListener('invalid', onInvalid, true);
+      target.addEventListener('input', onValueInteraction)
+      target.addEventListener('change', onValueInteraction)
+      target.addEventListener('blur', onBlur, true)
+      target.addEventListener('invalid', onInvalid, true)
     }
-  };
+  }
 
   const registerParticipant = (participant: FormParticipant<ID>): (() => void) => {
-    if (!active) return () => {};
-    const replacing = participants.has(participant.id);
-    participantObservers.get(participant.id)?.();
-    participants.set(participant.id, participant);
-    const currentValue = captureParticipant(participant);
+    if (!active) return () => {}
+    const replacing = participants.has(participant.id)
+    participantObservers.get(participant.id)?.()
+    participants.set(participant.id, participant)
+    const currentValue = captureParticipant(participant)
     if (!replacing || !participantBaselines.has(participant.id)) {
-      participantBaselines.set(participant.id, currentValue);
+      participantBaselines.set(participant.id, currentValue)
     }
-    observeParticipant(participant);
-    participant.element.dataset['scope'] = 'form';
-    participant.element.dataset['part'] = 'field';
+    observeParticipant(participant)
+    participant.element.dataset['scope'] = 'form'
+    participant.element.dataset['part'] = 'field'
     if (replacing) {
-      const baseline = participantBaselines.get(participant.id);
+      const baseline = participantBaselines.get(participant.id)
       transition({
         type: 'set-field-meta',
         id: participant.id,
@@ -1047,7 +1047,7 @@ export function tryCreateForm<
           name: readParticipantName(participant),
           dirty: !valuesEqual(participant, currentValue, baseline),
         },
-      });
+      })
     } else {
       transition({
         type: 'register-field',
@@ -1055,24 +1055,24 @@ export function tryCreateForm<
           id: participant.id,
           name: readParticipantName(participant),
         },
-      }, true);
+      }, true)
     }
-    reorderParticipants(participants, state, transition);
+    reorderParticipants(participants, state, transition)
     return (): void => {
-      if (participants.get(participant.id) !== participant) return;
-      participantObservers.get(participant.id)?.();
-      participantObservers.delete(participant.id);
-      participants.delete(participant.id);
-      participantBaselines.delete(participant.id);
-      participantValues.delete(participant.id);
+      if (participants.get(participant.id) !== participant) return
+      participantObservers.get(participant.id)?.()
+      participantObservers.delete(participant.id)
+      participants.delete(participant.id)
+      participantBaselines.delete(participant.id)
+      participantValues.delete(participant.id)
       transition(
         { type: 'unregister-field', id: participant.id },
         true,
-      );
-    };
-  };
+      )
+    }
+  }
 
-  for (const participant of participants.values()) observeParticipant(participant);
+  for (const participant of participants.values()) observeParticipant(participant)
 
   const createSelectorSubscription = <Value, Selected>(
     value: Value,
@@ -1086,83 +1086,83 @@ export function tryCreateForm<
     selected: selector(value),
     active: true,
     createdRevision: revision,
-  });
+  })
   const subscribeForm = <Selected>(
     selector: FormSelector<ID, Selected>,
     listener: FormSelectionListener<Selected>,
     subscribeOptions?: FormSubscribeOptions<Selected>,
   ): (() => void) => {
-    if (!active) return () => {};
-    const subscription = createSelectorSubscription(state, selector, listener, subscribeOptions);
-    formSubscribers.add(subscription);
+    if (!active) return () => {}
+    const subscription = createSelectorSubscription(state, selector, listener, subscribeOptions)
+    formSubscribers.add(subscription)
     return (): void => {
-      if (!subscription.active) return;
-      subscription.active = false;
-      formSubscribers.delete(subscription);
-    };
-  };
+      if (!subscription.active) return
+      subscription.active = false
+      formSubscribers.delete(subscription)
+    }
+  }
   const subscribeField = <Selected>(
     id: ID,
     selector: FormFieldSelector<ID, Selected>,
     listener: FormSelectionListener<Selected>,
     subscribeOptions?: FormSubscribeOptions<Selected>,
   ): (() => void) => {
-    if (!active) return () => {};
+    if (!active) return () => {}
     const subscription = createSelectorSubscription(
       getFormField(state, id),
       selector,
       listener,
       subscribeOptions,
-    );
-    let channel = fieldSubscribers.get(id);
+    )
+    let channel = fieldSubscribers.get(id)
     if (channel === undefined) {
-      channel = new Set();
-      fieldSubscribers.set(id, channel);
+      channel = new Set()
+      fieldSubscribers.set(id, channel)
     }
-    channel.add(subscription);
+    channel.add(subscription)
     return (): void => {
-      if (!subscription.active) return;
-      subscription.active = false;
-      channel?.delete(subscription);
-      if (channel?.size === 0) fieldSubscribers.delete(id);
-    };
-  };
+      if (!subscription.active) return
+      subscription.active = false
+      channel?.delete(subscription)
+      if (channel?.size === 0) fieldSubscribers.delete(id)
+    }
+  }
 
   const stopObservation = (): void => {
-    observing = false; observationGeneration += 1;
-    retirePendingResets();
-    invalidBatchPending = false; nativeResume = null;
-    options.form.removeEventListener('input', onValueInteraction);
-    options.form.removeEventListener('change', onValueInteraction);
-    options.form.removeEventListener('blur', onBlur, true);
-    options.form.removeEventListener('invalid', onInvalid, true);
-    options.form.removeEventListener('submit', onSubmit);
-    options.form.removeEventListener('reset', onReset);
-    for (const disconnect of participantObservers.values()) disconnect();
-    participantObservers.clear();
-  };
+    observing = false; observationGeneration += 1
+    retirePendingResets()
+    invalidBatchPending = false; nativeResume = null
+    options.form.removeEventListener('input', onValueInteraction)
+    options.form.removeEventListener('change', onValueInteraction)
+    options.form.removeEventListener('blur', onBlur, true)
+    options.form.removeEventListener('invalid', onInvalid, true)
+    options.form.removeEventListener('submit', onSubmit)
+    options.form.removeEventListener('reset', onReset)
+    for (const disconnect of participantObservers.values()) disconnect()
+    participantObservers.clear()
+  }
   const suspend = (): void => {
-    if (!active || !observing) return;
-    suspending = true;
+    if (!active || !observing) return
+    suspending = true
     try {
-      stopObservation();
-      if (state.validation.status === 'validating') transition({ type: 'validation-invalidated' }, true);
-      else detachPendingValidationForTopologyChange()?.abort();
-    } finally { suspending = false; }
-  };
+      stopObservation()
+      if (state.validation.status === 'validating') transition({ type: 'validation-invalidated' }, true)
+      else detachPendingValidationForTopologyChange()?.abort()
+    } finally { suspending = false }
+  }
   const connection: FormConnection<ID, Input, Output> = {
-    get state() { return state; },
+    get state() { return state },
     getActive: () => active && observing,
     suspend,
     resume: () => {
-      if (!active || observing || suspending) return;
-      observing = true;
+      if (!active || observing || suspending) return
+      observing = true
       try {
-        bindForm();
-        for (const participant of participants.values()) observeParticipant(participant);
+        bindForm()
+        for (const participant of participants.values()) observeParticipant(participant)
       } catch (error) {
-        try { suspend(); } catch { /* Preserve the initiating resumption failure. */ }
-        throw error;
+        try { suspend() } catch { /* Preserve the initiating resumption failure. */ }
+        throw error
       }
     },
     getSnapshot: snapshot,
@@ -1170,50 +1170,50 @@ export function tryCreateForm<
     reconfigure,
     registerParticipant,
     refreshParticipantActivity: (id) => {
-      if (!active) return false;
-      const participant = participants.get(id);
-      if (participant === undefined) return false;
-      invalidBatchGeneration += 1;
-      invalidBatchPending = false;
-      try { observeParticipant(participant); }
+      if (!active) return false
+      const participant = participants.get(id)
+      if (participant === undefined) return false
+      invalidBatchGeneration += 1
+      invalidBatchPending = false
+      try { observeParticipant(participant) }
       catch (error) {
-        try { participantObservers.get(id)?.(); } finally { participantObservers.delete(id); }
-        throw error;
+        try { participantObservers.get(id)?.() } finally { participantObservers.delete(id) }
+        throw error
       }
-      if (state.validation.status === 'validating') transition({ type: 'validation-invalidated' }, true);
-      return true;
+      if (state.validation.status === 'validating') transition({ type: 'validation-invalidated' }, true)
+      return true
     },
     refreshParticipant: (id, scope = 'all') => {
-      if (!active || scope !== 'all' && scope !== 'value' && scope !== 'baseline') return false;
-      const participant = participants.get(id);
-      if (participant === undefined) return false;
+      if (!active || scope !== 'all' && scope !== 'value' && scope !== 'baseline') return false
+      const participant = participants.get(id)
+      if (participant === undefined) return false
       if (scope === 'all') {
-        observeParticipant(participant);
-        const currentField = field(id);
-        const name = readParticipantName(participant);
-        if (currentField?.name !== name) transition({ type: 'set-field-meta', id, meta: { name } });
+        observeParticipant(participant)
+        const currentField = field(id)
+        const name = readParticipantName(participant)
+        if (currentField?.name !== name) transition({ type: 'set-field-meta', id, meta: { name } })
       }
-      const previous = participantValues.get(id);
-      const current = captureParticipant(participant);
-      if (scope === 'baseline') participantBaselines.set(id, current);
-      const baseline = participantBaselines.get(id);
-      const valueChanged = !valuesEqual(participant, current, previous);
+      const previous = participantValues.get(id)
+      const current = captureParticipant(participant)
+      if (scope === 'baseline') participantBaselines.set(id, current)
+      const baseline = participantBaselines.get(id)
+      const valueChanged = !valuesEqual(participant, current, previous)
       if (valueChanged || scope === 'baseline') {
-        updateParticipant(participant, { dirty: !valuesEqual(participant, current, baseline) });
+        updateParticipant(participant, { dirty: !valuesEqual(participant, current, baseline) })
       }
-      if (scope === 'all') reorderParticipants(participants, state, transition);
-      if (!valueChanged) return true;
+      if (scope === 'all') reorderParticipants(participants, state, transition)
+      if (!valueChanged) return true
       const previousIntent = state.validation.status === 'invalid'
         ? state.validation.intent
-        : null;
-      const interaction = scope === 'value' && !preparingParticipants;
-      const sequence = validationSequence + (interaction ? 0 : 1);
-      transition({ type: 'field-value-changed', id }, !interaction);
+        : null
+      const interaction = scope === 'value' && !preparingParticipants
+      const sequence = validationSequence + (interaction ? 0 : 1)
+      transition({ type: 'field-value-changed', id }, !interaction)
       if (!preparingParticipants && sequence === validationSequence) {
-        if (interaction) invalidateAfterInteraction('input', participant, previousIntent);
-        else if (previousIntent !== null) runValidation('input', previousIntent, id);
+        if (interaction) invalidateAfterInteraction('input', participant, previousIntent)
+        else if (previousIntent !== null) runValidation('input', previousIntent, id)
       }
-      return true;
+      return true
     },
     getField: (id) => getFormField(state, id),
     setFieldMeta: (id, meta) => transition({ type: 'set-field-meta', id, meta }) !== null,
@@ -1232,12 +1232,12 @@ export function tryCreateForm<
     }) !== null,
     replaceIssues: (source, issues) => transition({ type: 'replace-issues', source, issues }) !== null,
     setConfigurationBlocked: blocked => {
-      if ((getFormIssuesBySource(state, 'configuration').length > 0) === blocked) return active;
-      return transition({ type: 'set-configuration-blocked', blocked }, true) !== null;
+      if ((getFormIssuesBySource(state, 'configuration').length > 0) === blocked) return active
+      return transition({ type: 'set-configuration-blocked', blocked }, true) !== null
     },
     submitStarted: () => {
-      const generation = state.submission.generation;
-      return transition({ type: 'submit-started', generation }) === null ? null : generation;
+      const generation = state.submission.generation
+      return transition({ type: 'submit-started', generation }) === null ? null : generation
     },
     submitSucceeded: (generation) => transition({ type: 'submit-succeeded', generation }) !== null,
     submitFailed: (generation, result) => {
@@ -1246,34 +1246,34 @@ export function tryCreateForm<
         generation,
         failure: result.failure ?? null,
         issues: normalizeSubmissionIssues(result.issues ?? []),
-      });
-      if (commands === null) return false;
-      execute(commands);
-      return true;
+      })
+      if (commands === null) return false
+      execute(commands)
+      return true
     },
     reinitialize,
     reset: resetFromConnection,
     subscribeForm,
     subscribeField,
     destroy: () => {
-      if (!active) return;
-      active = false;
-      stopObservation();
-      pendingNotifications.length = 0;
-      detachPendingValidationForTopologyChange()?.abort();
-      releaseSummary();
-      nativeResume = null;
-      for (const subscription of formSubscribers) subscription.active = false;
-      formSubscribers.clear();
+      if (!active) return
+      active = false
+      stopObservation()
+      pendingNotifications.length = 0
+      detachPendingValidationForTopologyChange()?.abort()
+      releaseSummary()
+      nativeResume = null
+      for (const subscription of formSubscribers) subscription.active = false
+      formSubscribers.clear()
       for (const channel of fieldSubscribers.values()) {
-        for (const subscription of channel) subscription.active = false;
+        for (const subscription of channel) subscription.active = false
       }
-      fieldSubscribers.clear();
-      participants.clear();
-      participantBaselines.clear();
-      participantValues.clear();
-      pendingReinitializations.clear();
+      fieldSubscribers.clear()
+      participants.clear()
+      participantBaselines.clear()
+      participantValues.clear()
+      pendingReinitializations.clear()
     },
-  };
-  return { ok: true, value: connection };
+  }
+  return { ok: true, value: connection }
 }

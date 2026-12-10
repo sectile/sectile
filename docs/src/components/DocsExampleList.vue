@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { ExampleDefinition } from '../examples/catalog.js';
-import ExamplePage from './ExamplePage.vue';
-defineProps<{ examples: readonly ExampleDefinition[] }>();
+import type { ExampleDefinition } from '../examples/catalog.js'
+import ExamplePage from './ExamplePage.vue'
+defineProps<{ examples: readonly ExampleDefinition[] }>()
 </script>
 
 <template>

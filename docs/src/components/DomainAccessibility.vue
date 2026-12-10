@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import DocsSection from './DocsSection.vue';
-import { domainAccessibility } from '../accessibility.js';
-import AccessibilityReference from './AccessibilityReference.vue';
-import DocsDisclosure from './DocsDisclosure.vue';
+import DocsSection from './DocsSection.vue'
+import { domainAccessibility } from '../accessibility.js'
+import AccessibilityReference from './AccessibilityReference.vue'
+import DocsDisclosure from './DocsDisclosure.vue'
 
-defineProps<{ area: keyof typeof domainAccessibility }>();
+defineProps<{ area: keyof typeof domainAccessibility }>()
 </script>
 
 <template>

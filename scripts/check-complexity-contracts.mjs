@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import assert from 'node:assert/strict';
-import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import assert from 'node:assert/strict'
+import { readFile, readdir, stat, writeFile } from 'node:fs/promises'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   COMPLEXITY_SCHEMA_VERSION,
   PACKAGE_NAMES,
@@ -13,57 +13,57 @@ import {
   validateEvidenceReferences,
   validateFragment,
   validateTemplates,
-} from './lib/complexity-contracts.mjs';
+} from './lib/complexity-contracts.mjs'
 import {
   COMPLEXITY_SCALES,
   runDeterministicWitness,
   runHostResourceWitness,
-} from '../verification/complexity-contracts/witnesses.mjs';
+} from '../verification/complexity-contracts/witnesses.mjs'
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const contractsRoot = resolve(repoRoot, 'verification/complexity-contracts');
-const aggregatePath = resolve(contractsRoot, 'aggregate.json');
-const documentationPath = resolve(repoRoot, 'docs/performance/complexity.md');
-const write = process.argv.includes('--write');
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const contractsRoot = resolve(repoRoot, 'verification/complexity-contracts')
+const aggregatePath = resolve(contractsRoot, 'aggregate.json')
+const documentationPath = resolve(repoRoot, 'docs/performance/complexity.md')
+const write = process.argv.includes('--write')
 
-const templateDocument = validateTemplates(await readJSON(resolve(contractsRoot, 'templates.json')));
+const templateDocument = validateTemplates(await readJSON(resolve(contractsRoot, 'templates.json')))
 for (const [templateID, contract] of Object.entries(templateDocument.templates)) {
-  await validateEvidenceReferences(contract.evidence, repoRoot, `template:${templateID}`);
+  await validateEvidenceReferences(contract.evidence, repoRoot, `template:${templateID}`)
 }
-const fragments = [];
+const fragments = []
 for (const packageName of PACKAGE_NAMES) {
-  const packageRoot = resolve(contractsRoot, packageName);
+  const packageRoot = resolve(contractsRoot, packageName)
   for (const file of (await readdir(packageRoot)).filter((name) => name.endsWith('.json')).sort()) {
-    const fragment = validateFragment(await readJSON(resolve(packageRoot, file)), templateDocument.templates);
-    assert.equal(fragment.package, packageName, `${packageName}/${file}: package path mismatch.`);
-    fragments.push(fragment);
+    const fragment = validateFragment(await readJSON(resolve(packageRoot, file)), templateDocument.templates)
+    assert.equal(fragment.package, packageName, `${packageName}/${file}: package path mismatch.`)
+    fragments.push(fragment)
   }
 }
 
-const publicContracts = [];
-const internalOperations = [];
-const runtimeInventory = [];
+const publicContracts = []
+const internalOperations = []
+const runtimeInventory = []
 for (const packageName of PACKAGE_NAMES) {
-  const publicFragments = fragments.filter((fragment) => fragment.package === packageName && fragment.kind === 'public-runtime');
-  assert.equal(publicFragments.length, 1, `${packageName}: exactly one public-runtime fragment required.`);
-  const inventory = await deriveRuntimeInventory(packageName);
-  runtimeInventory.push(...inventory);
+  const publicFragments = fragments.filter((fragment) => fragment.package === packageName && fragment.kind === 'public-runtime')
+  assert.equal(publicFragments.length, 1, `${packageName}: exactly one public-runtime fragment required.`)
+  const inventory = await deriveRuntimeInventory(packageName)
+  runtimeInventory.push(...inventory)
   publicContracts.push(...deriveRuntimeContracts(
     packageName,
     inventory,
     publicFragments[0],
     templateDocument.templates,
-  ));
+  ))
   for (const fragment of fragments.filter((entry) => entry.package === packageName && entry.kind === 'internal-operations')) {
     for (const operation of fragment.operations) {
-      await stat(resolve(repoRoot, operation.source));
-      const expanded = expandOperation(operation, templateDocument.templates);
-      await validateEvidenceReferences(expanded.contract.evidence, repoRoot, `${packageName}:${operation.id}`);
+      await stat(resolve(repoRoot, operation.source))
+      const expanded = expandOperation(operation, templateDocument.templates)
+      await validateEvidenceReferences(expanded.contract.evidence, repoRoot, `${packageName}:${operation.id}`)
       internalOperations.push(Object.freeze({
         package: packageName,
         surface: fragment.surface,
         ...expanded,
-      }));
+      }))
     }
   }
 }
@@ -71,14 +71,14 @@ for (const packageName of PACKAGE_NAMES) {
 const coverage = compareRuntimeCoverage(
   runtimeInventory.map(({ key }) => key),
   publicContracts.map(({ key }) => key),
-);
-assert.deepEqual(coverage, { missing: [], extra: [] }, 'Runtime complexity coverage mismatch.');
-validateAliasContracts(publicContracts);
+)
+assert.deepEqual(coverage, { missing: [], extra: [] }, 'Runtime complexity coverage mismatch.')
+validateAliasContracts(publicContracts)
 assert.deepEqual(
   internalOperations.map(({ package: packageName, id }) => `${packageName}:${id}`),
   [...new Set(internalOperations.map(({ package: packageName, id }) => `${packageName}:${id}`))],
   'Internal complexity operation keys must be globally unique.',
-);
+)
 
 const aggregate = Object.freeze({
   schemaVersion: COMPLEXITY_SCHEMA_VERSION,
@@ -89,21 +89,21 @@ const aggregate = Object.freeze({
   internalOperations: Object.freeze(internalOperations),
   witnesses: Object.freeze({
     scaling: Object.freeze(COMPLEXITY_SCALES.map((size) => {
-      const { elapsedMilliseconds: _elapsedMilliseconds, ...evidence } = runDeterministicWitness(size);
-      return evidence;
+      const { elapsedMilliseconds: _elapsedMilliseconds, ...evidence } = runDeterministicWitness(size)
+      return evidence
     })),
     hostResources: runHostResourceWitness(),
   }),
-});
-const aggregateSource = `${JSON.stringify(aggregate, null, 2)}\n`;
-const documentationSource = renderDocumentation(aggregate);
+})
+const aggregateSource = `${JSON.stringify(aggregate, null, 2)}\n`
+const documentationSource = renderDocumentation(aggregate)
 
 if (write) {
-  await writeFile(aggregatePath, aggregateSource, 'utf8');
-  await writeFile(documentationPath, documentationSource, 'utf8');
+  await writeFile(aggregatePath, aggregateSource, 'utf8')
+  await writeFile(documentationPath, documentationSource, 'utf8')
 } else {
-  assert.equal(normalizeText(await readFile(aggregatePath, 'utf8')), aggregateSource, 'Complexity aggregate is stale; run pnpm update:complexity.');
-  assert.equal(normalizeText(await readFile(documentationPath, 'utf8')), documentationSource, 'Complexity documentation is stale; run pnpm update:complexity.');
+  assert.equal(normalizeText(await readFile(aggregatePath, 'utf8')), aggregateSource, 'Complexity aggregate is stale; run pnpm update:complexity.')
+  assert.equal(normalizeText(await readFile(documentationPath, 'utf8')), documentationSource, 'Complexity documentation is stale; run pnpm update:complexity.')
 }
 
 console.log(JSON.stringify({
@@ -112,38 +112,38 @@ console.log(JSON.stringify({
   runtimeExports: publicContracts.length,
   internalOperations: internalOperations.length,
   mode: write ? 'write' : 'check',
-}, null, 2));
+}, null, 2))
 
 async function deriveRuntimeInventory(packageName) {
-  const packageRoot = resolve(repoRoot, 'packages', packageName);
-  const packageJSON = await readJSON(resolve(packageRoot, 'package.json'));
+  const packageRoot = resolve(repoRoot, 'packages', packageName)
+  const packageJSON = await readJSON(resolve(packageRoot, 'package.json'))
   const entries = Object.entries(packageJSON.exports ?? {})
     .filter(([subpath]) => subpath !== './package.json')
-    .sort(([left], [right]) => subpathOrder(left, right));
-  const objectBindings = new WeakMap();
-  let nextBinding = 0;
-  const inventory = [];
+    .sort(([left], [right]) => subpathOrder(left, right))
+  const objectBindings = new WeakMap()
+  let nextBinding = 0
+  const inventory = []
   for (const [subpath, target] of entries) {
-    const runtimeTarget = typeof target === 'string' ? target : target.import ?? target.default;
-    assert.equal(typeof runtimeTarget, 'string', `${packageName}:${subpath}: runtime export target required.`);
-    const module = await import(pathToFileURL(resolve(packageRoot, runtimeTarget)).href);
+    const runtimeTarget = typeof target === 'string' ? target : target.import ?? target.default
+    assert.equal(typeof runtimeTarget, 'string', `${packageName}:${subpath}: runtime export target required.`)
+    const module = await import(pathToFileURL(resolve(packageRoot, runtimeTarget)).href)
     for (const exportName of Object.keys(module).sort()) {
-      const value = module[exportName];
+      const value = module[exportName]
       const kind = typeof value === 'function'
         ? 'function'
         : typeof value === 'object' && value !== null
           ? 'object'
-          : 'primitive';
-      let binding;
+          : 'primitive'
+      let binding
       if ((typeof value === 'object' && value !== null) || typeof value === 'function') {
-        binding = objectBindings.get(value);
+        binding = objectBindings.get(value)
         if (binding === undefined) {
-          binding = `${packageName}:binding:${nextBinding}`;
-          nextBinding += 1;
-          objectBindings.set(value, binding);
+          binding = `${packageName}:binding:${nextBinding}`
+          nextBinding += 1
+          objectBindings.set(value, binding)
         }
       } else {
-        binding = `${packageName}:${subpath}:${exportName}:primitive`;
+        binding = `${packageName}:${subpath}:${exportName}:primitive`
       }
       inventory.push(Object.freeze({
         key: `${packageName}:${subpath}:${exportName}`,
@@ -152,10 +152,10 @@ async function deriveRuntimeInventory(packageName) {
         exportName,
         kind,
         binding,
-      }));
+      }))
     }
   }
-  return Object.freeze(inventory);
+  return Object.freeze(inventory)
 }
 
 function renderDocumentation(aggregate) {
@@ -170,12 +170,12 @@ function renderDocumentation(aggregate) {
     '',
     '| Package | Runtime export keys | Aliases | Internal hot operations |',
     '|---|---:|---:|---:|',
-  ];
+  ]
   for (const packageName of PACKAGE_NAMES) {
-    const exports = aggregate.runtimeExports.filter((entry) => entry.package === packageName);
-    const aliases = exports.filter((entry) => entry.aliasOf !== null);
-    const internal = aggregate.internalOperations.filter((entry) => entry.package === packageName);
-    lines.push(`| ${packageName} | ${exports.length} | ${aliases.length} | ${internal.length} |`);
+    const exports = aggregate.runtimeExports.filter((entry) => entry.package === packageName)
+    const aliases = exports.filter((entry) => entry.aliasOf !== null)
+    const internal = aggregate.internalOperations.filter((entry) => entry.package === packageName)
+    lines.push(`| ${packageName} | ${exports.length} | ${aliases.length} | ${internal.length} |`)
   }
   lines.push(
     '',
@@ -191,10 +191,10 @@ function renderDocumentation(aggregate) {
     '',
     '| Operation | Runtime state | Time | Auxiliary | Output | Retained | Full scan | Evidence |',
     '|---|---|---:|---:|---:|---:|---|---|',
-  );
+  )
   for (const operation of aggregate.internalOperations) {
-    const contract = operation.contract;
-    lines.push(`| ${operation.package}:${operation.id} | ${contract.time.runtimeState} | \`${contract.time.bound}\` ${contract.time.kind} | \`${contract.space.auxiliary}\` | \`${contract.space.output}\` | \`${contract.space.retained}\` | ${contract.fullScan.allowed ? 'allowed' : 'forbidden'} | ${contract.evidence.join(', ')} |`);
+    const contract = operation.contract
+    lines.push(`| ${operation.package}:${operation.id} | ${contract.time.runtimeState} | \`${contract.time.bound}\` ${contract.time.kind} | \`${contract.space.auxiliary}\` | \`${contract.space.output}\` | \`${contract.space.retained}\` | ${contract.fullScan.allowed ? 'allowed' : 'forbidden'} | ${contract.evidence.join(', ')} |`)
   }
   lines.push(
     '',
@@ -202,9 +202,9 @@ function renderDocumentation(aggregate) {
     '',
     '| Scale | Sequence predicate calls | Selection domain `at` calls | Grid scan/callbacks | Tree expansion reads | Text output code units |',
     '|---:|---:|---:|---:|---:|---:|',
-  );
+  )
   for (const witness of aggregate.witnesses.scaling) {
-    lines.push(`| ${witness.size} | ${witness.sequence.predicateCalls} | ${witness.selection.at} | ${witness.grid.scanned}/${witness.grid.eligibleCalls} | ${witness.tree.expansionReads} | ${witness.text.outputCodeUnits} |`);
+    lines.push(`| ${witness.size} | ${witness.sequence.predicateCalls} | ${witness.selection.at} | ${witness.grid.scanned}/${witness.grid.eligibleCalls} | ${witness.tree.expansionReads} | ${witness.text.outputCodeUnits} |`)
   }
   lines.push(
     '',
@@ -221,20 +221,20 @@ function renderDocumentation(aggregate) {
     '',
     '`pnpm check:complexity` rebuilds the runtime inventory from fresh package export maps and ESM namespaces, expands explicit inheritance and aliases, rejects missing or extra keys, resolves every declared evidence path to a repository file, validates benchmark identifier namespaces, checks stronger specification ceilings, and verifies this document and the aggregate for drift. `pnpm test:complexity` runs adversarial schema fixtures and deterministic work/resource witnesses at 1k, 10k, and 100k.',
     '',
-  );
-  return lines.join('\n');
+  )
+  return lines.join('\n')
 }
 
 function subpathOrder(left, right) {
-  if (left === '.') return 1;
-  if (right === '.') return -1;
-  return left.localeCompare(right);
+  if (left === '.') return 1
+  if (right === '.') return -1
+  return left.localeCompare(right)
 }
 
 async function readJSON(path) {
-  return JSON.parse(await readFile(path, 'utf8'));
+  return JSON.parse(await readFile(path, 'utf8'))
 }
 
 function normalizeText(value) {
-  return value.replaceAll('\r\n', '\n');
+  return value.replaceAll('\r\n', '\n')
 }

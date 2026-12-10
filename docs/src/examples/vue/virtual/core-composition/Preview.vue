@@ -1,24 +1,24 @@
 <script setup lang="ts">
-import { createExactVirtualExtent, createVirtualCollection } from '@sectile/virtual/collection';
-import { createUniformExtentIndex } from '@sectile/virtual/extent-index';
-import { createLinearLayout, linearLayoutStrategy } from '@sectile/virtual/linear-layout';
+import { createExactVirtualExtent, createVirtualCollection } from '@sectile/virtual/collection'
+import { createUniformExtentIndex } from '@sectile/virtual/extent-index'
+import { createLinearLayout, linearLayoutStrategy } from '@sectile/virtual/linear-layout'
 import {
   VirtualizerHeader,
   VirtualizerItem,
   VirtualizerRoot,
   VirtualizerSurface,
   type VirtualizerRootProps,
-} from '@sectile/vue/virtual/core';
+} from '@sectile/vue/virtual/core'
 
-const rows = Array.from({ length: 200 }, (_, id) => ({ id, label: `Delivery ${id + 1}` }));
-const collection = createVirtualCollection(rows, (row) => row.id);
+const rows = Array.from({ length: 200 }, (_, id) => ({ id, label: `Delivery ${id + 1}` }))
+const collection = createVirtualCollection(rows, (row) => row.id)
 const state = createLinearLayout(
   collection.domain,
   createUniformExtentIndex(rows.length, createExactVirtualExtent(44)),
   { crossExtent: 256 },
-);
+)
 // Root erases strategy generics; this strategy and defaultState are a matched linear pair.
-const strategy = linearLayoutStrategy as VirtualizerRootProps['strategy'];
+const strategy = linearLayoutStrategy as VirtualizerRootProps['strategy']
 </script>
 
 <template>

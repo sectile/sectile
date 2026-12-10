@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   DrawerClose,
   DrawerContent,
@@ -9,8 +9,8 @@ import {
   DrawerRoot,
   DrawerTitle,
   DrawerTrigger,
-} from '@sectile/vue/drawer';
-const open = ref(false);
+} from '@sectile/vue/drawer'
+const open = ref(false)
 </script>
 
 <template>

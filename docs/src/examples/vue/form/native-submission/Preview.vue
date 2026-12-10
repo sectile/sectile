@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   FormDescription,
   FormField,
@@ -9,13 +9,13 @@ import {
   FormRoot,
   FormSubmit,
   type FormSubmitEvent,
-} from '@sectile/vue/form';
+} from '@sectile/vue/form'
 
-const submitted = ref('');
+const submitted = ref('')
 
 function submit(event: FormSubmitEvent): void {
-  event.preventDefault();
-  submitted.value = String(event.formData.get('email') ?? '');
+  event.preventDefault()
+  submitted.value = String(event.formData.get('email') ?? '')
 }
 </script>
 

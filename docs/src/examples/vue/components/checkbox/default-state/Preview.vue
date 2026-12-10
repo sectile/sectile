@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckboxIndicator, CheckboxRoot } from '@sectile/vue/checkbox';
+import { CheckboxIndicator, CheckboxRoot } from '@sectile/vue/checkbox'
 </script>
 
 <template>

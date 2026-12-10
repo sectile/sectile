@@ -1,4 +1,4 @@
-export const EMBEDDED_LONG_TASK_BUDGET_MS = 250;
+export const EMBEDDED_LONG_TASK_BUDGET_MS = 250
 
 export function exceedsEmbeddedLongTaskBudget(
   embedded: boolean,
@@ -7,5 +7,5 @@ export function exceedsEmbeddedLongTaskBudget(
   return embedded
     && elapsedMs !== null
     && Number.isFinite(elapsedMs)
-    && elapsedMs >= EMBEDDED_LONG_TASK_BUDGET_MS;
+    && elapsedMs >= EMBEDDED_LONG_TASK_BUDGET_MS
 }

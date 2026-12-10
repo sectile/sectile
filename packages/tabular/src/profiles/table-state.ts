@@ -1,10 +1,10 @@
-import { canonicalizeTabularAccessState } from '../model/access.js';
-import { canonicalizeTabularColumnState, projectTabularColumnPartitions, type TabularColumnPartitions } from '../model/columns.js';
-import { canonicalizeTabularExpansion } from '../model/expansion.js';
-import { fail, nextRevision, ok } from '../foundation.js';
-import { canonicalizeRowSelection, reconcileRowSelectionBinding, rowSelectionScopeError, sameRowSelection } from '../model/selection.js';
-import { canonicalizeTabularStateQuery } from '../model/model.js';
-import { sameTabularQuery } from '../source/query.js';
+import { canonicalizeTabularAccessState } from '../model/access.js'
+import { canonicalizeTabularColumnState, projectTabularColumnPartitions, type TabularColumnPartitions } from '../model/columns.js'
+import { canonicalizeTabularExpansion } from '../model/expansion.js'
+import { fail, nextRevision, ok } from '../foundation.js'
+import { canonicalizeRowSelection, reconcileRowSelectionBinding, rowSelectionScopeError, sameRowSelection } from '../model/selection.js'
+import { canonicalizeTabularStateQuery } from '../model/model.js'
+import { sameTabularQuery } from '../source/query.js'
 import type {
   TabularAccessState,
   TabularCommand,
@@ -15,19 +15,19 @@ import type {
   TabularRow,
   TabularRowSelection,
   TabularState,
-} from '../tabular.contracts.js';
+} from '../tabular.contracts.js'
 
-const models = new WeakMap<object, TabularModel>();
-const EMPTY_PROJECTED_ROWS = Object.freeze([]) as readonly TabularRow[];
+const models = new WeakMap<object, TabularModel>()
+const EMPTY_PROJECTED_ROWS = Object.freeze([]) as readonly TabularRow[]
 
 export function retainDataTableModel(controller: object, model: TabularModel): void {
-  models.set(controller, model);
+  models.set(controller, model)
 }
 
 export function dataTableModelOf(controller: object): TabularModel {
-  const model = models.get(controller);
-  if (model === undefined) throw new Error('DataTable controller model is unavailable.');
-  return model;
+  const model = models.get(controller)
+  if (model === undefined) throw new Error('DataTable controller model is unavailable.')
+  return model
 }
 
 export function resetAccessForQuery(state: TabularAccessState): TabularAccessState {
@@ -36,7 +36,7 @@ export function resetAccessForQuery(state: TabularAccessState): TabularAccessSta
     : Object.freeze({
         kind: 'window' as const,
         window: Object.freeze({ ...state.window, start: 0, total: null, pending: null }),
-      });
+      })
 }
 
 export function prepareControlledDataTableState(
@@ -46,76 +46,76 @@ export function prepareControlledDataTableState(
 ): TabularResult<{ readonly state: TabularState; readonly commands: readonly TabularCommand[] }> {
   for (const key of ['query', 'rowSelection', 'columnState', 'accessState', 'expansion'] as const) {
     if ((values[key] !== undefined) !== model.controlled[key]) {
-      return fail('transition-rejection', 'invalid-controlled-shape', 'Controlled values must preserve construction-time ownership.', { key });
+      return fail('transition-rejection', 'invalid-controlled-shape', 'Controlled values must preserve construction-time ownership.', { key })
     }
   }
-  let next = current;
-  let requestNeeded = false;
+  let next = current
+  let requestNeeded = false
   if (values.query !== undefined && values.query !== current.query) {
-    const query = canonicalizeTabularStateQuery(model, values.query, current);
-    if (!query.ok) return query;
+    const query = canonicalizeTabularStateQuery(model, values.query, current)
+    if (!query.ok) return query
     if (!sameTabularQuery(current.query, query.value)) {
-      const queryRevision = nextRevision(next.queryRevision);
-      if (!queryRevision.ok) return queryRevision;
+      const queryRevision = nextRevision(next.queryRevision)
+      if (!queryRevision.ok) return queryRevision
       next = Object.freeze({
         ...next,
         query: query.value,
         queryRevision: queryRevision.value,
         rowSelection: reconcileRowSelectionBinding(next.rowSelection, next.sourceGeneration, queryRevision.value, false),
         ...(!model.controlled.accessState ? { accessState: resetAccessForQuery(next.accessState) } : {}),
-      });
-      requestNeeded = true;
+      })
+      requestNeeded = true
     }
   }
   if (values.rowSelection !== undefined) {
-    const selection = canonicalizeRowSelection(values.rowSelection, model.limits);
-    if (!selection.ok) return selection;
+    const selection = canonicalizeRowSelection(values.rowSelection, model.limits)
+    if (!selection.ok) return selection
     if (rowSelectionScopeError(selection.value, next.sourceGeneration, next.queryRevision) === null
       && !sameRowSelection(next.rowSelection, selection.value)) {
-      next = Object.freeze({ ...next, rowSelection: selection.value });
+      next = Object.freeze({ ...next, rowSelection: selection.value })
     }
   }
   if (values.columnState !== undefined) {
-    const schema = current.acceptedViewState.kind === 'none' ? model : current.acceptedViewState.view.columnSchema;
-    const columnState = canonicalizeTabularColumnState(values.columnState, schema.columns, schema.headers);
-    if (!columnState.ok) return columnState;
+    const schema = current.acceptedViewState.kind === 'none' ? model : current.acceptedViewState.view.columnSchema
+    const columnState = canonicalizeTabularColumnState(values.columnState, schema.columns, schema.headers)
+    if (!columnState.ok) return columnState
     const changed = !sameIDs(current.columnState.order, columnState.value.order)
       || !sameIDs(current.columnState.hidden, columnState.value.hidden)
       || !sameIDs(current.columnState.pinnedStart, columnState.value.pinnedStart)
-      || !sameIDs(current.columnState.pinnedEnd, columnState.value.pinnedEnd);
+      || !sameIDs(current.columnState.pinnedEnd, columnState.value.pinnedEnd)
     const projectionGeneration = changed
       ? nextRevision(next.projectionGeneration)
-      : ok(next.projectionGeneration);
-    if (!projectionGeneration.ok) return projectionGeneration;
+      : ok(next.projectionGeneration)
+    if (!projectionGeneration.ok) return projectionGeneration
     next = Object.freeze({
       ...next,
       columnState: columnState.value,
       projectionGeneration: projectionGeneration.value,
-    });
+    })
   }
   if (values.accessState !== undefined && values.accessState !== current.accessState) {
-    const accessState = canonicalizeTabularAccessState(values.accessState);
-    if (!accessState.ok) return accessState;
-    next = Object.freeze({ ...next, accessState: accessState.value });
-    requestNeeded = true;
+    const accessState = canonicalizeTabularAccessState(values.accessState)
+    if (!accessState.ok) return accessState
+    next = Object.freeze({ ...next, accessState: accessState.value })
+    requestNeeded = true
   }
   if (values.expansion !== undefined && values.expansion !== current.expansion) {
-    const expansion = canonicalizeTabularExpansion(values.expansion, model.limits);
-    if (!expansion.ok) return expansion;
-    const expansionRevision = nextRevision(next.expansionRevision);
-    if (!expansionRevision.ok) return expansionRevision;
-    next = Object.freeze({ ...next, expansion: expansion.value, expansionRevision: expansionRevision.value });
-    requestNeeded = true;
+    const expansion = canonicalizeTabularExpansion(values.expansion, model.limits)
+    if (!expansion.ok) return expansion
+    const expansionRevision = nextRevision(next.expansionRevision)
+    if (!expansionRevision.ok) return expansionRevision
+    next = Object.freeze({ ...next, expansion: expansion.value, expansionRevision: expansionRevision.value })
+    requestNeeded = true
   }
-  return requestNeeded ? issueDataTableRequest(next) : ok(Object.freeze({ state: next, commands: Object.freeze([]) }));
+  return requestNeeded ? issueDataTableRequest(next) : ok(Object.freeze({ state: next, commands: Object.freeze([]) }))
 }
 
 export interface DataTableStateProjection {
-  readonly generation: number;
-  readonly rows: readonly TabularRow[];
-  readonly columns: TabularColumnPartitions;
-  readonly rowSelection: TabularRowSelection;
-  readonly expansion: readonly TabularGroupID[];
+  readonly generation: number
+  readonly rows: readonly TabularRow[]
+  readonly columns: TabularColumnPartitions
+  readonly rowSelection: TabularRowSelection
+  readonly expansion: readonly TabularGroupID[]
 }
 
 export function projectDataTableState(state: TabularState): DataTableStateProjection {
@@ -125,16 +125,16 @@ export function projectDataTableState(state: TabularState): DataTableStateProjec
     columns: projectTabularColumnPartitions(state.columnState),
     rowSelection: state.rowSelection,
     expansion: state.expansion,
-  });
+  })
 }
 
 function sameIDs(left: readonly string[], right: readonly string[]): boolean {
-  return left.length === right.length && left.every((id, index) => id === right[index]);
+  return left.length === right.length && left.every((id, index) => id === right[index])
 }
 
 export function issueDataTableRequest(state: TabularState): TabularResult<{ readonly state: TabularState; readonly commands: readonly TabularCommand[] }> {
-  const requestRevision = nextRevision(state.requestRevision);
-  if (!requestRevision.ok) return requestRevision;
+  const requestRevision = nextRevision(state.requestRevision)
+  if (!requestRevision.ok) return requestRevision
   const request = Object.freeze({
     protocolVersion: 1 as const,
     requestID: requestRevision.value,
@@ -147,7 +147,7 @@ export function issueDataTableRequest(state: TabularState): TabularResult<{ read
       ? Object.freeze({ kind: 'page' as const, page: state.accessState.page, itemsPerPage: state.accessState.itemsPerPage })
       : Object.freeze({ kind: 'window' as const, start: state.accessState.window.start, count: state.accessState.window.size }),
     columnSchemaRevision: state.columnSchemaRevision,
-  });
+  })
   const next = Object.freeze({
     ...state,
     requestRevision: request.requestID,
@@ -155,6 +155,6 @@ export function issueDataTableRequest(state: TabularState): TabularResult<{ read
     acceptedViewState: state.acceptedViewState.kind === 'current'
       ? Object.freeze({ kind: 'stale' as const, view: state.acceptedViewState.view })
       : state.acceptedViewState,
-  });
-  return ok(Object.freeze({ state: next, commands: Object.freeze([{ type: 'request-view' as const, request }]) }));
+  })
+  return ok(Object.freeze({ state: next, commands: Object.freeze([{ type: 'request-view' as const, request }]) }))
 }

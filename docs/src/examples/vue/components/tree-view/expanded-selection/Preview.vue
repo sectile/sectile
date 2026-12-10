@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   TreeViewDisclosure,
   TreeViewGroup,
   TreeViewItem,
   TreeViewRoot,
-} from '@sectile/vue/tree-view';
+} from '@sectile/vue/tree-view'
 const branches = [
   { id: 'Deliveries', label: 'Home delivery', children: ['Standard', 'Express'] },
   { id: 'Collection', label: 'Collection points', children: ['Parcel locker', 'Service desk'] },
-];
+]
 const nodes = branches.flatMap((branch) => [
   { id: branch.id, parentID: null },
   ...branch.children.map((id) => ({ id, parentID: branch.id })),
-]);
-const selected = ref<readonly string[]>(['Standard']);
-const expanded = ref<readonly string[]>(['Deliveries']);
+])
+const selected = ref<readonly string[]>(['Standard'])
+const expanded = ref<readonly string[]>(['Deliveries'])
 </script>
 
 <template>

@@ -1,31 +1,31 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref } from 'vue'
 import {
   FeedItem,
   FeedLoadNewer,
   FeedRoot,
   type FeedRequestWindowHandler,
-} from '@sectile/vue/feed';
-const items = ref(['Delivery 1', 'Delivery 2', 'Delivery 3']);
-const revision = ref(0);
-const generation = ref(0);
+} from '@sectile/vue/feed'
+const items = ref(['Delivery 1', 'Delivery 2', 'Delivery 3'])
+const revision = ref(0)
+const generation = ref(0)
 const loadNewer: FeedRequestWindowHandler = (
   _direction,
   _anchor,
   sourceRevision,
   requestGeneration,
 ) => {
-  const start = items.value.length;
+  const start = items.value.length
   items.value = [
     ...items.value,
     ...Array.from(
       { length: Math.min(3, 15 - start) },
       (_, index) => `Delivery ${start + index + 1}`,
     ),
-  ];
-  revision.value = sourceRevision + 1;
-  generation.value = requestGeneration;
-};
+  ]
+  revision.value = sourceRevision + 1
+  generation.value = requestGeneration
+}
 </script>
 
 <template>
