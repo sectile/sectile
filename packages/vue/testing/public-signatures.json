@@ -127,6 +127,10 @@
       "types": "dist/image.d.ts"
     },
     {
+      "subpath": "./layout-basis",
+      "types": "dist/layout-basis.d.ts"
+    },
+    {
       "subpath": "./listbox",
       "types": "dist/listbox.d.ts"
     },
@@ -367,7 +371,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "4fa79eb6b1fe99d44f677615da7fc9a82def47fabbd5f50da110506953219f76",
+  "fingerprint": "061f6b732d713b4567a41c44d2f38ce6b61c14982fb1c318e107db56352fd1b7",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -512,6 +516,10 @@
     {
       "path": "dist/internal/cascade-choice.d.ts",
       "sha256": "7c7d92c3dfc9c6651ee992849b36cdb385a22162a1e284346045d38d142f3513"
+    },
+    {
+      "path": "dist/layout-basis.d.ts",
+      "sha256": "a7d58b7732d914df725ac090f8727b38de3237b851c212e3eb5de480490b1f91"
     },
     {
       "path": "dist/listbox.d.ts",

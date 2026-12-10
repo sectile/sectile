@@ -161,6 +161,11 @@
       "import": "./dist/editable.js",
       "default": "./dist/editable.js"
     },
+    "./layout-basis": {
+      "types": "./dist/layout-basis.d.ts",
+      "import": "./dist/layout-basis.js",
+      "default": "./dist/layout-basis.js"
+    },
     "./listbox": {
       "types": "./dist/listbox.d.ts",
       "import": "./dist/listbox.js",
