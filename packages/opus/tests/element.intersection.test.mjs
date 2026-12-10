@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { observeElementIntersection } from "../dist/utils/element.intersection.js";
+import { observeElementIntersection } from "../dist/utils/element-intersection.js";
 
 function intersectionEnvironment() {
   const observers = [];

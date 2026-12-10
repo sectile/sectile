@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRenderer } from "vue";
-import { useLightboxTransition } from "../dist/components/lightbox/lightbox.item-transition.js";
-import { prefersReducedMotion } from "../dist/utils/reduced.motion.js";
+import { useLightboxTransition } from "../dist/components/lightbox/lightbox.motion.js";
+import { prefersReducedMotion } from "../dist/utils/reduced-motion.js";
 
 test("lightbox commits a pending change when the document enables reduced motion", async t => {
   const motion = Object.assign(new EventTarget(), { matches: false });

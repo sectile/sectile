@@ -1,5 +1,5 @@
 import { defineComponent, getCurrentInstance, h, shallowRef, toHandlerKey, type Component } from "vue";
-import { createScopedDispatch } from "./scoped.dispatch";
+import { createScopedDispatch } from "./scoped-dispatch";
 
 /** 이벤트에서 전달하는 주 값을 `value`에 담습니다. */
 export interface ValueEventContext<Value> {

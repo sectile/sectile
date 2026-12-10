@@ -3,11 +3,11 @@ import test from "node:test";
 import { createChartController } from "@sectile/chart/controller";
 import { createChartFlowController } from "@sectile/chart/flow";
 import { createChartRadarController } from "@sectile/chart/radar";
-import { projectCandlestickMarks } from "../dist/components/chart/chart.candlesticks.js";
+import { projectCandlestickMarks } from "../dist/components/chart/chart-candlesticks.js";
 import { alignChartTimeTicks, createChartFrameTween, easeChartProgress, paintDatumID } from "../dist/components/chart/chart.motion.js";
-import { createUIChartRenderer } from "../dist/components/chart/chart.renderer.js";
-import { chartStylePresentation } from "../dist/components/chart/chart.styles.js";
-import { useCartesianSeries } from "../dist/components/chart/cartesian.series.js";
+import { createUIChartRenderer } from "../dist/components/chart/chart-renderer.js";
+import { chartStylePresentation } from "../dist/components/chart/chart.style.js";
+import { useCartesianSeries } from "../dist/components/chart/cartesian-series.js";
 
 const viewport = { width: 800, height: 250 };
 const startTime = Date.UTC(2026, 0, 1);

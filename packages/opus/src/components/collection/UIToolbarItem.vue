@@ -4,8 +4,8 @@ import { useTemplateRef, type Component, type ComponentPublicInstance } from "vu
 import { interactionStyleAttributes } from "../../styles/interaction.state";
 import UIItemIcon from "../shared/UIItemIcon.vue";
 import UISpinner from "../progress/UISpinner.vue";
-import { controlRecipe, type ControlSize } from "../shared/control.recipes";
-import { actionElement, useCollectionActionItem } from "./collection.actions";
+import { controlRecipe, type ControlSize } from "../shared/control.style";
+import { actionElement, useCollectionActionItem } from "./collection-actions";
 
 defineOptions({ inheritAttrs: false });
 

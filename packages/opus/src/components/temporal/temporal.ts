@@ -1,7 +1,7 @@
 import { computed, defineComponent, h, mergeProps, shallowRef, watch, type Component, type PropType } from "vue";
 import { omitComponentListeners, type ComponentEventListeners, type ReplaceEventListeners } from "../../component.events";
 import { forwardOverlayEvents, type OverlayRootListeners, type OverlayEvents } from "../overlay/overlay.events";
-import { withCalendarDayLabel } from "./calendar.day";
+import { withCalendarDayLabel } from "./calendar-day";
 import { TemporalProvider, useTemporalEditingFormatter } from "@sectile/vue/temporal/temporal-provider";
 import { DateField } from "@sectile/vue/temporal/date-field";
 import { provideFormBoundary } from "@sectile/vue/form-boundary";
@@ -31,20 +31,20 @@ import {
 } from "@sectile/vue/temporal/time-picker";
 import { YearPickerRoot, YearPickerAnchor, YearPickerInput } from "@sectile/vue/temporal/year-picker";
 import { YearRangePickerRoot, YearRangePickerAnchor, YearRangePickerStartInput, YearRangePickerEndInput, YearRangePickerContent, YearRangePickerGrid, YearRangePickerCell } from "@sectile/vue/temporal/year-range-picker";
-import { withClearableControl, withClearableModel, withControlModel } from "../clear/with.clearable";
+import { withClearableControl, withClearableModel, withControlModel } from "../clear/clearable.composition";
 import { useFieldClear } from "../clear/clearable";
 import UIFieldClear from "../clear/UIFieldClear.vue";
-import { withAnimatedOverlayPart } from "../overlay/overlay.motion-part";
-import { controlFlag, definedControlAttrs } from "../shared/control.attrs";
-import { controlSizeProp, type WithControlSize } from "../shared/control.recipes";
-import { useCompositeValueForm } from "../form/composite.value";
-import { withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from "../shared/policy.props";
-import { timeColumnRecipe } from "./calendar.recipe";
+import { withAnimatedOverlayPart } from "../overlay/overlay-part.motion";
+import { controlFlag, definedControlAttrs } from "../shared/control.attributes";
+import { controlSizeProp, type WithControlSize } from "../shared/control.style";
+import { useCompositeValueForm } from "../form/composite-value";
+import { withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from "../shared/policy-props";
+import { timeColumnRecipe } from "./calendar.style";
 import UIScrollFade from "../scroll/UIScrollFade.vue";
-import { useScrollArea } from "../scroll/scroll.area-controller";
+import { useScrollArea } from "../scroll/scroll-area.controller";
 import { provideTemporalEditingFormat, useTemporalEditingFormat, withTemporalEditing, withTemporalEditingFormat, withTemporalInputAppearance } from "./temporal.input";
-import { closeOnTimeChoiceEscape, withTemporalPickerAnchor, withTimePickerTrigger } from "./temporal.controls";
-import { nativeTemporalStyle, temporalFrameStyle } from "./temporal.field-recipe";
+import { closeOnTimeChoiceEscape, withTemporalPickerAnchor, withTimePickerTrigger } from "./temporal.parts";
+import { nativeTemporalStyle, temporalFrameStyle } from "./temporal-field.style";
 import {
   datePickerUnmountOnExit, withCalendarDefaults, type CalendarFormComponent, type CalendarPickerOptions, type CalendarTimeModels,
   type ComposedCalendarComponent, type RangeCalendarTimeModels, type TimeChoiceMode,
@@ -52,18 +52,18 @@ import {
 import {
   calendarPolicyProps, dateTimePickerPolicyProps,
   dateTimeRangePickerPolicyProps, timePolicyProps,
-} from "./temporal.policy-props";
-import { timeChoiceFormats, withPickerInputPrecision } from "./temporal.input-format";
-import { withRangeGridPresentation, withRangeCellPresentation, withRangeContentPresentation } from "./temporal.range-presentation";
-import { useTemporalDisplay } from "./temporal.display";
+} from "./temporal-policy-props";
+import { timeChoiceFormats, withPickerInputPrecision } from "./temporal-input-format";
+import { withRangeGridPresentation, withRangeCellPresentation, withRangeContentPresentation } from "./temporal-range-presentation";
+import { useTemporalDisplay } from "./temporal-display";
 import type { DateFieldGranularity } from "@sectile/temporal/date-field";
 import { compareTimeValues, createTimeFieldFormat, formatTimeFieldValue, parseTimeFieldValue, type TimeFieldFormat, type TimeFieldPolicies, type TimeFieldPrecision, type TimeValue } from "@sectile/temporal/time-field";
 import { timeChoicePrecision, tryCreateTimePicker, type TimePickerState } from "@sectile/temporal/time-picker";
 import { tryCreateTimeRange, type TimeRange } from "@sectile/temporal/time-range-field";
 
-export { useTemporalDisplay, type TemporalDisplayFormats } from "./temporal.display";
-export * from "./temporal.controls";
-export type { TemporalInputFormats } from "./temporal.input-format";
+export { useTemporalDisplay, type TemporalDisplayFormats } from "./temporal-display";
+export * from "./temporal.parts";
+export type { TemporalInputFormats } from "./temporal-input-format";
 export { createDateFieldFormat as createUIDateFieldFormat } from "@sectile/temporal/date-field";
 export { createDateTimeFieldFormat as createUIDateTimeFieldFormat, type DateTimeFieldFormat } from "@sectile/temporal/date-time-field";
 export { createTimeFieldFormat as createUITimeFieldFormat, type TimeFieldFormat } from "@sectile/temporal/time-field";
@@ -558,7 +558,7 @@ export {
 } from "@sectile/vue/temporal/temporal-provider";
 
 // The provider lives apart so an app provider does not load every temporal component.
-export { UITemporalProvider, type TemporalProviderProps } from "./temporal.provider";
+export { UITemporalProvider, type TemporalProviderProps } from "./temporal-provider";
 
 // Sectile's range calendar shares the date range picker's positioning options.
 // Keep inline content in flow by default, including after hydration.

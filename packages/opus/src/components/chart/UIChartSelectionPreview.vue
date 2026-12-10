@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ChartRootSlotProps } from "@sectile/vue/chart";
 import { inject, onMounted, onUnmounted, shallowRef, useTemplateRef, watch } from "vue";
-import { clientPointToLocal, clientRectToLocal, elementPositioningFrame, viewportClientFrame } from "../../utils/element.geometry";
+import { clientPointToLocal, clientRectToLocal, elementPositioningFrame, viewportClientFrame } from "../../utils/element-geometry";
 import { chartPointerNavigationKey } from "./chart.navigation";
 
 const props = defineProps<{ scope: ChartRootSlotProps }>();

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buttonOutlinePath, outlineStartOffset } from "../dist/components/button/interval.action-outline.js";
+import { buttonOutlinePath, outlineStartOffset } from "../dist/components/button/interval-action-outline.js";
 
 test("start angles map to distance along a wide button", () => {
   const vertices = [[120, 0], [240, 0], [240, 40], [0, 40], [0, 0], [120, 0]];

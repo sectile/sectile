@@ -2,8 +2,8 @@ import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Rollup } from "vite";
-import { publicComponents } from "./src/public.registry.ts";
-import type { StyleManifest } from "./src/styles/style.selection.ts";
+import { publicComponents } from "./src/public-registry.ts";
+import type { StyleManifest } from "./src/styles/style-selection.ts";
 
 // Class names and data attributes as they appear in built code. A name that ends in "-" comes from a template such as
 // `ui-lightbox-${part}` and covers every name it starts.
@@ -138,8 +138,8 @@ export function createStyleManifest(bundle: Rollup.OutputBundle): StyleManifest 
     };
   }
 
-  const exportsChunk = chunks.get("library.exports.js");
-  if (!exportsChunk) throw new Error("Missing library.exports.js for the style manifest.");
+  const exportsChunk = chunks.get("library-exports.js");
+  if (!exportsChunk) throw new Error("Missing library-exports.js for the style manifest.");
   const defined = definitions(exportsChunk.code);
   const components: StyleManifest["components"] = {};
   for (const [name, registration] of Object.entries(publicComponents)) {

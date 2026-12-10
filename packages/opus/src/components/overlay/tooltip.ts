@@ -1,7 +1,7 @@
 import { TooltipArrow, TooltipContent, TooltipRoot, TooltipTrigger, type TooltipGroup, type TooltipRootSlotProps } from "@sectile/vue/tooltip";
 import { defineComponent, h, inject, mergeProps, onBeforeUnmount, provide, shallowRef, watch, type InjectionKey, type PropType, type Ref, type VNodeChild } from "vue";
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component.events";
-import { withAnimatedOverlayPart } from "./overlay.motion-part";
+import { withAnimatedOverlayPart } from "./overlay-part.motion";
 import { forwardOverlayEvents, type OverlayRootListeners, type OverlayEvents } from "./overlay.events";
 
 const tooltipReplaced = Symbol() as InjectionKey<Readonly<Ref<boolean>>>;

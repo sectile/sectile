@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import type { PluginOption } from "vite";
 import { defaultAutoImportOptions, packageName, resolveAutoImports, stylesheet, type AutoImportOptions } from "./integration";
-import { styleSelectionPlugin } from "./style.selection-plugin";
+import { styleSelectionPlugin } from "./style-selection-plugin";
 
 export interface ConnextableUIViteOptions extends AutoImportOptions {
   dts?: string | false;

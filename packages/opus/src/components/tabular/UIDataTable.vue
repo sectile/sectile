@@ -2,7 +2,7 @@
 import type { TabularCellRecord } from "@sectile/tabular";
 import { useAttrs, type VNodeChild } from "vue";
 import { createComponentEvents } from "../../component.events";
-import { useLocalDataView, type ColumnID, type LocalDataTableEvents, type LocalDataTableProps, type TableCell, type WireCells } from "./local.data";
+import { useLocalDataView, type ColumnID, type LocalDataTableEvents, type LocalDataTableProps, type TableCell, type WireCells } from "./local-data";
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps<LocalDataTableProps<Cells, ID>>();

@@ -4,10 +4,10 @@ import { createDateTimeFieldFormat, formatDateTimeFieldValue, parseDateTimeField
 import { provideFormControlReset } from "@sectile/vue/form-boundary";
 import { useTemporalEditingFormatter } from "@sectile/vue/temporal/temporal-provider";
 import { computed, defineComponent, h, inject, mergeProps, provide, shallowRef, type Component, type ComputedRef, type InjectionKey, type PropType } from "vue";
-import { isCompositionKey } from "../../utils/composition.key";
+import { isCompositionKey } from "../../utils/composition-key";
 import { useFieldClear } from "../clear/clearable";
-import { controlRecipe, controlSizeProp, type WithControlSize } from "../shared/control.recipes";
-import { temporalEditorStyle } from "./temporal.field-recipe";
+import { controlRecipe, controlSizeProp, type WithControlSize } from "../shared/control.style";
+import { temporalEditorStyle } from "./temporal-field.style";
 
 type TemporalInputKind = "date" | "date-time-date" | "time" | "date-time-time" | "date-time";
 type Formatter = ReturnType<typeof useTemporalEditingFormatter>;

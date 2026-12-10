@@ -4,12 +4,12 @@ import { ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxRoot } from 
 import { ToggleGroupItem, ToggleGroupRoot, type ToggleGroupRootSlotProps } from "@sectile/vue/toggle-group";
 import { defineComponent, h, type Component, type PropType, type VNode } from "vue";
 import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component.events";
-import type { TransitionHandler } from "../../component.transitions";
-import { controlFlag, useInputState } from "../shared/control.attrs";
-import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control.recipes";
-import { useCompositeValueForm } from "../form/composite.value";
-import { createHighlightTransition, type HighlightTransitions, type SelectionOption } from "./selection.options";
-import { renderSegmentLabel, UISelectionThumb } from "./selection.thumb";
+import type { TransitionHandler } from "../../component-transitions";
+import { controlFlag, useInputState } from "../shared/control.attributes";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control.style";
+import { useCompositeValueForm } from "../form/composite-value";
+import { createHighlightTransition, type HighlightTransitions, type SelectionOption } from "./selection-options";
+import { renderSegmentLabel, UISelectionThumb } from "./selection-thumb";
 import UICheckboxGroupIndicator from "./UICheckboxGroupIndicator.vue";
 import UIItemIcon from "../shared/UIItemIcon.vue";
 

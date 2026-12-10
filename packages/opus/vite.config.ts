@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
-import { assertPublicExports, autoImportedUtilityNames, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from "./src/public.registry.ts";
-import { resolvePublicComponentPorts } from "./src/public.component-ports.ts";
+import { assertPublicExports, autoImportedUtilityNames, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from "./src/public-registry.ts";
+import { resolvePublicComponentPorts } from "./src/public-component-ports.ts";
 import { styleTokenPlugin } from "./postcss.style-tokens.ts";
 import { createStyleManifest } from "./style.manifest.ts";
 
@@ -48,7 +48,7 @@ export default defineConfig({
   }],
   build: {
     lib: {
-      entry: { index: "src/build.ts", nuxt: "src/nuxt.ts", vite: "src/vite.ts", vue: "src/vue.ts", "style.check": "src/styles/style.check.ts" },
+      entry: { index: "src/build.ts", nuxt: "src/nuxt.ts", vite: "src/vite.ts", vue: "src/vue.ts", "style-check": "src/styles/style-check.ts" },
       formats: ["es"],
       fileName: (_format, name) => `${name}.js`,
       cssFileName: "styles",

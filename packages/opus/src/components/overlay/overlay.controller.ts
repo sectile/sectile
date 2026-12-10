@@ -1,7 +1,7 @@
 import { computed, getCurrentScope, nextTick, onScopeDispose, shallowRef, type Ref } from "vue";
-import { useActionBinding, type ActionBinding, type ActionSource } from "../headless/action.binding";
+import { useActionBinding, type ActionBinding, type ActionSource } from "../headless/action-binding";
 import { startAsyncWork, type AsyncWork } from "../headless/actions";
-import { createAsyncRequestOwner } from "../headless/async.request-owner";
+import { createAsyncRequestOwner } from "../headless/async-request-owner";
 
 export type OverlayOpenOutcome<Data> =
   | { readonly status: "accepted"; readonly data: Data }

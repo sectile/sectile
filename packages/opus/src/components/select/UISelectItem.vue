@@ -2,9 +2,9 @@
 import { Check } from "@lucide/vue";
 import { SelectItem, SelectItemIndicator, SelectItemText } from "@sectile/vue/select";
 import { useId, type Component } from "vue";
-import { defineStyleRecipe } from "../../styles/style.recipes";
+import { defineStyleRecipe } from "../../styles/style-recipe";
 import UIItemIcon from "../shared/UIItemIcon.vue";
-import { roleAttributes } from "../../styles/style.roles";
+import { roleAttributes } from "../../styles/style-roles";
 import { useSelectContext } from "./select.context";
 
 const rowStyle = defineStyleRecipe({ slots: { root: { role: "choice-row", slot: "root" } } });

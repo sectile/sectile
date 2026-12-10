@@ -3,9 +3,9 @@ import test from "node:test";
 import { createChartController } from "@sectile/chart/controller";
 import { createChartRadarController } from "@sectile/chart/radar";
 import { effectScope, shallowRef } from "vue";
-import { useOverlayLayoutMotion } from "../dist/components/overlay/overlay.layout-motion.js";
+import { useOverlayLayoutMotion } from "../dist/components/overlay/overlay-layout.motion.js";
 import { chartPolylineIdentities, createSharedChartTooltip, followChartTooltip, pickChartColumnDatum, placeChartTooltipHorizontally,
-  placeChartTooltipNearPoint, resolveChartTooltip, useChartTooltipHoverKey } from "../dist/components/chart/chart.tooltip.js";
+  placeChartTooltipNearPoint, resolveChartTooltip, useChartTooltipHoverKey } from "../dist/components/chart/chart-tooltip.js";
 
 const bounds = { start: 8, end: 392, gap: 8 };
 

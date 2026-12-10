@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { attributeVariants, defineRecipe } from "../shared/recipe.variants";
+import { attributeVariants, defineRecipe } from "../shared/recipe-variants";
 import { SelectContent, SelectViewport } from "@sectile/vue/select";
 import { useTemplateRef } from "vue";
-import { useOverlayLayoutMotion } from "../overlay/overlay.layout-motion";
-import { useOverlayOwnerStyle } from "../overlay/overlay.layer-style";
-import { roleAttributes } from "../../styles/style.roles";
+import { useOverlayLayoutMotion } from "../overlay/overlay-layout.motion";
+import { useOverlayOwnerStyle } from "../overlay/overlay-layer.style";
+import { roleAttributes } from "../../styles/style-roles";
 import UISelectItem from "./UISelectItem.vue";
 import { useSelectContext, type SelectOption } from "./select.context";
 

@@ -14,7 +14,7 @@ import {
   MultiThumbSlider, NavigationMenu, Rating, Select, Sheet, Slider, SheetContent, Tabs, ToggleButton, Toolbar, ToolbarItem, styleRoles,
 } from "@connextable/ui";
 import connextableUI from "@connextable/ui/vite";
-import { createStyleSelection } from "../dist/styles/style.selection.js";
+import { createStyleSelection } from "../dist/styles/style-selection.js";
 
 const dist = new URL("../dist/", import.meta.url);
 const css = await readFile(new URL("styles.css", dist), "utf8");

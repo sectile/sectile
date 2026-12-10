@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { effectScope } from "vue";
-import { useDelayedAction } from "../dist/utils/delayed.action.js";
+import { useDelayedAction } from "../dist/utils/delayed-action.js";
 
 test("a hover action can be superseded, canceled or disposed before its timer runs", t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });

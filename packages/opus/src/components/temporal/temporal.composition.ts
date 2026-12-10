@@ -15,20 +15,20 @@ import type { DateTimePickerPolicies } from "@sectile/temporal/date-time-picker"
 import type { DateTimeRangePickerPolicies } from "@sectile/temporal/date-time-range-picker";
 import type { TimeFieldPrecision, TimeValue } from "@sectile/temporal/time-field";
 import { computed, defineComponent, h, nextTick, provide, shallowRef, Transition, watch, type Component, type InjectionKey, type PropType } from "vue";
-import { controlFlag, definedControlAttrs, hasCustomControlContent, inputStateAttrs } from "../shared/control.attrs";
-import { controlSizeProp, type ControlSize } from "../shared/control.recipes";
+import { controlFlag, definedControlAttrs, hasCustomControlContent, inputStateAttrs } from "../shared/control.attributes";
+import { controlSizeProp, type ControlSize } from "../shared/control.style";
 import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
-import { provideCalendarDayLabel, withCalendarDayLabel } from "./calendar.day";
-import { calendarStyles, calendarTimeRecipe } from "./calendar.recipe";
+import { provideCalendarDayLabel, withCalendarDayLabel } from "./calendar-day";
+import { calendarStyles, calendarTimeRecipe } from "./calendar.style";
 import { calendarNavigationTarget } from "./calendar.navigation";
 import UICalendarNavigationButton from "./UICalendarNavigationButton.vue";
 import UICalendarPeriodHeader from "./UICalendarPeriodHeader.vue";
 import UIInlineCalendarPeriod from "./UIInlineCalendarPeriod.vue";
 import UIDateRangePickerValue from "./UIDateRangePickerValue.vue";
 import UIDateTimeRangePickerValue from "./UIDateTimeRangePickerValue.vue";
-import { closeOnTimeChoiceEscape, UIDatePickerTrigger } from "./temporal.controls";
-import { useTemporalDisplay } from "./temporal.display";
-import { withAnimatedOverlayPart } from "../overlay/overlay.motion-part";
+import { closeOnTimeChoiceEscape, UIDatePickerTrigger } from "./temporal.parts";
+import { useTemporalDisplay } from "./temporal-display";
+import { withAnimatedOverlayPart } from "../overlay/overlay-part.motion";
 
 type Value = DateValue | DateRange | DateTimeValue | DateTimeRange | null;
 type State = Omit<DatePickerRootSlotProps, "value"> & { value: Value };

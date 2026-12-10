@@ -6,16 +6,16 @@ import {
 } from "@sectile/vue/combobox";
 import { computed, defineComponent, h, type Component, type PropType, type SlotsType, type VNodeChild } from "vue";
 import { forwardComponentEvents, omitComponentListeners, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component.events";
-import type { TransitionHandler } from "../../component.transitions";
-import { isSearchMatch } from "../../utils/search.text";
+import type { TransitionHandler } from "../../component-transitions";
+import { isSearchMatch } from "../../utils/search-text";
 import { useFieldClear } from "../clear/clearable";
-import { withClearableControl } from "../clear/with.clearable";
-import { definedControlAttrs } from "../shared/control.attrs";
-import { useControlValue } from "../shared/control.model";
-import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control.recipes";
-import { createHighlightTransition, type HighlightTransitions } from "../selection/selection.options";
+import { withClearableControl } from "../clear/clearable.composition";
+import { definedControlAttrs } from "../shared/control.attributes";
+import { useControlValue } from "../shared/control-model";
+import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control.style";
+import { createHighlightTransition, type HighlightTransitions } from "../selection/selection-options";
 import UIItemIcon from "../shared/UIItemIcon.vue";
-import { withAnimatedOverlayPart } from "../overlay/overlay.motion-part";
+import { withAnimatedOverlayPart } from "../overlay/overlay-part.motion";
 
 const SearchInput = withClearableControl(ComboboxInput, "input");
 const CustomEditor = withClearableControl(ComboboxEditor, "input");

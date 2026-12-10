@@ -3,14 +3,14 @@ import type { ContextMenuOpenOptions, ContextMenuRootExpose } from "@sectile/vue
 import { defineComponent, h, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type InjectionKey, type PropType, type VNodeChild } from "vue"
 import type { RouteLocationRaw } from "vue-router";
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from "../../component.events";
-import { hasCustomControlContent } from "../shared/control.attrs"
-import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control.recipes";
-import { policyBindings, type DirectPolicyProps } from "../shared/policy.props";
+import { hasCustomControlContent } from "../shared/control.attributes"
+import { controlRecipe, controlSizeProp, type ControlSize } from "../shared/control.style";
+import { policyBindings, type DirectPolicyProps } from "../shared/policy-props";
 import UIMenuButtonTrigger from "./UIMenuButtonTrigger.vue";
 import UIMenuItem from "./UIMenuItem.vue";
 import UIMenuPanels from "./UIMenuPanels.vue"
-import { actionElement, provideCollectionActions, type CollectionActions } from "../collection/collection.actions";
-import { withAnimatedOverlayPart } from "../overlay/overlay.motion-part";
+import { actionElement, provideCollectionActions, type CollectionActions } from "../collection/collection-actions";
+import { withAnimatedOverlayPart } from "../overlay/overlay-part.motion";
 
 export const menuUnmountOnExit: InjectionKey<() => boolean> = Symbol("MenuUnmountOnExit");
 export const UIMenuButtonContent = withAnimatedOverlayPart(MenuButtonContent, { unmountKey: menuUnmountOnExit });

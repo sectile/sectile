@@ -1,8 +1,8 @@
 import { addComponent, addImports, addPluginTemplate, addVitePlugin, defineNuxtModule } from "nuxt/kit";
 import type { NuxtModule } from "nuxt/schema";
-import { linkComponentKey } from "./components/shared/link.component";
+import { linkComponentKey } from "./components/shared/link-component";
 import { defaultAutoImportOptions, packageName, resolveAutoImports, stylesheet, type AutoImportOptions } from "./integration";
-import { styleSelectionPlugin } from "./style.selection-plugin";
+import { styleSelectionPlugin } from "./style-selection-plugin";
 
 export interface ConnextableUIOptions extends AutoImportOptions {
   nuxtLink?: boolean;

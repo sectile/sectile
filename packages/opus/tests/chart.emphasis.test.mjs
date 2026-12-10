@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createChartSeriesRecede } from "../dist/components/chart/chart.emphasis.js";
+import { createChartSeriesRecede } from "../dist/components/chart/chart-emphasis.js";
 
 test("other series recede while one is in focus and return when focus clears", () => {
   const recede = createChartSeriesRecede();

@@ -6,17 +6,17 @@ import * as tooltip from "@sectile/vue/tooltip";
 import type {
   ButtonHTMLAttributes, Component, ComponentPublicInstance, HTMLAttributes, PublicProps, VNodeChild,
 } from "vue";
-import { scopeOverlayComponent } from "../../component.registration"
+import { scopeOverlayComponent } from "../../component-registration"
 import AlertDialogContent from "./UIAlertDialogContent.vue"
 import DialogContent from "./UIDialogContent.vue"
 import DrawerContent from "./UIDrawerContent.vue"
 import SheetContent from "./UISheetContent.vue"
-import { UIAlertDialog as AlertDialog, UIDialog as Dialog, UIDrawer as Drawer, UIPopover as Popover, UISheet as Sheet } from "./panel.composition"
+import { UIAlertDialog as AlertDialog, UIDialog as Dialog, UIDrawer as Drawer, UIPopover as Popover, UISheet as Sheet } from "./overlay-panel.composition"
 import { TooltipHoverTrigger, TooltipSurface, UITooltip as Tooltip } from "./tooltip"
-import { withOverlayAnchor, withOverlayTrigger } from "./overlay.trigger";
-import { withAnimatedOverlayPart } from "./overlay.motion-part";
-import { withOverlayLayerPart } from "./overlay.layer-style";
-import { PopoverPanel, type PopoverPanelOptions } from "./popover.content";
+import { withOverlayAnchor, withOverlayTrigger } from "./overlay-trigger";
+import { withAnimatedOverlayPart } from "./overlay-part.motion";
+import { withOverlayLayerPart } from "./overlay-layer.style";
+import { PopoverPanel, type PopoverPanelOptions } from "./popover-panel";
 
 type PopupPart<Attrs extends HTMLAttributes = HTMLAttributes, Slots = object> = new () =>
   Omit<ComponentPublicInstance, "$props" | "$slots" | "$el"> & {
@@ -37,7 +37,7 @@ function popupButton(component: Component) {
 
 type OverlayOwner = "AlertDialog" | "Dialog" | "Drawer" | "Sheet" | "Popover" | "Tooltip";
 
-// These match the entries in public.registry.ts. Importing the registry here would
+// These match the entries in public-registry.ts. Importing the registry here would
 // put every component's metadata in the startup bundle of any app that uses overlays.
 function root(owner: OverlayOwner) {
   return { kind: "component", owner } as const;

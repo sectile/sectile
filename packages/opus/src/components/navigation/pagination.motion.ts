@@ -1,7 +1,7 @@
 import type { ObjectDirective } from "vue";
-import { readCssDuration } from "../../styles/css.duration";
-import { clientRectToLocal, elementPositioningFrame } from "../../utils/element.geometry";
-import { observeReducedMotion, prefersReducedMotion } from "../../utils/reduced.motion";
+import { readCssDuration } from "../../styles/css-duration";
+import { clientRectToLocal, elementPositioningFrame } from "../../utils/element-geometry";
+import { observeReducedMotion, prefersReducedMotion } from "../../utils/reduced-motion";
 
 type Box = ReturnType<typeof clientRectToLocal>;
 type Item = { cell: HTMLElement; label: HTMLElement | SVGElement; gap: boolean; box: Box; ink: Box; font: string; color: string; opacity: string };

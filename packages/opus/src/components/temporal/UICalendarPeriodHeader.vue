@@ -12,8 +12,8 @@ import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import UIOpeningIcon from "../shared/UIOpeningIcon.vue";
 import UICalendarNavigationButton from "./UICalendarNavigationButton.vue";
 import { calendarNavigationTarget } from "./calendar.navigation";
-import { calendarPeriodRecipe } from "./calendar.recipe";
-import { useTemporalDisplay } from "./temporal.display";
+import { calendarPeriodRecipe } from "./calendar.style";
+import { useTemporalDisplay } from "./temporal-display";
 
 const { view, choosingMonth = false, yearFirst = false, min, max, labels } = defineProps<{
   view: { year: number; month: number };

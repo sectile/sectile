@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createResizeTargets } from "../dist/utils/element.resize.js";
+import { createResizeTargets } from "../dist/utils/element-resize.js";
 
 test("resize observation replaces removed targets and keeps existing subscriptions", () => {
   const observers = [];

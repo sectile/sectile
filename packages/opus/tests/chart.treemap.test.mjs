@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createChartHierarchyController } from "@sectile/chart/hierarchy";
 import { hitTestChartProjection } from "@sectile/chart/query";
-import { chartTreemapMarks, withNestedTreemap } from "../dist/components/chart/chart.treemap.js";
+import { chartTreemapMarks, withNestedTreemap } from "../dist/components/chart/chart-treemap.js";
 
 test("treemap group headers and children have separate pointer targets", t => {
   const hierarchy = createChartHierarchyController({
