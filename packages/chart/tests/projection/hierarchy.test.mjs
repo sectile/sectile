@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createChartHierarchyController, tryCreateChartHierarchyController } from '../../.verification-dist/hierarchy.js'
+import { chartTreemapHeader, createChartHierarchyController, tryCreateChartHierarchyController } from '../../.verification-dist/hierarchy.js'
 import { cloneChartProjection } from '../../.verification-dist/projection.js'
 import { hitTestChartProjection } from '../../.verification-dist/query.js'
 
@@ -30,6 +30,30 @@ test('treemap partitions parents by checked weights and hits the deepest visible
   tree.controller.dispose()
   assert.equal(tree.getRoot(), null)
   assert.equal(tree.setRoot('a').ok, false)
+})
+
+test('treemap spacing nests children inside their parent header and padding, and hits what it draws', () => {
+  const tree = createChartHierarchyController({ nodes, treemap: { gap: 2, header: 20, padding: 4 } })
+  const shapes = () => {
+    const [batch] = tree.controller.project({ viewport }).value.batches
+    return Array.from({ length: batch.rectangles.length / 4 }, (_, index) => Array.from(batch.rectangles.slice(index * 4, index * 4 + 4)))
+  }
+  // Group A keeps a 20px header and 4px padding; its children fill the remaining 188 by 172 box.
+  assert.deepEqual(shapes(), [[2, 2, 196, 196], [8, 24, 184, 39], [8, 67, 184, 125], [202, 2, 296, 196]])
+  const frame = tree.controller.project({ viewport }).value
+  assert.equal(hitTestChartProjection(frame, { x: 100, y: 30 })[0].id, 'a1')
+  assert.equal(hitTestChartProjection(frame, { x: 100, y: 12 })[0].id, 'a')
+  assert.ok(Math.abs(chartTreemapHeader(28, 100, 50) - 14) < 1e-9)
+  assert.equal(chartTreemapHeader(28, 40, 200), 20)
+
+  assert.equal(tree.replace({ nodes }).ok, true)
+  assert.deepEqual(shapes()[0], [2, 2, 196, 196])
+  assert.equal(tree.replace({ nodes, treemap: {} }).ok, true)
+  assert.deepEqual(shapes()[1], [0, 0, 200, 50])
+  for (const treemap of [{ gap: -1 }, { header: Infinity }, { padding: '4' }, null]) {
+    assert.equal(tryCreateChartHierarchyController({ nodes, treemap }).ok, false)
+    assert.equal(tree.replace({ nodes, treemap }).ok, false)
+  }
 })
 
 test('focused hierarchy retains visible cursors and reconciles removed cursors and controlled proposals', () => {

@@ -67,7 +67,7 @@
       "types": "dist/view.d.ts"
     }
   ],
-  "fingerprint": "20aa4db4fd88e63ebbcec115c5f2916a77594b0d4a78ec889e6cfe7d4a053272",
+  "fingerprint": "ee5930b4fb4291b2fb76fd51958a126ee304e6d75b26d5547a7b586b082cba31",
   "files": [
     {
       "path": "dist/candlestick.d.ts",
@@ -91,7 +91,7 @@
     },
     {
       "path": "dist/hierarchy.d.ts",
-      "sha256": "d43138d25559da677915dd8625e4290c5ad57b859276a5773bef03fe9b40d93a"
+      "sha256": "f829a5bf382bcf4c094420c73dff126cf4703150dd8d4b820067d7858fa88108"
     },
     {
       "path": "dist/index.d.ts",

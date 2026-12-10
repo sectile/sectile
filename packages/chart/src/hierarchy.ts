@@ -16,11 +16,28 @@ export interface ChartHierarchyNode<ID extends StableID = StableID> extends Tree
   readonly label?: string
 }
 
+/** Pixel spacing of treemap rectangles. Each value shrinks on small rectangles so no size turns negative. */
+export interface ChartTreemapSpacing {
+  /** Inset on every side of each rectangle, so siblings sit twice this apart. At most 6% of the rectangle. */
+  readonly gap?: number
+  /** Space at the top of a rectangle whose children are shown, such as for its label. See `chartTreemapHeader`. */
+  readonly header?: number
+  /** Inset between a shown parent's other edges and its children. At most 8% of the parent. */
+  readonly padding?: number
+}
+
 export interface ChartHierarchyDefinition<ID extends StableID = StableID> {
   readonly nodes: readonly ChartHierarchyNode<ID>[]
   readonly rootID?: ID
   readonly visibleDepth?: number
   readonly layout?: 'treemap' | 'sunburst'
+  /** Nest treemap children inside their parent's header and padding. Without it, children fill their parent. */
+  readonly treemap?: ChartTreemapSpacing
+}
+
+/** The header height a treemap parent of this size receives: at most 28% of its height and half its width. */
+export function chartTreemapHeader(header: number, width: number, height: number): number {
+  return Math.max(0, Math.min(header, height * 0.28, width * 0.5))
 }
 
 export interface ChartHierarchyOptions<ID extends StableID = StableID> extends ChartHierarchyDefinition<ID> {
@@ -58,6 +75,7 @@ interface HierarchyView<ID extends StableID> {
   readonly root: ID
   readonly limit: number
   readonly layout: 'treemap' | 'sunburst'
+  readonly spacing: Readonly<Required<ChartTreemapSpacing>> | undefined
 }
 
 const MAXIMUM_DEPTH = 64
@@ -75,8 +93,10 @@ export function tryCreateChartHierarchyController<ID extends StableID>(options: 
   if (!limits.ok) return limits
   const prepared = prepareHierarchy(options.nodes, limits.value)
   if (!prepared.ok) return prepared
+  const spacing = treemapSpacing(options.treemap)
+  if (!spacing.ok) return spacing
   const initial = createHierarchyView(prepared.value, options.rootID === undefined ? prepared.value.root : options.rootID,
-    options.visibleDepth === undefined ? 2 : options.visibleDepth, options.layout === undefined ? 'treemap' : options.layout)
+    options.visibleDepth === undefined ? 2 : options.visibleDepth, options.layout === undefined ? 'treemap' : options.layout, spacing.value)
   if (!initial.ok) return initial
   let current: HierarchyView<ID> | null = initial.value
   const layout = (view: HierarchyView<ID>) => prepareLayout(view, () => { current = view })
@@ -100,7 +120,7 @@ export function tryCreateChartHierarchyController<ID extends StableID>(options: 
       }
       const prior = current
       return owner.replace(() => {
-        const next = createHierarchyView(prior.hierarchy, id, prior.limit, prior.layout)
+        const next = createHierarchyView(prior.hierarchy, id, prior.limit, prior.layout, prior.spacing)
         return next.ok ? layout(next.value) : next
       }, expectedRevision)
     },
@@ -110,12 +130,14 @@ export function tryCreateChartHierarchyController<ID extends StableID>(options: 
       return owner.replace(() => {
         if (definition === null || typeof definition !== 'object') return invalidHierarchy('A chart hierarchy requires one rooted tree.')
         try {
-          const { nodes, rootID, visibleDepth, layout: nextLayout } = definition
+          const { nodes, rootID, visibleDepth, layout: nextLayout, treemap } = definition
           const next = prepareHierarchy(nodes, limits.value)
           if (!next.ok) return next
+          const spacing = treemap === undefined ? chartOK(prior.spacing) : treemapSpacing(treemap)
+          if (!spacing.ok) return spacing
           const root = rootID === undefined ? (next.value.tree.has(prior.root) ? prior.root : next.value.root) : rootID
           const view = createHierarchyView(next.value, root, visibleDepth === undefined ? prior.limit : visibleDepth,
-            nextLayout === undefined ? prior.layout : nextLayout)
+            nextLayout === undefined ? prior.layout : nextLayout, spacing.value)
           return view.ok ? layout(view.value) : view
         } catch { return invalidHierarchy('Hierarchy definition fields must be readable.') }
       }, expectedRevision)
@@ -167,12 +189,27 @@ function prepareHierarchy<ID extends StableID>(nodes: readonly ChartHierarchyNod
   return chartOK({ tree: tree.value, root, records, positiveChildren })
 }
 
-function createHierarchyView<ID extends StableID>(hierarchy: Hierarchy<ID>, root: ID, limit: number, layout: HierarchyView<ID>['layout']): ChartResult<HierarchyView<ID>> {
+function createHierarchyView<ID extends StableID>(hierarchy: Hierarchy<ID>, root: ID, limit: number, layout: HierarchyView<ID>['layout'],
+  spacing: HierarchyView<ID>['spacing']): ChartResult<HierarchyView<ID>> {
   if (!hierarchy.tree.has(root)) return invalidHierarchy('The visible hierarchy root must be an existing node.')
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAXIMUM_DEPTH) return invalidHierarchy('Hierarchy visible depth must be from one through 64.')
   if (layout !== 'treemap' && layout !== 'sunburst') return invalidHierarchy('Hierarchy layout must be treemap or sunburst.')
-  return chartOK({ hierarchy, root, limit, layout })
+  return chartOK({ hierarchy, root, limit, layout, spacing })
 }
+
+function treemapSpacing(input: ChartTreemapSpacing | undefined): ChartResult<HierarchyView<StableID>['spacing']> {
+  if (input === undefined) return chartOK(undefined)
+  if (input === null || typeof input !== 'object') return invalidHierarchy('Treemap spacing must be an object.')
+  try {
+    const { gap = 0, header = 0, padding = 0 } = input
+    for (const value of [gap, header, padding]) {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return invalidHierarchy('Treemap spacing must be finite and non-negative.')
+    }
+    return chartOK(Object.freeze({ gap, header, padding }))
+  } catch { return invalidHierarchy('Treemap spacing fields must be readable.') }
+}
+
+interface Bounds { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
 
 interface VisibleNode<ID extends StableID, Shape> {
   readonly id: ID
@@ -223,12 +260,39 @@ function prepareTreemap<ID extends StableID>(view: HierarchyView<ID>, accept: ()
     project(_viewport, plot, maximum) {
       if (visible.length > maximum) return visibleCeiling(visible.length, maximum)
       const rectangles = new Float32Array(visible.length * 4)
+      const { spacing, hierarchy, limit } = view
+      // Visible nodes arrive in preorder, so a shown parent's content box is ready before its children.
+      const parents = spacing && new Map<ID, { readonly shape: Bounds; readonly x: number; readonly y: number; readonly width: number; readonly height: number }>()
       for (let index = 0; index < visible.length; index++) {
-        const { left, top, right, bottom } = visible[index]!.shape
-        rectangles[index * 4] = plot.x + left * plot.width
-        rectangles[index * 4 + 1] = plot.y + top * plot.height
-        rectangles[index * 4 + 2] = (right - left) * plot.width
-        rectangles[index * 4 + 3] = (bottom - top) * plot.height
+        const { id, depth, shape } = visible[index]!
+        const { left, top, right, bottom } = shape
+        const parent = parents?.get(hierarchy.records.get(id)?.parentID as ID)
+        let x: number, y: number, width: number, height: number
+        if (parent) {
+          const scaleX = parent.width / (parent.shape.right - parent.shape.left), scaleY = parent.height / (parent.shape.bottom - parent.shape.top)
+          x = parent.x + (left - parent.shape.left) * scaleX
+          y = parent.y + (top - parent.shape.top) * scaleY
+          width = (right - left) * scaleX
+          height = (bottom - top) * scaleY
+        } else {
+          x = plot.x + left * plot.width
+          y = plot.y + top * plot.height
+          width = (right - left) * plot.width
+          height = (bottom - top) * plot.height
+        }
+        if (spacing && parents) {
+          const gap = Math.max(0, Math.min(spacing.gap, width * 0.06, height * 0.06))
+          x += gap; y += gap; width -= gap * 2; height -= gap * 2
+          if (depth < limit && hierarchy.positiveChildren.has(id) && right > left && bottom > top) {
+            const header = chartTreemapHeader(spacing.header, width, height)
+            const inset = Math.max(0, Math.min(spacing.padding, width * 0.08, height * 0.08))
+            parents.set(id, { shape, x: x + inset, y: y + header, width: width - inset * 2, height: height - header - inset })
+          }
+        }
+        rectangles[index * 4] = x
+        rectangles[index * 4 + 1] = y
+        rectangles[index * 4 + 2] = width
+        rectangles[index * 4 + 3] = height
       }
       const batch: ChartRectangleBatch = Object.freeze({ type: 'rectangle', layerIndex: 0, hit: 'exact', rectangles, ...hierarchyMarks(visible.length) })
       return chartOK({ profile: 'cartesian-segment', batches: Object.freeze(visible.length === 0 ? [] : [batch]),
