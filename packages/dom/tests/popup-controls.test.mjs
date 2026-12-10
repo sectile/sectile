@@ -1465,6 +1465,54 @@ test('DOM tooltip owns focus, hover, description linkage, and Escape', () => {
   }
 })
 
+test('Tooltip presses dismiss, and a newer pointer or group tooltip replaces the open one', () => {
+  const document = new Fake()
+  const make = (group) => {
+    const root = new Fake(document), trigger = new Fake(document)
+    let visible = true
+    trigger.matches = (selector) => selector === ':focus-visible' ? visible : false
+    const tip = createTooltip({ root, trigger, position: false, ...(group ? { group } : {}) })
+    return { root, trigger, tip, pointerFocus: () => { visible = false }, open: () => tip.getSnapshot().state.open }
+  }
+  const first = make(), second = make()
+  first.trigger.emit('mouseenter', { currentTarget: first.trigger })
+  assert.equal(first.open(), true)
+  first.trigger.emit('click', { detail: 0 })
+  assert.equal(first.open(), true)
+  first.trigger.emit('click', { detail: 1 })
+  assert.equal(first.open(), false)
+  first.trigger.emit('mouseleave', { currentTarget: first.trigger, relatedTarget: null })
+  first.trigger.emit('mouseenter', { currentTarget: first.trigger })
+  first.pointerFocus(); first.trigger.emit('focus')
+  assert.equal(first.open(), false)
+  first.trigger.emit('mouseleave', { currentTarget: first.trigger, relatedTarget: null })
+
+  // One pointer tooltip per document: entering a neighbor closes the previous one, which is marked replaced.
+  second.trigger.emit('mouseenter', { currentTarget: second.trigger })
+  first.trigger.emit('mouseenter', { currentTarget: first.trigger })
+  assert.deepEqual([first.open(), second.open()], [true, false])
+  assert.equal(first.root.getAttribute('data-replaced'), null)
+  assert.equal(second.root.getAttribute('data-replaced'), '')
+  second.trigger.emit('focus')
+  assert.deepEqual([first.open(), second.open()], [true, true])
+  first.trigger.emit('mouseleave', { currentTarget: first.trigger, relatedTarget: null })
+  second.trigger.emit('blur')
+
+  const group = createTooltipGroup()
+  const a = make(group), b = make(group)
+  a.trigger.emit('focus')
+  b.trigger.emit('focus')
+  assert.deepEqual([a.open(), b.open()], [false, true])
+  assert.equal(a.root.getAttribute('data-replaced'), '')
+  a.trigger.emit('focus')
+  assert.equal(a.root.getAttribute('data-replaced'), null)
+  assert.equal(b.root.getAttribute('data-replaced'), '')
+  for (const value of [first, second, a, b]) value.tip.disconnect()
+  assert.equal(a.root.getAttribute('data-replaced'), null)
+  assert.equal(b.root.getAttribute('data-replaced'), null)
+  assert.equal(first.trigger.listeners.get('click').size, 0)
+})
+
 test('Tooltip supports content hover and event-driven transfer with one bounded native listener', () => {
   const document = new Fake(), root = new Fake(document), trigger = new Fake(document); let measurements = 0, paths = 0
   root.getBoundingClientRect = () => { measurements++; return { x: 40, y: 40, width: 80, height: 40 } }

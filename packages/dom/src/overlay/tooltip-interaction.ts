@@ -5,8 +5,15 @@ import type { PopupFocusHoverBinding, PopupFocusHoverHooks } from './popup/popup
 declare const tooltipGroupBrand: unique symbol
 export interface TooltipGroup { readonly [tooltipGroupBrand]: true }
 export interface TooltipTimingOptions { readonly openDelay?: number | undefined; readonly closeDelay?: number | undefined; readonly group?: TooltipGroup | undefined }
-interface GroupState { readonly skipDelay: number; open: number; until: number }
+/** One open tooltip binding that a newer tooltip can retire. */
+interface TooltipMember { dismiss(): void; replace(pointerOnly: boolean): void }
+interface GroupState { readonly skipDelay: number; open: number; until: number; current: TooltipMember | undefined }
 const groups = new WeakMap<TooltipGroup, GroupState>()
+/** At most one pointer-opened tooltip per document; a neighboring trigger can lie inside its hover corridor. */
+const pointerTooltips = new WeakMap<object, TooltipMember>()
+function focusVisible(element: Element): boolean {
+  try { return typeof element.matches !== 'function' || element.matches(':focus-visible') } catch { return true }
+}
 function delayValue(value: number | undefined, fallback: number): number {
   const delay = value ?? fallback
   if (!Number.isFinite(delay) || delay < 0 || delay > 2_147_483_647) throw new RangeError('Tooltip delay must be finite milliseconds within the native timer range.')
@@ -15,7 +22,7 @@ function delayValue(value: number | undefined, fallback: number): number {
 /** Caller-owned timing scope; it retains no element, callback or timer. */
 export function createTooltipGroup(options: { readonly skipDelay?: number } = {}): TooltipGroup {
   const group = Object.freeze({}) as TooltipGroup
-  groups.set(group, { skipDelay: delayValue(options.skipDelay, 300), open: 0, until: 0 }); return group
+  groups.set(group, { skipDelay: delayValue(options.skipDelay, 300), open: 0, until: 0, current: undefined }); return group
 }
 
 export interface TooltipTriggerAttributesOptions { readonly id: string; readonly describedBy?: string | null | undefined; readonly active?: boolean }
@@ -61,14 +68,55 @@ export function connectTooltipInteraction(options: TooltipTimingOptions & { read
   const request = (open: boolean, method: 'pointer' | 'keyboard'): void => {
     if (timer !== undefined) clearTimeout(timer); timer = undefined
     const delay = method === 'keyboard' ? 0 : open ? group && (group.open > 0 || Date.now() < group.until) ? 0 : openDelay : closeDelay
-    const apply = (): void => { timer = undefined; if (!active) return; hooks.request(open, method); if (active) syncOpen(hooks.readOpen()) }
+    const apply = (): void => {
+      timer = undefined; if (!active) return
+      const wasOpen = hooks.readOpen(); hooks.request(open, method); if (!active) return
+      const isOpen = hooks.readOpen(); syncOpen(isOpen)
+      if (isOpen && !wasOpen) opened(method)
+    }
     if (delay === 0) apply(); else timer = setTimeout(apply, delay)
   }
+  // Close at once, without the close delay, for presses and for a newer tooltip.
+  const closeNow = (method: 'pointer' | 'keyboard'): void => {
+    cancelPending(); if (!hooks.readOpen()) return
+    hooks.request(false, method); if (active) syncOpen(hooks.readOpen())
+  }
+  const ownerDocument: object | null | undefined = root.ownerDocument
+  let openedBy: 'pointer' | 'keyboard' | undefined
+  const member: TooltipMember = {
+    dismiss: () => { if (active && openedBy === 'pointer') closeNow('pointer') },
+    // A closed member may still be exiting, so it is marked too; the mark clears on its next open.
+    replace: (pointerOnly) => {
+      const open = hooks.readOpen()
+      if (!active || (open && pointerOnly && openedBy !== 'pointer')) return
+      root.setAttribute('data-replaced', ''); if (open) closeNow(openedBy ?? 'pointer')
+    },
+  }
+  const opened = (method: 'pointer' | 'keyboard'): void => {
+    openedBy = method; root.removeAttribute('data-replaced')
+    let failure: readonly [unknown] | undefined
+    if (method === 'pointer' && ownerDocument) {
+      const previous = pointerTooltips.get(ownerDocument); pointerTooltips.set(ownerDocument, member)
+      if (previous !== member) try { previous?.replace(true) } catch (error) { failure = [error] }
+    }
+    if (group) {
+      const previous = group.current; group.current = member
+      if (previous !== member) try { previous?.replace(false) } catch (error) { failure ??= [error] }
+    }
+    if (failure !== undefined) throw failure[0]
+  }
   const inside = (event: Event): boolean => isEventInside(event, root) || (trigger !== undefined && isEventInside(event, trigger))
-  const focus = (): void => { if (!active) return; focused = true; cancelPending(); request(true, 'keyboard') }
+  const focus = (): void => {
+    if (!active) return; cancelPending()
+    // Pressing a trigger focuses it without a visible focus; that dismisses rather than opens.
+    if (trigger !== undefined && !focusVisible(trigger)) { focused = false; closeNow('pointer'); return }
+    focused = true; request(true, 'keyboard')
+  }
+  const click = (event: MouseEvent): void => { if (active && event.detail > 0) closeNow('pointer') }
   const blur = (): void => { if (!active) return; focused = false; if (!hovered && transfer === undefined) request(false, 'keyboard') }
   const enter = (event: MouseEvent): void => {
     if (!active || (event.currentTarget === root && !hooks.readOpen())) return
+    if (event.currentTarget !== root && ownerDocument) { const previous = pointerTooltips.get(ownerDocument); if (previous !== member) previous?.dismiss() }
     hovered = true; cancelPending(); if (!hooks.readOpen()) request(true, 'pointer')
   }
   const leave = (event: MouseEvent): void => {
@@ -96,6 +144,10 @@ export function connectTooltipInteraction(options: TooltipTimingOptions & { read
   let releaseDescription: (() => void) | undefined
   const disconnect = (): void => {
     if (!active) return; active = false; cancelPending(); syncOpen(false)
+    if (ownerDocument && pointerTooltips.get(ownerDocument) === member) pointerTooltips.delete(ownerDocument)
+    if (group?.current === member) group.current = undefined
+    if (openedBy !== undefined) root.removeAttribute('data-replaced')
+    trigger?.removeEventListener('click', click)
     trigger?.removeEventListener('focus', focus); trigger?.removeEventListener('blur', blur)
     trigger?.removeEventListener('mouseenter', enter); trigger?.removeEventListener('mouseleave', leave)
     root.removeEventListener('mouseenter', enter); root.removeEventListener('mouseleave', leave); releaseDescription?.()
@@ -105,6 +157,7 @@ export function connectTooltipInteraction(options: TooltipTimingOptions & { read
     releaseDescription = trigger !== undefined && id !== undefined ? connectTooltipDescription(trigger, id) : undefined
     trigger?.addEventListener('focus', focus); trigger?.addEventListener('blur', blur)
     trigger?.addEventListener('mouseenter', enter); trigger?.addEventListener('mouseleave', leave)
+    trigger?.addEventListener('click', click)
     root.addEventListener('mouseenter', enter); root.addEventListener('mouseleave', leave)
     const focusedElement = trigger?.ownerDocument?.activeElement
     focused = !!focusedElement && (trigger === focusedElement || trigger?.contains(focusedElement) === true)
