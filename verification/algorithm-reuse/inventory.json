@@ -4315,21 +4315,21 @@
       "rationale": "Imported UI logic that ui-consolidation-audit.md assigns to Sectile owners or to presentation-only Opus; each audit group reclassifies its findings when it lands."
     },
     {
-      "detector": "raw-identity-lookup",
-      "category": "raw-full-domain-scan",
+      "detector": "derived-index-construction",
+      "category": "discarded-canonical-index",
       "path": "packages/opus/src/components/menu/menu.composition.ts",
-      "line": 93,
-      "evidence": ".some(",
-      "rule": "opus-audit-migration",
-      "classification": "migration-required",
-      "owner": "UI-AUDIT",
-      "rationale": "Imported UI logic that ui-consolidation-audit.md assigns to Sectile owners or to presentation-only Opus; each audit group reclassifies its findings when it lands."
+      "line": 77,
+      "evidence": "new Map<string, Command>(props.items.map(",
+      "rule": "opus-menu-item-lookup",
+      "classification": "bounded-small",
+      "owner": null,
+      "rationale": "Audit A14 reads menu structure from the Vue menu model's Core tree, which holds IDs only; one map per items change finds each item's labels, icons, and links."
     },
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
       "path": "packages/opus/src/components/navigation/navigation-menu.ts",
-      "line": 101,
+      "line": 87,
       "evidence": ".includes(",
       "rule": "opus-audit-migration",
       "classification": "migration-required",

@@ -1,6 +1,6 @@
 import { ContextMenuContent, ContextMenuRoot, ContextMenuTrigger, MenuButtonContent, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from '@sectile/vue/menu'
 import type { ContextMenuOpenOptions, ContextMenuRootExpose } from '@sectile/vue/context-menu'
-import { defineComponent, h, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type InjectionKey, type PropType, type VNodeChild } from 'vue'
+import { computed, defineComponent, h, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type InjectionKey, type PropType, type VNodeChild } from 'vue'
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from '../../component.events'
 import { hasCustomControlContent } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
@@ -73,28 +73,23 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
         openAt: (opening: ContextMenuOpenOptions) => contextMenu.value?.openAt(opening) ?? false,
       } satisfies ContextMenuRootExpose)
 
+      // Structure comes from the root's menu tree; this map only finds each item's presentation data.
+      const itemsByID = computed(() => new Map<string, Command>(props.items.map(item => [item.id, item])))
+
       return () => {
         const attrs = mergeProps(forward(bindingsFor()), {
           onInvoke: invoke, items: props.items, ...(contextMenu === undefined ? {} : { ref: contextMenu }),
         })
         if (hasCustomControlContent(attrs, slots)) return h(root as Component, attrs, slots)
 
-        const children = new Map<string | null, Command[]>()
-        const labels = new Map<string, string>()
-        for (const item of props.items) {
-          labels.set(item.id, item.label ?? item.id)
-          const siblings = children.get(item.parentID)
-          if (siblings) siblings.push(item)
-          else children.set(item.parentID, [item])
-        }
-        const display = (id: string) => labels.get(id) ?? id
+        const byID = itemsByID.value
+        const display = (id: string) => byID.get(id)?.label ?? id
 
-        function isBranch(id: string, parent: string | null) {
-          return children.has(id) && !!children.get(parent)?.some(item => item.id === id)
-        }
-
-        function renderRows(parent: string | null) {
-          return (children.get(parent) ?? []).flatMap(item => {
+        function renderRows(tree: MenuRootSlotProps['model']['tree'], parent: string | null) {
+          const ids = parent === null ? tree.roots.ids : tree.childrenOf(parent)?.ids ?? []
+          return ids.flatMap(id => {
+            const item = byID.get(id)
+            if (!item) return []
             const nodes = [h(UIMenuItem, {
               key: `item:${item.id}`, value: item.id, icon: item.icon, tone: item.tone, to: item.to, href: item.href,
               ...(parts.menubar && parent === null && props.size && controlRecipe({ size: props.size }).root),
@@ -106,10 +101,12 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
         }
 
         function renderMenu(state: MenuRootSlotProps) {
+          const tree = state.model.tree
+          const isBranch = (id: string, parent: string | null) => tree.isLeaf(id) === false && tree.parentOf(id) === parent
           return [
-            ...renderRows(null),
+            ...renderRows(tree, null),
             h(UIMenuPanels, { content: UIMenuSubContent, openPath: state.openPath, isBranch }, {
-              default: ({ branch }: { branch: string }) => renderRows(branch),
+              default: ({ branch }: { branch: string }) => renderRows(tree, branch),
             }),
           ]
         }

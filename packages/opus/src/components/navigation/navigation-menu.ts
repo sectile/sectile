@@ -57,17 +57,14 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
     const menu = computed(() => {
       const entries: NavigationMenuEntry[] = []
       const nodes: MenuNodes[number][] = []
-      const labels = new Map<string, string>()
-      const children = new Map<string, readonly NavigationMenuEntry[]>()
-      const parents = new Map<string, string | null>()
+      // Nested entries become the flat nodes Sectile indexes; structure is read back from its menu tree.
+      const byID = new Map<string, NavigationMenuEntry>()
       const disabledItems = new Set(props.disabledItems)
 
       function collect(entry: NavigationMenuEntry, parentID: string | null) {
         nodes.push({ id: entry.id, parentID })
-        labels.set(entry.id, entry.label)
-        parents.set(entry.id, parentID)
+        byID.set(entry.id, entry)
         if (entry.disabled) disabledItems.add(entry.id)
-        if (entry.children?.length) children.set(entry.id, entry.children)
         for (const child of entry.children ?? []) collect(child, entry.id)
       }
 
@@ -79,22 +76,11 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
           collect(entry, null)
         }
       }
-      return { entries, nodes, labels, children, parents, disabledItems: [...disabledItems] }
+      return { entries, nodes, byID, disabledItems: [...disabledItems] }
     })
-    const currentBranches = computed(() => {
-      const path = new Set<string>()
-      let parent = props.current === undefined ? undefined : menu.value.parents.get(props.current)
-      while (parent != null && !path.has(parent)) {
-        path.add(parent)
-        parent = menu.value.parents.get(parent)
-      }
-      return path
-    })
-    const textValue = (id: string) => menu.value.labels.get(id) ?? id
-    const isBranch = (id: string, parent: string | null) =>
-      menu.value.parents.get(id) === parent && menu.value.children.has(id)
+    const textValue = (id: string) => menu.value.byID.get(id)?.label ?? id
 
-    function renderEntry(entry: NavigationMenuEntry, topLevel = false): VNode {
+    function renderEntry(entry: NavigationMenuEntry, currentBranches: ReadonlySet<string>, topLevel = false): VNode {
       const children = entry.children
       const branch = Boolean(children?.length)
       const link = !branch && (entry.to != null || entry.href != null)
@@ -113,7 +99,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
         as: link ? undefined : 'button',
         type: link ? undefined : 'button',
         'aria-current': link && props.current === entry.id ? 'page' : undefined,
-        'data-ui-selected': !disabled && currentBranches.value.has(entry.id) ? 'true' : undefined,
+        'data-ui-selected': !disabled && currentBranches.has(entry.id) ? 'true' : undefined,
       }, () => [
         !topLevel && entry.description ? h('span', [entry.label, h('small', entry.description)]) : entry.label,
         branch ? h(topLevel ? ChevronDown : ChevronRight, {
@@ -142,13 +128,22 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
       }
       if (slots['default']) return h(Menu, bindings, slots)
       return h(Menu, { as: 'nav', ...bindings, textValue: props.textValue ?? textValue }, {
-        default: (state: NavigationMenuRootSlotProps) => [
-          h(NavigationMenuList, null, () => menu.value.entries.map(entry =>
-            h(NavigationMenuItem, { key: entry.id }, () => renderEntry(entry, true)))),
-          h(UIMenuPanels, { content: UIMenuSubContent, openPath: state.openPath, isBranch }, {
-            default: ({ branch }: { branch: string }) => menu.value.children.get(branch)?.map(entry => renderEntry(entry)),
-          }),
-        ],
+        default: (state: NavigationMenuRootSlotProps) => {
+          const tree = state.model.tree
+          const currentBranches = new Set(props.current === undefined ? [] : tree.ancestorsOf(props.current) ?? [])
+          const isBranch = (id: string, parent: string | null) => tree.isLeaf(id) === false && tree.parentOf(id) === parent
+          const entriesOf = (branch: string) => (tree.childrenOf(branch)?.ids ?? []).flatMap(id => {
+            const entry = menu.value.byID.get(id)
+            return entry ? [entry] : []
+          })
+          return [
+            h(NavigationMenuList, null, () => menu.value.entries.map(entry =>
+              h(NavigationMenuItem, { key: entry.id }, () => renderEntry(entry, currentBranches, true)))),
+            h(UIMenuPanels, { content: UIMenuSubContent, openPath: state.openPath, isBranch }, {
+              default: ({ branch }: { branch: string }) => entriesOf(branch).map(entry => renderEntry(entry, currentBranches)),
+            }),
+          ]
+        },
       })
     }
   },

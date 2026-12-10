@@ -88,6 +88,19 @@ test('navigation menu supports a grouped popover with the same link data', async
   }
 })
 
+test('navigation menu marks the branches above the current page from the owner tree', async () => {
+  const items = [
+    { id: 'home', label: 'Home', href: '/' },
+    { id: 'guides', label: 'Guides', children: [
+      { id: 'design', label: 'Design', children: [{ id: 'color', label: 'Color', href: '/color' }] },
+    ] },
+  ]
+  const elements = renderedElements(await render(NavigationMenu, { items, current: 'color', label: 'Main navigation' }))
+  const selected = text => elements.find(({ tag, text: label }) => tag === 'button' && label === text)?.attrs.get('data-ui-selected')
+  assert.equal(selected('Guides'), 'true')
+  assert.equal(elements.find(({ tag, text }) => tag === 'a' && text === 'Home')?.attrs.get('data-ui-selected'), undefined)
+})
+
 function chartWithToolbar(props) {
   const axes = [{ id: 'x', label: 'Horizontal' }, { id: 'y', label: 'Vertical', orientation: 'y' }]
   return h(Chart, { tooltip: false }, {

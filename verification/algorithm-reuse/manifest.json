@@ -209,6 +209,14 @@
       "rationale": "Audit C6 keeps the default search policy in Opus because Sectile leaves matching to the caller; each call scans one label against one query."
     },
     {
+      "id": "opus-menu-item-lookup",
+      "detectors": ["derived-index-construction"],
+      "paths": ["packages/opus/src/components/menu/menu.composition.ts", "packages/opus/src/components/navigation/navigation-menu.ts"],
+      "classification": "bounded-small",
+      "owner": null,
+      "rationale": "Audit A14 reads menu structure from the Vue menu model's Core tree, which holds IDs only; one map per items change finds each item's labels, icons, and links."
+    },
+    {
       "id": "opus-audit-migration",
       "detectors": ["*"],
       "prefixes": ["packages/opus/src/"],

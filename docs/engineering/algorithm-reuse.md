@@ -8,8 +8,8 @@ Findings: 674; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 | Classification | Count |
 |---|---:|
-| bounded-small | 60 |
-| migration-required | 179 |
+| bounded-small | 61 |
+| migration-required | 178 |
 | result-proportional | 189 |
 | reuse | 246 |
 
@@ -18,10 +18,10 @@ Findings: 674; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | Category | Count |
 |---|---:|
 | controller-connection-rebuild | 43 |
-| discarded-canonical-index | 82 |
+| discarded-canonical-index | 83 |
 | measurement-authority | 66 |
 | private-algorithm-bypass | 10 |
-| raw-full-domain-scan | 422 |
+| raw-full-domain-scan | 421 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 38 |
 
@@ -116,8 +116,7 @@ Findings: 674; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/hierarchical/tree-choice.composition.ts:36` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/hierarchical/tree-groups.ts:44` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/menu/menu.composition.ts:22` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/menu/menu.composition.ts:93` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/navigation-menu.ts:101` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/navigation-menu.ts:87` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:19` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:24` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:33` | geometry-measurement |
