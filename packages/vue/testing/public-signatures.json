@@ -367,7 +367,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "eccb480f2f44f27bf71b1a62709feb96dbf7ffc2bdd8ef8ab6c31907df5667e4",
+  "fingerprint": "071286166ce0a81b19e3057df7e933589a0d7ce03b4816f6f92d3f3eb27a0a38",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -655,7 +655,7 @@
     },
     {
       "path": "dist/tabular/tabular.components.d.ts",
-      "sha256": "03981238b976e0491c6dcaa87479ebe07844dee8309eed6f79a0c835c99667a8"
+      "sha256": "271c7d4801c3374ac88641e2697671703096972b4508c2fe43dd6ac0c23d8f4f"
     },
     {
       "path": "dist/tabular/tabular.context.d.ts",

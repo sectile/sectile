@@ -1,6 +1,8 @@
 import {
   defineComponent,
   h,
+  inject,
+  type InjectionKey,
   type AllowedComponentProps,
   type Component,
   type ComponentCustomProps,
@@ -34,12 +36,34 @@ export interface TabularBodyComponent<Props extends { readonly manual?: boolean 
   }
 }
 
+type PartSetup = (this: unknown, props: unknown, context: unknown) => unknown
+
+// Copies a part for one suite so it rejects another controller's Provider. The copy
+// keeps the part's options and adds no component instance to repeated rows or cells.
+function bindPart(
+  part: Component,
+  matches: () => boolean,
+  message: string,
+): Component {
+  const options = part as { setup?: PartSetup }
+  const setup = options.setup
+  if (typeof setup !== 'function') return part
+  return {
+    ...options,
+    setup(this: unknown, props: unknown, context: unknown) {
+      if (!matches()) throw new TypeError(message)
+      return setup.call(this, props, context)
+    },
+  } as Component
+}
+
 export function createTabularComponentSuite<State, Event, Command>(
   parts: Readonly<Record<string, Component>>,
   controller: VueProfileController<State, Event, Command>,
   cache: WeakMap<object, Readonly<Record<string, Component>>>,
   name: string,
   componentMap: Readonly<Record<string, string>>,
+  publicKey: InjectionKey<{ readonly controller: object }>,
 ): Readonly<Record<string, Component>> {
   const cached = cache.get(controller)
   if (cached !== undefined) return cached
@@ -52,10 +76,15 @@ export function createTabularComponentSuite<State, Event, Command>(
     },
   })
   const selected: Record<string, Component> = { Provider }
+  // A missing Provider keeps the part's own error; only another controller's Provider is rejected here.
+  const matches = () => {
+    const context = inject(publicKey, undefined)
+    return context === undefined || context.controller === controller
+  }
   for (const [publicName, runtimeName] of Object.entries(componentMap)) {
     const component = parts[runtimeName]
     if (component === undefined) throw new TypeError(`${name} runtime ${runtimeName} is unavailable.`)
-    selected[publicName] = component
+    selected[publicName] = bindPart(component, matches, `${name}.${publicName} requires its matching ${name}.Provider.`)
   }
   const suite = Object.freeze(selected)
   cache.set(controller, suite)

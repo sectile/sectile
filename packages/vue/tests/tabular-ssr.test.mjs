@@ -279,3 +279,25 @@ test('native Tabular selection hydrates checked state without submitting form da
     assert.deepEqual([...new browserWindow.FormData(host.querySelector('form')).keys()], [])
   } finally { client?.unmount(); host.remove(); for (const controller of controllers) controller.dispose() }
 })
+
+for (const [kind, name] of [['data-table', 'DataTable'], ['data-grid', 'DataGrid'], ['data-tree-grid', 'DataTreeGrid']]) {
+  test(`${name} suite parts reject another controller's Provider`, async () => {
+    const api = await import(`../.verification-dist/tabular/${kind}.js`)
+    const warnings = []
+    async function render(child) {
+      const app = createSSRApp({ setup() {
+        const owner = api[`create${name}Components`](api[`use${name}`]({}))
+        const other = api[`create${name}Components`](api[`use${name}`]({}))
+        const part = { matching: owner, other }[child]?.Header
+        return () => child === 'orphan' ? h(owner.Header, null, () => 'Header')
+          : h(owner.Provider, null, () => h(owner.Root, null, () => h(part, null, () => 'Header')))
+      } })
+      app.config.warnHandler = message => warnings.push(message)
+      return renderToString(app)
+    }
+    assert.match(await render('matching'), /Header/)
+    assert.deepEqual(warnings, [])
+    await assert.rejects(render('other'), new RegExp(`${name}\\.Header requires its matching ${name}\\.Provider`))
+    await assert.rejects(render('orphan'), /must be used inside its matching Provider/)
+  })
+}

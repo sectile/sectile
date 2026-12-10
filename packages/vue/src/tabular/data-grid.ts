@@ -192,7 +192,7 @@ export function createDataGridComponents<LeafCells extends object, GroupCells ex
     BulkSelectionControl: 'BulkSelectionControl',
     Cell: 'Cell',
     Editor: 'Editor',
-  }) as unknown as DataGridComponents<LeafCells, GroupCells>
+  }, publicKey) as unknown as DataGridComponents<LeafCells, GroupCells>
 }
 
 function assertExclusive(options: object, property: string): void { const values = options as Record<string, unknown>; const fallback = `default${property[0]!.toUpperCase()}${property.slice(1)}`; if (values[property] !== undefined && values[fallback] !== undefined) throw new TypeError(`${property} and ${fallback} are mutually exclusive.`) }

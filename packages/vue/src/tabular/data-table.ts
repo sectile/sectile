@@ -280,7 +280,7 @@ export function createDataTableComponents<LeafCells extends object, GroupCells e
     Disclosure: 'Disclosure',
     Cell: 'Cell',
     Editor: 'Editor',
-  }) as unknown as DataTableComponents<LeafCells, GroupCells>
+  }, publicKey) as unknown as DataTableComponents<LeafCells, GroupCells>
 }
 
 function assertExclusive(options: object, property: string): void {
