@@ -81,8 +81,7 @@ and their hover, press, selected, and focus states. Documentation styles cover
 only the prose, slot content, and example layout the documentation writes.
 Documentation examples change the public theme through `defineTheme` and
 `ThemeProvider`. After changing component sources or CSS, rebuild Opus
-(`pnpm build:docs-dev` in `packages/opus` for the `OPUS_DOCS_DEV=1` server) so the
-documentation picks up the change.
+(`pnpm build` in `packages/opus`) so the documentation picks up the change.
 
 `defineTheme` and `ThemeProvider` set color and density per scope. A portal uses
 the settings of its nearest theme scope. Shared motion handles the position and

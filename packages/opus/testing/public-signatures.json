@@ -107,6 +107,10 @@
       "types": "dist/exports/providers.d.ts"
     },
     {
+      "subpath": "./public-registry",
+      "types": "dist/public-registry.d.ts"
+    },
+    {
       "subpath": "./reorder",
       "types": "dist/exports/reorder.d.ts"
     },
@@ -179,7 +183,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "c5ac34507764cffb4ca8a5cd5ba77a8e958026019e15e8c267165b7549cf663f",
+  "fingerprint": "e49a4cc841e1d943df87a4fd21dda8781a9d389b81203902da9eb0c19056121b",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",

@@ -2844,6 +2844,16 @@
       "pair": null
     },
     {
+      "id": "opus:./public-registry:side-effect",
+      "package": "opus",
+      "subpath": "./public-registry",
+      "source": "@sectile/opus/public-registry",
+      "exportName": null,
+      "mode": "side-effect",
+      "platform": "browser",
+      "pair": null
+    },
+    {
       "id": "opus:./reorder:side-effect",
       "package": "opus",
       "subpath": "./reorder",
@@ -18650,6 +18660,32 @@
       "bundler": "vite",
       "mode": "side-effect",
       "source": "@sectile/opus/providers",
+      "exportName": null,
+      "platform": "browser",
+      "raw": 0,
+      "gzip": 20,
+      "brotli": 1,
+      "modules": [],
+      "dependencies": []
+    },
+    {
+      "id": "opus:./public-registry:side-effect",
+      "bundler": "esbuild",
+      "mode": "side-effect",
+      "source": "@sectile/opus/public-registry",
+      "exportName": null,
+      "platform": "browser",
+      "raw": 0,
+      "gzip": 20,
+      "brotli": 1,
+      "modules": [],
+      "dependencies": []
+    },
+    {
+      "id": "opus:./public-registry:side-effect",
+      "bundler": "vite",
+      "mode": "side-effect",
+      "source": "@sectile/opus/public-registry",
       "exportName": null,
       "platform": "browser",
       "raw": 0,

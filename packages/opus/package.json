@@ -37,6 +37,11 @@
       "import": "./dist/style-check.js",
       "default": "./dist/style-check.js"
     },
+    "./public-registry": {
+      "types": "./dist/public-registry.d.ts",
+      "import": "./dist/public-registry.js",
+      "default": "./dist/public-registry.js"
+    },
     "./badge": { "types": "./dist/exports/badge.d.ts", "import": "./dist/exports/badge.js", "default": "./dist/exports/badge.js" },
     "./button": { "types": "./dist/exports/button.d.ts", "import": "./dist/exports/button.js", "default": "./dist/exports/button.js" },
     "./canvas": { "types": "./dist/exports/canvas.d.ts", "import": "./dist/exports/canvas.js", "default": "./dist/exports/canvas.js" },
@@ -90,8 +95,7 @@
     "typecheck": "sectile-typecheck-sfc --noEmit",
     "check:styles": "node scripts/check.styles.ts",
     "test": "pnpm --silent run build && pnpm --silent run test:prepared",
-    "test:prepared": "node --test --test-concurrency=4 tests/*.test.mjs",
-    "build:docs-dev": "vite build --outDir .cache/opus-docs --emptyOutDir"
+    "test:prepared": "node --test --test-concurrency=4 tests/*.test.mjs"
   },
   "dependencies": {
     "@lucide/vue": "1.88.0",
