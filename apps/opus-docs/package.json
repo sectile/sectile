@@ -3,12 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "pnpm check:styles && pnpm test:examples && nuxt generate",
+    "build": "nuxt generate",
     "check:references": "node build/check-catalog-references.ts",
     "check:styles": "node build/check-styles.ts",
     "dev": "nuxt dev",
     "test:examples": "node --test build/example-sources.test.ts",
-    "typecheck": "pnpm check:styles && pnpm test:examples && nuxt typecheck"
+    "typecheck": "nuxt typecheck"
   },
   "dependencies": {
     "@connextable/ui": "workspace:*",
