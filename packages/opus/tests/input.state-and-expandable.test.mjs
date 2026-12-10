@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { Calendar, CheckboxTree, Disclosure, DisclosureContent, DisclosureTrigger, Editable, FileInput, FileUploadQueue, Form, FormField, GridEditor, PinInput, Select, SequenceReorder, SequenceReorderItem, TreeReorder, TreeReorderItem } from '@sectile/opus'
+import { Calendar, CheckboxTree, Disclosure, DisclosureContent, DisclosureTrigger, Editable, FileInput, FileUploadQueue, Form, FormField, Grid, GridCell, GridEditor, GridRow, PinInput, Select, SequenceReorder, SequenceReorderItem, TreeReorder, TreeReorderItem } from '@sectile/opus'
 import { renderedElements } from './rendered.markup.mjs'
 
 const render = (component, props, children) => renderToString(createSSRApp({ render: () => h(component, props, children) }))
@@ -62,11 +62,12 @@ for (const { name, Root, Item, props } of [
 }
 
 test('grid cell editors expose native readonly and disabled without losing the displayed value', async () => {
-  const readonly = await render(GridEditor, { modelValue: '예정', readonly: true })
+  const GridEditorInCell = props => h(Grid, { rows: [['a']], label: 'Cells' }, () => h(GridRow, null, () => h(GridCell, { value: 'a' }, () => h(GridEditor, props))))
+  const readonly = await render(GridEditorInCell, { modelValue: '예정', readonly: true })
   assert.match(readonly, /<input[^>]*\sreadonly[\s>]/)
   assert.match(readonly, /value="예정"/)
 
-  const disabled = await render(GridEditor, { modelValue: '확정', disabled: true })
+  const disabled = await render(GridEditorInCell, { modelValue: '확정', disabled: true })
   assert.match(disabled, /<input[^>]*\sdisabled[\s>]/)
   assert.match(disabled, /value="확정"/)
 })

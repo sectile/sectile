@@ -6595,7 +6595,7 @@
       "detector": "controller-rebuild",
       "category": "controller-connection-rebuild",
       "path": "packages/vue/src/grid.ts",
-      "line": 197,
+      "line": 200,
       "evidence": "watch([() => props.rows, () => props.disabledItems, () => props.disabled, () => props.readonly, () => props.label, () => props.policies], connect",
       "rule": "vue-controller-reconfiguration",
       "classification": "migration-required",

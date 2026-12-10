@@ -108,6 +108,7 @@
         "FeedLoadNewer",
         "FeedRoot",
         "GridCell",
+        "GridEditor",
         "GridRoot",
         "GridRow",
         "HostProvider",
@@ -822,6 +823,7 @@
       "platform": "browser",
       "runtimeExports": [
         "GridCell",
+        "GridEditor",
         "GridRoot",
         "GridRow"
       ],
