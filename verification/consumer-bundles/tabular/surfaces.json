@@ -119,6 +119,8 @@
       "platform": "browser",
       "runtimeExports": [
         "createClientTabularSource",
+        "createInitialTabularViewResponse",
+        "createTabularViewResponse",
         "resolveClientTabularRequest",
         "synchronizeTabularView"
       ],
