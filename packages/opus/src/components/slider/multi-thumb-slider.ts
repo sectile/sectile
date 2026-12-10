@@ -1,5 +1,5 @@
 import {
-  MultiThumbSliderRange, MultiThumbSliderRoot, MultiThumbSliderTrack,
+  MultiThumbSliderRange, MultiThumbSliderRoot, MultiThumbSliderThumb, MultiThumbSliderTrack,
   type MultiThumbSliderRootProps,
   type MultiThumbSliderRootSlotProps,
 } from '@sectile/vue/multi-thumb-slider'
@@ -8,7 +8,6 @@ import { defineComponent, h, type PropType } from 'vue'
 import { hasCustomControlContent } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type WithControlSize } from '../shared/control.style'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
-import UIMultiThumbSliderThumb from './UIMultiThumbSliderThumb.vue'
 
 type SizedMultiThumbSlider = WithControlSize<typeof MultiThumbSliderRoot>
 
@@ -44,7 +43,7 @@ const MultiThumbSliderComposition = defineComponent({
         default: (state: MultiThumbSliderRootSlotProps) => [
           h(MultiThumbSliderTrack, null, () => [
             h(MultiThumbSliderRange),
-            ...props.thumbs.map(value => h(UIMultiThumbSliderThumb, { key: value, value })),
+            ...props.thumbs.map(value => h(MultiThumbSliderThumb, { key: value, value })),
           ]),
           h('output', state.values.map((value, index) => formatValue(value, props.thumbs[index]!)).join(' – ')),
         ],

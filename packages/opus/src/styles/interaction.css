@@ -137,10 +137,6 @@
   }
 }
 
-:where([data-scope="multi-thumb-slider"])[data-part="thumb"][data-ui-thumb-at-shared-edge] {
-  z-index: 4;
-}
-
 :where([data-scope="multi-thumb-slider"])[data-part="root"] {
   --ui-slider-default-height: 16rem;
 }
