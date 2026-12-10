@@ -1,9 +1,6 @@
 import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack, type CarouselIndicatorLabelResolver, type CarouselRootSlotProps } from '@sectile/vue/carousel'
 import { FeedItem, FeedRoot, type FeedRootSlotProps } from '@sectile/vue/feed'
 import { defineComponent, h, onMounted, onUpdated, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from 'vue'
-import { omitComponentListeners } from '../../component.events'
-import type { TransitionHandler } from '../../component-transitions'
-import { createHighlightTransition, type HighlightTransitions } from '../selection/selection-options'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { hasCustomControlContent, usesAsChild } from '../shared/control.attributes'
 import { useLabelLanguage } from '../shared/control-labels'
@@ -28,13 +25,11 @@ function feedScrollport(root: HTMLElement) {
   const viewport = ownerDocument.scrollingElement
   return viewport instanceof HTMLElement ? viewport : undefined
 }
-type Collection<
-  Root extends Component, Key extends PropertyKey, Entry, Options, NamedSlots, Hidden extends PropertyKey = never,
-> = new () =>
+type Collection<Root extends Component, Key extends PropertyKey, Entry, Options, NamedSlots> = new () =>
   Root extends abstract new (...args: never[]) => infer Instance
     ? Instance extends { $props: infer Props; $slots: infer Slots }
       ? Omit<Instance, '$props' | '$slots'> & {
-        $props: Omit<Props, Key | Hidden> & Record<Key, readonly (string | Entry)[]> & Options
+        $props: Omit<Props, Key> & Record<Key, readonly (string | Entry)[]> & Options
         $slots: Slots & NamedSlots
       }
       : never
@@ -102,10 +97,8 @@ export const UIFeed = defineComponent({
     revision: Number,
     requestGeneration: Number,
     scrollport: Object as PropType<HTMLElement>,
-    transition: Function as PropType<TransitionHandler<HighlightTransitions>>,
   },
   setup(props, { attrs, slots }) {
-    const highlight = createHighlightTransition(() => props.transition)
     const root = shallowRef<ComponentPublicInstance>()
     const inferredScrollport = shallowRef<HTMLElement>()
     const scrollport = () => props.scrollport ?? inferredScrollport.value
@@ -120,16 +113,15 @@ export const UIFeed = defineComponent({
     return () => {
       const items = props.items.map(item => typeof item === 'string' ? { id: item, title: item } : item)
       const ids = items.map(item => item.id)
+      // The root's highlight event reaches the author unchanged.
       const bindings = {
-        ...omitComponentListeners(attrs, 'onHighlight'), ref: root,
-        onHighlight: highlight.change,
+        ...attrs, ref: root,
         items: ids, revision: props.revision, requestGeneration: props.requestGeneration, scrollport: scrollport(),
       }
-      if (slots['default']) return h(FeedRoot as Component, bindings, { ...slots, default: highlight.trackSlot(slots['default']) })
-      if (usesAsChild(attrs)) return h(FeedRoot as Component, bindings, slots)
+      if (slots['default'] || usesAsChild(attrs)) return h(FeedRoot as Component, bindings, slots)
 
       return h(FeedRoot as Component, { setSize: ids.length, ...bindings }, {
-        default: highlight.trackSlot((_state: FeedRootSlotProps) => items.map(item => h(FeedItem, {
+        default: (_state: FeedRootSlotProps) => items.map(item => h(FeedItem, {
           key: item.id,
           value: item.id,
           'aria-label': item.title,
@@ -143,10 +135,10 @@ export const UIFeed = defineComponent({
           ]),
           item.description && h('p', item.description),
           item.actor && h('small', item.actor),
-        ])))),
+        ]))),
       })
     }
   },
-}) as unknown as Collection<typeof FeedRoot, 'items', Activity, { transition?: TransitionHandler<HighlightTransitions> }, {
+}) as unknown as Collection<typeof FeedRoot, 'items', Activity, object, {
   item?: (state: { item: Activity }) => VNodeChild
-}, 'onHighlight'>
+}>

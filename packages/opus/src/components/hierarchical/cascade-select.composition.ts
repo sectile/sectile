@@ -8,14 +8,12 @@ import {
   CascadeSelectItemIndicator, CascadeSelectRoot, CascadeSelectValue, type CascadeSelectRootSlotProps,
 } from '@sectile/vue/cascade-select'
 import { provideFormControlReset } from '@sectile/vue/form-boundary'
-import { defineComponent, h, useId, type Component, type PropType } from 'vue'
+import { defineComponent, h, useId, type Component } from 'vue'
 import { omitComponentListeners } from '../../component.events'
-import type { TransitionHandler } from '../../component-transitions'
 import UIFieldClear from '../clear/UIFieldClear.vue'
 import { useFieldClear } from '../clear/clearable'
 import { controlFlag, inputStateAttrs, useInputState } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
-import { createHighlightTransition, type HighlightTransitions } from '../selection/selection-options'
 import UICascadeSelectTrigger from './UICascadeSelectTrigger.vue'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
@@ -27,7 +25,7 @@ type CascadeOptions = { columnLabels?: readonly string[]; nodes: readonly Cascad
 type ComposedCascade<Root, Options> = Root extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
     ? new () => Omit<Instance, '$props' | '$slots' | '$emit'> & {
-      $props: Omit<Props, 'asChild' | 'onHighlight'> & Options & { transition?: TransitionHandler<HighlightTransitions> }
+      $props: Omit<Props, 'asChild'> & Options
     }
     : Root
   : Root
@@ -69,7 +67,7 @@ export const CascadeSelectComposition = defineComponent({
   name: 'UICascadeSelect',
   inheritAttrs: false,
   __sectileFormLabelMode: 'labelledby',
-  props: { inline: Boolean, size: controlSizeProp, transition: Function as PropType<TransitionHandler<HighlightTransitions>>, unmountOnExit: Boolean },
+  props: { inline: Boolean, size: controlSizeProp, unmountOnExit: Boolean },
   setup(props, { attrs }) {
     const id = useId()
     const labelId = `${id}-label`
@@ -77,12 +75,11 @@ export const CascadeSelectComposition = defineComponent({
     const { required, editable } = useCascadeRequired(attrs)
     const clear = useFieldClear()
     if (clear?.reset) provideFormControlReset(clear.reset)
-    const highlight = createHighlightTransition(() => props.transition)
     return () => {
       const { columnLabels, 'column-labels': columnLabelsKebab, placeholder, ...rootAttrs } = attrs
+      // The root's highlight event reaches the author unchanged.
       const bindings = {
-        ...omitComponentListeners(rootAttrs, 'onHighlight'),
-        onHighlight: highlight.change,
+        ...rootAttrs,
         asChild: false,
         required: required.value && editable.value,
       }
@@ -94,20 +91,20 @@ export const CascadeSelectComposition = defineComponent({
         const { open: _open, defaultOpen: _defaultOpen, 'default-open': _defaultOpenKebab, ...listBindings } =
           omitComponentListeners(bindings, 'onUpdate:open')
         return h(CascadeListRoot as Component, { ...listBindings, ...(props.size && controlRecipe({ size: props.size }).root) }, {
-          default: highlight.trackSlot((state: CascadeListRootSlotProps) => [
+          default: (state: CascadeListRootSlotProps) => [
             h(CascadeListValue, null, () => [
               h('span', state.valuePath.map(labelFor).join(' / ') || String(placeholder ?? attrs['label'] ?? '')),
               h(UIFieldClear),
             ]),
             ...renderCascadeColumns(state, labelFor, labels, nodes, listParts),
-          ]),
+          ],
         })
       }
 
       const label = (attrs['aria-label'] ?? attrs['label']) as string | undefined
       const labelledBy = attrs['aria-labelledby'] ?? (label ? labelId : undefined)
       return h(CascadeSelectRoot as Component, bindings, {
-        default: highlight.trackSlot((state: CascadeSelectRootSlotProps) => [
+        default: (state: CascadeSelectRootSlotProps) => [
           h(UICascadeSelectTrigger, {
             size: props.size,
             'aria-label': label,
@@ -120,7 +117,7 @@ export const CascadeSelectComposition = defineComponent({
               h(CascadeSelectValue, { id: valueId, placeholder: (placeholder ?? '항목 선택') as string }),
             ]),
           h(CascadePopup, { unmountOnExit: props.unmountOnExit, contentOpen: state.open }, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts)),
-        ]),
+        ],
       })
     }
   },

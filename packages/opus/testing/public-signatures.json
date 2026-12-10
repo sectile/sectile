@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "13ddb32e17cc7988c5af9510ff236d6e9fccac13fadcfb860d3ee78058be143e",
+  "fingerprint": "94470c12581054a7a8145a4c9441794f4f945cb9e73d922f20b9714c50d94698",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -407,7 +407,7 @@
     },
     {
       "path": "dist/components/collection/collection.components.d.ts",
-      "sha256": "d4187e4aca25c22563363b7d7dcd4ba1bb91e1dae7771561514b7780f90f7fc1"
+      "sha256": "61a8616c88399af0f953cc0c5f5dc14a1f482fde2b62fcb98d68bc3911a1829a"
     },
     {
       "path": "dist/components/collection/toolbar.d.ts",
@@ -603,7 +603,7 @@
     },
     {
       "path": "dist/components/hierarchical/cascade-select.composition.d.ts",
-      "sha256": "ad07175992a3f059737ceeed84948277b9d5270038be57e5a8effdf5dfbafd61"
+      "sha256": "a7a740b72ac2de6b712d4ca134379b4c71407659a9a0af21849fb1e2abdd0a45"
     },
     {
       "path": "dist/components/hierarchical/cascade-select.d.ts",
@@ -683,7 +683,7 @@
     },
     {
       "path": "dist/components/navigation/tabs.composition.d.ts",
-      "sha256": "e71a6bf619e261738367ad12d56e6834f0b8690b160434a415ede680418667a1"
+      "sha256": "91a3c8aa31adaffb13d3d8d57ab48cdbf1fe3b43b01fdaf2430ee9aa3d46c3e0"
     },
     {
       "path": "dist/components/overflow-text/UIOverflowText.vue.d.ts",
@@ -835,11 +835,11 @@
     },
     {
       "path": "dist/components/select/UISelect.vue.d.ts",
-      "sha256": "6bdc3d32fa5af4a5a54bc1fa19d84179d7bdac103a067427927939fb9bb0931a"
+      "sha256": "8f212bdb3935cff7da0a0d00c66d993be149858fbc711daa062c28c0eb30c8af"
     },
     {
       "path": "dist/components/select/combobox.composition.d.ts",
-      "sha256": "e2ab48ae9fd922c1ea9baa3b7e23ddb8e4e08f122dbc59e5902f3d21c8705841"
+      "sha256": "b0c79daf9be3b29ebceb9f6e6110f65d0f3ef646664611d1ad7c4e0ff60a0ea4"
     },
     {
       "path": "dist/components/select/combobox.d.ts",
@@ -871,7 +871,7 @@
     },
     {
       "path": "dist/components/selection/selection-options.d.ts",
-      "sha256": "ffb449f84f014a5d180cec1605d15247eb8110a3ccb4d8158b8e6f11f0d7680c"
+      "sha256": "b6c438c36ad3479266852102b78a88c86eeeb42daef41f774028b427a4e01c2c"
     },
     {
       "path": "dist/components/selection/selection.components.d.ts",
@@ -879,7 +879,7 @@
     },
     {
       "path": "dist/components/selection/selection.composition.d.ts",
-      "sha256": "74de591e1f86bb005e9ebd1d63a27b47acfae0605f719e78df45113f8651b06c"
+      "sha256": "c24e2263fc12145f432ce9f3258e4becb0db2e719e5e8862db038c81223095ab"
     },
     {
       "path": "dist/components/shared/control-labels.d.ts",

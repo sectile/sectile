@@ -331,15 +331,15 @@ test('VirtualMasonry keeps its default lanes during measurement and exposes expl
   assert.equal(typeof masonry.value.repack().ok, 'boolean')
 })
 
-test('tab highlight transitions start from the focused choice after initialization and reconciliation', async (t) => {
+test('Tabs passes the root highlight event through after initialization and reconciliation', async (t) => {
   const items = shallowRef(['first', 'second'])
-  const transitions = []
+  const highlighted = []
   const target = createNode()
   const app = createTestRenderer().createApp({
     render: () => h(Tabs, {
       items: items.value,
       defaultValue: 'first',
-      transition: context => transitions.push(context),
+      onHighlight: value => highlighted.push(value),
     }),
   })
   t.after(() => app.unmount())
@@ -358,8 +358,5 @@ test('tab highlight transitions start from the focused choice after initializati
   await nextTick()
   focusSecondTab()
 
-  assert.deepEqual(transitions, [
-    { name: 'highlightedValue', previous: 'first', current: 'second', reason: 'highlight' },
-    { name: 'highlightedValue', previous: 'first', current: 'third', reason: 'highlight' },
-  ])
+  assert.deepEqual(highlighted, ['second', 'third'])
 })

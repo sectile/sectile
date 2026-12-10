@@ -3,12 +3,10 @@ import { CheckboxGroupItem, CheckboxGroupRoot } from '@sectile/vue/checkbox-grou
 import { ListboxItem, ListboxItemIndicator, ListboxItemText, ListboxRoot } from '@sectile/vue/listbox'
 import { ToggleGroupItem, ToggleGroupRoot, type ToggleGroupRootSlotProps } from '@sectile/vue/toggle-group'
 import { defineComponent, h, type Component, type PropType, type VNode } from 'vue'
-import { omitComponentListeners } from '../../component.events'
-import type { TransitionHandler } from '../../component-transitions'
 import { controlFlag, useInputState } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
-import { createHighlightTransition, type HighlightTransitions, type SelectionOption } from './selection-options'
+import type { SelectionOption } from './selection-options'
 import { renderSegmentLabel, UISelectionThumb } from './selection-thumb'
 import UICheckboxGroupIndicator from './UICheckboxGroupIndicator.vue'
 import UIItemIcon from '../shared/UIItemIcon.vue'
@@ -16,13 +14,12 @@ import UIItemIcon from '../shared/UIItemIcon.vue'
 type Option = Pick<SelectionOption, 'value' | 'label' | 'icon' | 'disabled'>
 type SelectionRoot = typeof CheckboxGroupRoot | typeof ListboxRoot | typeof ToggleGroupRoot
 type WithOptions<Root extends SelectionRoot> = new () => Omit<InstanceType<Root>, '$props' | '$slots'> & {
-  $props: Omit<InstanceType<Root>['$props'], 'items' | 'asChild' | 'onHighlight'> & {
+  $props: Omit<InstanceType<Root>['$props'], 'items' | 'asChild'> & {
     items?: readonly string[]
     options?: readonly Option[]
     label?: string
     size?: ControlSize
   } & (Root extends typeof ListboxRoot ? { indicatorIcon?: Component } : object)
-    & (Root extends typeof CheckboxGroupRoot ? object : { transition?: TransitionHandler<HighlightTransitions> })
 }
 
 function withOptions<Root extends SelectionRoot>(
@@ -38,13 +35,11 @@ function withOptions<Root extends SelectionRoot>(
       label: String,
       size: controlSizeProp,
       indicatorIcon: [Object, Function] as PropType<Component>,
-      transition: Function as PropType<TransitionHandler<HighlightTransitions>>,
     },
     setup(props, { attrs }) {
       const group = root === CheckboxGroupRoot || root === ToggleGroupRoot
       // Pressed toggles are command state; only a checkbox group submits its values.
       const submits = root === CheckboxGroupRoot
-      const highlight = root !== CheckboxGroupRoot ? createHighlightTransition(() => props.transition) : undefined
       const formProps = {
         get name() { return attrs['name'] as string | undefined },
         get form() { return attrs['form'] as string | undefined },
@@ -61,9 +56,9 @@ function withOptions<Root extends SelectionRoot>(
         const suppliedItems = attrs['items'] as readonly string[] | undefined
         const options = props.options ?? suppliedItems?.map(value => ({ value, label: value })) ?? []
         const items = props.options?.map(option => option.value) ?? suppliedItems ?? []
+        // The root's highlight event reaches the author unchanged.
         const bindings: Record<string, unknown> = {
-          ...(highlight ? omitComponentListeners(attrs, 'onHighlight') : attrs),
-          ...(highlight && { onHighlight: highlight.change }),
+          ...attrs,
           ...(props.size && controlRecipe({ size: props.size }).root),
           items,
           asChild: false,
@@ -78,7 +73,6 @@ function withOptions<Root extends SelectionRoot>(
         const hasThumb = root === ToggleGroupRoot && !controlFlag(attrs['multiple'])
         const content = {
           default: (slot: ToggleGroupRootSlotProps) => {
-            highlight?.remember(slot.highlightedValue)
             return [
               visibleOptions.map(option => renderItem(option, props.indicatorIcon)),
               hasThumb && h(UISelectionThumb, {

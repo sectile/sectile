@@ -3,12 +3,11 @@ import { provideFormControlReset } from '@sectile/vue/form-boundary'
 import { SelectPortal, SelectRoot, type SelectRootProps } from '@sectile/vue/select'
 import { computed, provide, ref, useId, watch, type AriaAttributes } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
-import type { TransitionHandler } from '../../component-transitions'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { useControlValue } from '../shared/control-model'
 import { definedProps, useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
-import { createHighlightTransition, useSelectionOptions, type HighlightTransitions } from '../selection/selection-options'
+import { useSelectionOptions } from '../selection/selection-options'
 import UISelectContent from './UISelectContent.vue'
 import UISelectTrigger from './UISelectTrigger.vue'
 import { selectKey, type SelectOption } from './select.context'
@@ -48,7 +47,6 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
   eligible?: (id: string) => boolean
   boundary?: 'stop' | 'wrap'
   maxScan?: number
-  transition?: TransitionHandler<HighlightTransitions>
 }>(), {
   size: 'md', placeholder: '선택', open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true,
   avoidCollisions: undefined, flip: undefined, shift: undefined, hideWhenDetached: undefined,
@@ -57,8 +55,8 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
 const emit = defineEmits<{
   'update:modelValue': [value: string | null]
   'update:open': [open: boolean]
+  'highlight': [value: string | null]
 }>()
-const highlightTransition = createHighlightTransition(() => props.transition)
 defineSlots<{
   value?(state: { value: string | null; option: SelectOption | undefined }): unknown
   'option-leading'?(state: { option: SelectOption }): unknown
@@ -157,12 +155,9 @@ provide(selectKey, {
       :unmount-on-exit="unmountOnExit"
       :policies="policies"
       @update:model-value="selection.set"
-      @highlight="highlightTransition.change"
-      v-slot="{ highlightedValue }"
+      @highlight="emit('highlight', $event)"
     >
-      <UISelectTrigger v-bind="$attrs" :variant="variant"
-        @vue:before-mount="highlightTransition.remember(highlightedValue)"
-        @vue:before-update="highlightTransition.remember(highlightedValue)">
+      <UISelectTrigger v-bind="$attrs" :variant="variant">
         <template v-if="$slots['value']" #value="state">
           <slot name="value" v-bind="state" />
         </template>

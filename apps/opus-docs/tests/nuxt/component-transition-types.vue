@@ -17,7 +17,6 @@ if (maybeFile.latest.value?.name === 'status') expectType<string>(maybeFile.late
 expectType<boolean | undefined>(useComponentTransition('Fullscreen', 'active').latest.value?.current)
 expectType<boolean | undefined>(useComponentTransition('Timer', 'running').latest.value?.current)
 expectType<string | null | undefined>(useComponentTransition('ScrollSpy', 'activeId').latest.value?.current)
-expectType<string | null | undefined>(useComponentTransition('Listbox', 'highlightedValue').latest.value?.current)
 // @ts-expect-error Model updates are Vue events.
 useComponentTransition('FileUpload', 'update:modelValue')
 // @ts-expect-error Button has no transition prop.

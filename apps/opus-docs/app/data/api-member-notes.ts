@@ -87,6 +87,7 @@ const sharedNotes: Readonly<Record<string, string>> = {
   '@update:model-value': '컴포넌트의 모델 값이 바뀌면 새 값을 전달합니다.',
   '@update:open': '열림 상태가 바뀌면 새 상태를 전달합니다.',
   '@update:highlighted-value': '강조된 항목의 값이 바뀌면 새 값을 전달합니다.',
+  '@highlight': '키보드나 포인터로 강조한 항목의 값을 전달합니다. 강조가 해제되면 `null`을 받습니다.',
   '@update:input-value': '입력 중인 문자열이 바뀌면 새 값을 전달합니다.',
   '@activate': '항목을 활성화할 때 해당 조작에 대한 정보를 전달합니다.',
   '@invoke': '항목을 실행하면 해당 항목의 값을 전달합니다.',

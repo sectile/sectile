@@ -5,9 +5,6 @@ import {
   computed, defineComponent, h, inject, mergeProps, nextTick, provide, shallowRef, watch,
   type Component, type ComponentPublicInstance, type InjectionKey, type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
-import { omitComponentListeners } from '../../component.events'
-import type { TransitionHandler } from '../../component-transitions'
-import { createHighlightTransition, type HighlightTransitions } from '../selection/selection-options'
 import { interactionStyleAttributes } from '../../styles/interaction.state'
 import UIButton from '../button/UIButton.vue'
 import { useExitContent } from '../shared/exit-content'
@@ -157,11 +154,10 @@ type DocumentEvents = {
   onReorderRequest?: (values: readonly string[]) => void
 }
 type ComposedTabs<Root extends TabbedRoot> = new () => Omit<InstanceType<Root>, '$props' | '$slots'> & {
-  $props: Omit<InstanceType<Root>['$props'], 'items' | 'asChild' | 'onHighlight'> & (Root extends typeof StepperRoot ? object : DocumentEvents) & {
+  $props: Omit<InstanceType<Root>['$props'], 'items' | 'asChild'> & (Root extends typeof StepperRoot ? object : DocumentEvents) & {
     items: readonly (string | TabbedItem)[]
     label?: string
     size?: ControlSize
-    transition?: TransitionHandler<HighlightTransitions>
     unmountOnExit?: boolean
   } & (Root extends typeof StepperRoot ? object : DocumentProps)
   $slots: PanelSlots & (Root extends typeof StepperRoot ? NextLabelSlot : DocumentSlots)
@@ -192,14 +188,13 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
     props: {
       items: { type: Array as PropType<readonly (string | TabbedItem)[]>, required: true },
       size: controlSizeProp,
-      transition: Function as PropType<TransitionHandler<HighlightTransitions>>,
       unmountOnExit: Boolean,
     },
     slots: Object as SlotsType<PanelSlots & NextLabelSlot & DocumentSlots>,
     setup(props, { attrs, slots }) {
-      const highlight = createHighlightTransition(() => props.transition)
       return () => {
-        const { label, variant, onCloseRequest: onClose, onReorderRequest: onReorder, ...bindings } = omitComponentListeners(attrs, 'onHighlight')
+        // The root's highlight event stays in the bindings and reaches the author unchanged.
+        const { label, variant, onCloseRequest: onClose, onReorderRequest: onReorder, ...bindings } = attrs
         const documentTabs = parts.thumb && variant === 'document'
         const items = props.items.map(item => typeof item === 'string' ? { value: item, label: item } : item)
         const values = items.map(item => item.value)
@@ -208,13 +203,12 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
         delete bindings['disabled-items']
         return h(root as Component, {
           ...bindings,
-          onHighlight: highlight.change,
           ...(documentTabs ? { class: [bindings['class'], 'ui-document-tabs'], orientation: 'horizontal' } : {}),
           asChild: false,
           items: values,
           disabledItems,
         }, {
-          default: highlight.trackSlot((state: TabsRootSlotProps) => [
+          default: (state: TabsRootSlotProps) => [
             documentTabs ? h(DocumentTabList, {
               items, active: state.value, label: label as string | undefined, disabledItems, size: props.size,
               disabled: state.disabled, readonly: state.readonly,
@@ -239,7 +233,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
                 default: ({ targetValue }: StepperActionSlotProps) => slots['next-label']?.({ targetValue }) ?? '다음',
               }),
             ])),
-          ]),
+          ],
         })
       }
     },

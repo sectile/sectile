@@ -5,15 +5,12 @@ import {
   type ComboboxItemSlotProps, type ComboboxResultsSlotProps, type ComboboxRootProps, type ComboboxRootSlotProps,
 } from '@sectile/vue/combobox'
 import { computed, defineComponent, h, type Component, type PropType, type SlotsType, type VNodeChild } from 'vue'
-import { omitComponentListeners } from '../../component.events'
-import type { TransitionHandler } from '../../component-transitions'
 import { isSearchMatch } from '../../utils/search-text'
 import { useFieldClear } from '../clear/clearable'
 import { withClearableControl } from '../clear/clearable.composition'
 import { definedProps } from '../shared/control.attributes'
 import { useControlValue } from '../shared/control-model'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
-import { createHighlightTransition, type HighlightTransitions } from '../selection/selection-options'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 
@@ -27,8 +24,8 @@ type ComboboxMatches = boolean | NonNullable<NonNullable<ComboboxRootProps['poli
 type DefaultProps = { id?: string; name?: string; form?: string; required?: boolean; placeholder?: string; emptyLabel?: string; size?: ControlSize; matches?: ComboboxMatches; unmountOnExit?: boolean }
 type ComboboxSlots = { editor?(state: { size: ControlSize }): VNodeChild }
 type ComboboxWithDefaults = new () => Omit<Instance, '$props' | '$slots'> & {
-  $props: Omit<Instance['$props'], 'items' | 'asChild' | 'onHighlight'>
-    & DefaultProps & { items: readonly ComboboxItemOption[]; transition?: TransitionHandler<HighlightTransitions> }
+  $props: Omit<Instance['$props'], 'items' | 'asChild'>
+    & DefaultProps & { items: readonly ComboboxItemOption[] }
   $slots: ComboboxSlots
 }
 
@@ -40,7 +37,6 @@ export const ComboboxComposition = defineComponent({
     placeholder: String, emptyLabel: { type: String, default: '검색 결과가 없습니다.' },
     matches: { type: [Boolean, Function] as PropType<ComboboxMatches>, default: true },
     size: { type: controlSizeProp, default: 'md' },
-    transition: Function as PropType<TransitionHandler<HighlightTransitions>>,
     modelValue: String as PropType<ComboboxRootProps['modelValue']>,
     policies: Object as PropType<ComboboxRootProps['policies']>,
     open: { type: Boolean, default: undefined },
@@ -51,7 +47,6 @@ export const ComboboxComposition = defineComponent({
   slots: Object as SlotsType<ComboboxSlots>,
   setup(props, { attrs, emit, slots }) {
     const itemsByID = computed(() => new Map(props.items.map(item => [item.id, item])))
-    const highlight = createHighlightTransition(() => props.transition)
     const popup = useControlValue(() => props.open, props.defaultOpen, value => emit('update:open', value))
     const clear = useFieldClear()
     provideFormControlReset(() => {
@@ -75,9 +70,9 @@ export const ComboboxComposition = defineComponent({
         id: props.id, name: props.name, form: props.form, required: props.required, placeholder: props.placeholder,
       })
       const sizeAttrs = controlRecipe({ size: props.size }).root
+      // The root's highlight event reaches the author unchanged.
       return h(root, {
-        ...omitComponentListeners(attrs, 'onHighlight'),
-        onHighlight: highlight.change,
+        ...attrs,
         modelValue: props.modelValue,
         policies: policies.value,
         open: popup.value.value,
@@ -85,7 +80,7 @@ export const ComboboxComposition = defineComponent({
         asChild: false,
         items: props.items,
       }, {
-        default: highlight.trackSlot((state: ComboboxRootSlotProps) => {
+        default: (state: ComboboxRootSlotProps) => {
           const editorAttrs = {
             ...sizeAttrs,
             onClick(event: MouseEvent) {
@@ -111,7 +106,7 @@ export const ComboboxComposition = defineComponent({
               h(ComboboxEmpty, null, () => props.emptyLabel),
             ]),
           ]
-        }),
+        },
       })
     }
   },
