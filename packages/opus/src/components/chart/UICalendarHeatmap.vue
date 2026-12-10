@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="Datum extends object">
+import { parseDateValue } from '@sectile/temporal/date-field'
 import { computed } from 'vue'
 import { useLabelLanguage } from '../shared/control-labels'
 import type { ChartValueField, FieldOf } from './cartesian-series'
@@ -15,6 +16,13 @@ const props = withDefaults(defineProps<Omit<ChartRowsProps<Datum, 'cell'>, 'getI
 }>(), { tooltip: true, legend: true, weekStartsOn: 1 })
 defineSlots<ChartTooltipSlots>()
 
+// Date text goes through the temporal owner's `YYYY-MM-DD` parser; dates and timestamps are UTC instants.
+function dayTime(source: unknown) {
+  if (typeof source !== 'string') return chartTime(source)
+  const parsed = parseDateValue(source)
+  return parsed.ok ? new Date(0).setUTCFullYear(parsed.value.year, parsed.value.month - 1, parsed.value.day) : undefined
+}
+
 const dayLength = 86_400_000
 const weekLength = dayLength * 7
 const language = useLabelLanguage()
@@ -25,11 +33,9 @@ const dateById = computed(() => new Map(cells.value.map(cell => [cell.id, date.v
 const cells = computed(() => {
   const values = new Map<number, { id: number; week: number; weekday: number; value: number }>()
   for (const row of props.data) {
-    const source = chartFieldValue(row, props.date ?? 'date')
-    const time = chartTime(typeof source === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(source) ? Date.parse(source) : source)
+    const time = dayTime(chartFieldValue(row, props.date ?? 'date'))
     const value = chartFieldValue(row, props.value ?? 'value')
     if (time === undefined || !chartNumber(value)) continue
-    if (typeof source === 'string' && new Date(time).toISOString().slice(0, 10) !== source) continue
     const day = Math.floor(time / dayLength) * dayLength
     const weekday = (new Date(day).getUTCDay() - props.weekStartsOn + 7) % 7
     const previous = values.get(day)

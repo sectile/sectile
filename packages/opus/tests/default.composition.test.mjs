@@ -6,7 +6,7 @@ import { renderedElements } from './rendered.markup.mjs'
 import {
   Accordion, AppProvider, Carousel, Disclosure, DisclosureContent, HostProvider, NavigationMenu, Pagination, Tabs,
   Button as UIButton, Calendar as UICalendar, Combobox as UICombobox, DateField as UIDateField, DateFieldCell as UIDateFieldCell, DateFieldContent as UIDateFieldContent, DateFieldGrid as UIDateFieldGrid, DateFieldTrigger as UIDateFieldTrigger, DescriptionList as UIDescriptionList,
-  Chart, ChartAxisView, ChartCartesian, ChartScatter, ChartViewToolbar, ChartXAxis, ChartYAxis,
+  CalendarHeatmap, Chart, ChartAxisView, ChartCartesian, ChartScatter, ChartViewToolbar, ChartXAxis, ChartYAxis,
   DateRangeField as UIDateRangeField,
   DateTimeField as UIDateTimeField, DateTimeRangeField as UIDateTimeRangeField,
   Dialog, DialogContent, DialogDescription, DialogTitle,
@@ -99,6 +99,25 @@ test('navigation menu marks the branches above the current page from the owner t
   const selected = text => elements.find(({ tag, text: label }) => tag === 'button' && label === text)?.attrs.get('data-ui-selected')
   assert.equal(selected('Guides'), 'true')
   assert.equal(elements.find(({ tag, text }) => tag === 'a' && text === 'Home')?.attrs.get('data-ui-selected'), undefined)
+})
+
+test('calendar heatmap buckets valid date text and instants by UTC day', async () => {
+  let cells
+  const app = createSSRApp({ render: () => h(CalendarHeatmap, { label: 'Activity', data: [
+    { date: '2024-01-01', value: 2 },
+    { date: new Date(Date.UTC(2024, 0, 1, 18)), value: 3 },
+    { date: Date.UTC(2024, 0, 7), value: 1 },
+    { date: '2024-02-30', value: 9 },
+    { date: '2024-1-2', value: 9 },
+    { date: '2024-01-03', value: Number.NaN },
+  ] }) })
+  app.mixin({ created() { if (this.$options.__name === 'UIHeatmapChart') cells = this.$props.data } })
+  await renderToString(app)
+  const monday = Date.UTC(2024, 0, 1)
+  assert.deepEqual(cells.map(({ id, week, weekday, value }) => ({ id, week, weekday, value })), [
+    { id: monday, week: monday, weekday: 0, value: 5 },
+    { id: Date.UTC(2024, 0, 7), week: monday, weekday: 6, value: 1 },
+  ])
 })
 
 function chartWithToolbar(props) {
