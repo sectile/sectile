@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "pnpm check:styles && pnpm test:examples && nuxt generate",
+    "check:references": "node build/check-catalog-references.ts",
     "check:styles": "node build/check-styles.ts",
     "dev": "nuxt dev",
     "test:examples": "node --test build/example-sources.test.ts",

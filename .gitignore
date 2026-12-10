@@ -8,6 +8,17 @@ docs/public/benchmark-runner/
 dist/
 .*-dist/
 
+# Opus: the docs build output; Nuxt generate links dist to .output/public, so match the link too.
+/packages/opus/.cache/
+/apps/opus-docs/dist
+/apps/opus-docs/.nuxt/
+/apps/opus-docs/.output/
+/apps/opus-docs/.wrangler/
+/apps/opus-docs/.env
+/apps/opus-docs/.env.*
+!/apps/opus-docs/.env.example
+!/apps/opus-docs/.env.*.example
+
 .tmp/
 /release-artifacts/
 .tmp-*/

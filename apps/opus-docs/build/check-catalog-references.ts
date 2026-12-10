@@ -1,38 +1,38 @@
 import { readdir, readFile, stat } from "node:fs/promises";
-import { catalog } from "../apps/docs/app/data/catalog.ts";
-import { arrangeCatalogExamples } from "../apps/docs/app/data/catalog-example-sections.ts";
-import { catalogExampleSourcePath } from "../apps/docs/app/data/catalog-example-paths.ts";
-import { catalogGuides, catalogPrimaryPreview } from "../apps/docs/app/data/catalog-guides.ts";
-import { catalogNavigation, relatedComponents } from "../apps/docs/app/data/catalog-navigation.ts";
-import { componentNavigation, docsPagePaths, docsSection, docsSections, docsTopicNavigation, docsTopicPages, layoutNavigation } from "../apps/docs/app/data/docs-navigation.ts";
-import { componentGuidePreviewFraming } from "../apps/docs/app/data/guide-preview-framing.ts";
-import { layoutExamples } from "../apps/docs/app/data/layout-examples.ts";
-import { bunnyExcerpt, flowering } from "../apps/docs/app/data/lightbox-media.ts";
-import { apiGroups, publicApiManifestFile, publicApiPath, publicApiSlug, type PublicApiDetail, type PublicApiItem, type PublicApiManifest } from "../apps/docs/app/data/public-api.ts";
-import { showcaseApps } from "../apps/docs/app/data/showcase-apps.ts";
+import { catalog } from "../app/data/catalog.ts";
+import { arrangeCatalogExamples } from "../app/data/catalog-example-sections.ts";
+import { catalogExampleSourcePath } from "../app/data/catalog-example-paths.ts";
+import { catalogGuides, catalogPrimaryPreview } from "../app/data/catalog-guides.ts";
+import { catalogNavigation, relatedComponents } from "../app/data/catalog-navigation.ts";
+import { componentNavigation, docsPagePaths, docsSection, docsSections, docsTopicNavigation, docsTopicPages, layoutNavigation } from "../app/data/docs-navigation.ts";
+import { componentGuidePreviewFraming } from "../app/data/guide-preview-framing.ts";
+import { layoutExamples } from "../app/data/layout-examples.ts";
+import { bunnyExcerpt, flowering } from "../app/data/lightbox-media.ts";
+import { apiGroups, publicApiManifestFile, publicApiPath, publicApiSlug, type PublicApiDetail, type PublicApiItem, type PublicApiManifest } from "../app/data/public-api.ts";
+import { showcaseApps } from "../app/data/showcase-apps.ts";
 import { navigationStylesMatch } from "./docs-interaction-styles.ts";
 
-const buildDirectory = new URL("../apps/docs/.output/", import.meta.url);
+const buildDirectory = new URL("../.output/", import.meta.url);
 const publicDirectory = new URL("public/", buildDirectory);
 const origin = new URL("https://docs.invalid");
 const outputFiles = await readdir(publicDirectory).catch(() => {
-  throw new Error("Static documentation is missing. Run devtools run verify build docs-references.");
+  throw new Error("Static documentation is missing. Run pnpm build and pnpm check:references in apps/opus-docs.");
 });
 const manifestSource = await readFile(new URL(publicApiManifestFile, buildDirectory), "utf8").catch(() => {
-  throw new Error("The static documentation API manifest is missing. Run devtools run verify build docs-references.");
+  throw new Error("The static documentation API manifest is missing. Run pnpm build and pnpm check:references in apps/opus-docs.");
 });
 const manifest: PublicApiManifest = JSON.parse(manifestSource);
 const publicApi = { references: new Map(manifest.references), types: new Map(manifest.types) };
 if (!publicApi.references.size) throw new Error("The static documentation API manifest has no references.");
 const componentPath = "/components/";
 const mainSectionOrder = ["usage", "settings-and-behavior", "practical-examples", "examples", "composition-and-extension", "parts", "api"];
-const routeFiles = await readdir(new URL("../apps/docs/app/pages/components/", import.meta.url));
+const routeFiles = await readdir(new URL("../app/pages/components/", import.meta.url));
 const standalone = routeFiles.filter(file => file.endsWith(".vue") && file !== "index.vue" && !file.startsWith("[")).map(file => file.slice(0, -4));
 const routes = new Set([...catalog.map(entry => entry.slug), ...standalone]);
 const slugs = catalogNavigation.flatMap(group => [...group.slugs]);
 const entries = new Map(catalog.map(entry => [entry.slug, entry]));
 const standalonePages = new Map(await Promise.all(standalone.map(async slug => {
-  const source = await readFile(new URL(`../apps/docs/app/pages/components/${slug}.vue`, import.meta.url), "utf8");
+  const source = await readFile(new URL(`../app/pages/components/${slug}.vue`, import.meta.url), "utf8");
   const title = /definePageMeta\(\s*\{\s*title:\s*"([A-Z]\w+)"/.exec(source)?.[1];
   if (!title) throw new Error(`Missing component title for ${slug}`);
   return [slug, { title, visualStates: !/\bvisualStates:\s*false\b/.test(source) }] as const;
@@ -62,7 +62,7 @@ for (const [slug, related] of Object.entries(relatedComponents)) {
   }
 }
 
-const exampleDirectory = new URL("../apps/docs/app/components/catalog/examples/", import.meta.url);
+const exampleDirectory = new URL("../app/components/catalog/examples/", import.meta.url);
 const exampleFiles = new Set((await readdir(exampleDirectory)).filter(file => file.endsWith(".vue")).map(file => file.slice(0, -4)));
 const exampleIDs = new Set(Object.values(catalogGuides).flatMap(guide => [
   ...(guide.primaryExample ? [guide.primaryExample] : []), ...(guide.examples?.map(example => example.id) ?? []),

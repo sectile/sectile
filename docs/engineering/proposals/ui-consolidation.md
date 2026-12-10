@@ -194,6 +194,26 @@ adaptation commits.
    workflows; map `check-copy`, `check-styles`, `check-catalog-references`,
    `check-docs`, and `check-npm-types` either to package-local commands or to
    root `scripts/` when they inspect across packages.
+   Done on the import branch:
+   - `check-copy` became root `scripts/check-copy.mjs` (`pnpm check:copy`),
+     scoped to `packages/opus` and `apps/opus-docs`, because Sectile's own
+     docs use the middle dot.
+   - `check-styles` was already package-local in both packages.
+   - `check-catalog-references` and its `docs-interaction-styles` helper moved
+     to `apps/opus-docs/build/` (`pnpm check:references`).
+   - `check-docs` was only the devtools readiness probe for `dev:docs`, and was
+     removed with `devtools.toml`.
+   - `check-npm-types` and its fixtures moved to
+     `verification/consumer-install/opus/` unchanged; P5 adapts them to the
+     consumer-install owner.
+   - `pack-npm-release.mjs`, `verify.py`, the workflows, and
+     `.github/npm/packages.yml` were removed; Sectile's packing, release, and
+     CI replace them (P5, A11).
+   - Root `.gitignore` gained the Opus build outputs.
+   The rest of `connextable-ui/` belongs to other axes: `package.json`,
+   `pnpm-lock.yaml`, `pnpm-workspace.yaml`, and `.node-version` to A5;
+   `README.md`, `docs/`, `AGENTS.md`, and `.agents/` to A12 and step 5;
+   `LICENSE` and `NOTICE` to A13.
 4. Adapt UI on the same branch, one commit per axis below. A14 comes first,
    directly after the merge, and contains only renames with their import and
    path updates, so later adaptation commits work on the final file names and
@@ -237,6 +257,13 @@ adaptation commits.
 
 - Register `@sectile/opus` in consumer bundles (JS and CSS), consumer install,
   source maps, public signatures, breaking baseline, and reproducible builds.
+  Consumer install takes over `verification/consumer-install/opus/`: the
+  TypeScript 5.9, 6, 7, and 7 with the SFC bridge matrix, the Vite, Vue, and
+  Nuxt consumers, and the `apps/opus-docs` installation examples, installed
+  from local tarballs instead of the registry.
+- Run `check:copy`, Opus `check:styles`, and docs `check:styles`,
+  `test:examples`, `typecheck`, and `check:references` in the `opus` unit; UI ran
+  the first four on every pull request.
 - Add an `opus` verification unit and select it from `packages/opus/**` and
   `apps/opus-docs/**` changes, so Opus-only changes do not run every semantic gate.
 - Add Opus docs examples to browser verification where they already have tests.
@@ -250,6 +277,9 @@ adaptation commits.
   from P1).
 - Deprecate `@connextable/ui` with a pointer to `@sectile/opus`.
 - Archive `connextable/ui` with a README pointing here; redirect the docs domain.
+- Decide where the Opus docs deploy. UI deployed `.output/public` to the
+  Cloudflare Pages project `connextable-ui` by hand-run workflow, after
+  `check:references`; that workflow was removed in P3 step 3.
 
 ### P7. Token generalization (separate follow-up work)
 
