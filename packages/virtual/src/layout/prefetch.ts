@@ -1,5 +1,5 @@
 import { rectanglesIntersect } from '@sectile/core/geometry';
-import type { VirtualInsets, VirtualMeasurementShrink, VirtualQueryInput, VirtualRect } from './plan.js';
+import type { VirtualInsets, VirtualMeasurementShrink, VirtualQueryInput, VirtualRect } from './layout.js';
 
 interface PrefetchBounds {
   readonly prefetch?: { readonly baseBounds: VirtualRect; readonly maxItems: number };

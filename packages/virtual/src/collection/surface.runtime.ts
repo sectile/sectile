@@ -9,7 +9,7 @@ import type {
   VirtualInsets,
   VirtualPoint,
   VirtualRect,
-} from '../layout/plan.js';
+} from '../layout/layout.js';
 import { fail } from '../foundation.js';
 
 export interface VirtualSurfaceFrame {

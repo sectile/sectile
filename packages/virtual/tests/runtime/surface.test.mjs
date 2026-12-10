@@ -2,34 +2,34 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSequence } from '@sectile/core/sequence';
-import { createExtentIndex } from '../../.verification-dist/indexes/extent.js';
+import { createExtentIndex } from '../../.verification-dist/indexes/extent-index.js';
 import {
   createLinearLayout,
   queryLinearLayout,
-} from '../../.verification-dist/layout/linear.js';
+} from '../../.verification-dist/layout/linear-layout.js';
 import {
   createMasonryLayout,
   queryMasonryLayout,
-} from '../../.verification-dist/layout/masonry/layout.js';
+} from '../../.verification-dist/layout/masonry/masonry-layout.js';
 import {
   createPartitionedTrackGridLayout,
   queryPartitionedTrackGridLayout,
-} from '../../.verification-dist/layout/grid/partitioned.js';
+} from '../../.verification-dist/layout/grid/partitioned-track-grid-layout.js';
 import {
   createSpatialLayout,
   querySpatialLayout,
-} from '../../.verification-dist/layout/spatial.js';
+} from '../../.verification-dist/layout/spatial-layout.js';
 import {
   createVirtualSurfaceFrame,
   surfaceFrameScrollDelta,
   toScrollportPoint,
   toVirtualViewport,
-} from '../../.verification-dist/collection/surface.js';
+} from '../../.verification-dist/collection/surface.runtime.js';
 import {
   createTrackGridLayout,
   queryTrackGridLayout,
-} from '../../.verification-dist/layout/grid/layout.js';
-import { normalizeQuery } from '../../.verification-dist/layout/plan.js';
+} from '../../.verification-dist/layout/grid/track-grid-layout.js';
+import { normalizeQuery } from '../../.verification-dist/layout/layout.js';
 
 const exact = (value) => ({ kind: 'exact', value });
 

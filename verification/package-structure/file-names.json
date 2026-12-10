@@ -25,16 +25,6 @@
     "view"
   ],
   "pendingRenames": {
-    "virtual": {
-      "src/collection/surface.ts": "src/collection/surface.runtime.ts",
-      "src/indexes/extent.ts": "src/indexes/extent-index.ts",
-      "src/layout/grid/layout.ts": "src/layout/grid/track-grid-layout.ts",
-      "src/layout/grid/partitioned.ts": "src/layout/grid/partitioned-track-grid-layout.ts",
-      "src/layout/linear.ts": "src/layout/linear-layout.ts",
-      "src/layout/masonry/layout.ts": "src/layout/masonry/masonry-layout.ts",
-      "src/layout/plan.ts": "src/layout/layout.ts",
-      "src/layout/spatial.ts": "src/layout/spatial-layout.ts"
-    },
     "dom": {
       "src/form/connection.ts": "src/form/form.ts",
       "src/form/contracts.ts": "src/form/form.contracts.ts",

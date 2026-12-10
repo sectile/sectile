@@ -15,7 +15,7 @@ import {
   updateVirtualCollection,
   virtualSizePolicyRequiresMeasurement,
 } from '../../.verification-dist/collection/projection.js';
-import { createExtentIndex } from '../../.verification-dist/indexes/extent.js';
+import { createExtentIndex } from '../../.verification-dist/indexes/extent-index.js';
 
 const item = (id, label = String(id)) => Object.freeze({ id, label });
 const getID = (value) => value.id;

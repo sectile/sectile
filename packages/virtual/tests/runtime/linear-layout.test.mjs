@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createCollectionWindowState } from '@sectile/core/collection-window';
 import { createSequence } from '@sectile/core/sequence';
-import { createExtentIndex, createUniformExtentIndex } from '../../.verification-dist/indexes/extent.js';
+import { createExtentIndex, createUniformExtentIndex } from '../../.verification-dist/indexes/extent-index.js';
 import { trackRange } from '../../.verification-dist/layout/track.js';
 import {
   applyLinearMeasurements,
@@ -20,7 +20,7 @@ import {
   tryCreateLinearLayout,
   tryLinearScrollTarget,
   trySetLinearCrossExtent,
-} from '../../.verification-dist/layout/linear.js';
+} from '../../.verification-dist/layout/linear-layout.js';
 import {
   applyGridMeasurements,
   applyTrackGridMutation,
@@ -33,7 +33,7 @@ import {
   tryTrackGridScrollTarget,
   snapshotTrackGridLayout,
   trackGridRegionRect,
-} from '../../.verification-dist/layout/grid/layout.js';
+} from '../../.verification-dist/layout/grid/track-grid-layout.js';
 import {
   applyMasonryMeasurements,
   applyMasonryMutation,
@@ -44,7 +44,7 @@ import {
   snapshotMasonryLayout,
   tryApplyMasonryMeasurements,
   tryMasonryScrollTarget,
-} from '../../.verification-dist/layout/masonry/layout.js';
+} from '../../.verification-dist/layout/masonry/masonry-layout.js';
 import {
   applySpatialMeasurements,
   applySpatialMutation,
@@ -56,7 +56,7 @@ import {
   tryApplySpatialMeasurements,
   tryRestoreSpatialLayout,
   trySpatialScrollTarget,
-} from '../../.verification-dist/layout/spatial.js';
+} from '../../.verification-dist/layout/spatial-layout.js';
 
 const estimated = (value) => ({ kind: 'estimated', value });
 const exact = (value) => ({ kind: 'exact', value });

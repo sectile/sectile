@@ -10,7 +10,7 @@ import {
   type Sequence,
 } from '@sectile/core/sequence';
 import type { VirtualError, VirtualResult } from '../error.js';
-import type { Extent, ExtentIndex, ExtentUpdate } from '../indexes/extent.js';
+import type { Extent, ExtentIndex, ExtentUpdate } from '../indexes/extent-index.js';
 import { fail, ok, preflightSequenceSplice, validateMaxItems } from '../foundation.js';
 
 export type VirtualCollectionIDResolver<

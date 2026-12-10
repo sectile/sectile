@@ -1,7 +1,7 @@
 /* Law evidence: GRD-01 GRD-02 GRD-03 GRD-04 */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createExtentIndex, createUniformExtentIndex } from '../../.verification-dist/indexes/extent.js';
+import { createExtentIndex, createUniformExtentIndex } from '../../.verification-dist/indexes/extent-index.js';
 import { createRegionOverlapWork, findRegionOverlap } from '../../.verification-dist/layout/grid/region-overlap.js';
 import { readRepairDiagnostics } from '../../.verification-dist/layout/repair-diagnostics.js';
 import {
@@ -14,7 +14,7 @@ import {
   tryApplyGridMeasurements,
   tryApplyTrackGridMutation,
   tryCreateTrackGridLayout,
-} from '../../.verification-dist/layout/grid/layout.js';
+} from '../../.verification-dist/layout/grid/track-grid-layout.js';
 
 const exact = (value) => ({ kind: 'exact', value });
 

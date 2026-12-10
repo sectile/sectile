@@ -16,7 +16,7 @@ import {
   type VirtualAnchor, type VirtualLayoutMutation, type VirtualLayoutPlan, type VirtualLayoutStrategy,
   type VirtualMeasurementBatch, type VirtualPlacement, type VirtualPoint, type VirtualQueryInput,
   type VirtualIndexedView, type VirtualRect, type VirtualScrollAlignment,
-} from './plan.js';
+} from './layout.js';
 import { prepareVirtualPrefetch } from './prefetch.js';
 
 export interface SpatialItem<ID extends StableID = StableID> {

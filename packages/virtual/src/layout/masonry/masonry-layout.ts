@@ -2,7 +2,7 @@ import type { StableID } from '@sectile/core';
 import type { VirtualResult } from '../../error.js';
 import { tryApplySequencePatch, tryCreateSequence, type Sequence, type SequencePatch } from '@sectile/core/sequence';
 import { unwrap } from '@sectile/core/result';
-import { invalidateExactExtents, tryCreateExtentIndex, tryCreateUniformExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../../indexes/extent.js';
+import { invalidateExactExtents, tryCreateExtentIndex, tryCreateUniformExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../../indexes/extent-index.js';
 import { fail, noOp, ok } from '../../foundation.js';
 import { uniformExtentMetadata } from '../../indexes/extent-metadata.js';
 import { masonryInternals, registerMasonryInternals } from './internals.js';
@@ -17,7 +17,7 @@ import {
   type VirtualAnchor, type VirtualLayoutMutation, type VirtualLayoutPlan, type VirtualLayoutStrategy,
   type VirtualMeasurementBatch, type VirtualMeasurementShrink, type VirtualPlacement, type VirtualPoint, type VirtualQueryInput,
   type VirtualRect, type VirtualScrollAlignment,
-} from '../plan.js';
+} from '../layout.js';
 import { largestMeasurementShrink, measurementPrefetch, prepareVirtualPrefetch } from '../prefetch.js';
 
 export type MasonryPlacementPolicy = 'shortest' | 'round-robin';

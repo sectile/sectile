@@ -181,7 +181,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | dom:reorder.item-projection | connected | `O(n + k + z)` amortized | `O(1)` | `O(k)` | `O(n + k + z)` | allowed | packages/dom/tests/reorder.test.mjs |
 | dom:reorder.target-routing | connected | `O(h)` expected | `O(1)` | `O(1)` | `O(k + z)` | forbidden | packages/dom/tests/reorder.test.mjs |
 | dom:scroll-spy.measure | connected | `O(m + n + a + L + j * h)` expected | `O(m + n + a + L)` | `O(n + L)` | `O(m + n + a + L)` | allowed | packages/dom/tests/scroll-spy.test.mjs |
-| dom:scroll-spy.project | connected | `O(log(n + 1))` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | packages/dom/tests/scroll-spy.test.mjs, packages/virtual/src/indexes/extent.ts |
+| dom:scroll-spy.project | connected | `O(log(n + 1))` worst-case | `O(1)` | `O(1)` | `O(1)` | forbidden | packages/dom/tests/scroll-spy.test.mjs, packages/virtual/src/indexes/extent-index.ts |
 | dom:tabular.cell-header-indexed-projection | connected | `O(c + h + qCell + qHeader)` worst-case | `O(c + h)` | `O(1)` | `O(c + h)` | allowed | packages/dom/tests/tabular.test.mjs |
 | dom:tabular.grid-event-target | connected | `O(hTarget)` worst-case | `O(1)` | `O(1)` | `O(kCell)` | forbidden | packages/dom/tests/tabular.test.mjs |
 | dom:tabular.grid-indexed-projection | connected | `O(r + c + qRow + qCell)` worst-case | `O(r + c)` | `O(1)` | `O(r + c)` | allowed | packages/dom/tests/tabular.test.mjs |

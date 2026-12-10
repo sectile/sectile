@@ -6,7 +6,7 @@ import {
   invalidateExactExtents,
   tryCreateExtentIndex,
   tryCreateUniformExtentIndex,
-} from '../../.verification-dist/indexes/extent.js';
+} from '../../.verification-dist/indexes/extent-index.js';
 
 const exact = (value) => ({ kind: 'exact', value });
 const estimated = (value) => ({ kind: 'estimated', value });

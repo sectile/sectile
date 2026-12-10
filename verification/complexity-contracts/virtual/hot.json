@@ -369,7 +369,7 @@
     {
       "id": "extent.lookup",
       "inherits": "constant-v1",
-      "source": "packages/virtual/src/indexes/extent.ts",
+      "source": "packages/virtual/src/indexes/extent-index.ts",
       "benchmarkIDs": [
         "VAL-017:extent-index-work"
       ],
@@ -398,7 +398,7 @@
     {
       "id": "extent.update",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/indexes/extent.ts",
+      "source": "packages/virtual/src/indexes/extent-index.ts",
       "benchmarkIDs": [
         "VAL-029:extent-update-noop-work"
       ],
@@ -578,7 +578,7 @@
     {
       "id": "linear.cross-extent",
       "inherits": "constant-v1",
-      "source": "packages/virtual/src/layout/linear.ts",
+      "source": "packages/virtual/src/layout/linear-layout.ts",
       "benchmarkIDs": [
         "VAL-019:linear-cross-extent-work"
       ],
@@ -620,7 +620,7 @@
     {
       "id": "linear.measure",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/linear.ts",
+      "source": "packages/virtual/src/layout/linear-layout.ts",
       "benchmarkIDs": [
         "virtual:linear:measure:100000:1",
         "virtual:linear:measure:100000:32",
@@ -676,7 +676,7 @@
     {
       "id": "linear.query",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/linear.ts",
+      "source": "packages/virtual/src/layout/linear-layout.ts",
       "benchmarkIDs": [
         "virtual:linear:query:1000",
         "virtual:linear:query:10000",
@@ -726,7 +726,7 @@
     {
       "id": "masonry.formula.derive",
       "inherits": "constant-v1",
-      "source": "packages/virtual/src/layout/masonry/layout.ts",
+      "source": "packages/virtual/src/layout/masonry/masonry-layout.ts",
       "benchmarkIDs": [
         "VAL-017:masonry-uniform-work"
       ],
@@ -783,7 +783,7 @@
     {
       "id": "masonry.formula.query",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/masonry/layout.ts",
+      "source": "packages/virtual/src/layout/masonry/masonry-layout.ts",
       "benchmarkIDs": [
         "VAL-017:masonry-uniform-work"
       ],
@@ -855,7 +855,7 @@
     {
       "id": "masonry.measure",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/masonry/layout.ts",
+      "source": "packages/virtual/src/layout/masonry/masonry-layout.ts",
       "benchmarkIDs": [
         "VAL-017:masonry-measure-work",
         "VAL-029:measurement-noop-generation"
@@ -944,7 +944,7 @@
     {
       "id": "masonry.mutation.geometry.rebuild",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/masonry/layout.ts",
+      "source": "packages/virtual/src/layout/masonry/masonry-layout.ts",
       "benchmarkIDs": [
         "VAL-027:masonry-geometry-rebuild-work"
       ],
@@ -1006,7 +1006,7 @@
     {
       "id": "masonry.mutation.geometry.reuse",
       "inherits": "constant-v1",
-      "source": "packages/virtual/src/layout/masonry/layout.ts",
+      "source": "packages/virtual/src/layout/masonry/masonry-layout.ts",
       "benchmarkIDs": [
         "VAL-027:masonry-geometry-reuse-work"
       ],
@@ -1069,7 +1069,7 @@
     {
       "id": "masonry.query",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/masonry/layout.ts",
+      "source": "packages/virtual/src/layout/masonry/masonry-layout.ts",
       "benchmarkIDs": [
         "VAL-017:masonry-query-work"
       ],
@@ -1132,7 +1132,7 @@
     {
       "id": "partitioned.measure.incremental",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/grid/partitioned.ts",
+      "source": "packages/virtual/src/layout/grid/partitioned-track-grid-layout.ts",
       "benchmarkIDs": [
         "virtual:partitioned:measure:100000:1",
         "virtual:partitioned:measure:100000:32"
@@ -1185,7 +1185,7 @@
     {
       "id": "partitioned.measure.rebuild",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/grid/partitioned.ts",
+      "source": "packages/virtual/src/layout/grid/partitioned-track-grid-layout.ts",
       "benchmarkIDs": [
         "virtual:partitioned:measure:100000:100000"
       ],
@@ -1232,7 +1232,7 @@
     {
       "id": "partitioned.query",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/grid/partitioned.ts",
+      "source": "packages/virtual/src/layout/grid/partitioned-track-grid-layout.ts",
       "benchmarkIDs": [
         "VAL-017:partitioned-query-work"
       ],
@@ -1285,7 +1285,7 @@
     {
       "id": "partitioned.regions.replace",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/grid/partitioned.ts",
+      "source": "packages/virtual/src/layout/grid/partitioned-track-grid-layout.ts",
       "benchmarkIDs": [
         "VAL-023:partitioned-region-replace-work"
       ],
@@ -1350,7 +1350,7 @@
     {
       "id": "spatial.measure.incremental",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/spatial.ts",
+      "source": "packages/virtual/src/layout/spatial-layout.ts",
       "benchmarkIDs": [
         "virtual:spatial:measure:100000:1",
         "virtual:spatial:measure:100000:32"
@@ -1406,7 +1406,7 @@
     {
       "id": "spatial.measure.rebuild",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/spatial.ts",
+      "source": "packages/virtual/src/layout/spatial-layout.ts",
       "benchmarkIDs": [
         "virtual:spatial:measure:100000:100000"
       ],
@@ -1448,7 +1448,7 @@
     {
       "id": "spatial.patch.incremental",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/spatial.ts",
+      "source": "packages/virtual/src/layout/spatial-layout.ts",
       "benchmarkIDs": [
         "VAL-017:spatial-structural-patch-work"
       ],
@@ -1509,7 +1509,7 @@
     {
       "id": "spatial.query",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/spatial.ts",
+      "source": "packages/virtual/src/layout/spatial-layout.ts",
       "benchmarkIDs": [
         "virtual:spatial:query:1000",
         "virtual:spatial:query:10000",
@@ -1576,7 +1576,7 @@
     {
       "id": "spatial.update.incremental",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/spatial.ts",
+      "source": "packages/virtual/src/layout/spatial-layout.ts",
       "benchmarkIDs": [
         "VAL-025:spatial-update-work",
         "VAL-039:spatial-update-structural-work"
@@ -1664,7 +1664,7 @@
     {
       "id": "spatial.update.rebuild",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/spatial.ts",
+      "source": "packages/virtual/src/layout/spatial-layout.ts",
       "benchmarkIDs": [
         "VAL-039:spatial-update-rebuild-work"
       ],
@@ -1730,7 +1730,7 @@
     {
       "id": "surface.frame-transform",
       "inherits": "constant-v1",
-      "source": "packages/virtual/src/collection/surface.ts",
+      "source": "packages/virtual/src/collection/surface.runtime.ts",
       "benchmarkIDs": [
         "VAL-001:surface-frame-laws",
         "VAL-030:surface-frame-snapshot-work"
@@ -1831,7 +1831,7 @@
     {
       "id": "track.measure",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/grid/layout.ts",
+      "source": "packages/virtual/src/layout/grid/track-grid-layout.ts",
       "benchmarkIDs": [
         "VAL-017:track-measure-work",
         "VAL-029:measurement-noop-generation"
@@ -1885,7 +1885,7 @@
     {
       "id": "track.mutation.regions.replace",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/grid/layout.ts",
+      "source": "packages/virtual/src/layout/grid/track-grid-layout.ts",
       "benchmarkIDs": [
         "VAL-024:track-region-replace-work"
       ],
@@ -1948,7 +1948,7 @@
     {
       "id": "track.mutation.tracks.append",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/grid/layout.ts",
+      "source": "packages/virtual/src/layout/grid/track-grid-layout.ts",
       "benchmarkIDs": [
         "VAL-026:track-trailing-append-work"
       ],
@@ -2023,7 +2023,7 @@
     {
       "id": "track.query",
       "inherits": "linear-v1",
-      "source": "packages/virtual/src/layout/grid/layout.ts",
+      "source": "packages/virtual/src/layout/grid/track-grid-layout.ts",
       "benchmarkIDs": [
         "VAL-017:track-query-work"
       ],

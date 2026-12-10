@@ -7,7 +7,7 @@ import {
   type Sequence,
   type SequencePatch,
 } from '@sectile/core/sequence';
-import { invalidateExactExtents, tryCreateExtentIndex, tryCreateUniformExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../../indexes/extent.js';
+import { invalidateExactExtents, tryCreateExtentIndex, tryCreateUniformExtentIndex, type Extent, type ExtentIndex, type ExtentUpdate } from '../../indexes/extent-index.js';
 import { fail, noOp, ok } from '../../foundation.js';
 import {
   buildRegionTree, gridInternals as internals, queryRows, trackGridPrefetchFits,
@@ -22,7 +22,7 @@ import {
   type VirtualAnchor, type VirtualLayoutMutation, type VirtualLayoutPlan, type VirtualLayoutStrategy,
   type VirtualMeasurementBatch, type VirtualPlacement, type VirtualPoint, type VirtualQueryInput,
   type VirtualIndexedView, type VirtualMeasurementShrink, type VirtualRect, type VirtualScrollAlignment,
-} from '../plan.js';
+} from '../layout.js';
 import { largestMeasurementShrink, measurementPrefetch, prepareVirtualPrefetch } from '../prefetch.js';
 
 interface GridPrefetch {

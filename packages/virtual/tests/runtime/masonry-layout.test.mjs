@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSequence } from '@sectile/core/sequence';
-import { createExtentIndex, createUniformExtentIndex } from '../../.verification-dist/indexes/extent.js';
+import { createExtentIndex, createUniformExtentIndex } from '../../.verification-dist/indexes/extent-index.js';
 import { masonryInternals, masonryLayoutWork } from '../../.verification-dist/layout/masonry/internals.js';
 import {
   applyMasonryMeasurements,
@@ -14,7 +14,7 @@ import {
   snapshotMasonryLayout,
   tryApplyMasonryMeasurements,
   tryApplyMasonryMutation,
-} from '../../.verification-dist/layout/masonry/layout.js';
+} from '../../.verification-dist/layout/masonry/masonry-layout.js';
 
 const exact = (value) => ({ kind: 'exact', value });
 const domain = (size) => createSequence(

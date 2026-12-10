@@ -1060,7 +1060,7 @@ test('Virtual shared track contracts stay below concrete layout families', async
   const source = 'packages/virtual/src/layout/track.ts';
   const witness = graph.edges.find((edge) => edge.source === source);
   assert.ok(witness);
-  for (const target of ['linear.ts', 'masonry/layout.ts', 'grid/layout.ts', 'grid/partitioned.ts', 'spatial.ts']) {
+  for (const target of ['linear-layout.ts', 'masonry/masonry-layout.ts', 'grid/track-grid-layout.ts', 'grid/partitioned-track-grid-layout.ts', 'spatial-layout.ts']) {
     const reverse = { ...witness, source, target: `packages/virtual/src/layout/${target}` };
     assert.throws(() => assertStructure(inspectStructure({ ...graph, edges: [...graph.edges, reverse] }, policy, classes)), /direction|cycle/u);
   }

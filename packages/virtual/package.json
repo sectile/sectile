@@ -32,34 +32,34 @@
       "default": "./dist/collection.js"
     },
     "./extent-index": {
-      "types": "./dist/indexes/extent.d.ts",
-      "import": "./dist/indexes/extent.js",
-      "default": "./dist/indexes/extent.js"
+      "types": "./dist/indexes/extent-index.d.ts",
+      "import": "./dist/indexes/extent-index.js",
+      "default": "./dist/indexes/extent-index.js"
     },
     "./layout": {
-      "types": "./dist/layout/plan.d.ts",
-      "import": "./dist/layout/plan.js",
-      "default": "./dist/layout/plan.js"
+      "types": "./dist/layout/layout.d.ts",
+      "import": "./dist/layout/layout.js",
+      "default": "./dist/layout/layout.js"
     },
     "./linear-layout": {
-      "types": "./dist/layout/linear.d.ts",
-      "import": "./dist/layout/linear.js",
-      "default": "./dist/layout/linear.js"
+      "types": "./dist/layout/linear-layout.d.ts",
+      "import": "./dist/layout/linear-layout.js",
+      "default": "./dist/layout/linear-layout.js"
     },
     "./masonry-layout": {
-      "types": "./dist/layout/masonry/layout.d.ts",
-      "import": "./dist/layout/masonry/layout.js",
-      "default": "./dist/layout/masonry/layout.js"
+      "types": "./dist/layout/masonry/masonry-layout.d.ts",
+      "import": "./dist/layout/masonry/masonry-layout.js",
+      "default": "./dist/layout/masonry/masonry-layout.js"
     },
     "./partitioned-track-grid-layout": {
-      "types": "./dist/layout/grid/partitioned.d.ts",
-      "import": "./dist/layout/grid/partitioned.js",
-      "default": "./dist/layout/grid/partitioned.js"
+      "types": "./dist/layout/grid/partitioned-track-grid-layout.d.ts",
+      "import": "./dist/layout/grid/partitioned-track-grid-layout.js",
+      "default": "./dist/layout/grid/partitioned-track-grid-layout.js"
     },
     "./spatial-layout": {
-      "types": "./dist/layout/spatial.d.ts",
-      "import": "./dist/layout/spatial.js",
-      "default": "./dist/layout/spatial.js"
+      "types": "./dist/layout/spatial-layout.d.ts",
+      "import": "./dist/layout/spatial-layout.js",
+      "default": "./dist/layout/spatial-layout.js"
     },
     "./surface": {
       "types": "./dist/surface.d.ts",
@@ -67,9 +67,9 @@
       "default": "./dist/surface.js"
     },
     "./track-grid-layout": {
-      "types": "./dist/layout/grid/layout.d.ts",
-      "import": "./dist/layout/grid/layout.js",
-      "default": "./dist/layout/grid/layout.js"
+      "types": "./dist/layout/grid/track-grid-layout.d.ts",
+      "import": "./dist/layout/grid/track-grid-layout.js",
+      "default": "./dist/layout/grid/track-grid-layout.js"
     },
     "./package.json": "./package.json"
   },

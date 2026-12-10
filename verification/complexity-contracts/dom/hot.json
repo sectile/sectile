@@ -1569,7 +1569,7 @@
         "resourceRationale": "The current immutable heading metadata and retained extent index are reused. Only scalar range coordinates and a fixed-size snapshot can be published.",
         "proof": "Own-root scroll takes a scalar fast path. The scheduled callback translates the cached native viewport into content coordinates, intersects cached flow clipping and projects each edge through Virtual locateOffset; the native index bounds its leaf scan.",
         "adversarialWitness": "Fractional positions, several visible sections, article end and entirely clipped viewports; repeated events coalesce before delivery.",
-        "evidence": ["packages/dom/tests/scroll-spy.test.mjs", "packages/virtual/src/indexes/extent.ts"],
+        "evidence": ["packages/dom/tests/scroll-spy.test.mjs", "packages/virtual/src/indexes/extent-index.ts"],
         "fullScan": { "allowed": false, "rationale": "Cached native flow geometry and the existing extent index identify both viewport edges without measuring headings or rebuilding observation." }
       }
     },

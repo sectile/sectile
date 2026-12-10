@@ -2,7 +2,7 @@ import type { StableID } from '@sectile/core';
 import { unwrap } from '@sectile/core/result';
 import { tryCreateSequence } from '@sectile/core/sequence';
 import type { VirtualResult } from '../../error.js';
-import { tryCreateExtentIndex, type Extent, type ExtentIndex } from '../../indexes/extent.js';
+import { tryCreateExtentIndex, type Extent, type ExtentIndex } from '../../indexes/extent-index.js';
 import { blockedTrackRepairBound, createBlockedVector, type BlockedVector, useBlockedTrackRepair } from '../../indexes/blocked-vector.js';
 import { fail, noOp, ok } from '../../foundation.js';
 import { recordRepairDiagnostics } from '../repair-diagnostics.js';
@@ -25,7 +25,7 @@ import {
   type VirtualQueryInput,
   type VirtualRect,
   type VirtualScrollAlignment,
-} from '../plan.js';
+} from '../layout.js';
 import { largestMeasurementShrink, measurementPrefetch, prepareVirtualPrefetch } from '../prefetch.js';
 import { extentValue, trackRange } from '../track.js';
 import { trackGridPrefetchFits } from './region-index.js';
@@ -36,7 +36,7 @@ import {
   tryQueryTrackGridLayout,
   type GridRegion,
   type TrackGridLayoutState,
-} from './layout.js';
+} from './track-grid-layout.js';
 
 export type TrackPartition = 'start' | 'center' | 'end';
 

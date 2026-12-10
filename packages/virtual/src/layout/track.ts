@@ -1,4 +1,4 @@
-import type { Extent, ExtentIndex } from '../indexes/extent.js';
+import type { Extent, ExtentIndex } from '../indexes/extent-index.js';
 
 export type LinearAxis = 'vertical' | 'horizontal';
 export type LinearFlow = 'forward' | 'reverse';

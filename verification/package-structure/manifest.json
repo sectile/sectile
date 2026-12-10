@@ -1928,7 +1928,7 @@
           "role": "collection",
           "kind": "owner"
         },
-        "src/collection/surface.ts": {
+        "src/collection/surface.runtime.ts": {
           "role": "collection",
           "kind": "owner"
         },
@@ -1944,15 +1944,15 @@
           "role": "indexes",
           "kind": "owner"
         },
-        "src/indexes/extent.ts": {
+        "src/indexes/extent-index.ts": {
           "role": "indexes",
           "kind": "owner"
         },
-        "src/layout/grid/layout.ts": {
+        "src/layout/grid/track-grid-layout.ts": {
           "role": "grid",
           "kind": "owner"
         },
-        "src/layout/grid/partitioned.ts": {
+        "src/layout/grid/partitioned-track-grid-layout.ts": {
           "role": "partitioned",
           "kind": "owner"
         },
@@ -1964,7 +1964,7 @@
           "role": "grid",
           "kind": "owner"
         },
-        "src/layout/linear.ts": {
+        "src/layout/linear-layout.ts": {
           "role": "linear",
           "kind": "owner"
         },
@@ -1976,11 +1976,11 @@
           "role": "masonry",
           "kind": "owner"
         },
-        "src/layout/masonry/layout.ts": {
+        "src/layout/masonry/masonry-layout.ts": {
           "role": "masonry",
           "kind": "owner"
         },
-        "src/layout/plan.ts": {
+        "src/layout/layout.ts": {
           "role": "contracts",
           "kind": "owner"
         },
@@ -1992,7 +1992,7 @@
           "role": "contracts",
           "kind": "owner"
         },
-        "src/layout/spatial.ts": {
+        "src/layout/spatial-layout.ts": {
           "role": "spatial",
           "kind": "owner"
         },

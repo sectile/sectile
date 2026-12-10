@@ -91,7 +91,7 @@
     {
       "id": "virtual-incremental-index",
       "detectors": ["*"],
-      "paths": ["packages/virtual/src/layout/spatial.ts", "packages/virtual/src/layout/grid/layout.ts", "packages/virtual/src/layout/grid/partitioned.ts", "packages/virtual/src/indexes/extent.ts"],
+      "paths": ["packages/virtual/src/layout/spatial-layout.ts", "packages/virtual/src/layout/grid/track-grid-layout.ts", "packages/virtual/src/layout/grid/partitioned-track-grid-layout.ts", "packages/virtual/src/indexes/extent-index.ts"],
       "classification": "reuse",
       "owner": null,
       "rationale": "Virtual reuses retained identity, order, prefix, region, leaf, and blocked-vector indexes; measurement repair and bounded structural overlays fall back to one packed rebuild at deterministic crossover limits."

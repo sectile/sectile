@@ -1,4 +1,4 @@
-import type { VirtualIndexedView } from '../layout/plan.js';
+import type { VirtualIndexedView } from '../layout/layout.js';
 
 const BLOCK_SIZE = 64;
 

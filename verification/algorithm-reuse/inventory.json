@@ -4558,7 +4558,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/virtual/src/indexes/extent.ts",
+      "path": "packages/virtual/src/indexes/extent-index.ts",
       "line": 525,
       "evidence": ".some(",
       "rule": "virtual-incremental-index",
@@ -4569,29 +4569,7 @@
     {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
-      "path": "packages/virtual/src/layout/grid/layout.ts",
-      "line": 548,
-      "evidence": "new Map(indexed.map(",
-      "rule": "virtual-incremental-index",
-      "classification": "reuse",
-      "owner": null,
-      "rationale": "Virtual reuses retained identity, order, prefix, region, leaf, and blocked-vector indexes; measurement repair and bounded structural overlays fall back to one packed rebuild at deterministic crossover limits."
-    },
-    {
-      "detector": "full-index-rebuild",
-      "category": "discarded-canonical-index",
-      "path": "packages/virtual/src/layout/grid/layout.ts",
-      "line": 548,
-      "evidence": "buildRegionTree(",
-      "rule": "virtual-incremental-index",
-      "classification": "reuse",
-      "owner": null,
-      "rationale": "Virtual reuses retained identity, order, prefix, region, leaf, and blocked-vector indexes; measurement repair and bounded structural overlays fall back to one packed rebuild at deterministic crossover limits."
-    },
-    {
-      "detector": "derived-index-construction",
-      "category": "discarded-canonical-index",
-      "path": "packages/virtual/src/layout/grid/partitioned.ts",
+      "path": "packages/virtual/src/layout/grid/partitioned-track-grid-layout.ts",
       "line": 714,
       "evidence": "new Map(regions.map(",
       "rule": "virtual-incremental-index",
@@ -4602,7 +4580,7 @@
     {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
-      "path": "packages/virtual/src/layout/grid/partitioned.ts",
+      "path": "packages/virtual/src/layout/grid/partitioned-track-grid-layout.ts",
       "line": 729,
       "evidence": "new Map(rows.map(",
       "rule": "virtual-incremental-index",
@@ -4613,7 +4591,7 @@
     {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
-      "path": "packages/virtual/src/layout/grid/partitioned.ts",
+      "path": "packages/virtual/src/layout/grid/partitioned-track-grid-layout.ts",
       "line": 730,
       "evidence": "new Map(columns.map(",
       "rule": "virtual-incremental-index",
@@ -4624,7 +4602,7 @@
     {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
-      "path": "packages/virtual/src/layout/grid/partitioned.ts",
+      "path": "packages/virtual/src/layout/grid/partitioned-track-grid-layout.ts",
       "line": 749,
       "evidence": "new Map(regions.map(",
       "rule": "virtual-incremental-index",
@@ -4655,9 +4633,31 @@
       "rationale": "Remaining Virtual work constructs or emits explicit placement/query results."
     },
     {
+      "detector": "derived-index-construction",
+      "category": "discarded-canonical-index",
+      "path": "packages/virtual/src/layout/grid/track-grid-layout.ts",
+      "line": 548,
+      "evidence": "new Map(indexed.map(",
+      "rule": "virtual-incremental-index",
+      "classification": "reuse",
+      "owner": null,
+      "rationale": "Virtual reuses retained identity, order, prefix, region, leaf, and blocked-vector indexes; measurement repair and bounded structural overlays fall back to one packed rebuild at deterministic crossover limits."
+    },
+    {
       "detector": "full-index-rebuild",
       "category": "discarded-canonical-index",
-      "path": "packages/virtual/src/layout/spatial.ts",
+      "path": "packages/virtual/src/layout/grid/track-grid-layout.ts",
+      "line": 548,
+      "evidence": "buildRegionTree(",
+      "rule": "virtual-incremental-index",
+      "classification": "reuse",
+      "owner": null,
+      "rationale": "Virtual reuses retained identity, order, prefix, region, leaf, and blocked-vector indexes; measurement repair and bounded structural overlays fall back to one packed rebuild at deterministic crossover limits."
+    },
+    {
+      "detector": "full-index-rebuild",
+      "category": "discarded-canonical-index",
+      "path": "packages/virtual/src/layout/spatial-layout.ts",
       "line": 487,
       "evidence": "buildPackedTree(",
       "rule": "virtual-incremental-index",
@@ -4668,7 +4668,7 @@
     {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
-      "path": "packages/virtual/src/layout/spatial.ts",
+      "path": "packages/virtual/src/layout/spatial-layout.ts",
       "line": 530,
       "evidence": "new Set(changes.map(",
       "rule": "virtual-incremental-index",
@@ -4679,7 +4679,7 @@
     {
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
-      "path": "packages/virtual/src/layout/spatial.ts",
+      "path": "packages/virtual/src/layout/spatial-layout.ts",
       "line": 532,
       "evidence": "new Set(changes.map(",
       "rule": "virtual-incremental-index",

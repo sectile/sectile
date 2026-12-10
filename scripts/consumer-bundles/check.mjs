@@ -66,10 +66,10 @@ export function validateCurrentResults(fixtures, results) {
 export function validateGranularClosures(results) {
   const virtualStrategies = Object.freeze({
     core: null,
-    grid: 'layout/grid/layout',
-    list: 'layout/linear',
-    masonry: 'layout/masonry/layout',
-    spatial: 'layout/spatial',
+    grid: 'layout/grid/track-grid-layout',
+    list: 'layout/linear-layout',
+    masonry: 'layout/masonry/masonry-layout',
+    spatial: 'layout/spatial-layout',
   });
   for (const result of results.filter(({ mode }) => mode === 'named')) {
     const chart = /^chart:\.\/(controller|flow|hierarchy|radar):named$/u.exec(result.id);
@@ -80,7 +80,7 @@ export function validateGranularClosures(results) {
     }
     if (/^(?:dom:\.\/temporal\/(?:date|date-range)-picker|temporal:\.\/calendar):named$/u.test(result.id)) {
       assert.deepEqual(
-        result.modules.filter((path) => /^(?:@sectile\/dom\/dist\/temporal\/internal\/period-picker\.js|@sectile\/temporal\/dist\/pickers\/period\/navigation\.js)$/u.test(path)),
+        result.modules.filter((path) => /^(?:@sectile\/dom\/dist\/temporal\/internal\/period-picker\.js|@sectile\/temporal\/dist\/pickers\/period\/period\.navigation\.js)$/u.test(path)),
         [],
         `${result.bundler}:${result.id}: base date host retained period-only behavior`,
       );

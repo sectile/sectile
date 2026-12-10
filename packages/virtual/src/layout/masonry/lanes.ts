@@ -1,4 +1,4 @@
-import { createExtentIndex, createUniformExtentIndex, type ExtentIndex, type ExtentUpdate } from '../../indexes/extent.js';
+import { createExtentIndex, createUniformExtentIndex, type ExtentIndex, type ExtentUpdate } from '../../indexes/extent-index.js';
 import { gapExtentLocation } from '../../indexes/extent-metadata.js';
 import { extentValue, trackContentExtent } from '../track.js';
 import { unwrap } from '@sectile/core/result';

@@ -13,7 +13,7 @@ import {
   tryApplyPartitionedTrackGridMutation,
   tryCreatePartitionedTrackGridLayout,
   tryPartitionedTrackGridScrollTarget,
-} from '../../.verification-dist/layout/grid/partitioned.js';
+} from '../../.verification-dist/layout/grid/partitioned-track-grid-layout.js';
 import { readRepairDiagnostics } from '../../.verification-dist/layout/repair-diagnostics.js';
 
 const exact = (value) => ({ kind: 'exact', value });

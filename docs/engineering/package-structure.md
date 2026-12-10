@@ -652,25 +652,25 @@ facades, within the existing package and install budgets:
 
 ```text
 indexes/
-  extent.ts
+  extent-index.ts
   extent-metadata.ts
   blocked-vector.ts
 layout/
-  plan.ts
+  layout.ts
   track.ts
   repair-diagnostics.ts
-  linear.ts
-  spatial.ts
+  linear-layout.ts
+  spatial-layout.ts
   masonry/
-    layout.ts
+    masonry-layout.ts
     internals.ts
   grid/
-    layout.ts
-    partitioned.ts
+    track-grid-layout.ts
+    partitioned-track-grid-layout.ts
     region-overlap.ts
 collection/
   projection.ts
-  surface.ts
+  surface.runtime.ts
 ```
 
 `layout/track.ts` owns the shared `LinearAxis` and `LinearFlow` types as well

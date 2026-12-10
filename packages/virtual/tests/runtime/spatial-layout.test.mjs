@@ -12,7 +12,7 @@ import {
   tryApplySpatialMutation,
   tryCreateSpatialLayout,
   tryQuerySpatialLayout,
-} from '../../.verification-dist/layout/spatial.js';
+} from '../../.verification-dist/layout/spatial-layout.js';
 import { readRepairDiagnostics } from '../../.verification-dist/layout/repair-diagnostics.js';
 
 function intersects(left, right) {
