@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight, X } from '@lucide/vue'
 import { useHostDirection } from '@sectile/vue/host-provider'
-import type { ReorderRootSlotProps } from '@sectile/vue/reorder'
 import { TabsList, TabsTrigger } from '@sectile/vue/tabs'
 import { computed, defineComponent, h, nextTick, ref, useTemplateRef, watch, watchEffect, type Component, type PropType, type VNodeChild } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
@@ -82,8 +81,6 @@ const disabledItems = computed(() => new Set(props.disabledItems))
 const direction = useHostDirection()
 const language = useLabelLanguage()
 const axis = computed(() => direction.value === 'rtl' ? -1 : 1)
-// SequenceReorder's horizontal coordinates are measured from the physical left edge.
-const reorderValues = computed(() => axis.value === 1 ? values.value : [...values.value].reverse())
 const activation = useReorderHandleActivation()
 const { dragging, pointerOrigin } = activation
 const idleInteraction: ReorderInteraction<string> = { sourceID: null, input: null, target: null, allowed: false, clientPoint: null }
@@ -153,18 +150,12 @@ function showNextTab(step: -1 | 1) {
 
 const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
   'update:items'(order) {
-    if (activation.canCommit()) props.onReorder?.(axis.value === 1 ? order : [...order].reverse())
+    if (activation.canCommit()) props.onReorder?.(order)
   },
 })
 
 function visibleInteraction(interaction: ReorderInteraction<string>) {
   return interaction.input === 'pointer' && !dragging.value ? idleInteraction : interaction
-}
-
-function readVisualPreview(read: ReorderRootSlotProps<string>['getPreviewState']) {
-  const preview = read()
-  if (axis.value === 1 || !preview.ok) return preview
-  return { ok: true as const, value: { ids: [...preview.value.ids].reverse() } }
 }
 
 function closeWithKeyboard(event: KeyboardEvent, item: Tab) {
@@ -212,12 +203,12 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
       <div ref="viewport" class="ui-document-tabs__viewport" @scroll.passive="measureNavigation"
         @pointerdown.capture="activation.prepare" @pointermove.capture="activation.move" @pointerup.capture="activation.release"
         @pointercancel.capture="activation.cancel" @click.capture="activation.click" @keydown.capture="activation.keydown">
-        <UISequenceReorder :as="Presentation" :items="reorderValues" :disabled="!canReorder" controlled handle-only
+        <UISequenceReorder :as="Presentation" :items="values" :direction="direction" :disabled="!canReorder" controlled handle-only
           orientation="horizontal" class="ui-document-tabs__reorder" v-bind="reorderHandlers"
           v-slot="{ interaction, getPreviewState, refreshDropTarget }">
           <TabsList v-if="items.length" v-bind="label === undefined ? {} : { label }" as-child>
             <UIReorderGroup layout="horizontal" class="ui-document-tabs__list" preview-item-class="ui-document-tabs__item"
-              :interaction="visibleInteraction(interaction)" :get-preview-state="() => readVisualPreview(getPreviewState)">
+              :interaction="visibleInteraction(interaction)" :get-preview-state="getPreviewState">
               <UISequenceReorderItem v-for="item in items" :key="item.value" :value="item.value" :as="Presentation"
                 :disabled="disabledItems.has(item.value)" class="ui-document-tabs__item" :data-document-tab="item.value"
                 :data-active="item.value === active || undefined" @focus.self="focusTrigger">
