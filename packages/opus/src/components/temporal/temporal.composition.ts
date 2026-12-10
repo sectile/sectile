@@ -179,7 +179,8 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       provideCalendarDayLabel(display.locale)
       const trigger = shallowRef<{ $el?: HTMLElement }>()
       const highlight = shallowRef<DateValue>()
-      const localOpen = shallowRef(props.picker && controlFlag(attrs['defaultOpen'] ?? attrs['default-open']))
+      // A boolean from the start: the root reads an undefined `open` as uncontrolled and cannot switch later.
+      const localOpen = shallowRef(props.picker && controlFlag(attrs['defaultOpen'] ?? attrs['default-open']) === true)
       const isOpen = () => attrs['open'] === undefined ? localOpen.value : controlFlag(attrs['open'])
       function updateOpen(open: boolean) {
         localOpen.value = open
