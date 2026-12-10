@@ -97,7 +97,7 @@ Confirmed by the maintainer on 2026-12-10, as recommended:
 
 | ID | Decision | Confirmed |
 | --- | --- | --- |
-| D1 | License | Relicense UI as MIT. All 751 commits of `connextable/ui` (read with `gh` at `e20c987ec`) have one author, the maintainer, who confirmed the relicense; the Apache-2.0 `NOTICE` names Connextable as copyright holder. The package carries an MIT `LICENSE` and no `NOTICE`. The docs catalog's own MIT `LICENSE` stays. |
+| D1 | License | Relicense UI as MIT. All 751 commits of `connextable/ui` (read with `gh` at `e20c987ec`) have one author, the maintainer, who confirmed the relicense; the Apache-2.0 `NOTICE` names Connextable as copyright holder. The package carries an MIT `LICENSE` with the copyright line `Copyright (c) 2026 jinyongp`, matching the repository `LICENSE`, and no `NOTICE`. The docs catalog's own MIT `LICENSE` stays. |
 | D2 | First `@sectile/opus` version | `0.13.0`, above the released `@connextable/ui@0.12.1`. Release planning reads the explicit `publishedPackageDirectories` list, so Opus joins it only in P5; at that point it needs a seed tag, because a package without a tag must otherwise match the independent baseline `v0.14.1`. |
 | D3 | Docs app location | New workspace glob `apps/*` with `apps/opus-docs`; keep Nuxt for now. `check-workspace-boundaries` scans only `docs`, `packages`, `benchmarks`, and `tools`, so it must also scan `apps`. |
 | D4 | Toolchain | Opus adopts Sectile's pnpm and Node policy on import; drop `devtools.toml` and `verify.py`; replace `catalog:` specifiers. Confirm on the import branch that no Node 26-only API is used. |
@@ -216,7 +216,7 @@ adaptation commits.
 | A10 | Commands and verification | `devtools` runner, `scripts/verify.py` (Python) | root Node scripts, `pnpm verify` | Package scripts for local checks; cross-package checks under root `scripts/`. |
 | A11 | Release | single package, manual publish workflow, no changelog | independent package tags, Releaseway changelogs | Seed `packages/opus/CHANGELOG.md`; seed tag per D2. |
 | A12 | Language of records | Korean README and engineering docs | English repository records | Translate engineering records; user-facing docs language follows D3. |
-| A13 | License | Apache-2.0 + NOTICE | MIT | MIT, no NOTICE (D1). |
+| A13 | License | Apache-2.0 + NOTICE | MIT | MIT with the jinyongp copyright line, no NOTICE (D1). |
 | A14 | File naming | first word boundary becomes a dot | phase S rule | Rename files whose first dot splits a compound subject or a non-subject word, such as `spin.button.ts` → `spin-button.ts`, `cascade.select.ts` → `cascade-select.ts`, `multi.thumb-slider.ts` → `multi-thumb-slider.ts`, `description.list-types.ts` → `description-list.types.ts`, and `with.clearable.ts` (no subject before the dot). Names whose first word is already the subject, such as `select.context.ts` and `overlay.surface.css`, stay. Each file is decided in the import branch rename map. |
 
 ### P4. Rename and dependency switch
