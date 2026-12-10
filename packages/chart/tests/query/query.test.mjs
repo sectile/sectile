@@ -4,7 +4,9 @@ import { createChartDefinition } from '../../.verification-dist/definition.js'
 import { createChartModel } from '../../.verification-dist/model.js'
 import { createChartProjection } from '../../.verification-dist/projection.js'
 import {
+  createChartAxisBands,
   hitTestChartProjection,
+  queryChartColumn,
   inspectChartProjectionHitTest,
   prepareChartProjectionQueries,
   tryHitTestChartProjection,
@@ -247,4 +249,41 @@ test('query ceilings and invalid coordinates fail before index construction', ()
     searchedPartitions: 0,
     retainedCandidates: 0,
   })
+})
+
+test('column queries pick the nearest x column, keep the previous series until another is clearly closer, and stay inside the plot', () => {
+  const lines = projectDefinition({ kind: 'cartesian', axes: [
+    { id: 'x', orientation: 'x', scale: 'linear', field: 'x' },
+    { id: 'y', orientation: 'y', scale: 'linear', field: 'y' },
+  ] }, [
+    { id: 'low', kind: 'line', xAxis: 'x', yAxis: 'y', data: [{ id: 'low-0', x: 0, y: 0 }, { id: 'low-10', x: 10, y: 4 }] },
+    { id: 'high', kind: 'line', xAxis: 'x', yAxis: 'y', data: [{ id: 'high-0', x: 0, y: 10 }, { id: 'high-10', x: 10, y: 6 }] },
+  ])
+  const { plot } = lines.layout
+  const at = (fraction, value) => ({ x: plot.x + plot.width * fraction, y: plot.y + plot.height * (1 - value / 10) })
+  const hit = queryChartColumn(lines, at(0.9, 4.5))
+  assert.equal(hit.id, 'low-10')
+  assert.equal(lines.batches[hit.batchIndex].layerIndex, hit.layerIndex)
+  assert.equal(lines.identities[hit.identityIndex], 'low-10')
+  assert.equal(queryChartColumn(lines, at(0.1, 6)).id, 'high-0')
+  // Slightly closer to the other series keeps the previous one; clearly closer switches.
+  assert.equal(queryChartColumn(lines, { ...at(1, 5.2), previousLayerIndex: hit.layerIndex }).id, 'low-10')
+  assert.equal(queryChartColumn(lines, { ...at(1, 5.2), previousLayerIndex: hit.layerIndex, hysteresis: 0 }).id, 'high-10')
+  assert.equal(queryChartColumn(lines, { x: plot.x - 20, y: plot.y }), null)
+  assert.equal(queryChartColumn(lines, { x: plot.x - 8, y: plot.y }).id, 'high-0')
+  assert.equal(queryChartColumn(lines, { x: Number.NaN, y: 0 }), null)
+  assert.equal(queryChartColumn(project([{ id: 'p', profile: 'point', data: [{ id: 'a', x: 0, y: 0 }] }]), { x: 0, y: 0 }), null)
+})
+
+test('axis bands group marks by key and split the extent at the midpoints between groups', () => {
+  const { bands, at } = createChartAxisBands([
+    { key: 'a', position: 10 }, { key: 'b', position: 50 }, { key: 'a', position: 20 }, { key: 'c', position: 90 }, { key: 'd', position: Number.NaN },
+  ], { start: 0, end: 100 })
+  assert.deepEqual(bands.map(({ key, position, start, end }) => [key, position, start, end]), [['a', 15, 0, 32.5], ['b', 50, 32.5, 70], ['c', 90, 70, 100]])
+  assert.equal(at(0).key, 'a')
+  assert.equal(at(32.5).key, 'a')
+  assert.equal(at(33).key, 'b')
+  assert.equal(at(100).key, 'c')
+  assert.equal(at(101), undefined)
+  assert.equal(createChartAxisBands([], { start: 0, end: 1 }).at(0.5), undefined)
 })

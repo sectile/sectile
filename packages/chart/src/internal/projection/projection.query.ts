@@ -650,6 +650,116 @@ function normalizedAngle(angle: number): number {
   return normalized < 0 ? normalized + full : normalized
 }
 
+export interface ChartColumnQueryInput {
+  readonly x: number
+  readonly y: number
+  /** Keep this layer while it is no more than `hysteresis` pixels farther than the closest one. */
+  readonly previousLayerIndex?: number | undefined
+  readonly hysteresis?: number
+  /** Pixels outside the plot that still select its edge column. */
+  readonly slack?: number
+}
+
+export interface ChartColumnHit<ID extends StableID = StableID> {
+  readonly id: ID
+  readonly identityIndex: number
+  readonly layerIndex: number
+  readonly batchIndex: number
+  readonly primitiveIndex: number
+}
+
+/**
+ * Pick the line vertex in the x column nearest the point, then the closest series in that column.
+ * A previous series is kept until another is clearly closer, so crossing lines do not flicker.
+ * Returns null outside the plot or when no line vertex lies inside it.
+ */
+export function queryChartColumn<ID extends StableID>(
+  projection: ChartProjection<ID>,
+  input: ChartColumnQueryInput,
+): ChartColumnHit<ID> | null {
+  const { x, y, previousLayerIndex, hysteresis = 14, slack = 12 } = input
+  const plot = projection.layout?.plot
+  if (!plot || !finite(x) || !finite(y)) return null
+  if (x < plot.x - slack || x > plot.x + plot.width + slack || y < plot.y - slack || y > plot.y + plot.height + slack) return null
+  let column = Number.POSITIVE_INFINITY
+  let candidates: (ChartColumnHit<ID> & { readonly distance: number })[] = []
+  for (let batchIndex = 0; batchIndex < projection.batches.length; batchIndex++) {
+    const batch = projection.batches[batchIndex]!
+    if (batch.type !== 'polyline') continue
+    for (let index = 0; index < batch.identityIndices.length; index++) {
+      const px = batch.positions[index * 2]!, py = batch.positions[index * 2 + 1]!
+      const identityIndex = batch.identityIndices[index]!
+      const id = projection.identities[identityIndex]
+      if (id === undefined || !finite(px) || !finite(py)
+        || px < plot.x - 0.5 || px > plot.x + plot.width + 0.5 || py < plot.y - 0.5 || py > plot.y + plot.height + 0.5) continue
+      // Vertices within half a pixel share a column.
+      const dx = Math.abs(px - x)
+      if (dx < column - 0.5) { column = dx; candidates = [] }
+      if (Math.abs(dx - column) <= 0.5) {
+        candidates.push({ id, identityIndex, layerIndex: batch.layerIndex, batchIndex, primitiveIndex: index, distance: Math.abs(py - y) })
+      }
+    }
+  }
+  if (candidates.length === 0) return null
+  const best = candidates.reduce((closest, candidate) => candidate.distance < closest.distance ? candidate : closest)
+  const kept = previousLayerIndex === undefined ? undefined : candidates.find(candidate => candidate.layerIndex === previousLayerIndex)
+  const { distance: _distance, ...chosen } = kept && kept.distance - best.distance < hysteresis ? kept : best
+  return Object.freeze(chosen)
+}
+
+export interface ChartAxisBandMark<K> {
+  /** Marks with the same key share one band, such as every series at one x value. */
+  readonly key: K
+  /** The mark's coordinate along the axis. */
+  readonly position: number
+}
+
+export interface ChartAxisBand<K> {
+  readonly key: K
+  /** The middle of the group's marks along the axis. */
+  readonly position: number
+  readonly start: number
+  readonly end: number
+}
+
+export interface ChartAxisBands<K> {
+  /** Bands ordered along the axis, each reaching halfway to its neighbors and to the extent edges. */
+  readonly bands: readonly ChartAxisBand<K>[]
+  /** The band containing a coordinate, or undefined outside the extent. */
+  at(position: number): ChartAxisBand<K> | undefined
+}
+
+/** Group marks by key along one axis and split the extent at the midpoints between groups. */
+export function createChartAxisBands<K>(marks: Iterable<ChartAxisBandMark<K>>, extent: { readonly start: number; readonly end: number }): ChartAxisBands<K> {
+  const groups = new Map<K, { minimum: number; maximum: number }>()
+  for (const { key, position } of marks) {
+    if (!finite(position)) continue
+    const group = groups.get(key)
+    if (group) { group.minimum = Math.min(group.minimum, position); group.maximum = Math.max(group.maximum, position) }
+    else groups.set(key, { minimum: position, maximum: position })
+  }
+  const ordered = Array.from(groups, ([key, { minimum, maximum }]) => ({ key, position: (minimum + maximum) / 2 }))
+    .sort((first, second) => first.position - second.position)
+  const bands = Object.freeze(ordered.map(({ key, position }, index) => Object.freeze({
+    key, position,
+    start: index === 0 ? extent.start : (ordered[index - 1]!.position + position) / 2,
+    end: index === ordered.length - 1 ? extent.end : (position + ordered[index + 1]!.position) / 2,
+  })))
+  return Object.freeze({
+    bands,
+    at(position: number) {
+      if (!finite(position) || position < extent.start || position > extent.end) return undefined
+      let low = 0, high = bands.length
+      while (low < high) {
+        const middle = (low + high) >>> 1
+        if (position > bands[middle]!.end) low = middle + 1
+        else high = middle
+      }
+      return bands[low]
+    },
+  })
+}
+
 function invalidQuery<T>(message: string): ChartResult<T> {
   return chartFail('construction', 'chart-query-invalid', message)
 }
