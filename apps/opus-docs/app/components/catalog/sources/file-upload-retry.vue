@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import { createFileUploadAdapter, type FileUploadAdapter } from '@sectile/opus'
+import type { FileUploadAdapter } from '@sectile/opus'
 
-const { file, uploadUrl = '/api/uploads', adapter } = defineProps<{
+const { file, adapter } = defineProps<{
   file?: File
-  uploadUrl?: string
-  adapter?: FileUploadAdapter<File>
+  adapter: FileUploadAdapter<File>
 }>()
-const upload = adapter ?? createFileUploadAdapter({ url: uploadUrl })
 </script>
 
 <template>
-  <UIFileUpload :file :adapter="upload">
+  <UIFileUpload :file :adapter>
     <template #upload="{ status }">{{ status === 'failed' ? '다시 시도' : '전송 시작' }}</template>
     <template #cancel>취소</template>
     <template #status="{ status }">

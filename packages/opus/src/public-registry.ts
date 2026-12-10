@@ -393,7 +393,6 @@ export const utilityNames = [
   'createDateFieldFormat',
   'createDateTimeFieldFormat',
   'createDenseTrackGridLayout',
-  'createFileUploadAdapter',
   'createInitialTabularView',
   'createTableData',
   'createTabularSource',

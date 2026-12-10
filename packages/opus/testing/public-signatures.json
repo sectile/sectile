@@ -183,7 +183,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "994a127780c01e84dabcdb62a5045ae83b9168cdb4378019884b3175f0958bd4",
+  "fingerprint": "6360303711864c88bb6c8339052383457dd15f61af6da5c42a49176e16332f59",
   "files": [
     {
       "path": "dist/component-contract.d.ts",
@@ -504,10 +504,6 @@
     {
       "path": "dist/components/file/file-list.contracts.d.ts",
       "sha256": "7af7408e4273fc386482a6712be37ca713dce85c0b839535e461005309b77329"
-    },
-    {
-      "path": "dist/components/file/file-upload-adapter.d.ts",
-      "sha256": "53323d6c04a29008dd4f8f2b210c6dac6071aa662e9312dbb088c7179c7c66d3"
     },
     {
       "path": "dist/components/file/file-upload.events.d.ts",
@@ -1167,7 +1163,7 @@
     },
     {
       "path": "dist/exports/file.d.ts",
-      "sha256": "8a67a98cf10200fb996f8e5a843e528f78ed7665572532fb636d11c5bc826b45"
+      "sha256": "db1754de4e5607ee648620f8de6a9a132c93340ce9a7e181cd55e6c309005c90"
     },
     {
       "path": "dist/exports/form.d.ts",
@@ -1299,7 +1295,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "c32e897fd8ab8cba7e5750a1909556e0d3ba9f8530d18229d26f3de4d71b5ee2"
+      "sha256": "eb5b13bdc180c2d700759a95ba2676394d51ceea0c0bafa7de188aec1d8685a0"
     },
     {
       "path": "dist/styles/style-check.d.ts",

@@ -1283,17 +1283,17 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: 'file-upload-cancel', section: 'usage-options', title: '직접 만든 어댑터에서 전송 취소', description: '예제에서는 타이머로 전송을 재현합니다. 전송 시작 뒤 취소하면 `FileUploadAdapter`의 `dispose`에서 타이머를 정리합니다.' },
-      { id: 'file-upload-retry', sourceFile: 'file-upload-retry', section: 'usage-options', title: '실패 후 다시 전송', description: '예제에서는 첫 전송이 실패합니다. 선택된 파일 그대로 다시 시도를 누를 수 있습니다. 복사한 코드에는 전송 주소 `uploadUrl`을 전달합니다.' },
+      { id: 'file-upload-retry', sourceFile: 'file-upload-retry', section: 'usage-options', title: '실패 후 다시 전송', description: '예제에서는 첫 전송이 실패합니다. 선택된 파일 그대로 다시 시도를 누를 수 있습니다. 복사한 코드에는 앱의 전송 어댑터를 전달합니다.' },
     ],
     title: '파일 선택에 업로드 어댑터 연결하기',
     exampleLinks: {
-      'createFileUploadAdapter': 'file-upload-retry', 'file': 'file-upload-cancel',
+      'file': 'file-upload-cancel',
       'adapter': 'file-upload-cancel', 'auto-start': 'basic-example', '#status': 'file-upload-cancel',
     },
-    description: '파일을 고르면 전송이 시작됩니다. 예제에서는 파일을 로컬에서만 읽습니다. 복사한 코드에 `uploadUrl`을 전달하면 해당 주소로 multipart 요청을 보냅니다.',
+    description: '파일을 고르면 전송이 시작됩니다. 예제에서는 파일을 로컬에서만 읽습니다. 복사한 코드에는 HTTP 요청이나 스토리지 SDK로 파일을 보내는 앱의 어댑터를 전달합니다.',
     api: {
       file: { description: '부모에서 고른 파일을 연결합니다. 생략하면 컴포넌트의 기본 선택 버튼으로 파일을 고릅니다.', example: 'basic-example' },
-      adapter: { description: 'HTTP 또는 SDK 어댑터나 직접 구현한 어댑터를 전달합니다. 취소하면 어댑터의 AbortSignal이 중단됩니다.', example: 'basic-example' },
+      adapter: { description: '파일을 받아 `{ result }`를 반환하는 `FileUploadAdapter`를 전달합니다. 전송 방식은 앱이 정하며, 취소하면 어댑터의 AbortSignal이 중단됩니다.', example: 'basic-example' },
       size: { default: 'md', description: '파일 행과 안쪽 버튼의 크기를 함께 변경합니다.' },
       'auto-start': { default: 'false', description: '편집 가능한 상태에서 파일을 연결하면 어댑터를 바로 실행합니다.' },
       readonly: '연결된 파일과 상태를 읽을 수 있습니다. 업로드, 취소, 교체 조작을 잠급니다.',
@@ -1302,17 +1302,16 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       '#picker': '파일 선택과 교체 버튼을 직접 구성합니다. `file`, `disabled`, `readonly`를 받습니다. 선택하기 전의 `file`은 `null`입니다.',
       '#status': { description: '현재 전송 상태를 받아 행 안의 문구를 구성합니다. 전송 상태가 준비되기 전에는 `status`가 `undefined`입니다.', example: 'file-upload-retry' },
       useFileUpload: '단일 파일과 업로드 어댑터를 연결해 진행 상태와 동작을 제공합니다.',
-      createFileUploadAdapter: { description: 'HTTP 주소나 파일을 처리하는 함수로 업로드 어댑터를 만듭니다.', example: 'basic-example' },
     },
   },
   'file-upload-queue': {
     sourceFile: 'file-upload-queue',
     title: '여러 파일의 전송 상태 관리',
     exampleLinks: {
-      'createFileUploadAdapter': 'basic-example', 'items': 'basic-example', 'adapter': 'basic-example',
+      'items': 'basic-example', 'adapter': 'basic-example',
       'concurrency': 'basic-example',
     },
-    description: '전체 또는 개별 파일의 전송을 시작할 수 있습니다. 예제에서는 첫 번째 파일의 첫 전송이 실패합니다. 실패한 파일만 골라 다시 전송해 보세요. 복사한 코드에는 파일 목록과 `uploadUrl`을 전달합니다.',
+    description: '전체 또는 개별 파일의 전송을 시작할 수 있습니다. 예제에서는 첫 번째 파일의 첫 전송이 실패합니다. 실패한 파일만 골라 다시 전송해 보세요. 복사한 코드에는 파일 목록과 앱의 전송 어댑터를 전달합니다.',
     api: {
       items: '파일별 ID를 유지해 전송 상태를 이어갑니다. 목록 준비에 실패하면 새 전송을 막고 진행 중인 전송은 취소할 수 있습니다.',
       adapter: '각 파일을 전송할 어댑터입니다.',
@@ -1325,7 +1324,6 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'reset()': '진행 중이거나 대기 중인 전송이 없을 때 대기열 상태를 초기화합니다.',
       'getItem(id)': '파일 하나의 진행률과 완료 결과를 읽습니다.',
       useFileUploadGroup: '여러 파일의 업로드 상태와 동시 실행을 그룹 단위로 제어합니다.',
-      createFileUploadAdapter: 'HTTP 주소나 파일을 처리하는 함수로 업로드 어댑터를 만듭니다.',
     },
   },
   'checkbox-tree': {

@@ -5316,10 +5316,6 @@
           "role": "components",
           "kind": "owner"
         },
-        "src/components/file/file-upload-adapter.ts": {
-          "role": "components",
-          "kind": "owner"
-        },
         "src/components/file/file-upload.events.ts": {
           "role": "components",
           "kind": "owner"

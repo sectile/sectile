@@ -1,13 +1,10 @@
 <script setup lang="ts">
-import { createFileUploadAdapter, type FileUploadAdapter } from '@sectile/opus'
+import type { FileUploadAdapter } from '@sectile/opus'
 
-const { uploadUrl = '/api/uploads', adapter } = defineProps<{
-  uploadUrl?: string
-  adapter?: FileUploadAdapter<File>
-}>()
-const upload = adapter ?? createFileUploadAdapter({ url: uploadUrl })
+// The adapter owns the transport: an HTTP request, a storage SDK, or a local handler.
+const { adapter } = defineProps<{ adapter: FileUploadAdapter<File> }>()
 </script>
 
 <template>
-  <UIFileUpload :adapter="upload" auto-start />
+  <UIFileUpload :adapter auto-start />
 </template>

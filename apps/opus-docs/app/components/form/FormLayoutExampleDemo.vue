@@ -5,7 +5,7 @@ export const controlSizes = ['sm', 'md', 'lg'] as const satisfies readonly Contr
 </script>
 
 <script setup lang="ts">
-import { createFileUploadAdapter, defineFormHandlers } from '@sectile/opus'
+import { defineFormHandlers, type FileUploadAdapter } from '@sectile/opus'
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 
 const { requestedWidth } = defineProps<{ requestedWidth?: number }>()
@@ -60,7 +60,9 @@ const sampleFile = new File(['예제 파일'], '정산 보고서 검토 및 배�
 
 const uploadItems = [{ id: 'report', file: sampleFile }]
 
-const upload = createFileUploadAdapter(({ file, signal }) => file.stream().pipeTo(new WritableStream(), { signal }))
+const upload: FileUploadAdapter<File> = ({ file, signal }) => ({
+  result: file.stream().pipeTo(new WritableStream(), { signal }),
+})
 
 const uploadLabelId = useId()
 

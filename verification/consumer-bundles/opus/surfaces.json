@@ -347,7 +347,6 @@
         "createDateFieldFormat",
         "createDateTimeFieldFormat",
         "createDenseTrackGridLayout",
-        "createFileUploadAdapter",
         "createInitialTabularView",
         "createTableData",
         "createTabularSource",
@@ -710,7 +709,6 @@
         "FileList",
         "FileUpload",
         "FileUploadQueue",
-        "createFileUploadAdapter",
         "useFileUpload",
         "useFileUploadGroup"
       ],

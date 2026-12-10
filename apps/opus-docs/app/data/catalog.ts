@@ -272,9 +272,9 @@ export const catalog: readonly CatalogEntry[] = [
     slug: 'file-upload',
     title: 'FileUpload',
     description: '선택한 파일을 업로드하고 진행 상태를 표시합니다.',
-    parts: ['createFileUploadAdapter', 'useFileUpload'],
+    parts: ['useFileUpload'],
   },
-  { slug: 'file-upload-queue', title: 'FileUploadQueue', description: '여러 파일의 전송, 진행률, 취소와 재시도를 관리합니다.', parts: ['createFileUploadAdapter', 'useFileUploadGroup'] },
+  { slug: 'file-upload-queue', title: 'FileUploadQueue', description: '여러 파일의 전송, 진행률, 취소와 재시도를 관리합니다.', parts: ['useFileUploadGroup'] },
   {
     slug: 'checkbox-tree',
     title: 'CheckboxTree',
