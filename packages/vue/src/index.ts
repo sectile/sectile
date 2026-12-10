@@ -603,6 +603,7 @@ export type {
 } from './tabs.js'
 export type {
   TagsInputInputValueChangeHandler,
+  TagsInputPasteHandler,
   TagsInputValueChangeHandler,
 } from './tags-input.js'
 export type {

@@ -32,6 +32,8 @@ export interface TagsInputRootProps {
   readonly form?: string
   readonly required?: boolean
   readonly policies?: TagsInputPolicies
+  /** Splits pasted text that contains a comma or line break into tags and emits `paste`. */
+  readonly splitPaste?: boolean
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
@@ -71,11 +73,13 @@ export const TagsInputRoot = defineComponent({
     removeLabel: { type: Function as PropType<TagsInputRemoveLabelResolver>, default: undefined },
     form: { type: String, default: undefined }, required: { type: Boolean, default: false },
     policies: { type: Object as PropType<TagsInputPolicies>, default: undefined },
+    splitPaste: { type: Boolean, default: false },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
   emits: {
     'update:modelValue': (_value: readonly string[]): boolean => true,
     'update:inputValue': (_value: string): boolean => true,
+    paste: (_added: readonly string[], _skipped: readonly string[]): boolean => true,
   },
   slots: Object as SlotsType<{ default: (props: TagsInputRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
@@ -149,6 +153,7 @@ export const TagsInputRoot = defineComponent({
         root: root.value, input: input.value, direction: direction.value,
         removeLabel: (value, index) => props.removeLabel?.(value, index),
         ...(props.policies === undefined ? {} : { policies: props.policies }),
+        splitPaste: props.splitPaste, onPaste: (added, skipped) => emit('paste', added, skipped),
         ...(valueControlled ? { value: props.modelValue as readonly string[] } : { defaultValue: localTags.value }),
         ...(inputControlled
           ? { inputValue: proposedInputValue ?? props.inputValue as string }
@@ -206,7 +211,7 @@ export const TagsInputRoot = defineComponent({
       connection.value?.disconnect()
       connection.value = undefined
     })
-    watch([() => flags.value.disabled, () => flags.value.readonly, () => props.label, () => props.policies, direction], requestConnect)
+    watch([() => flags.value.disabled, () => flags.value.readonly, () => props.label, () => props.policies, () => props.splitPaste, direction], requestConnect)
     watch(() => props.removeLabel, refreshDeletes, { flush: 'post' })
     watch([() => props.modelValue, () => props.inputValue], () => {
       proposedInputValue = null
@@ -233,6 +238,7 @@ export const TagsInputRoot = defineComponent({
 
 export type TagsInputValueChangeHandler = (value: readonly string[]) => void
 export type TagsInputInputValueChangeHandler = (value: string) => void
+export type TagsInputPasteHandler = (added: readonly string[], skipped: readonly string[]) => void
 
 export const TagsInputItem = defineComponent({
   name: 'SectileTagsInputItem', inheritAttrs: false,

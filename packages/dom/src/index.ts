@@ -490,6 +490,7 @@ export type {
 } from './tabs.js'
 export type {
   TagsInputInputValueChangeHandler,
+  TagsInputPasteHandler,
   TagsInputUpdateHandler,
   TagsInputValueChangeHandler,
 } from './tags-input.js'

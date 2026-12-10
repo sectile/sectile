@@ -367,7 +367,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "66bb86cbcf86c649cd45b024fd5e7a4d647e365f94fa3f6b1fd3fdfd2d93acd4",
+  "fingerprint": "deae9fc993292a8f1b4209fe14fef8166c3e01519d79c63dd8b00703c73218a9",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -503,7 +503,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "f8c995b7bece89cff9bc1bc1c21f2238c6934bd9fc96d6e62c78eaaeaeebd5c0"
+      "sha256": "2278d36b194627e2aa1a615882035263b6ae56b75caa46a87b713a60b0d19812"
     },
     {
       "path": "dist/input/native-field.d.ts",
@@ -671,7 +671,7 @@
     },
     {
       "path": "dist/tags-input.d.ts",
-      "sha256": "b240ac9961b7eaebdb4b6cc66dcc7e8e221bef6453a43647f01da888c8047c1c"
+      "sha256": "398fca985bf6d4aba45a929215c5847d0756610530126c9e3f1c872c50d9e67e"
     },
     {
       "path": "dist/temporal/calendar.d.ts",

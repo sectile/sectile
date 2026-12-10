@@ -343,6 +343,27 @@ test('DOM scheduled focus and IME work are inert after disconnect', async () => 
   assert.deepEqual(tags.getSnapshot().state.tags, [])
 })
 
+test('DOM tags input splits a delimited paste around the caret and reports added and skipped values', () => {
+  const root = new FakeElement(), input = new FakeElement(), values = [], pastes = []
+  const paste = text => {
+    const event = { prevented: false, clipboardData: { getData: type => type === 'text/plain' ? text : '' }, preventDefault() { this.prevented = true } }
+    input.emit('paste', event); return event.prevented
+  }
+  const plain = createTagsInput({ root, input, defaultValue: ['dom'] })
+  assert.equal(paste('vue, core'), false); plain.disconnect()
+  const tags = createTagsInput({ root, input, defaultValue: ['dom'], splitPaste: true, policies: { maxTags: 4 },
+    onValueChange: value => values.push(value), onPaste: (added, skipped) => pastes.push([added, skipped]) })
+  input.value = 'xy'; input.emit('input', {}); input.selectionStart = 1; input.selectionEnd = 1
+  assert.equal(paste('single'), false)
+  assert.equal(paste('a,\n dom ,b\r\nc'), true)
+  assert.deepEqual(tags.getSnapshot().state.tags, ['dom', 'xa', 'b', 'cy']); assert.equal(input.value, '')
+  assert.deepEqual(pastes, [[['xa', 'b', 'cy'], [' dom ']]]); assert.deepEqual(values, [['dom', 'xa', 'b', 'cy']])
+  assert.equal(paste(',,'), false)
+  assert.equal(paste('d,e'), true); assert.deepEqual(pastes.at(-1), [[], ['d', 'e']]); assert.equal(values.length, 1)
+  tags.disconnect()
+  assert.ok([...input.listeners.values()].every(listeners => listeners.size === 0))
+})
+
 test('DOM extended facades reject mutations while read-only', () => {
   const selectRoot = new FakeElement(), popup = new FakeElement()
   const pinRoot = new FakeElement(), inputs = [new FakeElement(), new FakeElement()]

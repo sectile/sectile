@@ -203,6 +203,15 @@ test('pin input paste fills from the current cell, or every cell, and rejects re
   assert.equal(applyPinInputEvent(4, focused, { type: 'paste', value: 1 }).error.code, 'invalid-pin-input-event')
 })
 
+test('tags input add-all adds every accepted value in order and reports the skipped ones', () => {
+  const initial = createTagsInputState(['dom'], 'draft')
+  const update = unwrap(applyTagsInputEvent(initial, { type: 'add-all', values: [' vue ', 'dom', '', 'core', 'vue', 'terminal'] }, { maxTags: 3 }))
+  assert.deepEqual(update.state.tags, ['dom', 'vue', 'core']); assert.equal(update.state.draft, '')
+  assert.deepEqual(update.commands, [{ type: 'announce-tags', added: ['vue', 'core'], skipped: ['dom', '', 'vue', 'terminal'] }])
+  const none = unwrap(applyTagsInputEvent(initial, { type: 'add-all', values: ['dom'] }))
+  assert.equal(none.state, initial); assert.deepEqual(none.commands, [{ type: 'announce-tags', added: [], skipped: ['dom'] }])
+  assert.equal(applyTagsInputEvent(initial, { type: 'add-all', values: 'dom' }).ok, false)
+})
 test('tags input normalizes additions, rejects duplicates, and preserves focus after removal', () => {
   const initial = createTagsInputState(['dom'], ' terminal ')
   const added = unwrap(applyTagsInputEvent(initial, { type: 'add' }))

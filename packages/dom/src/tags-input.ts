@@ -14,11 +14,16 @@ export function getTagsInputRemoveLabel(value: string, index: number, resolve?: 
   return resolve?.(value, index) ?? `Remove ${value}`
 }
 const tagLabels = /* @__PURE__ */ new WeakMap<HTMLElement, string>()
-export interface TagsInputOptions { readonly root: HTMLElement; readonly input: HTMLInputElement; readonly direction?: ReadingDirection; readonly policies?: TagsInputPolicies; readonly disabled?: boolean; readonly readOnly?: boolean; readonly value?: readonly string[]; readonly defaultValue?: readonly string[]; readonly inputValue?: string; readonly defaultInputValue?: string; readonly label?: string; readonly removeLabel?: TagsInputRemoveLabelResolver; readonly onValueChange?: (value: readonly string[]) => void; readonly onInputValueChange?: (value: string) => void; readonly onUpdate?: () => void }
+export interface TagsInputOptions { readonly root: HTMLElement; readonly input: HTMLInputElement; readonly direction?: ReadingDirection; readonly policies?: TagsInputPolicies; readonly disabled?: boolean; readonly readOnly?: boolean; readonly value?: readonly string[]; readonly defaultValue?: readonly string[]; readonly inputValue?: string; readonly defaultInputValue?: string; readonly label?: string; readonly removeLabel?: TagsInputRemoveLabelResolver; readonly onValueChange?: (value: readonly string[]) => void; readonly onInputValueChange?: (value: string) => void; readonly onUpdate?: () => void
+  /** Splits pasted text that contains a comma or line break into tags, with the draft around the caret. */
+  readonly splitPaste?: boolean
+  /** Reports the tags a split paste added and the values it skipped. */
+  readonly onPaste?: (added: readonly string[], skipped: readonly string[]) => void }
 
 export type TagsInputValueChangeHandler = NonNullable<TagsInputOptions['onValueChange']>
 export type TagsInputInputValueChangeHandler = NonNullable<TagsInputOptions['onInputValueChange']>
 export type TagsInputUpdateHandler = NonNullable<TagsInputOptions['onUpdate']>
+export type TagsInputPasteHandler = NonNullable<TagsInputOptions['onPaste']>
 export interface TagsInputConnection { getSnapshot(): RevisionSnapshot<TagsInputState>; syncControlledValues(values: { readonly value?: readonly string[]; readonly inputValue?: string }): Result<RevisionSnapshot<TagsInputState>>; setTagAttributes(element: HTMLElement, index: number): void; handleEvent(event: TagsInputEvent): boolean; disconnect(): void }
 export interface TagsInputRootAttributesOptions { readonly label?: string; readonly direction?: ReadingDirection; readonly disabled?: boolean }
 export interface TagsInputTagAttributesOptions { readonly index: number; readonly current: number | null }
@@ -73,6 +78,21 @@ class DOMTagsInputConnection implements TagsInputConnection {
     if (ignoreCompositionTail) this.#render()
     else this.#handleNativeInput(this.#options.input.value)
   }
+  readonly #paste = (event: ClipboardEvent): void => {
+    if (!this.#active || !this.#options.splitPaste || this.#composing) return
+    const text = event.clipboardData?.getData('text/plain')
+    if (!text || !/[,\r\n]/.test(text)) return
+    const input = this.#options.input, start = input.selectionStart ?? input.value.length, end = input.selectionEnd ?? input.value.length
+    const values = (input.value.slice(0, start) + text + input.value.slice(end)).split(/[,\r\n]+/).filter(value => value.trim())
+    if (!values.length) return
+    const result = this.#runtime.handle({ type: 'add-all', values })
+    if (!result.ok) return
+    event.preventDefault()
+    this.#render(); this.#options.onUpdate?.()
+    for (const command of result.commands) {
+      if (command.type === 'announce-tags' && this.#active) this.#options.onPaste?.(command.added, command.skipped)
+    }
+  }
   readonly #compositionStart = (): void => {
     this.#composing = true
     this.#addAfterComposition = false
@@ -90,7 +110,7 @@ class DOMTagsInputConnection implements TagsInputConnection {
   }
   readonly #keydown = (event: KeyboardEvent): void => { const fromInput = event.target === this.#options.input; if (this.#composing || event.isComposing) { if (fromInput && event.key === 'Enter') this.#addAfterComposition = true; return } const state = this.#runtime.getSnapshot().state; let semantic: TagsInputEvent | null = null; if (fromInput && (event.key === 'Enter' || event.key === ',')) semantic = { type: 'add' }; else if ((event.key === 'Backspace' || event.key === 'Delete') && state.current !== null) semantic = 'remove-current'; else if (fromInput && event.key === 'Backspace' && this.#options.input.value.length === 0) semantic = 'previous'; else semantic = horizontalArrow(event.key, this.#options.direction); if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic) } }
   readonly #click = (event: MouseEvent): void => { const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-tags-input-index]') : null; if (target !== null && this.#options.root.contains(target)) this.handleEvent({ type: 'remove', index: Number(target.dataset['tagsInputIndex']) }) }
-  constructor(options: TagsInputOptions, runtime: SemanticController<TagsInputState, TagsInputEvent, TagsInputCommand>, controlled: { value: boolean; input: boolean }) { this.#options = options; this.#runtime = runtime; this.#controlled = controlled; const rootAttributes = getTagsInputRootAttributes({ ...(options.direction === undefined ? {} : { direction: options.direction }), ...(options.label === undefined ? {} : { label: options.label }) }); for (const name of ['role', 'dir', 'aria-label'] as const) { const value = rootAttributes[name]; if (value !== undefined) options.root.setAttribute(name, String(value)) } setInteractionAttributes(options.root, options); options.input.disabled = options.disabled === true; options.input.readOnly = options.readOnly === true; options.input.addEventListener('focus', this.#inputFocus); options.input.addEventListener('input', this.#inputHandler); options.input.addEventListener('compositionstart', this.#compositionStart); options.input.addEventListener('compositionend', this.#compositionEnd); options.root.addEventListener('keydown', this.#keydown); options.root.addEventListener('click', this.#click); this.#render() }
+  constructor(options: TagsInputOptions, runtime: SemanticController<TagsInputState, TagsInputEvent, TagsInputCommand>, controlled: { value: boolean; input: boolean }) { this.#options = options; this.#runtime = runtime; this.#controlled = controlled; const rootAttributes = getTagsInputRootAttributes({ ...(options.direction === undefined ? {} : { direction: options.direction }), ...(options.label === undefined ? {} : { label: options.label }) }); for (const name of ['role', 'dir', 'aria-label'] as const) { const value = rootAttributes[name]; if (value !== undefined) options.root.setAttribute(name, String(value)) } setInteractionAttributes(options.root, options); options.input.disabled = options.disabled === true; options.input.readOnly = options.readOnly === true; options.input.addEventListener('focus', this.#inputFocus); options.input.addEventListener('input', this.#inputHandler); options.input.addEventListener('paste', this.#paste); options.input.addEventListener('compositionstart', this.#compositionStart); options.input.addEventListener('compositionend', this.#compositionEnd); options.root.addEventListener('keydown', this.#keydown); options.root.addEventListener('click', this.#click); this.#render() }
   getSnapshot(): RevisionSnapshot<TagsInputState> { return this.#runtime.getSnapshot() }
   syncControlledValues(values: { readonly value?: readonly string[]; readonly inputValue?: string }): Result<RevisionSnapshot<TagsInputState>> { if (this.#controlled.value !== (values.value !== undefined) || this.#controlled.input !== (values.inputValue !== undefined)) return { ok: false, error: { class: 'construction', code: 'controlled-shape-mismatch', message: 'Controlled tags input values must preserve their construction-time shape.' } }; const state = this.#runtime.getSnapshot().state; const result = this.#runtime.replace(tryCreateTagsInputState(this.#controlled.value ? values.value ?? [] : state.tags, this.#controlled.input ? values.inputValue ?? '' : state.draft, state.current)); if (result.ok) { this.#render(); this.#options.onUpdate?.() } return result }
   setTagAttributes(element: HTMLElement, index: number): void {
@@ -102,6 +122,6 @@ class DOMTagsInputConnection implements TagsInputConnection {
   }
   handleEvent(event: TagsInputEvent): boolean { const result = this.#runtime.handle(event); if (!result.ok) return false; this.#render(); for (const effect of result.commands) { if (effect.type === 'focus-input') queueMicrotask(() => { if (this.#active) this.#options.input.focus() }); else if (effect.type === 'focus-tag') queueMicrotask(() => { if (this.#active) this.#options.root.querySelector<HTMLElement>(`[data-tags-input-index="${effect.index}"]`)?.focus() }) } this.#options.onUpdate?.(); return true }
   #handleNativeInput(value: string): boolean { const result = this.#runtime.handle({ type: 'input', value }); if (!result.ok) { this.#render(); return false } this.#options.onUpdate?.(); return true }
-  disconnect(): void { this.#active = false; this.#options.input.removeEventListener('focus', this.#inputFocus); this.#options.input.removeEventListener('input', this.#inputHandler); this.#options.input.removeEventListener('compositionstart', this.#compositionStart); this.#options.input.removeEventListener('compositionend', this.#compositionEnd); this.#options.root.removeEventListener('keydown', this.#keydown); this.#options.root.removeEventListener('click', this.#click) }
+  disconnect(): void { this.#active = false; this.#options.input.removeEventListener('focus', this.#inputFocus); this.#options.input.removeEventListener('input', this.#inputHandler); this.#options.input.removeEventListener('paste', this.#paste); this.#options.input.removeEventListener('compositionstart', this.#compositionStart); this.#options.input.removeEventListener('compositionend', this.#compositionEnd); this.#options.root.removeEventListener('keydown', this.#keydown); this.#options.root.removeEventListener('click', this.#click) }
   #render(): void { if (this.#composing) return; const draft = this.#runtime.getSnapshot().state.draft; if (this.#options.input.value !== draft) this.#options.input.value = draft }
 }
