@@ -49,7 +49,7 @@ const EditableComposition = defineComponent({
   },
   setup(props, { attrs }) {
     const messageId = useId()
-    const language = useLabelLanguage('ko')
+    const language = useLabelLanguage()
     const defaults = {
       ko: { readonly: '읽기 전용', edit: '편집' },
       en: { readonly: 'Read only', edit: 'Edit' },

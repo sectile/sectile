@@ -7,7 +7,7 @@ import { definedProps } from '../shared/control.attributes'
 import { useLabelLanguage } from '../shared/control-labels'
 
 const props = defineProps<CarouselPartProps>()
-const language = useLabelLanguage('ko')
+const language = useLabelLanguage()
 const defaults = {
   ko: { play: '자동 재생 시작', pause: '자동 재생 일시 정지' },
   en: { play: 'Start autoplay', pause: 'Pause autoplay' },

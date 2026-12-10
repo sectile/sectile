@@ -80,7 +80,7 @@ const locked = computed(() => props.disabled || props.readonly)
 const canReorder = computed(() => !!props.onReorder && !locked.value)
 const disabledItems = computed(() => new Set(props.disabledItems))
 const direction = useHostDirection()
-const language = useLabelLanguage('ko')
+const language = useLabelLanguage()
 const axis = computed(() => direction.value === 'rtl' ? -1 : 1)
 // SequenceReorder's horizontal coordinates are measured from the physical left edge.
 const reorderValues = computed(() => axis.value === 1 ? values.value : [...values.value].reverse())

@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<PaginationRootProps & { size?: ControlSiz
   showControls: true,
   showEdges: true,
 })
-const language = useLabelLanguage('ko')
+const language = useLabelLanguage()
 const rootProps = computed(() => {
   const { size: _size, ...pagination } = props
   const currentLanguage = language.value

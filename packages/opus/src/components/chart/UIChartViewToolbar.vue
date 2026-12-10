@@ -42,7 +42,7 @@ const defaults = {
     reset: 'Reset view',
   },
 }
-const language = useLabelLanguage('en')
+const language = useLabelLanguage()
 const defaultLabels = computed(() => defaults[language.value])
 const pointerNavigation = inject(chartPointerNavigationKey, undefined)
 

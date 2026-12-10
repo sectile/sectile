@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'cell'> & {
 }>(), { legend: true, tooltip: true })
 defineSlots<ChartTooltipSlots>()
 
-const language = useLabelLanguage('ko')
+const language = useLabelLanguage()
 const seriesLabel = computed(() => props.valueLabel ?? props.value ?? (language.value === 'ko' ? '값' : 'Value'))
 const { rows, datumLabel } = useChartRows(props, row => {
   const x = chartFieldValue(row, props.x?.field ?? 'x')

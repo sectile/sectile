@@ -17,7 +17,7 @@ defineSlots<ChartTooltipSlots>()
 
 const dayLength = 86_400_000
 const weekLength = dayLength * 7
-const language = useLabelLanguage('ko')
+const language = useLabelLanguage()
 const weekdays = computed(() => new Intl.DateTimeFormat(language.value, { weekday: 'short', timeZone: 'UTC' }))
 const month = computed(() => new Intl.DateTimeFormat(language.value, { month: 'short', timeZone: 'UTC' }))
 const date = computed(() => new Intl.DateTimeFormat(language.value, { dateStyle: 'long', timeZone: 'UTC' }))

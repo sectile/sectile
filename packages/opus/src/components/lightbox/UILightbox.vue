@@ -46,7 +46,7 @@ const {
   closeOnInteractOutside?: boolean
   unmountOnExit?: boolean
 }>()
-const language = useLabelLanguage('ko')
+const language = useLabelLanguage()
 const defaults = {
   ko: {
     title: '미디어 보기', previous: '이전 미디어', next: '다음 미디어', close: '닫기',

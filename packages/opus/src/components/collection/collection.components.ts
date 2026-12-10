@@ -52,7 +52,7 @@ const CarouselComposition = defineComponent({
   },
   setup(props, { attrs, slots }) {
     const forward = forwardComponentEvents({ onAnnounce: ['onAnnounce', valueEvent<string>] })
-    const language = useLabelLanguage('ko')
+    const language = useLabelLanguage()
     return () => {
       const slides = props.slides.map(slide => typeof slide === 'string' ? { id: slide, title: slide } : slide)
       const ids = slides.map(slide => slide.id)

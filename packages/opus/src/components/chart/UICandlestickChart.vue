@@ -22,7 +22,7 @@ const priceNames = {
   ko: { open: '시가', high: '고가', low: '저가', close: '종가', rise: '상승', fall: '하락' },
   en: { open: 'Open', high: 'High', low: 'Low', close: 'Close', rise: 'Up', fall: 'Down' },
 }
-const language = useLabelLanguage('ko')
+const language = useLabelLanguage()
 const priceLabels = computed(() => priceNames[language.value])
 const candles = computed(() => {
   const byDate = new Map<number, Omit<Candle, 'date'> & { date: number }>()

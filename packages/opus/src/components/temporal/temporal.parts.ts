@@ -33,7 +33,7 @@ function temporalButton<Part extends Component>(part: Part, icon: Component, lab
       const { locale } = useTemporalDisplay()
       return () => {
         const custom = hasCustomControlContent(attrs, slots)
-        const label = props.label ?? (custom ? undefined : labels[resolveLabelLanguage(locale.value, 'ko') === 'ko' ? 0 : 1])
+        const label = props.label ?? (custom ? undefined : labels[resolveLabelLanguage(locale.value) === 'ko' ? 0 : 1])
         const style = pickerTrigger ? { ...temporalTriggerStyle, class: [temporalTriggerStyle.class, 'ui-temporal-trigger'] } : {}
         const glyph = () => h(icon, { 'aria-hidden': true, focusable: false })
         return h(part, mergeProps(style, label === undefined ? {} : { 'aria-label': label }, attrs),

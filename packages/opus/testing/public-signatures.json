@@ -183,7 +183,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "7e034441afba36bab3e39d9f5f61a6d3dc0525b0317c9a3000e3b4e8c58c6628",
+  "fingerprint": "994a127780c01e84dabcdb62a5045ae83b9168cdb4378019884b3175f0958bd4",
   "files": [
     {
       "path": "dist/component-contract.d.ts",
@@ -787,7 +787,7 @@
     },
     {
       "path": "dist/components/providers/UIAppProvider.vue.d.ts",
-      "sha256": "6ecf6d8bb2af4f66a33e7d65285856b7bc232b044139aade2426eb3c36f0b455"
+      "sha256": "22fd2a6b0b2b7293e014c37321d922ffd04d513d0351e91dcb38e3cfc098d505"
     },
     {
       "path": "dist/components/providers/UIThemeProvider.vue.d.ts",
@@ -903,7 +903,7 @@
     },
     {
       "path": "dist/components/shared/control-labels.d.ts",
-      "sha256": "619862fa9cb5a91c11925895913eac49d88956b5ce15fdc653d0abb6625ded7b"
+      "sha256": "e85a8b51dfb7d53ee17d4a2c4383aa523bee8a5f97299681250abbc4747403c7"
     },
     {
       "path": "dist/components/shared/control.attributes.d.ts",

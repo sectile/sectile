@@ -153,16 +153,17 @@ test('editable supplies optional confirmation controls', async () => {
   const basic = await render(UIEditable, props)
   assert.match(basic, /<button[^>]*>배포 이름<\/button>/)
   assert.match(basic, /<input/)
-  assert.doesNotMatch(basic, /aria-label="편집 저장"|aria-label="편집 취소"/)
+  assert.doesNotMatch(basic, /aria-label="Save changes"|aria-label="Cancel editing"/)
 
+  // Without a locale, built-in labels fall back to English (D8).
   const custom = await render(UIEditable, {
     ...props,
     showActions: true,
     validate: () => false,
     invalidMessage: '세 글자 이상 입력하세요.',
   })
-  assert.match(custom, /<button[^>]+hidden[^>]+aria-label="편집 저장"|<button[^>]+aria-label="편집 저장"[^>]+hidden/)
-  assert.match(custom, /<button[^>]+hidden[^>]+aria-label="편집 취소"|<button[^>]+aria-label="편집 취소"[^>]+hidden/)
+  assert.match(custom, /<button[^>]+hidden[^>]+aria-label="Save changes"|<button[^>]+aria-label="Save changes"[^>]+hidden/)
+  assert.match(custom, /<button[^>]+hidden[^>]+aria-label="Cancel editing"|<button[^>]+aria-label="Cancel editing"[^>]+hidden/)
   assert.match(custom, /<small[^>]+aria-live="polite"><\/small>/)
   assert.doesNotMatch(custom, /aria-invalid="true"|세 글자 이상 입력하세요/)
 })

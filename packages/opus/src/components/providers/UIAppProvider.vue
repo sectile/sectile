@@ -21,7 +21,7 @@ export interface AppProviderConfirmOptions {
 export interface AppProviderProps {
   host?: HostProviderProps
   theme?: ThemeDefinition
-  /** App locale for default control labels and temporal formatting. Built-in control labels use Korean for ko locales and English otherwise. */
+  /** App locale for default control labels and temporal formatting. Built-in control labels use Korean for ko locales and English otherwise, including when no locale is set. */
   locale?: string
   temporal?: TemporalProviderProps
   toast?: AppProviderToastOptions
@@ -50,7 +50,7 @@ const confirmDefaults = {
   ko: { accept: '확인', cancel: '취소' },
   en: { accept: 'Confirm', cancel: 'Cancel' },
 }
-const confirmLabels = computed(() => confirmDefaults[resolveLabelLanguage(labelLocale.value, 'en')])
+const confirmLabels = computed(() => confirmDefaults[resolveLabelLanguage(labelLocale.value)])
 const temporalOptions = computed(() => {
   const locale = configuredLocale.value
   const temporal = props.temporal

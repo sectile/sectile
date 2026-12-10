@@ -37,7 +37,7 @@ defineSlots<{
 }>()
 
 const { schedule, cancel } = useDelayedAction()
-const language = useLabelLanguage('en')
+const language = useLabelLanguage()
 const parentFeedback = inject(actionFeedback, undefined)
 const active = ref(false)
 const running = ref(false)

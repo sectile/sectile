@@ -14,7 +14,7 @@ export function iconButtonPart<Part extends Component>(
     inheritAttrs: false,
     props: { size: controlSizeProp },
     setup(props, { attrs, slots }) {
-      const language = useLabelLanguage('ko')
+      const language = useLabelLanguage()
       return () => {
         if (attrs['as'] || hasCustomControlContent(attrs, slots)) {
           return h(Part, { ...attrs, ...(!usesAsChild(attrs) && props.size && controlRecipe({ size: props.size }).root) }, slots)

@@ -23,7 +23,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'bar' | 'line'> & {
 }>(), { openingValue: 0, tooltip: true, legend: true })
 defineSlots<ChartTooltipSlots>()
 
-const language = useLabelLanguage('ko')
+const language = useLabelLanguage()
 const legendItems = computed(() => {
   const labels = language.value === 'ko' ? ['증가', '감소', '합계'] : ['Increase', 'Decrease', 'Total']
   const colors = ['--ui-chart-rise', '--ui-chart-fall', '--ui-chart-total']
