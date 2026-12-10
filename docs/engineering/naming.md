@@ -19,3 +19,16 @@ Behavior names state their layer and input:
 - `*Update` is the successful `state + commands` result of applying an event.
 
 `transition` remains a theory and failure-taxonomy term. Public operations do not use `step*` or `transition*` because neither name identifies the input being processed.
+
+## Source file names
+
+These rules apply to `packages/*/src/**/*.ts`. Folders, including layer folders such as `internal/composites` and `internal/reference`, keep their names.
+
+- A file is named `<subject>[.<role>].ts`. The subject is the complete concept name in kebab-case (`cascade-select`, `file-input`, `data-grid`); a dot never splits a compound subject. The optional role names the file's part of that subject and comes from the closed role list in `verification/package-structure/file-names.json`.
+- A public entry file is named after its subpath: the last subpath segment (`./date-field` → `fields/date-field.ts`), or the whole subpath joined with hyphens when the last segment alone does not name the subject (`./virtual/grid` → `virtual/virtual-grid.ts`). Entry files take no role.
+- A role alone is not a name. A file that is only a part of something takes the subject of its folder, or of its package when the folder names no subject: `tabular/grid/contracts.ts` is `data-grid.contracts.ts`, and `internal/result.ts` in Chart is `chart.result.ts`. Public entry files are exempt because their subpath already names them.
+- File names are unique within a package, and `index.ts` appears only at the source root. When one subject is implemented in several layers, the public entry keeps the bare subject and the other files take their layer role: `combobox.ts`, `internal/composites/combobox.composite.ts`, and `internal/reference/composites/combobox.reference.ts`. A layer role applies to every subject file in that layer folder, so the folder reads uniformly.
+- A file that implements a public facade of the same subject takes the `runtime` role (`virtual/virtual-core.runtime.ts` behind `virtual-core.ts`).
+- A name that already identifies one subject keeps its form (`bar-planner.ts`, `query-index.ts`). A rename never changes a public subpath name.
+
+`verification/package-structure/file-names.json` also lists the pending renames from the adoption of these rules. Each package's renames land in one commit with their imports, `exports` targets, inventories, and documentation paths, and that commit removes the package's pending entries.
