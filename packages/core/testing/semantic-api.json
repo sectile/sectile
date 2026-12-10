@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "821d370f1ce36b77fcba4b18def24af02fc68d13e8f8a004d34933dcaa37549d",
+    "publicSignatureFingerprint": "642310a7f4e29be9fd082f617ae091a298da32d5b6d5cd173ed812a79aad4bef",
     "subpaths": [
       ".",
       "./accordion",
@@ -559,7 +559,7 @@
     }
   ],
   "acceptance": {
-    "classification": "breaking",
-    "reason": "PinInputEvent adds paste, TransferEvent adds move-all, TagsInputEvent adds add-all and TagsInputCommand adds announce-tags, so exhaustive switches must handle the new cases. canMoveAllTransferItems is additive. A typed TreeSelect query now opens the popup."
+    "classification": "minor",
+    "reason": "The carousel subpath adds resolveCarouselSwipe, resolveCarouselSwipeEnd and their CarouselSwipeInput and CarouselSwipe types. No existing declaration changes."
   }
 }
