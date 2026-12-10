@@ -18,7 +18,7 @@ import {
 import { computed, getCurrentInstance, h, ref, useSlots, useTemplateRef } from 'vue'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { useControlValue } from '../shared/control-model'
-import { definedControlAttrs, useInputState } from '../shared/control.attributes'
+import { definedProps, useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
 import { defineRecipe } from '../shared/recipe-variants'
 import { renderTreeChoiceRows, type LabeledTreeNode } from './tree-choice-rows'
@@ -72,15 +72,15 @@ const treeSelectRecipe = defineRecipe({
 const rootProps = computed(() => {
   const { clearable: _clearable, clearLabel: _clearLabel, placeholder: _placeholder, size: _size,
     unmountOnExit: _unmountOnExit, eligible, selectable, closeOnSelect, ...nativeProps } = props
-  return definedControlAttrs({
+  return definedProps({
     ...nativeProps,
-    policies: definedControlAttrs({ eligible, selectable, closeOnSelect }),
+    policies: definedProps({ eligible, selectable, closeOnSelect }),
     required: props.required !== undefined || fieldDefaults ? required.value && editable.value : undefined,
   }) as TreeSelectRootProps<ID>
 })
 
 function inputAttrs(attrs: Record<string, unknown>) {
-  return definedControlAttrs({
+  return definedProps({
     id: attrs['id'],
     'aria-label': attrs['aria-label'] ?? props.label ?? (fieldDefaults ? undefined : '항목 검색'),
     'aria-labelledby': attrs['aria-labelledby'],

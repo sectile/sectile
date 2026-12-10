@@ -5,7 +5,7 @@ import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import UIClearButton from '../clear/UIClearButton.vue'
 import type { ClearableProps } from '../clear/clearable'
-import { definedControlAttrs, useInputState } from '../shared/control.attributes'
+import { definedProps, useInputState } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'for' })
@@ -15,7 +15,7 @@ const { unit, size, clearable, clearLabel, disabled = undefined, readonly = unde
   defineProps<Omit<NumberFieldProps, 'policies'> & ClearableProps & {
     unit?: string; size?: ControlSize; placeholder?: string; min?: string; max?: string; evaluate?: Evaluate
   }>()
-const policies = computed(() => definedControlAttrs({ min, max, evaluator: evaluate ? { evaluate } : undefined }))
+const policies = computed(() => definedProps({ min, max, evaluator: evaluate ? { evaluate } : undefined }))
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>()
 
 const control = useTemplateRef<InstanceType<typeof NumberField>>('control')
@@ -42,7 +42,7 @@ function inputBindings(attrs: Record<string, unknown>) {
   const { class: _class, style: _style, 'aria-describedby': describedBy, ...inputAttrs } = attrs
   return {
     ...inputAttrs,
-    ...definedControlAttrs({
+    ...definedProps({
       ...fieldProps,
       disabled,
       readonly,

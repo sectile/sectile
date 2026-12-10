@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Primitive } from '@sectile/vue/primitive'
 import { computed, shallowRef } from 'vue'
-import { definedControlAttrs } from '../shared/control.attributes'
+import { definedProps } from '../shared/control.attributes'
 import { useFormControl, type FormControlFlags } from './form-control'
 
 const props = withDefaults(defineProps<{
@@ -31,7 +31,7 @@ const { flags, controlProps } = useFormControl({
   prepareSubmission: () => props.prepareSubmission?.(),
 }, props)
 
-const bindings = computed(() => definedControlAttrs({
+const bindings = computed(() => definedProps({
   ...controlProps.value,
   disabled: props.disabled ?? controlProps.value['disabled'],
   readonly: props.readonly ?? controlProps.value['readonly'],

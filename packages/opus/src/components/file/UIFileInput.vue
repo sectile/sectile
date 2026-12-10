@@ -17,7 +17,7 @@ import { createTransitionReporter, type TransitionHandler } from '../../componen
 import UIButton from '../button/UIButton.vue'
 import UIClearButton from '../clear/UIClearButton.vue'
 import type { ClearableProps } from '../clear/clearable'
-import { definedControlAttrs, inputStateAttrs } from '../shared/control.attributes'
+import { definedProps, inputStateAttrs } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import type { FileInputDragTransitionContext, FileInputEvents, FileInputExpose } from './file-input.contracts'
@@ -71,7 +71,7 @@ function selectFiles(files: ArrayLike<File>, source: typeof selectionSource = 'p
 function reportSelection(files: readonly File[], source: FileInputChangeSource) {
   events.emit('select', { value: files, detail: { source: source === 'programmatic' ? selectionSource : source } })
 }
-const policy = computed(() => definedControlAttrs({
+const policy = computed(() => definedProps({
   accept: props.accept, multiple: props.multiple, maxFiles: props.maxFiles,
   maxFileSize: props.maxFileSize, maxTotalSize: props.maxTotalSize,
   maxAcceptCodeUnits: props.maxAcceptCodeUnits, maxMetadataCodeUnits: props.maxMetadataCodeUnits,
@@ -79,7 +79,7 @@ const policy = computed(() => definedControlAttrs({
 const rootProps = computed(() => {
   const { label, hint, pickerLabel, variant, preview, size, clearable, clearLabel,
     accept, multiple, maxFiles, maxFileSize, maxTotalSize, maxAcceptCodeUnits, maxMetadataCodeUnits, transition: _transition, ...nativeProps } = props
-  return definedControlAttrs(nativeProps)
+  return definedProps(nativeProps)
 })
 const id = useId()
 const dragDepth = ref(0)
@@ -259,7 +259,7 @@ defineExpose<FileInputExpose>({
           v-if="$slots['picker'] && (!state.readonly || state.disabled)"
           ref="trigger"
           as-child
-          v-bind="definedControlAttrs({
+          v-bind="definedProps({
             'aria-label': pickerLabel,
             'aria-describedby': [hint && `${id}-hint`, state.error && `${id}-error`].filter(Boolean).join(' ') || undefined,
             'aria-invalid': state.error ? 'true' : undefined,

@@ -6,7 +6,7 @@ import { defineComponentHandlers } from '../../component-handlers'
 import type { TransitionHandler } from '../../component-transitions'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { useControlValue } from '../shared/control-model'
-import { definedControlAttrs, useInputState } from '../shared/control.attributes'
+import { definedProps, useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
 import { createHighlightTransition, useSelectionOptions, type HighlightTransitions } from '../selection/selection-options'
 import UISelectContent from './UISelectContent.vue'
@@ -65,7 +65,7 @@ defineSlots<{
 }>()
 
 const uid = useId()
-const policies = computed(() => definedControlAttrs({ eligible: props.eligible, boundary: props.boundary, maxScan: props.maxScan }))
+const policies = computed(() => definedProps({ eligible: props.eligible, boundary: props.boundary, maxScan: props.maxScan }))
 const { readonly: isReadonly, editable, required: isRequired } = useInputState({
   get disabled() { return props.options.length ? props.disabled : true },
   get readonly() { return props.readonly },
@@ -117,14 +117,14 @@ const textValue = computed(() => {
 const positioning = computed(() => {
   const { side, align, sideOffset, collisionPadding, collisionBoundary, avoidCollisions, flip, shift,
     hideWhenDetached, strategy, tracking, position } = props
-  return definedControlAttrs({ side, align, sideOffset: sideOffset ?? 6, collisionPadding, collisionBoundary,
+  return definedProps({ side, align, sideOffset: sideOffset ?? 6, collisionPadding, collisionBoundary,
     avoidCollisions, flip, shift, hideWhenDetached, strategy: strategy ?? 'fixed', tracking, position })
 })
 
 provide(selectKey, {
   uid,
   triggerId: computed(() => props.id),
-  aria: computed(() => definedControlAttrs({
+  aria: computed(() => definedProps({
     label: props.ariaLabel ?? props.label,
     labelledby: props.ariaLabelledby,
     describedby: props.ariaDescribedby,
@@ -144,8 +144,8 @@ provide(selectKey, {
     <SelectRoot
       v-bind="{
         ...positioning,
-        ...definedControlAttrs({ disabled: options.length === 0 ? true : disabled, readonly, name, form, required: isRequired && editable }),
-        ...definedControlAttrs({ label: ariaLabel ?? label, defaultValue, formOptions, typeaheadTimeoutMs }),
+        ...definedProps({ disabled: options.length === 0 ? true : disabled, readonly, name, form, required: isRequired && editable }),
+        ...definedProps({ label: ariaLabel ?? label, defaultValue, formOptions, typeaheadTimeoutMs }),
         ...rootHandlers,
       }"
       :items="values"

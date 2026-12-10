@@ -15,7 +15,7 @@ import type { DateTimePickerPolicies } from '@sectile/temporal/date-time-picker'
 import type { DateTimeRangePickerPolicies } from '@sectile/temporal/date-time-range-picker'
 import type { TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field'
 import { computed, defineComponent, h, nextTick, provide, shallowRef, Transition, watch, type Component, type InjectionKey, type PropType } from 'vue'
-import { controlFlag, definedControlAttrs, hasCustomControlContent, inputStateAttrs } from '../shared/control.attributes'
+import { controlFlag, definedProps, hasCustomControlContent, inputStateAttrs } from '../shared/control.attributes'
 import { controlSizeProp, type ControlSize } from '../shared/control.style'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import { provideCalendarDayLabel, withCalendarDayLabel } from './calendar-day'
@@ -315,7 +315,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         function renderInput(input: Component, label: string, path: string[] = [], id?: string, date?: DateValue) {
           const name = props.name && path.length ? encodeFormFieldPath(appendFormFieldPath(props.name, path)) : props.name
           const control = h(input, {
-            ...definedControlAttrs({ name, form: props.form }),
+            ...definedProps({ name, form: props.form }),
             id,
             hidden: summary || !anchor || undefined,
             'aria-label': label,
@@ -409,7 +409,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       return () => {
         if (!periodPicker && !inlineTime && hasCustomControlContent(attrs, slots)) {
           return h(root, {
-            ...attrs, ...definedControlAttrs({ name: props.name, form: props.form }), id: props.id, policies: policies.value,
+            ...attrs, ...definedProps({ name: props.name, form: props.form }), id: props.id, policies: policies.value,
             'onUpdate:open': updateOpen, 'onUpdate:highlightedValue': selectHighlight,
           }, slots)
         }

@@ -15,7 +15,7 @@ import { computed, useTemplateRef, type Component } from 'vue'
 import { omitComponentListeners } from '../../component.events'
 import UIButton from '../button/UIButton.vue'
 import UIItemIcon from '../shared/UIItemIcon.vue'
-import { definedControlAttrs, useInputState } from '../shared/control.attributes'
+import { definedProps, useInputState } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { defineRecipe } from '../shared/recipe-variants'
 
@@ -59,9 +59,9 @@ const root = useTemplateRef<TransferExpose<ID>>('root')
 const { required, editable } = useInputState(props)
 const rootProps = computed(() => {
   const { sourceLabel, targetLabel, iconFor, nodes, sourceId, targetId, eligible, canMove, size, sourceCapacity, targetCapacity, maxScan, ...optionalProps } = props
-  const capacity = definedControlAttrs({ source: sourceCapacity, target: targetCapacity })
-  const policies = definedControlAttrs({ eligible, canMove, capacity, maxScan })
-  return { ...definedControlAttrs(optionalProps), ...(size && controlRecipe({ size }).root), nodes, sourceId, targetId, policies, required: required.value && editable.value }
+  const capacity = definedProps({ source: sourceCapacity, target: targetCapacity })
+  const policies = definedProps({ eligible, canMove, capacity, maxScan })
+  return { ...definedProps(optionalProps), ...(size && controlRecipe({ size }).root), nodes, sourceId, targetId, policies, required: required.value && editable.value }
 })
 const disabledItems = computed(() => new Set(props.disabledItems))
 const sides = ['source', 'target'] as const

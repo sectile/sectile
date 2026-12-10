@@ -2,7 +2,7 @@
 import { CarouselSlide, type CarouselSlideProps } from '@sectile/vue/carousel'
 import { useTemplateRef } from 'vue'
 import { useAppearanceMotion } from '../shared/appearance.motion'
-import { definedControlAttrs } from '../shared/control.attributes'
+import { definedProps } from '../shared/control.attributes'
 import { useExitContent } from '../shared/exit-content'
 import { actionElement } from '../headless/action-source'
 
@@ -13,7 +13,7 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
 </script>
 
 <template>
-  <CarouselSlide ref="panel" v-bind="{ ...definedControlAttrs(props), ...motion }" :force-present="forcePresent && !unmountOnExit" v-slot="state">
+  <CarouselSlide ref="panel" v-bind="{ ...definedProps(props), ...motion }" :force-present="forcePresent && !unmountOnExit" v-slot="state">
     <slot v-if="renderBody(state.active)" v-bind="state" />
   </CarouselSlide>
 </template>

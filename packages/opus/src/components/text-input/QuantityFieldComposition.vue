@@ -12,7 +12,7 @@ import { computed, defineComponent, h, shallowRef, type Component } from 'vue'
 import { omitComponentListeners } from '../../component.events'
 import UIFieldClear from '../clear/UIFieldClear.vue'
 import { useFieldClear } from '../clear/clearable'
-import { definedControlAttrs } from '../shared/control.attributes'
+import { definedProps } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import UISelect from '../select/UISelect.vue'
 
@@ -59,7 +59,7 @@ const policies = computed<QuantityPolicies>(() => {
     : createStandardQuantityPolicies(props.unit, props.unitSystem)
   return {
     ...base,
-    ...definedControlAttrs({
+    ...definedProps({
       unitSystem: props.unitProfile, evaluator: props.evaluate ? { evaluate: props.evaluate } : undefined, precision: props.precision,
       rounding: props.rounding, min: props.min, max: props.max,
     }),
@@ -110,10 +110,10 @@ function unitSymbol(unit: string) {
 
 <template>
   <QuantityFieldRoot
-    v-bind="{ ...omitComponentListeners($attrs, 'onCommit'), ...definedControlAttrs({
+    v-bind="{ ...omitComponentListeners($attrs, 'onCommit'), ...definedProps({
       disabled, readonly,
       ...(!usesDefaultContent ? { id, name, form, required, placeholder } : {}),
-    }), ...definedControlAttrs({
+    }), ...definedProps({
       as, modelValue, defaultValue, label,
       displayUnit: usesDefaultContent ? resolvedDisplayUnit : displayUnit, defaultDisplayUnit,
     }) }"
@@ -126,7 +126,7 @@ function unitSymbol(unit: string) {
   >
     <slot v-bind="state">
       <div v-if="!asChild" class="ui-quantity-control" v-bind="size && controlRecipe({ size }).root">
-        <QuantityFieldInput v-bind="definedControlAttrs({ id, name, form, required, placeholder: placeholder ?? '수량 입력' })" />
+        <QuantityFieldInput v-bind="definedProps({ id, name, form, required, placeholder: placeholder ?? '수량 입력' })" />
         <DisplayUnitSelect
           v-if="displayUnits?.length && unitOptions.length > 1"
           :options="unitOptions"

@@ -9,13 +9,17 @@ export type FormControlProps = {
 }
 
 // Keys whose values cannot be undefined stay required after filtering.
-type DefinedAttrs<Attrs> = { [Key in keyof Attrs]?: Exclude<Attrs[Key], undefined> } & {
-  [Key in keyof Attrs as undefined extends Attrs[Key] ? never : Key]: Attrs[Key]
+type DefinedProps<Props> = { [Key in keyof Props]?: Exclude<Props[Key], undefined> } & {
+  [Key in keyof Props as undefined extends Props[Key] ? never : Key]: Props[Key]
 }
 
-// Sectile distinguishes absent attributes from explicit values when inheriting field metadata.
-export function definedControlAttrs<Attrs extends object>(attrs: Attrs): DefinedAttrs<Attrs> {
-  return Object.fromEntries(Object.entries(attrs).filter(([, value]) => value !== undefined)) as DefinedAttrs<Attrs>
+/**
+ * Drops `undefined` props before forwarding them to a Sectile component. Vue keeps `undefined`
+ * in optional props, while Sectile components declare defaulted props without it and tell
+ * absent values from explicit ones, such as when a control inherits field metadata.
+ */
+export function definedProps<Props extends object>(props: Props): DefinedProps<Props> {
+  return Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as DefinedProps<Props>
 }
 
 export function controlFlag(value: unknown): boolean | undefined {

@@ -12,7 +12,7 @@ import {
 } from '@sectile/vue/editable'
 import { defineComponent, h, useId, type PropType } from 'vue'
 import { withControlModel } from '../clear/clearable.composition'
-import { definedControlAttrs, type FormControlProps } from '../shared/control.attributes'
+import { definedProps, type FormControlProps } from '../shared/control.attributes'
 import { useLabelLanguage } from '../shared/control-labels'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
@@ -69,7 +69,7 @@ const EditableComposition = defineComponent({
         as: 'span',
         ...attrs,
         asChild: false,
-        ...definedControlAttrs({ name: props.name, required: props.required, policies }),
+        ...definedProps({ name: props.name, required: props.required, policies }),
       }, {
         default: (state: EditableRootSlotProps) => {
           const invalid = Boolean(invalidMessage && state.editing && !state.disabled && !state.readonly &&
@@ -84,7 +84,7 @@ const EditableComposition = defineComponent({
                 'aria-description': state.readonly && !state.disabled ? labels.readonly : undefined,
               }, () => state.value || props.placeholder || labels.edit),
               h(EditableInput, {
-                ...definedControlAttrs(inputProps),
+                ...definedProps(inputProps),
                 ...(invalid ? { 'aria-invalid': true, 'aria-errormessage': messageId } : {}),
                 onInvalid: focusInvalidPreview,
               }),

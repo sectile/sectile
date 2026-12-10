@@ -9,7 +9,7 @@ import {
 import { computed, mergeProps, ref, type SetupContext } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { useControlValue } from '../shared/control-model'
-import { definedControlAttrs } from '../shared/control.attributes'
+import { definedProps } from '../shared/control.attributes'
 import { fieldRecipe, type ControlSize } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
 import UITagChips from './UITagChips.vue'
@@ -36,10 +36,10 @@ defineSlots<{
   'tag-icon'?(state: { tag: string }): unknown
 }>()
 
-const policies = computed(() => definedControlAttrs({ maxTags: props.maxTags, normalize: props.normalize, allowDuplicate: props.allowDuplicate }))
+const policies = computed(() => definedProps({ maxTags: props.maxTags, normalize: props.normalize, allowDuplicate: props.allowDuplicate }))
 const rootProps = computed(() => {
   const { size, variant, placeholder, splitPaste, reorderable, name, form, required, maxTags, normalize, allowDuplicate, ...nativeProps } = props
-  return definedControlAttrs({
+  return definedProps({
     ...nativeProps,
     removeLabel: nativeProps.removeLabel ?? ((tag: string) => `${tag} 삭제`),
   })

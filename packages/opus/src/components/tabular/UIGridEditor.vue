@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useNativeInputFormControl } from '@sectile/vue/form'
 import { nextTick, onMounted, useTemplateRef } from 'vue'
-import { definedControlAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
+import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'for' })
 const props = withDefaults(defineProps<FormControlProps & {
@@ -32,7 +32,7 @@ onMounted(async () => {
 <template>
   <input
     ref="input" v-model="value" class="ui-grid-editor" type="text" tabindex="-1"
-    v-bind="{ ...field.controlProps.value, ...$attrs, ...definedControlAttrs({ name, form, required }), ...attrs }"
+    v-bind="{ ...field.controlProps.value, ...$attrs, ...definedProps({ name, form, required }), ...attrs }"
     :readonly="readonly" :disabled="disabled" :placeholder="placeholder" data-scope="grid" data-part="editor" @click.stop
   >
 </template>

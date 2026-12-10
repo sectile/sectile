@@ -2,7 +2,7 @@
 import { appendFormFieldPath, encodeFormFieldPath } from '@sectile/form/path'
 import { type FormFieldProps, type FormFieldSlotProps } from '@sectile/vue/form'
 import { nextTick } from 'vue'
-import { definedControlAttrs } from '../shared/control.attributes'
+import { definedProps } from '../shared/control.attributes'
 import UIFormField from './UIFormField.vue'
 import UIFormFieldGroupControls from './UIFormFieldGroupControls.vue'
 
@@ -51,7 +51,7 @@ function bindModel<Part extends Key>(key: Part): ModelBindings<Value[Part]> {
 
 <template>
   <UIFormField
-    v-bind="definedControlAttrs(fieldProps)"
+    v-bind="definedProps(fieldProps)"
     as="fieldset"
     label-mode="legend"
     :label="label"

@@ -5,7 +5,7 @@ import { computed, nextTick, ref, useTemplateRef, watch, type Component } from '
 import { defineComponentHandlers } from '../../component-handlers'
 import UIClearButton from '../clear/UIClearButton.vue'
 import type { ClearableProps } from '../clear/clearable'
-import { definedControlAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
+import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
 import { fieldRecipe, type ControlSize } from '../shared/control.style'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import type { InputExpose } from './text-input.contracts'
@@ -73,7 +73,7 @@ function inputBindings(attrs: Record<string, unknown>) {
   return {
     ...inputAttrs,
     ...(label !== undefined ? { 'aria-label': label } : {}),
-    ...definedControlAttrs({ ...fieldProps, disabled, readonly, required, rows: fieldProps.multiline ? rows : undefined }),
+    ...definedProps({ ...fieldProps, disabled, readonly, required, rows: fieldProps.multiline ? rows : undefined }),
     ...textHandlers,
   }
 }

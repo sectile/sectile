@@ -3,7 +3,7 @@ import { FormRoot, type FormCompositionDiagnostic, type FormRootProps, type Form
 import { useTemplateRef } from 'vue'
 import { omitComponentListeners } from '../../component.events'
 import { createTransitionReporter, observeTransitionChange, type StateTransitionContext, type TransitionHandler } from '../../component-transitions'
-import { definedControlAttrs } from '../shared/control.attributes'
+import { definedProps } from '../shared/control.attributes'
 import type { FormSubmissionHandler } from './form.contracts'
 
 defineOptions({ inheritAttrs: false })
@@ -37,7 +37,7 @@ defineSlots<{
 </script>
 
 <template>
-  <FormRoot v-bind="{ ...omitComponentListeners($attrs, 'onReset', 'onStateChange'), ...definedControlAttrs(formProps), ...(submit ? { onSubmit: submitValues } : {}), onSubmitCapture: forwardSubmit }"
+  <FormRoot v-bind="{ ...omitComponentListeners($attrs, 'onReset', 'onStateChange'), ...definedProps(formProps), ...(submit ? { onSubmit: submitValues } : {}), onSubmitCapture: forwardSubmit }"
     ref="root" v-slot="state" class="ui-form" :data-layout="layout"
     @reset="emit('reset', {})" @state-change="reportState"
     @diagnostics-change="emit('diagnosticsChange', $event)">

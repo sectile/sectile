@@ -4,7 +4,7 @@ import { nextTick, useTemplateRef, watch } from 'vue'
 import { omitComponentListeners } from '../../component.events'
 import { createTransitionReporter, type TransitionHandler } from '../../component-transitions'
 import { captureFocus } from '../../utils/focus-restoration'
-import { definedControlAttrs } from '../shared/control.attributes'
+import { definedProps } from '../shared/control.attributes'
 import { observeReorderInteraction, useReorderSelection, type ReorderInteractionTransitionContext } from './reorder-selection'
 
 defineOptions({ inheritAttrs: false })
@@ -48,7 +48,7 @@ watch(() => props.items, async () => {
     ref="root"
     v-bind="{
       ...omitComponentListeners($attrs, 'onInteractionChange'),
-      ...definedControlAttrs({
+      ...definedProps({
         as, label, orientation, roleDescription, keyboardMode: keyboardMode ?? (multiple ? 'preview' : undefined),
       }),
     }"

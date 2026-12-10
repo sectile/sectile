@@ -6,7 +6,7 @@ import {
 import { computed, useTemplateRef } from 'vue'
 import { omitComponentListeners } from '../../component.events'
 import { createTransitionReporter, type TransitionHandler } from '../../component-transitions'
-import { definedControlAttrs } from '../shared/control.attributes'
+import { definedProps } from '../shared/control.attributes'
 import { observeReorderInteraction, useReorderSelection, type ReorderInteractionTransitionContext } from './reorder-selection'
 
 defineOptions({ inheritAttrs: false })
@@ -78,7 +78,7 @@ defineExpose({
     ref="root"
     v-bind="{
       ...omitComponentListeners($attrs, 'onInteractionChange'), policies,
-      ...definedControlAttrs({
+      ...definedProps({
         as, direction, label, layout, orientation, roleDescription,
         keyboardMode: keyboardMode ?? (multiple ? 'preview' : undefined),
       }),

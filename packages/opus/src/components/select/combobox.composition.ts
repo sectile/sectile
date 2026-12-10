@@ -10,7 +10,7 @@ import type { TransitionHandler } from '../../component-transitions'
 import { isSearchMatch } from '../../utils/search-text'
 import { useFieldClear } from '../clear/clearable'
 import { withClearableControl } from '../clear/clearable.composition'
-import { definedControlAttrs } from '../shared/control.attributes'
+import { definedProps } from '../shared/control.attributes'
 import { useControlValue } from '../shared/control-model'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import { createHighlightTransition, type HighlightTransitions } from '../selection/selection-options'
@@ -75,7 +75,7 @@ export const ComboboxComposition = defineComponent({
     })
     return () => {
       const root: Component = ComboboxRoot
-      const input = definedControlAttrs({
+      const input = definedProps({
         id: props.id, name: props.name, form: props.form, required: props.required, placeholder: props.placeholder,
       })
       const sizeAttrs = controlRecipe({ size: props.size }).root

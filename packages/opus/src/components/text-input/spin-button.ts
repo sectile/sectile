@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronUp, Minus, Plus } from '@lucide/vue'
 import { SpinButtonDecrement, SpinButtonIncrement, SpinButtonInput, SpinButtonRoot } from '@sectile/vue/spin-button'
 import { defineComponent, h, type Component, type PropType } from 'vue'
-import { definedControlAttrs, hasCustomControlContent } from '../shared/control.attributes'
+import { definedProps, hasCustomControlContent } from '../shared/control.attributes'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
@@ -47,7 +47,7 @@ const SpinButtonComposition = defineComponent({
       return h(root, bindings, {
         default: () => {
           const input = h('span', { class: 'ui-numeric-value' }, [
-            h(SpinButtonInput, definedControlAttrs({ id, name, form, required, placeholder })),
+            h(SpinButtonInput, definedProps({ id, name, form, required, placeholder })),
             unit ? h('span', { class: 'ui-numeric-unit', 'aria-hidden': 'true' }, unit) : null,
           ])
           const increase = h(SpinButtonIncrement, { label: label + '늘리기' },

@@ -4,7 +4,7 @@ import { mergeProps } from 'vue'
 import { fieldRecipe } from '../shared/control.style'
 import UIControlClearFrame from '../clear/UIControlClearFrame.vue'
 import UIPopupTriggerContent from '../overlay/UIPopupTriggerContent.vue'
-import { definedControlAttrs } from '../shared/control.attributes'
+import { definedProps } from '../shared/control.attributes'
 import UISelectValue from './UISelectValue.vue'
 import { useSelectContext, type SelectOption } from './select.context'
 
@@ -24,7 +24,7 @@ function triggerLabel(attrs: Record<string, unknown>) {
 
 function triggerBindings(attrs: Record<string, unknown>) {
   const labelledBy = aria.value.labelledby ?? attrs['aria-labelledby'] ?? (triggerLabel(attrs) ? labelId : undefined)
-  return definedControlAttrs({
+  return definedProps({
     ...attrs,
     id: triggerId.value ?? attrs['id'],
     'aria-labelledby': labelledBy ? `${labelledBy} ${valueId}` : undefined,

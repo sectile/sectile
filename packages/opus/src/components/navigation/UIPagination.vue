@@ -4,7 +4,7 @@ import { PaginationItem, PaginationRoot, type PaginationControlLabelResolver, ty
 import { computed } from 'vue'
 import { interactionStyleAttributes } from '../../styles/interaction.state'
 import UIButton from '../button/UIButton.vue'
-import { definedControlAttrs } from '../shared/control.attributes'
+import { definedProps } from '../shared/control.attributes'
 import { useLabelLanguage } from '../shared/control-labels'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { defineRecipe } from '../shared/recipe-variants'
@@ -27,7 +27,7 @@ const rootProps = computed(() => {
   const { size: _size, ...pagination } = props
   const currentLanguage = language.value
   return {
-    ...definedControlAttrs(pagination),
+    ...definedProps(pagination),
     label: pagination.label ?? (currentLanguage === 'ko' ? '페이지 탐색' : 'Pagination'),
     getPageLabel: pagination.getPageLabel ?? ((page: number) => currentLanguage === 'ko' ? `${page} 페이지` : `Page ${page}`),
     getControlLabel: pagination.getControlLabel ?? ((control: Parameters<PaginationControlLabelResolver>[0]) =>

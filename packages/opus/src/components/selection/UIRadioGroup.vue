@@ -3,7 +3,7 @@ import { RadioGroupItem, RadioGroupRoot, type RadioGroupItemSlotProps } from '@s
 import { provideFormControlReset } from '@sectile/vue/form-boundary'
 import { computed, useId } from 'vue'
 import { useControlValue } from '../shared/control-model'
-import { definedControlAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
+import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
 import { useSelectionOptions, type SelectionOption } from './selection-options'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { choiceRecipe, type ControlSize } from '../shared/control.style'
@@ -55,7 +55,7 @@ provideFormControlReset(selection.reset)
   <div class="ui-radio-group">
     <span v-if="label || $slots['label']" :id="`${id}-label`" class="ui-radio-group__label"><slot name="label">{{ label }}</slot></span>
     <RadioGroupRoot
-      v-bind="definedControlAttrs({
+      v-bind="definedProps({
         ...$attrs,
         ...controlProps,
         disabled,

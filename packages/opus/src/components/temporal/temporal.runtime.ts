@@ -35,7 +35,7 @@ import { withClearableControl, withClearableModel, withControlModel } from '../c
 import { useFieldClear } from '../clear/clearable'
 import UIFieldClear from '../clear/UIFieldClear.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
-import { controlFlag, definedControlAttrs } from '../shared/control.attributes'
+import { controlFlag, definedProps } from '../shared/control.attributes'
 import { controlSizeProp, type WithControlSize } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
 import { withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from '../shared/policy-props'
@@ -302,7 +302,7 @@ const TimePickerComposition = defineComponent({
     return () => {
       if (!props.inline) return renderPicker(attrs)
       const { name, form, required, disabled, readonly, ...visual } = attrs
-      return h(InlineTimeField, definedControlAttrs({
+      return h(InlineTimeField, definedProps({
         name: name as string | undefined, form: form as string | undefined, required: controlFlag(required),
         disabled: controlFlag(disabled), readonly: controlFlag(readonly),
         value: attrs['modelValue'] as TimeValue | null, precision: attrs['precision'] as TimeFieldPrecision | undefined,
