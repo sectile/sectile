@@ -4,7 +4,6 @@ import { DialogDescription, DialogTitle } from '@sectile/vue/dialog'
 import { DrawerDescription, DrawerHandle, DrawerTitle } from '@sectile/vue/drawer'
 import { PopoverArrow, PopoverDescription, PopoverTitle } from '@sectile/vue/popover'
 import { Comment, Fragment, Text, createVNode, defineComponent, h, isVNode, shallowRef, type VNode } from 'vue'
-import { scopedPartImplementation } from '../../component-registration'
 import UIScrollArea from '../scroll/UIScrollArea.vue'
 
 export const OverlayPanelToolbar = defineComponent({
@@ -34,7 +33,7 @@ export default defineComponent({
           }
           return
         }
-        const part = typeof node.type === 'object' && node.type !== null ? scopedPartImplementation(node.type) : node.type
+        const part = node.type
         if (part === PopoverArrow || part === DrawerHandle) decorations.push(node)
         else if (headings.has(part)) heading.push(node)
         else content.push(node)

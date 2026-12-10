@@ -33,10 +33,10 @@ test('a nested Sheet owns its parts and renders its own layout', async () => {
   assert.match(html, /Open sheet/)
   assert.match(html, /Inner sheet/)
   assert.deepEqual(warnings, [])
-  await assert.rejects(render(DrawerTrigger), /requires its Drawer provider instance/)
-  await assert.rejects(renderApp(createSSRApp({ render: () => h(DrawerTrigger) })), /requires its Drawer provider instance/)
-  assert.ok(warnings.length > 0)
-  assert.ok(warnings.every(message => message.startsWith('Unhandled error during execution of setup function')))
+  // Drawer and Sheet share the drawer scope, so the nearest root owns either trigger.
+  assert.equal(DrawerTrigger, SheetTrigger)
+  await assert.rejects(renderApp(createSSRApp({ render: () => h(DrawerTrigger) })), /Trigger must be used inside drawer Root/)
+  assert.ok(warnings.some(message => message.startsWith('Unhandled error during execution of setup function')))
 })
 
 test('requests coalesce by key, replace only preparation, and retain data until exit', async () => {

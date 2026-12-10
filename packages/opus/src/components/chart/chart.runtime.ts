@@ -2,8 +2,6 @@ import { ChartBar, ChartCartesian, ChartLine, ChartNavigation, ChartRenderer, Ch
 import { computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide, shallowRef, unref, watch, type Component, type InjectionKey, type PropType, type ShallowRef, type VNodeChild } from 'vue'
 import { errorEvent, forwardComponentEvents, valueEvent,
   type ErrorEventContext, type ReplaceEventListeners, type ValueEventContext } from '../../component.events'
-import { bindFactoryParts } from '../../component-registration'
-import { publicFactories } from '../../public-registry'
 import { defineRecipe } from '../shared/recipe-variants'
 import { chartOverlayDefaults, createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from './chart-renderer'
 import { chartHoverSuspendedKey, chartPointerNavigationKey } from './chart.navigation'
@@ -293,10 +291,11 @@ export function createUIChartComponents<ID extends string | number>(
   const suite = createChartComponents(controller)
   const cached = themedSuites.get(suite) as UIChartComponents<ID> | undefined
   if (cached) return cached
-  const themed: UIChartComponents<ID> = Object.freeze(bindFactoryParts('createChartComponents', publicFactories.createChartComponents, controller, {
+  // The Vue chart suite rejects a Root rendered under another controller's Provider.
+  const themed: UIChartComponents<ID> = Object.freeze({
     Provider: suite.Provider,
     Root: themedRoot(suite.Root as typeof ChartRoot, controller),
-  }))
+  })
   themedSuites.set(suite, themed)
   return themed
 }

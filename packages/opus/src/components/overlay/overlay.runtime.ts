@@ -6,7 +6,6 @@ import * as tooltip from '@sectile/vue/tooltip'
 import type {
   ButtonHTMLAttributes, Component, ComponentPublicInstance, HTMLAttributes, PublicProps, VNodeChild,
 } from 'vue'
-import { scopeOverlayComponent } from '../../component-registration'
 import AlertDialogContent from './UIAlertDialogContent.vue'
 import DialogContent from './UIDialogContent.vue'
 import DrawerContent from './UIDrawerContent.vue'
@@ -35,73 +34,53 @@ function popupButton(component: Component) {
   return popupPart<ButtonHTMLAttributes>(component)
 }
 
-type OverlayOwner = 'AlertDialog' | 'Dialog' | 'Drawer' | 'Sheet' | 'Popover' | 'Tooltip'
-
-// These match the entries in public-registry.ts. Importing the registry here would
-// put every component's metadata in the startup bundle of any app that uses overlays.
-function root(owner: OverlayOwner) {
-  return { kind: 'component', owner } as const
-}
-
-function part(owner: OverlayOwner) {
-  return { kind: 'part', owner } as const
-}
-
 export { default as UIToastViewport, type ToastPosition } from './UIToastViewport.vue'
 export { UIToast } from './toast.composition'
 
-export const UIAlertDialog: typeof AlertDialog = /* @__PURE__ */ scopeOverlayComponent(AlertDialog, root('AlertDialog'))
-export const UIAlertDialogContent: typeof AlertDialogContent = /* @__PURE__ */ scopeOverlayComponent(AlertDialogContent, part('AlertDialog'))
-export const UIAlertDialogTrigger = /* @__PURE__ */ scopeOverlayComponent(popupButton(withOverlayTrigger(alert.AlertDialogTrigger)), part('AlertDialog'))
-export const UIAlertDialogOverlay = /* @__PURE__ */ scopeOverlayComponent(popupPart(withOverlayLayerPart(alert.AlertDialogOverlay)), part('AlertDialog'))
-export const UIAlertDialogTitle = /* @__PURE__ */ scopeOverlayComponent(popupPart(alert.AlertDialogTitle), part('AlertDialog'))
-export const UIAlertDialogDescription = /* @__PURE__ */ scopeOverlayComponent(popupPart(alert.AlertDialogDescription), part('AlertDialog'))
-export const UIAlertDialogClose = /* @__PURE__ */ scopeOverlayComponent(popupButton(alert.AlertDialogClose), part('AlertDialog'))
+// Each Sectile popup scope injects its own root context and rejects parts used outside it.
+// Drawer and Sheet share the drawer scope, so their parts are the same components.
+export const UIAlertDialog: typeof AlertDialog = AlertDialog
+export const UIAlertDialogContent: typeof AlertDialogContent = AlertDialogContent
+export const UIAlertDialogTrigger = /* @__PURE__ */ popupButton(withOverlayTrigger(alert.AlertDialogTrigger))
+export const UIAlertDialogOverlay = /* @__PURE__ */ popupPart(withOverlayLayerPart(alert.AlertDialogOverlay))
+export const UIAlertDialogTitle = /* @__PURE__ */ popupPart(alert.AlertDialogTitle)
+export const UIAlertDialogDescription = /* @__PURE__ */ popupPart(alert.AlertDialogDescription)
+export const UIAlertDialogClose = /* @__PURE__ */ popupButton(alert.AlertDialogClose)
 
-export const UIDialog: typeof Dialog = /* @__PURE__ */ scopeOverlayComponent(Dialog, root('Dialog'))
-export const UIDialogContent: typeof DialogContent = /* @__PURE__ */ scopeOverlayComponent(DialogContent, part('Dialog'))
-export const UIDialogTrigger = /* @__PURE__ */ scopeOverlayComponent(popupButton(withOverlayTrigger(dialog.DialogTrigger)), part('Dialog'))
-export const UIDialogOverlay = /* @__PURE__ */ scopeOverlayComponent(popupPart(withOverlayLayerPart(dialog.DialogOverlay)), part('Dialog'))
-export const UIDialogTitle = /* @__PURE__ */ scopeOverlayComponent(popupPart(dialog.DialogTitle), part('Dialog'))
-export const UIDialogDescription = /* @__PURE__ */ scopeOverlayComponent(popupPart(dialog.DialogDescription), part('Dialog'))
-export const UIDialogClose = /* @__PURE__ */ scopeOverlayComponent(popupButton(dialog.DialogClose), part('Dialog'))
+export const UIDialog: typeof Dialog = Dialog
+export const UIDialogContent: typeof DialogContent = DialogContent
+export const UIDialogTrigger = /* @__PURE__ */ popupButton(withOverlayTrigger(dialog.DialogTrigger))
+export const UIDialogOverlay = /* @__PURE__ */ popupPart(withOverlayLayerPart(dialog.DialogOverlay))
+export const UIDialogTitle = /* @__PURE__ */ popupPart(dialog.DialogTitle)
+export const UIDialogDescription = /* @__PURE__ */ popupPart(dialog.DialogDescription)
+export const UIDialogClose = /* @__PURE__ */ popupButton(dialog.DialogClose)
 
-const drawerTrigger = /* @__PURE__ */ popupButton(withOverlayTrigger(drawer.DrawerTrigger))
-const drawerOverlay = /* @__PURE__ */ popupPart(withOverlayLayerPart(drawer.DrawerOverlay))
-const drawerHandle = /* @__PURE__ */ popupPart(drawer.DrawerHandle)
-const drawerTitle = /* @__PURE__ */ popupPart(drawer.DrawerTitle)
-const drawerDescription = /* @__PURE__ */ popupPart(drawer.DrawerDescription)
-const drawerClose = /* @__PURE__ */ popupButton(drawer.DrawerClose)
+export const UIDrawer: typeof Drawer = Drawer
+export const UIDrawerContent: typeof DrawerContent = DrawerContent
+export const UIDrawerTrigger = /* @__PURE__ */ popupButton(withOverlayTrigger(drawer.DrawerTrigger))
+export const UIDrawerOverlay = /* @__PURE__ */ popupPart(withOverlayLayerPart(drawer.DrawerOverlay))
+export const UIDrawerHandle = /* @__PURE__ */ popupPart(drawer.DrawerHandle)
+export const UIDrawerTitle = /* @__PURE__ */ popupPart(drawer.DrawerTitle)
+export const UIDrawerDescription = /* @__PURE__ */ popupPart(drawer.DrawerDescription)
+export const UIDrawerClose = /* @__PURE__ */ popupButton(drawer.DrawerClose)
 
-export const UIDrawer: typeof Drawer = /* @__PURE__ */ scopeOverlayComponent(Drawer, root('Drawer'))
-export const UIDrawerContent: typeof DrawerContent = /* @__PURE__ */ scopeOverlayComponent(DrawerContent, part('Drawer'))
-export const UIDrawerTrigger = /* @__PURE__ */ scopeOverlayComponent(drawerTrigger, part('Drawer'))
-export const UIDrawerOverlay = /* @__PURE__ */ scopeOverlayComponent(drawerOverlay, part('Drawer'))
-export const UIDrawerHandle = /* @__PURE__ */ scopeOverlayComponent(drawerHandle, part('Drawer'))
-export const UIDrawerTitle = /* @__PURE__ */ scopeOverlayComponent(drawerTitle, part('Drawer'))
-export const UIDrawerDescription = /* @__PURE__ */ scopeOverlayComponent(drawerDescription, part('Drawer'))
-export const UIDrawerClose = /* @__PURE__ */ scopeOverlayComponent(drawerClose, part('Drawer'))
+export const UISheet: typeof Sheet = Sheet
+export const UISheetContent: typeof SheetContent = SheetContent
+export const UISheetTrigger = UIDrawerTrigger
+export const UISheetOverlay = UIDrawerOverlay
+export const UISheetHandle = UIDrawerHandle
+export const UISheetTitle = UIDrawerTitle
+export const UISheetDescription = UIDrawerDescription
+export const UISheetClose = UIDrawerClose
 
-export const UISheet: typeof Sheet = /* @__PURE__ */ scopeOverlayComponent(Sheet, root('Sheet'))
-export const UISheetContent: typeof SheetContent = /* @__PURE__ */ scopeOverlayComponent(SheetContent, part('Sheet'))
-export const UISheetTrigger = /* @__PURE__ */ scopeOverlayComponent(drawerTrigger, part('Sheet'))
-export const UISheetOverlay = /* @__PURE__ */ scopeOverlayComponent(drawerOverlay, part('Sheet'))
-export const UISheetHandle = /* @__PURE__ */ scopeOverlayComponent(drawerHandle, part('Sheet'))
-export const UISheetTitle = /* @__PURE__ */ scopeOverlayComponent(drawerTitle, part('Sheet'))
-export const UISheetDescription = /* @__PURE__ */ scopeOverlayComponent(drawerDescription, part('Sheet'))
-export const UISheetClose = /* @__PURE__ */ scopeOverlayComponent(drawerClose, part('Sheet'))
-
-export const UIPopover: typeof Popover = /* @__PURE__ */ scopeOverlayComponent(Popover, root('Popover'))
-export const UIPopoverTrigger = /* @__PURE__ */ scopeOverlayComponent(popupButton(withOverlayTrigger(popover.PopoverTrigger)), part('Popover'))
-export const UIPopoverAnchor = /* @__PURE__ */ scopeOverlayComponent(popupPart(withOverlayAnchor(popover.PopoverAnchor)), part('Popover'))
-export const UIPopoverContent = /* @__PURE__ */ scopeOverlayComponent(
-  popupPart<HTMLAttributes & PopoverPanelOptions, { actions?(): VNodeChild }>(PopoverPanel),
-  part('Popover'),
-)
-export const UIPopoverTitle = /* @__PURE__ */ scopeOverlayComponent(popupPart(popover.PopoverTitle), part('Popover'))
-export const UIPopoverDescription = /* @__PURE__ */ scopeOverlayComponent(popupPart(popover.PopoverDescription), part('Popover'))
-export const UIPopoverClose = /* @__PURE__ */ scopeOverlayComponent(popupButton(popover.PopoverClose), part('Popover'))
-export const UIPopoverArrow = /* @__PURE__ */ scopeOverlayComponent(popupPart(popover.PopoverArrow), part('Popover'))
+export const UIPopover: typeof Popover = Popover
+export const UIPopoverTrigger = /* @__PURE__ */ popupButton(withOverlayTrigger(popover.PopoverTrigger))
+export const UIPopoverAnchor = /* @__PURE__ */ popupPart(withOverlayAnchor(popover.PopoverAnchor))
+export const UIPopoverContent = /* @__PURE__ */ popupPart<HTMLAttributes & PopoverPanelOptions, { actions?(): VNodeChild }>(PopoverPanel)
+export const UIPopoverTitle = /* @__PURE__ */ popupPart(popover.PopoverTitle)
+export const UIPopoverDescription = /* @__PURE__ */ popupPart(popover.PopoverDescription)
+export const UIPopoverClose = /* @__PURE__ */ popupButton(popover.PopoverClose)
+export const UIPopoverArrow = /* @__PURE__ */ popupPart(popover.PopoverArrow)
 
 export {
   HostPortal as UIAlertDialogPortal,
@@ -120,7 +99,7 @@ export {
   type ToastProviderSlotProps,
 } from '@sectile/vue/toast'
 export { createTooltipGroup as createUITooltipGroup } from '@sectile/vue/tooltip'
-export const UITooltip: typeof Tooltip = /* @__PURE__ */ scopeOverlayComponent(Tooltip, root('Tooltip'))
-export const UITooltipTrigger = /* @__PURE__ */ scopeOverlayComponent(popupButton(TooltipHoverTrigger), part('Tooltip'))
-export const UITooltipContent = /* @__PURE__ */ scopeOverlayComponent(popupPart(TooltipSurface), part('Tooltip'))
-export const UITooltipArrow = /* @__PURE__ */ scopeOverlayComponent(popupPart(tooltip.TooltipArrow), part('Tooltip'))
+export const UITooltip: typeof Tooltip = Tooltip
+export const UITooltipTrigger = /* @__PURE__ */ popupButton(TooltipHoverTrigger)
+export const UITooltipContent = /* @__PURE__ */ popupPart(TooltipSurface)
+export const UITooltipArrow = /* @__PURE__ */ popupPart(tooltip.TooltipArrow)
