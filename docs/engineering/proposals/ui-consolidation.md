@@ -1,0 +1,267 @@
+# Proposal: consolidate Connextable UI as `@sectile/ui`
+
+Status: Draft (maintainer request; not approved)
+Policy revision read: `12ef57ded` (`main`)
+Inspected sources: `sectile/sectile@12ef57ded`, `connextable/ui@e20c987ec` (`@connextable/ui@0.12.1`)
+
+## Goal
+
+Move `connextable/ui` into this repository as a first-party styled tier,
+`@sectile/ui`, with its full history. After consolidation, generalize its design
+tokens so the Connextable look becomes one theme preset instead of the library
+default.
+
+Non-goals for the consolidation itself: changing component behavior, redesigning
+tokens, merging the two documentation sites, or moving semantics out of the
+existing owners.
+
+## Maintainer decisions
+
+Recorded 2026-12-10:
+
+1. UI is adapted to Sectile while it is imported, on the import branch in this
+   repository. `connextable/ui` receives no alignment work; it only receives the
+   sunset changes in P6.
+2. Before the import, Sectile adopts one file naming rule (phase S) that the
+   imported UI files also follow. Sectile keeps its layer folders; only file
+   names change.
+3. The rule names the complete subject first and adds a role after a dot. It
+   does not adopt UI's mechanical "first word boundary becomes a dot" rule.
+4. `connextable/ui` receives no further updates until the move. P3 imports its
+   final `main`, and UI file names are corrected on the import branch (A14).
+
+## Current facts
+
+| Fact | Connextable UI | Sectile |
+| --- | --- | --- |
+| Packages | `packages/ui`, `apps/docs` (Nuxt) | nine product packages, `docs` (Vite), `tools/tooling` |
+| Size (measured at `88cced7`) | ~40k lines, 171 Vue SFCs, 31 CSS files, 34 test files, 7 exports | ~130k product source lines, 664 `.ts` source files |
+| Sectile usage | public exports of `vue`, `chart`, `temporal`, `virtual`, `core`, `form`, `tabular`; no `dom` import | — |
+| Pinned versions | latest releases (`vue@0.30.2`, `chart@0.19.0`, `core@0.17.0`, …) | `workspace:*` internally; `main` has unreleased breaking `1e04eec74` |
+| Removed APIs still used | `@sectile/vue/rating` (`selection/rating.ts`), `@sectile/vue/stepper` (`navigation/tabbed.composition.ts`), `@sectile/vue/toggle-group` (form props to be checked) | removed or narrowed by `1e04eec74` |
+| Implementation paths | `apps/docs/build/public-api-types.ts` names `@sectile/vue/dist/…` and `@sectile/form/dist/…` declaration files | boundary check rejects `dist` specifiers |
+| Build | `vite build` + `vue-tsc` + PostCSS token plugin | `sectile-build production` (tsc only, no SFC/CSS) |
+| Tooling | `devtools` runner, `scripts/verify.py`, pnpm 12.26.0 with `catalog:`, Node 26.x | root `scripts/`, pnpm 11.29.0, Node >= 24 (CI 24.x) |
+| File naming | dot-separated subject and role; only the first word boundary becomes a dot (`AGENTS.md`). All 210 renames in `c98487a33` replaced exactly the first hyphen, and no file keeps a hyphen before its first dot. | kebab-case; no dotted source names |
+| Peers | `nuxt` (required), `vite`, `vue`; `vue-router` is a dependency | — |
+| Tokens | ~470 `--ui-*` variables; `style-metadata.ts` + `defineTheme()` | — |
+| Brand coupling | package name, Vite/Nuxt plugin names, `configKey`, theme `Symbol`, link key, generated `.d.ts` name, `@connextable-style-tokens` at-rule (~8 files) | — |
+| License | Apache-2.0 (+ NOTICE) | MIT |
+
+## Strict design gate
+
+Packaging, package boundaries, and consumer install/bundle cost are all
+affected, so this work is strict.
+
+1. **Operation kind and owner.** Package consolidation plus a new presentation
+   tier. `@sectile/ui` owns visual composition, styling, tokens, themes, and
+   framework integrations (Vite/Nuxt). It owns no portable transitions; all
+   interaction semantics stay with Core, domains, DOM, and Vue.
+2. **Cardinalities.** One new published package, one new docs app, ~171 SFCs,
+   ~470 tokens, 31 stylesheets. Phase S renames 146 of Sectile's 664
+   source files. The consumer-facing cost is bundle and CSS size, bounded by the
+   existing component set.
+3. **Bounds.** No runtime algorithm changes. Consumer closure and bundle bytes
+   for existing Sectile packages must not change; phase S changes module paths
+   only. Measure `@sectile/ui` JS/CSS raw/gzip/brotli and install footprint as
+   new baselines; they are not compared against `@connextable/ui` ceilings,
+   since none exist.
+4. **Frequency.** Build-time and component-render work only; unchanged from the
+   current package.
+5. **Existing APIs considered.** UI already consumes public exports only, except
+   the docs build file above. During the switch to the workspace API, any
+   UI-local logic that duplicates an owner export is replaced by that export
+   (architecture rule reuse order).
+6. **Public API and lifecycle.** New package name and renamed integration
+   identifiers form a migration surface for `@connextable/ui` consumers; no new
+   long-lived resources. Phase S keeps every public subpath name; only `dist`
+   file locations behind them move.
+7. **Close evidence.** Listed under Validation at close.
+
+Dependency direction after consolidation:
+
+```text
+UI ──> Vue + Core + domains   (public subpaths only; never DOM internals or another host)
+```
+
+## Decisions needed before implementation
+
+| ID | Decision | Recommendation |
+| --- | --- | --- |
+| D1 | License | Relicense UI as MIT (single owner), or keep Apache-2.0 per package with its NOTICE. |
+| D2 | First `@sectile/ui` version | `0.13.0`, above the released `@connextable/ui@0.12.1`. Release planning reads the explicit `publishedPackageDirectories` list, so UI joins it only in P5; at that point it needs a seed tag, because a package without a tag must otherwise match the independent baseline `v0.14.1`. |
+| D3 | Docs app location | New workspace glob `apps/*` with `apps/ui-docs`; keep Nuxt for now. `check-workspace-boundaries` scans only `docs`, `packages`, `benchmarks`, and `tools`, so it must also scan `apps`. |
+| D4 | Toolchain | UI adopts Sectile's pnpm and Node policy on import; drop `devtools.toml` and `verify.py`; replace `catalog:` specifiers. Confirm whether UI needs any Node 26-only API. |
+| D5 | Integration peers | `nuxt` and `vue-router` become optional peers; the link component stays injection-based. |
+| D6 | Docs domain and old package | Redirect `ui.connextable.com`; publish a final `@connextable/ui` deprecation notice. |
+
+## Phases
+
+Work lands as commits on `main`; there are no pull requests. Each S commit
+lands on its own and leaves `main` building and checked. P3 and P4 are prepared
+on a local import branch and land on `main` together once checks pass.
+
+### S. Sectile file naming (before the import)
+
+The rule is recorded in `docs/engineering/naming.md` ("Source file names") and
+covers `packages/*/src/**/*.ts`; layer folders do not change. In short: a file
+is `<subject>[.<role>].ts` with the complete subject in kebab-case; a public
+entry file is named after its subpath; a role alone is not a name; file names
+are unique within a package, and a layer role applies to every subject file in
+its layer folder. Test file names are outside phase S.
+
+The role list and the rename map live in
+`verification/package-structure/file-names.json`. The map holds 146 renames:
+core 44, dom 31, vue 20, temporal 16, chart 13, virtual 8, form 6, tabular 5,
+terminal 3. Applying the map to the current tree satisfies every rule above.
+
+- **S0. Rule and rename map (docs and data only).** `naming.md` section and
+  `file-names.json`.
+- **S1. Check.** Add the file-name check to the existing package-structure
+  check, not to a new script. It reads `file-names.json`: the role list, and the
+  pending renames as the only accepted violations. Confirm that every inventory
+  naming source or `dist` paths regenerates through its update mode.
+- **S2. Renames, one commit per package, in dependency order:** core → chart,
+  form, tabular, temporal, virtual → dom → terminal, vue. Each commit contains
+  `git mv`, import specifiers, `exports` targets, regenerated inventories, the
+  package's layouts in `package-structure.md`, other documentation paths, and
+  removal of the package's pending entries, with no other content changes.
+  Affected inventories include the package-structure manifest, algorithm reuse,
+  complexity contracts, semantic authority, representation crossovers, core
+  layers, entrypoint migrations, consumer bundles, and breaking-change
+  baselines.
+- **S3. Enforce.** When no pending rename remains, remove the map from
+  `file-names.json` and make the check enforcing.
+
+Bulk path rewriting in S2 needs explicit authorization when it starts.
+
+### P1. Tier and authority definitions (docs and policy only)
+
+- Update `docs/engineering/package-boundary.md` and
+  `docs/agents/rules/architecture.md` with the UI tier, its dependency
+  direction, and authority (presentation only).
+- Update the README package table and host coverage paragraph.
+- Classify `@sectile/ui` in `verification/semantic-authority.json` and
+  `verification/package-structure/manifest.json` as a presentation owner with no
+  semantic authority.
+- Add a `packages/ui/AGENTS.md` describing local rules (styles, tokens, docs
+  examples). File naming follows the repository rule from phase S.
+
+### P2. Tooling for SFC and CSS packages
+
+`sectile-build` compiles TypeScript only, and Sectile Vue has no SFCs. Extend
+`@sectile/tooling` instead of adding a parallel build (tooling ownership rule):
+
+- add an SFC-aware production/verification mode that resolves the caller's
+  declared `vue`/`@vue/compiler-sfc` and `typescript`;
+- keep the PostCSS token plugin as package-local source in `packages/ui`;
+- extend `sectile-check-build` reproducibility coverage to emitted CSS;
+- reuse `sectile-typecheck-sfc` for declaration checks.
+
+Decide bundled versus per-file output first (A6); it determines A3. Prove the
+effective output against the current `vite build` output (export map, emitted
+files, declarations, CSS) before switching.
+
+### P3. History-preserving import and adaptation
+
+1. In a scratch clone of `connextable/ui`, run
+   `git filter-repo --to-subdirectory-filter <tmp>` and move `packages/ui` to
+   `packages/ui` and `apps/docs` to `apps/ui-docs`.
+2. Merge into a local import branch with `--allow-unrelated-histories`.
+3. Remove `devtools.toml`, `scripts/verify.py`, and the repository-level
+   workflows; map `check-copy`, `check-styles`, `check-catalog-references`,
+   `check-docs`, and `check-npm-types` either to package-local commands or to
+   root `scripts/` when they inspect across packages.
+4. Adapt UI on the same branch, one commit per axis below. A14 comes first,
+   directly after the merge, and contains only renames with their import and
+   path updates, so later adaptation commits work on the final file names and
+   `git log --follow` traces each file across the rename.
+
+| # | Axis | Connextable UI | Sectile | Direction on the import branch |
+| --- | --- | --- | --- | --- |
+| A2 | Compiler strictness | `strict` only | base adds `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noPropertyAccessFromIndexSignature`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, and others | Re-measure (1,096 errors at `88cced7`, concentrated in `components/chart`). Enable flag by flag, mechanical flags first. |
+| A3 | Module resolution | `Bundler`, extensionless imports | `NodeNext`, explicit `.js` | Only if A6 chooses per-file `tsc` output. |
+| A4 | Compiler and framework versions | TS 6.0.3, `vue-tsc` 3.4.1, Vite 8.4.1, Vue 3.5.47 | TS 7.0.2 (+ `typescript-sfc` bridge 6.0.3), `vue-tsc` 3.3.13, Vite 7.3.8, Vue 3.5.46 | One version set; Sectile adopts the newer Vite/Vue/`vue-tsc` in its own commit, UI adopts TS 7 with the SFC bridge. |
+| A5 | Package manager and runtime | pnpm 12 with `catalog:` and `minimumReleaseAge`; Node 26 | pnpm 11; Node `>=24`, CI 24.x | UI joins Sectile's lockfile and runtime (D4). |
+| A6 | Build model | Vite library bundle + `vue-tsc` declarations + PostCSS token plugin | per-file `tsc` via `sectile-build` | Decided in P2. |
+| A7 | Export policy | one root barrel (~490 lines) + Vite/Nuxt auto-import | focused subpaths; aggregate exports discouraged | Record an explicit exception for the styled tier, or add per-component subpaths beside the barrel. |
+| A8 | Export conditions | `types` + `import` | `types` + `import` + `default` | Add `default`. |
+| A9 | Code style | double quotes, no semicolons | single quotes, semicolons | Target for both: single quotes, no semicolons. Sectile reformats in its own commit on `main`; UI is reformatted on the import branch. Each reformat is listed in `.git-blame-ignore-revs`. |
+| A10 | Commands and verification | `devtools` runner, `scripts/verify.py` (Python) | root Node scripts, `pnpm verify` | Package scripts for local checks; cross-package checks under root `scripts/`. |
+| A11 | Release | single package, manual publish workflow, no changelog | independent package tags, Releaseway changelogs | Seed `packages/ui/CHANGELOG.md`; seed tag per D2. |
+| A12 | Language of records | Korean README and engineering docs | English repository records | Translate engineering records; user-facing docs language follows D3. |
+| A13 | License | Apache-2.0 + NOTICE | MIT | Decision D1. |
+| A14 | File naming | first word boundary becomes a dot | phase S rule | Rename files whose first dot splits a compound subject or a non-subject word, such as `spin.button.ts` → `spin-button.ts`, `cascade.select.ts` → `cascade-select.ts`, `multi.thumb-slider.ts` → `multi-thumb-slider.ts`, `description.list-types.ts` → `description-list.types.ts`, and `with.clearable.ts` (no subject before the dot). Names whose first word is already the subject, such as `select.context.ts` and `overlay.surface.css`, stay. Each file is decided in the import branch rename map. |
+
+### P4. Rename and dependency switch
+
+- `@connextable/ui` → `@sectile/ui`; dependencies to `workspace:*`.
+- Rename the plugin names, `configKey` (`sectileUI`), theme `Symbol`, link key,
+  generated declaration name, and the PostCSS at-rule.
+- Resolve the unreleased breaking changes in `1e04eec74` using
+  `docs/engineering/breaking-changes.md`: rebuild the rating component on
+  `radio-group`, the stepped navigation on `tabs` with manual activation, and
+  drop any `name`, `form`, or `required` use on `ToggleGroupRoot`.
+- Replace the `@sectile/*/dist/…` declaration paths in
+  `apps/ui-docs/build/public-api-types.ts` with public exports.
+- Apply D5 to the manifest.
+- Add an entrypoint migration note for `@connextable/ui` consumers.
+
+### P5. Gates and CI
+
+- Register `@sectile/ui` in consumer bundles (JS and CSS), consumer install,
+  source maps, public signatures, breaking baseline, and reproducible builds.
+- Add a `ui` verification unit and select it from `packages/ui/**` and
+  `apps/ui-docs/**` changes, so UI-only changes do not run every semantic gate.
+- Add UI docs examples to browser verification where they already have tests.
+- Add UI to `publishedPackageDirectories`, release planning, and publish (with
+  the D2 seed tag).
+
+### P6. Release and sunset
+
+- Release `@sectile/ui` at the D2 version.
+- Deprecate `@connextable/ui` with a pointer to `@sectile/ui`.
+- Archive `connextable/ui` with a README pointing here; redirect the docs domain.
+
+### P7. Token generalization (separate follow-up work)
+
+Start only after P6, so visual changes are not mixed with the move.
+
+- Split tokens into primitive → semantic → component tiers, with
+  `style-metadata.ts` as the single source.
+- Make the current values a `connextable` theme preset defined with
+  `defineTheme()`; pick a neutral default theme.
+- Emit a DTCG-format token JSON alongside CSS for design-tool interchange.
+- Record the CSS size impact as a bundle decision if baselines move.
+
+## Validation at close (per phase as applicable)
+
+- Phase S, per package: production build and package tests pass; the public
+  subpath set and type shapes are unchanged, with declaration relocations
+  recorded in the signature records; consumer bundle bytes are unchanged and
+  module lists differ only in paths; source maps, boundaries, semantic authority,
+  complexity contracts, and the module DAG pass; `git log --follow` on a renamed
+  file shows its earlier history.
+- `pnpm verify` affected plan, including `package-structure`,
+  `check:boundaries`, `check:semantic-authority`, and the new `ui` unit.
+- `@sectile/ui` build output parity with the pre-move `vite build` (P2/P4).
+- UI test suite (`packages/ui/tests`) and docs example tests passing in place.
+- Consumer bundle/install/source-map baselines recorded for `@sectile/ui`;
+  existing packages' baselines unchanged.
+- `git log --follow` on a moved UI file shows pre-import history (P3).
+- Packed tarball contains `dist`, declarations, CSS, LICENSE/NOTICE per D1.
+
+## Risks
+
+- **Build parity (P2)** is the largest unknown; SFC compilation inside the shared
+  tool may not match Vite's output byte-for-byte. Parity is judged on exports,
+  declarations, and behavior, not bytes.
+- **Long-lived import branch.** P3 and P4 land together, so the import branch
+  must be rebased over Sectile changes until every adaptation passes.
+- **Path churn (S2).** Moving `dist` files is invisible to consumers that use
+  public subpaths. Anything that names `dist` paths directly, such as the UI docs
+  build file, breaks and is fixed in P4.
+- **CI time** grows with a second docs app and browser examples; the `ui`
+  verification unit keeps UI-only changes scoped.
+- **Coupled releases**: semantic breaking changes now break UI in the same change.
+  This is intended, but it raises the cost of Vue/DOM changes.
