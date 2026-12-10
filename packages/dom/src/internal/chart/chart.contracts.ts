@@ -11,6 +11,18 @@ export type DOMChartDragMode = 'none' | 'pan' | 'zoom-region' | 'select'
 export interface DOMChartPointerNavigation<ID extends StableID = StableID> {
   readonly mode: Exclude<DOMChartDragMode, 'none'> | 'pinch'
   readonly axes: readonly ID[]
+  /**
+   * Pending rectangle of a `select` or `zoom-region` drag in viewport coordinates, clamped to the
+   * plot. It spans the whole plot along an orientation without a dragged axis, and is republished as the pointer moves.
+   */
+  readonly region?: DOMChartPointerRegion
+}
+
+export interface DOMChartPointerRegion {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
 }
 
 export type DOMChartWheelMode = 'native' | 'pan' | 'zoom'

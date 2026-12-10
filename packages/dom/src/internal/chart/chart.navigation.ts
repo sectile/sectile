@@ -8,6 +8,7 @@ import type {
   DOMChartLifecycleDiagnostics,
   DOMChartNavigation,
   DOMChartPointerNavigation,
+  DOMChartPointerRegion,
   NormalizedDOMChartNavigation,
 } from './chart.contracts.js'
 import { tryNormalizeDOMChartNavigation } from './navigation-options.js'
@@ -239,6 +240,8 @@ export class ChartNavigationAdapter<ID extends StableID> {
       if (Number.isFinite(factor) && factor > 0) this.#moveGesture(gesture, (axis) => ({ factor, anchor: axisAnchor(axis, midpoint) }))
       return
     }
+    const region = gesture.mode !== 'pan'
+    if (region) gesture.last = point
     if (!gesture.consumed) {
       const x = Math.abs(point.x - gesture.start.x)
       const y = Math.abs(point.y - gesture.start.y)
@@ -247,9 +250,11 @@ export class ChartNavigationAdapter<ID extends StableID> {
         : Math.max(x, y) < DRAG_THRESHOLD) return
       gesture.consumed = true
       this.#publishPointerNavigation(gesture)
-      if (this.#gesture !== gesture) return
+      if (this.#gesture !== gesture || region) return
+    } else if (region) {
+      this.#publishPointerNavigation(gesture)
+      return
     }
-    if (gesture.mode !== 'pan') { gesture.last = point; return }
     const delta = { x: point.x - gesture.last.x, y: point.y - gesture.last.y }
     gesture.last = point
     this.#moveGesture(gesture, (axis) => ({
@@ -385,11 +390,29 @@ export class ChartNavigationAdapter<ID extends StableID> {
 
   #publishPointerNavigation(gesture: ActiveGesture<ID> | null): void {
     if (gesture === null && this.#pointerNavigation === null) return
+    const region = gesture === null || gesture.mode === 'pan' || gesture.mode === 'pinch' ? undefined : this.#region(gesture)
     const value = gesture === null ? null : Object.freeze({
       mode: gesture.mode, axes: Object.freeze(gesture.axes.map((axis) => axis.axis.id)),
+      ...(region === undefined ? {} : { region }),
     })
     this.#pointerNavigation = value
     this.#onPointerNavigationChange(value)
+  }
+
+  #region(gesture: ActiveGesture<ID>): DOMChartPointerRegion | undefined {
+    const plot = this.#getProjection()?.layout?.plot
+    if (plot === undefined) return undefined
+    const horizontal = gesture.axes.some((axis) => axis.axis.orientation === 'x')
+    const vertical = gesture.axes.some((axis) => axis.axis.orientation === 'y')
+    const right = plot.x + plot.width
+    const bottom = plot.y + plot.height
+    const left = horizontal ? clamp(Math.min(gesture.start.x, gesture.last.x), plot.x, right) : plot.x
+    const top = vertical ? clamp(Math.min(gesture.start.y, gesture.last.y), plot.y, bottom) : plot.y
+    return Object.freeze({
+      x: left, y: top,
+      width: horizontal ? clamp(Math.max(gesture.start.x, gesture.last.x), plot.x, right) - left : plot.width,
+      height: vertical ? clamp(Math.max(gesture.start.y, gesture.last.y), plot.y, bottom) - top : plot.height,
+    })
   }
 
   #unownedAxes(axes: readonly ChartAxisLayout<ID>[]): readonly ChartAxisLayout<ID>[] {
@@ -555,6 +578,10 @@ function matchesModifier(event: WheelEvent, modifier: NormalizedDOMChartNavigati
 function wheelPixels(event: WheelEvent, viewport: { readonly width: number; readonly height: number }): PointerPosition {
   const multiplier = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? Math.max(viewport.width, viewport.height) : 1
   return { x: event.deltaX * multiplier, y: event.deltaY * multiplier }
+}
+
+function clamp(value: number, minimum: number, maximum: number): number {
+  return Math.max(minimum, Math.min(maximum, value))
 }
 
 function distance(left: PointerPosition, right: PointerPosition): number {

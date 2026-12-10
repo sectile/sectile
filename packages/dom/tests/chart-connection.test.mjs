@@ -1403,13 +1403,25 @@ test('region drag modes translate pixels into axis-domain zoom or selection with
     value.canvas.setPointerCapture = (id) => captures.add(id)
     value.canvas.hasPointerCapture = (id) => captures.has(id)
     value.canvas.releasePointerCapture = (id) => captures.delete(id)
+    const changes = []
     const connection = createDOMChart({
       root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
       navigation: { axes: ['x'], drag: mode, controlAlternative: 'external' },
+      onPointerNavigationChange: (change) => changes.push(change),
     })
+    const plot = connection.getProjection().layout.plot
     value.canvas.dispatchEvent(new value.window.PointerEvent('pointerdown', { pointerId: 1, button: 0, clientX: 30, clientY: 50 }))
+    value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { pointerId: 1, clientX: 32, clientY: 50 }))
+    assert.deepEqual(changes, [])
     value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { pointerId: 1, clientX: 70, clientY: 50 }))
+    // Without a dragged Y axis the region spans the plot height.
+    assert.deepEqual(connection.getPointerNavigation(), { mode, axes: ['x'], region: { x: 30, y: plot.y, width: 40, height: plot.height } })
+    value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { pointerId: 1, clientX: -500, clientY: 50 }))
+    assert.deepEqual(connection.getPointerNavigation().region, { x: plot.x, y: plot.y, width: 30 - plot.x, height: plot.height })
+    value.canvas.dispatchEvent(new value.window.PointerEvent('pointermove', { pointerId: 1, clientX: 70, clientY: 50 }))
+    assert.equal(changes.length, 3)
     value.canvas.dispatchEvent(new value.window.PointerEvent('pointerup', { pointerId: 1, button: 0, clientX: 70, clientY: 50 }))
+    assert.equal(changes.at(-1), null)
     value.canvas.dispatchEvent(new value.window.MouseEvent('click', { clientX: 70, clientY: 50, detail: 1 }))
     if (mode === 'zoom-region') assert.deepEqual(value.controller.getSnapshot().state.view.axes[0].visible, { kind: 'continuous', minimum: 30, maximum: 70 })
     else assert.deepEqual(value.controller.getSnapshot().state.selection, { type: 'axis-interval', axisID: 'x', start: 30, end: 70 })
