@@ -69,6 +69,9 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   #accessibilityActive: ID | null = null
   #accessibilityCursor: ID | null = null
   #accessibilitySelection: ChartSelection<ID> | null = null
+  #cursorDescription: string | null = null
+  #describedToken: string | null = null
+  #describedOption: HTMLElement | null = null
   #frame = 0
   #renderScale: number
   #pendingPointer: { readonly clientX: number; readonly clientY: number } | null = null
@@ -142,6 +145,9 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
         if (this.#frame !== 0) view.cancelAnimationFrame(this.#frame)
         this.#frame = 0
       })
+      cleanup.push(() => { if (this.#describedToken !== null) removeDescription(options.root, this.#describedToken) })
+      const described = this.setCursorDescription(options.cursorDescription)
+      if (!described.ok) throw new SectileResultError(described.error)
       this.refresh()
     } catch (error) {
       this.#active = false
@@ -177,6 +183,33 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
   }
   public setNavigation(navigation?: DOMChartNavigation<ID>): Result<void> {
     return this.#navigation.setNavigation(navigation)
+  }
+
+  public setCursorDescription(elementID?: string): Result<void> {
+    if (elementID !== undefined && (typeof elementID !== 'string' || !/^\S+$/u.test(elementID))) {
+      return invalidRenderer('Chart cursor description must be one element ID.')
+    }
+    if (!this.#active) return { ok: true, value: undefined }
+    this.#cursorDescription = elementID ?? null
+    this.#describeCursor()
+    return { ok: true, value: undefined }
+  }
+
+  /** Keep the description on the root and on the option for the current cursor, and nowhere else. */
+  #describeCursor(): void {
+    const token = this.#cursorDescription
+    const cursor = this.#accessibilityCursor
+    const option = token === null || cursor === null ? null : this.#nodes.get(cursor) ?? null
+    if (this.#describedToken !== token) {
+      if (this.#describedToken !== null) removeDescription(this.#options.root, this.#describedToken)
+      if (token !== null) addDescription(this.#options.root, token)
+    }
+    if (this.#describedOption !== option || this.#describedToken !== token) {
+      if (this.#describedOption !== null && this.#describedToken !== null) removeDescription(this.#describedOption, this.#describedToken)
+      if (option !== null && token !== null) addDescription(option, token)
+    }
+    this.#describedOption = option
+    this.#describedToken = token
   }
 
   public setRenderStyle(style: ChartRenderStyle): Result<boolean> {
@@ -296,6 +329,9 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
     this.#options.canvas.removeEventListener('click', this.#handleClick)
     this.#options.root.removeEventListener('keydown', this.#handleKeyDown)
     if (this.#ownsRenderer) this.#renderer.disconnect()
+    if (this.#describedToken !== null) removeDescription(this.#options.root, this.#describedToken)
+    this.#describedOption = null
+    this.#describedToken = null
     this.#nodes.clear()
     this.#accessibilityModel = null
     this.#accessibilitySelection = null
@@ -487,6 +523,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       this.#accessibilitySelection = state.selection
       this.#accessibilityPending = false
       const current = state.cursor === null ? undefined : this.#nodes.get(state.cursor)
+      this.#describeCursor()
       syncAttribute(this.#list, 'aria-activedescendant', current?.id ?? null)
       if (focusedOption !== null && (focusedOption.parentNode !== this.#list || focusRoot.activeElement !== focusedOption)) {
         const destination = focusedOption.parentNode === this.#list ? focusedOption : current ?? this.#options.root
@@ -505,6 +542,7 @@ export class DOMChart<ID extends StableID> implements DOMChartConnection<ID> {
       if (current === undefined) this.#list.removeAttribute('aria-activedescendant')
       else { current.setAttribute('aria-current', 'true'); this.#list.setAttribute('aria-activedescendant', current.id) }
       this.#accessibilityCursor = state.cursor
+      this.#describeCursor()
     }
     if (state.selection !== this.#accessibilitySelection) {
       for (const [id, node] of this.#nodes) syncAttribute(node, 'aria-selected', String(chartSelectionContains(state.selection, id)))
@@ -544,6 +582,19 @@ function hitAt<ID extends StableID>(projection: ChartProjection<ID>, rect: DOMRe
 }
 
 type AttributeSnapshot = ReadonlyMap<string, string | null>
+
+function addDescription(element: Element, token: string): void {
+  const tokens = element.getAttribute('aria-describedby')?.split(/\s+/u).filter(Boolean) ?? []
+  if (!tokens.includes(token)) element.setAttribute('aria-describedby', [...tokens, token].join(' '))
+}
+
+function removeDescription(element: Element, token: string): void {
+  const tokens = element.getAttribute('aria-describedby')?.split(/\s+/u).filter(Boolean)
+  if (!tokens?.includes(token)) return
+  const remaining = tokens.filter((value) => value !== token)
+  if (remaining.length > 0) element.setAttribute('aria-describedby', remaining.join(' '))
+  else element.removeAttribute('aria-describedby')
+}
 
 function snapshotAttributes(element: Element, names: readonly string[]): AttributeSnapshot {
   return new Map(names.map((name) => [name, element.getAttribute(name)]))

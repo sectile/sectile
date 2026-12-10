@@ -245,6 +245,36 @@ test('DOM Chart accessibility IDs preserve exact stable identity and linkage', (
   connection.disconnect()
 })
 
+test('a cursor description follows the cursor option and leaves other root descriptions intact', () => {
+  const value = fixture()
+  value.root.setAttribute('aria-describedby', 'note')
+  const connection = createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
+    cursorDescription: 'tip' })
+  const option = (id) => [...value.root.querySelectorAll('[role="option"]')].find((node) => node.getAttribute('aria-posinset') === String(id))
+  const described = () => [...value.root.querySelectorAll('[role="option"]')].filter((node) => node.getAttribute('aria-describedby')).length
+  assert.equal(value.root.getAttribute('aria-describedby'), 'note tip')
+  assert.equal(described(), 0)
+  value.controller.dispatch({ type: 'set-cursor', id: 1 })
+  assert.equal(option(1).getAttribute('aria-describedby'), 'tip')
+  value.controller.dispatch({ type: 'set-cursor', id: '1' })
+  assert.equal(option(1).getAttribute('aria-describedby'), null)
+  assert.equal(option(2).getAttribute('aria-describedby'), 'tip')
+  assert.deepEqual(connection.setCursorDescription('panel'), { ok: true, value: undefined })
+  assert.equal(option(2).getAttribute('aria-describedby'), 'panel')
+  assert.equal(value.root.getAttribute('aria-describedby'), 'note panel')
+  assert.equal(connection.setCursorDescription('two ids').ok, false)
+  assert.equal(value.root.getAttribute('aria-describedby'), 'note panel')
+  connection.setCursorDescription()
+  assert.equal(described(), 0)
+  assert.equal(value.root.getAttribute('aria-describedby'), 'note')
+  connection.setCursorDescription('tip')
+  connection.disconnect()
+  assert.equal(value.root.getAttribute('aria-describedby'), 'note')
+  assert.throws(() => createDOMChart({ root: value.root, canvas: value.canvas, controller: value.controller, renderer: value.renderer,
+    cursorDescription: '' }))
+  assert.equal(value.root.getAttribute('aria-describedby'), 'note')
+})
+
 test('fixed Chart guides keep their nodes and attributes across mark updates', () => {
   const value = fixture()
   const definition = (y, label, maximum) => ({

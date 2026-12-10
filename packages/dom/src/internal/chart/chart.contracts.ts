@@ -105,6 +105,8 @@ export interface DOMChartOptions<ID extends StableID = StableID> {
   readonly accessibilityLimit?: number
   readonly accessibilityLabel?: string
   readonly getAccessibleDatumLabel?: (id: ID, index: number) => string
+  /** Initial element ID describing the cursor datum. See `DOMChartConnection.setCursorDescription`. */
+  readonly cursorDescription?: string
   readonly onCommand?: (command: ChartCommand<ID>) => void
   readonly onProjectionChange?: (projection: ChartProjection<ID>) => void
   readonly onProjectionError?: (error: ChartError) => void
@@ -132,6 +134,11 @@ export interface DOMChartConnection<ID extends StableID = StableID> {
   /** Repaints the retained projection without querying or measuring. */
   setRenderStyle(style: ChartRenderStyle): Result<boolean>
   setNavigation(navigation?: DOMChartNavigation<ID>): Result<void>
+  /**
+   * Add an element ID, such as a tooltip showing the cursor datum, to the descriptions of the
+   * chart root and the current datum option. The description follows the cursor; omit the ID to remove it.
+   */
+  setCursorDescription(elementID?: string): Result<void>
   refresh(): void
   flush(): void
   disconnect(): void

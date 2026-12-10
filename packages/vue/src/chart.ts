@@ -653,6 +653,10 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
     watch(() => props.dom?.accessibilityLabel, (label) => {
       connection.value?.setAccessibilityLabel(label)
     }, { flush: 'post' })
+    watch(() => props.dom?.cursorDescription, (elementID) => {
+      const result = connection.value?.setCursorDescription(elementID)
+      if (result && !result.ok) report(new TypeError(`${result.error.code}: ${result.error.message}`))
+    }, { flush: 'post' })
     watch(() => props.dom?.renderStyle, (style) => {
       const result = connection.value?.setRenderStyle(style ?? {})
       if (result && !result.ok) report(new TypeError(`${result.error.code}: ${result.error.message}`))

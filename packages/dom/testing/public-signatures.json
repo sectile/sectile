@@ -363,7 +363,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "fc624e5573c44bb6de5bc63cf23c5e0b5842260ec732c8f2fbab2b76cd5372d0",
+  "fingerprint": "a338a2a189789fb200c59e3ec2d859941dcdff097fc8bb08e301906f22f3bda1",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -527,7 +527,7 @@
     },
     {
       "path": "dist/internal/chart/chart.contracts.d.ts",
-      "sha256": "1a63121dbb5c72f8e7d34c3f446595a8d38d8a3209c6de2a0ef99c480b1f5f9b"
+      "sha256": "01d0e4e2e7728f2e5794acc93eb4e1476d1c056c7a6da79e3202908ea08e6529"
     },
     {
       "path": "dist/internal/chart/create.d.ts",
