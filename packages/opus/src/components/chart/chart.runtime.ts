@@ -195,7 +195,8 @@ function themedRoot(
       })
       watch(
         [() => props.candlesticks, animateUpdates, enterDelay, animateLeave, animationThreshold,
-          () => props.grid, () => props.formatTick, () => props.tooltip, () => theme?.style.value],
+          () => props.grid, () => props.formatTick, () => props.tooltip, () => theme?.style.value,
+          () => temporal.value?.locale, () => temporal.value?.timeZone],
         () => renderer?.refreshAppearance(),
         { flush: 'post' },
       )
