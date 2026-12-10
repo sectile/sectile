@@ -52,18 +52,16 @@ const priceDomain = computed(() => ({
   maximum: Math.ceil((Math.max(...prices.value.map(candle => candle.high)) + 2) / 5) * 5,
 }))
 
-const layers = { open: 'open', high: 'high', low: 'low', close: 'close' } as const
-
 const fields = ['open', 'high', 'low', 'close'] as const
 
 const labels = { open: '시가', high: '고가', low: '저가', close: '종가' } as const
 
 const pricesByDate = computed(() => new Map(prices.value.map(price => [price.date, price])))
 
-const priceLabels = computed(() => new Map<string, string>(prices.value.flatMap(price => fields.map(field => [
-  `${field}-${price.date}`,
-  `${format.format(price.date)} ${labels[field]} ${price[field]}`,
-] as const))))
+const priceLabels = computed(() => new Map<string, string>(prices.value.map(price => [
+  String(price.date),
+  `${format.format(price.date)} ${fields.map(field => `${labels[field]} ${price[field]}`).join(', ')}`,
+] as const)))
 
 const legend = [
   { label: '상승', color: 'var(--ui-chart-rise)' },
@@ -126,7 +124,7 @@ function accessiblePriceLabel(id: string | number) {
 </script>
 
 <template>
-  <UIChart :animate="{ update: true }" tooltip="shared" :candlesticks="layers" :dom="{
+  <UIChart :animate="{ update: true }" tooltip="shared" :dom="{
     accessibilityLabel: '가상 종목 일봉',
     getAccessibleDatumLabel: accessiblePriceLabel,
   }">
@@ -137,17 +135,7 @@ function accessiblePriceLabel(id: string | number) {
           <UIChartAxisView :trailing="recentWindow" :minimum-span="4 * day" update="follow-end" />
         </UIChartXAxis>
         <UIChartYAxis id="price" scale="linear" :domain="priceDomain" :ticks="6" label="가격" />
-        <UIChartScatter
-          v-for="field in fields"
-          :id="layers[field]"
-          :key="field"
-          :label="labels[field]"
-          :data="prices"
-          :get-id="price => `${field}-${price.date}`"
-          :get-y="price => price[field]"
-          x-axis="date"
-          y-axis="price"
-        />
+        <UIChartCandlestick id="prices" label="가격" :data="prices" :get-id="price => String(price.date)" x-axis="date" y-axis="price" />
         <UIChartExternalViewControls />
       </UIChartCartesian>
       <UIChartPlot><UIChartRenderer /></UIChartPlot>

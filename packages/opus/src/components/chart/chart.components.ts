@@ -7,6 +7,7 @@ export {
   ChartScatter as UIChartScatter,
   ChartBand as UIChartBand,
   ChartBoxPlot as UIChartBoxPlot,
+  ChartCandlestick as UIChartCandlestick,
   ChartBar as UIChartBar,
   ChartInterval as UIChartInterval,
   ChartWaterfall as UIChartWaterfall,

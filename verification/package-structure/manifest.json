@@ -900,6 +900,10 @@
           "role": "projection",
           "kind": "owner"
         },
+        "src/internal/projection/candlestick-parts.ts": {
+          "role": "projection",
+          "kind": "owner"
+        },
         "src/internal/projection/filled-path.ts": {
           "role": "projection",
           "kind": "owner"
@@ -5057,10 +5061,6 @@
           "kind": "owner"
         },
         "src/components/chart/cartesian-series.ts": {
-          "role": "components",
-          "kind": "owner"
-        },
-        "src/components/chart/chart-candlesticks.ts": {
           "role": "components",
           "kind": "owner"
         },

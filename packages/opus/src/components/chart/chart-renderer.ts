@@ -29,7 +29,6 @@ import {
   type ChartStyles,
 } from './chart.style'
 import { chartTreemapMarks } from './chart-treemap'
-import { projectCandlestickMarks, type ChartCandlestickLayers } from './chart-candlesticks'
 import type { ChartID } from './chart-data'
 import { defaultTemporalFormatting } from '../temporal/temporal-display'
 import { chartFocusedLineWidth, createChartSeriesRecede, type ChartEmphasisSource } from './chart-emphasis'
@@ -936,52 +935,82 @@ function paintArcs(
   }
 }
 
+const candleDirections = new WeakMap<object, Map<ChartProjectionBatchID, boolean>>()
+
+/** Whether a candle closes at or above its open, cached per model so painting reads each candle once. */
+function candleRises(model: Parameters<typeof getChartDatumInfo>[0] | undefined, id: ChartProjectionBatchID) {
+  if (!model) return true
+  let rises = candleDirections.get(model)
+  if (!rises) candleDirections.set(model, rises = new Map())
+  let rise = rises.get(id)
+  if (rise === undefined) {
+    const prices = getChartDatumInfo(model, id)?.prices
+    rises.set(id, rise = !prices || prices[3] >= prices[0])
+  }
+  return rise
+}
+
+/** Paint the candle bodies or wicks the chart owner projected, colored by direction. */
 function paintCandles(
   context: CanvasRenderingContext2D,
-  marks: NonNullable<ReturnType<typeof projectCandlestickMarks>>['marks'],
+  batch: ChartPaintBatch,
+  identities: ChartProjection['identities'],
+  model: Parameters<typeof getChartDatumInfo>[0] | undefined,
   appearance: ChartPaintStyle,
+  opacity: number,
   plot: ChartPlotRect | undefined,
-  emphasisFor: (id: ChartProjectionBatchID | undefined) => MarkEmphasis,
+  highlight: ((index: number) => MarkEmphasis) | undefined,
 ) {
   const { rise, fall, colors, options, ink } = appearance
   const base = chartMarkStyle(options, 'candle', 'candles')
-  for (const [index, { x, open, high, low, close, ids, opacity }] of marks.entries()) {
-    if (opacity <= 0) continue
-    const previous = marks[index - 1]
-    const next = marks[index + 1]
-    const spacing = Math.min(previous ? x - previous.x : Infinity, next ? next.x - x : Infinity)
-    const datum = ids.map(id => options?.byId?.get(id)?.candle).find(Boolean)
-    const candle = mergeChartMarkStyle(base, datum)
-    const ratio = chartStyleNumber(candle?.widthRatio, 0.64, 1)
-    const width = ratio ? Math.min(chartStyleNumber(candle?.maxWidth, 14), spacing * ratio) : 0
-    const top = Math.min(open, high, close, low)
-    const bottom = Math.max(open, high, close, low)
-    if (!intersectsChartPlot(plot, x - width / 2, top, width, Math.max(1.25, bottom - top))) continue
-    const color = ink(candle?.fill, close <= open ? rise : fall)
-    context.globalAlpha = opacity * chartStyleNumber(candle?.opacity, 1, 1)
-    const wick = chartStyleNumber(candle?.wickWidth, 1)
-    if (wick) {
+  const candleAt = (mark: number) => {
+    const id = identities[batch.identityIndices[mark]!]!
+    const candle = mergeChartMarkStyle(base, options?.byId?.get(id)?.candle)
+    const strength = opacity * (batch.markOpacity?.[mark] ?? 1) * chartStyleNumber(candle?.opacity, 1, 1)
+    return { candle, strength, color: ink(candle?.fill, candleRises(model, id) ? rise : fall) }
+  }
+  if (batch.type === 'polyline') {
+    const segments = batch.draw?.segments
+    const endpoints = batch.draw?.endpoints
+    if (!segments || !endpoints) return
+    for (let segment = 0; segment * 4 < segments.length; segment++) {
+      const { candle, strength, color } = candleAt(endpoints[segment * 2]!)
+      const wick = chartStyleNumber(candle?.wickWidth, 1)
+      if (strength <= 0 || !wick) continue
+      context.globalAlpha = strength
       context.beginPath()
-      context.moveTo(x, high)
-      context.lineTo(x, low)
+      context.moveTo(segments[segment * 4]!, segments[segment * 4 + 1]!)
+      context.lineTo(segments[segment * 4 + 2]!, segments[segment * 4 + 3]!)
       outlineMark(context, appearance, candle?.wickStroke, wick, 1, color)
     }
-    if (!width) continue
+    return
+  }
+  if (batch.type !== 'rectangle') return
+  const { rectangles } = batch
+  for (let mark = 0; mark * CHART_RECTANGLE_STRIDE < rectangles.length; mark++) {
+    const offset = mark * CHART_RECTANGLE_STRIDE
+    const width = rectangles[offset + 2]!
+    const body = rectangles[offset + 3]!
+    const { candle, strength, color } = candleAt(mark)
+    if (strength <= 0 || width <= 0) continue
+    // A candle that opens at its close still shows a thin body.
+    const height = Math.max(1.25, body)
+    const x = rectangles[offset]!
+    const y = rectangles[offset + 1]! - (height - body) / 2
+    if (!intersectsChartPlot(plot, x, y, width, height)) continue
+    context.globalAlpha = strength
     context.fillStyle = color
     context.beginPath()
-    const y = Math.min(open, close)
-    const height = Math.max(1.25, Math.abs(close - open))
     const radius = chartStyleNumber(candle?.cornerRadius, 0)
-    if (radius) context.roundRect(x - width / 2, y, width, height, radius)
-    else context.rect(x - width / 2, y, width, height)
+    if (radius) context.roundRect(x, y, width, height, radius)
+    else context.rect(x, y, width, height)
     context.fill()
     outlineMark(context, appearance, candle?.stroke, candle?.strokeWidth, candle?.stroke ? 1 : 0)
-    const emphasis = ids.map(emphasisFor)
-    emphasizeMark(context, emphasis.find(value => value === 'selected') ?? emphasis.find(Boolean), colors)
+    emphasizeMark(context, highlight?.(mark), colors)
   }
 }
 
-type ChartProjectionBatchID = ChartCandlestickLayers['open']
+type ChartProjectionBatchID = ChartProjection['identities'][number]
 
 interface ChartUpdateAnimation {
   kind: 'update'
@@ -1034,7 +1063,6 @@ function chartDatumSeries(frame: ChartPaintFrame, id: ChartID | undefined) {
 export function createUIChartRenderer(
   getCanvas: () => HTMLCanvasElement | null,
   getController: () => ChartRootSlotProps['controller'] | undefined,
-  getCandlesticks: () => ChartCandlestickLayers | undefined,
   shouldAnimate: () => boolean,
   getGrid: () => ChartGrid,
   getTickFormatter: () => ChartTickFormatter | undefined,
@@ -1233,8 +1261,6 @@ export function createUIChartRenderer(
       return undefined
     }
     root?.toggleAttribute('data-ui-chart-region', progress > 0 && !!selection && selection.type !== 'points')
-    const candleLayers = getCandlesticks()
-    const candles = progress > 0 && candleLayers ? projectCandlestickMarks(projection, candleLayers) : undefined
     const appearance = style ??= readChartPaintStyle(canvas, projection, getStyles?.())
     const { palette, colors, histogram, kind, customPalette, options, ink } = appearance
     const treemap = chartTreemapMarks(projection)
@@ -1256,7 +1282,6 @@ export function createUIChartRenderer(
     const bottom = layout ? layout.plot.y + layout.plot.height : height
     drawCalls = 0
     for (const batch of progress > 0 ? batches : []) {
-      if (candles?.layerIndices.has(batch.layerIndex)) continue
       const series = paintSeriesID(projection, batch)
       const batchOpacity = (batch.transitionOpacity ?? 1) * (focusSeries === undefined ? 1 : recede.opacity(series, now))
       if (batchOpacity <= 0) continue
@@ -1280,6 +1305,12 @@ export function createUIChartRenderer(
       if (plotClip && batch.type !== 'polyline') context.clip(plotClip)
       context.strokeStyle = color
       context.globalAlpha = batchOpacity
+      if (layer?.kind === 'candlestick') {
+        if (lineReveal) context.clip(lineReveal)
+        paintCandles(context, batch, identities, definition?.model, appearance, batchOpacity, plot, highlight)
+        context.restore()
+        continue
+      }
       const line = batch.type === 'polyline' || layer?.kind === 'waterfall' ? chartMarkStyle(options, 'line', series) : undefined
       if (batch.type === 'polyline') {
         if (lineReveal) context.clip(lineReveal)
@@ -1431,14 +1462,6 @@ export function createUIChartRenderer(
           ink(line?.stroke, color), highlight, layout?.plot, pointDatumStyle)
         context.restore()
       }
-    }
-    if (candles) {
-      context.save()
-      if (plotClip) context.clip(plotClip)
-      if (lineReveal) context.clip(lineReveal)
-      paintCandles(context, candles.departingMarks, appearance, plot, () => undefined)
-      paintCandles(context, candles.marks, appearance, plot, emphasisFor)
-      context.restore()
     }
     if ((layout || radialGuides) && overlay.axes === 'renderer') {
       // Measuring text on the display canvas can force document layout whenever

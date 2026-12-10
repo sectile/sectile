@@ -42,6 +42,7 @@ export const publicComponents = {
   ChartBand: { kind: 'part', owner: 'Chart', style: 'local', features: ['overlay'] },
   ChartBar: { kind: 'part', owner: 'Chart', style: 'local', features: ['overlay'] },
   ChartBoxPlot: { kind: 'part', owner: 'Chart', style: 'local', features: ['overlay'] },
+  ChartCandlestick: { kind: 'part', owner: 'Chart', style: 'local', features: ['overlay'] },
   ChartCartesian: { kind: 'part', owner: 'Chart', style: 'local', features: ['overlay'] },
   ChartCenter: { kind: 'part', owner: 'Chart', style: 'local', features: ['overlay'] },
   ChartExternalViewControls: { kind: 'part', owner: 'Chart', style: 'local', features: ['overlay'] },

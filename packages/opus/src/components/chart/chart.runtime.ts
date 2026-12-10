@@ -5,7 +5,6 @@ import { useTemporalFormatter } from '@sectile/vue/temporal/temporal-provider'
 import { chartOverlayDefaults, createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from './chart-renderer'
 import { defaultTemporalFormatting } from '../temporal/temporal-display'
 import { chartHoverSuspendedKey, chartPointerNavigationKey } from './chart.navigation'
-import type { ChartCandlestickLayers } from './chart-candlesticks'
 import UIChartLegend from './UIChartLegend.vue'
 import UIChartPlot from './UIChartPlot.vue'
 import UIChartSelectionPreview from './UIChartSelectionPreview.vue'
@@ -39,7 +38,6 @@ type ChartSeries = {
 export interface ChartAppearanceProps {
   readonly styles?: ChartStyles | undefined
   readonly series?: ChartSeries | undefined
-  readonly candlesticks?: ChartCandlestickLayers | undefined
   readonly animate?: {
     readonly enter?: boolean | { readonly delay?: number }
     readonly update?: boolean
@@ -93,7 +91,6 @@ function themedRoot(
       dom: Object as PropType<ChartDOM>,
       styles: Object as PropType<ChartStyles>,
       series: Object as PropType<ChartSeries>,
-      candlesticks: Object as PropType<ChartCandlestickLayers>,
       animate: Object as PropType<ChartAppearanceProps['animate']>,
       grid: { type: String as PropType<ChartGrid>, default: 'auto' },
       formatTick: Function as PropType<ChartTickFormatter>,
@@ -146,7 +143,6 @@ function themedRoot(
         ? createUIChartRenderer(
           getCanvas,
           () => boundController ?? unref(root.value?.controller),
-          () => props.candlesticks,
           animateUpdates,
           () => props.grid,
           () => props.formatTick,
@@ -194,7 +190,7 @@ function themedRoot(
         if (renderer?.getDiagnostics().liveResources === 0) root.value?.refresh?.()
       })
       watch(
-        [() => props.candlesticks, animateUpdates, enterDelay, animateLeave, animationThreshold,
+        [animateUpdates, enterDelay, animateLeave, animationThreshold,
           () => props.grid, () => props.formatTick, () => props.tooltip, () => theme?.style.value,
           () => temporal.value?.locale, () => temporal.value?.timeZone],
         () => renderer?.refreshAppearance(),

@@ -3,7 +3,6 @@ import test from 'node:test'
 import { createChartController } from '@sectile/chart/controller'
 import { createChartFlowController } from '@sectile/chart/flow'
 import { createChartRadarController } from '@sectile/chart/radar'
-import { projectCandlestickMarks } from '../dist/components/chart/chart-candlesticks.js'
 import { createChartFrameTween, easeChartProgress, paintDatumID } from '../dist/components/chart/chart.motion.js'
 import { createUIChartRenderer } from '../dist/components/chart/chart-renderer.js'
 import { chartStylePresentation } from '../dist/components/chart/chart.style.js'
@@ -140,44 +139,24 @@ test('repacking a flow moves retained ribbons and nodes while links enter and le
   assertAligned(ribbon(reverse(1), 'east-parcel').y, oldY)
 })
 
-const candleLayers = { open: 'open', high: 'high', low: 'low', close: 'close' }
-
-function candleChart(price) {
+function candleChart(close) {
   const { coordinate } = definition('scatter', { scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 4 } }, [])
-  return { coordinate, layers: Object.entries(price).map(([field, y]) => ({
-    kind: 'scatter', id: field, xAxis: 'x', yAxis: 'y',
-    data: [{ id: `${field}-2`, x: 2, y }, ...(field === 'close' ? [] : [{ id: `${field}-1`, x: 1, y }])],
-  })) }
+  return { coordinate, layers: [{ kind: 'candlestick', id: 'candles', xAxis: 'x', yAxis: 'y', data: [
+    { id: 'first', x: 1, open: 40, high: 85, low: 15, close: 50 },
+    { id: 'second', x: 2, open: 40, high: 85, low: 15, close },
+  ] }] }
 }
 
-test('candles keep their four source identities and follow the animated frame', t => {
-  const price = { open: 40, high: 85, low: 15, close: 70 }
-  const [before, after] = projections(t, candleChart({ ...price, close: 55 }), candleChart(price))
-  const { marks } = projectCandlestickMarks(after, candleLayers)
-  assert.equal(marks.length, 1)
-  const [candle] = marks
-  const [x, y] = after.layout.axes.map(axis => axis.scale)
-  assertAligned(candle.x, x.normalize(2))
-  for (const [field, value] of Object.entries(price)) {
-    assertAligned(candle[field], y.normalize(value))
-  }
-  assert.deepEqual(new Set(candle.ids), new Set(['open-2', 'high-2', 'low-2', 'close-2']))
-
+test('a candle is one owner datum whose body follows the animated frame', t => {
+  const [before, after] = projections(t, candleChart(55), candleChart(70))
+  const body = frame => frame.batches.find(batch => batch.type === 'rectangle')
+  assert.deepEqual(Array.from(body(after).identityIndices, index => after.identities[index]), ['first', 'second'])
+  const y = after.layout.axes[1].scale
+  const top = frame => body(frame).rectangles[5]
+  assertAligned(top(after), y.normalize(70))
   const middle = createChartFrameTween(before, after)(0.5)
-  const [moving] = projectCandlestickMarks(middle, candleLayers).marks
-  assert.ok(moving.close > candle.close && moving.close < y.normalize(55))
-  assertAligned(moving.high, candle.high)
-})
-
-test('candlestick wicks follow the authored layers when their values do not enclose the body', t => {
-  const price = { open: 40, high: 85, low: 65, close: 55 }
-  const [frame] = projections(t, candleChart(price))
-  const [candle] = projectCandlestickMarks(frame, candleLayers).marks
-  const y = frame.layout.axes[1].scale
-  assertAligned(candle.high, y.normalize(price.high))
-  assertAligned(candle.low, y.normalize(price.low))
-  assertAligned(candle.open, y.normalize(price.open))
-  assertAligned(candle.close, y.normalize(price.close))
+  assertAligned(top(middle), (y.normalize(55) + y.normalize(70)) / 2)
+  assert.equal(middle.batches.find(batch => batch.type === 'polyline').draw.segments.length, 16)
 })
 
 test('a rolling time window carries readable clock ticks and line points through the same edges', t => {
@@ -349,7 +328,7 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
       else delete globalThis[name]
     })
   }
-  const renderer = createUIChartRenderer(() => canvas, () => controller, () => undefined,
+  const renderer = createUIChartRenderer(() => canvas, () => controller,
     () => animateUpdates, () => 'auto', () => undefined,
     { enterDelay: () => enterDelay, threshold: () => threshold ?? 0, leave: () => leave },
     undefined, chartStyles, undefined, isPointerNavigating, isHoverSuspended, undefined, formatting && (() => formatting))

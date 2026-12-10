@@ -377,6 +377,7 @@
         "ChartBar",
         "ChartBars",
         "ChartBoxPlot",
+        "ChartCandlestick",
         "ChartCanvas",
         "ChartCartesian",
         "ChartDonut",

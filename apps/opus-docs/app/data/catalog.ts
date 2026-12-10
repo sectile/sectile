@@ -582,6 +582,7 @@ export const catalog: readonly CatalogEntry[] = [
       'ChartBand',
       'ChartBar',
       'ChartBoxPlot',
+      'ChartCandlestick',
       'ChartInterval',
       'ChartWaterfall',
       'ChartHeatmap',

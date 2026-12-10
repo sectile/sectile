@@ -189,6 +189,7 @@ const partRoles: Readonly<Record<string, string>> = {
   createChartData: '차트 종류를 선택하고 데이터와 필드 연결의 타입을 검사합니다.',
   ChartBand: '연속 축에서 관측값의 상한과 하한 사이를 채웁니다.',
   ChartBoxPlot: '다섯 수치로 상자, 중앙값과 수염을 표시합니다.',
+  ChartCandlestick: '시가와 종가 사이를 몸통으로, 고가와 저가까지를 꼬리로 표시합니다. 캔들 하나가 데이터 하나이며 X값은 증가해야 합니다.',
   ChartInterval: '시간축에서 시작과 끝이 있는 항목을 범주별로 표시합니다.',
   ChartWaterfall: '기초 잔액에 증감을 차례로 반영하고 소계와 합계를 표시합니다.',
   createChartHierarchyController: '가중치가 있는 계층을 트리맵이나 선버스트로 구성합니다. setRoot로 하위 트리를 열고 getPath로 경로를 읽습니다.',

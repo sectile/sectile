@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "d6a284289629c5cd30a315ec73250d51634ead84984b0502d56c58036ccca324",
+  "fingerprint": "1a6cd9938a9237d35fbff8b44dafa48f0d532a18b726122bb06fa14c32263ea3",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -330,10 +330,6 @@
       "sha256": "5b2cecb8c370d581ab195d47b061794ab28c97739dedf10e8a99a6da69d91492"
     },
     {
-      "path": "dist/components/chart/chart-candlesticks.d.ts",
-      "sha256": "0c7d99d91ef10e9a3351839f7f9c5230ed5117c54048d333804ea10a5ce1589d"
-    },
-    {
       "path": "dist/components/chart/chart-data-builder.d.ts",
       "sha256": "24323c1ab4c5ed78cef2740b41baf8ec884137d54290f8b3daae8c80be9f1806"
     },
@@ -351,7 +347,7 @@
     },
     {
       "path": "dist/components/chart/chart-renderer.d.ts",
-      "sha256": "6bafababd936ca398b580549416990d499b3b48a10be17d946b0da06d64bb3a4"
+      "sha256": "20a3afe6c153089311ae3ab343d575e8d6fa3d277ae502e6e675213b8cc2aef8"
     },
     {
       "path": "dist/components/chart/chart-tooltip.d.ts",
@@ -359,7 +355,7 @@
     },
     {
       "path": "dist/components/chart/chart.components.d.ts",
-      "sha256": "a331db5e3108757362087506042e2519e796ab884a9a0c1e9fb98936e7a7f509"
+      "sha256": "1f320e9d0ce76d12e186b0c40ff6db9389bad5d7548beaf828955ae8cbe2a144"
     },
     {
       "path": "dist/components/chart/chart.motion.d.ts",
@@ -367,7 +363,7 @@
     },
     {
       "path": "dist/components/chart/chart.runtime.d.ts",
-      "sha256": "c2ef0c1552157dd1f29e5ab63eb1048c869d5100266dd443e3e598bfd11b787a"
+      "sha256": "81605967914b2cb7d2138760782a842837d09a5c2b3783ef849b01fb9ed8d60e"
     },
     {
       "path": "dist/components/chart/chart.style.d.ts",
@@ -1095,7 +1091,7 @@
     },
     {
       "path": "dist/exports/chart.d.ts",
-      "sha256": "42d4e6743172260a2fd984d792e94bcda2c0a6644e7b19c92608fdeb456f6596"
+      "sha256": "9f4fdb10c553d1345b6c138e59553b1a352207690070a24601c6171bf2d34674"
     },
     {
       "path": "dist/exports/clear.d.ts",
@@ -1251,7 +1247,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "a8410ea33902e743b9dd3274950c1dcb113cf5114687145b14d08772d777c5ba"
+      "sha256": "164cf5e49049bbb96e1e552a25cd39d0f3baa0a318f47b96b7fa1eafdfe0a8ef"
     },
     {
       "path": "dist/styles/style-check.d.ts",

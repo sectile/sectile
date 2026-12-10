@@ -2222,7 +2222,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'series': 'basic-example', 'dom': 'chart-tooltip', 'styles': 'chart-mark-styles',
       'animate': 'chart-entrance', 'grid': 'chart-grid-lines',
       'tooltip': 'chart-tooltip', '#tooltip': 'chart-tooltip',
-      'candlesticks': 'chart-candlestick',
+      'ChartCandlestick': 'chart-candlestick',
     },
     description: 'series에 계열 데이터를 전달합니다. x와 y로 축에 대응할 필드를 지정하면 각 좌표를 선으로 연결합니다.',
     api: {
@@ -2237,7 +2237,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       tooltip: '`shared`는 첫 번째 계열의 X축을 기준으로 같은 축 값을 가진 계열을 한 툴팁에 표시합니다. 가로 막대는 Y 범주를 기준으로 묶습니다. 기본값 `true`는 가리키거나 포커스한 개별 항목을 표시하고, `false`는 툴팁을 숨깁니다. `true`에서 계열이 여럿이면 그 항목의 계열을 강조하고 나머지 계열을 흐리게 표시합니다. 선은 가리킨 X값에서 가장 가까운 점을 고릅니다.',
       'tooltip-group': '공유 툴팁에서 여러 축 값을 하나의 그룹 이름으로 묶습니다.',
       '#tooltip': '마크나 계열의 값으로 내용을 구성합니다. 공유 툴팁은 items, 집계 마크는 aggregate, 정의로 만든 차트의 관측값은 info로 전달합니다.',
-      candlesticks: '시가, 고가, 저가, 종가를 담은 네 점 계열의 ID를 연결합니다. 각 계열은 같은 X축과 캔들당 하나의 고유한 시점을 사용합니다.',
+      'Candlestick body': partApiNote('ChartCandlestick', 'body', '몸통 너비를 이웃 캔들과의 간격에 대한 비율(ratio, 기본 0.64)과 최대 픽셀(maximum, 기본 14)로 정합니다.'),
       'XAxis field': partApiNote('ChartXAxis', 'field', '가로축의 값을 읽을 데이터 키입니다. domain과 ticks로 표시 범위와 눈금 밀도를 조절합니다.'),
       'YAxis field': partApiNote('ChartYAxis', 'field', '세로축의 값을 읽을 데이터 키입니다. domain과 ticks로 표시 범위와 눈금 밀도를 조절합니다.'),
       'YAxis side': partApiNote('ChartYAxis', 'side', { description: 'right를 지정하면 보조 Y축을 오른쪽에 표시합니다.', example: 'chart-pareto' }),
