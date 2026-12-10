@@ -2,7 +2,7 @@
 import {
   DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle,
 } from '@sectile/vue/dialog'
-import { applyCarouselEvent, createCarouselState } from '@sectile/core/carousel'
+import { applyCarouselEvent, createCarouselState, resolveCarouselSwipe, resolveCarouselSwipeEnd } from '@sectile/core/carousel'
 import { tryCreateSequence } from '@sectile/core/sequence'
 import { useMediaGesture } from '@sectile/vue/media-gesture'
 import { ChevronLeft, ChevronRight, Download, X } from '@lucide/vue'
@@ -322,6 +322,13 @@ let swipe: { x: number; y: number; dx: number; dy: number; width: number; rtl: b
 let admitsTouch = false
 const swipeActive = computed(() => displayedOpen.value && current.value?.kind === 'image' && items.length > 1)
 
+function swipeInput(start: NonNullable<typeof swipe>) {
+  return {
+    dx: start.dx, dy: start.dy, extent: start.width, direction: start.rtl ? 'rtl' as const : 'ltr' as const,
+    locked: start.horizontal, canPrevious: canMove(-1), canNext: canMove(1),
+  }
+}
+
 function resetSwipe() {
   swipe = undefined
   visual.value?.removeAttribute('data-dragging')
@@ -345,33 +352,32 @@ const gesture = useMediaGesture({
     const start = swipe
     const surface = visual.value
     if (!start || !surface || input.kind !== 'drag') return
-    const dx = start.dx = input.after.x - start.x
-    const dy = start.dy = input.after.y - start.y
+    start.dx = input.after.x - start.x
+    start.dy = input.after.y - start.y
+    const next = resolveCarouselSwipe(swipeInput(start))
+    if (next.phase === 'rejected') {
+      clearSwipe()
+      return
+    }
+    if (next.phase === 'pending') return
     if (!start.horizontal) {
-      if (Math.abs(dy) >= 10 && Math.abs(dy) >= Math.abs(dx)) {
-        clearSwipe()
-        return
-      }
-      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return
       start.horizontal = true
       surface.setAttribute('data-dragging', '')
       layoutMotion.snap()
     }
-    const offset = (dx < 0) !== start.rtl ? 1 : -1
-    const distance = Math.min(Math.abs(dx), start.width * 0.45) * (canMove(offset) ? 1 : 0.2)
-    surface.style.setProperty('--ui-lightbox-swipe-x', `${Math.sign(dx) * distance}px`)
+    surface.style.setProperty('--ui-lightbox-swipe-x', `${next.offset}px`)
   },
   onEnd: reason => {
     const start = swipe
     if (!start) return
     swipe = undefined
-    const threshold = Math.max(36, Math.min(72, start.width * 0.16))
-    if (reason !== 'complete' || !start.horizontal || Math.abs(start.dx) < threshold || Math.abs(start.dx) < Math.abs(start.dy) * 1.2) {
+    const event = reason === 'complete' ? resolveCarouselSwipeEnd(swipeInput(start)) : null
+    if (!event) {
       resetSwipe()
       return
     }
     // Preserve the dragged position until the outgoing View Transition snapshot.
-    move((start.dx < 0) !== start.rtl ? 1 : -1)
+    move(event === 'next' ? 1 : -1)
   },
 })
 

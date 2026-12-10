@@ -94,6 +94,8 @@
         "createCarouselState",
         "getCarouselPosition",
         "isCarouselRotationPaused",
+        "resolveCarouselSwipe",
+        "resolveCarouselSwipeEnd",
         "tryCreateCarouselState"
       ],
       "typeBearing": true,

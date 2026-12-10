@@ -8722,7 +8722,7 @@
       "platform": "browser",
       "raw": 532713,
       "gzip": 139047,
-      "brotli": 111407,
+      "brotli": 111610,
       "modules": [
         "@sectile/core/dist/accordion.js",
         "@sectile/core/dist/adapter-runtime.js",
@@ -14745,9 +14745,9 @@
       "source": "@sectile/opus",
       "exportName": null,
       "platform": "browser",
-      "raw": 2473883,
-      "gzip": 718234,
-      "brotli": 556734,
+      "raw": 2474390,
+      "gzip": 718400,
+      "brotli": 556797,
       "modules": [
         "@sectile/chart/dist/contract.js",
         "@sectile/chart/dist/flow.js",
@@ -15713,9 +15713,9 @@
       "source": "@sectile/opus",
       "exportName": null,
       "platform": "browser",
-      "raw": 2415938,
-      "gzip": 691442,
-      "brotli": 533190,
+      "raw": 2416453,
+      "gzip": 691647,
+      "brotli": 533608,
       "modules": [
         "\u0000rolldown/runtime.js",
         "@sectile/chart/dist/contract.js",
@@ -19362,8 +19362,8 @@
       "exportName": null,
       "platform": "browser",
       "raw": 402579,
-      "gzip": 51164,
-      "brotli": 39688,
+      "gzip": 51166,
+      "brotli": 39692,
       "modules": [
         "@sectile/opus/dist/styles.css"
       ],
@@ -19377,8 +19377,8 @@
       "exportName": null,
       "platform": "browser",
       "raw": 403115,
-      "gzip": 51223,
-      "brotli": 39686,
+      "gzip": 51225,
+      "brotli": 39684,
       "modules": [
         "@sectile/opus/dist/styles.css"
       ],
@@ -21081,9 +21081,9 @@
       "source": "@sectile/opus/vue",
       "exportName": "default",
       "platform": "browser",
-      "raw": 2501181,
-      "gzip": 721099,
-      "brotli": 558914,
+      "raw": 2501688,
+      "gzip": 721304,
+      "brotli": 559113,
       "modules": [
         "@sectile/chart/dist/contract.js",
         "@sectile/chart/dist/flow.js",
@@ -22053,9 +22053,9 @@
       "source": "@sectile/opus/vue",
       "exportName": "default",
       "platform": "browser",
-      "raw": 2443110,
-      "gzip": 694280,
-      "brotli": 535884,
+      "raw": 2443625,
+      "gzip": 694496,
+      "brotli": 536029,
       "modules": [
         "@sectile/chart/dist/contract.js",
         "@sectile/chart/dist/flow.js",
@@ -23946,8 +23946,8 @@
       "exportName": null,
       "platform": "browser",
       "raw": 357215,
-      "gzip": 84095,
-      "brotli": 67859,
+      "gzip": 84102,
+      "brotli": 67837,
       "modules": [
         "@sectile/core/dist/accordion.js",
         "@sectile/core/dist/adapter-runtime.js",
