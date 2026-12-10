@@ -63,6 +63,7 @@ interface Context {
   readonly snapshot: ComputedRef<TreeSelectState<string>>
   readonly inputID: string; readonly popupID: string; readonly position: ComputedRef<boolean>
   readonly label: ComputedRef<string | undefined>; readonly controlProps: ComputedRef<Readonly<Record<string, unknown>>>
+  readonly required: ComputedRef<boolean>
   readonly selectedLabel: ComputedRef<string | null>
   readonly display: ComputedRef<'selection' | 'query' | undefined>
   readonly connection: ShallowRef<TreeSelectConnection<string> | undefined>
@@ -208,7 +209,7 @@ const RootImplementation = /* @__PURE__ */ defineComponent({
       reset: resetTask.schedule,
     })
     provideFormControlOwner()
-    provide<Context>(key, { state, slot: readSlot, snapshot, inputID, popupID, elementID, position: computed(() => props.position), label: computed(() => props.label), controlProps: participation.controlProps,
+    provide<Context>(key, { state, slot: readSlot, snapshot, inputID, popupID, elementID, position: computed(() => props.position), label: computed(() => props.label), controlProps: participation.controlProps, required,
       selectedLabel, display,
       connection, active: lifecycle.active, presentation: lifecycle.presentation, registerPresence: lifecycle.registerPresence,
       setInputComposing: composing => {
@@ -278,7 +279,9 @@ export const TreeSelectInput = /* @__PURE__ */ defineComponent({
     as: 'input', asChild: props.asChild, elementRef: (node: unknown) => { element.value = typeof HTMLInputElement !== 'undefined' && node instanceof HTMLInputElement ? node : undefined; root.registerInput(node) },
     id: attrs['id'] ?? root.controlProps.value['id'] ?? root.inputID, name: undefined, required: false, type: 'text', ...(server ? { value: root.state.value.query } : {}),
     onCompositionstart: () => root.setInputComposing(true), onCompositionend: () => root.setInputComposing(false),
+    // The text input never carries native `required`: the hidden select owns submission validity.
     role: 'combobox', 'aria-haspopup': 'tree', 'aria-autocomplete': 'list', 'aria-controls': root.popupID, 'aria-expanded': root.active.value && root.state.value.open,
+    'aria-required': root.required.value ? 'true' : undefined,
     'aria-activedescendant': element.value ? element.value.getAttribute('aria-activedescendant') ?? undefined
       : root.active.value && root.state.value.open && !root.state.value.pending && root.state.value.highlightedValue !== null ? root.elementID(root.state.value.highlightedValue) : undefined,
     ...(root.label.value === undefined ? {} : { 'aria-label': root.label.value }), disabled: root.state.value.disabled, readonly: root.state.value.readonly, 'data-scope': 'tree-select', 'data-part': 'input',

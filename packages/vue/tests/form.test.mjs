@@ -218,6 +218,18 @@ test('TreeSelect and Transfer project field submission identity into initial nat
   } finally { await browser.happyDOM.close() }
 })
 
+test('a required TreeSelect announces it on its combobox input without native input validation', async () => {
+  const { TreeSelectRoot, TreeSelectInput } = await import('../.verification-dist/tree-select.js')
+  const tree = [{ id: 'a', parentID: null }]
+  const render = async field => renderToString(createSSRApp({ render: () => h(FormRoot, {}, () =>
+    h(FormField, { name: 'tree', ...field }, () => [h(FormLabel, {}, () => 'Tree'), h(TreeSelectRoot, { nodes: tree, position: false }, () => h(TreeSelectInput))])) }))
+  const input = html => html.match(/<input[^>]*role="combobox"[^>]*>/)?.[0] ?? ''
+  const required = input(await render({ required: true }))
+  assert.match(required, /aria-required="true"/)
+  assert.doesNotMatch(required, /\srequired(?:=""|\s|>)/)
+  assert.doesNotMatch(input(await render({})), /aria-required/)
+})
+
 test('field-default readers expose initial SSR flags without waiting for mounted metadata', async () => {
   const { defineComponent } = await import('vue')
   const { useFormFieldDefaults } = await import('../.verification-dist/form-boundary.js')
