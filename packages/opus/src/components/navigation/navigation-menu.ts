@@ -9,7 +9,7 @@ import {
 import { computed, defineComponent, h, provide, type PropType, type VNode } from 'vue'
 import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from '../../component.events'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
-import { UIMenuSubContent } from '../menu/menu'
+import { UIMenuSubContent } from '../menu/menu.composition'
 import { menuUnmountOnExit } from '../menu/menu.composition'
 import { MenuItemLink } from '../menu/menu-item-link'
 import type { NavigationMenuEntry } from './navigation-menu.contracts'

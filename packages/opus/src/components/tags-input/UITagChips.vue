@@ -2,13 +2,11 @@
 import { GripVertical, X } from '@lucide/vue'
 import { computed, nextTick } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
-import {
-  UIReorderFeedback,
-  UIReorderGroup,
-  UISequenceReorder,
-  UISequenceReorderHandle,
-  UISequenceReorderItem,
-} from '../reorder/reorder'
+import { SequenceReorderHandle as UISequenceReorderHandle } from '@sectile/vue/reorder'
+import UIReorderFeedback from '../reorder/UIReorderFeedback.vue'
+import UIReorderGroup from '../reorder/UIReorderGroup.vue'
+import UISequenceReorder from '../reorder/UISequenceReorder.vue'
+import { UISequenceReorderItem } from '../reorder/reorder-item'
 import UITagChip from './UITagChip.vue'
 
 const props = defineProps<{

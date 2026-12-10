@@ -61,6 +61,6 @@ export {
   UITooltipPortal as TooltipPortal,
   UITooltipContent as TooltipContent,
   UITooltipArrow as TooltipArrow,
-} from '../components/overlay/overlay'
+} from '../components/overlay/overlay.runtime'
 export { default as SharedPopover } from '../components/overlay/UISharedPopover.vue'
 export { default as SharedTooltip } from '../components/overlay/UISharedTooltip.vue'

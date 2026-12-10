@@ -24,7 +24,7 @@ export {
   useChartLayerSelector,
   useChartAxisSelector,
 } from '@sectile/vue/chart'
-export { UIChart, UIChartNavigation, createUIChartComponents } from './chart'
+export { UIChart, UIChartNavigation, createUIChartComponents } from './chart.runtime'
 export { createChartData, type ChartData, type ChartDataKind } from './chart-data-builder'
 export type { ChartStyles } from './chart.style'
 export { UIChartPie } from './chart-pie'

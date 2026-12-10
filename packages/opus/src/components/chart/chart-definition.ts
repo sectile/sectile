@@ -1,7 +1,7 @@
 import type { ChartResult } from '@sectile/chart/result'
 import type { ChartRootSlotProps } from '@sectile/vue/chart'
 import { computed, onScopeDispose, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from 'vue'
-import { createUIChartComponents } from './chart'
+import { createUIChartComponents } from './chart.runtime'
 
 export function useChartDefinition<Definition, Controller extends { controller: NonNullable<ChartRootSlotProps['controller']> }>(
   definition: () => Definition,

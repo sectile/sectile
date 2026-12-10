@@ -2,7 +2,7 @@
 import { computed, useTemplateRef } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { actionElement } from '../headless/action-source'
-import { UITooltip, UITooltipArrow, UITooltipContent, UITooltipPortal } from './overlay'
+import { UITooltip, UITooltipArrow, UITooltipContent, UITooltipPortal } from './overlay.runtime'
 import { useSharedOverlayTriggers, type SharedOverlayPosition, type SharedOverlaySlots } from './shared-overlay-triggers'
 
 const props = withDefaults(defineProps<SharedOverlayPosition & {

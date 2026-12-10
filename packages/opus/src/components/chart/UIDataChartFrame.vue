@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, provide, type Component } from 'vue'
 import { ChartRenderer, type ChartRootSlotProps } from '@sectile/vue/chart'
-import { UIChart, type ChartAppearanceProps } from './chart'
+import { UIChart, type ChartAppearanceProps } from './chart.runtime'
 import type { ChartID, ChartTooltipSlots } from './chart-data'
 import { chartTooltipDetailsKey, type ChartTooltipDetailsGetter } from './chart-tooltip'
 import UIChartPlot from './UIChartPlot.vue'

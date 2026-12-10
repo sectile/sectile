@@ -2,7 +2,7 @@
 import { useTemplateRef } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { actionElement } from '../headless/action-source'
-import { UIPopover, UIPopoverContent, UIPopoverPortal } from './overlay'
+import { UIPopover, UIPopoverContent, UIPopoverPortal } from './overlay.runtime'
 import { useSharedOverlayTriggers, type SharedOverlayPosition, type SharedOverlaySlots } from './shared-overlay-triggers'
 
 withDefaults(defineProps<SharedOverlayPosition & { label: string; unmountOnExit?: boolean }>(), { side: 'bottom', sideOffset: 8 })

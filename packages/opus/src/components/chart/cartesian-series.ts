@@ -3,7 +3,7 @@ import type { ChartAxisProps, ChartRootProps } from '@sectile/vue/chart'
 import { computed } from 'vue'
 import type { ChartGrid, ChartTickFormatter } from './chart-renderer'
 import type { ChartTooltipGroup } from './chart-tooltip'
-import type { ChartAppearanceProps } from './chart'
+import type { ChartAppearanceProps } from './chart.runtime'
 import type { ChartMarkStyles, ChartStyles } from './chart.style'
 
 export type FieldOf<Datum, Value> = {

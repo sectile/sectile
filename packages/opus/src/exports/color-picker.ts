@@ -1,4 +1,4 @@
-export { UIColorPicker as ColorPicker } from '../components/color-picker/color-picker'
+export { UIColorPicker as ColorPicker } from '../components/color-picker/color-picker.runtime'
 export {
   ColorPickerNativeInput,
   ColorPickerTextInput,

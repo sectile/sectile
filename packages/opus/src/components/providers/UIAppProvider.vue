@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { HostProviderProps } from '@sectile/vue/host-provider'
 import type { ToastProviderProps } from '@sectile/vue/toast'
-import type { ThemeDefinition } from '../../styles/theme'
+import type { ThemeDefinition } from '../../styles/theme.runtime'
 import type { ToastPosition } from '../overlay/UIToastViewport.vue'
 import type { TemporalProviderProps } from '../temporal/temporal-provider'
 import type { ConfirmOptions } from '../headless/confirm'

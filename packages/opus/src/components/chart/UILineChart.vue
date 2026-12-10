@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="Datum extends object">
 import { ChartCartesian, ChartLine, ChartRenderer, ChartXAxis, ChartYAxis, type ChartAxisProps } from '@sectile/vue/chart'
-import { UIChart } from './chart'
+import { UIChart } from './chart.runtime'
 import type { ChartTooltipDatum } from './chart-tooltip'
 import { useCartesianSeries, type CartesianSeriesChartProps, type ChartAxisOptions, type ChartField } from './cartesian-series'
 import UIChartLegend from './UIChartLegend.vue'
