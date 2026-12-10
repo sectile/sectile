@@ -17,8 +17,10 @@ integrations. It has no semantic authority.
   styles that class, so generic part rules do not restyle it.
 - Keep each component family in its own folder under `src/components/`, and
   shared helpers in `src/components/shared/`. Keep style sources and
-  stylesheets together in `src/styles/`. Export public components from
-  `src/library-exports.ts` through their family folders.
+  stylesheets together in `src/styles/`. Export each public name from exactly
+  one family module in `src/exports/`, which is also the `@sectile/opus/<family>`
+  subpath. A new family module needs its `package.json` export and a line in
+  `src/library-exports.ts`; `tests/package.subpaths.test.mjs` checks both.
 - Name non-component files subject first and role second, as the repository
   file-name rule describes. Vue components keep the `UI` prefix (`UIButton.vue`).
 - Run `check:styles` after changing CSS or the style manifest.

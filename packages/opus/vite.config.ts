@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 import { assertPublicExports, autoImportedUtilityNames, componentNames, composableNames, publicComponents, publicFactories, utilityNames } from "./src/public-registry.ts";
@@ -51,7 +51,12 @@ export default defineConfig({
     // target because the shared build sets JavaScript to ES2022.
     cssTarget: ["chrome111", "edge111", "firefox114", "safari16.4", "ios16.4"],
     lib: {
-      entry: { index: "src/build.ts", nuxt: "src/nuxt.ts", vite: "src/vite.ts", vue: "src/vue.ts", "style-check": "src/styles/style-check.ts" },
+      entry: {
+        index: "src/build.ts", nuxt: "src/nuxt.ts", vite: "src/vite.ts", vue: "src/vue.ts", "style-check": "src/styles/style-check.ts",
+        // Each family module is a public subpath; package.json lists the same files.
+        ...Object.fromEntries(readdirSync(new URL("./src/exports/", import.meta.url))
+          .map(file => [`exports/${file.replace(/\.ts$/, "")}`, `src/exports/${file}`])),
+      },
       formats: ["es"],
       fileName: (_format, name) => `${name}.js`,
       cssFileName: "styles",

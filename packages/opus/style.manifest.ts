@@ -105,7 +105,8 @@ function definitions(code: string) {
   for (const [, list, source] of code.matchAll(/export\s*\{([^}]*)\}(?:\s*from\s*"([^"]+)")?/g)) {
     for (const [local, name = local] of specifiers(list!)) {
       const definition = source ?? sources.get(local!);
-      if (definition) exported.set(name!, definition.replace(/^\.\//, ""));
+      // Family modules sit in exports/, so their relative sources resolve from the output root.
+      if (definition) exported.set(name!, definition.replace(/^\.\.?\//, ""));
     }
   }
   return exported;
@@ -138,9 +139,9 @@ export function createStyleManifest(bundle: Rollup.OutputBundle): StyleManifest 
     };
   }
 
-  const exportsChunk = chunks.get("library-exports.js");
-  if (!exportsChunk) throw new Error("Missing library-exports.js for the style manifest.");
-  const defined = definitions(exportsChunk.code);
+  const familyChunks = [...chunks].filter(([file]) => file.startsWith("exports/"));
+  if (familyChunks.length === 0) throw new Error("Missing the family export modules for the style manifest.");
+  const defined = new Map(familyChunks.flatMap(([, chunk]) => [...definitions(chunk.code)]));
   const components: StyleManifest["components"] = {};
   for (const [name, registration] of Object.entries(publicComponents)) {
     const source = defined.get(name);
