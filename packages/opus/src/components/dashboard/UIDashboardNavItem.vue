@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue'
 import { DisclosureTrigger } from '@sectile/vue/disclosure'
+import { Primitive } from '@sectile/vue/primitive'
 import { TooltipArrow, TooltipContent, TooltipPortal, TooltipTrigger } from '@sectile/vue/tooltip'
 import { computed, ref, useId, useTemplateRef, watch, type AriaAttributes, type Component, type VNodeChild } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
@@ -111,12 +112,12 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
       <UITooltip ref="tooltip" :open="collapsed && tooltipOpen" :group="sidebar?.tooltipGroup" :suspended="!collapsed"
         side="right" v-bind="tooltipHandlers">
         <TooltipTrigger as-child>
+          <!-- A row without a destination is the disclosure trigger of its children. -->
+          <component :is="!isLink && $slots['children'] ? DisclosureTrigger : Primitive" as-child>
           <UIButton class="ui-dashboard-nav-item__action" variant="ghost" layout="navigation"
             :href="href" :to="to" :label="label" :aria-current="current || undefined"
             :data-ui-button-active="isCurrent ? '' : undefined"
             :aria-describedby="!collapsed && description ? descriptionId : undefined"
-            :aria-expanded="!isLink && $slots['children'] ? !collapsed && expanded : undefined"
-            :aria-controls="!isLink && $slots['children'] ? contentId : undefined"
             :data-dashboard-destination="isLink || !$slots['children'] ? '' : undefined"
             @pointerdown="onPointerDown"
             @pointerleave="onPointerLeave"
@@ -136,6 +137,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
             </span>
             <ChevronRight v-if="!isLink && $slots['children']" class="ui-dashboard-nav-item__chevron" aria-hidden="true" />
           </UIButton>
+          </component>
         </TooltipTrigger>
         <!-- Keep the compact tooltip mounted so its interaction can apply the hover delay. -->
         <TooltipPortal v-if="collapsed">
@@ -145,10 +147,11 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
           </TooltipSurface>
         </TooltipPortal>
       </UITooltip>
-      <UIButton v-if="isLink && $slots['children']" class="ui-dashboard-nav-item__expander" variant="ghost" size="sm" layout="neutral-icon"
-        :data-ui-button-active="isCurrent ? '' : undefined"
-        :icon="ChevronRight" :label="disclosureLabel ?? `${label} 하위 메뉴`" :aria-expanded="!collapsed && expanded"
-        :aria-controls="contentId" v-bind="toggleHandlers" />
+      <DisclosureTrigger v-if="isLink && $slots['children']" as-child>
+        <UIButton class="ui-dashboard-nav-item__expander" variant="ghost" size="sm" layout="neutral-icon"
+          :data-ui-button-active="isCurrent ? '' : undefined"
+          :icon="ChevronRight" :label="disclosureLabel ?? `${label} 하위 메뉴`" v-bind="toggleHandlers" />
+      </DisclosureTrigger>
     </div>
     <UIDisclosureContent v-if="$slots['children']" class="ui-dashboard-nav-item__child-content">
       <ul class="ui-dashboard-nav-item__children" role="list"><slot name="children" /></ul>

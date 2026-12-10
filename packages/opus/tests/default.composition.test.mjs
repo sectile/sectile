@@ -4,7 +4,7 @@ import { createCommentVNode, createSSRApp, Fragment, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { renderedElements } from './rendered.markup.mjs'
 import {
-  Accordion, AppProvider, Carousel, Disclosure, DisclosureContent, HostProvider, NavigationMenu, Pagination, Tabs,
+  Accordion, AppProvider, Carousel, DashboardNavItem, Disclosure, DisclosureContent, HostProvider, NavigationMenu, Pagination, Tabs,
   Button as UIButton, Calendar as UICalendar, Combobox as UICombobox, DateField as UIDateField, DateFieldCell as UIDateFieldCell, DateFieldContent as UIDateFieldContent, DateFieldGrid as UIDateFieldGrid, DateFieldTrigger as UIDateFieldTrigger, DescriptionList as UIDescriptionList,
   BandChart, CalendarHeatmap, IntervalChart, PieChart, ScatterChart, Chart, ChartAxisView, ChartCartesian, ChartScatter, ChartViewToolbar, ChartXAxis, ChartYAxis,
   DateRangeField as UIDateRangeField,
@@ -140,6 +140,19 @@ test('data charts pass invalid values to the chart layer and omit only rows with
   assert.deepEqual(band.data.map(row => [row.lower, row.upper]), [[5, 2], [null, null]])
   const scatter = await layerProps(ScatterChart, { data: [{ x: 1, y: 1, r: -2 }, { x: 2, y: 2 }], size: { field: 'r', maximumRadius: 8 } })
   assert.deepEqual(scatter.data.map(row => row.size), [-2])
+})
+
+test('dashboard nav items expose their children through the disclosure trigger', async () => {
+  const children = { children: () => h('li', 'Child') }
+  for (const [props, trigger] of [[{}, 'Projects'], [{ href: '/projects', disclosureLabel: 'Project pages' }, 'Project pages']]) {
+    const elements = renderedElements(await render(DashboardNavItem, { label: 'Projects', expanded: true, ...props }, children))
+    const button = elements.find(({ attrs }) => attrs.get('aria-label') === trigger || attrs.get('aria-expanded') !== undefined)
+    const content = elements.find(({ attrs }) => attrs.get('id') === button?.attrs.get('aria-controls'))
+    assert.equal(button?.attrs.get('aria-expanded'), 'true', trigger)
+    assert.ok(content?.text.includes('Child'), trigger)
+  }
+  const leaf = renderedElements(await render(DashboardNavItem, { label: 'Home', href: '/' }))
+  assert.ok(leaf.every(({ attrs }) => !attrs.has('aria-expanded') && !attrs.has('aria-controls')))
 })
 
 function chartWithToolbar(props) {
