@@ -47,7 +47,7 @@
     "build:docs-dev": "vite build --outDir .cache/connextable-docs --emptyOutDir"
   },
   "dependencies": {
-    "@lucide/vue": "catalog:",
+    "@lucide/vue": "1.88.0",
     "@sectile/chart": "0.19.0",
     "@sectile/core": "0.17.0",
     "@sectile/form": "0.15.5",
@@ -73,9 +73,9 @@
   "devDependencies": {
     "@vitejs/plugin-vue": "6.1.1",
     "nuxt": "4.7.1",
-    "typescript": "catalog:",
+    "typescript": "6.0.3",
     "vite": "8.4.1",
-    "vue": "catalog:",
-    "vue-tsc": "catalog:"
+    "vue": "3.5.47",
+    "vue-tsc": "3.4.1"
   }
 }
