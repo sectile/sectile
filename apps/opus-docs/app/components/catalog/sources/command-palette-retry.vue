@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { FileText, Settings, Truck, Wallet } from "@lucide/vue";
-import type { CommandPaletteGroup, CommandPaletteItem, DataSource } from "@connextable/ui";
+import type { CommandPaletteGroup, CommandPaletteItem, DataSource } from "@sectile/opus";
 import { ref } from "vue";
 
 type Result = CommandPaletteItem & { readonly summary: string };

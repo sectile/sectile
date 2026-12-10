@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@sectile/opus";
 import { ref, useId } from "vue";
 
 const formId = useId();

@@ -12,8 +12,8 @@ import { renderedElements } from "./rendered.markup.mjs";
 import {
   Accordion, Button, Calendar, Carousel, DateField, DateFieldTrigger, DescriptionList, Form, FormField, Input, Listbox,
   MultiThumbSlider, NavigationMenu, Rating, Select, Sheet, Slider, SheetContent, Tabs, ToggleButton, Toolbar, ToolbarItem, styleRoles,
-} from "@connextable/ui";
-import connextableUI from "@connextable/ui/vite";
+} from "@sectile/opus";
+import sectileOpus from "@sectile/opus/vite";
 import { createStyleSelection } from "../dist/styles/style-selection.js";
 
 const dist = new URL("../dist/", import.meta.url);
@@ -59,7 +59,7 @@ test("style roles stay available to app elements without their components", () =
 });
 
 test("unknown component names are rejected", () => {
-  assert.throws(() => createStyleSelection(manifest, ["Buton"]), /Unknown Connextable UI components in style selection: Buton/);
+  assert.throws(() => createStyleSelection(manifest, ["Buton"]), /Unknown Sectile Opus components in style selection: Buton/);
 });
 
 test("rendered markup only uses class names and data attributes its own selection keeps", async () => {
@@ -105,8 +105,8 @@ test("rendered markup only uses class names and data attributes its own selectio
 });
 
 test("the Vite plugin serves only the selected rules for every request of the package stylesheet", async () => {
-  const root = await mkdtemp(join(tmpdir(), "connextable-ui-style-selection-"));
-  const installed = join(root, "node_modules", "@connextable", "ui");
+  const root = await mkdtemp(join(tmpdir(), "sectile-opus-style-selection-"));
+  const installed = join(root, "node_modules", "@sectile", "opus");
   // Nuxt links the resolved file path in development and asks for `?inline` when it inlines global styles.
   const file = join(installed, "dist", "styles.css");
   try {
@@ -123,7 +123,7 @@ test("the Vite plugin serves only the selected rules for every request of the pa
       logLevel: "silent",
       configFile: false,
       build: { outDir: join(root, "dist") },
-      plugins: [connextableUI({
+      plugins: [sectileOpus({
         css: { components: ["Button"] }, components: false, composables: false, utilities: false, dts: false,
       })],
     });

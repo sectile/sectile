@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type CheckboxValue } from "@connextable/ui";
+import { type CheckboxValue } from "@sectile/opus";
 
 const checked = defineModel<CheckboxValue>({ default: "indeterminate" });
 

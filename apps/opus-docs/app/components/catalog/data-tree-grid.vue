@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createInitialTabularView, createDataTreeGridComponents, createTabularSource, useDataTreeGrid } from "@connextable/ui";
+import { createInitialTabularView, createDataTreeGridComponents, createTabularSource, useDataTreeGrid } from "@sectile/opus";
 import { ChevronRight } from "@lucide/vue";
 
 const children = [

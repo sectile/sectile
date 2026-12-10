@@ -26,7 +26,7 @@ export function styleSelectionPlugin(selection: StyleSelectionOptions): Plugin {
   const stylesheet = realpath(stylesheetFile).catch(() => stylesheetFile);
   const styles = () => css ??= selectedStyles(selection);
   return {
-    name: "connextable-ui:style-selection",
+    name: "sectile-opus:style-selection",
     enforce: "pre",
     async buildStart() {
       // Report unknown component names before the app compiles.

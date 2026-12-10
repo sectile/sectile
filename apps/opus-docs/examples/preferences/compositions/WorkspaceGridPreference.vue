@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, providePreferences } from "@connextable/ui";
+import { defineComponentHandlers, providePreferences } from "@sectile/opus";
 
 const { namespace, label } = defineProps<{ namespace: string; label: string }>()
 const gridPreference = {

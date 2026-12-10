@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useChartSelector } from "@connextable/ui";
+import { useChartSelector } from "@sectile/opus";
 import { computed, defineComponent, h, ref } from "vue";
 
 const teams = [

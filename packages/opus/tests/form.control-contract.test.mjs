@@ -6,7 +6,7 @@ import { renderedElements } from "./rendered.markup.mjs";
 import {
   Calendar as UICalendar, CheckboxGroup as UICheckboxGroup, CheckboxTree as UICheckboxTree, Editable as UIEditable, Form as UIForm, FormControl as UIFormControl, FormField as UIFormField, GridEditor as UIGridEditor,
   Input as UIInput, PinInput as UIPinInput, RangeCalendar as UIRangeCalendar, Select as UISelect, TagsInput as UITagsInput, ToggleButton as UIToggleButton, ToggleGroup as UIToggleGroup, TreeSelect as UITreeSelect,
-} from "@connextable/ui";
+} from "@sectile/opus";
 
 const nodes = [{ id: "design", parentID: null, label: "Design" }];
 const options = [{ value: "design", label: "Design" }, { value: "ops", label: "Operations" }];
@@ -49,7 +49,6 @@ test("an adopted native form control inherits its accessible name and input stat
 test("required composite controls validate the whole value and serialize only their accepted values", async () => {
   for (const [component, props] of [
     [UICheckboxGroup, { options, modelValue: ["design"] }],
-    [UIToggleGroup, { options, modelValue: ["design"] }],
     [UICheckboxTree, { nodes, modelValue: ["design"] }],
     [UITagsInput, { modelValue: ["design"] }],
   ]) {
@@ -63,6 +62,12 @@ test("required composite controls validate the whole value and serialize only th
   assert.equal(inputsNamed(partialPin)[0].get("value"), "12");
   const completePin = await render(UIPinInput, { length: 4, modelValue: "1234" });
   assert.notEqual(selectedValue(completePin), "");
+});
+
+test("pressed toggle group items are command state and submit no form value", async () => {
+  const elements = await render(UIToggleGroup, { options, modelValue: ["design"] });
+  assert.deepEqual(inputsNamed(elements), []);
+  assert.ok(!elements.some(({ tag, attrs }) => tag === "select" && attrs.has("required")));
 });
 
 test("readonly composite values remain successful controls and disabled values are omitted", async () => {

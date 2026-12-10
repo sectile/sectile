@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Button, IconButton } from "@connextable/ui";
+import { Button, IconButton } from "@sectile/opus";
 import { createSSRApp, defineComponent, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { renderedElements } from "./rendered.markup.mjs";

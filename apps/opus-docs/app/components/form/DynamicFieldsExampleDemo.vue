@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, defineFormHandlers } from "@connextable/ui";
+import { defineComponentHandlers, defineFormHandlers } from "@sectile/opus";
 import { ref } from "vue";
 
 const items = ref([{ id: 1, value: "" }]);

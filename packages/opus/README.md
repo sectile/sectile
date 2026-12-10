@@ -1,13 +1,33 @@
-<h1 align="center">
-  <img src="https://ui.connextable.com/connextable-ui-wordmark.png" alt="Connextable UI" width="480">
-</h1>
+# Sectile Opus
 
-운영 대시보드부터 캔버스 편집기까지, 업무 화면을 조립하는 Vue UI.
+Styled Vue components for business applications, from operations dashboards to canvas editors.
+Opus builds on the headless `@sectile/vue` parts and adds layout, tokens, and themes.
 
 ```sh
-npm install @connextable/ui
+npm install @sectile/opus
 ```
 
-- [공식 문서](https://ui.connextable.com/)
-- [지원 버전과 프로젝트 설정](https://ui.connextable.com/installation)
-- [MIT 라이선스](LICENSE)
+- [Documentation site source](https://github.com/sectile/sectile/tree/main/apps/opus-docs)
+- [MIT License](LICENSE)
+
+## Migrating from `@connextable/ui`
+
+Opus continues `@connextable/ui` 0.12.1. Replace the package and its identifiers:
+
+| `@connextable/ui` | `@sectile/opus` |
+| --- | --- |
+| `@connextable/ui`, `/nuxt`, `/vite`, `/vue`, `/styles.css`, `/base.css` | The same subpaths under `@sectile/opus` |
+| Nuxt config key `connextableUI` | `sectileOpus` |
+| `ConnextableUIOptions`, `ConnextableUIViteOptions`, `ConnextableUIVueOptions` | `SectileOpusOptions`, `SectileOpusViteOptions`, `SectileOpusVueOptions` |
+
+Behavior changes from the Sectile packages Opus now builds on:
+
+- `UIToggleGroup` no longer submits form values or accepts `name`, `form`, and `required`.
+  Pressed toggles are command state. Use `UIRadioGroup` or `UICheckboxGroup` for submitted choices.
+- `UIRating` renders a horizontal radio group. Its parts carry `data-scope="radio-group"`,
+  and the `ui-rating` and `ui-rating__item` classes replace `data-scope="rating"` in custom styles.
+- `UIStepper` renders tabs with manual activation. Its parts carry `data-scope="tabs"`, and the
+  `ui-stepper`, `ui-stepper__list`, `ui-stepper__step`, and `ui-stepper__content` classes replace
+  `data-scope="stepper"` in custom styles.
+- `vue-router` is an optional peer dependency. Install it when you use router-aware links.
+- Node.js 24 or later is required.

@@ -1,4 +1,4 @@
-@connextable-style-tokens;
+@opus-style-tokens;
 
 @media (prefers-reduced-transparency: reduce) {
   :root, [data-ui-theme] {
@@ -48,7 +48,7 @@
 :where(.ui-inset-frame, .ui-clearable-control, .ui-tree-select-field, .ui-popup-trigger,
   .ui-tags-input__chip, .ui-number-control, .ui-quantity-control, .ui-color-sample,
   [data-scope="editable"][data-part="area"],
-  [data-scope="toggle-group"][data-part="root"], [data-scope="tabs"][data-part="list"],
+  [data-scope="toggle-group"][data-part="root"], [data-scope="tabs"][data-part="list"]:not(.ui-stepper__list),
   .ui-select-content, .ui-navigation-popover,
   :is([data-scope="menu-button"], [data-scope="context-menu"], [data-scope="combobox"], [data-scope="tree-select"], [data-scope="cascade-select"])[data-part="content"],
   :is([data-scope="navigation-menu"], [data-scope="menu"])[data-part="sub-content"],

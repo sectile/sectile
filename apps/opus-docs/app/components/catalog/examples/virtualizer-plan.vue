@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy, useVirtualizer } from "@connextable/ui";
+import { createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy, useVirtualizer } from "@sectile/opus";
 import { computed, shallowRef } from "vue";
 
 const count = 30;

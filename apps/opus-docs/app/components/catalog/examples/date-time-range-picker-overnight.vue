@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type DateTimeRange } from "@connextable/ui";
+import { type DateTimeRange } from "@sectile/opus";
 import { ref } from "vue";
 
 const range = ref<DateTimeRange | null>({

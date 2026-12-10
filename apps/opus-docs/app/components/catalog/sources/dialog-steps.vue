@@ -6,7 +6,7 @@ export const roles = [
 </script>
 
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers } from "@sectile/opus";
 import { computed, nextTick, ref, useTemplateRef } from "vue";
 
 const assigned = defineModel<string>("assigned", { default: "viewer" });

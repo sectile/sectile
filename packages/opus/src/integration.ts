@@ -1,4 +1,4 @@
-export const packageName = "@connextable/ui";
+export const packageName = "@sectile/opus";
 export const stylesheet = `${packageName}/styles.css`;
 
 export interface ComponentOptions {

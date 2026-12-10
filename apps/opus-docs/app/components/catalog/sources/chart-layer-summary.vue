@@ -15,7 +15,7 @@ export const referenceWeeks = {
 </script>
 
 <script setup lang="ts">
-import { useChartLayerSelector } from "@connextable/ui";
+import { useChartLayerSelector } from "@sectile/opus";
 import { defineComponent, h, resolveComponent } from "vue";
 
 const { reference = referenceWeeks.previous } = defineProps<{

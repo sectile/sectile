@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createTooltipGroup } from "@connextable/ui";
+import { createTooltipGroup } from "@sectile/opus";
 import { Copy, Download, Link } from "@lucide/vue";
 
 const group = createTooltipGroup({ skipDelay: 300 });

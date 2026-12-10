@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { ToastProviderSlotProps } from "@connextable/ui";
+import type { ToastProviderSlotProps } from "@sectile/opus";
 
 type ExampleResult = { count: number; paused: boolean };
 </script>

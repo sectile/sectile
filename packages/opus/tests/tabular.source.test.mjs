@@ -5,7 +5,7 @@ import { renderToString } from "vue/server-renderer";
 import {
   DataGrid, DataTable, createTableData, createDataTableComponents, createDataGridComponents, createDataTreeGridComponents,
   createTabularSource, useDataTable, useDataGrid, useDataTreeGrid,
-} from "@connextable/ui";
+} from "@sectile/opus";
 
 const request = {
   protocolVersion: 1,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers } from "@sectile/opus";
 import { Bold, Italic } from "@lucide/vue";
 import { ref } from "vue";
 

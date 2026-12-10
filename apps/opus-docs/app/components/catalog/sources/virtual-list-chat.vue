@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useComponentTransition } from "@connextable/ui";
+import { defineComponentHandlers, useComponentTransition } from "@sectile/opus";
 import { nextTick, shallowRef, useTemplateRef, watch } from "vue";
 import { ArrowDown, MessageSquare } from "@lucide/vue";
 

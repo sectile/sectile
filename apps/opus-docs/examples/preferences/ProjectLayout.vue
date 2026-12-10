@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Folder } from "@lucide/vue"
-import { defineComponentHandlers, usePreference } from "@connextable/ui";
+import { defineComponentHandlers, usePreference } from "@sectile/opus";
 import { useId } from "vue"
 
 const sidebarPreference = {

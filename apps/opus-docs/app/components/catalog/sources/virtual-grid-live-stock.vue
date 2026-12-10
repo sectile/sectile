@@ -3,7 +3,7 @@ export const itemCount = 320;
 </script>
 
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers } from "@sectile/opus";
 import { computed, ref } from "vue";
 import { Package } from "@lucide/vue";
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type CheckboxValue } from "@connextable/ui";
+import { type CheckboxValue } from "@sectile/opus";
 import { computed, ref } from "vue";
 
 const build = ref<CheckboxValue>(false);

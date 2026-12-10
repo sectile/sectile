@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTemporalDisplay, type DateValue } from "@connextable/ui";
+import { useTemporalDisplay, type DateValue } from "@sectile/opus";
 
 const display = useTemporalDisplay();
 

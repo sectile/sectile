@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type ComponentHandlers } from "@connextable/ui";
+import { type ComponentHandlers } from "@sectile/opus";
 import { computed, ref, shallowRef } from "vue";
 import Example, { minutesPerDay, number, time, timeWindow } from "../sources/chart-windowed-series.vue";
 

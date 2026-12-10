@@ -7,7 +7,7 @@ export const columns = [
 </script>
 
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@sectile/opus";
 import { computed, watch } from "vue";
 
 const rows = [

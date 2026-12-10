@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, OverflowText } from "@connextable/ui";
+import { defineComponentHandlers, OverflowText } from "@sectile/opus";
 import { Folder } from "@lucide/vue";
 import { computed, ref, type Component } from "vue";
 import { codeLanguages } from "~/data/code-languages";

@@ -1,1 +1,1 @@
-npm install @connextable/ui
+npm install @sectile/opus

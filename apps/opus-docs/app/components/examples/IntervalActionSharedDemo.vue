@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RefreshCw } from "@lucide/vue";
-import { useActionBinding } from "@connextable/ui";
+import { useActionBinding } from "@sectile/opus";
 import { ref } from "vue";
 
 const unread = defineModel<number>({ default: 3 });

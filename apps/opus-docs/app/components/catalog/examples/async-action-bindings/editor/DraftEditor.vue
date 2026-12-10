@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Input, useShortcuts, type ActionBinding } from "@connextable/ui";
+import { Input, useShortcuts, type ActionBinding } from "@sectile/opus";
 import { useTemplateRef } from "vue";
 
 const { draft, save } = defineProps<{

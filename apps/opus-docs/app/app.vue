@@ -3,7 +3,7 @@ import {
   DashboardNavbar as UIDashboardNavbar,
   DashboardSidebar as UIDashboardSidebar,
   OverflowText,
-} from "@connextable/ui";
+} from "@sectile/opus";
 import { Blocks, BookOpen, Braces, LayoutDashboard, MonitorPlay, Palette, PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { catalogBySlug } from "~/data/catalog";
@@ -19,9 +19,7 @@ import { items as publicApiItems } from "#build/docs-public-api.js";
 
 const route = useRoute();
 const { app: { baseURL }, public: { siteUrl } } = useRuntimeConfig();
-const brandMark = `${baseURL}connextable-ui-icon.svg`;
-// The header shows the wordmark at 11rem, so a 3x WebP replaces the full-size PNG kept for the READMEs.
-const brandWordmark = `${baseURL}connextable-ui-wordmark.webp`;
+const brandMark = `${baseURL}opus-icon.svg`;
 const documentContent = useTemplateRef<HTMLElement>("documentContent");
 const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>("sidebar");
 const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>("navbar");
@@ -96,13 +94,13 @@ watch([sidebar, navbar, () => appearance.value.dashboard], ([sidebarComponent, n
 const canonical = computed(() => title.value ? sitePageUrl(siteUrl, route.path) : undefined);
 useSeoMeta({
   description: () => typeof description.value === "string" ? description.value : undefined,
-  ogSiteName: "Connextable UI",
+  ogSiteName: "Sectile Opus",
   ogDescription: () => typeof description.value === "string" ? description.value : undefined,
-  ogTitle: () => title.value ? `${title.value} | Connextable UI` : "Connextable UI",
+  ogTitle: () => title.value ? `${title.value} | Sectile Opus` : "Sectile Opus",
   ogUrl: () => canonical.value,
 });
 useHead(() => ({
-  title: title.value ? `${title.value} | Connextable UI` : "Connextable UI",
+  title: title.value ? `${title.value} | Sectile Opus` : "Sectile Opus",
   style: [{ id: "docs-document-layout", textContent: documentLayout }],
   link: [
     { rel: "icon", type: "image/svg+xml", sizes: "any", href: brandMark },
@@ -134,12 +132,13 @@ onMounted(() => { mounted.value = true; });
         :toggle-target="sidebarToggleTarget" :toggle-button-style="docsHeaderButton">
         <template #header>
           <UIAnchor class="playground-brand" to="/">
-            <img class="playground-brand__wordmark" :src="brandWordmark" alt="Connextable UI" width="528" height="56" />
+            <img :src="brandMark" alt="" width="24" height="24" />
+            <span class="playground-brand__wordmark">Sectile Opus</span>
           </UIAnchor>
         </template>
         <template #collapsed-header>
           <UIAnchor class="playground-brand playground-brand--compact" to="/">
-            <img :src="brandMark" alt="Connextable UI" width="24" height="24" />
+            <img :src="brandMark" alt="Sectile Opus" width="24" height="24" />
           </UIAnchor>
         </template>
         <UIDashboardNavGroup>
@@ -266,15 +265,20 @@ body {
 .playground-brand {
   display: inline-flex;
   align-items: center;
+  gap: var(--ui-space-sm);
   max-inline-size: 100%;
   min-block-size: var(--ui-control-height);
+  color: var(--ui-color-text);
+  text-decoration: none;
 }
 
 .playground-brand__wordmark {
-  display: block;
-  inline-size: 11rem;
-  max-inline-size: 100%;
-  block-size: auto;
+  overflow: hidden;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .playground-brand--compact {

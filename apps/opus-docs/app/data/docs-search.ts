@@ -1,4 +1,4 @@
-import { isSearchMatch } from "@connextable/ui";
+import { isSearchMatch } from "@sectile/opus";
 
 export type DocsSearchKind = "guide" | "component" | "layout" | "showcase" | "api";
 

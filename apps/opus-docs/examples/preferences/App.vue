@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { providePreferences, type PreferenceStorageOption } from "@connextable/ui";
+import { providePreferences, type PreferenceStorageOption } from "@sectile/opus";
 import ProjectLayout from "./ProjectLayout.vue"
 
 const { storage = "local" } = defineProps<{ storage?: PreferenceStorageOption }>()

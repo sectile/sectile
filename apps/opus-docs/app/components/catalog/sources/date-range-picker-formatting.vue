@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type TemporalDisplayFormats } from "@connextable/ui";
+import { type TemporalDisplayFormats } from "@sectile/opus";
 import { ref } from "vue";
 
 const range = ref({ start: { year: 2026, month: 8, day: 22 }, end: { year: 2026, month: 8, day: 25 } });

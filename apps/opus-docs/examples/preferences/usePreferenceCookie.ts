@@ -1,4 +1,4 @@
-import type { PreferenceStorage } from "@connextable/ui"
+import type { PreferenceStorage } from "@sectile/opus"
 
 export function usePreferenceCookie(name: string): PreferenceStorage {
   const cookie = useCookie<Record<string, unknown> | null>(name, {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Disclosure } from "@connextable/ui";
+import { Disclosure } from "@sectile/opus";
 import { computed, ref } from "vue";
 import type { DeclaredApiMember } from "~/data/catalog-reference";
 import { resolveApiTypes } from "~/data/public-api";

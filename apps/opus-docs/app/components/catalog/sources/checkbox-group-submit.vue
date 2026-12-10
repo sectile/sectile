@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@sectile/opus";
 
 const channels = ["메일", "문자", "앱"];
 

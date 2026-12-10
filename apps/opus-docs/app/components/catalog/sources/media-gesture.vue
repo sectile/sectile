@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type MediaGestureInput } from "@connextable/ui";
+import { defineComponentHandlers, type MediaGestureInput } from "@sectile/opus";
 import { Minus, Plus, RotateCcw } from "@lucide/vue";
 import { ref, useTemplateRef } from "vue";
 const purpleFlowers = {

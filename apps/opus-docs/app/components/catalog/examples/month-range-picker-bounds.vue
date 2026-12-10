@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type DateValue } from "@connextable/ui";
+import { type DateValue } from "@sectile/opus";
 import { ref } from "vue";
 
 const min = { year: 2026, month: 4, day: 1 };

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isSearchMatch } from "@connextable/ui";
+import { isSearchMatch } from "@sectile/opus";
 
 test("text search supports ordinary substrings and contiguous Korean initials", () => {
   const matches = [

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type NavigationMenuEntry } from "@connextable/ui";
+import { type NavigationMenuEntry } from "@sectile/opus";
 
 const items: readonly NavigationMenuEntry[] = [
   { id: "component", label: "컴포넌트", children: [

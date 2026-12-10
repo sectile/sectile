@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTemporalDisplay, type TimeValue } from "@connextable/ui";
+import { useTemporalDisplay, type TimeValue } from "@sectile/opus";
 import { ref } from "vue";
 import Example from "../sources/range-calendar-with-time.vue";
 

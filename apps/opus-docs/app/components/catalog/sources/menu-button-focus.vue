@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers } from "@sectile/opus";
 import { ref } from "vue";
 
 const items = [{ id: "favorite", parentID: null }, { id: "archive", parentID: null }];

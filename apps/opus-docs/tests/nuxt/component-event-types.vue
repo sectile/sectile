@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   createDataGridComponents, createDataTableComponents, createTableData, defineComponentHandlers, defineFormHandlers, useComponentEvent,
-} from "@connextable/ui";
+} from "@sectile/opus";
 import { object, pipe, string, transform } from "valibot";
 
 function expectType<T>(_value: T) {}

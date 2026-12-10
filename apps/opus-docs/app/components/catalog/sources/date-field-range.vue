@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type DateValue } from "@connextable/ui";
+import { type DateValue } from "@sectile/opus";
 
 const date = defineModel<DateValue | null>("date", { default: () => ({ year: 2026, month: 8, day: 22 }) });
 

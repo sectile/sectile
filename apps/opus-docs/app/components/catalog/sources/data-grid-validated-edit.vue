@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onScopeDispose } from "vue";
-import { createDataGridComponents, useDataGrid } from "@connextable/ui";
+import { createDataGridComponents, useDataGrid } from "@sectile/opus";
 
 const message = defineModel<string>("message", { default: "수량 옆 편집 버튼을 누르세요." });
 

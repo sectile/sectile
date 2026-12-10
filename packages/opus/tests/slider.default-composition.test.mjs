@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { MultiThumbSlider, Slider } from "@connextable/ui";
+import { MultiThumbSlider, Slider } from "@sectile/opus";
 import { renderedElements } from "./rendered.markup.mjs";
 
 function render(component, props, content) {

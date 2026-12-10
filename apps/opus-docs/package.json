@@ -1,5 +1,5 @@
 {
-  "name": "@connextable/ui-docs",
+  "name": "@sectile/opus-docs",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,7 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@connextable/ui": "workspace:*",
+    "@sectile/opus": "workspace:*",
     "@lucide/vue": "1.88.0",
     "linkedom": "0.18.15",
     "nuxt": "4.7.1",

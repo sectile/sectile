@@ -6,12 +6,12 @@
     max-inline-size: 100%;
   }
 
-  :where([data-scope="tabs"][data-part="content"]) {
+  :where([data-scope="tabs"][data-part="content"]:not(.ui-stepper__content)) {
     padding: var(--ui-space-md);
     color: var(--ui-color-text-muted);
   }
 
-  :where([data-scope="tabs"][data-part="trigger"]) {
+  :where([data-scope="tabs"][data-part="trigger"]:not(.ui-stepper__step)) {
     border-color: transparent;
     background: transparent;
   }

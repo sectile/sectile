@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDateFieldFormat, createDateTimeFieldFormat, createTimeFieldFormat, type DateTimeValue } from "@connextable/ui";
+import { createDateFieldFormat, createDateTimeFieldFormat, createTimeFieldFormat, type DateTimeValue } from "@sectile/opus";
 import { ref } from "vue";
 
 const format = createDateTimeFieldFormat({

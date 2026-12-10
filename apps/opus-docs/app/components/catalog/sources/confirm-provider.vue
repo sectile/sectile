@@ -3,7 +3,7 @@ export const drafts = ["첫 번째 항목", "두 번째 항목"];
 </script>
 
 <script setup lang="ts">
-import { createConfirmAction } from "@connextable/ui";
+import { createConfirmAction } from "@sectile/opus";
 import { computed } from "vue";
 
 const removedIDs = defineModel<readonly string[]>("removedIDs", { default: () => [] });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, Button, useConfirm, useToast } from "@connextable/ui";
+import { defineComponentHandlers, Button, useConfirm, useToast } from "@sectile/opus";
 
 const { confirm } = useConfirm();
 const { toast } = useToast();

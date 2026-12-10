@@ -32,7 +32,7 @@ export type ActivityStatus = "idle" | "loading" | "failed";
 </script>
 
 <script setup lang="ts">
-import { useInfiniteScroll, useScrollArea } from "@connextable/ui";
+import { useInfiniteScroll, useScrollArea } from "@sectile/opus";
 import { computed, shallowRef } from "vue";
 
 type Activity = ReturnType<typeof activityPage>[number];

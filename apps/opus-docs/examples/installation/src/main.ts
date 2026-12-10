@@ -1,6 +1,6 @@
 import { createApp } from "vue";
-import ConnextableUI from "@connextable/ui/vue";
-import "@connextable/ui/styles.css";
+import SectileOpus from "@sectile/opus/vue";
+import "@sectile/opus/styles.css";
 import App from "./App.vue";
 
-createApp(App).use(ConnextableUI).mount("#app");
+createApp(App).use(SectileOpus).mount("#app");

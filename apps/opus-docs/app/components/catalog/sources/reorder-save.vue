@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers } from "@sectile/opus";
 import { ref } from "vue";
 
 const { initialOrder = ["표지", "요약", "참고 자료"], saveOrder } = defineProps<{

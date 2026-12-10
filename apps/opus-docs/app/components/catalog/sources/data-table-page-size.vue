@@ -8,7 +8,7 @@ export type VisibleRange = readonly [first: string | number | undefined, last: s
 
 <script setup lang="ts">
 import { defineComponent, watch } from "vue";
-import { createDataTableComponents, createTabularSource, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, createTabularSource, useDataTable } from "@sectile/opus";
 
 const visibleRange = defineModel<VisibleRange>("visibleRange");
 

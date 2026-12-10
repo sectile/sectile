@@ -3,7 +3,7 @@ const defaultStay = () => ({ start: { year: 2026, month: 8, day: 22 }, end: { ye
 </script>
 
 <script setup lang="ts">
-import { type TimeValue } from "@connextable/ui";
+import { type TimeValue } from "@sectile/opus";
 
 const stay = defineModel<ReturnType<typeof defaultStay>>("stay", { default: defaultStay });
 

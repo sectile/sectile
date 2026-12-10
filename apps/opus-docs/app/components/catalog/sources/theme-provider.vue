@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineTheme } from "@connextable/ui";
+import { defineTheme } from "@sectile/opus";
 
 const mint = defineTheme({ tokens: { "color-accent": "#195a45", "color-on-accent": "#fff", "color-surface": "#eefbf6" } });
 

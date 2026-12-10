@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers } from "@sectile/opus";
 import { ArrowDown } from "@lucide/vue";
 import { computed, onBeforeUnmount, ref, useId } from "vue";
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, defineFormHandlers, useAsyncAction } from "@connextable/ui";
+import { defineComponentHandlers, defineFormHandlers, useAsyncAction } from "@sectile/opus";
 import { computed, ref, useId } from "vue";
 
 const open = ref(false);

@@ -4,7 +4,7 @@ export const total = 480;
 </script>
 
 <script setup lang="ts">
-import { useComponentTransition } from "@connextable/ui";
+import { useComponentTransition } from "@sectile/opus";
 import { onScopeDispose, shallowRef, useTemplateRef, watch } from "vue";
 
 const entries = shallowRef(Array.from({ length: batchSize }, (_, index) => index + 1));

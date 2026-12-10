@@ -3,7 +3,7 @@ export const original = "Design system release";
 </script>
 
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers } from "@sectile/opus";
 
 const title = defineModel<string>("title", { default: original });
 

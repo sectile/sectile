@@ -8,7 +8,7 @@ import {
   DateTimeField as UIDateTimeField, DateTimeRangeField as UIDateTimeRangeField,
   TemporalProvider as UITemporalProvider, TimeField as UITimeField,
   TimeRangeField as UITimeRangeField, TimeRangeFieldStartInput as UITimeRangeFieldStartInput, TimeRangeFieldEndInput as UITimeRangeFieldEndInput,
-} from "@connextable/ui";
+} from "@sectile/opus";
 
 const date = { year: 2026, month: 8, day: 22 };
 const time = { hour: 17, minute: 30, second: 12, millisecond: 345 };

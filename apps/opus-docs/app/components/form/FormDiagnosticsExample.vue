@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormCompositionDiagnostic } from "@connextable/ui";
+import type { FormCompositionDiagnostic } from "@sectile/opus";
 import { ref, shallowRef } from "vue";
 
 const connected = ref(true);

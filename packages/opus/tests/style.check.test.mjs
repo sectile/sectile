@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkStyleSource } from "@connextable/ui/style-check";
+import { checkStyleSource } from "@sectile/opus/style-check";
 
 test("pointer hover rules require a hover-capable media query when enabled", () => {
   const source = `.item {

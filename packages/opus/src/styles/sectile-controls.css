@@ -1,6 +1,7 @@
 /* Sectile publishes state and part attributes. This layer supplies the visual treatment. */
 @layer ui.sectile {
-  :where([data-scope][data-part])[hidden] {
+  /* Panels closed with hidden="until-found" stay in the layout so find-in-page can reveal them. */
+  :where([data-scope][data-part])[hidden]:not([hidden="until-found"]) {
     display: none;
   }
 
@@ -81,7 +82,7 @@
     [data-scope="pagination"][data-part="root"],
     [data-scope="file-input"][data-part="root"],
     [data-scope="tags-input"][data-part="root"],
-    [data-scope="stepper"][data-part="root"],
+    .ui-stepper,
     [data-scope="carousel"][data-part="root"]
   ) {
     display: flex;
@@ -98,7 +99,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  :where([data-scope="rating"][data-part="item"][aria-checked="true"], [data-scope="rating"][data-part="item"][data-active]) svg {
+  :where(.ui-rating__item[aria-checked="true"], .ui-rating__item[data-active]) svg {
     fill: currentColor;
   }
 

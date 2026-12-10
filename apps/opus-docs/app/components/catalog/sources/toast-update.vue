@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ToastProviderSlotProps } from "@connextable/ui";
+import type { ToastProviderSlotProps } from "@sectile/opus";
 import { CircleAlert, CircleCheck } from "@lucide/vue";
 import { onBeforeUnmount, ref, shallowRef } from "vue";
 

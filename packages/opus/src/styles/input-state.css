@@ -32,7 +32,7 @@
 :where([data-scope="transfer"][data-part="item"], [data-scope="listbox"][data-part="item"],
   [data-scope="cascade-list"][data-part="item"], [data-scope="tree-view"][data-part="item"],
   [data-scope="toggle-group"][data-part="item"],
-  [data-scope="rating"][data-part="item"], [data-scope="color-picker"][data-part="area"],
+  .ui-rating__item, [data-scope="color-picker"][data-part="area"],
   [data-scope="color-picker"][data-part="native-input"], [data-scope="editable"][data-part="preview"],
   [data-scope="slider"][data-part="track"], [data-scope="multi-thumb-slider"][data-part="track"],
   :is([data-scope="calendar"], [data-scope="range-calendar"], [data-scope^="date"],
@@ -47,7 +47,7 @@
 }
 
 :where([data-scope="color-picker"], [data-scope="listbox"], [data-scope="cascade-list"],
-  [data-scope="transfer"], [data-scope="rating"], [data-scope="toggle-group"]
+  [data-scope="transfer"], .ui-rating, [data-scope="toggle-group"]
 )[data-part="root"]:where([aria-readonly="true"], [aria-disabled="true"], [data-readonly], [data-disabled]) {
   border-radius: var(--ui-control-radius);
   background-color: var(--ui-input-state-surface);

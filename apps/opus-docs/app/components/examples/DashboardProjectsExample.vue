@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers } from "@sectile/opus";
 import { Archive, ArchiveRestore, ArrowDownUp, Grid2X2, LayoutGrid, List, Plus, Search, SearchX, Star } from "@lucide/vue";
 import { computed, nextTick, ref, useId } from "vue";
 import DashboardProjectLayout from "./compositions/DashboardProjectLayout.vue";

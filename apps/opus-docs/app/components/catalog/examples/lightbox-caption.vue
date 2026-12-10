@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { LightboxItem } from "@connextable/ui"
+import type { LightboxItem } from "@sectile/opus"
 import { Check, Copy } from "@lucide/vue"
 const flowering = {
   "id": "flowering",

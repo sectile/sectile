@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createChartComponents, useChart, useChartContext } from "@connextable/ui";
+import { createChartComponents, useChart, useChartContext } from "@sectile/opus";
 import { computed, defineComponent, h, resolveComponent } from "vue";
 
 const channels = [

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createChartData } from "@connextable/ui";
+import { createChartData } from "@sectile/opus";
 import { computed } from "vue";
 
 const { step = 0 } = defineProps<{ step?: number }>();

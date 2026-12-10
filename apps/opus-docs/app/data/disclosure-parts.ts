@@ -1,5 +1,5 @@
 type DisclosurePart = Exclude<
-  Extract<keyof typeof import("@connextable/ui"), `Disclosure${string}`>,
+  Extract<keyof typeof import("@sectile/opus"), `Disclosure${string}`>,
   "Disclosure"
 >;
 

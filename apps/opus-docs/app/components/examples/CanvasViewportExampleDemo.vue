@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CanvasViewportView } from "@connextable/ui";
+import type { CanvasViewportView } from "@sectile/opus";
 
 const view = defineModel<CanvasViewportView | null>("view", { default: null });
 

@@ -1,3 +1,3 @@
 export default defineNuxtConfig({
-  modules: ["@connextable/ui/nuxt"],
+  modules: ["@sectile/opus/nuxt"],
 });

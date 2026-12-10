@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   AsyncAction, Chart, ChartPie, ChartRadial, CommandPalette, FileUpload, IconButton, Tabs, VirtualMasonry, Virtualizer, createDenseTrackGridLayout, createUniformExtentIndex,
   defineComponentHandlers, defineFormHandlers, trackGridLayoutStrategy, useComponentEvent, useComponentTransition,
-} from "@connextable/ui";
+} from "@sectile/opus";
 import { applyMasonryMeasurements, masonryRectAt } from "@sectile/virtual/masonry-layout";
 import { createRenderer, createSSRApp, defineComponent, h, isReadonly, isRef, mergeProps, nextTick, shallowRef, watch } from "vue";
 import { renderToString } from "vue/server-renderer";

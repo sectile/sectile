@@ -1,4 +1,4 @@
-import type { FileListItem } from "@connextable/ui";
+import type { FileListItem } from "@sectile/opus";
 
 export const fileListFiles: readonly FileListItem[] = [
   {

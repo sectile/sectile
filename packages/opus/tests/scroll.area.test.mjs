@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { useScrollArea } from "@connextable/ui";
+import { useScrollArea } from "@sectile/opus";
 import { effectScope } from "vue";
 
 test("scrolling to a descendant uses layout pixels in scaled and RTL scrollports", t => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@sectile/opus";
 import { object, picklist, string } from "valibot";
 import { ref } from "vue";
 

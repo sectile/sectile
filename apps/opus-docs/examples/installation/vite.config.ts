@@ -1,7 +1,7 @@
-import ConnextableUI from "@connextable/ui/vite";
+import SectileOpus from "@sectile/opus/vite";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [vue(), ConnextableUI()],
+  plugins: [vue(), SectileOpus()],
 });

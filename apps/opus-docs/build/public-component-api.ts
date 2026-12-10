@@ -97,7 +97,7 @@ export function extractPublicApi(program: ts.Program, declaration: string, regis
   const checker = program.getTypeChecker();
   const source = program.getSourceFile(declaration);
   const module = source && checker.getSymbolAtLocation(source);
-  if (!module) throw new Error("Build @connextable/ui before generating its Playground API reference.");
+  if (!module) throw new Error("Build @sectile/opus before generating its Playground API reference.");
   const exports = new Map(checker.getExportsOfModule(module).map(symbol => [symbol.name, symbol]));
   const aliases = new Map<string, string>();
   for (const [name, symbol] of exports) {

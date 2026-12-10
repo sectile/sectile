@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, defineFormHandlers, type DateValue, type InputExpose } from "@connextable/ui"
+import { defineComponentHandlers, defineFormHandlers, type DateValue, type InputExpose } from "@sectile/opus"
 import { Plus } from "@lucide/vue"
 import { computed, ref, useId, useTemplateRef, watch } from "vue"
 

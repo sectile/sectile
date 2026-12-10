@@ -45,6 +45,8 @@ function withOptions<Root extends SelectionRoot>(
     },
     setup(props, { attrs }) {
       const group = root === CheckboxGroupRoot || root === ToggleGroupRoot;
+      // Pressed toggles are command state; only a checkbox group submits its values.
+      const submits = root === CheckboxGroupRoot;
       const highlight = root !== CheckboxGroupRoot ? createHighlightTransition(() => props.transition) : undefined;
       const forward = forwardComponentEvents({
         ...(root === ListboxRoot && { onActivate: ["onActivate", valueEvent<string>] as const }),
@@ -57,7 +59,7 @@ function withOptions<Root extends SelectionRoot>(
         get readonly() { return controlFlag(attrs.readonly); },
       };
       const state = useInputState(formProps);
-      const renderForm = group ? useCompositeValueForm(formProps, {
+      const renderForm = submits ? useCompositeValueForm(formProps, {
         values: () => (attrs.modelValue as readonly string[] | undefined) ?? [],
         focus: 'button:not(:disabled), [tabindex="0"]',
       }) : undefined;
@@ -102,8 +104,9 @@ function withOptions<Root extends SelectionRoot>(
           Object.assign(bindings, { textValue: (value: string) => labels.get(value)?.label ?? value });
         }
 
-        if (!renderForm) return h(root as Component, { ...bindings, required: state.required.value && state.editable.value }, content);
         const { name: _name, form: _form, required: _required, ...visual } = bindings;
+        if (root === ToggleGroupRoot) return h(root as Component, visual, content);
+        if (!renderForm) return h(root as Component, { ...bindings, required: state.required.value && state.editable.value }, content);
         return renderForm(metadata => h(root as Component, { ...metadata, ...visual, disabled: metadata.disabled, readonly: metadata.readonly }, content));
       };
     },

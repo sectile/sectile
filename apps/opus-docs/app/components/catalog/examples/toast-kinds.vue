@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ToastProviderSlotProps } from "@connextable/ui";
+import type { ToastProviderSlotProps } from "@sectile/opus";
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from "@lucide/vue";
 
 const notices = {

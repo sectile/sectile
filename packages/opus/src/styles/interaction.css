@@ -4,7 +4,7 @@
 /* Generic feedback applies to unselected parts without a component-owned press surface. */
 :where(
   button[data-scope][data-part]:not(.ui-button, .ui-popup-trigger, .ui-select-trigger, .ui-choice, .ui-document-tabs__trigger,
-    [data-scope="rating"], [data-scope="toggle-group"], [data-scope="tabs"], [data-scope="toolbar"],
+    .ui-rating__item, [data-scope="toggle-group"], [data-scope="tabs"]:not(.ui-stepper__step), [data-scope="toolbar"],
     [data-scope="checkbox-group"][data-part="item"], [data-scope="spin-button"], [data-scope="tags-input"],
     [data-scope$="-reorder"][data-part="item"]),
   [data-scope="editable"][data-part="preview"],
@@ -198,7 +198,7 @@
   }
 
   :where(
-    [data-scope="stepper"][data-part="step"],
+    .ui-stepper__step,
     [data-scope="editable"][data-part="preview"],
     [data-scope="transfer"][role="option"],
     [data-scope="tree-view"][role="treeitem"],

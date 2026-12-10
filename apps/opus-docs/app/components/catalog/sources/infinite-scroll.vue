@@ -3,7 +3,7 @@ export type Activity = { id: number; label: string };
 </script>
 
 <script setup lang="ts">
-import type { DataSource, InfiniteScrollRequest } from "@connextable/ui";
+import type { DataSource, InfiniteScrollRequest } from "@sectile/opus";
 import { shallowRef, useTemplateRef } from "vue";
 
 const { initialRecords, total, readPage } = defineProps<{

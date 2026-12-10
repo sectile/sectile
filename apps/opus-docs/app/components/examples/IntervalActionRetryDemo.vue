@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { IntervalActionTrigger } from "@connextable/ui";
+import type { IntervalActionTrigger } from "@sectile/opus";
 
 const recoveredBy = defineModel<IntervalActionTrigger>();
 const error = defineModel<string>("error", { default: "" });

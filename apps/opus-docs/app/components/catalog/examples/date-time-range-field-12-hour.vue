@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DateTimeRange, TemporalInputFormats } from "@connextable/ui";
+import type { DateTimeRange, TemporalInputFormats } from "@sectile/opus";
 import { ref } from "vue";
 
 const inputFormats: TemporalInputFormats = {

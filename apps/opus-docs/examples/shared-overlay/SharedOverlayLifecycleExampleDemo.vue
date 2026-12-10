@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useSharedOverlay } from "@connextable/ui";
+import { useSharedOverlay } from "@sectile/opus";
 import { ref, useId, useTemplateRef, watch } from "vue";
 
 const openModel = defineModel<boolean>("open", { default: false });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useAsyncAction } from "@connextable/ui"
+import { defineComponentHandlers, useAsyncAction } from "@sectile/opus"
 import { computed, ref, watch } from "vue"
 import { preparePlaygroundCodeHighlight } from "~/utils/playground-code-highlight"
 

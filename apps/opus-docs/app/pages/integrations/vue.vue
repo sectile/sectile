@@ -23,7 +23,7 @@ import directImportExample from "../../../examples/installation/direct/src/App.v
 
     <section aria-labelledby="vue-direct-import">
       <h2 id="vue-direct-import" data-playground-heading tabindex="-1">컴포넌트와 타입 직접 가져오기</h2>
-      <p>앱 진입점에 <code>@connextable/ui/styles.css</code>를 연결합니다.</p>
+      <p>앱 진입점에 <code>@sectile/opus/styles.css</code>를 연결합니다.</p>
       <PlaygroundCodeBlock class="docs-guide__code" filename="src/App.vue" :prepared="directImportExample" />
     </section>
   </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, WorkspaceInspectorSection as UIWorkspaceInspectorSection } from "@connextable/ui";
+import { defineComponentHandlers, WorkspaceInspectorSection as UIWorkspaceInspectorSection } from "@sectile/opus";
 import { useId } from "vue";
 import { posterElementLabels, posterPalettes, type PosterContent, type PosterElement } from "./poster-studio-data";
 

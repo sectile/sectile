@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineFormHandlers, useAsyncAction } from "@connextable/ui";
+import { defineFormHandlers, useAsyncAction } from "@sectile/opus";
 
 const saveWork = useAsyncAction(async (_: void, { signal }) => {
   await new Promise(resolve => setTimeout(resolve, 900));

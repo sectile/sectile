@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type InputExpose } from "@connextable/ui";
+import { defineComponentHandlers, type InputExpose } from "@sectile/opus";
 import { ref, useTemplateRef } from "vue";
 
 const open = ref(false);

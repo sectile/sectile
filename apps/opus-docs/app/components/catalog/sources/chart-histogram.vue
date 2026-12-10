@@ -4,7 +4,7 @@ type BinWidth = (typeof binWidths)[number];
 </script>
 
 <script setup lang="ts">
-import { createChartData } from "@connextable/ui";
+import { createChartData } from "@sectile/opus";
 
 const { binWidth = 10 } = defineProps<{ binWidth?: BinWidth }>();
 const chart = createChartData("histogram", {

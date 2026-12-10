@@ -3,7 +3,7 @@ import * as ui from "./index";
 import { defaultComponentOptions, type ComponentOptions } from "./integration";
 import { componentNames, type PublicComponentName } from "./public-registry";
 
-export type ConnextableUIVueOptions = ComponentOptions;
+export type SectileOpusVueOptions = ComponentOptions;
 
 /** Augment with the app's plugin options to type the registered template names. */
 export interface VueComponentRegistration {}
@@ -22,7 +22,7 @@ declare module "vue" {
   interface GlobalComponents extends RegisteredComponents {}
 }
 
-const connextableUI: Plugin<[options?: ConnextableUIVueOptions]> = {
+const sectileOpus: Plugin<[options?: SectileOpusVueOptions]> = {
   install(app, {
     prefix = defaultComponentOptions.prefix,
     components = defaultComponentOptions.components,
@@ -34,4 +34,4 @@ const connextableUI: Plugin<[options?: ConnextableUIVueOptions]> = {
   },
 };
 
-export default connextableUI;
+export default sectileOpus;

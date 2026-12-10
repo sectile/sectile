@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useComponentTransition } from "@connextable/ui";
+import { useComponentTransition } from "@sectile/opus";
 import { computed, ref, shallowRef, watch } from "vue"
 
 const props = defineProps<{ failPreparation?: boolean }>()

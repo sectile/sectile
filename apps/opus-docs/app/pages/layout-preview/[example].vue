@@ -13,7 +13,7 @@ if (!example) throw createError({ statusCode: 404, statusMessage: "Layout exampl
 
 const Preview = defineAsyncComponent(example.load);
 const guide = `/components/${example.layout}`;
-useSeoMeta({ title: `${example.title} | Connextable UI`, description: example.summary });
+useSeoMeta({ title: `${example.title} | Sectile Opus`, description: example.summary });
 </script>
 
 <template>

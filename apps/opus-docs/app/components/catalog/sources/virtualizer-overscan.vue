@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watch } from "vue";
-import { createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy, useComponentTransition } from "@connextable/ui";
+import { createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy, useComponentTransition } from "@sectile/opus";
 
 const counts = defineModel<{ visible: number; mounted: number }>("counts", { default: () => ({ visible: 0, mounted: 0 }) });
 

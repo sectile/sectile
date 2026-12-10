@@ -11,7 +11,7 @@ const app = showcaseApps.find(item => item.id === route.params.app);
 if (!app) throw createError({ statusCode: 404, statusMessage: "Showcase app not found" });
 
 const Showcase = defineAsyncComponent(app.load);
-useSeoMeta({ title: `${app.title} | Connextable UI`, description: app.description });
+useSeoMeta({ title: `${app.title} | Sectile Opus`, description: app.description });
 </script>
 
 <template>

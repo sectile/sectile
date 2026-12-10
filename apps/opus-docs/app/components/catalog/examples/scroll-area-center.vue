@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type ScrollAreaController } from "@connextable/ui";
+import { defineComponentHandlers, type ScrollAreaController } from "@sectile/opus";
 import { ref, useTemplateRef } from "vue";
 
 const inspections = [

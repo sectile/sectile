@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui"
+import { defineComponentHandlers } from "@sectile/opus"
 import { ArrowLeft, Check, RotateCcw, Search } from "@lucide/vue"
 import { computed, nextTick, reactive, ref, useId, useTemplateRef } from "vue"
 

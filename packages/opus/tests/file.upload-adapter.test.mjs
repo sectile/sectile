@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createFileUploadAdapter } from "@connextable/ui";
+import { createFileUploadAdapter } from "@sectile/opus";
 
 function request(controller = new AbortController(), reportProgress = () => {}) {
   return { file: new File(["report"], "report.txt"), attempt: 1, signal: controller.signal, reportProgress };

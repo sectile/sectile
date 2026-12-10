@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createChartData } from "@connextable/ui";
+import { createChartData } from "@sectile/opus";
 
 const chart = createChartData("line", {
   data: [24, 32, 29, 46, 38, 56, 51, 68, 61, 77, 73, 88].map((visits, index) => ({

@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { ComponentHandlers } from "@connextable/ui";
+import type { ComponentHandlers } from "@sectile/opus";
 
 type Sample = { id: number; time: number; count: number };
 type TimeWindow = { minimum: number; maximum: number };
@@ -28,7 +28,7 @@ export function timeWindow(view: ViewState) {
 </script>
 
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers } from "@sectile/opus";
 import { defineComponent, onMounted, shallowRef, watch } from "vue";
 
 const result = defineModel<ExampleResult>("result");

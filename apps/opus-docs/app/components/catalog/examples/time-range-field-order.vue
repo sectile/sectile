@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTemporalDisplay } from "@connextable/ui";
+import { useTemporalDisplay } from "@sectile/opus";
 import { ref } from "vue";
 import Example from "../sources/time-range-field-order.vue";
 

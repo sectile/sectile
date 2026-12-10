@@ -5,7 +5,7 @@ export const number = new Intl.NumberFormat("ko-KR");
 </script>
 
 <script setup lang="ts">
-import { useComponentTransition } from "@connextable/ui";
+import { useComponentTransition } from "@sectile/opus";
 import { watch } from "vue";
 
 const rows = Array.from({ length: rowCount }, (_, index) => index + 1);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDataGridComponents, useDataGrid } from "@connextable/ui";
+import { createDataGridComponents, useDataGrid } from "@sectile/opus";
 
 const tasks = [
   { kind: "leaf", id: "1", cells: { selected: null, task: "시안 검토", status: "완료" } },

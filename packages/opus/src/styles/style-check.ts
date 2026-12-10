@@ -128,7 +128,7 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
           ? options.roleOwner(selector, prop, [...new Set([...slots].map(slot => slot.role))])
           : options.roleOwner;
         if (!owner && prop.startsWith("--ui-") && (!options.library || prop.startsWith("--ui-button-"))) {
-          at("reserved-variable", `${prop} is owned by Connextable UI. Set theme tokens with defineTheme.`);
+          at("reserved-variable", `${prop} is owned by Sectile Opus. Set theme tokens with defineTheme.`);
         }
         const owned = [...slots].some(slot => matchesProperty(prop, slot.manages));
         const ambiguous = /:deep\(|:global\(|::v-deep|\[data-(?:scope|part)\b|(?:^|[\s>+~,(])(?:button|input|select|textarea|\*)(?=$|[^\w-])/i.test(selector);

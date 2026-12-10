@@ -2,7 +2,7 @@
 import {
   Popover, PopoverAnchor, PopoverContent, PopoverPortal, actionFeature, createDOMActionSource, dataFeature, defineComponentContract,
   defineStyleRecipe, styleFeature, useDataSource, useOverlay,
-} from "@connextable/ui";
+} from "@sectile/opus";
 import { computed, useId, useTemplateRef } from "vue";
 
 type Customer = { readonly id: string; readonly label: string };

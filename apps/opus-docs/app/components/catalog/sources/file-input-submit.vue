@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@sectile/opus";
 
 const input = defineModel<InstanceType<typeof import("#components").UIFileInput> | null>("input", { default: null });
 

@@ -8,7 +8,7 @@ export const directions = [
 </script>
 
 <script setup lang="ts">
-import type { ToastProviderSlotProps } from "@connextable/ui";
+import type { ToastProviderSlotProps } from "@sectile/opus";
 import { computed } from "vue";
 
 const selected = defineModel<string | null>("selected", { default: "right" });

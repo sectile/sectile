@@ -1,7 +1,7 @@
 # Proposal: consolidate Connextable UI as `@sectile/opus`
 
 Status: In progress (all maintainer decisions recorded; S and P1 on `main`; P2,
-A5, and A14 on the import branch)
+P4, A5, and A14 on the import branch)
 Policy revision read: `12ef57ded` (`main`)
 Inspected sources: `sectile/sectile@12ef57ded`, `connextable/ui@e20c987ec` (`@connextable/ui@0.12.1`)
 
@@ -297,7 +297,7 @@ Parity against the Vite build of the same tree:
 | A8 | Export conditions | `types` + `import` | `types` + `import` + `default` | Add `default`. Done on the import branch for every JavaScript entry; the two stylesheet exports stay plain paths. |
 | A9 | Code style | double quotes, no semicolons | single quotes, semicolons | Target for both: single quotes, no semicolons. Sectile reformats in its own commit on `main`; UI is reformatted on the import branch. Each reformat is listed in `.git-blame-ignore-revs`. |
 | A10 | Commands and verification | `devtools` runner, `scripts/verify.py` (Python) | root Node scripts, `pnpm verify` | Package scripts for local checks; cross-package checks under root `scripts/`. Done on the import branch with P3 step 3: builds and type checks no longer chain the local checks (`check:styles`, `test:examples`), which the P5 `opus` unit runs on their own. |
-| A11 | Release | single package, manual publish workflow, no changelog | independent package tags, Releaseway changelogs | Seed `packages/opus/CHANGELOG.md` in P4, since its heading must match the new package name; seed tag per D2 in P5. |
+| A11 | Release | single package, manual publish workflow, no changelog | independent package tags, Releaseway changelogs | Seed `packages/opus/CHANGELOG.md` in P4, since its heading must match the new package name; seed tag per D2 in P5. The changelog is seeded on the import branch. |
 | A12 | Language of records | Korean README and engineering docs | English repository records | Translate engineering records to English; the docs site serves English and Korean (D9). |
 | A13 | License | Apache-2.0 + NOTICE | MIT | MIT with the jinyongp copyright line, no NOTICE (D1). Done on the import branch: `packages/opus/LICENSE` matches the repository `LICENSE`, the manifest says `MIT` and publishes only `dist` (npm adds `LICENSE` and `README.md`), and both `NOTICE` files and the UI root `LICENSE` are removed. The docs catalog `LICENSE` stays. |
 | A14 | File naming | first word boundary becomes a dot | phase S rule | Rename files whose first dot splits a compound subject or a non-subject word, such as `spin.button.ts` → `spin-button.ts`, `cascade.select.ts` → `cascade-select.ts`, `multi.thumb-slider.ts` → `multi-thumb-slider.ts`, `description.list-types.ts` → `description-list.types.ts`, and `with.clearable.ts` (no subject before the dot). Names whose first word is already the subject and whose second word is a listed role, such as `select.context.ts`, stay. Each file is decided in the import branch rename map. Done in `5445b50fe` on the import branch: 145 TypeScript and 18 CSS files renamed with their references, and no relative import left unresolved. CSS follows the same grammar, so `overlay.surface.css` became `overlay-surface.css`. Type-only files take `contracts`, style recipes take `style`, and nested `index.ts` barrels take their folder's subject. The names add three roles (`composition`, `events`, `motion`) to `file-names.json` when Opus joins the package-structure check in step 5. |
@@ -315,6 +315,44 @@ Parity against the Vite build of the same tree:
   `apps/opus-docs/build/public-api-types.ts` with public exports.
 - Apply D5 to the manifest.
 - Add an entrypoint migration note for `@connextable/ui` consumers.
+
+Done on the import branch:
+
+- The rename covers `packages/opus`, `apps/opus-docs`, and
+  `verification/consumer-install/opus`. The docs header shows the icon and the
+  `Sectile Opus` name; the Connextable wordmark images and the Cloudflare
+  `wrangler.toml` are removed (D10). The site URL comes from
+  `NUXT_PUBLIC_SITE_URL`; without it the build emits no canonical URLs and no
+  sitemap, and `check:references` requires the sitemap only when `robots.txt`
+  announces one.
+- `vue-router` became an optional peer, and the manifest follows D5.
+- `UIRating` renders `RadioGroupRoot` horizontally with
+  `aria-roledescription="rating"` and keeps the old public events.
+  `UIStepper` renders `TabsRoot` with manual activation, `role="group"`, and
+  `aria-roledescription="stepper"`. Opus owns the step value, and its
+  previous and next actions ask `@sectile/core/tabs` for the nearest eligible
+  step without wrapping. Styles select the `ui-rating*` and `ui-stepper*`
+  classes, and the generic tabs rules exclude the stepper parts.
+- `UIToggleGroup` passes no `name`, `form`, or `required` and renders no hidden
+  inputs; a form contract test asserts it.
+- The other `main` changes that reach Opus styles: closed panels with
+  `hidden="until-found"` stay searchable, and the toast `<ol>` list inside the
+  viewport drops its list spacing.
+- The docs read dependency type descriptions through the public subpaths
+  `@sectile/vue/form` and `@sectile/form/schema`, so workspace links resolve
+  them, and a removed export fails the build.
+- `packages/opus/CHANGELOG.md` starts with `# @sectile/opus` (A11), and the
+  README carries the migration note.
+- Results: the Opus build, 210 tests, and `check:styles` pass. The docs build
+  (with and without a site URL), `nuxt typecheck`, `check:styles`, and
+  `test:examples` pass. The rating, stepper, and toast pages match the pre-P4
+  build in a browser, and stepping, rating selection, and toast stacking work.
+- Open: `check:references` fails on duplicate
+  `sectile-tabular-header-*` ids on the data table, data grid, and data tree
+  grid pages. `@sectile/dom` derives header ids from the header node alone, so
+  two tables on one page share ids and the second table's `headers` point at
+  the first. SSR in `dea7f3f1d` made this visible; the mounted connection did
+  the same before. The fix scopes the ids per instance on `main` and blocks P5.
 
 ### P5. Gates and CI
 

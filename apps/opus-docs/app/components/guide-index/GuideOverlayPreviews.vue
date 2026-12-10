@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Copy, FilePlus, FolderOpen, FolderPlus, LayoutGrid, List, Maximize, Pencil, Save, Trash2 } from "@lucide/vue";
-import type { Menu } from "@connextable/ui";
+import type { Menu } from "@sectile/opus";
 
 defineProps<{ slug: string }>();
 

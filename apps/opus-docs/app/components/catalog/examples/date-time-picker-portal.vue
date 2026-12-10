@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type DateTimeValue } from "@connextable/ui";
+import { type DateTimeValue } from "@sectile/opus";
 import { ref } from "vue";
 
 const appointment = ref<DateTimeValue | null>({

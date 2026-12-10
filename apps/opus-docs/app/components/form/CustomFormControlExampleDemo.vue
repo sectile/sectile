@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineFormHandlers, defineStyleRecipe } from "@connextable/ui";
+import { defineFormHandlers, defineStyleRecipe } from "@sectile/opus";
 import { ref } from "vue";
 
 const initial = "OPS-2026";

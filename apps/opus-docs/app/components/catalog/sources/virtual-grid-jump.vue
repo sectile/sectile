@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useComponentTransition } from "@connextable/ui";
+import { defineComponentHandlers, useComponentTransition } from "@sectile/opus";
 import { nextTick, ref, watch } from "vue";
 
 const grid = ref<{ scrollToID(id: number, alignment: "start"): unknown } | null>(null);

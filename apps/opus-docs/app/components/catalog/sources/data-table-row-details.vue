@@ -8,7 +8,7 @@ export const rows = [
 
 <script setup lang="ts">
 import { ArrowUpRight, Receipt } from "@lucide/vue";
-import { createDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@sectile/opus";
 
 const opened = defineModel<(typeof rows)[number]>("opened");
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { LightboxItem } from "@connextable/ui";
+import type { LightboxItem } from "@sectile/opus";
 
 const { items } = defineProps<{ items: readonly LightboxItem[] }>();
 </script>

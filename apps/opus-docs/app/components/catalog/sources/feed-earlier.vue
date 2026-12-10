@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { History } from "@lucide/vue";
 import { computed, ref, shallowRef, useId, useTemplateRef } from "vue";
-import { defineComponentHandlers, useDataSource } from "@connextable/ui";
+import { defineComponentHandlers, useDataSource } from "@sectile/opus";
 
 type WindowQuery = { direction: "before" | "after"; anchor: string | null; revision: number; generation: number };
 

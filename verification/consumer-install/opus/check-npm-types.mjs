@@ -15,8 +15,8 @@ const versions = new Map([
 assert(directory && versions.has(compiler), "Usage: node scripts/check-npm-types.mjs <artifact-directory> <5.9|6|7|7-vue>");
 
 const { version } = JSON.parse(readFileSync(new URL("../packages/ui/package.json", import.meta.url), "utf8"));
-const tarball = resolve(directory, `connextable-ui-${version}.tgz`);
-const consumer = mkdtempSync(join(tmpdir(), "connextable-ui-types-"));
+const tarball = resolve(directory, `sectile-opus-${version}.tgz`);
+const consumer = mkdtempSync(join(tmpdir(), "sectile-opus-types-"));
 const installation = new URL("../apps/docs/examples/installation/", import.meta.url);
 const checkVue = compiler !== "7";
 const run = (program, args) => execFileSync(program, args, { cwd: consumer, stdio: "inherit" });
@@ -33,7 +33,7 @@ try {
     private: true,
     type: "module",
     devDependencies: {
-      "@connextable/ui": `file:${tarball}`,
+      "@sectile/opus": `file:${tarball}`,
       "@types/node": "26.6.11",
       "@vitejs/plugin-vue": "6.0.11",
       typescript: versions.get(compiler),
@@ -58,7 +58,7 @@ try {
 
   if (checkVue) {
     run("npm", ["exec", "--no", "--", "vue-tsc", "--noEmit", "-p", "tsconfig.vite.json"]);
-    rmSync(join(consumer, "connextable-ui.d.ts"));
+    rmSync(join(consumer, "sectile-opus.d.ts"));
     run("npm", ["exec", "--no", "--", "nuxt", "typecheck"]);
 
     const vueSource = join(consumer, "plain-vue");

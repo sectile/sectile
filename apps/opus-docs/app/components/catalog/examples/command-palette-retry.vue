@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { FileText } from "@lucide/vue";
-import type { CommandPaletteItem, DataSource } from "@connextable/ui";
+import type { CommandPaletteItem, DataSource } from "@sectile/opus";
 import Example from "../sources/command-palette-retry.vue";
 
 const summary = ref("");

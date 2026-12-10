@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useScrollArea, useScrollSpy } from "@connextable/ui";
+import { useScrollArea, useScrollSpy } from "@sectile/opus";
 import { ChevronDown } from "@lucide/vue";
 import { computed, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import { PlaygroundOutlineLinks, usePlaygroundOutline, type PlaygroundOutlineHeading } from "~/utils/playground-outline";

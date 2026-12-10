@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Badge } from "@connextable/ui";
+import { Badge } from "@sectile/opus";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 

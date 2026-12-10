@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CanvasViewportRulers, CanvasViewportView, MediaPointerAdmission } from "@connextable/ui";
+import type { CanvasViewportRulers, CanvasViewportView, MediaPointerAdmission } from "@sectile/opus";
 import { computed, useTemplateRef } from "vue";
 
 const props = defineProps<{

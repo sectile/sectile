@@ -5,7 +5,7 @@ type ExampleResult = { rows: readonly { id: string | number }[] };
 <script setup lang="ts">
 import { defineComponent, watch } from "vue";
 import { ChevronRight } from "@lucide/vue";
-import { createDataTreeGridComponents, createTabularSource, useDataTreeGrid } from "@connextable/ui";
+import { createDataTreeGridComponents, createTabularSource, useDataTreeGrid } from "@sectile/opus";
 
 const departments = [
   { id: "product", name: "제품", projects: ["접근성 검토", "검색 개선", "온보딩"] },

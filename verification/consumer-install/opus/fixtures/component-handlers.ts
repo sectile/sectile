@@ -1,4 +1,4 @@
-import { defineComponentHandlers, defineFormHandlers, Form, useComponentEvent, useComponentTransition, type ComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers, defineFormHandlers, Form, useComponentEvent, useComponentTransition, type ComponentHandlers } from "@sectile/opus";
 import { defineComponent } from "vue";
 
 const ProjectChoice = defineComponent({

@@ -10,7 +10,7 @@ import {
   WorkspaceInspector as UIWorkspaceInspector,
   WorkspaceStage as UIWorkspaceStage,
   WorkspaceToolRail as UIWorkspaceToolRail,
-} from "@connextable/ui";
+} from "@sectile/opus";
 import { Eye, Frame, Hand, Minus, MousePointer2, Plus, Redo2, Ruler, SlidersHorizontal, Undo2 } from "@lucide/vue";
 import { computed, ref, useTemplateRef, watch } from "vue";
 import WorkspaceCanvas from "../examples/compositions/WorkspaceCanvas.vue";

@@ -132,8 +132,8 @@
   opacity: 1;
 }
 
-:where([data-scope="rating"][data-part="item"],
-  [data-scope="stepper"][data-part="step"],
+:where(.ui-rating__item,
+  .ui-stepper__step,
   [data-scope="color-picker"] input,
   input[data-scope="color-picker"]
 ):focus-visible {
@@ -141,7 +141,7 @@
   outline-offset: var(--ui-focus-ring-offset);
 }
 
-:where([data-scope="rating"][data-part="root"]) {
+:where(.ui-rating) {
   display: inline-flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -150,7 +150,7 @@
   padding: 0;
 }
 
-:where([data-scope="rating"][data-part="item"]) {
+:where(.ui-rating__item) {
   display: grid;
   flex: 0 1 var(--ui-control-size-height, var(--ui-control-height-small));
   place-items: center;
@@ -164,7 +164,7 @@
   color: var(--ui-color-text-muted);
 }
 
-:where([data-scope="rating"][data-part="item"]) > svg {
+:where(.ui-rating__item) > svg {
   max-inline-size: 100%;
   overflow: visible;
   fill: transparent;
@@ -172,33 +172,33 @@
     color var(--ui-motion-fast) var(--ui-ease-out), scale var(--ui-motion-fast) var(--ui-ease-out);
 }
 
-:where([data-scope="rating"][data-part="item"]:is([aria-checked="true"], :has(~ [aria-checked="true"]))) > svg {
+:where(.ui-rating__item:is([aria-checked="true"], :has(~ [aria-checked="true"]))) > svg {
   color: var(--ui-color-accent);
   fill: currentColor;
 }
 
-:where([data-scope="rating"][data-part="item"]:is(:disabled, [aria-disabled="true"])) > svg {
+:where(.ui-rating__item:is(:disabled, [aria-disabled="true"])) > svg {
   opacity: 0.5;
 }
 
 @media (hover: hover) {
-  :where([data-scope="rating"][data-part="item"]:hover:not(:--ui-feedback-suppressed)) > svg {
+  :where(.ui-rating__item:hover:not(:--ui-feedback-suppressed)) > svg {
     color: var(--ui-color-accent-hover);
     scale: 1.12;
   }
 }
 
-:where([data-scope="rating"][data-part="item"]:active:not(:--ui-feedback-suppressed)) > svg {
+:where(.ui-rating__item:active:not(:--ui-feedback-suppressed)) > svg {
   scale: 0.9;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :where([data-scope="rating"][data-part="item"]) > svg {
+  :where(.ui-rating__item) > svg {
     scale: 1;
   }
 }
 
-:where([data-scope="stepper"][data-part="root"]) {
+:where(.ui-stepper) {
   display: grid;
   gap: var(--ui-space-md);
   inline-size: 35rem;
@@ -206,7 +206,7 @@
   align-items: start;
 }
 
-:where([data-scope="stepper"][data-part="list"]) {
+:where(.ui-stepper__list) {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -214,12 +214,12 @@
   padding: 0;
 }
 
-:where([data-scope="stepper"][data-part="list"][aria-orientation="vertical"]) {
+:where(.ui-stepper__list[aria-orientation="vertical"]) {
   grid-auto-flow: row;
   gap: var(--ui-space-xs);
 }
 
-:where([data-scope="stepper"][data-part="list"]) > :where([role="tab"]) {
+:where(.ui-stepper__list) > :where([role="tab"]) {
   position: relative;
   display: grid;
   justify-items: center;
@@ -235,7 +235,7 @@
   counter-increment: ui-step;
 }
 
-:where([data-scope="stepper"][data-part="list"]) > :where([role="tab"])::before {
+:where(.ui-stepper__list) > :where([role="tab"])::before {
   display: grid;
   z-index: 1;
   place-items: center;
@@ -247,7 +247,7 @@
   content: counter(ui-step) / "";
 }
 
-:where([data-scope="stepper"][data-part="list"]:not([aria-orientation="vertical"])) > :where([role="tab"]:not(:last-child))::after {
+:where(.ui-stepper__list:not([aria-orientation="vertical"])) > :where([role="tab"]:not(:last-child))::after {
   position: absolute;
   inset-block-start: calc(var(--ui-space-xs) + 0.875rem);
   inset-inline-start: 50%;
@@ -258,23 +258,23 @@
   content: "";
 }
 
-:where([data-scope="stepper"][data-part="list"]) > :where([role="tab"][aria-selected="true"]) {
+:where(.ui-stepper__list) > :where([role="tab"][aria-selected="true"]) {
   color: var(--ui-color-accent);
 }
 
-:where([data-scope="stepper"][data-part="list"]) > :where([role="tab"][aria-selected="true"])::before {
+:where(.ui-stepper__list) > :where([role="tab"][aria-selected="true"])::before {
   border-color: var(--ui-color-accent);
   background: var(--ui-color-accent);
   color: var(--ui-color-on-accent);
 }
 
-:where([data-scope="stepper"][data-part="list"]) > :where([role="tab"]:has(~ [aria-selected="true"]))::before {
+:where(.ui-stepper__list) > :where([role="tab"]:has(~ [aria-selected="true"]))::before {
   border-color: var(--ui-color-accent);
   background: var(--ui-color-accent-soft);
   color: var(--ui-color-accent);
 }
 
-:where([data-scope="stepper"][data-part="list"][aria-orientation="vertical"]) > :where([role="tab"]) {
+:where(.ui-stepper__list[aria-orientation="vertical"]) > :where([role="tab"]) {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   justify-items: start;
@@ -282,19 +282,19 @@
   text-align: start;
 }
 
-:where([data-scope="stepper"][data-part="content"]:not([hidden])) {
+:where(.ui-stepper__content:not([hidden])) {
   padding: var(--ui-space-md);
   border: 1px solid var(--ui-color-divider);
   border-radius: var(--ui-control-radius);
   background-color: var(--ui-color-surface);
 }
 
-:where([data-scope="stepper"][data-part="content"]) > :where(p) {
+:where(.ui-stepper__content) > :where(p) {
   margin-block: var(--ui-space-xs) var(--ui-space-md);
   color: var(--ui-color-text-muted);
 }
 
-:where([data-scope="stepper"][data-part="content"]) > :where(button + button) {
+:where(.ui-stepper__content) > :where(button + button) {
   margin-inline-start: var(--ui-space-xs);
 }
 

@@ -438,6 +438,13 @@
   &[data-swipe-direction="down"] { --ui-toast-swipe-y: 1; }
 }
 
+/* Sectile lists toasts in an ordered list; cards stay positioned against the fixed stack. */
+.ui-toast-stack > [data-scope="toast"][data-part="list"] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .ui-toast-stack [data-scope="toast"][data-part="root"] {
   --ui-toast-stack-distance: calc(var(--ui-toast-depth, 0) * var(--ui-toast-peek));
   --ui-toast-stack-scale-x: calc(1 - var(--ui-toast-depth, 0) * 0.045);

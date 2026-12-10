@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type FileUploadAdapter } from "@connextable/ui";
+import { type FileUploadAdapter } from "@sectile/opus";
 
 const file = new File(["로컬 예제 파일"], "회의록.txt", { type: "text/plain" });
 const adapter: FileUploadAdapter<File, string> = ({ file }) => {

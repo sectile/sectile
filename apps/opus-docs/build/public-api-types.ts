@@ -4,25 +4,50 @@ import { publicApiSlug, type PublicApiDetail, type PublicApiTypeReference } from
 
 type Declaration = ts.TypeAliasDeclaration | ts.InterfaceDeclaration;
 
+/** Descriptions for dependency types, keyed by public subpath and export path. */
 const dependencyTypeDescriptions: {
-  readonly [path: string]: { readonly [name: string]: string | undefined } | undefined;
+  readonly [specifier: string]: { readonly [exportPath: string]: string };
 } = {
-  "@sectile/vue/dist/form/contracts.d.ts": {
+  "@sectile/vue/form": {
     FormSchema: "Form 필드의 입력을 검증하는 스키마입니다. 검증에 성공하면 스키마의 출력값을 제출에 사용합니다.",
     FormValues: "폼의 입력값이나 출력값 객체를 읽기 전용으로 다룹니다.",
     FormSubmitHandler: "검증된 제출 이벤트를 받아 동기 또는 비동기로 제출 결과를 반환합니다.",
     FormSubmitResult: "반환값을 생략하거나 `ok`로 제출 성공 여부를 알립니다. 실패 시 표시할 오류를 함께 전달할 수 있습니다.",
   },
-  "@sectile/form/dist/schema.d.ts": {
+  "@sectile/form/schema": {
     StandardSchemaV1: "스키마 라이브러리가 검증 함수와 입출력 타입을 전달하는 Standard Schema 계약입니다.",
-    Props: "스키마 버전, 검증 함수, 선택적인 입출력 타입 정보를 담습니다.",
-    Options: "검증 라이브러리에 전달할 추가 설정을 담습니다.",
-    Result: "검증에 성공하면 출력값을, 실패하면 문제 목록을 받습니다.",
-    SuccessResult: "검증 또는 변환을 통과한 출력값을 `value`로 전달합니다.",
-    FailureResult: "검증에서 발견한 문제를 `issues`로 전달합니다.",
-    Types: "스키마의 입력과 출력 타입을 TypeScript에 알려줍니다.",
+    "StandardSchemaV1.Props": "스키마 버전, 검증 함수, 선택적인 입출력 타입 정보를 담습니다.",
+    "StandardSchemaV1.Options": "검증 라이브러리에 전달할 추가 설정을 담습니다.",
+    "StandardSchemaV1.Result": "검증에 성공하면 출력값을, 실패하면 문제 목록을 받습니다.",
+    "StandardSchemaV1.SuccessResult": "검증 또는 변환을 통과한 출력값을 `value`로 전달합니다.",
+    "StandardSchemaV1.FailureResult": "검증에서 발견한 문제를 `issues`로 전달합니다.",
+    "StandardSchemaV1.Types": "스키마의 입력과 출력 타입을 TypeScript에 알려줍니다.",
   },
 };
+
+/** Resolves described dependency types through public exports, so the lookup survives workspace links. */
+function dependencyDescriptions(program: ts.Program, checker: ts.TypeChecker, resolve: (symbol: ts.Symbol) => ts.Symbol) {
+  const options = program.getCompilerOptions();
+  const containingFile = program.getRootFileNames()[0]!;
+  const descriptions = new Map<ts.Symbol, string>();
+  for (const [specifier, entries] of Object.entries(dependencyTypeDescriptions)) {
+    const resolved = ts.resolveModuleName(specifier, containingFile, options, ts.sys).resolvedModule;
+    if (!resolved) throw new Error(`The docs cannot resolve ${specifier}.`);
+    const file = program.getSourceFile(resolved.resolvedFileName);
+    // A dependency that no public signature reaches contributes no type previews.
+    const moduleSymbol = file && checker.getSymbolAtLocation(file);
+    if (!moduleSymbol) continue;
+    for (const [exportPath, description] of Object.entries(entries)) {
+      let symbol: ts.Symbol | undefined = moduleSymbol;
+      for (const name of exportPath.split(".")) {
+        symbol = symbol && checker.getExportsOfModule(resolve(symbol)).find(candidate => candidate.name === name);
+      }
+      if (!symbol) throw new Error(`${specifier} no longer exports ${exportPath}.`);
+      descriptions.set(resolve(symbol), description);
+    }
+  }
+  return descriptions;
+}
 
 export function createApiTypeReferences(
   program: ts.Program, exports: ReadonlyMap<string, ts.Symbol>, publicType: (type: string) => string,
@@ -101,11 +126,11 @@ export function createApiTypeReferences(
 
   function previews() {
     const types = new Map<string, { item: PublicApiTypeReference; detail?: Omit<PublicApiDetail, "members" | "methods" | "transitions"> }>();
+    const described = dependencyDescriptions(program, checker, resolve);
     for (const [key, { item, node, symbol }] of declarations) {
-      const dependencyPath = node.getSourceFile().fileName.split("/node_modules/").at(-1) ?? "";
       const detail = item.slug ? undefined : {
         declaration: publicType(node.getText()),
-        description: dependencyTypeDescriptions[dependencyPath]?.[symbol.name]
+        description: described.get(symbol)
           ?? (ts.displayPartsToString(symbol.getDocumentationComment(checker)) || undefined),
         relatedTypes: fromNode(node).filter(reference => reference !== key),
       };

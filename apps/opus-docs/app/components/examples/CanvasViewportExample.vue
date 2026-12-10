@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CanvasViewportView } from "@connextable/ui";
+import type { CanvasViewportView } from "@sectile/opus";
 import { ref } from "vue";
 import Example from "./CanvasViewportExampleDemo.vue";
 import source from "./CanvasViewportExampleDemo.vue?example-code&raw";

@@ -15,7 +15,7 @@ import {
   AngleScale, CanvasViewport, CoordinateAxes, PathScale, Ruler as UIRuler,
   Select as UISelect, Stepper as UIStepper, TemporalProvider as UITemporalProvider, TimeField as UITimeField, TimeRangeField as UITimeRangeField, ToggleButton as UIToggleButton, Toolbar as UIToolbar, ToolbarItem as UIToolbarItem,
   Sheet, SheetContent, SheetHandle, SheetTitle,
-} from "@connextable/ui";
+} from "@sectile/opus";
 
 const date = { year: 2026, month: 8, day: 22 };
 const endDate = { ...date, day: 25 };

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@sectile/opus";
 
 const rows = [
   { kind: "leaf", id: "web", cells: { channel: "웹", march: 680, april: 810, may: 990, june: 1040 } },

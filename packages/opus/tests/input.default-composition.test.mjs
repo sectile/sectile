@@ -6,7 +6,7 @@ import { renderedElements } from "./rendered.markup.mjs";
 import {
   CascadeSelect, CheckboxGroup as UICheckboxGroup, ColorPicker as UIColorPicker, Combobox as UICombobox, Editable as UIEditable, FileUpload as UIFileUpload, Listbox as UIListbox, NumberField as UINumberField,
   PinInput as UIPinInput, QuantityField as UIQuantityField, Rating as UIRating, SpinButton as UISpinButton, TagsInput as UITagsInput, ToggleGroup as UIToggleGroup, TreeSelect as UITreeSelect,
-} from "@connextable/ui";
+} from "@sectile/opus";
 
 function render(component, props, slots) {
   return renderToString(createSSRApp({ render: () => h(component, props, slots) }));

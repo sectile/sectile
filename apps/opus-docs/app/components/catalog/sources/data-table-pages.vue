@@ -11,7 +11,7 @@ export const number = new Intl.NumberFormat("ko-KR");
 <script setup lang="ts">
 import { defineComponent, watch } from "vue";
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
-import { createDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@sectile/opus";
 
 const page = defineModel<number>("page");
 

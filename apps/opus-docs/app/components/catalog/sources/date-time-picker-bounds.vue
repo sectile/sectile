@@ -7,7 +7,7 @@ export const units = [
 </script>
 
 <script setup lang="ts">
-import type { DateTimeValue } from "@connextable/ui";
+import type { DateTimeValue } from "@sectile/opus";
 import { computed, ref, watch } from "vue";
 
 const date = { year: 2026, month: 8, day: 22 };

@@ -7,7 +7,7 @@ export type DragChange = Extract<Parameters<NonNullable<FileInputInstance["$prop
 </script>
 
 <script setup lang="ts">
-import { defineComponentHandlers, useComponentTransition } from "@connextable/ui";
+import { defineComponentHandlers, useComponentTransition } from "@sectile/opus";
 import { watch } from "vue";
 
 const input = defineModel<FileInputInstance | null>("input", { default: null });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type ScrollState } from "@connextable/ui";
+import { type ScrollState } from "@sectile/opus";
 
 const guide = [
   { title: "전시 입장", detail: "1층 안내 데스크에서 입장권과 전시 지도를 받습니다." },

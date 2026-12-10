@@ -1,4 +1,4 @@
-import type { LightboxImage, LightboxItem, LightboxVideo } from "@connextable/ui";
+import type { LightboxImage, LightboxItem, LightboxVideo } from "@sectile/opus";
 
 export const pinkFlower: LightboxImage = {
   id: "pink-flower",

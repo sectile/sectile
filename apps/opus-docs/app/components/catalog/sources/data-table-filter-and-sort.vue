@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDataTableComponents, createTabularSource, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, createTabularSource, useDataTable } from "@sectile/opus";
 import { computed, watchEffect } from "vue";
 
 const expenseRequests = [

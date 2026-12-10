@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useScrollSpy } from "@connextable/ui";
+import { useScrollSpy } from "@sectile/opus";
 import { Check, FileText, LayoutGrid, Link2 } from "@lucide/vue";
 import { computed, useTemplateRef } from "vue";
 

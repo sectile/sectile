@@ -3,7 +3,7 @@ const defaultCache = () => new Map<number, string>();
 </script>
 
 <script setup lang="ts">
-import { useComponentTransition } from "@connextable/ui";
+import { useComponentTransition } from "@sectile/opus";
 import { onScopeDispose, useTemplateRef, watch } from "vue";
 
 const total = 10_000;

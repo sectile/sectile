@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type CanvasViewportView } from "@connextable/ui";
+import { defineComponentHandlers, type CanvasViewportView } from "@sectile/opus";
 import { Grid2X2, Minus, PanelRight, Plus, Scan } from "@lucide/vue";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import WorkspaceCanvas from "./compositions/WorkspaceCanvas.vue";

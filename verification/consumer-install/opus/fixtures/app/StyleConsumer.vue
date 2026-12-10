@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Select, defineComponentContract, defineStyleRecipe, styleFeature } from "@connextable/ui";
+import { Button, Select, defineComponentContract, defineStyleRecipe, styleFeature } from "@sectile/opus";
 import CustomerPicker from "./CustomerPicker.vue";
 
 const customers = [{ id: "hana", label: "한아" }, { id: "minji", label: "민지" }];

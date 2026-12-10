@@ -3,11 +3,11 @@ type ExampleResult = { rows: readonly { id: string | number }[] };
 
 export const total = 192;
 
-export type TableStatus = ReturnType<typeof import("@connextable/ui").useDataTable>["status"]["value"];
+export type TableStatus = ReturnType<typeof import("@sectile/opus").useDataTable>["status"]["value"];
 </script>
 
 <script setup lang="ts">
-import { createDataTableComponents, defineComponentHandlers, useActionBinding, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, defineComponentHandlers, useActionBinding, useDataTable } from "@sectile/opus";
 import { defineComponent, ref, useTemplateRef, watch } from "vue";
 
 const batch = 24;

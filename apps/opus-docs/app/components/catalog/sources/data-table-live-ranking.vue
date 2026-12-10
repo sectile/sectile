@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@sectile/opus";
 import { onMounted, watch } from "vue";
 
 const { running = true, updateRequest = 0 } = defineProps<{

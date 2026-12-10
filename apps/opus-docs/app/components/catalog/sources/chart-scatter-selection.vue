@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Chart } from "@connextable/ui";
+import type { Chart } from "@sectile/opus";
 
 export type Selection = NonNullable<InstanceType<typeof Chart>["$props"]["modelValue"]>;
 

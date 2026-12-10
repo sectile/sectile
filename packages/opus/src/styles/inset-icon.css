@@ -29,11 +29,11 @@
     [data-scope="checkbox-group"], [data-scope="toggle-group"])[data-part="item"],
   [data-scope="context-menu"][data-part="trigger"],
   [data-scope="toolbar"][data-part="item"],
-  [data-scope="stepper"][data-part="step"],
+  .ui-stepper__step,
   [data-scope="timer"][data-part="action-trigger"],
   [data-scope="spin-button"]:is([data-part="increment"], [data-part="decrement"]),
   [data-scope="toast"]:is([data-part="root"], [data-part="close"]),
-  [data-scope="rating"][data-part="item"],
+  .ui-rating__item,
   :is([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"]):is([data-part="item"], [data-part="disclosure"]),
   :is([data-scope="tree-grid"], [data-scope^="data-"]):is([data-part="disclosure"], [data-part="row-disclosure"], [data-part="sort-trigger"]),
   :is([data-scope="calendar"], [data-scope="range-calendar"], [data-scope^="date"], [data-scope$="-picker"]):is(
@@ -63,7 +63,7 @@
   --ui-icon-size: 1.5rem;
 }
 
-:where(.ui-reorder-blocked, [data-scope="rating"][data-part="item"], [data-scope="toast"][data-part="root"]) {
+:where(.ui-reorder-blocked, .ui-rating__item, [data-scope="toast"][data-part="root"]) {
   --ui-icon-size: 1.125rem;
 }
 

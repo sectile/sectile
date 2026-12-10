@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { IntervalActionTrigger } from "@connextable/ui";
+import type { IntervalActionTrigger } from "@sectile/opus";
 
 withDefaults(defineProps<{ interval?: number; size?: "sm" | "md" | "lg" }>(), {
   interval: 15,

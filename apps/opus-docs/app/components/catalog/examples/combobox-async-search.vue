@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { isSearchMatch } from "@connextable/ui";
+import { isSearchMatch } from "@sectile/opus";
 import { ref, shallowRef, watch } from "vue";
 
 const allCities = ["서울", "세종", "부산", "수원", "광주"];

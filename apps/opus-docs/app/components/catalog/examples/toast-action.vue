@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type ToastProviderSlotProps } from "@connextable/ui";
+import { defineComponentHandlers, type ToastProviderSlotProps } from "@sectile/opus";
 import { Archive } from "@lucide/vue";
 import { nextTick, useTemplateRef, watch } from "vue";
 

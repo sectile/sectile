@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PanelsTopLeft, PanelTop, SlidersHorizontal, Workflow } from "@lucide/vue"
 import { onMounted, onUnmounted, shallowRef, useTemplateRef } from "vue";
-import { styleTokens } from "@connextable/ui";
+import { styleTokens } from "@sectile/opus";
 import { docsTopics } from "~/data/docs-navigation";
 
 const systemGuides = [

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type DateValue, useTemporalDisplay } from "@connextable/ui";
+import { type DateValue, useTemporalDisplay } from "@sectile/opus";
 import { ref } from "vue";
 import Example from "../sources/date-field-range.vue";
 

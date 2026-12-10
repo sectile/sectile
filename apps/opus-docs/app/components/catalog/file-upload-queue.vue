@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createFileUploadAdapter } from "@connextable/ui";
+import { createFileUploadAdapter } from "@sectile/opus";
 import FileUploadQueueDemo from "./sources/file-upload-queue.vue";
 
 const filenames = ["요구사항.txt", "신규 주문 관리 화면 접근성 검토 및 배포 승인 체크리스트.txt", "작업 안내.txt"];

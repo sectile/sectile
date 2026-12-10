@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers } from "@sectile/opus";
 import { ref } from "vue";
 
 const rows = [["title-1", "status-1"], ["title-2", "status-2"]];

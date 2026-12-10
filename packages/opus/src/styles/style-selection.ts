@@ -139,7 +139,7 @@ function removeEmptyBlocks(container: Container) {
 
 export function createStyleSelection(manifest: StyleManifest, components: readonly string[]): StyleSelection {
   const unknown = components.filter(name => !Object.hasOwn(manifest.components, name));
-  if (unknown.length) throw new Error(`Unknown Connextable UI components in style selection: ${unknown.join(", ")}`);
+  if (unknown.length) throw new Error(`Unknown Sectile Opus components in style selection: ${unknown.join(", ")}`);
 
   const selected = new Set(manifest.always.map(index => manifest.hooks[index]!));
   const visited = new Set<string>();

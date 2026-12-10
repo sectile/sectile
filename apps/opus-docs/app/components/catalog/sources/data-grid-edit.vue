@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDataGridComponents, createTabularSource, useDataGrid } from "@connextable/ui";
+import { createDataGridComponents, createTabularSource, useDataGrid } from "@sectile/opus";
 import { onScopeDispose } from "vue";
 
 const message = defineModel<string>("message", { default: "" });

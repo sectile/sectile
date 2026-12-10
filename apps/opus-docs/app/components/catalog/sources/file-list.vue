@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FileListItem } from "@connextable/ui";
+import type { FileListItem } from "@sectile/opus";
 
 const {
   items = [

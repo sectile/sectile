@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers } from "@sectile/opus";
 import { ChevronRight } from "@lucide/vue";
 import { reactive, ref } from "vue";
 

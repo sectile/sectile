@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BookOpen, Braces, FileText, LayoutDashboard, MonitorPlay, Search } from "@lucide/vue";
-import type { CommandPaletteGroup, CommandPaletteItem } from "@connextable/ui";
+import type { CommandPaletteGroup, CommandPaletteItem } from "@sectile/opus";
 import { computed, ref } from "vue";
 import { createDocsSearch, type DocsSearchEntry, type DocsSearchKind } from "~/data/docs-search";
 import { docsSection, docsSections, docsTopicPages } from "~/data/docs-navigation";

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { FileText, FolderOpen, History } from "@lucide/vue";
-import type { CommandPaletteGroup, CommandPaletteItem } from "@connextable/ui";
+import type { CommandPaletteGroup, CommandPaletteItem } from "@sectile/opus";
 
 const groups: readonly CommandPaletteGroup<CommandPaletteItem>[] = [{
   id: "documents",

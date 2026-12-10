@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CopyToClipboard, createConfirmAction, startAsyncWork, useActionBinding, useAsyncAction } from "@connextable/ui";
+import { CopyToClipboard, createConfirmAction, startAsyncWork, useActionBinding, useAsyncAction } from "@sectile/opus";
 import { createRenderer, createSSRApp, effectScope, h, nextTick, ref, watch } from "vue";
 import { renderToString } from "vue/server-renderer";
 

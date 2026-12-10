@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createTableData, type TableRow } from "@connextable/ui";
+import { createTableData, type TableRow } from "@sectile/opus";
 
 interface Invoice {
   amount: number;

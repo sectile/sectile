@@ -1,4 +1,4 @@
-import { defineTheme, type ThemeOverrides } from "@connextable/ui";
+import { defineTheme, type ThemeOverrides } from "@sectile/opus";
 
 export const docsHeaderButton = { size: "sm", variant: "ghost" } as const;
 

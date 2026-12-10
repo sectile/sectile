@@ -3,7 +3,7 @@ export const initialFilenameWidth = 175;
 </script>
 
 <script setup lang="ts">
-import { createDataTableComponents, createTabularSource, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, createTabularSource, useDataTable } from "@sectile/opus";
 import { watch } from "vue";
 
 const files = [

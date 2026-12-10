@@ -1,4 +1,4 @@
-import { svgToDataUrl } from "@connextable/ui";
+import { svgToDataUrl } from "@sectile/opus";
 import { svg as css } from "thesvg/css";
 import { svg as json } from "thesvg/json";
 import { svg as nuxt } from "thesvg/nuxt";

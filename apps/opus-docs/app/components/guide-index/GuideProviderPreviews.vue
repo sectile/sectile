@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowRight, CircleCheck, FileCheck2, MessageSquare } from "@lucide/vue";
-import { defineTheme } from "@connextable/ui";
+import { defineTheme } from "@sectile/opus";
 import { useId } from "vue";
 import GuidePreviewExamples from "./GuidePreviewExamples.vue";
 

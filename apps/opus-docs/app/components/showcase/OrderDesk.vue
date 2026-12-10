@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowUpRight, Check, CirclePause, Clock3, List, Package, Search, Truck } from "@lucide/vue";
-import { createTableData, defineComponentHandlers, useAsyncAction, useOverlay, useToast } from "@connextable/ui";
+import { createTableData, defineComponentHandlers, useAsyncAction, useOverlay, useToast } from "@sectile/opus";
 import { computed, nextTick, reactive, ref, useId } from "vue";
 import { sampleOrders, type OrderStatus, type SampleOrder } from "./order-desk-data";
 

@@ -1,4 +1,4 @@
-import { svgToDataUrl } from "@connextable/ui";
+import { svgToDataUrl } from "@sectile/opus";
 import { svg as github } from "thesvg/github";
 import { svg as npm, variants as npmVariants } from "thesvg/npm";
 

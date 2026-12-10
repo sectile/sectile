@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDataTreeGridComponents, useDataTreeGrid, useDataTreeGridContext } from "@connextable/ui";
+import { createDataTreeGridComponents, useDataTreeGrid, useDataTreeGridContext } from "@sectile/opus";
 import { ChevronRight } from "@lucide/vue";
 import { defineComponent, h } from "vue";
 

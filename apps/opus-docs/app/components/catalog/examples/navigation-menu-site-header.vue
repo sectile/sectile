@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { NavigationMenuEntry } from "@connextable/ui"
+import type { NavigationMenuEntry } from "@sectile/opus"
 import { BookOpen, Compass, LayoutGrid, Palette } from "@lucide/vue"
 
 const items: readonly NavigationMenuEntry[] = [
@@ -46,7 +46,7 @@ const items: readonly NavigationMenuEntry[] = [
 
 <template>
   <header class="example-site-header">
-    <strong class="example-site-header__brand"><BookOpen :size="18" aria-hidden="true" /> Connextable UI</strong>
+    <strong class="example-site-header__brand"><BookOpen :size="18" aria-hidden="true" /> Sectile Opus</strong>
     <UINavigationMenu :items="items" label="사이트 탐색" current="navigation-menu" />
   </header>
 </template>

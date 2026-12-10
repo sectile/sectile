@@ -140,7 +140,8 @@ function componentOwnershipProblems(source: string, filename: string): string[] 
   const problems = [];
   for (const { fileName } of ts.preProcessFile(script, true, true).importedFiles) {
     if (fileName.endsWith("?example-source&raw")) continue;
-    if (/^(?:@sectile\/|@connextable\/ui\/(?:src|dist)\/)|(?:^|\/)packages\/ui\/src\//.test(fileName)) {
+    // Examples use Opus, never the headless Sectile packages or Opus internals.
+    if (/^(?:@sectile\/(?!opus(?:\/|$))|@sectile\/opus\/(?:src|dist)\/)|(?:^|\/)packages\/opus\/src\//.test(fileName)) {
       problems.push(`Use the package's public API instead of importing ${fileName}.`);
     }
   }
@@ -162,6 +163,8 @@ test("ownership checks detect a locally rebuilt widget and private imports", () 
   assert.equal(componentOwnershipProblems(manual, "Manual.vue").length, 1);
   assert.equal(componentOwnershipProblems('<template><div role="listbox" /></template>', "Manual.vue").length, 1);
   assert.equal(componentOwnershipProblems('import { TextField } from "@sectile/vue/text";', "Manual.ts").length, 1);
+  assert.equal(componentOwnershipProblems('import { Button } from "@sectile/opus/dist/index.js";', "Manual.ts").length, 1);
+  assert.deepEqual(componentOwnershipProblems('import { Button } from "@sectile/opus";', "Public.ts"), []);
   assert.equal(componentOwnershipProblems('field.querySelector<HTMLInputElement>("input");', "Manual.ts").length, 1);
   assert.deepEqual(componentOwnershipProblems('<template><UICommandPalette :groups="groups" /></template>', "Public.vue"), []);
 });
@@ -384,7 +387,7 @@ test("published example sources follow the copy and preview frame rules", async 
       const html = JSON.parse(output.slice("export default ".length, -1));
       assert.equal(parseHTML(html).document.querySelector("pre code")?.textContent,
         await formatVueExample(source, filename), module);
-      assert.doesNotMatch(source, /<PlaygroundExample\b|\bas UI\w+\b[^}]*\}\s*from\s*["']@connextable\/ui["']/, module);
+      assert.doesNotMatch(source, /<PlaygroundExample\b|\bas UI\w+\b[^}]*\}\s*from\s*["']@sectile\/opus["']/, module);
       assert.doesNotMatch(source, /\bfrom\s*["']#components["']/, module);
     }
     if (module.endsWith("?example-source&raw")) {
@@ -430,7 +433,7 @@ test("single-line types and shell commands keep syntax colors without a gutter",
   assert.doesNotMatch(html, /playground-code-gutter/);
   assert.equal(html.match(/<code>(.*)<\/code>/)?.[1]?.replace(/<[^>]*>/g, ""), "string | undefined");
 
-  const shell = await highlightExampleCode("npm install @connextable/ui\nnpm run dev", "shellscript", true);
+  const shell = await highlightExampleCode("npm install @sectile/opus\nnpm run dev", "shellscript", true);
   assert.match(shell, /--shiki-light:/);
   assert.doesNotMatch(shell, /playground-code-gutter/);
 });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ControlSize } from "@connextable/ui";
+import type { ControlSize } from "@sectile/opus";
 import { onMounted, reactive, shallowRef, useTemplateRef } from "vue";
 
 const sizes = ["sm", "md", "lg"] as const satisfies readonly ControlSize[];

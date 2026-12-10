@@ -46,7 +46,7 @@ async function renderInteractionStyles(filename: string) {
 :host > [data-ui-chart-themed] > svg:has(> [data-chart-overlay]) { inline-size: 100% !important; block-size: auto !important; }`;
 }
 
-export function interactionStyleAssets(filename = require.resolve("@connextable/ui/styles.css")) {
+export function interactionStyleAssets(filename = require.resolve("@sectile/opus/styles.css")) {
   return defineNuxtModule({
     setup(_, nuxt) {
       addRendererPlugin(createResolver(import.meta.url).resolve("./visual-state-example-styles"));
@@ -62,7 +62,7 @@ export function interactionStyleAssets(filename = require.resolve("@connextable/
   });
 }
 
-export function interactionStyles(filename = require.resolve("@connextable/ui/styles.css")) {
+export function interactionStyles(filename = require.resolve("@sectile/opus/styles.css")) {
   return {
     name: "playground:interaction-styles",
     resolveId(id: string) {

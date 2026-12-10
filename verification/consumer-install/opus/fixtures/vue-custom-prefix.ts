@@ -1,4 +1,4 @@
-import { Button } from "@connextable/ui";
+import { Button } from "@sectile/opus";
 import type { GlobalComponents } from "vue";
 
 export const button: GlobalComponents["AppButton"] = Button;

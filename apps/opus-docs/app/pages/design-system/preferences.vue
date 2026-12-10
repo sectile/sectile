@@ -5,7 +5,7 @@ import DashboardPreferenceExample from "../../../examples/preferences/App.vue";
 import dashboardSources from "../../../examples/preferences/App.vue?example-files&raw";
 import { usePreferenceCookie } from "../../../examples/preferences/usePreferenceCookie";
 
-const dashboardStorage = usePreferenceCookie("connextable-ui-example-projects");
+const dashboardStorage = usePreferenceCookie("opus-example-projects");
 </script>
 
 <template>

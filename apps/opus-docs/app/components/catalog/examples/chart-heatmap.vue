@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createChartData } from "@connextable/ui";
+import { createChartData } from "@sectile/opus";
 
 const days = ["월", "화", "수", "목", "금", "토", "일"];
 const chart = createChartData("heatmap", {

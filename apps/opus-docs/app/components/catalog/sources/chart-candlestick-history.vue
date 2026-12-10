@@ -13,7 +13,7 @@ export const candles = [
 </script>
 
 <script setup lang="ts">
-import { createChartData } from "@connextable/ui";
+import { createChartData } from "@sectile/opus";
 import { computed } from "vue";
 
 const { days = 10 } = defineProps<{ days?: 5 | 10 }>();

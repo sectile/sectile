@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineComponent, type PropType } from "vue";
-import type { FileUploadFileTransitionContext, StateTransitionContext, TransitionHandler } from "@connextable/ui";
+import type { FileUploadFileTransitionContext, StateTransitionContext, TransitionHandler } from "@sectile/opus";
 
 function expectType<T>(_value: T) {}
 

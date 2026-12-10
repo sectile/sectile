@@ -1,6 +1,6 @@
 export default defineNuxtConfig({
-  modules: ["@connextable/ui/nuxt"],
-  connextableUI: {
+  modules: ["@sectile/opus/nuxt"],
+  sectileOpus: {
     css: { components: ["Button", "Form", "FormField", "Input", "Popover", "Select"] },
   },
 });

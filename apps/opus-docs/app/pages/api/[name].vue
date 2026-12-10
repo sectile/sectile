@@ -23,7 +23,7 @@ const guideTopic = docsTopicPages.find(topic => "relatedApi" in topic && topic.r
 const guidePath = guideTopic?.path ?? (item.guide ? `/components/${item.guide}` : undefined);
 const guideTarget = guidePath ? { path: guidePath, hash: item.guidePart ? `#${item.guidePart}` : "" } : undefined;
 const importName = item.factory ?? item.name;
-const importCode = `import { ${item.kind === "type" ? "type " : ""}${importName} } from "@connextable/ui"`;
+const importCode = `import { ${item.kind === "type" ? "type " : ""}${importName} } from "@sectile/opus"`;
 const returnedComponents = items.filter(component => component.factory === item.name);
 const sections = computed(() => {
   const members = detail.value?.members ?? [];

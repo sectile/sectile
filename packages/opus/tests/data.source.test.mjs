@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
-import { useCommandPalette, useDataSource } from "@connextable/ui";
+import { useCommandPalette, useDataSource } from "@sectile/opus";
 import { effectScope, shallowRef } from "vue";
 
 test("query ownership retains the previous projection but only commits the latest query", async () => {

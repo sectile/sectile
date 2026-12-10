@@ -3,7 +3,7 @@ const defaultTasks = () => ["보류 주문 확인"];
 </script>
 
 <script setup lang="ts">
-import { defineFormHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@sectile/opus";
 import { ref, useId, useTemplateRef, watch } from "vue";
 
 const tasks = defineModel<ReturnType<typeof defaultTasks>>("tasks", { default: defaultTasks });

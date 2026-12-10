@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type ContextMenu } from "@connextable/ui";
+import { defineComponentHandlers, type ContextMenu } from "@sectile/opus";
 import { ref, useTemplateRef } from "vue";
 
 const items = [{ id: "complete", parentID: null }];

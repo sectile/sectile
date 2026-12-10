@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FileListItem } from "@connextable/ui";
+import type { FileListItem } from "@sectile/opus";
 
 const { items = [{ id: "brief", name: "프로젝트 기획서.pdf", size: 189440 }] } = defineProps<{
   items?: readonly FileListItem[];

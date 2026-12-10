@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ToastProviderSlotProps } from "@connextable/ui";
+import type { ToastProviderSlotProps } from "@sectile/opus";
 import { FileSpreadsheet } from "@lucide/vue";
 
 const report = {

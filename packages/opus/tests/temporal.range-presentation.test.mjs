@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { DateRangeField } from "@connextable/ui";
+import { DateRangeField } from "@sectile/opus";
 
 test("period ranges mark their actual endpoints in the initial calendar", async () => {
   const examples = [

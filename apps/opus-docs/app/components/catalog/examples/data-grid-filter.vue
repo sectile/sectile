@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDataGridComponents, useDataGrid } from "@connextable/ui";
+import { createDataGridComponents, useDataGrid } from "@sectile/opus";
 import { computed } from "vue";
 
 const tasks = [

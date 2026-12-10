@@ -2,11 +2,11 @@
 export type ServiceStatus = { id: string; service: string; status: string };
 type ReadStatuses = (signal: AbortSignal) => Promise<readonly ServiceStatus[]>;
 
-export type TableStatus = ReturnType<typeof import("@connextable/ui").useDataTable>["status"]["value"];
+export type TableStatus = ReturnType<typeof import("@sectile/opus").useDataTable>["status"]["value"];
 </script>
 
 <script setup lang="ts">
-import { createDataTableComponents, createTabularSource, useActionBinding, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, createTabularSource, useActionBinding, useDataTable } from "@sectile/opus";
 import { computed, ref, watch } from "vue";
 
 const { readStatuses, reloadRequest = 0 } = defineProps<{ readStatuses: ReadStatuses; reloadRequest?: number }>();

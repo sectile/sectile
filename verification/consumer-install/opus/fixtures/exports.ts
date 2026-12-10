@@ -1,6 +1,6 @@
-import { Button, actionFeature, createChartData, createComponentOwner, createTableData, dataFeature, defineComponentContract, defineComponentFeature, defineStyleRecipe, styleFeature, styleTokens, useActionBinding, useDataSource } from "@connextable/ui";
-import type { CanvasViewportRulers, CanvasViewportView, ChartStyles, DescriptionList, Drawer, DrawerContent, Sheet, SheetContent } from "@connextable/ui";
-import "@connextable/ui/vue";
+import { Button, actionFeature, createChartData, createComponentOwner, createTableData, dataFeature, defineComponentContract, defineComponentFeature, defineStyleRecipe, styleFeature, styleTokens, useActionBinding, useDataSource } from "@sectile/opus";
+import type { CanvasViewportRulers, CanvasViewportView, ChartStyles, DescriptionList, Drawer, DrawerContent, Sheet, SheetContent } from "@sectile/opus";
+import "@sectile/opus/vue";
 import type { GlobalComponents } from "vue";
 
 const rows = [{ id: "invoice", cells: { amount: 120 } }];

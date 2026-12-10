@@ -5,7 +5,7 @@ export const number = new Intl.NumberFormat("ko-KR");
 </script>
 
 <script setup lang="ts">
-import { createDenseTrackGridLayout, createUniformExtentIndex, createDataTableComponents, trackGridLayoutStrategy, useDataTable, useVirtualizer } from "@connextable/ui";
+import { createDenseTrackGridLayout, createUniformExtentIndex, createDataTableComponents, trackGridLayoutStrategy, useDataTable, useVirtualizer } from "@sectile/opus";
 import { computed, shallowRef, useTemplateRef, watch } from "vue";
 
 const access = (start: number, size: number, revision: number) => ({

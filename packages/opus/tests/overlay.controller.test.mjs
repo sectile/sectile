@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createSSRApp, effectScope, h, watch } from "vue";
-import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger, Sheet, SheetContent, SheetTitle, SheetTrigger, useOverlay } from "@connextable/ui";
+import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger, Sheet, SheetContent, SheetTitle, SheetTrigger, useOverlay } from "@sectile/opus";
 import { renderToString } from "vue/server-renderer";
 import { overlayRuntime } from "../dist/components/overlay/overlay.controller.js";
 import { renderedElements } from "./rendered.markup.mjs";

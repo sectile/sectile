@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createChartData } from "@connextable/ui";
+import { createChartData } from "@sectile/opus";
 
 const { custom = true } = defineProps<{ custom?: boolean }>();
 const chart = createChartData("pie", {

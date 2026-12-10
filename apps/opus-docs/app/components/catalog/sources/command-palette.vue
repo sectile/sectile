@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CommandPaletteGroup, CommandPaletteItem } from "@connextable/ui";
+import type { CommandPaletteGroup, CommandPaletteItem } from "@sectile/opus";
 import { ref } from "vue";
 
 const query = ref("");

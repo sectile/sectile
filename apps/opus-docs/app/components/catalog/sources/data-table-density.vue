@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@sectile/opus";
 
 const compact = defineModel<boolean>("compact", { default: false });
 

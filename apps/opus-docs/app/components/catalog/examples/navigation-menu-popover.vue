@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { NavigationMenuEntry } from "@connextable/ui";
+import type { NavigationMenuEntry } from "@sectile/opus";
 import { Layers, MousePointer2 } from "@lucide/vue";
 import { ref } from "vue";
 

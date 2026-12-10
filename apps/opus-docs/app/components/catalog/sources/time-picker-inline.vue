@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineFormHandlers, type TimeValue } from "@connextable/ui";
+import { defineFormHandlers, type TimeValue } from "@sectile/opus";
 import { ref } from "vue";
 
 const time = ref<TimeValue | null>(null);

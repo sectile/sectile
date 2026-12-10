@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createTableData } from "@connextable/ui";
+import { createTableData } from "@sectile/opus";
 import { computed } from "vue";
 
 const column = {

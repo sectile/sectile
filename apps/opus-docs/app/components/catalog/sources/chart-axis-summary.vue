@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useChartAxisSelector } from "@connextable/ui";
+import { useChartAxisSelector } from "@sectile/opus";
 import { computed, defineComponent, watchEffect } from "vue";
 
 const { logarithmic = false } = defineProps<{ logarithmic?: boolean }>();

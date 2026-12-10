@@ -4,14 +4,14 @@ import { linkComponentKey } from "./components/shared/link-component";
 import { defaultAutoImportOptions, packageName, resolveAutoImports, stylesheet, type AutoImportOptions } from "./integration";
 import { styleSelectionPlugin } from "./style-selection-plugin";
 
-export interface ConnextableUIOptions extends AutoImportOptions {
+export interface SectileOpusOptions extends AutoImportOptions {
   nuxtLink?: boolean;
 }
 
-const connextableUI: NuxtModule<ConnextableUIOptions> = defineNuxtModule<ConnextableUIOptions>({
+const sectileOpus: NuxtModule<SectileOpusOptions> = defineNuxtModule<SectileOpusOptions>({
   meta: {
     name: packageName,
-    configKey: "connextableUI",
+    configKey: "sectileOpus",
     compatibility: { nuxt: "^4.5.0" },
   },
   defaults: {
@@ -26,7 +26,7 @@ const connextableUI: NuxtModule<ConnextableUIOptions> = defineNuxtModule<Connext
 
     if (options.nuxtLink) {
       addPluginTemplate({
-        filename: "connextable-ui-link.mjs",
+        filename: "sectile-opus-link.mjs",
         getContents: () => `import { defineNuxtPlugin } from '#app';
 import { NuxtLink } from '#components';
 export default defineNuxtPlugin(nuxtApp => {
@@ -45,4 +45,4 @@ export default defineNuxtPlugin(nuxtApp => {
   },
 });
 
-export default connextableUI;
+export default sectileOpus;

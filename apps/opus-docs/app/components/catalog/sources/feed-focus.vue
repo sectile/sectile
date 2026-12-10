@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers } from "@sectile/opus";
 import { MessageSquare } from "@lucide/vue";
 import { computed, onBeforeUnmount, ref, useId } from "vue";
 

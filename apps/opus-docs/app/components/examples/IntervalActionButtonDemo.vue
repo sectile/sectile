@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RefreshCw } from "@lucide/vue";
-import type { IntervalActionTrigger } from "@connextable/ui";
+import type { IntervalActionTrigger } from "@sectile/opus";
 
 const lastTrigger = defineModel<IntervalActionTrigger>();
 const pendingOrders = defineModel<number>("pendingOrders", { default: 7 });

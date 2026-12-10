@@ -5,7 +5,7 @@ export const columns = 32;
 </script>
 
 <script setup lang="ts">
-import { defineComponentHandlers, createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy } from "@connextable/ui";
+import { defineComponentHandlers, createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy } from "@sectile/opus";
 import { useTemplateRef } from "vue";
 
 const cells = Array.from({ length: rows * columns }, (_, index) => {

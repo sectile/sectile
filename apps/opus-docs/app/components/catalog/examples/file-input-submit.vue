@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers } from "@sectile/opus";
 import { ref, shallowRef } from "vue";
 import Example from "../sources/file-input-submit.vue";
 

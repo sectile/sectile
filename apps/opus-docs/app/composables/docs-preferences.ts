@@ -1,4 +1,4 @@
-import { providePreferences, type PreferenceDefinition, type PreferenceStorage } from "@connextable/ui";
+import { providePreferences, type PreferenceDefinition, type PreferenceStorage } from "@sectile/opus";
 import { computed, ref } from "vue";
 
 const sidebarPreference = {
@@ -8,7 +8,7 @@ const sidebarPreference = {
 } satisfies PreferenceDefinition<boolean>;
 
 export function useDocsPreferences(path: string) {
-  const cookie = useCookie<Record<string, unknown> | null>("connextable-ui-docs-preferences", {
+  const cookie = useCookie<Record<string, unknown> | null>("opus-docs-preferences", {
     default: () => null,
     maxAge: 60 * 60 * 24 * 365,
     path,
@@ -33,7 +33,7 @@ export function useDocsPreferences(path: string) {
       cookie.value = Object.keys(next).length ? next : null;
     },
   };
-  const preferences = providePreferences({ namespace: "connextable-ui-docs", storage });
+  const preferences = providePreferences({ namespace: "opus-docs", storage });
   const { value: savedSidebarCollapsed } = preferences.usePreference(sidebarPreference);
   // Prerendered pages hydrate with the sidebar state used to generate their portal markup.
   const initialSidebarCollapsed = useState("docs-sidebar-collapsed", () => savedSidebarCollapsed.value);

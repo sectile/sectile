@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createChartData } from "@connextable/ui";
+import { createChartData } from "@sectile/opus";
 
 const chart = createChartData("combo", {
   data: [37, 48, 44, 63, 57, 74].map((count, index) => ({ id: index, x: `${index + 1}월`, count, target: 42 + index * 5 })),

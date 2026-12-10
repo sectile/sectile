@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers } from "@connextable/ui";
+import { defineComponentHandlers } from "@sectile/opus";
 import { shallowRef } from "vue";
 
 const nodes = shallowRef<readonly { id: string; parentID: string | null }[]>([

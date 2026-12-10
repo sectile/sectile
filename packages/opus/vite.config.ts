@@ -9,10 +9,10 @@ import { createStyleManifest } from "./style.manifest.ts";
 export default defineConfig({
   css: { postcss: { plugins: [styleTokenPlugin()] } },
   plugins: [vue(), {
-    name: "connextable-ui:auto-imports",
+    name: "sectile-opus:auto-imports",
     generateBundle(_, bundle) {
       const entry = bundle["index.js"];
-      if (entry?.type !== "chunk" || !entry.isEntry) this.error("Missing Connextable UI entry for auto-imports.");
+      if (entry?.type !== "chunk" || !entry.isEntry) this.error("Missing Sectile Opus entry for auto-imports.");
       assertPublicExports(entry.exports);
       this.emitFile({
         type: "asset",
@@ -37,7 +37,7 @@ export default defineConfig({
       });
     },
   }, {
-    name: "connextable-ui:style-manifest",
+    name: "sectile-opus:style-manifest",
     // Runs after the stylesheet is emitted, because the manifest follows the scope values it styles.
     generateBundle: {
       order: "post",

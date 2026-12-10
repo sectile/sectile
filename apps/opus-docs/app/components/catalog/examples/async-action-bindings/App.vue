@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useActionBinding, useAsyncAction } from "@connextable/ui";
+import { useActionBinding, useAsyncAction } from "@sectile/opus";
 import { Check, Save } from "@lucide/vue";
 import { computed, createApp, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, type App } from "vue";
 import DraftEditor from "./editor/DraftEditor.vue";

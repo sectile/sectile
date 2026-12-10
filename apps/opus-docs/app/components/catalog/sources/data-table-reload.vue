@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { createDataTableComponents, createTabularSource, useActionBinding, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, createTabularSource, useActionBinding, useDataTable } from "@sectile/opus";
 
 const users = [
   { kind: "leaf", id: "1", cells: { name: "민지", team: "디자인" } },

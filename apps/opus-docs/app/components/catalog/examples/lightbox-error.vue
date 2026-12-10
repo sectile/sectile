@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type LightboxItem } from "@connextable/ui";
+import { type LightboxItem } from "@sectile/opus";
 import { pinkFlower, purpleFlowers } from "~/data/lightbox-media";
 import LightboxDemo from "../sources/lightbox-error.vue";
 

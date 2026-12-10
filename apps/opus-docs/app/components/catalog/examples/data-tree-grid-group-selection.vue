@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDataTreeGridComponents, createTabularSource, defineComponentHandlers, useDataTreeGrid, type TabularGroupSelectionAggregate, type TabularRowSelection } from "@connextable/ui";
+import { createDataTreeGridComponents, createTabularSource, defineComponentHandlers, useDataTreeGrid, type TabularGroupSelectionAggregate, type TabularRowSelection } from "@sectile/opus";
 import { ChevronRight } from "@lucide/vue";
 import { computed, watch } from "vue";
 

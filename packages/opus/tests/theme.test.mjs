@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { HostPortal, HostProvider, ThemeProvider, defineTheme } from "@connextable/ui";
+import { HostPortal, HostProvider, ThemeProvider, defineTheme } from "@sectile/opus";
 import { parse } from "postcss";
 import { renderedElements } from "./rendered.markup.mjs";
 

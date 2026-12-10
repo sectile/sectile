@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineFormHandlers, type DateValue } from "@connextable/ui";
+import { defineFormHandlers, type DateValue } from "@sectile/opus";
 import { ref } from "vue";
 
 const selected = ref<DateValue | null>({ year: 2026, month: 8, day: 24 });

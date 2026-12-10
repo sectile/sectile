@@ -2,7 +2,7 @@
 import PreferenceScopesExample from "./PreferenceScopesExample.vue"
 import { usePreferenceCookie } from "./usePreferenceCookie"
 
-const storage = usePreferenceCookie("connextable-ui-example-editor")
+const storage = usePreferenceCookie("opus-example-editor")
 </script>
 
 <template>

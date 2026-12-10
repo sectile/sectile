@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createFileUploadAdapter } from "@connextable/ui";
+import { createFileUploadAdapter } from "@sectile/opus";
 import FileUploadRetryDemo from "../sources/file-upload-retry.vue";
 
 const file = new File(["로컬 예제 파일"], "검토 메모.txt", { type: "text/plain" });

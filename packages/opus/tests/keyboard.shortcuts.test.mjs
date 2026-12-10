@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { useShortcuts } from "@connextable/ui";
+import { useShortcuts } from "@sectile/opus";
 import { effectScope, nextTick, ref } from "vue";
 
 function listen(t, platform, shortcuts, options) {

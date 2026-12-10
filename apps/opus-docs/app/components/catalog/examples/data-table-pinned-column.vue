@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from "@connextable/ui";
+import { createDataTableComponents, useDataTable } from "@sectile/opus";
 
 const periods = ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월"] as const;
 const rows = [

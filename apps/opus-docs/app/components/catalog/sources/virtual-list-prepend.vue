@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useComponentTransition } from "@connextable/ui";
+import { useComponentTransition } from "@sectile/opus";
 import { computed, watch } from "vue";
 
 const olderCount = defineModel<number>("olderCount", { default: 0 });

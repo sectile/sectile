@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { IntervalActionTrigger } from "@connextable/ui";
+import type { IntervalActionTrigger } from "@sectile/opus";
 import { ref } from "vue";
 import AppearanceDemo from "~/components/examples/IntervalActionAppearanceDemo.vue";
 import appearanceSource from "~/components/examples/IntervalActionAppearanceDemo.vue?example-code&raw";

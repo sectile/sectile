@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createFileUploadAdapter, type FileUploadAdapter } from "@connextable/ui";
+import { createFileUploadAdapter, type FileUploadAdapter } from "@sectile/opus";
 
 const { file, uploadUrl = "/api/uploads", adapter } = defineProps<{
   file?: File;

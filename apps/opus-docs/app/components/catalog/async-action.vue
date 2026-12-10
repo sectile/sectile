@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AsyncActionState, AsyncWork } from "@connextable/ui";
+import type { AsyncActionState, AsyncWork } from "@sectile/opus";
 import { ref } from "vue";
 import AsyncActionDemo from "./sources/async-action.vue";
 

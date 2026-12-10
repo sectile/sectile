@@ -204,15 +204,23 @@ async function checkStaticAssets() {
     ...layoutExamples.map(example => `/layout-preview/${example.id}.html`),
     ...showcaseApps.map(app => `/showcase/${app.id}.html`),
   ];
-  for (const path of ["/404.html", "/robots.txt", "/sitemap.xml", ...previewPaths]) {
+  for (const path of ["/404.html", "/robots.txt", ...previewPaths]) {
     await checkExportedFile(exportedFile(path), path);
   }
 
-  const sitemap = await readFile(exportedFile("/sitemap.xml"), "utf8").catch(() => "");
-  const indexed = new Set([...sitemap.matchAll(/<loc>(https?:\/\/[^<]+)<\/loc>/g)]
-    .map(([, url]) => new URL(url!).pathname));
-  for (const path of [...docsPagePaths, ...[...publicApi.references.keys()].map(publicApiPath)]) {
-    if (!indexed.has(path)) failures.push(`Sitemap omits ${path}`);
+  // A build with a site URL announces its sitemap in robots.txt; a build without one has neither.
+  const robots = await readFile(exportedFile("/robots.txt"), "utf8").catch(() => "");
+  const sitemapFile = exportedFile("/sitemap.xml");
+  if (/^Sitemap: /m.test(robots)) {
+    await checkExportedFile(sitemapFile, "/sitemap.xml");
+    const sitemap = await readFile(sitemapFile, "utf8").catch(() => "");
+    const indexed = new Set([...sitemap.matchAll(/<loc>(https?:\/\/[^<]+)<\/loc>/g)]
+      .map(([, url]) => new URL(url!).pathname));
+    for (const path of [...docsPagePaths, ...[...publicApi.references.keys()].map(publicApiPath)]) {
+      if (!indexed.has(path)) failures.push(`Sitemap omits ${path}`);
+    }
+  } else if (await stat(sitemapFile).then(() => true, () => false)) {
+    failures.push("/sitemap.xml exists although robots.txt announces no sitemap");
   }
 
   for (const item of [flowering, bunnyExcerpt]) {

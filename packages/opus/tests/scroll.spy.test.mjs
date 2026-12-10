@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { useScrollSpy } from "@connextable/ui";
+import { useScrollSpy } from "@sectile/opus";
 import { createRenderer, nextTick } from "vue";
 
 test("scroll spy progresses within each heading interval and follows clamped anchor targets", t => assertScrollSpy(t));

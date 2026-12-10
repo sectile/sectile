@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable, useDataTableContext } from "@connextable/ui";
+import { createDataTableComponents, useDataTable, useDataTableContext } from "@sectile/opus";
 import { defineComponent, h } from "vue";
 
 const users = [

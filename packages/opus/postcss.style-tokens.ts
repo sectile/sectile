@@ -4,7 +4,7 @@ import { styleTokenCss } from "./src/styles/style-metadata.ts";
 
 export function styleTokenPlugin(): Plugin {
   return {
-    postcssPlugin: "connextable-style-tokens",
+    postcssPlugin: "opus-style-tokens",
     Rule(rule) {
       rule.selector = rule.selector.replace(/:--ui-[\w-]+/g, selector => {
         if (!Object.hasOwn(interactionStateSelectors, selector)) {
@@ -14,7 +14,7 @@ export function styleTokenPlugin(): Plugin {
       });
     },
     AtRule: {
-      "connextable-style-tokens"(rule) {
+      "opus-style-tokens"(rule) {
         const generated = parse(styleTokenCss(), { from: rule.source?.input.file })
         rule.replaceWith(...generated.nodes)
       },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type DateValue } from "@connextable/ui";
+import { type DateValue } from "@sectile/opus";
 
 const range = defineModel<{ start: DateValue; end: DateValue } | null>("range", { default: null });
 

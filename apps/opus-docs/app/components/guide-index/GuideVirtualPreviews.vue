@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy } from "@connextable/ui";
+import { createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutStrategy } from "@sectile/opus";
 
 defineProps<{ slug: string }>();
 

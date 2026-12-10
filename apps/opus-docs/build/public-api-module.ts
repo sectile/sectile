@@ -30,7 +30,7 @@ function groupOf(name: string) {
 }
 
 export default defineNuxtModule({
-  meta: { name: "connextable-docs-public-api" },
+  meta: { name: "opus-docs-public-api" },
   setup(_, nuxt) {
     let snapshot: ReturnType<typeof documentSnapshot> = { references: new Map(), types: new Map() };
     if (nuxt.options.dev) {

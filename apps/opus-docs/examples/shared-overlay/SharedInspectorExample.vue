@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useSharedOverlay } from "@connextable/ui";
+import { defineComponentHandlers, useSharedOverlay } from "@sectile/opus";
 import { Frame, Type, X } from "@lucide/vue"
 import { computed, useId, useTemplateRef } from "vue"
 

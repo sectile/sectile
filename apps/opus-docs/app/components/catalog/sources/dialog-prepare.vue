@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useOverlay } from "@connextable/ui";
+import { useOverlay } from "@sectile/opus";
 import { computed } from "vue";
 
 type Report = { id: string; name: string };

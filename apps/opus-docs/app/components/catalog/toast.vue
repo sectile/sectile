@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useToast } from "@connextable/ui";
+import { defineComponentHandlers, useToast } from "@sectile/opus";
 import { useId } from "vue";
 
 const { toast } = useToast();

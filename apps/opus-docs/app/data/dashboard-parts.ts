@@ -1,5 +1,5 @@
 type DashboardPart = Exclude<
-  Extract<keyof typeof import("@connextable/ui"), `Dashboard${string}`>,
+  Extract<keyof typeof import("@sectile/opus"), `Dashboard${string}`>,
   "Dashboard"
 >;
 

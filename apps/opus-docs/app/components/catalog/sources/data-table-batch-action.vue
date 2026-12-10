@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from "vue";
 import { Archive } from "@lucide/vue";
-import { defineComponentHandlers, createDataTableComponents, useDataTable } from "@connextable/ui";
+import { defineComponentHandlers, createDataTableComponents, useDataTable } from "@sectile/opus";
 
 const removedIDs = defineModel<readonly string[]>("removedIDs", { default: () => [] });
 const selectedCount = defineModel<number>("selectedCount", { default: 0 });

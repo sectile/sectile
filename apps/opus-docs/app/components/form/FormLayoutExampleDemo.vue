@@ -1,11 +1,11 @@
 <script lang="ts">
-import type { ControlSize } from "@connextable/ui";
+import type { ControlSize } from "@sectile/opus";
 
 export const controlSizes = ["sm", "md", "lg"] as const satisfies readonly ControlSize[];
 </script>
 
 <script setup lang="ts">
-import { createFileUploadAdapter, defineFormHandlers } from "@connextable/ui";
+import { createFileUploadAdapter, defineFormHandlers } from "@sectile/opus";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
 
 const { requestedWidth } = defineProps<{ requestedWidth?: number }>();

@@ -21,7 +21,7 @@ import viteTypeScriptConfig from "../../../examples/installation/tsconfig.app.js
 
     <section aria-labelledby="vite-typescript">
       <h2 id="vite-typescript" data-playground-heading tabindex="-1">TypeScript 선언 파일 연결하기</h2>
-      <p>Vite를 한 번 실행하면 프로젝트 루트에 <code>connextable-ui.d.ts</code>가 생성됩니다.</p>
+      <p>Vite를 한 번 실행하면 프로젝트 루트에 <code>sectile-opus.d.ts</code>가 생성됩니다.</p>
       <PlaygroundCodeBlock class="docs-guide__code" :prepared="runViteCommand" />
       <p>생성된 선언 파일을 앱의 TypeScript <code>include</code>에 추가합니다.</p>
       <PlaygroundCodeBlock class="docs-guide__code" filename="tsconfig.app.json" :prepared="viteTypeScriptConfig" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { IntervalActionTrigger } from "@connextable/ui";
+import type { IntervalActionTrigger } from "@sectile/opus";
 
 defineProps<{ paused?: boolean; disabled?: boolean }>();
 const lastTrigger = defineModel<IntervalActionTrigger>();

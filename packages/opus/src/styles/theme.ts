@@ -34,7 +34,7 @@ export interface ThemeScope {
   readonly style: Readonly<Ref<CSSProperties>>;
 }
 
-export const themeScope: InjectionKey<ThemeScope> = Symbol("ConnextableTheme");
+export const themeScope: InjectionKey<ThemeScope> = Symbol("SectileOpusTheme");
 
 export function useThemeScope() {
   return inject(themeScope, undefined);

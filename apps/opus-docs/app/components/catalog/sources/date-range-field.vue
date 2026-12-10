@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type DateValue } from "@connextable/ui";
+import { type DateValue } from "@sectile/opus";
 import { ref } from "vue";
 
 defineProps<{ readonly?: boolean }>();

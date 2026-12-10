@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineFormHandlers } from "@connextable/ui";
+import { defineFormHandlers } from "@sectile/opus";
 import { maxValue, object, pipe, regex, string, transform } from "valibot";
 
 const submitted = defineModel<number>("submitted");

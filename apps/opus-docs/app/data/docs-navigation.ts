@@ -13,7 +13,7 @@ export const docsSections = [
 
 export const docsTopics = {
   overview: { path: "/", title: "라이브러리 개요", description: "공통 스타일과 동작을 연결하고, 컴포넌트를 앱 화면으로 조립합니다." },
-  installation: { path: "/installation", title: "설치하기", description: "호환 버전을 확인하고 Connextable UI를 설치합니다." },
+  installation: { path: "/installation", title: "설치하기", description: "호환 버전을 확인하고 Sectile Opus를 설치합니다." },
   nuxt: { path: "/integrations/nuxt", title: "Nuxt", description: "Nuxt 모듈로 자동 임포트와 스타일을 연결합니다." },
   vite: { path: "/integrations/vite", title: "Vue + Vite", description: "Vite 플러그인으로 자동 임포트와 템플릿 타입을 연결합니다." },
   vue: { path: "/integrations/vue", title: "Plain Vue", description: "Vue 앱에서 app.use()로 플러그인을 등록하거나 필요한 컴포넌트를 직접 가져옵니다." },

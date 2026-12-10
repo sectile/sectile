@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useAsyncAction } from "@connextable/ui";
+import { defineComponentHandlers, useAsyncAction } from "@sectile/opus";
 import { computed, inject, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from "vue";
 import { playgroundExampleHeadingKey, playgroundPrimaryExampleKey } from "~/utils/playground-primary-example";
 import { guideThumbnailKey } from "~/utils/guide-thumbnail";

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { defineStyleRecipe } from "@connextable/ui";
+import { defineStyleRecipe } from "@sectile/opus";
 
 test("field layouts resolve to one class and state bindings apply to the control that owns them", () => {
   const recipe = defineStyleRecipe({

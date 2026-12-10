@@ -3,7 +3,7 @@ import type { RouteLocationRaw } from "vue-router";
 import { observeElementIntersection } from "../../utils/element-intersection";
 
 // Keep the provider key stable across builds of the Nuxt module and UI library.
-export const linkComponentKey = "@connextable/ui/button-link";
+export const linkComponentKey = "@sectile/opus/button-link";
 
 type PrefetchTrigger = "visibility" | "interaction";
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { FileList } from "@connextable/ui";
+import { FileList } from "@sectile/opus";
 import { fileListTextPreviewBytes, findFileListTextMatches } from "../src/components/file/file-list-text.ts";
 import { renderedElements } from "./rendered.markup.mjs";
 

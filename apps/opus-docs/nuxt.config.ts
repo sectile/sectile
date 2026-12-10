@@ -7,18 +7,18 @@ import catalogPreviewModule from "./build/catalog-preview-module";
 import publicApiModule from "./build/public-api-module";
 import { uiPackage } from "./build/ui-package";
 
-const docsDev = process.env.CONNEXTABLE_DOCS_DEV === "1";
+const docsDev = process.env.OPUS_DOCS_DEV === "1";
 // Vite serves versioned dependencies under node_modules with immutable caching.
-const devUi = new URL(".cache/connextable-docs/", uiPackage);
+const devUi = new URL(".cache/opus-docs/", uiPackage);
 const devUiStyles = fileURLToPath(new URL("styles.css", devUi));
 const interactionSource = docsDev ? devUiStyles : undefined;
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-11-20",
   // Keep the files a running Nuxt server reads away from workspace builds and typechecks.
-  buildDir: docsDev ? "node_modules/.cache/connextable-docs/nuxt" : undefined,
+  buildDir: docsDev ? "node_modules/.cache/opus-docs/nuxt" : undefined,
   modules: [
-    docsDev ? fileURLToPath(new URL("nuxt.js", devUi)) : "@connextable/ui/nuxt",
+    docsDev ? fileURLToPath(new URL("nuxt.js", devUi)) : "@sectile/opus/nuxt",
     () => addComponent({
       name: "WireframePlaceholder",
       filePath: fileURLToPath(new URL("./app/components/examples/WireframePlaceholder.vue", import.meta.url)),
@@ -27,7 +27,8 @@ export default defineNuxtConfig({
     catalogPreviewModule,
     interactionStyleAssets(interactionSource),
   ],
-  runtimeConfig: { public: { siteUrl: "https://ui.connextable.com" } },
+  // Set NUXT_PUBLIC_SITE_URL where the site is deployed; without it, pages have no canonical URL or sitemap.
+  runtimeConfig: { public: { siteUrl: "" } },
   hooks: {
     "build:manifest"(manifest) {
       for (const [id, asset] of Object.entries(manifest)) {
@@ -46,12 +47,13 @@ export default defineNuxtConfig({
     prerender: {
       autoSubfolderIndex: false,
       crawlLinks: false,
-      concurrency: process.env.CONNEXTABLE_LOCAL_VERIFY === "1" ? 1 : 4,
+      concurrency: process.env.OPUS_LOCAL_VERIFY === "1" ? 1 : 4,
       failOnError: true,
       routes: [
         ...docsPagePaths,
         "/robots.txt",
-        "/sitemap.xml",
+        // The sitemap lists absolute URLs, so it exists only for a build with a site URL.
+        ...(process.env.NUXT_PUBLIC_SITE_URL ? ["/sitemap.xml"] : []),
       ],
     },
   },
@@ -94,13 +96,13 @@ export default defineNuxtConfig({
       },
     },
     // Share Vue injection keys, temporal formats, and chart model registries across package entry points.
-    optimizeDeps: { exclude: ["@sectile/vue", "@sectile/temporal", "@sectile/chart", ...(docsDev ? ["@connextable/ui"] : [])] },
+    optimizeDeps: { exclude: ["@sectile/vue", "@sectile/temporal", "@sectile/chart", ...(docsDev ? ["@sectile/opus"] : [])] },
     resolve: docsDev ? {
       // The rendered components and state specimens must use the same compiled CSS scopes.
       alias: [
-        { find: /^@connextable\/ui$/, replacement: fileURLToPath(new URL("index.js", devUi)) },
-        { find: /^@connextable\/ui\/styles\.css$/, replacement: devUiStyles },
-        { find: /^@connextable\/ui\/base\.css(?=\?|$)/, replacement: fileURLToPath(new URL("base.css", devUi)) },
+        { find: /^@sectile\/opus$/, replacement: fileURLToPath(new URL("index.js", devUi)) },
+        { find: /^@sectile\/opus\/styles\.css$/, replacement: devUiStyles },
+        { find: /^@sectile\/opus\/base\.css(?=\?|$)/, replacement: fileURLToPath(new URL("base.css", devUi)) },
       ],
     } : undefined,
     plugins: [

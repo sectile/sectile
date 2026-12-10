@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { providePreferences, usePreference } from "@connextable/ui";
+import { providePreferences, usePreference } from "@sectile/opus";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 

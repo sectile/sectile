@@ -13,7 +13,6 @@ dist/
 /apps/opus-docs/dist
 /apps/opus-docs/.nuxt/
 /apps/opus-docs/.output/
-/apps/opus-docs/.wrangler/
 /apps/opus-docs/.env
 /apps/opus-docs/.env.*
 !/apps/opus-docs/.env.example
