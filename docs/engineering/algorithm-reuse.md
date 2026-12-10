@@ -2,14 +2,14 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 673; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 672; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
 | bounded-small | 61 |
-| migration-required | 175 |
+| migration-required | 174 |
 | result-proportional | 191 |
 | reuse | 246 |
 
@@ -21,7 +21,7 @@ Findings: 673; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 83 |
 | measurement-authority | 66 |
 | private-algorithm-bypass | 10 |
-| raw-full-domain-scan | 420 |
+| raw-full-domain-scan | 419 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 38 |
 
@@ -113,15 +113,14 @@ Findings: 673; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/headless/keyboard-shortcuts.ts:66` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/hierarchical/cascade-select.composition.ts:40` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/hierarchical/tree-choice.composition.ts:36` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/hierarchical/tree-groups.ts:44` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/menu/menu.composition.ts:21` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/navigation-menu.ts:83` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:19` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:24` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/pagination.motion.ts:33` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:52` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:52` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:202` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:50` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:50` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/navigation/tabs.composition.ts:197` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-drag-position.ts:22` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-drag-position.ts:30` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:120` | linear-membership |
@@ -161,14 +160,14 @@ Findings: 673; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal.runtime.ts:652` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-geometry.ts:23` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-resize.ts:24` | raw-identity-lookup |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/accordion.ts:189` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/carousel.ts:194` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/accordion.ts:191` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/carousel.ts:196` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/cascade-list.ts:232` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/checkbox.ts:151` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/color-picker.ts:225` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/combobox.ts:332` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/combobox.ts:335` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/disclosure.ts:120` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/disclosure.ts:122` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/editable.ts:208` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/editable.ts:215` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/feed.ts:77` | controller-rebuild |
@@ -192,7 +191,7 @@ Findings: 673; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/slider.ts:275` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/spin-button.ts:218` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/switch.ts:133` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabs.ts:144` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabs.ts:145` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tags-input.ts:214` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:719` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/temporal/picker.ts:725` | controller-rebuild |
@@ -202,5 +201,5 @@ Findings: 673; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/toggle-group.ts:98` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/toolbar.ts:84` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tree-grid.ts:275` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tree-view.ts:182` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/tree-view.ts:184` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/virtual/virtual-core.runtime.ts:319` | controller-rebuild |

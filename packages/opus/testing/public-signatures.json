@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "51db57f2921b381065436d2501a838cee2ef2d801fb4781029b59b11fae15715",
+  "fingerprint": "a5ba38a5a98ab90960641ecda14ed3bd46180e643cc5e6e80a5047d96cb922db",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -455,7 +455,7 @@
     },
     {
       "path": "dist/components/disclosure/UIDisclosureContent.vue.d.ts",
-      "sha256": "8b1c82e8ce84de70299f0d8dfb10a36307c0321e121f2fdd5c87310506f43523"
+      "sha256": "efd3a2dc45e81fb5124149395d18021ab14612d123e123e37b3c478d8410bebf"
     },
     {
       "path": "dist/components/disclosure/UIDisclosureTrigger.vue.d.ts",

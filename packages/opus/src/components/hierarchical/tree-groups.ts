@@ -1,10 +1,8 @@
 import { CheckboxTreeGroup } from '@sectile/vue/checkbox-tree'
 import { TreeSelectGroup } from '@sectile/vue/tree-select'
-import { TreeViewGroup, type TreeViewGroupProps, type TreeViewRootSlotProps } from '@sectile/vue/tree-view'
-import { defineComponent, h, shallowRef, type ComponentPublicInstance, type PropType, type SlotsType, type VNodeChild } from 'vue'
+import { TreeViewGroup, type TreeViewGroupProps, type TreeViewGroupSlotProps } from '@sectile/vue/tree-view'
+import { defineComponent, h, type PropType, type SlotsType, type VNodeChild } from 'vue'
 import { useAppearanceMotion } from '../shared/appearance.motion'
-import { useExitContent } from '../shared/exit-content'
-import { actionElement } from '../headless/action-source'
 
 function createTreeGroup(name: string, Group: typeof TreeViewGroup) {
   return defineComponent({
@@ -17,12 +15,9 @@ function createTreeGroup(name: string, Group: typeof TreeViewGroup) {
       forcePresent: { type: Boolean, default: undefined },
       unmountOnExit: Boolean,
     },
-    slots: Object as SlotsType<{ default?: (state: TreeViewRootSlotProps) => VNodeChild }>,
+    slots: Object as SlotsType<{ default?: (state: TreeViewGroupSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
-      const group = shallowRef<HTMLElement>()
-      const renderBody = useExitContent(() => props.unmountOnExit, () => group.value)
       const motion = useAppearanceMotion(() => props.unmountOnExit || props.forcePresent === false)
-      function register(instance: Element | ComponentPublicInstance | null) { group.value = actionElement(instance) }
       return () => {
         const { unmountOnExit, as, ...partProps } = props
         const styled = !partProps.asChild && as !== 'ul' && as !== 'ol'
@@ -34,14 +29,13 @@ function createTreeGroup(name: string, Group: typeof TreeViewGroup) {
 
         return h(Group, {
           ...bindings,
-          ref: register,
           class: [attrs.class, 'ui-expandable-content'],
           ...motion.value,
         }, {
-          default: (state: TreeViewRootSlotProps) => h(
+          default: (state: TreeViewGroupSlotProps) => h(
             'div',
             { class: 'ui-expandable-clip' },
-            renderBody(state.expandedValues.includes(props.for))
+            !unmountOnExit || state.present
               ? [h('div', { class: 'ui-tree-group__rows' }, slots.default?.(state) ?? [])] : undefined,
           ),
         })

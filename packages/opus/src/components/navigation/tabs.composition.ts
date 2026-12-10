@@ -7,8 +7,6 @@ import {
 } from 'vue'
 import { interactionStyleAttributes } from '../../styles/interaction.state'
 import UIButton from '../button/UIButton.vue'
-import { useExitContent } from '../shared/exit-content'
-import { actionElement } from '../headless/action-source'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { renderSegmentLabel, UISelectionThumb } from '../selection/selection-thumb'
@@ -167,11 +165,8 @@ const TabbedPanel = defineComponent({
   inheritAttrs: false,
   props: { part: { type: Object as PropType<Component>, required: true }, unmountOnExit: Boolean },
   setup(props, { attrs, slots }) {
-    const panel = shallowRef<HTMLElement>()
-    const renderBody = useExitContent(() => props.unmountOnExit, () => panel.value)
-    function register(instance: Element | ComponentPublicInstance | null) { panel.value = actionElement(instance) }
-    return () => h(props.part, { ...attrs, ref: register }, {
-      default: ({ selected }: TabsContentSlotProps) => renderBody(selected) ? slots['default']?.() : undefined,
+    return () => h(props.part, attrs, {
+      default: ({ present }: TabsContentSlotProps) => !props.unmountOnExit || present ? slots['default']?.() : undefined,
     })
   },
 })
