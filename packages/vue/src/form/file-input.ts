@@ -3,7 +3,7 @@ import {
   provide, shallowRef, useTemplateRef, watch,
   type ComputedRef, type EmitsToProps, type InjectionKey, type PropType, type PublicProps, type SlotsType, type VNodeChild,
 } from 'vue'
-import { tryCreateFileInput, type FileInputChangeSource, type FileInputConnection, type FileInputErrorCode } from '@sectile/dom/form/file-input'
+import { tryCreateFileInput, type FileInputChangeSource, type FileInputConnection, type FileInputDragCause, type FileInputErrorCode } from '@sectile/dom/form/file-input'
 import type { FacadeConnection } from '@sectile/core/adapter-runtime'
 import type { SectileError } from '@sectile/core/result'
 import type { FilePolicy, FilePolicyOptions, FileSelection } from '@sectile/form/files'
@@ -16,7 +16,7 @@ import { useNextTickTask } from '../internal/scheduled-task.js'
 import { nativeInputControlCapabilities, useFormControl, useFormFieldDefaults } from './control.js'
 import { partProps } from './part.js'
 
-export type { FileInputChangeSource, FileInputErrorCode } from '@sectile/dom/form/file-input'
+export type { FileInputChangeSource, FileInputDragCause, FileInputErrorCode } from '@sectile/dom/form/file-input'
 export type { FilePolicyOptions } from '@sectile/form/files'
 export interface FileInputRootProps {
   readonly modelValue?: readonly File[]
@@ -41,12 +41,15 @@ export interface FileInputSlotProps {
   readonly required: boolean
   readonly faulted: boolean
   readonly error: SectileError<FileInputErrorCode> | undefined
+  /** A file drag the input would accept is held over the dropzone. */
+  readonly dragging: boolean
 }
 export interface FileInputPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface FileInputInputExpose { readonly element: HTMLInputElement | null }
 export type FileInputRootEmits = {
   'update:modelValue': [files: readonly File[]]
   change: [files: readonly File[], source: FileInputChangeSource]
+  dragChange: [dragging: boolean, cause: FileInputDragCause]
   reject: [error: SectileError<FileInputErrorCode>]
 }
 export interface FileInputRootSlots { default: (state: FileInputSlotProps) => VNodeChild }
@@ -57,6 +60,7 @@ export interface FileInputRootExpose extends PrimitiveElementExpose {
   focus(): boolean
   clear(): boolean
   selectFiles(files: ArrayLike<File>): boolean
+  removeFile(index: number): boolean
   refresh(): boolean
 }
 type NativeFileInput = FacadeConnection<FileInputConnection>
@@ -74,6 +78,7 @@ function createFileInputHandle(): ComponentHandle<FileInputViewControl, FileInpu
     focus: () => current()?.native?.focus() ?? false,
     clear: () => current()?.native?.clear().ok ?? false,
     selectFiles: files => current()?.native?.selectFiles(files).ok ?? false,
+    removeFile: index => current()?.native?.removeFile(index).ok ?? false,
     refresh: () => { const native = current()?.native; return native?.getActive() ? native.refresh().ok : false },
   }))
 }
@@ -106,6 +111,7 @@ function createFileInputRoot() {
   emits: {
     'update:modelValue': (_files: readonly File[]): boolean => true,
     change: (_files: readonly File[], _source: FileInputChangeSource): boolean => true,
+    dragChange: (_dragging: boolean, _cause: FileInputDragCause): boolean => true,
     reject: (_error: SectileError<FileInputErrorCode>): boolean => true,
   },
   slots: Object as SlotsType<{ default: (state: FileInputSlotProps) => VNodeChild }>,
@@ -116,7 +122,7 @@ function createFileInputRoot() {
       readOnly: props.readonly ?? defaults?.value.readonly ?? false, required: props.required ?? defaults?.value.required ?? false }))
     const input = shallowRef<HTMLInputElement | null>(null), dropzone = shallowRef<HTMLElement | null>(null)
     const selection = shallowRef<FileSelection<File>>(), policy = shallowRef<FilePolicy>(), error = shallowRef<SectileError<FileInputErrorCode>>()
-    const ready = shallowRef(false), faulted = shallowRef(false), admissionFailed = shallowRef(false)
+    const ready = shallowRef(false), faulted = shallowRef(false), admissionFailed = shallowRef(false), dragging = shallowRef(false)
     const control: FileInputViewControl = { element: null, input: null, native: undefined, files: props.modelValue ?? props.defaultValue ?? noFiles }
     const handle = createFileInputHandle(); handle.set(control); expose(handle.view)
     let alive = true, epoch: object | undefined, initialFiles = props.modelValue ?? props.defaultValue ?? noFiles
@@ -130,7 +136,7 @@ function createFileInputRoot() {
       const previous = selection.value?.files
       selection.value = native.getSnapshot().state; policy.value = native.getPolicy()
       control.files = selection.value.files
-      faulted.value = native.getFaulted(); ready.value = native.getActive()
+      faulted.value = native.getFaulted(); ready.value = native.getActive(); dragging.value = native.getDragging()
       if (participation.participating && previous !== selection.value.files) valueTask.schedule()
     }
     const reject = (failure: SectileError<FileInputErrorCode>): void => { error.value = failure; emit('reject', failure) }
@@ -148,7 +154,7 @@ function createFileInputRoot() {
     const release = (): void => {
       const held = control.native
       if (alive && held && connectedInput === input.value) { held.suspend(); publish(); return }
-      epoch = undefined; const native = control.native; control.native = undefined; ready.value = false
+      epoch = undefined; const native = control.native; control.native = undefined; ready.value = false; dragging.value = false
       connectedInput = null
       try { if (alive && native) { selection.value = native.getSnapshot().state; control.files = selection.value.files; policy.value = native.getPolicy() } }
       finally { native?.destroy() }
@@ -170,6 +176,7 @@ function createFileInputRoot() {
           emit('update:modelValue', files); if (alive && epoch === token) emit('change', files, source)
           if (resetProposal && alive && epoch === token) resetProposalTask.schedule()
         } },
+        onDragChange(next, cause) { if (alive && epoch === token) emit('dragChange', next, cause) },
         onReject(failure) { if (alive && epoch === token) reject(failure) },
       })
       if (!alive || epoch !== token) { if (result.ok) result.value.destroy(); return }
@@ -208,7 +215,7 @@ function createFileInputRoot() {
     const state = computed<FileInputSlotProps>(() => ({
       files: selection.value?.files ?? initialFiles, totalSize: selection.value?.totalSize ?? (initialFiles.length === 0 ? 0 : undefined),
       ready: ready.value, disabled: interaction.value.disabled, readonly: interaction.value.readOnly,
-      required: interaction.value.required, faulted: faulted.value, error: error.value,
+      required: interaction.value.required, faulted: faulted.value, error: error.value, dragging: dragging.value,
     }))
     const inputProps = computed(() => ({ ...participation.controlProps.value,
       ...(props.id === undefined ? {} : { id: props.id }), ...(props.name === undefined ? {} : { name: props.name }), ...(props.form === undefined ? {} : { form: props.form }),
@@ -284,7 +291,7 @@ const Dropzone = /* @__PURE__ */ defineComponent({
     onBeforeUnmount(() => context.setDropzone(null)); onScopeDispose(() => { release(); handle.release() })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, { as: props.as, asChild: props.asChild,
       elementRef(value: unknown) { handle.set(value as HTMLElement | null); context.setDropzone(value as HTMLElement | null) },
-      'data-scope': 'file-input', 'data-part': 'dropzone',
+      'data-scope': 'file-input', 'data-part': 'dropzone', 'data-dragging': context.state.value.dragging ? '' : undefined,
     }), { default: () => slots.default?.(context.state.value) })
   },
 })

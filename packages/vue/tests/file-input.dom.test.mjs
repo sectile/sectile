@@ -21,12 +21,13 @@ function fixture({ controlled = false, initial = [], withForm = false, cached = 
   const inputShown = shallowRef(true)
   const active = shallowRef(true), shown = shallowRef(true), flags = shallowRef({ required }), cancelAction = shallowRef(false), submitOnPatch = shallowRef(false)
   let api, state, formState, accept = false, inputClicks = 0
-  const errors = [], rejects = [], changes = [], submitted = [], submissionStates = [], host = document.createElement('div'); document.body.append(host)
+  const errors = [], rejects = [], changes = [], sources = [], drags = [], submitted = [], submissionStates = [], host = document.createElement('div'); document.body.append(host)
   const Child = { setup() { return () => h(FileInputRoot, {
     ref: value => { api = value }, ...(controlled ? { modelValue: model.value } : { defaultValue: initial }), policy: policy.value,
     onVnodeUpdated() { if (submitOnPatch.value) { submitOnPatch.value = false; host.querySelector('form')?.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) } },
     ...(withForm ? {} : { name: 'files' }),
     'onUpdate:modelValue': files => { changes.push(files); if (accept) model.value = files }, onReject: error => rejects.push(error.code),
+    onChange: (_files, source) => sources.push(source), onDragChange: (dragging, cause) => drags.push([dragging, cause]),
   }, { default: current => { state = current; return [
     inputShown.value ? h(FileInputInput, { key: inputKey.value, 'aria-label': withForm ? undefined : 'Attachments', onClick: () => { inputClicks++ } }) : null,
     h(FileInputTrigger, { onClick: event => { if (cancelAction.value) event.preventDefault() } }, { default: () => 'Choose files' }),
@@ -42,7 +43,7 @@ function fixture({ controlled = false, initial = [], withForm = false, cached = 
     } }) : child
   } } })
   app.config.errorHandler = error => errors.push(error); app.mount(host)
-  return { host, app, model, policy, inputKey, inputShown, active, shown, flags, cancelAction, submitOnPatch, errors, rejects, changes, submitted, submissionStates,
+  return { host, app, model, policy, inputKey, inputShown, active, shown, flags, cancelAction, submitOnPatch, errors, rejects, changes, sources, drags, submitted, submissionStates,
     get api() { return api }, get state() { return state }, get formState() { return formState },
     get input() { return host.querySelector('input[type="file"]') }, get form() { return host.querySelector('form') }, get inputClicks() { return inputClicks },
     accept(value) { accept = value }, close() { app.unmount(); host.remove() },
@@ -139,6 +140,23 @@ test('cancelled trigger/clear actions do not invoke the native picker or mutate 
     Object.defineProperty(transfer, 'types', { value: ['Files'] })
     const event = new window.Event('drop', { bubbles: true, cancelable: true }); Object.defineProperty(event, 'dataTransfer', { value: transfer })
     f.host.querySelector('[data-part="dropzone"]').dispatchEvent(event); await settle(); assert.ok(f.state.files[0] === next); assert.ok(f.input.files[0] === next); assert.deepEqual(f.errors, [])
+  } finally { f.close() }
+})
+test('Vue file input projects the dropzone drag state, accepts pasted files and removes one file by index', async () => {
+  const one = file('one.txt'), two = file('two.txt'), f = fixture()
+  try {
+    await settle(); const zone = f.host.querySelector('[data-part="dropzone"]')
+    const drag = type => { const event = new window.Event(type, { bubbles: true, cancelable: true }); Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], items: [], files: [] } }); zone.dispatchEvent(event) }
+    drag('dragenter'); await settle()
+    assert.deepEqual(f.drags, [[true, 'enter']]); assert.equal(f.state.dragging, true); assert.equal(zone.hasAttribute('data-dragging'), true)
+    drag('dragleave'); await settle()
+    assert.deepEqual(f.drags.at(-1), [false, 'leave']); assert.equal(f.state.dragging, false); assert.equal(zone.hasAttribute('data-dragging'), false)
+    const paste = new window.Event('paste', { bubbles: true, cancelable: true }); Object.defineProperty(paste, 'clipboardData', { value: { files: [one, two] } })
+    zone.dispatchEvent(paste); await settle(); assert.deepEqual(f.sources, ['paste']); assert.equal(f.state.files.length, 2)
+    assert.equal(f.api.removeFile(0), true); await settle(); assert.deepEqual(f.sources, ['paste', 'remove']); assert.ok(f.state.files[0] === two)
+    assert.equal(f.api.removeFile(4), false); assert.deepEqual(f.rejects, [])
+    drag('dragenter'); await settle(); f.active.value = false; await settle()
+    assert.deepEqual(f.drags.at(-1), [false, 'unavailable']); assert.equal(f.state.dragging, false); assert.deepEqual(f.errors, [])
   } finally { f.close() }
 })
 test('Vue Form preparation restores refused controlled reset before immediate submission and accepted reset leaves a clean field baseline', async () => {

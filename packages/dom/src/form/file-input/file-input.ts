@@ -7,9 +7,11 @@ import { createDOMAttributeBinding, type DOMAttributeBinding } from '../../inter
 import { createResetDispatchTask } from '../reset-dispatch.js'
 import { tryCreateNativeFileListBinding, type NativeFileListBinding, type NativeFileListErrorCode } from './native-files.js'
 
-export type FileInputChangeSource = 'input' | 'drop' | 'clear' | 'reset' | 'programmatic'
+export type FileInputChangeSource = 'input' | 'drop' | 'paste' | 'remove' | 'clear' | 'reset' | 'programmatic'
+/** Why the drop target started or stopped holding a file drag; `unavailable` means it can no longer accept one. */
+export type FileInputDragCause = 'enter' | 'leave' | 'drop' | 'unavailable'
 export type FileInputErrorCode = CoreErrorCode | FilePolicyErrorCode | NativeFileListErrorCode
-  | 'dom.file-input-inactive' | 'dom.file-input-directory-rejected' | 'dom.file-input-drop-invalid'
+  | 'dom.file-input-inactive' | 'dom.file-input-directory-rejected' | 'dom.file-input-drop-invalid' | 'dom.file-input-index-invalid'
 export type FileInputSnapshot = RevisionSnapshot<FileSelection<File>>
 export interface FileInputOptions extends InteractionStateInput {
   readonly element: HTMLInputElement
@@ -18,8 +20,10 @@ export interface FileInputOptions extends InteractionStateInput {
   readonly value?: readonly File[]
   /** Initial uncontrolled files only; native form reset still clears them. */
   readonly defaultValue?: readonly File[]
+  /** Accepts dropped and pasted files and reports a file drag held over it. */
   readonly dropTarget?: HTMLElement
   readonly onValueChange?: (files: readonly File[], source: FileInputChangeSource) => void
+  readonly onDragChange?: (dragging: boolean, cause: FileInputDragCause) => void
   readonly onReject?: (error: SectileError<FileInputErrorCode>) => void
   readonly onUpdate?: () => void
 }
@@ -32,7 +36,11 @@ export interface FileInputConnection {
   syncControlledValue(files: readonly File[]): Result<FileInputSnapshot, FileInputErrorCode>
   syncInteraction(input: InteractionStateInput): Result<InteractionState>
   selectFiles(files: ArrayLike<File>): Result<FileInputSnapshot, FileInputErrorCode>
+  /** Removes the selected file at `index`, reporting the `remove` source. */
+  removeFile(index: number): Result<FileInputSnapshot, FileInputErrorCode>
   clear(): Result<FileInputSnapshot, FileInputErrorCode>
+  /** Whether a file drag the input would accept is held over the drop target. */
+  getDragging(): boolean
   /** Flush a completed native reset and refresh the native form association. */
   refresh(): Result<FileInputSnapshot, FileInputErrorCode>
   setDropTarget(element: HTMLElement | null): void
@@ -109,9 +117,12 @@ class FileInputHost implements FileInputConnection {
   #observing = false
   #form: HTMLFormElement | null = null
   #dropTarget: HTMLElement | null = null
+  // Nested drop-target elements each receive dragenter and dragleave.
+  #dragDepth = 0
   #pendingReset: Event | undefined
   readonly #resetDispatch = createResetDispatchTask(() => { if (this.getActive()) this.#settleReset() })
   #onChange: FileInputOptions['onValueChange']
+  #onDrag: FileInputOptions['onDragChange']
   #onReject: FileInputOptions['onReject']
   #onUpdate: FileInputOptions['onUpdate']
   public constructor(options: FileInputOptions, interaction: InteractionState, policy: FilePolicy, selection: FileSelection<File>, binding: NativeFileListBinding) {
@@ -119,7 +130,7 @@ class FileInputHost implements FileInputConnection {
     this.#nativeAccept = options.element.accept; this.#nativeMultiple = options.element.multiple
     this.#snapshot = createRevisionSnapshot(selection); this.#controlled = options.value !== undefined
     this.#dropTarget = options.dropTarget ?? null
-    this.#onChange = options.onValueChange; this.#onReject = options.onReject; this.#onUpdate = options.onUpdate
+    this.#onChange = options.onValueChange; this.#onDrag = options.onDragChange; this.#onReject = options.onReject; this.#onUpdate = options.onUpdate
     this.#attributes = createDOMAttributeBinding(options.element)
     this.#project()
   }
@@ -209,12 +220,32 @@ class FileInputHost implements FileInputConnection {
   }
   public syncInteraction(input: InteractionStateInput): Result<InteractionState> {
     const result = tryCreateInteractionState(input)
-    if (result.ok && this.#element) { this.#interaction = result.value; this.#project(); this.#refreshForm() }
+    if (result.ok && this.#element) {
+      this.#interaction = result.value; this.#project(); this.#refreshForm()
+      if (!this.#guard().ok) this.#setDragDepth(0, 'unavailable')
+    }
     return result
   }
   public selectFiles(files: ArrayLike<File>): Result<FileInputSnapshot, FileInputErrorCode> {
     const current = this.refresh(); if (!current.ok) return current
     const guard = this.#guard(); return guard.ok ? this.#propose(files, 'programmatic') : guard
+  }
+  public removeFile(index: number): Result<FileInputSnapshot, FileInputErrorCode> {
+    const current = this.refresh(); if (!current.ok) return current
+    const guard = this.#guard(); if (!guard.ok) return guard
+    const { files } = this.#snapshot.state
+    if (!Number.isInteger(index) || index < 0 || index >= files.length) {
+      return failResult('transition-rejection', 'dom.file-input-index-invalid', 'No selected file has this index.')
+    }
+    return this.#propose(files.filter((_, position) => position !== index), 'remove')
+  }
+  public getDragging(): boolean { return this.#dragDepth > 0 }
+  #setDragDepth(depth: number, cause: FileInputDragCause): void {
+    const dragging = depth > 0, changed = dragging !== this.#dragDepth > 0
+    this.#dragDepth = depth
+    if (!changed) return
+    this.#onDrag?.(dragging, cause)
+    this.#onUpdate?.()
   }
   public clear(): Result<FileInputSnapshot, FileInputErrorCode> {
     const current = this.refresh(); if (!current.ok) return current
@@ -258,13 +289,37 @@ class FileInputHost implements FileInputConnection {
     // Browser reset clears file controls regardless of disabled/readOnly.
     return this.#propose(empty.files, 'reset', true)
   }
+  #acceptsDrag(event: DragEvent): boolean {
+    return this.#guard().ok && event.dataTransfer?.types.includes('Files') === true
+  }
+  #onDragEnter = (event: DragEvent): void => {
+    if (this.#acceptsDrag(event)) this.#setDragDepth(this.#dragDepth + 1, 'enter')
+  }
   #onDragOver = (event: DragEvent): void => {
-    if (this.#guard().ok && event.dataTransfer?.types.includes('Files')) event.preventDefault()
+    if (!this.#acceptsDrag(event)) return
+    event.preventDefault()
+    // A drag that began before the listeners were bound has no dragenter.
+    if (!this.#dragDepth) this.#setDragDepth(1, 'enter')
+  }
+  #onDragLeave = (event: DragEvent): void => {
+    if (!this.#dragDepth) return
+    const related = event.relatedTarget as Node | null
+    // Without a related target the pointer may still be over a nested element, so count down.
+    const depth = related === null ? this.#dragDepth - 1
+      : this.#dropTarget?.contains(related) ? Math.max(1, this.#dragDepth - 1) : 0
+    this.#setDragDepth(depth, 'leave')
+  }
+  #onPaste = (event: ClipboardEvent): void => {
+    const files = event.clipboardData?.files
+    if (!files?.length || !this.#guard().ok) return
+    event.preventDefault()
+    this.#propose(files, 'paste')
   }
   #onDrop = (event: DragEvent): void => {
     const transfer = event.dataTransfer
     if (!transfer?.types.includes('Files')) return
     event.preventDefault()
+    this.#setDragDepth(0, 'drop')
     if (!this.#guard().ok) return
     for (const item of transfer.items) {
       if (item.kind === 'file' && item.webkitGetAsEntry?.()?.isDirectory) {
@@ -278,12 +333,20 @@ class FileInputHost implements FileInputConnection {
   #bindDrop(bind: boolean): void {
     const target = this.#dropTarget
     if (!target) return
-    if (bind) { target.addEventListener('dragover', this.#onDragOver); target.addEventListener('drop', this.#onDrop) }
-    else { target.removeEventListener('dragover', this.#onDragOver); target.removeEventListener('drop', this.#onDrop) }
+    if (bind) {
+      target.addEventListener('dragenter', this.#onDragEnter); target.addEventListener('dragover', this.#onDragOver)
+      target.addEventListener('dragleave', this.#onDragLeave); target.addEventListener('drop', this.#onDrop)
+      target.addEventListener('paste', this.#onPaste)
+    } else {
+      target.removeEventListener('dragenter', this.#onDragEnter); target.removeEventListener('dragover', this.#onDragOver)
+      target.removeEventListener('dragleave', this.#onDragLeave); target.removeEventListener('drop', this.#onDrop)
+      target.removeEventListener('paste', this.#onPaste)
+    }
   }
   public setDropTarget(element: HTMLElement | null): void {
     if (!this.#element || element === this.#dropTarget) return
     this.#bindDrop(false); this.#dropTarget = element
+    this.#setDragDepth(0, 'unavailable')
     if (this.#observing) {
       try { this.#bindDrop(true) }
       catch (error) { this.#bindDrop(false); this.#dropTarget = null; throw error }
@@ -305,6 +368,7 @@ class FileInputHost implements FileInputConnection {
     element.removeEventListener('input', this.#onInput); element.removeEventListener('change', this.#onInput)
     element.removeEventListener('cancel', this.#onCancel); element.removeEventListener('click', this.#onClick)
     this.#bindDrop(false); this.#refreshForm()
+    this.#setDragDepth(0, 'unavailable')
   }
   public resume(): void {
     if (this.#observing || !this.#element) return
@@ -321,6 +385,8 @@ class FileInputHost implements FileInputConnection {
   }
   public disconnect(): void {
     if (!this.#element) return
+    // Disconnect ends a drag without reporting it.
+    this.#dragDepth = 0
     this.suspend()
     const quarantined = this.#binding?.faulted, element = this.#element
     this.#binding?.disconnect()
@@ -329,7 +395,7 @@ class FileInputHost implements FileInputConnection {
       if (quarantined) element.disabled = true
       this.#element = undefined; this.#binding = undefined; this.#attributes = undefined; this.#policy = undefined
       this.#dropTarget = null; this.#form = null; this.#pendingReset = undefined
-      this.#onChange = undefined; this.#onReject = undefined; this.#onUpdate = undefined
+      this.#onChange = undefined; this.#onDrag = undefined; this.#onReject = undefined; this.#onUpdate = undefined
       this.#nativeAccept = ''; this.#nativeMultiple = false
       this.#snapshot = createRevisionSnapshot(empty)
     }

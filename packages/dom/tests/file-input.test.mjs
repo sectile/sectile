@@ -134,6 +134,36 @@ test('drop reads Files only on drop, replaces one batch and rejects directories 
   assert.deepEqual(errors, ['dom.file-input-directory-rejected', 'dom.file-input-drop-invalid']); assert.ok(owner.state.files[0] === file)
   assert.equal(dispatch('drop', { types: ['text/plain'] }).defaultPrevented, false)
 })
+test('the drop target reports file drags through nested elements, accepts pasted files and removes one file by index', t => {
+  const f = fixture(t), inner = f.document.createElement('span'), one = f.file('one.txt'), two = f.file('two.txt'), pasted = f.file('pasted.txt')
+  f.target.append(inner)
+  const drags = [], changes = [], errors = [], updates = []
+  const owner = f.own({ policy: { multiple: true }, dropTarget: f.target,
+    onDragChange: (dragging, cause) => drags.push([dragging, cause]), onValueChange: (files, source) => changes.push([files.map(file => file.name), source]),
+    onReject: error => errors.push(error.code), onUpdate: () => updates.push(owner.getDragging()) })
+  const drag = (type, target, related = null, types = ['Files']) => {
+    const event = new f.window.Event(type, { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'dataTransfer', { value: { types, items: [], files: [one] } }); Object.defineProperty(event, 'relatedTarget', { value: related })
+    target.dispatchEvent(event); return event
+  }
+  drag('dragenter', f.target, null, ['text/plain']); assert.deepEqual(drags, [])
+  drag('dragenter', f.target); drag('dragenter', inner); drag('dragleave', f.target, inner)
+  assert.equal(owner.getDragging(), true); assert.deepEqual(drags, [[true, 'enter']]); assert.deepEqual(updates, [true])
+  drag('dragleave', inner, f.document.body); assert.equal(owner.getDragging(), false); assert.deepEqual(drags, [[true, 'enter'], [false, 'leave']])
+  // A drag already over the target when it was bound starts with dragover.
+  drag('dragover', inner); drag('drop', inner)
+  assert.deepEqual(drags.slice(2), [[true, 'enter'], [false, 'drop']]); assert.deepEqual(changes, [[['one.txt'], 'drop']])
+  drag('dragenter', f.target); owner.syncInteraction({ readOnly: true }); assert.deepEqual(drags.at(-1), [false, 'unavailable'])
+  drag('dragenter', f.target); assert.equal(owner.getDragging(), false); owner.syncInteraction({})
+  const paste = files => { const event = new f.window.Event('paste', { bubbles: true, cancelable: true }); Object.defineProperty(event, 'clipboardData', { value: { files } }); inner.dispatchEvent(event); return event }
+  assert.equal(paste([]).defaultPrevented, false)
+  assert.equal(paste([two, pasted]).defaultPrevented, true); assert.deepEqual(changes.at(-1), [['two.txt', 'pasted.txt'], 'paste'])
+  assert.equal(owner.removeFile(0).ok, true); assert.deepEqual(changes.at(-1), [['pasted.txt'], 'remove']); assert.ok(f.input.files[0] === pasted)
+  for (const index of [1, -1, 0.5]) assert.equal(owner.removeFile(index).error.code, 'dom.file-input-index-invalid')
+  owner.syncInteraction({ disabled: true }); assert.equal(owner.removeFile(0).error.code, 'interaction-disabled'); owner.syncInteraction({})
+  assert.deepEqual(errors, [])
+  drag('dragenter', f.target); owner.destroy(); assert.deepEqual(drags.at(-1), [true, 'enter'])
+})
 test('suspension, target replacement, form reassociation and disposal remove all owned listeners', async t => {
   const f = fixture(t), next = f.document.createElement('div'), nextForm = f.document.createElement('form'), file = f.file('accepted.txt')
   f.document.body.append(next, nextForm); const counts = []
@@ -144,8 +174,8 @@ test('suspension, target replacement, form reassociation and disposal remove all
     counts.push(() => [...listeners.values()].reduce((sum, set) => sum + set.size, 0))
   }
   const owner = f.own({ value: [file], dropTarget: f.target })
-  for (let i = 0; i < 3; i++) { owner.suspend(); owner.suspend(); assert.ok(counts.every(count => count() === 0)); owner.resume(); owner.resume(); assert.deepEqual(counts.map(count => count()), [4, 2, 1, 0, 0]) }
-  owner.setDropTarget(next); nextForm.append(f.input); owner.refresh(); assert.deepEqual(counts.map(count => count()), [4, 0, 0, 2, 1])
+  for (let i = 0; i < 3; i++) { owner.suspend(); owner.suspend(); assert.ok(counts.every(count => count() === 0)); owner.resume(); owner.resume(); assert.deepEqual(counts.map(count => count()), [4, 5, 1, 0, 0]) }
+  owner.setDropTarget(next); nextForm.append(f.input); owner.refresh(); assert.deepEqual(counts.map(count => count()), [4, 0, 0, 5, 1])
   const reset = new f.window.Event('reset', { cancelable: true }); nextForm.dispatchEvent(reset); owner.destroy(); await Promise.resolve()
   assert.ok(counts.every(count => count() === 0)); assert.equal(owner.state.files.length, 0); assert.equal(f.input.hasAttribute('data-scope'), false); assert.ok(f.input.files[0] === file)
 })
