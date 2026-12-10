@@ -1,6 +1,6 @@
 import { CarouselIndicator, CarouselIndicatorGroup, CarouselRoot, CarouselTrack, type CarouselIndicatorLabelResolver, type CarouselRootSlotProps } from '@sectile/vue/carousel'
 import { FeedItem, FeedRoot, type FeedRootSlotProps } from '@sectile/vue/feed'
-import { defineComponent, h, onMounted, onUpdated, shallowRef, type Component, type ComponentPublicInstance, type PropType, type VNodeChild } from 'vue'
+import { defineComponent, h, type Component, type PropType, type VNodeChild } from 'vue'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { hasCustomControlContent, usesAsChild } from '../shared/control.attributes'
 import { useLabelLanguage } from '../shared/control-labels'
@@ -11,20 +11,6 @@ import UICarouselViewport from './UICarouselViewport.vue'
 
 type Slide = { id: string; title: string; description?: string }
 type Activity = { id: string; title: string; description?: string; time?: string; dateTime?: string; actor?: string; icon?: Component }
-const feedRootSelector = '[data-scope="feed"][data-part="root"]'
-
-function feedScrollport(root: HTMLElement) {
-  const { ownerDocument } = root
-  const view = ownerDocument.defaultView
-  if (!view) return
-  const item = Array.from(root.querySelectorAll('[data-sectile-feed-item]'))
-    .find(candidate => candidate.closest(feedRootSelector) === root)
-  for (let parent: HTMLElement | null = item?.parentElement ?? root; parent; parent = parent.parentElement) {
-    if (/^(auto|scroll|overlay)$/.test(view.getComputedStyle(parent).overflowY)) return parent
-  }
-  const viewport = ownerDocument.scrollingElement
-  return viewport instanceof HTMLElement ? viewport : undefined
-}
 type Collection<Root extends Component, Key extends PropertyKey, Entry, Options, NamedSlots> = new () =>
   Root extends abstract new (...args: never[]) => infer Instance
     ? Instance extends { $props: infer Props; $slots: infer Slots }
@@ -96,27 +82,17 @@ export const UIFeed = defineComponent({
     items: { type: Array as PropType<readonly (string | Activity)[]>, required: true },
     revision: Number,
     requestGeneration: Number,
-    scrollport: Object as PropType<HTMLElement>,
+    // Omitted, FeedRoot keeps the anchor's nearest scrolling ancestor in place.
+    scrollport: { type: Object as PropType<HTMLElement | null>, default: undefined },
   },
   setup(props, { attrs, slots }) {
-    const root = shallowRef<ComponentPublicInstance>()
-    const inferredScrollport = shallowRef<HTMLElement>()
-    const scrollport = () => props.scrollport ?? inferredScrollport.value
-    function resolveScrollport() {
-      if (props.scrollport) return
-      const feed: unknown = root.value?.$el
-      inferredScrollport.value = feed instanceof HTMLElement ? feedScrollport(feed) : undefined
-    }
-    onMounted(resolveScrollport)
-    onUpdated(resolveScrollport)
-
     return () => {
       const items = props.items.map(item => typeof item === 'string' ? { id: item, title: item } : item)
       const ids = items.map(item => item.id)
       // The root's highlight event reaches the author unchanged.
       const bindings = {
-        ...attrs, ref: root,
-        items: ids, revision: props.revision, requestGeneration: props.requestGeneration, scrollport: scrollport(),
+        ...attrs,
+        items: ids, revision: props.revision, requestGeneration: props.requestGeneration, scrollport: props.scrollport,
       }
       if (slots['default'] || usesAsChild(attrs)) return h(FeedRoot as Component, bindings, slots)
 
