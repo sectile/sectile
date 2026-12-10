@@ -303,6 +303,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     '@update:source-highlighted-value': '출발 목록에서 새로 강조된 항목을 전달합니다.',
     '@update:target-highlighted-value': '도착 목록에서 새로 강조된 항목을 전달합니다.',
     move: '출발 목록과 항목을 지정해 반대편으로 이동하고 적용 여부를 반환합니다.',
+    moveAll: '출발 목록에서 비활성화되지 않고 이동할 수 있는 항목을 모두 반대편으로 옮기고 적용 여부를 반환합니다.',
   },
   'tree-grid': {
     ...gridEdit,

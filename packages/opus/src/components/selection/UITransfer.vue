@@ -59,7 +59,6 @@ const rootProps = computed(() => {
   const policies = definedProps({ eligible, canMove, capacity, maxScan })
   return { ...definedProps(optionalProps), ...(size && controlRecipe({ size }).root), nodes, sourceId, targetId, policies, required: required.value && editable.value }
 })
-const disabledItems = computed(() => new Set(props.disabledItems))
 const sides = ['source', 'target'] as const
 const actions = [
   { from: 'source', label: '선택 항목을 오른쪽으로 이동', icon: ChevronRight },
@@ -70,14 +69,11 @@ const bulkActions = [
   { from: 'target', label: '전체 항목을 왼쪽으로 이동', icon: ChevronsLeft },
 ] as const
 
-function move(from: TransferSide, ids?: readonly ID[]) {
-  return root.value?.move(from, ids) ?? false
-}
-
 defineExpose({
   get element() { return root.value?.element ?? null },
   focus: (side?: TransferSide) => root.value?.focus(side),
-  move,
+  move: (from: TransferSide, ids?: readonly ID[]) => root.value?.move(from, ids) ?? false,
+  moveAll: (from: TransferSide) => root.value?.moveAll(from) ?? false,
 } satisfies TransferExpose<ID>)
 </script>
 
@@ -111,20 +107,11 @@ defineExpose({
             </UIButton>
           </TransferMove>
           <div class="ui-transfer__bulk">
-            <UIButton
-              v-for="action in bulkActions"
-              :key="action.from"
-              variant="outline"
-              :size="size ?? 'sm'"
-              :label="action.label"
-              :title="action.label"
-              :disabled="state.disabled || state.readonly ||
-                !(action.from === 'source' ? state.sourceItems : state.targetItems).some(id => !disabledItems.has(id))"
-              @click="move(action.from, (action.from === 'source' ? state.sourceItems : state.targetItems)
-                .filter(id => !disabledItems.has(id)))"
-            >
-              <template #leading><component :is="action.icon" /></template>
-            </UIButton>
+            <TransferMove v-for="action in bulkActions" :key="action.from" :from="action.from" all as-child>
+              <UIButton variant="outline" :size="size ?? 'sm'" :label="action.label" :title="action.label">
+                <template #leading><component :is="action.icon" /></template>
+              </UIButton>
+            </TransferMove>
           </div>
         </div>
         <div class="ui-transfer__pane">

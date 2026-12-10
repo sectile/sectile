@@ -1777,7 +1777,7 @@
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
       "path": "packages/core/src/transfer.ts",
-      "line": 135,
+      "line": 150,
       "evidence": ".some(",
       "rule": "core-residual-reviewed",
       "classification": "result-proportional",
