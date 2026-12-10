@@ -1,6 +1,6 @@
 import {
-  computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide,
-  shallowReactive, shallowReadonly, shallowRef, toRaw, watch, type PropType, type SlotsType, type VNodeChild,
+  computed, defineComponent, h, inject, mergeProps, nextTick, onBeforeUnmount, onMounted, provide,
+  shallowReactive, shallowReadonly, shallowRef, toRaw, watch, type InjectionKey, type PropType, type SlotsType, type VNodeChild,
 } from 'vue'
 import { tryCreateGrid, type Grid, type GridPosition } from '@sectile/core/grid'
 import {
@@ -15,6 +15,7 @@ import {
   type ItemProjection,
 } from './internal/collection.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
+import { conditionalPresenceProps, useConditionalPresence, type ConditionalPresenceProps } from './presence/conditional-presence.js'
 
 export interface GridRootProps {
   readonly rows: readonly (readonly (string | null)[])[]
@@ -35,6 +36,7 @@ export interface GridRootProps {
 export interface GridRootSlotProps { readonly value: string | null; readonly highlightedValue: string | null; readonly editMode: GridEditMode; readonly disabled: boolean; readonly: boolean }
 export interface GridCellSlotProps extends GridRootSlotProps { readonly value: string; readonly selected: boolean; readonly highlighted: boolean; readonly disabled: boolean }
 export interface GridPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
+export interface GridEditorProps extends GridPartProps, ConditionalPresenceProps {}
 
 interface Context {
   readonly state: GridRootSlotProps
@@ -54,6 +56,7 @@ interface GridConnectionOwner {
   readonly maxScan: number | undefined
 }
 const key = Symbol('SectileGridRoot')
+const cellKey: InjectionKey<() => string> = Symbol('SectileGridCell')
 const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false } }
 
 export const GridRoot = defineComponent({
@@ -238,6 +241,7 @@ export const GridCell = defineComponent({
       root.registerCell(node instanceof HTMLElement ? node : undefined, registeredID, props.disabled)
     }
     onBeforeUnmount(() => root.registerCell(undefined, registeredID, false))
+    provide(cellKey, () => props.value)
     const state: GridCellSlotProps = Object.freeze({
       get value() { return props.value },
       get selected() { root.itemProjection.get(props.value); return toRaw(root.state).value === props.value },
@@ -261,6 +265,43 @@ export const GridCell = defineComponent({
       'data-sectile-grid-cell': props.value, 'data-sectile-grid-item-disabled': props.disabled ? '' : undefined, 'data-scope': 'grid', 'data-part': 'cell', 'data-selected': state.selected ? '' : undefined,
       'data-highlighted': state.highlighted ? '' : undefined, 'data-disabled': state.disabled ? '' : undefined,
     }), { default: () => slots['default']?.(state) })
+    }
+  },
+})
+
+/**
+ * The input that edits its cell. It is present while its cell is highlighted
+ * in editing mode, takes focus with its text selected when editing begins, and
+ * keeps its clicks from selecting the cell again.
+ */
+export const GridEditor = defineComponent({
+  name: 'SectileGridEditor', inheritAttrs: false,
+  props: { ...partProps, as: { ...partProps.as, default: 'input' }, ...conditionalPresenceProps },
+  slots: Object as SlotsType<{ default: () => VNodeChild }>,
+  setup(props, { attrs, slots }) {
+    const root = useRoot('GridEditor')
+    const cell = inject(cellKey, undefined)
+    if (cell === undefined) throw new TypeError('GridEditor must be used inside GridCell.')
+    const editing = computed(() => root.state.editMode === 'editing' && root.state.highlightedValue === cell())
+    const presence = useConditionalPresence(editing, computed(() => props.forcePresent))
+    const reveal = (): void => {
+      const element = presence.element.value
+      if (!editing.value || element === undefined) return
+      element.focus({ preventScroll: true })
+      ;(element as Partial<HTMLInputElement>).select?.()
+    }
+    // The grid moves focus to the cell while it handles the edit key; take it after that.
+    watch(editing, value => { if (value) void nextTick(reveal) }, { flush: 'post' })
+    onMounted(() => { if (editing.value) void nextTick(reveal) })
+    return (): VNodeChild => {
+      const inactivePresent = !editing.value && presence.present.value
+      return h(Primitive, mergeProps(attrs, {
+        as: props.as, asChild: props.asChild, elementRef: presence.register,
+        hidden: presence.hidden.value,
+        ...(inactivePresent ? { inert: true, 'aria-hidden': 'true', tabindex: -1 } : {}),
+        onClick: (event: MouseEvent) => event.stopPropagation(),
+        'data-scope': 'grid', 'data-part': 'editor', 'data-state': editing.value ? 'editing' : 'idle',
+      }), { default: slots['default'] })
     }
   },
 })

@@ -331,6 +331,41 @@ async function settle() {
   await nextTick()
 }
 
+test('Vue grid editor takes focus with its text selected while its cell edits', async () => {
+  const { GridEditor } = await import('../.verification-dist/grid.js')
+  const edits = []
+  const { app, host } = mount(() => h(GridRoot, { rows: [['a', 'b']], defaultHighlightedValue: 'a',
+    onEditStart: id => edits.push(['start', id]), onEditCancel: id => edits.push(['cancel', id]) }, {
+    default: () => h(GridRow, null, { default: () => ['a', 'b'].map(id => h(GridCell, { key: id, value: id }, {
+      default: () => h(GridEditor, { value: `${id} text`, 'aria-label': id }),
+    })) }),
+  }))
+  await settle()
+  const cell = id => host.querySelector(`[data-sectile-grid-cell="${id}"]`)
+  const editor = id => cell(id).querySelector('[data-part="editor"]')
+  assert.equal(editor('a').hidden, true)
+  cell('a').focus()
+  cell('a').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+  await settle()
+  assert.deepEqual(edits, [['start', 'a']])
+  assert.equal(editor('a').hidden, false)
+  assert.equal(editor('a').getAttribute('data-state'), 'editing')
+  assert.equal(editor('b').hidden, true)
+  assert.equal(document.activeElement, editor('a'))
+  assert.equal(editor('a').selectionStart, 0)
+  assert.equal(editor('a').selectionEnd, 'a text'.length)
+  // A click in the editor does not select its cell again.
+  const click = new window.MouseEvent('click', { bubbles: true, cancelable: true })
+  editor('a').dispatchEvent(click)
+  await settle()
+  assert.equal(cell('a').getAttribute('aria-selected'), 'false')
+  editor('a').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  await settle()
+  assert.deepEqual(edits, [['start', 'a'], ['cancel', 'a']])
+  assert.equal(editor('a').hidden, true)
+  unmount(app, host)
+})
+
 test('Vue grid reconciles controlled selection and focus after rows change', async () => {
   const rows = ref([['a']])
   const value = ref('a')

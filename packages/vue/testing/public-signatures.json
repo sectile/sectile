@@ -367,7 +367,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "29e33f3c04c26b01052bf707ecab734efa6c99a138a73406f3025880e5c7b71b",
+  "fingerprint": "0e09099f73de2102457ee961d10e2f11141cb3ec942da39ff8e4f40c05aff026",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -491,7 +491,7 @@
     },
     {
       "path": "dist/grid.d.ts",
-      "sha256": "5ca9ef731b1743a16ea2c9d431421a7318b9ffc371c87069f4427392899a75de"
+      "sha256": "25b941c704eadf53b7730b5aee308c84708c20c4ef65f9c1aebd6f1bf45ddf2b"
     },
     {
       "path": "dist/host-provider.d.ts",
@@ -503,7 +503,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "9968094ef06ade1d0335263f3d762046341745b396776b7cc93468bee82c9ca7"
+      "sha256": "cf3ba67fc3576f479121dd1dbe260faa7d8e7c280407400cd6f7f0d55b7f036b"
     },
     {
       "path": "dist/input/native-field.d.ts",

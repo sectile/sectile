@@ -422,9 +422,11 @@ export { CascadeSelectColumn, CascadeSelectContent, CascadeSelectItem, CascadeSe
 export { ColorPickerAlphaSlider, ColorPickerArea, ColorPickerAreaThumb, ColorPickerChannelInput, ColorPickerControl, ColorPickerCoordinateInput, ColorPickerCoordinateSlider, ColorPickerFormatTrigger, ColorPickerHueSlider, ColorPickerLabel, ColorPickerNativeInput, ColorPickerRoot, ColorPickerSwatch, ColorPickerTextInput, ColorPickerValueText, type ColorPickerChannelInputProps, type ColorPickerCoordinateInputProps, type ColorPickerCoordinateSliderProps, type ColorPickerFormatTriggerProps, type ColorPickerPartProps, type ColorPickerRootProps, type ColorPickerRootSlotProps } from './color-picker.js'
 export {
   GridCell,
+  GridEditor,
   GridRoot,
   GridRow,
   type GridCellSlotProps,
+  type GridEditorProps,
   type GridPartProps,
   type GridRootProps,
   type GridRootSlotProps,
