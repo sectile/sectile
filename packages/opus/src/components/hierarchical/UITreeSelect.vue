@@ -157,17 +157,6 @@ function openFromInput(event: MouseEvent) {
   }
 }
 
-function openFromSearch(event: Event) {
-  if (event instanceof InputEvent && event.isComposing) return
-  if (event instanceof CompositionEvent && !event.data) return
-
-  const input = getInteractiveInput(event)
-  if (input?.parentElement?.classList.contains('ui-tree-select-field') &&
-    !(props.open ?? localOpen.value)) {
-    updateOpen(true)
-  }
-}
-
 const tree = useTemplateRef<TreeSelectExpose<ID>>('tree')
 
 function onSearch(request: TreeSelectSearchRequest) {
@@ -218,8 +207,6 @@ defineExpose({
     @update:highlighted-value="emit('update:highlightedValue', $event)"
     @update:query="search.set"
     @click="openFromInput"
-    @input="openFromSearch"
-    @compositionend="openFromSearch"
   >
     <slot v-if="$slots['default'] || props.asChild" v-bind="state" />
     <template v-else>
