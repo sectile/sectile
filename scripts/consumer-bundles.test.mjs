@@ -178,7 +178,7 @@ test('base date hosts exclude period behavior while period hosts retain their ow
     assert.doesNotThrow(() => validateGranularClosures([fixtureResult(id, 'named', ['@sectile/temporal/dist/calendar.js'], 1)]));
     for (const module of [
       '@sectile/dom/dist/temporal/internal/period-picker.js',
-      '@sectile/temporal/dist/pickers/period/navigation.js',
+      '@sectile/temporal/dist/pickers/period/period.navigation.js',
     ]) {
       const modules = [module];
       assert.throws(() => validateGranularClosures([fixtureResult(id, 'named', modules, 1)]), /base date host retained period-only behavior/u);

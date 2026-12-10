@@ -12,43 +12,43 @@
     },
     {
       "subpath": "./date-field",
-      "types": "dist/fields/date.d.ts"
+      "types": "dist/fields/date-field.d.ts"
     },
     {
       "subpath": "./date-picker",
-      "types": "dist/pickers/date.d.ts"
+      "types": "dist/pickers/date-picker.d.ts"
     },
     {
       "subpath": "./date-range-field",
-      "types": "dist/fields/date-range.d.ts"
+      "types": "dist/fields/date-range-field.d.ts"
     },
     {
       "subpath": "./date-range-picker",
-      "types": "dist/pickers/date-range.d.ts"
+      "types": "dist/pickers/date-range-picker.d.ts"
     },
     {
       "subpath": "./date-time-field",
-      "types": "dist/fields/date-time.d.ts"
+      "types": "dist/fields/date-time-field.d.ts"
     },
     {
       "subpath": "./date-time-picker",
-      "types": "dist/pickers/date-time.d.ts"
+      "types": "dist/pickers/date-time-picker.d.ts"
     },
     {
       "subpath": "./date-time-range-field",
-      "types": "dist/fields/date-time-range.d.ts"
+      "types": "dist/fields/date-time-range-field.d.ts"
     },
     {
       "subpath": "./date-time-range-picker",
-      "types": "dist/pickers/date-time-range.d.ts"
+      "types": "dist/pickers/date-time-range-picker.d.ts"
     },
     {
       "subpath": "./month-picker",
-      "types": "dist/pickers/period/month.d.ts"
+      "types": "dist/pickers/period/month-picker.d.ts"
     },
     {
       "subpath": "./month-range-picker",
-      "types": "dist/pickers/period/month-range.d.ts"
+      "types": "dist/pickers/period/month-range-picker.d.ts"
     },
     {
       "subpath": "./range-calendar",
@@ -56,26 +56,26 @@
     },
     {
       "subpath": "./time-field",
-      "types": "dist/fields/time.d.ts"
+      "types": "dist/fields/time-field.d.ts"
     },
     {
       "subpath": "./time-picker",
-      "types": "dist/pickers/time.d.ts"
+      "types": "dist/pickers/time-picker.d.ts"
     },
     {
       "subpath": "./time-range-field",
-      "types": "dist/fields/time-range.d.ts"
+      "types": "dist/fields/time-range-field.d.ts"
     },
     {
       "subpath": "./year-picker",
-      "types": "dist/pickers/period/year.d.ts"
+      "types": "dist/pickers/period/year-picker.d.ts"
     },
     {
       "subpath": "./year-range-picker",
-      "types": "dist/pickers/period/year-range.d.ts"
+      "types": "dist/pickers/period/year-range-picker.d.ts"
     }
   ],
-  "fingerprint": "04a898a0a4c3622eae6c75a5e656c6a5fe592aab81d7eeb72de45cfa2f596f46",
+  "fingerprint": "2321b0352dd781f13434f9035df68f191c2595ee58da4dd5a529abbf9ecf8462",
   "files": [
     {
       "path": "dist/calendar.d.ts",
@@ -86,92 +86,92 @@
       "sha256": "7554c1cc15ea433962037b0a7a46a97df602f4393d72552297473073f0584259"
     },
     {
+      "path": "dist/fields/date-field.d.ts",
+      "sha256": "07daf5c64ddb96deee00ae11ea8a71107f0c168840b68d7ddca5f93acb65fbf2"
+    },
+    {
       "path": "dist/fields/date-format.d.ts",
       "sha256": "a9c69e41b6664dfc521e49b60ec6dbacdfbacec22d3354a1b286b2fb5c844a05"
     },
     {
-      "path": "dist/fields/date-range.d.ts",
-      "sha256": "7915912c7b67db9d22d273aba6a7501b8b3a7826dca87edeed6602422fde02e7"
+      "path": "dist/fields/date-range-field.d.ts",
+      "sha256": "938a5a19759eddf58d2f9d28dbb4d73ee52c6140ecc2e47d07154ce3f0828d1a"
+    },
+    {
+      "path": "dist/fields/date-time-field.d.ts",
+      "sha256": "20fb7bd199f5667690bad4ca94a0b40ea978c17c92ab1a2a9a260753ac7030e2"
     },
     {
       "path": "dist/fields/date-time-format.d.ts",
       "sha256": "76cd79b73c327046d4301a850aa4f44570d2d20633bfaeaa404c0efcae7b5c42"
     },
     {
-      "path": "dist/fields/date-time-range.d.ts",
-      "sha256": "e0bb919b4671b81a97833a5633bd597e45cedd1b8d54ba1012f03610b11b1600"
+      "path": "dist/fields/date-time-range-field.d.ts",
+      "sha256": "f156249c156d1a85fb7df80dee0934b4eeae5aa61df921d7ea22b3acfbf6376e"
     },
     {
-      "path": "dist/fields/date-time.d.ts",
-      "sha256": "20fb7bd199f5667690bad4ca94a0b40ea978c17c92ab1a2a9a260753ac7030e2"
-    },
-    {
-      "path": "dist/fields/date.d.ts",
-      "sha256": "07daf5c64ddb96deee00ae11ea8a71107f0c168840b68d7ddca5f93acb65fbf2"
+      "path": "dist/fields/time-field.d.ts",
+      "sha256": "028b4993e8d54e1bbc1018268a789c5beed85880b0b2f32422e42c56b8b736ea"
     },
     {
       "path": "dist/fields/time-format.d.ts",
       "sha256": "7aee897fbf4cc328bd9dbb7697bf9fd2993a420acc4c67a0a4f03c1102329a1f"
     },
     {
-      "path": "dist/fields/time-range.d.ts",
-      "sha256": "755de4353a7bfd41364061f5fa80fc681721437d7455adfa68a8951f8bf86d12"
-    },
-    {
-      "path": "dist/fields/time.d.ts",
-      "sha256": "028b4993e8d54e1bbc1018268a789c5beed85880b0b2f32422e42c56b8b736ea"
+      "path": "dist/fields/time-range-field.d.ts",
+      "sha256": "7c4c89662b6957760de5813e1ef8aae8ebfb4a8194eba997aa083dfaa58f4054"
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "1f74e72eaf0a503098383b89abc4ef4ed1168c5adec3ce4d622f9e8c1eac7b89"
+      "sha256": "3adae51ebad8dcce6176e29fac62cef73ebcf7b5a80a906a5878aae9dd716810"
     },
     {
       "path": "dist/internal/field-format.d.ts",
       "sha256": "7ef6b360088a2eddab1a009a8611ed58973877b8a5a606e03aae019b2944efc1"
     },
     {
-      "path": "dist/pickers/date-range.d.ts",
-      "sha256": "069be2105bbaeb8e7c2e7addab1f5fce0d254c811008b14bfda0d7bca8b11acd"
-    },
-    {
-      "path": "dist/pickers/date-time-range.d.ts",
-      "sha256": "c7eb68c53b1d71fe3aef20946bae498e000255352ec010b09b7f4d9a3d3f358d"
-    },
-    {
-      "path": "dist/pickers/date-time.d.ts",
-      "sha256": "06170e49c5e32e42955f7ba64ccf979d0ab88fed64b12b08710706c8b2b68e1b"
-    },
-    {
-      "path": "dist/pickers/date.d.ts",
+      "path": "dist/pickers/date-picker.d.ts",
       "sha256": "03517a852381f7ee74f6fecb19a932278b9479b563c2e79009022ab2ebbac586"
     },
     {
-      "path": "dist/pickers/period/month-range.d.ts",
-      "sha256": "6ceedcaef0ad62d9e2bed573cf1fd1e88982b2ed8807da4855566f71bafca838"
+      "path": "dist/pickers/date-range-picker.d.ts",
+      "sha256": "97a578ec7528b5c5e8a1c1d6d1ff72e032b34a7d4c6f9025e83ea410ecb879f1"
     },
     {
-      "path": "dist/pickers/period/month.d.ts",
-      "sha256": "ea9d1dcfe2ed9e0de34b7c599a00a228e9b013d96d8a1b1605e30783f626b845"
+      "path": "dist/pickers/date-time-picker.d.ts",
+      "sha256": "a0905a0c1385c0f2daca25e276ed8be345d08713423fae3fde11d7edc7c8608f"
     },
     {
-      "path": "dist/pickers/period/navigation.d.ts",
-      "sha256": "efa244970db80f688101f7032f88d3caca21dadb2ec3885125967ab06bc6e636"
+      "path": "dist/pickers/date-time-range-picker.d.ts",
+      "sha256": "ed82a45fdd1f8d92ae30237eb35cab4f4530f36c4910ead90ebedfef42cafa65"
     },
     {
-      "path": "dist/pickers/period/year-range.d.ts",
-      "sha256": "a4244bdf77dcf8d2c05f08e315a01953b208c071dbd04c8523a4e2d9dae78943"
+      "path": "dist/pickers/period/month-picker.d.ts",
+      "sha256": "e5e0f8329755be93533ecb68267be2331572582da78c206afc701074867f20ad"
     },
     {
-      "path": "dist/pickers/period/year.d.ts",
-      "sha256": "87afec1196069ea72f90e5baf702c83a9ed211f282e177700fdf1aaf8a8787e6"
+      "path": "dist/pickers/period/month-range-picker.d.ts",
+      "sha256": "2093e082ece7b6189a82b298f2edd57479e973218bf47406ed99ee37c7dde7d8"
+    },
+    {
+      "path": "dist/pickers/period/period.navigation.d.ts",
+      "sha256": "37f971cea644ee7233db145c1b119b5f7434e2280d3bebaaa2f1fdaaeac0c737"
+    },
+    {
+      "path": "dist/pickers/period/year-picker.d.ts",
+      "sha256": "8dcd28e69295e2f9061d628282376b0c14c3e2b2a71de237d7e49c2091a4f901"
+    },
+    {
+      "path": "dist/pickers/period/year-range-picker.d.ts",
+      "sha256": "c3b7b72eb6379764d5fe0f753254660fb8df4e611c2be78fbf73d7a25a93215d"
     },
     {
       "path": "dist/pickers/range-calendar.d.ts",
-      "sha256": "37dd6bdce72a115421b2cc2fdcea37fc9b402edb1f214fa200d357d4d8979a15"
+      "sha256": "47fdc8945dcbf8a50129b1f400a3010449723dbac5a964c56735197c713ccb90"
     },
     {
-      "path": "dist/pickers/time.d.ts",
-      "sha256": "b7b50b6ac723fdfabb7234ac106ee1bbde63586bfdd7bf6421f6aaee5023a045"
+      "path": "dist/pickers/time-picker.d.ts",
+      "sha256": "a968cdb4fe0bf9640b59e6a556eefc3c0b1fa3cc89046ccdd50e214100e4da41"
     },
     {
       "path": "dist/values/date-time.d.ts",

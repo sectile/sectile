@@ -1,7 +1,7 @@
 import { unwrap } from '@sectile/core/result';
 import type { TextEditingState } from '@sectile/core/text';
 import type { TemporalResult } from '../error.js';
-import { applyDateFieldEvent, tryCreateDateFieldState, reformatDateFieldState, type DateFieldEvent, type DateFieldGranularity, type DateFieldPolicies, type DateFieldState, type DateFieldFormat } from './date.js';
+import { applyDateFieldEvent, tryCreateDateFieldState, reformatDateFieldState, type DateFieldEvent, type DateFieldGranularity, type DateFieldPolicies, type DateFieldState, type DateFieldFormat } from './date-field.js';
 import { compareDateValues, tryCreateDateRange, type DateRange, type DateValue } from '../values/date.js';
 import { fail } from '../internal/foundation.js';
 import { applyRangeFieldEvent, tryCreateRangeFieldState, reformatRangeFieldState,

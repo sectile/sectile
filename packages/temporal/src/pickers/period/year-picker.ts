@@ -1,9 +1,9 @@
 import { unwrap } from '@sectile/core/result';
 import type { TemporalResult } from '../../error.js';
-import { applyPeriodPickerNavigation, type PeriodPickerNavigationEvent } from './navigation.js';
+import { applyPeriodPickerNavigation, type PeriodPickerNavigationEvent } from './period.navigation.js';
 export type {
   PeriodPickerNavigationEvent,
-} from './navigation.js';
+} from './period.navigation.js';
 import { createDateValue, tryCreateDateValue, type DateValue } from '../../values/date.js';
 import { fail, freezeArray, ok } from '../../internal/foundation.js';
 import {
@@ -15,7 +15,7 @@ import {
   type DatePickerState,
   type DatePickerStateInput,
   type DatePickerUpdate,
-} from '../date.js';
+} from '../date-picker.js';
 
 export type YearPickerValue = DateValue;
 export interface YearPickerCellValue { readonly year: number }

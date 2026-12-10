@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyTimeRangeFieldEvent, createTimeRangeFieldState, reformatTimeRangeFieldState } from '../../.verification-dist/fields/time-range.js';
-import { createTimeValue, createTimeFieldFormat, formatTimeValue } from '../../.verification-dist/fields/time.js';
+import { applyTimeRangeFieldEvent, createTimeRangeFieldState, reformatTimeRangeFieldState } from '../../.verification-dist/fields/time-range-field.js';
+import { createTimeValue, createTimeFieldFormat, formatTimeValue } from '../../.verification-dist/fields/time-field.js';
 import { createTextEditingState } from '@sectile/core/text';
 const time = (hour, minute, second = 0, millisecond = 0) => createTimeValue(hour, minute, second, millisecond);
 

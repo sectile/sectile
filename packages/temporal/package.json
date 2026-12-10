@@ -27,39 +27,39 @@
       "default": "./dist/index.js"
     },
     "./date-field": {
-      "types": "./dist/fields/date.d.ts",
-      "import": "./dist/fields/date.js",
-      "default": "./dist/fields/date.js"
+      "types": "./dist/fields/date-field.d.ts",
+      "import": "./dist/fields/date-field.js",
+      "default": "./dist/fields/date-field.js"
     },
     "./date-range-field": {
-      "types": "./dist/fields/date-range.d.ts",
-      "import": "./dist/fields/date-range.js",
-      "default": "./dist/fields/date-range.js"
+      "types": "./dist/fields/date-range-field.d.ts",
+      "import": "./dist/fields/date-range-field.js",
+      "default": "./dist/fields/date-range-field.js"
     },
     "./date-time-field": {
-      "types": "./dist/fields/date-time.d.ts",
-      "import": "./dist/fields/date-time.js",
-      "default": "./dist/fields/date-time.js"
+      "types": "./dist/fields/date-time-field.d.ts",
+      "import": "./dist/fields/date-time-field.js",
+      "default": "./dist/fields/date-time-field.js"
     },
     "./date-time-range-field": {
-      "types": "./dist/fields/date-time-range.d.ts",
-      "import": "./dist/fields/date-time-range.js",
-      "default": "./dist/fields/date-time-range.js"
+      "types": "./dist/fields/date-time-range-field.d.ts",
+      "import": "./dist/fields/date-time-range-field.js",
+      "default": "./dist/fields/date-time-range-field.js"
     },
     "./time-picker": {
-      "types": "./dist/pickers/time.d.ts",
-      "import": "./dist/pickers/time.js",
-      "default": "./dist/pickers/time.js"
+      "types": "./dist/pickers/time-picker.d.ts",
+      "import": "./dist/pickers/time-picker.js",
+      "default": "./dist/pickers/time-picker.js"
     },
     "./time-field": {
-      "types": "./dist/fields/time.d.ts",
-      "import": "./dist/fields/time.js",
-      "default": "./dist/fields/time.js"
+      "types": "./dist/fields/time-field.d.ts",
+      "import": "./dist/fields/time-field.js",
+      "default": "./dist/fields/time-field.js"
     },
     "./time-range-field": {
-      "types": "./dist/fields/time-range.d.ts",
-      "import": "./dist/fields/time-range.js",
-      "default": "./dist/fields/time-range.js"
+      "types": "./dist/fields/time-range-field.d.ts",
+      "import": "./dist/fields/time-range-field.js",
+      "default": "./dist/fields/time-range-field.js"
     },
     "./calendar": {
       "types": "./dist/calendar.d.ts",
@@ -67,14 +67,14 @@
       "default": "./dist/calendar.js"
     },
     "./date-picker": {
-      "types": "./dist/pickers/date.d.ts",
-      "import": "./dist/pickers/date.js",
-      "default": "./dist/pickers/date.js"
+      "types": "./dist/pickers/date-picker.d.ts",
+      "import": "./dist/pickers/date-picker.js",
+      "default": "./dist/pickers/date-picker.js"
     },
     "./date-range-picker": {
-      "types": "./dist/pickers/date-range.d.ts",
-      "import": "./dist/pickers/date-range.js",
-      "default": "./dist/pickers/date-range.js"
+      "types": "./dist/pickers/date-range-picker.d.ts",
+      "import": "./dist/pickers/date-range-picker.js",
+      "default": "./dist/pickers/date-range-picker.js"
     },
     "./range-calendar": {
       "types": "./dist/pickers/range-calendar.d.ts",
@@ -82,34 +82,34 @@
       "default": "./dist/pickers/range-calendar.js"
     },
     "./month-picker": {
-      "types": "./dist/pickers/period/month.d.ts",
-      "import": "./dist/pickers/period/month.js",
-      "default": "./dist/pickers/period/month.js"
+      "types": "./dist/pickers/period/month-picker.d.ts",
+      "import": "./dist/pickers/period/month-picker.js",
+      "default": "./dist/pickers/period/month-picker.js"
     },
     "./month-range-picker": {
-      "types": "./dist/pickers/period/month-range.d.ts",
-      "import": "./dist/pickers/period/month-range.js",
-      "default": "./dist/pickers/period/month-range.js"
+      "types": "./dist/pickers/period/month-range-picker.d.ts",
+      "import": "./dist/pickers/period/month-range-picker.js",
+      "default": "./dist/pickers/period/month-range-picker.js"
     },
     "./year-picker": {
-      "types": "./dist/pickers/period/year.d.ts",
-      "import": "./dist/pickers/period/year.js",
-      "default": "./dist/pickers/period/year.js"
+      "types": "./dist/pickers/period/year-picker.d.ts",
+      "import": "./dist/pickers/period/year-picker.js",
+      "default": "./dist/pickers/period/year-picker.js"
     },
     "./year-range-picker": {
-      "types": "./dist/pickers/period/year-range.d.ts",
-      "import": "./dist/pickers/period/year-range.js",
-      "default": "./dist/pickers/period/year-range.js"
+      "types": "./dist/pickers/period/year-range-picker.d.ts",
+      "import": "./dist/pickers/period/year-range-picker.js",
+      "default": "./dist/pickers/period/year-range-picker.js"
     },
     "./date-time-picker": {
-      "types": "./dist/pickers/date-time.d.ts",
-      "import": "./dist/pickers/date-time.js",
-      "default": "./dist/pickers/date-time.js"
+      "types": "./dist/pickers/date-time-picker.d.ts",
+      "import": "./dist/pickers/date-time-picker.js",
+      "default": "./dist/pickers/date-time-picker.js"
     },
     "./date-time-range-picker": {
-      "types": "./dist/pickers/date-time-range.d.ts",
-      "import": "./dist/pickers/date-time-range.js",
-      "default": "./dist/pickers/date-time-range.js"
+      "types": "./dist/pickers/date-time-range-picker.d.ts",
+      "import": "./dist/pickers/date-time-range-picker.js",
+      "default": "./dist/pickers/date-time-range-picker.js"
     },
     "./package.json": "./package.json"
   },

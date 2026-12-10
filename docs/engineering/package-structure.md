@@ -747,24 +747,26 @@ src/
     time.ts             # time-of-day and range arithmetic
     date-time.ts        # composition of date/time values
   fields/
-    date.ts
-    time.ts
-    date-time.ts
-    date-range.ts
-    time-range.ts
+    date-field.ts
+    time-field.ts
+    date-time-field.ts
+    date-range-field.ts
+    date-time-range-field.ts
+    time-range-field.ts
   calendar.ts           # calendar state, navigation and bounded projections
   pickers/
-    date.ts
-    date-range.ts
-    date-time.ts
-    date-time-range.ts
+    date-picker.ts
+    date-range-picker.ts
+    date-time-picker.ts
+    date-time-range-picker.ts
+    time-picker.ts
     range-calendar.ts   # existing high-level aliases
     period/
-      navigation.ts
-      month.ts
-      month-range.ts
-      year.ts
-      year-range.ts
+      period.navigation.ts
+      month-picker.ts
+      month-range-picker.ts
+      year-picker.ts
+      year-range-picker.ts
   internal/
     foundation.ts       # result construction
     machine.ts          # existing Core machine-update adapter

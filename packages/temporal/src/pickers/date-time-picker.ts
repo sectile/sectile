@@ -16,9 +16,9 @@ import {
   type DatePickerPolicies,
   type DatePickerState,
   tryCreateDatePickerState,
-} from './date.js';
+} from './date-picker.js';
 import { compareTimeValues, createTimeValue, type TimeValue, tryCreateTimeValue } from '../values/time.js';
-import type { TimeFieldPolicies } from '../fields/time.js';
+import type { TimeFieldPolicies } from '../fields/time-field.js';
 
 export interface DateTimeChoiceLimits extends Pick<TimeFieldPolicies, 'min' | 'max'> {
   readonly date: DateValue | null;

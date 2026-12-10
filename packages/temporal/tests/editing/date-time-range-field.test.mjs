@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createTextEditingState } from '@sectile/core/text';
-import { createDateValue, createDateFieldFormat } from '../../.verification-dist/fields/date.js';
-import { createTimeValue, createTimeFieldFormat } from '../../.verification-dist/fields/time.js';
-import { createDateTimeValue, createDateTimeFieldFormat, formatDateTimeValue } from '../../.verification-dist/fields/date-time.js';
-import { createDateTimeRangeFieldState, tryCreateDateTimeRangeFieldState, applyDateTimeRangeFieldEvent, reformatDateTimeRangeFieldState } from '../../.verification-dist/fields/date-time-range.js';
+import { createDateValue, createDateFieldFormat } from '../../.verification-dist/fields/date-field.js';
+import { createTimeValue, createTimeFieldFormat } from '../../.verification-dist/fields/time-field.js';
+import { createDateTimeValue, createDateTimeFieldFormat, formatDateTimeValue } from '../../.verification-dist/fields/date-time-field.js';
+import { createDateTimeRangeFieldState, tryCreateDateTimeRangeFieldState, applyDateTimeRangeFieldEvent, reformatDateTimeRangeFieldState } from '../../.verification-dist/fields/date-time-range-field.js';
 
 const at = (day, hour, minute = 0) => createDateTimeValue(createDateValue(2026, 10, day), createTimeValue(hour, minute));
 const set = (endpoint, value) => ({ type: 'field', endpoint, event: { type: 'set-value', value } });

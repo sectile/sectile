@@ -2,7 +2,7 @@ import { unwrap } from '@sectile/core/result';
 import type { TextEditingState } from '@sectile/core/text';
 import type { TemporalResult } from '../error.js';
 import { applyDateTimeFieldEvent, tryCreateDateTimeFieldState, reformatDateTimeFieldState, type DateTimeFieldEvent,
-  type DateTimeFieldPolicies, type DateTimeFieldState, type DateTimeFieldFormat } from './date-time.js';
+  type DateTimeFieldPolicies, type DateTimeFieldState, type DateTimeFieldFormat } from './date-time-field.js';
 import { compareDateTimeValues, tryCreateDateTimeRange, type DateTimeRange, type DateTimeValue } from '../values/date-time.js';
 import { applyRangeFieldEvent, tryCreateRangeFieldState, reformatRangeFieldState,
   type RangeFieldConstruction, type RangeFieldTransition, type RangeFieldPresentation } from '../internal/range-field.js';

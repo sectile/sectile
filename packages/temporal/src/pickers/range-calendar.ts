@@ -1,14 +1,14 @@
 export {
   applyDateRangePickerEvent as applyRangeCalendarEvent,
   createDateRangePickerState as createRangeCalendarState,
-} from './date-range.js';
+} from './date-range-picker.js';
 export type {
   DateRangePickerCommand as RangeCalendarCommand,
   DateRangePickerEvent as RangeCalendarEvent,
   DateRangePickerState as RangeCalendarState,
   DateRangePickerStateInput as RangeCalendarStateInput,
   DateRangePickerUpdate as RangeCalendarUpdate,
-} from './date-range.js';
+} from './date-range-picker.js';
 export {
   createCalendarMonth as createRangeCalendarMonth,
 } from '../calendar.js';
@@ -18,4 +18,4 @@ export {
 } from '../calendar.js';
 export {
   tryCreateDateRangePickerState as tryCreateRangeCalendarState,
-} from './date-range.js';
+} from './date-range-picker.js';

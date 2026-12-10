@@ -2,7 +2,7 @@ import { unwrap } from '@sectile/core/result';
 import type { TemporalResult } from '../error.js';
 import { fail, ok } from '../internal/foundation.js';
 import { addTimeMilliseconds, createTimeValue, timeToMilliseconds, tryCreateTimeValue, type TimeValue } from '../values/time.js';
-import { applyTimeFieldEvent, tryCreateTimeFieldState, type TimeFieldPolicies, type TimeFieldState } from '../fields/time.js';
+import { applyTimeFieldEvent, tryCreateTimeFieldState, type TimeFieldPolicies, type TimeFieldState } from '../fields/time-field.js';
 import { createTimeFieldFormat, formatTimeFieldValue, parseTimeFieldValue, timeFieldFormatLayout, type TimeFieldFormat, type TimeFieldFormatPart, type TimeFieldPrecision } from '../fields/time-format.js';
 
 export function timeChoicePrecision(configured: TimeFieldPrecision, ...values: readonly (TimeValue | null | undefined)[]): TimeFieldPrecision {

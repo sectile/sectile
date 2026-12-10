@@ -20,7 +20,7 @@ import {
   type DatePickerPolicies,
   type DatePickerState,
   tryCreateDatePickerState,
-} from './date.js';
+} from './date-picker.js';
 
 export interface DateRangePickerState {
   readonly value: DateRange | null;

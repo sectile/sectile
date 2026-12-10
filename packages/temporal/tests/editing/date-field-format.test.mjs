@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createTextEditingState } from '@sectile/core/text';
-import { reformatDateFieldState } from '../../.verification-dist/fields/date.js';
-import { createDateFieldFormat, tryCreateDateFieldFormat, createDateFieldState, tryCreateDateFieldState, applyDateFieldEvent, formatDateFieldValue, parseDateFieldValue, formatDateValue, dateSegmentAt } from '../../.verification-dist/fields/date.js';
+import { reformatDateFieldState } from '../../.verification-dist/fields/date-field.js';
+import { createDateFieldFormat, tryCreateDateFieldFormat, createDateFieldState, tryCreateDateFieldState, applyDateFieldEvent, formatDateFieldValue, parseDateFieldValue, formatDateValue, dateSegmentAt } from '../../.verification-dist/fields/date-field.js';
 
 test('period fields step through canonical first days', () => {
   for (const [granularity, expected, first] of [

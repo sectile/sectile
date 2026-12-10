@@ -624,7 +624,7 @@ test('Temporal values and calendar stay below input fields and picker compositio
     const source = `packages/temporal/src/${entry}.ts`;
     const witness = graph.edges.find((edge) => edge.source === source);
     assert.ok(witness, source);
-    for (const target of ['fields/date.ts', 'fields/time.ts', 'pickers/date.ts']) {
+    for (const target of ['fields/date-field.ts', 'fields/time-field.ts', 'pickers/date-picker.ts']) {
       const reverse = { ...witness, source, target: `packages/temporal/src/${target}` };
       assert.throws(() => assertStructure(inspectStructure({ ...graph, edges: [...graph.edges, reverse] }, policy, classes)), /direction|cycle/u);
     }

@@ -11,7 +11,7 @@ import {
   formatDateValue,
   parseDateValue,
   tryCreateDateValue,
-} from '../../.verification-dist/fields/date.js';
+} from '../../.verification-dist/fields/date-field.js';
 import {
   applyCalendarEvent,
   createCalendarMonth,

@@ -1699,29 +1699,29 @@
           "role": "date-time-values",
           "kind": "owner"
         },
-        "src/fields/date.ts": {
+        "src/fields/date-field.ts": {
           "role": "date-field",
           "kind": "owner"
         },
         "src/fields/date-format.ts": { "role": "date-field", "kind": "owner" },
-        "src/fields/time.ts": {
+        "src/fields/time-field.ts": {
           "role": "time-field",
           "kind": "owner"
         },
         "src/fields/time-format.ts": { "role": "time-field", "kind": "owner" },
         "src/internal/field-format.ts": { "role": "foundation", "kind": "owner" },
         "src/internal/range-field.ts": { "role": "range-field-composition", "kind": "owner" },
-        "src/fields/date-time-range.ts": { "role": "date-time-range-field", "kind": "owner" },
-        "src/fields/date-time.ts": {
+        "src/fields/date-time-range-field.ts": { "role": "date-time-range-field", "kind": "owner" },
+        "src/fields/date-time-field.ts": {
           "role": "date-time-field",
           "kind": "owner"
         },
         "src/fields/date-time-format.ts": { "role": "date-time-field", "kind": "owner" },
-        "src/fields/date-range.ts": {
+        "src/fields/date-range-field.ts": {
           "role": "date-range-field",
           "kind": "owner"
         },
-        "src/fields/time-range.ts": {
+        "src/fields/time-range-field.ts": {
           "role": "time-range-field",
           "kind": "owner"
         },
@@ -1729,43 +1729,43 @@
           "role": "calendar",
           "kind": "owner"
         },
-        "src/pickers/date.ts": {
+        "src/pickers/date-picker.ts": {
           "role": "date-picker",
           "kind": "owner"
         },
-        "src/pickers/time.ts": {
+        "src/pickers/time-picker.ts": {
           "role": "time-picker",
           "kind": "owner"
         },
-        "src/pickers/date-range.ts": {
+        "src/pickers/date-range-picker.ts": {
           "role": "date-range-picker",
           "kind": "owner"
         },
-        "src/pickers/date-time.ts": {
+        "src/pickers/date-time-picker.ts": {
           "role": "date-time-picker",
           "kind": "owner"
         },
-        "src/pickers/date-time-range.ts": {
+        "src/pickers/date-time-range-picker.ts": {
           "role": "date-time-picker",
           "kind": "owner"
         },
-        "src/pickers/period/navigation.ts": {
+        "src/pickers/period/period.navigation.ts": {
           "role": "period-navigation",
           "kind": "owner"
         },
-        "src/pickers/period/month.ts": {
+        "src/pickers/period/month-picker.ts": {
           "role": "period-picker",
           "kind": "owner"
         },
-        "src/pickers/period/year.ts": {
+        "src/pickers/period/year-picker.ts": {
           "role": "period-picker",
           "kind": "owner"
         },
-        "src/pickers/period/month-range.ts": {
+        "src/pickers/period/month-range-picker.ts": {
           "role": "period-range",
           "kind": "owner"
         },
-        "src/pickers/period/year-range.ts": {
+        "src/pickers/period/year-range-picker.ts": {
           "role": "period-range",
           "kind": "owner"
         },

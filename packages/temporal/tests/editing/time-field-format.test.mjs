@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createTextEditingState } from '@sectile/core/text';
-import { createTimeFieldState, tryCreateTimeFieldState, applyTimeFieldEvent, reformatTimeFieldState } from '../../.verification-dist/fields/time.js';
-import { createTimeFieldFormat, tryCreateTimeFieldFormat, formatTimeFieldValue, parseTimeFieldValue, formatTimeValue } from '../../.verification-dist/fields/time.js';
+import { createTimeFieldState, tryCreateTimeFieldState, applyTimeFieldEvent, reformatTimeFieldState } from '../../.verification-dist/fields/time-field.js';
+import { createTimeFieldFormat, tryCreateTimeFieldFormat, formatTimeFieldValue, parseTimeFieldValue, formatTimeValue } from '../../.verification-dist/fields/time-field.js';
 const time = (hour, second = 0, millisecond = 0) => ({ hour, minute: 30, second, millisecond });
 const value = result => { assert.equal(result.ok, true); return result.value; };
 test('committing a typed zero second keeps its caret for the next step', () => {

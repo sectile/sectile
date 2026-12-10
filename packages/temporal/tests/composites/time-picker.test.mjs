@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createTimePicker, tryCreateTimePicker } from '../../.verification-dist/pickers/time.js';
-import { createTimeValue, createTimeFieldFormat } from '../../.verification-dist/fields/time.js';
+import { createTimePicker, tryCreateTimePicker } from '../../.verification-dist/pickers/time-picker.js';
+import { createTimeValue, createTimeFieldFormat } from '../../.verification-dist/fields/time-field.js';
 const time = (hour, minute = 0, second = 0, millisecond = 0) => createTimeValue(hour, minute, second, millisecond);
 const accepted = result => { assert.equal(result.ok, true, result.ok ? '' : result.error.message); return result.value; };
 const column = (state, part) => state.columns.find(column => column.part === part);

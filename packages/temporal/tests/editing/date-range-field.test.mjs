@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyDateRangeFieldEvent, createDateRangeFieldState, reformatDateRangeFieldState } from '../../.verification-dist/fields/date-range.js';
-import { createDateValue, createDateFieldFormat, formatDateValue } from '../../.verification-dist/fields/date.js';
+import { applyDateRangeFieldEvent, createDateRangeFieldState, reformatDateRangeFieldState } from '../../.verification-dist/fields/date-range-field.js';
+import { createDateValue, createDateFieldFormat, formatDateValue } from '../../.verification-dist/fields/date-field.js';
 import { createTextEditingState } from '@sectile/core/text';
 
 const date = (year, month, day) => createDateValue(year, month, day);

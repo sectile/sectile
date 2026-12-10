@@ -1,7 +1,7 @@
 import { applyCalendarEvent, isCalendarValueAvailable } from '../../calendar.js';
 import { addDateMonths, addDateYears, compareDateValues, tryCreateDateValue } from '../../values/date.js';
-import type { DatePickerPolicies, DatePickerState, DatePickerUpdate } from '../date.js';
-import type { DateRangePickerState, DateRangePickerUpdate } from '../date-range.js';
+import type { DatePickerPolicies, DatePickerState, DatePickerUpdate } from '../date-picker.js';
+import type { DateRangePickerState, DateRangePickerUpdate } from '../date-range-picker.js';
 import type { TemporalResult } from '../../error.js';
 import { fail } from '../../internal/foundation.js';
 import { createMachineUpdate } from '../../internal/machine.js';

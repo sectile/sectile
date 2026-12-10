@@ -1,7 +1,7 @@
 import { unwrap } from '@sectile/core/result';
 import type { TextEditingState } from '@sectile/core/text';
 import type { TemporalResult } from '../error.js';
-import { applyTimeFieldEvent, tryCreateTimeFieldState, reformatTimeFieldState, type TimeFieldEvent, type TimeFieldPolicies, type TimeFieldState, type TimeFieldFormat } from './time.js';
+import { applyTimeFieldEvent, tryCreateTimeFieldState, reformatTimeFieldState, type TimeFieldEvent, type TimeFieldPolicies, type TimeFieldState, type TimeFieldFormat } from './time-field.js';
 import { compareTimeValues, tryCreateTimeRange, type TimeRange, type TimeValue } from '../values/time.js';
 import { applyRangeFieldEvent, tryCreateRangeFieldState, reformatRangeFieldState,
   type RangeFieldConstruction, type RangeFieldTransition, type RangeFieldPresentation } from '../internal/range-field.js';

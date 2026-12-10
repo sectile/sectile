@@ -14,7 +14,7 @@ import {
   parseDateValue,
   tryCreateDateRange,
   tryCreateDateValue,
-} from '../../.verification-dist/fields/date.js';
+} from '../../.verification-dist/fields/date-field.js';
 import {
   addTimeMilliseconds,
   applyTimeFieldEvent,
@@ -23,7 +23,7 @@ import {
   createTimeValue,
   formatTimeValue,
   parseTimeValue,
-} from '../../.verification-dist/fields/time.js';
+} from '../../.verification-dist/fields/time-field.js';
 import {
   addDateTimeMilliseconds,
   applyDateTimeFieldEvent,
@@ -38,7 +38,7 @@ import {
   parseDateTimeFieldValue,
   reformatDateTimeFieldState,
   tryCreateDateTimeFieldState,
-} from '../../.verification-dist/fields/date-time.js';
+} from '../../.verification-dist/fields/date-time-field.js';
 
 const date = (year, month, day) => createDateValue(year, month, day);
 const time = (hour, minute, second = 0, millisecond = 0) => createTimeValue(hour, minute, second, millisecond);

@@ -1,11 +1,11 @@
 import { unwrap } from '@sectile/core/result';
 import type { TemporalResult } from '../../error.js';
-import { applyPeriodRangePickerNavigation, type PeriodPickerNavigationEvent } from './navigation.js';
+import { applyPeriodRangePickerNavigation, type PeriodPickerNavigationEvent } from './period.navigation.js';
 export type {
   PeriodPickerNavigationEvent,
-} from './navigation.js';
+} from './period.navigation.js';
 import type { DateRange } from '../../values/date.js';
-import { tryCreateMonthPickerValue } from './month.js';
+import { tryCreateMonthPickerValue } from './month-picker.js';
 import {
   applyDateRangePickerEvent,
   tryCreateDateRangePickerState,
@@ -14,8 +14,8 @@ import {
   type DateRangePickerState,
   type DateRangePickerStateInput,
   type DateRangePickerUpdate,
-} from '../date-range.js';
-import type { DatePickerPolicies } from '../date.js';
+} from '../date-range-picker.js';
+import type { DatePickerPolicies } from '../date-picker.js';
 
 export type MonthRangePickerValue = DateRange;
 export type MonthRangePickerCommand = DateRangePickerCommand;
@@ -59,4 +59,4 @@ export function applyMonthRangePickerEvent(state: MonthRangePickerState, event: 
 export {
   createMonthPickerYear as createMonthRangePickerYear,
   tryCreateMonthPickerYear as tryCreateMonthRangePickerYear,
-} from './month.js';
+} from './month-picker.js';
