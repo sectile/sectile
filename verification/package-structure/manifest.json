@@ -5904,10 +5904,6 @@
           "role": "styles",
           "kind": "owner"
         },
-        "src/components/slider/UIMultiThumbSliderThumb.vue": {
-          "role": "components",
-          "kind": "owner"
-        },
         "src/components/slider/multi-thumb-slider.ts": {
           "role": "components",
           "kind": "owner"
@@ -6121,10 +6117,6 @@
           "kind": "owner"
         },
         "src/components/virtual/virtual.components.ts": {
-          "role": "components",
-          "kind": "owner"
-        },
-        "src/components/virtual/virtual.events.ts": {
           "role": "components",
           "kind": "owner"
         },
