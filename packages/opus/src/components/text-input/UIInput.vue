@@ -1,7 +1,6 @@
 <script setup lang="ts" generic="Value extends string | number = string">
 import { TextField, type TextFieldProps } from '@sectile/vue/text'
-import { provideFormControlReset } from '@sectile/vue/form-boundary'
-import { computed, nextTick, ref, useTemplateRef, watch, type Component } from 'vue'
+import { computed, ref, useTemplateRef, type Component } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import UIClearButton from '../clear/UIClearButton.vue'
 import type { ClearableProps } from '../clear/clearable'
@@ -37,33 +36,25 @@ defineExpose<InputExpose>({
   focus,
 })
 const state = useInputState({ get disabled() { return disabled }, get readonly() { return readonly } })
-const initialText = String(fieldProps.defaultValue ?? '')
-const text = ref(String(fieldProps.modelValue ?? initialText))
+// The server render reads the initial value; the text field then reports each settled draft,
+// including controlled updates, form resets and accepted clears.
+const text = ref(String(fieldProps.modelValue ?? fieldProps.defaultValue ?? ''))
 const canClear = computed(() => clearable && text.value !== '' && state.editable.value)
-watch(() => fieldProps.modelValue, value => {
-  if (value !== undefined) text.value = String(value)
-})
-provideFormControlReset(() => { text.value = String(fieldProps.modelValue ?? initialText) })
 
-function syncText(event: Event) {
-  const input = event.target
-  if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) text.value = input.value
+function syncText() {
+  const snapshot = control.value?.getTextSnapshot()
+  if (snapshot) text.value = snapshot.text
 }
 
 const clearHandlers = defineComponentHandlers(UIClearButton, {
-  async click() {
+  click() {
     if (!canClear.value || !control.value?.clear()) return
-    text.value = ''
-    await nextTick()
-    const input = inputElement()
-    if (input) text.value = input.value
     focus({ preventScroll: true })
   },
 })
 
 const textHandlers = defineComponentHandlers(TextField, {
   'update:modelValue'(next) {
-    text.value = String(next)
     emit('update:modelValue', next as Value)
   },
 })
@@ -116,7 +107,7 @@ function focusFromFrame(event: MouseEvent) {
     <div v-if="icon || $slots['leading']" class="ui-input__slot ui-input__slot--leading">
       <slot name="leading"><UIItemIcon :icon="icon" /></slot>
     </div>
-    <TextField ref="control" v-bind="inputBindings($attrs)" class="ui-input__control" @input="syncText" @change="syncText" />
+    <TextField ref="control" v-bind="inputBindings($attrs)" class="ui-input__control" @snapshot-change="syncText" />
     <UIClearButton v-if="clearable" :visible="canClear" :label="clearLabel" v-bind="clearHandlers" />
     <div v-if="$slots['trailing']" class="ui-input__slot ui-input__slot--trailing"><slot name="trailing" /></div>
   </div>
@@ -126,8 +117,6 @@ function focusFromFrame(event: MouseEvent) {
     v-bind="{ ...inputBindings($attrs), ...fieldRecipe({ layout: 'input', size, appearance: variant }).root }"
     :class="$attrs.class"
     :style="$attrs.style"
-    @input="syncText"
-    @change="syncText"
   />
 </template>
 
