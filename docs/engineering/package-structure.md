@@ -1,6 +1,6 @@
 # Package responsibility boundaries
 
-The package-structure gate checks the nine published product packages without
+The package-structure gate checks the ten published product packages without
 changing their public API or runtime ownership. The role policy lives in
 `verification/package-structure/manifest.json`. Every source module has an
 explicit owner role and a kind: owner, composition facade, or reference.
@@ -43,9 +43,19 @@ the runtime dependency policy; a cycle report is not a claim of an initializatio
 crash. Parsing does not execute product code.
 
 The collector supports the packages' explicit ESM module and export conventions.
-Computed dynamic imports, CommonJS require/import-equals, ambient module
-augmentation, unsupported file/conditional export forms, aliases, unresolved
-paths and undeclared dependencies are errors, not silently omitted edges.
+A `declare module` augmentation inside a module is a type edge to the module it
+augments. Computed dynamic imports, CommonJS require/import-equals, ambient
+module declarations outside a module, unsupported file/conditional export forms,
+aliases, unresolved paths and undeclared dependencies are errors, not silently
+omitted edges.
+
+Opus is the one bundled package: Vite builds it from `.vue` single-file
+components and TypeScript. Its source graph includes each component's
+TypeScript script blocks and resolves the extensionless specifiers its bundler
+accepts (`./module`, `./folder/index`, `./Component.vue`). A stylesheet import
+is checked to exist and adds no module edge. The runtime graph skips Opus,
+because Vite chunks its output rather than emitting one module per source; the
+source graph and the consumer-bundle gate own its structure.
 Source references must stay in their package or use a declared public export.
 Development-only dependencies cannot satisfy an emitted runtime import.
 
@@ -78,6 +88,7 @@ values describe the migration strategy rather than a pending-work status.
 | DOM | extract | Browser connections, measurement, event translation and resource ownership within named families |
 | Terminal | regroup | Input translation, cell rendering, Temporal adapters and shared control support |
 | Vue | extract | Form, Temporal, Tabular, Virtual, overlay, presence and native-input composition |
+| Opus | keep | Utilities, styles, shared component foundation, component families, the public library facades and the Vue, Vite and Nuxt integrations |
 
 Core retains its existing verified layers and public foundational modules.
 The separate Core DAG gate continues to enforce their directions. Compact
@@ -92,6 +103,16 @@ The selected migrations have removed the recorded exceptions, including the
 Vue Form back-references. The current policy has an empty exception list, and
 the completed migration checks report no source or emitted-runtime cycles
 across the nine packages.
+
+Opus joined without exceptions. Its shared component helpers resolved public
+component names through the library facade, which made a type cycle through
+every family. The names now resolve through the `PublicLibrary` interface in
+`component.contracts.ts`, whose `library` property the root entry adds by
+declaration merging, so no owner imports a facade. The property keeps each
+component type lazy; extending a mapped type of the whole library instead made
+TypeScript 5.9 report circular component types in a Nuxt consumer. Four family barrels that only fed their
+public subpath were folded into it, and the remaining family implementations
+behind a subpath of the same name take the `runtime` role.
 
 Any future debt record must identify the exact edge or component, its owner,
 reason and remediation Work Item. A successful check with such records reports

@@ -13,6 +13,38 @@ const absoluteCategoryCeilings = Object.freeze({
 
 const payloadCategories = Object.freeze(['runtimeJS', 'declarations', 'sourceMaps'])
 
+// Every published package ships without third-party runtime dependencies,
+// except the styled Opus tier (docs/engineering/package-boundary.md, "December
+// 2026 Opus styled tier"): its icon components need @lucide/vue, and its Vite
+// and Nuxt integrations need the rest. The set is exact, so any addition fails.
+const thirdPartyRuntimeAllowlist = Object.freeze({
+  opus: Object.freeze(['@lucide/vue', 'postcss', 'postcss-value-parser', 'unimport', 'unplugin-vue-components']),
+})
+
+// Dependencies removed from the Sectile closure must not return through any install witness.
+const removedDependencies = Object.freeze(['colord', '@standard-schema/spec', '@floating-ui/dom', '@floating-ui/core', '@floating-ui/utils'])
+
+export function assertThirdPartyRuntime(packageName, manifest) {
+  const thirdPartyRuntime = Object.keys(manifest.dependencies ?? {})
+    .filter((dependency) => !dependency.startsWith('@sectile/'))
+    .sort()
+  assert.deepEqual(thirdPartyRuntime, thirdPartyRuntimeAllowlist[packageName] ?? [], `${packageName}: third-party runtime dependency set drifted`)
+}
+
+function assertInstalledFootprint(label, report, before, installedBaseline) {
+  for (const dependency of removedDependencies) {
+    assert.equal(report.dependencyNames.includes(dependency), false, `${label}: ${dependency} remains installed`)
+  }
+  assert.ok(Number.isSafeInteger(report.installedPayloadBytes) && report.installedPayloadBytes >= 0, `${label}: invalid installed payload bytes`)
+  assert.ok(report.installedPayloadBytes <= Math.ceil(installedBaseline * 1.05) + 1024, `${label}: installed payload budget exceeded`)
+  assert.deepEqual(report.dependencyNames.filter((name) => !before.dependencyNames.includes(name)), [], `${label}: dependency tree expanded`)
+}
+
+function packageManagers(installs, label) {
+  assert.ok(Array.isArray(installs), `${label} installs missing`)
+  return installs.map(({ packageManager }) => packageManager).sort()
+}
+
 function payloadBytes(report) {
   return payloadCategories.reduce((total, category) => {
     const bytes = report.categories[category].bytes
@@ -52,16 +84,20 @@ export function validateInstallBaseline(baseline, current) {
     const before = baseline.installs.find(({ packageManager }) => packageManager === report.packageManager)
     assert.ok(before !== undefined, `${report.packageManager}: install baseline missing`)
     assert.deepEqual(report.optionalPeersPresent, [], `${report.packageManager}: optional domain peer installed unexpectedly`)
-    for (const dependency of ['colord', '@standard-schema/spec', '@floating-ui/dom', '@floating-ui/core', '@floating-ui/utils']) {
-      assert.equal(report.dependencyNames.includes(dependency), false, `${report.packageManager}: ${dependency} remains installed`)
-    }
     // Older reports include metadata in installedBytes. Subtract the known
     // Sectile metadata; remaining third-party metadata makes this a conservative
     // upper bound until a separately approved payload baseline is recorded.
     const knownMetadata = ['core', 'dom', 'vue'].reduce((total, name) => total + (baseline.packages[name]?.categories.other.bytes ?? 0), 0)
     const installedBaseline = before.installedPayloadBytes ?? Math.max(0, before.installedBytes - knownMetadata)
-    assert.ok(Number.isSafeInteger(report.installedPayloadBytes) && report.installedPayloadBytes >= 0, `${report.packageManager}: invalid installed payload bytes`)
-    assert.ok(report.installedPayloadBytes <= Math.ceil(installedBaseline * 1.05) + 1024, `${report.packageManager}: installed payload budget exceeded`)
-    assert.deepEqual(report.dependencyNames.filter((name) => !before.dependencyNames.includes(name)), [], `${report.packageManager}: dependency tree expanded`)
+    assertInstalledFootprint(report.packageManager, report, before, installedBaseline)
+  }
+  // The Opus witness installs the styled tier with its full Sectile closure from
+  // the packed tarballs. Its baseline starts with recorded payload bytes.
+  assert.deepEqual(packageManagers(current.opusInstalls, 'current Opus'), packageManagers(baseline.opusInstalls, 'baseline Opus'), 'Opus install package-manager coverage drifted')
+  for (const report of current.opusInstalls) {
+    const label = `opus ${report.packageManager}`
+    const before = baseline.opusInstalls.find(({ packageManager }) => packageManager === report.packageManager)
+    assert.ok(Number.isSafeInteger(before.installedPayloadBytes), `${label}: install baseline missing payload bytes`)
+    assertInstalledFootprint(label, report, before, before.installedPayloadBytes)
   }
 }

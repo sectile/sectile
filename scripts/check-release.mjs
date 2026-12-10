@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -30,18 +31,21 @@ const packages = await Promise.all(packageDirectories.map(async (directory) => {
   const packageRoot = join(root, 'packages', directory)
   const manifest = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'))
   const license = await readFile(join(packageRoot, 'LICENSE'), 'utf8')
-  return { directory, manifest, license }
+  // A Vite-built package ships compiled stylesheets, its only side effects.
+  const bundled = existsSync(join(packageRoot, 'vite.config.ts'))
+  return { directory, manifest, license, bundled }
 }))
 
 assert.deepEqual(packages.map(({ manifest }) => manifest.name), expectedNames)
 assertIndependentDependencyProtocols(packages)
 
-for (const { directory, manifest, license } of packages) {
+for (const { directory, manifest, license, bundled } of packages) {
   assert.match(manifest.version, semverPattern, `invalid stable version: ${manifest.version}`)
   assert.notEqual(manifest.private, true, `${manifest.name} is private`)
   assert.equal(manifest.license, 'MIT', `${manifest.name} must use the MIT license`)
   assert.equal(manifest.publishConfig?.access, 'public', `${manifest.name} must publish with public access`)
-  assert.equal(manifest.sideEffects, false, `${manifest.name} must remain side-effect free`)
+  if (bundled) assert.deepEqual(manifest.sideEffects, ['**/*.css'], `${manifest.name}: only stylesheets may have side effects`)
+  else assert.equal(manifest.sideEffects, false, `${manifest.name} must remain side-effect free`)
   assert.deepEqual(manifest.files, ['dist'], `${manifest.name} has an unexpected package footprint`)
   assert.equal(license, rootLicense, `packages/${directory}/LICENSE differs from the root license`)
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "allowedMigrationOwners": ["WI-006", "WI-013", "WI-014", "WI-020", "WI-021", "WI-027", "WI-040"],
+  "allowedMigrationOwners": ["WI-006", "WI-013", "WI-014", "WI-020", "WI-021", "WI-027", "WI-040", "UI-AUDIT"],
   "detectors": [
     { "id": "raw-identity-lookup", "category": "raw-full-domain-scan", "pattern": "\\.(?:find|findIndex|some)\\s*\\(" },
     { "id": "immutable-view-construction", "category": "repeated-immutable-view", "pattern": "new\\s+IndexedSequence\\s*\\(" },
@@ -190,6 +190,23 @@
       "classification": "reuse",
       "owner": null,
       "rationale": "Remaining Vue occurrences project canonical snapshots or manage framework lifecycle rather than own domain algorithms."
+    },
+    {
+      "id": "opus-build-and-preference-bounded",
+      "detectors": ["*"],
+      "paths": ["packages/opus/src/nuxt.ts", "packages/opus/src/vite.ts", "packages/opus/src/preferences.runtime.ts"],
+      "prefixes": ["packages/opus/src/styles/"],
+      "classification": "bounded-small",
+      "owner": null,
+      "rationale": "Build integrations and style checks run once over the fixed public registry, token table and stylesheet; preference serialization writes one user-set value."
+    },
+    {
+      "id": "opus-audit-migration",
+      "detectors": ["*"],
+      "prefixes": ["packages/opus/src/"],
+      "classification": "migration-required",
+      "owner": "UI-AUDIT",
+      "rationale": "Imported UI logic that ui-consolidation-audit.md assigns to Sectile owners or to presentation-only Opus; each audit group reclassifies its findings when it lands."
     }
   ]
 }

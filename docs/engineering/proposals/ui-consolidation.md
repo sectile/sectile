@@ -102,7 +102,7 @@ Confirmed by the maintainer on 2026-12-10, as recommended:
 | D2 | First `@sectile/opus` version | `0.13.0`, above the released `@connextable/ui@0.12.1`. Release planning reads the explicit `publishedPackageDirectories` list, so Opus joins it only in P5; at that point it needs a seed tag, because a package without a tag must otherwise match the independent baseline `v0.14.1`. |
 | D3 | Docs app location | New workspace glob `apps/*` with `apps/opus-docs`; keep Nuxt for now. `check-workspace-boundaries` scans only `docs`, `packages`, `benchmarks`, and `tools`, so it must also scan `apps`. |
 | D4 | Toolchain | Opus adopts Sectile's pnpm and Node policy on import; drop `devtools.toml` and `verify.py`; replace `catalog:` specifiers. Confirm on the import branch that no Node 26-only API is used. |
-| D5 | Integration peers | `nuxt` and `vue-router` become optional peers; the link component stays injection-based. |
+| D5 | Integration peers | `nuxt` and `vue-router` become optional peers; the link component stays injection-based. Amended in P5: `vue-router` is no peer at all, because no Opus module references it. |
 | D6 | Docs domain and old package | Publish a final `@connextable/ui` deprecation notice. The existing `ui.connextable.com` deployment is out of scope (amended by D10). |
 
 Confirmed by the maintainer on 2026-12-10, after the import began:
@@ -392,6 +392,35 @@ Done on the import branch:
   already cover it.
 - Add Opus to `publishedPackageDirectories`, release planning, and publish (with
   the D2 seed tag).
+
+P5 decisions made on the import branch:
+
+- Third-party runtime dependencies stay forbidden for every package except
+  Opus, whose exact allowlist is `@lucide/vue`, `postcss`, `postcss-value-parser`,
+  `unimport`, and `unplugin-vue-components` (its icons and its Vite and Nuxt
+  integrations). Any addition fails the consumer-install gate.
+- The packed-package contract and the source-map policy run Opus in a bundled
+  mode: stylesheets are its only side effects, JSON build assets are allowed,
+  JavaScript without original source has no map (D11), and the compiled
+  stylesheets ship without maps because their sources are not published.
+- The package-structure gate reads Opus `.vue` script blocks and skips the Opus
+  runtime graph, because Vite chunks the output. Opus joined with no exceptions:
+  public-name type resolution moved from the library facade into the
+  `PublicLibrary` interface, which the root entry completes, removing a type cycle
+  through every family. File names gained the `composition`, `events`, and
+  `motion` roles (A14); DOM `overlay/presence/motion.ts` became
+  `presence.motion.ts`, four Opus family barrels were folded into their subpath
+  modules, and family implementations behind a same-named subpath take the
+  `runtime` role.
+- D5 amended: Opus no longer declares `vue-router` at all. Its published
+  declarations imported `RouteLocationRaw`, so a TypeScript 7 consumer without
+  the router, or with npm nesting it under `nuxt`, failed with TS2307. Link
+  destinations are now the Opus type `LinkDestination` (`string | object`),
+  passed unchanged to the injected link component; no Opus module references
+  the router.
+- The Opus consumer type matrix (TypeScript 5.9, 6, 7, and 7 with the SFC
+  bridge) installs every Sectile package from its packed tarball and fails if
+  any resolves from the registry.
 
 ### P6. Release and sunset
 

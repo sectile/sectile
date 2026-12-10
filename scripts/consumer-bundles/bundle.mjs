@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { brotliCompressSync, gzipSync } from 'node:zlib'
 
@@ -97,13 +98,25 @@ function representativeNamedExport(packageName, subpath, surface) {
 }
 
 function fixtureSource(fixture) {
-  if (fixture.mode === 'side-effect') return `import ${JSON.stringify(fixture.source)};`
+  if (fixture.mode === 'side-effect' || fixture.mode === 'stylesheet') return `import ${JSON.stringify(fixture.source)};`
   if (fixture.mode === 'namespace') return `import * as value from ${JSON.stringify(fixture.source)}; globalThis.__sectileBundleSink = Object.keys(value);`
   assert.equal(typeof fixture.exportName, 'string', `${fixture.id}: named fixture export required`)
   return `import { ${fixture.exportName} as value } from ${JSON.stringify(fixture.source)}; globalThis.__sectileBundleSink = value;`
 }
 
 async function bundleWithEsbuild(repoRoot, fixture, source) {
+  if (fixture.mode === 'stylesheet') {
+    // A stylesheet import emits CSS beside the JavaScript; bundle the stylesheet itself.
+    const entry = createRequire(resolve(repoRoot, 'package.json')).resolve(fixture.source)
+    const result = await esbuild({
+      entryPoints: [entry], absWorkingDir: repoRoot, bundle: true, minify: true, metafile: true,
+      write: false, outdir: 'out', target: 'es2022', logLevel: 'silent',
+    })
+    const output = result.outputFiles.find(({ path }) => path.endsWith('.css'))
+    assert.ok(output !== undefined, `${fixture.id}: esbuild stylesheet output missing`)
+    const modules = Object.values(result.metafile.outputs).flatMap(({ inputs = {} }) => Object.keys(inputs))
+    return { code: output.text.trim(), modules, dependencies: [] }
+  }
   const result = await esbuild({
     stdin: { contents: source, loader: 'js', resolveDir: repoRoot, sourcefile: `fixture-${fixture.id}.mjs` },
     absWorkingDir: repoRoot,
@@ -161,6 +174,12 @@ async function bundleWithVite(repoRoot, fixture, source) {
   })
   assert.ok(!Array.isArray(result), `${fixture.id}: unexpected multiple Vite outputs`)
   const chunks = result.output.filter((entry) => entry.type === 'chunk')
+  if (fixture.mode === 'stylesheet') {
+    const styles = result.output.filter((entry) => entry.type === 'asset' && entry.fileName.endsWith('.css'))
+    assert.equal(styles.length, 1, `${fixture.id}: expected one Vite stylesheet output`)
+    const modules = chunks.flatMap(({ modules: chunkModules }) => Object.keys(chunkModules)).filter((path) => path.endsWith('.css'))
+    return { code: String(styles[0].source).trim(), modules, dependencies: [] }
+  }
   const code = chunks.map(({ code: chunkCode }) => chunkCode.trim()).filter(Boolean).join('\n')
   const modules = chunks.flatMap(({ modules: chunkModules }) => Object.entries(chunkModules)
     .filter(([, metadata]) => (metadata.renderedLength ?? 0) > 0)

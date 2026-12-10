@@ -4790,6 +4790,1665 @@
           "kind": "owner"
         }
       }
+    },
+    "opus": {
+      "disposition": "keep",
+      "reason": "Styled Vue tier: presentation, tokens, themes, icons and the Vue, Vite and Nuxt integrations over public Sectile exports.",
+      "dependencies": [
+        "core",
+        "chart",
+        "form",
+        "tabular",
+        "temporal",
+        "virtual",
+        "vue"
+      ],
+      "roles": {
+        "utilities": {
+          "reason": "Platform-neutral helpers for elements, text and timing that know no component.",
+          "allows": [
+            "utilities"
+          ]
+        },
+        "styles": {
+          "reason": "Style tokens, roles, recipes and checks below every component and integration.",
+          "allows": [
+            "styles",
+            "utilities"
+          ]
+        },
+        "foundation": {
+          "reason": "Shared component contracts, registry data, handlers and headless helpers below component families.",
+          "allows": [
+            "foundation",
+            "styles",
+            "utilities"
+          ]
+        },
+        "components": {
+          "reason": "Component families compose Sectile Vue parts with Opus presentation.",
+          "allows": [
+            "components",
+            "foundation",
+            "styles",
+            "utilities"
+          ]
+        },
+        "library": {
+          "reason": "Family subpaths and the root entry re-export the public components and helpers.",
+          "allows": [
+            "library",
+            "components",
+            "foundation",
+            "styles",
+            "utilities"
+          ]
+        },
+        "integrations": {
+          "reason": "Vue, Vite and Nuxt integrations register the public library in an application.",
+          "allows": [
+            "integrations",
+            "library",
+            "foundation",
+            "styles",
+            "utilities"
+          ]
+        }
+      },
+      "modules": {
+        "src/build.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/component-contract.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/component-handlers.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/component-registration.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/component-transitions.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/component.contracts.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/component.events.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/badge/UIBadge.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/button/IntervalActionOutline.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/button/UIButton.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/button/UIIconButton.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/button/UIIntervalActionButton.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/button/UIToggleButton.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/button/icon-button.composition.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/button/interval-action-outline.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/canvas/RulerAxis.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/canvas/ScaleGraphic.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/canvas/UIAngleScale.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/canvas/UICanvasViewport.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/canvas/UICoordinateAxes.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/canvas/UIPathScale.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/canvas/UIRuler.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/canvas/canvas-viewport.contracts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/canvas/canvas-viewport.view.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/canvas/ruler-labels.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/canvas/ruler-options.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/canvas/scale-geometry.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/card/UICard.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIBandChart.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIBarChart.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIBoxPlotChart.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UICalendarHeatmap.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UICandlestickChart.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIChartCenter.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIChartLegend.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIChartMarkLabels.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIChartPlot.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIChartScaleLegend.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIChartSelectionPreview.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIChartTooltip.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIChartViewToolbar.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIComboChart.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIDataChartFrame.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIHeatmapChart.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIHierarchyChart.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIHistogramChart.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIIntervalChart.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UILineChart.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIPieChart.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIRadarChart.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UISankeyChart.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIScatterChart.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/UIWaterfallChart.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/cartesian-series.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/chart-candlesticks.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/chart-data-builder.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/chart-data.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/chart-definition.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/chart-emphasis.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/chart-pie.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/chart-renderer.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/chart-tooltip.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/chart-treemap.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/chart.components.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/chart.motion.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/chart.navigation.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/chart.runtime.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/chart/chart.style.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/clear/UIClearButton.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/clear/UIControlClearFrame.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/clear/UIFieldClear.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/clear/clear-focus.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/clear/clear.style.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/clear/clearable.composition.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/clear/clearable.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/collection/UICarouselPause.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/collection/UICarouselSlide.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/collection/UICarouselViewport.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/collection/UIToolbarItem.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/collection/carousel.parts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/collection/collection-actions.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/collection/collection.components.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/collection/toolbar.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/color-picker/color-picker.runtime.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/dashboard/UIDashboard.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/dashboard/UIDashboardNavGroup.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/dashboard/UIDashboardNavItem.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/dashboard/UIDashboardNavbar.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/dashboard/UIDashboardPanel.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/dashboard/UIDashboardSidebar.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/dashboard/UIDashboardToolbar.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/dashboard/dashboard-sidebar.context.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/description-list/UIDescriptionList.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/description-list/description-list.contracts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/disclosure/MountOnce.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/disclosure/UIAccordionContent.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/disclosure/UIAccordionTrigger.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/disclosure/UIDisclosure.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/disclosure/UIDisclosureContent.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/disclosure/UIDisclosureTrigger.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/disclosure/accordion.composition.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/disclosure/disclosure-presence.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/file/FileListTextPreview.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/file/FileUploadAttempt.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/file/FileUploadQueueRow.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/file/UIFileInput.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/file/UIFileList.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/file/UIFileRow.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/file/UIFileUpload.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/file/UIFileUploadQueue.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/file/file-input.contracts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/file/file-list-text.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/file/file-list.contracts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/file/file-list.motion.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/file/file-upload-adapter.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/file/file-upload.events.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/form/UIForm.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/form/UIFormControl.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/form/UIFormField.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/form/UIFormFieldGroup.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/form/UIFormFieldGroupControls.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/form/UIFormReset.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/form/UIFormSubmit.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/form/UIFormSummary.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/form/composite-value.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/form/form-control.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/form/form-handlers.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/form/form.contracts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/headless/UIAsyncAction.vue": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/UIConfirmProvider.vue": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/UICopyToClipboard.vue": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/UIFullscreen.vue": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/UIInView.vue": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/UIMediaGesture.vue": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/action-binding.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/action-source.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/actions.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/async-action.controller.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/async-request-owner.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/confirm.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/data-source.contracts.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/data-source.controller.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/element-size.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/host-transition.contracts.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/headless/keyboard-shortcuts.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/hierarchical/UICascadeSelectTrigger.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/hierarchical/UITreeSelect.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/hierarchical/UITreeSelectDisclosure.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/hierarchical/UITreeSelectField.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/hierarchical/cascade-select.composition.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/hierarchical/cascade-select.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/hierarchical/checkbox-tree.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/hierarchical/tree-choice-rows.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/hierarchical/tree-choice.composition.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/hierarchical/tree-groups.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/image/UIImage.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/image/image.contracts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/lightbox/LightboxThumbnail.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/lightbox/UILightbox.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/lightbox/lightbox.contracts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/lightbox/lightbox.motion.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/menu/CommandPaletteFrame.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/menu/UICommandPalette.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/menu/UIMenuButtonTrigger.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/menu/UIMenuItem.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/menu/UIMenuPanels.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/menu/command-palette-link.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/menu/command-palette.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/menu/menu-item-link.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/menu/menu.composition.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/navigation/DocumentTabList.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/navigation/UINavigationMenuPopover.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/navigation/UIPagination.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/navigation/anchor.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/navigation/navigation-menu.contracts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/navigation/navigation-menu.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/navigation/pagination.motion.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/navigation/pagination.parts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/navigation/tabs.composition.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overflow-text/UIOverflowText.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/DialogLayout.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/OverlayFeedbackRegion.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/OverlayMoveControls.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/OverlayPanelClose.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/OverlayPanelSections.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/UIAlertDialogContent.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/UIDialogContent.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/UIDrawerContent.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/UIOverlayMotionSurface.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/UIPopupTriggerContent.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/UISharedPopover.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/UISharedTooltip.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/UISheetContent.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/UIToastViewport.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/overlay-content-slot.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/overlay-drag-position.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/overlay-layer.style.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/overlay-layout.motion.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/overlay-panel.composition.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/overlay-panel.style.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/overlay-part.motion.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/overlay-trigger.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/overlay.controller.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/overlay.events.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/overlay.runtime.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/popover-hover.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/popover-panel.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/shared-overlay-triggers.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/shared-overlay.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/toast.composition.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/overlay/tooltip.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/progress/UIProgress.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/progress/UISpinner.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/progress/UISpinnerArc.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/progress/UISpinnerSpokes.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/progress/UISpinnerWave.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/progress/progress.composition.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/providers/UIAppProvider.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/providers/UIThemeProvider.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/reorder/ReorderEdgeScroll.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/reorder/UIReorderFeedback.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/reorder/UIReorderGridItem.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/reorder/UIReorderGroup.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/reorder/UISequenceReorder.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/reorder/UITreeReorder.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/reorder/reorder-handle-activation.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/reorder/reorder-item.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/reorder/reorder-selection.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/scroll/UIInfiniteScroll.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/scroll/UIScrollArea.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/scroll/UIScrollFade.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/scroll/UIScrollSpy.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/scroll/infinite-scroll.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/scroll/scroll-area.controller.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/scroll/scroll-spy.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/select/UISelect.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/select/UISelectContent.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/select/UISelectItem.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/select/UISelectTrigger.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/select/UISelectValue.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/select/combobox.composition.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/select/combobox.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/select/select.context.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/selection/UICheckbox.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/selection/UICheckboxBox.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/selection/UICheckboxGroupIndicator.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/selection/UIRadioGroup.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/selection/UISwitch.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/selection/UITransfer.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/selection/rating.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/selection/selection-options.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/selection/selection-thumb.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/selection/selection.components.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/selection/selection.composition.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/shared/UIItemIcon.vue": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/shared/UIOpeningIcon.vue": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/shared/appearance.motion.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/shared/component-owner.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/shared/control-labels.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/shared/control-model.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/shared/control.attributes.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/shared/control.style.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/shared/exit-content.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/shared/link-component.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/shared/policy-props.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/shared/recipe-variants.ts": {
+          "role": "styles",
+          "kind": "owner"
+        },
+        "src/components/slider/UIMultiThumbSliderThumb.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/slider/multi-thumb-slider.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/slider/slider.runtime.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/splitter/UIWindowSplitterHandle.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/splitter/window-splitter.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/status-bar/UIStatusBar.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/status-bar/UIStatusBarButton.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/status-bar/UIStatusBarProgress.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/status-bar/UIStatusBarText.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/status-bar/UIStatusBarToggle.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/UIDataGrid.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/UIDataTable.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/UIGridEditor.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/UITabularColumnAction.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/UITabularEditTrigger.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/UITabularFilterPopover.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/UITabularRows.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/editor-cancellation.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/local-data.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/source.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/tabular.components.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/tabular.events.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/tabular.runtime.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tags-input/UITagChip.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tags-input/UITagChips.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tags-input/UITagsInput.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/PickerRangeValue.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/UICalendarNavigationButton.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/UICalendarPeriodHeader.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/UIDatePickerValue.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/UIDateRangePickerValue.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/UIDateTimeRangePickerValue.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/UIInlineCalendarPeriod.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/calendar-day.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/calendar-value.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/calendar.navigation.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/calendar.style.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/temporal-display.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/temporal-field.style.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/temporal-input-format.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/temporal-policy-props.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/temporal-provider.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/temporal-range-presentation.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/temporal.composition.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/temporal.input.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/temporal.parts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/temporal/temporal.runtime.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/QuantityFieldComposition.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/UIInput.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/UINumberField.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/editable.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/pin-input.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/quantity-field.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/spin-button.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/text-input.contracts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/virtual/virtual.components.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/virtual/virtual.events.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/virtual/virtual.runtime.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/workspace/UIWorkspace.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/workspace/UIWorkspaceHeader.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/workspace/UIWorkspaceInspector.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/workspace/UIWorkspaceInspectorSection.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/workspace/UIWorkspaceStage.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/workspace/UIWorkspaceToolRail.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/exports/badge.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/button.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/canvas.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/card.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/chart.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/clear.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/collection.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/color-picker.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/component.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/dashboard.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/description-list.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/disclosure.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/file.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/form.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/headless.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/hierarchical.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/image.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/lightbox.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/menu.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/navigation.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/overflow-text.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/overlay.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/preferences.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/progress.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/providers.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/reorder.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/scroll.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/select.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/selection.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/slider.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/splitter.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/status-bar.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/tabular.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/tags-input.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/temporal.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/text-input.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/theme.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/utils.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/virtual.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/workspace.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/index.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/integration.ts": {
+          "role": "integrations",
+          "kind": "owner"
+        },
+        "src/library-exports.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/nuxt.ts": {
+          "role": "integrations",
+          "kind": "owner"
+        },
+        "src/preferences.runtime.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/public-component-ports.ts": {
+          "role": "integrations",
+          "kind": "owner"
+        },
+        "src/public-registry.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/scoped-dispatch.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
+        "src/style-selection-plugin.ts": {
+          "role": "integrations",
+          "kind": "owner"
+        },
+        "src/styles/css-duration.ts": {
+          "role": "styles",
+          "kind": "owner"
+        },
+        "src/styles/interaction.state.ts": {
+          "role": "styles",
+          "kind": "owner"
+        },
+        "src/styles/style-check.ts": {
+          "role": "styles",
+          "kind": "owner"
+        },
+        "src/styles/style-metadata.ts": {
+          "role": "styles",
+          "kind": "owner"
+        },
+        "src/styles/style-recipe.ts": {
+          "role": "styles",
+          "kind": "owner"
+        },
+        "src/styles/style-roles.ts": {
+          "role": "styles",
+          "kind": "owner"
+        },
+        "src/styles/style-selection.ts": {
+          "role": "styles",
+          "kind": "owner"
+        },
+        "src/styles/theme.runtime.ts": {
+          "role": "styles",
+          "kind": "owner"
+        },
+        "src/utils/composition-key.ts": {
+          "role": "utilities",
+          "kind": "owner"
+        },
+        "src/utils/delayed-action.ts": {
+          "role": "utilities",
+          "kind": "owner"
+        },
+        "src/utils/element-geometry.ts": {
+          "role": "utilities",
+          "kind": "owner"
+        },
+        "src/utils/element-intersection.ts": {
+          "role": "utilities",
+          "kind": "owner"
+        },
+        "src/utils/element-resize.ts": {
+          "role": "utilities",
+          "kind": "owner"
+        },
+        "src/utils/focus-restoration.ts": {
+          "role": "utilities",
+          "kind": "owner"
+        },
+        "src/utils/reduced-motion.ts": {
+          "role": "utilities",
+          "kind": "owner"
+        },
+        "src/utils/search-text.ts": {
+          "role": "utilities",
+          "kind": "owner"
+        },
+        "src/utils/svg-images.ts": {
+          "role": "utilities",
+          "kind": "owner"
+        },
+        "src/vite.ts": {
+          "role": "integrations",
+          "kind": "owner"
+        },
+        "src/vue.ts": {
+          "role": "integrations",
+          "kind": "facade"
+        }
+      }
     }
   },
   "exceptions": []

@@ -40,6 +40,8 @@ export function deriveAffectedSelection(graph, changedFiles, options = {}) {
       includeDocumentation = true
     }
     if (path === 'docs' || path.startsWith('docs/')) includeDocumentation = true
+    // The Opus documentation app is verified in the Opus unit.
+    if (path.startsWith('apps/opus-docs/') && graph.byName.has('@sectile/opus')) directPackages.add('@sectile/opus')
     const entry = packageEntryForPath(graph, path)
     if (entry === null) continue
     directPackages.add(entry.name)
@@ -94,7 +96,7 @@ export function deriveAffectedWorkspaceGates(changedFiles, selectedPackages, opt
     || path.startsWith('verification/core-layers/')
   ))) gates.add('package-structure')
   if (changedFiles.some((path) => (
-    /^(?:packages|benchmarks|docs|tools)\/.*\.(?:json|[cm]?js|[cm]?ts|tsx|vue)$/u.test(path)
+    /^(?:packages|apps|benchmarks|docs|tools)\/.*\.(?:json|[cm]?js|[cm]?ts|tsx|vue)$/u.test(path)
     || path === 'scripts/check-workspace-boundaries.mjs'
   ))) gates.add('workspace-boundaries')
   if (sourceChanged) {

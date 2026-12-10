@@ -18,6 +18,8 @@ const publicationPackDirectory = join(root, '.tasks', 'verification', 'publicati
 const consumerBundleBaselinePath = join(root, 'verification', 'consumer-bundles', 'baseline.json')
 const consumerBundleTargetFixturesPerUnit = 32
 const formConsumerPackages = Object.freeze(['core', 'form', 'temporal', 'dom', 'terminal', 'vue'])
+// The Nuxt app's own type check and site build; the reference check reads the generated site.
+const opusDocumentationScripts = Object.freeze(['typecheck', 'test:examples', 'check:styles', 'build', 'check:references'])
 const rawArguments = process.argv.slice(2).filter((argument) => argument !== '--')
 const quietRequested = rawArguments.includes('--quiet')
 const verbose = rawArguments.includes('--verbose')
@@ -142,6 +144,8 @@ const packagePipelines = Object.freeze({
     'test', 'build', 'typecheck:public:prepared', 'check:controlled-reconciliation',
     'check:hydration-contract',
   ],
+  // The production build type-checks Opus, and its tests read that output.
+  '@sectile/opus': ['build', 'test:prepared', 'check:styles'],
 })
 
 const plannedSteps = compatibility ? compatibilitySteps() : verificationSteps()
@@ -214,6 +218,15 @@ function verificationSteps() {
       join(root, 'verification', 'consumer-install', 'form.mjs'),
       `--tarball-directory=${publicationPackDirectory}`,
     ], { requires: ['publication-artifacts'] }))
+  }
+  if (selectedPackages.has('@sectile/opus')) {
+    result.push(unitStep(verificationUnit('opus:documentation', 'Opus copy and documentation verification', [
+      commandEntry('Opus copy', 'pnpm', ['check:copy']),
+      // The reference check reads the generated site, so the site build always runs here.
+      ...opusDocumentationScripts.map((script) => commandEntry(
+        `@sectile/opus-docs ${script}`, 'pnpm', ['--filter', '@sectile/opus-docs', '--silent', 'run', script],
+      )),
+    ])))
   }
   if (includeDocumentation) {
     const documentationScripts = ['typecheck', 'test']

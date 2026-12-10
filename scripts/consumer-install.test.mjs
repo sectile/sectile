@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
-import { validateInstallBaseline } from './consumer-install/check.mjs'
+import { assertThirdPartyRuntime, validateInstallBaseline } from './consumer-install/check.mjs'
 
 test('diagnostic install reports cannot overwrite the baseline or admit ambiguous output paths', () => {
   const root = fileURLToPath(new URL('../', import.meta.url))
@@ -42,8 +42,32 @@ function fixture() {
     schemaVersion: 2,
     packages: { core: { tarballBytes: 100, categories: Object.fromEntries(['runtimeJS', 'declarations', 'sourceMaps', 'other'].map((key) => [key, { bytes: 100 }])) } },
     installs: [{ packageManager: 'npm', installedBytes: 100, installedPayloadBytes: 100, dependencyNames: ['base'], optionalPeersPresent: [] }],
+    opusInstalls: [{ packageManager: 'npm', installedBytes: 1_000, installedPayloadBytes: 1_000, dependencyNames: ['@sectile/opus', 'postcss'] }],
   }
 }
+
+test('only Opus has third-party runtime dependencies, and only its recorded set', () => {
+  const opus = ['@lucide/vue', 'postcss', 'postcss-value-parser', 'unimport', 'unplugin-vue-components']
+  const manifest = (dependencies) => ({ dependencies: { '@sectile/vue': '^1.0.0', ...Object.fromEntries(dependencies.map((name) => [name, '1.0.0'])) } })
+  assert.doesNotThrow(() => assertThirdPartyRuntime('opus', manifest([...opus].reverse())))
+  assert.doesNotThrow(() => assertThirdPartyRuntime('vue', manifest([])))
+  assert.throws(() => assertThirdPartyRuntime('vue', manifest(['postcss'])), /vue: third-party runtime dependency set drifted/u)
+  assert.throws(() => assertThirdPartyRuntime('opus', manifest([...opus, 'colord'])), /opus: third-party runtime dependency set drifted/u)
+  assert.throws(() => assertThirdPartyRuntime('opus', manifest(opus.slice(1))), /opus: third-party runtime dependency set drifted/u)
+})
+
+test('Opus install coverage, payload, and dependency closure regressions fail', () => {
+  const baseline = fixture()
+  assert.doesNotThrow(() => validateInstallBaseline(baseline, structuredClone(baseline)))
+  for (const opusInstalls of [undefined, [], [baseline.opusInstalls[0], { ...baseline.opusInstalls[0], packageManager: 'pnpm' }]]) {
+    assert.throws(() => validateInstallBaseline(baseline, { ...baseline, opusInstalls }), /Opus install/u)
+  }
+  assert.throws(() => validateInstallBaseline(baseline, mutate(baseline, (copy) => { copy.opusInstalls[0].installedPayloadBytes = 2_100 })), /opus npm: installed payload budget/u)
+  assert.throws(() => validateInstallBaseline(baseline, mutate(baseline, (copy) => { copy.opusInstalls[0].dependencyNames.push('unexpected') })), /opus npm: dependency tree expanded/u)
+  assert.throws(() => validateInstallBaseline(baseline, mutate(baseline, (copy) => { copy.opusInstalls[0].dependencyNames.push('@floating-ui/dom') })), /opus npm: @floating-ui\/dom remains installed/u)
+  const legacy = mutate(baseline, (copy) => { delete copy.opusInstalls[0].installedPayloadBytes })
+  assert.throws(() => validateInstallBaseline(legacy, baseline), /opus npm: install baseline missing payload bytes/u)
+})
 
 test('install checks require the exact package-manager coverage', () => {
   const baseline = fixture()

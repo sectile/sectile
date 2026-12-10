@@ -162,6 +162,27 @@
         "unpackedBytes": 1770866,
         "files": 339
       }
+    },
+    {
+      "package": "opus",
+      "javascriptFiles": 559,
+      "declarationFiles": 400,
+      "sourceMapFiles": 341,
+      "declarationMapFiles": 0,
+      "unmappedJavaScriptFiles": 218,
+      "cssFiles": 2,
+      "cssSourceMapFiles": 0,
+      "bytes": {
+        "javascript": 1244529,
+        "declarations": 574458,
+        "sourceMaps": 844062,
+        "total": 3308083
+      },
+      "packed": {
+        "tarballBytes": 768529,
+        "unpackedBytes": 3319217,
+        "files": 1307
+      }
     }
   ]
 }
