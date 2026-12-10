@@ -29,8 +29,11 @@ export interface FeedOptions<ID extends StableID = StableID> {
   readonly label?: string
   readonly setSize?: number
   readonly getPosition?: (id: ID) => number
-  /** Scroll owner for opt-in compensation after an accepted earlier window. */
-  readonly scrollport?: HTMLElement
+  /**
+   * Scroll owner kept in place after an accepted earlier window. Omitted, it is the anchor
+   * item's nearest scrolling ancestor or the page; `null` turns compensation off.
+   */
+  readonly scrollport?: HTMLElement | null
   readonly onHighlightedValueChange?: (value: ID | null) => void
   readonly onRequestWindow?: (
     direction: FeedDirection,
@@ -153,8 +156,8 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
   }>()
   readonly #keydown: (event: KeyboardEvent) => void
   #active = true
-  #earlierRequest: { readonly id: ID; readonly generation: number } | undefined
-  #scrollAnchor: { readonly id: ID; readonly scrollTop: number; readonly offset: number } | undefined
+  #earlierRequest: { readonly id: ID; readonly generation: number; readonly scrollport: HTMLElement } | undefined
+  #scrollAnchor: { readonly id: ID; readonly scrollTop: number; readonly offset: number; readonly scrollport: HTMLElement } | undefined
   #pendingFocus: boolean | undefined
 
   public constructor(
@@ -198,18 +201,19 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
     if (!state.ok) return state
     this.#scrollAnchor = undefined
     const request = this.#earlierRequest
-    const scrollport = this.#options.scrollport
     if (request !== undefined && state.value.pending === null) {
+      const scrollport = request.scrollport
       this.#earlierRequest = undefined
       const item = this.#elements.get(request.id)?.element
       const previousIndex = this.#model.value.indexOf(request.id)
       const nextIndex = items.value.indexOf(request.id)
-      if (scrollport !== undefined && item !== undefined && scrollport.contains(item)
+      if (item !== undefined && scrollport.contains(item)
         && window.requestGeneration === request.generation && previousIndex !== null && nextIndex !== null && nextIndex > previousIndex) {
         this.#scrollAnchor = {
           id: request.id,
           offset: item.getBoundingClientRect().top - scrollport.getBoundingClientRect().top,
           scrollTop: scrollport.scrollTop,
+          scrollport,
         }
       }
     }
@@ -230,10 +234,10 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
   }
 
   public restoreScrollAnchor(): void {
-    const scrollport = this.#options.scrollport
     const anchor = this.#scrollAnchor
     this.#scrollAnchor = undefined
-    if (!this.#active || scrollport === undefined || anchor === undefined) return
+    if (!this.#active || anchor === undefined) return
+    const scrollport = anchor.scrollport
     const item = this.#elements.get(anchor.id)?.element
     if (item === undefined || !scrollport.contains(item)) return
     const offset = item.getBoundingClientRect().top - scrollport.getBoundingClientRect().top
@@ -254,13 +258,27 @@ class DOMFeed<ID extends StableID> implements FeedConnection<ID> {
     this.#refresh()
   }
 
+  /** The authored scrollport, or the anchor's nearest scrolling ancestor; `null` opts out. */
+  #scrollportFor(anchor: ID): HTMLElement | null {
+    const authored = this.#options.scrollport
+    if (authored !== undefined) return authored
+    const item = this.#elements.get(anchor)?.element, view = item?.ownerDocument?.defaultView
+    if (item === undefined || !view) return null
+    for (let parent = item.parentElement; parent !== null; parent = parent.parentElement) {
+      if (/^(auto|scroll|overlay)$/u.test(view.getComputedStyle(parent).overflowY)) return parent
+    }
+    const page = item.ownerDocument.scrollingElement
+    return page instanceof view.HTMLElement ? page : null
+  }
+
   public handleEvent(event: FeedEvent<ID>): boolean {
     const result = this.#runtime.handle(event)
     if (result.ok) {
       for (const command of result.commands) {
         if (command.type === 'request-window') {
-          this.#earlierRequest = this.#options.scrollport !== undefined && command.direction === 'before' && command.anchor !== null
-            ? { id: command.anchor, generation: command.requestGeneration } : undefined
+          const scrollport = command.direction === 'before' && command.anchor !== null ? this.#scrollportFor(command.anchor) : null
+          this.#earlierRequest = scrollport !== null && command.anchor !== null
+            ? { id: command.anchor, generation: command.requestGeneration, scrollport } : undefined
           this.#options.onRequestWindow?.(
             command.direction,
             command.anchor,

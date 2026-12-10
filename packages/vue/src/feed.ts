@@ -15,7 +15,8 @@ export interface FeedRootProps {
   readonly label?: string
   readonly setSize?: number
   readonly getPosition?: (id: string) => number
-  readonly scrollport?: HTMLElement
+  /** Kept in place after an earlier window; omitted, the nearest scrolling ancestor; `null` opts out. */
+  readonly scrollport?: HTMLElement | null
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
@@ -39,7 +40,7 @@ export const FeedRoot = defineComponent({
     items: { type: Array as PropType<readonly string[]>, required: true }, revision: { type: Number, default: 0 }, requestGeneration: { type: Number, default: undefined },
     defaultHighlightedValue: { type: String as PropType<string | null>, default: null }, disabled: { type: Boolean, default: false },
     label: { type: String, default: undefined }, setSize: { type: Number, default: undefined }, getPosition: { type: Function as PropType<FeedPositionResolver>, default: undefined },
-    scrollport: { type: Object as PropType<HTMLElement>, default: undefined },
+    scrollport: { type: Object as PropType<HTMLElement | null>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
   emits: { highlight: (_value: string | null): boolean => true, requestWindow: (_direction: FeedDirection, _anchor: string | null, _revision: number, _requestGeneration: number): boolean => true },
@@ -88,7 +89,7 @@ export const FeedRoot = defineComponent({
       if (!result.ok) throw new TypeError(result.error.message)
       if (previousHighlight !== reconciled.current) emit('highlight', reconciled.current)
       refresh()
-      if (props.scrollport !== undefined) void nextTick(() => { if (connection.value === owner) owner.restoreScrollAnchor() })
+      void nextTick(() => { if (connection.value === owner) owner.restoreScrollAnchor() })
     })
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as, asChild: props.asChild, elementRef: (node: unknown) => { element.value = node instanceof HTMLElement ? node : undefined },

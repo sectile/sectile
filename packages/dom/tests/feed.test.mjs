@@ -24,6 +24,27 @@ test('accepted earlier windows restore a retained anchor after projection', () =
   } finally { feed.disconnect() }
 })
 
+test('earlier windows keep the nearest scrolling ancestor in place unless the scrollport is null', () => {
+  class View { HTMLElement = Object; getComputedStyle(element) { return { overflowY: element.overflowY ?? 'visible' } } }
+  const view = new View(), document = { defaultView: view, scrollingElement: { scrollTop: 0 } }
+  const scroller = { overflowY: 'auto', scrollTop: 100, parentElement: null, contains: node => node === anchor, getBoundingClientRect: () => ({ top: 0 }) }
+  const wrapper = { parentElement: scroller }
+  let top = 20
+  const anchor = Object.assign(new FakeElement(), { parentElement: wrapper, ownerDocument: document, getBoundingClientRect: () => ({ top }) })
+  for (const scrollport of [undefined, null]) {
+    top = 20; scroller.scrollTop = 100
+    const feed = createFeed({ root: new FakeElement(), items: ['a', 'b'], defaultHighlightedValue: 'b', ...(scrollport === undefined ? {} : { scrollport }) })
+    try {
+      feed.setItemAttributes(anchor, 'b')
+      feed.handleEvent('request-before')
+      unwrap(feed.syncWindow({ items: ['early', 'a', 'b'], revision: 1, requestGeneration: 1 }))
+      top = 68
+      feed.restoreScrollAnchor()
+      assert.equal(scroller.scrollTop, scrollport === null ? 100 : 148)
+    } finally { feed.disconnect() }
+  }
+})
+
 test('focus queued by an earlier request preserves the accepted window anchor', async () => {
   const root = new FakeElement()
   const anchor = new FakeElement()
