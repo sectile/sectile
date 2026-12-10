@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { createTransitionReporter, type TransitionHandler } from '../../component-transitions'
 import { useScrollArea, type ScrollEdge } from './scroll-area.controller'
-import { useInfiniteScroll, type InfiniteScrollLoadStatusTransitionContext, type InfiniteScrollRequest } from './infinite-scroll'
+import { useInfiniteScroll, type InfiniteScrollLoadStatusChange, type InfiniteScrollRequest } from './infinite-scroll'
 import type { DataSource } from '../headless/data-source.contracts'
 
-type Transitions = { status: InfiniteScrollLoadStatusTransitionContext }
 const props = withDefaults(defineProps<{
   target?: HTMLElement | null
   content?: HTMLElement | null
@@ -14,10 +12,9 @@ const props = withDefaults(defineProps<{
   hasMore?: boolean
   enabled?: boolean
   auto?: boolean
-  transition?: TransitionHandler<Transitions>
 }>(), { edge: 'bottom', distance: 48, hasMore: true, enabled: true, auto: true })
 
-const report = createTransitionReporter<Transitions>(() => props.transition)
+const emit = defineEmits<{ loadStatusChange: [change: InfiniteScrollLoadStatusChange] }>()
 
 defineSlots<{
   default(state: { loading: boolean; failure: { readonly cause: unknown } | null
@@ -32,7 +29,7 @@ const { loading, failure, canLoadMore, loadMore, reset } = useInfiniteScroll(scr
   enabled: () => props.enabled,
   hasMore: () => props.hasMore,
   auto: () => props.auto,
-  onLoadStatusChange: context => report({ name: 'status', ...context }),
+  onLoadStatusChange: change => emit('loadStatusChange', change),
 })
 </script>
 

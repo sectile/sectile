@@ -1,5 +1,5 @@
 import { onMounted, onScopeDispose, readonly, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
-import type { StateTransitionContext } from '../../component-transitions'
+import type { StateChange } from '../../component.contracts'
 import { elementViewportFrame } from '../../utils/element-geometry'
 import { prefersReducedMotion } from '../../utils/reduced-motion'
 
@@ -12,10 +12,10 @@ export interface ScrollSpyOptions {
   root?: MaybeRefOrGetter<HTMLElement | null | undefined>
   content?: MaybeRefOrGetter<Element | null | undefined>
   trackHash?: MaybeRefOrGetter<boolean>
-  onActiveIdChange?: (context: ScrollSpyActiveIdTransitionContext) => void
+  onActiveIdChange?: (change: ScrollSpyActiveIdChange) => void
 }
 
-export interface ScrollSpyActiveIdTransitionContext extends StateTransitionContext<string | null, 'tracking' | 'target'> {}
+export interface ScrollSpyActiveIdChange extends StateChange<string | null, 'tracking' | 'target'> {}
 
 export interface ScrollToSectionOptions {
   behavior?: ScrollBehavior
@@ -30,7 +30,7 @@ export function useScrollSpy(sections: MaybeRefOrGetter<readonly ScrollSpySectio
   let requestedId: string | undefined
   let layout: ReturnType<typeof measure> | undefined
 
-  function setActiveId(current: string | null, reason: ScrollSpyActiveIdTransitionContext['reason']) {
+  function setActiveId(current: string | null, reason: ScrollSpyActiveIdChange['reason']) {
     const previous = activeId.value
     if (current === previous) return
     activeId.value = current

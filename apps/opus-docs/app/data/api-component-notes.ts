@@ -159,13 +159,13 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     sizes: '브라우저가 srcset 후보를 고를 때 사용할 이미지 표시 너비를 지정합니다.',
     'cross-origin': '다른 출처의 이미지 요청에서 사용할 자격 증명 방식을 지정합니다.',
     referrer: '이미지를 요청할 때 전달할 리퍼러 정보의 범위를 지정합니다.',
-    transition: '이미지의 로드 상태 `status`가 바뀌면 전이와 확인 가능한 소스 및 오류를 받습니다.',
+    '@status-change': '이미지의 로드 상태가 바뀌면 이전 상태, 현재 상태, 사유와 확인 가능한 소스 및 오류를 받습니다.',
   },
   'infinite-scroll': {
     content: '크기 변화를 관찰할 스크롤 콘텐츠 요소를 지정합니다.',
-    transition: '불러오기 상태 `status`가 바뀌면 방향, 요청 세대, 자동 실행 여부와 전이 사유를 받습니다.',
+    '@load-status-change': '불러오기 상태가 바뀌면 이전 상태, 현재 상태, 사유와 방향, 요청 세대, 자동 실행 여부를 받습니다.',
   },
-  'scroll-spy': { transition: '활성 섹션이 바뀌면 이전과 현재의 섹션 ID를 `activeId` 전이로 받습니다.' },
+  'scroll-spy': { '@active-id-change': '활성 섹션이 바뀌면 이전과 현재의 섹션 ID와 사유를 받습니다.' },
   input: { type: '텍스트, 검색, 비밀번호 등 네이티브 입력의 유형을 지정합니다.' },
   lightbox: {
     '@update:index': '표시 중인 이미지가 바뀌면 새 인덱스를 전달합니다.',

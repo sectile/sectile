@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "8f441188d6d477ffd601f50d1473621be1e9cb36668a1ffa0788ad0baa5ce4f8",
+  "fingerprint": "d975633a47daab14476cf18167f9cfba51df036d65aeb8ed6be9da139fa61c23",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -623,11 +623,11 @@
     },
     {
       "path": "dist/components/image/UIImage.vue.d.ts",
-      "sha256": "13d46c93f9f670f522cd96467aa14949e7786fa5d6f38d209d2984ec10fe83ab"
+      "sha256": "7341ea64caccebd5bfa67b001c2eed26f4fb357fc52ad15d52b7ea5508365cbc"
     },
     {
       "path": "dist/components/image/image.contracts.d.ts",
-      "sha256": "eb1360a3fafb6eaf7c5fa7bff64a090dfba52a81aabfd59093bd07cf738311af"
+      "sha256": "9763feb2215d62e7ae4dc512f3a099ef80c93e9ea303df44d782fc897434fe0c"
     },
     {
       "path": "dist/components/lightbox/UILightbox.vue.d.ts",
@@ -807,7 +807,7 @@
     },
     {
       "path": "dist/components/scroll/UIInfiniteScroll.vue.d.ts",
-      "sha256": "eb0825b26d1f91d4b6a9b8735b4e020d17d144d23909686ec8e5292162c2c947"
+      "sha256": "638eaf835056c2857d0bf58a6c7fdb6ad9f20be04c7745e2aacd8bac199b71d1"
     },
     {
       "path": "dist/components/scroll/UIScrollArea.vue.d.ts",
@@ -819,11 +819,11 @@
     },
     {
       "path": "dist/components/scroll/UIScrollSpy.vue.d.ts",
-      "sha256": "ac48db9568609f1806128fccf0c20eda06ffcaf31aa55d3b647852168d3c1130"
+      "sha256": "2a40fdd02139e435bcfe97424dd798652ebf262841265eb9894d827611266a0a"
     },
     {
       "path": "dist/components/scroll/infinite-scroll.d.ts",
-      "sha256": "30df5d70a0b2b122a0da5a35f354a771a2515e89053fb5395a2ef34003f78eb1"
+      "sha256": "7d79fc537a3b3b93f5b85b39867d05cf16a2b63811d712e81bc13c2f8ec82329"
     },
     {
       "path": "dist/components/scroll/scroll-area.controller.d.ts",
@@ -831,7 +831,7 @@
     },
     {
       "path": "dist/components/scroll/scroll-spy.d.ts",
-      "sha256": "90c526927e091303d3c2b145d01fa182f354ead76cc9e0b6cd91d0c7ff6ce95c"
+      "sha256": "9028616937b8d64549e4cd8f75fa2afd2bbb68de469f98377b645a7596e851c7"
     },
     {
       "path": "dist/components/select/UISelect.vue.d.ts",
@@ -1155,7 +1155,7 @@
     },
     {
       "path": "dist/exports/image.d.ts",
-      "sha256": "7192f53002a0ed5122aeeebad7bfde4516cad11c173448207b61dd79793b64dd"
+      "sha256": "bb0de3116873f2a264923571d3cb71981b48a66674e4e2c04218c07e68e7123a"
     },
     {
       "path": "dist/exports/lightbox.d.ts",
@@ -1191,7 +1191,7 @@
     },
     {
       "path": "dist/exports/scroll.d.ts",
-      "sha256": "9d7019591c0c64d6adbe3e4a2b047a447afa9d0ad2f2476363a8803dcf9ada09"
+      "sha256": "f8926e06c95cd73b84cec9485ce89d519e8fd517e63e9c54f779b26fa1cfd1e6"
     },
     {
       "path": "dist/exports/select.d.ts",

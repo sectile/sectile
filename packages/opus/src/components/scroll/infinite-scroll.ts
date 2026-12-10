@@ -1,5 +1,5 @@
 import { computed, nextTick, onScopeDispose, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
-import type { StateTransitionContext } from '../../component-transitions'
+import type { StateChange } from '../../component.contracts'
 import type { DataSource } from '../headless/data-source.contracts'
 import { useDataSource } from '../headless/data-source.controller'
 import type { ScrollAreaController, ScrollEdge } from './scroll-area.controller'
@@ -15,7 +15,7 @@ export interface InfiniteScrollOptions {
   hasMore?: MaybeRefOrGetter<boolean>
   enabled?: MaybeRefOrGetter<boolean>
   auto?: MaybeRefOrGetter<boolean>
-  onLoadStatusChange?: (context: InfiniteScrollLoadStatusTransitionContext) => void
+  onLoadStatusChange?: (change: InfiniteScrollLoadStatusChange) => void
 }
 
 type LoadStatus = 'idle' | 'loading' | 'failed'
@@ -26,7 +26,7 @@ interface LoadRequest {
   readonly trigger: 'automatic' | 'manual'
 }
 
-export interface InfiniteScrollLoadStatusTransitionContext extends StateTransitionContext<
+export interface InfiniteScrollLoadStatusChange extends StateChange<
   LoadStatus, 'start' | 'completed' | 'failed' | 'canceled' | 'reset'
 > {
   readonly detail: LoadRequest & { readonly cause?: unknown }
@@ -60,7 +60,7 @@ export function useInfiniteScroll(scroll: ScrollAreaController, options: Infinit
   let generation = 0
   let disposed = false
 
-  function transition(next: LoadState, reason: InfiniteScrollLoadStatusTransitionContext['reason'], operation: LoadRequest) {
+  function transition(next: LoadState, reason: InfiniteScrollLoadStatusChange['reason'], operation: LoadRequest) {
     const previous = state.value.status
     state.value = next
     if (previous !== next.status && state.value === next) {

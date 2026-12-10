@@ -25,6 +25,7 @@ expectType<MouseEvent | undefined>(button.latest.value)
 
 const work = async (input: number) => String(input)
 expectType<boolean | undefined>(useComponentEvent('Fullscreen', 'activeChange').latest.value?.current)
+expectType<string | null | undefined>(useComponentEvent('ScrollSpy', 'activeIdChange').latest.value?.current)
 
 type TableRoot = InstanceType<ReturnType<typeof createDataTableComponents>['Root']>['$props']
 type GridRoot = InstanceType<ReturnType<typeof createDataGridComponents>['Root']>['$props']
