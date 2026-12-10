@@ -3,7 +3,7 @@ import { ChartCartesian, ChartScatter, ChartXAxis, ChartYAxis } from '@sectile/v
 import type { ChartAxisInputValue } from '@sectile/chart/contract'
 import { computed } from 'vue'
 import { chartAxisValue, type ChartValueField } from './cartesian-series'
-import { chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import { chartFieldValue, chartRowLabel, useChartRows, type ChartFieldAxis, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
 const props = withDefaults(defineProps<ChartRowsProps<Datum, 'point' | 'cell'> & {
@@ -18,8 +18,9 @@ const { rows, datumLabel } = useChartRows(props, row => {
   const x = chartFieldValue(row, props.x?.field ?? 'x')
   const y = chartFieldValue(row, props.y?.field ?? 'y')
   const size = props.size ? row[props.size.field] : undefined
-  if (chartAxisValue(x) && chartAxisValue(y) && (!props.size || (chartNumber(size) && size >= 0))) {
-    return { x, y, size: chartNumber(size) ? size : 0 }
+  // A row without a size is absent; negative or non-finite sizes reach the chart owner, which rejects them.
+  if (chartAxisValue(x) && chartAxisValue(y) && (!props.size || typeof size === 'number')) {
+    return { x, y, size: typeof size === 'number' ? size : 0 }
   }
   return undefined
 }, ({ x, y, size }) => props.size ? chartRowLabel(x, y, size) : chartRowLabel(x, y))

@@ -39,6 +39,10 @@ Behavior changes from the Sectile packages Opus now builds on:
 - `UITabs variant="document"` activates a tab when it receives focus unless `activation-mode`
   is `manual`, and `UIWindowSplitter` moves by `step` 1 and `page-step` 10 unless they are set.
   Both follow the Sectile defaults instead of Opus overrides.
+- `UIPieChart`, `UIBandChart`, `UIScatterChart`, and `UIIntervalChart` no longer hide invalid
+  data. Negative or non-finite values, reversed bounds or intervals, and pie radii outside
+  `0 <= inner-radius < outer-radius <= 1` are reported through the chart's `error` event, or
+  thrown when nothing listens. Rows without a value are still left out.
 - `UIRating` renders a horizontal radio group. Its parts carry `data-scope="radio-group"`,
   and the `ui-rating` and `ui-rating__item` classes replace `data-scope="rating"` in custom styles.
 - `UIStepper` renders tabs with manual activation. Its parts carry `data-scope="tabs"`, and the

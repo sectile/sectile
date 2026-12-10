@@ -6,7 +6,7 @@ import { renderedElements } from './rendered.markup.mjs'
 import {
   Accordion, AppProvider, Carousel, Disclosure, DisclosureContent, HostProvider, NavigationMenu, Pagination, Tabs,
   Button as UIButton, Calendar as UICalendar, Combobox as UICombobox, DateField as UIDateField, DateFieldCell as UIDateFieldCell, DateFieldContent as UIDateFieldContent, DateFieldGrid as UIDateFieldGrid, DateFieldTrigger as UIDateFieldTrigger, DescriptionList as UIDescriptionList,
-  CalendarHeatmap, Chart, ChartAxisView, ChartCartesian, ChartScatter, ChartViewToolbar, ChartXAxis, ChartYAxis,
+  BandChart, CalendarHeatmap, IntervalChart, PieChart, ScatterChart, Chart, ChartAxisView, ChartCartesian, ChartScatter, ChartViewToolbar, ChartXAxis, ChartYAxis,
   DateRangeField as UIDateRangeField,
   DateTimeField as UIDateTimeField, DateTimeRangeField as UIDateTimeRangeField,
   Dialog, DialogContent, DialogDescription, DialogTitle,
@@ -118,6 +118,28 @@ test('calendar heatmap buckets valid date text and instants by UTC day', async (
     { id: monday, week: monday, weekday: 0, value: 5 },
     { id: Date.UTC(2024, 0, 7), week: monday, weekday: 6, value: 1 },
   ])
+})
+
+// The chart owner's definition resolver rejects these values; Opus must not hide them first.
+test('data charts pass invalid values to the chart layer and omit only rows without a value', async () => {
+  async function layerProps(component, props) {
+    const layers = []
+    const app = createSSRApp({ render: () => h(component, { label: 'Chart', ...props }) })
+    app.mixin({ created() { if (/^(UIChartPie|SectileChart(Interval|Band|Scatter))$/.test(this.$options.name ?? '')) layers.push({ ...this.$attrs, ...this.$props }) } })
+    await renderToString(app)
+    return layers[0]
+  }
+  const pie = await layerProps(PieChart, {
+    data: [{ label: 'A', value: 2 }, { label: 'B', value: -1 }, { label: 'C', value: null }], innerRadius: 0.8, outerRadius: 0.4,
+  })
+  assert.deepEqual(pie.data.map(row => row.value), [2, -1])
+  assert.deepEqual([pie.innerRadius, pie.outerRadius], [0.8, 0.4])
+  const interval = await layerProps(IntervalChart, { data: [{ lane: 'A', start: Date.UTC(2024, 0, 2), end: Date.UTC(2024, 0, 1) }] })
+  assert.deepEqual(interval.data.map(row => row.end - row.start), [-86_400_000])
+  const band = await layerProps(BandChart, { data: [{ x: 1, lower: 5, upper: 2 }, { x: 2, lower: null, upper: 3 }] })
+  assert.deepEqual(band.data.map(row => [row.lower, row.upper]), [[5, 2], [null, null]])
+  const scatter = await layerProps(ScatterChart, { data: [{ x: 1, y: 1, r: -2 }, { x: 2, y: 2 }], size: { field: 'r', maximumRadius: 8 } })
+  assert.deepEqual(scatter.data.map(row => row.size), [-2])
 })
 
 function chartWithToolbar(props) {
