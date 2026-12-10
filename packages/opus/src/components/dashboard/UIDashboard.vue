@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { createTooltipGroup } from '@sectile/vue/tooltip'
-import { computed, ref, useTemplateRef, watch, type VNodeChild } from 'vue'
+import { useLayoutBasis } from '@sectile/vue/layout-basis'
+import { computed, useTemplateRef, type VNodeChild } from 'vue'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import { DashboardSidebarScope } from './dashboard-sidebar.context'
 
@@ -13,8 +14,16 @@ defineSlots<{ sidebar?(): VNodeChild; default(): VNodeChild; aside?(): VNodeChil
 
 const layout = useTemplateRef<HTMLDivElement>('layout')
 const sidebar = useTemplateRef<HTMLDivElement>('sidebar')
-const sidebarHeight = ref<number>()
-const stacked = ref(false)
+const basisProbe = useTemplateRef<HTMLSpanElement>('basis')
+// The stacked mode is a container query; its probe resizes when the projection flips.
+const basis = useLayoutBasis(() => {
+  const container = layout.value, probe = basisProbe.value, element = sidebar.value
+  const inset = props.variant === 'inset'
+  if (!container || !probe || !element || (!inset && !props.collapsibleSidebar)) return undefined
+  return { element: container, marker: probe, property: '--ui-dashboard-stacked', ...(inset ? { allocations: [element] } : {}) }
+})
+const stacked = computed(() => props.collapsibleSidebar && basis.value.projection === '1')
+const sidebarHeight = computed(() => props.variant === 'inset' ? basis.value.allocations?.[0]?.blockSize : undefined)
 const collapsible = computed(() => props.collapsibleSidebar && !stacked.value)
 const collapsed = computed(() => collapsible.value && sidebarCollapsed.value)
 const sidebarState = {
@@ -23,36 +32,6 @@ const sidebarState = {
   tooltipGroup: createTooltipGroup(),
   setCollapsed(value: boolean) { sidebarCollapsed.value = value },
 }
-
-watch([layout, sidebar, () => props.variant, () => props.collapsibleSidebar], ([container, element, variant, canCollapse], _, onCleanup) => {
-  if (!container || !element || (variant !== 'inset' && !canCollapse)) {
-    sidebarHeight.value = undefined
-    stacked.value = false
-    return
-  }
-  const measureMode = () => {
-    stacked.value = canCollapse && getComputedStyle(container).getPropertyValue('--ui-dashboard-stacked').trim() === '1'
-  }
-  let inlineSize: number | undefined
-  const observer = new ResizeObserver(entries => {
-    for (const entry of entries) {
-      const box = entry.borderBoxSize?.[0]
-      if (entry.target === element) {
-        sidebarHeight.value = box?.blockSize ?? element.getBoundingClientRect().height
-      } else {
-        const nextSize = box?.inlineSize ?? entry.contentRect.width
-        if (nextSize === inlineSize) continue
-        inlineSize = nextSize
-        measureMode()
-      }
-    }
-  })
-  if (variant === 'inset') observer.observe(element, { box: 'border-box' })
-  if (canCollapse) observer.observe(container, { box: 'border-box' })
-  sidebarHeight.value = variant === 'inset' ? element.getBoundingClientRect().height : undefined
-  measureMode()
-  onCleanup(() => observer.disconnect())
-}, { flush: 'post' })
 
 const dashboardRecipe = defineRecipe({
   slots: {
@@ -76,6 +55,7 @@ const dashboardRecipe = defineRecipe({
   <div v-bind="dashboardRecipe({ surface: variant }).root">
     <div ref="layout" v-bind="dashboardRecipe({ navigation: $slots['sidebar'] ? 'sidebar' : undefined, sidebar: collapsible ? (collapsed ? 'collapsed' : 'expanded') : undefined }).layout"
       :style="sidebarHeight === undefined ? undefined : { '--ui-dashboard-frame-sidebar-height': `${sidebarHeight}px` }">
+      <span ref="basis" class="ui-dashboard__basis" aria-hidden="true" />
       <div v-if="$slots['sidebar']" ref="sidebar" class="ui-dashboard__sidebar">
         <DashboardSidebarScope :state="sidebarState">
           <slot name="sidebar" />
@@ -117,6 +97,16 @@ const dashboardRecipe = defineRecipe({
 
 .ui-dashboard__layout--with-sidebar {
   grid-template-columns: var(--ui-dashboard-sidebar-width, 15rem) minmax(0, 1fr);
+}
+
+/* Layout basis probe: its inline size follows the stacked projection, so a flip is observed. */
+.ui-dashboard__basis {
+  position: absolute;
+  inline-size: calc(1px + var(--ui-dashboard-stacked) * 1px);
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 
 @container ui-dashboard (inline-size > 42rem) {

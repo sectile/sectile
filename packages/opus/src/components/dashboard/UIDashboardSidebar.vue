@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
 import { DisclosureRoot, DisclosureTrigger } from '@sectile/vue/disclosure'
+import { useLayoutBasis } from '@sectile/vue/layout-basis'
 import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import UIButton from '../button/UIButton.vue'
@@ -29,7 +30,6 @@ const collapsible = computed(() => sidebar?.collapsible.value ?? false)
 const collapseLabel = computed(() => `${label} ${collapsed.value ? '펼치기' : '접기'}`)
 const navigationId = useId()
 const open = ref(false)
-const narrow = ref<boolean>()
 const root = useTemplateRef<InstanceType<typeof DisclosureRoot>>('root')
 const toggle = useTemplateRef<InstanceType<typeof UIButton>>('toggle')
 const collapseToggle = useTemplateRef<InstanceType<typeof UIButton>>('collapseToggle')
@@ -37,24 +37,14 @@ const navigation = useTemplateRef<HTMLElement>('navigation')
 const navigationScroll = useTemplateRef<InstanceType<typeof UIScrollArea>>('navigationScroll')
 const currentDestination = shallowRef<HTMLElement>()
 
-watch(root, (component, _, onCleanup) => {
-  const element = component?.$el
-  if (!(element instanceof HTMLElement)) return
-
-  const measure = () => {
-    narrow.value = getComputedStyle(element).getPropertyValue('--ui-dashboard-sidebar-narrow').trim() === '1'
-  }
-  let inlineSize: number | undefined
-  const observer = new ResizeObserver(([entry]) => {
-    const nextSize = entry?.contentBoxSize?.[0]?.inlineSize ?? entry?.contentRect.width
-    if (nextSize === inlineSize) return
-    inlineSize = nextSize
-    measure()
-  })
-  observer.observe(element)
-  measure()
-  onCleanup(() => observer.disconnect())
-}, { flush: 'post' })
+// The narrow mode is a container query; until it is measured the layout stays pending.
+const basisProbe = useTemplateRef<HTMLSpanElement>('basis')
+// The probe renders directly inside the sidebar root, so its parent is the observed boundary.
+const basis = useLayoutBasis(() => {
+  const probe = basisProbe.value, element = probe?.parentElement
+  return probe && element ? { element, marker: probe, property: '--ui-dashboard-sidebar-narrow' } : undefined
+})
+const narrow = computed(() => basis.value.projection === undefined ? undefined : basis.value.projection === '1')
 
 watch([collapsed, () => toggleTarget], ([compact, target], [wasCompact, previousTarget]) => {
   const button = collapseToggle.value?.$el
@@ -120,6 +110,7 @@ function onNavigationClick(event: MouseEvent) {
   <DisclosureRoot ref="root" :model-value="!narrow || open" as="aside" class="ui-dashboard-sidebar"
     :data-collapsed="collapsed || undefined" :data-collapsible="collapsible || undefined" :data-layout-pending="narrow === undefined || undefined"
     @update:model-value="open = $event" @keydown.esc="closeNavigation">
+    <span ref="basis" class="ui-dashboard-sidebar__basis" aria-hidden="true" />
     <div class="ui-dashboard-sidebar__top" :class="{ 'ui-dashboard-sidebar__top--collapsible': collapsible }">
       <div v-if="$slots['header'] || (collapsible && $slots['collapsed-header'])" class="ui-dashboard-sidebar__header"
         :data-has-collapsed-header="Boolean($slots['collapsed-header']) || undefined">
@@ -167,6 +158,16 @@ function onNavigationClick(event: MouseEvent) {
 </template>
 
 <style scoped>
+/* Layout basis probe: its inline size follows the narrow projection, so a flip is observed. */
+.ui-dashboard-sidebar__basis {
+  position: absolute;
+  inline-size: calc(1px + var(--ui-dashboard-sidebar-narrow) * 1px);
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
 .ui-dashboard-sidebar {
   --ui-dashboard-sidebar-narrow: 0;
 

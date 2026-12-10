@@ -102,6 +102,8 @@ const workspaceRecipe = defineRecipe({
 .ui-workspace__inspector:has(> .ui-workspace-inspector:only-child) { padding: 0; }
 
 .ui-workspace__tools {
+  --ui-workspace-tool-horizontal: 0;
+
   display: flex;
   grid-column: 1;
   flex-direction: column;
@@ -168,7 +170,7 @@ const workspaceRecipe = defineRecipe({
   .ui-workspace__inspector { overscroll-behavior-block: auto; }
 
   .ui-workspace__tools {
-    --ui-workspace-tool-orientation: horizontal;
+    --ui-workspace-tool-horizontal: 1;
 
     flex-direction: row;
     flex-wrap: wrap;

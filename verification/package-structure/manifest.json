@@ -4588,6 +4588,10 @@
           "role": "foundation",
           "kind": "owner"
         },
+        "src/layout-basis.ts": {
+          "role": "foundation",
+          "kind": "owner"
+        },
         "src/scroll-spy.ts": {
           "role": "foundation",
           "kind": "owner"
