@@ -291,6 +291,30 @@ test('time picker rendered windows preserve full-domain navigation, selection an
   } finally { app.unmount(); host.remove() }
 })
 
+test('time picker columns can hide disabled choices and reveal the active option', async () => {
+  const initial = { hour: 9, minute: 30, second: 0, millisecond: 0 }
+  const host = document.createElement('div'); document.body.append(host)
+  let shown
+  const app = createApp({ render: () => h(TimePickerRoot, { defaultValue: initial, policies: { min: { ...initial, hour: 8 } } }, {
+    default: () => [h(TimePickerInput), h(TimePickerColumn, { part: 'hour', label: 'Hours', hideDisabled: true }, {
+      default: state => { shown = state.choices.map(choice => choice.id); return state.choices.map(choice => h(TimePickerItem, { value: choice.id, key: choice.id })) },
+    })],
+  }) })
+  try {
+    app.mount(host); await nextTick(); await nextTick()
+    const list = host.querySelector('[role="listbox"]')
+    assert.deepEqual(shown, Array.from({ length: 16 }, (_, index) => index + 8))
+    const options = [...list.querySelectorAll('[role="option"]')]
+    assert.equal(options.length, 16)
+    assert.equal(options[0].getAttribute('aria-posinset'), '9')
+    const revealed = []
+    for (const option of options) option.scrollIntoView = () => revealed.push(option.textContent)
+    list.focus()
+    list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await nextTick()
+    assert.deepEqual(revealed, ['10'])
+  } finally { app.unmount(); host.remove() }
+})
+
 test('time picker delegates native editing, column activation and bounded selection without duplicate proposals', async () => {
   const initial = { hour: 9, minute: 30, second: 0, millisecond: 0 }, proposals = []
   const disabled = shallowRef(false), readonly = shallowRef(false)

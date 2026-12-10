@@ -89,6 +89,8 @@ export interface TimePickerColumnProps extends PopoverPartProps {
   readonly label: string
   /** IDs of currently rendered choices; selection still uses the full column. */
   readonly renderedChoices?: readonly number[] | undefined
+  /** Leaves disabled choices out of the slot and treats only enabled choices as rendered. */
+  readonly hideDisabled?: boolean
 }
 export interface TimePickerColumnSlotProps {
   readonly part: TimePickerPart
@@ -341,8 +343,9 @@ export const TimePickerColumn = /* @__PURE__ */ defineComponent<TimePickerColumn
       const next = column.value.choices.filter(choice => choice.disabled).map(choice => String(choice.id))
       return previous !== undefined && sameIDs(previous, next) ? previous : next.length === 0 ? emptyIDs : next
     })
+    const shownChoices = computed(() => props.hideDisabled ? column.value.choices.filter(choice => !choice.disabled) : column.value.choices)
     const renderedItems = computed<readonly string[] | undefined>((previous) => {
-      const next = props.renderedChoices?.map(String)
+      const next = props.renderedChoices?.map(String) ?? (props.hideDisabled ? shownChoices.value.map(choice => String(choice.id)) : undefined)
       return previous !== undefined && next !== undefined && sameIDs(previous, next) ? previous : next
     })
     provide<ColumnContext>(columnKey, { column })
@@ -355,13 +358,14 @@ export const TimePickerColumn = /* @__PURE__ */ defineComponent<TimePickerColumn
       onHighlight: (id: string | null) => emit('highlight', id === null ? null : Number(id)),
       onActivate: (id: string) => { if (context.selectChoice(props.part, Number(id))) emit('activate', Number(id)) },
     }, { default: (state: ListboxRootSlotProps) => slots.default?.({
-      part: props.part, choices: column.value.choices, selected: column.value.selected,
+      part: props.part, choices: shownChoices.value, selected: column.value.selected,
       highlighted: state.highlightedValue === null ? null : Number(state.highlightedValue),
       disabled: state.disabled, readonly: state.readonly,
     }) })
   }, { name: 'SectileTimePickerColumn', inheritAttrs: false, props: {
     part: { type: String as PropType<TimePickerPart>, required: true }, label: { type: String, required: true },
     renderedChoices: { type: Array as PropType<readonly number[] | undefined>, default: undefined },
+    hideDisabled: { type: Boolean, default: false },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
   }, emits: ['highlight', 'activate'] },

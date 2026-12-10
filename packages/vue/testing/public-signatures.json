@@ -367,7 +367,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "1f6d45b336a618cfe1ac14b7519eb5738597630a781a71585f428021e6840078",
+  "fingerprint": "1933fa099454cf22b111bec03d92170f278abe844e504ca95d1f8129dff92891",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -747,7 +747,7 @@
     },
     {
       "path": "dist/temporal/time-picker.d.ts",
-      "sha256": "b17076e78861c6fe021661f8fcbc40b87de306b37caaffa17da14ef5e47bb750"
+      "sha256": "b7687534245dbd15c0c9e1dc301f74d26f4df19fb8d80b12903fa14182785dab"
     },
     {
       "path": "dist/temporal/time-range-field.d.ts",

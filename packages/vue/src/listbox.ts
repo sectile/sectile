@@ -265,6 +265,13 @@ export const ListboxRoot = defineComponent({
       }
       syncSubmissionSelection(changedSelection)
       syncActiveDescendant()
+      if (previousHighlight !== currentHighlighted) revealActiveDescendant()
+    }
+    // Focus stays on the root, so the browser does not scroll a new active option into view by itself.
+    const revealActiveDescendant = (): void => {
+      const element = rootElement.value, id = activeDescendantID()
+      if (disposed || element === null || id === undefined || element.ownerDocument?.activeElement !== element) return
+      element.ownerDocument.getElementById(id)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
     }
     const updateControllerProjection = (nextControllerProps: ListboxControllerProps): void => {
       const nextDisabledItems = new Set(nextControllerProps.disabledItems)
