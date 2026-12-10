@@ -44,7 +44,7 @@ import { timeColumnRecipe } from './calendar.style'
 import UIScrollFade from '../scroll/UIScrollFade.vue'
 import { useScrollArea } from '../scroll/scroll-area.controller'
 import { provideTemporalEditingFormat, useTemporalEditingFormat, withTemporalEditing, withTemporalEditingFormat, withTemporalInputAppearance } from './temporal.input'
-import { closeOnTimeChoiceEscape, withTemporalPickerAnchor, withTimePickerTrigger } from './temporal.parts'
+import { withTemporalPickerAnchor, withTimePickerTrigger } from './temporal.parts'
 import { nativeTemporalStyle, temporalFrameStyle } from './temporal-field.style'
 import {
   datePickerUnmountOnExit, withCalendarDefaults, type CalendarFormComponent, type CalendarPickerOptions, type CalendarTimeModels,
@@ -154,18 +154,10 @@ function renderTimeItems(state: TimePickerColumnSlotProps) {
   return state.choices.map(choice => h(TimePickerItem, { key: choice.id, value: choice.id }, () => choice.label))
 }
 
-function renderTimeColumn(part: TimePickerColumnProps['part'], { disabled, readonly }: { disabled?: boolean; readonly?: boolean } = {}) {
-  return h(UITimePickerColumn, {
-    key: part, part,
-    'aria-disabled': disabled || undefined,
-    'aria-readonly': readonly && !disabled || undefined,
-  }, { default: renderTimeItems })
+function renderTimeColumn(part: TimePickerColumnProps['part']) {
+  return h(UITimePickerColumn, { key: part, part }, { default: renderTimeItems })
 }
 
-// Escape inside a time choice closes the popup with the reason Escape would have reported.
-function closeFromTimeChoiceWith(requestClose: (reason: PopupCloseReason) => void) {
-  return (event: KeyboardEvent) => closeOnTimeChoiceEscape(event, () => requestClose('escape'))
-}
 
 function withStyledTimeChoices<Part extends Component>(part: Part): Part {
   return defineComponent({
@@ -179,7 +171,7 @@ function withStyledTimeChoices<Part extends Component>(part: Part): Part {
           ? h('p', { role: 'status' }, locale.value.startsWith('ko') ? '선택할 수 있는 시간이 없습니다.' : 'No available times.')
           : state.columns
             .filter(({ part }) => !props.hourOnly || part === 'hour' || part === 'dayPeriod')
-            .map(column => renderTimeColumn(column.part, state))),
+            .map(column => renderTimeColumn(column.part))),
       })
       return () => formats.value ? h(TemporalProvider, { editingFormats: formats.value }, { default: renderChoices }) : renderChoices()
     },
@@ -193,7 +185,7 @@ const TimePickerDefaultParts = defineComponent({
   props: {
     id: String as PropType<string | undefined>, label: String as PropType<string | undefined>,
     picker: Boolean, portal: Boolean, readonly: Boolean, open: Boolean, unmountOnExit: Boolean,
-    closeFromTimeChoice: Function as PropType<((event: KeyboardEvent) => void) | undefined>, requestClose: { type: Function as PropType<() => void>, required: true } },
+    requestClose: { type: Function as PropType<() => void>, required: true } },
   setup(props) {
     const { locale } = useTemporalDisplay()
     const canOpen = computed(() => props.picker && !props.readonly)
@@ -204,9 +196,8 @@ const TimePickerDefaultParts = defineComponent({
       const popup = () => h(UITimePickerContent, {
         'aria-label': label, unmountOnExit: props.unmountOnExit, contentOpen: props.open,
         class: 'ui-time-picker__content',
-        onKeydownCapture: props.closeFromTimeChoice,
       }, {
-        default: (state: TimePickerContentSlotProps) => state.columns.map(column => renderTimeColumn(column.part, state)),
+        default: (state: TimePickerContentSlotProps) => state.columns.map(column => renderTimeColumn(column.part)),
       })
       return [
         h(UITimePickerInput, { id: props.id, label }),
@@ -257,7 +248,6 @@ const TimePickerComposition = defineComponent({
     const clear = useFieldClear()
     const picker = shallowRef<TimePickerInstance>()
     const requestClose = (reason?: PopupCloseReason) => picker.value?.requestClose(reason)
-    const closeFromTimeChoice = closeFromTimeChoiceWith(requestClose)
     expose({
       get element() { return picker.value?.element ?? null },
       focus(options?: FocusOptions) {
@@ -279,7 +269,7 @@ const TimePickerComposition = defineComponent({
         ref: picker,
       }), {
         default: (state: TimePickerRootSlotProps) => [
-          props.inline ? state.parts.map(part => renderTimeColumn(part, state)) : h(TimePickerDefaultParts, {
+          props.inline ? state.parts.map(part => renderTimeColumn(part)) : h(TimePickerDefaultParts, {
             id: props.id,
             label: attrs['label'] as string | undefined,
             picker: props.picker,
@@ -287,7 +277,6 @@ const TimePickerComposition = defineComponent({
             readonly: state.readonly,
             open: state.open,
             unmountOnExit: props.unmountOnExit,
-            closeFromTimeChoice: controlFlag(attrs['closeOnEscape'] ?? attrs['close-on-escape']) === false ? undefined : closeFromTimeChoice,
             requestClose,
           }),
           !props.inline && clear?.enabled.value ? h(UIFieldClear) : null,
@@ -417,7 +406,6 @@ const TimeRangeFieldComposition = defineComponent({
     const clear = useFieldClear()
     const editor = shallowRef<{ $el?: unknown }>()
     const picker = shallowRef<InstanceType<typeof PopoverRoot>>()
-    const closeFromTimeChoice = closeFromTimeChoiceWith(reason => picker.value?.requestClose(reason))
     const format = computed(() => {
       const precision = attrs['precision'] as TimeFieldPrecision | undefined
       return (attrs['format'] as TimeFieldFormat | undefined) ?? formatter.timeFieldFormat(precision ?? 'millisecond')
@@ -430,7 +418,6 @@ const TimeRangeFieldComposition = defineComponent({
       const popup = (open: boolean) => h(TimeRangePickerContent, {
         class: 'ui-time-picker__content',
         contentOpen: open, unmountOnExit: props.unmountOnExit,
-        onKeydownCapture: props.closeOnEscape ? closeFromTimeChoice : undefined,
       }, () => h(TimeRangePickerChoices, {
         startText: state.startText, endText: state.endText, startLabel, endLabel,
         format: format.value, policies: attrs['policies'] as TimeFieldPolicies | undefined,

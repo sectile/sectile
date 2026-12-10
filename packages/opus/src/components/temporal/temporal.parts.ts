@@ -10,7 +10,6 @@ import {
   DateRangePickerNextYear,
 } from '@sectile/vue/temporal/date-range-picker'
 import { defineComponent, h, mergeProps, type Component } from 'vue'
-import { isCompositionKey } from '../../utils/composition-key'
 import { hasCustomControlContent } from '../shared/control.attributes'
 import { resolveLabelLanguage } from '../shared/control-labels'
 import { controlSizeProp } from '../shared/control.style'
@@ -81,13 +80,4 @@ export function withTemporalPickerAnchor<Part extends Component>(part: Part): Pa
       return () => h(anchor, mergeProps(temporalFrameStyle(props.size), attrs), slots)
     },
   }) as unknown as Part
-}
-
-export function closeOnTimeChoiceEscape(event: KeyboardEvent, close: () => void) {
-  if (event.key !== 'Escape' || event.defaultPrevented || isCompositionKey(event)) return
-  if (!(event.target instanceof Element) || !event.target.closest('.ui-time-picker-column [role="listbox"]')) return
-  // The column's listbox handles Escape first unless the picker intercepts it.
-  event.preventDefault()
-  event.stopPropagation()
-  close()
 }

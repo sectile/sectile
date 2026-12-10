@@ -104,12 +104,13 @@ test('single-file clear buttons use the supplied accessible name in both layouts
 })
 
 test('read-only calendars expose a readable grid and keep the month navigation usable', async () => {
+  const grid = html => html.match(/<[^>]*role="grid"[^>]*>/)?.[0] ?? ''
   const readonly = await render(Calendar, { readonly: true })
-  assert.match(readonly, /aria-readonly="true"[^>]*role="grid"/)
+  assert.match(grid(readonly), /aria-readonly="true"/)
   assert.match(readonly, /<button(?![^>]*\sdisabled[ >])[^>]*data-part="next-month"/)
 
   const disabled = await render(Calendar, { disabled: true, readonly: true })
-  assert.match(disabled, /aria-disabled="true"[^>]*role="grid"/)
+  assert.match(grid(disabled), /aria-disabled="true"/)
   assert.doesNotMatch(disabled, /data-part="(?:previous|next)-month"/)
 })
 

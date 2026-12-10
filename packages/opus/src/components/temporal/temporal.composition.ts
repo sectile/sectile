@@ -26,7 +26,7 @@ import UICalendarPeriodHeader from './UICalendarPeriodHeader.vue'
 import UIInlineCalendarPeriod from './UIInlineCalendarPeriod.vue'
 import UIDateRangePickerValue from './UIDateRangePickerValue.vue'
 import UIDateTimeRangePickerValue from './UIDateTimeRangePickerValue.vue'
-import { closeOnTimeChoiceEscape, UIDatePickerTrigger } from './temporal.parts'
+import { UIDatePickerTrigger } from './temporal.parts'
 import { useTemporalDisplay } from './temporal-display'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 
@@ -186,13 +186,6 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         emit('update:open', open)
       }
 
-      function closeFromTimeChoice() {
-        updateOpen(false)
-        void nextTick(() => {
-          if (!isOpen()) trigger.value?.$el?.focus({ preventScroll: true })
-        })
-      }
-
       watch(() => props.picker, enabled => {
         if (anchor && !slots['default'] && !enabled && isOpen()) updateOpen(false)
       })
@@ -223,8 +216,6 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const row = (key: number, children: ReturnType<typeof h>[]) => h('div', { key, role: 'row' }, children)
         const cells = () => h(grid, {
           ...calendarStyles(state, { view: choosingYear || kind === 'month' ? undefined : state.viewMode }).grid,
-          'aria-readonly': state.readonly && !state.disabled || undefined,
-          'aria-disabled': state.disabled || undefined,
           ...inputStateAttrs(state.disabled, state.readonly),
         }, () =>
           choosingYear ? state.years.map((values, index) => row(index, values.map(value =>
@@ -382,7 +373,6 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           'aria-label': groupLabel,
           unmountOnExit: props.unmountOnExit,
           contentOpen: state.open,
-          onKeydownCapture: hasTimePanes ? (event: KeyboardEvent) => closeOnTimeChoiceEscape(event, closeFromTimeChoice) : undefined,
         }, () => [range ? renderTime('start') : undefined, calendar(state, labels), renderTime(range ? 'end' : undefined)])
         return [
           h(anchor, { size: props.size, ...inputStateAttrs(state.disabled, state.readonly) }, () => [

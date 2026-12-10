@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "d22c7cd326e6430f0a5b16e5292885c32eb970bb9538809c886b5306acc583fe",
+  "fingerprint": "3a34cfb32f74e8ff5468ea2fd10ae919180b220411f5713663bf7cb86832466d",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -863,7 +863,7 @@
     },
     {
       "path": "dist/components/selection/selection.composition.d.ts",
-      "sha256": "c24e2263fc12145f432ce9f3258e4becb0db2e719e5e8862db038c81223095ab"
+      "sha256": "64027f963299d732a7ad989f3108ba05d1befc5d11d0c5fe34bf6c4b7cd4fe94"
     },
     {
       "path": "dist/components/shared/control-labels.d.ts",
@@ -1003,7 +1003,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.parts.d.ts",
-      "sha256": "8ede0134a62bd1306dcb955315d8a239de12eabde937bbc0cb8ca32edd132ad9"
+      "sha256": "c40208727767ba12bb65ff84233cda1cca15cb20c12760fab4ee036735ab7b37"
     },
     {
       "path": "dist/components/temporal/temporal.runtime.d.ts",
