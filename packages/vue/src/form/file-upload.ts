@@ -16,6 +16,8 @@ export interface UseFileUploadOptions<T extends FileMetadata, Receipt = unknown>
   /** Functions are adapters, never getters; use a ref for reactive replacement. */
   readonly adapter: FileUploadAdapter<NoInfer<T>, Receipt> | Readonly<Ref<FileUploadAdapter<NoInfer<T>, Receipt>>>
   readonly active?: MaybeRefOrGetter<boolean>
+  /** Starts the upload after render whenever it is ready and queued, including after `reset()`. */
+  readonly autoStart?: MaybeRefOrGetter<boolean>
   readonly onCleanupError?: (error: unknown) => void
 }
 interface UploadActions<T extends FileMetadata, Receipt> {
@@ -48,7 +50,7 @@ export function useFileUpload<T extends FileMetadata, Receipt = unknown>(options
   if (!getCurrentInstance()) throw Object.assign(new TypeError('useFileUpload requires component setup'), { code: 'vue.file-upload-scope-required' })
   let fileSource: UseFileUploadOptions<T, Receipt>['file'] | undefined = options.file
   let adapterSource: UseFileUploadOptions<T, Receipt>['adapter'] | undefined = options.adapter
-  let activeSource = options.active, cleanupError = options.onCleanupError
+  let activeSource = options.active, autoStartSource = options.autoStart, cleanupError = options.onCleanupError
   let alive = true, epoch: object | undefined
   const hostActive = useHostActive(), control: UploadControl<T, Receipt> = { native: undefined, available: false }
   const snapshot = shallowRef<FileUploadSnapshot<T, Receipt>>(), error = shallowRef<SectileError<FileUploadHostErrorCode>>(), ready = shallowRef(false)
@@ -86,8 +88,13 @@ export function useFileUpload<T extends FileMetadata, Receipt = unknown>(options
     },
     dispose() {
       alive = false; control.available = false; actions.release()
-      fileSource = undefined; adapterSource = undefined; activeSource = undefined; cleanupError = undefined
+      fileSource = undefined; adapterSource = undefined; activeSource = undefined; autoStartSource = undefined; cleanupError = undefined
     },
   })
+  if (autoStartSource !== undefined) {
+    // Post flush keeps the adapter call out of the caller's render and the owner's own notifications.
+    watch(() => autoStartSource !== undefined && toValue(autoStartSource) === true && ready.value
+      && snapshot.value?.state?.status === 'queued', queued => { if (queued) actions.view.start() }, { immediate: true, flush: 'post' })
+  }
   return Object.freeze({ ...actions.view, snapshot: shallowReadonly(snapshot), error: shallowReadonly(error), ready: shallowReadonly(ready) })
 }

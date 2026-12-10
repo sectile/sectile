@@ -11,7 +11,7 @@ const { useFileUpload } = await import('../.verification-dist/form/file-upload.j
 const { provideHostActive } = await import('../.verification-dist/host-provider.js')
 const settle = async () => { for (let n = 0; n < 6; n++) await nextTick() }
 const file = name => new window.File([name], name, { type: 'text/plain' })
-function fixture({ cached = false, initial = file('initial.txt') } = {}) {
+function fixture({ cached = false, initial = file('initial.txt'), autoStart } = {}) {
   const source = shallowRef(initial), active = shallowRef(true), enabled = shallowRef(true), shown = shallowRef(true), sourceFailure = shallowRef(false), activityFailure = shallowRef(false)
   const requests = [], tasks = [], errors = [], host = document.createElement('div'); document.body.append(host)
   let api, beforeMount
@@ -21,7 +21,7 @@ function fixture({ cached = false, initial = file('initial.txt') } = {}) {
   })
   const Child = { setup() {
     api = useFileUpload({ file: () => { if (sourceFailure.value) throw Error('source unavailable'); return source.value }, adapter,
-      active: () => { if (activityFailure.value) throw Error('activity unavailable'); return enabled.value } })
+      active: () => { if (activityFailure.value) throw Error('activity unavailable'); return enabled.value }, ...(autoStart === undefined ? {} : { autoStart }) })
     beforeMount = { snapshot: api.snapshot.value, ready: api.ready.value, error: api.error.value }
     return () => h('output', api.snapshot.value?.state?.status ?? 'pending')
   } }
@@ -67,6 +67,19 @@ test('HostActive, explicit activity and KeepAlive cancel running work without au
     f.shown.value = true; await settle(); assert.equal(f.requests.length, 3); f.api.start(); f.tasks[3].resolve('acknowledged'); await settle()
     f.active.value = false; await settle(); assert.equal(f.api.snapshot.value.state.receipt, 'acknowledged')
     f.active.value = true; await settle(); assert.equal(f.api.snapshot.value.state.receipt, 'acknowledged'); assert.equal(f.requests.length, 4); assert.deepEqual(f.errors, [])
+  } finally { f.close() }
+})
+test('autoStart starts each ready queued attempt after render and leaves canceled or inactive attempts alone', async () => {
+  const auto = shallowRef(true), f = fixture({ autoStart: auto })
+  try {
+    await settle(); assert.equal(f.requests.length, 1); assert.equal(f.api.snapshot.value.state.status, 'uploading')
+    f.api.cancel(); await settle(); assert.equal(f.requests.length, 1); assert.equal(f.api.snapshot.value.state.status, 'canceled')
+    f.api.reset(); await settle(); assert.equal(f.requests.length, 2)
+    f.source.value = file('next.txt'); await settle(); assert.equal(f.requests.length, 3); assert.equal(f.requests[2].file, f.source.value)
+    auto.value = false; f.source.value = file('manual.txt'); await settle()
+    assert.equal(f.requests.length, 3); assert.equal(f.api.snapshot.value.state.status, 'queued')
+    f.enabled.value = false; auto.value = true; await settle(); assert.equal(f.requests.length, 3)
+    f.enabled.value = true; await settle(); assert.equal(f.requests.length, 4); assert.deepEqual(f.errors, [])
   } finally { f.close() }
 })
 test('native admission failure is typed and a corrected source recovers without invoking an adapter automatically', async () => {
