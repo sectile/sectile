@@ -2,7 +2,7 @@
 import { tryCreateChartHierarchyController, type ChartHierarchyDefinition } from '@sectile/chart/hierarchy'
 import { chartRowLabel, type ChartID, type ChartTooltipSlots, type DataChartProps } from './chart-data'
 import { useChartDefinition } from './chart-definition'
-import { withNestedTreemap } from './chart-treemap'
+import { treemapSpacing, withTreemapMarks } from './chart-treemap'
 import UIChartMarkLabels from './UIChartMarkLabels.vue'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
@@ -18,12 +18,13 @@ const { chart, components, available } = useChartDefinition(
   () => ({
     nodes: props.data,
     layout: props.layout,
+    treemap: treemapSpacing,
     ...(props.rootId === undefined ? {} : { rootID: props.rootId }),
     ...(props.visibleDepth === undefined ? {} : { visibleDepth: props.visibleDepth }),
   }),
   definition => {
     const result = tryCreateChartHierarchyController<ChartID>(definition)
-    return result.ok ? { ...result, value: withNestedTreemap(result.value) } : result
+    return result.ok ? { ...result, value: withTreemapMarks(result.value) } : result
   },
   (chart, definition) => chart.replace(definition),
 )

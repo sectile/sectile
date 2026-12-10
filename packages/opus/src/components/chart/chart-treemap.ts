@@ -1,9 +1,5 @@
-import type { ChartHierarchyController } from '@sectile/chart/hierarchy'
-import {
-  CHART_RECTANGLE_STRIDE,
-  type ChartProjection,
-  type ChartRectangleBatch,
-} from '@sectile/chart/projection'
+import { chartTreemapHeader, type ChartHierarchyController, type ChartTreemapSpacing } from '@sectile/chart/hierarchy'
+import type { ChartProjection } from '@sectile/chart/projection'
 import type { ChartID } from './chart-data'
 
 export interface ChartTreemapMark {
@@ -13,75 +9,38 @@ export interface ChartTreemapMark {
 }
 
 type TreemapProjection = ChartProjection & { readonly treemap?: ReadonlyMap<ChartID, ChartTreemapMark> }
-type Rectangle = { x: number; y: number; width: number; height: number }
+
+/** Spacing the hierarchy owner applies when it nests treemap children. */
+export const treemapSpacing = { gap: 3, header: 28, padding: 6 } as const satisfies ChartTreemapSpacing
 
 export function chartTreemapMarks(projection: Pick<ChartProjection, 'batches'>) {
   return (projection as TreemapProjection).treemap
 }
 
-export function treemapHeader({ width, height }: Pick<Rectangle, 'width' | 'height'>) {
-  return Math.min(28, height * 0.28, width * 0.5)
+export function treemapHeader({ width, height }: { readonly width: number; readonly height: number }) {
+  return chartTreemapHeader(treemapSpacing.header, width, height)
 }
 
-function nestTreemap(projection: ChartProjection, parentOf: (id: ChartID) => ChartID | null | undefined): TreemapProjection {
-  // Sectile emits treemap nodes in preorder, each in the full bounds of its parent.
+function treemapMarks(projection: ChartProjection, parentOf: (id: ChartID) => ChartID | null | undefined): TreemapProjection {
+  // The owner emits treemap nodes in preorder, so a parent is marked before its children.
   const batch = projection.batches[0]
   if (batch?.type !== 'rectangle') return projection
-
-  const nodes = new Map<ChartID, { offset: number; parent: ChartID | null | undefined; group: boolean }>()
-  for (const [index, identity] of batch.identityIndices.entries()) {
-    const id = projection.identities[identity]!
-    const parent = parentOf(id)
-    const entry = parent == null ? undefined : nodes.get(parent)
-    if (entry) entry.group = true
-    nodes.set(id, { offset: index * CHART_RECTANGLE_STRIDE, parent, group: false })
-  }
-
-  const marks = new Map<ChartID, ChartTreemapMark>()
-  const bounds = new Map<ChartID, { outer: Rectangle; content: Rectangle }>()
-  const rectangles = batch.rectangles.slice()
+  const marks = new Map<ChartID, ChartTreemapMark & { group: boolean }>()
   let branchIndex = 0
-  for (const [id, { offset, parent, group }] of nodes) {
-    const x = batch.rectangles[offset]!
-    const y = batch.rectangles[offset + 1]!
-    const width = batch.rectangles[offset + 2]!
-    const height = batch.rectangles[offset + 3]!
-    const parentBounds = parent == null ? undefined : bounds.get(parent)
-    const outer = { x, y, width, height }
-    const placed = { ...outer }
-    if (parentBounds && parentBounds.outer.width > 0 && parentBounds.outer.height > 0) {
-      const { outer: source, content } = parentBounds
-      const scaleX = content.width / source.width
-      const scaleY = content.height / source.height
-      placed.x = content.x + (x - source.x) * scaleX
-      placed.y = content.y + (y - source.y) * scaleY
-      placed.width *= scaleX
-      placed.height *= scaleY
-    }
-    const gap = Math.min(parentBounds ? 3 : 5, placed.width * 0.06, placed.height * 0.06)
-    placed.x += gap
-    placed.y += gap
-    placed.width -= gap * 2
-    placed.height -= gap * 2
-    if (group) {
-      const header = treemapHeader(placed)
-      const inset = Math.min(6, placed.width * 0.08, placed.height * 0.08)
-      bounds.set(id, { outer, content: {
-        x: placed.x + inset, y: placed.y + header,
-        width: placed.width - inset * 2, height: placed.height - header - inset,
-      } })
-    }
-    rectangles.set([placed.x, placed.y, placed.width, placed.height], offset)
-    const parentMark = parent == null ? undefined : marks.get(parent)
-    marks.set(id, { group, branch: parentMark?.branch ?? id, colorIndex: parentMark?.colorIndex ?? branchIndex++ })
+  for (const identity of batch.identityIndices) {
+    const id = projection.identities[identity]!
+    const parentID = parentOf(id)
+    const parent = parentID == null ? undefined : marks.get(parentID)
+    if (parent) parent.group = true
+    marks.set(id, { group: false, branch: parent?.branch ?? id, colorIndex: parent?.colorIndex ?? branchIndex++ })
   }
-  const nested: ChartRectangleBatch = { ...batch, rectangles }
-  return { ...projection, batches: [nested, ...projection.batches.slice(1)], treemap: marks }
+  return { ...projection, treemap: marks }
 }
 
-export function withNestedTreemap(model: ChartHierarchyController<ChartID>): ChartHierarchyController<ChartID> {
+/** Attach branch colors and group flags to each treemap projection for painting and labels. */
+export function withTreemapMarks(model: ChartHierarchyController<ChartID>): ChartHierarchyController<ChartID> {
   const controller = model.controller
-  const nested = new WeakMap<ChartProjection, TreemapProjection>()
+  const marked = new WeakMap<ChartProjection, TreemapProjection>()
   return { ...model, controller: {
     getModel: controller.getModel.bind(controller),
     getDefinition: controller.getDefinition.bind(controller),
@@ -97,10 +56,10 @@ export function withNestedTreemap(model: ChartHierarchyController<ChartID>): Cha
     project(input) {
       const result = controller.project(input)
       if (!result.ok || result.value.batches[0]?.type !== 'rectangle') return result
-      let value = nested.get(result.value)
+      let value = marked.get(result.value)
       if (!value) {
-        value = nestTreemap(result.value, id => model.getDatum(id)?.parentID)
-        nested.set(result.value, value)
+        value = treemapMarks(result.value, id => model.getDatum(id)?.parentID)
+        marked.set(result.value, value)
       }
       return { ...result, value }
     },

@@ -116,6 +116,7 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "chartTreemapHeader",
         "createChartHierarchyController",
         "tryCreateChartHierarchyController"
       ],
