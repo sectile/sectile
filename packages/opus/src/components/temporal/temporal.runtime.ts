@@ -627,16 +627,6 @@ const UITimePickerColumn = defineComponent({
     watch([() => listbox.value, () => scrollState.value.height > 0], ([column, visible]) => {
       if (column && visible) centerSelection()
     }, { flush: 'post' })
-    watch(listbox, (column, _, onCleanup) => {
-      if (!column) return
-      const activeChoice = new MutationObserver(() => {
-        if (!column.matches(':focus')) return
-        const active = column.getAttribute('aria-activedescendant')
-        if (active) scrollToElement(column.ownerDocument.getElementById(active), { axis: 'vertical' })
-      })
-      activeChoice.observe(column, { attributeFilter: ['aria-activedescendant'] })
-      onCleanup(() => activeChoice.disconnect())
-    }, { flush: 'post' })
     const label = computed(() => {
       if (props.label !== undefined) return props.label
       const { part } = props
@@ -672,11 +662,10 @@ const UITimePickerColumn = defineComponent({
           }),
           part: props.part,
           label: label.value,
+          // Unavailable times are left out; the column keeps the active option in view.
+          hideDisabled: true,
         }, {
-          default: (state: TimePickerColumnSlotProps) => slots['default']?.({
-            ...state,
-            choices: state.choices.filter(choice => !choice.disabled),
-          }),
+          default: (state: TimePickerColumnSlotProps) => slots['default']?.(state),
         }),
       }),
     ])
