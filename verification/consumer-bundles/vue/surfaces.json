@@ -1122,6 +1122,7 @@
         "PopoverRoot",
         "PopoverTitle",
         "PopoverTrigger",
+        "createPopoverHover",
         "usePopoverTriggers"
       ],
       "typeBearing": true,

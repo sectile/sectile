@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "4e1377ecfe2ee4ad1843d4f615220ada979a92a71ad071586d7036d55854a8da",
+  "fingerprint": "d22c7cd326e6430f0a5b16e5292885c32eb970bb9538809c886b5306acc583fe",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -711,7 +711,7 @@
     },
     {
       "path": "dist/components/overlay/overlay-panel.composition.d.ts",
-      "sha256": "65702c4c7b9292c3a1fa7e75fed242e7efb61ffdf757b4ee4caadbcee968d943"
+      "sha256": "f4f6b2213821253608eca645aef6eb7c06d776bb0260072d5ffa2a9c96caf1b5"
     },
     {
       "path": "dist/components/overlay/overlay.controller.d.ts",

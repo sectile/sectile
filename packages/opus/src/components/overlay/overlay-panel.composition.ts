@@ -1,7 +1,7 @@
 import { AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, AlertDialogTrigger, type AlertDialogRootProps } from '@sectile/vue/alert-dialog'
 import { DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger, type DialogRootProps, type DialogRootSlotProps } from '@sectile/vue/dialog'
 import { DrawerDescription, DrawerHandle, DrawerOverlay, DrawerPortal, DrawerRoot, DrawerTitle, DrawerTrigger, type DrawerRootProps } from '@sectile/vue/drawer'
-import { PopoverArrow, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverRootProps } from '@sectile/vue/popover'
+import { createPopoverHover, PopoverArrow, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverHover, type PopoverRootProps } from '@sectile/vue/popover'
 import { useHostActive } from '@sectile/vue/host-provider'
 import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Component, type PropType, type VNodeChild } from 'vue'
 import UIButton from '../button/UIButton.vue'
@@ -16,14 +16,14 @@ import OverlayFeedbackRegion from './OverlayFeedbackRegion.vue'
 import { OverlayLayerScope, withOverlayLayerPart } from './overlay-layer.style'
 import type { OverlayListeners } from './overlay.events'
 import { PopoverPanel, type PopoverPanelOptions } from './popover-panel'
-import { usePopoverHover } from './popover-hover'
 import { provideOverlayTriggerScope, withOverlayTrigger } from './overlay-trigger'
 import { overlayRuntime, type OverlayController, type OverlayFeedbackState } from './overlay.controller'
 
 type PanelOptions = { title?: string; description?: string; triggerLabel?: string; triggerIcon?: Component; panelClass?: string }
 type ClosablePanel = { showClose?: boolean; closeLabel?: string }
-type PopoverOptions = PopoverRootProps & PopoverPanelOptions & {
+type PopoverOptions = Omit<PopoverRootProps, 'hover'> & PopoverPanelOptions & {
   dismissible?: boolean
+  /** `hover` also opens from a resting pointer, through the popover owner. */
   mode?: 'click' | 'hover'
   openDelay?: number
   closeDelay?: number
@@ -108,15 +108,13 @@ function withPanelComposition<Props>(root: Component, parts: {
       const popover = parts.content === PopoverPanel
       const popoverOpen = popover ? useControlValue(() => controlFlag(attrs['open']),
         controlFlag(attrs['defaultOpen'] ?? attrs['default-open']) ?? false, value => emit('update:open', value)) : undefined
-      const hover = popoverOpen && usePopoverHover({
-        enabled: () => attrs['mode'] === 'hover' && !controlFlag(attrs['disabled']),
-        open: () => props.controller ? controller.value?.open.value ?? false : popoverOpen.value.value,
-        openDelay: () => Number(attrs['openDelay'] ?? attrs['open-delay'] ?? 0),
-        closeDelay: () => Number(attrs['closeDelay'] ?? attrs['close-delay'] ?? 180),
-        requestOpen: () => { void requestChange(true) },
-        requestClose: () => { void close() },
-      })
-      const trigger = provideOverlayTriggerScope(computed(() => runtime.value?.feedback.value), hover)
+      const trigger = provideOverlayTriggerScope(computed(() => runtime.value?.feedback.value))
+      // A new timing object reconnects the popover, so reuse it while the delays are unchanged.
+      let hover: PopoverHover | undefined
+      function hoverTiming(openDelay: number, closeDelay: number) {
+        if (hover?.openDelay !== openDelay || hover.closeDelay !== closeDelay) hover = createPopoverHover({ openDelay, closeDelay })
+        return hover
+      }
       let admitted = false
       let beforeOpen: HTMLElement | undefined
       let rootKey = 0
@@ -203,7 +201,7 @@ function withPanelComposition<Props>(root: Component, parts: {
         const {
           showClose, 'show-close': showCloseKebab, closeLabel, 'close-label': closeLabelKebab,
           closeButton, 'close-button': closeButtonKebab, panelWidth, 'panel-width': panelWidthKebab, dismissible,
-          mode, openDelay: _openDelay, 'open-delay': _openDelayKebab, closeDelay: _closeDelay, 'close-delay': _closeDelayKebab,
+          mode, openDelay, 'open-delay': openDelayKebab, closeDelay, 'close-delay': closeDelayKebab,
           movable, moveLabel, 'move-label': moveLabelKebab, rememberPosition, 'remember-position': rememberPositionKebab,
           size, block, ...bindings
         } = attributes
@@ -232,10 +230,9 @@ function withPanelComposition<Props>(root: Component, parts: {
             admitted = false
             current?.afterClose(port)
           },
-        }, { ...(mode === 'hover' && hover?.byHover.value ? {
-          autoFocus: controlFlag(attrs['autoFocus'] ?? attrs['auto-focus']) ?? false,
-          restoreFocus: controlFlag(attrs['restoreFocus'] ?? attrs['restore-focus']) ?? hover.focusInPanel.value,
-          restoreFocusTarget: attrs['restoreFocusTarget'] ?? attrs['restore-focus-target'] ?? trigger.currentTrigger(),
+        }, { ...(popover && mode === 'hover' ? {
+          // The popover owner opens from a resting pointer; Opus keeps its longer close grace.
+          hover: hoverTiming(Number(openDelay ?? openDelayKebab ?? 0), Number(closeDelay ?? closeDelayKebab ?? 180)),
         } : {}),
           ...dismissalDefaults, ...bindings }), {
           default: (state: DialogRootSlotProps) => {

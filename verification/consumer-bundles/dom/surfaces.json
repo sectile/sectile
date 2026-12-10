@@ -943,6 +943,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createPopover",
+        "createPopoverHover",
         "createPopupTriggerGroup",
         "tryCreatePopover"
       ],

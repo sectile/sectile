@@ -2930,6 +2930,7 @@
         },
         "src/overlay/tooltip-interaction.ts": { "role": "overlays", "kind": "owner" },
         "src/overlay/popup-triggers.ts": { "role": "overlays", "kind": "owner" },
+        "src/overlay/popover-hover.ts": { "role": "overlays", "kind": "owner" },
         "src/overlay/position/engine.ts": {
           "role": "overlay-position-engine",
           "kind": "owner"
@@ -5666,10 +5667,6 @@
           "kind": "owner"
         },
         "src/components/overlay/overlay.runtime.ts": {
-          "role": "components",
-          "kind": "owner"
-        },
-        "src/components/overlay/popover-hover.ts": {
           "role": "components",
           "kind": "owner"
         },
