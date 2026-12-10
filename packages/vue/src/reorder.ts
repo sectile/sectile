@@ -58,6 +58,8 @@ export interface SequenceReorderRootProps<ID extends string = string> {
    * list ARIA and stay out of the Tab sequence, and keyboard moves keep focus on the handle. Pair it with `handleOnly`.
    */
   readonly semantics?: 'list' | 'none'
+  /** CSS pixels a press travels along the axis before a drag starts; until then a still press stays a native click. */
+  readonly activationDistance?: number
   readonly disabled?: boolean
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
@@ -206,6 +208,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
     items: { type: Array as PropType<readonly string[]>, required: true as const },
     direction: { type: String as PropType<'ltr' | 'rtl'>, default: undefined },
     semantics: { type: String as PropType<'list' | 'none'>, default: 'list' },
+    activationDistance: { type: Number, default: 0 },
   }),
   emits: { 'update:items': (_items: readonly string[]): boolean => true, 'interaction-change': (_change: ReorderInteractionChange<string>): boolean => true },
   slots: Object as SlotsType<{ default: (props: ReorderRootSlotProps) => VNodeChild }>,
@@ -235,6 +238,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
         ...reorderLabelOptions(props, attrs),
         orientation: props.orientation,
         semantics: props.semantics,
+        activationDistance: props.activationDistance,
         disabled: props.disabled,
         onOrderChange: (items) => {
           if (!props.controlled) current.value = connection.value!.getSnapshot().state
@@ -266,7 +270,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
     onMounted(connect)
     onBeforeUnmount(() => { preview.retire(); const previous = connection.value; connection.value = undefined
       try { previous?.disconnect() } finally { root.value = undefined; registrations.clear() } })
-    watch([active, () => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.controlled, () => props.handleOnly, () => props.label, () => props.roleDescription, direction, () => props.semantics], connect)
+    watch([active, () => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.controlled, () => props.handleOnly, () => props.label, () => props.roleDescription, direction, () => props.semantics, () => props.activationDistance], connect)
     watch(() => props.items, (items) => {
       current.value = connection.value === undefined
         ? createSequenceReorderState(items)

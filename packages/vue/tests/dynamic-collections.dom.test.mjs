@@ -164,6 +164,27 @@ test('Vue insertion parts route pointer drops to empty columns and unmounted can
     assert.deepEqual(state.getChildren('right'), ['a'])
   } finally { document.elementFromPoint = hitTest; unmount(fixture.app, fixture.host) }
 })
+test('Vue sequence reorder forwards the activation distance to the DOM owner', async () => {
+  const changes = []
+  const fixture = mount(() => h(SequenceReorderRoot, { items: ['a', 'b'], orientation: 'horizontal', activationDistance: 5,
+    onInteractionChange: change => changes.push(change.type) }, {
+    default: () => ['a', 'b'].map(value => h(SequenceReorderItem, { key: value, value })),
+  }))
+  try {
+    await settle()
+    const root = fixture.host.querySelector('[data-part="root"]'), item = fixture.host.querySelector('[data-value="a"]')
+    const pointer = (type, clientX, target = root) => {
+      const event = new window.PointerEvent(type, { pointerId: 4, button: 0, buttons: 1, isPrimary: true, clientX, clientY: 5, bubbles: true, cancelable: true })
+      target.dispatchEvent(event); return event
+    }
+    assert.equal(pointer('pointerdown', 10, item).defaultPrevented, false)
+    pointer('pointermove', 13)
+    assert.deepEqual(changes, [])
+    pointer('pointermove', 16)
+    assert.deepEqual(changes.slice(0, 2), ['start', 'preview'])
+    pointer('pointercancel', 16)
+  } finally { unmount(fixture.app, fixture.host) }
+})
 function heldBoardPorts() {
   const root = shallowRef(), payload = { marker: 'board-policy' }; let state
   const fixture = mount(() => h(TreeReorderRoot, { ref: root, nodes: boardNodes, layout: 'columns', policies: { canMove: () => !!payload.marker } }, {

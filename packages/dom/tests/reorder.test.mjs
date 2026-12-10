@@ -75,6 +75,51 @@ test('DOM sequence reorder with host semantics projects no ARIA and keeps focus 
   assert.throws(() => createReorder({ root: new FakeElement(), ids, semantics: 'grid' }))
 })
 
+test('DOM sequence reorder leaves a press to the platform until it travels the activation distance', () => {
+  const root = new FakeElement()
+  const ids = ['a', 'b', 'c'], elements = ids.map((_, index) => {
+    const element = new FakeElement()
+    element.getBoundingClientRect = () => ({ left: index * 100, right: index * 100 + 100, top: 0, bottom: 20, width: 100, height: 20 })
+    return element
+  })
+  const changes = []
+  const reorder = createReorder({ root, ids, orientation: 'horizontal', activationDistance: 5, onInteractionChange: change => changes.push(change.type) })
+  elements.forEach((element, index) => reorder.setItemAttributes(element, ids[index]))
+  const at = (target, clientX, clientY = 10, buttons = 1) => {
+    const event = { target, pointerId: 1, clientX, clientY, button: 0, buttons, defaultPrevented: false, prevented: false, preventDefault() { this.prevented = true } }
+    return event
+  }
+  // A still press stays a native click: nothing is prevented, captured, focused or published.
+  const press = at(elements[0], 50)
+  root.emit('pointerdown', press)
+  root.emit('pointermove', at(elements[0], 53))
+  root.emit('pointerup', at(elements[0], 53))
+  assert.equal(press.prevented, false)
+  assert.equal(elements[0].focused, false)
+  assert.deepEqual(changes, [])
+  // Travel across the axis first releases the press to scrolling.
+  root.emit('pointerdown', at(elements[0], 50))
+  root.emit('pointermove', at(elements[0], 52, 20))
+  root.emit('pointermove', at(elements[1], 150, 20))
+  assert.deepEqual(changes, [])
+  // A move without the primary button ends a press whose release never reached the root.
+  root.emit('pointerdown', at(elements[0], 50))
+  root.emit('pointermove', at(elements[1], 150, 10, 0))
+  assert.deepEqual(changes, [])
+  // Travel along the axis starts the drag from the press point.
+  root.emit('pointerdown', at(elements[0], 50))
+  const travel = at(elements[0], 56)
+  root.emit('pointermove', travel)
+  assert.equal(travel.prevented, true)
+  assert.equal(changes[0], 'start')
+  assert.equal(reorder.getInteractionSnapshot().sourceID, 'a')
+  root.emit('pointermove', at(elements[2], 280))
+  root.emit('pointerup', at(elements[2], 280))
+  assert.deepEqual(reorder.getSnapshot().state.ids, ['b', 'c', 'a'])
+  reorder.disconnect()
+  for (const activationDistance of [-1, Number.NaN, '5']) assert.throws(() => createReorder({ root: new FakeElement(), ids, activationDistance }))
+})
+
 test('DOM tree reorder supports sibling movement, indent, and outdent', () => {
   const root = new FakeElement()
   const a = new FakeElement(0)

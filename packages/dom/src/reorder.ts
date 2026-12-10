@@ -112,6 +112,12 @@ export interface SequenceReorderOptions<ID extends StableID = StableID>
    * Use it with `handleOnly` and handles that the host already makes focusable. Defaults to `list`.
    */
   readonly semantics?: 'list' | 'none'
+  /**
+   * CSS pixels a pointer travels along the orientation axis before a drag starts; defaults to 0, which starts on
+   * press. Until then the press is left to the platform, so a still press stays a native click. A press that first
+   * travels this far across the axis is released to scrolling.
+   */
+  readonly activationDistance?: number
   readonly onOrderChange?: (ids: readonly ID[]) => void
 }
 
@@ -214,6 +220,10 @@ function tryCreateSequenceReorder<ID extends StableID>(
   const direction = options.direction ?? 'ltr'
   if (direction !== 'ltr' && direction !== 'rtl') return failResult('construction', 'invalid-boundary', 'Unknown Reorder reading direction.')
   if (options.semantics !== undefined && options.semantics !== 'list' && options.semantics !== 'none') return failResult('construction', 'invalid-boundary', 'Unknown Reorder semantics.')
+  const distance = options.activationDistance
+  if (distance !== undefined && !(typeof distance === 'number' && Number.isFinite(distance) && distance >= 0)) {
+    return failResult('construction', 'invalid-boundary', 'Reorder activation distance must be a finite non-negative number.')
+  }
   const scope = { onOrderChange: options.onOrderChange, direction }
   const runtime = createSemanticController<
     SequenceReorderState<ID>,
@@ -319,7 +329,8 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   #onUpdate: (() => void) | undefined
   readonly #keydown: (event: KeyboardEvent) => void
   readonly #pointerdown: (event: PointerEvent) => void
-  readonly #pointermove: (event: PointerLocation) => void
+  /** A drop-target refresh replays the last location without the native event's buttons or default action. */
+  readonly #pointermove: (event: PointerLocation & Partial<Pick<PointerEvent, 'buttons' | 'preventDefault'>>) => void
   readonly #pointerup: (event: PointerEvent) => void
   readonly #pointercancel: (event: PointerEvent) => void
   readonly #disabled: boolean
@@ -327,6 +338,9 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   /** The host owns the accessibility semantics; see `SequenceReorderOptions.semantics`. */
   protected readonly presentational: boolean
   #drag: { readonly id: ID; readonly pointerID: number; readonly revision: number } | null = null
+  readonly #activationDistance: number
+  /** A press waiting to travel the activation distance; the platform still owns it. */
+  #pending: { readonly id: ID; readonly item: HTMLElement; readonly origin: HTMLElement; readonly pointerID: number; readonly x: number; readonly y: number } | undefined
   #target: DropTarget<ID> | null = null
   readonly #keyboardMode: 'immediate' | 'preview'
   #onInteractionChange: ReorderHostOptions<ID>['onInteractionChange']
@@ -349,7 +363,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   protected get interactionDisabled(): boolean { return this.#disabled }
 
   protected constructor(
-    options: ReorderHostOptions<ID> & Pick<SequenceReorderOptions<ID>, 'semantics'>,
+    options: ReorderHostOptions<ID> & Pick<SequenceReorderOptions<ID>, 'semantics' | 'activationDistance'>,
     runtime: SemanticController<State, Event, unknown>,
     managed = false,
     readOnly?: boolean,
@@ -364,6 +378,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     if (options.keyboardMode !== undefined && options.keyboardMode !== 'immediate' && options.keyboardMode !== 'preview') throw new TypeError('Unknown Reorder keyboard mode.')
     this.#keyboardMode = options.keyboardMode ?? 'immediate'
     this.presentational = options.semantics === 'none'
+    this.#activationDistance = options.activationDistance ?? 0
     this.#onInteractionChange = options.onInteractionChange
     this.#getSourceIDs = options.getSourceIDs
     this.#disabled = options.disabled === true || readOnly === true
@@ -377,6 +392,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
           event.preventDefault(); return
         }
       }
+      if (event.key === 'Escape') this.#pending = undefined
       if (this.#disabled) return
       if (event.key === 'Escape' && this.#interaction.sourceID !== null) { this.cancelInteraction(); event.preventDefault(); return }
       const id = this.resolveTarget(event.target)
@@ -411,24 +427,27 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
       const origin = item === undefined ? null : this.allowedOrigin(event.target, item, this.#handleOnly)
       if (id === null || !item || !origin || !this.#active) return
       this.cancelInteraction(); if (!this.#active) return
-      event.preventDefault()
-      origin.focus({ preventScroll: true })
-      if (!this.#active || this.elements.get(id) !== item || (origin !== item && !item.contains(origin)) || this.#drag !== null || this.#clearingDrag) return
-      if (!this.captureCohort(id) || !this.#active || this.elements.get(id) !== item) return
-      const drag = this.#drag = { id, pointerID: event.pointerId, revision: this.runtime.getSnapshot().revision }
-      this.#target = { kind: 'item', id, before: true }
-      try {
-        this.root.setPointerCapture?.(event.pointerId)
-        if (this.#bindings && this.#active && this.#drag === drag) {
-          if (this.runtime.getSnapshot().revision !== drag.revision) { this.clearDrag(); return }
-          const binding = this.#sourceFeedback = createDOMAttributeBinding(this.elements.get(id)!)
-          binding.apply({ 'data-sectile-reorder-dragging': '' })
-        }
-        if (this.#active && this.#drag === drag) this.publish('start', id, 'pointer', null, { x: event.clientX, y: event.clientY })
+      if (this.#activationDistance > 0) {
+        this.#pending = { id, item, origin, pointerID: event.pointerId, x: event.clientX, y: event.clientY }
+        return
       }
-      catch (error) { try { this.clearDrag() } catch { /* Preserve capture acquisition failure. */ } throw error }
+      event.preventDefault()
+      this.#startPointerDrag(id, item, origin, event.pointerId, event.clientX, event.clientY)
     }
     this.#pointermove = (event) => {
+      const pending = this.#pending
+      if (this.#active && pending?.pointerID === event.pointerId) {
+        // Without capture, a release outside the root never arrives; a move with no button pressed ends the press.
+        if (((event.buttons ?? 1) & 1) === 0) { this.#pending = undefined; return }
+        const dx = Math.abs(event.clientX - pending.x), dy = Math.abs(event.clientY - pending.y)
+        const [along, across] = this.orientation === 'horizontal' ? [dx, dy] : [dy, dx]
+        const distance = this.#activationDistance
+        if (across >= distance && across > along) { this.#pending = undefined; return }
+        if (along < distance) return
+        this.#pending = undefined
+        event.preventDefault?.()
+        this.#startPointerDrag(pending.id, pending.item, pending.origin, pending.pointerID, pending.x, pending.y)
+      }
       const drag = this.#drag
       if (!this.#active || drag?.pointerID !== event.pointerId) return
       try {
@@ -459,10 +478,12 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
       } catch (error) { try { this.clearDrag() } catch { /* Preserve hit-test or feedback failure. */ } throw error }
     }
     this.#pointerup = (event) => {
+      if (this.#pending?.pointerID === event.pointerId) this.#pending = undefined
       if (!this.#active || this.#drag?.pointerID !== event.pointerId) return
       this.commitInteraction()
     }
     this.#pointercancel = (event) => {
+      if (this.#pending?.pointerID === event.pointerId) this.#pending = undefined
       if (this.#active && this.#drag?.pointerID === event.pointerId) this.clearDrag()
     }
     try {
@@ -750,7 +771,26 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     return nearest?.id ?? null
   }
 
+  #startPointerDrag(id: ID, item: HTMLElement, origin: HTMLElement, pointerID: number, x: number, y: number): void {
+    origin.focus({ preventScroll: true })
+    if (!this.#active || this.elements.get(id) !== item || (origin !== item && !item.contains(origin)) || this.#drag !== null || this.#clearingDrag) return
+    if (!this.captureCohort(id) || !this.#active || this.elements.get(id) !== item) return
+    const drag = this.#drag = { id, pointerID, revision: this.runtime.getSnapshot().revision }
+    this.#target = { kind: 'item', id, before: true }
+    try {
+      this.root.setPointerCapture?.(pointerID)
+      if (this.#bindings && this.#active && this.#drag === drag) {
+        if (this.runtime.getSnapshot().revision !== drag.revision) { this.clearDrag(); return }
+        const binding = this.#sourceFeedback = createDOMAttributeBinding(this.elements.get(id)!)
+        binding.apply({ 'data-sectile-reorder-dragging': '' })
+      }
+      if (this.#active && this.#drag === drag) this.publish('start', id, 'pointer', null, { x, y })
+    }
+    catch (error) { try { this.clearDrag() } catch { /* Preserve capture acquisition failure. */ } throw error }
+  }
+
   protected clearDrag(notify = true): void {
+    this.#pending = undefined
     if (this.#clearingDrag) return
     if (this.#drag === null && this.#keyboard === undefined && this.#interaction.sourceID === null) return
     this.#clearingDrag = true
