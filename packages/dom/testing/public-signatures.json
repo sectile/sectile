@@ -363,7 +363,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "e4d134aa3bba2db119a032b8b06f6bd709d9c3555bb3f4b74ec672e612caefd2",
+  "fingerprint": "1b17e08e5a6bf8e881d63e3d069c412ea3d5428e8a29cca13b8e127f522127e5",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -707,7 +707,7 @@
     },
     {
       "path": "dist/tabular/data-table.d.ts",
-      "sha256": "b892d58797588fe82607d90ad0ac501beb502f07345082da94480ea723dc9d18"
+      "sha256": "cf74f111d2c0b3764046dbf1d21f5848d8c4febaf26e73d479b8bdecb79db979"
     },
     {
       "path": "dist/tabular/data-tree-grid.d.ts",
@@ -715,15 +715,15 @@
     },
     {
       "path": "dist/tabular/grid/data-grid.attributes.d.ts",
-      "sha256": "aea3f8595ec56e3e4e219c577a3b07b6fdf9377ee5334f0429493faf638f6a56"
+      "sha256": "a3372bc8ba15a3ebc832d120860183a5e6b53176a3c1bd21c1cbe9b77ccb73c0"
     },
     {
       "path": "dist/tabular/grid/data-grid.contracts.d.ts",
-      "sha256": "c302edcde19783de297894446504745e5187e4ef055a4417f8f2fa4b2ca7033f"
+      "sha256": "7551b907cf6df58263049e3cfb4af95b552441d3999a1ca2c6592cfbe7629371"
     },
     {
       "path": "dist/tabular/tabular.contracts.d.ts",
-      "sha256": "eb8c593000f86d342789c0b5cb90cf398d63e71f87bff9d3d0f85567768019ce"
+      "sha256": "45a1dc8f3305e196946c807f6eb4f6c103244eb07231621df38042f860449d5b"
     },
     {
       "path": "dist/tags-input.d.ts",

@@ -217,7 +217,7 @@ export class DOMTabularGrid<
     const snapshot = this.#semanticSnapshot();
     const resolved = resolveHeaderReference(snapshot, options);
     element.setAttribute('data-part', 'column-header');
-    projectAttributes(element, gridColumnHeaderAttributes(snapshot, resolved), HEADER_ATTRIBUTES);
+    projectAttributes(element, gridColumnHeaderAttributes(snapshot, resolved, this.#options.idPrefix), HEADER_ATTRIBUTES);
     const columnID = resolved.metric?.columnID ?? null;
     if (columnID !== null) setColumnInlineSize(element, columnID, this.#columnSizes.getState());
   }

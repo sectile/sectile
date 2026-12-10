@@ -12,6 +12,7 @@ import type {
 } from '@sectile/tabular';
 import type {
   TabularDOMColumnSizeOptions,
+  TabularDOMElementIDOptions,
   TabularDOMHeaderReference,
   TabularDOMRegistrationOptions,
   TabularDOMEditorOptions,
@@ -74,7 +75,7 @@ export type GridRevealRowCommand = {
   readonly expectedProjectionGeneration: number;
 };
 
-export interface GridDOMConnectionOptions<Controller, Command> extends TabularDOMColumnSizeOptions {
+export interface GridDOMConnectionOptions<Controller, Command> extends TabularDOMColumnSizeOptions, TabularDOMElementIDOptions {
   readonly controller: Controller;
   readonly root: HTMLElement;
   readonly onCommand?: (command: Command | GridRevealCellCommand | GridRevealRowCommand) => void;
@@ -86,6 +87,9 @@ export interface GridDOMControlledValues extends TabularControlledValues {
 }
 
 export type GridDOMColumnHeaderOptions = TabularDOMHeaderReference;
+
+/** A column header reference with the table's element id prefix, for server rendering. */
+export type GridDOMColumnHeaderAttributeOptions = GridDOMColumnHeaderOptions & TabularDOMElementIDOptions;
 
 export interface GridDOMRowOptions extends TabularDOMRegistrationOptions { readonly rowID: TabularRowID | TabularGroupID; readonly disabled?: boolean }
 

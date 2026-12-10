@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
 import { createClientTabularSource, resolveClientTabularRequest } from '@sectile/tabular/source';
 import { createDataTreeGridVirtualAdapter } from '@sectile/tabular/virtual';
-import { createDataTable } from '../.verification-dist/tabular/data-table.js';
-import { createDataGrid, tryCreateDataGrid } from '../.verification-dist/tabular/data-grid.js';
+import { createDataTable, getDataTableCellAttributes, getDataTableHeaderCellAttributes } from '../.verification-dist/tabular/data-table.js';
+import { createDataGrid, getTabularGridColumnHeaderAttributes, tryCreateDataGrid } from '../.verification-dist/tabular/data-grid.js';
 import { createDataTreeGrid } from '../.verification-dist/tabular/data-tree-grid.js';
 import manifest from '../package.json' with { type: 'json' };
 
@@ -57,6 +57,45 @@ function treeResponse(controller, rows = [
 function shiftClick(window, element) {
   element.dispatchEvent(new window.MouseEvent('click', { bubbles: true, shiftKey: true }));
 }
+
+test('DOM tabular header ids stay unique per table when each connection has its own id prefix', () => {
+  const window = new Window();
+  const document = window.document;
+  const tables = ['first', 'second'].map((idPrefix) => {
+    const table = document.createElement('table');
+    document.body.append(table);
+    const connection = createDataTable({ columns, table, idPrefix });
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller)).ok, true);
+    const header = document.createElement('th');
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    row.append(cell);
+    table.append(header, row);
+    connection.setHeaderCellAttributes(header, { columnID: 'name' });
+    assert.equal(connection.registerRow(row, { rowID: 'r1' }).ok, true);
+    assert.equal(connection.registerCell(cell, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true);
+    const snapshot = connection.getSnapshot();
+    assert.equal(getDataTableHeaderCellAttributes(snapshot, { columnID: 'name', idPrefix }).id, header.id);
+    assert.equal(getDataTableCellAttributes(snapshot, { cell: { rowID: 'r1', columnID: 'name' }, idPrefix }).headers, header.id);
+    return { connection, header, cell };
+  });
+  assert.deepEqual(tables.map(({ header }) => header.id), ['first-header-s%3Aheader%3Aname', 'second-header-s%3Aheader%3Aname']);
+  assert.deepEqual(tables.map(({ header, cell }) => cell.getAttribute('headers') === header.id), [true, true]);
+
+  const root = document.createElement('div');
+  document.body.append(root);
+  const grid = createDataGrid({ columns, root, idPrefix: 'third' });
+  assert.equal(grid.synchronizeView(clientResponse(grid.controller)).ok, true);
+  const columnHeader = document.createElement('div');
+  root.append(columnHeader);
+  grid.setColumnHeaderAttributes(columnHeader, { columnID: 'name' });
+  assert.equal(columnHeader.id, 'third-header-s%3Aheader%3Aname');
+  const context = { profile: 'data-grid', snapshot: grid.getSnapshot(), projection: grid.getProjection() };
+  assert.equal(getTabularGridColumnHeaderAttributes(context, { columnID: 'name', idPrefix: 'third' }).id, columnHeader.id);
+
+  for (const { connection } of tables) connection.disconnect();
+  grid.disconnect();
+});
 
 test('DOM DataTable preserves native structure, form output, and disposable registration', () => {
   const window = new Window();

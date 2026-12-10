@@ -198,7 +198,7 @@ export function useDataTable<
   return wrapped;
 }
 
-export interface DataTableContextValue extends Omit<ProfileContext<TabularSnapshot, DataTableEvent, SemanticDataTableCommand, HostConnection>, 'connection'> {}
+export interface DataTableContextValue extends Omit<ProfileContext<TabularSnapshot, DataTableEvent, SemanticDataTableCommand, HostConnection>, 'connection' | 'idPrefix'> {}
 const publicKey: InjectionKey<ProfileContext<TabularSnapshot, DataTableEvent, SemanticDataTableCommand, HostConnection>> = Symbol('SectileDataTable');
 const privateKey: InjectionKey<ProfileContext<TabularSnapshot, DataTableEvent, SemanticDataTableCommand, HostConnection>> = Symbol('SectileDataTableHost');
 export function useDataTableContext(): DataTableContextValue { return useProfile(publicKey, 'useDataTableContext'); }
@@ -208,6 +208,7 @@ const parts = createTabularParts({
   connect: (element, controller, callbacks) => connectDataTable({
     controller: semanticController(controller) as SemanticDataTableController,
     table: element as HTMLTableElement,
+    idPrefix: callbacks.idPrefix,
     ...hosts.get(controller)?.getOptions(),
     ...(callbacks.onCommand === undefined ? {} : { onCommand: callbacks.onCommand as DataTableCommandHandler }),
     onSnapshotChange: callbacks.onSnapshotChange,

@@ -101,7 +101,7 @@ interface PartConfig<State, Event, Command> {
   readonly prefix: 'DataTable' | 'DataGrid' | 'DataTreeGrid';
   readonly publicKey: InjectionKey<ProfileContext<State, Event, Command, HostConnection>>;
   readonly privateKey: InjectionKey<ProfileContext<State, Event, Command, HostConnection>>;
-  connect(element: HTMLElement, controller: VueProfileController<State, Event, Command>, callbacks: { readonly onCommand?: (command: unknown) => void; readonly onSnapshotChange: () => void }): HostConnection;
+  connect(element: HTMLElement, controller: VueProfileController<State, Event, Command>, callbacks: { readonly onCommand?: (command: unknown) => void; readonly onSnapshotChange: () => void; readonly idPrefix: string }): HostConnection;
   connectionChanged?(controller: VueProfileController<State, Event, Command>, connection: HostConnection | null): void;
 }
 
@@ -114,9 +114,9 @@ type PartAttributes = Readonly<Record<string, unknown>>;
 export interface TabularPartAttributes<Source extends object> {
   source(snapshot: object, controller: unknown): Source;
   root?(source: Source): PartAttributes;
-  header(source: Source, reference: HeaderReference, nativeHeader: boolean): PartAttributes | undefined;
+  header(source: Source, reference: HeaderReference, nativeHeader: boolean, idPrefix: string): PartAttributes | undefined;
   row(source: Source, rowID: TabularRowID): PartAttributes;
-  cell(source: Source, cell: TabularCellAddress): PartAttributes;
+  cell(source: Source, cell: TabularCellAddress, idPrefix: string): PartAttributes;
   sortTrigger(source: Source, columnID: TabularColumnID): PartAttributes;
   disclosure?(source: Source, options: { readonly rowID: TabularRowID; readonly disabled: boolean }): PartAttributes | undefined;
   editor?(source: Source, cell: TabularCellAddress): PartAttributes;
@@ -126,9 +126,9 @@ export function dataTablePartAttributes(): TabularPartAttributes<TabularSnapshot
   return {
     source: (snapshot) => snapshotOf(snapshot as never),
     // The connection projects table header semantics only on native header cells.
-    header: (table, reference, nativeHeader) => nativeHeader ? getDataTableHeaderCellAttributes(table, reference) : undefined,
+    header: (table, reference, nativeHeader, idPrefix) => nativeHeader ? getDataTableHeaderCellAttributes(table, { ...reference, idPrefix }) : undefined,
     row: (table, rowID) => getDataTableRowAttributes(table, { rowID }),
-    cell: (table, cell) => getDataTableCellAttributes(table, { cell }),
+    cell: (table, cell, idPrefix) => getDataTableCellAttributes(table, { cell, idPrefix }),
     sortTrigger: (table, columnID) => getDataTableSortTriggerAttributes(table, { columnID }),
     disclosure: (table, options) => getDataTableDisclosureAttributes(table, options),
   };
@@ -142,7 +142,7 @@ export function tabularGridPartAttributes(profile: 'data-grid' | 'data-tree-grid
       projection: (controller as { getProjection(): TabularGridAttributeContext['projection'] }).getProjection(),
     }),
     root: (grid) => getTabularGridRootAttributes(grid),
-    header: (grid, reference) => getTabularGridColumnHeaderAttributes(grid, reference),
+    header: (grid, reference, _nativeHeader, idPrefix) => getTabularGridColumnHeaderAttributes(grid, { ...reference, idPrefix }),
     row: (grid, rowID) => getTabularGridRowAttributes(grid, { rowID }),
     cell: (grid, cell) => getTabularGridCellAttributes(grid, { cell }),
     sortTrigger: (grid, columnID) => getTabularGridSortTriggerAttributes(grid, { columnID }),
@@ -207,7 +207,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
     bind: (connection: HostConnection, element: HTMLElement, values: Readonly<Record<string, unknown>>) => (() => void) | undefined,
     rowAware = false,
     seedAttributes?: (values: Readonly<Record<string, unknown>>, snapshot: TabularSnapshot, as: PrimitiveAs | undefined, profile: State) => Readonly<Record<string, unknown>>,
-    projectedAttributes?: (source: Source, values: Readonly<Record<string, unknown>>) => Readonly<Record<string, unknown>> | undefined,
+    projectedAttributes?: (source: Source, values: Readonly<Record<string, unknown>>, idPrefix: string) => Readonly<Record<string, unknown>> | undefined,
   ): Component => defineComponent({
     name: `Sectile${config.prefix}${suffix}`,
     inheritAttrs: false,
@@ -264,7 +264,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
           ? context.controller.getSnapshot() : undefined;
         // A row-aware part without row identity reports its misuse when it binds.
         const projected = projectedAttributes === undefined || (rowAware && (runtimeProps as Readonly<Record<string, unknown>>)['rowID'] === undefined && inheritedRow === null)
-          ? undefined : projectedAttributes(attributeSource(context.controller), values());
+          ? undefined : projectedAttributes(attributeSource(context.controller), values(), context.idPrefix);
         return h(Primitive, mergeProps(attrs, {
           ...(seedAttributes && profile !== undefined
             ? seedAttributes(values(), snapshotOf(profile), runtimeProps.asChild ? undefined : runtimeProps.as, profile) : undefined),
@@ -325,6 +325,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
         try {
           context.connection.value = config.connect(element, context.controller, {
             ...(props.onCommand === undefined ? {} : { onCommand: props.onCommand }),
+            idPrefix: context.idPrefix,
             onSnapshotChange: () => {
               const connection = context.connection.value;
               if (connection !== null) applied = { connection, snapshot: context.controller.getSnapshot() };
@@ -378,12 +379,12 @@ export function createTabularParts<State, Event, Command, Source extends object>
     if (table && element instanceof HTMLTableCellElement) connection.setHeaderCellAttributes?.(element, reference);
     else connection.setColumnHeaderAttributes?.(element, reference);
     return undefined;
-  }, false, undefined, (source, props) => {
+  }, false, undefined, (source, props, idPrefix) => {
     const column = props['column'];
     const header = props['header'];
     if ((column === undefined) === (header === undefined)) return undefined;
     const reference: HeaderReference = column === undefined ? { headerNodeID: String(header) } : { columnID: String(column) };
-    return projection.header(source, reference, props['asChild'] === true || props['as'] === 'th');
+    return projection.header(source, reference, props['asChild'] === true || props['as'] === 'th', idPrefix);
   });
   const Row = boundPart('Row', 'row', table ? 'tr' : 'div', { rowID: { type: String, required: true } }, (connection, element, props) => {
     const result = connection.registerRow(element, { rowID: String(props['rowID']), expectedProjectionGeneration: connection.getProjection().generation });
@@ -447,7 +448,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
   const Cell = boundPart('Cell', 'cell', table ? 'td' : 'div', identityProps, (connection, element, props) => {
     const result = connection.registerCell(element, { cell: { rowID: String(props['rowID']), columnID: String(props['column']) }, expectedProjectionGeneration: connection.getProjection().generation });
     return result.ok ? result.value : undefined;
-  }, true, undefined, (source, props) => projection.cell(source, { rowID: String(props['rowID']), columnID: String(props['column']) }));
+  }, true, undefined, (source, props, idPrefix) => projection.cell(source, { rowID: String(props['rowID']), columnID: String(props['column']) }, idPrefix));
   const SortTrigger = boundPart('SortTrigger', 'sort-trigger', 'button', {
     column: { type: String, required: true }, comparator: { type: String, default: 'default' },
   }, (connection, element, props) => connection.bindSortTrigger(element, { columnID: String(props['column']), comparator: String(props['comparator']) }),
