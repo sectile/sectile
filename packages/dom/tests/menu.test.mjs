@@ -127,6 +127,28 @@ test('navigation leaf anchors keep native activation keys and cancel disabled na
   } finally { menu.disconnect() }
 })
 
+test('menuitem links activate through their click on Enter and Space and cancel disabled navigation', () => {
+  const { window, root } = menuDOM(600, 400), link = window.document.createElement('a'), blocked = window.document.createElement('a'), invoked = [], clicks = []
+  link.href = '#docs'; blocked.href = '#blocked'; root.replaceChildren(link, blocked)
+  link.addEventListener('click', event => clicks.push(event.defaultPrevented))
+  const menu = createMenu({ root, items: [{ id: 'docs', parentID: null }, { id: 'blocked', parentID: null }],
+    defaultHighlightedValue: 'docs', disabledItems: ['blocked'], onInvoke: id => invoked.push(id) })
+  menu.setItemAttributes(link, 'docs'); menu.setItemAttributes(blocked, 'blocked')
+  const key = (element, name, init = {}) => { const event = new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init }); element.dispatchEvent(event); return event }
+  try {
+    link.focus()
+    assert.equal(key(link, 'Enter').defaultPrevented, true)
+    assert.equal(key(link, ' ').defaultPrevented, true)
+    assert.equal(key(link, 'Enter', { repeat: true }).defaultPrevented, true)
+    assert.deepEqual(clicks, [false, false]); assert.deepEqual(invoked, ['docs', 'docs'])
+    // A modified key leaves the browser's own link handling alone.
+    assert.equal(key(link, 'Enter', { ctrlKey: true }).defaultPrevented, false)
+    blocked.focus(); assert.equal(key(blocked, 'Enter').defaultPrevented, true)
+    const rejected = new window.MouseEvent('click', { bubbles: true, cancelable: true }); blocked.dispatchEvent(rejected)
+    assert.equal(rejected.defaultPrevented, true); assert.deepEqual(invoked, ['docs', 'docs'])
+  } finally { menu.disconnect() }
+})
+
 test('inline bars translate submenu arrows and return Core-admitted focus to the visible owner', async () => {
   for (const create of [createMenubar, createNavigationMenu]) {
     const before = readPositionSourceRegistryDiagnostics(), { window, root, file, child, submenu } = menuDOM(600, 400)

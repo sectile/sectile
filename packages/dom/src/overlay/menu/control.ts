@@ -297,11 +297,20 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
         this.#withoutTriggerRestore('close-popup')
         return
       }
-      if (options.kind === 'navigation-menu' && (event.key === 'Enter' || event.key === ' ')) {
+      if (event.key === 'Enter' || event.key === ' ') {
         const current = this.getSnapshot().state.cursor.current
-        if (current !== null && this.#tree.isLeaf(current) && this.#elements.get(current)?.localName === 'a') {
-          if (options.disabled === true || this.#policies.disabled?.(current) === true) event.preventDefault()
-          return
+        const element = current === null || !this.#tree.isLeaf(current) ? undefined : this.#elements.get(current)
+        if (current !== null && element?.localName === 'a') {
+          const disabled = options.disabled === true || this.#policies.disabled?.(current) === true
+          // Navigation links keep native activation keys. A menuitem link
+          // activates on Enter and Space through its click, which follows
+          // the link and invokes the item.
+          if (options.kind === 'navigation-menu') { if (disabled) event.preventDefault(); return }
+          if (element.hasAttribute('href') && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+            event.preventDefault()
+            if (!disabled && !event.repeat) element.click()
+            return
+          }
         }
       }
       if (this.#handleTypeahead(event)) { event.preventDefault(); return }
@@ -321,8 +330,11 @@ class DOMMenuControl<ID extends StableID> implements MenuControl<ID> {
       if (!this.getActive()) return
       const id = this.#findItemTarget(event)
       if (id === undefined) return
-      if (options.kind === 'navigation-menu' && this.#elements.get(id)?.localName === 'a'
-        && (options.disabled === true || this.#policies.disabled?.(id) === true)) { event.preventDefault(); return }
+      // A disabled link must not follow its href in any menu kind.
+      if (this.#elements.get(id)?.localName === 'a' && (options.disabled === true || this.#policies.disabled?.(id) === true)) {
+        event.preventDefault()
+        if (options.kind === 'navigation-menu') return
+      }
       const wasOpen = this.getSnapshot().state.openPath.includes(id)
       this.handleEvent({ type: 'focus', id })
       if (this.#policies.disabled?.(id) === true) return
