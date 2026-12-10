@@ -172,7 +172,10 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   lightbox: {
     '@update:index': '표시 중인 이미지가 바뀌면 새 인덱스를 전달합니다.',
   },
-  listbox: { 'rendered-items': '현재 렌더링된 옵션의 식별자 목록을 연결합니다.' },
+  listbox: {
+    'rendered-items': '현재 렌더링된 옵션의 식별자 목록을 연결합니다.',
+    'clear-on-escape': 'Escape 키로 선택을 지울지 정합니다. `false`이면 Escape를 상위 요소로 넘깁니다.',
+  },
   'meter-group': {
     low: '측정값이 낮은 구간에 해당하는지 판단할 경계를 지정합니다.',
     high: '측정값이 높은 구간에 해당하는지 판단할 경계를 지정합니다.',
