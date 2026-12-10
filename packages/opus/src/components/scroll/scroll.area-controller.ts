@@ -79,8 +79,11 @@ export function useScrollArea(target: ScrollElement, options: ScrollAreaOptions 
   }
 
   watch([element, () => toValue(options.content)], ([node, content], _, onCleanup) => {
-    refresh();
-    if (!node) return;
+    if (!node) {
+      refresh();
+      return;
+    }
+    // The observer's first callback measures after the browser's own layout, so mounting does not force one.
 
     let idle: ReturnType<typeof setTimeout> | undefined;
     const settle = () => {

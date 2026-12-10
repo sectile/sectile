@@ -24,7 +24,8 @@ defineExpose({ element, insets: readonly(insets) });
 watch(
   [() => props.viewport ?? element.value, () => props.sticky, () => props.state.width, () => props.state.height],
   ([viewport, sticky], _, onCleanup) => {
-    if (!viewport) return;
+    // The scroll state is measured after layout; waiting for it keeps mounting from forcing a layout here.
+    if (!viewport || (!props.state.width && !props.state.height)) return;
     const pinned = sticky?.filter((node): node is HTMLElement => node !== null && viewport.contains(node)) ?? [];
 
     const measure = () => {
