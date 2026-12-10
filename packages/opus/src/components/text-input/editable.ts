@@ -11,7 +11,6 @@ import {
   type EditableRootSlotProps,
 } from '@sectile/vue/editable'
 import { defineComponent, h, useId, type PropType } from 'vue'
-import { withControlModel } from '../clear/clearable.composition'
 import { definedProps, type FormControlProps } from '../shared/control.attributes'
 import { useLabelLanguage } from '../shared/control-labels'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
@@ -105,4 +104,4 @@ const EditableComposition = defineComponent({
 
 const editablePolicyProps = { normalize: true, validate: true, allowEmpty: ['allowEmpty', true] } as const
 export const UIEditable: WithPolicyProps<typeof EditableComposition, typeof editablePolicyProps> =
-  withControlModel(withPolicyProps(EditableComposition, editablePolicyProps), '')
+  withPolicyProps(EditableComposition, editablePolicyProps)

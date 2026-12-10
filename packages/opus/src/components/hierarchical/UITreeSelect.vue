@@ -82,7 +82,8 @@ const rootProps = computed(() => {
 function inputAttrs(attrs: Record<string, unknown>) {
   return definedProps({
     id: attrs['id'],
-    'aria-label': attrs['aria-label'] ?? props.label ?? (fieldDefaults ? undefined : '항목 검색'),
+    // TreeSelectInput applies the root label itself.
+    'aria-label': attrs['aria-label'] ?? (fieldDefaults ? undefined : '항목 검색'),
     'aria-labelledby': attrs['aria-labelledby'],
     'aria-describedby': attrs['aria-describedby'],
     'aria-errormessage': attrs['aria-errormessage'],

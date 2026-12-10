@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { RadioGroupItem, RadioGroupRoot, type RadioGroupItemSlotProps } from '@sectile/vue/radio-group'
-import { provideFormControlReset } from '@sectile/vue/form-boundary'
 import { computed, useId } from 'vue'
-import { useControlValue } from '../shared/control-model'
 import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
 import { useSelectionOptions, type SelectionOption } from './selection-options'
 import UIItemIcon from '../shared/UIItemIcon.vue'
@@ -43,12 +41,6 @@ const id = useId()
 const recipe = computed(() => choiceRecipe({ appearance: variant, size }))
 const state = useInputState({ get disabled() { return disabled }, get readonly() { return readonly }, get required() { return required } })
 const { values, disabledValues } = useSelectionOptions(() => options)
-const selection = useControlValue(
-  () => controlProps.modelValue,
-  controlProps.defaultValue ?? '',
-  value => emit('update:modelValue', value),
-)
-provideFormControlReset(selection.reset)
 </script>
 
 <template>
@@ -67,8 +59,7 @@ provideFormControlReset(selection.reset)
       :items="values"
       :disabled-items="disabledValues"
       :orientation="orientation"
-      :model-value="selection.value.value"
-      @update:model-value="selection.set"
+      @update:model-value="emit('update:modelValue', $event)"
     >
       <RadioGroupItem
         v-for="(option, index) in options"
