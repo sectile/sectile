@@ -4,7 +4,6 @@ import { VirtualGrid, type VirtualGridPublicProps } from '@sectile/vue/virtual/g
 import { VirtualMasonry, type VirtualMasonryPublicProps } from '@sectile/vue/virtual/masonry'
 import type { VirtualLanePolicy, VirtualSizePolicy } from '@sectile/virtual/collection'
 import { computed, defineComponent, h, shallowRef, type Component, type PropType } from 'vue'
-import { namedVirtualScrollport } from './virtual.events'
 
 type Estimate<Value> = Extract<VirtualSizePolicy<Value>, { kind: 'estimated' }>['estimate']
 type SizeProps<Value> =
@@ -65,7 +64,7 @@ function withCollectionProps(root: Component, hasLanes: boolean, masonry = false
           placementPolicy: _placement, 'placement-policy': _placementKebab, ...bindings } = attrs
         return h(root, {
           // The root's planChange, stateChange and error events reach the author unchanged.
-          ...bindings, ...namedVirtualScrollport(bindings), sizePolicy: sizePolicy.value,
+          ...bindings, sizePolicy: sizePolicy.value,
           ...(hasLanes ? { lanePolicy: lanePolicy.value } : {}),
           ...(masonry ? { placementPolicy: props.placement } : {}),
           ref: instance,
