@@ -35,6 +35,28 @@ test('intentional hot-path bypass fixtures are rejected as unclassified', () => 
   }
 });
 
+test('controller rebuild detection stays inside the watch call without statement semicolons', () => {
+  const scan = (source) => scanSource('packages/vue/src/fixture.ts', source, manifest.detectors)
+    .filter(({ detector }) => detector === 'controller-rebuild');
+  const reconnecting = [
+    '  watch(() => props.items, () => {',
+    '    items.value = props.items',
+    '    requestConnect()',
+    '  })',
+  ].join('\n');
+  assert.equal(scan(reconnecting).length, 1);
+  const sources = ['  watch([', '    () => props.nodes,', '  ], connect)'].join('\n');
+  assert.equal(scan(sources).length, 1);
+  const sibling = [
+    '  watch(() => props.modelValue, (next) => {',
+    '    proposed = next',
+    '  })',
+    '  requestConnect()',
+  ].join('\n');
+  assert.deepEqual(scan(sibling), []);
+  assert.deepEqual(scan('watch(() => props.value, sync); connect()'), []);
+});
+
 test('multiply classified, multiply owned, and stale generated inventory fixtures fail', async () => {
   const finding = scanSource('packages/core/src/fixture.ts', 'values.find((value) => value)', manifest.detectors);
   const duplicateRules = [
