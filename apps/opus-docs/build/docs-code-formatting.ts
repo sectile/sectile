@@ -3,7 +3,7 @@ import { camelize } from "vue";
 import { parse } from "vue/compiler-sfc";
 
 export function formatDocsCode(source: string, options: Options) {
-  return format(source, { ...options, semi: false });
+  return format(source, { ...options, semi: false, singleQuote: true });
 }
 
 const identifier = /^[$_\p{ID_Start}][$\u200C\u200D\p{ID_Continue}]*$/u;

@@ -372,7 +372,9 @@ test("published example sources follow the copy and preview frame rules", async 
 
   // Form uses a source glob rather than individual imports for unframed examples.
   const formPage = await readFile(new URL("pages/components/form.vue", app), "utf8");
-  for (const [, name, options] of formPage.matchAll(/\bdetail\("([\w-]+)",\s*\{([\s\S]*?)\}\)/g)) {
+  const formDetails = [...formPage.matchAll(/\bdetail\((["'])([\w-]+)\1,\s*\{([\s\S]*?)\}\)/g)];
+  assert.ok(formDetails.length > 0, "form page details");
+  for (const [, , name, options] of formDetails) {
     if (/\bframed:\s*true\b/.test(options!)) continue;
     const path = fileURLToPath(new URL(`components/form/${name}.vue`, app));
     modules.set(`${path}?example-code&raw`, true);

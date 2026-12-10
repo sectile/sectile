@@ -33,7 +33,7 @@ const slugs = catalogNavigation.flatMap(group => [...group.slugs]);
 const entries = new Map(catalog.map(entry => [entry.slug, entry]));
 const standalonePages = new Map(await Promise.all(standalone.map(async slug => {
   const source = await readFile(new URL(`../app/pages/components/${slug}.vue`, import.meta.url), "utf8");
-  const title = /definePageMeta\(\s*\{\s*title:\s*"([A-Z]\w+)"/.exec(source)?.[1];
+  const title = /definePageMeta\(\s*\{\s*title:\s*(["'])([A-Z]\w+)\1/.exec(source)?.[2];
   if (!title) throw new Error(`Missing component title for ${slug}`);
   return [slug, { title, visualStates: !/\bvisualStates:\s*false\b/.test(source) }] as const;
 })));
