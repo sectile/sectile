@@ -34,8 +34,8 @@ export function projectCandlestickMarks(projection: ChartPaintFrame, layers: Cha
     if (!field || batch.type !== 'point') continue
     const batchSlots = batch.departing ? fadingSlots : slots
     for (let index = 0; index < batch.positions.length; index += CHART_POINT_STRIDE) {
-      const x = batch.positions[index]
-      const y = batch.positions[index + 1]
+      const x = batch.positions[index]!
+      const y = batch.positions[index + 1]!
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue
       const mark = index / CHART_POINT_STRIDE
       const slot = batchSlots.get(x) ?? { ids: [], opacity: 1 }
@@ -50,7 +50,7 @@ export function projectCandlestickMarks(projection: ChartPaintFrame, layers: Cha
   function project(sourceSlots: Map<number, Slot>) {
     // Use current paint coordinates to preserve scale transforms and in-flight tweens.
     const candles: ChartCandlestick<number>[] = []
-    const sources: { ids: readonly DatumID[]; opacity: number; wick?: { high: number; low: number } }[] = []
+    const sources: { ids: readonly DatumID[]; opacity: number; wick?: { high: number; low: number } | undefined }[] = []
     for (const [x, { open, high, low, close, ids, opacity }] of sourceSlots) {
       if (open === undefined || high === undefined || low === undefined || close === undefined) continue
       const top = Math.min(high, low, open, close)

@@ -6,7 +6,7 @@ const { open } = defineProps<{
   dialog: boolean
   open: boolean
   title: string
-  inputElement?: HTMLElement
+  inputElement?: HTMLElement | undefined
 }>()
 const emit = defineEmits<{ 'update:open': [open: boolean] }>()
 defineSlots<{
@@ -46,7 +46,7 @@ watch(() => open ? panel.value : null, (element, _, onCleanup) => {
 </script>
 
 <template>
-  <UIDialog v-if="dialog" :open :initial-focus="inputElement" @update:open="emit('update:open', $event)">
+  <UIDialog v-if="dialog" :open v-bind="inputElement === undefined ? {} : { initialFocus: inputElement }" @update:open="emit('update:open', $event)">
     <UIDialogTrigger v-if="$slots['trigger']" as-child><slot name="trigger" /></UIDialogTrigger>
     <UIDialogPortal>
       <UIDialogOverlay />

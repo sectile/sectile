@@ -25,7 +25,10 @@ import UIFileRow from './UIFileRow.vue'
 
 defineOptions({ inheritAttrs: false })
 type Transitions = { dragState: FileInputDragTransitionContext }
-const props = withDefaults(defineProps<Omit<FileInputRootProps, 'policy'> & ClearableProps & {
+const props = withDefaults(defineProps<Omit<FileInputRootProps, 'policy' | 'disabled' | 'readonly' | 'required'> & ClearableProps & {
+  disabled?: boolean | undefined
+  readonly?: boolean | undefined
+  required?: boolean | undefined
   label?: string
   hint?: string
   pickerLabel?: string
@@ -33,7 +36,7 @@ const props = withDefaults(defineProps<Omit<FileInputRootProps, 'policy'> & Clea
   preview?: boolean
   size?: ControlSize
   accept?: string
-  multiple?: boolean
+  multiple?: boolean | undefined
   maxFiles?: number
   maxFileSize?: number
   maxTotalSize?: number

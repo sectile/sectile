@@ -5,7 +5,7 @@ import OverlayMoveControls from './OverlayMoveControls.vue'
 
 const props = withDefaults(defineProps<{
   /** Run layout transitions while the overlay is open. Bind its visibility separately. */
-  open?: boolean
+  open?: boolean | undefined
   /** Track placement changes while open, including movement of the positioner. */
   trackAnchor?: boolean
   motion?: boolean

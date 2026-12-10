@@ -2,6 +2,7 @@
 import { DisclosureContent, type DisclosureContentProps, type DisclosureSlotProps } from '@sectile/vue/disclosure'
 import { inject, useTemplateRef } from 'vue'
 import { useAppearanceMotion } from '../shared/appearance.motion'
+import { definedControlAttrs } from '../shared/control.attributes'
 import { useExitContent } from '../shared/exit-content'
 import { actionElement } from '../headless/action-source'
 import { disclosureUnmountOnExit, trackExpandableSize } from './disclosure-presence'
@@ -20,7 +21,7 @@ const motion = useAppearanceMotion(() => unmount() || !forcePresent)
 </script>
 
 <template>
-  <DisclosureContent ref="panel" v-bind="{ ...contentProps, ...motion }" v-slot="state" class="ui-expandable-content" :force-present="forcePresent && !unmount()">
+  <DisclosureContent ref="panel" v-bind="{ ...definedControlAttrs(contentProps), ...motion }" v-slot="state" class="ui-expandable-content" :force-present="forcePresent && !unmount()">
     <div class="ui-expandable-clip">
       <MountOnce :ready="!lazyMount || state.open">
         <template v-if="renderBody(state.open)">

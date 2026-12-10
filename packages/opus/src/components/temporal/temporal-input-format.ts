@@ -12,15 +12,15 @@ export interface TemporalInputFormats {
   date?: {
     order?: DateFieldFormatOptions['order']
     separator?: string
-  }
+  } | undefined
   time?: {
     hourCycle?: TimeFieldHourCycle
     separator?: string
     fractionSeparator?: string
     dayPeriodPosition?: 'before' | 'after'
     dayPeriods?: readonly [string, string]
-  }
-  dateTime?: Pick<DateTimeFieldFormatOptions, 'order' | 'separator'>
+  } | undefined
+  dateTime?: Pick<DateTimeFieldFormatOptions, 'order' | 'separator'> | undefined
 }
 
 export const temporalInputFormatsKey: InjectionKey<ComputedRef<TemporalInputFormats | undefined>> =
@@ -99,7 +99,10 @@ export const TemporalInputFormatProvider = defineComponent({
     const editingFormats = computed(() => formats?.value && formatter.value
       ? createEditingFormats(formatter.value, formats.value)
       : undefined)
-    return () => h(TemporalProvider, { editingFormats: editingFormats.value }, slots)
+    return () => {
+      const value = editingFormats.value
+      return h(TemporalProvider, value === undefined ? {} : { editingFormats: value }, slots)
+    }
   },
 })
 
@@ -108,9 +111,10 @@ type DateTimeRoot = typeof DateTimePickerRoot | typeof DateTimeRangePickerRoot
 const SplitDateFormatProvider = defineComponent({
   setup(_, { slots }) {
     const formatter = useTemporalEditingFormatter()
-    return () => h(TemporalProvider, {
-      editingFormats: { date: formatter.dateFieldFormat() },
-    }, slots)
+    return () => {
+      const date = formatter.dateFieldFormat()
+      return h(TemporalProvider, { editingFormats: date === undefined ? {} : { date } }, slots)
+    }
   },
 })
 
@@ -121,7 +125,7 @@ function pickerInputPrecision(value: DateTimeValue | DateTimeRange | null | unde
   return times.some(time => time.second !== 0) ? 'second' : requested
 }
 
-export function timeChoiceFormats(format: TimeFieldFormat): TemporalEditingFormats['time'] {
+export function timeChoiceFormats(format: TimeFieldFormat): NonNullable<TemporalEditingFormats['time']> {
   const formats: Partial<Record<TimeFieldPrecision, TimeFieldFormat>> = { [format.precision]: format }
   const order = [...format.order]
   const literals = [...format.literals]

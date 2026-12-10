@@ -33,7 +33,9 @@ const marks = computed(() => layout.value.tracks.flatMap((track, index) => {
   const { step: fixedStep, majorEvery, formatLabel } = props.geometry
   const step = fixedStep ?? rulerSpacing(track.length / (end - start), props.geometry).step
   const ticks = rulerTicks({
-    start, end, step, majorEvery, formatLabel, endMark: track.closed ? 'omit' : 'include',
+    start, end, step, endMark: track.closed ? 'omit' : 'include',
+    ...(majorEvery === undefined ? {} : { majorEvery }),
+    ...(formatLabel === undefined ? {} : { formatLabel }),
   })
   return ticks.flatMap(tick => {
     // The projected axes share the same zero and origin marker.

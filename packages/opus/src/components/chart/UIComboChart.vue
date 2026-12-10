@@ -20,11 +20,11 @@ const props = withDefaults(defineProps<Omit<CartesianSeriesChartProps<Datum, 'ba
 defineSlots<ChartTooltipSlots>()
 
 const { layers, dom, legend: legendItems, styles: plotStyles } = useCartesianSeries<Datum>(props, () => props.x?.field, index => {
-  const { kind } = props.series[index]
+  const { kind } = props.series[index]!
   return kind === 'scatter' ? 'point' : kind
 })
 const plotted = computed(() => layers.value.map((layer, index) => {
-  const { kind, axis = 'primary', interpolation } = props.series[index]
+  const { kind, axis = 'primary', interpolation } = props.series[index]!
   return { ...layer, kind, axis, interpolation, points: layer.data.flatMap(({ value, ...row }) => value === null ? [] : [{ ...row, value }]) }
 }))
 const needsSecondary = computed(() => props.series.some(series => series.axis === 'secondary'))
@@ -41,7 +41,7 @@ const xScale = computed(() => props.series.some(series => series.kind === 'bar')
       <ChartYAxis v-if="needsSecondary" scale="linear" v-bind="secondaryY" side="right" id="secondary" field="value" />
       <template v-for="layer in plotted" :key="layer.id">
         <ChartLine v-if="layer.kind === 'line'" :id="layer.id" :data="layer.data" x-axis="x" :y-axis="layer.axis" :label="layer.label"
-          :get-y="row => row.value" :interpolation="layer.interpolation" missing="break" />
+          :get-y="row => row.value" v-bind="layer.interpolation === undefined ? {} : { interpolation: layer.interpolation }" missing="break" />
         <ChartBar v-else-if="layer.kind === 'bar'" :id="layer.id" :data="layer.points" x-axis="x" :y-axis="layer.axis" :label="layer.label" placement="grouped" />
         <ChartScatter v-else :id="layer.id" :data="layer.points" x-axis="x" :y-axis="layer.axis" :label="layer.label" />
       </template>

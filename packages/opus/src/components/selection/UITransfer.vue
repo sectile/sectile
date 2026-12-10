@@ -26,7 +26,10 @@ const transferRecipe = defineRecipe({
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'labelledby' })
 type MovePredicate = NonNullable<TransferRootProps<ID>['policies']>['canMove']
-const props = withDefaults(defineProps<Omit<TransferRootProps<ID>, 'policies'> & {
+const props = withDefaults(defineProps<Omit<TransferRootProps<ID>, 'policies' | 'disabled' | 'readonly' | 'required'> & {
+  disabled?: boolean | undefined
+  readonly?: boolean | undefined
+  required?: boolean | undefined
   sourceLabel?: string
   targetLabel?: string
   iconFor?: (id: NoInfer<ID>) => Component | undefined

@@ -23,15 +23,15 @@ export interface ChartFieldSeries<Datum> {
 export interface CartesianSeriesChartProps<Datum extends object, Kind extends keyof ChartMarkStyles = keyof ChartMarkStyles> {
   readonly data: readonly Datum[]
   readonly series: readonly ChartFieldSeries<NoInfer<Datum>>[]
-  readonly getId?: (row: NoInfer<Datum>) => string | number
+  readonly getId?: ((row: NoInfer<Datum>) => string | number) | undefined
   readonly label: string
-  readonly styles?: ChartStyles<Kind, ChartValueField<NoInfer<Datum>>>
-  readonly legend?: boolean
-  readonly animate?: ChartAppearanceProps['animate']
-  readonly grid?: ChartGrid
-  readonly formatTick?: ChartTickFormatter
-  readonly tooltip?: boolean | 'shared'
-  readonly tooltipGroup?: ChartTooltipGroup
+  readonly styles?: ChartStyles<Kind, ChartValueField<NoInfer<Datum>>> | undefined
+  readonly legend?: boolean | undefined
+  readonly animate?: ChartAppearanceProps['animate'] | undefined
+  readonly grid?: ChartGrid | undefined
+  readonly formatTick?: ChartTickFormatter | undefined
+  readonly tooltip?: boolean | 'shared' | undefined
+  readonly tooltipGroup?: ChartTooltipGroup | undefined
 }
 
 interface SeriesLayer {

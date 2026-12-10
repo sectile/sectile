@@ -16,10 +16,10 @@ const menuItemRecipe = defineRecipe({
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<MenuItemProps & LinkPrefetchProps & {
-  icon?: Component
-  tone?: 'danger'
-  href?: string
-  to?: RouteLocationRaw
+  icon?: Component | undefined
+  tone?: 'danger' | undefined
+  href?: string | undefined
+  to?: RouteLocationRaw | undefined
   external?: boolean
   replace?: boolean
 }>(), { prefetch: undefined, noPrefetch: undefined })

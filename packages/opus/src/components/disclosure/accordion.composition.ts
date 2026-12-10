@@ -27,7 +27,9 @@ export const UIAccordion = defineComponent({
     return () => {
       const items = props.items.map(item => typeof item === 'string' ? { value: item, label: item } : item)
       return h(AccordionRoot as Component, { ...attrs, asChild: false, items: items.map(item => item.value) }, {
-        default: () => items.map(item => h(AccordionItem, { key: item.value, value: item.value, disabled: item.disabled }, () => [
+        default: () => items.map(item => h(AccordionItem, {
+          key: item.value, value: item.value, ...(item.disabled === undefined ? {} : { disabled: item.disabled }),
+        }, () => [
           h(AccordionHeader, { as: `h${props.headingLevel}` }, () => h(UIAccordionTrigger, { icon: item.icon }, () => item.label)),
           h(UIAccordionContent, { unmountOnExit: props.unmountOnExit }, () => slots['panel'] ? slots['panel']({ item }) : item.description),
         ])),

@@ -30,7 +30,7 @@ function nestTreemap(projection: ChartProjection, parentOf: (id: ChartID) => Cha
 
   const nodes = new Map<ChartID, { offset: number; parent: ChartID | null | undefined; group: boolean }>()
   for (const [index, identity] of batch.identityIndices.entries()) {
-    const id = projection.identities[identity]
+    const id = projection.identities[identity]!
     const parent = parentOf(id)
     const entry = parent == null ? undefined : nodes.get(parent)
     if (entry) entry.group = true
@@ -42,7 +42,10 @@ function nestTreemap(projection: ChartProjection, parentOf: (id: ChartID) => Cha
   const rectangles = batch.rectangles.slice()
   let branchIndex = 0
   for (const [id, { offset, parent, group }] of nodes) {
-    const [x, y, width, height] = batch.rectangles.subarray(offset, offset + CHART_RECTANGLE_STRIDE)
+    const x = batch.rectangles[offset]!
+    const y = batch.rectangles[offset + 1]!
+    const width = batch.rectangles[offset + 2]!
+    const height = batch.rectangles[offset + 3]!
     const parentBounds = parent == null ? undefined : bounds.get(parent)
     const outer = { x, y, width, height }
     const placed = { ...outer }

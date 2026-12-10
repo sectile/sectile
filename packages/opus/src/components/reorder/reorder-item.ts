@@ -60,7 +60,7 @@ function createReorderItem(name: string, Item: typeof SequenceReorderItem) {
           ...mergeProps(attrs, selectable ? { onPointerdown: selectWithPointer, onKeydown: selectWithKeyboard } : {}),
           ref: item,
           value: props.value,
-          as: props.as,
+          ...(props.as === undefined ? {} : { as: props.as }),
           asChild: props.asChild,
           // Sectile checks the DOM attribute when admitting pointer and keyboard input.
           ...(props.disabled ? { disabled: true, 'aria-disabled': 'true' } : {}),

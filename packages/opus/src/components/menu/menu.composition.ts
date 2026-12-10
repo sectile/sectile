@@ -74,7 +74,9 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       } satisfies ContextMenuRootExpose)
 
       return () => {
-        const attrs = mergeProps(forward(bindingsFor()), { onInvoke: invoke, items: props.items, ref: contextMenu })
+        const attrs = mergeProps(forward(bindingsFor()), {
+          onInvoke: invoke, items: props.items, ...(contextMenu === undefined ? {} : { ref: contextMenu }),
+        })
         if (hasCustomControlContent(attrs, slots)) return h(root as Component, attrs, slots)
 
         const children = new Map<string | null, Command[]>()
@@ -96,7 +98,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
             const nodes = [h(UIMenuItem, {
               key: `item:${item.id}`, value: item.id, icon: item.icon, tone: item.tone, to: item.to, href: item.href,
               ...(parts.menubar && parent === null && props.size && controlRecipe({ size: props.size }).root),
-              as: parts.menubar && !item.to && !item.href ? 'button' : undefined,
+              ...(parts.menubar && !item.to && !item.href ? { as: 'button' } : {}),
             }, () => [display(item.id), item.shortcut && h('kbd', item.shortcut)])]
             if (item.separatorBefore) nodes.unshift(h(MenuSeparator, { key: `separator:${item.id}` }))
             return nodes

@@ -23,8 +23,8 @@ const props = withDefaults(defineProps<{
   adapter: FileUploadAdapter<File, Receipt>
   autoStart?: boolean
   size?: ControlSize
-  disabled?: boolean
-  readonly?: boolean
+  disabled?: boolean | undefined
+  readonly?: boolean | undefined
   transition?: TransitionHandler<Transitions>
 }>(), { disabled: undefined, readonly: undefined })
 
@@ -55,7 +55,7 @@ watch([file, state, () => attempt.value?.file === file.value ? attempt.value?.er
 const progress = computed(() => state.value?.total
   ? 100 * state.value.loaded / state.value.total
   : null)
-type UploadStatus = { status?: 'queued' | 'canceled' | 'uploading' | 'succeeded' | 'failed' }
+type UploadStatus = { status?: 'queued' | 'canceled' | 'uploading' | 'succeeded' | 'failed' | undefined }
 
 defineSlots<{
   name?(): unknown
@@ -74,7 +74,7 @@ defineSlots<{
     <UIFileInput v-if="props.file === undefined && !$slots['picker']" ref="fileInput" v-model="files" :disabled="disabled" :readonly="readonly">
       <FileInputInput hidden tabindex="-1" />
     </UIFileInput>
-    <FileUploadAttempt v-if="file" :key="attemptKey" ref="attempt" :file="file" :adapter="adapter" :auto-start="autoStart && editable" />
+    <FileUploadAttempt v-if="file" :key="attemptKey!" ref="attempt" :file="file" :adapter="adapter" :auto-start="autoStart && editable" />
     <template v-if="!file" #icon><FileUp /></template>
     <template v-if="$slots['name']" #name>
       <slot name="name">{{ file?.name ?? (readonly || (props.file !== undefined && !$slots['picker']) ? '선택한 파일 없음' : '파일 선택') }}</slot>

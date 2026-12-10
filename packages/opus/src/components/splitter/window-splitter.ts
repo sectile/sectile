@@ -29,11 +29,12 @@ export const UIWindowSplitter = defineComponent({
           h(WindowSplitterPane, { side: 'after' }, () => slots['after']?.(state)),
         ],
       }
+      // Page Up and Page Down still move ten percentage points with the finer default step.
+      const pageStep = props.pageStep ?? (props.step === undefined ? 100 : undefined)
       return h(WindowSplitterRoot, {
         ...attrs,
         step: props.step ?? 0.1,
-        // Page Up and Page Down still move ten percentage points with the finer default step.
-        pageStep: props.pageStep ?? (props.step === undefined ? 100 : undefined),
+        ...(pageStep === undefined ? {} : { pageStep }),
       }, content)
     }
   },

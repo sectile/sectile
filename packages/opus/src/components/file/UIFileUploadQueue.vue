@@ -16,8 +16,8 @@ const props = withDefaults(defineProps<{
   concurrency?: number
   size?: ControlSize
   label?: string
-  disabled?: boolean
-  readonly?: boolean
+  disabled?: boolean | undefined
+  readonly?: boolean | undefined
   transition?: TransitionHandler<Transitions>
 }>(), { label: '파일 전송 대기열', disabled: undefined, readonly: undefined })
 

@@ -28,7 +28,7 @@ interface Reader<Item extends CommandPaletteItem> {
   readonly scope: EffectScope
   readonly source: DataSource<string, readonly Item[]>
   readonly controller: DataController<string, readonly Item[]>
-  query?: string
+  query?: string | undefined
 }
 
 export interface CommandPaletteOptions<Item extends CommandPaletteItem> {

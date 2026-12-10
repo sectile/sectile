@@ -22,7 +22,7 @@ const clearableProps = {
   clearLabel: String,
 }
 
-type ControlModelOptions = { expose?: readonly string[] }
+type ControlModelOptions = { expose?: readonly string[] | undefined }
 type ClearOptions = {
   label?: string
   clearInput?: boolean
@@ -55,7 +55,7 @@ function wrapControlModel<Part extends Component>(
   return defineComponent({
     inheritAttrs: false,
     __sectileFormLabelMode: metadata.__sectileFormLabelMode,
-    props: clearOptions ? clearableProps : undefined,
+    ...(clearOptions ? { props: clearableProps } : {}),
     emits: clearOptions?.clearInput ? ['update:modelValue', 'update:inputValue'] : ['update:modelValue'],
     setup(props, { attrs, slots, emit, expose }) {
       const handle = exposedKeys ? shallowRef<ControlHandle>() : undefined

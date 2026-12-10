@@ -50,9 +50,8 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
       required: state.required.value && state.editable.value,
       'aria-labelledby': $attrs['aria-labelledby'] ?? (label || $slots['label'] ? `${id}-label` : undefined),
       'aria-describedby': [$attrs['aria-describedby'], description && `${id}-description`].filter(Boolean).join(' ') || undefined,
-    }), choiceRecipe({ control: 'switch', size, appearance: variant }).root)"
+    }), choiceRecipe({ control: 'switch', size, appearance: variant }).root, modelValue === undefined ? {} : { modelValue })"
     v-slot="state"
-    :model-value="modelValue"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <UIItemIcon v-if="icon" :icon="icon" />

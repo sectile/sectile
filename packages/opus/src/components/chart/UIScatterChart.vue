@@ -26,7 +26,7 @@ const { rows, datumLabel } = useChartRows(props, row => {
 const sizeOptions = computed(() => props.size && {
   getValue: (row: (typeof rows.value)[number]) => row.size,
   maximumRadius: props.size.maximumRadius,
-  domainMaximum: props.size.domainMaximum,
+  ...(props.size.domainMaximum === undefined ? {} : { domainMaximum: props.size.domainMaximum }),
 })
 </script>
 
@@ -35,7 +35,7 @@ const sizeOptions = computed(() => props.size && {
     <ChartCartesian>
       <ChartXAxis scale="linear" v-bind="x" field="x" id="x" />
       <ChartYAxis scale="linear" v-bind="y" field="y" id="y" />
-      <ChartScatter id="points" :data="rows" x-axis="x" y-axis="y" :projection="density ? 'density' : 'raw'" :size="sizeOptions" />
+      <ChartScatter id="points" :data="rows" x-axis="x" y-axis="y" :projection="density ? 'density' : 'raw'" v-bind="sizeOptions === undefined ? {} : { size: sizeOptions }" />
     </ChartCartesian>
     <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIDataChartFrame>

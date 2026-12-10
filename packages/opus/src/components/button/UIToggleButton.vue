@@ -9,7 +9,12 @@ import UIButton, { type UIButtonProps } from './UIButton.vue'
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'labelledby' })
 const props = withDefaults(defineProps<
-  Omit<ToggleButtonProps, 'as' | 'asChild'> & FormControlProps & { value?: string } & Pick<UIButtonProps, 'size' | 'variant' | 'label' | 'icon' | 'trailingIcon' | 'layout'>
+  Omit<ToggleButtonProps, 'as' | 'asChild' | 'modelValue' | 'disabled' | 'readonly'> & FormControlProps & {
+    modelValue?: boolean | undefined
+    disabled?: boolean | undefined
+    readonly?: boolean | undefined
+    value?: string
+  } & Pick<UIButtonProps, 'size' | 'variant' | 'label' | 'icon' | 'trailingIcon' | 'layout'>
 >(), { modelValue: undefined, disabled: undefined, readonly: undefined, required: undefined, value: 'on' })
 const emit = defineEmits<{ 'update:modelValue': [pressed: boolean] }>()
 defineSlots<{

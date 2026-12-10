@@ -5,7 +5,7 @@ import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { defineRecipe } from '../shared/recipe-variants'
 import UIOverflowText from '../overflow-text/UIOverflowText.vue'
 
-const props = defineProps<{ file?: File | null; placeholder?: string; preview?: boolean; size?: ControlSize }>()
+const props = defineProps<{ file?: File | null | undefined; placeholder?: string; preview?: boolean; size?: ControlSize | undefined }>()
 const row = useTemplateRef<HTMLDivElement>('row')
 const name = computed(() => props.file?.name ?? props.placeholder ?? '파일 선택')
 const mounted = ref(false)

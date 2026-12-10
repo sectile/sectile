@@ -12,7 +12,7 @@ export interface Countdown {
 }
 
 const props = defineProps<{
-  countdown?: Countdown
+  countdown?: Countdown | undefined
   startAngle: number
   track: boolean
 }>()

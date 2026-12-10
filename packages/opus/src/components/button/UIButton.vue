@@ -10,23 +10,23 @@ import { roleAttributes, type ButtonLayout } from '../../styles/style-roles'
 import { interactionStyleAttributes } from '../../styles/interaction.state'
 
 export interface UIButtonProps extends LinkPrefetchProps {
-  id?: string
+  id?: string | undefined
   type?: 'button' | 'reset' | 'submit'
   disabled?: boolean
   loading?: boolean
-  action?: ActionBinding
+  action?: ActionBinding | undefined
   block?: boolean
-  label?: string
-  icon?: Component
-  trailingIcon?: Component
+  label?: string | undefined
+  icon?: Component | undefined
+  trailingIcon?: Component | undefined
   variant?: 'solid' | 'soft' | 'outline' | 'ghost'
   size?: ControlSize
-  layout?: ButtonLayout
-  href?: string
-  to?: RouteLocationRaw
-  target?: string
-  rel?: string
-  download?: string | boolean
+  layout?: ButtonLayout | undefined
+  href?: string | undefined
+  to?: RouteLocationRaw | undefined
+  target?: string | undefined
+  rel?: string | undefined
+  download?: string | boolean | undefined
   external?: boolean
 }
 
@@ -41,23 +41,23 @@ function hasContent(content: unknown): boolean {
 export default defineComponent({
   inheritAttrs: false,
   props: {
-    id: String,
+    id: String as PropType<string | undefined>,
     type: { type: String as PropType<UIButtonProps['type']>, default: 'button' },
     disabled: Boolean,
     loading: Boolean,
-    action: Object as PropType<ActionBinding>,
+    action: Object as PropType<ActionBinding | undefined>,
     block: Boolean,
-    label: String,
-    icon: [Object, Function] as PropType<Component>,
-    trailingIcon: [Object, Function] as PropType<Component>,
+    label: String as PropType<string | undefined>,
+    icon: [Object, Function] as PropType<Component | undefined>,
+    trailingIcon: [Object, Function] as PropType<Component | undefined>,
     variant: { type: String as PropType<UIButtonProps['variant']>, default: 'solid' },
     size: { type: String as PropType<UIButtonProps['size']>, default: 'md' },
-    layout: String as PropType<ButtonLayout>,
+    layout: String as PropType<ButtonLayout | undefined>,
     href: linkProps.href,
     to: linkProps.to,
-    target: String,
-    rel: String,
-    download: [String, Boolean],
+    target: String as PropType<string | undefined>,
+    rel: String as PropType<string | undefined>,
+    download: [String, Boolean] as PropType<string | boolean | undefined>,
     external: Boolean,
     prefetch: linkProps.prefetch,
     prefetchOn: linkProps.prefetchOn,

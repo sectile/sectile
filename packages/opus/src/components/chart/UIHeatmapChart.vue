@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'cell'> & {
   x?: ChartFieldAxis<NoInfer<Datum>, ChartID>
   y?: ChartFieldAxis<NoInfer<Datum>, ChartID>
   value?: ChartValueField<NoInfer<Datum>>
-  valueLabel?: string
+  valueLabel?: string | undefined
   reduction?: ChartHeatmapReduction
   legend?: boolean
   formatTick?: ChartTickFormatter
@@ -41,8 +41,9 @@ function range(projection: ChartProjection | null) {
   for (const batch of projection.batches) {
     if (batch.type !== 'cell') continue
     for (let index = 4; index < batch.cells.length; index += CHART_CELL_STRIDE) {
-      minimum = Math.min(minimum, batch.cells[index])
-      maximum = Math.max(maximum, batch.cells[index])
+      const value = batch.cells[index]!
+      minimum = Math.min(minimum, value)
+      maximum = Math.max(maximum, value)
     }
   }
   const result = minimum === Infinity ? { minimum: 0, maximum: 0 } : { minimum, maximum }

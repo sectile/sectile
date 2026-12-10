@@ -8,7 +8,7 @@ import { roleAttributes } from '../../styles/style-roles'
 import UISelectItem from './UISelectItem.vue'
 import { useSelectContext, type SelectOption } from './select.context'
 
-defineProps<{ width?: 'fit' | 'trigger' }>()
+defineProps<{ width?: 'fit' | 'trigger' | undefined }>()
 const selectContentRecipe = defineRecipe({
   slots: { root: roleAttributes('selection-panel', 'root') },
   variants: { width: attributeVariants('root', ['data-width'], ['fit', 'trigger']) },

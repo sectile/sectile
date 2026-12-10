@@ -8,8 +8,8 @@ import type { OverlayMovePoint } from './overlay-drag-position'
 const { animateSize = false, movable = false, moveLabel, savedPosition } = defineProps<{
   animateSize?: boolean
   movable?: boolean
-  moveLabel?: string
-  savedPosition?: OverlayMovePoint
+  moveLabel?: string | undefined
+  savedPosition?: OverlayMovePoint | undefined
 }>()
 defineSlots<{
   default?(): unknown

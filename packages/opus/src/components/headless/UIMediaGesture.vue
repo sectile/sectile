@@ -36,7 +36,7 @@ const { cancel, measure, error } = useMediaGesture({
 </script>
 
 <template>
-  <Primitive :as="as" :as-child="asChild" :element-ref="setElement">
+  <Primitive v-bind="as === undefined ? {} : { as }" :as-child="asChild" :element-ref="setElement">
     <slot :cancel="cancel" :measure="measure" :error="error" />
   </Primitive>
 </template>

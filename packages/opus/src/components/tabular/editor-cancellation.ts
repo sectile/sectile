@@ -62,5 +62,5 @@ export function withEditorCancellation<Part extends Component>(Editor: Part, con
 
       return () => h(Editor, mergeProps(attrs, { onFocus: trackDraft, onFocusout: cancelOnFocusout }), slots)
     },
-  }) as Part
+  }) as unknown as Part
 }

@@ -13,8 +13,8 @@ export interface SharedOverlayPosition {
 }
 
 export interface SharedOverlayTriggerBindings {
-  'aria-controls'?: string
-  'aria-describedby'?: string
+  'aria-controls'?: string | undefined
+  'aria-describedby'?: string | undefined
   'aria-expanded'?: boolean
   'aria-haspopup'?: 'dialog'
   onClick?: (event: MouseEvent) => void

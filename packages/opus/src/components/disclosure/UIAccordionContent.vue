@@ -2,6 +2,7 @@
 import { AccordionContent, type AccordionContentProps } from '@sectile/vue/accordion'
 import { useTemplateRef } from 'vue'
 import { useAppearanceMotion } from '../shared/appearance.motion'
+import { definedControlAttrs } from '../shared/control.attributes'
 import { useExitContent } from '../shared/exit-content'
 import { actionElement } from '../headless/action-source'
 import { trackExpandableSize } from './disclosure-presence'
@@ -14,10 +15,10 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
 </script>
 
 <template>
-  <AccordionContent v-if="props.asChild" v-bind="props" :force-present="forcePresent" v-slot="state">
+  <AccordionContent v-if="props.asChild" v-bind="definedControlAttrs(props)" :force-present="forcePresent" v-slot="state">
     <slot v-bind="state" />
   </AccordionContent>
-  <AccordionContent v-else ref="panel" v-bind="{ ...props, ...motion }" :force-present="forcePresent && !unmountOnExit" v-slot="state" class="ui-expandable-content">
+  <AccordionContent v-else ref="panel" v-bind="{ ...definedControlAttrs(props), ...motion }" :force-present="forcePresent && !unmountOnExit" v-slot="state" class="ui-expandable-content">
     <div class="ui-expandable-clip">
       <div v-if="renderBody(state.open)" class="ui-expandable-body"><slot v-bind="state" /></div>
     </div>

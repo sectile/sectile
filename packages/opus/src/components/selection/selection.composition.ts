@@ -87,7 +87,9 @@ function withOptions<Root extends SelectionRoot>(
             highlight?.remember(slot.highlightedValue)
             return [
               visibleOptions.map(option => renderItem(option, props.indicatorIcon)),
-              hasThumb && h(UISelectionThumb, { items: visibleOptions, value: slot.value[0] }),
+              hasThumb && h(UISelectionThumb, {
+                items: visibleOptions, ...(slot.value[0] === undefined ? {} : { value: slot.value[0] }),
+              }),
             ]
           },
         }
@@ -114,14 +116,17 @@ function withOptions<Root extends SelectionRoot>(
 }
 
 export const CheckboxGroupComposition = withOptions(CheckboxGroupRoot, ({ value, label, disabled, icon }) =>
-  h(CheckboxGroupItem, { key: value, value, disabled }, () => [h(UICheckboxGroupIndicator), icon && h(UIItemIcon, { icon }), label]))
+  h(CheckboxGroupItem, { key: value, value, ...(disabled === undefined ? {} : { disabled }) }, () => [h(UICheckboxGroupIndicator), icon && h(UIItemIcon, { icon }), label]))
 
 export const ToggleGroupComposition = withOptions(ToggleGroupRoot, option =>
-  h(ToggleGroupItem, { key: option.value, value: option.value, disabled: option.disabled, 'data-ui-segment': option.value },
+  h(ToggleGroupItem, {
+    key: option.value, value: option.value,
+    ...(option.disabled === undefined ? {} : { disabled: option.disabled }), 'data-ui-segment': option.value,
+  },
     () => renderSegmentLabel(option)))
 
 export const ListboxComposition = withOptions(ListboxRoot, ({ value, label, disabled, icon }, indicatorIcon = Check) =>
-  h(ListboxItem, { key: value, value, disabled }, () => [
+  h(ListboxItem, { key: value, value, ...(disabled === undefined ? {} : { disabled }) }, () => [
     icon && h(UIItemIcon, { icon }),
     h(ListboxItemText, null, () => label),
     h(ListboxItemIndicator, { forcePresent: true }, () => h(indicatorIcon, { 'aria-hidden': 'true' })),

@@ -23,7 +23,7 @@ interface RulerTrack {
 interface GeometryLayout {
   tracks: RulerTrack[]
   outline?: string
-  guides?: string
+  guides?: string | undefined
   origin?: Point
   pathTransform?: string
   axisNames?: { name: string; point: Point; normal: Point }[]

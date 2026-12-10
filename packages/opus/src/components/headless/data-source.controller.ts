@@ -11,7 +11,7 @@ export interface DataController<Query, Result> {
 }
 
 export interface DataSourceOptions<Query, Result> {
-  readonly initial?: DataValue<Query, Result>
+  readonly initial?: DataValue<Query, Result> | undefined
   readonly key?: (query: Query) => string | number
 }
 
@@ -49,7 +49,7 @@ export function useDataSource<Query, Result>(
       key = options.key ? options.key(query) : query
     } catch (error) {
       if (disposed) return disposedOutcome()
-      if (!requests.current) snapshot.value = { status: 'failed', query, data, error }
+      if (!requests.current) snapshot.value = { status: 'failed', query, ...(data === undefined ? {} : { data }), error }
       return Promise.resolve({ status: 'failed', error })
     }
     if (disposed) return disposedOutcome()
@@ -60,7 +60,7 @@ export function useDataSource<Query, Result>(
     const outcome = new Promise<AsyncWorkOutcome<ResultValue>>(done => { resolve = done })
     const { request: pending, previous } = requests.reserve({ key, outcome })
     previous?.cancel(abortReason('The request was replaced.'))
-    if (pending.isCurrent()) snapshot.value = { status: 'pending', query, data }
+    if (pending.isCurrent()) snapshot.value = { status: 'pending', query, ...(data === undefined ? {} : { data }) }
 
     void startAsyncWork({
       work: (input, context) => selected.read(input, context),
@@ -75,7 +75,7 @@ export function useDataSource<Query, Result>(
         data = { query, result: result.result }
         snapshot.value = restored()
       } else if (result.status === 'failed') {
-        snapshot.value = { status: 'failed', query, data, error: result.error }
+        snapshot.value = { status: 'failed', query, ...(data === undefined ? {} : { data }), error: result.error }
       } else {
         snapshot.value = restored()
       }

@@ -104,12 +104,12 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
         value: entry.id,
         icon: entry.icon,
         disabled,
-        href: link ? entry.href : undefined,
-        to: link ? entry.to : undefined,
-        external: entry.external,
-        prefetch: entry.prefetch,
+        ...(link && entry.href !== undefined ? { href: entry.href } : {}),
+        ...(link && entry.to !== undefined ? { to: entry.to } : {}),
+        ...(entry.external === undefined ? {} : { external: entry.external }),
+        ...(entry.prefetch === undefined ? {} : { prefetch: entry.prefetch }),
         prefetchOn: entry.prefetchOn,
-        noPrefetch: entry.noPrefetch,
+        ...(entry.noPrefetch === undefined ? {} : { noPrefetch: entry.noPrefetch }),
         as: link ? undefined : 'button',
         type: link ? undefined : 'button',
         'aria-current': link && props.current === entry.id ? 'page' : undefined,
@@ -138,7 +138,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
         ...forward(attrs),
         items: menu.value.nodes,
         disabledItems: menu.value.disabledItems,
-        textValue: props.textValue,
+        ...(props.textValue === undefined ? {} : { textValue: props.textValue }),
       }
       if (slots['default']) return h(Menu, bindings, slots)
       return h(Menu, { as: 'nav', ...bindings, textValue: props.textValue ?? textValue }, {

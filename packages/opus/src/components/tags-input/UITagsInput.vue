@@ -15,7 +15,10 @@ import { useCompositeValueForm } from '../form/composite-value'
 import UITagChips from './UITagChips.vue'
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'labelledby' })
-const props = withDefaults(defineProps<Omit<TagsInputRootProps, 'asChild' | 'policies'> & {
+const props = withDefaults(defineProps<Omit<TagsInputRootProps, 'asChild' | 'policies' | 'disabled' | 'readonly' | 'required'> & {
+  disabled?: boolean | undefined
+  readonly?: boolean | undefined
+  required?: boolean | undefined
   size?: ControlSize
   variant?: 'outline' | 'soft'
   placeholder?: string
@@ -23,7 +26,7 @@ const props = withDefaults(defineProps<Omit<TagsInputRootProps, 'asChild' | 'pol
   reorderable?: boolean
   maxTags?: number
   normalize?: (value: string) => string
-  allowDuplicate?: boolean
+  allowDuplicate?: boolean | undefined
 }>(), { size: 'md', variant: 'outline', disabled: undefined, readonly: undefined, required: undefined, allowDuplicate: undefined })
 const emit = defineEmits<{
   'update:modelValue': [value: readonly string[]]
@@ -33,7 +36,7 @@ defineSlots<{
   'tag-icon'?(state: { tag: string }): unknown
 }>()
 
-const policies = computed(() => ({ maxTags: props.maxTags, normalize: props.normalize, allowDuplicate: props.allowDuplicate }))
+const policies = computed(() => definedControlAttrs({ maxTags: props.maxTags, normalize: props.normalize, allowDuplicate: props.allowDuplicate }))
 const rootProps = computed(() => {
   const { size, variant, placeholder, splitPaste, reorderable, name, form, required, maxTags, normalize, allowDuplicate, ...nativeProps } = props
   return definedControlAttrs({

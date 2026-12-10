@@ -41,7 +41,7 @@ function styleSelectionControl<Part extends Component>(Control: Part, tag: 'inpu
         })
       }
     },
-  }) as Part
+  }) as unknown as Part
 }
 
 function styleSortTrigger<Part extends Component>(Trigger: Part): Part {
@@ -56,7 +56,7 @@ function styleSortTrigger<Part extends Component>(Trigger: Part): Part {
         return h(Trigger, { ...attrs, asChild: true }, () => h(UITabularColumnAction, { kind: 'sort', label }))
       }
     },
-  }) as Part
+  }) as unknown as Part
 }
 
 export function createUIDataTableComponents<Leaf extends object, Group extends object>(

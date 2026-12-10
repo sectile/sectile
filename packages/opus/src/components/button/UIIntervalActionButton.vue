@@ -2,6 +2,7 @@
 import { computed, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowRef, useTemplateRef, watch, type VNode } from 'vue'
 import { useDelayedAction } from '../../utils/delayed-action'
 import { createResizeTargets } from '../../utils/element-resize'
+import { definedControlAttrs } from '../shared/control.attributes'
 import { useLabelLanguage } from '../shared/control-labels'
 import { actionFeedback, useActionBinding, type ActionSource } from '../headless/action-binding'
 import IntervalActionOutline, { type Countdown } from './IntervalActionOutline.vue'
@@ -51,7 +52,7 @@ let disposed = false
 const buttonProps = computed(() => {
   const { interval: _interval, cooldown: _cooldown, paused: _paused, startAngle: _angle,
     countdownOnly: _countdownOnly, progressVariant: _variant, run: _run, ...button } = props
-  return props.countdownOnly ? { ...button, trailingIcon: undefined } : button
+  return definedControlAttrs(props.countdownOnly ? { ...button, trailingIcon: undefined } : button)
 })
 const timedButton = computed(() => props.type === 'button' && props.to == null && props.href == null)
 const pending = computed(() => awaiting.value || props.loading || Boolean(props.action?.pending.value || parentFeedback?.value))

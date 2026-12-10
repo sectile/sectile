@@ -7,7 +7,7 @@ import type { usePopoverHover } from './popover-hover'
 interface OverlayTriggerScope {
   readonly feedback: Readonly<Ref<OverlayFeedback | undefined>>
   readonly anchor: Ref<HTMLElement | undefined>
-  readonly hover?: ReturnType<typeof usePopoverHover>
+  readonly hover?: ReturnType<typeof usePopoverHover> | undefined
   currentTrigger(): HTMLElement | undefined
   claimTrigger(): ActionSource | undefined
   defaultTrigger(): ActionSource | undefined

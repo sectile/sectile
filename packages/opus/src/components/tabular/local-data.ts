@@ -53,7 +53,7 @@ export function createTableData<
 export interface LocalDataProps<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>> {
   label: string
   data: TableData<Cells, ID>
-  pageSize?: number
+  pageSize?: number | undefined
 }
 
 export interface LocalDataGridProps<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>> extends LocalDataProps<Cells, ID> {
@@ -145,7 +145,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   const access = { kind: defaultAccessState.kind, page: defaultAccessState.page, itemsPerPage: defaultAccessState.itemsPerPage }
   const initialView = rowsByID.value.size === rowIDs.value.length
     ? createInitialTabularView({ access, schema: schema.value, result: localPage(access) }) : undefined
-  const options = { source, defaultAccessState, initialView }
+  const options = { source, defaultAccessState, ...(initialView === undefined ? {} : { initialView }) }
   const view = mode === 'table' ? useDataTable(options) : useDataGrid(options)
   const parts = mode === 'table'
     ? createUIDataTableComponents(view as ReturnType<typeof useDataTable>)
@@ -163,7 +163,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     props: {
       row: { type: Object as PropType<TableRow<Cells>>, required: true },
       column: { type: Object as PropType<TableColumn<ID>>, required: true },
-      renderCell: Function as PropType<(scope: TableCell<Cells, ID>) => VNodeChild>,
+      renderCell: Function as PropType<((scope: TableCell<Cells, ID>) => VNodeChild) | undefined>,
     },
     setup(cell) {
       return () => {

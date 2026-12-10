@@ -9,7 +9,7 @@ defineProps<{
 </script>
 
 <template>
-  <UIProgress class="ui-status-bar-progress" :label="label" :value="value" :max="max">
+  <UIProgress class="ui-status-bar-progress" :label="label" :value="value" v-bind="max === undefined ? {} : { max }">
     <template #value="{ percentage }">
       <span class="ui-status-bar-progress__label">{{ label }}</span>
       <span v-if="percentage !== null" class="ui-status-bar-progress__value">{{ Math.round(percentage) }}%</span>

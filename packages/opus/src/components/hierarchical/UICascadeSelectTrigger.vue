@@ -8,7 +8,7 @@ import UIPopupTriggerContent from '../overlay/UIPopupTriggerContent.vue'
 
 defineOptions({ inheritAttrs: false })
 const { as, asChild, size = 'md', variant = 'outline' } = defineProps<MenuPartProps & {
-  size?: ControlSize
+  size?: ControlSize | undefined
   variant?: 'outline' | 'soft'
 }>()
 </script>
@@ -16,9 +16,8 @@ const { as, asChild, size = 'md', variant = 'outline' } = defineProps<MenuPartPr
 <template>
   <UIControlClearFrame :indicator="!asChild" :size="size" :active="!asChild">
     <CascadeSelectTrigger
-      v-bind="asChild ? $attrs : mergeProps($attrs, fieldRecipe({ layout: 'popup', size, appearance: variant }).root)"
+      v-bind="{ ...(asChild ? $attrs : mergeProps($attrs, fieldRecipe({ layout: 'popup', size, appearance: variant }).root)), ...(as === undefined ? {} : { as }) }"
       v-slot="state"
-      :as="as"
       :as-child="asChild"
     >
       <slot v-if="asChild" v-bind="state" />

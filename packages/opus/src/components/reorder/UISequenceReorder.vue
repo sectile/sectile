@@ -4,6 +4,7 @@ import { nextTick, useTemplateRef, watch } from 'vue'
 import { omitComponentListeners } from '../../component.events'
 import { createTransitionReporter, type TransitionHandler } from '../../component-transitions'
 import { captureFocus } from '../../utils/focus-restoration'
+import { definedControlAttrs } from '../shared/control.attributes'
 import { observeReorderInteraction, useReorderSelection, type ReorderInteractionTransitionContext } from './reorder-selection'
 
 defineOptions({ inheritAttrs: false })
@@ -45,18 +46,18 @@ watch(() => props.items, async () => {
 <template>
   <SequenceReorderRoot
     ref="root"
-    v-bind="omitComponentListeners($attrs, 'onInteractionChange')"
+    v-bind="{
+      ...omitComponentListeners($attrs, 'onInteractionChange'),
+      ...definedControlAttrs({
+        as, label, orientation, roleDescription, keyboardMode: keyboardMode ?? (multiple ? 'preview' : undefined),
+      }),
+    }"
     :items="items"
     :controlled="controlled"
     :getSourceIDs="getSourceIDs ?? selectedSources"
-    :as="as"
     :as-child="asChild"
     :disabled="disabled"
     :handle-only="handleOnly"
-    :label="label"
-    :orientation="orientation"
-    :role-description="roleDescription"
-    :keyboard-mode="keyboardMode ?? (multiple ? 'preview' : undefined)"
     @update:items="emit('update:items', $event)"
     @interaction-change="reportInteraction"
     v-slot="state"

@@ -10,9 +10,9 @@ export const MenuItemLink = defineComponent({
     ...linkProps,
     value: { type: String, required: true },
     disabled: Boolean,
-    as: [String, Object, Function] as PropType<string | Component>,
+    as: [String, Object, Function] as PropType<string | Component | undefined>,
     asChild: Boolean,
-    icon: [Object, Function] as PropType<Component>,
+    icon: [Object, Function] as PropType<Component | undefined>,
   },
   slots: Object as SlotsType<{ default: (state: MenuItemSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
@@ -22,7 +22,7 @@ export const MenuItemLink = defineComponent({
       const part = { disabled, as, asChild, href }
       const renderItem = (attributes: Record<string, unknown>) => h(MenuItem, { ...attributes, value }, props.icon && !asChild ? {
         default: (state: MenuItemSlotProps) => [
-          h(UIItemIcon, { icon: props.icon, class: 'ui-menu-item__leading' }), slots.default?.(state),
+          h(UIItemIcon, { icon: props.icon!, class: 'ui-menu-item__leading' }), slots.default?.(state),
         ],
       } : slots)
       if (asChild || (as && as !== 'a') || (to == null && href == null)) {

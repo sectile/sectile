@@ -2,7 +2,10 @@ import { compositeControlCapabilities, provideFormControlOwner, useFormControl, 
 import { h, inject, mergeProps, onBeforeUnmount, onMounted, onUpdated, provide, shallowRef, type InjectionKey, type VNodeChild } from 'vue'
 import { useInputState, type FormControlProps } from '../shared/control.attributes'
 
-type Props = FormControlProps & { disabled?: boolean; readonly?: boolean }
+type Props = { [Key in keyof FormControlProps]?: FormControlProps[Key] | undefined } & {
+  disabled?: boolean | undefined
+  readonly?: boolean | undefined
+}
 const ownedSubmission = ['name', 'form', 'disabled', 'readonly', 'required'] as const
 
 const compositeValueResetKey: InjectionKey<() => void> = Symbol('compositeValueReset')
@@ -39,7 +42,7 @@ export function useCompositeValueForm(props: Props, options: {
       element: () => submissions.get(index) ?? null,
       explicit: ownedSubmission,
     })),
-    reset: options.reset,
+    ...(options.reset === undefined ? {} : { reset: options.reset }),
   })
   provideFormControlOwner()
 

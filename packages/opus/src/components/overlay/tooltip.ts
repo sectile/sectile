@@ -68,7 +68,7 @@ const recentPointerTooltips = new WeakMap<Document, PointerTooltip>()
 
 const TooltipInteraction = defineComponent({
   props: {
-    group: Object as PropType<TooltipGroup>,
+    group: Object as PropType<TooltipGroup | undefined>,
     open: Boolean,
     inputMethod: { type: String as PropType<TooltipRootSlotProps['inputMethod']>, required: true },
     setReplaced: { type: Function as PropType<SetReplaced>, required: true },

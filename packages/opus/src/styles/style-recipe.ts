@@ -81,7 +81,7 @@ type ExactStyleStates<Slots, State> = {
 }
 export type StyleBinding = { class?: string; style?: CSSProperties } & Partial<Record<`data-${string}`, string>>
 
-function settingsFor(role: StyleRole, settings: Settings) {
+function settingsFor(role: StyleRole, settings: { [Key in keyof Settings]?: Settings[Key] | undefined }) {
   const { size, appearance, layout, width, shape, presentation, buttonLayout } = settings
   return {
     'data-ui-field-layout': role === 'field' ? layout : undefined,

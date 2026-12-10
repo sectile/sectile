@@ -2,6 +2,7 @@
 import { appendFormFieldPath, encodeFormFieldPath } from '@sectile/form/path'
 import { type FormFieldProps, type FormFieldSlotProps } from '@sectile/vue/form'
 import { nextTick } from 'vue'
+import { definedControlAttrs } from '../shared/control.attributes'
 import UIFormField from './UIFormField.vue'
 import UIFormFieldGroupControls from './UIFormFieldGroupControls.vue'
 
@@ -28,7 +29,7 @@ defineSlots<{
 // Merge sibling updates until Vue delivers the new group value.
 let pending: Value | undefined
 
-function field<Part extends Key>(key: Part): ModelBindings<Value[Part]> & { name?: string } {
+function field<Part extends Key>(key: Part): ModelBindings<Value[Part]> & { name?: string | undefined } {
   const name = fieldProps.name === undefined ? undefined : encodeFormFieldPath(appendFormFieldPath(fieldProps.name, [key]))
   return { name, ...bindModel(key) }
 }
@@ -50,7 +51,7 @@ function bindModel<Part extends Key>(key: Part): ModelBindings<Value[Part]> {
 
 <template>
   <UIFormField
-    v-bind="fieldProps"
+    v-bind="definedControlAttrs(fieldProps)"
     as="fieldset"
     label-mode="legend"
     :label="label"

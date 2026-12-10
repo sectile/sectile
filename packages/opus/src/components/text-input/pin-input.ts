@@ -99,7 +99,7 @@ const PinInputComposition = defineComponent({
         ...rootAttrs,
         ...(props.size && controlRecipe({ size: props.size }).root),
         ...stateAttrs.value,
-        modelValue: props.modelValue,
+        ...(props.modelValue === undefined ? {} : { modelValue: props.modelValue }),
         length: props.length,
         'aria-disabled': disabled.value || undefined,
         readonly: readonly.value,

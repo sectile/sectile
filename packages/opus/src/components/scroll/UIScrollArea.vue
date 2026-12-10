@@ -77,7 +77,7 @@ defineExpose({ ...controller, controller })
           :role="label ? 'region' : undefined" :aria-label="label" :tabindex="tabindex"
         >
           <UIScrollFade ref="content" class="ui-scroll-area__content" :viewport="viewport"
-            :state="state" :edges="$slots['fade'] ? [] : fadeEdges" :sticky="fadeEdges.length ? sticky : undefined">
+            :state="state" :edges="$slots['fade'] ? [] : fadeEdges" v-bind="fadeEdges.length && sticky ? { sticky } : {}">
             <slot v-bind="slotState" />
           </UIScrollFade>
         </div>

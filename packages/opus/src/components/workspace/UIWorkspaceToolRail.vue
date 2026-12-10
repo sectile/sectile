@@ -29,7 +29,10 @@ watch(rail, (element, _, onCleanup) => {
 
 <template>
   <div ref="rail" class="ui-workspace-tool-rail">
-    <UIToolbar class="ui-workspace-tool-rail__toolbar" :label="label" :items="items" :actions="actions" :orientation="orientation">
+    <UIToolbar
+      class="ui-workspace-tool-rail__toolbar" :label="label" :items="items"
+      v-bind="actions === undefined ? {} : { actions }" :orientation="orientation"
+    >
       <slot />
     </UIToolbar>
   </div>

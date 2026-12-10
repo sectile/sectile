@@ -277,7 +277,7 @@ function onDialogOpenChange(value: boolean) {
     media: destination ? photo.value : null,
     panel: panel.value,
     overlay: overlay.value,
-  }, () => ({ media: destination }))
+  }, () => (destination === undefined ? {} : { media: destination }))
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -374,8 +374,9 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
 </script>
 
 <template>
-  <DialogRoot :open="displayedOpen" :label="viewerLabel" :initial-focus="closeButton?.$el" :restore-focus-target="opener"
-    :close-on-interact-outside="closeOnInteractOutside" :unmount-on-exit="unmountOnExit" v-bind="dialogHandlers">
+  <DialogRoot :open="displayedOpen" :label="viewerLabel" :initial-focus="closeButton?.$el"
+    :close-on-interact-outside="closeOnInteractOutside" :unmount-on-exit="unmountOnExit"
+    v-bind="opener === undefined ? dialogHandlers : { ...dialogHandlers, restoreFocusTarget: opener }">
     <slot :items="items" :open-at="openAt">
       <div ref="gallery" class="ui-lightbox__gallery">
         <button v-for="(item, position) in items" :key="item.id" type="button" class="ui-lightbox__trigger"

@@ -69,7 +69,7 @@ function candleLabel(id: ChartID) {
   <UIDataChartFrame :label :datum-label="candleLabel" :styles="plotStyles" :animate :tooltip="tooltip ? 'shared' : false" :candlesticks="layers">
     <UIChartLegend v-if="legend" :items="legendItems" />
     <ChartCartesian>
-      <ChartXAxis :domain="timeDomain" v-bind="xAxis" id="date" field="date" scale="temporal" />
+      <ChartXAxis v-bind="timeDomain === undefined ? xAxis : { domain: timeDomain, ...xAxis }" id="date" field="date" scale="temporal" />
       <ChartYAxis v-bind="yAxis" id="price" scale="linear" />
       <ChartScatter v-for="field in fields" :key="field" :id="field" :data="rows" :label="priceLabels[field]"
         x-axis="date" y-axis="price" :get-y="row => row[field]" :get-id="row => `${row.date}:${field}`" />

@@ -21,13 +21,13 @@ type Tab = { value: string; label: string; icon?: Component; closeLabel?: string
 const props = defineProps<{
   items: readonly Tab[]
   active: string
-  label?: string
-  size?: ControlSize
+  label?: string | undefined
+  size?: ControlSize | undefined
   disabledItems: readonly string[]
   disabled: boolean
   readonly: boolean
-  onClose?: (value: string) => void
-  onReorder?: (values: readonly string[]) => void
+  onClose?: ((value: string) => void) | undefined
+  onReorder?: ((values: readonly string[]) => void) | undefined
 }>()
 defineSlots<{ actions?(state: { disabled: boolean; readonly: boolean }): VNodeChild }>()
 
@@ -47,7 +47,7 @@ const DirectTrigger = defineComponent({
 })
 const TabPreview = defineComponent({
   props: {
-    item: Object as PropType<Tab>,
+    item: Object as PropType<Tab | undefined>,
     active: Boolean,
     closable: Boolean,
   },
@@ -210,7 +210,7 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
         <UISequenceReorder :as="Presentation" :items="reorderValues" :disabled="!canReorder" controlled handle-only
           orientation="horizontal" class="ui-document-tabs__reorder" v-bind="reorderHandlers"
           v-slot="{ interaction, getPreviewState, refreshDropTarget }">
-          <TabsList v-if="items.length" :label="label" as-child>
+          <TabsList v-if="items.length" v-bind="label === undefined ? {} : { label }" as-child>
             <UIReorderGroup layout="horizontal" class="ui-document-tabs__list" preview-item-class="ui-document-tabs__item"
               :interaction="visibleInteraction(interaction)" :get-preview-state="() => readVisualPreview(getPreviewState)">
               <UISequenceReorderItem v-for="item in items" :key="item.value" :value="item.value" :as="Presentation"

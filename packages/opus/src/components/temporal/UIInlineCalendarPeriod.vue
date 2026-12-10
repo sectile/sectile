@@ -16,10 +16,10 @@ import { calendarStyles } from './calendar.style'
 const { highlighted, disabled, min, max, labels, week, scope } = defineProps<{
   highlighted: DateValue
   scope: 'calendar' | 'range-calendar'
-  week?: boolean
+  week?: boolean | undefined
   disabled: boolean
-  min?: DateValue
-  max?: DateValue
+  min?: DateValue | undefined
+  max?: DateValue | undefined
   labels: { monthYear: string; previousYear: string; nextYear: string }
 }>()
 const emit = defineEmits<{ navigate: [date: DateValue] }>()
@@ -28,8 +28,8 @@ const period = useTemplateRef<HTMLElement>('period')
 const periodOpen = ref(false)
 const monthHighlight = ref(highlighted)
 const monthPolicies = computed(() => ({
-  min: min && { ...min, day: 1 },
-  max: max && { ...max, day: 1 },
+  ...(min ? { min: { ...min, day: 1 } } : {}),
+  ...(max ? { max: { ...max, day: 1 } } : {}),
 }))
 
 // Sectile connects the month grid through its input. That input is only for navigation.

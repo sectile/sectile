@@ -28,7 +28,9 @@ const chartRecipe = defineRecipe({
 
 type ChartDOM = ChartRootProps['dom']
 type ChartInstance = InstanceType<typeof ChartRoot>
-const chartNavigationKey: InjectionKey<ShallowRef<ChartNavigationProps | undefined>> = Symbol('chartNavigation')
+// Resolved navigation props carry absent options as undefined.
+type ChartNavigationState = { readonly [Key in keyof ChartNavigationProps]?: ChartNavigationProps[Key] | undefined }
+const chartNavigationKey: InjectionKey<ShallowRef<ChartNavigationState | undefined>> = Symbol('chartNavigation')
 type ChartSeries = {
   readonly data: readonly unknown[]
   readonly label?: string
@@ -37,23 +39,23 @@ type ChartSeries = {
   readonly y: Omit<ChartAxisProps, 'id'> & { readonly field: string }
 }
 export interface ChartAppearanceProps {
-  readonly styles?: ChartStyles
-  readonly series?: ChartSeries
-  readonly candlesticks?: ChartCandlestickLayers
+  readonly styles?: ChartStyles | undefined
+  readonly series?: ChartSeries | undefined
+  readonly candlesticks?: ChartCandlestickLayers | undefined
   readonly animate?: {
     readonly enter?: boolean | { readonly delay?: number }
     readonly update?: boolean
     readonly leave?: boolean
     readonly threshold?: number
-  }
-  readonly grid?: ChartGrid
-  readonly formatTick?: ChartTickFormatter
-  readonly tooltip?: boolean | 'shared'
-  readonly tooltipGroup?: ChartTooltipGroup
+  } | undefined
+  readonly grid?: ChartGrid | undefined
+  readonly formatTick?: ChartTickFormatter | undefined
+  readonly tooltip?: boolean | 'shared' | undefined
+  readonly tooltipGroup?: ChartTooltipGroup | undefined
 }
 
 function renderSeries(series: ChartSeries) {
-  const layer = { id: 'series', data: series.data, xAxis: 'x', yAxis: 'y', label: series.label }
+  const layer = { id: 'series', data: series.data, xAxis: 'x', yAxis: 'y', ...(series.label === undefined ? {} : { label: series.label }) }
   return [
     series.label && h(UIChartLegend, { items: [{ label: series.label, series: layer.id, mark: series.type ?? 'line' }] }),
     h(ChartCartesian, null, () => [
@@ -109,7 +111,7 @@ function themedRoot(
         onError: ['onError', errorEvent],
       })
       const root = shallowRef<(ChartInstance & { $el: HTMLElement }) | null>(null)
-      const navigation = shallowRef<ChartNavigationProps>()
+      const navigation = shallowRef<ChartNavigationState>()
       provide(chartNavigationKey, navigation)
       const pointerNavigation = shallowRef<ChartRootSlotProps['pointerNavigation']>(null)
       provide(chartPointerNavigationKey, pointerNavigation)
@@ -218,10 +220,10 @@ function themedRoot(
             selectionNavigation && h(UIChartSelectionPreview, { scope }),
             props.tooltip && h(UIChartTooltip, {
               scope,
-              getLabel: props.dom?.getAccessibleDatumLabel,
-              formatTick: props.formatTick,
+              ...(props.dom?.getAccessibleDatumLabel === undefined ? {} : { getLabel: props.dom.getAccessibleDatumLabel }),
+              ...(props.formatTick === undefined ? {} : { formatTick: props.formatTick }),
               shared,
-              groupValue: props.tooltipGroup,
+              ...(props.tooltipGroup === undefined ? {} : { groupValue: props.tooltipGroup }),
             }, { default: slots['tooltip'] }),
           ],
         }
@@ -249,7 +251,7 @@ function themedRoot(
               props.dom?.onPointerNavigationChange?.(next)
             },
           },
-          ...chartRecipe({ renderer: renderer ? 'themed' : undefined, tooltip: shared ? 'shared' : undefined }).root,
+          ...chartRecipe({ ...(renderer ? { renderer: 'themed' } : {}), ...(shared ? { tooltip: 'shared' } : {}) }).root,
         }), chartSlots)
       }
     },
@@ -270,7 +272,10 @@ export const UIChartNavigation = defineComponent({
         if (navigation.value === props) navigation.value = undefined
       })
     }
-    return () => h(ChartNavigation, { ...attrs, ...props }, slots)
+    return () => {
+      const { axes, ...options } = props
+      return h(ChartNavigation, { ...attrs, ...options, ...(axes === undefined ? {} : { axes }) }, slots)
+    }
   },
 }) as typeof ChartNavigation
 

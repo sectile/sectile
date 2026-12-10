@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { FormSummary, type FormSummaryProps, type FormSummarySlotProps } from '@sectile/vue/form'
+import { definedControlAttrs } from '../shared/control.attributes'
 
 const props = defineProps<Omit<FormSummaryProps, 'asChild'>>()
 defineSlots<{ default?(state: FormSummarySlotProps): unknown }>()
 </script>
 
 <template>
-  <FormSummary v-bind="props" class="ui-form-summary">
+  <FormSummary v-bind="definedControlAttrs(props)" class="ui-form-summary">
     <template v-if="$slots['default']" #default="state"><slot v-bind="state" /></template>
   </FormSummary>
 </template>

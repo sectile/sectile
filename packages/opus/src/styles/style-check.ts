@@ -39,7 +39,7 @@ function selectorSubject(selector: string) {
   let start = 0
   let quote = ''
   for (let index = 0; index < source.length; index++) {
-    const character = source[index]
+    const character = source[index]!
     if (character === '\\') { index++; continue }
     if (quote) {
       if (character === quote) quote = ''
@@ -112,7 +112,7 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
           const subjects = rule.selectors.map(selectorSubject)
           appearanceOverride = subjects.some(subject =>
             /\[data-(?:ui-style-role|scope|part)\b/i.test(subject) ||
-            [...subject.matchAll(/\.([\w-]+)/g)].some(([, name]) => appearanceClasses?.has(name)))
+            [...subject.matchAll(/\.([\w-]+)/g)].some(([, name]) => appearanceClasses?.has(name!)))
           inspectSubject = !appearanceOverride && subjects.some(subject => subject.startsWith('&'))
         }
         if (appearanceClasses && (appearanceOverride || appearanceVariable.test(prop))) {

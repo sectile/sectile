@@ -28,7 +28,7 @@ const { rows, datumLabel } = useChartRows(props, row => {
     <ChartCartesian>
       <ChartXAxis scale="linear" v-bind="x" id="x" field="x" />
       <ChartYAxis scale="linear" v-bind="y" id="y" />
-      <ChartBand id="range" :data="rows" x-axis="x" y-axis="y" :get-lower="row => row.lower" :get-upper="row => row.upper" :label="y?.label" />
+      <ChartBand id="range" :data="rows" x-axis="x" y-axis="y" :get-lower="row => row.lower" :get-upper="row => row.upper" v-bind="y?.label === undefined ? {} : { label: y.label }" />
     </ChartCartesian>
     <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIDataChartFrame>

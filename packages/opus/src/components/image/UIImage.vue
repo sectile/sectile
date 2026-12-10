@@ -24,9 +24,10 @@ watch([snapshot, error], ([state, failure]) => {
   if (!current || current === status) return
   const previous = status
   status = current
+  const src = state?.currentSrc || source.value.src
   report({
     name: 'status', previous, current, reason: reasons[current],
-    detail: { src: state?.currentSrc || source.value.src, ...(failure && { error: failure }) },
+    detail: { ...(src === undefined ? {} : { src }), ...(failure && { error: failure }) },
   })
 }, { flush: 'sync' })
 

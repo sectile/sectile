@@ -21,11 +21,11 @@ export type ChartPaintLayout = Omit<ChartPlotLayout, 'axes'> & { readonly axes: 
 type DatumID = ChartProjection['identities'][number]
 type PaintDefinition = NonNullable<ReturnType<ChartController<DatumID>['getDefinition']>>
 export type ChartPaintBatch = ChartProjectionBatch & {
-  readonly retainedIDs?: ReadonlyMap<number, DatumID>
+  readonly retainedIDs?: ReadonlyMap<number, DatumID> | undefined
   readonly lineData?: Float64Array
-  readonly markOpacity?: Float32Array
+  readonly markOpacity?: Float32Array | undefined
   readonly transitionOpacity?: number
-  readonly departing?: { readonly key: string; readonly identities: ChartProjection['identities']; readonly definition?: PaintDefinition; readonly seriesID?: DatumID }
+  readonly departing?: { readonly key: string; readonly identities: ChartProjection['identities']; readonly definition?: PaintDefinition | undefined; readonly seriesID?: DatumID | undefined } | undefined
 }
 export type ChartPaintFrame = Omit<ChartProjection, 'layout' | 'batches'> & {
   readonly layout?: ChartPaintLayout
@@ -59,7 +59,9 @@ function mix(from: number, to: number, progress: number) {
 }
 
 export function paintDatumID(frame: ChartPaintFrame, batch: ChartPaintBatch, index: number) {
-  return (batch.departing?.identities ?? frame.identities)[batch.identityIndices[index]] ?? batch.retainedIDs?.get(index)
+  const identity = batch.identityIndices[index]
+  const id = identity === undefined ? undefined : (batch.departing?.identities ?? frame.identities)[identity]
+  return id ?? batch.retainedIDs?.get(index)
 }
 
 export function paintSeriesID(frame: ChartPaintFrame, batch: ChartPaintBatch) {
@@ -202,7 +204,7 @@ function batchGeometry(batch: ChartProjectionBatch) {
 function blendGeometry(from: Float32Array, to: Float32Array) {
   const output = new Float32Array(to.length)
   return (progress: number) => {
-    for (let index = 0; index < to.length; index++) output[index] = mix(from[index], to[index], progress)
+    for (let index = 0; index < to.length; index++) output[index] = mix(from[index]!, to[index]!, progress)
     return output
   }
 }
@@ -220,7 +222,7 @@ function compoundMarkTween(previous: ChartPaintFrame, before: ChartPaintBatch | 
   if (after.type === 'polygon' && before.type === 'polygon' && before.positions.length === after.positions.length
     && sameIndices(before.triangles, after.triangles)
     && before.otherIdentityIndices?.length === after.otherIdentityIndices?.length
-    && (!after.otherIdentityIndices || after.otherIdentityIndices.every((id, index) => next.identities[id] === previous.identities[before.otherIdentityIndices![index]]))) {
+    && (!after.otherIdentityIndices || after.otherIdentityIndices.every((id, index) => next.identities[id] === previous.identities[before.otherIdentityIndices![index]!]))) {
     const positions = blendGeometry(before.positions, after.positions)
     return (progress: number) => ({ ...after, positions: positions(progress) })
   }
@@ -266,7 +268,7 @@ function polygonMembershipTween(previous: ChartPaintFrame, before: Polygon, next
   const origin = after.positions.slice()
   const opacity = new Float32Array(after.identityIndices.length).fill(1)
   for (const [index, identity] of after.identityIndices.entries()) {
-    const id = next.identities[identity]
+    const id = next.identities[identity]!
     const candidates = oldTriangles.get(id)
     if (!candidates) {
       opacity[index] = 0
@@ -278,13 +280,13 @@ function polygonMembershipTween(previous: ChartPaintFrame, before: Polygon, next
     triangleCursors.set(id, cursor + 1)
     opacity[index] = before.markOpacity?.[source] ?? 1
     for (let corner = 0; corner < 3; corner++) {
-      const vertex = after.triangles[index * 3 + corner]
-      const oldVertex = before.triangles[source * 3 + corner]
+      const vertex = after.triangles[index * 3 + corner]!
+      const oldVertex = before.triangles[source * 3 + corner]!
       const prior = vertexSources.get(vertex)
       if (prior !== undefined && prior !== oldVertex) return
       vertexSources.set(vertex, oldVertex)
-      origin[vertex * 2] = before.positions[oldVertex * 2]
-      origin[vertex * 2 + 1] = before.positions[oldVertex * 2 + 1]
+      origin[vertex * 2] = before.positions[oldVertex * 2]!
+      origin[vertex * 2 + 1] = before.positions[oldVertex * 2 + 1]!
     }
   }
 
@@ -301,8 +303,8 @@ function polygonMembershipTween(previous: ChartPaintFrame, before: Polygon, next
     ...before,
     positions: before.positions.slice(),
     triangles: Uint32Array.from(exiting.flatMap(index => Array.from(before.triangles.subarray(index * 3, index * 3 + 3)))),
-    identityIndices: Uint32Array.from(exiting, index => before.identityIndices[index]),
-    markOpacity: before.markOpacity && Float32Array.from(exiting, index => before.markOpacity![index]),
+    identityIndices: Uint32Array.from(exiting, index => before.identityIndices[index]!),
+    markOpacity: before.markOpacity && Float32Array.from(exiting, index => before.markOpacity![index]!),
   } : undefined
   const paint: BatchPlan = progress => ({ ...after, positions: positions(progress), markOpacity: markOpacity(progress) })
   return { paint, exit }
@@ -324,8 +326,8 @@ function departingMarks(previous: ChartPaintFrame, before: ChartPaintBatch, next
     indices.forEach((index, row) => colors.set(source.subarray(index * 4, (index + 1) * 4), row * 4))
   }
   const metadata = {
-    colors,
-    identityIndices: Uint32Array.from(indices, index => before.identityIndices[index]),
+    ...(colors === undefined ? {} : { colors }),
+    identityIndices: Uint32Array.from(indices, index => before.identityIndices[index]!),
     markOpacity: before.markOpacity && select(before.markOpacity, 1),
     retainedIDs: before.retainedIDs && new Map(indices.flatMap((index, row) => {
       const id = before.retainedIDs?.get(index)
@@ -333,7 +335,7 @@ function departingMarks(previous: ChartPaintFrame, before: ChartPaintBatch, next
     })),
   }
   switch (before.type) {
-    case 'point': return { ...before, ...metadata, positions: select(before.positions, CHART_POINT_STRIDE), radii: before.radii && select(before.radii, 1) }
+    case 'point': return { ...before, ...metadata, positions: select(before.positions, CHART_POINT_STRIDE), ...(before.radii === undefined ? {} : { radii: select(before.radii, 1) }) }
     case 'rectangle': return { ...before, ...metadata, rectangles: select(before.rectangles, CHART_RECTANGLE_STRIDE) }
     case 'cell': return { ...before, ...metadata, cells: select(before.cells, CHART_CELL_STRIDE) }
     case 'arc': return { ...before, ...metadata, arcs: select(before.arcs, CHART_ARC_STRIDE) }
@@ -382,16 +384,16 @@ function retainLineEdges(
   let first = 0
   let last = beforeData.length
   // Repeated navigation can interrupt a tween. Keep at most one point past each visible edge.
-  while (first + stride < last && before.positions[first + stride] < plot.x) first += stride
-  while (last - stride > first && before.positions[last - 2 * stride] > plot.x + plot.width) last -= stride
-  const minimum = data[0]
-  const maximum = data[data.length - stride]
-  if (beforeData[first] > maximum || beforeData[last - stride] < minimum) return
+  while (first + stride < last && before.positions[first + stride]! < plot.x) first += stride
+  while (last - stride > first && before.positions[last - 2 * stride]! > plot.x + plot.width) last -= stride
+  const minimum = data[0]!
+  const maximum = data[data.length - stride]!
+  if (beforeData[first]! > maximum || beforeData[last - stride]! < minimum) return
 
   let left = first
   let right = last
-  while (beforeData[left] < minimum) left += stride
-  while (beforeData[right - stride] > maximum) right -= stride
+  while (beforeData[left]! < minimum) left += stride
+  while (beforeData[right - stride]! > maximum) right -= stride
   if (first === left && right === last) return
 
   const lead = left - first
@@ -415,16 +417,16 @@ function retainLineEdges(
     const origin = index < lead ? first + index : right + index - end
     const id = paintDatumID(previous, before, origin / stride)
     if (id !== undefined) retainedIDs.set(index / stride, id)
-    starts[index] = before.positions[origin]
-    starts[index + 1] = before.positions[origin + 1]
-    ends[index] = x.geometryScale.normalize(lineData[index]) ?? starts[index]
-    ends[index + 1] = y.geometryScale.normalize(lineData[index + 1]) ?? starts[index + 1]
+    starts[index] = before.positions[origin]!
+    starts[index + 1] = before.positions[origin + 1]!
+    ends[index] = x.geometryScale.normalize(lineData[index]!) ?? starts[index]!
+    ends[index + 1] = y.geometryScale.normalize(lineData[index + 1]!) ?? starts[index + 1]!
   }
 
   const painted = { ...batch, positions, identityIndices, retainedIDs, lineData,
     offsets: Uint32Array.of(0, identityIndices.length) }
   return (progress: number) => {
-    for (let index = 0; index < positions.length; index++) positions[index] = mix(starts[index], ends[index], progress)
+    for (let index = 0; index < positions.length; index++) positions[index] = mix(starts[index]!, ends[index]!, progress)
     return painted
   }
 }
@@ -544,7 +546,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
       const oldIDs = previousBatch.identityIndices
       const newIDs = batch.identityIndices
       const prefix = oldIDs.length <= newIDs.length
-        && oldIDs.every((_, index) => paintDatumID(previous, previousBatch, index) === next.identities[newIDs[index]])
+        && oldIDs.every((_, index) => paintDatumID(previous, previousBatch, index) === next.identities[newIDs[index]!])
       const appending = prefix && oldIDs.length < newIDs.length && batch.offsets.length === 2 && previousBatch.offsets.length === 2
       if (!appending && (!prefix || !sameIndices(previousBatch.offsets, batch.offsets))) {
         // A removed interior mark rewires the line even when surviving points stay put.
@@ -566,7 +568,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     let anchor: { values: Float32Array; offset: number; index: number } | undefined
     let anchorX: number | undefined
     for (let index = 0; index < target.length; index += stride) {
-      const id = next.identities[batch.identityIndices[index / stride]]
+      const id = next.identities[batch.identityIndices[index / stride]!]
       const known = id !== undefined ? oldPositions.get(id) : undefined
       const item = index / stride
       if (opacity) {
@@ -577,50 +579,50 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
       if (known) {
         hasAnimatedMarks = true
         anchor = known
-        anchorX = movingLineWindow && lineData ? oldX.scale.normalize(lineData[index]) ?? undefined : undefined
-        for (let offset = 0; offset < stride; offset++) from[index + offset] = known.values[known.offset + offset]
+        anchorX = movingLineWindow && lineData ? oldX.scale.normalize(lineData[index]!) ?? undefined : undefined
+        for (let offset = 0; offset < stride; offset++) from[index + offset] = known.values[known.offset + offset]!
         const offset = index + valueOffset
         // A change to the value axis keeps the existing bars in step with its grid.
         if (easeExistingBars && (from[offset] !== target[offset] || from[offset + 2] !== target[offset + 2])) {
           easedBarOffsets.push(offset)
         }
       } else if (batch.type === 'polyline' && anchor && !movingLineWindow && previous.generation !== next.generation) {
-        from[index] = anchor.values[anchor.offset]
-        from[index + 1] = anchor.values[anchor.offset + 1]
+        from[index] = anchor.values[anchor.offset]!
+        from[index + 1] = anchor.values[anchor.offset + 1]!
       } else if (batch.type === 'point' || batch.type === 'polyline') {
-        const xValue = movingLineWindow && lineData ? lineData[index] : x?.scale.invert(target[index])
+        const xValue = movingLineWindow && lineData ? lineData[index] : x?.scale.invert(target[index]!)
         const yValue = movingLineWindow && lineData && y?.axis.scale !== 'categorical'
-          ? lineData[index + 1] : y?.scale.invert(target[index + 1])
+          ? lineData[index + 1] : y?.scale.invert(target[index + 1]!)
         if (xValue != null) {
-          const origin = oldX?.scale.normalize(xValue) ?? target[index]
-          const offset = anchorX !== undefined && anchor ? anchor.values[anchor.offset] - anchorX : 0
+          const origin = oldX?.scale.normalize(xValue) ?? target[index]!
+          const offset = anchorX !== undefined && anchor ? anchor.values[anchor.offset]! - anchorX : 0
           from[index] = origin + offset
         }
-        if (yValue != null) from[index + 1] = oldY?.scale.normalize(yValue) ?? target[index + 1]
+        if (yValue != null) from[index + 1] = oldY?.scale.normalize(yValue) ?? target[index + 1]!
       } else if (bar) {
         hasAnimatedMarks = true
         const offset = index + valueOffset
-        from[offset] = barBaseline(target[offset], target[offset + 2], zero, horizontal)
+        from[offset] = barBaseline(target[offset]!, target[offset + 2]!, zero, horizontal)
         from[offset + 2] = 0
         if (categoricalBars) {
-          from[index + categoryOffset] += barTravel
+          from[index + categoryOffset]! += barTravel
           easedBarOffsets.push(offset)
         }
       } else if (batch.type === 'arc') {
         hasAnimatedMarks = true
-        from[index + 5] = from[index + 4]
+        from[index + 5] = from[index + 4]!
       } else if (batch.type === 'cell') {
-        from[index] += scrollX
-        from[index + 1] += scrollY
+        from[index]! += scrollX
+        from[index + 1]! += scrollY
       }
     }
 
     function interpolate(output: Float32Array, progress: number) {
-      for (let index = 0; index < target.length; index++) output[index] = mix(from[index], target[index], progress)
+      for (let index = 0; index < target.length; index++) output[index] = mix(from[index]!, target[index]!, progress)
       const sizeProgress = easeInOutChartProgress(progress)
       for (const offset of easedBarOffsets) {
-        output[offset] = mix(from[offset], target[offset], sizeProgress)
-        output[offset + 2] = mix(from[offset + 2], target[offset + 2], sizeProgress)
+        output[offset] = mix(from[offset]!, target[offset]!, sizeProgress)
+        output[offset + 2] = mix(from[offset + 2]!, target[offset + 2]!, sizeProgress)
       }
     }
 
@@ -639,10 +641,13 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
           const id = paintDatumID(previous, previousBars, index)
           if (id === undefined || active.has(id)) continue
           const origin = index * CHART_RECTANGLE_STRIDE
-          const [x, y, width, height] = previousBars.rectangles.subarray(origin, origin + CHART_RECTANGLE_STRIDE)
+          const x = previousBars.rectangles[origin]!
+          const y = previousBars.rectangles[origin + 1]!
+          const width = previousBars.rectangles[origin + 2]!
+          const height = previousBars.rectangles[origin + 3]!
           if (width <= 0 || height <= 0 || !intersectsChartPlot(previousPlot, x, y, width, height)) continue
           const rectangle = previousBars.rectangles.slice(origin, origin + CHART_RECTANGLE_STRIDE)
-          const baseline = barBaseline(rectangle[valueOffset], rectangle[valueOffset + 2], zero, horizontal)
+          const baseline = barBaseline(rectangle[valueOffset]!, rectangle[valueOffset + 2]!, zero, horizontal)
           departing.push({ id, rectangle, baseline })
         }
         if (departing.length) {
@@ -659,9 +664,9 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
             for (const [index, { rectangle, baseline }] of departing.entries()) {
               const offset = target.length + index * CHART_RECTANGLE_STRIDE
               rectangles.set(rectangle, offset)
-              rectangles[offset + categoryOffset] -= barTravel * progress
-              rectangles[offset + valueOffset] = mix(rectangle[valueOffset], baseline, collapse)
-              rectangles[offset + valueOffset + 2] = mix(rectangle[valueOffset + 2], 0, collapse)
+              rectangles[offset + categoryOffset]! -= barTravel * progress
+              rectangles[offset + valueOffset] = mix(rectangle[valueOffset]!, baseline, collapse)
+              rectangles[offset + valueOffset + 2] = mix(rectangle[valueOffset + 2]!, 0, collapse)
             }
             return painted
           })
@@ -676,7 +681,10 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
         const id = paintDatumID(previous, previousCell, item)
         if (id === undefined || nextIds.has(id)) continue
         const origin = item * CHART_CELL_STRIDE
-        const [x, y, width, height] = previousCell.cells.subarray(origin, origin + CHART_CELL_STRIDE)
+        const x = previousCell.cells[origin]!
+        const y = previousCell.cells[origin + 1]!
+        const width = previousCell.cells[origin + 2]!
+        const height = previousCell.cells[origin + 3]!
         if (intersectsChartPlot(previousPlot, x, y, width, height)) exiting.push({ id, origin })
       }
       const cells = new Float32Array(target.length + exiting.length * CHART_CELL_STRIDE)
@@ -690,8 +698,8 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
         for (const [item, { origin }] of exiting.entries()) {
           const offset = target.length + item * CHART_CELL_STRIDE
           cells.set(previousCell.cells.subarray(origin, origin + CHART_CELL_STRIDE), offset)
-          cells[offset] -= scrollX * progress
-          cells[offset + 1] -= scrollY * progress
+          cells[offset]! -= scrollX * progress
+          cells[offset + 1]! -= scrollY * progress
         }
         return painted
       })
@@ -722,7 +730,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
   // These are drawing buffers. Neither the source projection nor the controller is changed.
   return (progress: number): ChartPaintFrame => ({
     ...next,
-    layout: layout && axes ? { ...layout, axes: axes.map(frame => frame(progress)) } : undefined,
+    ...(layout && axes ? { layout: { ...layout, axes: axes.map(frame => frame(progress)) } } : {}),
     batches: draw.map(frame => frame(progress)),
   })
 }

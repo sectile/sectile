@@ -6,11 +6,11 @@ import UIItemIcon from '../shared/UIItemIcon.vue'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 
 defineOptions({ inheritAttrs: false })
-const { as, asChild, icon } = defineProps<AccordionPartProps & { icon?: Component }>()
+const { as, asChild, icon } = defineProps<AccordionPartProps & { icon?: Component | undefined }>()
 </script>
 
 <template>
-  <AccordionTrigger v-if="as || asChild" v-bind="$attrs" :as="as" :as-child="asChild" v-slot="state">
+  <AccordionTrigger v-if="as || asChild" v-bind="{ ...$attrs, ...(as === undefined ? {} : { as }) }" :as-child="asChild" v-slot="state">
     <UIItemIcon v-if="icon && !asChild" :icon="icon" />
     <slot v-bind="state" />
   </AccordionTrigger>

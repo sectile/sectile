@@ -15,8 +15,8 @@ const { fileId, name, url, downloadUrl, opener } = defineProps<{
   fileId: string
   name: string
   url: string
-  downloadUrl?: string
-  opener?: HTMLElement
+  downloadUrl?: string | undefined
+  opener?: HTMLElement | undefined
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
@@ -61,7 +61,7 @@ function searchKey(event: KeyboardEvent) {
 </script>
 
 <template>
-  <UIDialog v-model:open="open" :title="name" :restore-focus-target="opener" panel-class="ui-file-list-text-preview">
+  <UIDialog v-model:open="open" :title="name" v-bind="opener === undefined ? {} : { restoreFocusTarget: opener }" panel-class="ui-file-list-text-preview">
     <template #body>
       <OverlayPanelToolbar>
         <div class="ui-file-list-text-preview__search" role="search" aria-label="파일 본문 검색">

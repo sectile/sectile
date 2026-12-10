@@ -51,9 +51,8 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
       required: state.required.value && state.editable.value,
       'aria-labelledby': $attrs['aria-labelledby'] ?? (label || $slots['label'] ? `${id}-label` : undefined),
       'aria-describedby': [$attrs['aria-describedby'], description && `${id}-description`].filter(Boolean).join(' ') || undefined,
-    }), choiceRecipe({ control: 'checkbox', size }).root)"
+    }), choiceRecipe({ control: 'checkbox', size }).root, modelValue === undefined ? {} : { modelValue })"
     v-slot="state"
-    :model-value="modelValue"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <CheckboxIndicator aria-hidden="true" force-present>

@@ -14,16 +14,17 @@ const labels = computed(() => {
   const projection = props.projection
   if (!projection) return []
   const { width, height } = projection.viewport
-  const marks: { id: ChartID; text: string; group?: boolean; x: number; y: number; width: number; align: 'start' | 'end' | 'center' }[] = []
+  const marks: { id: ChartID; text: string; group?: boolean | undefined; x: number; y: number; width: number; align: 'start' | 'end' | 'center' }[] = []
   const treemap = chartTreemapMarks(projection)
   for (const batch of projection.batches) {
     if (batch.type !== 'rectangle' && batch.type !== 'arc') continue
     for (const [mark, identity] of batch.identityIndices.entries()) {
-      const id = projection.identities[identity]
+      const id = projection.identities[identity]!
       const text = props.getLabel(id)
       if (!text) continue
       if (batch.type === 'arc') {
-        const [x, y, inner, outer, start, end] = batch.arcs.subarray(mark * CHART_ARC_STRIDE, (mark + 1) * CHART_ARC_STRIDE)
+        const arc = batch.arcs.subarray(mark * CHART_ARC_STRIDE, (mark + 1) * CHART_ARC_STRIDE)
+        const x = arc[0]!, y = arc[1]!, inner = arc[2]!, outer = arc[3]!, start = arc[4]!, end = arc[5]!
         const radius = (inner + outer) / 2
         const angle = (start + end) / 2
         const room = Math.min(100, radius * (end - start), (outer - inner) * 1.7)
@@ -32,7 +33,8 @@ const labels = computed(() => {
         }
         continue
       }
-      const [x, y, w, h] = batch.rectangles.subarray(mark * CHART_RECTANGLE_STRIDE, (mark + 1) * CHART_RECTANGLE_STRIDE)
+      const rectangle = batch.rectangles.subarray(mark * CHART_RECTANGLE_STRIDE, (mark + 1) * CHART_RECTANGLE_STRIDE)
+      const x = rectangle[0]!, y = rectangle[1]!, w = rectangle[2]!, h = rectangle[3]!
       if (h < 22) continue
       if (props.layout === 'flow') {
         const end = x + w / 2 > width / 2

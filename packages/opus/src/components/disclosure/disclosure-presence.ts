@@ -8,7 +8,8 @@ export function trackExpandableSize(panel: () => HTMLElement | undefined) {
     if (!element || !Observer) return
 
     // Follow the rendered track, including when CSS shortens a reversed transition.
-    const observer = new Observer(([entry]) => {
+    const observer = new Observer(entries => {
+      const entry = entries[0]!
       const blockSize = entry.contentBoxSize?.[0]?.blockSize ?? entry.contentRect.height
       element.toggleAttribute('data-ui-expandable-sized', blockSize > 0)
     })

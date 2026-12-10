@@ -20,13 +20,13 @@ export interface CanvasViewportRulers {
 export interface CanvasViewportProps {
   width: number
   height: number
-  rulers?: CanvasViewportRulers
-  label?: string
-  fill?: boolean
-  interactive?: boolean
-  controls?: boolean
-  grid?: boolean
-  pixelsPerUnit?: number
-  zoomLimits?: { min: number; max: number }
-  admitPointer?: (input: MediaPointerAdmission) => boolean
+  rulers?: CanvasViewportRulers | undefined
+  label?: string | undefined
+  fill?: boolean | undefined
+  interactive?: boolean | undefined
+  controls?: boolean | undefined
+  grid?: boolean | undefined
+  pixelsPerUnit?: number | undefined
+  zoomLimits?: { min: number; max: number } | undefined
+  admitPointer?: ((input: MediaPointerAdmission) => boolean) | undefined
 }

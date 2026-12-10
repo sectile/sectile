@@ -3,7 +3,7 @@ import { X } from '@lucide/vue'
 import UIButton from '../button/UIButton.vue'
 import { clearRecipe } from './clear.style'
 
-withDefaults(defineProps<{ label?: string; disabled?: boolean; text?: boolean; visible?: boolean }>(), { visible: true })
+withDefaults(defineProps<{ label?: string | undefined; disabled?: boolean; text?: boolean; visible?: boolean | undefined }>(), { visible: true })
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 </script>
 

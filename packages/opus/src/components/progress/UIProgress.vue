@@ -3,13 +3,14 @@ import {
   ProgressIndicator, ProgressRoot, ProgressTrack, ProgressValueText,
   type ProgressRootProps, type ProgressRootSlotProps,
 } from '@sectile/vue/progress'
+import { definedControlAttrs } from '../shared/control.attributes'
 
 const { showValue, ...rootProps } = defineProps<Omit<ProgressRootProps, 'asChild'> & { showValue?: boolean }>()
 defineSlots<{ value?(state: ProgressRootSlotProps): unknown }>()
 </script>
 
 <template>
-  <ProgressRoot v-bind="rootProps" v-slot="{ percentage }">
+  <ProgressRoot v-bind="definedControlAttrs(rootProps)" v-slot="{ percentage }">
     <ProgressValueText v-if="showValue || $slots['value']" v-slot="state" class="ui-progress__value">
       <slot name="value" v-bind="state">{{ state.valueText }}</slot>
     </ProgressValueText>

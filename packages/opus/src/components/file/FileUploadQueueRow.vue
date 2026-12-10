@@ -15,7 +15,7 @@ const props = defineProps<{
   disabled: boolean
   readonly: boolean
   canStart: boolean
-  size?: ControlSize
+  size?: ControlSize | undefined
   onStatusChange: (...changes: FileUploadQueueItemStatusTransitionContext<ID, Receipt>[]) => void
 }>()
 const emit = defineEmits<{ start: []; cancel: [] }>()

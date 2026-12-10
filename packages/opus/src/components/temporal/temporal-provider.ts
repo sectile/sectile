@@ -42,12 +42,14 @@ export const UITemporalProvider = defineComponent({
       : inheritedFormats?.value))
 
     return () => h(TemporalProvider, {
-      referenceDate: props.referenceDate,
-      referenceInstant: props.referenceInstant,
-      formatting: props.formatting || !inherited.value || inputFormats.value ? {
-        locale: props.formatting?.locale ?? inherited.value?.locale ?? defaultTemporalFormatting.locale,
-        timeZone: props.formatting?.timeZone ?? inherited.value?.timeZone ?? defaultTemporalFormatting.timeZone,
-      } : undefined,
+      ...(props.referenceDate === undefined ? {} : { referenceDate: props.referenceDate }),
+      ...(props.referenceInstant === undefined ? {} : { referenceInstant: props.referenceInstant }),
+      ...(props.formatting || !inherited.value || inputFormats.value ? {
+        formatting: {
+          locale: props.formatting?.locale ?? inherited.value?.locale ?? defaultTemporalFormatting.locale,
+          timeZone: props.formatting?.timeZone ?? inherited.value?.timeZone ?? defaultTemporalFormatting.timeZone,
+        },
+      } : {}),
     }, {
       default: () => h(TemporalInputFormatProvider, null, slots),
     })

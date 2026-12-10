@@ -16,6 +16,12 @@ export interface ScrollToElementOptions {
   behavior?: ScrollBehavior
 }
 
+export interface ScrollPosition {
+  left?: number | undefined
+  top?: number | undefined
+  behavior?: ScrollBehavior | undefined
+}
+
 export interface ScrollState {
   readonly x: number
   readonly y: number
@@ -114,20 +120,19 @@ export function useScrollArea(target: ScrollElement, options: ScrollAreaOptions 
     })
   }, { immediate: true, flush: 'post' })
 
-  function scrollTo({ left, top, behavior }: ScrollToOptions) {
+  function scrollTo({ left, top, behavior }: ScrollPosition) {
     const node = element.value
     if (!node) return
     const current = refresh()
     const maxX = Math.max(0, current.scrollWidth - current.width)
     const rtl = getComputedStyle(node).direction === 'rtl'
-    node.scrollTo({
-      left: clampOffset(left ?? current.x, maxX) - (rtl ? maxX : 0),
-      top: clampOffset(top ?? current.y, current.scrollHeight - current.height),
-      behavior: prefersReducedMotion(node.ownerDocument) ? 'instant' : behavior,
-    })
+    const x = clampOffset(left ?? current.x, maxX) - (rtl ? maxX : 0)
+    const y = clampOffset(top ?? current.y, current.scrollHeight - current.height)
+    const resolved = prefersReducedMotion(node.ownerDocument) ? 'instant' : behavior
+    node.scrollTo({ left: x, top: y, ...(resolved === undefined ? {} : { behavior: resolved }) })
   }
 
-  function scrollBy({ left = 0, top = 0, behavior }: ScrollToOptions) {
+  function scrollBy({ left = 0, top = 0, behavior }: ScrollPosition) {
     const current = refresh()
     scrollTo({ left: current.x + left, top: current.y + top, behavior })
   }

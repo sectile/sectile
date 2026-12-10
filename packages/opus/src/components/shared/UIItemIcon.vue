@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
 
-defineProps<{ icon?: Component }>()
+defineProps<{ icon?: Component | undefined }>()
 </script>
 
 <template>

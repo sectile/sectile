@@ -41,12 +41,15 @@ function renderCascadeColumns(
 ) {
   const icons = new Map(nodes.map(({ id, icon }) => [id, icon]))
   return state.columns.map((_, depth) => h(parts.column, { key: depth, depth, label: labels?.[depth] }, {
-    default: ({ items }: CascadeListColumnSlotProps) => items.map(id => h(parts.item, { key: id, value: id }, () => [
-      icons.has(id) && h(UIItemIcon, { icon: icons.get(id) }),
-      textValue(id),
-      h(parts.chevron, null, () => h(ChevronRight, { 'aria-hidden': 'true' })),
-      h(parts.indicator, null, () => h(Check, { 'aria-hidden': 'true' })),
-    ])),
+    default: ({ items }: CascadeListColumnSlotProps) => items.map(id => h(parts.item, { key: id, value: id }, () => {
+      const icon = icons.get(id)
+      return [
+        icons.has(id) && h(UIItemIcon, icon === undefined ? {} : { icon }),
+        textValue(id),
+        h(parts.chevron, null, () => h(ChevronRight, { 'aria-hidden': 'true' })),
+        h(parts.indicator, null, () => h(Check, { 'aria-hidden': 'true' })),
+      ]
+    })),
   }))
 }
 

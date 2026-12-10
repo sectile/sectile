@@ -32,7 +32,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ul v-if="items?.length" v-bind="legendRecipe({ align }).root" :aria-label="label" :style="styles?.legend">
+  <ul v-if="items?.length" v-bind="legendRecipe(align === undefined ? {} : { align }).root" :aria-label="label" :style="styles?.legend">
     <li
       v-for="(item, index) in items" :key="item.id ?? item.series ?? item.label"
       :data-receded="emphasis?.focus.value !== undefined && item.series !== undefined && item.series !== emphasis.focus.value || undefined"

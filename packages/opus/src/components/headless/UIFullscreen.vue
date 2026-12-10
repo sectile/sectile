@@ -33,7 +33,7 @@ watch(snapshot, (state) => {
 </script>
 
 <template>
-  <Primitive :as="as" :as-child="asChild" :element-ref="setElement">
+  <Primitive v-bind="as === undefined ? {} : { as }" :as-child="asChild" :element-ref="setElement">
     <slot :snapshot="snapshot" :error="error" :enter="enter" :exit="exit" />
   </Primitive>
 </template>

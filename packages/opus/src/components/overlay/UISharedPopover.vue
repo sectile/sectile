@@ -24,15 +24,16 @@ const handlers = defineComponentHandlers(UIPopover, {
 <template>
   <UIPopover
     :open="open"
-    :anchor="anchor"
     :label="label"
     :side="side"
-    :align="align"
     :side-offset="sideOffset"
     :auto-focus="false"
-    :restore-focus-target="anchor"
     :unmount-on-exit="unmountOnExit"
-    v-bind="handlers"
+    v-bind="{
+      ...(anchor === undefined ? {} : { anchor, restoreFocusTarget: anchor }),
+      ...(align === undefined ? {} : { align }),
+      ...handlers,
+    }"
   >
     <slot :trigger="trigger" />
     <UIPopoverPortal>

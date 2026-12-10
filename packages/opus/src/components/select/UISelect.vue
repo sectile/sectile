@@ -16,14 +16,21 @@ import { selectKey, type SelectOption } from './select.context'
 defineOptions({ inheritAttrs: false })
 
 type SelectPosition = Pick<SelectRootProps,
-  'side' | 'align' | 'sideOffset' | 'collisionPadding' | 'collisionBoundary' | 'avoidCollisions' |
-  'flip' | 'shift' | 'hideWhenDetached' | 'strategy' | 'tracking'
+  'side' | 'align' | 'sideOffset' | 'collisionPadding' | 'collisionBoundary' | 'strategy' | 'tracking'
 >
 
 const props = withDefaults(defineProps<Pick<SelectRootProps,
-  'modelValue' | 'defaultValue' | 'open' | 'defaultOpen' | 'disabled' | 'readonly' |
-  'formOptions' | 'renderedItems' | 'textValue' | 'typeaheadTimeoutMs' | 'unmountOnExit' | 'name' | 'form' | 'required'
+  'modelValue' | 'defaultValue' | 'defaultOpen' |
+  'formOptions' | 'renderedItems' | 'textValue' | 'typeaheadTimeoutMs' | 'unmountOnExit' | 'name' | 'form'
 > & SelectPosition & ClearableProps & {
+  open?: boolean | undefined
+  disabled?: boolean | undefined
+  readonly?: boolean | undefined
+  required?: boolean | undefined
+  avoidCollisions?: boolean | undefined
+  flip?: boolean | undefined
+  shift?: boolean | undefined
+  hideWhenDetached?: boolean | undefined
   id?: string
   label?: string
   ariaLabel?: string
@@ -32,7 +39,7 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
   ariaInvalid?: AriaAttributes['aria-invalid']
   ariaErrormessage?: string
   options: readonly SelectOption[]
-  size?: ControlSize
+  size?: ControlSize | undefined
   variant?: 'outline' | 'soft'
   contentWidth?: 'fit' | 'trigger'
   portal?: boolean | string | HTMLElement
@@ -117,7 +124,7 @@ const positioning = computed(() => {
 provide(selectKey, {
   uid,
   triggerId: computed(() => props.id),
-  aria: computed(() => ({
+  aria: computed(() => definedControlAttrs({
     label: props.ariaLabel ?? props.label,
     labelledby: props.ariaLabelledby,
     describedby: props.ariaDescribedby,
@@ -135,17 +142,18 @@ provide(selectKey, {
 <template>
   <div class="ui-select">
     <SelectRoot
-      v-bind="{ ...positioning, ...definedControlAttrs({ disabled: options.length === 0 ? true : disabled, readonly, name, form, required: isRequired && editable }), ...rootHandlers }"
-      :label="ariaLabel ?? label"
+      v-bind="{
+        ...positioning,
+        ...definedControlAttrs({ disabled: options.length === 0 ? true : disabled, readonly, name, form, required: isRequired && editable }),
+        ...definedControlAttrs({ label: ariaLabel ?? label, defaultValue, formOptions, typeaheadTimeoutMs }),
+        ...rootHandlers,
+      }"
       :items="values"
       :disabled-items="disabledValues"
       :text-value="textValue"
       :model-value="selection.value.value"
-      :default-value="defaultValue"
       :open="menuOpen"
-      :form-options="formOptions"
       :rendered-items="renderedItems"
-      :typeahead-timeout-ms="typeaheadTimeoutMs"
       :unmount-on-exit="unmountOnExit"
       :policies="policies"
       @update:model-value="selection.set"
@@ -159,7 +167,7 @@ provide(selectKey, {
           <slot name="value" v-bind="state" />
         </template>
       </UISelectTrigger>
-      <SelectPortal :disabled="!portal" :to="typeof portal === 'boolean' ? undefined : portal">
+      <SelectPortal :disabled="!portal" v-bind="typeof portal === 'boolean' || portal === undefined ? {} : { to: portal }">
         <UISelectContent :width="contentWidth">
           <template v-if="$slots['option-leading']" #option-leading="state">
             <slot name="option-leading" v-bind="state" />

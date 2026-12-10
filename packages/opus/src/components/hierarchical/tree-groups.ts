@@ -24,9 +24,12 @@ function createTreeGroup(name: string, Group: typeof TreeViewGroup) {
       const motion = useAppearanceMotion(() => props.unmountOnExit || props.forcePresent === false)
       function register(instance: Element | ComponentPublicInstance | null) { group.value = actionElement(instance) }
       return () => {
-        const { unmountOnExit, ...partProps } = props
-        const styled = !partProps.asChild && partProps.as !== 'ul' && partProps.as !== 'ol'
-        const bindings = { ...attrs, ...partProps, forcePresent: !unmountOnExit && (partProps.forcePresent ?? styled) }
+        const { unmountOnExit, as, ...partProps } = props
+        const styled = !partProps.asChild && as !== 'ul' && as !== 'ol'
+        const bindings = {
+          ...attrs, ...partProps, ...(as === undefined ? {} : { as }),
+          forcePresent: !unmountOnExit && (partProps.forcePresent ?? styled),
+        }
         if (!styled) return h(Group, bindings, slots)
 
         return h(Group, {

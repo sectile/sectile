@@ -7,10 +7,10 @@ import UIItemIcon from '../shared/UIItemIcon.vue'
 
 type AnchorInstance = InstanceType<typeof Anchor>
 type AnchorLinkProps = AnchorInstance['$props'] & LinkPrefetchProps & {
-  to?: RouteLocationRaw
-  external?: boolean
-  replace?: boolean
-  icon?: Component
+  to?: RouteLocationRaw | undefined
+  external?: boolean | undefined
+  replace?: boolean | undefined
+  icon?: Component | undefined
 }
 
 export const UIAnchor = defineComponent({
@@ -42,7 +42,7 @@ export const UIAnchor = defineComponent({
         ...(link['href'] === undefined ? {} : link),
       }) as AnchorProps & VNodeProps, props.icon && !props.asChild ? {
         ...slots,
-        default: () => [h(UIItemIcon, { icon: props.icon, class: 'ui-anchor__icon' }), slots['default']?.()],
+        default: () => [h(UIItemIcon, { icon: props.icon!, class: 'ui-anchor__icon' }), slots['default']?.()],
       } : slots), props.disabled || props.asChild)
     }
   },

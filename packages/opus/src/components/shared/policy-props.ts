@@ -32,7 +32,7 @@ export function policyBindings(attrs: Record<string, unknown>, map: PolicyMap) {
   let previous: unknown[] | undefined
   let policies: Record<string, unknown> | undefined
 
-  return (): Record<string, unknown> & { policies?: Record<string, unknown> } => {
+  return (): Record<string, unknown> & { policies?: Record<string, unknown> | undefined } => {
     const { policies: _policies, ...bindings } = attrs
     const values = entries.map(({ key, kebab, boolean }) => {
       const value = bindings[key] ?? bindings[kebab]

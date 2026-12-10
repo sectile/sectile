@@ -285,12 +285,16 @@ function withPanelComposition<Props>(root: Component, parts: {
                 inline ? panel() : h(parts.portal, null, () => [Overlay && h(Overlay), panel()]),
               ]
             }
-            return Overlay ? h(OverlayLayerScope, { order: state.presentation?.order ?? undefined }, render) : render()
+            if (!Overlay) return render()
+            const order = state.presentation?.order ?? undefined
+            return h(OverlayLayerScope, order === undefined ? {} : { order }, render)
           },
         })
         return current ? [
           overlay,
-          h(OverlayFeedbackRegion, { state: current.feedback.value, messages: current.messages }, slots['feedback'] ? { default: slots['feedback'] } : {}),
+          h(OverlayFeedbackRegion, {
+            ...(current.feedback.value === undefined ? {} : { state: current.feedback.value }), messages: current.messages,
+          }, slots['feedback'] ? { default: slots['feedback'] } : {}),
         ] : overlay
       }
     },

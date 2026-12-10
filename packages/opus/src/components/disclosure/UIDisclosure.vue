@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DisclosureRoot, type DisclosureRootProps, type DisclosureSlotProps } from '@sectile/vue/disclosure'
 import { provide } from 'vue'
+import { definedControlAttrs } from '../shared/control.attributes'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import { disclosureUnmountOnExit } from './disclosure-presence'
 
@@ -21,8 +22,7 @@ defineSlots<{ default?(state: DisclosureSlotProps): unknown }>()
 
 <template>
   <DisclosureRoot
-    v-bind="{ ...rootProps, ...disclosureRecipe({ appearance: variant }).root }"
-    :model-value="modelValue"
+    v-bind="{ ...definedControlAttrs({ ...rootProps, modelValue }), ...disclosureRecipe({ appearance: variant }).root }"
     @update:model-value="$emit('update:modelValue', $event)"
     v-slot="state"
   >

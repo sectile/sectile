@@ -9,7 +9,7 @@ import UISelectValue from './UISelectValue.vue'
 import { useSelectContext, type SelectOption } from './select.context'
 
 defineOptions({ inheritAttrs: false })
-defineProps<{ variant?: 'outline' | 'soft' }>()
+defineProps<{ variant?: 'outline' | 'soft' | undefined }>()
 defineSlots<{
   value?(scope: { value: string | null; option: SelectOption | undefined }): unknown
 }>()

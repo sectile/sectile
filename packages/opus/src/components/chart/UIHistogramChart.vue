@@ -42,7 +42,7 @@ const rows = computed(() => {
     const lower = (first + index) * width
     return { id: lower, range: `${format.format(lower)}–${format.format(lower + width)}`, count: 0 }
   })
-  for (const value of values) buckets[bin(value) - first].count++
+  for (const value of values) buckets[bin(value) - first]!.count++
   return buckets
 })
 const labels = computed(() => new Map(rows.value.map(row => [row.id, chartRowLabel(row.range, row.count)])))
@@ -56,7 +56,7 @@ const formatTick: ChartTickFormatter = (value, axis) => axis.id === 'bins' && ty
     <ChartCartesian>
       <ChartXAxis v-bind="xAxis" id="bins" field="id" scale="categorical" />
       <ChartYAxis v-bind="yAxis" id="frequency" field="count" scale="linear" />
-      <ChartBar id="bins" :data="rows" x-axis="bins" y-axis="frequency" :label="yAxis?.label" />
+      <ChartBar id="bins" :data="rows" x-axis="bins" y-axis="frequency" v-bind="yAxis?.label === undefined ? {} : { label: yAxis.label }" />
     </ChartCartesian>
     <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIDataChartFrame>

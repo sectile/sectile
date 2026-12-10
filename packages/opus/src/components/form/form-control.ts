@@ -10,7 +10,7 @@ export type {
 
 export type { FormFieldDefaults as FormControlFlags } from '@sectile/vue/form-boundary'
 
-export function useFormControl(registration: FormControlRegistration, flags: Readonly<Partial<FormFieldDefaults>> = {}) {
+export function useFormControl(registration: FormControlRegistration, flags: { readonly [Key in keyof FormFieldDefaults]?: FormFieldDefaults[Key] | undefined } = {}) {
   const { disabled, readonly, required } = useInputState(flags)
   return {
     ...useSectileFormControl(registration),

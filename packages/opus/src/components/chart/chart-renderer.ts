@@ -103,10 +103,10 @@ function stackedBarJoins(frame: ChartPaintFrame, plot: ChartPlotRect, progress: 
       const opacity = (id === undefined ? undefined : styles?.byId?.get(id)?.bar?.opacity) ?? barStyle?.opacity
       if (opacity === 0) continue
       const index = mark * CHART_RECTANGLE_STRIDE
-      const x = batch.rectangles[index]
-      const y = batch.rectangles[index + 1]
-      const width = batch.rectangles[index + 2]
-      const height = batch.rectangles[index + 3]
+      const x = batch.rectangles[index]!
+      const y = batch.rectangles[index + 1]!
+      const width = batch.rectangles[index + 2]!
+      const height = batch.rectangles[index + 3]!
       if (width <= 0 || height <= 0 || !intersectsChartPlot(plot, x, y, width, height)) continue
 
       const position = horizontal ? x : y
@@ -123,12 +123,12 @@ function stackedBarJoins(frame: ChartPaintFrame, plot: ChartPlotRect, progress: 
     for (const segments of bands.values()) {
       segments.sort((a, b) => a.start - b.start)
       for (let index = 1; index < segments.length; index++) {
-        const previous = segments[index - 1]
-        const next = segments[index]
+        const previous = segments[index - 1]!
+        const next = segments[index]!
         // Float32 coordinates and sizes can round separately at a shared edge.
         if (Math.abs(previous.end - next.start) > 0.001) continue
-        previous.joins[previous.mark] |= joinBarEnd
-        next.joins[next.mark] |= joinBarStart
+        previous.joins[previous.mark]! |= joinBarEnd
+        next.joins[next.mark]! |= joinBarStart
       }
     }
   }
@@ -540,15 +540,15 @@ function paintLineRange(
   stroke: boolean,
 ) {
   context.beginPath()
-  context.moveTo(positions[start], positions[start + 1])
+  context.moveTo(positions[start]!, positions[start + 1]!)
   for (let index = start + CHART_POINT_STRIDE; index < end; index += CHART_POINT_STRIDE) {
-    context.lineTo(positions[index], positions[index + 1])
+    context.lineTo(positions[index]!, positions[index + 1]!)
   }
   if (stroke) context.stroke()
   if (!area) return
 
-  context.lineTo(positions[end - CHART_POINT_STRIDE], area.baseline)
-  context.lineTo(positions[start], area.baseline)
+  context.lineTo(positions[end - CHART_POINT_STRIDE]!, area.baseline)
+  context.lineTo(positions[start]!, area.baseline)
   context.closePath()
   fillLineArea(context, area)
 }
@@ -587,16 +587,17 @@ function paintLine(
           context.beginPath()
         }
         if (!samePath || segments[index] !== segments[index - 2] || segments[index + 1] !== segments[index - 1]) {
-          context.moveTo(segments[index], segments[index + 1])
+          context.moveTo(segments[index]!, segments[index + 1]!)
         }
-        context.lineTo(segments[index + 2], segments[index + 3])
+        context.lineTo(segments[index + 2]!, segments[index + 3]!)
       }
       if (activeColor !== undefined) context.stroke()
     }
     if (area) {
       context.beginPath()
       for (let index = 0; index < segments.length; index += 4) {
-        const [x1, y1, x2, y2] = segments.subarray(index, index + 4)
+        const x1 = segments[index]!, y1 = segments[index + 1]!
+        const x2 = segments[index + 2]!, y2 = segments[index + 3]!
         if (x1 === x2) continue
         context.moveTo(x1, area.baseline)
         context.lineTo(x1, y1)
@@ -610,8 +611,8 @@ function paintLine(
   }
   const { offsets, positions } = batch
   for (let segment = 0; segment + 1 < offsets.length; segment++) {
-    const start = offsets[segment] * CHART_POINT_STRIDE
-    const end = offsets[segment + 1] * CHART_POINT_STRIDE
+    const start = offsets[segment]! * CHART_POINT_STRIDE
+    const end = offsets[segment + 1]! * CHART_POINT_STRIDE
     if (end - start < 2 * CHART_POINT_STRIDE) continue
     if (!plot) {
       paintLineRange(context, positions, start, end, area, stroke)
@@ -623,8 +624,8 @@ function paintLine(
     let measuredThrough = start
     for (let index = start + CHART_POINT_STRIDE; index < end; index += CHART_POINT_STRIDE) {
       const previous = index - CHART_POINT_STRIDE
-      const x = positions[index], beforeX = positions[previous]
-      const y = positions[index + 1], beforeY = positions[previous + 1]
+      const x = positions[index]!, beforeX = positions[previous]!
+      const y = positions[index + 1]!, beforeY = positions[previous + 1]!
       const padding = Math.max(2, context.lineWidth / 2)
       const left = Math.min(x, beforeX) - padding
       const top = Math.min(y, beforeY, area?.baseline ?? y) - padding
@@ -635,7 +636,7 @@ function paintLine(
           if (dashed) {
             for (; measuredThrough < previous; measuredThrough += CHART_POINT_STRIDE) {
               const next = measuredThrough + CHART_POINT_STRIDE
-              pathLength += Math.hypot(positions[next] - positions[measuredThrough], positions[next + 1] - positions[measuredThrough + 1])
+              pathLength += Math.hypot(positions[next]! - positions[measuredThrough]!, positions[next + 1]! - positions[measuredThrough + 1]!)
             }
             context.lineDashOffset = -pathLength
           }
@@ -651,7 +652,7 @@ function paintLine(
 
 function chartMarkColor(colors: Uint8Array | undefined, index: number) {
   const at = index * 4
-  if (colors && at + 3 < colors.length) return `rgba(${colors[at]}, ${colors[at + 1]}, ${colors[at + 2]}, ${colors[at + 3] / 255})`
+  if (colors && at + 3 < colors.length) return `rgba(${colors[at]}, ${colors[at + 1]}, ${colors[at + 2]}, ${colors[at + 3]! / 255})`
   return undefined
 }
 
@@ -669,12 +670,12 @@ function paintPolygon(
   const { positions, triangles } = batch
   function appendTriangle(index: number, path: Path2D | CanvasRenderingContext2D = context) {
     const at = index * 3
-    const first = triangles[at] * CHART_POINT_STRIDE
-    const second = triangles[at + 1] * CHART_POINT_STRIDE
-    const third = triangles[at + 2] * CHART_POINT_STRIDE
-    path.moveTo(positions[first], positions[first + 1])
-    path.lineTo(positions[second], positions[second + 1])
-    path.lineTo(positions[third], positions[third + 1])
+    const first = triangles[at]! * CHART_POINT_STRIDE
+    const second = triangles[at + 1]! * CHART_POINT_STRIDE
+    const third = triangles[at + 2]! * CHART_POINT_STRIDE
+    path.moveTo(positions[first]!, positions[first + 1]!)
+    path.lineTo(positions[second]!, positions[second + 1]!)
+    path.lineTo(positions[third]!, positions[third + 1]!)
     path.closePath()
   }
   const count = triangles.length / 3
@@ -684,7 +685,7 @@ function paintPolygon(
     const paths = new Map<string, { color: string; opacity: number; path: Path2D }>()
     for (let index = 0; index < count; index++) {
       const datum = kind === 'sankey' ? datumStyle?.(index)?.link : undefined
-      const fill = kind === 'sankey' ? ink(datum?.fill ?? base?.fill, palette[batch.identityIndices[index] % palette.length]) : baseColor
+      const fill = kind === 'sankey' ? ink(datum?.fill ?? base?.fill, palette[batch.identityIndices[index]! % palette.length]!) : baseColor
       const opacity = (batch.markOpacity?.[index] ?? 1) * chartStyleNumber(datum?.opacity, baseOpacity, 1)
       if (opacity <= 0) continue
       const key = `${opacity}:${fill}`
@@ -736,8 +737,8 @@ function paintLineMarkers(
   context.save()
   context.setLineDash([])
   for (let index = 0; index < positions.length; index += CHART_POINT_STRIDE) {
-    const x = positions[index]
-    const y = positions[index + 1]
+    const x = positions[index]!
+    const y = positions[index + 1]!
     const mark = index / CHART_POINT_STRIDE
     const emphasis = highlight?.(mark)
     const override = datumStyle?.(mark)?.point
@@ -791,8 +792,8 @@ function paintPoints(
     const options = mergeChartMarkStyle(base, datumStyle?.(mark)?.point)
     const alpha = (batch.markOpacity?.[mark] ?? 1) * chartStyleNumber(options?.opacity, 1, 1)
     if (options?.visible === false || alpha <= 0) continue
-    const x = batch.positions[index]
-    const y = batch.positions[index + 1]
+    const x = batch.positions[index]!
+    const y = batch.positions[index + 1]!
     const radius = batch.radii?.[mark] ?? chartStyleNumber(options?.radius, 3.5)
     if (!radius || !intersectsChartPlot(plot, x - radius, y - radius, radius * 2, radius * 2)) continue
     const fill = options === base && !palette ? baseColor : appearance.ink(options?.fill, chartMarkColor(palette, mark) ?? color)
@@ -839,8 +840,9 @@ function paintCells(
   let minimum = Infinity
   let maximum = -Infinity
   for (let index = 4; index < cells.length; index += CHART_CELL_STRIDE) {
-    minimum = Math.min(minimum, cells[index])
-    maximum = Math.max(maximum, cells[index])
+    const value = cells[index]!
+    minimum = Math.min(minimum, value)
+    maximum = Math.max(maximum, value)
   }
   for (let index = 0; index < cells.length; index += CHART_CELL_STRIDE) {
     const mark = index / CHART_CELL_STRIDE
@@ -848,19 +850,19 @@ function paintCells(
     const strength = (markOpacity?.[mark] ?? 1) * chartStyleNumber(cell?.opacity, 1, 1)
     if (strength <= 0) continue
     context.globalAlpha = opacity * strength
-    const x = cells[index]
-    const y = cells[index + 1]
-    const width = Math.max(2, cells[index + 2])
-    const height = Math.max(2, cells[index + 3])
-    const radius = reduction === 'density' ? Math.min(13, 2 + Math.sqrt(cells[index + 4]) * 1.7) : 0
+    const x = cells[index]!
+    const y = cells[index + 1]!
+    const width = Math.max(2, cells[index + 2]!)
+    const height = Math.max(2, cells[index + 3]!)
+    const radius = reduction === 'density' ? Math.min(13, 2 + Math.sqrt(cells[index + 4]!) * 1.7) : 0
     const inset = chartStyleNumber(cell?.padding, Math.min(2, width / 8, height / 8), Math.min(width, height) / 2)
     const left = x + (radius ? width / 2 - radius : inset)
     const top = y + (radius ? height / 2 - radius : inset)
     const markWidth = radius ? 2 * radius : width - inset * 2
     const markHeight = radius ? 2 * radius : height - inset * 2
     if (!markWidth || !markHeight || !intersectsChartPlot(plot, left, top, markWidth, markHeight)) continue
-    const fraction = maximum === minimum ? 0.5 : (cells[index + 4] - minimum) / (maximum - minimum)
-    context.fillStyle = ink(cell?.fill, ramp[Math.round(fraction * (ramp.length - 1))])
+    const fraction = maximum === minimum ? 0.5 : (cells[index + 4]! - minimum) / (maximum - minimum)
+    context.fillStyle = ink(cell?.fill, ramp[Math.round(fraction * (ramp.length - 1))]!)
     context.beginPath()
     if (radius) {
       context.arc(x + width / 2, y + height / 2, radius, 0, Math.PI * 2)
@@ -885,10 +887,12 @@ function paintArcs(
 ) {
   const { palette, colors, ink } = appearance
   const { arcs, identityIndices } = batch
-  const sweep = progress === 1 ? Infinity : arcs[4] + (arcs[arcs.length - 1] - arcs[4]) * progress
+  const sweep = progress === 1 ? Infinity : arcs[4]! + (arcs[arcs.length - 1]! - arcs[4]!) * progress
   const opacity = context.globalAlpha
   for (let index = 0; index < arcs.length; index += CHART_ARC_STRIDE) {
-    const [x, y, inner, outer, start, endAngle] = arcs.subarray(index, index + CHART_ARC_STRIDE)
+    const x = arcs[index]!, y = arcs[index + 1]!
+    const inner = arcs[index + 2]!, outer = arcs[index + 3]!
+    const start = arcs[index + 4]!, endAngle = arcs[index + 5]!
     const end = Math.min(endAngle, sweep)
     if (outer <= 0 || end <= start) continue
     const fullCircle = end - start >= 2 * Math.PI - 1e-6
@@ -897,7 +901,7 @@ function paintArcs(
     const strength = (batch.markOpacity?.[mark] ?? 1) * chartStyleNumber(slice?.opacity, 1, 1)
     if (strength <= 0) continue
     context.globalAlpha = opacity * strength
-    context.fillStyle = ink(slice?.fill, chartMarkColor(arcColors, mark) ?? palette[identityIndices[mark] % palette.length])
+    context.fillStyle = ink(slice?.fill, chartMarkColor(arcColors, mark) ?? palette[identityIndices[mark]! % palette.length]!)
     context.beginPath()
     context.arc(x, y, outer, start, end)
     if (inner > 0) {
@@ -963,7 +967,7 @@ type ChartProjectionBatchID = ChartCandlestickLayers['open']
 interface ChartUpdateAnimation {
   kind: 'update'
   end: number
-  scrollingAxis?: ChartAxisLayout['axis']
+  scrollingAxis?: ChartAxisLayout['axis'] | undefined
   at(now: number): { frame: ChartPaintFrame; grid: GridOpacity }
 }
 
@@ -1239,10 +1243,10 @@ export function createUIChartRenderer(
       if (batchOpacity <= 0) continue
       drawCalls++
       const highlight = hasEmphasis && !batch.departing
-        ? (index: number) => emphasisFor(identities[batch.identityIndices[index]])
-          ?? (batch.type === 'polygon' && batch.otherIdentityIndices ? emphasisFor(identities[batch.otherIdentityIndices[index]]) : undefined)
+        ? (index: number) => emphasisFor(identities[batch.identityIndices[index]!])
+          ?? (batch.type === 'polygon' && batch.otherIdentityIndices ? emphasisFor(identities[batch.otherIdentityIndices[index]!]) : undefined)
         : undefined
-      const color = palette[batch.layerIndex % palette.length]
+      const color = palette[batch.layerIndex % palette.length]!
       const datumStyle: PaintMarkStyles | undefined = options?.byId?.size
         ? (index: number) => {
           const id = paintDatumID(projection, batch, index)
@@ -1311,23 +1315,23 @@ export function createUIChartRenderer(
         const joins = stackJoins?.get(batch)
         let previousBalance: { x: number; y: number } | undefined
         for (let index = 0; index < rectangles.length; index += CHART_RECTANGLE_STRIDE) {
-          const width = rectangles[index + 2]
-          const height = rectangles[index + 3]
+          const width = rectangles[index + 2]!
+          const height = rectangles[index + 3]!
           if (width <= 0 || (height <= 0 && !waterfall)) continue
           const mark = index / CHART_RECTANGLE_STRIDE
           const rectangle = mergeChartMarkStyle(base, datumStyle?.(mark)?.[markKind])
           const strength = (batch.markOpacity?.[mark] ?? 1) * chartStyleNumber(rectangle?.opacity, 1, 1)
           if (strength <= 0) continue
           context.globalAlpha = opacity * strength
-          const node = treemap?.get(identities[batch.identityIndices[mark]])
+          const node = treemap?.get(identities[batch.identityIndices[mark]!]!)
           const shortSide = horizontalBars ? height : width
           const widthStyle = stacked ? options?.bar : rectangle
           const inset = bar ? barInset(shortSide, histogram ? Math.min(0.75, shortSide / 4) : Math.max(shortSide * 0.17, (shortSide - 48) / 2),
             widthStyle, histogram ? 1 : 0.66) : 0
           const insetX = waterfall ? barInset(width, Math.max(width * 0.18, (width - 64) / 2), rectangle, 0.64) : horizontalBars ? 0 : inset
           const insetY = interval ? barInset(height, Math.max(height * 0.18, (height - 28) / 2), rectangle, 0.64) : horizontalBars ? inset : 0
-          let x = rectangles[index] + insetX
-          let y = rectangles[index + 1] + insetY
+          let x = rectangles[index]! + insetX
+          let y = rectangles[index + 1]! + insetY
           let barWidth = width - insetX * 2
           let barHeight = height - insetY * 2
           if (bar && progress < 1) {
@@ -1341,12 +1345,12 @@ export function createUIChartRenderer(
           }
           let fill = chartMarkColor(markColors, mark) ?? color
           if (waterfall && definition?.model) {
-            const info = getChartDatumInfo(definition.model, identities[batch.identityIndices[mark]])
+            const info = getChartDatumInfo(definition.model, identities[batch.identityIndices[mark]!]!)
             const change = info?.role === 'change'
             const delta = info?.delta ?? 0
             const endpoint = delta < 0 || (!change && (info?.balance ?? 0) < 0) ? y + barHeight : y
             const start = change ? (delta < 0 ? y : y + barHeight) : endpoint
-            fill = appearance.waterfall[change ? (delta < 0 ? 1 : 0) : 2]
+            fill = appearance.waterfall[change ? (delta < 0 ? 1 : 0) : 2]!
             const connectorWidth = chartStyleNumber(line?.width, 1)
             if (previousBalance && connectorWidth && Math.abs(previousBalance.y - start) < 1) {
               context.save()
@@ -1372,7 +1376,7 @@ export function createUIChartRenderer(
           const radius = chartStyleNumber(rectangle?.cornerRadius, hierarchy ? 8 : interval ? 6 : bar ? (histogram ? 2 : 4) : waterfall ? 4 : 0)
           const joined = joins?.[mark]
           context.roundRect(x, y, barWidth, barHeight, joined ? joinedBarRadii(radius, joined, horizontalBars) : radius)
-          if (hierarchy) fill = ink(node && options?.byId?.get(node.branch)?.tile?.fill, palette[(node?.colorIndex ?? batch.identityIndices[mark]) % palette.length])
+          if (hierarchy) fill = ink(node && options?.byId?.get(node.branch)?.tile?.fill, palette[(node?.colorIndex ?? batch.identityIndices[mark]!) % palette.length]!)
           fill = ink(rectangle?.fill, fill)
           if (hierarchy || interval) {
             context.fillStyle = rectangle?.fill ? fill : `color-mix(in oklab, ${fill} ${node?.group ? 11 : hierarchy ? 24 : 29}%, ${colors.surface})`
@@ -1448,7 +1452,13 @@ export function createUIChartRenderer(
   function alignFrame(projection: ChartProjection, definition = targetDefinition): ChartPaintFrame {
     const frame = shouldAnimate() ? alignChartTimeTicks(projection) : projection
     const seriesIDs = getSeriesIDs?.()
-    return definition || seriesIDs ? { ...frame, definition, seriesIDs } : frame
+    return definition || seriesIDs
+      ? {
+        ...frame,
+        ...(definition === undefined ? {} : { definition }),
+        ...(seriesIDs === undefined ? {} : { seriesIDs }),
+      }
+      : frame
   }
 
   function hideMarks() {

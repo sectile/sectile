@@ -30,13 +30,17 @@ import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 const TreeSelectPopup = withAnimatedOverlayPart(TreeSelectContent)
 
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, 'nodes' | 'policies'> & ClearableProps & {
+const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, 'nodes' | 'policies' | 'open' | 'disabled' | 'readonly' | 'required'> & ClearableProps & {
+  open?: boolean | undefined
+  disabled?: boolean | undefined
+  readonly?: boolean | undefined
+  required?: boolean | undefined
   nodes: readonly (TreeSelectRootProps<ID>['nodes'][number] & LabeledTreeNode<ID>)[]
   placeholder?: string
   size?: ControlSize
   eligible?: (id: NoInfer<ID>) => boolean
   selectable?: (id: NoInfer<ID>, leaf: boolean) => boolean
-  closeOnSelect?: boolean
+  closeOnSelect?: boolean | undefined
   unmountOnExit?: boolean
 }>(), {
   position: true,

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { FormDescription, FormField, FormLabel, FormMessage, type FormFieldProps, type FormFieldSlotProps } from '@sectile/vue/form'
+import { definedControlAttrs } from '../shared/control.attributes'
 
 const { label, description, ...fieldProps } = defineProps<FormFieldProps & {
-  label?: string
-  description?: string
+  label?: string | undefined
+  description?: string | undefined
 }>()
 
 defineSlots<{
@@ -15,7 +16,7 @@ defineSlots<{
 </script>
 
 <template>
-  <FormField v-bind="fieldProps" v-slot="state" class="ui-field ui-form-field" @invalid.capture.prevent>
+  <FormField v-bind="definedControlAttrs(fieldProps)" v-slot="state" class="ui-field ui-form-field" @invalid.capture.prevent>
     <FormLabel v-if="label || $slots['label']" class="ui-field-label ui-form-field__label">
       <slot name="label" v-bind="state">{{ label }}</slot>
       <span v-if="fieldProps.required && !fieldProps.disabled && !fieldProps.readonly" class="ui-form-field__required"> (필수)</span>

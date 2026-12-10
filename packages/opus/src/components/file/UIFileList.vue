@@ -61,9 +61,15 @@ function fileKind(item: FileListItem) {
 function mediaPreview(item: FileListItem, name: string, type: string | undefined): LightboxItem | undefined {
   const { id, thumbnailUrl, previewUrl, downloadUrl } = item
   if (!previewUrl) return
-  const common = { id, label: name, thumbnail: thumbnailUrl, downloadSrc: downloadUrl }
+  const common = {
+    id, label: name,
+    ...(thumbnailUrl === undefined ? {} : { thumbnail: thumbnailUrl }),
+    ...(downloadUrl === undefined ? {} : { downloadSrc: downloadUrl }),
+  }
   if (type?.startsWith('image/')) return { ...common, kind: 'image', src: previewUrl, alt: name }
-  if (type?.startsWith('video/')) return { ...common, kind: 'video', sources: [{ src: previewUrl }], poster: thumbnailUrl }
+  if (type?.startsWith('video/')) {
+    return { ...common, kind: 'video', sources: [{ src: previewUrl }], ...(thumbnailUrl === undefined ? {} : { poster: thumbnailUrl }) }
+  }
   return undefined
 }
 

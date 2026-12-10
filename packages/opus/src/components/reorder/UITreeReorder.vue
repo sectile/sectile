@@ -6,6 +6,7 @@ import {
 import { computed, useTemplateRef } from 'vue'
 import { omitComponentListeners } from '../../component.events'
 import { createTransitionReporter, type TransitionHandler } from '../../component-transitions'
+import { definedControlAttrs } from '../shared/control.attributes'
 import { observeReorderInteraction, useReorderSelection, type ReorderInteractionTransitionContext } from './reorder-selection'
 
 defineOptions({ inheritAttrs: false })
@@ -17,7 +18,10 @@ const props = defineProps<Omit<TreeReorderRootProps<ID>, 'policies'> & {
   capacity?: (parent: NoInfer<ID> | null) => number | undefined
   transition?: TransitionHandler<Transitions>
 }>()
-const policies = computed(() => ({ canMove: props.canMove, capacity: props.capacity }))
+const policies = computed(() => ({
+  ...(props.canMove === undefined ? {} : { canMove: props.canMove }),
+  ...(props.capacity === undefined ? {} : { capacity: props.capacity }),
+}))
 const selected = defineModel<readonly ID[]>('selected', { default: () => [] })
 const emit = defineEmits<{
   'update:nodes': [nodes: readonly TreeReorderNode<NoInfer<ID>>[]]
@@ -72,21 +76,20 @@ defineExpose({
 <template>
   <TreeReorderRoot
     ref="root"
-    v-bind="{ ...omitComponentListeners($attrs, 'onInteractionChange'), policies }"
+    v-bind="{
+      ...omitComponentListeners($attrs, 'onInteractionChange'), policies,
+      ...definedControlAttrs({
+        as, direction, label, layout, orientation, roleDescription,
+        keyboardMode: keyboardMode ?? (multiple ? 'preview' : undefined),
+      }),
+    }"
     :nodes="nodes"
     :controlled="controlled"
     :getSourceIDs="getSourceIDs ?? selectedSources"
-    :as="as"
     :as-child="asChild"
-    :direction="direction"
     :disabled="disabled"
     :handle-only="handleOnly"
-    :label="label"
-    :layout="layout"
-    :orientation="orientation"
     :readonly="readonly"
-    :role-description="roleDescription"
-    :keyboard-mode="keyboardMode ?? (multiple ? 'preview' : undefined)"
     @keydown.capture="preserveKeyboardFocus"
     @update:nodes="emit('update:nodes', $event)"
     @interaction-change="reportInteraction"

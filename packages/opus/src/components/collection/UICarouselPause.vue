@@ -3,6 +3,7 @@ import { Pause, Play } from '@lucide/vue'
 import { CarouselPause, type CarouselPartProps } from '@sectile/vue/carousel'
 import { computed } from 'vue'
 import UIIconButton from '../button/UIIconButton.vue'
+import { definedControlAttrs } from '../shared/control.attributes'
 import { useLabelLanguage } from '../shared/control-labels'
 
 const props = defineProps<CarouselPartProps>()
@@ -15,7 +16,7 @@ const labels = computed(() => defaults[language.value])
 </script>
 
 <template>
-  <CarouselPause v-if="props.as || props.asChild || $slots['default']" v-bind="props" v-slot="state">
+  <CarouselPause v-if="props.as || props.asChild || $slots['default']" v-bind="definedControlAttrs(props)" v-slot="state">
     <slot v-bind="state" />
   </CarouselPause>
   <CarouselPause v-else as-child v-slot="{ paused }">

@@ -25,14 +25,14 @@ const navigationPopoverRecipe = defineRecipe({
 
 interface LinkGroup {
   id: string
-  label?: string
+  label?: string | undefined
   links: readonly NavigationMenuEntry[]
 }
 
 const props = defineProps<{
   items: readonly NavigationMenuEntry[]
   label: string
-  current?: string
+  current?: string | undefined
   disabledItems?: readonly string[]
   disabled?: boolean
   unmountOnExit?: boolean

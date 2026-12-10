@@ -20,7 +20,9 @@ defineOptions({ inheritAttrs: false })
 
 type QuantityPolicies = QuantityFieldRootProps['policies']
 
-const props = withDefaults(defineProps<Omit<QuantityFieldRootProps, 'policies'> & {
+const props = withDefaults(defineProps<Omit<QuantityFieldRootProps, 'policies' | 'disabled' | 'readonly'> & {
+  disabled?: boolean | undefined
+  readonly?: boolean | undefined
   unit: string
   unitSystem?: StandardQuantityUnitSystem
   unitRegistry?: QuantityPolicies['registry']
@@ -33,7 +35,7 @@ const props = withDefaults(defineProps<Omit<QuantityFieldRootProps, 'policies'> 
   id?: string
   name?: string
   form?: string
-  required?: boolean
+  required?: boolean | undefined
   placeholder?: string
   size?: ControlSize
   displayUnits?: readonly string[]
@@ -111,16 +113,13 @@ function unitSymbol(unit: string) {
     v-bind="{ ...omitComponentListeners($attrs, 'onCommit'), ...definedControlAttrs({
       disabled, readonly,
       ...(!usesDefaultContent ? { id, name, form, required, placeholder } : {}),
+    }), ...definedControlAttrs({
+      as, modelValue, defaultValue, label,
+      displayUnit: usesDefaultContent ? resolvedDisplayUnit : displayUnit, defaultDisplayUnit,
     }) }"
     v-slot="state"
-    :as="as"
     :as-child="asChild"
-    :model-value="modelValue"
-    :default-value="defaultValue"
     :policies="policies"
-    :label="label"
-    :display-unit="usesDefaultContent ? resolvedDisplayUnit : displayUnit"
-    :default-display-unit="defaultDisplayUnit"
     @update:model-value="emit('update:modelValue', $event)"
     @update:display-unit="updateUnit"
     @commit="({ value, displayUnit, expression }) => emit('commit', { value, detail: { displayUnit, expression } })"

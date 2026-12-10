@@ -3,7 +3,7 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import { observeReducedMotion, prefersReducedMotion } from '../../utils/reduced-motion'
 
 const props = defineProps<{
-  text?: string
+  text?: string | undefined
   suffix?: string
   preserveExtension?: boolean
   trigger?: HTMLElement | 'parent' | null

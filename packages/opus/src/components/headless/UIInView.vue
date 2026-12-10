@@ -55,14 +55,18 @@ watch(() => [mounted.value, element.value, props.disabled, props.root, props.roo
       if (!entry) return
       update(entry.isIntersecting && entry.intersectionRatio >= threshold, entry)
       if (once && hasEntered.value) stop?.()
-    }, { root, rootMargin, threshold })
+    }, {
+      ...(root === undefined ? {} : { root }),
+      ...(rootMargin === undefined ? {} : { rootMargin }),
+      threshold,
+    })
     if (stop) onCleanup(stop)
     else update(fallback, null)
   }, { flush: 'post', immediate: true })
 </script>
 
 <template>
-  <Primitive :as="as" :as-child="asChild" :element-ref="setElement">
+  <Primitive v-bind="as === undefined ? {} : { as }" :as-child="asChild" :element-ref="setElement">
     <slot :in-view="inView" :has-entered="hasEntered" />
   </Primitive>
 </template>

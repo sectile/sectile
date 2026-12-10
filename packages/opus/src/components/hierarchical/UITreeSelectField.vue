@@ -7,7 +7,7 @@ import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { defineRecipe } from '../shared/recipe-variants'
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{ selected?: boolean; asChild?: boolean; size?: ControlSize }>()
+const props = defineProps<{ selected?: boolean; asChild?: boolean; size?: ControlSize | undefined }>()
 const sizeAttrs = computed(() => controlRecipe({ size: props.size }).root)
 
 const treeSelectFieldRecipe = defineRecipe({

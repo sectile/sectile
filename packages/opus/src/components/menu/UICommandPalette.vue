@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<{
   clearLabel?: string
   mode?: 'inline' | 'dialog'
   title?: string
-  open?: boolean
+  open?: boolean | undefined
   defaultOpen?: boolean
   shortcut?: string | false
   shortcutTarget?: HTMLElement | null
@@ -40,7 +40,7 @@ const slots = defineSlots<{
   trigger?(scope: { open: boolean }): unknown
   item?(scope: { item: Item; highlighted: boolean }): unknown
   option?(scope: { item: Item; bindings: HTMLAttributes; select(): void }): unknown
-  footer?(scope: { selected: Item | undefined; select(): void; close?: () => void }): unknown
+  footer?(scope: { selected: Item | undefined; select(): void; close?: (() => void) | undefined }): unknown
 }>()
 
 const dialog = computed(() => props.mode === 'dialog')

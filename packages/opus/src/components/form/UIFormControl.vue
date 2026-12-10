@@ -5,9 +5,9 @@ import { definedControlAttrs } from '../shared/control.attributes'
 import { useFormControl, type FormControlFlags } from './form-control'
 
 const props = withDefaults(defineProps<{
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
+  disabled?: boolean | undefined
+  readonly?: boolean | undefined
+  required?: boolean | undefined
   getValue?: () => unknown
   reset?: () => void
   prepareSubmission?: () => void

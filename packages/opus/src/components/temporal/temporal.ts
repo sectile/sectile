@@ -194,8 +194,10 @@ const TimeFieldTrigger = withTimePickerTrigger(TimePickerTrigger)
 const TimeRangeFieldTrigger = withTimePickerTrigger(PopoverTrigger, true)
 
 const TimePickerDefaultParts = defineComponent({
-  props: { id: String, label: String, picker: Boolean, portal: Boolean, readonly: Boolean, open: Boolean, unmountOnExit: Boolean,
-    closeFromTimeChoice: Function as PropType<(event: KeyboardEvent) => void>, requestClose: { type: Function as PropType<() => void>, required: true } },
+  props: {
+    id: String as PropType<string | undefined>, label: String as PropType<string | undefined>,
+    picker: Boolean, portal: Boolean, readonly: Boolean, open: Boolean, unmountOnExit: Boolean,
+    closeFromTimeChoice: Function as PropType<((event: KeyboardEvent) => void) | undefined>, requestClose: { type: Function as PropType<() => void>, required: true } },
   setup(props) {
     const { locale } = useTemporalDisplay()
     const canOpen = computed(() => props.picker && !props.readonly)
@@ -363,8 +365,8 @@ const TimeRangePickerChoices = defineComponent({
   props: {
     startText: { type: String, required: true }, endText: { type: String, required: true },
     startLabel: { type: String, required: true }, endLabel: { type: String, required: true },
-    format: Object as PropType<TimeFieldFormat>,
-    policies: Object as PropType<TimeFieldPolicies>,
+    format: Object as PropType<TimeFieldFormat | undefined>,
+    policies: Object as PropType<TimeFieldPolicies | undefined>,
   },
   emits: { select: (_value: TimeRange) => true },
   setup(props, { emit }) {
@@ -395,9 +397,11 @@ const TimeRangePickerChoices = defineComponent({
 
     function renderEndpoint(endpoint: TimeRangeEndpoint, label: string) {
       const { start, end } = values.value
+      const min = endpoint === 'end' && start ? start : props.policies?.min
+      const max = endpoint === 'start' && end ? end : props.policies?.max
       return h(TimeRangeEndpointChoices, {
         label, value: values.value[endpoint], format: choiceFormat.value,
-        bounds: { min: endpoint === 'end' && start ? start : props.policies?.min, max: endpoint === 'start' && end ? end : props.policies?.max },
+        bounds: { ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }) },
         onSelect: value => select(endpoint, value),
       })
     }
@@ -454,9 +458,9 @@ const TimeRangeFieldComposition = defineComponent({
         ...forward({ onCloseRequest: attrs['onCloseRequest'], onCloseRequestOnce: attrs['onCloseRequestOnce'],
           onAfterClose: attrs['onAfterClose'], onAfterCloseOnce: attrs['onAfterCloseOnce'],
           onInteractOutside: attrs['onInteractOutside'], onInteractOutsideOnce: attrs['onInteractOutsideOnce'] }),
-        anchor: typeof HTMLElement !== 'undefined' && element instanceof HTMLElement ? element : undefined,
+        ...(typeof HTMLElement !== 'undefined' && element instanceof HTMLElement ? { anchor: element } : {}),
         ref: picker, label, describedBy: null,
-        open: props.open, defaultOpen: props.defaultOpen, disabled: state.disabled,
+        ...(props.open === undefined ? {} : { open: props.open }), defaultOpen: props.defaultOpen, disabled: state.disabled,
         closeOnEscape: props.closeOnEscape,
         'onUpdate:open': value => emit('update:open', value),
       }, {

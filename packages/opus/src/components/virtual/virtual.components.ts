@@ -57,11 +57,11 @@ function withCollectionProps(root: Component, hasLanes: boolean, masonry = false
         return { kind: 'measured' }
       })
       const lanePolicy = computed<VirtualLanePolicy>(() => {
-        const gap = props.laneGap
+        const gap = props.laneGap === undefined ? {} : { gap: props.laneGap }
         if (props.minLaneSize !== undefined && props.maxLanes !== undefined) {
-          return { kind: 'responsive', minExtent: props.minLaneSize, maxCount: props.maxLanes, gap }
+          return { kind: 'responsive', minExtent: props.minLaneSize, maxCount: props.maxLanes, ...gap }
         }
-        return { kind: 'fixed', count: props.lanes ?? 1, gap }
+        return { kind: 'fixed', count: props.lanes ?? 1, ...gap }
       })
       return () => {
         const { sizePolicy: _size, 'size-policy': _sizeKebab, lanePolicy: _lane, 'lane-policy': _laneKebab,

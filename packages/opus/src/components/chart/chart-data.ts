@@ -7,19 +7,19 @@ import type { ChartTooltipDatum } from './chart-tooltip'
 
 export type ChartID = number | string
 export type ChartTooltipSlots = { tooltip?(datum: ChartTooltipDatum): unknown }
-export type ChartAxisSettings = ChartAxisOptions & { readonly scale?: ChartAxisProps['scale'] }
+export type ChartAxisSettings = ChartAxisOptions & { readonly scale?: NonNullable<ChartAxisProps['scale']> }
 export type ChartFieldAxis<Datum, Value> = ChartAxisSettings & { readonly field?: FieldOf<Datum, Value> }
 
 export interface DataChartProps<Kind extends keyof ChartMarkStyles = keyof ChartMarkStyles> {
   readonly label: string
-  readonly styles?: ChartStyles<Kind>
-  readonly animate?: ChartAppearanceProps['animate']
-  readonly tooltip?: boolean
+  readonly styles?: ChartStyles<Kind> | undefined
+  readonly animate?: ChartAppearanceProps['animate'] | undefined
+  readonly tooltip?: boolean | undefined
 }
 
 export interface ChartRowsProps<Datum extends object, Kind extends keyof ChartMarkStyles = keyof ChartMarkStyles> extends DataChartProps<Kind> {
   readonly data: readonly Datum[]
-  readonly getId?: (row: NoInfer<Datum>) => ChartID
+  readonly getId?: ((row: NoInfer<Datum>) => ChartID) | undefined
 }
 
 const number = new Intl.NumberFormat()

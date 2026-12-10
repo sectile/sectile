@@ -4,7 +4,7 @@ import { useInputState } from '../shared/control.attributes'
 
 export interface ClearableProps {
   clearable?: boolean
-  clearLabel?: string
+  clearLabel?: string | undefined
 }
 
 interface ClearContext {
@@ -12,7 +12,7 @@ interface ClearContext {
   visible: Readonly<Ref<boolean>>
   label: Readonly<Ref<string>>
   clear(): void
-  reset?: () => void
+  reset?: (() => void) | undefined
 }
 
 const clearKey: InjectionKey<ClearContext> = Symbol('UIFieldClear')

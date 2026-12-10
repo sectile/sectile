@@ -10,7 +10,7 @@ export type OverlayOpenOutcome<Data> =
 
 export type OverlayView<Data> =
   | { readonly open: false; readonly ready: false; readonly data: undefined }
-  | { readonly open: boolean; readonly ready: true; readonly data: Data; readonly source?: ActionSource }
+  | { readonly open: boolean; readonly ready: true; readonly data: Data; readonly source?: ActionSource | undefined }
 
 export interface OverlayFeedbackState {
   readonly status: 'pending' | 'failed'
@@ -20,8 +20,8 @@ export interface OverlayFeedbackState {
 }
 
 export interface OverlayFeedback extends OverlayFeedbackState {
-  readonly source?: ActionSource
-  readonly binding?: symbol
+  readonly source?: ActionSource | undefined
+  readonly binding?: symbol | undefined
   readonly startedAt: number
 }
 

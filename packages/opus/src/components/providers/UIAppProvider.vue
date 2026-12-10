@@ -73,7 +73,8 @@ defineSlots<{
             <template #dialog="state">
               <slot name="confirm" v-bind="state">
                 <UIAlertDialog :open="state.open" :title="state.request.title" :description="state.request.description"
-                  :restore-focus-target="state.request.trigger" @update:open="!$event && state.cancel()">
+                  v-bind="state.request.trigger === undefined ? {} : { restoreFocusTarget: state.request.trigger }"
+                  @update:open="!$event && state.cancel()">
                   <template #actions>
                     <UIButton variant="outline" @click="state.cancel()">{{ confirm?.cancelLabel ?? confirmLabels.cancel }}</UIButton>
                     <UIButton @click="state.accept()">{{ confirm?.acceptLabel ?? confirmLabels.accept }}</UIButton>

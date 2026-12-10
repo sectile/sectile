@@ -12,7 +12,7 @@ type Upload<Receipt, FileType extends File = File> = (request: FileUploadRequest
 type ReadReceipt<Receipt> = (response: XMLHttpRequest) => Receipt | PromiseLike<Receipt>
 
 async function sendFile(
-  options: FileUploadHTTPOptions & { readReceipt?: ReadReceipt<unknown> },
+  options: FileUploadHTTPOptions & { readReceipt?: ReadReceipt<unknown> | undefined },
   { file, signal, reportProgress }: FileUploadRequest<File>,
 ) {
   const xhr = new XMLHttpRequest()
@@ -49,7 +49,7 @@ export function createUIFileUploadAdapter<Receipt, FileType extends File = File>
 export function createUIFileUploadAdapter<Receipt>(options: FileUploadHTTPOptions & { readReceipt: ReadReceipt<Receipt> }): FileUploadAdapter<File, Receipt>
 export function createUIFileUploadAdapter(options: FileUploadHTTPOptions & { readReceipt?: undefined }): FileUploadAdapter<File, string>
 export function createUIFileUploadAdapter<Receipt, FileType extends File = File>(
-  upload: Upload<Receipt, FileType> | (FileUploadHTTPOptions & { readReceipt?: ReadReceipt<unknown> }),
+  upload: Upload<Receipt, FileType> | (FileUploadHTTPOptions & { readReceipt?: ReadReceipt<unknown> | undefined }),
 ): FileUploadAdapter<FileType, unknown> {
   const perform = typeof upload === 'function' ? upload : (request: FileUploadRequest<FileType>) => sendFile(upload, request)
   async function run(request: FileUploadRequest<FileType>) {

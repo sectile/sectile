@@ -6,9 +6,9 @@ import UIButton from '../button/UIButton.vue'
 import { useMovableOverlay, type OverlayMovePoint } from './overlay-drag-position'
 
 const props = withDefaults(defineProps<{
-  layout?: HTMLElement | null
-  label?: string
-  savedPosition?: OverlayMovePoint
+  layout?: HTMLElement | null | undefined
+  label?: string | undefined
+  savedPosition?: OverlayMovePoint | undefined
   takeOffset: () => { x: number; y: number }
 }>(), { label: '패널 이동' })
 const expanded = ref(false)

@@ -34,7 +34,7 @@ export interface PreferenceScope {
 interface PreferenceEntry<Value> {
   definition: PreferenceDefinition<Value>
   preference: Preference<Value>
-  restore?: () => void
+  restore?: (() => void) | undefined
 }
 
 interface PreferenceContext extends PreferenceScope {

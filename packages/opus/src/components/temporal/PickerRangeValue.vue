@@ -9,12 +9,12 @@ const rangeValueRecipe = defineRecipe({
 type Endpoint = { datetime: string; label: string }
 
 defineProps<{
-  start?: Endpoint
-  end?: Endpoint
+  start?: Endpoint | undefined
+  end?: Endpoint | undefined
   startPlaceholder: string
   endPlaceholder: string
-  layout?: 'inline' | 'stacked'
-  placeholder?: string
+  layout?: 'inline' | 'stacked' | undefined
+  placeholder?: string | undefined
 }>()
 </script>
 

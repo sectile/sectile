@@ -1,40 +1,40 @@
 export interface ScaleProps {
-  step?: number
-  majorEvery?: number
-  unit?: string
-  label?: string
-  formatLabel?: (value: number) => string
+  step?: number | undefined
+  majorEvery?: number | undefined
+  unit?: string | undefined
+  label?: string | undefined
+  formatLabel?: ((value: number) => string) | undefined
 }
 
 /** An angular scale. Values and rotation are in degrees, increasing counterclockwise. */
 export interface AngleScaleProps extends ScaleProps {
   /** First angle, defaulting to zero. */
-  start?: number
+  start?: number | undefined
   /** Last angle, up to one turn after start. Defaults to start plus 180°. */
-  end?: number
+  end?: number | undefined
   /** Counterclockwise rotation of the zero direction, measured from the right. */
-  rotation?: number
+  rotation?: number | undefined
 }
 
 /** Distance along an SVG path. With no calibrated length, the scale uses SVG user units. */
 export interface PathScaleProps extends ScaleProps {
   d: string
   /** Source bounds as min X, min Y, width and height. The path bounds are measured when omitted. */
-  viewBox?: readonly [number, number, number, number]
+  viewBox?: readonly [number, number, number, number] | undefined
   /** The calibrated reading at the path end. Defaults to the SVG path length. */
-  length?: number
+  length?: number | undefined
 }
 
 /** A three-axis scale with Z up. Camera angles are in degrees. */
 export interface CoordinateAxesProps extends ScaleProps {
   /** Model lengths of X, Y and Z, defaulting to 100 units each. */
-  size?: { x: number; y: number; z: number }
+  size?: { x: number; y: number; z: number } | undefined
   /** View direction around the Z axis, from positive Y toward positive X. */
-  azimuth?: number
+  azimuth?: number | undefined
   /** View direction above the XY plane, between −90° and 90°. */
-  elevation?: number
+  elevation?: number | undefined
   /** Screen projection, defaulting to orthographic. */
-  projection?: 'orthographic' | 'perspective'
+  projection?: 'orthographic' | 'perspective' | undefined
 }
 
 export type ScaleGeometry =
@@ -43,9 +43,9 @@ export type ScaleGeometry =
   | (CoordinateAxesProps & { type: 'space' })
 
 export interface RulerProps extends ScaleProps {
-  start?: number
+  start?: number | undefined
   end: number
-  orientation?: 'horizontal' | 'vertical'
+  orientation?: 'horizontal' | 'vertical' | undefined
 }
 
 export const defaultRulerStep = 5
@@ -75,9 +75,9 @@ interface RulerTickOptions {
   start: number
   end: number
   step: number
-  majorEvery?: number
-  formatLabel?: (value: number) => string
-  endMark?: 'include' | 'omit'
+  majorEvery?: number | undefined
+  formatLabel?: ((value: number) => string) | undefined
+  endMark?: 'include' | 'omit' | undefined
 }
 
 export function rulerTicks({ start, end, step, majorEvery, formatLabel, endMark }: RulerTickOptions) {

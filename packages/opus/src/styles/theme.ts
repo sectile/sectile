@@ -13,8 +13,8 @@ export type ThemeOverrides = {
 }
 
 export interface ThemeDefinition {
-  readonly colorScheme?: 'light' | 'dark' | 'normal'
-  readonly tokens?: ThemeOverrides
+  readonly colorScheme?: 'light' | 'dark' | 'normal' | undefined
+  readonly tokens?: ThemeOverrides | undefined
 }
 
 export function defineTheme<const Tokens extends ThemeOverrides>(

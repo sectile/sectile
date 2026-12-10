@@ -30,7 +30,7 @@ export default defineComponent({
           const fixed = heading.length + decorations.length
           for (const child of node.children) if (isVNode(child)) collect(child, remaining)
           if (remaining.length) {
-            content.push(heading.length + decorations.length === fixed ? node : createVNode(Fragment, { key: node.key ?? undefined }, remaining))
+            content.push(heading.length + decorations.length === fixed ? node : createVNode(Fragment, node.key == null ? {} : { key: node.key }, remaining))
           }
           return
         }

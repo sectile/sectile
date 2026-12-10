@@ -3,14 +3,19 @@ import { computed, type Slots } from 'vue'
 import { inputStateRecipe } from './control.style'
 
 export type FormControlProps = {
-  name?: string
-  form?: string
-  required?: boolean
+  name?: string | undefined
+  form?: string | undefined
+  required?: boolean | undefined
+}
+
+// Keys whose values cannot be undefined stay required after filtering.
+type DefinedAttrs<Attrs> = { [Key in keyof Attrs]?: Exclude<Attrs[Key], undefined> } & {
+  [Key in keyof Attrs as undefined extends Attrs[Key] ? never : Key]: Attrs[Key]
 }
 
 // Sectile distinguishes absent attributes from explicit values when inheriting field metadata.
-export function definedControlAttrs<Attrs extends object>(attrs: Attrs): Partial<Attrs> {
-  return Object.fromEntries(Object.entries(attrs).filter(([, value]) => value !== undefined)) as Partial<Attrs>
+export function definedControlAttrs<Attrs extends object>(attrs: Attrs): DefinedAttrs<Attrs> {
+  return Object.fromEntries(Object.entries(attrs).filter(([, value]) => value !== undefined)) as DefinedAttrs<Attrs>
 }
 
 export function controlFlag(value: unknown): boolean | undefined {
@@ -26,7 +31,11 @@ export function hasCustomControlContent(attrs: Readonly<Record<string, unknown>>
   return Object.hasOwn(slots, 'default') || usesAsChild(attrs)
 }
 
-export function useInputState(props: { readonly disabled?: boolean; readonly readonly?: boolean; readonly required?: boolean }) {
+export function useInputState(props: {
+  readonly disabled?: boolean | undefined
+  readonly readonly?: boolean | undefined
+  readonly required?: boolean | undefined
+}) {
   const defaults = useFormFieldDefaults()
   const disabled = computed(() => props.disabled ?? defaults?.value.disabled ?? false)
   const readonly = computed(() => !disabled.value && (props.readonly ?? defaults?.value.readonly ?? false))

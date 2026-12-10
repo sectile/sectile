@@ -22,15 +22,14 @@ defineSlots<{
 
 <template>
   <MenuButtonTrigger
-    v-bind="asChild ? $attrs : mergeProps($attrs, fieldRecipe({ layout: 'popup', size, appearance: variant }).root, { 'aria-busy': loading || undefined })"
+    v-bind="{ ...(asChild ? $attrs : mergeProps($attrs, fieldRecipe({ layout: 'popup', size, appearance: variant }).root, { 'aria-busy': loading || undefined })), ...(as === undefined ? {} : { as }) }"
     v-slot="state"
-    :as="as"
     :as-child="asChild"
   >
     <slot v-if="asChild" v-bind="state" />
     <UIPopupTriggerContent v-else>
       <template v-if="icon || $slots['leading']" #leading>
-        <slot name="leading"><UIItemIcon :icon="icon" /></slot>
+        <slot name="leading"><UIItemIcon :icon="icon!" /></slot>
       </template>
       <slot v-bind="state" />
       <template v-if="$slots['trailing'] || loading" #trailing>

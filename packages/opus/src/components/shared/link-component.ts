@@ -8,19 +8,19 @@ export const linkComponentKey = '@sectile/opus/button-link'
 type PrefetchTrigger = 'visibility' | 'interaction'
 
 export interface LinkPrefetchProps {
-  prefetch?: boolean
-  prefetchOn?: PrefetchTrigger | Partial<Record<PrefetchTrigger, boolean>>
-  noPrefetch?: boolean
+  prefetch?: boolean | undefined
+  prefetchOn?: PrefetchTrigger | Partial<Record<PrefetchTrigger, boolean>> | undefined
+  noPrefetch?: boolean | undefined
 }
 
 export const linkProps = {
-  href: String,
-  to: [String, Object] as PropType<RouteLocationRaw>,
-  external: { type: Boolean, default: undefined },
-  replace: { type: Boolean, default: undefined },
-  prefetch: { type: Boolean, default: undefined },
+  href: String as PropType<string | undefined>,
+  to: [String, Object] as PropType<RouteLocationRaw | undefined>,
+  external: { type: Boolean as PropType<boolean | undefined>, default: undefined },
+  replace: { type: Boolean as PropType<boolean | undefined>, default: undefined },
+  prefetch: { type: Boolean as PropType<boolean | undefined>, default: undefined },
   prefetchOn: [String, Object] as PropType<LinkPrefetchProps['prefetchOn']>,
-  noPrefetch: { type: Boolean, default: undefined },
+  noPrefetch: { type: Boolean as PropType<boolean | undefined>, default: undefined },
 }
 
 interface LinkSlot {
@@ -94,7 +94,12 @@ export function useLinkRenderer() {
   const Link = useLinkComponent()
 
   return (
-    props: LinkPrefetchProps & { href?: string; to?: RouteLocationRaw; external?: boolean; replace?: boolean },
+    props: LinkPrefetchProps & {
+      href?: string | undefined
+      to?: RouteLocationRaw | undefined
+      external?: boolean | undefined
+      replace?: boolean | undefined
+    },
     attrs: Record<string, unknown>,
     renderAnchor: (attributes: VNodeProps & Record<string, unknown>) => VNode,
     native = false,

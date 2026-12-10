@@ -1,7 +1,7 @@
 type Style = { class?: string } & Partial<Record<`data-${string}`, string>>
 type Slots = Record<string, Style>
 type Axes<Slot extends string> = Record<string, Record<string, Partial<Record<Slot, Style>>>>
-type Selection<Variants> = { [Axis in keyof Variants]?: keyof Variants[Axis] & string }
+type Selection<Variants> = { [Axis in keyof Variants]?: (keyof Variants[Axis] & string) | undefined }
 export type ExactVariantSlots<Variants, Slot> = {
   [Axis in keyof Variants]: {
     [Value in keyof Variants[Axis]]: Record<Exclude<keyof Variants[Axis][Value], Slot>, never>;

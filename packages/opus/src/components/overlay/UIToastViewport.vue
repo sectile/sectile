@@ -20,9 +20,9 @@ const toastViewportRecipe = defineRecipe({
 const { as, asChild, label, position = 'bottom-end', expand } = defineProps<{
   as?: ToastPartProps['as']
   asChild?: boolean
-  label?: string
-  position?: ToastPosition
-  expand?: boolean
+  label?: string | undefined
+  position?: ToastPosition | undefined
+  expand?: boolean | undefined
 }>()
 
 const cleanups = new WeakMap<HTMLElement, () => void>()
@@ -71,8 +71,11 @@ const vToastStack: ObjectDirective<HTMLElement> = {
 
 <template>
   <ToastViewport
-    v-toast-stack :as="as" :as-child="asChild" :label="label" class="ui-toast-stack"
-    v-bind="toastViewportRecipe({ position, stack: expand ? 'expanded' : undefined }).root"
+    v-toast-stack :as-child="asChild" class="ui-toast-stack"
+    v-bind="{
+      ...(as === undefined ? {} : { as }), ...(label === undefined ? {} : { label }),
+      ...toastViewportRecipe({ position, stack: expand ? 'expanded' : undefined }).root,
+    }"
   >
     <slot />
   </ToastViewport>

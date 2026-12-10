@@ -37,16 +37,16 @@ const MultiThumbSliderComposition = defineComponent({
         direction,
         dir: direction,
         thumbs: props.thumbs,
-        policies: props.policies,
-        getThumbLabel: props.getThumbLabel && getThumbLabel,
-        formatValue: props.formatValue && formatValue,
+        ...(props.policies === undefined ? {} : { policies: props.policies }),
+        ...(props.getThumbLabel ? { getThumbLabel } : {}),
+        ...(props.formatValue ? { formatValue } : {}),
       }, hasCustomControlContent(attrs, slots) ? slots : {
         default: (state: MultiThumbSliderRootSlotProps) => [
           h(MultiThumbSliderTrack, null, () => [
             h(MultiThumbSliderRange),
             ...props.thumbs.map(value => h(UIMultiThumbSliderThumb, { key: value, value })),
           ]),
-          h('output', state.values.map((value, index) => formatValue(value, props.thumbs[index])).join(' – ')),
+          h('output', state.values.map((value, index) => formatValue(value, props.thumbs[index]!)).join(' – ')),
         ],
       })
     }

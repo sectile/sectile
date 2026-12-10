@@ -23,7 +23,7 @@ import { computed, provide, useId } from 'vue'
 import { themeScope, themeStyle, type ThemeDefinition } from '../../styles/theme'
 
 const props = withDefaults(defineProps<{
-  theme?: ThemeDefinition
+  theme?: ThemeDefinition | undefined
   as?: PrimitiveAs
   asChild?: boolean
 }>(), { as: 'div' })

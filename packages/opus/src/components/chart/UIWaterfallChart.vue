@@ -47,7 +47,7 @@ const { rows, datumLabel } = useChartRows(props, (row): { category: ChartID; rol
       <ChartXAxis v-bind="categoryAxis" id="category" scale="categorical" />
       <ChartYAxis :ticks="5" v-bind="valueAxis" id="balance" scale="linear" />
       <ChartWaterfall id="changes" :data="rows" x-axis="category" y-axis="balance" :opening-value="chartNumber(openingValue) ? openingValue : 0"
-        :get-category="row => row.category" :get-delta="row => row.delta" :get-role="row => row.role" :label="valueAxis?.label" />
+        :get-category="row => row.category" :get-delta="row => row.delta" :get-role="row => row.role" v-bind="valueAxis?.label === undefined ? {} : { label: valueAxis.label }" />
     </ChartCartesian>
     <template v-if="$slots['tooltip']" #tooltip="datum"><slot name="tooltip" v-bind="datum" /></template>
   </UIDataChartFrame>

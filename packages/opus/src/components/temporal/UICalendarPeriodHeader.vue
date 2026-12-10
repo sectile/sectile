@@ -21,8 +21,8 @@ const { view, choosingMonth = false, yearFirst = false, min, max, labels } = def
   yearFirst?: boolean
   week?: boolean
   disabled?: boolean
-  min?: DateValue
-  max?: DateValue
+  min?: DateValue | undefined
+  max?: DateValue | undefined
   labels?: { selectYear?: string; previousYears?: string; nextYears?: string }
 }>()
 
@@ -34,8 +34,8 @@ const previousYearsLabel = computed(() => labels?.previousYears ?? (display.loca
 const nextYearsLabel = computed(() => labels?.nextYears ?? (display.locale.value.startsWith('ko') ? '다음 연도 목록' : 'Next years'))
 const currentYear = computed(() => ({ year: view.year, month: 1, day: 1 }))
 const yearPolicies = computed(() => ({
-  min: min && { year: min.year, month: 1, day: 1 },
-  max: max && { year: max.year, month: 1, day: 1 },
+  ...(min ? { min: { year: min.year, month: 1, day: 1 } } : {}),
+  ...(max ? { max: { year: max.year, month: 1, day: 1 } } : {}),
 }))
 const highlightedYear = ref(currentYear.value)
 const yearOpen = ref(false)

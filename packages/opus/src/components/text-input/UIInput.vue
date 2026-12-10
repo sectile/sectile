@@ -17,8 +17,9 @@ defineSlots<{
 }>()
 
 const { size = 'md', variant = 'outline', disabled = undefined, readonly = undefined, required = undefined, clearable, clearLabel, label, icon, rows, ...fieldProps } = defineProps<
-  Omit<TextFieldProps, 'modelValue' | 'name' | 'form' | 'required'> & FormControlProps & ClearableProps & {
+  Omit<TextFieldProps, 'modelValue' | 'name' | 'form' | 'required' | 'placeholder'> & FormControlProps & ClearableProps & {
     id?: string
+    placeholder?: string | undefined
     label?: string
     icon?: Component
     modelValue?: Value

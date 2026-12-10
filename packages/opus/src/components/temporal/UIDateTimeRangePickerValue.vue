@@ -5,11 +5,11 @@ import { useTemporalDisplay } from './temporal-display'
 
 const { value, layout = 'inline', placeholder, format, startPlaceholder = '시작 일시', endPlaceholder = '종료 일시' } = defineProps<{
   value: DateTimeRange | null
-  layout?: 'inline' | 'stacked'
-  placeholder?: string
-  startPlaceholder?: string
-  endPlaceholder?: string
-  format?: (dateTime: DateTimeValue) => string
+  layout?: 'inline' | 'stacked' | undefined
+  placeholder?: string | undefined
+  startPlaceholder?: string | undefined
+  endPlaceholder?: string | undefined
+  format?: ((dateTime: DateTimeValue) => string) | undefined
 }>()
 
 const display = useTemporalDisplay()

@@ -6,7 +6,7 @@ import { captureFocus } from '../../utils/focus-restoration'
 
 const { direction, target } = defineProps<{
   direction: -1 | 1
-  target?: DateValue
+  target?: DateValue | undefined
   label: string
   scope: string
   unit: 'week' | 'month' | 'year' | 'page'

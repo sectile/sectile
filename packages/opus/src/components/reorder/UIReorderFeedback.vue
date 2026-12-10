@@ -8,7 +8,7 @@ const props = defineProps<{
   interaction: ReorderInteraction<ID>
   focus?: (id: ID) => void
   liftClass?: string
-  pointerOrigin?: { x: number; y: number }
+  pointerOrigin?: { x: number; y: number } | undefined
 }>()
 
 type LiftItem = { id: ID; label: string; count: number }

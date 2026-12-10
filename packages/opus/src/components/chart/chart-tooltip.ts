@@ -26,9 +26,9 @@ export const chartTooltipDetailsKey: InjectionKey<ChartTooltipDetailsGetter> = S
 
 interface ChartTooltipItem {
   readonly colorIndex: number
-  readonly colorMark?: ChartTooltipID
-  readonly colorSeries?: ChartTooltipID
-  readonly markKind?: keyof ChartMarkStyles
+  readonly colorMark?: ChartTooltipID | undefined
+  readonly colorSeries?: ChartTooltipID | undefined
+  readonly markKind?: keyof ChartMarkStyles | undefined
   readonly series: string
   readonly description: string
   readonly value: AxisValue
@@ -36,13 +36,13 @@ interface ChartTooltipItem {
 
 export interface ChartTooltipDatum<ID extends ChartTooltipID = ChartTooltipID> {
   readonly id: ID | null
-  readonly aggregate?: ChartAggregateRepresentative
+  readonly aggregate?: ChartAggregateRepresentative | undefined
   readonly info?: ChartDatumInfo<ID>
   readonly label: string
   readonly series: string
-  readonly colorIndex?: number
-  readonly colorMark?: ID
-  readonly colorSeries?: ID
+  readonly colorIndex?: number | undefined
+  readonly colorMark?: ID | undefined
+  readonly colorSeries?: ID | undefined
   readonly markKind?: keyof ChartMarkStyles
   readonly x: AxisValue
   readonly y: AxisValue
@@ -277,26 +277,28 @@ function axisValue(axis: ChartAxisLayout | undefined, value: number) {
 function markAnchor(batch: ChartProjectionBatch, index: number) {
   if (batch.type === 'point' || batch.type === 'polyline') {
     const offset = index * CHART_POINT_STRIDE
-    return { x: batch.positions[offset], y: batch.positions[offset + 1] }
+    return { x: batch.positions[offset]!, y: batch.positions[offset + 1]! }
   }
   if (batch.type === 'rectangle' || batch.type === 'cell') {
     const values = batch.type === 'rectangle' ? batch.rectangles : batch.cells
     const offset = index * (batch.type === 'rectangle' ? CHART_RECTANGLE_STRIDE : CHART_CELL_STRIDE)
-    return { x: values[offset] + values[offset + 2] / 2, y: values[offset + 1] + values[offset + 3] / 2 }
+    return { x: values[offset]! + values[offset + 2]! / 2, y: values[offset + 1]! + values[offset + 3]! / 2 }
   }
   if (batch.type === 'polygon') {
-    const first = batch.triangles[index * 3] * CHART_POINT_STRIDE
-    const second = batch.triangles[index * 3 + 1] * CHART_POINT_STRIDE
-    const third = batch.triangles[index * 3 + 2] * CHART_POINT_STRIDE
+    const { positions, triangles } = batch
+    const first = triangles[index * 3]! * CHART_POINT_STRIDE
+    const second = triangles[index * 3 + 1]! * CHART_POINT_STRIDE
+    const third = triangles[index * 3 + 2]! * CHART_POINT_STRIDE
     return {
-      x: (batch.positions[first] + batch.positions[second] + batch.positions[third]) / 3,
-      y: (batch.positions[first + 1] + batch.positions[second + 1] + batch.positions[third + 1]) / 3,
+      x: (positions[first]! + positions[second]! + positions[third]!) / 3,
+      y: (positions[first + 1]! + positions[second + 1]! + positions[third + 1]!) / 3,
     }
   }
+  const { arcs } = batch
   const offset = index * CHART_ARC_STRIDE
-  const radius = (batch.arcs[offset + 2] + batch.arcs[offset + 3]) / 2
-  const angle = (batch.arcs[offset + 4] + batch.arcs[offset + 5]) / 2
-  return { x: batch.arcs[offset] + Math.cos(angle) * radius, y: batch.arcs[offset + 1] + Math.sin(angle) * radius }
+  const radius = (arcs[offset + 2]! + arcs[offset + 3]!) / 2
+  const angle = (arcs[offset + 4]! + arcs[offset + 5]!) / 2
+  return { x: arcs[offset]! + Math.cos(angle) * radius, y: arcs[offset + 1]! + Math.sin(angle) * radius }
 }
 
 function tooltipLayer(
@@ -348,7 +350,7 @@ function tooltipMark(
     value = details.value
   } else if (batch.type === 'arc') {
     const offset = index * CHART_ARC_STRIDE
-    value = Math.max(0, Math.min(1, (batch.arcs[offset + 5] - batch.arcs[offset + 4]) / (2 * Math.PI)))
+    value = Math.max(0, Math.min(1, (batch.arcs[offset + 5]! - batch.arcs[offset + 4]!) / (2 * Math.PI)))
     description = percent.format(value)
   } else if (info) {
     x = info.x ?? null
@@ -372,17 +374,17 @@ function tooltipMark(
       }
     }
   } else if (geometry?.type === 'point' || geometry?.type === 'polyline') {
-    x = axisValue(xAxis, geometry.positions[index * CHART_POINT_STRIDE])
-    y = axisValue(yAxis, geometry.positions[index * CHART_POINT_STRIDE + 1])
+    x = axisValue(xAxis, geometry.positions[index * CHART_POINT_STRIDE]!)
+    y = axisValue(yAxis, geometry.positions[index * CHART_POINT_STRIDE + 1]!)
   } else if (geometry?.type === 'rectangle') {
     const offset = index * CHART_RECTANGLE_STRIDE
     const [x1, y1, x2, y2] = geometry.segments.subarray(offset, offset + CHART_RECTANGLE_STRIDE)
-    x = axisValue(xAxis, xAxis?.axis.scale === 'categorical' ? (x1 + x2) / 2 : x2)
-    y = axisValue(yAxis, yAxis?.axis.scale === 'categorical' ? (y1 + y2) / 2 : y2)
+    x = axisValue(xAxis, xAxis?.axis.scale === 'categorical' ? (x1! + x2!) / 2 : x2!)
+    y = axisValue(yAxis, yAxis?.axis.scale === 'categorical' ? (y1! + y2!) / 2 : y2!)
   } else if (batch.type === 'cell') {
     x = xAxis?.scale.invert(anchor.x) ?? null
     y = yAxis?.scale.invert(anchor.y) ?? null
-    value = batch.cells[index * CHART_CELL_STRIDE + 4]
+    value = batch.cells[index * CHART_CELL_STRIDE + 4]!
   }
 
   const xLabel = x !== null && xAxis?.axis.scale === 'categorical' ? formatTick?.(x, xAxis.axis) || displayValue(x, xAxis) : displayValue(x, xAxis)

@@ -4,7 +4,11 @@ import { nextTick, onMounted, useTemplateRef } from 'vue'
 import { definedControlAttrs, useInputState, type FormControlProps } from '../shared/control.attributes'
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'for' })
-const props = withDefaults(defineProps<FormControlProps & { readonly?: boolean; disabled?: boolean; placeholder?: string }>(), {
+const props = withDefaults(defineProps<FormControlProps & {
+  readonly?: boolean | undefined
+  disabled?: boolean | undefined
+  placeholder?: string
+}>(), {
   readonly: undefined,
   disabled: undefined,
   required: undefined,
