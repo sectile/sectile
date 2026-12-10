@@ -2,14 +2,14 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 671; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 670; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
 | bounded-small | 61 |
-| migration-required | 173 |
+| migration-required | 172 |
 | result-proportional | 191 |
 | reuse | 246 |
 
@@ -17,7 +17,7 @@ Findings: 671; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 | Category | Count |
 |---|---:|
-| controller-connection-rebuild | 43 |
+| controller-connection-rebuild | 42 |
 | discarded-canonical-index | 83 |
 | measurement-authority | 65 |
 | private-algorithm-bypass | 10 |
@@ -184,9 +184,8 @@ Findings: 671; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/quantity-field.ts:132` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/quantity-field.ts:165` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/radio-group.ts:159` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:273` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:533` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:537` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:330` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:600` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/slider.ts:275` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/spin-button.ts:218` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/switch.ts:133` | controller-rebuild |

@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "a5ba38a5a98ab90960641ecda14ed3bd46180e643cc5e6e80a5047d96cb922db",
+  "fingerprint": "a513ef9de8ea0b69462ef070979ad68bd45d060473307a9f1b4472a53c0b7531",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -771,31 +771,27 @@
     },
     {
       "path": "dist/components/reorder/UIReorderFeedback.vue.d.ts",
-      "sha256": "33ec08751b1bbe812754dc80093255ef3b82d8e03a21cdfddc623f3ca7d5007c"
+      "sha256": "f369cc77a3808e3fdc61533063a010ebab12f937d8fd99be6d22548c224de9a1"
     },
     {
       "path": "dist/components/reorder/UIReorderGridItem.vue.d.ts",
-      "sha256": "570415274acd32f98540fe414e86b99a0a1a5b43aaa604ef7ba7ce495a743d61"
+      "sha256": "fcc1508cf49dfd8936f85c9a85592cf2ae4f225f7ea33503cb586e79f54e0c5f"
     },
     {
       "path": "dist/components/reorder/UIReorderGroup.vue.d.ts",
-      "sha256": "58c1f41fcf23e74697f369865388bdeae42fd8c019e5d8396752208caf1cc70b"
+      "sha256": "3a852da70fa0b2de7cd4e1ec1fca4213ab5e113a52045251a539917ce3ea9396"
     },
     {
       "path": "dist/components/reorder/UISequenceReorder.vue.d.ts",
-      "sha256": "2ac6ce1c44f5c86e780ed142bb1008086b7b32a0273744abe781521f51172793"
+      "sha256": "39df37e163f2d570f8699277334f13309b1f4dbf992d9e2d13470d68c8d4d093"
     },
     {
       "path": "dist/components/reorder/UITreeReorder.vue.d.ts",
-      "sha256": "c93063491c0c4a9524c3037fba2063eccc159cc14a4426f457a6f4ce2224b0d0"
+      "sha256": "4d084975c728e0707152bc713bf8231078714258b34ef565a320a5a181d45447"
     },
     {
       "path": "dist/components/reorder/reorder-item.d.ts",
-      "sha256": "1980a3208b261f3a30c01b9a158dc660200751fe4ee8b724d63bffaf0362cdb8"
-    },
-    {
-      "path": "dist/components/reorder/reorder-selection.d.ts",
-      "sha256": "e64f8e9eba065c0ee357047a572507c1bd8f5e9d086b694b2f46922279212aea"
+      "sha256": "fefc8bcf1c46fec448d6c0548e31960297a9ee47971f95fef1632785721eb9f5"
     },
     {
       "path": "dist/components/scroll/UIInfiniteScroll.vue.d.ts",
@@ -1179,7 +1175,7 @@
     },
     {
       "path": "dist/exports/reorder.d.ts",
-      "sha256": "c9184dec5b6b22c28f853c3354a722343d3f59272cc1dfd539025ba267cd12ab"
+      "sha256": "554b9b58510e63f154c5e7bf05f7214178e60f792a51dd9f8eb0791f00ac314f"
     },
     {
       "path": "dist/exports/scroll.d.ts",

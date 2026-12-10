@@ -1,10 +1,9 @@
 <script setup lang="ts" generic="ID extends string">
 import { SequenceReorderRoot, type ReorderInteractionChange, type ReorderRootSlotProps, type SequenceReorderRootProps } from '@sectile/vue/reorder'
 import { definedProps } from '../shared/control.attributes'
-import { useReorderSelection } from './reorder-selection'
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<SequenceReorderRootProps<ID> & { multiple?: boolean }>()
+const props = defineProps<Omit<SequenceReorderRootProps<ID>, 'selected' | 'defaultSelected'>>()
 const selected = defineModel<readonly ID[]>('selected', { default: () => [] })
 const emit = defineEmits<{
   'update:items': [items: readonly NoInfer<ID>[]]
@@ -14,13 +13,6 @@ defineSlots<{
   default?(state: ReorderRootSlotProps<ID>): unknown
 }>()
 
-const selectedSources = useReorderSelection({
-  multiple: () => props.multiple ?? false,
-  locked: () => props.disabled ?? false,
-  contains: id => props.items.includes(id),
-  selected,
-})
-
 </script>
 
 <template>
@@ -28,16 +20,18 @@ const selectedSources = useReorderSelection({
     v-bind="{
       ...$attrs,
       ...definedProps({
-        as, label, orientation, roleDescription, direction, semantics, activationDistance,
+        as, label, orientation, roleDescription, direction, semantics, activationDistance, getSourceIDs,
         keyboardMode: keyboardMode ?? (multiple ? 'preview' : undefined),
       }),
     }"
     :items="items"
     :controlled="controlled"
-    :getSourceIDs="getSourceIDs ?? selectedSources"
     :as-child="asChild"
     :disabled="disabled"
     :handle-only="handleOnly"
+    :multiple="props.multiple"
+    :selected="selected"
+    @update:selected="selected = $event"
     @update:items="emit('update:items', $event)"
     @interaction-change="emit('interactionChange', $event)"
     v-slot="state"

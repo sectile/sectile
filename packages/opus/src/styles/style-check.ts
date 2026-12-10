@@ -120,7 +120,7 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
         }
         const selector = rules.join(' ')
         if (options.requireSharedFeedbackState && /:(?:hover|active)\b/.test(selector)
-          && /\[(?:aria-(?:checked|current|pressed|selected)|data-(?:ui-)?selected|data-ui-reorder-selected)\b/.test(selector)
+          && /\[(?:aria-(?:checked|current|pressed|selected)|data-(?:ui-)?selected)\b/.test(selector)
           && /^(?:background(?:-|$)|border(?:-|$)|box-shadow$|color$)/.test(prop)) {
           at('feedback-state', 'Use :--ui-feedback-suppressed for selection state in hover and active surface styles.')
         }

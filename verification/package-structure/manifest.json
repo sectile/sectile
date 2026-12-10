@@ -5748,10 +5748,6 @@
           "role": "components",
           "kind": "owner"
         },
-        "src/components/reorder/reorder-selection.ts": {
-          "role": "components",
-          "kind": "owner"
-        },
         "src/components/scroll/UIInfiniteScroll.vue": {
           "role": "components",
           "kind": "owner"

@@ -137,7 +137,7 @@
     box-shadow: var(--ui-shadow-elevated);
   }
 
-  :where([data-scope$="-reorder"][data-part="item"][data-ui-reorder-selected]) {
+  :where([data-scope$="-reorder"][data-part="item"][data-selected]) {
     border-color: var(--ui-color-accent);
   }
 }

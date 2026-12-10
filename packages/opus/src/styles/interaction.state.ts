@@ -19,7 +19,7 @@ export const interactionStateSelectors = {
     [data-ui-selected="true"], [aria-selected="true"], [aria-checked="true"], [aria-checked="mixed"],
     [aria-pressed="true"], [aria-pressed="mixed"], [aria-current]:not([aria-current="false"]),
     [data-selected], [data-state="selected"], [data-state="checked"], [data-in-range],
-    [data-ui-reorder-selected], [data-scope="carousel"][data-part="indicator"][data-state="active"],
+    [data-scope="carousel"][data-part="indicator"][data-state="active"],
     [data-part="row"]:has(> [data-part="cell"] input:checked[data-part$="selection-control"]),
     :is([data-scope="menu"], [data-scope="menubar"], [data-scope="navigation-menu"])[aria-expanded="true"]
   )`,
