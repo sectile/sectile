@@ -7,7 +7,7 @@ import type {
 } from '@sectile/tabular';
 import type {
   GridDOMCellOptions,
-  GridDOMColumnHeaderOptions,
+  GridDOMColumnHeaderAttributeOptions,
   GridDOMDisclosureOptions,
   GridDOMEditState,
   GridDOMEditorOptions,
@@ -115,13 +115,17 @@ export function gridRootAttributes(snapshot: TabularSnapshot, projection: GridDO
   };
 }
 
-export function gridColumnHeaderAttributes(snapshot: TabularSnapshot, resolved: ResolvedTabularHeaderReference): GridDOMAttributeValues {
+export function gridColumnHeaderAttributes(
+  snapshot: TabularSnapshot,
+  resolved: ResolvedTabularHeaderReference,
+  idPrefix: string | undefined,
+): GridDOMAttributeValues {
   const metric = resolved.metric;
   const columnID = metric?.columnID ?? null;
   return {
     role: 'columnheader',
     'data-header-node-id': resolved.headerNodeID,
-    id: headerElementID(resolved.headerNodeID),
+    id: headerElementID(resolved.headerNodeID, idPrefix),
     'aria-colindex': metric === undefined ? undefined : String(metric.columnIndex),
     'aria-colspan': metric === undefined ? undefined : String(metric.colSpan),
     'aria-rowspan': metric === undefined ? undefined : String(metric.rowSpan),
@@ -185,9 +189,9 @@ export function getTabularGridRootAttributes(context: TabularGridAttributeContex
 }
 
 /** Column header attributes the connection projects, for server rendering and hydration. */
-export function getTabularGridColumnHeaderAttributes(context: TabularGridAttributeContext, reference: GridDOMColumnHeaderOptions): TabularGridAttributes {
+export function getTabularGridColumnHeaderAttributes(context: TabularGridAttributeContext, reference: GridDOMColumnHeaderAttributeOptions): TabularGridAttributes {
   const snapshot = context.snapshot.tabular;
-  return Object.freeze(gridColumnHeaderAttributes(snapshot, resolveHeaderReference(snapshot, reference)));
+  return Object.freeze(gridColumnHeaderAttributes(snapshot, resolveHeaderReference(snapshot, reference), reference.idPrefix));
 }
 
 /** Row attributes the connection projects, for server rendering and hydration. */

@@ -2,6 +2,7 @@ import { computed, inject, provide, shallowRef, type ComputedRef, type Injection
 import type { TabularAcceptedViewState, TabularAccessState, TabularColumnState, TabularQuery, TabularRequestState, TabularRow, TabularRowSelection } from '@sectile/tabular';
 import { stateOf, type VueProfileController } from './tabular.controller.js';
 import { captureCollectionSlot } from '../internal/collection.js';
+import { useHostId } from '../host-provider.js';
 
 const NO_ROWS: readonly TabularRow[] = Object.freeze([]);
 
@@ -22,6 +23,8 @@ export interface ProfileContext<State, Event, Command, Connection> {
   readonly accessState: ComputedRef<TabularAccessState>;
   readonly connection: ShallowRef<Connection | null>;
   readonly slots: ProfileSlots;
+  /** Element id prefix for this table instance, shared by server rendering and the connection. */
+  readonly idPrefix: string;
 }
 
 export function provideProfile<State, Event, Command, Connection>(
@@ -41,6 +44,7 @@ export function provideProfile<State, Event, Command, Connection>(
     accessState: computed(() => stateOf(controller.snapshot.value).accessState),
     connection,
     slots: createProfileSlots(controller),
+    idPrefix: `sectile-tabular-${useHostId()}`,
   });
   const publicContext = Object.freeze({
     controller: context.controller,

@@ -62,7 +62,8 @@ test('automatic Body renders accepted rows and supplies row identity to nested p
   const header = host.querySelector('[data-part="column-header"]');
   assert.equal(host.querySelector('[data-part="header-row"]')?.hasAttribute('data-depth'), false);
   assert.equal(header?.getAttribute('data-header-node-id'), 'name');
-  assert.equal(header?.id, 'sectile-tabular-header-s%3Aname');
+  assert.match(header?.id ?? '', /^sectile-tabular-.+-header-s%3Aname$/);
+  assert.equal(host.querySelector('td[data-part="cell"]')?.getAttribute('headers'), header?.id);
   assert.deepEqual([...host.querySelectorAll('[data-part="row"]')].map((row) => row.getAttribute('data-row-id')), ['ada', 'grace']);
   const acceptedRows = [...host.querySelectorAll('[data-part="row"]')];
   assert.ok(acceptedRows.every(row => row.tagName === 'TR' && row.classList.contains('shipment-row')));

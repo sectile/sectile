@@ -22,6 +22,15 @@ export interface TabularDOMColumnSizeOptions {
   readonly onColumnSizesChange?: (state: TabularDOMColumnSizeState) => void;
 }
 
+/**
+ * Prefix for the element ids a table writes, such as header ids. Give each
+ * table on a page its own prefix, and pass the same one to the connection and
+ * to the server-rendering attribute projections.
+ */
+export interface TabularDOMElementIDOptions {
+  readonly idPrefix?: string;
+}
+
 export interface TabularDOMRegistrationOptions {
   readonly expectedProjectionGeneration?: number;
 }

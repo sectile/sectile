@@ -149,6 +149,47 @@ test('DataTable server-renders the header, hierarchy and control semantics its c
   } finally { client?.unmount(); host.remove(); for (const controller of controllers) controller.dispose(); }
 });
 
+for (const [kind, name] of [['data-table', 'DataTable'], ['data-grid', 'DataGrid'], ['data-tree-grid', 'DataTreeGrid']]) {
+  test(`two ${name} instances on one page keep their header ids distinct through hydration`, async () => {
+    const api = await import(`../.verification-dist/tabular/${kind}.js`), controllers = [];
+    const table = () => {
+      const controller = api[`use${name}`]({});
+      controllers.push(controller); assert.equal(controller.requestView().ok, true);
+      const raw = controller.getSnapshot(), request = (raw.tabular ?? raw).state.requestState.pendingRequest;
+      assert.equal(controller.synchronizeView({ ...request, viewRevision: 1,
+        matchingLeafCount: { kind: 'known', value: 1 }, visibleRowCount: { kind: 'known', value: 1 },
+        rows: [{ kind: 'leaf', id: 'ada', cells: { name: 'Ada' } }],
+        columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }], headers: [] }, removedRowIDs: [],
+      }).ok, true);
+      const Members = api[`create${name}Components`](controller);
+      return () => h(Members.Provider, null, { default: () => h(Members.Root, { 'aria-label': 'Members' }, { default: () => [
+        h(Members.Header, null, { default: () => h(Members.HeaderRow, null, { default: () => h(Members.ColumnHeader, { column: 'name' }, () => 'Name') }) }),
+        h(Members.Body, null, { default: ({ row }) => h(Members.Cell, { column: 'name' }, () => row.cells.name) }),
+      ] }) });
+    };
+    const component = { setup() { const first = table(), second = table(); return () => h('div', null, [first(), second()]); } };
+    const ids = (host) => [...host.querySelectorAll('[data-part="root"]')].map((root) => ({
+      header: root.querySelector('[data-part="column-header"]').id,
+      cellHeaders: root.querySelector('[data-part="cell"]').getAttribute('headers'),
+    }));
+    const host = document.createElement('div'); let client;
+    try {
+      host.innerHTML = await renderToString(createSSRApp(component)); document.body.append(host);
+      const server = ids(host);
+      assert.equal(server.length, 2);
+      assert.notEqual(server[0].header, server[1].header);
+      for (const { header, cellHeaders } of server) {
+        assert.match(header, /^sectile-tabular-.+-header-/);
+        assert.equal(cellHeaders, kind === 'data-table' ? header : null);
+      }
+      const warnings = []; client = createSSRApp(component); client.config.warnHandler = (message) => warnings.push(message);
+      client.mount(host); await nextTick(); await nextTick();
+      assert.deepEqual(warnings, []);
+      assert.deepEqual(ids(host), server);
+    } finally { client?.unmount(); host.remove(); for (const controller of controllers) controller.dispose(); }
+  });
+}
+
 test('remote group controls hydrate and keep a live native binding through aggregate changes', async () => {
   const { useDataTreeGrid, createDataTreeGridComponents } = await import('../.verification-dist/tabular/data-tree-grid.js');
   const instances = [];

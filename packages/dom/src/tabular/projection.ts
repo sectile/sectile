@@ -104,6 +104,10 @@ export function sortTriggerAttributes(snapshot: TabularSnapshot, columnID: Tabul
   return { 'aria-pressed': String(direction !== undefined) };
 }
 
-export function headerElementID(headerNodeID: TabularHeaderNodeID): string {
-  return `sectile-tabular-header-${stableIDElementToken(headerNodeID)}`;
+/**
+ * Header ids are document-wide, so a page with several tables gives each one
+ * its own prefix; the default keeps the ids of a single unprefixed table.
+ */
+export function headerElementID(headerNodeID: TabularHeaderNodeID, idPrefix = 'sectile-tabular'): string {
+  return `${idPrefix}-header-${stableIDElementToken(headerNodeID)}`;
 }

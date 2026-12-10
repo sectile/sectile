@@ -22,6 +22,7 @@ import type {
 import type {
   TabularDOMColumnSizeState,
   TabularDOMColumnSizeOptions,
+  TabularDOMElementIDOptions,
   TabularDOMHeaderReference,
   TabularDOMRegistrationOptions,
   TabularDOMColumnResizeHandleOptions,
@@ -89,7 +90,7 @@ export interface DataTableControlledValues extends TabularControlledValues {
   readonly columnSizes?: Readonly<Record<TabularColumnID, number>>;
 }
 
-export interface DataTableConnectionOptions extends TabularDOMColumnSizeOptions {
+export interface DataTableConnectionOptions extends TabularDOMColumnSizeOptions, TabularDOMElementIDOptions {
   readonly controller: SemanticDataTableController;
   readonly table: HTMLTableElement;
   readonly onCommand?: DataTableDOMCommandHandler;
@@ -190,11 +191,11 @@ function tableHeaderCellAttributes(
   snapshot: TabularSnapshot,
   headerNodeID: string,
   metric: TabularHeaderMetrics | undefined,
-  elementID: string | undefined,
+  elementID: string,
 ): { id: string; colspan: string; rowspan: string; scope: string | undefined; 'aria-sort': string | undefined } {
   const columnID = metric?.columnID ?? null;
   return {
-    id: elementID ?? headerElementID(headerNodeID),
+    id: elementID,
     colspan: String(metric?.colSpan ?? 1),
     rowspan: String(metric?.rowSpan ?? 1),
     scope: metric === undefined ? undefined : columnID === null ? 'colgroup' : 'col',
@@ -216,11 +217,14 @@ function tableDisclosureAttributes(snapshot: TabularSnapshot, options: DataTable
 }
 
 /** Column header cell attributes the connection projects, for server rendering and hydration. */
-export function getDataTableHeaderCellAttributes(snapshot: TabularSnapshot, reference: DataTableHeaderCellOptions): DataTableAttributes {
+export function getDataTableHeaderCellAttributes(
+  snapshot: TabularSnapshot,
+  reference: DataTableHeaderCellOptions & TabularDOMElementIDOptions,
+): DataTableAttributes {
   const resolved = resolveHeaderReference(snapshot, reference);
   return Object.freeze({
     'data-header-node-id': resolved.headerNodeID,
-    ...tableHeaderCellAttributes(snapshot, resolved.headerNodeID, resolved.metric, undefined),
+    ...tableHeaderCellAttributes(snapshot, resolved.headerNodeID, resolved.metric, headerElementID(resolved.headerNodeID, reference.idPrefix)),
   });
 }
 
@@ -231,9 +235,12 @@ export function getDataTableRowAttributes(snapshot: TabularSnapshot, options: Pi
 }
 
 /** Cell header association the connection projects, for server rendering and hydration. */
-export function getDataTableCellAttributes(snapshot: TabularSnapshot, options: Pick<DataTableCellOptions, 'cell'>): DataTableAttributes {
+export function getDataTableCellAttributes(
+  snapshot: TabularSnapshot,
+  options: Pick<DataTableCellOptions, 'cell'> & TabularDOMElementIDOptions,
+): DataTableAttributes {
   const metric = resolveHeaderReference(snapshot, { columnID: options.cell.columnID }).metric;
-  return Object.freeze({ headers: metric === undefined ? undefined : headerElementID(metric.headerNodeID) });
+  return Object.freeze({ headers: metric === undefined ? undefined : headerElementID(metric.headerNodeID, options.idPrefix) });
 }
 
 /** Sort trigger attributes the connection projects, for server rendering and hydration. */
@@ -352,7 +359,8 @@ class DOMDataTable implements DataTableConnection {
       ? this.#headerMetricsByNodeID.get(options.headerNodeID)
       : this.#headerMetricsByColumnID.get(options.columnID);
     const headerNodeID = metric?.headerNodeID ?? (options.columnID === undefined ? options.headerNodeID : options.columnID);
-    const attributes = tableHeaderCellAttributes(snapshot, headerNodeID, metric, this.#headerElementIDsByNodeID.get(headerNodeID));
+    const attributes = tableHeaderCellAttributes(snapshot, headerNodeID, metric,
+      this.#headerElementIDsByNodeID.get(headerNodeID) ?? headerElementID(headerNodeID, this.#options.idPrefix));
     element.setAttribute('data-part', 'column-header');
     element.setAttribute('data-header-node-id', headerNodeID);
     element.id = attributes.id;
@@ -640,7 +648,7 @@ class DOMDataTable implements DataTableConnection {
     }
     for (const metric of headerMetricsFromColumnIndexes(snapshot, this.#projectedColumnIndexes)) {
       this.#headerMetricsByNodeID.set(metric.headerNodeID, metric);
-      const elementID = headerElementID(metric.headerNodeID);
+      const elementID = headerElementID(metric.headerNodeID, this.#options.idPrefix);
       this.#headerElementIDsByNodeID.set(metric.headerNodeID, elementID);
       if (metric.columnID !== null) {
         this.#headerMetricsByColumnID.set(metric.columnID, metric);
