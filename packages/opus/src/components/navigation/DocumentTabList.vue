@@ -35,16 +35,6 @@ const props = defineProps<{
 }>()
 defineSlots<{ actions?(state: { disabled: boolean; readonly: boolean }): VNodeChild }>()
 
-// Tabs owns the accessibility roles. Reorder uses these elements for geometry and focus.
-const Presentation = defineComponent({
-  inheritAttrs: false,
-  setup(_, { attrs, slots }) {
-    return () => h('div', {
-      ...attrs, role: 'presentation', 'aria-label': undefined, 'aria-roledescription': undefined,
-      'aria-posinset': undefined, 'aria-setsize': undefined,
-    }, slots['default']?.())
-  },
-})
 const DirectTrigger = defineComponent({
   inheritAttrs: false,
   setup(_, { slots }) { return () => slots['default']?.() },
@@ -166,10 +156,6 @@ function closeWithKeyboard(event: KeyboardEvent, item: Tab) {
   props.onClose(item.value)
 }
 
-function focusTrigger(event: FocusEvent) {
-  (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[role="tab"]')?.focus({ preventScroll: true })
-}
-
 watch([() => props.active, values, viewport], async ([active, ids, area], [previousActive, previousIds, previousArea]) => {
   const bar = header.value
   if (!bar || !area) return
@@ -203,15 +189,16 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
       <div ref="viewport" class="ui-document-tabs__viewport" @scroll.passive="measureNavigation"
         @pointerdown.capture="activation.prepare" @pointermove.capture="activation.move" @pointerup.capture="activation.release"
         @pointercancel.capture="activation.cancel" @click.capture="activation.click" @keydown.capture="activation.keydown">
-        <UISequenceReorder :as="Presentation" :items="values" :direction="direction" :disabled="!canReorder" controlled handle-only
+        <!-- Tabs owns the roles; the reorder adds only movement and keeps focus on the tab handles. -->
+        <UISequenceReorder semantics="none" :items="values" :direction="direction" :disabled="!canReorder" controlled handle-only
           orientation="horizontal" class="ui-document-tabs__reorder" v-bind="reorderHandlers"
           v-slot="{ interaction, getPreviewState, refreshDropTarget }">
           <TabsList v-if="items.length" v-bind="label === undefined ? {} : { label }" as-child>
             <UIReorderGroup layout="horizontal" class="ui-document-tabs__list" preview-item-class="ui-document-tabs__item"
               :interaction="visibleInteraction(interaction)" :get-preview-state="getPreviewState">
-              <UISequenceReorderItem v-for="item in items" :key="item.value" :value="item.value" :as="Presentation"
+              <UISequenceReorderItem v-for="item in items" :key="item.value" :value="item.value"
                 :disabled="disabledItems.has(item.value)" class="ui-document-tabs__item" :data-document-tab="item.value"
-                :data-active="item.value === active || undefined" @focus.self="focusTrigger">
+                :data-active="item.value === active || undefined">
                 <component :is="canReorder ? UISequenceReorderHandle : DirectTrigger" as-child :label="item.label" :disabled="disabledItems.has(item.value)">
                   <TabsTrigger :value="item.value" class="ui-document-tabs__trigger"
                     :data-reorderable="canReorder && !disabledItems.has(item.value) || undefined"
