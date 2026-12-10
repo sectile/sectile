@@ -5,8 +5,7 @@ export const number = new Intl.NumberFormat('ko-KR')
 </script>
 
 <script setup lang="ts">
-import { useComponentTransition } from '@sectile/opus'
-import { watch } from 'vue'
+import { defineComponentHandlers } from '@sectile/opus'
 
 const rows = Array.from({ length: rowCount }, (_, index) => index + 1)
 
@@ -16,19 +15,17 @@ const visible = defineModel<{ first: number; last: number; rendered: number }>('
 
 const changes = ['문서 게시', '담당자 변경', '검토 완료', '일정 등록']
 
-const { latest, transition } = useComponentTransition('VirtualList', 'plan')
-
-watch(latest, change => {
-  if (!change) return
-  const { placements } = change.current
-  const onScreen = placements.filter(item => item.visible)
-  if (!onScreen.length) return
-  visible.value = {
-    first: Number(onScreen[0]?.id),
-    last: Number(onScreen.at(-1)?.id),
-    rendered: placements.length,
-  }
-}, { flush: 'sync' })
+const listHandlers = defineComponentHandlers('VirtualList', {
+  planChange({ placements }) {
+    const onScreen = placements.filter(item => item.visible)
+    if (!onScreen.length) return
+    visible.value = {
+      first: Number(onScreen[0]?.id),
+      last: Number(onScreen.at(-1)?.id),
+      rendered: placements.length,
+    }
+  },
+})
 </script>
 
 <template>
@@ -41,7 +38,7 @@ watch(latest, change => {
       role="region"
       tabindex="0"
       aria-label="변경 기록 5만 건"
-      :transition
+      v-bind="listHandlers"
     >
       <template #item="{ value }">
         <span class="activity-row">

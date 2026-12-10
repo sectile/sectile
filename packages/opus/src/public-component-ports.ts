@@ -158,7 +158,7 @@ const directPorts = {
   VirtualList: { collection: virtual },
   VirtualMasonry: { collection: virtual },
   VirtualSpatial: { collection: virtual },
-  Virtualizer: { collection: ['prop:scrollport', 'prop:measure', 'prop:transition'] },
+  Virtualizer: { collection: ['prop:scrollport', 'prop:measure', 'prop:onPlanChange'] },
   WindowSplitter: { host: ['prop:orientation', 'slot:before', 'slot:after', 'prop:onUpdate:modelValue'] },
   Workspace: { host: ['prop:floatingControls', 'slot:tools', 'slot:inspector'] },
 } as const satisfies CatalogPorts

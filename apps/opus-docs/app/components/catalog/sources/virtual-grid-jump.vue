@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useComponentTransition } from '@sectile/opus'
-import { nextTick, ref, watch } from 'vue'
+import { defineComponentHandlers } from '@sectile/opus'
+import { nextTick, ref } from 'vue'
 
 const grid = ref<{ scrollToID(id: number, alignment: 'start'): unknown } | null>(null)
 
@@ -10,13 +10,11 @@ const titles = Array.from({ length: 100 }, (_, index) => index + 1)
 
 const firstVisible = defineModel<string | number>('firstVisible')
 
-const { latest, transition } = useComponentTransition('VirtualGrid', 'plan')
-
-watch(latest, change => {
-  if (!change) return
-  const { placements } = change.current
-  firstVisible.value = placements.find(item => item.visible)?.id
-}, { flush: 'sync' })
+const gridHandlers = defineComponentHandlers('VirtualGrid', {
+  planChange({ placements }) {
+    firstVisible.value = placements.find(item => item.visible)?.id
+  },
+})
 
 const showItemHandlers = defineComponentHandlers('Button', {
   async click() {
@@ -38,7 +36,7 @@ const showItemHandlers = defineComponentHandlers('Button', {
       :item-size="44"
       :row-gap="8"
       aria-label="샘플 목록"
-      :transition
+      v-bind="gridHandlers"
     >
       <template #item="{ value }">샘플 {{ value }}</template>
     </UIVirtualGrid>

@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "bfe9c5bb0eba14c44ac1af0188337d8665fd1690cedfaebf465ade8a99edf845",
+  "fingerprint": "e13de93f4ee675dd0cef2bf1c0b4c71c29d29e94edd52f5693680a8c3f75cf58",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1063,15 +1063,11 @@
     },
     {
       "path": "dist/components/virtual/virtual.components.d.ts",
-      "sha256": "20b8bb479f02a5142185cf21ea4f6a7e9c00b78cd7d8e95c5312bb466c920bf7"
-    },
-    {
-      "path": "dist/components/virtual/virtual.events.d.ts",
-      "sha256": "8e78238078cf0383530bc071ffcd606fd902fe6fb45b4a489bd656e118395cb3"
+      "sha256": "e3cf3bfed959f9b742be4f2a455f411b5c339bae54826cc338aa88d169e2a2f3"
     },
     {
       "path": "dist/components/virtual/virtual.runtime.d.ts",
-      "sha256": "e7f3f46ff5cad43548c4105f121627e4f913934e96ffcf899ea0136d2fde8580"
+      "sha256": "1c4378528b008c10ff016934b600f45e7c28acc8c03e65b2229cef135ba889f4"
     },
     {
       "path": "dist/components/workspace/UIWorkspace.vue.d.ts",

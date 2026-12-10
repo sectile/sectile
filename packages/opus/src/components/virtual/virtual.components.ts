@@ -4,8 +4,7 @@ import { VirtualGrid, type VirtualGridPublicProps } from '@sectile/vue/virtual/g
 import { VirtualMasonry, type VirtualMasonryPublicProps } from '@sectile/vue/virtual/masonry'
 import type { VirtualLanePolicy, VirtualSizePolicy } from '@sectile/virtual/collection'
 import { computed, defineComponent, h, shallowRef, type Component, type PropType } from 'vue'
-import type { TransitionHandler } from '../../component-transitions'
-import { bindVirtualTransitions, namedVirtualScrollport, type RuntimeVirtualTransitions, type VirtualTransitionProps } from './virtual.events'
+import { namedVirtualScrollport } from './virtual.events'
 
 type Estimate<Value> = Extract<VirtualSizePolicy<Value>, { kind: 'estimated' }>['estimate']
 type SizeProps<Value> =
@@ -15,18 +14,18 @@ type LaneProps =
   | { lanes?: number; minLaneSize?: never; maxLanes?: never; laneGap?: number }
   | { lanes?: never; minLaneSize: number; maxLanes: number; laneGap?: number }
 
-type ListProps<Value, ID extends StableID> = Omit<VirtualTransitionProps<VirtualListPublicProps<Value, ID>>, 'sizePolicy'> & SizeProps<Value>
-type GridProps<Value, ID extends StableID> = Omit<VirtualTransitionProps<VirtualGridPublicProps<Value, ID>>, 'sizePolicy' | 'lanePolicy'> & SizeProps<Value> & LaneProps
-type MasonryProps<Value, ID extends StableID> = Omit<VirtualTransitionProps<VirtualMasonryPublicProps<Value, ID>>, 'sizePolicy' | 'lanePolicy' | 'placementPolicy'> & SizeProps<Value> & LaneProps & {
+type ListProps<Value, ID extends StableID> = Omit<VirtualListPublicProps<Value, ID>, 'sizePolicy'> & SizeProps<Value>
+type GridProps<Value, ID extends StableID> = Omit<VirtualGridPublicProps<Value, ID>, 'sizePolicy' | 'lanePolicy'> & SizeProps<Value> & LaneProps
+type MasonryProps<Value, ID extends StableID> = Omit<VirtualMasonryPublicProps<Value, ID>, 'sizePolicy' | 'lanePolicy' | 'placementPolicy'> & SizeProps<Value> & LaneProps & {
   placement?: 'shortest' | 'round-robin'
 }
 
 type List = new <Value = unknown, ID extends StableID = StableID>(props: ListProps<Value, ID>) =>
-  Omit<InstanceType<typeof VirtualList<Value, ID>>, '$props' | '$emit'> & { $props: ListProps<Value, ID> }
+  Omit<InstanceType<typeof VirtualList<Value, ID>>, '$props'> & { $props: ListProps<Value, ID> }
 type Grid = new <Value = unknown, ID extends StableID = StableID>(props: GridProps<Value, ID>) =>
-  Omit<InstanceType<typeof VirtualGrid<Value, ID>>, '$props' | '$emit'> & { $props: GridProps<Value, ID> }
+  Omit<InstanceType<typeof VirtualGrid<Value, ID>>, '$props'> & { $props: GridProps<Value, ID> }
 type Masonry = new <Value = unknown, ID extends StableID = StableID>(props: MasonryProps<Value, ID>) =>
-  Omit<InstanceType<typeof VirtualMasonry<Value, ID>>, '$props' | '$emit'> & { $props: MasonryProps<Value, ID> }
+  Omit<InstanceType<typeof VirtualMasonry<Value, ID>>, '$props'> & { $props: MasonryProps<Value, ID> }
 
 function withCollectionProps(root: Component, hasLanes: boolean, masonry = false) {
   return defineComponent({
@@ -39,10 +38,8 @@ function withCollectionProps(root: Component, hasLanes: boolean, masonry = false
       maxLanes: Number,
       laneGap: Number,
       placement: String as PropType<MasonryProps<unknown, StableID>['placement']>,
-      transition: Function as PropType<TransitionHandler<RuntimeVirtualTransitions>>,
     },
     setup(props, { attrs, slots, expose }) {
-      const forward = bindVirtualTransitions(() => props.transition)
       const instance = shallowRef<Record<string, unknown>>()
       const exposed = {}
       const exposedKeys = ['scrollport', 'surface', 'state', 'plan', 'phase', 'scrollToID', 'refresh', 'flush']
@@ -67,7 +64,8 @@ function withCollectionProps(root: Component, hasLanes: boolean, masonry = false
         const { sizePolicy: _size, 'size-policy': _sizeKebab, lanePolicy: _lane, 'lane-policy': _laneKebab,
           placementPolicy: _placement, 'placement-policy': _placementKebab, ...bindings } = attrs
         return h(root, {
-          ...forward(bindings), ...namedVirtualScrollport(bindings), sizePolicy: sizePolicy.value,
+          // The root's planChange, stateChange and error events reach the author unchanged.
+          ...bindings, ...namedVirtualScrollport(bindings), sizePolicy: sizePolicy.value,
           ...(hasLanes ? { lanePolicy: lanePolicy.value } : {}),
           ...(masonry ? { placementPolicy: props.placement } : {}),
           ref: instance,

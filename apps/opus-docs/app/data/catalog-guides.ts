@@ -2444,7 +2444,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     exampleLinks: {
       'items': 'virtual-list-horizontal', 'item-size': 'virtual-list-horizontal',
       'estimate-item-size': 'virtual-list-measured', 'defer-initial-layout': 'virtual-list-range-source',
-      'scrollport': 'virtual-list-scrollport', 'transition': 'virtual-list-prepend',
+      'scrollport': 'virtual-list-scrollport', '@plan-change': 'virtual-list-prepend',
       '#item': 'virtual-list-horizontal', '#empty': 'virtual-list-filter',
     },
     api: {
@@ -2455,7 +2455,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'defer-initial-layout': { default: 'false', description: '항목 ID와 첫 레이아웃을 마운트 후 계산합니다. initial-viewport를 주면 그 영역으로 먼저 배치합니다.', example: 'virtual-list-range-source' },
       scrollport: { description: '뷰포트와 스크롤 위치를 읽을 외부 요소입니다. 외부 요소에 data-ui-virtual-scrollport를 붙여 목록과 주변 콘텐츠가 같은 영역에서 스크롤되게 합니다.', example: 'virtual-list-scrollport' },
       overscan: virtualOverscanDescription,
-      transition: '`plan`이 갱신되면 `current.placements`에서 표시 범위와 마운트된 항목을 읽습니다.',
+      '@plan-change': '새 계획의 `placements`에서 표시 범위와 마운트된 항목을 읽습니다.',
       '#item': '현재 항목의 `value`와 위치를 받아 항목을 렌더링합니다.',
       '#empty': '표시할 항목이 없을 때의 콘텐츠를 구성합니다.',
       'Grid lanes': partApiNote('VirtualGrid', 'lanes', { description: '고정 열 개수입니다.', example: 'virtual-grid-fixed-lanes' }),

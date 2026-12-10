@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { defineComponentHandlers, useComponentTransition } from '@sectile/opus'
-import { nextTick, shallowRef, useTemplateRef, watch } from 'vue'
+import { defineComponentHandlers } from '@sectile/opus'
+import { nextTick, shallowRef, useTemplateRef } from 'vue'
 import { ArrowDown, MessageSquare } from '@lucide/vue'
 
 const replies = ['요청을 접수했습니다.', '첨부 파일을 확인했습니다.', '담당 팀에 전달했습니다.', '수정한 문서를 올렸습니다.']
@@ -13,14 +13,12 @@ const atLatest = defineModel<boolean>('atLatest', { default: false })
 
 const unread = defineModel<number>('unread', { default: 0 })
 
-const { latest, transition } = useComponentTransition('VirtualList', 'plan')
-
-watch(latest, change => {
-  if (!change) return
-  const { placements } = change.current
-  atLatest.value = placements.findLast(item => item.visible)?.id === messages.value.length
-  if (atLatest.value) unread.value = 0
-}, { flush: 'sync' })
+const listHandlers = defineComponentHandlers('VirtualList', {
+  planChange({ placements }) {
+    atLatest.value = placements.findLast(item => item.visible)?.id === messages.value.length
+    if (atLatest.value) unread.value = 0
+  },
+})
 
 function showLatest() {
   list.value?.scrollToID(messages.value.length, 'end')
@@ -48,7 +46,7 @@ const showLatestHandlers = defineComponentHandlers('Button', { click: showLatest
     <UIButton size="sm" variant="outline" v-bind="receiveHandlers">가상 메시지 받기</UIButton>
   </div>
   <UIVirtualList ref="list" :items="messages" :get-i-d="id => id" :item-size="58"
-    aria-label="지원 대화 메시지" :transition>
+    aria-label="지원 대화 메시지" v-bind="listHandlers">
     <template #item="{ value }">
       <span class="example-label">
         <span class="example-label__icon" aria-hidden="true"><MessageSquare /></span>

@@ -291,30 +291,21 @@ test('FileUpload delivers both state names through one prop and keeps state whil
   assert.equal(observe.latest.value, latest)
 })
 
-test("Virtualizer's transition prop observes the initial layout on a wrapper", async () => {
-  const { latest, transition } = useComponentTransition('Virtualizer', 'plan')
+test("Virtualizer passes the root's planChange through its wrapper", async () => {
   const planned = []
-  const stop = watch(latest, change => planned.push(change), { flush: 'sync' })
   const defaultState = createDenseTrackGridLayout({
     rows: createUniformExtentIndex(1, { kind: 'exact', value: 30 }),
     columns: createUniformExtentIndex(1, { kind: 'exact', value: 30 }),
     ids: ['only-cell'],
   })
-  try {
-    await renderToString(createSSRApp({
-      render: () => h(Virtualizer, {
-        defaultState, strategy: trackGridLayoutStrategy, transition,
-        initialViewport: { x: 0, y: 0, width: 30, height: 30 },
-      }),
-    }))
-  } finally {
-    stop()
-  }
-  assert.equal(latest.value?.name, 'plan')
-  assert.equal(planned[0]?.previous, undefined)
-  assert.equal(latest.value?.previous, planned.at(-2)?.current)
-  assert.equal(latest.value?.reason, 'layout')
-  assert.deepEqual(latest.value?.current.placements.map(item => item.id), ['only-cell'])
+  await renderToString(createSSRApp({
+    render: () => h(Virtualizer, {
+      defaultState, strategy: trackGridLayoutStrategy, onPlanChange: plan => planned.push(plan),
+      initialViewport: { x: 0, y: 0, width: 30, height: 30 },
+    }),
+  }))
+  assert.ok(planned.length > 0)
+  assert.deepEqual(planned.at(-1).placements.map(item => item.id), ['only-cell'])
 })
 
 test('VirtualMasonry keeps its default lanes during measurement and exposes explicit repacking', t => {
