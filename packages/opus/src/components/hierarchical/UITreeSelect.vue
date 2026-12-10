@@ -85,7 +85,6 @@ function inputAttrs(attrs: Record<string, unknown>) {
     'aria-describedby': attrs['aria-describedby'],
     'aria-errormessage': attrs['aria-errormessage'],
     'aria-invalid': attrs['aria-invalid'],
-    'aria-required': required.value || undefined,
   })
 }
 
