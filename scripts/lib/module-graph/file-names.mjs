@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 
 // docs/engineering/naming.md, "Source file names".
 const namePattern = /^([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z]+))?\.ts$/u
+// A single-file component is named after its component in PascalCase (`UIButton.vue`).
+const componentPattern = /^[A-Z][A-Za-z0-9]*\.vue$/u
 const nameOf = (path) => path.slice(path.lastIndexOf('/') + 1)
 
 /** Map each package-relative source file to the public subpath it serves, excluding the root entry. */
@@ -16,7 +18,7 @@ export function entrySubpaths(manifest) {
   return entries
 }
 
-/** Return rule violations for one package's package-relative `src/**.ts` paths. */
+/** Return rule violations for one package's package-relative `src/**.ts` and `src/**.vue` paths. */
 export function fileNameViolations(paths, entries, roles) {
   const violations = []
   const counts = new Map()
@@ -24,6 +26,10 @@ export function fileNameViolations(paths, entries, roles) {
   for (const path of paths) {
     const name = nameOf(path)
     if (counts.get(name) > 1) violations.push({ path, rule: 'duplicate' })
+    if (name.endsWith('.vue')) {
+      if (!componentPattern.test(name)) violations.push({ path, rule: 'grammar' })
+      continue
+    }
     if (name === 'index.ts') {
       if (path !== 'src/index.ts') violations.push({ path, rule: 'nested-index' })
       continue

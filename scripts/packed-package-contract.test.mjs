@@ -85,6 +85,43 @@ test('rejects unapproved root and distribution payloads', () => {
   }
 })
 
+test('admits stylesheets, JSON assets, sourceless modules, and export-only types only for a bundled package', () => {
+  const input = fixture()
+  input.manifest.sideEffects = ['**/*.css']
+  delete input.manifest.types
+  input.manifest.exports['./styles.css'] = './dist/styles.css'
+  input.contents.set('dist/styles.css', '.opus-button{color:red}\n')
+  input.contents.set('dist/barrel.js', "export { a } from './index.js';\n")
+  input.paths.push('dist/barrel.js', 'dist/registry.json', 'dist/styles.css')
+  input.sourceManifest = structuredClone(input.manifest)
+  assert.deepEqual(validatePackedPackageContents({ ...input, bundled: true }), {
+    javascriptFiles: 2,
+    declarationFiles: 1,
+    sourceMapFiles: 1,
+    declarationMapFiles: 0,
+    unmappedJavaScriptFiles: 1,
+    cssFiles: 1,
+    cssSourceMapFiles: 0,
+    files: 9,
+  })
+  assert.throws(() => validatePackedPackageContents(input), /side-effect free/u)
+
+  const sideEffects = structuredClone(input.manifest)
+  sideEffects.sideEffects = ['**/*.css', './dist/index.js']
+  assert.throws(() => validatePackedPackageContents({ ...input, manifest: sideEffects, bundled: true }), /only stylesheets may have side effects/u)
+
+  const original = new Map(input.contents)
+  original.set('dist/runtime.js', 'const value = 1;\nexport { value };\n')
+  assert.throws(() => validatePackedPackageContents({ ...input, contents: original, paths: [...input.paths, 'dist/runtime.js'], bundled: true }), /sourceMappingURL required/u)
+
+  const unexpected = [...input.paths, 'dist/component.vue']
+  assert.throws(() => validatePackedPackageContents({ ...input, paths: unexpected, bundled: true }), /unexpected packed file dist\/component\.vue/u)
+
+  const untyped = structuredClone(input.manifest)
+  delete untyped.exports['.'].types
+  assert.throws(() => validatePackedPackageContents({ ...input, manifest: untyped, bundled: true }), /packed types target missing/u)
+})
+
 test('rejects manifest drift and tarball paths outside package/', () => {
   const { manifest, sourceManifest } = fixture()
   manifest.exports['.'].import = './dist/other.js'

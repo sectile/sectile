@@ -50,20 +50,29 @@ export async function inspectPackedPackageDirectory(packageRoot, options = {}) {
   const contents = new Map()
   for (const path of paths) {
     if (!path.startsWith('dist/')) continue
-    if (!path.endsWith('.js') && !path.endsWith('.d.ts') && !path.endsWith('.map')) continue
+    const stylesheet = options.bundled === true && path.endsWith('.css')
+    if (!stylesheet && !path.endsWith('.js') && !path.endsWith('.d.ts') && !path.endsWith('.map')) continue
     contents.set(path, await readFile(join(packageRoot, path), 'utf8'))
   }
   const contract = validatePackedPackageContents({ contents, manifest, paths, ...options })
   return Object.freeze({ contract, manifest, paths: Object.freeze(paths) })
 }
 
-export function validatePackedPackageContents({ contents, manifest, paths, sourceManifest, workspaceVersions }) {
+/**
+ * `bundled` marks a Vite-built styled package (Opus), the same packages the
+ * source-map policy validates in bundled mode. Such a package ships compiled
+ * stylesheets whose imports are its only side effects, JSON build assets read by
+ * its integrations, JavaScript without original source that has no map (D11),
+ * and declares its root types through the `.` export condition only.
+ */
+export function validatePackedPackageContents({ contents, manifest, paths, sourceManifest, workspaceVersions, bundled = false }) {
   const pathSet = new Set(paths)
   assert.match(manifest.name ?? '', /^@sectile\/[a-z0-9-]+$/u, 'packed package name is invalid')
   assert.match(manifest.version ?? '', /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u,
     `${manifest.name}: packed package version is invalid`)
   assert.equal(manifest.type, 'module', `${manifest.name}: packed package must remain ESM`)
-  assert.equal(manifest.sideEffects, false, `${manifest.name}: packed package must remain side-effect free`)
+  if (bundled) assert.deepEqual(manifest.sideEffects, ['**/*.css'], `${manifest.name}: only stylesheets may have side effects`)
+  else assert.equal(manifest.sideEffects, false, `${manifest.name}: packed package must remain side-effect free`)
   assert.deepEqual(manifest.files, ['dist'], `${manifest.name}: packed files allowlist drifted`)
   assert.equal(manifest.publishConfig?.access, 'public', `${manifest.name}: public access metadata missing`)
   assert.ok(pathSet.has('LICENSE'), `${manifest.name}: packed license missing`)
@@ -73,22 +82,24 @@ export function validatePackedPackageContents({ contents, manifest, paths, sourc
     false,
     `${manifest.name}: packed development files detected`,
   )
-  const sourceMapPolicy = validateSourceMapFiles(contents)
+  const sourceMapPolicy = validateSourceMapFiles(contents, { bundled })
   for (const path of paths) {
     assert.ok(
       packageMetadataFiles.includes(path)
-        || /^dist\/.+\.(?:js|d\.ts|js\.map)$/u.test(path),
+        || /^dist\/.+\.(?:js|d\.ts|js\.map)$/u.test(path)
+        || (bundled && /^dist\/.+\.(?:css|json)$/u.test(path)),
       `${manifest.name}: unexpected packed file ${path}`,
     )
   }
 
   assert.ok(sourceMapPolicy.javascriptFiles > 0, `${manifest.name}: packed JavaScript missing`)
   assert.ok(sourceMapPolicy.declarationFiles > 0, `${manifest.name}: packed declarations missing`)
-  assert.equal(sourceMapPolicy.sourceMapFiles, sourceMapPolicy.javascriptFiles,
-    `${manifest.name}: every packed JavaScript file requires one source map`)
+  assert.equal(sourceMapPolicy.sourceMapFiles + (sourceMapPolicy.unmappedJavaScriptFiles ?? 0), sourceMapPolicy.javascriptFiles,
+    `${manifest.name}: every packed JavaScript file with original source requires one source map`)
 
-  assert.equal(typeof manifest.types, 'string', `${manifest.name}: packed types target missing`)
-  assertTargetExists(pathSet, manifest.name, 'types', manifest.types)
+  const types = bundled && manifest.types === undefined ? manifest.exports?.['.']?.types : manifest.types
+  assert.equal(typeof types, 'string', `${manifest.name}: packed types target missing`)
+  assertTargetExists(pathSet, manifest.name, 'types', types)
   assert.ok(manifest.exports !== undefined, `${manifest.name}: packed exports missing`)
   for (const [label, target] of collectExportTargets(manifest.exports)) {
     assertTargetExists(pathSet, manifest.name, label, target)

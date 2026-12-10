@@ -55,6 +55,8 @@ function publicDeclarationExports(exportsMap) {
   const entries = []
   for (const [subpath, target] of Object.entries(exportsMap)) {
     if (subpath === './package.json') continue
+    // A stylesheet export has no type surface.
+    if (typeof target === 'string' && /^\.\/dist\/[^/]+\.css$/u.test(target)) continue
     if (target === null || typeof target !== 'object' || typeof target.types !== 'string') {
       throw new Error(`Public export ${subpath} requires an explicit types target.`)
     }
@@ -91,12 +93,17 @@ function normalizeDeclarationTarget(target) {
 }
 
 function declarationPath(packageRoot, importer, specifier) {
-  const target = specifier.endsWith('.js')
+  // TypeScript resolves a `.ts` specifier in a declaration file to its `.d.ts`.
+  const target = specifier.endsWith('.js') || (specifier.endsWith('.ts') && !specifier.endsWith('.d.ts'))
     ? `${specifier.slice(0, -3)}.d.ts`
     : specifier.endsWith('.d.ts')
       ? specifier
       : `${specifier}.d.ts`
-  const path = relative(packageRoot, resolve(packageRoot, dirname(importer), target))
+  // Bundler-resolved declarations may name a directory for its index module.
+  const directoryIndex = !/\.(?:js|ts)$/u.test(specifier)
+    && !existsSync(resolve(packageRoot, dirname(importer), target))
+    && existsSync(resolve(packageRoot, dirname(importer), specifier, 'index.d.ts'))
+  const path = relative(packageRoot, resolve(packageRoot, dirname(importer), directoryIndex ? `${specifier}/index.d.ts` : target))
     .split(sep)
     .join('/')
   if (!path.startsWith('dist/')) throw new Error(`Public declaration escapes dist: ${importer} -> ${specifier}`)

@@ -22,7 +22,7 @@ Behavior names state their layer and input:
 
 ## Source file names
 
-These rules apply to `packages/*/src/**/*.ts`. Folders, including layer folders such as `internal/composites` and `internal/reference`, keep their names.
+These rules apply to `packages/*/src/**/*.ts` and `packages/*/src/**/*.vue`. Folders, including layer folders such as `internal/composites` and `internal/reference`, keep their names. A single-file component is named after its component in PascalCase (`UIButton.vue`, `MountOnce.vue`) and shares only the unique-name rule below; the other rules describe TypeScript files.
 
 - A file is named `<subject>[.<role>].ts`. The subject is the complete concept name in kebab-case (`cascade-select`, `file-input`, `data-grid`); a dot never splits a compound subject. The optional role names the file's part of that subject and comes from the closed role list in `verification/package-structure/file-names.json`.
 - A public entry file is named after its subpath: the last subpath segment (`./date-field` → `fields/date-field.ts`), or the whole subpath joined with hyphens when the last segment alone does not name the subject (`./virtual/grid` → `virtual/virtual-grid.ts`). Entry files take no role.

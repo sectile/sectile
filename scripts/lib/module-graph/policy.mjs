@@ -24,7 +24,7 @@ export function validateStructureManifest(manifest, packages, sourceGraph) {
       for (const allowed of definition.allows) assert.ok(Object.hasOwn(policy.roles, allowed), `${entry.name}/${role}: unknown allowed role ${allowed}`)
     }
     for (const [path, classification] of Object.entries(policy.modules)) {
-      assert.match(path, /^src\/.+\.ts$/u, `${entry.name}: invalid classified path`)
+      assert.match(path, /^src\/.+\.(?:ts|vue)$/u, `${entry.name}: invalid classified path`)
       const id = `packages/${entry.directory}/${path}`
       assert.ok(actual.has(id), `Stale module classification: ${id}`)
       assert.ok(Object.hasOwn(policy.roles, classification.role), `${id}: unknown role`)

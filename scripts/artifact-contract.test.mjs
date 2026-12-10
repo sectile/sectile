@@ -31,6 +31,12 @@ test('full verification packs the same publication artifacts used by release', a
 test('runtime tests consume verification artifacts instead of production dist', async () => {
   const offenders = []
   for (const directory of publishedPackageDirectories) {
+    // An SFC package has no verification build; its tests run on the production output their script builds first.
+    if (existsSync(join(root, 'packages', directory, 'vite.config.ts'))) {
+      const { scripts } = await readJSON(join(root, 'packages', directory, 'package.json'))
+      assert.equal(scripts.test, 'pnpm --silent run build && pnpm --silent run test:prepared', directory)
+      continue
+    }
     for (const relativeDirectory of ['tests', 'type-tests']) {
       const testRoot = join(root, 'packages', directory, relativeDirectory)
       let paths
@@ -119,16 +125,20 @@ test('package build modes share effective source policy and isolate their output
     assert.ifError(source.error)
     assert.equal(source.status, 0, source.stdout + source.stderr)
     const policy = JSON.parse(source.stdout).compilerOptions
-    for (const mode of ['production', 'verification']) {
+    // An SFC package builds production output only: Vite emits its JavaScript and
+    // source maps, and the compiler emits declarations.
+    const sfc = existsSync(join(packageRoot, 'vite.config.ts'))
+    if (sfc) assert.throws(() => packageBuildCommand(packageRoot, 'verification'), /production output only/u)
+    for (const mode of sfc ? ['production'] : ['production', 'verification']) {
       const config = readBuildConfig(packageRoot, mode)
       for (const option of ['target', 'module', 'moduleResolution', 'lib', 'types', 'strict', 'skipLibCheck']) {
         assert.deepEqual(config.compilerOptions[option], policy[option], `${directory} ${mode}: ${option}`)
       }
       assert.equal(config.compilerOptions.outDir, mode === 'production' ? './dist' : './.verification-dist')
       assert.equal(config.compilerOptions.declaration, mode === 'production')
-      assert.equal(config.compilerOptions.sourceMap, mode === 'production')
+      assert.equal(config.compilerOptions.sourceMap, sfc ? undefined : mode === 'production')
       // The TypeScript 7 bridge for SFC packages emits nothing under noEmitOnError.
-      assert.equal(config.compilerOptions.noEmitOnError, !existsSync(join(packageRoot, 'vite.config.ts')))
+      assert.equal(config.compilerOptions.noEmitOnError, !sfc)
       if (directory === 'core' || directory === 'chart') {
         assert.equal(config.files.some((path) => path.includes('/internal/reference/')), mode === 'verification')
       }
