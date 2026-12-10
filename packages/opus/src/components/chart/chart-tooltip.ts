@@ -1,4 +1,5 @@
 import type { ChartAggregateRepresentative } from '@sectile/chart/contract'
+import { clampRect } from '@sectile/core/geometry'
 import type { ChartAxisLayout, ChartPlotRect } from '@sectile/chart/layout'
 import { getChartDatumInfo, type ChartDatumInfo } from '@sectile/chart/model'
 import {
@@ -129,8 +130,6 @@ export function placeChartTooltipNearPoint(
   preferred: { side: ChartTooltipSide; vertical: ChartTooltipVerticalSide },
   previous?: { x: number; y: number },
 ): ChartTooltipPointPlacement {
-  const clampX = (value: number) => Math.max(left, Math.min(value, right - width))
-  const clampY = (value: number) => Math.max(top, Math.min(value, bottom - height))
   if (previous) {
     const inside = previous.x >= left - 0.5 && previous.x + width <= right + 0.5
       && previous.y >= top - 0.5 && previous.y + height <= bottom + 0.5
@@ -155,7 +154,8 @@ export function placeChartTooltipNearPoint(
   if (vertical === 'below' && !fitsBelow && fitsAbove) vertical = 'above'
   else if (vertical === 'above' && !fitsAbove && fitsBelow) vertical = 'below'
   const y = vertical === 'below' ? anchor.y + offset : anchor.y - offset - height
-  return { x: clampX(x), y: clampY(y), side, vertical }
+  const placed = clampRect({ x, y, width, height }, { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) })
+  return { x: placed.x, y: placed.y, side, vertical }
 }
 
 export interface ChartTooltipGeometry {
