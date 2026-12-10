@@ -173,9 +173,10 @@ only the range, count, or loading state the footer shows.
 ## Choose the checks for a change
 
 Rebuild Opus before checking the documentation: `pnpm build` in
-`packages/opus`. For an interactive server, run `pnpm build:docs-dev` there and
-`OPUS_DOCS_DEV=1 pnpm dev` in `apps/opus-docs`, and rerun the build after
-changing Opus sources or CSS.
+`packages/opus`. For an interactive server, run `OPUS_DOCS_DEV=1 pnpm dev` in
+`apps/opus-docs`, and rerun the Opus build after changing Opus sources or CSS.
+The documentation reads Opus only through its published exports, so the server
+picks up the rebuilt package and refreshes the API reference.
 
 | What to check | How |
 | --- | --- |

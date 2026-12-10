@@ -1,17 +1,15 @@
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { addServerTemplate, addTemplate, addTypeTemplate, defineNuxtModule, updateTemplates } from 'nuxt/kit'
 import { publicApiManifestFile, publicApiPath, publicApiSlug, type DocumentedApiMember, type PublicApiDetail, type PublicApiManifest } from '../app/data/public-api.ts'
 import { documentPublicApi } from './public-api-documentation.ts'
 import { createPublicApiFormatter } from './public-component-api.ts'
 import type { PublicApiSnapshot } from './public-api-project.ts'
 import { createPublicApiRefresh } from './public-api-watch.ts'
-import { uiPackage } from './ui-package.ts'
+import { uiDistribution } from './ui-package.ts'
 
 const prefix = 'docs-public-api'
 const groups = [...'abcdefghijklmnopqrstuvwxyz', 'other']
-const uiSource = fileURLToPath(new URL('src/', uiPackage)).replaceAll('\\', '/')
 
 function documentSnapshot(snapshot: PublicApiSnapshot, dev: boolean) {
   const { references, issues } = documentPublicApi(snapshot.references)
@@ -43,9 +41,9 @@ export default defineNuxtModule({
       })
       nuxt.hook('vite:serverCreated', (server, { isClient }) => {
         if (!isClient) return
-        server.watcher.add(uiSource)
+        server.watcher.add(uiDistribution)
         server.watcher.on('all', (_event, path) => {
-          if (path.replaceAll('\\', '/').startsWith(uiSource)) refresh.schedule()
+          if (path.replaceAll('\\', '/').startsWith(uiDistribution) && path.endsWith('.d.ts')) refresh.schedule()
         })
       })
       nuxt.hook('close', () => refresh.close())
@@ -56,7 +54,7 @@ export default defineNuxtModule({
     } else {
       nuxt.hooks.hookOnce('app:templates', async () => {
         const { readPublicApiProject } = await import('./public-api-project.ts')
-        snapshot = documentSnapshot(readPublicApiProject(), false)
+        snapshot = documentSnapshot(await readPublicApiProject(), false)
       })
     }
 

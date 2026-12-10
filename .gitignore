@@ -9,7 +9,6 @@ dist/
 .*-dist/
 
 # Opus: the docs build output; Nuxt generate links dist to .output/public, so match the link too.
-/packages/opus/.cache/
 /apps/opus-docs/dist
 /apps/opus-docs/.nuxt/
 /apps/opus-docs/.output/

@@ -5,27 +5,22 @@ import { highlightExamples } from './build/example-source-plugin'
 import { interactionStyleAssets, interactionStyles } from './build/interaction-style-plugin'
 import catalogPreviewModule from './build/catalog-preview-module'
 import publicApiModule from './build/public-api-module'
-import { uiPackage } from './build/ui-package'
 
 const docsDev = process.env.OPUS_DOCS_DEV === '1'
-// Vite serves versioned dependencies under node_modules with immutable caching.
-const devUi = new URL('.cache/opus-docs/', uiPackage)
-const devUiStyles = fileURLToPath(new URL('styles.css', devUi))
-const interactionSource = docsDev ? devUiStyles : undefined
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-20',
   // Keep the files a running Nuxt server reads away from workspace builds and typechecks.
   buildDir: docsDev ? 'node_modules/.cache/opus-docs/nuxt' : undefined,
   modules: [
-    docsDev ? fileURLToPath(new URL('nuxt.js', devUi)) : '@sectile/opus/nuxt',
+    '@sectile/opus/nuxt',
     () => addComponent({
       name: 'WireframePlaceholder',
       filePath: fileURLToPath(new URL('./app/components/examples/WireframePlaceholder.vue', import.meta.url)),
     }),
     publicApiModule,
     catalogPreviewModule,
-    interactionStyleAssets(interactionSource),
+    interactionStyleAssets(),
   ],
   // Set NUXT_PUBLIC_SITE_URL where the site is deployed; without it, pages have no canonical URL or sitemap.
   runtimeConfig: { public: { siteUrl: '' } },
@@ -66,9 +61,6 @@ export default defineNuxtConfig({
       'dashboard-parts', 'disclosure-parts', 'public-api'].map(file =>
       fileURLToPath(new URL(`./app/data/${file}.ts`, import.meta.url))),
     fileURLToPath(new URL('./app/utils/syntax-highlighting.ts', import.meta.url)),
-    fileURLToPath(new URL('tsconfig.build.json', uiPackage)),
-    // Regenerate the interaction preview stylesheet when the UI snapshot changes.
-    ...(docsDev ? [devUiStyles] : []),
   ],
   vite: {
     // Vue and Nuxt transforms account for most build time; the timing report does not describe shipped output.
@@ -96,15 +88,8 @@ export default defineNuxtConfig({
     },
     // Share Vue injection keys, temporal formats, and chart model registries across package entry points.
     // The app declares these Opus dependencies so its build configuration names only its own dependencies.
+    // During development the rebuilt Opus package is served as it is, without a stale prebundle.
     optimizeDeps: { exclude: ['@sectile/vue', '@sectile/temporal', '@sectile/chart', ...(docsDev ? ['@sectile/opus'] : [])] },
-    resolve: docsDev ? {
-      // The rendered components and state specimens must use the same compiled CSS scopes.
-      alias: [
-        { find: /^@sectile\/opus$/, replacement: fileURLToPath(new URL('index.js', devUi)) },
-        { find: /^@sectile\/opus\/styles\.css$/, replacement: devUiStyles },
-        { find: /^@sectile\/opus\/base\.css(?=\?|$)/, replacement: fileURLToPath(new URL('base.css', devUi)) },
-      ],
-    } : undefined,
     plugins: [
       {
         name: 'docs-css-sourcemap',
@@ -121,7 +106,7 @@ export default defineNuxtConfig({
         },
       },
       highlightExamples(),
-      interactionStyles(interactionSource),
+      interactionStyles(),
     ],
   },
 })
