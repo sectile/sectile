@@ -8,6 +8,7 @@ import { GridCell, GridRoot, GridRow } from '../.verification-dist/grid.js'
 import { SequenceReorderHandle, SequenceReorderItem, SequenceReorderRoot, TreeReorderHandle, TreeReorderItem, TreeReorderRoot, TreeReorderDropTarget } from '../.verification-dist/reorder.js'
 import { TreeGridCell, TreeGridDisclosure, TreeGridEditor, TreeGridGroup, TreeGridHeader, TreeGridRoot, TreeGridRow } from '../.verification-dist/tree-grid.js'
 import { TreeViewDisclosure, TreeViewGroup, TreeViewItem, TreeViewRoot } from '../.verification-dist/tree-view.js'
+import { HostProvider } from '../.verification-dist/host-provider.js'
 
 async function render(component) { return renderToString(createSSRApp({ render: component })) }
 
@@ -89,6 +90,14 @@ test('Vue reorder roots expose sequence and tree compound boundaries', async () 
   assert.match(tree, /aria-level="2"/)
   assert.match(tree, /aria-posinset="2" aria-setsize="2"/)
   for (const html of [sequence, tree]) assert.match(html, /<button[^>]+type="button"[^>]+aria-label="Move [AB]"/)
+})
+
+test('Vue sequence reorder takes its reading direction from the prop or the host', async () => {
+  const sequence = props => render(() => h(SequenceReorderRoot, { items: ['a'], orientation: 'horizontal', ...props }, { default: () => h(SequenceReorderItem, { value: 'a' }) }))
+  assert.match(await sequence({}), /data-part="root"[^>]* dir="ltr"/)
+  assert.match(await sequence({ direction: 'rtl' }), /data-part="root"[^>]* dir="rtl"/)
+  const hosted = await render(() => h(HostProvider, { direction: 'rtl' }, () => h(SequenceReorderRoot, { items: ['a'] }, { default: () => h(SequenceReorderItem, { value: 'a' }) })))
+  assert.match(hosted, /data-part="root"[^>]* dir="rtl"/)
 })
 
 test('Vue reorder items project disabled to the DOM owner and their slots', async () => {

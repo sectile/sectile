@@ -25,6 +25,29 @@ test('DOM sequence reorder maps keyboard and pointer placement onto stable ident
   reorder.disconnect()
 })
 
+test('DOM horizontal sequence reorder reads right-to-left placement and arrows', () => {
+  const root = new FakeElement()
+  const ids = ['a', 'b', 'c'], elements = ids.map((_, index) => {
+    const element = new FakeElement()
+    element.getBoundingClientRect = () => ({ left: 200 - index * 100, right: 300 - index * 100, top: 0, bottom: 20, width: 100, height: 20 })
+    return element
+  })
+  const reorder = createReorder({ root, ids, orientation: 'horizontal', direction: 'rtl' })
+  elements.forEach((element, index) => reorder.setItemAttributes(element, ids[index]))
+  root.emit('keydown', keyboard(elements[1], 'ArrowLeft'))
+  assert.deepEqual(reorder.getSnapshot().state.ids, ['a', 'c', 'b'])
+  root.emit('keydown', keyboard(elements[1], 'ArrowRight'))
+  assert.deepEqual(reorder.getSnapshot().state.ids, ['a', 'b', 'c'])
+  // Dropping on the left half of the leftmost item places the source after it.
+  const at = (target, clientX) => ({ target, pointerId: 1, clientX, clientY: 10, button: 0, preventDefault() {} })
+  root.emit('pointerdown', at(elements[0], 250))
+  root.emit('pointermove', at(elements[2], 10))
+  root.emit('pointerup', at(elements[2], 10))
+  assert.deepEqual(reorder.getSnapshot().state.ids, ['b', 'c', 'a'])
+  reorder.disconnect()
+  assert.throws(() => createReorder({ root, ids, direction: 'up' }))
+})
+
 test('DOM tree reorder supports sibling movement, indent, and outdent', () => {
   const root = new FakeElement()
   const a = new FakeElement(0)

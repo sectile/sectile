@@ -51,6 +51,8 @@ export interface SequenceReorderRootProps<ID extends string = string> {
   readonly label?: string
   readonly roleDescription?: string
   readonly orientation?: ReorderOrientation
+  /** Reading direction of a horizontal sequence; defaults to the host direction. */
+  readonly direction?: 'ltr' | 'rtl'
   readonly disabled?: boolean
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
@@ -195,6 +197,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: /* @__PURE__ */ Object.assign({}, rootProps, {
     items: { type: Array as PropType<readonly string[]>, required: true as const },
+    direction: { type: String as PropType<'ltr' | 'rtl'>, default: undefined },
   }),
   emits: { 'update:items': (_items: readonly string[]): boolean => true, 'interaction-change': (_change: ReorderInteractionChange<string>): boolean => true },
   slots: Object as SlotsType<{ default: (props: ReorderRootSlotProps) => VNodeChild }>,
@@ -207,11 +210,14 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
     const preview = previewPort({ getPreviewState: () => connection.value?.getPreviewState() ?? { ok: true, value: current.value },
       cancelInteraction: () => connection.value?.cancelInteraction(), refreshDropTarget: () => connection.value?.refreshDropTarget() })
     const registrations = new Map<string, HTMLElement>()
+    const inheritedDirection = useHostDirection()
+    const direction = computed(() => props.direction ?? inheritedDirection.value)
     const connect = (): void => {
       connection.value?.disconnect()
       connection.value = undefined; interaction.value = idleInteraction
       if (root.value === undefined || !active.value) return
       connection.value = createReorder({
+        direction: direction.value,
         root: root.value,
         ids: props.controlled ? props.items : current.value.ids,
         keyboardMode: props.keyboardMode,
@@ -250,7 +256,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
     onMounted(connect)
     onBeforeUnmount(() => { preview.retire(); const previous = connection.value; connection.value = undefined
       try { previous?.disconnect() } finally { root.value = undefined; registrations.clear() } })
-    watch([active, () => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.controlled, () => props.handleOnly, () => props.label, () => props.roleDescription], connect)
+    watch([active, () => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.controlled, () => props.handleOnly, () => props.label, () => props.roleDescription, direction], connect)
     watch(() => props.items, (items) => {
       current.value = connection.value === undefined
         ? createSequenceReorderState(items)
@@ -265,6 +271,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
       role: 'list',
       ...getReorderRootAttributes({ ...reorderLabelOptions(props, attrs), disabled: props.disabled }),
       'data-orientation': props.orientation,
+      dir: direction.value,
     }), { default: () => slots['default']?.({ items: items.value, disabled: props.disabled, interaction: interaction.value,
       ...preview.value }) })
   },

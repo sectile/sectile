@@ -104,6 +104,8 @@ interface ReorderHostOptions<ID extends StableID> {
 export interface SequenceReorderOptions<ID extends StableID = StableID>
   extends ReorderHostOptions<ID> {
   readonly ids: readonly ID[]
+  /** Reading direction of a horizontal sequence: in `rtl`, the first item sits at the right edge. */
+  readonly direction?: ReadingDirection
   readonly onOrderChange?: (ids: readonly ID[]) => void
 }
 
@@ -203,7 +205,9 @@ function tryCreateSequenceReorder<ID extends StableID>(
   options: SequenceReorderOptions<ID>,
 ): Result<SequenceReorderConnection<ID>> {
   const controlled = options.controlled === true
-  const scope = { onOrderChange: options.onOrderChange }
+  const direction = options.direction ?? 'ltr'
+  if (direction !== 'ltr' && direction !== 'rtl') return failResult('construction', 'invalid-boundary', 'Unknown Reorder reading direction.')
+  const scope = { onOrderChange: options.onOrderChange, direction }
   const runtime = createSemanticController<
     SequenceReorderState<ID>,
     SequenceReorderEvent<ID>,
@@ -760,12 +764,18 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
 class DOMSequenceReorder<ID extends StableID>
   extends DOMReorderHost<ID, SequenceReorderState<ID>, SequenceReorderEvent<ID>>
   implements SequenceReorderConnection<ID> {
-  readonly #scope: { onOrderChange: SequenceReorderOptions<ID>['onOrderChange'] }
+  readonly #scope: { onOrderChange: SequenceReorderOptions<ID>['onOrderChange']; readonly direction: ReadingDirection }
   public constructor(
     options: SequenceReorderOptions<ID>,
     runtime: SemanticController<SequenceReorderState<ID>, SequenceReorderEvent<ID>, unknown>,
-    scope: { onOrderChange: SequenceReorderOptions<ID>['onOrderChange'] },
+    scope: { onOrderChange: SequenceReorderOptions<ID>['onOrderChange']; readonly direction: ReadingDirection },
   ) { super(options, runtime); this.#scope = scope }
+  /** A horizontal right-to-left sequence reads its items from the right edge. */
+  get #reversed(): boolean { return this.orientation === 'horizontal' && this.#scope.direction === 'rtl' }
+  protected override itemTarget(id: ID, event: PointerLocation, axis = this.orientation, element = this.elements.get(id)): ItemTarget<ID> | null {
+    const target = super.itemTarget(id, event, axis, element)
+    return target && this.#reversed && axis === 'horizontal' ? { ...target, before: !target.before } : target
+  }
   public override disconnect(): void { this.#scope.onOrderChange = undefined; super.disconnect() }
   public getSnapshot(): RevisionSnapshot<SequenceReorderState<ID>> { return this.runtime.getSnapshot() }
   public syncOrder(ids: readonly ID[]): Result<RevisionSnapshot<SequenceReorderState<ID>>> {
@@ -789,8 +799,12 @@ class DOMSequenceReorder<ID extends StableID>
     let semantic: SequenceReorderEvent<ID> | null = null
     if (event.key === 'Home') semantic = { type: 'move-to-start', id }
     else if (event.key === 'End') semantic = { type: 'move-to-end', id }
-    else if ((event.key === 'ArrowUp' || event.key === 'ArrowLeft') && previous !== null) semantic = { type: 'move-before', id, targetID: previous }
-    else if ((event.key === 'ArrowDown' || event.key === 'ArrowRight') && next !== null) semantic = { type: 'move-after', id, targetID: next }
+    else {
+      const backward = event.key === 'ArrowUp' || event.key === (this.#reversed ? 'ArrowRight' : 'ArrowLeft')
+      const forward = event.key === 'ArrowDown' || event.key === (this.#reversed ? 'ArrowLeft' : 'ArrowRight')
+      if (backward && previous !== null) semantic = { type: 'move-before', id, targetID: previous }
+      else if (forward && next !== null) semantic = { type: 'move-after', id, targetID: next }
+    }
     if (semantic === null) return false
     const ok = this.keyboardStep(semantic)
     if (ok) this.focus(id)
