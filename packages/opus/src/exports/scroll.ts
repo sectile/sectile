@@ -4,4 +4,4 @@ export { useScrollArea, type ScrollAreaController, type ScrollAreaOptions, type 
 export { useInfiniteScroll, type InfiniteScrollLoadStatusChange, type InfiniteScrollOptions, type InfiniteScrollRequest } from '../components/scroll/infinite-scroll'
 export { default as InfiniteScroll } from '../components/scroll/UIInfiniteScroll.vue'
 export { default as ScrollSpy } from '../components/scroll/UIScrollSpy.vue'
-export { useScrollSpy, type ScrollSpyActiveIdChange, type ScrollSpyOptions, type ScrollSpySection, type ScrollToSectionOptions } from '../components/scroll/scroll-spy'
+export { useScrollSpy, type ScrollSpyActiveIdChange, type ScrollSpyHeading, type ScrollSpyHeadingLevel, type ScrollSpyOptions, type ScrollToSectionOptions } from '../components/scroll/scroll-spy'

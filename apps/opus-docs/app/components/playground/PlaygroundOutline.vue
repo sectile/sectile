@@ -9,7 +9,7 @@ const route = useRoute()
 const initial = usePlaygroundOutline()
 if (import.meta.server) initial.value = { path: route.path, headings: [] }
 const headingSelector = '[data-playground-heading][id]'
-const headings = shallowRef<(PlaygroundOutlineHeading & { element: HTMLElement })[]>()
+const headings = shallowRef<PlaygroundOutlineHeading[]>()
 const renderedHeadings = computed(() => headings.value ?? (initial.value?.path === route.path ? initial.value.headings : []))
 const scroller = useTemplateRef<HTMLDivElement>('scroller')
 const { scrollToElement } = useScrollArea(scroller)
@@ -22,7 +22,7 @@ const rail = shallowRef<{
   indicatorLength: number
   segments: Map<string, { start: number; end: number }>
 }>()
-const { activeId, sectionProgress, markTarget } = useScrollSpy(() => headings.value ?? [], { content: () => props.content, trackHash: true })
+const { activeId, sectionProgress, markTarget } = useScrollSpy({ content: () => props.content, selector: headingSelector, trackHash: true })
 const indicatorStyle = computed(() => {
   if (!rail.value || !activeId.value) return
   const { length, indicatorLength, segments } = rail.value
@@ -51,7 +51,6 @@ watch(() => props.content, (content, _previous, onCleanup) => {
   }
   const collectHeadings = () => {
     headings.value = Array.from(content.querySelectorAll<HTMLElement>(headingSelector), element => ({
-      element,
       id: element.id,
       text: element.textContent?.trim() ?? '',
       level: Number(element.tagName.slice(1)),

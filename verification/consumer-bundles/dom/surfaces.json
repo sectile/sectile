@@ -1061,7 +1061,8 @@
       "platform": "browser",
       "runtimeExports": [
         "connectScrollSpy",
-        "getScrollSpyActiveHeading"
+        "getScrollSpyActiveHeading",
+        "getScrollSpyActiveProgress"
       ],
       "typeBearing": true,
       "optionalPeer": "@sectile/virtual",

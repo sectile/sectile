@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "b9365ee0c4d235b4f2a3fe66bfd37045602b01ad22864eb7591f2ee5e32cafa7",
+  "fingerprint": "98fb610ac25e05c92ffa71b8451594dbd165b8ff0f95048a3413e73189aaa3b0",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -807,7 +807,7 @@
     },
     {
       "path": "dist/components/scroll/UIScrollSpy.vue.d.ts",
-      "sha256": "2a40fdd02139e435bcfe97424dd798652ebf262841265eb9894d827611266a0a"
+      "sha256": "e4a87fc791e7ab43deb214c103e51666639d9136c98cabe8f1f4e395f536c3bd"
     },
     {
       "path": "dist/components/scroll/infinite-scroll.d.ts",
@@ -819,7 +819,7 @@
     },
     {
       "path": "dist/components/scroll/scroll-spy.d.ts",
-      "sha256": "9028616937b8d64549e4cd8f75fa2afd2bbb68de469f98377b645a7596e851c7"
+      "sha256": "bd2666269acc760eacf95f05bf7012a5fa5caf43bed10adab37d6407fe966b1a"
     },
     {
       "path": "dist/components/select/UISelect.vue.d.ts",
@@ -1179,7 +1179,7 @@
     },
     {
       "path": "dist/exports/scroll.d.ts",
-      "sha256": "f8926e06c95cd73b84cec9485ce89d519e8fd517e63e9c54f779b26fa1cfd1e6"
+      "sha256": "433dca4a490262c8883fce21c89603ed9f352c1bf438a3994b4d41c43ea0bba5"
     },
     {
       "path": "dist/exports/select.d.ts",

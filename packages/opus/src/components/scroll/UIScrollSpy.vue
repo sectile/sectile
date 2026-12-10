@@ -1,26 +1,31 @@
 <script setup lang="ts">
-import { useScrollSpy, type ScrollSpyActiveIdChange, type ScrollSpySection, type ScrollToSectionOptions } from './scroll-spy'
+import { useScrollSpy, type ScrollSpyActiveIdChange, type ScrollSpyHeading, type ScrollSpyHeadingLevel, type ScrollToSectionOptions } from './scroll-spy'
 
 const props = defineProps<{
-  sections: readonly ScrollSpySection[]
   root?: HTMLElement | null
-  content?: Element | null
+  content?: HTMLElement | null
+  selector?: string
+  levels?: readonly ScrollSpyHeadingLevel[]
+  offset?: number
   trackHash?: boolean
 }>()
 const emit = defineEmits<{ activeIdChange: [change: ScrollSpyActiveIdChange] }>()
 defineSlots<{
-  default(state: { activeId: string | null; refresh(): void; markTarget(id: string): void
+  default(state: { activeId: string | null; headings: readonly ScrollSpyHeading[]; refresh(): void; markTarget(id: string): void
     scrollToSection(id: string, options?: ScrollToSectionOptions): boolean }): unknown
 }>()
 
-const { activeId, refresh, markTarget, scrollToSection } = useScrollSpy(() => props.sections, {
-  root: () => props.root,
+const { activeId, headings, refresh, markTarget, scrollToSection } = useScrollSpy({
+  ...(props.root === undefined ? {} : { root: () => props.root }),
   content: () => props.content,
+  ...(props.selector === undefined ? {} : { selector: props.selector }),
+  ...(props.levels === undefined ? {} : { levels: props.levels }),
+  ...(props.offset === undefined ? {} : { offset: props.offset }),
   trackHash: () => props.trackHash,
   onActiveIdChange: change => emit('activeIdChange', change),
 })
 </script>
 
 <template>
-  <slot :active-id="activeId" :refresh="refresh" :mark-target="markTarget" :scroll-to-section="scrollToSection" />
+  <slot :active-id="activeId" :headings="headings" :refresh="refresh" :mark-target="markTarget" :scroll-to-section="scrollToSection" />
 </template>

@@ -119,6 +119,7 @@
   "devDependencies": {
     "@sectile/tooling": "workspace:*",
     "@vitejs/plugin-vue": "6.1.1",
+    "happy-dom": "^21.0.4",
     "nuxt": "4.7.1",
     "typescript": "6.0.3",
     "typescript-sfc": "npm:typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2",

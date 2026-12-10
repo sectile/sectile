@@ -1,83 +1,113 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
-import { useScrollSpy } from '@sectile/opus'
-import { createRenderer, nextTick } from 'vue'
+import test, { after } from 'node:test'
+import { Window } from 'happy-dom'
 
-test('scroll spy progresses within each heading interval and follows clamped anchor targets', t => assertScrollSpy(t))
-test('scroll spy tracks the same heading intervals inside a scaled scrollport', t => assertScrollSpy(t, 0.5))
+globalThis.__VUE_DEVTOOLS_GLOBAL_HOOK__ ??= { emit() {} }
+const window = new Window({ url: 'https://sectile.test/guide' })
+after(async () => {
+  await window.happyDOM.abort()
+  await window.happyDOM.close()
+})
+Object.assign(globalThis, {
+  window, document: window.document, Node: window.Node, Element: window.Element, HTMLElement: window.HTMLElement, SVGElement: window.SVGElement,
+})
+Object.defineProperties(window.document.documentElement, { clientWidth: { value: 1024 }, clientHeight: { value: 768 } })
+const { createApp, h, nextTick, shallowRef } = await import('vue')
+const { useScrollSpy } = await import('@sectile/opus')
 
-async function assertScrollSpy(t, scale) {
-  const origin = scale ? 50 + 4 * scale : 0
-  const scroller = Object.assign(new EventTarget(), {
-    scrollTop: 0, scrollHeight: 2400, clientHeight: 400, clientTop: 4, clientLeft: 4,
-    offsetWidth: 240, offsetHeight: 408,
-    getBoundingClientRect: () => ({ left: 0, top: 50, width: 240 * scale, height: 408 * scale }),
-    scrollTo({ top }) { this.scrollTop = top },
+const box = (top, height, width = 300) => ({ x: 0, y: top, left: 0, top, right: width, bottom: top + height, width, height })
+
+function scrollport(t) {
+  const frames = new Map()
+  let nextFrame = 0
+  window.requestAnimationFrame = callback => { frames.set(++nextFrame, callback); return nextFrame }
+  window.cancelAnimationFrame = id => frames.delete(id)
+  const root = document.createElement('div')
+  let scrollTop = 0
+  Object.defineProperties(root, {
+    scrollTop: { get: () => scrollTop, set: value => { scrollTop = value } },
+    clientWidth: { value: 300 }, clientHeight: { value: 400 }, offsetWidth: { value: 300 }, offsetHeight: { value: 400 },
+    scrollHeight: { value: 1300 },
   })
-  const viewport = new EventTarget()
-  const root = scale ? scroller : undefined
-  let frame
-  const globals = {
-    window: viewport,
-    document: { scrollingElement: scroller, documentElement: scroller, body: scroller },
-    getComputedStyle: () => ({ scrollPaddingTop: '0', scrollMarginTop: '0' }),
-    requestAnimationFrame: (callback) => { frame = callback; return 1 },
-    cancelAnimationFrame: () => { frame = undefined },
+  root.getBoundingClientRect = () => box(0, 400)
+  root.scrollTo = ({ top }) => { scrollTop = top; root.dispatchEvent(new window.Event('scroll')) }
+  for (const [label, position] of [['Intro', 0], ['Usage', 400], ['API', 800], ['Notes', 1200]]) {
+    const heading = document.createElement('h2')
+    heading.id = label.toLowerCase()
+    heading.textContent = label
+    heading.getBoundingClientRect = () => box(position - scrollTop, 20)
+    heading.getClientRects = () => [heading.getBoundingClientRect()]
+    root.append(heading)
   }
-  const originals = new Map(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]))
-  let app
-  t.after(() => {
-    try {
-      app?.unmount()
-    } finally {
-      for (const [key, descriptor] of originals) {
-        if (descriptor) Object.defineProperty(globalThis, key, descriptor)
-        else delete globalThis[key]
-      }
-    }
-  })
-  Object.assign(globalThis, globals)
+  const container = document.createElement('div')
+  document.body.append(container, root)
+  t.after(() => { container.remove(); root.remove() })
+  return {
+    root, container,
+    run() { const current = [...frames.values()]; frames.clear(); for (const callback of current) callback(0) },
+    scroll(top) { scrollTop = top; root.dispatchEvent(new window.Event('scroll')); this.run() },
+  }
+}
 
-  const sections = [['intro', 100], ['example', 900], ['summary', 1600], ['api', 1900]].map(([id, offset]) => ({
-    id,
-    element: {
-      isConnected: true,
-      getClientRects: () => [{}],
-      getBoundingClientRect: () => ({ top: origin + (offset - scroller.scrollTop) * (scale ?? 1) }),
-    },
-  }))
+function mount(t, port, options = {}) {
+  const changes = []
   let spy
-  app = createRenderer({ insert() {}, remove() {}, createComment: () => ({}) }).createApp({
-    setup() {
-      spy = useScrollSpy(sections, { root })
-      return () => null
-    },
-  })
-  app.mount({})
+  const root = shallowRef(null)
+  const app = createApp({ setup() {
+    spy = useScrollSpy({ root, onActiveIdChange: change => changes.push(change), ...options })
+    return () => h('span')
+  } })
+  app.mount(port.container)
+  t.after(() => app.unmount())
+  return { spy, changes, async attach() { root.value = port.root; await nextTick(); port.run() } }
+}
+
+test('scroll spy reads the active section and its progress from the native owner', async t => {
+  const port = scrollport(t)
+  const { spy, changes, attach } = mount(t, port)
+  assert.equal(spy.activeId.value, null)
+  await attach()
+  assert.deepEqual(spy.headings.value.map(({ id, label }) => [id, label]), [['intro', 'Intro'], ['usage', 'Usage'], ['api', 'API'], ['notes', 'Notes']])
+  assert.deepEqual([spy.activeId.value, spy.sectionProgress.value], ['intro', 0])
+  port.scroll(200)
+  assert.deepEqual([spy.activeId.value, spy.sectionProgress.value], ['intro', 0.5])
+  port.scroll(900)
+  assert.equal(spy.activeId.value, 'notes')
   await nextTick()
 
-  function readAt(top) {
-    scroller.scrollTop = top
-    ;(root ?? viewport).dispatchEvent(new Event('scroll'))
-    const callback = frame
-    frame = undefined
-    callback?.(0)
-    return [spy.activeId.value, spy.sectionProgress.value]
-  }
+  assert.equal(spy.scrollToSection('usage'), true)
+  port.run()
+  await nextTick()
+  assert.deepEqual([port.root.scrollTop, spy.activeId.value, spy.sectionProgress.value], [400, 'usage', 0])
+  assert.deepEqual(changes.at(-1), { previous: 'notes', current: 'usage', reason: 'target' })
+  assert.equal(spy.scrollToSection('missing'), false)
+})
 
-  assert.deepEqual(readAt(0), ['intro', 0])
-  assert.deepEqual(readAt(496), ['intro', 0.5])
-  assert.deepEqual(readAt(895), ['intro', 799 / 800])
-  assert.deepEqual(readAt(896), ['example', 0])
-  assert.deepEqual(readAt(1246), ['example', 0.5])
-  assert.deepEqual(readAt(895), ['intro', 799 / 800])
-  assert.deepEqual(readAt(2000), ['api', 1])
+test('scroll spy holds a chosen section while it stays in view', async t => {
+  const port = scrollport(t)
+  const { spy, changes, attach } = mount(t, port)
+  await attach()
+  port.scroll(900)
+  assert.equal(spy.activeId.value, 'notes')
+  await nextTick()
+  // The article end selects Notes, but API is visible and was chosen from the outline.
+  spy.markTarget('api')
+  assert.deepEqual([spy.activeId.value, spy.sectionProgress.value], ['api', 0.5])
+  await nextTick()
+  assert.deepEqual(changes.at(-1), { previous: 'notes', current: 'api', reason: 'target' })
+  port.scroll(300)
+  await nextTick()
+  assert.equal(spy.activeId.value, 'intro')
+  port.scroll(900)
+  assert.equal(spy.activeId.value, 'notes')
+})
 
-  scroller.scrollHeight = 1900
-  viewport.dispatchEvent(new Event('resize'))
-  assert.deepEqual(readAt(1500), ['api', 1])
-  spy.markTarget('summary')
-  assert.deepEqual(readAt(1500), ['summary', 0.5])
-  assert.equal(spy.scrollToSection('example'), true)
-  assert.equal(scroller.scrollTop, 900)
-}
+test('scroll spy holds the section named by the URL hash', async t => {
+  const port = scrollport(t)
+  const { spy, attach } = mount(t, port, { trackHash: true })
+  await attach()
+  port.scroll(900)
+  window.location.hash = '#api'
+  window.dispatchEvent(new window.Event('hashchange'))
+  assert.equal(spy.activeId.value, 'api')
+})

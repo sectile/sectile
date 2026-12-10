@@ -124,7 +124,7 @@ const directPorts = {
   RangeCalendar: { form: model, overlay: popup },
   Rating: { form: model },
   ScrollArea: { host: ['prop:axis', 'expose:controller'] },
-  ScrollSpy: { host: ['prop:sections', 'prop:root', 'slot:default'] },
+  ScrollSpy: { host: ['prop:root', 'prop:content', 'prop:selector', 'slot:default'] },
   Select: { collection: ['prop:options', 'prop:onHighlight', 'slot:value'], overlay: popup, form: model, presence },
   SequenceReorder: { collection: ['prop:items', 'prop:selected', 'prop:onInteractionChange'] },
   SharedPopover: { presence },

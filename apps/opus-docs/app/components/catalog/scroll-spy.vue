@@ -1,21 +1,16 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { useTemplateRef } from 'vue'
 
 const chapters = [
-  { id: 'request', title: '요청 접수', text: '변경 요청과 검토 기한을 기록합니다.' },
-  { id: 'review', title: '담당자 검토', text: '변경 범위와 필요한 검증을 확인합니다.' },
-  { id: 'approval', title: '승인과 반영', text: '승인 후 변경사항을 반영하고 결과를 공유합니다.' },
+  { id: 'review-request', title: '요청 접수', text: '변경 요청과 검토 기한을 기록합니다.' },
+  { id: 'review-check', title: '담당자 검토', text: '변경 범위와 필요한 검증을 확인합니다.' },
+  { id: 'review-approval', title: '승인과 반영', text: '승인 후 변경사항을 반영하고 결과를 공유합니다.' },
 ]
 const viewport = useTemplateRef<HTMLElement>('viewport')
-const headings = useTemplateRef<HTMLElement[]>('heading')
-const sections = computed(() => chapters.flatMap(chapter => {
-  const element = headings.value?.find(heading => heading.dataset.chapter === chapter.id)
-  return element ? [{ id: chapter.id, element }] : []
-}))
 </script>
 
 <template>
-  <UIScrollSpy :root="viewport" :sections="sections" v-slot="{ activeId, scrollToSection }">
+  <UIScrollSpy :root="viewport" :levels="[4]" v-slot="{ activeId, scrollToSection }">
     <div class="review-guide">
       <nav class="review-guide__outline" aria-label="변경 절차 목차">
         <span>이 문서에서</span>
@@ -26,7 +21,7 @@ const sections = computed(() => chapters.flatMap(chapter => {
       </nav>
       <div ref="viewport" class="review-guide__content" role="region" aria-label="변경 절차" tabindex="0">
         <section v-for="chapter in chapters" :key="chapter.id">
-          <h4 ref="heading" :data-chapter="chapter.id" tabindex="-1">{{ chapter.title }}</h4>
+          <h4 :id="chapter.id" tabindex="-1">{{ chapter.title }}</h4>
           <p>{{ chapter.text }}</p>
         </section>
       </div>

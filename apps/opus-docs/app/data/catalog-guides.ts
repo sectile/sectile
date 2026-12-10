@@ -323,15 +323,17 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
   'scroll-spy': {
     title: '현재 섹션과 목차 연결하기',
     exampleLinks: {
-      'sections': 'basic-example', 'root': 'basic-example', '#default': 'basic-example',
+      'levels': 'basic-example', 'root': 'basic-example', '#default': 'basic-example',
     },
     description: '스크롤 위치에 따라 활성 섹션을 목차에 표시합니다. 목차 링크를 선택하면 해당 섹션으로 이동하고 제목에 포커스를 둡니다.',
     api: {
-      sections: '읽는 순서대로 id와 실제 제목 요소를 전달합니다. 표시할 제목과 aria-current는 호출부에서 구성합니다.',
       root: '추적할 스크롤 요소를 전달합니다. 생략하면 문서 전체의 스크롤을 추적합니다.',
-      content: '크기 변화를 추가로 관찰할 본문 요소를 전달합니다.',
-      'track-hash': '주소의 해시와 활성 항목을 연결합니다. 섹션 id는 해시에 쓰는 실제 id와 일치해야 합니다.',
-      '#default': 'activeId와 scrollToSection을 받습니다. focus를 사용하려면 대상이 포커스 가능해야 합니다.',
+      content: '섹션을 담은 본문 요소를 전달합니다. 생략하면 root를, root도 없으면 문서 본문을 사용합니다.',
+      levels: '추적할 제목 단계를 정합니다. 기본값은 h2와 h3입니다. 처음 연결할 때 한 번 읽습니다.',
+      selector: '제목 대신 추적할 요소의 선택자를 전달합니다. 예를 들어 section[id]처럼 지정하며, levels와 함께 쓸 수 없습니다. 이름은 aria-label, aria-labelledby, 안의 첫 제목, 본문 텍스트 순으로 읽습니다.',
+      offset: '스크롤 영역 위쪽이 가려진 높이를 픽셀로 지정합니다. 생략하면 root의 scroll-padding-top을 사용합니다.',
+      'track-hash': '주소의 해시가 가리키는 섹션을 화면에 보이는 동안 활성 항목으로 유지합니다.',
+      '#default': 'activeId, headings, scrollToSection을 받습니다. focus를 사용하려면 대상이 포커스 가능해야 합니다.',
       useScrollSpy: '스크립트에서 읽기 위치와 이동 기능을 연결합니다. sectionProgress는 현재 섹션에서 다음 섹션까지의 진행률을 0~1로 제공합니다.',
     },
   },

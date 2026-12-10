@@ -2,16 +2,16 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 667; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 663; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
 | bounded-small | 61 |
-| migration-required | 168 |
+| migration-required | 165 |
 | result-proportional | 192 |
-| reuse | 246 |
+| reuse | 245 |
 
 ## Categories
 
@@ -19,9 +19,9 @@ Findings: 667; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 |---|---:|
 | controller-connection-rebuild | 42 |
 | discarded-canonical-index | 83 |
-| measurement-authority | 65 |
+| measurement-authority | 62 |
 | private-algorithm-bypass | 10 |
-| raw-full-domain-scan | 416 |
+| raw-full-domain-scan | 415 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 38 |
 
@@ -131,11 +131,8 @@ Findings: 667; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:296` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/shared-overlay-triggers.ts:78` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-area.controller.ts:154` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-spy.ts:44` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-spy.ts:54` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-spy.ts:98` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-spy.ts:130` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-spy.ts:142` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-spy.ts:45` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-spy.ts:77` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/select/combobox.composition.ts:49` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/selection/selection-thumb.ts:40` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/selection/selection-thumb.ts:41` | raw-identity-lookup |
