@@ -19,6 +19,17 @@ against an earlier ceiling, because Connextable UI recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 carousel swipe
+
+Core's package JavaScript ceiling moves from 473,000 to 474,000 bytes. The
+candidate contains 473,891 JavaScript bytes under Node 24.22.1, 940 more than
+the 472,951 bytes recorded below; Core has no other change since. All of them
+are in `carousel.js`, which grows from 2,824 to 3,764 bytes for
+`resolveCarouselSwipe` and `resolveCarouselSwipeEnd`: the axis lock, drag cap,
+boundary resistance, direction and commit threshold of a swipe. Opus's
+lightbox replayed these rules itself; in Core they serve any carousel host. The
+new ceiling leaves 109 bytes of headroom.
+
 ## December 2026 Opus owner events
 
 Core's package JavaScript ceiling moves from 471,500 to 473,000 bytes. Before
