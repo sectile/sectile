@@ -378,15 +378,13 @@ onMounted(() => {
     focus.value = undefined
     if (mode.value === 'focus') setMode()
   }, { signal })
+  // Escape dismisses the tooltip itself. Keyboard navigation reaches it through focusin,
+  // because the chart moves focus to the datum it navigates to.
   host.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && open.value && targetKey.value != null) {
-      dismissed.value = targetKey.value
-      event.stopPropagation()
-      event.preventDefault()
-    } else if (isChartFocus(event.target) && /^(Arrow(Up|Down|Left|Right)|Home|End)$/.test(event.key)) {
-      focus.value = event.target
-      setMode('focus')
-    }
+    if (event.key !== 'Escape' || !open.value || targetKey.value == null) return
+    dismissed.value = targetKey.value
+    event.stopPropagation()
+    event.preventDefault()
   }, { signal, capture: true })
 })
 

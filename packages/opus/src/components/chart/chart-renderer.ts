@@ -1102,11 +1102,6 @@ export function createUIChartRenderer(
       && node.closest('[data-scope="chart"][data-part="root"]') === root)
   }
 
-  function settleForChartKey(event: KeyboardEvent) {
-    if (event.shiftKey || !/^(Arrow(Up|Down|Left|Right)|Home|End|Enter| )$/.test(event.key)) return
-    if (isChartTarget(event.target)) settle()
-  }
-
   function settleForChartFocus(event: FocusEvent) {
     if (isChartTarget(event.target)) settleEnter()
   }
@@ -1147,7 +1142,6 @@ export function createUIChartRenderer(
     observedThreshold = undefined
     canvas?.removeEventListener('pointerdown', settle, true)
     canvas?.removeEventListener('pointermove', settleEnter, true)
-    root?.removeEventListener('keydown', settleForChartKey, true)
     root?.removeEventListener('focusin', settleForChartFocus, true)
     root?.removeEventListener('focusin', refreshFocusEmphasis)
     root?.removeEventListener('focusout', refreshFocusEmphasis)
@@ -1158,7 +1152,6 @@ export function createUIChartRenderer(
     context = canvas?.getContext('2d') ?? null
     canvas?.addEventListener('pointerdown', settle, true)
     canvas?.addEventListener('pointermove', settleEnter, true)
-    root?.addEventListener('keydown', settleForChartKey, true)
     root?.addEventListener('focusin', settleForChartFocus, true)
     root?.addEventListener('focusin', refreshFocusEmphasis)
     root?.addEventListener('focusout', refreshFocusEmphasis)
@@ -1652,6 +1645,8 @@ export function createUIChartRenderer(
     getDiagnostics: () => ({ mode: 'canvas2d', uploadedBytes: 0, drawCalls, liveResources: context ? 1 : 0 }),
     handleCommand(command) {
       if (command.type === 'view-phase' && command.changed) viewPhase = command.phase
+      // Keyboard navigation finishes the entrance so the focused mark is drawn where it settles.
+      else if (command.type === 'focus-datum') settle()
     },
     refreshAppearance() {
       if (target) render(target, true)
