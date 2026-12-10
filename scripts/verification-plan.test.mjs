@@ -39,7 +39,7 @@ test('public source targets and extracted private owners retain public and deliv
   for (const entry of packages) {
     for (const target of Object.values(entry.manifest.exports)) {
       const path = typeof target === 'string' ? target : target.types ?? target.import ?? target.default
-      if (path === './package.json') continue
+      if (path === './package.json' || /^\.\/dist\/[^/]+\.css$/u.test(path)) continue
       assert.match(path, /^\.\/dist\/.+\.(?:d\.ts|js)$/u)
       sources.add(`packages/${entry.directory}/${path.replace(/^\.\/dist\//u, 'src/').replace(/(?:\.d\.ts|\.js)$/u, '.ts')}`)
     }
@@ -56,6 +56,16 @@ test('public source targets and extracted private owners retain public and deliv
   }
 })
 
+test('Opus documentation changes select only Opus and the boundary gate', () => {
+  const selection = deriveAffectedSelection(graph, ['apps/opus-docs/app/pages/index.vue'])
+  assert.deepEqual(selection.selectedPackages, ['@sectile/opus'])
+  assert.deepEqual(selection.runtimePackages, [])
+  assert.equal(selection.includeDocumentation, false)
+  assert.deepEqual(selection.workspaceGates, ['workspace-boundaries'])
+  const vue = deriveAffectedSelection(graph, ['packages/vue/src/popup.ts'])
+  assert.ok(vue.selectedPackages.includes('@sectile/opus'), 'Opus depends on the Vue runtime')
+})
+
 test('package-only test changes stay inside that package', () => {
   const selection = deriveAffectedSelection(graph, ['packages/chart/tests/model/model.test.mjs'])
   assert.deepEqual(selection.selectedPackages, ['@sectile/chart'])
@@ -64,7 +74,7 @@ test('package-only test changes stay inside that package', () => {
 
 test('runtime package changes expand through reverse workspace dependencies', () => {
   const selection = deriveAffectedSelection(graph, ['packages/chart/src/projection.ts'])
-  assert.deepEqual(new Set(selection.selectedPackages), new Set(['@sectile/chart', '@sectile/dom', '@sectile/vue']))
+  assert.deepEqual(new Set(selection.selectedPackages), new Set(['@sectile/chart', '@sectile/dom', '@sectile/vue', '@sectile/opus']))
   assert.deepEqual(selection.runtimePackages, ['@sectile/chart'])
   assert.deepEqual(new Set(selection.workspaceGates), new Set([
     'workspace-boundaries',
@@ -227,6 +237,7 @@ function fixtureGraph() {
     { name: '@sectile/dom', directory: 'dom', dependencies: ['@sectile/core', '@sectile/chart'] },
     { name: '@sectile/vue', directory: 'vue', dependencies: ['@sectile/core', '@sectile/dom', '@sectile/chart'] },
     { name: '@sectile/form', directory: 'form', dependencies: ['@sectile/core'] },
+    { name: '@sectile/opus', directory: 'opus', dependencies: ['@sectile/core', '@sectile/vue'] },
   ]
   return Object.freeze({
     packages: Object.freeze(packages),

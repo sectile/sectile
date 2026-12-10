@@ -1,0 +1,10 @@
+<script setup lang="ts">
+import { Bell } from '@lucide/vue'
+import { ref } from 'vue'
+
+const alerts = ref(true)
+</script>
+
+<template>
+  <UISwitch v-model="alerts" :icon="Bell" label="배포 알림" />
+</template>

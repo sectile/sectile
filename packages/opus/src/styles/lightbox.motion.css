@@ -1,0 +1,101 @@
+/* Capture the dialog and backdrop at their final opacity for the closing crossfade. */
+:root[data-ui-lightbox-transition="close"]
+  :is(.ui-lightbox__panel, .ui-lightbox__overlay) {
+  transition: none;
+}
+
+@layer ui.motion {
+  :root[data-ui-lightbox-transition] {
+    view-transition-name: none;
+
+    &::view-transition {
+      pointer-events: none;
+    }
+
+    &::view-transition-group(ui-lightbox-overlay) {
+      z-index: 1;
+    }
+
+    &::view-transition-group(ui-lightbox-panel) {
+      z-index: 2;
+    }
+
+    &::view-transition-group(ui-lightbox-media) {
+      z-index: 3;
+    }
+  }
+
+  [data-ui-lightbox-transition="open"],
+  :root[data-ui-lightbox-transition="close"] {
+    &::view-transition-group(ui-lightbox-overlay),
+    &::view-transition-group(ui-lightbox-panel),
+    &::view-transition-group(ui-lightbox-media) {
+      animation-duration: var(--ui-motion-standard);
+      animation-timing-function: var(--ui-ease-out);
+    }
+
+    &::view-transition-old(ui-lightbox-media),
+    &::view-transition-new(ui-lightbox-media) {
+      block-size: 100%;
+      object-fit: cover;
+    }
+  }
+
+  [data-ui-lightbox-transition]::view-transition-image-pair(ui-lightbox-media) {
+    overflow: clip;
+  }
+
+  .ui-lightbox__visual[data-ui-lightbox-transition]::view-transition {
+    pointer-events: none;
+  }
+
+  .ui-lightbox__visual:is([data-ui-lightbox-transition="next"], [data-ui-lightbox-transition="previous"]) {
+    &::view-transition-group(ui-lightbox-media) {
+      animation-duration: var(--ui-motion-standard);
+    }
+
+    &::view-transition-old(ui-lightbox-media) {
+      animation: ui-lightbox-out var(--ui-motion-standard) ease-out both;
+    }
+
+    &::view-transition-new(ui-lightbox-media) {
+      animation: ui-lightbox-in var(--ui-motion-standard) ease-out both;
+    }
+  }
+
+  .ui-lightbox__visual[data-ui-lightbox-transition="next"],
+  .ui-lightbox__visual:dir(rtl)[data-ui-lightbox-transition="previous"] {
+    --ui-lightbox-slide-direction: 1;
+  }
+
+  .ui-lightbox__visual[data-ui-lightbox-transition="previous"],
+  .ui-lightbox__visual:dir(rtl)[data-ui-lightbox-transition="next"] {
+    --ui-lightbox-slide-direction: -1;
+  }
+
+  @keyframes ui-lightbox-out {
+    to {
+      opacity: 0;
+      transform: translateX(calc(-12% * var(--ui-lightbox-slide-direction)));
+    }
+  }
+
+  @keyframes ui-lightbox-in {
+    from {
+      opacity: 0;
+      transform: translateX(calc(12% * var(--ui-lightbox-slide-direction)));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-ui-lightbox-transition]::view-transition-group(*),
+    [data-ui-lightbox-transition]::view-transition-old(*),
+    [data-ui-lightbox-transition]::view-transition-new(*) {
+      animation-duration: 0s;
+    }
+  }
+}
+
+.ui-lightbox__visual[data-ui-lightbox-transition="open"] {
+  view-transition-name: none;
+}

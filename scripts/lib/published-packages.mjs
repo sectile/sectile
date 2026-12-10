@@ -11,6 +11,7 @@ export const publishedPackageDirectories = Object.freeze([
   'dom',
   'terminal',
   'vue',
+  'opus',
 ])
 
 export function discoverPublishedPackageDirectories(packagesRoot) {

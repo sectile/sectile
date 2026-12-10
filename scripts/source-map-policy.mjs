@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { readBuildConfig } from '../tools/tooling/build.mjs'
@@ -10,6 +11,15 @@ assert.ok(mode === 'check' || mode === 'record', `unknown source-map mode: ${mod
 for (const packageName of packageNames) {
   const packageRoot = resolve('packages', packageName)
   const config = readBuildConfig(packageRoot, 'production')
+  if (existsSync(resolve(packageRoot, 'vite.config.ts'))) {
+    // Vite writes the JavaScript and its maps; the compiler emits declarations only.
+    assert.deepEqual({
+      sourceMap: config.compilerOptions.sourceMap,
+      declarationMap: config.compilerOptions.declarationMap,
+      emitDeclarationOnly: config.compilerOptions.emitDeclarationOnly,
+    }, { sourceMap: undefined, declarationMap: false, emitDeclarationOnly: true }, `${packageName}: declaration-only compiler policy drifted`)
+    continue
+  }
   assert.deepEqual({
     sourceMap: config.compilerOptions.sourceMap,
     declarationMap: config.compilerOptions.declarationMap,
@@ -29,9 +39,9 @@ assert.equal(migration.after.declarationMapFiles, 0, 'source-map migration must 
 assert.equal(migration.after.declarationMapBytes, 0, 'source-map migration must remove declaration-map bytes')
 assert.equal(migration.after.externalJavaScriptMapFiles, migration.before.declarationMapFiles, 'source-map migration historical JavaScript map count drifted')
 assert.equal(
-  report.packages.reduce((sum, entry) => sum + entry.sourceMapFiles, 0),
+  report.packages.reduce((sum, entry) => sum + entry.sourceMapFiles + (entry.unmappedJavaScriptFiles ?? 0), 0),
   report.packages.reduce((sum, entry) => sum + entry.javascriptFiles, 0),
-  'every current JavaScript artifact must retain one external source map',
+  'every current JavaScript artifact with original source must retain one external source map',
 )
 const baselinePath = 'verification/source-maps/baseline.json'
 if (mode === 'record') {

@@ -1,0 +1,25 @@
+<script setup lang="ts">
+
+const tiles = Array.from({ length: 200 }, (_, index) => ({
+  id: index + 1,
+  extra: index % 6 === 2,
+}))
+</script>
+
+<template>
+  <UIVirtualGrid
+    :items="tiles"
+    :get-i-d="tile => tile.id"
+    :lanes="3" :lane-gap="8"
+    :initial-viewport="{ x: 0, y: 0, width: 360, height: 272 }"
+    :row-gap="8"
+    aria-label="높이가 다른 사진 메모"
+  >
+    <template #item="{ value }">
+      <div>
+        사진 {{ value.id }}
+        <div v-if="value.extra">설명과 촬영 메모가 있는 사진</div>
+      </div>
+    </template>
+  </UIVirtualGrid>
+</template>

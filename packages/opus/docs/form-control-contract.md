@@ -1,0 +1,60 @@
+# Shared form control contract
+
+## Connecting a control to a form
+
+| Contract | Behavior |
+| --- | --- |
+| Value | `v-model` is a value the application controls, and `default-value` is the initial value of the control's own state. A control that offers a text draft or a search query has a dedicated model for it. |
+| Accessible name and description | The `label` and `description` of `UIFormField` provide the name and the help text. A standalone control takes a connected HTML label, its own `label`, or an accessible name. |
+| Input guidance | Put an example shown only while the value is empty in `placeholder`, and a format or condition that stays visible in `description`. [W3C form instructions](https://www.w3.org/WAI/tutorials/forms/instructions/) |
+| Submission | `name` is the submission key. A control placed outside its form passes the form's ID to `form`. Multiple selected values repeat the same key, and each end of a time range submits under its own path. |
+| Required and errors | `required` asks for a value that suits the control. `UIFormField` shows the required mark with the label and shows validation errors as text. A composite control validates its actual value. |
+| Input state | `readonly` locks the value and keeps its existing submission. `disabled` stops interaction and removes the control from submission. Required checks apply to editable controls that users can reach. |
+| Clearing and reset | A control that offers `clearable` empties its current value with the clear button, and the empty value follows that control's model type. Resetting a form returns the control's own state to its default. State bound with `v-model` stays under application control. |
+| Browser input | Text inputs use HTML options such as `type`, `autocomplete`, and `inputmode` for their purpose. A PIN asks for one-time-code autofill with `otp`. |
+
+Form association, exclusion of disabled controls from submission, and
+validation follow the [HTML form control standard](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html).
+
+When an input or selection button has a border, the clear button sits inside
+it. Lists and trees place the clear button in the same panel, apart from the
+items. After clearing, keyboard focus returns to the control.
+
+## Contracts by control
+
+| Controls | Contract |
+| --- | --- |
+| `UIInput`, `UINumberField`, `UIQuantityField`, `UISpinButton` | The native input receives the name, help text, and required condition. The display unit and the submitted number are handled separately. The submission attributes of `UIInput` are part of its public type. |
+| `UIEditable`, `UIGridEditor` | The default input of the inline editor receives attributes including `form` and `required`. A cell editor can take the label and error of `UIFormField`; inside a grid it follows the cell's edit and save flow. |
+| `UIPinInput`, `UITagsInput` | A PIN meets its required condition only when every digit is filled. Tags need at least one value committed with <kbd>Enter</kbd> or a similar key. A PIN submits one string, and tags submit a repeated name. |
+| `UICheckbox`, `UISwitch`, `UIRadioGroup` | The submission attributes are part of the public type. Inside `UIFormField` the control's own label can be omitted. An unchecked checkbox or switch submits nothing, like a native checkbox. |
+| `UICheckboxGroup`, `UICheckboxTree`, `UIToggleButton` | A group is required to have at least one selected value. A checkbox tree submits its selected IDs like other multiple selections. A toggle button submits its `value` only while pressed, and the default value is `on`. |
+| `UIToggleGroup` | Pressed items are command state, not data, so the group submits no form value and takes no `name`, `form`, or `required`. Use `UICheckboxGroup` or `UIRadioGroup` for a choice the form submits. |
+| `UISelect`, `UITreeSelect`, `UICombobox` | Select supports `label` and error association. TreeSelect connects the field's label, help text, and selected IDs to its input and its submission. The native submission of Combobox is the input text; manage the selected ID with `v-model`. |
+| `UIListbox`, `UICascadeSelect`, `UITransfer` | The selected value, or the target list of Transfer, is submitted. `UICascadeSelect` submits the same value in its popup and `inline` forms. A read-only control does not block submission with a required-selection check. |
+| `UISlider`, `UIMultiThumbSlider`, `UIRating`, `UIColorPicker` | Sliders and the color picker start with a defined value. Rating can start unrated and supports `required` while it is editable. |
+| `UICalendar`, `UIRangeCalendar` | They submit a single date, or a start and an end date. While read-only they keep year and month navigation and their submission. Times added to a calendar are managed with `v-model:time`, or `v-model:start-time` and `v-model:end-time`. |
+| `UIDateField`, `UIDateRangeField`, `UIDateTimeField`, `UIDateTimeRangeField`, `UITimeField`, `UITimeRangeField` | Values are typed as text, and fields that support it open a picker with `picker`. The `granularity` of `UIDateField` and `UIDateRangeField` selects day, month, or year input. Hints and the committed format follow the `UITemporalProvider` settings. |
+| `UIFileInput`, `UIFileUpload`, `UIFileUploadQueue` | File submission uses the native file field of `UIFileInput`. Upload and the queue provide transfer state and execution. Use `picker-label` and `hint` for file selection guidance. |
+
+## Submission keys for dates and times
+
+| Configuration | Submission keys |
+| --- | --- |
+| Separate date and time inputs | `name.date`, `name.time` |
+| Range ends | `name.start`, `name.end` |
+| `input-layout="combined"` on `UIDateTimeField` | `name` |
+| `input-layout="split"` on `UIDateTimeRangeField` | `name.start.date`, `name.start.time`, `name.end.date`, `name.end.time` |
+
+`UITimeField inline` also supports `name`, `required`, and form reset.
+
+## Verification
+
+- Check public control attributes, form participation, and state propagation
+  in both the source and the server-rendered output.
+- Regression tests cover required checks for multiple selection and PIN,
+  read-only and disabled submission, field metadata for search, inline, and cell
+  editors, the submitted values of calendars and date ranges, and toggle groups
+  submitting nothing (`tests/form.control-contract.test.mjs`).
+- In a browser, check empty-value validation, focus on the first error,
+  submission including selected IDs, and reset with the form guide's examples.

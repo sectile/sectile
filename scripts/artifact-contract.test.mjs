@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -30,6 +31,12 @@ test('full verification packs the same publication artifacts used by release', a
 test('runtime tests consume verification artifacts instead of production dist', async () => {
   const offenders = []
   for (const directory of publishedPackageDirectories) {
+    // An SFC package has no verification build; its tests run on the production output their script builds first.
+    if (existsSync(join(root, 'packages', directory, 'vite.config.ts'))) {
+      const { scripts } = await readJSON(join(root, 'packages', directory, 'package.json'))
+      assert.equal(scripts.test, 'pnpm --silent run build && pnpm --silent run test:prepared', directory)
+      continue
+    }
     for (const relativeDirectory of ['tests', 'type-tests']) {
       const testRoot = join(root, 'packages', directory, relativeDirectory)
       let paths
@@ -118,15 +125,20 @@ test('package build modes share effective source policy and isolate their output
     assert.ifError(source.error)
     assert.equal(source.status, 0, source.stdout + source.stderr)
     const policy = JSON.parse(source.stdout).compilerOptions
-    for (const mode of ['production', 'verification']) {
+    // An SFC package builds production output only: Vite emits its JavaScript and
+    // source maps, and the compiler emits declarations.
+    const sfc = existsSync(join(packageRoot, 'vite.config.ts'))
+    if (sfc) assert.throws(() => packageBuildCommand(packageRoot, 'verification'), /production output only/u)
+    for (const mode of sfc ? ['production'] : ['production', 'verification']) {
       const config = readBuildConfig(packageRoot, mode)
       for (const option of ['target', 'module', 'moduleResolution', 'lib', 'types', 'strict', 'skipLibCheck']) {
         assert.deepEqual(config.compilerOptions[option], policy[option], `${directory} ${mode}: ${option}`)
       }
       assert.equal(config.compilerOptions.outDir, mode === 'production' ? './dist' : './.verification-dist')
       assert.equal(config.compilerOptions.declaration, mode === 'production')
-      assert.equal(config.compilerOptions.sourceMap, mode === 'production')
-      assert.equal(config.compilerOptions.noEmitOnError, true)
+      assert.equal(config.compilerOptions.sourceMap, sfc ? undefined : mode === 'production')
+      // The TypeScript 7 bridge for SFC packages emits nothing under noEmitOnError.
+      assert.equal(config.compilerOptions.noEmitOnError, !sfc)
       if (directory === 'core' || directory === 'chart') {
         assert.equal(config.files.some((path) => path.includes('/internal/reference/')), mode === 'verification')
       }
@@ -245,6 +257,28 @@ test('shared package builder preserves other outputs and fails closed on invalid
     await assert.rejects(readFile(join(fixture, 'dist/index.js')), { code: 'ENOENT' })
     assert.equal(await readFile(join(fixture, '.verification-dist/index.js'), 'utf8'), verification)
   } finally { await rm(fixture, { recursive: true, force: true }) }
+})
+
+test('a production build names every declaration it did not emit', async () => {
+  const { mkdir, mkdtemp, rm, writeFile } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { missingDeclarations } = await import('@sectile/tooling/build')
+  const cwd = await mkdtemp(join(tmpdir(), 'sectile-declarations-'))
+  try {
+    await mkdir(join(cwd, 'dist/scroll'), { recursive: true })
+    await mkdir(join(cwd, 'src/scroll'), { recursive: true })
+    for (const path of ['src/index.ts', 'src/scroll/Area.vue', 'src/scroll/state.ts']) await writeFile(join(cwd, path), '')
+    // Area2.vue.js is a bundler chunk with no source module of its own.
+    for (const path of ['dist/index.js', 'dist/index.d.ts', 'dist/scroll/Area.vue.js', 'dist/scroll/Area2.vue.js', 'dist/scroll/state.js', 'dist/scroll/state.d.ts']) {
+      await writeFile(join(cwd, path), '')
+    }
+    const manifest = { exports: {
+      '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+      './form': { types: './dist/form.d.ts', default: './dist/form.js' },
+      './styles.css': './dist/styles.css',
+    } }
+    assert.deepEqual(missingDeclarations({ cwd, manifest, output: join(cwd, 'dist') }), ['./dist/form.d.ts', 'dist/scroll/Area.vue.d.ts'])
+  } finally { await rm(cwd, { recursive: true, force: true }) }
 })
 
 test('Vue tests use managed Happy DOM windows', async () => {

@@ -9,6 +9,7 @@ export function collectModuleImports(source, filename = 'module.ts') {
     createImportExpressions: true,
   })
   const edges = []
+  const moduleFile = ast.program.body.some(({ type }) => type.startsWith('Import') || type.startsWith('Export'))
   const add = (node, argument, kind, phase) => {
     let specifier
     if (argument?.type === 'StringLiteral') specifier = argument.value
@@ -51,7 +52,11 @@ export function collectModuleImports(source, filename = 'module.ts') {
       case 'TSImportEqualsDeclaration':
         throw new Error(`${filename}:${node.loc.start.line}: unsupported import-equals; use the package ESM contract`)
       case 'TSModuleDeclaration':
-        assert.notEqual(node.id.type, 'StringLiteral', `${filename}: ambient module/augmentation needs explicit graph support`)
+        // Inside a module, `declare module 'x'` augments x's types; in a script it declares an ambient module.
+        if (node.id.type === 'StringLiteral') {
+          assert.ok(moduleFile, `${filename}: ambient module declaration needs explicit graph support`)
+          add(node, node.id, 'augmentation', 'type')
+        }
         break
       case 'CallExpression':
         if (node.callee.type === 'Identifier' && node.callee.name === 'require') {

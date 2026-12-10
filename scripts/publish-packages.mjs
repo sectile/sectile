@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readdir, readFile, rm, rmdir } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -228,6 +229,11 @@ function writeProcessOutput(result) {
   if (result.stderr) process.stderr.write(result.stderr)
 }
 
+// A Vite-built package is validated in the same bundled mode as the source-map policy.
+function bundledPackage(entry) {
+  return existsSync(join(entry.packageRoot, 'vite.config.ts'))
+}
+
 async function packPackages(packageEntries, destination, versions) {
   const packed = []
   const destinationRoot = resolve(destination)
@@ -240,7 +246,7 @@ async function packPackages(packageEntries, destination, versions) {
     assert.equal(tarball.endsWith('.tgz'), true, `${entry.manifest.name} reported a non-tarball pack result`)
     assert.equal((await readdir(destinationRoot)).includes(basename(tarball)), true,
       `${entry.manifest.name} reported a missing tarball`)
-    await inspectPackedPackage(tarball, { sourceManifest: entry.manifest, workspaceVersions: versions })
+    await inspectPackedPackage(tarball, { sourceManifest: entry.manifest, workspaceVersions: versions, bundled: bundledPackage(entry) })
     packed.push({ ...entry, tarball })
   }
   return packed
@@ -251,10 +257,13 @@ async function loadPackedPackages(packageEntries, directory, versions) {
   assert.equal(files.length, packageEntries.length,
     `expected ${packageEntries.length} verified tarballs, found ${files.length}`)
   const byName = new Map(packageEntries.map((entry) => [entry.manifest.name, entry]))
+  // pnpm names each tarball `<scope>-<name>-<version>.tgz`; the bundled mode follows its package.
+  const byTarball = new Map(packageEntries.map((entry) => [`${entry.manifest.name.slice(1).replace('/', '-')}-${entry.manifest.version}.tgz`, entry]))
   const packed = []
   for (const file of files) {
     const tarball = join(directory, file)
-    const { manifest } = await inspectPackedPackage(tarball)
+    const expected = byTarball.get(file)
+    const { manifest } = await inspectPackedPackage(tarball, { bundled: expected !== undefined && bundledPackage(expected) })
     const entry = byName.get(manifest.name)
     assert.notEqual(entry, undefined, `unexpected package tarball: ${manifest.name}`)
     assert.equal(manifest.version, entry.manifest.version,

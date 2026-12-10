@@ -4,8 +4,11 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 export const PACKAGE_NAMES = Object.freeze([
-  'core', 'chart', 'dom', 'form', 'tabular', 'temporal', 'terminal', 'virtual', 'vue',
+  'core', 'chart', 'dom', 'form', 'tabular', 'temporal', 'terminal', 'virtual', 'vue', 'opus',
 ])
+
+// Build-time integrations run in the consumer's build tool and never reach its browser bundle.
+const buildIntegrations = new Set(['opus:./nuxt', 'opus:./vite', 'opus:./style-check'])
 
 export async function deriveSurfaceFragment(repoRoot, packageName) {
   const packageRoot = resolve(repoRoot, 'packages', packageName)
@@ -24,7 +27,29 @@ export async function deriveSurfaceFragment(repoRoot, packageName) {
       }))
       continue
     }
+    if (typeof target === 'string' && /^\.\/dist\/[^/]+\.css$/u.test(target)) {
+      surfaces.push(Object.freeze({
+        subpath,
+        classification: 'stylesheet',
+        platform: 'browser',
+        runtimeExports: Object.freeze([]),
+        typeBearing: false,
+        fixtureModes: Object.freeze(['stylesheet']),
+      }))
+      continue
+    }
     assert.ok(target !== null && typeof target === 'object', `${packageName}:${subpath}: conditional export required`)
+    if (buildIntegrations.has(`${packageName}:${subpath}`)) {
+      surfaces.push(Object.freeze({
+        subpath,
+        classification: 'build-integration',
+        platform: 'node',
+        runtimeExports: Object.freeze(await runtimeExports(packageRoot, target)),
+        typeBearing: typeof target.types === 'string',
+        fixtureModes: Object.freeze([]),
+      }))
+      continue
+    }
     const exports = await runtimeExports(packageRoot, target)
     const typeBearing = typeof target.types === 'string'
     const classification = classify(packageName, subpath, exports.length)
@@ -173,6 +198,15 @@ function shouldMeasureNamed(packageName, subpath, classification) {
     'vue:./popover',
     'vue:./primitive',
     'vue:./checkbox-tree',
+    'opus:./button',
+    'opus:./chart',
+    'opus:./form',
+    'opus:./overlay',
+    'opus:./select',
+    'opus:./tabular',
+    'opus:./temporal',
+    'opus:./theme',
+    'opus:./vue',
   ])
   return representatives.has(`${packageName}:${subpath}`)
 }

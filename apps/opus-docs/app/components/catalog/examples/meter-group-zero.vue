@@ -1,0 +1,13 @@
+<script setup lang="ts">
+
+const items = [
+  { id: 'documents', label: '문서', value: '42' },
+  { id: 'media', label: '미디어', value: '31' },
+  { id: 'archives', label: '보관 파일', value: '0' },
+] as const
+
+</script>
+
+<template>
+  <UIMeterGroup :items="items" max="100" label="저장 용량" />
+</template>

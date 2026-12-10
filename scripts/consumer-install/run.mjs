@@ -5,8 +5,10 @@ import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
-import { validateInstallBaseline } from './check.mjs'
+import { existsSync } from 'node:fs'
+import { assertThirdPartyRuntime, validateInstallBaseline } from './check.mjs'
 import { inspectPackedPackageDirectory, packageMetadataFiles } from '../lib/packed-package-contract.mjs'
+import { opusTypeCompilers, verifyOpusConsumerTypes } from '../../verification/consumer-install/opus/check-npm-types.mjs'
 import { execFilePortable } from '../../tools/tooling/portable-process.mjs'
 import { publishedPackageDirectories } from '../lib/published-packages.mjs'
 import { loadWorkspacePackageVersions } from '../lib/workspace-graph.mjs'
@@ -48,14 +50,11 @@ try {
   for (const packageName of packageNames) {
     const manifest = JSON.parse(await readFile(resolve(repoRoot, `packages/${packageName}/package.json`), 'utf8'))
     sourceManifests[packageName] = manifest
-    const thirdPartyRuntime = Object.keys(manifest.dependencies ?? {})
-      .filter((dependency) => !dependency.startsWith('@sectile/'))
-    assert.deepEqual(thirdPartyRuntime, [], `${packageName}: third-party runtime dependency remains`)
+    assertThirdPartyRuntime(packageName, manifest)
   }
   const workspaceVersions = loadWorkspacePackageVersions(repoRoot)
   const vueRange = sourceManifests.vue.peerDependencies.vue
-  const minimumVue = /^\^(3\.\d+\.\d+)$/u.exec(vueRange)?.[1]
-  assert.ok(minimumVue, 'Vue peer must declare an explicit 3.x caret floor')
+  const minimumVue = minimumVuePeer(sourceManifests.vue)
   const tarballs = {}
   for (const packageName of packageNames) {
     if (suppliedTarballDirectory === null) await run('pnpm', ['--filter', `@sectile/${packageName}`, 'pack', '--pack-destination', packDirectory], repoRoot)
@@ -92,12 +91,26 @@ try {
     for (const packageManager of ['npm', 'pnpm']) {
       installs.push(await inspectVueInstall(temporaryRoot, packageManager, tarballs, vuePackages, minimumVue))
     }
-    const report = Object.freeze({ schemaVersion: 2, packages, installs })
+    // Opus depends on every Sectile package except Terminal; each one comes from
+    // its packed tarball, never from the registry.
+    const sectileTarballs = Object.fromEntries(packageNames.filter((name) => name !== 'terminal')
+      .map((name) => [`@sectile/${name}`, tarballs[name]]))
+    const minimumOpusVue = minimumVuePeer(sourceManifests.opus)
+    const opusInstalls = []
+    for (const packageManager of ['npm', 'pnpm']) {
+      opusInstalls.push(await inspectOpusInstall(temporaryRoot, packageManager, sectileTarballs, minimumOpusVue))
+    }
+    const report = Object.freeze({ schemaVersion: 2, packages, installs, opusInstalls })
     // Preserve complete observations even when admission against historical budgets fails.
     if (reportPath !== undefined) await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`, { flag: 'wx' })
+    if (mode === 'check') validateInstallBaseline(JSON.parse(await readFile(baselinePath, 'utf8')), report)
+    // The Opus consumer type matrix: one isolated consumer per compiler, run in
+    // sequence so their installs and compiler heaps never overlap.
+    for (const compiler of opusTypeCompilers) {
+      await verifyOpusConsumerTypes({ root: temporaryRoot, compiler, tarballs: sectileTarballs, npmCache: join(temporaryRoot, 'npm-cache') })
+    }
     if (mode === 'record') await writeFile(baselinePath, `${JSON.stringify(report, null, 2)}\n`, 'utf8')
-    else validateInstallBaseline(JSON.parse(await readFile(baselinePath, 'utf8')), report)
-    console.log(JSON.stringify({ status: 'passed', mode, packages: packageNames.length, installs: installs.length }))
+    console.log(JSON.stringify({ status: 'passed', mode, packages: packageNames.length, installs: installs.length, opusInstalls: opusInstalls.length, opusTypeCompilers }))
   }
 } finally {
   if (process.env['SECTILE_KEEP_INSTALL'] !== '1') await rm(temporaryRoot, { recursive: true, force: true })
@@ -281,6 +294,60 @@ async function inspectVueInstall(root, packageManager, tarballs, packageSpecs, v
   })
 }
 
+function minimumVuePeer(manifest) {
+  const minimum = /^\^(3\.\d+\.\d+)$/u.exec(manifest.peerDependencies?.vue ?? '')?.[1]
+  assert.ok(minimum, `${manifest.name}: Vue peer must declare an explicit 3.x caret floor`)
+  return minimum
+}
+
+async function inspectOpusInstall(root, packageManager, sectileTarballs, vueVersion) {
+  const directory = join(root, `install-opus-${packageManager}`)
+  await mkdir(directory)
+  const overrides = Object.fromEntries(Object.entries(sectileTarballs)
+    .filter(([name]) => name !== '@sectile/opus')
+    .map(([name, tarball]) => [name, `file:${tarball}`]))
+  await writeFile(join(directory, 'package.json'), `${JSON.stringify({
+    private: true,
+    type: 'module',
+    dependencies: { '@sectile/opus': `file:${sectileTarballs['@sectile/opus']}`, vue: vueVersion },
+    ...(packageManager === 'npm' ? { overrides } : {}),
+  }, null, 2)}\n`)
+  if (packageManager === 'npm') {
+    await run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false', '--omit=optional', '--strict-peer-deps', '--cache', join(root, 'npm-cache')], directory)
+  } else {
+    await writeFile(join(directory, 'pnpm-workspace.yaml'), [
+      "packages: ['.']",
+      'autoInstallPeers: false',
+      'overrides:',
+      ...Object.entries(overrides).map(([name, specifier]) => `  '${name}': ${JSON.stringify(specifier)}`),
+      '',
+    ].join('\n'))
+    await run('pnpm', ['--store-dir', resolve(repoRoot, '.pnpm-store'), 'install', '--ignore-scripts', '--no-frozen-lockfile', '--config.optional=false', '--config.auto-install-peers=false'], directory)
+  }
+  // The optional Nuxt and Vite peers stay absent: both runtime entries load without them.
+  await run(process.execPath, ['--input-type=module', '-e', [
+    "import assert from 'node:assert/strict';",
+    "const root = await import('@sectile/opus');",
+    "assert.equal(typeof root.Button, 'object');",
+    "assert.equal(typeof root.createTableData, 'function');",
+    "const { default: plugin } = await import('@sectile/opus/vue');",
+    "assert.equal(typeof plugin.install, 'function');",
+  ].join(' ')], directory)
+  const installation = await directoryMetrics(join(directory, 'node_modules'))
+  const dependencyTree = await installedDependencyTree(directory, packageManager, Object.keys(sectileTarballs))
+  const dependencyNames = new Set()
+  collectNormalizedNames(dependencyTree, dependencyNames)
+  // The closure check needs only the names; the full tree of the integration
+  // toolchain would dominate the baseline without adding a checked fact.
+  return Object.freeze({
+    packageManager,
+    installedBytes: installation.bytes,
+    installedPayloadBytes: installation.payloadBytes,
+    installedFiles: installation.files,
+    dependencyNames: Object.freeze([...dependencyNames].sort()),
+  })
+}
+
 async function assertMissingEntrypoint(directory, packageManager, specifier) {
   const result = await runResult(process.execPath, ['--input-type=module', '-e', `await import('${specifier}');`], directory)
   assert.notEqual(result.status, 0, `${packageManager}: removed ${specifier} unexpectedly resolved`)
@@ -292,7 +359,9 @@ async function inspectTarball(root, packageName, tarball, sourceManifest, worksp
   await mkdir(directory)
   await run('tar', ['-xzf', tarball, '-C', directory], repoRoot)
   const packageRoot = join(directory, 'package')
-  await inspectPackedPackageDirectory(packageRoot, { sourceManifest, workspaceVersions })
+  // A Vite-built package is validated in the same bundled mode as the source-map policy.
+  const bundled = existsSync(resolve(repoRoot, 'packages', packageName, 'vite.config.ts'))
+  await inspectPackedPackageDirectory(packageRoot, { sourceManifest, workspaceVersions, bundled })
   const files = await filesUnder(packageRoot)
   const categories = {
     runtimeJS: { files: 0, bytes: 0 },
@@ -317,14 +386,32 @@ async function inspectTarball(root, packageName, tarball, sourceManifest, worksp
   })
 }
 
-async function installedDependencyTree(directory, packageManager) {
+async function installedDependencyTree(directory, packageManager, localSectilePackages) {
   const command = packageManager === 'npm'
     ? ['npm', ['ls', '--all', '--json']]
     : ['pnpm', ['list', '--depth', 'Infinity', '--json']]
   const result = await run(command[0], command[1], directory)
   const document = JSON.parse(result.stdout)
   const roots = Array.isArray(document) ? document : [document]
+  if (localSectilePackages !== undefined) assertLocalSectileResolutions(roots, packageManager, localSectilePackages)
   return Object.freeze(roots.flatMap((root) => normalizeDependencies(root.dependencies ?? {})))
+}
+
+// Deduplicated entries omit `resolved`; every resolved Sectile entry must be a
+// packed tarball, and each expected package must resolve at least once.
+function assertLocalSectileResolutions(roots, packageManager, expected) {
+  const resolvedLocally = new Set()
+  const visit = (dependencies) => {
+    for (const [name, dependency] of Object.entries(dependencies ?? {})) {
+      if (name.startsWith('@sectile/') && dependency.resolved !== undefined) {
+        assert.match(dependency.resolved, /^file:.+\.tgz$/u, `${packageManager}: ${name} resolved outside the packed tarballs: ${dependency.resolved}`)
+        resolvedLocally.add(name)
+      }
+      visit(dependency.dependencies)
+    }
+  }
+  for (const root of roots) visit(root.dependencies)
+  assert.deepEqual([...resolvedLocally].sort(), [...expected].sort(), `${packageManager}: Sectile packages resolved from packed tarballs drifted`)
 }
 
 function normalizeDependencies(dependencies) {

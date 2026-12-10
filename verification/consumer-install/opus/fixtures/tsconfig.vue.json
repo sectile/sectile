@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.exports.json",
+  "compilerOptions": { "types": ["vite/client"] },
+  "vueCompilerOptions": { "strictTemplates": true },
+  "include": ["plain-vue/**/*.ts", "plain-vue/**/*.vue"]
+}

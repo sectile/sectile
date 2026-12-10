@@ -7,7 +7,7 @@ import { readBuildConfig } from '../tools/tooling/build.mjs'
 import { spawnSyncPortable } from '../tools/tooling/portable-process.mjs'
 import { root } from './lib/repository.mjs'
 import { loadPublishedPackageGraph } from './lib/workspace-graph.mjs'
-import { collectPackageGraph, inputFingerprint, digest } from './lib/module-graph/package-graph.mjs'
+import { bundledPackage, collectPackageGraph, inputFingerprint, digest } from './lib/module-graph/package-graph.mjs'
 import { validateStructureManifest, inspectStructure, assertStructure } from './lib/module-graph/policy.mjs'
 import { inspectFileNames, assertFileNames } from './lib/module-graph/file-names.mjs'
 
@@ -15,8 +15,11 @@ function productionConfiguration(entries) {
   return entries.map((entry) => {
     const directory = resolve(root, 'packages', entry.directory)
     const config = readBuildConfig(directory, 'production')
-    assert.ok(Array.isArray(config.files) && config.files.length > 0, `${entry.name}: no production input files`)
     assert.equal(config.compilerOptions.noEmit, false, `${entry.name}: expected emitting production configuration`)
+    // Vite builds a bundled package from its own entries, and the runtime graph skips its
+    // chunked output; the SFC compiler's shown configuration lists no input files.
+    if (bundledPackage(root, entry)) return { name: entry.name, config, files: [] }
+    assert.ok(Array.isArray(config.files) && config.files.length > 0, `${entry.name}: no production input files`)
     return { name: entry.name, config, files: config.files.map((path) => resolve(directory, path)) }
   })
 }

@@ -1,0 +1,3 @@
+{
+  "include": ["src/**/*", "sectile-opus.d.ts"]
+}

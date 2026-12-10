@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -18,7 +19,7 @@ export async function inspectPackage(root, packageName) {
   const paths = (await files(resolve(packageRoot, 'dist'))).sort()
   const contents = new Map()
   for (const path of paths) contents.set(normalize(relative(packageRoot, path)), await readFile(path, 'utf8'))
-  const policy = validateSourceMapFiles(contents)
+  const policy = validateSourceMapFiles(contents, { bundled: existsSync(resolve(packageRoot, 'vite.config.ts')) })
   const bytes = { javascript: 0, declarations: 0, sourceMaps: 0, total: 0 }
   for (const path of paths) {
     const size = (await stat(path)).size
@@ -31,7 +32,29 @@ export async function inspectPackage(root, packageName) {
   return Object.freeze({ package: packageName, ...policy, bytes: Object.freeze(bytes), packed })
 }
 
-export function validateSourceMapFiles(contents) {
+/**
+ * A Vite-built package ships no map for a module without original source (D11): a
+ * bundler helper under `_virtual/`, or bundler glue such as a barrel, a namespace
+ * object, or an SFC wrapper. Any other statement is original code that needs a map.
+ */
+const bundlerGlueLine = new RegExp([
+  String.raw`^\s*$`,
+  String.raw`^\/\* empty css\s*\*\/$`,
+  String.raw`^\/\/ src\/\S+$`,
+  String.raw`^(?:import|export)\s`,
+  String.raw`^var \w+ = \w+;$`,
+  String.raw`^var \w+ = \/\*#__PURE__\*\/ _plugin_vue_export_helper_default\(\w+, \[.*\]\);$`,
+  String.raw`^var \w+ = \/\* @__PURE__ \*\/ __exportAll\(\{$`,
+  String.raw`^\t\w+: \(\) => \w+,?$`,
+  String.raw`^\}\);$`,
+].join('|'), 'u')
+
+function unmappedBundlerModule(path, source) {
+  if (path.startsWith('dist/_virtual/')) return true
+  return source.split('\n').every((line) => bundlerGlueLine.test(line))
+}
+
+export function validateSourceMapFiles(contents, { bundled = false } = {}) {
   const paths = [...contents.keys()].sort()
   const javascript = paths.filter((path) => path.endsWith('.js'))
   const declarations = paths.filter((path) => path.endsWith('.d.ts'))
@@ -41,10 +64,15 @@ export function validateSourceMapFiles(contents) {
   const declarationMaps = paths.filter((path) => path.endsWith('.d.ts.map'))
   assert.deepEqual(declarationMaps, [], `declaration maps are forbidden: ${declarationMaps.join(', ')}`)
   const referenced = new Set()
+  let unmapped = 0
   for (const path of javascript) {
     const source = contents.get(path)
     assert.equal(typeof source, 'string', `${path}: JavaScript content missing`)
     const references = [...source.matchAll(/\/\/[#@]\s*sourceMappingURL=([^\s]+)\s*$/gmu)].map((match) => match[1])
+    if (bundled && references.length === 0 && unmappedBundlerModule(path, source)) {
+      unmapped++
+      continue
+    }
     assert.equal(references.length, 1, `${path}: exactly one external sourceMappingURL required`)
     const reference = references[0]
     assert.ok(!reference.startsWith('data:'), `${path}: inline source maps are forbidden`)
@@ -55,7 +83,12 @@ export function validateSourceMapFiles(contents) {
   }
   assert.deepEqual([...referenced].sort(), maps, 'every JavaScript map must be referenced exactly once')
   const cssReferenced = []
-  for (const path of stylesheets) {
+  if (bundled) {
+    // A Vite-built package ships compiled CSS without its sources, so it ships no CSS maps.
+    assert.deepEqual(cssMaps, [], `CSS maps without shipped sources are forbidden: ${cssMaps.join(', ')}`)
+    for (const path of stylesheets) assert.ok(!/sourceMappingURL=/u.test(contents.get(path)), `${path}: unexpected CSS sourceMappingURL`)
+  }
+  for (const path of bundled ? [] : stylesheets) {
     const references = [...contents.get(path).matchAll(/\/\*[#@]\s*sourceMappingURL=([^\s*]+)\s*\*\//gu)].map(match => match[1])
     assert.equal(references.length, 1, `${path}: exactly one external CSS sourceMappingURL required`)
     const mapPath = normalize(join(dirname(path), references[0]))
@@ -82,6 +115,7 @@ export function validateSourceMapFiles(contents) {
     }
   }
   return Object.freeze({ javascriptFiles: javascript.length, declarationFiles: declarations.length, sourceMapFiles: maps.length, declarationMapFiles: 0,
+    ...(bundled ? { unmappedJavaScriptFiles: unmapped } : {}),
     ...(stylesheets.length || cssMaps.length ? { cssFiles: stylesheets.length, cssSourceMapFiles: cssMaps.length } : {}) })
 }
 

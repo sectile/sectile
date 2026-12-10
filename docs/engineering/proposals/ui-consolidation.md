@@ -1,6 +1,7 @@
 # Proposal: consolidate Connextable UI as `@sectile/opus`
 
-Status: In progress (maintainer decisions recorded; phases S and P1 done)
+Status: In progress (all maintainer decisions recorded; S and P1 on `main`; P2,
+P4, A5, and A14 on the import branch)
 Policy revision read: `12ef57ded` (`main`)
 Inspected sources: `sectile/sectile@12ef57ded`, `connextable/ui@e20c987ec` (`@connextable/ui@0.12.1`)
 
@@ -98,17 +99,33 @@ Confirmed by the maintainer on 2026-12-10, as recommended:
 | ID | Decision | Confirmed |
 | --- | --- | --- |
 | D1 | License | Relicense UI as MIT. All 751 commits of `connextable/ui` (read with `gh` at `e20c987ec`) have one author, the maintainer, who confirmed the relicense; the Apache-2.0 `NOTICE` names Connextable as copyright holder. The package carries an MIT `LICENSE` with the copyright line `Copyright (c) 2026 jinyongp`, matching the repository `LICENSE`, and no `NOTICE`. The docs catalog's own MIT `LICENSE` stays. |
-| D2 | First `@sectile/opus` version | `0.13.0`, above the released `@connextable/ui@0.12.1`. Release planning reads the explicit `publishedPackageDirectories` list, so Opus joins it only in P5; at that point it needs a seed tag, because a package without a tag must otherwise match the independent baseline `v0.14.1`. |
+| D2 | First `@sectile/opus` version | `0.1.0`, an independent version line like every Sectile package; it does not continue `@connextable/ui@0.12.1`. Amended in P5 from `0.13.0`. Release planning reads the explicit `publishedPackageDirectories` list, so Opus joins it only in P5; at that point it needs a seed tag, because a package without a tag must match the last joint release `v0.14.1` and count every commit since it, and the imported UI history is not part of that release. The manifest starts at `0.0.0`, and the local tag `@sectile/opus@0.0.0` marks the import commit `e2af8aeae`, so the first plan counts only the commits made in Sectile and bumps to `0.1.0`. |
 | D3 | Docs app location | New workspace glob `apps/*` with `apps/opus-docs`; keep Nuxt for now. `check-workspace-boundaries` scans only `docs`, `packages`, `benchmarks`, and `tools`, so it must also scan `apps`. |
 | D4 | Toolchain | Opus adopts Sectile's pnpm and Node policy on import; drop `devtools.toml` and `verify.py`; replace `catalog:` specifiers. Confirm on the import branch that no Node 26-only API is used. |
-| D5 | Integration peers | `nuxt` and `vue-router` become optional peers; the link component stays injection-based. |
-| D6 | Docs domain and old package | Redirect `ui.connextable.com`; publish a final `@connextable/ui` deprecation notice. |
+| D5 | Integration peers | `nuxt` and `vue-router` become optional peers; the link component stays injection-based. Amended in P5: `vue-router` is no peer at all, because no Opus module references it. |
+| D6 | Docs domain and old package | Publish a final `@connextable/ui` deprecation notice. The existing `ui.connextable.com` deployment is out of scope (amended by D10). |
+
+Confirmed by the maintainer on 2026-12-10, after the import began:
+
+| ID | Decision | Confirmed |
+| --- | --- | --- |
+| D7 | Export policy (A7) | Keep the root entry and add one subpath per public component family beside it, such as `@sectile/opus/button`. Auto-import keeps using the root registry. |
+| D8 | Locale (audit E) | English is the default and only fallback; other languages are configurable, and Korean ships as a provided locale. Dates, numbers, and time zones follow the caller's locale instead of fixed `ko-KR` and `Asia/Seoul`. The runtime message layer (Opus-owned or `vue-i18n`) is chosen during that work under a dependency review. [x18n](https://x18n.dev/) is a development and CI tool for locale resources, not a runtime library; its use for missing, unused, and mismatched keys is reviewed in the same work. |
+| D9 | Docs site language (A12) | English and Korean, with locale routing. Engineering records are English. |
+| D10 | Docs hosting | Follow Sectile's current docs practice; Sectile has no docs deployment, so P6 adds none and leaves the old deployment alone. |
+| D11 | Source maps for Vite output | JavaScript with original source has an external map. Modules without original source (SFC wrappers, barrels, plugin helpers, `auto.imports.js`) have no map: the tooling removes empty maps and their `sourceMappingURL` comments, and the source-map policy requires maps only where a source exists. |
+| D12 | Compiler strictness (A2) | Every Sectile base option except `isolatedDeclarations`, which `vue-tsc` declarations do not need. `skipLibCheck` stays on for the integration entries. |
+| D13 | Name prefixes | Components keep the `UI` prefix (`UIButton`). Design tokens become `--opus-*` and CSS classes `opus-*`, renamed together with P7. |
+| D14 | Order before the first release | The audit fixes (groups A to E) and P7 land before P6, so `0.1.0` ships with the final boundaries and token names. |
 
 ## Phases
 
 Work lands as commits on `main`; there are no pull requests. Each S commit
-lands on its own and leaves `main` building and checked. P3 and P4 are prepared
-on a local import branch and land on `main` together once checks pass.
+lands on its own and leaves `main` building and checked. P2 to P4 are prepared
+on a local import branch and land on `main` together once the P5 gates pass.
+
+Order: S, P1, P2, P3, P4, P5 (merge to `main`), the audit fixes from
+[ui-consolidation-audit.md](ui-consolidation-audit.md), P7, then P6 (D14).
 
 ### S. Sectile file naming (before the import)
 
@@ -184,6 +201,52 @@ The parity proof builds UI, and UI is built only inside this repository, so P2
 runs on the import branch after the P3 merge and A14, before the other
 adaptation commits.
 
+Done on the import branch (A6 decided by the maintainer on 2026-12-10: Vite run
+by the shared tooling):
+
+- `sectile-build` treats a package with a `vite.config.ts` as an SFC package.
+  It runs the package's Vite config through the caller's `vite`, then emits
+  declarations with the caller's `vue-tsc` from `tsconfig.build.json`.
+- The tooling fixes the output policy: `dist`, one module per source module
+  under `src`, ES2022, external source maps without `sourcesContent`, no JSDoc
+  comments, Vite's JavaScript minifier off, and the shared whitespace
+  compaction afterwards.
+- The stylesheet keeps Vite's minifier and the package's own `cssTarget`, the
+  Vite 8 baseline browsers, so the CSS output does not change.
+- SFC packages build production output only. Opus tests run against `dist`.
+- Vite emits no map for modules without original source (barrels, plugin
+  helpers, and the generated `auto.imports.js`) and empty maps for SFC wrapper
+  modules. Compaction leaves both as emitted. D11 settles the policy: P5 makes
+  the tooling drop the empty maps and the policy check accept sourceless
+  modules without a map.
+- The build guard accepts a package that declares `@sectile/tooling`, instead
+  of a `@sectile/` name, because Opus keeps its old name until P4.
+- Opus declarations come from one `tsconfig.build.json` that extends a new
+  `tsconfig.json`. `skipLibCheck` is on because the integration entries reach
+  Nuxt and unplugin declarations that do not check without their optional
+  peers. The former integrations project is removed. A2 revisits these
+  settings. The docs public API reader still loads that project by path (a
+  boundary fix after the import) and now states its own in-memory emit
+  options, since the project no longer carries them.
+- `check:styles` no longer runs inside the Opus build; P5 runs it.
+- `sectile-typecheck-sfc` uses the TypeScript 7 bridge, which Opus adopts with
+  A4 (done; see the A4 row).
+
+Parity against the Vite build of the same tree:
+
+- File set: the same 885 files, plus 512 source maps.
+- `styles.css`, `base.css`, `style.manifest.json`, and `public.registry.json`
+  are byte-identical.
+- All 521 modules import in Node with the same export names.
+- 349 of 360 declarations are identical. The other 11 differ only in the order
+  of union and object members, because the entries now share one program.
+- JavaScript grows from 1,064,594 to 1,247,926 bytes, because identifiers are no
+  longer mangled. Consumer bundle sizes are measured in P5.
+- The Opus tests, docs build, `check:references`, and docs typecheck pass, and
+  `sectile-check-build` reproduces the output.
+- The nine TypeScript packages get the same compiler arguments as before in
+  both modes.
+
 ### P3. History-preserving import and adaptation
 
 1. In a scratch clone of `connextable/ui`, run
@@ -194,6 +257,26 @@ adaptation commits.
    workflows; map `check-copy`, `check-styles`, `check-catalog-references`,
    `check-docs`, and `check-npm-types` either to package-local commands or to
    root `scripts/` when they inspect across packages.
+   Done on the import branch:
+   - `check-copy` became root `scripts/check-copy.mjs` (`pnpm check:copy`),
+     scoped to `packages/opus` and `apps/opus-docs`, because Sectile's own
+     docs use the middle dot.
+   - `check-styles` was already package-local in both packages.
+   - `check-catalog-references` and its `docs-interaction-styles` helper moved
+     to `apps/opus-docs/build/` (`pnpm check:references`).
+   - `check-docs` was only the devtools readiness probe for `dev:docs`, and was
+     removed with `devtools.toml`.
+   - `check-npm-types` and its fixtures moved to
+     `verification/consumer-install/opus/` unchanged; P5 adapts them to the
+     consumer-install owner.
+   - `pack-npm-release.mjs`, `verify.py`, the workflows, and
+     `.github/npm/packages.yml` were removed; Sectile's packing, release, and
+     CI replace them (P5, A11).
+   - Root `.gitignore` gained the Opus build outputs.
+   The rest of `connextable-ui/` belongs to other axes: `package.json`,
+   `pnpm-lock.yaml`, `pnpm-workspace.yaml`, and `.node-version` to A5;
+   `README.md`, `docs/`, `AGENTS.md`, and `.agents/` to A12 and step 5;
+   `LICENSE` and `NOTICE` to A13.
 4. Adapt UI on the same branch, one commit per axis below. A14 comes first,
    directly after the merge, and contains only renames with their import and
    path updates, so later adaptation commits work on the final file names and
@@ -202,22 +285,32 @@ adaptation commits.
    `verification/package-structure/manifest.json` as a presentation owner with
    no semantic authority, and add `packages/opus/AGENTS.md` with the local rules
    (styles, tokens, docs examples). Both moved here from P1.
+   Done on the import branch for semantic authority: Opus joins the dependency
+   graph with its seven Sectile dependencies and no component or domain
+   authority, and the root `README.md` and `PRODUCT.md` list it as the styled
+   tier. `check:boundaries` now scans `apps/*`; it accepts bundler queries on
+   public subpaths, the root declares `@sectile/opus` for the verification
+   fixtures, and the docs no longer watch the root lockfile. The package-structure
+   manifest and the three file-name roles move to P5, because that check covers
+   only published packages and Opus joins `publishedPackageDirectories` there.
+   Until then, the release test that requires every public package to be
+   registered fails for Opus.
 
 | # | Axis | Connextable UI | Sectile | Direction on the import branch |
 | --- | --- | --- | --- | --- |
-| A2 | Compiler strictness | `strict` only | base adds `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noPropertyAccessFromIndexSignature`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, and others | Re-measure (1,096 errors at `88cced7`, concentrated in `components/chart`). Enable flag by flag, mechanical flags first. |
-| A3 | Module resolution | `Bundler`, extensionless imports | `NodeNext`, explicit `.js` | Only if A6 chooses per-file `tsc` output. |
-| A4 | Compiler and framework versions | TS 6.0.3, `vue-tsc` 3.4.1, Vite 8.4.1, Vue 3.5.47 | TS 7.0.2 (+ `typescript-sfc` bridge 6.0.3), `vue-tsc` 3.3.13, Vite 7.3.8, Vue 3.5.46 | One version set; Sectile adopts the newer Vite/Vue/`vue-tsc` in its own commit, UI adopts TS 7 with the SFC bridge. |
-| A5 | Package manager and runtime | pnpm 12 with `catalog:` and `minimumReleaseAge`; Node 26 | pnpm 11; Node `>=24`, CI 24.x | UI joins Sectile's lockfile and runtime (D4). |
-| A6 | Build model | Vite library bundle + `vue-tsc` declarations + PostCSS token plugin | per-file `tsc` via `sectile-build` | Decided in P2. |
-| A7 | Export policy | one root barrel (~490 lines) + Vite/Nuxt auto-import | focused subpaths; aggregate exports discouraged | Record an explicit exception for the styled tier, or add per-component subpaths beside the barrel. |
-| A8 | Export conditions | `types` + `import` | `types` + `import` + `default` | Add `default`. |
-| A9 | Code style | double quotes, no semicolons | single quotes, semicolons | Target for both: single quotes, no semicolons. Sectile reformats in its own commit on `main`; UI is reformatted on the import branch. Each reformat is listed in `.git-blame-ignore-revs`. |
-| A10 | Commands and verification | `devtools` runner, `scripts/verify.py` (Python) | root Node scripts, `pnpm verify` | Package scripts for local checks; cross-package checks under root `scripts/`. |
-| A11 | Release | single package, manual publish workflow, no changelog | independent package tags, Releaseway changelogs | Seed `packages/opus/CHANGELOG.md`; seed tag per D2. |
-| A12 | Language of records | Korean README and engineering docs | English repository records | Translate engineering records; user-facing docs language follows D3. |
-| A13 | License | Apache-2.0 + NOTICE | MIT | MIT with the jinyongp copyright line, no NOTICE (D1). |
-| A14 | File naming | first word boundary becomes a dot | phase S rule | Rename files whose first dot splits a compound subject or a non-subject word, such as `spin.button.ts` → `spin-button.ts`, `cascade.select.ts` → `cascade-select.ts`, `multi.thumb-slider.ts` → `multi-thumb-slider.ts`, `description.list-types.ts` → `description-list.types.ts`, and `with.clearable.ts` (no subject before the dot). Names whose first word is already the subject, such as `select.context.ts` and `overlay.surface.css`, stay. Each file is decided in the import branch rename map. |
+| A2 | Compiler strictness | `strict` only | base adds `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noPropertyAccessFromIndexSignature`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, and others | Re-measure (1,096 errors at `88cced7`, concentrated in `components/chart`). Enable flag by flag, mechanical flags first, up to every base option except `isolatedDeclarations` (D12). Done: the Opus project enables every base option except `isolatedDeclarations`; `skipLibCheck` stays on. Six options needed no change. `noPropertyAccessFromIndexSignature` (425 sites, mostly `$slots`, `slots`, and `attrs`) and `noImplicitReturns` (36) were fixed at the compiler-reported positions with bracket access and an explicit `return undefined`. `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` (654 errors, 377 in charts) were fixed by hand. Indexes in range by construction use `!`. Other sites handle `undefined` with the same result as before. Opus-owned optional types accept `| undefined`. Values passed to other packages omit undefined keys. Vue's `defineProps` keeps `undefined` in optional values while `@sectile/vue` components declare defaulted props without it, so Opus drops undefined keys before forwarding props (`definedControlAttrs`); Vue already applied the defaults for those keys. A `<script setup>` prop with `| undefined` compiles to `type: null` in development, but production output carries no type for non-Boolean props either way, so the shipped props are unchanged. The bridge also drops a module whose declaration fails without reporting it, so each production build now fails when a JavaScript module built from source has no declaration. |
+| A3 | Module resolution | `Bundler`, extensionless imports | `NodeNext`, explicit `.js` | Not needed: A6 kept Vite, so `Bundler` resolution stays. |
+| A4 | Compiler and framework versions | TS 6.0.3, `vue-tsc` 3.4.1, Vite 8.4.1, Vue 3.5.47 | TS 7.0.2 (+ `typescript-sfc` bridge 6.0.3), `vue-tsc` 3.4.1, Vite 7.3.8, Vue 3.5.47 (re-read 2026-12-10; `vue-tsc` and Vue already match) | One version set; Sectile adopts Vite 8 in its own commit, UI adopts TS 7 with the SFC bridge. Until then the lockfile holds Vite 7.3.8 for Sectile and 8.4.1 for Opus, so the P2 parity build compares like with like. Done: `e212219e8` moved the docs site, the Vue tests, and the Virtual benchmark to Vite 8.4.1, so Vite 7 left the lockfile. Opus follows Sectile's other SFC project, the docs site. It keeps `typescript` 6.0.3, because `@vitejs/plugin-vue` resolves imported prop types through the TypeScript 6 JavaScript API and Volar requires `typescript` below 7. Type checking and declarations run on the TypeScript 7 bridge (`typescript-sfc`): `sectile-build` runs `vue-tsc` through the same launcher as `sectile-typecheck-sfc`, and Opus gained a `typecheck` script over all of `src`. The bridge writes no files under `noEmitOnError` and still exits 0, so SFC builds turn that option off and fail on the exit status. Each production build now also fails when a `types` file named in `exports` is missing. The bridge's declarations match the TypeScript 6 output up to union and member order, alias expansion of `VNodeChild`, and a template literal in place of an equal string literal. Under the tsgo checker, `UIForm` bound `@submit.capture.self` to `FormRoot`'s `onSubmit` prop type. It now binds `onSubmitCapture` explicitly; at runtime the listener still reaches the native form, which a new test checks. The Opus docs app keeps `typescript` 6.0.3 for `nuxt typecheck`. |
+| A5 | Package manager and runtime | pnpm 12 with `catalog:` and `minimumReleaseAge`; Node 26 | pnpm 11; Node `>=24`, CI 24.x | UI joins Sectile's lockfile and runtime (D4). Done on the import branch before P2, so the parity build runs here: `apps/*` joined the workspace, `catalog:` became the exact catalog versions, and UI's root `package.json`, lockfile, workspace file, and `.node-version` were removed. Existing importers changed only in peer context (`jiti` beside Vite 7.3.8). On Node 24 the Opus build, its 209 tests, and the docs `check:styles`, `test:examples`, and `nuxt typecheck` pass. The built output has the same 885 files as the published 0.12.1, and `styles.css` differs only in the scope hashes derived from the moved file paths. Opus still depends on the released `@sectile/*` versions until P4. |
+| A6 | Build model | Vite library bundle + `vue-tsc` declarations + PostCSS token plugin | per-file `tsc` via `sectile-build` | Vite run by `sectile-build`, with the output policy fixed by the tooling (P2). |
+| A7 | Export policy | one root barrel (~490 lines) + Vite/Nuxt auto-import | focused subpaths; aggregate exports discouraged | Add per-component subpaths beside the root entry (D7). Done on the import branch: 40 family modules in `src/exports/` are the subpaths, one per public folder under `src/components/` plus `component`, `theme`, `preferences`, and `utils` for the authoring helpers. Each `@sectile/vue` re-export belongs to the family that uses it. The root re-exports every family, a test requires each public name in exactly one family with the same value as the root, and the style manifest reads component sources from the family modules (its component map is unchanged). |
+| A8 | Export conditions | `types` + `import` | `types` + `import` + `default` | Add `default`. Done on the import branch for every JavaScript entry; the two stylesheet exports stay plain paths. |
+| A9 | Code style | double quotes, semicolons | single quotes, semicolons | Target for both: single quotes, no semicolons. Sectile reformats in its own commit on `main`; UI is reformatted on the import branch. Each reformat is listed in `.git-blame-ignore-revs`. Done: `8265dcf0a` reformatted `main`, and `323a3091e` reformatted the import branch. Two docs-site source checks read double-quoted page text, and one of them then passed without checking any example; `f9761c44a` makes them accept either quote. The rewrite kept each file's syntax tree and line count. A statement that starts with `(`, `[`, or a template literal now starts with `;`. A semicolon stays only between two statements on one line. The root `AGENTS.md` records the rule. Without semicolons, the `controller-rebuild` algorithm-reuse detector matched past the end of a `watch` call, so it now also stops at the call's closing line (`7c9d75a6c`). Seven Vue watchers that reconnect had been hidden by a semicolon inside their callbacks; they are now inventoried under WI-040. The docs site formats displayed example code with the same single-quote style. |
+| A10 | Commands and verification | `devtools` runner, `scripts/verify.py` (Python) | root Node scripts, `pnpm verify` | Package scripts for local checks; cross-package checks under root `scripts/`. Done on the import branch with P3 step 3: builds and type checks no longer chain the local checks (`check:styles`, `test:examples`), which the P5 `opus` unit runs on their own. |
+| A11 | Release | single package, manual publish workflow, no changelog | independent package tags, Releaseway changelogs | Seed `packages/opus/CHANGELOG.md` in P4, since its heading must match the new package name; seed tag per D2 in P5. The changelog is seeded on the import branch. |
+| A12 | Language of records | Korean README and engineering docs | English repository records | Translate engineering records to English; the docs site serves English and Korean (D9). Done on the import branch: the style, form control, input state, and dashboard contracts are in English in `packages/opus/docs/`, and the docs example rules, merged with the example source and reference maintenance rules of the rollout logs, are the `opus-docs-examples` skill in `.agents/skills/`. The completed catalog audit, public API cleanup, playground and reference rollout logs, release guide, README, and `AGENTS.md` were retired; they remain at `ac724bb7e:connextable-ui/`. Their one open finding, reverse <kbd>Tab</kbd> into the DataGrid basic example, joins P5 browser verification. |
+| A13 | License | Apache-2.0 + NOTICE | MIT | MIT with the jinyongp copyright line, no NOTICE (D1). Done on the import branch: `packages/opus/LICENSE` matches the repository `LICENSE`, the manifest says `MIT` and publishes only `dist` (npm adds `LICENSE` and `README.md`), and both `NOTICE` files and the UI root `LICENSE` are removed. The docs catalog `LICENSE` stays. |
+| A14 | File naming | first word boundary becomes a dot | phase S rule | Rename files whose first dot splits a compound subject or a non-subject word, such as `spin.button.ts` → `spin-button.ts`, `cascade.select.ts` → `cascade-select.ts`, `multi.thumb-slider.ts` → `multi-thumb-slider.ts`, `description.list-types.ts` → `description-list.types.ts`, and `with.clearable.ts` (no subject before the dot). Names whose first word is already the subject and whose second word is a listed role, such as `select.context.ts`, stay. Each file is decided in the import branch rename map. Done in `5445b50fe` on the import branch: 145 TypeScript and 18 CSS files renamed with their references, and no relative import left unresolved. CSS follows the same grammar, so `overlay.surface.css` became `overlay-surface.css`. Type-only files take `contracts`, style recipes take `style`, and nested `index.ts` barrels take their folder's subject. The names add three roles (`composition`, `events`, `motion`) to `file-names.json` when Opus joins the package-structure check in step 5. |
 
 ### P4. Rename and dependency switch
 
@@ -233,15 +326,103 @@ adaptation commits.
 - Apply D5 to the manifest.
 - Add an entrypoint migration note for `@connextable/ui` consumers.
 
+Done on the import branch:
+
+- The rename covers `packages/opus`, `apps/opus-docs`, and
+  `verification/consumer-install/opus`. The docs header shows the icon and the
+  `Sectile Opus` name; the Connextable wordmark images and the Cloudflare
+  `wrangler.toml` are removed (D10). The site URL comes from
+  `NUXT_PUBLIC_SITE_URL`; without it the build emits no canonical URLs and no
+  sitemap, and `check:references` requires the sitemap only when `robots.txt`
+  announces one.
+- `vue-router` became an optional peer, and the manifest follows D5.
+- `UIRating` renders `RadioGroupRoot` horizontally with
+  `aria-roledescription="rating"` and keeps the old public events.
+  `UIStepper` renders `TabsRoot` with manual activation, `role="group"`, and
+  `aria-roledescription="stepper"`. Opus owns the step value, and its
+  previous and next actions ask `@sectile/core/tabs` for the nearest eligible
+  step without wrapping. Styles select the `ui-rating*` and `ui-stepper*`
+  classes, and the generic tabs rules exclude the stepper parts.
+- `UIToggleGroup` passes no `name`, `form`, or `required` and renders no hidden
+  inputs; a form contract test asserts it.
+- The other `main` changes that reach Opus styles: closed panels with
+  `hidden="until-found"` stay searchable, and the toast `<ol>` list inside the
+  viewport drops its list spacing.
+- The docs read dependency type descriptions through the public subpaths
+  `@sectile/vue/form` and `@sectile/form/schema`, so workspace links resolve
+  them, and a removed export fails the build.
+- `packages/opus/CHANGELOG.md` starts with `# @sectile/opus` (A11), and the
+  README carries the migration note.
+- Results: the Opus build, 210 tests, and `check:styles` pass. The docs build
+  (with and without a site URL), `nuxt typecheck`, `check:styles`, and
+  `test:examples` pass. The rating, stepper, and toast pages match the pre-P4
+  build in a browser, and stepping, rating selection, and toast stacking work.
+- Resolved: `check:references` failed on duplicate
+  `sectile-tabular-header-*` ids on the data table, data grid, and data tree
+  grid pages. `@sectile/dom` derived header ids from the header node alone, so
+  two tables on one page shared ids and the second table's `headers` pointed at
+  the first. SSR in `dea7f3f1d` made this visible; the mounted connection did
+  the same before. `d71a3f792` on `main` adds an `idPrefix` to the tabular
+  connections and their SSR projections, and Vue gives each Provider its own
+  prefix. After merging it, `check:references` passes.
+- Resolved with A4: with both Vite 7 and 8 in the lockfile, pnpm hoisted Vite 7
+  for packages that read `vite` types without declaring it, such as
+  `@nuxt/schema`. The Opus Nuxt module passes its plugin with Nuxt's own
+  parameter type, so the Opus build does not depend on the hoisted version.
+  The docs `nuxt typecheck` rejected `build.rolldownOptions` in
+  `nuxt.config.ts` under the hoisted Vite 7. `main` now uses Vite 8 only, and
+  the check passes.
+
 ### P5. Gates and CI
 
 - Register `@sectile/opus` in consumer bundles (JS and CSS), consumer install,
   source maps, public signatures, breaking baseline, and reproducible builds.
+  Consumer install takes over `verification/consumer-install/opus/`: the
+  TypeScript 5.9, 6, 7, and 7 with the SFC bridge matrix, the Vite, Vue, and
+  Nuxt consumers, and the `apps/opus-docs` installation examples, installed
+  from local tarballs instead of the registry.
+- Run `check:copy`, Opus `check:styles`, and docs `check:styles`,
+  `test:examples`, `typecheck`, and `check:references` in the `opus` unit; UI ran
+  the first four on every pull request.
 - Add an `opus` verification unit and select it from `packages/opus/**` and
   `apps/opus-docs/**` changes, so Opus-only changes do not run every semantic gate.
 - Add Opus docs examples to browser verification where they already have tests.
+  Include reverse <kbd>Tab</kbd> into the DataGrid basic example after its cells
+  render, which the retired catalog audit left open; `016535c68` on `main` may
+  already cover it.
 - Add Opus to `publishedPackageDirectories`, release planning, and publish (with
   the D2 seed tag).
+
+P5 decisions made on the import branch:
+
+- Third-party runtime dependencies stay forbidden for every package except
+  Opus, whose exact allowlist is `@lucide/vue`, `postcss`, `postcss-value-parser`,
+  `unimport`, and `unplugin-vue-components` (its icons and its Vite and Nuxt
+  integrations). Any addition fails the consumer-install gate.
+- The packed-package contract and the source-map policy run Opus in a bundled
+  mode: stylesheets are its only side effects, JSON build assets are allowed,
+  JavaScript without original source has no map (D11), and the compiled
+  stylesheets ship without maps because their sources are not published.
+- The package-structure gate reads Opus `.vue` script blocks and skips the Opus
+  runtime graph, because Vite chunks the output. Opus joined with no exceptions:
+  public-name type resolution moved from the library facade into the
+  `PublicLibrary` interface, which the root entry completes, removing a type cycle
+  through every family. File names gained the `composition`, `events`, and
+  `motion` roles (A14); DOM `overlay/presence/motion.ts` became
+  `presence.motion.ts`, four Opus family barrels were folded into their subpath
+  modules, and family implementations behind a same-named subpath take the
+  `runtime` role.
+- D5 amended: Opus no longer declares `vue-router` at all. Its published
+  declarations imported `RouteLocationRaw`, so a TypeScript 7 consumer without
+  the router, or with npm nesting it under `nuxt`, failed with TS2307. Link
+  destinations are now the Opus type `LinkDestination` (`string | object`),
+  passed unchanged to the injected link component; no Opus module references
+  the router.
+- The Opus consumer type matrix (TypeScript 5.9, 6, 7, and 7 with the SFC
+  bridge) installs every Sectile package from its packed tarball and fails if
+  any resolves from the registry.
+- D2 amended: Opus takes its own version line, first released as `0.1.0`, with
+  the `0.0.0` seed tag on the import commit.
 
 ### P6. Release and sunset
 
@@ -249,12 +430,18 @@ adaptation commits.
 - Add Opus to the README package table and host coverage paragraph (moved here
   from P1).
 - Deprecate `@connextable/ui` with a pointer to `@sectile/opus`.
-- Archive `connextable/ui` with a README pointing here; redirect the docs domain.
+- Archive `connextable/ui` with a README pointing here.
+- No docs deployment is added (D10). UI deployed `.output/public` to the
+  Cloudflare Pages project `connextable-ui` by hand-run workflow; that workflow
+  was removed in P3 step 3, and the old deployment is left as it is.
 
-### P7. Token generalization (separate follow-up work)
+### P7. Token generalization
 
-Start only after P6, so visual changes are not mixed with the move.
+Runs after the audit fixes and before P6 (D14), so `0.1.0` ships with the
+final token names, and its visual changes stay out of the import commits.
 
+- Rename the design tokens from `--ui-*` to `--opus-*` and the CSS classes from
+  `ui-*` to `opus-*`; components keep the `UI` prefix (D13).
 - Split tokens into primitive → semantic → component tiers, with
   `style-metadata.ts` as the single source.
 - Make the current values a `connextable` theme preset defined with

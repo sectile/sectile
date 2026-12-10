@@ -1,0 +1,119 @@
+# Shared component styles
+
+- Use `--ui-color-surface` (`#F9FAFB`) for the base surface. Unselected items
+  use `--ui-color-surface-hover` and `--ui-color-surface-active` for hover and
+  press. A selected item keeps its background and radius while it is hovered or
+  pressed, and keyboard focus shows as an outline. Set the background and radius
+  together on the element that draws the surface.
+- Inline SVG icons in a control use the size the component sets. To change an
+  icon, pass a component that renders the SVG. The status, clear, and move icons
+  in a TagsInput chip follow the chip's font size.
+- Select, Combobox, TreeSelect, CascadeSelect, and Listbox share one row style,
+  and so do both columns of an `inline` CascadeSelect. A committed value shows a
+  check on the right. TreeSelect shows expansion by the direction of the branch
+  arrow. The row background marks hover, press, and keyboard highlight on
+  unselected items.
+- A frame defines its border and padding in one place. `--ui-inset-distance` is
+  the border plus the padding. A square action uses `--ui-inset-size` on both
+  axes and `--ui-inset-radius` for its corners, which is the frame radius minus
+  `--ui-inset-distance`. Nested frames and selection lists follow the same
+  relation.
+- A control whose content changes lays out against the width its parent gives
+  it. Compare the box dimensions before and after editing and before and after a
+  step change, with short values, long values, and a narrow viewport.
+- Interactions with the same role share an effect, duration, and easing.
+  Disclosure, Accordion, TreeView, CheckboxTree, and TreeSelect use one height
+  transition and its motion tokens to expand and collapse. Reversing direction
+  mid-animation continues from the current height. Collapsing content leaves
+  keyboard and accessibility navigation at once, and with reduced motion the
+  state applies immediately.
+- Dialog places a default close button at the top right and scrolls its body
+  separately. In both Dialog and AlertDialog, `#actions` sits at the bottom
+  right and `#footer-leading` at the bottom left. AlertDialog provides its cancel
+  and confirm buttons together in `#actions`.
+- In a browser, compare the bounding boxes of a frame and the elements inside
+  it. For Slider, check the three edges next to the thumb at both ends; for
+  TagsInput, both sides of the move and remove buttons; for menus, the position
+  of the input and panel and the corners of the panel and its first row.
+
+Read-only and disabled inputs and the initial state of expanding regions follow
+[input states and motion](./input-states-and-motion.md).
+
+## Shared styles for custom components
+
+1. Connect template slots to the `button`, `field`, `selection-panel`,
+   `choice-row`, and `overlay-surface` roles with `defineStyleRecipe`.
+2. Bind the recipe attributes to the DOM elements with `v-bind`, and import
+   `@sectile/opus/styles.css`.
+3. Type-check slots and recipes through the `style` option of
+   `defineComponentContract`. Build a component's own layout from local slots
+   and `styleTokens`.
+
+| Root | States |
+| --- | --- |
+| Button | `disabled`, `readonly`, `pending`, `selected` |
+| Field | `disabled`, `readonly`, `invalid`, `open` |
+| Choice row | `disabled`, `readonly`, `selected`, `highlighted` |
+
+The component that decides a state passes the same value to the recipe, the
+native attribute, and the ARIA attribute. Overlay behavior owns visibility and
+focus.
+
+Library hover and press styles use `:not(:--ui-feedback-suppressed)` to treat
+selected, disabled, read-only, and pending states alike. The build turns this
+selector into standard CSS that covers the native attributes and Sectile's state
+attributes. For a new control, check selected with hover, selected with keyboard
+focus, and selected with disabled.
+
+The `ui.base` layer of `@sectile/opus/styles.css` sets the application-wide box
+model, form font inheritance, document margins, and the native disabled cursor.
+Component styles normalize the native defaults of their own controls. Declare
+pointer-only hover inside `@media (hover: hover)` and style keyboard focus
+separately.
+
+Applications check their styles with `@sectile/opus/style-check` from the
+installed package. Include Vue SFC and CSS paths in its input. When it reports a
+problem, move the rule at the reported file and line into a role variant or a
+local slot. Check colors and sizes that depend on real state or on a portal in
+that DOM.
+
+The documentation renders pages and interaction comparisons from the same
+package build. The package provides the default appearance of shared components
+and their hover, press, selected, and focus states. Documentation styles cover
+only the prose, slot content, and example layout the documentation writes.
+Documentation examples change the public theme through `defineTheme` and
+`ThemeProvider`. After changing component sources or CSS, rebuild Opus
+(`pnpm build:docs-dev` in `packages/opus` for the `OPUS_DOCS_DEV=1` server) so the
+documentation picks up the change.
+
+`defineTheme` and `ThemeProvider` set color and density per scope. A portal uses
+the settings of its nearest theme scope. Shared motion handles the position and
+size of an open overlay, and a surface composed by hand uses
+`OverlayMotionSurface`.
+
+## Clearing values
+
+A field that supports `clearable` has a button that empties its current value,
+and `clear-label` gives that button its accessible name. Combobox and TreeSelect
+clear the selection and the search text together. The button returns the field
+to its empty value through the same model update path as any other change.
+
+| Empty value | Components |
+| --- | --- |
+| `null` | Select, Combobox, CascadeSelect, NumberField, QuantityField, date and time fields, and popup pickers |
+| `[]` | TreeSelect, FileInput |
+| `""` | Input |
+
+The clear button uses the control's default border and background. In a picker,
+the clear button sits next to the open button. A custom trigger without a default
+layout can compose `UIFieldClear`. FileInput shows a remove button by default,
+which `:clearable="false"` hides.
+
+TagsInput removes each tag from its own chip. Checkbox and toggle groups change
+the selection from each item. When a selection list or calendar needs an empty
+value, give it an action with a clear meaning, such as "No selection" or "Remove
+date limit". Resetting a form returns each control to its default value.
+
+Checkbox and Switch clear themselves. The models of Slider, SpinButton, and
+ColorPicker always hold a value. Transfer changes its assignment with the move
+buttons between its lists.

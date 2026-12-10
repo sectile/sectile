@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import { useTemporalDisplay, type DateValue } from '@sectile/opus'
+import { ref } from 'vue'
+import Example from '../sources/year-range-picker-draft.vue'
+
+const range = ref<{ start: DateValue; end: DateValue } | null>(null)
+
+const display = useTemporalDisplay()
+</script>
+
+<template>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+    <Example v-model:range="range" />
+    <template #footer>
+      <output>{{ range ? `확정한 연도 ${display.yearRange(range.start, range.end)}` : "확정한 연도 없음" }}</output>
+    </template>
+  </PlaygroundExample>
+</template>

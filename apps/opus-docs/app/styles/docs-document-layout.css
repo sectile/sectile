@@ -1,0 +1,82 @@
+/* The document grid and outline visibility are needed in the first HTML response. */
+.playground-document-region {
+  container: playground-document / inline-size;
+}
+
+.playground-document {
+  display: grid;
+  grid-template:
+    "header outline" auto
+    "content outline" 1fr
+    / minmax(0, 1fr) 11rem;
+  align-items: start;
+  gap: var(--ui-space-3xl) clamp(var(--ui-space-2xl), 4vw, 3rem);
+  max-inline-size: 76rem;
+  margin-inline: auto;
+}
+
+.playground-document__header {
+  grid-area: header;
+}
+
+.playground-document__content {
+  grid-area: content;
+  min-inline-size: 0;
+}
+
+.playground-document__outline {
+  --playground-outline-top: calc(var(--playground-sticky-height) + var(--ui-space-xl));
+  --playground-outline-height: calc(100dvh - var(--playground-outline-top) - var(--ui-space-xl));
+  position: sticky;
+  grid-area: outline;
+  inset-block-start: var(--playground-outline-top);
+  box-sizing: border-box;
+  max-block-size: var(--playground-outline-height);
+  padding-block: 0.375rem;
+}
+
+.playground-outline nav[data-playground-outline-empty],
+.playground-outline__toggle {
+  display: none;
+}
+
+/* Leave room for split previews, the outline, and their gutters. */
+@container playground-document (inline-size < 65rem) {
+  .playground-document {
+    grid-template:
+      "header"
+      "outline"
+      "content"
+      / minmax(0, 1fr);
+    gap: var(--ui-space-xl);
+  }
+
+  .playground-document__outline {
+    position: static;
+    max-block-size: none;
+  }
+
+  .playground-outline__title {
+    display: none;
+  }
+
+  .playground-outline__toggle {
+    display: block;
+  }
+
+  .playground-outline__content {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows var(--ui-motion-standard) var(--ui-ease-out);
+  }
+
+  .playground-outline__content:not([data-expanded]) {
+    visibility: hidden;
+    grid-template-rows: 0fr;
+  }
+
+  .playground-outline__clip {
+    min-block-size: 0;
+    overflow: hidden;
+  }
+}

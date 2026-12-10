@@ -1,0 +1,511 @@
+<script setup lang="ts">
+import { Check, Copy } from '@lucide/vue'
+import { computed, ref, useId, useTemplateRef, watch } from 'vue'
+import { codeLanguages } from '~/data/code-languages'
+import type { ExampleSource } from '~/utils/example-source-file'
+import type { CodeLanguage } from '~/utils/syntax-highlighting'
+import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight, type PlaygroundCodeHighlight } from '~/utils/playground-code-highlight'
+import { trimTrailingCodeLines } from '~/utils/code-line-normalization'
+
+const props = defineProps<{
+  code?: string
+  source?: ExampleSource
+  prepared?: PlaygroundCodeHighlight
+  language?: CodeLanguage
+  label?: string
+  filename?: string
+  gutter?: boolean
+  resizable?: boolean
+  compact?: boolean
+}>()
+const content = useTemplateRef<HTMLDivElement>('content')
+const codeBody = useTemplateRef<HTMLDivElement>('codeBody')
+const getSource = () => content.value?.querySelector('pre code')?.textContent
+const contentId = useId()
+const heightStep = 24
+const measuredHeight = ref(0)
+const maxHeight = ref(0)
+const minHeight = computed(() => Math.min(160, maxHeight.value))
+const minBlockSize = computed(() => `${minHeight.value}px`)
+const resizedHeight = ref<number>()
+const currentHeight = computed(() => clampHeight(resizedHeight.value ?? measuredHeight.value))
+let drag: { pointerId: number; y: number; height: number } | undefined
+
+function toggleFold(event: MouseEvent) {
+  if (!(event.target instanceof Element)) return
+  const control = event.target.closest('.playground-code-fold, .playground-code-fold-marker')
+  const line = control?.closest('.line')
+  const code = line?.parentElement
+  const button = line?.querySelector<HTMLButtonElement>('.playground-code-fold')
+  const marker = line?.querySelector<HTMLButtonElement>('.playground-code-fold-marker')
+  if (!button || !marker || !code) return
+
+  const expand = button.getAttribute('aria-expanded') === 'false'
+  const { foldStart, foldEnd } = button.dataset
+  button.setAttribute('aria-expanded', String(expand))
+  button.setAttribute('aria-label', `${foldStart}–${foldEnd}행 ${expand ? '접기' : '펼치기'}`)
+  if (control === marker) button.focus({ preventScroll: true })
+  marker.hidden = expand
+
+  // A nested fold keeps its own state while its parent is collapsed.
+  let hiddenThrough = 0
+  for (const [index, row] of Array.from(code.children).entries()) {
+    if (!(row instanceof HTMLElement)) continue
+    row.hidden = index + 1 <= hiddenThrough
+    const fold = row.querySelector<HTMLButtonElement>(".playground-code-fold[aria-expanded='false']")
+    if (fold) hiddenThrough = Math.max(hiddenThrough, Number(fold.dataset.foldEnd))
+  }
+}
+
+watch([content, codeBody, () => props.resizable], ([element, body, resizable], _, onCleanup) => {
+  if (!element || !body || !resizable) {
+    maxHeight.value = 0
+    measuredHeight.value = 0
+    return
+  }
+  const measure = () => {
+    const scrollbarHeight = element.offsetHeight - element.clientHeight
+    maxHeight.value = Math.ceil(body.getBoundingClientRect().height + scrollbarHeight)
+    measuredHeight.value = Math.round(element.getBoundingClientRect().height)
+  }
+  const observer = new ResizeObserver(measure)
+  measure()
+  observer.observe(element)
+  observer.observe(body)
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
+
+watch(() => props.filename, () => content.value?.scrollTo(0, 0), { flush: 'post' })
+
+function clampHeight(height: number) {
+  return Math.max(minHeight.value, Math.min(maxHeight.value, Math.round(height)))
+}
+
+function setHeight(height: number) {
+  resizedHeight.value = clampHeight(height)
+}
+
+function startResize(event: PointerEvent) {
+  if (!event.isPrimary || event.button !== 0 || !(event.currentTarget instanceof HTMLElement)) return
+  drag = { pointerId: event.pointerId, y: event.clientY, height: measuredHeight.value }
+  event.currentTarget.setPointerCapture(event.pointerId)
+}
+
+function moveResize(event: PointerEvent) {
+  if (drag?.pointerId === event.pointerId) setHeight(drag.height + event.clientY - drag.y)
+}
+
+function stopResize(event: PointerEvent) {
+  if (drag?.pointerId === event.pointerId) drag = undefined
+}
+
+function resizeWithKeyboard(event: KeyboardEvent) {
+  const current = currentHeight.value
+  switch (event.key) {
+    case 'ArrowUp': setHeight(current - heightStep); break
+    case 'ArrowDown': setHeight(current + heightStep); break
+    case 'Home': setHeight(minHeight.value); break
+    case 'End': setHeight(maxHeight.value); break
+    default: return
+  }
+  event.preventDefault()
+}
+
+const requestedCode = computed(() => props.code ?? props.prepared?.code)
+const requestedLanguage = computed(() => props.language ?? props.prepared?.language ?? 'vue')
+const readyHighlight = computed(() => {
+  const highlight = props.prepared
+  return highlight?.code === requestedCode.value && highlight?.language === requestedLanguage.value
+    && highlight?.gutter === props.gutter ? highlight : undefined
+})
+const needsInitialLoad = !readyHighlight.value && (requestedCode.value !== undefined || typeof props.source === 'function')
+// Component IDs repeat across pages during prerendering.
+const highlightKey = `playground-code:${useRoute().path}:${useId()}`
+const highlightData = useAsyncData(
+  highlightKey,
+  async () => {
+    const { source, gutter } = props
+    const code = requestedCode.value
+    if (code !== undefined) {
+      const highlight = readyHighlight.value ?? await preparePlaygroundCodeHighlight(code, requestedLanguage.value, gutter)
+      return { html: undefined, highlight }
+    }
+    return { html: typeof source === 'function' ? await source() : source, highlight: undefined }
+  },
+  {
+    immediate: needsInitialLoad,
+    default: () => ({ html: undefined, highlight: readyHighlight.value }),
+    deep: false,
+    watch: [
+      () => readyHighlight.value ? undefined : requestedCode.value,
+      () => readyHighlight.value ? undefined : requestedLanguage.value,
+      () => props.source,
+      () => props.gutter,
+    ],
+  },
+)
+if (needsInitialLoad) await highlightData
+const { data: highlighted, status: highlightStatus, refresh } = highlightData
+
+// Initial SSR highlights also belong to the browser's source cache after hydration.
+if (import.meta.client && highlighted.value?.highlight) rememberPlaygroundCodeHighlight(highlighted.value.highlight)
+
+// Keep the displayed revision until an update commits and copy that same revision.
+const displayedHighlight = computed(() => readyHighlight.value ?? highlighted.value?.highlight)
+const renderedHTML = computed(() => {
+  if (requestedCode.value !== undefined) return displayedHighlight.value?.html
+  return typeof props.source === 'string' ? props.source : highlighted.value?.html
+})
+const displayedCode = computed(() => requestedCode.value === undefined ? undefined : displayedHighlight.value?.code ?? requestedCode.value)
+const displayedLanguage = computed(() => codeLanguages[
+  displayedCode.value === undefined ? requestedLanguage.value : displayedHighlight.value?.language ?? requestedLanguage.value
+])
+const copySource = computed(() => displayedCode.value ?? getSource)
+const compact = computed(() => !props.filename && !props.resizable && displayedCode.value !== undefined
+  && (props.compact || !/[\r\n]/.test(trimTrailingCodeLines(displayedCode.value))))
+</script>
+
+<template>
+  <div class="playground-code-block" :class="{ 'playground-code-block--compact': compact }">
+    <div class="playground-code-block__header">
+      <div v-if="!compact" class="playground-code-block__metadata">
+        <span class="playground-code-block__language-icon" :role="filename ? 'img' : undefined"
+          :aria-label="filename ? displayedLanguage.name : undefined"
+          :title="filename ? displayedLanguage.name : undefined">
+          <component :is="displayedLanguage.icon" :size="16" aria-hidden="true" />
+        </span>
+        <code v-if="filename" class="playground-code-block__filename">{{ filename }}</code>
+        <span v-else>{{ displayedLanguage.name }}</span>
+      </div>
+      <div v-if="renderedHTML || requestedCode !== undefined" class="playground-code-block__actions">
+        <UICopyToClipboard :value="copySource" v-slot="{ action, status, copied }">
+          <span class="playground-code-block__copy-status" role="status">{{ copied ? "복사됨" : status === "failed" ? "복사 실패" : "" }}</span>
+          <UIButton
+            class="playground-code-block__copy-button"
+            :label="filename ? `${filename} 코드 복사` : '코드 복사'"
+            :title="filename ? `${filename} 코드 복사` : '코드 복사'"
+            :icon="copied ? Check : Copy"
+            size="sm"
+            variant="ghost"
+            :action="action"
+          />
+        </UICopyToClipboard>
+      </div>
+    </div>
+    <div
+      :id="resizable ? contentId : undefined"
+      ref="content"
+      class="playground-code-block__content ui-scrollbar"
+      :class="{ 'playground-code-block__content--resizable': resizable }"
+      :role="label || filename ? 'region' : undefined"
+      :aria-label="label ?? filename"
+      :aria-busy="highlightStatus === 'pending' ? true : undefined"
+      :style="resizable && maxHeight > 0 && resizedHeight !== undefined
+        ? { blockSize: `${currentHeight}px`, maxBlockSize: `${maxHeight}px` } : undefined"
+      @click="toggleFold"
+    >
+      <div v-if="renderedHTML" :key="filename" ref="codeBody" v-html="renderedHTML" />
+      <div v-else-if="highlightStatus !== 'pending'" class="playground-code-block__error">
+        <span role="status">코드를 불러오지 못했습니다.</span>
+        <UIButton size="sm" variant="outline" @click="refresh()">다시 시도</UIButton>
+      </div>
+    </div>
+    <div v-if="resizable && maxHeight > minHeight" class="playground-code-block__resize" role="separator" tabindex="0"
+      aria-orientation="horizontal" aria-label="코드 블록 높이 조절" :aria-controls="contentId"
+      :aria-valuemin="minHeight" :aria-valuemax="maxHeight" :aria-valuenow="currentHeight"
+      @pointerdown="startResize" @pointermove="moveResize" @lostpointercapture="stopResize"
+      @keydown="resizeWithKeyboard" />
+  </div>
+</template>
+
+<style scoped>
+.playground-code-block {
+  min-inline-size: 0;
+  min-block-size: calc(var(--ui-control-height-small) + 2 * var(--ui-space-xs));
+  align-content: center;
+  overflow: clip;
+  background: var(--playground-code-surface);
+}
+
+.playground-code-block__header {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-sm);
+  min-block-size: 2.75rem;
+  padding-inline: var(--ui-space-lg) var(--ui-space-xs);
+  border-block-end: 1px solid var(--ui-color-divider);
+  background: var(--playground-code-header-surface);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-metadata);
+}
+
+.playground-code-block__metadata,
+.playground-code-block__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-xs);
+}
+
+.playground-code-block__metadata {
+  min-inline-size: 0;
+}
+
+.playground-code-block__filename {
+  min-inline-size: 0;
+  font-family: var(--ui-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.playground-code-block__actions {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.playground-code-block__language-icon {
+  display: inline-grid;
+  flex: none;
+}
+
+.playground-code-block__copy-button {
+  flex: none;
+}
+
+.playground-code-block__copy-status:empty { position: absolute; }
+
+.playground-code-block--compact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.playground-code-block--compact > .playground-code-block__header { display: contents; }
+
+.playground-code-block--compact > .playground-code-block__content { grid-area: 1 / 1; }
+
+.playground-code-block--compact .playground-code-block__actions {
+  grid-area: 1 / 2;
+  padding-inline-end: var(--ui-space-xs);
+}
+
+@media (hover: hover) {
+  .playground-code-block__copy-button {
+    transition: opacity var(--ui-motion-fast) var(--ui-ease-out);
+  }
+
+  .playground-code-block:not(:hover) .playground-code-block__copy-button:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.playground-code-block__content {
+  max-block-size: var(--playground-code-max-block-size, 20rem);
+  isolation: isolate;
+  overflow: auto;
+  scroll-padding-block: var(--ui-space-xs);
+}
+
+.playground-code-block__content--resizable {
+  min-block-size: v-bind(minBlockSize);
+}
+
+.playground-code-block__resize {
+  display: grid;
+  min-block-size: 24px;
+  place-items: center;
+  box-sizing: border-box;
+  border-block-start: 1px solid var(--ui-color-divider);
+  background: var(--playground-code-header-surface);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.playground-code-block__resize::before {
+  inline-size: var(--ui-space-2xl);
+  block-size: var(--ui-space-xs);
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-border-strong);
+  content: "";
+}
+
+.playground-code-block__resize:hover {
+  background: var(--ui-color-surface-hover);
+}
+
+.playground-code-block__resize:focus-visible {
+  outline: none;
+}
+
+.playground-code-block__resize:focus-visible::before {
+  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
+  outline-offset: var(--ui-space-2xs);
+}
+
+.playground-code-block__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-sm);
+  padding: var(--ui-space-sm) var(--ui-space-lg);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-body-sm);
+}
+
+.playground-code-block :deep(pre) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--ui-space-md) var(--ui-space-lg);
+  color: var(--ui-color-text);
+  font: var(--ui-font-size-metadata)/1.65 var(--ui-font-mono);
+}
+
+.playground-code-block :deep(pre.shiki) {
+  --playground-code-fold-width: 24px;
+  --playground-code-gutter-width: calc(var(--playground-code-line-width, 1ch) + var(--playground-code-fold-width) + var(--ui-space-sm) + var(--ui-space-xs));
+
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr);
+  padding: 0;
+}
+
+.playground-code-block :deep(pre.shiki:not(:has(.playground-code-fold))) {
+  --playground-code-fold-width: 0px;
+}
+
+.playground-code-block :deep(pre.shiki:has(.playground-code-fold)) {
+  line-height: max(1.65em, 24px);
+}
+
+.playground-code-block :deep(pre.shiki > code) {
+  grid-area: 1 / 1;
+  display: block;
+  padding-block: var(--ui-space-md);
+  padding-inline-end: var(--ui-space-lg);
+  white-space: normal;
+}
+
+.playground-code-block :deep(pre.shiki:has(.playground-code-gutter) > code) {
+  padding-block: var(--ui-space-xs);
+}
+
+.playground-code-block :deep(pre.shiki:has(.playground-code-gutter)::before) {
+  grid-area: 1 / 1;
+  justify-self: start;
+  position: sticky;
+  z-index: 1;
+  inset-inline-start: 0;
+  inline-size: var(--playground-code-gutter-width);
+  background: var(--playground-code-gutter-surface);
+  content: "";
+}
+
+.playground-code-block :deep(pre.shiki:not(:has(.playground-code-gutter)) > code) {
+  padding-inline-start: var(--ui-space-lg);
+}
+
+.playground-code-block :deep(pre.shiki > code > .line) {
+  display: block;
+  min-block-size: 1lh;
+  white-space: pre;
+}
+
+.playground-code-block :deep(pre.shiki > code > .line[hidden]) {
+  display: none;
+}
+
+.playground-code-block :deep(.playground-code-gutter) {
+  position: sticky;
+  z-index: 2;
+  inset-inline-start: 0;
+  display: inline-grid;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr) var(--playground-code-fold-width);
+  align-items: center;
+  inline-size: var(--playground-code-gutter-width);
+  block-size: 1lh;
+  margin-inline-end: var(--ui-space-sm);
+  padding-inline: var(--ui-space-sm) var(--ui-space-xs);
+  vertical-align: top;
+  color: var(--ui-color-text-muted);
+  user-select: none;
+}
+
+.playground-code-block :deep(.playground-code-line-number) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.playground-code-block :deep(.playground-code-line-number::before) {
+  content: attr(data-line-number);
+}
+
+.playground-code-block :deep(.playground-code-fold) {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.playground-code-block :deep(.playground-code-fold::before) {
+  inline-size: 0.33rem;
+  block-size: 0.33rem;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: translateY(-1px) rotate(45deg);
+  content: "";
+}
+
+.playground-code-block :deep(.playground-code-fold[aria-expanded="false"]::before) {
+  transform: rotate(-45deg);
+}
+
+.playground-code-block :deep(.playground-code-fold:hover) {
+  background: var(--ui-color-surface-hover);
+}
+
+.playground-code-block :deep(.playground-code-fold[aria-expanded="false"]),
+.playground-code-block :deep(.playground-code-fold-marker) {
+  background: var(--ui-color-accent-soft);
+  color: var(--ui-color-accent);
+}
+
+.playground-code-block :deep(.playground-code-fold:focus-visible),
+.playground-code-block :deep(.playground-code-fold-marker:focus-visible) {
+  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
+  outline-offset: calc(-1 * var(--ui-focus-ring-width));
+}
+
+.playground-code-block :deep(.playground-code-fold-marker) {
+  appearance: none;
+  margin-inline-start: var(--ui-space-sm);
+  padding: 0 var(--ui-space-sm);
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  font: inherit;
+  font-size: 0.875em;
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+}
+
+.playground-code-block :deep(.playground-code-fold-marker::before) {
+  content: "… " attr(data-label);
+}
+
+.playground-code-block :deep(.playground-code-fold-marker:hover) {
+  text-decoration: underline;
+}
+
+.playground-code-block :deep(pre:focus-visible) {
+  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
+  outline-offset: calc(-1 * var(--ui-focus-ring-width));
+}
+</style>

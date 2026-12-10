@@ -4,7 +4,7 @@ import { resolve, join } from 'node:path'
 import test from 'node:test'
 import { collectModuleImports } from './lib/module-graph/imports.mjs'
 import { cyclicComponents } from './lib/module-graph/cycles.mjs'
-import { collectPackageGraph, resolveImport, exportTarget, inputFingerprint } from './lib/module-graph/package-graph.mjs'
+import { collectPackageGraph, componentScript, resolveImport, exportTarget, inputFingerprint } from './lib/module-graph/package-graph.mjs'
 import { validateStructureManifest, inspectStructure, assertStructure } from './lib/module-graph/policy.mjs'
 import { fileNameViolations, inspectFileNames, assertFileNames } from './lib/module-graph/file-names.mjs'
 import { loadPublishedPackageGraph } from './lib/workspace-graph.mjs'
@@ -265,7 +265,14 @@ test('literal dynamic imports in nested expressions and templates are collected'
   assert.deepEqual(result.map((edge) => [edge.kind, edge.specifier]), [['dynamic-import', './child.js'], ['dynamic-import', './next.js']])
 })
 
-test('computed imports, require, import-equals and ambient augmentation fail closed', () => {
+test('a module augmentation is a type edge to the augmented module', () => {
+  assert.deepEqual(imports("import type { App } from 'vue'\ndeclare module 'vue' { interface GlobalComponents { Item: App } }"), [
+    { kind: 'import', phase: 'type', specifier: 'vue' },
+    { kind: 'augmentation', phase: 'type', specifier: 'vue' },
+  ])
+})
+
+test('computed imports, require, import-equals and ambient module declarations fail closed', () => {
   for (const source of ['import(path)', 'import(`./${name}.js`)', 'require("./child.js")', 'import child = require("./child.js")', 'declare module "external" { export const value: string }']) {
     assert.throws(() => imports(source), /unsupported|explicit graph support/u)
   }
@@ -490,6 +497,30 @@ test('source file names keep complete subjects, subpath entry names, known roles
   assert.deepEqual(rules(['src/fields/date.ts', 'src/date-field.state.ts'], new Map([['src/fields/date.ts', 'date-field'], ['src/date-field.state.ts', 'date-field']])), [
     'entry:src/fields/date.ts', 'entry:src/date-field.state.ts',
   ])
+})
+
+test('single-file components are PascalCase and share the unique-name rule', () => {
+  const rules = (paths) => fileNameViolations(paths, new Map(), new Set(['contracts'])).map(({ path, rule }) => `${rule}:${path}`)
+  assert.deepEqual(rules(['src/button/UIButton.vue', 'src/disclosure/MountOnce.vue', 'src/button/button.contracts.ts']), [])
+  assert.deepEqual(rules(['src/button/ui-button.vue', 'src/button/UI_Button.vue']), ['grammar:src/button/ui-button.vue', 'grammar:src/button/UI_Button.vue'])
+  assert.deepEqual(rules(['src/a/UIRow.vue', 'src/b/UIRow.vue']), ['duplicate:src/a/UIRow.vue', 'duplicate:src/b/UIRow.vue'])
+})
+
+test('a single-file component contributes only its TypeScript script blocks', () => {
+  const source = [
+    '<template><Child :a="x > 1" /></template>',
+    '<script lang="ts">',
+    "import { helper } from './helper'",
+    '</script>',
+    '<script setup lang="ts" generic="T extends Record<string, unknown>">',
+    "import Child from './Child.vue'",
+    '</script>',
+    '<style>.a { color: red }</style>',
+  ].join('\n')
+  const imports = collectModuleImports(componentScript(source, 'src/A.vue'), 'src/A.vue.ts')
+  assert.deepEqual(imports.map(({ specifier, line }) => [specifier, line]), [['./helper', 3], ['./Child.vue', 6]])
+  assert.equal(componentScript('<template><p /></template>', 'src/B.vue'), '')
+  assert.throws(() => componentScript('<script setup>\nconst a = 1\n</script>', 'src/C.vue'), /script blocks must be TypeScript/u)
 })
 
 function fileNameFixture(paths, entry) {
@@ -908,7 +939,7 @@ test('DOM overlay infrastructure keeps lower resource owners below public profil
     ['overlay/position/engine', ['overlay-position-engine', 'viewport']],
     ['overlay/position/position.connection', ['positioning', 'overlay-position-engine', 'overlay-position-connection', 'viewport']],
     ['overlay/position/picker', ['positioning', 'overlay-position-engine', 'overlay-position-connection', 'overlay-position-picker', 'viewport']],
-    ['overlay/presence/motion', ['overlay-presence-motion']],
+    ['overlay/presence/presence.motion', ['overlay-presence-motion']],
     ['interact-outside', ['overlay-interact']],
   ]
   for (const [entry, allowed] of owners) {

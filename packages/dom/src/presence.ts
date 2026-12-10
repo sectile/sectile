@@ -1,4 +1,4 @@
-import { armMotionWait, motionWait, type MotionWait } from './overlay/presence/motion.js'
+import { armMotionWait, motionWait, type MotionWait } from './overlay/presence/presence.motion.js'
 export { applyHiddenValue, connectFoundReveal, type FoundRevealOptions, type HiddenValue } from './interaction/visibility.js'
 
 export interface PresenceOptions {

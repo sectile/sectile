@@ -1,26 +1,43 @@
-import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { transform } from 'esbuild'
 import { minify } from 'terser'
 
-export async function compactJavaScript(directory) {
+/**
+ * TypeScript emits a map for every module. Vite emits none for modules without
+ * original source, such as barrels and plugin helpers, and a map with no sources
+ * for SFC wrapper modules. `allowUnmapped` leaves those modules as emitted and
+ * removes the empty maps with their `sourceMappingURL` comments.
+ */
+export async function compactJavaScript(directory, options = {}) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name)
     if (entry.isDirectory()) {
-      await compactJavaScript(path)
+      await compactJavaScript(path, options)
       continue
     }
     if (!entry.isFile() || !path.endsWith('.js')) continue
-    await compactJavaScriptModule(path)
+    await compactJavaScriptModule(path, options)
   }
 }
 
-export async function compactJavaScriptModule(path) {
+export async function compactJavaScriptModule(path, { allowUnmapped = false } = {}) {
   const mapPath = `${path}.map`
-  const sourceMap = await readFile(mapPath, 'utf8')
-  if (JSON.parse(sourceMap).sources.length === 0) return
+  const sourceMap = await readFile(mapPath, 'utf8').catch((error) => {
+    if (allowUnmapped && error.code === 'ENOENT') return undefined
+    throw error
+  })
+  if (sourceMap === undefined) return
   const file = basename(path)
   const source = await readFile(path, 'utf8')
+  if (JSON.parse(sourceMap).sources.length === 0) {
+    if (!allowUnmapped) return
+    const reference = `//# sourceMappingURL=${basename(mapPath)}`
+    if (!source.trimEnd().endsWith(reference)) throw new Error(`${path}: expected its adjacent sourceMappingURL`)
+    await writeFile(path, `${source.trimEnd().slice(0, -reference.length).trimEnd()}\n`)
+    await rm(mapPath)
+    return
+  }
   // Esbuild consumes pure annotations during whitespace minification. Keep
   // those modules on Terser so downstream bundlers retain tree-shaking proof.
   const compacted = source.includes('@__PURE__')

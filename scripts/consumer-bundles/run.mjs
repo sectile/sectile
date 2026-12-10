@@ -22,10 +22,7 @@ assert.deepEqual(unexpectedArguments, [], `unexpected consumer bundle arguments:
 const shard = shardArguments.length === 0 ? undefined : parseShard(shardArguments[0].slice('--shard='.length))
 const requestedPackages = arguments_.filter((argument) => !argument.startsWith('--')).map(normalizePackageName)
 const packageNames = requestedPackages.length === 0 ? PACKAGE_NAMES : Object.freeze([...new Set(requestedPackages)])
-if (mode === 'record') {
-  assert.deepEqual(packageNames, PACKAGE_NAMES, 'record requires the complete package surface set')
-  assert.equal(shard, undefined, 'record does not accept --shard')
-}
+if (mode === 'record') assert.equal(shard, undefined, 'record does not accept --shard')
 
 const allFragments = await loadSurfaceFragments(repoRoot)
 const fragments = allFragments.filter((entry) => packageNames.includes(entry.package))
@@ -58,7 +55,18 @@ const report = Object.freeze({
 })
 const baselinePath = resolve(repoRoot, 'verification/consumer-bundles/baseline.json')
 if (mode === 'record') {
-  await writeFile(baselinePath, `${JSON.stringify(report, null, 2)}\n`, 'utf8')
+  // Recording named packages replaces only their fixtures and results; other baselines stay as recorded.
+  const kept = requestedPackages.length === 0
+    ? { fixtures: [], results: [] }
+    : JSON.parse(await readFile(baselinePath, 'utf8'))
+  const keep = (entry) => !packageNames.includes(entry.package ?? entry.id.slice(0, entry.id.indexOf(':')))
+  const byID = (left, right) => left.id.localeCompare(right.id)
+  await writeFile(baselinePath, `${JSON.stringify({
+    schemaVersion: 1,
+    packages: PACKAGE_NAMES,
+    fixtures: [...kept.fixtures.filter(keep), ...fixtures].sort(byID),
+    results: [...kept.results.filter(keep), ...results].sort((left, right) => byID(left, right) || left.bundler.localeCompare(right.bundler)),
+  }, null, 2)}\n`, 'utf8')
 } else {
   const baseline = JSON.parse(await readFile(baselinePath, 'utf8'))
   validateBaseline(baseline, report)

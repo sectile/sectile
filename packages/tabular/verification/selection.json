@@ -8,61 +8,61 @@
       "id": "TAB-SEL-01",
       "title": "TAB-SEL-01: explicit selection toggles without depending on current visibility",
       "file": "tests/selection/row-selection.test.mjs",
-      "sha256": "2bb14124b53b71b96dafd64a25b38b1e1408f6cb33d16a34e20b5bec4413b607"
+      "sha256": "f3b5b657d4f2b32b42c5938a341d302326a698370579362c1145feccf8a57b99"
     },
     {
       "id": "TAB-SEL-02",
       "title": "TAB-SEL-02: all-matching selection binds to source and query, not access or expansion",
       "file": "tests/selection/row-selection.test.mjs",
-      "sha256": "2bb14124b53b71b96dafd64a25b38b1e1408f6cb33d16a34e20b5bec4413b607"
+      "sha256": "f3b5b657d4f2b32b42c5938a341d302326a698370579362c1145feccf8a57b99"
     },
     {
       "id": "TAB-SEL-03",
       "title": "TAB-SEL-03: source replacement clears both selection modes",
       "file": "tests/selection/row-selection.test.mjs",
-      "sha256": "2bb14124b53b71b96dafd64a25b38b1e1408f6cb33d16a34e20b5bec4413b607"
+      "sha256": "f3b5b657d4f2b32b42c5938a341d302326a698370579362c1145feccf8a57b99"
     },
     {
       "id": "TAB-SEL-04",
       "title": "TAB-SEL-04: authoritative deletion reconciles selected IDs and exclusions only",
       "file": "tests/selection/row-selection.test.mjs",
-      "sha256": "2bb14124b53b71b96dafd64a25b38b1e1408f6cb33d16a34e20b5bec4413b607"
+      "sha256": "f3b5b657d4f2b32b42c5938a341d302326a698370579362c1145feccf8a57b99"
     },
     {
       "id": "TAB-SEL-05",
       "title": "TAB-SEL-05: group bulk intent carries leaf binding and never stores a synthetic group ID",
       "file": "tests/selection/row-selection.test.mjs",
-      "sha256": "2bb14124b53b71b96dafd64a25b38b1e1408f6cb33d16a34e20b5bec4413b607"
+      "sha256": "f3b5b657d4f2b32b42c5938a341d302326a698370579362c1145feccf8a57b99"
     },
     {
       "id": "TAB-SEL-06",
       "title": "TAB-SEL-06: selection identity and exclusion ceilings reject atomically",
       "file": "tests/selection/row-selection.test.mjs",
-      "sha256": "2bb14124b53b71b96dafd64a25b38b1e1408f6cb33d16a34e20b5bec4413b607"
+      "sha256": "f3b5b657d4f2b32b42c5938a341d302326a698370579362c1145feccf8a57b99"
     },
     {
       "id": "TAB-SEL-07",
       "title": "TAB-SEL-07: visible ranges apply one selected state in either direction",
       "file": "tests/selection/row-selection.test.mjs",
-      "sha256": "2bb14124b53b71b96dafd64a25b38b1e1408f6cb33d16a34e20b5bec4413b607"
+      "sha256": "f3b5b657d4f2b32b42c5938a341d302326a698370579362c1145feccf8a57b99"
     },
     {
       "id": "TAB-SEL-08",
       "title": "TAB-SEL-08: all-matching ranges update exclusions and reject hidden endpoints atomically",
       "file": "tests/selection/row-selection.test.mjs",
-      "sha256": "2bb14124b53b71b96dafd64a25b38b1e1408f6cb33d16a34e20b5bec4413b607"
+      "sha256": "f3b5b657d4f2b32b42c5938a341d302326a698370579362c1145feccf8a57b99"
     },
     {
       "id": "TAB-SEL-09",
       "title": "TAB-SEL-09: all-matching state distinguishes matching totals, visibility and exclusions",
       "file": "tests/selection/row-selection.test.mjs",
-      "sha256": "2bb14124b53b71b96dafd64a25b38b1e1408f6cb33d16a34e20b5bec4413b607"
+      "sha256": "f3b5b657d4f2b32b42c5938a341d302326a698370579362c1145feccf8a57b99"
     },
     {
       "id": "TAB-SEL-10",
       "title": "TAB-SEL-10: detached selection normalization does not multiply by visible rows",
       "file": "tests/selection/row-selection.test.mjs",
-      "sha256": "2bb14124b53b71b96dafd64a25b38b1e1408f6cb33d16a34e20b5bec4413b607"
+      "sha256": "f3b5b657d4f2b32b42c5938a341d302326a698370579362c1145feccf8a57b99"
     }
   ],
   "expectedFailures": [
