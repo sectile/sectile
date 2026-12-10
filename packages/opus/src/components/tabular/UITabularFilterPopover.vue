@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverRootExpose } from '@sectile/vue/popover'
-import { useTemplateRef } from 'vue'
+import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger } from '@sectile/vue/popover'
 import UITabularColumnAction from './UITabularColumnAction.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 import MountOnce from '../disclosure/MountOnce.vue'
@@ -9,21 +8,10 @@ const FilterSurface = withAnimatedOverlayPart(PopoverContent, { frame: true })
 
 defineProps<{ label: string; value?: string; unmountOnExit?: boolean }>()
 defineSlots<{ default?(scope: { value: string }): unknown }>()
-
-const popover = useTemplateRef<PopoverRootExpose>('popover')
-
-function dismissRadioFilter(event: KeyboardEvent) {
-  const target = event.target
-  if (event.defaultPrevented || event.isComposing || !(target instanceof Element) || !target.closest('.ui-radio-group__options')) return
-
-  // Sectile's radio group handles Escape as a clear before the popover can dismiss.
-  event.preventDefault()
-  popover.value?.requestClose()
-}
 </script>
 
 <template>
-  <PopoverRoot ref="popover" class="ui-tabular-filter-root" side="bottom" align="center" :side-offset="6" strategy="fixed"
+  <PopoverRoot class="ui-tabular-filter-root" side="bottom" align="center" :side-offset="6" strategy="fixed"
     v-slot="state" auto-focus restore-focus :unmount-on-exit="unmountOnExit"
   >
     <PopoverTrigger as-child>
@@ -32,7 +20,7 @@ function dismissRadioFilter(event: KeyboardEvent) {
     <PopoverPortal>
       <FilterSurface class="ui-tabular-filter-popover">
         <PopoverTitle class="ui-tabular-filter-popover__title">{{ label }}</PopoverTitle>
-        <div class="ui-tabular-filter-popover__body" @keydown.esc.capture="dismissRadioFilter">
+        <div class="ui-tabular-filter-popover__body">
           <MountOnce :ready="state.open"><slot :value="value ?? ''" /></MountOnce>
         </div>
       </FilterSurface>
