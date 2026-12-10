@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createChartController } from '@sectile/chart/controller'
+import { queryChartColumn } from '@sectile/chart/query'
 import { createChartRadarController } from '@sectile/chart/radar'
 import { effectScope, shallowRef } from 'vue'
 import { useOverlayLayoutMotion } from '../dist/components/overlay/overlay-layout.motion.js'
-import { chartPolylineIdentities, createSharedChartTooltip, followChartTooltip, pickChartColumnDatum, placeChartTooltipHorizontally,
+import { chartPolylineIdentities, createSharedChartTooltip, followChartTooltip, placeChartTooltipHorizontally,
   placeChartTooltipNearPoint, resolveChartTooltip, useChartTooltipHoverKey } from '../dist/components/chart/chart-tooltip.js'
 
 const bounds = { start: 8, end: 392, gap: 8 }
@@ -55,6 +56,15 @@ test('stacked tooltips show the signed contribution instead of the projected sta
   assert.equal(resolveChartTooltip(scope, 'extra-b').datum.value, -5)
   const shared = createSharedChartTooltip(scope)
   assert.deepEqual(shared.byId.get('extra-b').datum.items.map(({ value }) => value), [-20, -5])
+  // Each category owns the plot up to the midpoint between categories.
+  const { plot } = result.value.layout
+  const first = shared.byId.get('extra-a')
+  const second = shared.byId.get('extra-b')
+  assert.equal(first.band.x, plot.x)
+  assert.equal(first.band.x + first.band.width, second.band.x)
+  assert.equal(shared.at({ x: plot.x + 1, y: plot.y + 1 }), first)
+  assert.equal(shared.at({ x: plot.x + plot.width - 1, y: plot.y + 1 }), second)
+  assert.equal(shared.at({ x: plot.x - 1, y: plot.y + 1 }), undefined)
 })
 
 test('a chart tooltip keeps its side as its content changes near the canvas edge', () => {
@@ -197,14 +207,15 @@ test('line tooltips pick the x column first and keep the series until another is
   const middle = (high.y + low.y) / 2
 
   assert.deepEqual(chartPolylineIdentities(projection).has('low-4'), true)
-  assert.equal(pickChartColumnDatum(projection, { x: high.x + 10, y: high.y - 40 })?.id, 'high-2')
+  // The tooltip takes the owner's column query with its default slack and hysteresis.
+  assert.equal(queryChartColumn(projection, { x: high.x + 10, y: high.y - 40 })?.id, 'high-2')
   // Slightly nearer the lower line: a fresh pointer takes it, the current series is kept.
   const nearLow = { x: high.x, y: middle + 5 }
-  const highLayer = pickChartColumnDatum(projection, { x: high.x, y: high.y }).layerIndex
-  assert.equal(pickChartColumnDatum(projection, nearLow)?.id, 'low-2')
-  assert.equal(pickChartColumnDatum(projection, nearLow, highLayer)?.id, 'high-2')
-  assert.equal(pickChartColumnDatum(projection, { x: high.x, y: low.y })?.id, 'low-2')
-  assert.equal(pickChartColumnDatum(projection, { x: -50, y: high.y }), null)
+  const previousLayerIndex = queryChartColumn(projection, { x: high.x, y: high.y }).layerIndex
+  assert.equal(queryChartColumn(projection, nearLow)?.id, 'low-2')
+  assert.equal(queryChartColumn(projection, { ...nearLow, previousLayerIndex })?.id, 'high-2')
+  assert.equal(queryChartColumn(projection, { x: high.x, y: low.y })?.id, 'low-2')
+  assert.equal(queryChartColumn(projection, { x: -50, y: high.y }), null)
 })
 
 test('a point tooltip sits diagonally off the mark and stays put while the next mark is uncovered and close', () => {

@@ -8,7 +8,8 @@ import { chartStylesKey, chartSwatch } from './chart.style'
 import { chartHoverSuspendedKey, chartPointerNavigationKey } from './chart.navigation'
 import { useSharedOverlay } from '../overlay/shared-overlay'
 import UIOverlayMotionSurface from '../overlay/UIOverlayMotionSurface.vue'
-import { chartPolylineIdentities, chartTooltipDetailsKey, createSharedChartTooltip, followChartTooltip, pickChartColumnDatum,
+import { queryChartColumn } from '@sectile/chart/query'
+import { chartPolylineIdentities, chartTooltipDetailsKey, createSharedChartTooltip, followChartTooltip,
   placeChartTooltipHorizontally, placeChartTooltipNearPoint, resolveChartTooltip, useChartTooltipHoverKey,
   type ChartTooltipDatum, type ChartTooltipGeometry, type ChartTooltipGroup, type ChartTooltipID, type ChartTooltipSide,
   type ChartTooltipTarget, type ChartTooltipVerticalSide } from './chart-tooltip'
@@ -82,7 +83,7 @@ watch([pointer, mode, columnTargeting, () => props.scope.projection, () => props
     if (mode.value !== 'pointer') columnLayer = undefined
     return
   }
-  const picked = pickChartColumnDatum(projection, point, columnLayer)
+  const picked = queryChartColumn(projection, { ...point, previousLayerIndex: columnLayer })
   columnLayer = picked?.layerIndex
   columnDatum.value = picked?.id ?? null
 }, { flush: 'sync' })

@@ -11,7 +11,7 @@ import {
   type ChartProjection,
   type ChartProjectionBatch,
 } from '@sectile/chart/projection'
-import type { ChartHit } from '@sectile/chart/query'
+import { createChartAxisBands, type ChartHit } from '@sectile/chart/query'
 import type { ChartRootProps, ChartRootSlotProps } from '@sectile/vue/chart'
 import { onScopeDispose, shallowRef, watch, type InjectionKey, type Ref } from 'vue'
 import type { ChartTickFormatter } from './chart-renderer'
@@ -203,52 +203,6 @@ export function chartPolylineIdentities(projection: ChartProjection): ReadonlySe
   ids = next
   polylineIdentities.set(projection, ids)
   return ids
-}
-
-export interface ChartColumnDatum {
-  readonly id: ChartTooltipID
-  readonly layerIndex: number
-}
-
-/**
- * Picks the line vertex in the x column nearest the pointer, then the closest series in that
- * column. The previous series is kept until another one is clearly closer, so crossing lines
- * do not flicker. Returns null outside the plot.
- */
-export function pickChartColumnDatum(
-  projection: ChartProjection,
-  point: { x: number; y: number },
-  previousLayer?: number,
-): ChartColumnDatum | null {
-  const plot = projection.layout?.plot
-  if (!plot) return null
-  const slack = 12
-  if (point.x < plot.x - slack || point.x > plot.x + plot.width + slack
-    || point.y < plot.y - slack || point.y > plot.y + plot.height + slack) return null
-
-  let column = Number.POSITIVE_INFINITY
-  let candidates: { id: ChartTooltipID; layerIndex: number; distance: number }[] = []
-  for (const batch of projection.batches) {
-    if (batch.type !== 'polyline') continue
-    for (let index = 0; index < batch.identityIndices.length; index++) {
-      const x = batch.positions[index * CHART_POINT_STRIDE]!
-      const y = batch.positions[index * CHART_POINT_STRIDE + 1]!
-      const id = projection.identities[batch.identityIndices[index]!]
-      if (id === undefined || !Number.isFinite(x) || !Number.isFinite(y)
-        || x < plot.x - 0.5 || x > plot.x + plot.width + 0.5 || y < plot.y - 0.5 || y > plot.y + plot.height + 0.5) continue
-      const dx = Math.abs(x - point.x)
-      if (dx < column - 0.5) {
-        column = dx
-        candidates = []
-      }
-      if (Math.abs(dx - column) <= 0.5) candidates.push({ id, layerIndex: batch.layerIndex, distance: Math.abs(y - point.y) })
-    }
-  }
-  if (!candidates.length) return null
-  const best = candidates.reduce((closest, candidate) => candidate.distance < closest.distance ? candidate : closest)
-  const kept = previousLayer === undefined ? undefined : candidates.find(candidate => candidate.layerIndex === previousLayer)
-  const chosen = kept && kept.distance - best.distance < 14 ? kept : best
-  return { id: chosen.id, layerIndex: chosen.layerIndex }
 }
 
 const date = new Intl.DateTimeFormat(undefined, { month: 'numeric', day: 'numeric', timeZone: 'UTC' })
@@ -491,15 +445,15 @@ export function createSharedChartTooltip(
 
   const byId = new Map<ChartTooltipID, SharedTooltipTarget>()
   const start = horizontal ? plot.y : plot.x
-  const end = start + (horizontal ? plot.height : plot.width)
-  const ordered = [...groups].map(([value, group]) => ({
-    value, group, position: (group.minimum + group.maximum) / 2,
-  })).sort((a, b) => a.position - b.position)
-  const bands = ordered.map(({ value, group, position }, index) => {
-    const before = ordered[index - 1]
-    const after = ordered[index + 1]
-    const low = before ? (before.position + position) / 2 : start
-    const high = after ? (position + after.position) / 2 : end
+  const axisBands = createChartAxisBands(function* () {
+    for (const [key, { minimum, maximum }] of groups) {
+      yield { key, position: minimum }
+      yield { key, position: maximum }
+    }
+  }(), { start, end: start + (horizontal ? plot.height : plot.width) })
+  const targets = new Map<NonNullable<AxisValue>, SharedTooltipTarget>()
+  for (const { key: value, position, start: low, end: high } of axisBands.bands) {
+    const group = groups.get(value)!
     const band = horizontal
       ? { ...plot, y: low, height: high - low }
       : { ...plot, x: low, width: high - low }
@@ -515,22 +469,15 @@ export function createSharedChartTooltip(
       },
     }
     for (const id of group.ids) byId.set(id, target)
-    return { high, target }
-  })
+    targets.set(value, target)
+  }
 
   return {
     byId,
     at(point: { x: number; y: number }) {
       if (point.x < plot.x || point.x > plot.x + plot.width || point.y < plot.y || point.y > plot.y + plot.height) return
-      const position = horizontal ? point.y : point.x
-      let low = 0
-      let high = bands.length
-      while (low < high) {
-        const center = Math.floor((low + high) / 2)
-        if (position > bands[center]!.high) low = center + 1
-        else high = center
-      }
-      return bands[low]?.target
+      const band = axisBands.at(horizontal ? point.y : point.x)
+      return band && targets.get(band.key)
     },
   }
 }

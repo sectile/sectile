@@ -9,8 +9,8 @@ Findings: 663; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | Classification | Count |
 |---|---:|
 | bounded-small | 61 |
-| migration-required | 165 |
-| result-proportional | 192 |
+| migration-required | 164 |
+| result-proportional | 193 |
 | reuse | 245 |
 
 ## Categories
@@ -80,9 +80,8 @@ Findings: 663; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1255` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1308` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1640` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-tooltip.ts:249` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-tooltip.ts:311` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-tooltip.ts:312` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-tooltip.ts:265` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-tooltip.ts:266` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:81` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:83` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:84` | derived-index-construction |

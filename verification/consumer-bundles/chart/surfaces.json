@@ -226,9 +226,11 @@
       "runtimeExports": [
         "DEFAULT_CHART_NEAREST_RADIUS",
         "MAXIMUM_CHART_HITS",
+        "createChartAxisBands",
         "hitTestChartProjection",
         "inspectChartProjectionHitTest",
         "prepareChartProjectionQueries",
+        "queryChartColumn",
         "tryHitTestChartProjection"
       ],
       "typeBearing": true,
