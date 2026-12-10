@@ -28,7 +28,7 @@ function createReorderItem(name: string, Item: typeof SequenceReorderItem) {
       if (selection) {
         watchEffect(cleanup => cleanup(selection.register(props.value, () => {
           const element = item.value?.$el
-          return props.disabled || attrs['aria-disabled'] === true || attrs['aria-disabled'] === 'true'
+          return props.disabled || element?.getAttribute?.('aria-disabled') === 'true'
             || element?.hasAttribute?.('disabled') === true
         })))
       }
@@ -62,8 +62,7 @@ function createReorderItem(name: string, Item: typeof SequenceReorderItem) {
           value: props.value,
           ...(props.as === undefined ? {} : { as: props.as }),
           asChild: props.asChild,
-          // Sectile checks the DOM attribute when admitting pointer and keyboard input.
-          ...(props.disabled ? { disabled: true, 'aria-disabled': 'true' } : {}),
+          disabled: props.disabled,
           ...(selected ? { 'data-ui-reorder-selected': '' } : {}),
           ...interactionStyleAttributes({ selected, disabled: props.disabled }),
         }, {

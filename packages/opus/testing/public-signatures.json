@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "9e8d80885c7a4ca511f4dc0c5b8d13b838484211414fa6657634aa114c4b6232",
+  "fingerprint": "51db57f2921b381065436d2501a838cee2ef2d801fb4781029b59b11fae15715",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -775,7 +775,7 @@
     },
     {
       "path": "dist/components/reorder/UIReorderGridItem.vue.d.ts",
-      "sha256": "a223dd0c486588cd89a09a6e14a1165244ace8dda54d40670f39e7e9f3f5d0a0"
+      "sha256": "570415274acd32f98540fe414e86b99a0a1a5b43aaa604ef7ba7ce495a743d61"
     },
     {
       "path": "dist/components/reorder/UIReorderGroup.vue.d.ts",
