@@ -15,23 +15,28 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./nuxt": {
       "types": "./dist/nuxt.d.ts",
-      "import": "./dist/nuxt.js"
+      "import": "./dist/nuxt.js",
+      "default": "./dist/nuxt.js"
     },
     "./vite": {
       "types": "./dist/vite.d.ts",
-      "import": "./dist/vite.js"
+      "import": "./dist/vite.js",
+      "default": "./dist/vite.js"
     },
     "./vue": {
       "types": "./dist/vue.d.ts",
-      "import": "./dist/vue.js"
+      "import": "./dist/vue.js",
+      "default": "./dist/vue.js"
     },
     "./style-check": {
       "types": "./dist/styles/style-check.d.ts",
-      "import": "./dist/style-check.js"
+      "import": "./dist/style-check.js",
+      "default": "./dist/style-check.js"
     },
     "./styles.css": "./dist/styles.css",
     "./base.css": "./dist/base.css"
