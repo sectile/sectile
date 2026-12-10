@@ -35,5 +35,5 @@ const groups: readonly CommandPaletteGroup<Result>[] = [
 
 <template>
   <UICommandPalette v-model="query" :groups="groups" label="바로가기 및 보고서 검색"
-    placeholder="바로가기 또는 보고서 이름 검색" @select="summary = $event.value.summary" />
+    placeholder="바로가기 또는 보고서 이름 검색" @select="summary = $event.summary" />
 </template>

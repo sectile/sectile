@@ -20,7 +20,7 @@ const groups: readonly CommandPaletteGroup<CommandPaletteItem>[] = [
 <template>
   <div ref="launcher">
     <UICommandPalette mode="dialog" :shortcut-target="launcher" :groups="groups" label="명령 이름 검색"
-      @select="({ value }) => selected = value.label">
+      @select="item => selected = item.label">
       <template #trigger>
         <UIButton variant="outline" :icon="Search" aria-keyshortcuts="Control+K Meta+K">
           명령 검색 <kbd aria-hidden="true">⌘/Ctrl K</kbd>

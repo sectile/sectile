@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "040db5e91619fd3bad16d7ce227dde29b613f6e098cba83a8ef8b100b03e1544",
+  "fingerprint": "a5155f0f416277a27d1acaabe662707d623e0ee86f470c897eeb5b254118452e",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -559,11 +559,11 @@
     },
     {
       "path": "dist/components/headless/UIInView.vue.d.ts",
-      "sha256": "b3ac1f1c8ff9ebfa51096fd5184f3ceaeb54facd73a79b59efe80e20a306a831"
+      "sha256": "46c4efab020d0677a2d1b0e00a7d08790b4ebf222f16a14075a7d21c496b10b1"
     },
     {
       "path": "dist/components/headless/UIMediaGesture.vue.d.ts",
-      "sha256": "a963c60a41608d0bee9037666123304c60996dc0ef670dcea3318a15e0e8d0fc"
+      "sha256": "696acd4fba8e601702e6ac5e90d40ea7ed0f24ff97758ed04b731a1c08b4666c"
     },
     {
       "path": "dist/components/headless/action-binding.d.ts",
@@ -603,7 +603,7 @@
     },
     {
       "path": "dist/components/hierarchical/UITreeSelect.vue.d.ts",
-      "sha256": "4dda44f9b471d77a2b341e684f2e831c5bd995c5deb85c3cbfec210b9396eec0"
+      "sha256": "810f3e7830824ccb395ca1815f7352d8d14c0a9058091da8b33a70bd2d1ffbb2"
     },
     {
       "path": "dist/components/hierarchical/cascade-select.composition.d.ts",
@@ -643,7 +643,7 @@
     },
     {
       "path": "dist/components/menu/UICommandPalette.vue.d.ts",
-      "sha256": "1fcccc50509b9570266ca1cdac3ec3acb074a79d91874a970f4c91374e465493"
+      "sha256": "07c6e7bd891e6045c036f1f93a559fb4bc2c288cbb3b61176f6b9e69170c5623"
     },
     {
       "path": "dist/components/menu/UIMenuButtonTrigger.vue.d.ts",
@@ -867,7 +867,7 @@
     },
     {
       "path": "dist/components/selection/UITransfer.vue.d.ts",
-      "sha256": "abf63bcd433d32de8c3c1baa2aff30eb85507010bfb15d39c535735d481f1451"
+      "sha256": "745374352bff366858005b9c5d1abbae6f55bcaa1e37c35e8c7b18efa9711ab2"
     },
     {
       "path": "dist/components/selection/rating.d.ts",
@@ -1031,7 +1031,7 @@
     },
     {
       "path": "dist/components/text-input/QuantityFieldComposition.vue.d.ts",
-      "sha256": "e24fb1f81dac174760e3fe8b6557b58b7b80b2712187a814d0e51a6880052551"
+      "sha256": "7e654e6e7c8297b6d6e2574762b047070daeb3272cbac550f8a904280895fdbf"
     },
     {
       "path": "dist/components/text-input/UIInput.vue.d.ts",

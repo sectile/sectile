@@ -35,7 +35,7 @@ const props = withDefaults(defineProps<{
   mode: 'inline', open: undefined, defaultOpen: false, shortcut: 'Mod+K',
 })
 const query = defineModel<string>({ default: '' })
-const emit = defineEmits<{ select: [context: { readonly value: Item }]; 'update:open': [open: boolean] }>()
+const emit = defineEmits<{ select: [item: Item]; 'update:open': [open: boolean] }>()
 const slots = defineSlots<{
   trigger?(scope: { open: boolean }): unknown
   item?(scope: { item: Item; highlighted: boolean }): unknown
@@ -123,7 +123,7 @@ function close() {
 }
 
 function selectItem(item: Item) {
-  emit('select', { value: item })
+  emit('select', item)
   if (dialog.value) close()
 }
 

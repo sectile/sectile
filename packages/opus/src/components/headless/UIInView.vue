@@ -15,8 +15,8 @@ const props = withDefaults(defineProps<{
 }>(), { threshold: 0 })
 
 const emit = defineEmits<{
-  'enter': [context: { readonly value: IntersectionObserverEntry | null }]
-  'leave': [context: { readonly value: IntersectionObserverEntry | null }]
+  'enter': [entry: IntersectionObserverEntry | null]
+  'leave': [entry: IntersectionObserverEntry | null]
 }>()
 defineSlots<{ default(state: { inView: boolean; hasEntered: boolean }): unknown }>()
 
@@ -35,9 +35,9 @@ function update(visible: boolean, entry: IntersectionObserverEntry | null) {
   inView.value = visible
   if (visible) {
     hasEntered.value = true
-    emit('enter', { value: entry })
+    emit('enter', entry)
   } else {
-    emit('leave', { value: entry })
+    emit('leave', entry)
   }
 }
 

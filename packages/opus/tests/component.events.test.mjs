@@ -88,7 +88,7 @@ test('the command input handles navigation and selection outside IME composition
   const app = createTestRenderer(tag => tag === 'input' ? input : createNode()).createApp({
     render: () => h(CommandPalette, {
       groups: [{ id: 'commands', label: 'Commands', items: [{ id: 'open', label: 'Open' }, { id: 'save', label: 'Save' }] }],
-      onSelect: ({ value }) => selected.push(value.id),
+      onSelect: item => selected.push(item.id),
     }),
   })
   app.mount(createNode())

@@ -77,7 +77,7 @@ function move(input: MediaGestureInput) {
 }
 
 const gestureHandlers = defineComponentHandlers('MediaGesture', {
-  'gestureMove': ({ value }) => move(value),
+  'gestureMove': input => move(input),
   'gestureEnd'() {
     dragging.value = false
   },

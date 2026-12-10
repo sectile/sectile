@@ -1,5 +1,4 @@
 <script setup lang="ts" generic="ID extends string = string">
-import { omitComponentListeners } from '../../component.events'
 import { defineComponentHandlers } from '../../component-handlers'
 import { isSearchMatch } from '../../utils/search-text'
 import { Check } from '@lucide/vue'
@@ -50,9 +49,7 @@ const props = withDefaults(defineProps<Omit<TreeSelectRootProps<ID>, 'nodes' | '
   required: undefined,
   closeOnSelect: undefined,
 })
-const emit = defineEmits<Omit<TreeSelectEmits<ID>, 'search'> & {
-  'searchRequest': [context: { readonly value: TreeSelectSearchRequest }]
-}>()
+const emit = defineEmits<TreeSelectEmits<ID>>()
 defineSlots<TreeSelectSlots<ID> & {
   item?(state: { id: ID; label: string }): unknown
   empty?(state: { query: string }): unknown
@@ -174,9 +171,9 @@ function openFromSearch(event: Event) {
 const tree = useTemplateRef<TreeSelectExpose<ID>>('tree')
 
 function onSearch(request: TreeSelectSearchRequest) {
-  emit('searchRequest', { value: request })
+  emit('search', request)
   if (slots['default'] || props.asChild || props.matches !== undefined || props.results !== undefined
-    || instance?.vnode.props?.['onSearchRequest'] || instance?.vnode.props?.['onSearchRequestOnce']) return
+    || instance?.vnode.props?.['onSearch'] || instance?.vnode.props?.['onSearchOnce']) return
 
   const matches = props.nodes.filter(({ id }) => isSearchMatch(labelFor(id), request.query)).map(({ id }) => id)
   tree.value?.resolveSearch(request, matches)
@@ -209,7 +206,7 @@ defineExpose({
 <template>
   <TreeSelectRoot
     ref="tree"
-    v-bind="{ ...omitComponentListeners(rootAttrs($attrs), 'onSearch'), ...rootProps, ...treeSelectRecipe({ placement: props.position ? 'anchored' : undefined }).root, ...treeHandlers }"
+    v-bind="{ ...rootAttrs($attrs), ...rootProps, ...treeSelectRecipe({ placement: props.position ? 'anchored' : undefined }).root, ...treeHandlers }"
     v-slot="state"
     :model-value="selection.value.value"
     :selected-label="props.selectedLabel ?? selectedLabel"

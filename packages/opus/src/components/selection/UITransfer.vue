@@ -12,7 +12,6 @@ import {
   type TransferSide,
 } from '@sectile/vue/transfer'
 import { computed, useTemplateRef, type Component } from 'vue'
-import { omitComponentListeners } from '../../component.events'
 import UIButton from '../button/UIButton.vue'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { definedProps, useInputState } from '../shared/control.attributes'
@@ -46,10 +45,7 @@ const props = withDefaults(defineProps<Omit<TransferRootProps<ID>, 'policies' | 
   readonly: undefined,
   required: undefined,
 })
-const emit = defineEmits<Omit<TransferEmits<ID>, 'move' | 'activate'> & {
-  'moveRequest': [context: { readonly value: TransferEmits<ID>['move'][0] }]
-  'activate': [context: { readonly value: NoInfer<ID>; readonly detail: { readonly side: TransferSide } }]
-}>()
+const emit = defineEmits<TransferEmits<ID>>()
 defineSlots<{
   default?(state: TransferRootSlotProps<ID>): unknown
   item?(item: { id: ID; side: TransferSide }): unknown
@@ -88,16 +84,16 @@ defineExpose({
 <template>
   <TransferRoot
     ref="root"
-    v-bind="{ ...omitComponentListeners($attrs, 'onMove', 'onActivate'), ...rootProps }"
+    v-bind="{ ...$attrs, ...rootProps }"
     :class="transferRecipe({ composition: $slots['default'] ? undefined : 'default' }).root.class"
     v-slot="state"
     @update:nodes="emit('update:nodes', $event)"
-    @move="emit('moveRequest', { value: $event })"
+    @move="emit('move', $event)"
     @update:source-value="emit('update:sourceValue', $event)"
     @update:target-value="emit('update:targetValue', $event)"
     @update:source-highlighted-value="emit('update:sourceHighlightedValue', $event)"
     @update:target-highlighted-value="emit('update:targetHighlightedValue', $event)"
-    @activate="(side, id) => emit('activate', { value: id, detail: { side } })"
+    @activate="(side, id) => emit('activate', side, id)"
   >
     <slot v-if="$slots['default']" v-bind="state" />
     <div v-else class="ui-transfer__layout">
