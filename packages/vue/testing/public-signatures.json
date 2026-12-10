@@ -371,7 +371,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "a7077db5b3bb57ce8c2390d89ec78aa16ea5fbf90ef8ebaad62ba62941908056",
+  "fingerprint": "2454ea65daa0b9dfaee0ae42483171c7d32adfc9db4f374fff2a81908ff1313f",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -439,7 +439,7 @@
     },
     {
       "path": "dist/form-boundary.d.ts",
-      "sha256": "0de571f0918055c5d3b43f39062485faf47eaec2735cd23a09e3f6acb10d405a"
+      "sha256": "fa0ba89e8df14a65ec87688176a80fc8868211b2e648c74d5dbbc835845c22e6"
     },
     {
       "path": "dist/form.d.ts",
@@ -447,7 +447,7 @@
     },
     {
       "path": "dist/form/control.d.ts",
-      "sha256": "1d61e0b08dd6b667a7fd846510ccf78f8ea67480dbf9c769fd7a8a181af2db2e"
+      "sha256": "f34bb92aff2236b23732f3148fa26208932e9700e566eb31ad12b096018c31cd"
     },
     {
       "path": "dist/form/diagnostics.d.ts",

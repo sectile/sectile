@@ -25,6 +25,23 @@ export type FormLabelMode = 'for' | 'labelledby' | 'legend'
 /** Components use this literal option key so unused initializers remain tree-shakable. */
 export const formLabelModeKey = '__sectileFormLabelMode'
 
+/**
+ * Component options a FormField reads from its children's VNodes before they set up.
+ * Declare them as literal options on a component definition.
+ */
+export interface FormComponentMetadata {
+  /** How the enclosing FormField labels this control. */
+  readonly __sectileFormLabelMode?: FormLabelMode | undefined
+  /** Which date-time picker inputs this part renders. Copy it from a Sectile part; its value is not a public format. */
+  readonly __sectileSubmissionPart?: number | undefined
+}
+
+/** The metadata a wrapper spreads into its own options so FormField still reads what the wrapped part declares. */
+export function inheritFormComponentMetadata(part: unknown): FormComponentMetadata {
+  const source = part as FormComponentMetadata | null | undefined
+  return { __sectileFormLabelMode: source?.__sectileFormLabelMode, __sectileSubmissionPart: source?.__sectileSubmissionPart }
+}
+
 /** Inspect materialized native/Fragment children without evaluating component slots. */
 export function visitFormComponents(children: VNodeChild, visit: (component: Readonly<Record<string, unknown>>) => boolean | void): void {
   const pending = [children]

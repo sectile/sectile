@@ -230,6 +230,25 @@ test('a required TreeSelect announces it on its combobox input without native in
   assert.doesNotMatch(input(await render({})), /aria-required/)
 })
 
+test('wrappers inherit form component metadata so FormField keeps the wrapped label mode', async () => {
+  const { defineComponent } = await import('vue')
+  const { inheritFormComponentMetadata } = await import('../.verification-dist/form-boundary.js')
+  const { TransferRoot, TransferList } = await import('../.verification-dist/transfer.js')
+  const nodes = [{ id: 'left', parentID: null }, { id: 'right', parentID: null }]
+  const wrap = metadata => defineComponent({ ...metadata, inheritAttrs: false, setup: (_, { attrs, slots }) => () => h(TransferRoot, attrs, slots) })
+  const labelTag = async Wrapper => {
+    const html = await renderToString(createSSRApp({ render: () => h(FormRoot, {}, () => h(FormField, { name: 'transfer' }, () => [
+      h(FormLabel, {}, () => 'Transfer'),
+      h(Wrapper, { nodes, sourceId: 'left', targetId: 'right' }, () => h(TransferList, { side: 'target' })),
+    ])) }))
+    return html.match(/<(\w+)[^>]*data-part="label"/)?.[1]
+  }
+  assert.equal(await labelTag(wrap(inheritFormComponentMetadata(TransferRoot))), 'span')
+  assert.equal(await labelTag(wrap({})), 'label')
+  assert.deepEqual(inheritFormComponentMetadata({ __sectileSubmissionPart: 2 }), { __sectileFormLabelMode: undefined, __sectileSubmissionPart: 2 })
+  assert.deepEqual(inheritFormComponentMetadata(undefined), { __sectileFormLabelMode: undefined, __sectileSubmissionPart: undefined })
+})
+
 test('field-default readers expose initial SSR flags without waiting for mounted metadata', async () => {
   const { defineComponent } = await import('vue')
   const { useFormFieldDefaults } = await import('../.verification-dist/form-boundary.js')
