@@ -184,6 +184,51 @@ The parity proof builds UI, and UI is built only inside this repository, so P2
 runs on the import branch after the P3 merge and A14, before the other
 adaptation commits.
 
+Done on the import branch (A6 decided by the maintainer on 2026-12-10: Vite run
+by the shared tooling):
+
+- `sectile-build` treats a package with a `vite.config.ts` as an SFC package.
+  It runs the package's Vite config through the caller's `vite`, then emits
+  declarations with the caller's `vue-tsc` from `tsconfig.build.json`.
+- The tooling fixes the output policy: `dist`, one module per source module
+  under `src`, ES2022, external source maps without `sourcesContent`, no JSDoc
+  comments, Vite's JavaScript minifier off, and the shared whitespace
+  compaction afterwards.
+- The stylesheet keeps Vite's minifier and the package's own `cssTarget`, the
+  Vite 8 baseline browsers, so the CSS output does not change.
+- SFC packages build production output only. Opus tests run against `dist`.
+- Vite emits no map for modules without original source (barrels, plugin
+  helpers, and the generated `auto.imports.js`) and empty maps for SFC wrapper
+  modules. Compaction leaves both as emitted; P5 decides how the source-map
+  policy treats them.
+- The build guard accepts a package that declares `@sectile/tooling`, instead
+  of a `@sectile/` name, because Opus keeps its old name until P4.
+- Opus declarations come from one `tsconfig.build.json` that extends a new
+  `tsconfig.json`. `skipLibCheck` is on because the integration entries reach
+  Nuxt and unplugin declarations that do not check without their optional
+  peers. The former integrations project is removed. A2 revisits these
+  settings. The docs public API reader still loads that project by path (a
+  boundary fix after the import) and now states its own in-memory emit
+  options, since the project no longer carries them.
+- `check:styles` no longer runs inside the Opus build; P5 runs it.
+- `sectile-typecheck-sfc` uses the TypeScript 7 bridge, which Opus adopts with
+  A4; until then the declaration build is Opus's type check.
+
+Parity against the Vite build of the same tree:
+
+- File set: the same 885 files, plus 512 source maps.
+- `styles.css`, `base.css`, `style.manifest.json`, and `public.registry.json`
+  are byte-identical.
+- All 521 modules import in Node with the same export names.
+- 349 of 360 declarations are identical. The other 11 differ only in the order
+  of union and object members, because the entries now share one program.
+- JavaScript grows from 1,064,594 to 1,247,926 bytes, because identifiers are no
+  longer mangled. Consumer bundle sizes are measured in P5.
+- The Opus tests, docs build, `check:references`, and docs typecheck pass, and
+  `sectile-check-build` reproduces the output.
+- The nine TypeScript packages get the same compiler arguments as before in
+  both modes.
+
 ### P3. History-preserving import and adaptation
 
 1. In a scratch clone of `connextable/ui`, run
@@ -226,10 +271,10 @@ adaptation commits.
 | # | Axis | Connextable UI | Sectile | Direction on the import branch |
 | --- | --- | --- | --- | --- |
 | A2 | Compiler strictness | `strict` only | base adds `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noPropertyAccessFromIndexSignature`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, and others | Re-measure (1,096 errors at `88cced7`, concentrated in `components/chart`). Enable flag by flag, mechanical flags first. |
-| A3 | Module resolution | `Bundler`, extensionless imports | `NodeNext`, explicit `.js` | Only if A6 chooses per-file `tsc` output. |
+| A3 | Module resolution | `Bundler`, extensionless imports | `NodeNext`, explicit `.js` | Not needed: A6 kept Vite, so `Bundler` resolution stays. |
 | A4 | Compiler and framework versions | TS 6.0.3, `vue-tsc` 3.4.1, Vite 8.4.1, Vue 3.5.47 | TS 7.0.2 (+ `typescript-sfc` bridge 6.0.3), `vue-tsc` 3.4.1, Vite 7.3.8, Vue 3.5.47 (re-read 2026-12-10; `vue-tsc` and Vue already match) | One version set; Sectile adopts Vite 8 in its own commit, UI adopts TS 7 with the SFC bridge. Until then the lockfile holds Vite 7.3.8 for Sectile and 8.4.1 for Opus, so the P2 parity build compares like with like. |
 | A5 | Package manager and runtime | pnpm 12 with `catalog:` and `minimumReleaseAge`; Node 26 | pnpm 11; Node `>=24`, CI 24.x | UI joins Sectile's lockfile and runtime (D4). Done on the import branch before P2, so the parity build runs here: `apps/*` joined the workspace, `catalog:` became the exact catalog versions, and UI's root `package.json`, lockfile, workspace file, and `.node-version` were removed. Existing importers changed only in peer context (`jiti` beside Vite 7.3.8). On Node 24 the Opus build, its 209 tests, and the docs `check:styles`, `test:examples`, and `nuxt typecheck` pass. The built output has the same 885 files as the published 0.12.1, and `styles.css` differs only in the scope hashes derived from the moved file paths. Opus still depends on the released `@sectile/*` versions until P4. |
-| A6 | Build model | Vite library bundle + `vue-tsc` declarations + PostCSS token plugin | per-file `tsc` via `sectile-build` | Decided in P2. |
+| A6 | Build model | Vite library bundle + `vue-tsc` declarations + PostCSS token plugin | per-file `tsc` via `sectile-build` | Vite run by `sectile-build`, with the output policy fixed by the tooling (P2). |
 | A7 | Export policy | one root barrel (~490 lines) + Vite/Nuxt auto-import | focused subpaths; aggregate exports discouraged | Record an explicit exception for the styled tier, or add per-component subpaths beside the barrel. |
 | A8 | Export conditions | `types` + `import` | `types` + `import` + `default` | Add `default`. |
 | A9 | Code style | double quotes, no semicolons | single quotes, semicolons | Target for both: single quotes, no semicolons. Sectile reformats in its own commit on `main`; UI is reformatted on the import branch. Each reformat is listed in `.git-blame-ignore-revs`. |

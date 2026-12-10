@@ -3,21 +3,30 @@ import { basename, join } from 'node:path';
 import { transform } from 'esbuild';
 import { minify } from 'terser';
 
-export async function compactJavaScript(directory) {
+/**
+ * TypeScript emits a map for every module. Vite emits none for modules without
+ * original source, such as barrels and plugin helpers; `allowUnmapped` leaves
+ * those as emitted, like modules whose map has no sources.
+ */
+export async function compactJavaScript(directory, options = {}) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) {
-      await compactJavaScript(path);
+      await compactJavaScript(path, options);
       continue;
     }
     if (!entry.isFile() || !path.endsWith('.js')) continue;
-    await compactJavaScriptModule(path);
+    await compactJavaScriptModule(path, options);
   }
 }
 
-export async function compactJavaScriptModule(path) {
+export async function compactJavaScriptModule(path, { allowUnmapped = false } = {}) {
   const mapPath = `${path}.map`;
-  const sourceMap = await readFile(mapPath, 'utf8');
+  const sourceMap = await readFile(mapPath, 'utf8').catch((error) => {
+    if (allowUnmapped && error.code === 'ENOENT') return undefined;
+    throw error;
+  });
+  if (sourceMap === undefined) return;
   if (JSON.parse(sourceMap).sources.length === 0) return;
   const file = basename(path);
   const source = await readFile(path, 'utf8');

@@ -47,6 +47,9 @@ export default defineConfig({
     },
   }],
   build: {
+    // Vite 8's baseline-widely-available browsers. The stylesheet keeps its own
+    // target because the shared build sets JavaScript to ES2022.
+    cssTarget: ["chrome111", "edge111", "firefox114", "safari16.4", "ios16.4"],
     lib: {
       entry: { index: "src/build.ts", nuxt: "src/nuxt.ts", vite: "src/vite.ts", vue: "src/vue.ts", "style-check": "src/styles/style-check.ts" },
       formats: ["es"],

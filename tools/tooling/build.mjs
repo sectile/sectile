@@ -5,38 +5,76 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { compactJavaScript } from './compact-javascript.mjs';
 
-/** Keep language, environment and input policy in the package's TypeScript project. */
+/**
+ * Keep language, environment and input policy in the package's TypeScript project.
+ * A package with a `vite.config.ts` has single-file components: its Vite config
+ * compiles JavaScript and CSS, and `vue-tsc` emits the declarations.
+ */
 export function packageBuildCommand(packageRoot, mode = 'production') {
   assert.ok(mode === 'production' || mode === 'verification', `Unknown build mode: ${mode}`);
   const cwd = resolve(packageRoot);
   const manifest = JSON.parse(readFileSync(resolve(cwd, 'package.json'), 'utf8'));
-  assert.ok(manifest.name?.startsWith('@sectile/'), 'Build from a Sectile package directory.');
+  assert.ok(manifest.devDependencies?.['@sectile/tooling'], 'Build from a package that declares @sectile/tooling.');
   const production = mode === 'production';
+  const sfc = existsSync(resolve(cwd, 'vite.config.ts'));
+  assert.ok(production || !sfc, 'Single-file component packages build production output only.');
   const project = production && existsSync(resolve(cwd, 'tsconfig.build.json'))
     ? 'tsconfig.build.json' : 'tsconfig.json';
   assert.ok(existsSync(resolve(cwd, project)), `Missing package project: ${project}`);
   const require = createRequire(resolve(cwd, 'package.json'));
-  const compilerPackage = require.resolve('typescript/package.json');
-  const compilerManifest = JSON.parse(readFileSync(compilerPackage, 'utf8'));
-  assert.equal(typeof compilerManifest.bin?.tsc, 'string', 'TypeScript must expose its tsc CLI.');
-  const compiler = resolve(dirname(compilerPackage), compilerManifest.bin.tsc);
+  const compiler = sfc ? packageBin(require, 'vue-tsc', 'vue-tsc') : packageBin(require, 'typescript', 'tsc');
   const output = production ? 'dist' : '.verification-dist';
   const args = [
     compiler, '--project', project,
     '--noEmit', 'false', '--noEmitOnError', 'true',
     '--composite', 'false', '--incremental', 'false',
-    '--allowImportingTsExtensions', 'false',
+    ...(sfc ? [] : ['--allowImportingTsExtensions', 'false']),
     '--declaration', String(production), '--declarationMap', 'false',
-    '--emitDeclarationOnly', 'false',
+    '--emitDeclarationOnly', String(sfc),
     '--rootDir', 'src', '--outDir', output,
-    '--sourceMap', String(production), '--inlineSourceMap', 'false', '--inlineSources', 'false',
+    ...(sfc ? [] : ['--sourceMap', String(production), '--inlineSourceMap', 'false', '--inlineSources', 'false']),
     '--newLine', 'lf', '--pretty', 'false',
     ...(production ? [] : ['--isolatedDeclarations', 'false']),
   ];
-  return { cwd, args, output: resolve(cwd, output), production };
+  return { cwd, args, output: resolve(cwd, output), production, vite: sfc ? require.resolve('vite') : undefined };
+}
+
+function packageBin(require, name, bin) {
+  const manifestPath = require.resolve(`${name}/package.json`);
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const path = typeof manifest.bin === 'string' ? manifest.bin : manifest.bin?.[bin];
+  assert.equal(typeof path, 'string', `${name} must expose its ${bin} CLI.`);
+  return resolve(dirname(manifestPath), path);
+}
+
+/** Run the package's Vite config with the published output policy fixed here. */
+async function buildWithVite(command) {
+  const { build } = await import(pathToFileURL(command.vite).href);
+  await build({
+    root: command.cwd,
+    configFile: resolve(command.cwd, 'vite.config.ts'),
+    logLevel: 'warn',
+    build: {
+      outDir: command.output,
+      emptyOutDir: true,
+      copyPublicDir: false,
+      target: 'es2022',
+      // Whitespace compaction runs afterwards, as for the TypeScript packages.
+      minify: false,
+      cssMinify: true,
+      sourcemap: true,
+      rolldownOptions: {
+        output: {
+          preserveModules: true, preserveModulesRoot: 'src', sourcemapExcludeSources: true,
+          // Compaction drops JSDoc later; drop it here so bundle hooks see the published code.
+          comments: { legal: true, annotation: true, jsdoc: false },
+        },
+      },
+    },
+  });
 }
 
 export function readBuildConfig(packageRoot, mode) {
@@ -59,10 +97,11 @@ async function main() {
     return;
   }
   await rm(command.output, { recursive: true, force: true });
+  if (command.vite) await buildWithVite(command);
   const result = spawnSync(process.execPath, command.args, { cwd: command.cwd, stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0) { process.exitCode = result.status ?? 1; return; }
-  if (command.production) await compactJavaScript(command.output);
+  if (command.production) await compactJavaScript(command.output, { allowUnmapped: command.vite !== undefined });
 }
 
 if (process.argv[1] && existsSync(process.argv[1])

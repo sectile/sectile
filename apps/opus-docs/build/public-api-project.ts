@@ -88,7 +88,12 @@ export function readPublicApiProject() {
   const createProgram = proxyCreateProgram(ts, ts.createProgram, (_ts, { options }) => ({
     languagePlugins: [createVueLanguagePlugin(ts, options, vueOptions, id => id)],
   }));
-  const config = ts.getParsedCommandLineOfConfigFile(configFile, {}, {
+  // The package build passes its emit options on the command line, so this in-memory emit states its own.
+  const emitOptions: ts.CompilerOptions = {
+    noEmit: false, declaration: true, emitDeclarationOnly: true,
+    rootDir: fileURLToPath(new URL("src", uiPackage)), outDir: fileURLToPath(new URL("dist", uiPackage)),
+  };
+  const config = ts.getParsedCommandLineOfConfigFile(configFile, emitOptions, {
     ...ts.sys,
     onUnRecoverableConfigFileDiagnostic: diagnostic => {
       throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, ts.sys.newLine));

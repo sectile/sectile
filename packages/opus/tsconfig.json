@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    // The Vite and Nuxt integrations reach Nuxt and unplugin declarations that
+    // do not check without their optional bundler peers.
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src"]
+}
