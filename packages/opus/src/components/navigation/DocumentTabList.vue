@@ -2,7 +2,7 @@
 import { ChevronLeft, ChevronRight, X } from '@lucide/vue'
 import { useHostDirection } from '@sectile/vue/host-provider'
 import { TabsList, TabsTrigger } from '@sectile/vue/tabs'
-import { computed, defineComponent, h, nextTick, ref, useTemplateRef, watch, watchEffect, type Component, type PropType, type VNodeChild } from 'vue'
+import { computed, defineComponent, h, nextTick, ref, shallowRef, useTemplateRef, watch, watchEffect, type Component, type PropType, type VNodeChild } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { isCompositionKey } from '../../utils/composition-key'
 import { clientRectToLocal, elementViewportFrame } from '../../utils/element-geometry'
@@ -14,8 +14,6 @@ import UIReorderFeedback from '../reorder/UIReorderFeedback.vue'
 import UIReorderGroup from '../reorder/UIReorderGroup.vue'
 import UISequenceReorder from '../reorder/UISequenceReorder.vue'
 import { UISequenceReorderItem } from '../reorder/reorder-item'
-import type { ReorderInteraction } from '../reorder/reorder-selection'
-import { useReorderHandleActivation } from '../reorder/reorder-handle-activation'
 import ReorderEdgeScroll from '../reorder/ReorderEdgeScroll.vue'
 import { horizontalScrollOffset, isAtScrollEdge } from '../scroll/scroll-area.controller'
 import UIItemIcon from '../shared/UIItemIcon.vue'
@@ -71,9 +69,10 @@ const disabledItems = computed(() => new Set(props.disabledItems))
 const direction = useHostDirection()
 const language = useLabelLanguage()
 const axis = computed(() => direction.value === 'rtl' ? -1 : 1)
-const activation = useReorderHandleActivation()
-const { dragging, pointerOrigin } = activation
-const idleInteraction: ReorderInteraction<string> = { sourceID: null, input: null, target: null, allowed: false, clientPoint: null }
+// The press point anchors the lifted tab; a drag starts only after the pointer travels along the strip.
+const pointerOrigin = shallowRef<{ x: number; y: number }>()
+// A pointer released well above or below the strip cancels the move.
+let dropAllowed = true
 const overflowing = ref(false)
 const canGoBack = ref(false)
 const canGoForward = ref(false)
@@ -140,13 +139,18 @@ function showNextTab(step: -1 | 1) {
 
 const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
   'update:items'(order) {
-    if (activation.canCommit()) props.onReorder?.(order)
+    if (dropAllowed) props.onReorder?.(order)
+  },
+  interactionChange({ type, interaction: { input, clientPoint } }) {
+    if (type === 'start') pointerOrigin.value = input === 'pointer' && clientPoint ? { ...clientPoint } : undefined
+    if (input !== 'pointer' || !clientPoint) dropAllowed = true
+    else {
+      const bounds = viewport.value?.getBoundingClientRect()
+      dropAllowed = !bounds || (clientPoint.x >= bounds.left && clientPoint.x <= bounds.right
+        && clientPoint.y >= bounds.top - 16 && clientPoint.y <= bounds.bottom + 16)
+    }
   },
 })
-
-function visibleInteraction(interaction: ReorderInteraction<string>) {
-  return interaction.input === 'pointer' && !dragging.value ? idleInteraction : interaction
-}
 
 function closeWithKeyboard(event: KeyboardEvent, item: Tab) {
   if (event.defaultPrevented || isCompositionKey(event) || event.repeat || event.key !== 'Delete'
@@ -186,16 +190,14 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
       <button v-if="overflowing" type="button" class="ui-document-tabs__control ui-document-tabs__navigator"
         :aria-label="language === 'ko' ? '이전 탭 보기' : 'Show previous tab'" :aria-disabled="!canGoBack"
         @click="showNextTab(-1)"><ChevronLeft aria-hidden="true" /></button>
-      <div ref="viewport" class="ui-document-tabs__viewport" @scroll.passive="measureNavigation"
-        @pointerdown.capture="activation.prepare" @pointermove.capture="activation.move" @pointerup.capture="activation.release"
-        @pointercancel.capture="activation.cancel" @click.capture="activation.click" @keydown.capture="activation.keydown">
+      <div ref="viewport" class="ui-document-tabs__viewport" @scroll.passive="measureNavigation">
         <!-- Tabs owns the roles; the reorder adds only movement and keeps focus on the tab handles. -->
         <UISequenceReorder semantics="none" :items="values" :direction="direction" :disabled="!canReorder" controlled handle-only
-          orientation="horizontal" class="ui-document-tabs__reorder" v-bind="reorderHandlers"
+          :activation-distance="5" orientation="horizontal" class="ui-document-tabs__reorder" v-bind="reorderHandlers"
           v-slot="{ interaction, getPreviewState, refreshDropTarget }">
           <TabsList v-if="items.length" v-bind="label === undefined ? {} : { label }" as-child>
             <UIReorderGroup layout="horizontal" class="ui-document-tabs__list" preview-item-class="ui-document-tabs__item"
-              :interaction="visibleInteraction(interaction)" :get-preview-state="getPreviewState">
+              :interaction="interaction" :get-preview-state="getPreviewState">
               <UISequenceReorderItem v-for="item in items" :key="item.value" :value="item.value"
                 :disabled="disabledItems.has(item.value)" class="ui-document-tabs__item" :data-document-tab="item.value"
                 :data-active="item.value === active || undefined">
@@ -203,10 +205,10 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
                   <TabsTrigger :value="item.value" class="ui-document-tabs__trigger"
                     :data-reorderable="canReorder && !disabledItems.has(item.value) || undefined"
                     :aria-keyshortcuts="item.closeLabel && onClose && !locked ? 'Delete' : undefined"
-                    @pointerdown="canReorder && activation.start($event)" @keydown="closeWithKeyboard($event, item)">
+                    @keydown="closeWithKeyboard($event, item)">
                     <UIItemIcon v-if="item.icon" :icon="item.icon" />
                     <UIOverflowText class="ui-document-tabs__label" :text="item.label" trigger="parent"
-                      :disabled="disabled || disabledItems.has(item.value) || visibleInteraction(interaction).sourceID !== null" />
+                      :disabled="disabled || disabledItems.has(item.value) || interaction.sourceID !== null" />
                   </TabsTrigger>
                 </component>
                 <button v-if="item.closeLabel && onClose" type="button" class="ui-document-tabs__control ui-document-tabs__close"
@@ -219,11 +221,11 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
               </template>
             </UIReorderGroup>
           </TabsList>
-          <UIReorderFeedback v-if="canReorder" :interaction="visibleInteraction(interaction)" :pointer-origin="pointerOrigin"
+          <UIReorderFeedback v-if="canReorder" :interaction="interaction" :pointer-origin="pointerOrigin"
             lift-class="ui-document-tabs__lift">
             <template #lift="{ id }"><TabPreview :item="tabsById.get(id)" :closable="!!onClose" /></template>
           </UIReorderFeedback>
-          <ReorderEdgeScroll v-if="dragging" :viewport="viewport" :x="interaction.clientPoint?.x" :y="interaction.clientPoint?.y"
+          <ReorderEdgeScroll v-if="interaction.input === 'pointer'":viewport="viewport" :x="interaction.clientPoint?.x" :y="interaction.clientPoint?.y"
             :refresh-drop-target="refreshDropTarget" />
         </UISequenceReorder>
       </div>

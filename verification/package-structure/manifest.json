@@ -5744,10 +5744,6 @@
           "role": "components",
           "kind": "owner"
         },
-        "src/components/reorder/reorder-handle-activation.ts": {
-          "role": "components",
-          "kind": "owner"
-        },
         "src/components/reorder/reorder-item.ts": {
           "role": "components",
           "kind": "owner"

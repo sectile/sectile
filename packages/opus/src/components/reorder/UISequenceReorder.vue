@@ -28,7 +28,7 @@ const selectedSources = useReorderSelection({
     v-bind="{
       ...$attrs,
       ...definedProps({
-        as, label, orientation, roleDescription, direction, semantics,
+        as, label, orientation, roleDescription, direction, semantics, activationDistance,
         keyboardMode: keyboardMode ?? (multiple ? 'preview' : undefined),
       }),
     }"
