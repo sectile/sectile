@@ -1232,7 +1232,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     exampleLinks: {
       'variant': 'file-input-dropzone', 'accept': 'file-input-events', 'multiple': 'file-input-multiple',
       'max-file-size': 'file-input-events', 'preview': 'file-input-preview', 'v-model': 'file-input-events',
-      'hint': 'file-input-preview', '@drag-state-change': 'file-input-events', '@change': 'file-input-events',
+      'hint': 'file-input-preview', '@drag-change': 'file-input-events', '@change': 'file-input-events',
       '@reject': 'file-input-events', '#picker': 'file-input-custom-picker',
     },
     description: '파일을 선택하면 이름과 크기를 표시합니다. 선택한 파일을 제거하고 새 파일을 고를 수 있습니다.',
@@ -1249,7 +1249,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'picker-label': { description: '파일을 고르는 버튼에 표시할 이름입니다. 기본 문구는 파일 선택입니다.' },
       hint: { description: '파일 선택 영역에 파일 형식이나 용량 제한을 안내할 때 사용합니다.' },
       clearable: '선택을 비우는 버튼을 표시합니다. 기본값은 `true`입니다.',
-      '@drag-state-change': { description: '파일 드래그가 시작되거나 끝나면 드래그 상태의 이전 값, 현재 값과 사유를 받습니다.', example: 'file-input-events' },
+      '@drag-change': { description: '파일 드래그가 선택 영역에 들어오거나 끝나면 드래그 여부와 사유(`enter`, `leave`, `drop`, `unavailable`)를 차례로 받습니다.', example: 'file-input-events' },
       '@change': { description: '정책을 통과한 파일 목록과 입력 출처를 받습니다.', example: 'file-input-events' },
       '@reject': { description: '선택이 정책에 의해 거절되면 오류를 받습니다.', example: 'file-input-events' },
       '#file-name': '선택, 지우기, 미리보기는 그대로 제공하며 파일 이름을 표시할 내용을 file로부터 구성합니다.',

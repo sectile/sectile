@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import type { FileInputDragStateChange } from '@sectile/opus'
 import { computed, ref, shallowRef, useId, watch } from 'vue'
-import Example, { type TraceEntry } from '../sources/file-input-events.vue'
+import Example, { type DragChange, type TraceEntry } from '../sources/file-input-events.vue'
 
 const input = shallowRef<InstanceType<typeof import('#components').UIFileInput> | null>(null)
-const latest = shallowRef<FileInputDragStateChange>()
+const latest = shallowRef<DragChange>()
 
 type EventName = TraceEntry['name']
 
-type SampleDragEvent = 'dragenter' | 'dragleave' | 'dragend' | 'drop'
+type SampleDragEvent = 'dragenter' | 'dragleave' | 'drop'
 
 type MotionPart = EventName | 'enter' | 'return' | 'drag-event' | 'drop' | 'request' | 'model-to-change'
   | `${'change' | 'reject'}-${'arm' | 'branch'}`
@@ -26,23 +25,23 @@ const sampleDrag = shallowRef<DataTransfer>()
 const sampleUnavailable = ref(false)
 
 watch(latest, change => {
-  if (change?.current === 'idle') sampleDrag.value = undefined
+  if (change?.dragging === false) sampleDrag.value = undefined
 }, { flush: 'sync' })
 
-const dragging = computed(() => latest.value?.current === 'dragging')
+const dragging = computed(() => latest.value?.dragging === true)
 
 const canUseSamples = computed(() => Boolean(input.value) && !disabled.value && !dragging.value)
 
-const exitReasons = ['leave', 'drop', 'cancel', 'unavailable'] as const
+const exitReasons = ['leave', 'drop', 'unavailable'] as const
 
 function eventNode(name: EventName) {
   const entries = trace.value.filter(entry => entry.name === name)
   return { name, count: entries.length, latest: entries.at(-1) }
 }
 
-const dragNode = computed(() => eventNode('dragStateChange'))
+const dragNode = computed(() => eventNode('dragChange'))
 
-const lastDragReason = computed(() => dragNode.value.latest ? latest.value?.reason : undefined)
+const lastDragReason = computed(() => dragNode.value.latest ? latest.value?.cause : undefined)
 
 const selectionPaths = computed(() => [
   { label: '허용', outcome: 'change', nodes: [eventNode('update:modelValue'), eventNode('change')] },
@@ -70,11 +69,11 @@ watch(() => trace.value.length, (_, previous) => {
     steps[name] = { '--file-input-event-step': step }
   }
 
-  const reason = recent.some(entry => entry.name === 'dragStateChange') ? latest.value?.reason : undefined
+  const reason = recent.some(entry => entry.name === 'dragChange') ? latest.value?.cause : undefined
   if (reason) {
     travel(reason === 'enter' ? 'enter' : 'return', 1.5)
     travel('drag-event', 0.5)
-    arrive('dragStateChange')
+    arrive('dragChange')
   }
 
   const outcome = recent.findLast(entry => entry.name === 'change' || entry.name === 'reject')?.name
@@ -139,7 +138,6 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
           <UIButton size="sm" variant="outline" :disabled="!canUseSamples" @click="startSampleDrag">끌어오기</UIButton>
           <UIButton size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('drop')">놓기</UIButton>
           <UIButton size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('dragleave')">벗어나기</UIButton>
-          <UIButton size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('dragend')">취소</UIButton>
         </div>
       </PlaygroundExampleControl>
       <UISwitch v-model="disabled" variant="outline" size="sm" label="입력 비활성화" :disabled="!input" />
@@ -182,7 +180,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
             <div class="file-input-events__node-label"><code>{{ dragNode.name }}</code><span>{{ dragNode.count }}회</span></div>
             <p>{{ dragNode.latest?.detail ?? '발생 대기' }}</p>
           </div>
-          <span v-if="motion.dragStateChange" :key="motionKey" class="file-input-events__arrival" :style="motion.dragStateChange" aria-hidden="true"></span>
+          <span v-if="motion.dragChange" :key="motionKey" class="file-input-events__arrival" :style="motion.dragChange" aria-hidden="true"></span>
         </div>
         <div class="file-input-events__edge file-input-events__drop-edge" :data-active="Boolean(motion.drop) || undefined">
           <code class="file-input-events__edge-label">drop</code>

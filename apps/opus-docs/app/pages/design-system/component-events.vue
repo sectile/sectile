@@ -33,7 +33,7 @@ const failPreparation = ref(false)
       </p>
       <dl class="docs-guide-facts">
         <div><dt><UIAnchor to="/api/use-component-event"><code>useComponentEvent(component, name)</code></UIAnchor></dt><dd><code>bindings</code>를 대상에 <code>v-bind</code>하고, 최신 이벤트는 읽기 전용 ref인 <code>latest</code>에서 읽습니다.</dd></div>
-        <div><dt><code>useComponentEvent("FileInput", "dragStateChange")</code></dt><dd>드래그 상태가 바뀌면 <code>latest</code>에서 이전 값, 현재 값, 사유를 읽습니다.</dd></div>
+        <div><dt><code>useComponentEvent("FileInput", "dragChange")</code></dt><dd>드래그 상태가 바뀌면 <code>latest</code>에서 드래그 여부와 사유를 차례로 읽습니다.</dd></div>
         <div><dt><code>change</code>, <code>reject</code></dt><dd>파일 정책을 통과하면 파일 배열과 입력 출처를 차례로 받습니다. 거절되면 오류를 받습니다. <code>update:modelValue</code>는 Vue 모델에 새 파일 배열을 전달합니다.</dd></div>
       </dl>
     </section>

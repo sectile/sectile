@@ -310,6 +310,7 @@ owner is extended before the Opus code goes. Items not listed are open.
 | A35 | Resolved | `b903fa9c3` for pie, band, scatter, and interval. |
 | A36 | Resolved | `6153f95dc`. The Vue chart controls already disable pointer-owned axes; the renderer settles on `focus-datum`, and the tooltip follows the focus the chart moves. |
 | B28 | Resolved | The DOM timer reports `onRunningChange(running, cause)` and TimerRoot emits it as `runningChange`; UITimer forwards it and no longer reads `data-state` or captures trigger clicks. A timer that starts with `autoStart` reports no change, because its first state is already running. |
+| B42 | Resolved | The DOM file input counts file drags through nested drop-target elements and reports `onDragChange(dragging, cause)`, accepts pasted files on the drop target as the `paste` source, and removes one file with `removeFile(index)` as the `remove` source. FileInputRoot emits `dragChange`, adds `dragging` to its slot state and `data-dragging` to the dropzone. UIFileInput forwards these and drops its drag depth, paste and remove code. The Opus `cancel` reason is gone: an OS file drag fires no `dragend` in the page, and a cancelled drag fires `dragleave` on the target. |
 | C6 | Kept in Opus | `6a005b606`: search matching is the caller's policy in every Sectile owner. |
 | C7 | Removed | `e20035d60`. |
 | C20 | Removed | `66270a796`. |

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   createDataGridComponents, createDataTableComponents, createTableData, defineComponentHandlers, defineFormHandlers, useComponentEvent,
-  type FileUploadFileChange, type TimerRunningChangeCause,
+  type FileInputDragCause, type FileUploadFileChange, type TimerRunningChangeCause,
 } from '@sectile/opus'
 import { object, pipe, string, transform } from 'valibot'
 
@@ -9,8 +9,9 @@ function expectType<T>(_value: T) {}
 
 const tableData = createTableData({ rows: [{ id: 'a', cells: { count: 1 } }], columns: [{ id: 'count', label: 'Count' }] })
 
-const drag = useComponentEvent('FileInput', 'dragStateChange')
-expectType<'idle' | 'dragging' | undefined>(drag.latest.value?.current)
+const drag = useComponentEvent('FileInput', 'dragChange')
+expectType<boolean | undefined>(drag.latest.value?.[0])
+expectType<FileInputDragCause | undefined>(drag.latest.value?.[1])
 const uploadFile = useComponentEvent('UIFileUpload', 'fileChange')
 expectType<FileUploadFileChange | undefined>(uploadFile.latest.value)
 const uploadStatus = useComponentEvent('FileUpload', 'statusChange')
