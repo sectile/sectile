@@ -161,10 +161,10 @@ const { bindings: textForm } = defineFormHandlers({
           <UISwitch :size="fieldSize" />
         </UIFormField>
         <UIFormField name="favorite" label="즐겨찾기">
-          <UIToggleButton :size="fieldSize" value="yes">즐겨찾기</UIToggleButton>
+          <UICheckbox :size="fieldSize" />
         </UIFormField>
         <UIFormField name="delivery" label="알림을 받을 방법">
-          <UIToggleGroup :size="fieldSize" :options="channels" multiple />
+          <UICheckboxGroup :size="fieldSize" :options="channels" />
         </UIFormField>
         <UIFormField name="channel" label="기본 채널">
           <UISelect :size="fieldSize" :options="channels" placeholder="채널 선택" />

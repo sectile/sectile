@@ -64,10 +64,14 @@ test('required composite controls validate the whole value and serialize only th
   assert.notEqual(selectedValue(completePin), '')
 })
 
-test('pressed toggle group items are command state and submit no form value', async () => {
+test('pressed toggle group items and toggle buttons are command state and submit no form value', async () => {
   const elements = await render(UIToggleGroup, { options, modelValue: ['design'] })
   assert.deepEqual(inputsNamed(elements), [])
   assert.ok(!elements.some(({ tag, attrs }) => tag === 'select' && attrs.has('required')))
+  const pressed = await render(UIToggleButton, { defaultValue: true }, () => 'Notify')
+  assert.deepEqual(inputsNamed(pressed), [])
+  assert.ok(!pressed.some(({ tag, attrs }) => tag === 'select' && attrs.has('required')))
+  assert.equal(pressed.find(({ tag }) => tag === 'button')?.attrs.get('aria-pressed'), 'true')
 })
 
 test('readonly composite values remain successful controls and disabled values are omitted', async () => {
@@ -80,10 +84,6 @@ test('readonly composite values remain successful controls and disabled values a
   assert.ok(!value.has('disabled'))
   const disabled = await render(UICheckboxTree, props, undefined, { disabled: true, readonly: true })
   assert.ok(inputsNamed(disabled)[0].has('disabled'))
-  const off = await render(UIToggleButton, { value: 'notify' }, () => 'Notify')
-  assert.equal(inputsNamed(off).length, 0)
-  const on = await render(UIToggleButton, { defaultValue: true, value: 'notify' }, () => 'Notify')
-  assert.equal(inputsNamed(on)[0].get('value'), 'notify')
 })
 
 test('search, inline and cell editors connect the visible or native control to field metadata', async () => {

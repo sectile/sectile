@@ -183,7 +183,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "7150b89f833325379603e64e763648b3f3fa509db1f5ef2067f97f62d136f43f",
+  "fingerprint": "7e034441afba36bab3e39d9f5f61a6d3dc0525b0317c9a3000e3b4e8c58c6628",
   "files": [
     {
       "path": "dist/component-contract.d.ts",
@@ -223,7 +223,7 @@
     },
     {
       "path": "dist/components/button/UIToggleButton.vue.d.ts",
-      "sha256": "eaccf5710267b1005626251b15ae23c5f062a35a7c4ce6c9cb84b158c307002b"
+      "sha256": "269c596e5fda0153cea64b3c800ecb15fdcc60f9f2e93f5bd4d9d8941c8b825d"
     },
     {
       "path": "dist/components/canvas/UIAngleScale.vue.d.ts",
@@ -907,7 +907,7 @@
     },
     {
       "path": "dist/components/shared/control.attributes.d.ts",
-      "sha256": "0954c697a3df7882b705cca307bfecf8523ad3a1277e55fdbaef1a03eb1ccc6f"
+      "sha256": "3c7e0a44271d5c2ed26893276fe993f4a316db5bed5bf12a218617b6e566026e"
     },
     {
       "path": "dist/components/shared/control.style.d.ts",

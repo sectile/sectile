@@ -35,7 +35,7 @@ const { bindings: form } = defineFormHandlers({
       <UICheckboxGroup :options="channels" />
     </UIFormField>
     <UIFormField name="periods" label="가능한 시간대" required>
-      <UIToggleGroup :options="periods" multiple />
+      <UICheckboxGroup :options="periods" />
     </UIFormField>
     <UIFormField name="teams" label="알릴 팀" required>
       <UICheckboxTree :nodes="teams" />
@@ -47,7 +47,7 @@ const { bindings: form } = defineFormHandlers({
       <UICalendar :default-value="date" />
     </UIFormField>
     <UIFormField name="notify" label="완료 알림 받기">
-      <UIToggleButton value="yes">완료 알림 받기</UIToggleButton>
+      <UISwitch />
     </UIFormField>
     <div class="example-actions example-actions--column-gap-md">
       <UIFormReset>초기화</UIFormReset>

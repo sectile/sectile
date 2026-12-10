@@ -23,8 +23,10 @@ package and its identifiers:
 
 Behavior changes from the Sectile packages Opus now builds on:
 
-- `UIToggleGroup` no longer submits form values or accepts `name`, `form`, and `required`.
-  Pressed toggles are command state. Use `UIRadioGroup` or `UICheckboxGroup` for submitted choices.
+- `UIToggleGroup` and `UIToggleButton` no longer submit form values or accept `name`, `form`,
+  and `required`; `UIToggleButton` also drops `value`. Pressed toggles are command state. Use
+  `UICheckbox` or `UISwitch` for one submitted option, and `UIRadioGroup` or `UICheckboxGroup`
+  for submitted choices.
 - `UIRating` renders a horizontal radio group. Its parts carry `data-scope="radio-group"`,
   and the `ui-rating` and `ui-rating__item` classes replace `data-scope="rating"` in custom styles.
 - `UIStepper` renders tabs with manual activation. Its parts carry `data-scope="tabs"`, and the
