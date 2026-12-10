@@ -1,6 +1,6 @@
 import type { FormResult as Result } from '../../error.js';
-import { fail, ok } from '../result.js';
-import type { State, Submission, SubmissionFailure, SubmissionStatus, Validation, ValidationIntent, ValidationStatus, ValidationTrigger } from './contracts.js';
+import { fail, ok } from '../form.result.js';
+import type { State, Submission, SubmissionFailure, SubmissionStatus, Validation, ValidationIntent, ValidationStatus, ValidationTrigger } from './state.contracts.js';
 import type { StableID } from '@sectile/core';
 
 export function createValidationState(

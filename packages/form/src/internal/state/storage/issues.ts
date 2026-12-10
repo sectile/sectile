@@ -1,4 +1,4 @@
-import type { Issue, IssueSource } from '../contracts.js';
+import type { Issue, IssueSource } from '../state.contracts.js';
 import { issueOutputNodes } from '../records.js';
 import { deleted, DeltaIndex } from './delta.js';
 import { type FieldStore, materializeFields } from './fields.js';

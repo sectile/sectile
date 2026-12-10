@@ -1162,23 +1162,23 @@
           "role": "exports",
           "kind": "facade"
         },
-        "src/internal/construction/limits.ts": {
+        "src/internal/construction/construction.limits.ts": {
           "role": "foundation",
           "kind": "owner"
         },
-        "src/internal/construction/path.ts": {
+        "src/internal/construction/path.construction.ts": {
           "role": "path",
           "kind": "owner"
         },
-        "src/internal/construction/values.ts": {
+        "src/internal/construction/values.construction.ts": {
           "role": "values",
           "kind": "owner"
         },
-        "src/internal/result.ts": {
+        "src/internal/form.result.ts": {
           "role": "foundation",
           "kind": "owner"
         },
-        "src/internal/state/contracts.ts": {
+        "src/internal/state/state.contracts.ts": {
           "role": "state-contracts",
           "kind": "owner"
         },
@@ -1190,7 +1190,7 @@
           "role": "state-projection",
           "kind": "owner"
         },
-        "src/internal/state/query.ts": {
+        "src/internal/state/state.query.ts": {
           "role": "state-query",
           "kind": "owner"
         },

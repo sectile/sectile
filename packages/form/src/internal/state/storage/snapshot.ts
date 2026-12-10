@@ -1,5 +1,5 @@
-import { DEFAULT_LIMITS } from '../../construction/limits.js';
-import type { Field, Issue, State, Submission, Validation } from '../contracts.js';
+import { DEFAULT_LIMITS } from '../../construction/construction.limits.js';
+import type { Field, Issue, State, Submission, Validation } from '../state.contracts.js';
 import { createFieldStore, type FieldStore, materializeFields } from './fields.js';
 import { createIssueStore, type IssueStore } from './issues.js';
 import type { StableID } from '@sectile/core';

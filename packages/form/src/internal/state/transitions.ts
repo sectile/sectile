@@ -1,10 +1,10 @@
 import type { FormErrorCode, FormResult as Result } from '../../error.js';
-import { exceeded } from '../construction/limits.js';
-import { fail, ok } from '../result.js';
-import type { Command, Event, Field, FieldInput, FieldMeta, Issue, IssueSource, ReinitializeOptions, State, SubmissionFailure, Update, ValidationIntent, ValidationTrigger } from './contracts.js';
+import { exceeded } from '../construction/construction.limits.js';
+import { fail, ok } from '../form.result.js';
+import type { Command, Event, Field, FieldInput, FieldMeta, Issue, IssueSource, ReinitializeOptions, State, SubmissionFailure, Update, ValidationIntent, ValidationTrigger } from './state.contracts.js';
 import { tryCreateFormState } from './create.js';
 import { collectIssueFieldIDs, deriveWithIncrementalIssueProjection, deriveWithIssueProjection, projectRelatedIssues } from './projection.js';
-import { firstIssueFocusField, isFormSubmissionRequested, orderedIssues } from './query.js';
+import { firstIssueFocusField, isFormSubmissionRequested, orderedIssues } from './state.query.js';
 import { fieldWithIssues, issueOutputNodes, normalizeField, normalizeIssues, reserveIssueRelations, sameField, sameIssues, snapshotFieldInput, snapshotIssueInputs } from './records.js';
 import { createSubmissionState, createValidationState, normalizeSubmissionFailure, requireSubmissionGeneration, requireValidationGeneration } from './status.js';
 import { createFieldStore, getStoredField, materializeFields, replaceStoredFields } from './storage/fields.js';

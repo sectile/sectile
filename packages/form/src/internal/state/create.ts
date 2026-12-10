@@ -1,7 +1,7 @@
 import type { FormResult as Result } from '../../error.js';
-import { exceeded, type Limits, normalizeLimits } from '../construction/limits.js';
-import { fail, ok, unwrap } from '../result.js';
-import type { Field, FieldInput, Issue, State, StateInput } from './contracts.js';
+import { exceeded, type Limits, normalizeLimits } from '../construction/construction.limits.js';
+import { fail, ok, unwrap } from '../form.result.js';
+import type { Field, FieldInput, Issue, State, StateInput } from './state.contracts.js';
 import { projectRelatedIssues } from './projection.js';
 import { fieldIdentityError, fieldWithIssues, normalizeField, normalizeIssues, reserveIssueRelations, snapshotFieldInput, snapshotIssueInputs } from './records.js';
 import { createSubmissionState, createValidationState, isSubmissionStatus, isValidationIntent, isValidationStatus, isValidationTrigger, normalizeSubmissionFailure } from './status.js';

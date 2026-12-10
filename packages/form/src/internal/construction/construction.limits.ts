@@ -1,5 +1,5 @@
 import type { FormErrorCode, FormResult as Result } from '../../error.js';
-import { fail, ok } from '../result.js';
+import { fail, ok } from '../form.result.js';
 
 export interface Limits {
   readonly maxEntries: number;

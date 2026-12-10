@@ -1,7 +1,7 @@
 import type { FormResult as Result } from '../../error.js';
-import { fail, ok, unwrap } from '../result.js';
-import { tryCreateFormFieldPath, encodeSegments, type Path, type Segment } from './path.js';
-import { normalizeLimits, exceeded, type Limits } from './limits.js';
+import { fail, ok, unwrap } from '../form.result.js';
+import { tryCreateFormFieldPath, encodeSegments, type Path, type Segment } from './path.construction.js';
+import { normalizeLimits, exceeded, type Limits } from './construction.limits.js';
 
 export interface FormValueEntry<Value = unknown> {
   readonly path: Path;

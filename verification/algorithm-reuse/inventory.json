@@ -3436,7 +3436,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/form/src/internal/construction/path.ts",
+      "path": "packages/form/src/internal/construction/path.construction.ts",
       "line": 139,
       "evidence": ".includes(",
       "rule": "form-indexed-field-state",
@@ -3502,7 +3502,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/form/src/internal/state/query.ts",
+      "path": "packages/form/src/internal/state/state.query.ts",
       "line": 26,
       "evidence": ".find(",
       "rule": "form-indexed-field-state",
@@ -3513,7 +3513,7 @@
     {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
-      "path": "packages/form/src/internal/state/query.ts",
+      "path": "packages/form/src/internal/state/state.query.ts",
       "line": 120,
       "evidence": ".some(",
       "rule": "form-indexed-field-state",

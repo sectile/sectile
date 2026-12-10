@@ -458,29 +458,29 @@ implementation families under `packages/chart/src/internal/`:
 
 ```text
 model/
-  contracts.ts      # datum, layer, model, patch and limit types
-  limits.ts         # defaults and normalized-limit provenance
-  state.ts          # construction and immutable model patch assembly
-  store.ts          # model provenance and borrowed packed layer views
-  layer-owner.ts    # packed values, profile indexes and bounded repair
+  model.contracts.ts          # datum, layer, model, patch and limit types
+  model.limits.ts             # defaults and normalized-limit provenance
+  model.state.ts              # construction and immutable model patch assembly
+  model.store.ts              # model provenance and borrowed packed layer views
+  layer-owner.ts              # packed values, profile indexes and bounded repair
 
 definition/
-  contracts.ts      # resolved definition and layer metadata
-  resolve.ts        # capture, axis resolution and model composition
+  definition.contracts.ts     # resolved definition and layer metadata
+  resolve.ts                  # capture, axis resolution and model composition
 
 layout/
-  contracts.ts      # resolved axes, viewport and plot contracts
-  plot.ts           # axis and plot layout construction
+  layout.contracts.ts         # resolved axes, viewport and plot contracts
+  plot.ts                     # axis and plot layout construction
 
 projection/
-  project.ts        # packed projections and owner-bound geometry/color caches
-  query-index.ts    # retained projection query indexes
-  query.ts          # hit testing
+  project.ts                  # packed projections and owner-bound geometry/color caches
+  query-index.ts              # retained projection query indexes
+  projection.query.ts         # hit testing
 
 interaction/
-  state.ts          # selection, cursor and semantic event transitions
-  view.ts           # axis-view transitions
-  controller.ts     # publication, subscriptions and composition
+  interaction.state.ts        # selection, cursor and semantic event transitions
+  interaction.view.ts         # axis-view transitions
+  interaction.controller.ts   # publication, subscriptions and composition
 ```
 
 Model storage depends on lower model contracts rather than model construction.
@@ -549,9 +549,9 @@ owners under `packages/form/src/internal/construction/`:
 
 ```text
 construction/
-  limits.ts      # shared construction limits, normalization and ceiling results
-  path.ts        # field/relative paths, validation and canonical encoding
-  values.ts      # nested output assembly and owned-branch freezing
+  construction.limits.ts   # shared construction limits, normalization and ceiling results
+  path.construction.ts     # field/relative paths, validation and canonical encoding
+  values.construction.ts   # nested output assembly and owned-branch freezing
 ```
 
 The dependency direction is values -> path -> limits, with state also consuming
@@ -567,7 +567,7 @@ leaves are not transferred to the output's structural ownership.
 
 ## Form state contracts
 
-`internal/state/contracts.ts` owns the field, issue, validation, submission,
+`internal/state/state.contracts.ts` owns the field, issue, validation, submission,
 event and update types. It imports only the lower Core identity contract, not
 state construction, storage, queries or transitions. The public `/state`
 entrypoint keeps its existing Form-prefixed type names through explicit aliases;
@@ -578,7 +578,7 @@ State implementation is grouped under `internal/state/`:
 
 ```text
 state/
-  contracts.ts       # portable field, issue, state, event and result types
+  state.contracts.ts # portable field, issue, state, event and result types
   records.ts         # input capture, record normalization and comparison
   status.ts          # validation/submission records and generation guards
   storage/
@@ -586,7 +586,7 @@ state/
     fields.ts        # chunked field storage and field-array projection cache
     issues.ts        # issue, source and relation indexes
     snapshot.ts      # single state provenance registry and immutable snapshots
-  query.ts           # fields, issue sources and lazy path-owner lookup
+  state.query.ts     # fields, issue sources and lazy path-owner lookup
   projection.ts      # complete/incremental field and issue projections
   create.ts          # external-input validation and canonical construction
   transitions.ts     # event dispatch and state transition assembly

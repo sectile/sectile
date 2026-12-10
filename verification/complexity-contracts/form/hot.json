@@ -7,7 +7,7 @@
     {
       "id": "field.batch-path-owner",
       "inherits": "linear-v1",
-      "source": "packages/form/src/internal/state/query.ts",
+      "source": "packages/form/src/internal/state/state.query.ts",
       "benchmarkIDs": ["ISSUE-039:form-path-owner-work"],
       "specificationCeiling": "O(fField*lPath + nNameCodeUnits + pPath*lPath)",
       "contract": {
@@ -35,7 +35,7 @@
     {
       "id": "field.get",
       "inherits": "constant-v1",
-      "source": "packages/form/src/internal/state/query.ts",
+      "source": "packages/form/src/internal/state/state.query.ts",
       "benchmarkIDs": [
         "VAL-031:form-field-get-work"
       ],
@@ -77,7 +77,7 @@
     {
       "id": "field.ids-by-issue-source",
       "inherits": "linear-v1",
-      "source": "packages/form/src/internal/state/query.ts",
+      "source": "packages/form/src/internal/state/state.query.ts",
       "benchmarkIDs": [
         "VAL-032:form-source-owner-query-work"
       ],
@@ -417,7 +417,7 @@
     {
       "id": "values.construct",
       "inherits": "linear-v1",
-      "source": "packages/form/src/internal/construction/values.ts",
+      "source": "packages/form/src/internal/construction/values.construction.ts",
       "benchmarkIDs": [
         "VAL-030:form-values-construct-work"
       ],

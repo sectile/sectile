@@ -1,7 +1,7 @@
 import type { FormResult as Result } from '../../error.js';
-import { exceeded } from '../construction/limits.js';
-import { fail, ok } from '../result.js';
-import type { Field, FieldInput, Issue, IssueSource } from './contracts.js';
+import { exceeded } from '../construction/construction.limits.js';
+import { fail, ok } from '../form.result.js';
+import type { Field, FieldInput, Issue, IssueSource } from './state.contracts.js';
 import type { StableID } from '@sectile/core';
 import { tryNormalizeStableIDs, validateStableID } from '@sectile/core/identity';
 

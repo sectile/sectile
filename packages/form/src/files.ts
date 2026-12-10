@@ -1,6 +1,6 @@
 import { failResult, okResult } from '@sectile/core/result';
 import { FormResultError, type FormResult } from './error.js';
-import { DEFAULT_LIMITS } from './internal/construction/limits.js';
+import { DEFAULT_LIMITS } from './internal/construction/construction.limits.js';
 
 /** Renderer-neutral metadata; native File objects satisfy this contract. */
 export interface FileMetadata { readonly name: string; readonly size: number; readonly type: string }

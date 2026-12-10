@@ -1,4 +1,4 @@
-import type { Field, IssueSource } from '../contracts.js';
+import type { Field, IssueSource } from '../state.contracts.js';
 import { deleted, DeltaIndex, DeltaSet } from './delta.js';
 import type { StableID } from '@sectile/core';
 

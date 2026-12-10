@@ -1,4 +1,4 @@
-import type { Field, Issue, State } from './contracts.js';
+import type { Field, Issue, State } from './state.contracts.js';
 import { fieldWithIssues, sameIssues } from './records.js';
 import { createFieldStore, getStoredField, replaceStoredFields } from './storage/fields.js';
 import { createIssueStore } from './storage/issues.js';

@@ -25,14 +25,6 @@
     "view"
   ],
   "pendingRenames": {
-    "form": {
-      "src/internal/construction/limits.ts": "src/internal/construction/construction.limits.ts",
-      "src/internal/construction/path.ts": "src/internal/construction/path.construction.ts",
-      "src/internal/construction/values.ts": "src/internal/construction/values.construction.ts",
-      "src/internal/result.ts": "src/internal/form.result.ts",
-      "src/internal/state/contracts.ts": "src/internal/state/state.contracts.ts",
-      "src/internal/state/query.ts": "src/internal/state/state.query.ts"
-    },
     "tabular": {
       "src/contracts.ts": "src/tabular.contracts.ts",
       "src/model/state.ts": "src/model/model.ts",

@@ -3,5 +3,5 @@ export {
   tryCreateFormValues,
   type FormValueEntry,
   type FormValues,
-} from './internal/construction/values.js';
-export type { Limits as FormConstructionLimits } from './internal/construction/limits.js';
+} from './internal/construction/values.construction.js';
+export type { Limits as FormConstructionLimits } from './internal/construction/construction.limits.js';

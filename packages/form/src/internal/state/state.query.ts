@@ -1,5 +1,5 @@
-import { encodeSegments, type Path, tryCreateFormFieldPath } from '../construction/path.js';
-import type { Field, Issue, IssueSource, State } from './contracts.js';
+import { encodeSegments, type Path, tryCreateFormFieldPath } from '../construction/path.construction.js';
+import type { Field, Issue, IssueSource, State } from './state.contracts.js';
 import { type FieldStore, getStoredField, type PathOwnerNode } from './storage/fields.js';
 import { emptyIssues, type IssueStore } from './storage/issues.js';
 import { states } from './storage/snapshot.js';

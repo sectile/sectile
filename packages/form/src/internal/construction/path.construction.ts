@@ -1,6 +1,6 @@
 import type { FormResult as Result } from '../../error.js';
-import { fail, ok, unwrap } from '../result.js';
-import { normalizeLimits, exceeded, type Limits } from './limits.js';
+import { fail, ok, unwrap } from '../form.result.js';
+import { normalizeLimits, exceeded, type Limits } from './construction.limits.js';
 
 export type Segment = string | number;
 
