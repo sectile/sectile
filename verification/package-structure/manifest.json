@@ -2929,7 +2929,7 @@
           "role": "overlay-position-engine",
           "kind": "owner"
         },
-        "src/overlay/presence/motion.ts": {
+        "src/overlay/presence/presence.motion.ts": {
           "role": "overlay-presence-motion",
           "kind": "owner"
         },

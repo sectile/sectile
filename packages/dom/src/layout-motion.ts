@@ -1,5 +1,5 @@
 import { failResult, okResult, type Result } from '@sectile/core/result'
-import { timeMs } from './overlay/presence/motion.js'
+import { timeMs } from './overlay/presence/presence.motion.js'
 
 export type LayoutMotionErrorCode = 'dom.layout-motion-invalid' | 'dom.layout-motion-unavailable'
 export interface LayoutMotionOptions {
