@@ -218,7 +218,7 @@
     {
       "id": "collection.tabular-slot-invalidation",
       "inherits": "linear-v1",
-      "source": "packages/vue/src/tabular/context.ts",
+      "source": "packages/vue/src/tabular/tabular.context.ts",
       "benchmarkIDs": ["GH-247:vue-tabular-slot-executions"],
       "specificationCeiling": "O(f + j)",
       "contract": {
@@ -239,7 +239,7 @@
     {
       "id": "form.selector-bridge",
       "inherits": "lifecycle-v1",
-      "source": "packages/vue/src/form/context.ts",
+      "source": "packages/vue/src/form/form.context.ts",
       "benchmarkIDs": [
         "VAL-033:vue-form-granular-reactivity"
       ],

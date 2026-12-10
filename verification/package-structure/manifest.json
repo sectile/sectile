@@ -4336,7 +4336,7 @@
           "role": "exports",
           "kind": "facade"
         },
-        "src/temporal/capabilities/calendar.ts": {
+        "src/temporal/capabilities/calendar.capability.ts": {
           "role": "temporal-capabilities",
           "kind": "owner"
         },
@@ -4378,7 +4378,7 @@
           "role": "foundation",
           "kind": "owner"
         },
-        "src/temporal/capabilities/date-picker.ts": {
+        "src/temporal/capabilities/date-picker.capability.ts": {
           "role": "temporal-capabilities",
           "kind": "owner"
         },
@@ -4386,15 +4386,15 @@
           "role": "temporal-picker",
           "kind": "owner"
         },
-        "src/temporal/capabilities/date-range-picker.ts": {
+        "src/temporal/capabilities/date-range-picker.capability.ts": {
           "role": "temporal-capabilities",
           "kind": "owner"
         },
-        "src/temporal/capabilities/date-time-picker.ts": {
+        "src/temporal/capabilities/date-time-picker.capability.ts": {
           "role": "temporal-capabilities",
           "kind": "owner"
         },
-        "src/temporal/capabilities/date-time-range-picker.ts": {
+        "src/temporal/capabilities/date-time-range-picker.capability.ts": {
           "role": "temporal-capabilities",
           "kind": "owner"
         },
@@ -4402,7 +4402,7 @@
           "role": "input-decimal",
           "kind": "owner"
         },
-        "src/form/context.ts": {
+        "src/form/form.context.ts": {
           "role": "form-context",
           "kind": "owner"
         },
@@ -4418,11 +4418,11 @@
           "role": "form-parts",
           "kind": "owner"
         },
-        "src/temporal/capabilities/month-picker.ts": {
+        "src/temporal/capabilities/month-picker.capability.ts": {
           "role": "temporal-capabilities",
           "kind": "owner"
         },
-        "src/temporal/capabilities/month-range-picker.ts": {
+        "src/temporal/capabilities/month-range-picker.capability.ts": {
           "role": "temporal-capabilities",
           "kind": "owner"
         },
@@ -4446,7 +4446,7 @@
           "role": "foundation",
           "kind": "owner"
         },
-        "src/temporal/capability.ts": {
+        "src/temporal/temporal.capability.ts": {
           "role": "temporal-capability",
           "kind": "owner"
         },
@@ -4462,7 +4462,7 @@
           "role": "presence-core",
           "kind": "owner"
         },
-        "src/temporal/capabilities/range-calendar.ts": {
+        "src/temporal/capabilities/range-calendar.capability.ts": {
           "role": "temporal-capabilities",
           "kind": "owner"
         },
@@ -4482,19 +4482,19 @@
           "role": "virtual-collection",
           "kind": "owner"
         },
-        "src/virtual/virtual-core.ts": {
+        "src/virtual/virtual-core.runtime.ts": {
           "role": "virtualizer",
           "kind": "owner"
         },
-        "src/virtual/virtual-list.ts": {
+        "src/virtual/virtual-list.runtime.ts": {
           "role": "virtual-list-runtime",
           "kind": "owner"
         },
-        "src/temporal/capabilities/year-picker.ts": {
+        "src/temporal/capabilities/year-picker.capability.ts": {
           "role": "temporal-capabilities",
           "kind": "owner"
         },
-        "src/temporal/capabilities/year-range-picker.ts": {
+        "src/temporal/capabilities/year-range-picker.capability.ts": {
           "role": "temporal-capabilities",
           "kind": "owner"
         },
@@ -4718,7 +4718,7 @@
           "role": "temporal-profiles",
           "kind": "owner"
         },
-        "src/form/contracts.ts": {
+        "src/form/form.contracts.ts": {
           "role": "form-contracts",
           "kind": "owner"
         },
@@ -4749,15 +4749,15 @@
           "role": "form-part",
           "kind": "owner"
         },
-        "src/form/parts.ts": {
+        "src/form/form.parts.ts": {
           "role": "form-parts",
           "kind": "owner"
         },
-        "src/tabular/controller.ts": {
+        "src/tabular/tabular.controller.ts": {
           "role": "tabular-controller",
           "kind": "owner"
         },
-        "src/tabular/context.ts": {
+        "src/tabular/tabular.context.ts": {
           "role": "tabular-context",
           "kind": "owner"
         },
@@ -4781,11 +4781,11 @@
           "role": "tabular-tree-grid",
           "kind": "owner"
         },
-        "src/tabular/parts.ts": {
+        "src/tabular/tabular.parts.ts": {
           "role": "tabular-parts",
           "kind": "owner"
         },
-        "src/tabular/components.ts": {
+        "src/tabular/tabular.components.ts": {
           "role": "tabular-components",
           "kind": "owner"
         }

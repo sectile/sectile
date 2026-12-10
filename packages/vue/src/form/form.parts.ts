@@ -8,9 +8,9 @@ import {
   computed,
 } from 'vue';
 import { type PrimitiveAs, Primitive } from '../primitive.js';
-import { useFormFieldContext, useFormContext, useFormSelectorFromContext } from './context.js';
+import { useFormFieldContext, useFormContext, useFormSelectorFromContext } from './form.context.js';
 import { renderFieldPart, partProps } from './part.js';
-import type { FormSubmitSlotProps } from './contracts.js';
+import type { FormSubmitSlotProps } from './form.contracts.js';
 
 export const FormLabel = defineComponent({
   name: 'SectileFormLabel', inheritAttrs: false,

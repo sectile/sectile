@@ -34,7 +34,7 @@ test('public source targets and extracted private owners retain public and deliv
   const sources = new Set([
     'packages/chart/src/internal/definition/definition.contracts.ts',
     'packages/form/src/internal/state/transitions.ts',
-    'packages/vue/src/form/contracts.ts',
+    'packages/vue/src/form/form.contracts.ts',
   ]);
   for (const entry of packages) {
     for (const target of Object.values(entry.manifest.exports)) {

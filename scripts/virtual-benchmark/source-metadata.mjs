@@ -17,9 +17,9 @@ const sourcePaths = Object.freeze([
   'packages/vue/src/virtual/virtual-masonry.ts',
   'packages/vue/src/virtual/virtual-spatial.ts',
   'packages/vue/src/virtual-core.ts',
-  'packages/vue/src/virtual/virtual-core.ts',
+  'packages/vue/src/virtual/virtual-core.runtime.ts',
   'packages/vue/src/virtual/virtual-collection.ts',
-  'packages/vue/src/virtual/virtual-list.ts',
+  'packages/vue/src/virtual/virtual-list.runtime.ts',
   'pnpm-lock.yaml',
 ]);
 

@@ -45,7 +45,7 @@ import {
   type VirtualizerOperationResult,
   type VirtualizerRootExpose,
   type VirtualizerScrollportTarget,
-} from './virtual-core.js';
+} from './virtual-core.runtime.js';
 
 const rootScrollportStyle = { overflow: 'auto' } as const;
 

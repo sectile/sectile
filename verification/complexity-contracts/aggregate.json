@@ -40460,7 +40460,7 @@
       "package": "vue",
       "surface": "hot",
       "id": "collection.tabular-slot-invalidation",
-      "source": "packages/vue/src/tabular/context.ts",
+      "source": "packages/vue/src/tabular/tabular.context.ts",
       "benchmarkIDs": [
         "GH-247:vue-tabular-slot-executions"
       ],
@@ -40532,7 +40532,7 @@
       "package": "vue",
       "surface": "hot",
       "id": "form.selector-bridge",
-      "source": "packages/vue/src/form/context.ts",
+      "source": "packages/vue/src/form/form.context.ts",
       "benchmarkIDs": [
         "VAL-033:vue-form-granular-reactivity"
       ],

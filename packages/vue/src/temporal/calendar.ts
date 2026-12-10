@@ -20,7 +20,7 @@ import {
   type PickerPartProps,
   type PickerRootSlotProps,
 } from './picker.js';
-import { calendarCapability } from './capabilities/calendar.js';
+import { calendarCapability } from './capabilities/calendar.capability.js';
 
 export interface CalendarRootProps {
   readonly modelValue?: DateValue | null;

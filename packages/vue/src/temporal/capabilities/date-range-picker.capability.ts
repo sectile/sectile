@@ -1,7 +1,7 @@
 import { createDateRangePicker } from '@sectile/dom/temporal/date-range-picker';
 import { formatDateValue, getDateFieldPlaceholder, type DateRange, type DateValue } from '@sectile/dom/temporal/date-field';
 import { formatDateFieldValue } from '@sectile/temporal/date-field';
-import { definePickerFamilyCapability, type PickerCapabilityGranularity } from '../capability.js';
+import { definePickerFamilyCapability, type PickerCapabilityGranularity } from '../temporal.capability.js';
 
 export const dateRangePickerCapability = definePickerFamilyCapability({
   kind: 'date-range' as const,

@@ -51,7 +51,7 @@ export {
   type FormPartProps,
   type FormMessageProps,
   type FormSummaryProps,
-} from './form/contracts.js';
+} from './form/form.contracts.js';
 export type { FormIssueSource, FormReinitializeOptions } from '@sectile/form/state';
 export {
   compositeControlCapabilities,
@@ -87,5 +87,5 @@ export {
   FormDescription,
   FormReset,
   FormSubmit,
-} from './form/parts.js';
+} from './form/form.parts.js';
 export { FormMessage, FormSummary } from './form/presence-parts.js';

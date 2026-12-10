@@ -5636,7 +5636,7 @@
     {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
-      "path": "packages/vue/src/temporal/capabilities/date-time-range-picker.ts",
+      "path": "packages/vue/src/temporal/capabilities/date-time-range-picker.capability.ts",
       "line": 45,
       "evidence": ".includes(",
       "rule": "vue-host-residual-reviewed",
@@ -5856,7 +5856,7 @@
     {
       "detector": "controller-rebuild",
       "category": "controller-connection-rebuild",
-      "path": "packages/vue/src/virtual/virtual-core.ts",
+      "path": "packages/vue/src/virtual/virtual-core.runtime.ts",
       "line": 319,
       "evidence": "watch([scrollport, surface], connect",
       "rule": "vue-controller-reconfiguration",
@@ -5889,7 +5889,7 @@
     {
       "detector": "geometry-measurement",
       "category": "measurement-authority",
-      "path": "packages/vue/src/virtual/virtual-list.ts",
+      "path": "packages/vue/src/virtual/virtual-list.runtime.ts",
       "line": 202,
       "evidence": "getBoundingClientRect(",
       "rule": "vue-virtual-measurement-and-batching",
@@ -5900,7 +5900,7 @@
     {
       "detector": "geometry-measurement",
       "category": "measurement-authority",
-      "path": "packages/vue/src/virtual/virtual-list.ts",
+      "path": "packages/vue/src/virtual/virtual-list.runtime.ts",
       "line": 478,
       "evidence": "getBoundingClientRect(",
       "rule": "vue-virtual-measurement-and-batching",

@@ -7,7 +7,7 @@ import type {
   FormIssue,
   FormSelectorComponent,
   FormFieldSelectorComponent,
-} from './contracts.js';
+} from './form.contracts.js';
 import {
   type ShallowRef,
   defineComponent,
@@ -15,7 +15,7 @@ import {
   type SlotsType,
   type VNodeChild,
 } from 'vue';
-import { useFormContext, useFormSelectorFromContext, useFormFieldSelectorFromContext } from './context.js';
+import { useFormContext, useFormSelectorFromContext, useFormFieldSelectorFromContext } from './form.context.js';
 import type { FormIssueSource } from '@sectile/form/state';
 
 export function useFormSelector<Selected>(

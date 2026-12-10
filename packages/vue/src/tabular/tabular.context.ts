@@ -1,6 +1,6 @@
 import { computed, inject, provide, shallowRef, type ComputedRef, type InjectionKey, type ShallowRef } from 'vue';
 import type { TabularAcceptedViewState, TabularAccessState, TabularColumnState, TabularQuery, TabularRequestState, TabularRow, TabularRowSelection } from '@sectile/tabular';
-import { stateOf, type VueProfileController } from './controller.js';
+import { stateOf, type VueProfileController } from './tabular.controller.js';
 import { captureCollectionSlot } from '../internal/collection.js';
 
 const NO_ROWS: readonly TabularRow[] = Object.freeze([]);

@@ -17,10 +17,10 @@ import {
 import type { TabularAcceptedViewState, TabularAccessState, TabularCellRecord, TabularColumnState, TabularError, TabularGroupID, TabularHeaderNodeID, TabularLimits, TabularQuery, TabularRequest, TabularRequestState, TabularResult, TabularRow, TabularRowID, TabularRowSelection, TabularView, TabularViewResponse, TabularWireValue } from '@sectile/tabular';
 import type { PrimitiveAs } from '../primitive.js';
 import type { DataTableColumnID, DataTableGroupCellsFromSource, DataTableLeafCellsFromSource, DataTableReactiveInput, DataTableWritableRef } from './schema.js';
-import { createTabularComponentSuite, type TabularAutomaticBodyProps, type TabularBodyComponent, type TabularComponent } from './components.js';
-import { createTabularHost, createTabularParts, tabularGridPartAttributes, type HostConnection, type TabularHost } from './parts.js';
-import { aliasVueProfileController, controlledValues, createVueProfileController, type VueProfileController } from './controller.js';
-import { useProfile, type ProfileContext } from './context.js';
+import { createTabularComponentSuite, type TabularAutomaticBodyProps, type TabularBodyComponent, type TabularComponent } from './tabular.components.js';
+import { createTabularHost, createTabularParts, tabularGridPartAttributes, type HostConnection, type TabularHost } from './tabular.parts.js';
+import { aliasVueProfileController, controlledValues, createVueProfileController, type VueProfileController } from './tabular.controller.js';
+import { useProfile, type ProfileContext } from './tabular.context.js';
 import { useProfileSource, type SourceResolver, type SourceReturn, type SourceStatus } from './source.js';
 
 export type DataTreeGridQuery = TabularQuery; export type DataTreeGridViewRow<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = TabularRow<LeafCells, GroupCells>; export type DataTreeGridView<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = TabularView<DataTreeGridViewRow<LeafCells, GroupCells>>; export type DataTreeGridViewResponse<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = TabularViewResponse<DataTreeGridViewRow<LeafCells, GroupCells>>;

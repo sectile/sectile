@@ -7,7 +7,7 @@ import {
   type VNodeChild,
   type VNodeProps,
 } from 'vue';
-import type { VueProfileController } from './controller.js';
+import type { VueProfileController } from './tabular.controller.js';
 
 export interface TabularAutomaticBodyProps {
   readonly manual?: boolean;

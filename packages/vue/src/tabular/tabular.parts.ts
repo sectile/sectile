@@ -37,8 +37,8 @@ import {
   type TabularGridAttributeContext,
 } from '@sectile/dom/tabular';
 import { Primitive, type PrimitiveAs } from '../primitive.js';
-import { provideProfile, useProfile, type ProfileContext } from './context.js';
-import { refreshVueProfileController, snapshotOf, type VueProfileController } from './controller.js';
+import { provideProfile, useProfile, type ProfileContext } from './tabular.context.js';
+import { refreshVueProfileController, snapshotOf, type VueProfileController } from './tabular.controller.js';
 
 type BulkTarget = { readonly kind: 'all-matching' } | { readonly kind: 'group-leaves'; readonly groupID: string };
 

@@ -14,7 +14,7 @@ import {
 } from '@sectile/temporal/time-field';
 import type { InteractOutsideEvent, PopupCloseReason } from '@sectile/dom/popover';
 import { createComponentHandle } from '../component-handle.js';
-import { provideFormBoundary } from '../form/context.js';
+import { provideFormBoundary } from '../form/form.context.js';
 import {
   hiddenInputSubmissionCapabilities, provideFormControlReset, useFormFieldDefaults,
   useFormMetadataPresence, useFormSubmissionProps,

@@ -9,7 +9,7 @@ import {
   type VNodeChild,
 } from 'vue';
 import { getFormIssuesBySource } from '@sectile/form/state';
-import type { FormFieldSlotProps, FormSummarySlotProps } from './contracts.js';
+import type { FormFieldSlotProps, FormSummarySlotProps } from './form.contracts.js';
 import { Primitive, type PrimitiveAs } from '../primitive.js';
 import {
   conditionalPresenceProps,
@@ -19,7 +19,7 @@ import {
   useFormContext,
   useFormFieldContext,
   useFormSelectorFromContext,
-} from './context.js';
+} from './form.context.js';
 
 const partProps = {
   as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },

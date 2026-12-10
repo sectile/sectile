@@ -4,7 +4,7 @@ import {
   PickerAnchor, PickerContent, PickerGrid, PickerPortal, PickerTrigger, createPickerInput, createPickerMove, createPickerYearCell, type PickerRootPartComponent,
   createPickerRoot, type PickerPartProps, type PickerPortalProps, type PickerPositionProps, type PickerRootSlotProps, type PickerYearCellSlotProps,
 } from './picker.js';
-import { yearRangePickerCapability } from './capabilities/year-range-picker.js';
+import { yearRangePickerCapability } from './capabilities/year-range-picker.capability.js';
 import type { PickerContentPartComponent, RangePickerContentSlotProps, RangePickerRootSlotProps } from './picker.js';
 
 export interface YearRangePickerRootProps extends PickerPartProps, PickerPositionProps {

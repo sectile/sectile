@@ -39,7 +39,7 @@ import { usePopupPresentation } from '../internal/popup-presentation.js';
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog';
 import { useTemporalReferenceDate, useTemporalEditingFormatter } from './temporal-provider.js';
 import { useHostLayer } from '../host-provider.js';
-import type { PickerCapabilityConnection, PickerFamilyCapability } from './capability.js';
+import type { PickerCapabilityConnection, PickerFamilyCapability } from './temporal.capability.js';
 
 export type PickerKind = 'calendar' | 'date' | 'date-range' | 'date-time' | 'date-time-range';
 export type PickerValue = DateValue | DateRange | DateTimeValue | DateTimeRange | null;

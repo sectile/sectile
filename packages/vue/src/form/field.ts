@@ -15,13 +15,13 @@ import {
 } from 'vue';
 import type { FormFieldPath } from '@sectile/form/path';
 import { partProps } from './part.js';
-import type { FormFieldSlotProps, FormFieldMetaInput, FormIssue } from './contracts.js';
+import type { FormFieldSlotProps, FormFieldMetaInput, FormIssue } from './form.contracts.js';
 import {
   useFormContext,
   useFormFieldSelectorFromContext,
   formFieldContextKey,
   type FormFieldContext,
-} from './context.js';
+} from './form.context.js';
 import { provideHostActive, useHostActive, useHostId } from '../host-provider.js';
 import {
   safeEncodeFormFieldPath,

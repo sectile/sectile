@@ -33,7 +33,7 @@ import type {
   FormSubmitResult,
   FormRootComponent,
   FormSubmitEvent,
-} from './contracts.js';
+} from './form.contracts.js';
 import { provideHostActive, useHostActive, useHostId } from '../host-provider.js';
 import { useNextTickTask } from '../internal/scheduled-task.js';
 import {
@@ -42,7 +42,7 @@ import {
   type FormReinitializeOptions,
   getFormFieldIDByPath,
 } from '@sectile/form/state';
-import { type FormContext, formContextKey, useFormSelectorFromContext } from './context.js';
+import { type FormContext, formContextKey, useFormSelectorFromContext } from './form.context.js';
 
 interface RegisteredParticipant {
   readonly participant: FormParticipant<string>;

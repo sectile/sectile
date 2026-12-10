@@ -4,7 +4,7 @@ import {
   PickerCell, PickerMonthCell, PickerContent, PickerGrid, createPickerInput, createPickerMove, createPickerRoot, createPickerViewTrigger, type PickerRootPartComponent,
   type PickerCellSlotProps, type PickerMonthCellSlotProps, type PickerPartProps, type PickerRootSlotProps,
 } from './picker.js';
-import { rangeCalendarCapability } from './capabilities/range-calendar.js';
+import { rangeCalendarCapability } from './capabilities/range-calendar.capability.js';
 import type { PickerContentPartComponent, RangePickerContentSlotProps, RangePickerRootSlotProps } from './picker.js';
 
 export interface RangeCalendarRootProps extends PickerPartProps {

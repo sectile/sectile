@@ -5,7 +5,7 @@ import {
   mergeProps,
 } from 'vue';
 import { type PrimitiveAs, Primitive } from '../primitive.js';
-import type { FormPartProps } from './contracts.js';
+import type { FormPartProps } from './form.contracts.js';
 
 export const partProps = {
   as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },

@@ -6,7 +6,7 @@ import { formatDateFieldValue } from '@sectile/temporal/date-field';
 import { formatTimeFieldValue } from '@sectile/temporal/time-field';
 import { formatDateTimeFieldValue } from '@sectile/temporal/date-time-field';
 import { createDateTimePickerState, type DateTimePickerPolicies } from '@sectile/temporal/date-time-picker';
-import { definePickerFamilyCapability } from '../capability.js';
+import { definePickerFamilyCapability } from '../temporal.capability.js';
 import { admitTimePresentation, defaultDateTimeFormat } from '../internal/time-presentation.js';
 
 export const dateTimePickerCapability = definePickerFamilyCapability({

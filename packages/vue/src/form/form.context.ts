@@ -16,7 +16,7 @@ import type {
   FormSelectorFunction,
   FormState,
   FormSubscribeOptions,
-} from './contracts.js';
+} from './form.contracts.js';
 import type {
   FormControlRegistration,
   FormLabelMode,

@@ -18620,11 +18620,11 @@
         "@sectile/tabular/dist/model/selection.js",
         "@sectile/vue/dist/internal/collection.js",
         "@sectile/vue/dist/primitive.js",
-        "@sectile/vue/dist/tabular/components.js",
-        "@sectile/vue/dist/tabular/context.js",
-        "@sectile/vue/dist/tabular/controller.js",
         "@sectile/vue/dist/tabular/data-grid.js",
-        "@sectile/vue/dist/tabular/parts.js",
+        "@sectile/vue/dist/tabular/tabular.components.js",
+        "@sectile/vue/dist/tabular/tabular.context.js",
+        "@sectile/vue/dist/tabular/tabular.controller.js",
+        "@sectile/vue/dist/tabular/tabular.parts.js",
         "fixture"
       ],
       "dependencies": [
@@ -18662,11 +18662,11 @@
         "@sectile/tabular/dist/model/selection.js",
         "@sectile/vue/dist/internal/collection.js",
         "@sectile/vue/dist/primitive.js",
-        "@sectile/vue/dist/tabular/components.js",
-        "@sectile/vue/dist/tabular/context.js",
-        "@sectile/vue/dist/tabular/controller.js",
         "@sectile/vue/dist/tabular/data-grid.js",
-        "@sectile/vue/dist/tabular/parts.js",
+        "@sectile/vue/dist/tabular/tabular.components.js",
+        "@sectile/vue/dist/tabular/tabular.context.js",
+        "@sectile/vue/dist/tabular/tabular.controller.js",
+        "@sectile/vue/dist/tabular/tabular.parts.js",
         "fixture"
       ],
       "dependencies": [
@@ -18728,11 +18728,11 @@
         "@sectile/tabular/dist/model/selection.js",
         "@sectile/vue/dist/internal/collection.js",
         "@sectile/vue/dist/primitive.js",
-        "@sectile/vue/dist/tabular/components.js",
-        "@sectile/vue/dist/tabular/context.js",
-        "@sectile/vue/dist/tabular/controller.js",
         "@sectile/vue/dist/tabular/data-table.js",
-        "@sectile/vue/dist/tabular/parts.js",
+        "@sectile/vue/dist/tabular/tabular.components.js",
+        "@sectile/vue/dist/tabular/tabular.context.js",
+        "@sectile/vue/dist/tabular/tabular.controller.js",
+        "@sectile/vue/dist/tabular/tabular.parts.js",
         "fixture"
       ],
       "dependencies": [
@@ -18768,11 +18768,11 @@
         "@sectile/tabular/dist/model/selection.js",
         "@sectile/vue/dist/internal/collection.js",
         "@sectile/vue/dist/primitive.js",
-        "@sectile/vue/dist/tabular/components.js",
-        "@sectile/vue/dist/tabular/context.js",
-        "@sectile/vue/dist/tabular/controller.js",
         "@sectile/vue/dist/tabular/data-table.js",
-        "@sectile/vue/dist/tabular/parts.js",
+        "@sectile/vue/dist/tabular/tabular.components.js",
+        "@sectile/vue/dist/tabular/tabular.context.js",
+        "@sectile/vue/dist/tabular/tabular.controller.js",
+        "@sectile/vue/dist/tabular/tabular.parts.js",
         "fixture"
       ],
       "dependencies": [
@@ -18836,11 +18836,11 @@
         "@sectile/tabular/dist/model/selection.js",
         "@sectile/vue/dist/internal/collection.js",
         "@sectile/vue/dist/primitive.js",
-        "@sectile/vue/dist/tabular/components.js",
-        "@sectile/vue/dist/tabular/context.js",
-        "@sectile/vue/dist/tabular/controller.js",
         "@sectile/vue/dist/tabular/data-tree-grid.js",
-        "@sectile/vue/dist/tabular/parts.js",
+        "@sectile/vue/dist/tabular/tabular.components.js",
+        "@sectile/vue/dist/tabular/tabular.context.js",
+        "@sectile/vue/dist/tabular/tabular.controller.js",
+        "@sectile/vue/dist/tabular/tabular.parts.js",
         "fixture"
       ],
       "dependencies": [
@@ -18878,11 +18878,11 @@
         "@sectile/tabular/dist/model/selection.js",
         "@sectile/vue/dist/internal/collection.js",
         "@sectile/vue/dist/primitive.js",
-        "@sectile/vue/dist/tabular/components.js",
-        "@sectile/vue/dist/tabular/context.js",
-        "@sectile/vue/dist/tabular/controller.js",
         "@sectile/vue/dist/tabular/data-tree-grid.js",
-        "@sectile/vue/dist/tabular/parts.js",
+        "@sectile/vue/dist/tabular/tabular.components.js",
+        "@sectile/vue/dist/tabular/tabular.context.js",
+        "@sectile/vue/dist/tabular/tabular.controller.js",
+        "@sectile/vue/dist/tabular/tabular.parts.js",
         "fixture"
       ],
       "dependencies": [
@@ -19160,9 +19160,9 @@
       "gzip": 2980,
       "brotli": 2704,
       "modules": [
-        "@sectile/vue/dist/form/context.js",
+        "@sectile/vue/dist/form/form.context.js",
+        "@sectile/vue/dist/form/form.parts.js",
         "@sectile/vue/dist/form/part.js",
-        "@sectile/vue/dist/form/parts.js",
         "@sectile/vue/dist/host-provider.js",
         "@sectile/vue/dist/primitive.js",
         "fixture"
@@ -19182,9 +19182,9 @@
       "gzip": 2774,
       "brotli": 2523,
       "modules": [
-        "@sectile/vue/dist/form/context.js",
+        "@sectile/vue/dist/form/form.context.js",
+        "@sectile/vue/dist/form/form.parts.js",
         "@sectile/vue/dist/form/part.js",
-        "@sectile/vue/dist/form/parts.js",
         "@sectile/vue/dist/host-provider.js",
         "@sectile/vue/dist/primitive.js",
         "fixture"
@@ -21141,10 +21141,10 @@
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
         "@sectile/vue/dist/temporal/calendar.js",
-        "@sectile/vue/dist/temporal/capabilities/calendar.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/calendar.capability.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -21185,10 +21185,10 @@
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
         "@sectile/vue/dist/temporal/calendar.js",
-        "@sectile/vue/dist/temporal/capabilities/calendar.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/calendar.capability.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -21397,11 +21397,11 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/date-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/date-picker.capability.js",
         "@sectile/vue/dist/temporal/date-picker.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -21469,11 +21469,11 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/date-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/date-picker.capability.js",
         "@sectile/vue/dist/temporal/date-picker.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -21631,11 +21631,11 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/date-range-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/date-range-picker.capability.js",
         "@sectile/vue/dist/temporal/date-range-picker.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -21704,11 +21704,11 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/date-range-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/date-range-picker.capability.js",
         "@sectile/vue/dist/temporal/date-range-picker.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -21943,12 +21943,12 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/date-time-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/date-time-picker.capability.js",
         "@sectile/vue/dist/temporal/date-time-picker.js",
         "@sectile/vue/dist/temporal/internal/time-presentation.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -22026,12 +22026,12 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/date-time-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/date-time-picker.capability.js",
         "@sectile/vue/dist/temporal/date-time-picker.js",
         "@sectile/vue/dist/temporal/internal/time-presentation.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -22197,12 +22197,12 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/date-time-range-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/date-time-range-picker.capability.js",
         "@sectile/vue/dist/temporal/date-time-range-picker.js",
         "@sectile/vue/dist/temporal/internal/time-presentation.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -22279,12 +22279,12 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/date-time-range-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/date-time-range-picker.capability.js",
         "@sectile/vue/dist/temporal/date-time-range-picker.js",
         "@sectile/vue/dist/temporal/internal/time-presentation.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -22381,11 +22381,11 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/month-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/month-picker.capability.js",
         "@sectile/vue/dist/temporal/month-picker.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -22457,11 +22457,11 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/month-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/month-picker.capability.js",
         "@sectile/vue/dist/temporal/month-picker.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -22560,11 +22560,11 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/month-range-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/month-range-picker.capability.js",
         "@sectile/vue/dist/temporal/month-range-picker.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -22638,11 +22638,11 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/month-range-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/month-range-picker.capability.js",
         "@sectile/vue/dist/temporal/month-range-picker.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -22737,11 +22737,11 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/range-calendar.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/range-calendar.capability.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/range-calendar.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -22811,11 +22811,11 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/range-calendar.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/range-calendar.capability.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/range-calendar.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "fixture"
       ],
       "dependencies": [
@@ -23316,10 +23316,10 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/year-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/year-picker.capability.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "@sectile/vue/dist/temporal/year-picker.js",
         "fixture"
       ],
@@ -23392,10 +23392,10 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/year-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/year-picker.capability.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "@sectile/vue/dist/temporal/year-picker.js",
         "fixture"
       ],
@@ -23495,10 +23495,10 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/year-range-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/year-range-picker.capability.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "@sectile/vue/dist/temporal/year-range-picker.js",
         "fixture"
       ],
@@ -23573,10 +23573,10 @@
         "@sectile/vue/dist/internal/popup-presentation.js",
         "@sectile/vue/dist/internal/position-options.js",
         "@sectile/vue/dist/internal/scheduled-task.js",
-        "@sectile/vue/dist/temporal/capabilities/year-range-picker.js",
-        "@sectile/vue/dist/temporal/capability.js",
+        "@sectile/vue/dist/temporal/capabilities/year-range-picker.capability.js",
         "@sectile/vue/dist/temporal/picker.js",
         "@sectile/vue/dist/temporal/temporal-provider.js",
+        "@sectile/vue/dist/temporal/temporal.capability.js",
         "@sectile/vue/dist/temporal/year-range-picker.js",
         "fixture"
       ],
@@ -24130,7 +24130,7 @@
       "brotli": 1839,
       "modules": [
         "@sectile/vue/dist/primitive.js",
-        "@sectile/vue/dist/virtual/virtual-core.js",
+        "@sectile/vue/dist/virtual/virtual-core.runtime.js",
         "fixture"
       ],
       "dependencies": [
@@ -24149,7 +24149,7 @@
       "brotli": 1678,
       "modules": [
         "@sectile/vue/dist/primitive.js",
-        "@sectile/vue/dist/virtual/virtual-core.js",
+        "@sectile/vue/dist/virtual/virtual-core.runtime.js",
         "fixture"
       ],
       "dependencies": [
@@ -24216,7 +24216,7 @@
         "@sectile/virtual/dist/layout/track.js",
         "@sectile/vue/dist/primitive.js",
         "@sectile/vue/dist/virtual/virtual-collection.js",
-        "@sectile/vue/dist/virtual/virtual-core.js",
+        "@sectile/vue/dist/virtual/virtual-core.runtime.js",
         "@sectile/vue/dist/virtual/virtual-grid.js",
         "fixture"
       ],
@@ -24259,7 +24259,7 @@
         "@sectile/virtual/dist/layout/track.js",
         "@sectile/vue/dist/primitive.js",
         "@sectile/vue/dist/virtual/virtual-collection.js",
-        "@sectile/vue/dist/virtual/virtual-core.js",
+        "@sectile/vue/dist/virtual/virtual-core.runtime.js",
         "@sectile/vue/dist/virtual/virtual-grid.js",
         "fixture"
       ],
@@ -24323,8 +24323,8 @@
         "@sectile/virtual/dist/layout/track.js",
         "@sectile/vue/dist/primitive.js",
         "@sectile/vue/dist/virtual/virtual-collection.js",
-        "@sectile/vue/dist/virtual/virtual-core.js",
-        "@sectile/vue/dist/virtual/virtual-list.js",
+        "@sectile/vue/dist/virtual/virtual-core.runtime.js",
+        "@sectile/vue/dist/virtual/virtual-list.runtime.js",
         "fixture"
       ],
       "dependencies": [
@@ -24362,8 +24362,8 @@
         "@sectile/virtual/dist/layout/track.js",
         "@sectile/vue/dist/primitive.js",
         "@sectile/vue/dist/virtual/virtual-collection.js",
-        "@sectile/vue/dist/virtual/virtual-core.js",
-        "@sectile/vue/dist/virtual/virtual-list.js",
+        "@sectile/vue/dist/virtual/virtual-core.runtime.js",
+        "@sectile/vue/dist/virtual/virtual-list.runtime.js",
         "fixture"
       ],
       "dependencies": [
@@ -24430,7 +24430,7 @@
         "@sectile/virtual/dist/layout/track.js",
         "@sectile/vue/dist/primitive.js",
         "@sectile/vue/dist/virtual/virtual-collection.js",
-        "@sectile/vue/dist/virtual/virtual-core.js",
+        "@sectile/vue/dist/virtual/virtual-core.runtime.js",
         "@sectile/vue/dist/virtual/virtual-masonry.js",
         "fixture"
       ],
@@ -24473,7 +24473,7 @@
         "@sectile/virtual/dist/layout/track.js",
         "@sectile/vue/dist/primitive.js",
         "@sectile/vue/dist/virtual/virtual-collection.js",
-        "@sectile/vue/dist/virtual/virtual-core.js",
+        "@sectile/vue/dist/virtual/virtual-core.runtime.js",
         "@sectile/vue/dist/virtual/virtual-masonry.js",
         "fixture"
       ],
@@ -24537,7 +24537,7 @@
         "@sectile/virtual/dist/layout/spatial-layout.js",
         "@sectile/vue/dist/primitive.js",
         "@sectile/vue/dist/virtual/virtual-collection.js",
-        "@sectile/vue/dist/virtual/virtual-core.js",
+        "@sectile/vue/dist/virtual/virtual-core.runtime.js",
         "@sectile/vue/dist/virtual/virtual-spatial.js",
         "fixture"
       ],
@@ -24576,7 +24576,7 @@
         "@sectile/virtual/dist/layout/spatial-layout.js",
         "@sectile/vue/dist/primitive.js",
         "@sectile/vue/dist/virtual/virtual-collection.js",
-        "@sectile/vue/dist/virtual/virtual-core.js",
+        "@sectile/vue/dist/virtual/virtual-core.runtime.js",
         "@sectile/vue/dist/virtual/virtual-spatial.js",
         "fixture"
       ],

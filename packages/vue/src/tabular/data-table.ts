@@ -47,14 +47,14 @@ import type {
   TabularWireValue,
 } from '@sectile/tabular';
 import type { PrimitiveAs } from '../primitive.js';
-import { createTabularHost, createTabularParts, dataTablePartAttributes, type HostConnection, type TabularHost } from './parts.js';
+import { createTabularHost, createTabularParts, dataTablePartAttributes, type HostConnection, type TabularHost } from './tabular.parts.js';
 import {
   createTabularComponentSuite,
   type TabularAutomaticBodyProps, type TabularBodyComponent,
   type TabularComponent,
-} from './components.js';
-import { controlledValues, aliasVueProfileController, createVueProfileController, semanticController, type VueProfileController } from './controller.js';
-import { useProfile, type ProfileContext } from './context.js';
+} from './tabular.components.js';
+import { controlledValues, aliasVueProfileController, createVueProfileController, semanticController, type VueProfileController } from './tabular.controller.js';
+import { useProfile, type ProfileContext } from './tabular.context.js';
 import { useProfileSource, type SourceResolver, type SourceReturn, type SourceStatus } from './source.js';
 
 

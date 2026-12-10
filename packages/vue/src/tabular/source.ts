@@ -1,6 +1,6 @@
 import { getCurrentInstance, onBeforeUnmount, onMounted, readonly, shallowRef, type ShallowRef } from 'vue';
 import type { TabularRequest, TabularViewResponse } from '@sectile/tabular';
-import type { VueProfileController } from './controller.js';
+import type { VueProfileController } from './tabular.controller.js';
 
 export type SourceStatus = 'idle' | 'loading' | 'success' | 'error';
 

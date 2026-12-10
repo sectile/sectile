@@ -5,7 +5,7 @@ import {
   PickerAnchor, PickerCell, PickerContent, PickerGrid, PickerMonthCell, PickerPortal, PickerTrigger, createPickerInput, createPickerMove, createPickerViewTrigger, type PickerRootPartComponent,
   createPickerRoot, dateTimeSubmissionLayout, type DateTimePickerPresentationProps, type PickerCellSlotProps, type PickerMonthCellSlotProps, type PickerPartProps, type PickerPortalProps, type PickerPositionProps, type PickerRootSlotProps,
 } from './picker.js';
-import { dateTimeRangePickerCapability } from './capabilities/date-time-range-picker.js';
+import { dateTimeRangePickerCapability } from './capabilities/date-time-range-picker.capability.js';
 import type { PickerContentPartComponent, RangePickerContentSlotProps, RangePickerRootSlotProps } from './picker.js';
 
 export interface DateTimeRangePickerRootProps extends PickerPartProps, PickerPositionProps, DateTimePickerPresentationProps {

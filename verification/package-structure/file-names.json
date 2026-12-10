@@ -24,28 +24,5 @@
     "style",
     "view"
   ],
-  "pendingRenames": {
-    "vue": {
-      "src/form/context.ts": "src/form/form.context.ts",
-      "src/form/contracts.ts": "src/form/form.contracts.ts",
-      "src/form/parts.ts": "src/form/form.parts.ts",
-      "src/tabular/components.ts": "src/tabular/tabular.components.ts",
-      "src/tabular/context.ts": "src/tabular/tabular.context.ts",
-      "src/tabular/controller.ts": "src/tabular/tabular.controller.ts",
-      "src/tabular/parts.ts": "src/tabular/tabular.parts.ts",
-      "src/temporal/capability.ts": "src/temporal/temporal.capability.ts",
-      "src/temporal/capabilities/calendar.ts": "src/temporal/capabilities/calendar.capability.ts",
-      "src/temporal/capabilities/date-picker.ts": "src/temporal/capabilities/date-picker.capability.ts",
-      "src/temporal/capabilities/date-range-picker.ts": "src/temporal/capabilities/date-range-picker.capability.ts",
-      "src/temporal/capabilities/date-time-picker.ts": "src/temporal/capabilities/date-time-picker.capability.ts",
-      "src/temporal/capabilities/date-time-range-picker.ts": "src/temporal/capabilities/date-time-range-picker.capability.ts",
-      "src/temporal/capabilities/month-picker.ts": "src/temporal/capabilities/month-picker.capability.ts",
-      "src/temporal/capabilities/month-range-picker.ts": "src/temporal/capabilities/month-range-picker.capability.ts",
-      "src/temporal/capabilities/range-calendar.ts": "src/temporal/capabilities/range-calendar.capability.ts",
-      "src/temporal/capabilities/year-picker.ts": "src/temporal/capabilities/year-picker.capability.ts",
-      "src/temporal/capabilities/year-range-picker.ts": "src/temporal/capabilities/year-range-picker.capability.ts",
-      "src/virtual/virtual-core.ts": "src/virtual/virtual-core.runtime.ts",
-      "src/virtual/virtual-list.ts": "src/virtual/virtual-list.runtime.ts"
-    }
-  }
+  "pendingRenames": {}
 }

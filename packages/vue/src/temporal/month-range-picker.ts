@@ -4,7 +4,7 @@ import {
   PickerAnchor, PickerContent, PickerGrid, PickerPortal, PickerTrigger, createPickerInput, createPickerMonthCell, createPickerMove, type PickerRootPartComponent,
   createPickerRoot, type PickerMonthCellSlotProps, type PickerPartProps, type PickerPortalProps, type PickerPositionProps, type PickerRootSlotProps,
 } from './picker.js';
-import { monthRangePickerCapability } from './capabilities/month-range-picker.js';
+import { monthRangePickerCapability } from './capabilities/month-range-picker.capability.js';
 import type { PickerContentPartComponent, RangePickerContentSlotProps, RangePickerRootSlotProps } from './picker.js';
 
 export interface MonthRangePickerRootProps extends PickerPartProps, PickerPositionProps {

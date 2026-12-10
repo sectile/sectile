@@ -887,16 +887,16 @@ Its implementation is grouped under `packages/vue/src/form/`:
 
 ```text
 form/
-  contracts.ts          # public types and submission definitions
+  form.contracts.ts     # public types and submission definitions
   control.ts            # optional control participation and capability constants
   control-inventory.ts  # declared value-control participation inventory
-  context.ts            # context keys and shallow subscription lifetimes
+  form.context.ts       # context keys and shallow subscription lifetimes
   root.ts               # one DOM Form connection and submission lifecycle
   field.ts              # one field observer, participant and attribute lifetime
   native.ts             # native target, submission and metadata projection
   selectors.ts          # public selectors and field actions
   part.ts               # shared props and field-part rendering
-  parts.ts              # label, description, reset and submit components
+  form.parts.ts         # label, description, reset and submit components
   presence-parts.ts     # message and summary visibility
 ```
 
@@ -930,13 +930,13 @@ temporal/
   year-picker.ts, year-range-picker.ts
   temporal-provider.ts
   picker.ts
-  capability.ts
+  temporal.capability.ts
   capabilities/
-    calendar.ts, range-calendar.ts
-    date-picker.ts, date-range-picker.ts
-    date-time-picker.ts, date-time-range-picker.ts
-    month-picker.ts, month-range-picker.ts
-    year-picker.ts, year-range-picker.ts
+    calendar.capability.ts, range-calendar.capability.ts
+    date-picker.capability.ts, date-range-picker.capability.ts
+    date-time-picker.capability.ts, date-time-range-picker.capability.ts
+    month-picker.capability.ts, month-range-picker.capability.ts
+    year-picker.capability.ts, year-range-picker.capability.ts
 ```
 
 The lower capability contract defines the existing connection and formatting
@@ -958,12 +958,12 @@ entrypoints resolve directly to their profiles under `src/tabular/`:
 
 ```text
 tabular/
-  controller.ts      # shallow snapshots and semantic/refresher WeakMaps
-  context.ts         # provide/inject scopes and connection refs
-  source.ts          # request executor, cancellation and unmount lifecycle
-  schema.ts          # shared path, column, source-inference and ref types
-  components.ts      # controller-bound component-suite projection
-  parts.ts           # shared provider, root, row and bound-part scopes
+  tabular.controller.ts  # shallow snapshots and semantic/refresher WeakMaps
+  tabular.context.ts     # provide/inject scopes and connection refs
+  source.ts              # request executor, cancellation and unmount lifecycle
+  schema.ts              # shared path, column, source-inference and ref types
+  tabular.components.ts  # controller-bound component-suite projection
+  tabular.parts.ts       # shared provider, root, row and bound-part scopes
   data-table.ts
   data-grid.ts
   data-tree-grid.ts
@@ -991,9 +991,9 @@ are colocated under `packages/vue/src/virtual/`:
 virtual-core.ts                # existing public virtualizer export facade
 virtual-list.ts                # existing public list/type export facade
 virtual/
-  virtual-core.ts              # connection, registration and context lifetimes
+  virtual-core.runtime.ts      # connection, registration and context lifetimes
   virtual-collection.ts        # prepared domain and mounted projection
-  virtual-list.ts              # linear list and bootstrap measurement
+  virtual-list.runtime.ts      # linear list and bootstrap measurement
   virtual-grid.ts              # track-grid and measurement projection
   virtual-masonry.ts           # masonry and bootstrap projection
   virtual-spatial.ts           # spatial and declared/mounted size projection

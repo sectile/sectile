@@ -62,9 +62,9 @@ test('Vue Virtual connection and collection owners stay below layout profiles', 
   const dependencies = new Map(graph.modules.map(({ path }) => [path, []]));
   for (const edge of graph.edges) if (edge.target !== null) dependencies.get(edge.source).push(edge.target);
   const sourcePaths = {
-    virtualizer: 'virtual/virtual-core.ts',
+    virtualizer: 'virtual/virtual-core.runtime.ts',
     collection: 'virtual/virtual-collection.ts',
-    'list-runtime': 'virtual/virtual-list.ts',
+    'list-runtime': 'virtual/virtual-list.runtime.ts',
     grid: 'virtual/virtual-grid.ts',
     masonry: 'virtual/virtual-masonry.ts',
     spatial: 'virtual/virtual-spatial.ts',
@@ -105,11 +105,11 @@ test('Vue Tabular lower owners and schema stay below public profiles', async () 
   const dependencies = new Map(graph.modules.map(({ path }) => [path, []]));
   for (const edge of graph.edges) if (edge.target !== null) dependencies.get(edge.source).push(edge.target);
   for (const [entry, allowed] of [
-    ['controller', ['tabular-controller']],
-    ['context', ['tabular-context', 'tabular-controller', 'foundation']],
+    ['tabular.controller', ['tabular-controller']],
+    ['tabular.context', ['tabular-context', 'tabular-controller', 'foundation']],
     ['source', ['tabular-source', 'tabular-controller']],
     ['schema', ['tabular-schema', 'tabular-source', 'tabular-controller']],
-    ['components', ['tabular-components', 'tabular-controller']],
+    ['tabular.components', ['tabular-components', 'tabular-controller']],
   ]) {
     const source = `packages/vue/src/tabular/${entry}.ts`;
     const pending = [source];
@@ -122,7 +122,7 @@ test('Vue Tabular lower owners and schema stay below public profiles', async () 
       if (owner.package === 'vue') assert.ok(allowed.includes(owner.role), path);
       pending.push(...dependencies.get(path));
     }
-    for (const target of ['data-table', 'data-grid', 'data-tree-grid', 'parts']) {
+    for (const target of ['data-table', 'data-grid', 'data-tree-grid', 'tabular.parts']) {
       for (const phase of ['type', 'value']) {
         const reverse = { source, target: `packages/vue/src/tabular/${target}.ts`, targetPackage: '@sectile/vue', phase, kind: 'import' };
         assert.throws(() => assertStructure(inspectStructure({ ...graph, edges: [...graph.edges, reverse] }, policy, classes)), /direction|cycle/u);
@@ -149,7 +149,7 @@ test('Vue Temporal capability adapters, presentation and provider remain below p
   for (const { path: source } of lower) {
     const role = classes.get(source).role;
     const allowed = role === 'temporal-presentation' ? ['temporal-provider'] : ['temporal-capability'];
-    if (/\/capabilities\/date-time(?:-range)?-picker\.ts$/u.test(source)) allowed.push('temporal-presentation');
+    if (/\/capabilities\/date-time(?:-range)?-picker\.capability\.ts$/u.test(source)) allowed.push('temporal-presentation');
     for (const edge of graph.edges.filter((edge) => edge.source === source && edge.target !== null)) {
       const target = classes.get(edge.target);
       const sharedFormatType = edge.target === formatContract && edge.phase === 'type'
@@ -157,7 +157,7 @@ test('Vue Temporal capability adapters, presentation and provider remain below p
       if (target.package === 'vue') assert.ok(sharedFormatType || allowed.includes(target.role), `${source} must not import ${edge.target}`);
     }
     const forbidden = ['temporal/picker.ts', 'temporal/date-picker.ts', 'temporal/date-field.ts', 'form/root.ts'];
-    const peer = source.endsWith('/date-picker.ts') ? 'temporal/capabilities/year-picker.ts' : 'temporal/capabilities/date-picker.ts';
+    const peer = source.endsWith('/date-picker.capability.ts') ? 'temporal/capabilities/year-picker.capability.ts' : 'temporal/capabilities/date-picker.capability.ts';
     if (role !== 'temporal-provider') forbidden.push(peer);
     for (const target of forbidden) {
       for (const phase of ['type', 'value']) {
@@ -183,8 +183,8 @@ test('Vue Form contracts and participation stay below mounted components', async
   for (const [entry, allowed] of [
     ['control', ['form-control']],
     ['control-inventory', ['form-control']],
-    ['contracts', ['form-contracts', 'form-diagnostics', 'foundation', 'presence-conditional', 'presence-core']],
-    ['context', ['form-context', 'form-contracts', 'form-control', 'form-diagnostics', 'foundation', 'presence-conditional', 'presence-core']],
+    ['form.contracts', ['form-contracts', 'form-diagnostics', 'foundation', 'presence-conditional', 'presence-core']],
+    ['form.context', ['form-context', 'form-contracts', 'form-control', 'form-diagnostics', 'foundation', 'presence-conditional', 'presence-core']],
     ['native', ['form-native', 'form-control', 'form-diagnostics']],
     ['diagnostics', ['form-diagnostics']],
   ]) {
@@ -199,7 +199,7 @@ test('Vue Form contracts and participation stay below mounted components', async
       if (owner.package === 'vue') assert.ok(allowed.includes(owner.role), path);
       pending.push(...dependencies.get(path));
     }
-    for (const target of ['form.ts', 'form/root.ts', 'form/field.ts', 'form/parts.ts', 'form/selectors.ts']) {
+    for (const target of ['form.ts', 'form/root.ts', 'form/field.ts', 'form/form.parts.ts', 'form/selectors.ts']) {
       for (const phase of ['type', 'value']) {
         const reverse = { source, target: `packages/vue/src/${target}`, targetPackage: '@sectile/vue', phase, kind: 'import' };
         assert.throws(() => assertStructure(inspectStructure({ ...graph, edges: [...graph.edges, reverse] }, policy, classes)), /direction|cycle/u);

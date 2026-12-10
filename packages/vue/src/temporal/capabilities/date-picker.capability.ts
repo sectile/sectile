@@ -1,7 +1,7 @@
 import { createDatePicker } from '@sectile/dom/temporal/date-picker';
 import { formatDateValue, getDateFieldPlaceholder, type DateValue } from '@sectile/dom/temporal/date-field';
 import { formatDateFieldValue } from '@sectile/temporal/date-field';
-import { definePickerFamilyCapability, type PickerCapabilityGranularity } from '../capability.js';
+import { definePickerFamilyCapability, type PickerCapabilityGranularity } from '../temporal.capability.js';
 
 export const datePickerCapability = definePickerFamilyCapability({
   kind: 'date' as const,
