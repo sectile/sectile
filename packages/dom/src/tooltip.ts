@@ -12,6 +12,7 @@ import { createDOMPopup, readPopupOpen, type DOMPopupConnection, type PopupBehav
 import { connectTooltipInteraction } from './overlay/tooltip-interaction.js'
 import type { TooltipTimingOptions } from './overlay/tooltip-interaction.js'
 export { createTooltipGroup, type TooltipGroup, type TooltipTimingOptions } from './overlay/tooltip-interaction.js'
+export { createPopupTriggerGroup, type PopupTriggerGroup, type PopupTriggerGroupOptions, type PopupTriggerMethod, type PopupTriggerTarget } from './overlay/popup-triggers.js'
 export { getTooltipTriggerAttributes, connectTooltipDescription, type TooltipTriggerAttributes, type TooltipTriggerAttributesOptions } from './overlay/tooltip-interaction.js'
 
 export type TooltipSide = PositionSide

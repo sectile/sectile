@@ -2929,6 +2929,7 @@
           "kind": "owner"
         },
         "src/overlay/tooltip-interaction.ts": { "role": "overlays", "kind": "owner" },
+        "src/overlay/popup-triggers.ts": { "role": "overlays", "kind": "owner" },
         "src/overlay/position/engine.ts": {
           "role": "overlay-position-engine",
           "kind": "owner"
@@ -4459,6 +4460,10 @@
           "kind": "owner"
         },
         "src/overlay/popup.ts": {
+          "role": "overlay-popup",
+          "kind": "owner"
+        },
+        "src/overlay/popup-triggers.ts": {
           "role": "overlay-popup",
           "kind": "owner"
         },

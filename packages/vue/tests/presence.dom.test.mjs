@@ -64,6 +64,49 @@ test('Escape on a radio inside a popover closes the popover', async () => {
   } finally { app.unmount(); host.remove(); target.remove() }
 })
 
+test('one popover is shared by several triggers and anchors to the active one', async () => {
+  const { usePopoverTriggers } = await import('../.verification-dist/overlay/popover.js')
+  const host = document.createElement('div'), target = document.createElement('div'); document.body.append(host, target)
+  let triggers
+  const show = ref(true)
+  const app = createApp({
+    setup() {
+      triggers = usePopoverTriggers()
+      return () => [
+        h('button', { ...triggers.trigger('first'), id: 'first' }),
+        show.value && h('button', { ...triggers.trigger('second'), id: 'second' }),
+        h(PopoverRoot, {
+          open: triggers.open.value, position: false, autoFocus: false,
+          ...(triggers.active.value ? { anchor: triggers.active.value.element } : {}),
+          'onUpdate:open': next => { if (!next) triggers.close() },
+        }, { default: () => h(PopoverPortal, { to: target }, { default: () => h(PopoverContent, { ref: triggers.content }, {
+          default: () => triggers.active.value?.value,
+        }) }) }),
+      ]
+    },
+  })
+  app.mount(host)
+  try {
+    const first = host.querySelector('#first'), second = () => host.querySelector('#second')
+    const content = () => target.querySelector('[data-part="content"]')
+    first.click()
+    for (let turn = 0; turn < 8; turn++) await nextTick()
+    assert.equal(triggers.open.value, true)
+    assert.equal(content()?.textContent, 'first')
+    assert.deepEqual([first.getAttribute('aria-expanded'), first.getAttribute('aria-controls')], ['true', content().id])
+    second().click()
+    for (let turn = 0; turn < 8; turn++) await nextTick()
+    assert.equal(content()?.textContent, 'second')
+    assert.deepEqual([first.getAttribute('aria-expanded'), second().getAttribute('aria-expanded')], ['false', 'true'])
+    // Unmounting the active trigger closes the popover.
+    show.value = false
+    for (let turn = 0; turn < 8; turn++) await nextTick()
+    assert.equal(triggers.open.value, false)
+    assert.equal(triggers.active.value, undefined)
+  } finally { app.unmount(); host.remove(); target.remove() }
+  assert.equal(host.querySelector('#first'), null)
+})
+
 test('controlled menu opening retains its pointer trigger when the owner rerenders inline items', async () => {
   const host = document.createElement('div'); document.body.append(host)
   const open = ref(false), requests = []

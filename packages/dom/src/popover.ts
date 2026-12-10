@@ -12,6 +12,7 @@ import type { PopupOpenChangeHandler } from './overlay/popup/popup.connection.js
 export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
 
 export type { InteractOutsideEvent, InteractOutsideHandler } from './interact-outside.js'
+export { createPopupTriggerGroup, type PopupTriggerGroup, type PopupTriggerGroupOptions, type PopupTriggerMethod, type PopupTriggerTarget } from './overlay/popup-triggers.js'
 export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js'
 export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js'
 

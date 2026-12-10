@@ -13,6 +13,14 @@ import {
   type PopupRootExpose,
 } from './popup.js'
 
+import { usePopupTriggers, type PopupTriggerTiming, type UsePopupTriggersReturn } from './popup-triggers.js'
+export type { PopupTriggerBinding, PopupTriggerTiming, UsePopupTriggersReturn } from './popup-triggers.js'
+
+/** Share one tooltip across many triggers; each opens it on hover or visible focus for its own value. */
+export function useTooltipTriggers<Value>(timing?: () => PopupTriggerTiming): UsePopupTriggersReturn<Value> {
+  return usePopupTriggers<Value>('tooltip', timing)
+}
+
 const parts = createPopupComponents({
   scope: 'tooltip', role: 'tooltip', modal: false, triggerMode: 'focus-hover', positioned: true,
   describeTrigger: (describedBy, id, active) => getTooltipTriggerAttributes({ describedBy, id, active })['aria-describedby'],
