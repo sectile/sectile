@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "bb7b9542700be183e048f0d55e7112bda7cb71217521606ae707a1c6b91a0606",
+  "fingerprint": "040db5e91619fd3bad16d7ce227dde29b613f6e098cba83a8ef8b100b03e1544",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -771,7 +771,7 @@
     },
     {
       "path": "dist/components/progress/progress.composition.d.ts",
-      "sha256": "891c7d64907cbf96c548554ff98037e261c450174c0b4bfc52b47edc9b256f9a"
+      "sha256": "3754afcbe43f80674d90b3db3c7c0d1d4a008603e899aad9899cc432a0846182"
     },
     {
       "path": "dist/components/providers/UIAppProvider.vue.d.ts",

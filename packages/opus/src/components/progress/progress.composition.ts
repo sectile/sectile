@@ -6,15 +6,16 @@ import {
 } from '@sectile/vue/meter-group'
 import { TimerActionTrigger, TimerArea, TimerControl, TimerItem, TimerRoot, TimerSeparator, type TimerRootProps, type TimerSlotProps } from '@sectile/vue/timer'
 import { defineComponent, h, mergeProps, onMounted, shallowRef, type Component, type PropType, type PublicProps, type VNodeChild } from 'vue'
-import {
-  createComponentEvents, omitComponentListeners, type ComponentEventListeners,
-  type ValueEventContext,
-} from '../../component.events'
 import { createTransitionReporter, type StateTransitionContext, type TransitionHandler } from '../../component-transitions'
 
 type StatusSlots<State, Name extends string> = Partial<Record<Name, (state: State) => VNodeChild>>
 type TimerSlots = StatusSlots<TimerSlotProps, 'display' | 'controls' | 'footer'>
-type TimerProps = TimerRootProps & ComponentEventListeners<TimerEvents> & { transition?: TransitionHandler<TimerTransitions> }
+// The timer root's tick and complete events reach the author unchanged.
+type TimerProps = TimerRootProps & {
+  onTick?: (valueMs: number) => void
+  onComplete?: (valueMs: number) => void
+  transition?: TransitionHandler<TimerTransitions>
+}
 
 type StatusComponent<Props, Slots> = new () => {
   $props: Omit<Props, 'asChild'> & PublicProps
@@ -89,17 +90,11 @@ export interface TimerRunningTransitionContext extends StateTransitionContext<bo
 }
 
 type TimerTransitions = { running: TimerRunningTransitionContext }
-interface TimerEvents {
-  'tick': [context: ValueEventContext<number>]
-  'complete': [context: ValueEventContext<number>]
-}
 
 export const UITimer = defineComponent({
   inheritAttrs: false,
   props: { transition: Function as PropType<TransitionHandler<TimerTransitions>> },
-  emits: ['tick', 'complete'],
   setup(props, { attrs, slots }) {
-    const events = createComponentEvents<TimerEvents>()
     const report = createTransitionReporter<TimerTransitions>(() => props.transition)
     const timer = shallowRef<InstanceType<typeof TimerRoot> | null>(null)
     let running = false
@@ -135,16 +130,16 @@ export const UITimer = defineComponent({
     }
 
     onMounted(() => observe('auto-start'))
-    return () => h(TimerRoot, mergeProps(omitComponentListeners(attrs, 'onTick', 'onComplete'), {
-      ref: timer,
-      asChild: false,
-      onClickCapture: observeTrigger,
+    // mergeProps chains this tick observer before the author's listener.
+    return () => h(TimerRoot, mergeProps({
       onTick(next: number) {
         valueMs = next
         if (timer.value?.$el?.getAttribute?.('data-state') === 'complete') observe('complete')
-        events.emit('tick', { value: next })
       },
-      onComplete(next: number) { events.emit('complete', { value: next }) },
+    }, attrs, {
+      ref: timer,
+      asChild: false,
+      onClickCapture: observeTrigger,
     }), {
       default(state: TimerSlotProps) {
         startMs ??= state.valueMs
