@@ -441,10 +441,6 @@
           "role": "public",
           "kind": "owner"
         },
-        "src/rating.ts": {
-          "role": "public",
-          "kind": "owner"
-        },
         "src/reorder.ts": {
           "role": "public",
           "kind": "owner"
@@ -475,10 +471,6 @@
           "kind": "owner"
         },
         "src/spin-button.ts": {
-          "role": "public",
-          "kind": "owner"
-        },
-        "src/stepper.ts": {
           "role": "public",
           "kind": "owner"
         },
@@ -3037,10 +3029,6 @@
           "role": "controls",
           "kind": "owner"
         },
-        "src/rating.ts": {
-          "role": "controls",
-          "kind": "owner"
-        },
         "src/reorder.ts": {
           "role": "controls",
           "kind": "owner"
@@ -3054,10 +3042,6 @@
           "kind": "owner"
         },
         "src/spin-button.ts": {
-          "role": "controls",
-          "kind": "owner"
-        },
-        "src/stepper.ts": {
           "role": "controls",
           "kind": "owner"
         },
@@ -3693,10 +3677,6 @@
           "role": "temporal-pickers",
           "kind": "owner"
         },
-        "src/rating.ts": {
-          "role": "controls",
-          "kind": "owner"
-        },
         "src/reorder.ts": {
           "role": "controls",
           "kind": "owner"
@@ -3714,10 +3694,6 @@
           "kind": "owner"
         },
         "src/spin-button.ts": {
-          "role": "controls",
-          "kind": "owner"
-        },
-        "src/stepper.ts": {
           "role": "controls",
           "kind": "owner"
         },
@@ -4622,10 +4598,6 @@
           "role": "temporal-profiles",
           "kind": "owner"
         },
-        "src/rating.ts": {
-          "role": "controls",
-          "kind": "owner"
-        },
         "src/reorder.ts": {
           "role": "controls",
           "kind": "owner"
@@ -4639,10 +4611,6 @@
           "kind": "owner"
         },
         "src/spin-button.ts": {
-          "role": "controls",
-          "kind": "owner"
-        },
-        "src/stepper.ts": {
           "role": "controls",
           "kind": "owner"
         },

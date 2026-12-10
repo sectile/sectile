@@ -59,8 +59,6 @@ test('Sectile composite fields declare SSR group labels and native submission na
     ['listbox', 'ListboxRoot', { items: ['a', 'b'], defaultValue: 'a' }, ['a']],
     ['cascade-list', 'CascadeListRoot', { nodes: [{ id: 'a', parentID: null }], defaultValue: 'a' }, ['a']],
     ['cascade-select', 'CascadeSelectRoot', { nodes: [{ id: 'a', parentID: null }], defaultValue: 'a', position: false }, ['a']],
-    ['toggle-group', 'ToggleGroupRoot', { items: ['a', 'b'], defaultValue: ['a'] }, ['a']],
-    ['rating', 'RatingRoot', { items: ['a', 'b'], defaultValue: 'a' }, ['a']],
     ['slider', 'SliderRoot', { defaultValue: 40 }, ['40']],
     ['multi-thumb-slider', 'MultiThumbSliderRoot', { thumbs: ['low', 'high'], defaultValue: [20, 80] }, ['20', '80']],
     ['pin-input', 'PinInputRoot', { length: 4, defaultValue: '7291' }, ['7291']],

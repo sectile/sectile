@@ -57,13 +57,11 @@
         "createQuantityField",
         "createRadioGroup",
         "createRangeCalendar",
-        "createRating",
         "createReorder",
         "createSelect",
         "createSlider",
         "createSliderController",
         "createSpinButton",
-        "createStepper",
         "createSwitch",
         "createTabs",
         "createTagsInput",
@@ -149,12 +147,10 @@
         "tryCreateQuantityField",
         "tryCreateRadioGroup",
         "tryCreateRangeCalendar",
-        "tryCreateRating",
         "tryCreateReorder",
         "tryCreateSelect",
         "tryCreateSlider",
         "tryCreateSpinButton",
-        "tryCreateStepper",
         "tryCreateSwitch",
         "tryCreateTabs",
         "tryCreateTagsInput",
@@ -900,21 +896,6 @@
       ]
     },
     {
-      "subpath": "./rating",
-      "classification": "named-subpath",
-      "platform": "browser",
-      "runtimeExports": [
-        "createRating",
-        "tryCreateRating"
-      ],
-      "typeBearing": true,
-      "optionalPeer": null,
-      "rootEquivalentExport": "createRating",
-      "fixtureModes": [
-        "side-effect"
-      ]
-    },
-    {
       "subpath": "./reorder",
       "classification": "named-subpath",
       "platform": "browser",
@@ -995,21 +976,6 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "createSpinButton",
-      "fixtureModes": [
-        "side-effect"
-      ]
-    },
-    {
-      "subpath": "./stepper",
-      "classification": "named-subpath",
-      "platform": "browser",
-      "runtimeExports": [
-        "createStepper",
-        "tryCreateStepper"
-      ],
-      "typeBearing": true,
-      "optionalPeer": null,
-      "rootEquivalentExport": "createStepper",
       "fixtureModes": [
         "side-effect"
       ]

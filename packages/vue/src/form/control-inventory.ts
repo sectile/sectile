@@ -34,8 +34,6 @@ export const formValueControlInventory = Object.freeze({
   TransferRoot: { family: 'selection', phase: 'simple' },
   CascadeListRoot: { family: 'selection', phase: 'simple' },
   CascadeSelectRoot: { family: 'selection', phase: 'simple' },
-  RatingRoot: { family: 'selection', phase: 'simple' },
-  ToggleGroupRoot: { family: 'selection', phase: 'simple' },
   EditableRoot: { family: 'editable', phase: 'simple' },
   TagsInputRoot: { family: 'token', phase: 'simple' },
   PinInputRoot: { family: 'token', phase: 'simple' },

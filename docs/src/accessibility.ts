@@ -24,7 +24,7 @@ const inputAuthoring = ['Give the visible input a persistent label; a placeholde
 const roving = 'Tab enters the current eligible item; arrow movement changes DOM focus inside the group. Tab then leaves the group. Disabled items are skipped.';
 
 // Public Vue behavior, not a generic APG key map. CheckboxGroup intentionally
-// differs from its DOM connection; Stepper always uses manual activation.
+// differs from its DOM connection.
 export const componentAccessibility: Readonly<Record<string, AccessibilityReference>> = {
   Primitive: {
     keyboard: [], semantics: ['Primitive adds no widget role or state. The rendered tag, adopted child and surrounding component determine its semantics.'],
@@ -154,12 +154,6 @@ export const componentAccessibility: Readonly<Record<string, AccessibilityRefere
     focus: 'Pages and navigation controls use their native tab stops, not roving arrow navigation.',
     authoring: ['Name each page and previous/next control, and localize page labels when needed.', 'After loading a page, preserve the triggering control or intentionally focus the new content. Communicate loading and failure separately from the current-page marker.'],
   },
-  Stepper: {
-    keyboard: [...linearNavigation, ['Enter / Space', 'Activate the focused step; Vue Stepper always uses manual activation.']],
-    semantics: ['Stepper uses tablist, tab and tabpanel semantics with a stepper role description. Selection and panel ownership are linked.'],
-    focus: 'Moving focus does not advance the active step. Tab enters the current eligible step and can then reach the active panel.',
-    authoring: ['Name the step list and provide linked panel IDs. Explain progress and unmet prerequisites in text.', 'Do not treat a selected step as proof that its form is valid. The application decides whether a requested step change is accepted.'],
-  },
   CheckboxGroup: {
     keyboard: nativeButtons, semantics: ['Vue renders a named group of CheckboxRoot controls. Each item exposes checkbox semantics and checked state; it is not a listbox.'],
     focus: 'Each enabled Vue checkbox is its own native tab stop. The Vue group does not implement roving arrow-key navigation.',
@@ -240,12 +234,6 @@ export const componentAccessibility: Readonly<Record<string, AccessibilityRefere
     keyboard: [], semantics: ['The root is a meter with bounds, current value and value text. It represents a measurement, not task completion.'],
     focus: 'A meter adds no keyboard interaction.',
     authoring: ['Name the measured quantity and supply units in formatValue. Explain thresholds in text if color indicates a warning.', 'Use Progress for loading or completion rather than assigning meter semantics to it.'],
-  },
-  Rating: {
-    keyboard: [['Arrow Right / Arrow Down', 'Increase the rating; horizontal previous/next reverse in RTL.'], ['Arrow Left / Arrow Up', 'Decrease the rating.'], ['Home / End', 'Choose the minimum or maximum eligible rating.'], ['Enter / Space', 'Set the current rating.']],
-    semantics: ['The control uses radiogroup/radio semantics and checked state, with names for individual rating choices.'],
-    focus: roving,
-    authoring: ['Name what is being rated and every level meaningfully, such as 3 out of 5 stars. Do not rely on a star icon alone.', 'Readonly display must still expose its numeric/textual value. Clearable policy does not introduce a Delete shortcut; provide a clear action when needed.'],
   },
   Timer: {
     keyboard: nativeButtons, semantics: ['The timer has role="timer" and aria-live="off". Its accessible text describes elapsed/remaining time; action parts are native buttons.'],

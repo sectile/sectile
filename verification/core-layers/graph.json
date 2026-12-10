@@ -354,10 +354,6 @@
       "layer": "public"
     },
     {
-      "path": "src/rating.ts",
-      "layer": "public"
-    },
-    {
       "path": "src/reorder.ts",
       "layer": "public"
     },
@@ -387,10 +383,6 @@
     },
     {
       "path": "src/spin-button.ts",
-      "layer": "public"
-    },
-    {
-      "path": "src/stepper.ts",
       "layer": "public"
     },
     {
@@ -2439,36 +2431,6 @@
       "kind": "import"
     },
     {
-      "source": "src/rating.ts",
-      "target": "src/internal/kernel/machine.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/rating.ts",
-      "target": "src/internal/state/selection.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/rating.ts",
-      "target": "src/radio-group.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/rating.ts",
-      "target": "src/result.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/rating.ts",
-      "target": "src/shared.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/rating.ts",
-      "target": "src/structures/sequence.ts",
-      "kind": "import"
-    },
-    {
       "source": "src/reorder.ts",
       "target": "src/internal/kernel/foundation.ts",
       "kind": "import"
@@ -2616,26 +2578,6 @@
     {
       "source": "src/spin-button.ts",
       "target": "src/structures/range.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/stepper.ts",
-      "target": "src/internal/composites/linear-choice.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/stepper.ts",
-      "target": "src/result.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/stepper.ts",
-      "target": "src/shared.ts",
-      "kind": "import"
-    },
-    {
-      "source": "src/stepper.ts",
-      "target": "src/structures/sequence.ts",
       "kind": "import"
     },
     {
@@ -3718,19 +3660,6 @@
       ]
     },
     {
-      "subpath": "./rating",
-      "source": "src/rating.ts",
-      "layer": "public",
-      "facadeTargets": [
-        "src/internal/kernel/machine.ts",
-        "src/internal/state/selection.ts",
-        "src/radio-group.ts",
-        "src/result.ts",
-        "src/shared.ts",
-        "src/structures/sequence.ts"
-      ]
-    },
-    {
       "subpath": "./reorder",
       "source": "src/reorder.ts",
       "layer": "public",
@@ -3829,17 +3758,6 @@
         "src/result.ts",
         "src/shared.ts",
         "src/structures/range.ts"
-      ]
-    },
-    {
-      "subpath": "./stepper",
-      "source": "src/stepper.ts",
-      "layer": "public",
-      "facadeTargets": [
-        "src/internal/composites/linear-choice.ts",
-        "src/result.ts",
-        "src/shared.ts",
-        "src/structures/sequence.ts"
       ]
     },
     {
@@ -4194,7 +4112,7 @@
         "src/shared.ts",
         "src/structures/json.ts"
       ],
-      "transitiveDependentCount": 122,
+      "transitiveDependentCount": 120,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4241,7 +4159,6 @@
         "./quantity-field",
         "./radio-group",
         "./range",
-        "./rating",
         "./reorder",
         "./result",
         "./revision",
@@ -4251,7 +4168,6 @@
         "./sequence",
         "./slider",
         "./spin-button",
-        "./stepper",
         "./switch",
         "./tabs",
         "./tags-input",
@@ -4375,15 +4291,12 @@
         "src/internal/reference/composites/linear-choice.ts",
         "src/radio-group.ts",
         "src/select.ts",
-        "src/stepper.ts",
         "src/tabs.ts"
       ],
-      "transitiveDependentCount": 6,
+      "transitiveDependentCount": 4,
       "publicSubpaths": [
         "./radio-group",
-        "./rating",
         "./select",
-        "./stepper",
         "./tabs"
       ]
     },
@@ -4651,7 +4564,7 @@
         "src/transfer.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 117,
+      "transitiveDependentCount": 115,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4696,7 +4609,6 @@
         "./quantity-field",
         "./radio-group",
         "./range",
-        "./rating",
         "./reorder",
         "./revision",
         "./select",
@@ -4705,7 +4617,6 @@
         "./sequence",
         "./slider",
         "./spin-button",
-        "./stepper",
         "./switch",
         "./tabs",
         "./tags-input",
@@ -4739,7 +4650,7 @@
         "src/structures/sequence.ts",
         "src/structures/tree.ts"
       ],
-      "transitiveDependentCount": 61,
+      "transitiveDependentCount": 59,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4760,12 +4671,10 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./radio-group",
-        "./rating",
         "./reorder",
         "./select",
         "./selection-expression",
         "./sequence",
-        "./stepper",
         "./tabs",
         "./toggle-group",
         "./toolbar",
@@ -4808,7 +4717,6 @@
         "src/pagination.ts",
         "src/pin-input.ts",
         "src/quantity-field.ts",
-        "src/rating.ts",
         "src/reorder.ts",
         "src/revision.ts",
         "src/select.ts",
@@ -4816,7 +4724,7 @@
         "src/tags-input.ts",
         "src/transfer.ts"
       ],
-      "transitiveDependentCount": 83,
+      "transitiveDependentCount": 81,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4848,13 +4756,11 @@
         "./popover",
         "./quantity-field",
         "./radio-group",
-        "./rating",
         "./reorder",
         "./revision",
         "./select",
         "./slider",
         "./spin-button",
-        "./stepper",
         "./switch",
         "./tabs",
         "./tags-input",
@@ -5075,7 +4981,7 @@
         "src/internal/state/selection.ts",
         "src/multi-thumb-slider.ts"
       ],
-      "transitiveDependentCount": 50,
+      "transitiveDependentCount": 48,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5091,10 +4997,8 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./radio-group",
-        "./rating",
         "./select",
         "./selection",
-        "./stepper",
         "./tabs",
         "./toggle-group",
         "./toolbar",
@@ -5145,10 +5049,9 @@
         "src/internal/composites/tree-view.ts",
         "src/internal/reference/composites/listbox.ts",
         "src/internal/reference/state/selection.ts",
-        "src/rating.ts",
         "src/selection.ts"
       ],
-      "transitiveDependentCount": 31,
+      "transitiveDependentCount": 29,
       "publicSubpaths": [
         ".",
         "./checkbox-group",
@@ -5156,10 +5059,8 @@
         "./grid-control",
         "./listbox",
         "./radio-group",
-        "./rating",
         "./select",
         "./selection",
-        "./stepper",
         "./tabs",
         "./toggle-group",
         "./transfer",
@@ -5316,21 +5217,10 @@
     },
     {
       "module": "src/radio-group.ts",
-      "directDependents": [
-        "src/rating.ts"
-      ],
-      "transitiveDependentCount": 1,
-      "publicSubpaths": [
-        "./radio-group",
-        "./rating"
-      ]
-    },
-    {
-      "module": "src/rating.ts",
       "directDependents": [],
       "transitiveDependentCount": 0,
       "publicSubpaths": [
-        "./rating"
+        "./radio-group"
       ]
     },
     {
@@ -5388,11 +5278,9 @@
         "src/progress.ts",
         "src/quantity-field.ts",
         "src/radio-group.ts",
-        "src/rating.ts",
         "src/reorder.ts",
         "src/select.ts",
         "src/spin-button.ts",
-        "src/stepper.ts",
         "src/structures/anchored-layout.ts",
         "src/structures/color.ts",
         "src/structures/geometry.ts",
@@ -5415,7 +5303,7 @@
         "src/tree-grid.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 120,
+      "transitiveDependentCount": 118,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5462,7 +5350,6 @@
         "./quantity-field",
         "./radio-group",
         "./range",
-        "./rating",
         "./reorder",
         "./result",
         "./revision",
@@ -5472,7 +5359,6 @@
         "./sequence",
         "./slider",
         "./spin-button",
-        "./stepper",
         "./switch",
         "./tabs",
         "./tags-input",
@@ -5599,13 +5485,11 @@
         "src/progress.ts",
         "src/quantity-field.ts",
         "src/radio-group.ts",
-        "src/rating.ts",
         "src/reorder.ts",
         "src/result.ts",
         "src/select.ts",
         "src/selection.ts",
         "src/spin-button.ts",
-        "src/stepper.ts",
         "src/structures/anchored-layout.ts",
         "src/structures/color.ts",
         "src/structures/geometry.ts",
@@ -5627,7 +5511,7 @@
         "src/tree-grid.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 121,
+      "transitiveDependentCount": 119,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5674,7 +5558,6 @@
         "./quantity-field",
         "./radio-group",
         "./range",
-        "./rating",
         "./reorder",
         "./result",
         "./revision",
@@ -5684,7 +5567,6 @@
         "./sequence",
         "./slider",
         "./spin-button",
-        "./stepper",
         "./switch",
         "./tabs",
         "./tags-input",
@@ -5722,14 +5604,6 @@
       "publicSubpaths": [
         ".",
         "./spin-button"
-      ]
-    },
-    {
-      "module": "src/stepper.ts",
-      "directDependents": [],
-      "transitiveDependentCount": 0,
-      "publicSubpaths": [
-        "./stepper"
       ]
     },
     {
@@ -5869,10 +5743,8 @@
         "src/layer-stack.ts",
         "src/multi-thumb-slider.ts",
         "src/radio-group.ts",
-        "src/rating.ts",
         "src/reorder.ts",
         "src/select.ts",
-        "src/stepper.ts",
         "src/structures/grid.ts",
         "src/structures/selection-expression.ts",
         "src/structures/tree.ts",
@@ -5880,7 +5752,7 @@
         "src/toggle-group.ts",
         "src/transfer.ts"
       ],
-      "transitiveDependentCount": 60,
+      "transitiveDependentCount": 58,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5901,12 +5773,10 @@
         "./multi-thumb-slider",
         "./navigation-menu",
         "./radio-group",
-        "./rating",
         "./reorder",
         "./select",
         "./selection-expression",
         "./sequence",
-        "./stepper",
         "./tabs",
         "./toggle-group",
         "./toolbar",

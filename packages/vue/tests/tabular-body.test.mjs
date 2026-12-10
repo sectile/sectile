@@ -44,7 +44,7 @@ test('automatic Body renders accepted rows and supplies row identity to nested p
               default: ({ row, rowIndex }) => [
                 h(DataTable.Cell, { column: 'name' }, () => `${rowIndex}:${row.cells.name}`),
                 h(DataTable.Cell, { column: 'role' }, () => row.cells.role),
-                h('td', null, h(DataTable.SelectionControl, { name: 'people', 'aria-label': `Select ${row.cells.name}` })),
+                h('td', null, h(DataTable.SelectionControl, { 'aria-label': `Select ${row.cells.name}` })),
               ],
             }),
           ],
@@ -70,9 +70,10 @@ test('automatic Body renders accepted rows and supplies row identity to nested p
   assert.ok(acceptedRows.every(row => row.classList.contains('compact-shipment-row') && !row.classList.contains('shipment-row')));
   assert.ok(acceptedRows.every(row => row.isConnected), 'attribute updates preserve canonical row hosts');
   assert.deepEqual([...host.querySelectorAll('[data-part="cell"]')].map((cell) => cell.textContent), ['0:Ada', 'Engineer', '1:Grace', 'Admiral']);
-  assert.deepEqual([...host.querySelectorAll('input[name="people"]')].map((input) => input.value), ['ada', 'grace']);
+  const selectionControls = () => [...host.querySelectorAll('input[data-part="selection-control"]')];
+  assert.deepEqual(selectionControls().map((input) => input.getAttribute('data-row-id')), ['ada', 'grace']);
   selection.value = { kind: 'explicit-rows', rowIDs: ['ada'] }; await nextTick();
-  assert.deepEqual([...host.querySelectorAll('input[name="people"]')].map(input => input.checked), [true, false]);
+  assert.deepEqual(selectionControls().map(input => input.checked), [true, false]);
 
   app.unmount();
   host.remove();
@@ -123,7 +124,7 @@ test('Tabular selection parts adopt the reusable Checkbox component', async () =
             ))),
             h(DataTable.Body, null, {
               default: ({ row }) => h('td', null,
-                h(DataTable.SelectionControl, { asChild: true, name: 'people' }, {
+                h(DataTable.SelectionControl, { asChild: true }, {
                   default: ({ rowSelection }) => checkbox(selected(rowSelection, row.id), `Select ${row.cells.name}`, 'row-checkbox'),
                 }),
               ),
@@ -215,7 +216,7 @@ for (const profile of ['data-table', 'data-grid', 'data-tree-grid']) {
               return String(slot.rowSelection.rowIDs.includes('0'));
             }),
             ...(profile === 'data-table' || row.id !== '0' ? [] : [
-              h(parts.RowSelectionControl, { key: 'cursor', as: 'div', name: 'selection' }, slot => {
+              h(parts.RowSelectionControl, { key: 'cursor', as: 'div' }, slot => {
                 cursor += 1;
                 return slot.cursor.current?.columnID ?? '';
               }),

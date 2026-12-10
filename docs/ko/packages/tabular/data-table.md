@@ -18,7 +18,7 @@ DataTable은 행을 읽고 비교하는 표입니다. 디렉터리, 검색 결�
 
 개별 checkbox, Shift 범위, 현재 query에 맞는 모든 행 선택을 같은 선택 계약으로 다룹니다. 헤더 checkbox는 선택 없음, 일부 선택, 전체 선택을 각각 false, mixed, true 상태로 표시합니다.
 
-`SelectionControl`은 현재 Body 행을 자동으로 상속합니다. `BulkSelectionControl`의 `all-matching`은 아직 내려받지 않은 모든 ID를 저장하지 않고 query revision과 제외 행만 저장합니다. native form으로 전송할 때는 `name`을 지정하고, 행 ID와 다른 값이 필요할 때만 `value`를 지정합니다.
+`SelectionControl`은 현재 Body 행을 자동으로 상속합니다. `BulkSelectionControl`의 `all-matching`은 아직 내려받지 않은 모든 ID를 저장하지 않고 query revision과 제외 행만 저장합니다. 체크박스 목록으로는 all-matching 선택이나 렌더링되지 않은 페이지의 행을 표현할 수 없으므로, 선택 컨트롤은 폼 값을 제출하지 않습니다. 선택을 제출해야 하면 테이블 상태의 `rowSelection`을 읽어 애플리케이션에서 직렬화합니다.
 
 ## 여러 단계 header와 편집 의도
 

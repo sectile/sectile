@@ -179,10 +179,6 @@
         "RadioGroupIndicator",
         "RadioGroupItem",
         "RadioGroupRoot",
-        "RatingClear",
-        "RatingIndicator",
-        "RatingItem",
-        "RatingRoot",
         "SelectContent",
         "SelectItem",
         "SelectItemIndicator",
@@ -200,13 +196,6 @@
         "SpinButtonIncrement",
         "SpinButtonInput",
         "SpinButtonRoot",
-        "StepperContent",
-        "StepperIndicator",
-        "StepperList",
-        "StepperNext",
-        "StepperPrevious",
-        "StepperRoot",
-        "StepperStep",
         "SwitchRoot",
         "SwitchThumb",
         "TabsContent",
@@ -1210,23 +1199,6 @@
       ]
     },
     {
-      "subpath": "./rating",
-      "classification": "named-subpath",
-      "platform": "browser",
-      "runtimeExports": [
-        "RatingClear",
-        "RatingIndicator",
-        "RatingItem",
-        "RatingRoot"
-      ],
-      "typeBearing": true,
-      "optionalPeer": null,
-      "rootEquivalentExport": "RatingClear",
-      "fixtureModes": [
-        "side-effect"
-      ]
-    },
-    {
       "subpath": "./reorder",
       "classification": "named-subpath",
       "platform": "browser",
@@ -1315,26 +1287,6 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "SpinButtonDecrement",
-      "fixtureModes": [
-        "side-effect"
-      ]
-    },
-    {
-      "subpath": "./stepper",
-      "classification": "named-subpath",
-      "platform": "browser",
-      "runtimeExports": [
-        "StepperContent",
-        "StepperIndicator",
-        "StepperList",
-        "StepperNext",
-        "StepperPrevious",
-        "StepperRoot",
-        "StepperStep"
-      ],
-      "typeBearing": true,
-      "optionalPeer": null,
-      "rootEquivalentExport": "StepperContent",
       "fixtureModes": [
         "side-effect"
       ]

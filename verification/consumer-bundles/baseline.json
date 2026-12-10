@@ -763,16 +763,6 @@
       "pair": null
     },
     {
-      "id": "core:./rating:side-effect",
-      "package": "core",
-      "subpath": "./rating",
-      "source": "@sectile/core/rating",
-      "exportName": null,
-      "mode": "side-effect",
-      "platform": "browser",
-      "pair": null
-    },
-    {
       "id": "core:./reorder:side-effect",
       "package": "core",
       "subpath": "./reorder",
@@ -877,16 +867,6 @@
       "package": "core",
       "subpath": "./spin-button",
       "source": "@sectile/core/spin-button",
-      "exportName": null,
-      "mode": "side-effect",
-      "platform": "browser",
-      "pair": null
-    },
-    {
-      "id": "core:./stepper:side-effect",
-      "package": "core",
-      "subpath": "./stepper",
-      "source": "@sectile/core/stepper",
       "exportName": null,
       "mode": "side-effect",
       "platform": "browser",
@@ -1783,16 +1763,6 @@
       "pair": null
     },
     {
-      "id": "dom:./rating:side-effect",
-      "package": "dom",
-      "subpath": "./rating",
-      "source": "@sectile/dom/rating",
-      "exportName": null,
-      "mode": "side-effect",
-      "platform": "browser",
-      "pair": null
-    },
-    {
       "id": "dom:./reorder:named",
       "package": "dom",
       "subpath": "./reorder",
@@ -1867,16 +1837,6 @@
       "package": "dom",
       "subpath": "./spin-button",
       "source": "@sectile/dom/spin-button",
-      "exportName": null,
-      "mode": "side-effect",
-      "platform": "browser",
-      "pair": null
-    },
-    {
-      "id": "dom:./stepper:side-effect",
-      "package": "dom",
-      "subpath": "./stepper",
-      "source": "@sectile/dom/stepper",
       "exportName": null,
       "mode": "side-effect",
       "platform": "browser",
@@ -3333,16 +3293,6 @@
       "pair": null
     },
     {
-      "id": "terminal:./rating:side-effect",
-      "package": "terminal",
-      "subpath": "./rating",
-      "source": "@sectile/terminal/rating",
-      "exportName": null,
-      "mode": "side-effect",
-      "platform": "browser",
-      "pair": null
-    },
-    {
       "id": "terminal:./reorder:side-effect",
       "package": "terminal",
       "subpath": "./reorder",
@@ -3387,16 +3337,6 @@
       "package": "terminal",
       "subpath": "./spin-button",
       "source": "@sectile/terminal/spin-button",
-      "exportName": null,
-      "mode": "side-effect",
-      "platform": "browser",
-      "pair": null
-    },
-    {
-      "id": "terminal:./stepper:side-effect",
-      "package": "terminal",
-      "subpath": "./stepper",
-      "source": "@sectile/terminal/stepper",
       "exportName": null,
       "mode": "side-effect",
       "platform": "browser",
@@ -4393,16 +4333,6 @@
       "pair": null
     },
     {
-      "id": "vue:./rating:side-effect",
-      "package": "vue",
-      "subpath": "./rating",
-      "source": "@sectile/vue/rating",
-      "exportName": null,
-      "mode": "side-effect",
-      "platform": "browser",
-      "pair": null
-    },
-    {
       "id": "vue:./reorder:named",
       "package": "vue",
       "subpath": "./reorder",
@@ -4477,16 +4407,6 @@
       "package": "vue",
       "subpath": "./spin-button",
       "source": "@sectile/vue/spin-button",
-      "exportName": null,
-      "mode": "side-effect",
-      "platform": "browser",
-      "pair": null
-    },
-    {
-      "id": "vue:./stepper:side-effect",
-      "package": "vue",
-      "subpath": "./stepper",
-      "source": "@sectile/vue/stepper",
       "exportName": null,
       "mode": "side-effect",
       "platform": "browser",
@@ -7423,32 +7343,6 @@
       "dependencies": []
     },
     {
-      "id": "core:./rating:side-effect",
-      "bundler": "esbuild",
-      "mode": "side-effect",
-      "source": "@sectile/core/rating",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
-      "id": "core:./rating:side-effect",
-      "bundler": "vite",
-      "mode": "side-effect",
-      "source": "@sectile/core/rating",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
       "id": "core:./reorder:side-effect",
       "bundler": "esbuild",
       "mode": "side-effect",
@@ -7750,32 +7644,6 @@
       "bundler": "vite",
       "mode": "side-effect",
       "source": "@sectile/core/spin-button",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
-      "id": "core:./stepper:side-effect",
-      "bundler": "esbuild",
-      "mode": "side-effect",
-      "source": "@sectile/core/stepper",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
-      "id": "core:./stepper:side-effect",
-      "bundler": "vite",
-      "mode": "side-effect",
-      "source": "@sectile/core/stepper",
       "exportName": null,
       "platform": "browser",
       "raw": 0,
@@ -10882,32 +10750,6 @@
       "dependencies": []
     },
     {
-      "id": "dom:./rating:side-effect",
-      "bundler": "esbuild",
-      "mode": "side-effect",
-      "source": "@sectile/dom/rating",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
-      "id": "dom:./rating:side-effect",
-      "bundler": "vite",
-      "mode": "side-effect",
-      "source": "@sectile/dom/rating",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
       "id": "dom:./reorder:named",
       "bundler": "esbuild",
       "mode": "named",
@@ -11195,32 +11037,6 @@
       "bundler": "vite",
       "mode": "side-effect",
       "source": "@sectile/dom/spin-button",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
-      "id": "dom:./stepper:side-effect",
-      "bundler": "esbuild",
-      "mode": "side-effect",
-      "source": "@sectile/dom/stepper",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
-      "id": "dom:./stepper:side-effect",
-      "bundler": "vite",
-      "mode": "side-effect",
-      "source": "@sectile/dom/stepper",
       "exportName": null,
       "platform": "browser",
       "raw": 0,
@@ -16848,32 +16664,6 @@
       "dependencies": []
     },
     {
-      "id": "terminal:./rating:side-effect",
-      "bundler": "esbuild",
-      "mode": "side-effect",
-      "source": "@sectile/terminal/rating",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
-      "id": "terminal:./rating:side-effect",
-      "bundler": "vite",
-      "mode": "side-effect",
-      "source": "@sectile/terminal/rating",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
       "id": "terminal:./reorder:side-effect",
       "bundler": "esbuild",
       "mode": "side-effect",
@@ -16995,32 +16785,6 @@
       "bundler": "vite",
       "mode": "side-effect",
       "source": "@sectile/terminal/spin-button",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
-      "id": "terminal:./stepper:side-effect",
-      "bundler": "esbuild",
-      "mode": "side-effect",
-      "source": "@sectile/terminal/stepper",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
-      "id": "terminal:./stepper:side-effect",
-      "bundler": "vite",
-      "mode": "side-effect",
-      "source": "@sectile/terminal/stepper",
       "exportName": null,
       "platform": "browser",
       "raw": 0,
@@ -20934,32 +20698,6 @@
       "dependencies": []
     },
     {
-      "id": "vue:./rating:side-effect",
-      "bundler": "esbuild",
-      "mode": "side-effect",
-      "source": "@sectile/vue/rating",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
-      "id": "vue:./rating:side-effect",
-      "bundler": "vite",
-      "mode": "side-effect",
-      "source": "@sectile/vue/rating",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
       "id": "vue:./reorder:named",
       "bundler": "esbuild",
       "mode": "named",
@@ -21283,32 +21021,6 @@
       "bundler": "vite",
       "mode": "side-effect",
       "source": "@sectile/vue/spin-button",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
-      "id": "vue:./stepper:side-effect",
-      "bundler": "esbuild",
-      "mode": "side-effect",
-      "source": "@sectile/vue/stepper",
-      "exportName": null,
-      "platform": "browser",
-      "raw": 0,
-      "gzip": 20,
-      "brotli": 1,
-      "modules": [],
-      "dependencies": []
-    },
-    {
-      "id": "vue:./stepper:side-effect",
-      "bundler": "vite",
-      "mode": "side-effect",
-      "source": "@sectile/vue/stepper",
       "exportName": null,
       "platform": "browser",
       "raw": 0,

@@ -12,8 +12,6 @@
     ],
     "aliases": [
       { "id": "checkbox-group", "owner": "@sectile/core/checkbox-group", "target": "@sectile/core/listbox", "composition": "multiple-selection policy" },
-      { "id": "rating", "owner": "@sectile/core/rating", "target": "@sectile/core/radio-group", "composition": "score vocabulary and clear command" },
-      { "id": "stepper", "owner": "@sectile/core/stepper", "target": "packages/core/src/internal/composites/linear-choice.ts", "composition": "step vocabulary and manual activation policy" },
       { "id": "menubar", "owner": "@sectile/core/menubar", "target": "@sectile/core/menu", "composition": "declared export alias" },
       { "id": "window-splitter", "owner": "@sectile/core/window-splitter", "target": "@sectile/core/slider", "composition": "separator vocabulary and projection" }
     ],

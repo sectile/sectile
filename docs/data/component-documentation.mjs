@@ -11,7 +11,6 @@ const exampleScenarios = Object.freeze({
   popover: ['collision'],
   'quantity-field': ['calculator', 'compound'],
   'spin-button': ['invalid-draft'],
-  stepper: ['gated-step'],
   text: ['ime-mixed'],
   'window-splitter': ['nested-layout'],
 });

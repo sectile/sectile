@@ -59,9 +59,7 @@ leaf header는 `{ columnID: 'name' }`으로 연결하면 실제 schema의 header
 const releases = [
   connection.bindSortTrigger(nameSortButton, { columnID: 'name', comparator: 'locale' }),
   connection.bindFilterControl(searchInput, { scope: 'global', id: 'user-search', predicate: 'contains' }),
-  connection.bindSelectionControl(rowCheckbox, {
-    rowID: 'user-42', name: 'selected-users', value: 'user-42', form: 'bulk-actions',
-  }),
+  connection.bindSelectionControl(rowCheckbox, { rowID: 'user-42' }),
   connection.bindBulkSelectionControl(allCheckbox, { target: { kind: 'all-matching' } }),
   connection.bindColumnResizeHandle(resizeButton, { columnID: 'name', minSize: 160, maxSize: 480 }),
 ]

@@ -39,8 +39,6 @@ export {
   type PaginationControlledValues,
   type PaginationOptions,
 } from './pagination.js';
-export { createStepper, tryCreateStepper, type StepperConnection, type StepperOptions } from './stepper.js';
-export { createRating, tryCreateRating, type RatingConnection, type RatingOptions } from './rating.js';
 export { createPinInput, tryCreatePinInput, type PinInputConnection, type PinInputOptions } from './pin-input.js';
 export { createTagsInput, tryCreateTagsInput, type TagsInputConnection, type TagsInputOptions } from './tags-input.js';
 export {
@@ -407,9 +405,6 @@ export type {
   RadioGroupUpdateHandler,
   RadioGroupValueChangeHandler,
 } from './radio-group.js';
-export type {
-  RatingValueChangeHandler,
-} from './rating.js';
 export type {
   SelectHighlightedValueChangeHandler,
   SelectOpenChangeHandler,

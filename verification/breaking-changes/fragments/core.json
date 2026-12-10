@@ -357,11 +357,12 @@
       "replacement": { "package": "@sectile/core", "subpath": "./radio-group" }
     },
     {
-      "id": "WI-002:stable-id-rating",
-      "change": "signature-changed",
+      "id": "WI-008:core-rating-removal",
+      "change": "removed",
       "before": { "subpath": "./rating" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./rating" }
+      "symbols": ["all runtime and type exports"],
+      "replacement": null,
+      "removalReason": "Rating only renamed radio-group events and added a clear command. Use @sectile/core/radio-group with ordered score IDs, and clear by creating a state with no selected value."
     },
     {
       "id": "WI-002:stable-id-select",
@@ -385,11 +386,12 @@
       "replacement": { "package": "@sectile/core", "subpath": "./sequence" }
     },
     {
-      "id": "WI-002:stable-id-stepper",
-      "change": "signature-changed",
+      "id": "WI-008:core-stepper-removal",
+      "change": "removed",
       "before": { "subpath": "./stepper" },
-      "symbols": ["StableID declaration closure"],
-      "replacement": { "package": "@sectile/core", "subpath": "./stepper" }
+      "symbols": ["all runtime and type exports"],
+      "replacement": null,
+      "removalReason": "Stepper only renamed tabs events under manual activation. Use @sectile/core/tabs with the default manual activation; express step gating through eligibility policies."
     },
     {
       "id": "WI-002:stable-id-tabs",

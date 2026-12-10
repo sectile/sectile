@@ -209,15 +209,6 @@ export {
   type RadioGroupRootSlotProps,
 } from './radio-group.js';
 export {
-  RatingClear,
-  RatingIndicator,
-  RatingItem,
-  RatingRoot,
-  type RatingClearProps,
-  type RatingRootProps,
-  type RatingRootSlotProps,
-} from './rating.js';
-export {
   TabsContent,
   TabsIndicator,
   TabsList,
@@ -252,18 +243,6 @@ export {
   type SpinButtonSlotProps,
   type SpinButtonTriggerProps,
 } from './spin-button.js';
-export {
-  StepperContent,
-  StepperIndicator,
-  StepperList,
-  StepperNext,
-  StepperPrevious,
-  StepperRoot,
-  StepperStep,
-  type StepperActionProps,
-  type StepperActionSlotProps,
-  type StepperRootProps,
-} from './stepper.js';
 export {
   CheckboxGroupIndicator,
   CheckboxGroupItem,
@@ -603,9 +582,6 @@ export type {
   RadioGroupValueChangeHandler,
 } from './radio-group.js';
 export type {
-  RatingValueChangeHandler,
-} from './rating.js';
-export type {
   SelectHighlightHandler,
   SelectOpenChangeHandler,
   SelectValueChangeHandler,
@@ -617,11 +593,6 @@ export type {
   SpinButtonDraftChangeHandler,
   SpinButtonValueChangeHandler,
 } from './spin-button.js';
-export type {
-  StepperActivateHandler,
-  StepperHighlightHandler,
-  StepperValueChangeHandler,
-} from './stepper.js';
 export type {
   SwitchValueChangeHandler,
 } from './switch.js';

@@ -108,7 +108,9 @@ const explicitGridCell: DataGridCellProps<keyof UserCells> = { rowID: 'r1', colu
 const inheritedTreeCell: DataTreeGridCellProps<keyof UserCells> = { column: 'name' };
 const nestedObjectCell: InstanceType<typeof Table.Cell>['$props'] = { column: 'profile.name' };
 const nestedArrayCell: InstanceType<typeof Table.Cell>['$props'] = { column: 'items[0].price' };
-const inheritedSelection: DataTableSelectionControlProps = { name: 'users' };
+const inheritedSelection: DataTableSelectionControlProps = {};
+// @ts-expect-error row selection is not form data
+const namedSelection: DataTableSelectionControlProps = { name: 'users' };
 const inheritedDisclosure: DataTreeGridRowDisclosureProps = {};
 type IsAny<Value> = 0 extends (1 & Value) ? true : false;
 type TableBodyRow = DataTableBodySlotProps<UserCells>['row'];
@@ -130,4 +132,4 @@ const invalidColumnHeader: DataTableColumnHeaderProps<keyof UserCells> = { colum
 const ambiguousColumnHeader: DataTableColumnHeaderProps<keyof UserCells> = { column: 'name', header: 'employment' };
 // @ts-expect-error Header depth is derived from the header schema, not a component prop.
 const legacyHeaderDepth: DataTableHeaderRowProps = { depth: 0 };
-void [Table, Grid, TreeGrid, groupedTable, tableProviderHasController, inferredName, rootProps, expose, resolver, flatHeader, automaticTableBody, manualGridBody, inheritedTableCell, leafColumnHeader, groupedColumnHeader, explicitGridCell, inheritedTreeCell, nestedObjectCell, nestedArrayCell, invalidNestedCell, inheritedSelection, inheritedDisclosure, tableBodyRowIsTyped, gridBodyRowIsTyped, treeBodyRowIsTyped, bodyName, groupedValue, invalidCell, invalidColumnHeader, ambiguousColumnHeader, legacyHeaderDepth];
+void [Table, Grid, TreeGrid, groupedTable, tableProviderHasController, inferredName, rootProps, expose, resolver, flatHeader, automaticTableBody, manualGridBody, inheritedTableCell, leafColumnHeader, groupedColumnHeader, explicitGridCell, inheritedTreeCell, nestedObjectCell, nestedArrayCell, invalidNestedCell, inheritedSelection, namedSelection, inheritedDisclosure, tableBodyRowIsTyped, gridBodyRowIsTyped, treeBodyRowIsTyped, bodyName, groupedValue, invalidCell, invalidColumnHeader, ambiguousColumnHeader, legacyHeaderDepth];

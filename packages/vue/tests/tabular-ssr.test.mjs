@@ -199,7 +199,7 @@ test('remote group controls hydrate and keep a live native binding through aggre
   } finally { host.remove(); for (const { controller } of instances) controller.dispose(); }
 });
 
-test('native Tabular selection has successful form controls before and after hydration', async () => {
+test('native Tabular selection hydrates checked state without submitting form data', async () => {
   const controllers = [];
   const component = { setup() {
     const controller = useDataTable({ defaultRowSelection: { kind: 'explicit-rows', rowIDs: ['ada', 'grace'] } });
@@ -215,17 +215,17 @@ test('native Tabular selection has successful form controls before and after hyd
     const Members = createDataTableComponents(controller);
     return () => h('form', null, [h(Members.Provider, null, { default: () => h(Members.Root, null, {
       default: () => h(Members.Body, null, { default: ({ row }) => h(Members.Cell, { column: 'name' }, {
-        default: () => h(Members.SelectionControl, { name: 'members', value: `member-${row.id}`, disabled: row.id === 'grace' }),
+        default: () => h(Members.SelectionControl, { disabled: row.id === 'grace' }),
       }) }),
     }) })]);
   } };
   const host = document.createElement('div'); let client;
   const assertValues = () => {
     const inputs = [...host.querySelectorAll('input')];
-    assert.deepEqual(inputs.map(input => [input.type, input.checked, input.disabled, input.name, input.value]), [
-      ['checkbox', true, false, 'members', 'member-ada'], ['checkbox', true, true, 'members', 'member-grace'],
+    assert.deepEqual(inputs.map(input => [input.type, input.checked, input.disabled, input.name]), [
+      ['checkbox', true, false, ''], ['checkbox', true, true, ''],
     ]);
-    assert.deepEqual(new browserWindow.FormData(host.querySelector('form')).getAll('members'), ['member-ada']);
+    assert.deepEqual([...new browserWindow.FormData(host.querySelector('form')).keys()], []);
   };
   try {
     host.innerHTML = await renderToString(createSSRApp(component)); document.body.append(host);
@@ -235,6 +235,6 @@ test('native Tabular selection has successful form controls before and after hyd
     assert.deepEqual(warnings, []); assertValues();
     host.querySelector('input').click(); await nextTick();
     assert.deepEqual(controllers.at(-1).getSnapshot().state.rowSelection.rowIDs, ['grace']);
-    assert.deepEqual(new browserWindow.FormData(host.querySelector('form')).getAll('members'), []);
+    assert.deepEqual([...new browserWindow.FormData(host.querySelector('form')).keys()], []);
   } finally { client?.unmount(); host.remove(); for (const controller of controllers) controller.dispose(); }
 });

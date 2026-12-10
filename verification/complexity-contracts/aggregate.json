@@ -2694,33 +2694,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "core:./rating:applyRatingEvent",
-      "package": "core",
-      "subpath": "./rating",
-      "exportName": "applyRatingEvent",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./rating:createRatingState",
-      "package": "core",
-      "subpath": "./rating",
-      "exportName": "createRatingState",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./rating:tryCreateRatingState",
-      "package": "core",
-      "subpath": "./rating",
-      "exportName": "tryCreateRatingState",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "core:./reorder:applySequenceReorderEvent",
       "package": "core",
       "subpath": "./reorder",
@@ -3184,33 +3157,6 @@
       "package": "core",
       "subpath": "./spin-button",
       "exportName": "tryCreateSpinButtonState",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./stepper:applyStepperEvent",
-      "package": "core",
-      "subpath": "./stepper",
-      "exportName": "applyStepperEvent",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./stepper:createStepperState",
-      "package": "core",
-      "subpath": "./stepper",
-      "exportName": "createStepperState",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "core:./stepper:tryCreateStepperState",
-      "package": "core",
-      "subpath": "./stepper",
-      "exportName": "tryCreateStepperState",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6582,24 +6528,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:./rating:createRating",
-      "package": "dom",
-      "subpath": "./rating",
-      "exportName": "createRating",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:./rating:tryCreateRating",
-      "package": "dom",
-      "subpath": "./rating",
-      "exportName": "tryCreateRating",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:./reorder:createReorder",
       "package": "dom",
       "subpath": "./reorder",
@@ -6802,24 +6730,6 @@
       "package": "dom",
       "subpath": "./spin-button",
       "exportName": "tryCreateSpinButton",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:./stepper:createStepper",
-      "package": "dom",
-      "subpath": "./stepper",
-      "exportName": "createStepper",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:./stepper:tryCreateStepper",
-      "package": "dom",
-      "subpath": "./stepper",
-      "exportName": "tryCreateStepper",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -8697,15 +8607,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:.:createRating",
-      "package": "dom",
-      "subpath": ".",
-      "exportName": "createRating",
-      "kind": "function",
-      "aliasOf": "dom:./rating:createRating",
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:.:createReorder",
       "package": "dom",
       "subpath": ".",
@@ -8757,15 +8658,6 @@
       "exportName": "createSpinButton",
       "kind": "function",
       "aliasOf": "dom:./spin-button:createSpinButton",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:.:createStepper",
-      "package": "dom",
-      "subpath": ".",
-      "exportName": "createStepper",
-      "kind": "function",
-      "aliasOf": "dom:./stepper:createStepper",
       "inherits": "public-callable-v1"
     },
     {
@@ -9696,15 +9588,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "dom:.:tryCreateRating",
-      "package": "dom",
-      "subpath": ".",
-      "exportName": "tryCreateRating",
-      "kind": "function",
-      "aliasOf": "dom:./rating:tryCreateRating",
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "dom:.:tryCreateReorder",
       "package": "dom",
       "subpath": ".",
@@ -9738,15 +9621,6 @@
       "exportName": "tryCreateSpinButton",
       "kind": "function",
       "aliasOf": "dom:./spin-button:tryCreateSpinButton",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "dom:.:tryCreateStepper",
-      "package": "dom",
-      "subpath": ".",
-      "exportName": "tryCreateStepper",
-      "kind": "function",
-      "aliasOf": "dom:./stepper:tryCreateStepper",
       "inherits": "public-callable-v1"
     },
     {
@@ -12684,24 +12558,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "terminal:./rating:createRating",
-      "package": "terminal",
-      "subpath": "./rating",
-      "exportName": "createRating",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:./rating:tryCreateRating",
-      "package": "terminal",
-      "subpath": "./rating",
-      "exportName": "tryCreateRating",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "terminal:./reorder:createReorder",
       "package": "terminal",
       "subpath": "./reorder",
@@ -12877,24 +12733,6 @@
       "package": "terminal",
       "subpath": "./spin-button",
       "exportName": "tryCreateSpinButton",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:./stepper:createStepper",
-      "package": "terminal",
-      "subpath": "./stepper",
-      "exportName": "createStepper",
-      "kind": "function",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:./stepper:tryCreateStepper",
-      "package": "terminal",
-      "subpath": "./stepper",
-      "exportName": "tryCreateStepper",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -13791,15 +13629,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "terminal:.:createRating",
-      "package": "terminal",
-      "subpath": ".",
-      "exportName": "createRating",
-      "kind": "function",
-      "aliasOf": "terminal:./rating:createRating",
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "terminal:.:createReorder",
       "package": "terminal",
       "subpath": ".",
@@ -13842,15 +13671,6 @@
       "exportName": "createSpinButton",
       "kind": "function",
       "aliasOf": "terminal:./spin-button:createSpinButton",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:.:createStepper",
-      "package": "terminal",
-      "subpath": ".",
-      "exportName": "createStepper",
-      "kind": "function",
-      "aliasOf": "terminal:./stepper:createStepper",
       "inherits": "public-callable-v1"
     },
     {
@@ -14619,15 +14439,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "terminal:.:tryCreateRating",
-      "package": "terminal",
-      "subpath": ".",
-      "exportName": "tryCreateRating",
-      "kind": "function",
-      "aliasOf": "terminal:./rating:tryCreateRating",
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "terminal:.:tryCreateReorder",
       "package": "terminal",
       "subpath": ".",
@@ -14661,15 +14472,6 @@
       "exportName": "tryCreateSpinButton",
       "kind": "function",
       "aliasOf": "terminal:./spin-button:tryCreateSpinButton",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "terminal:.:tryCreateStepper",
-      "package": "terminal",
-      "subpath": ".",
-      "exportName": "tryCreateStepper",
-      "kind": "function",
-      "aliasOf": "terminal:./stepper:tryCreateStepper",
       "inherits": "public-callable-v1"
     },
     {
@@ -18516,42 +18318,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "vue:./rating:RatingClear",
-      "package": "vue",
-      "subpath": "./rating",
-      "exportName": "RatingClear",
-      "kind": "object",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:./rating:RatingIndicator",
-      "package": "vue",
-      "subpath": "./rating",
-      "exportName": "RatingIndicator",
-      "kind": "object",
-      "aliasOf": "vue:./radio-group:RadioGroupIndicator",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:./rating:RatingItem",
-      "package": "vue",
-      "subpath": "./rating",
-      "exportName": "RatingItem",
-      "kind": "object",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:./rating:RatingRoot",
-      "package": "vue",
-      "subpath": "./rating",
-      "exportName": "RatingRoot",
-      "kind": "object",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "vue:./reorder:SequenceReorderHandle",
       "package": "vue",
       "subpath": "./reorder",
@@ -18777,69 +18543,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "vue:./stepper:StepperContent",
-      "package": "vue",
-      "subpath": "./stepper",
-      "exportName": "StepperContent",
-      "kind": "object",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:./stepper:StepperIndicator",
-      "package": "vue",
-      "subpath": "./stepper",
-      "exportName": "StepperIndicator",
-      "kind": "object",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:./stepper:StepperList",
-      "package": "vue",
-      "subpath": "./stepper",
-      "exportName": "StepperList",
-      "kind": "object",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:./stepper:StepperNext",
-      "package": "vue",
-      "subpath": "./stepper",
-      "exportName": "StepperNext",
-      "kind": "object",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:./stepper:StepperPrevious",
-      "package": "vue",
-      "subpath": "./stepper",
-      "exportName": "StepperPrevious",
-      "kind": "object",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:./stepper:StepperRoot",
-      "package": "vue",
-      "subpath": "./stepper",
-      "exportName": "StepperRoot",
-      "kind": "object",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:./stepper:StepperStep",
-      "package": "vue",
-      "subpath": "./stepper",
-      "exportName": "StepperStep",
-      "kind": "object",
-      "aliasOf": null,
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "vue:./switch:SwitchRoot",
       "package": "vue",
       "subpath": "./switch",
@@ -18863,7 +18566,7 @@
       "subpath": "./tabs",
       "exportName": "TabsContent",
       "kind": "object",
-      "aliasOf": "vue:./stepper:StepperContent",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -18872,7 +18575,7 @@
       "subpath": "./tabs",
       "exportName": "TabsIndicator",
       "kind": "object",
-      "aliasOf": "vue:./stepper:StepperIndicator",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -18881,7 +18584,7 @@
       "subpath": "./tabs",
       "exportName": "TabsList",
       "kind": "object",
-      "aliasOf": "vue:./stepper:StepperList",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -18899,7 +18602,7 @@
       "subpath": "./tabs",
       "exportName": "TabsTrigger",
       "kind": "object",
-      "aliasOf": "vue:./stepper:StepperStep",
+      "aliasOf": null,
       "inherits": "public-callable-v1"
     },
     {
@@ -22719,42 +22422,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "vue:.:RatingClear",
-      "package": "vue",
-      "subpath": ".",
-      "exportName": "RatingClear",
-      "kind": "object",
-      "aliasOf": "vue:./rating:RatingClear",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:.:RatingIndicator",
-      "package": "vue",
-      "subpath": ".",
-      "exportName": "RatingIndicator",
-      "kind": "object",
-      "aliasOf": "vue:./radio-group:RadioGroupIndicator",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:.:RatingItem",
-      "package": "vue",
-      "subpath": ".",
-      "exportName": "RatingItem",
-      "kind": "object",
-      "aliasOf": "vue:./rating:RatingItem",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:.:RatingRoot",
-      "package": "vue",
-      "subpath": ".",
-      "exportName": "RatingRoot",
-      "kind": "object",
-      "aliasOf": "vue:./rating:RatingRoot",
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "vue:.:SelectContent",
       "package": "vue",
       "subpath": ".",
@@ -22908,69 +22575,6 @@
       "inherits": "public-callable-v1"
     },
     {
-      "key": "vue:.:StepperContent",
-      "package": "vue",
-      "subpath": ".",
-      "exportName": "StepperContent",
-      "kind": "object",
-      "aliasOf": "vue:./stepper:StepperContent",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:.:StepperIndicator",
-      "package": "vue",
-      "subpath": ".",
-      "exportName": "StepperIndicator",
-      "kind": "object",
-      "aliasOf": "vue:./stepper:StepperIndicator",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:.:StepperList",
-      "package": "vue",
-      "subpath": ".",
-      "exportName": "StepperList",
-      "kind": "object",
-      "aliasOf": "vue:./stepper:StepperList",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:.:StepperNext",
-      "package": "vue",
-      "subpath": ".",
-      "exportName": "StepperNext",
-      "kind": "object",
-      "aliasOf": "vue:./stepper:StepperNext",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:.:StepperPrevious",
-      "package": "vue",
-      "subpath": ".",
-      "exportName": "StepperPrevious",
-      "kind": "object",
-      "aliasOf": "vue:./stepper:StepperPrevious",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:.:StepperRoot",
-      "package": "vue",
-      "subpath": ".",
-      "exportName": "StepperRoot",
-      "kind": "object",
-      "aliasOf": "vue:./stepper:StepperRoot",
-      "inherits": "public-callable-v1"
-    },
-    {
-      "key": "vue:.:StepperStep",
-      "package": "vue",
-      "subpath": ".",
-      "exportName": "StepperStep",
-      "kind": "object",
-      "aliasOf": "vue:./stepper:StepperStep",
-      "inherits": "public-callable-v1"
-    },
-    {
       "key": "vue:.:SwitchRoot",
       "package": "vue",
       "subpath": ".",
@@ -22994,7 +22598,7 @@
       "subpath": ".",
       "exportName": "TabsContent",
       "kind": "object",
-      "aliasOf": "vue:./stepper:StepperContent",
+      "aliasOf": "vue:./tabs:TabsContent",
       "inherits": "public-callable-v1"
     },
     {
@@ -23003,7 +22607,7 @@
       "subpath": ".",
       "exportName": "TabsIndicator",
       "kind": "object",
-      "aliasOf": "vue:./stepper:StepperIndicator",
+      "aliasOf": "vue:./tabs:TabsIndicator",
       "inherits": "public-callable-v1"
     },
     {
@@ -23012,7 +22616,7 @@
       "subpath": ".",
       "exportName": "TabsList",
       "kind": "object",
-      "aliasOf": "vue:./stepper:StepperList",
+      "aliasOf": "vue:./tabs:TabsList",
       "inherits": "public-callable-v1"
     },
     {
@@ -23030,7 +22634,7 @@
       "subpath": ".",
       "exportName": "TabsTrigger",
       "kind": "object",
-      "aliasOf": "vue:./stepper:StepperStep",
+      "aliasOf": "vue:./tabs:TabsTrigger",
       "inherits": "public-callable-v1"
     },
     {

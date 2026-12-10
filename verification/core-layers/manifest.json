@@ -87,8 +87,6 @@
     "./feed": { "source": "src/feed.ts" },
     "./select": { "source": "src/select.ts" },
     "./pagination": { "source": "src/pagination.ts" },
-    "./stepper": { "source": "src/stepper.ts" },
-    "./rating": { "source": "src/rating.ts" },
     "./pin-input": { "source": "src/pin-input.ts" },
     "./tags-input": { "source": "src/tags-input.ts" },
     "./combobox": { "source": "src/combobox.ts" },

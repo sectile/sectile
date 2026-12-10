@@ -459,16 +459,13 @@ export function createTabularParts<State, Event, Command, Source extends object>
     column: { type: String, required: true }, minSize: { type: Number, default: undefined }, maxSize: { type: Number, default: undefined },
   }, (connection, element, props) => connection.bindColumnResizeHandle(element, { columnID: String(props['column']), ...(typeof props['minSize'] === 'number' ? { minSize: props['minSize'] } : {}), ...(typeof props['maxSize'] === 'number' ? { maxSize: props['maxSize'] } : {}) }));
   const SelectionControl = boundPart(table ? 'SelectionControl' : 'RowSelectionControl', 'selection-control', 'input', {
-    rowID: { type: String, default: undefined }, name: { type: String, required: true }, value: { type: String, default: undefined }, form: { type: String, default: undefined }, disabled: { type: Boolean, default: false },
+    rowID: { type: String, default: undefined }, disabled: { type: Boolean, default: false },
   }, (connection, element, props) => {
-    const rowID = String(props['rowID']);
-    const options = { rowID, name: String(props['name']), value: props['value'] === undefined ? rowID : String(props['value']), ...(typeof props['form'] === 'string' ? { form: props['form'] } : {}), disabled: props['disabled'] === true };
+    const options = { rowID: String(props['rowID']), disabled: props['disabled'] === true };
     return table ? connection.bindSelectionControl?.(element, options) : connection.bindRowSelectionControl?.(element, options);
   }, true, (props, snapshot) => ({
     type: 'checkbox', checked: rowSelectionContains(snapshot.state.rowSelection, String(props['rowID'])),
-    name: snapshot.state.rowSelection.kind === 'explicit-rows' ? String(props['name']) : undefined,
-    value: props['value'] === undefined ? String(props['rowID']) : String(props['value']),
-    form: props['form'], disabled: props['disabled'] === true,
+    disabled: props['disabled'] === true,
   }));
   const BulkSelectionControl = boundPart('BulkSelectionControl', 'bulk-selection-control', 'button', {
     target: { type: Object as PropType<BulkTarget>, required: true },

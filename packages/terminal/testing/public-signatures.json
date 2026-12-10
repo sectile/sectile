@@ -191,10 +191,6 @@
       "types": "dist/temporal/range-calendar.d.ts"
     },
     {
-      "subpath": "./rating",
-      "types": "dist/rating.d.ts"
-    },
-    {
       "subpath": "./reorder",
       "types": "dist/reorder.d.ts"
     },
@@ -213,10 +209,6 @@
     {
       "subpath": "./spin-button",
       "types": "dist/spin-button.d.ts"
-    },
-    {
-      "subpath": "./stepper",
-      "types": "dist/stepper.d.ts"
     },
     {
       "subpath": "./switch",
@@ -287,7 +279,7 @@
       "types": "dist/temporal/year-range-picker.d.ts"
     }
   ],
-  "fingerprint": "88ed4e8735bebc593fe3c9f262a8e5c75059b62252dad811b0f2a7e331e6783a",
+  "fingerprint": "f43db75df5c20772af4dd0d73454a460167acbf2f1163de413760f652e389051",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -355,7 +347,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "5bad05446a367ed69bb8329c85edaf685c2e41896c91409554bd8e7da6b8a972"
+      "sha256": "9e6e8d7cba5df1b194f8e873bece490944f4666c71b1ed6c9fa3ef0fece2f2f2"
     },
     {
       "path": "dist/keyboard.d.ts",
@@ -442,10 +434,6 @@
       "sha256": "5c2ccd8bd567fbdadb823166f80b0c5c33289f477cb34f0ce0e705042b97010f"
     },
     {
-      "path": "dist/rating.d.ts",
-      "sha256": "4a032678444703085b7d14f7d2c275f558e9c45f244da6649fc1d50c35d5be48"
-    },
-    {
       "path": "dist/reorder.d.ts",
       "sha256": "83162da98508077eafdd3d1f64dad2dc06927c852cd0da2d55dddac8678524f4"
     },
@@ -468,10 +456,6 @@
     {
       "path": "dist/spin-button.d.ts",
       "sha256": "48414094a8d1f0df2412c3c413a38be2755a2db48c80de882f98013b6281739f"
-    },
-    {
-      "path": "dist/stepper.d.ts",
-      "sha256": "dc3570feb2eef9a7e7418e2a7a012f0992e378022b63feae5777f9b4117bbc4e"
     },
     {
       "path": "dist/switch.d.ts",

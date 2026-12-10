@@ -15,8 +15,6 @@ Object.assign(globalThis, {
 });
 
 const { createApp, h, nextTick, ref, shallowRef } = await import('vue');
-const rating = await import('../.verification-dist/rating.js');
-const stepper = await import('../.verification-dist/stepper.js');
 const checkboxGroup = await import('../.verification-dist/checkbox-group.js');
 const windowSplitter = await import('../.verification-dist/window-splitter.js');
 const popover = await import('../.verification-dist/overlay/popover.js');
@@ -96,12 +94,6 @@ for (const [arrow, trigger, controlled] of [[false, true, true], [true, true, tr
 
 test('composed Vue controls preserve their public scope and part contract after mounting', () => {
   const rendered = {
-    rating: renderClient(() => h(rating.RatingRoot, { items: ['1'] }, () =>
-      h(rating.RatingItem, { value: '1' }, () => h(rating.RatingIndicator)))),
-    stepper: renderClient(() => h(stepper.StepperRoot, { items: ['account'] }, () => [
-      h(stepper.StepperList, null, () => h(stepper.StepperStep, { value: 'account' })),
-      h(stepper.StepperContent, { value: 'account' }),
-    ])),
     checkboxGroup: renderClient(() => h(checkboxGroup.CheckboxGroupRoot, { items: ['alpha'] }, () =>
       h(checkboxGroup.CheckboxGroupItem, { value: 'alpha' }, () => h(checkboxGroup.CheckboxGroupIndicator)))),
     windowSplitter: renderClient(() => h(windowSplitter.WindowSplitterRoot, null, () => [
@@ -111,10 +103,6 @@ test('composed Vue controls preserve their public scope and part contract after 
     ])),
   };
 
-  assert.match(rendered.rating, /data-scope="rating"/);
-  assert.doesNotMatch(rendered.rating, /data-scope="radio-group"/);
-  assert.match(rendered.stepper, /data-part="step"/);
-  assert.doesNotMatch(rendered.stepper, /data-scope="tabs"|data-part="trigger"/);
   assert.match(rendered.checkboxGroup, /data-part="item"/);
   assert.doesNotMatch(rendered.checkboxGroup, /data-scope="checkbox"/);
   assert.match(rendered.windowSplitter, /data-part="handle"/);

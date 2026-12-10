@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "b4e7e83a5acf1d83b151a8940f2d4653bb011dd3224115870e52a87120d71f1c",
+    "publicSignatureFingerprint": "67b5ddeabc903db4260e5b94f5b8f1115f19f19ee522f55830aee6af5a5c31fc",
     "subpaths": [
       ".",
       "./accordion",
@@ -58,7 +58,6 @@
       "./quantity-field",
       "./radio-group",
       "./range",
-      "./rating",
       "./reorder",
       "./result",
       "./revision",
@@ -68,7 +67,6 @@
       "./sequence",
       "./slider",
       "./spin-button",
-      "./stepper",
       "./switch",
       "./tabs",
       "./tags-input",
@@ -561,7 +559,7 @@
     }
   ],
   "acceptance": {
-    "classification": "minor",
-    "reason": "Adds resolveMenuHorizontalArrow and its arrow and kind types to @sectile/core/menu; no existing declaration changes."
+    "classification": "breaking",
+    "reason": "Removed the rating and stepper subpaths; they only renamed radio-group and tabs transitions."
   }
 }

@@ -6,7 +6,6 @@ import { createTreeView } from '../.verification-dist/tree-view.js';
 import { createTreeGrid } from '../.verification-dist/tree-grid.js';
 import { createTabs } from '../.verification-dist/tabs.js';
 import { createRadioGroup } from '../.verification-dist/radio-group.js';
-import { createRating } from '../.verification-dist/rating.js';
 import { createToolbar } from '../.verification-dist/toolbar.js';
 import { createMenu } from '../.verification-dist/menu.js';
 import { createMenuButton } from '../.verification-dist/menu-button.js';
@@ -85,7 +84,6 @@ test('ISSUE-127: null-current composites expose exactly one pattern-appropriate 
     const itemCases = [
       ['tabs', (root) => createTabs({ root, items: ['a', 'b'] }), (connection, element, id) => connection.setItemAttributes(element, { id })],
       ['radio', (root) => createRadioGroup({ root, items: ['a', 'b'] }), (connection, element, id) => connection.setItemAttributes(element, id)],
-      ['rating', (root) => createRating({ root, items: ['a', 'b'] }), (connection, element, id) => connection.setItemAttributes(element, id)],
       ['toolbar', (root) => createToolbar({ root, items: ['a', 'b'] }), (connection, element, id) => connection.setItemAttributes(element, id)],
       ['menu', (root) => createMenu({ root, items: [{ id: 'a', parentID: null }, { id: 'b', parentID: null }], position: false }), (connection, element, id) => connection.setItemAttributes(element, id)],
       ['menubar', (root) => createMenubar({ root, items: [{ id: 'a', parentID: null }, { id: 'b', parentID: null }], position: false }), (connection, element, id) => connection.setItemAttributes(element, id)],

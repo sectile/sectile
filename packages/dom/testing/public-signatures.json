@@ -203,10 +203,6 @@
       "types": "dist/radio-group.d.ts"
     },
     {
-      "subpath": "./rating",
-      "types": "dist/rating.d.ts"
-    },
-    {
       "subpath": "./reorder",
       "types": "dist/reorder.d.ts"
     },
@@ -225,10 +221,6 @@
     {
       "subpath": "./spin-button",
       "types": "dist/spin-button.d.ts"
-    },
-    {
-      "subpath": "./stepper",
-      "types": "dist/stepper.d.ts"
     },
     {
       "subpath": "./stylesheet",
@@ -371,7 +363,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "d8d05b7d15b543c7536f761132c51588d84dce7f21f4724d630c793c527ade1f",
+  "fingerprint": "157776ffea51e808b9867c9daa61ded928ba4511845e85247a19904c86932b81",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -515,7 +507,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "79bf0b3174070dca57bf5370a2491a59afc91646979d41555fd5de4250f05d5c"
+      "sha256": "0f3a6487aedc3be4ab55069e44ee428c2a19868ac8b31bf3b1c3cf3acdf19b1e"
     },
     {
       "path": "dist/interact-outside.d.ts",
@@ -670,10 +662,6 @@
       "sha256": "da1996eb93b6ab7a5dde0deeeff7edcb57186c2b45b83a3f6ac85190c9f53c75"
     },
     {
-      "path": "dist/rating.d.ts",
-      "sha256": "27232040967474d56280ebfbbac5c5ac9fa8c1a54d7237b5cbc0dcadc208526d"
-    },
-    {
       "path": "dist/reorder.d.ts",
       "sha256": "cf407c99a7e0821d31a761a4571897f03ac675a5d894f420376cbcd71f413624"
     },
@@ -696,10 +684,6 @@
     {
       "path": "dist/spin-button.d.ts",
       "sha256": "cdbea5e364166c5ef7555e91da6a86e4eb6c8b8512bd304ed42da15f4990cdfa"
-    },
-    {
-      "path": "dist/stepper.d.ts",
-      "sha256": "e6e00e194a92b86af63cb65f5cd5025f06bf704fad2c6e69b226235f0abd598e"
     },
     {
       "path": "dist/stylesheet.d.ts",
@@ -731,11 +715,11 @@
     },
     {
       "path": "dist/tabular/grid/contracts.d.ts",
-      "sha256": "15eaa68516f8b273ef9d68c5547dfb6b2347112d42f3411c2127120b75d4b977"
+      "sha256": "2b87b34f836af919e881b9f16ff3c3bdb937d4858051163e692f2fe00c1a06b4"
     },
     {
       "path": "dist/tabular/table.d.ts",
-      "sha256": "63f60a1cfe5d2d823268d3eea99e5d7b6a42a430005ef0cab3b81fc707f82b4f"
+      "sha256": "57dc45b9aa6ea27be6bcbe0ed410da4ff1ea5b33a72e3443cf05eceafcb29ed6"
     },
     {
       "path": "dist/tabular/tree-grid.d.ts",

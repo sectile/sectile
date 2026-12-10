@@ -10,15 +10,9 @@ import { createCascadeList as createTerminalCascadeList } from '@sectile/termina
 import { createCascadeSelect as createDOMCascadeSelect } from '@sectile/dom/cascade-select';
 import { createCascadeSelect as createTerminalCascadeSelect } from '@sectile/terminal/cascade-select';
 import { applyCheckboxGroupEvent, createCheckboxGroupState } from '@sectile/core/checkbox-group';
-import { applyRatingEvent, createRatingState } from '@sectile/core/rating';
-import { applyStepperEvent, createStepperState } from '@sectile/core/stepper';
 import { unwrap } from '@sectile/core/result';
 import { createCheckboxGroup as createDOMCheckboxGroup } from '@sectile/dom/checkbox-group';
-import { createRating as createDOMRating } from '@sectile/dom/rating';
-import { createStepper as createDOMStepper } from '@sectile/dom/stepper';
 import { createCheckboxGroup as createTerminalCheckboxGroup } from '@sectile/terminal/checkbox-group';
-import { createRating as createTerminalRating } from '@sectile/terminal/rating';
-import { createStepper as createTerminalStepper } from '@sectile/terminal/stepper';
 
 test('checkbox-group hosts follow the canonical toggle trace including disabled items', () => {
   const items = ['one', 'disabled', 'three'];
@@ -43,60 +37,6 @@ test('checkbox-group hosts follow the canonical toggle trace including disabled 
     assertCanonicalSnapshot(DOM, canonical, revision);
     assertCanonicalSnapshot(terminal, canonical, revision);
   }
-  DOM.disconnect();
-});
-
-test('stepper hosts preserve canonical activation state, commands, and revision', () => {
-  const items = ['one', 'disabled', 'three'];
-  const domain = createSequence(items);
-  const policies = { eligible: (id) => id !== 'disabled' };
-  let canonical = createStepperState(domain, 'one', 'one');
-  let revision = 0;
-  const DOMActivations = [];
-  const terminalActivations = [];
-  const options = {
-    items,
-    disabledItems: ['disabled'],
-    defaultValue: 'one',
-    defaultHighlightedValue: 'one',
-    // Steppers never let selection follow focus, even when a tabs activation policy leaks in.
-    policies: { activation: 'automatic' },
-  };
-  const DOM = createDOMStepper({ ...options, root: new FakeElement(), onActivate: (id) => DOMActivations.push(id) });
-  const terminal = createTerminalStepper({ ...options, onActivate: (id) => terminalActivations.push(id) });
-  for (const event of ['next-step', 'activate-step', 'first-step', { type: 'focus-step', id: 'three' }, { type: 'activate-step', id: 'one' }]) {
-    const update = unwrap(applyStepperEvent(domain, canonical, event, policies));
-    canonical = update.state;
-    revision += 1;
-    assert.equal(DOM.handleEvent(event), true);
-    assert.equal(terminal.handleEvent(event), true);
-    assertCanonicalSnapshot(DOM, canonical, revision);
-    assertCanonicalSnapshot(terminal, canonical, revision);
-  }
-  assert.deepEqual(DOMActivations, terminalActivations);
-  DOM.disconnect();
-});
-
-test('rating hosts preserve canonical clear and direct-set traces', () => {
-  const items = ['one', 'two', 'three'];
-  const domain = createSequence(items);
-  let canonical = createRatingState(domain, 'one');
-  let revision = 0;
-  const DOMValues = [];
-  const terminalValues = [];
-  const options = { items, defaultValue: 'one', clearable: true };
-  const DOM = createDOMRating({ ...options, root: new FakeElement(), onValueChange: (value) => DOMValues.push(value) });
-  const terminal = createTerminalRating({ ...options, onValueChange: (value) => terminalValues.push(value) });
-  for (const event of ['increase', { type: 'set', id: 'three' }, 'clear']) {
-    const update = unwrap(applyRatingEvent(domain, canonical, event));
-    canonical = update.state;
-    revision += 1;
-    assert.equal(DOM.handleEvent(event), true);
-    assert.equal(terminal.handleEvent(event), true);
-    assertCanonicalSnapshot(DOM, canonical, revision);
-    assertCanonicalSnapshot(terminal, canonical, revision);
-  }
-  assert.deepEqual(DOMValues, terminalValues);
   DOM.disconnect();
 });
 

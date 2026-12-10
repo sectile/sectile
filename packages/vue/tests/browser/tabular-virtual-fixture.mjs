@@ -150,7 +150,7 @@ async function controlledContractScenario() {
         default: () => h(DataGrid.Root, { 'aria-label': 'Controlled contract grid' }, {
           default: () => [
             h(DataGrid.ColumnResizeHandle, { column: 'name', minSize: 50, maxSize: 150 }),
-            h(DataGrid.RowSelectionControl, { as: 'div', rowID: 'r0', name: 'rows', value: 'r0' }),
+            h(DataGrid.RowSelectionControl, { as: 'div', rowID: 'r0' }),
             h(DataGrid.Cell, { rowID: 'r0', column: 'name' }, () => 'Row 0'),
           ],
         }),

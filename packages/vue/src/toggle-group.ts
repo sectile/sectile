@@ -5,14 +5,6 @@ import {
 import { getToggleGroupItemAttributes, getToggleGroupRootAttributes } from '@sectile/dom/toggle-group';
 import { createListboxControllerFromItems, type ListboxController } from '@sectile/dom/listbox';
 import { Primitive, type PrimitiveAs } from './primitive.js';
-import { visuallyHiddenInputStyle } from './input/native-input.js';
-import { provideFormControlOwner } from './form/control.js';
-import {
-  hiddenValueSubmissionCapabilities,
-  useCompositeFormControl,
-  useFormSubmissionProps,
-  useFormControlFlags,
-} from './form/control.js';
 import { useHostDirection } from './host-provider.js';
 import { captureCollectionSlot, projectActiveItem, projectItemMembership, reconcileCollectionState, sameIDs } from './internal/collection.js';
 import { useControlledStateInvariant } from './internal/controlled-state.js';
@@ -28,9 +20,6 @@ export interface ToggleGroupRootProps {
   readonly?: boolean;
   readonly orientation?: 'horizontal' | 'vertical';
   readonly label?: string;
-  readonly name?: string;
-  readonly form?: string;
-  readonly required?: boolean;
   readonly as?: PrimitiveAs;
   readonly asChild?: boolean;
 }
@@ -50,7 +39,6 @@ interface RootContext {
 const rootKey = Symbol('SectileToggleGroupRoot');
 
 export const ToggleGroupRoot = defineComponent({
-  __sectileFormLabelMode: 'labelledby',
   name: 'SectileToggleGroupRoot', inheritAttrs: false,
   props: {
     items: { type: Array as PropType<readonly string[]>, required: true },
@@ -61,41 +49,21 @@ export const ToggleGroupRoot = defineComponent({
     disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false },
     orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: 'horizontal' },
     label: { type: String, default: undefined },
-    name: { type: String, default: undefined }, form: { type: String, default: undefined },
-    required: { type: Boolean, default: false },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
   },
   emits: { 'update:modelValue': (_value: readonly string[]): boolean => true, highlight: (_value: string | null): boolean => true },
   slots: Object as SlotsType<{ default: (props: ToggleGroupRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
-    const flags = useFormControlFlags(props);
+    const disabled = computed(() => props.disabled);
+    const readonly = computed(() => props.readonly);
     const direction = useHostDirection();
-    const rootElement = shallowRef<HTMLElement | null>(null);
-    const submissionElements: Array<HTMLInputElement | null> = [];
-    const submissionProps = useFormSubmissionProps({ element: () => null, capabilities: hiddenValueSubmissionCapabilities }, props);
-    const participation = useCompositeFormControl({
-      root: rootElement,
-      submissions: () => value.value.map((_, index) => ({
-        element: () => submissionElements[index] ?? null,
-        capabilities: hiddenValueSubmissionCapabilities,
-      })),
-      reset: () => {
-        if (controlled) return;
-        const reconciled = reconcileCollectionState(props.items, initialValue, initialValue[0] ?? null,
-          props.disabledItems, props.multiple ? 'multiple' : 'single');
-        controller.value = makeController(reconciled.selected, reconciled.current);
-        snapshot.value = controller.value.getSnapshot();
-      },
-    });
-    provideFormControlOwner();
     const controlled = useControlledStateInvariant('ToggleGroupRoot', 'modelValue', () => props.modelValue);
-    const initialValue = Object.freeze([...(controlled ? props.modelValue ?? [] : props.defaultValue)]);
     const makeController = (value: readonly string[], highlightedValue = value[0] ?? null): ListboxController<string> => {
       const result = createListboxControllerFromItems({
         items: props.items,
         selectionMode: props.multiple ? 'multiple' : 'single',
-        disabledItems: props.disabledItems, disabled: flags.value.disabled, readOnly: flags.value.readonly,
+        disabledItems: props.disabledItems, disabled: disabled.value, readOnly: readonly.value,
         orientation: props.orientation, direction: direction.value, activationMode: 'toggle', clearOnEscape: false,
         policies: { deselectable: props.deselectable, boundary: 'wrap' },
         ...(controlled ? { value } : { defaultValue: value }),
@@ -127,11 +95,9 @@ export const ToggleGroupRoot = defineComponent({
       if (!result.ok) throw new TypeError(result.error.message);
       snapshot.value = result.value;
     });
-    watch([() => props.items, () => props.disabledItems, () => flags.value.disabled, () => flags.value.readonly, () => props.orientation, () => props.multiple, () => props.deselectable, direction], rebuild);
+    watch([() => props.items, () => props.disabledItems, disabled, readonly, () => props.orientation, () => props.multiple, () => props.deselectable, direction], rebuild);
     const value = computed(() => snapshot.value.state.selection.selected);
     const highlighted = computed(() => snapshot.value.state.cursor.current);
-    const disabled = computed(() => flags.value.disabled);
-    const readonly = computed(() => flags.value.readonly);
     const disabledItems = computed<ReadonlySet<string>>(() => new Set(props.disabledItems));
     const apply = (result: ReturnType<ListboxController<string>['handleEvent']>, root?: HTMLElement): boolean => {
       if (!result.ok) return false;
@@ -146,21 +112,12 @@ export const ToggleGroupRoot = defineComponent({
       focus: (id) => { if (snapshot.value.state.cursor.current !== id) apply(controller.value.handleEvent({ type: 'focus', id })); },
       press: (id, target) => apply(controller.value.handleEvent({ type: 'toggle', id }), target.closest('[data-scope="toggle-group"][data-part="root"]') as HTMLElement | undefined),
     });
-    const slotProps = captureCollectionSlot<ToggleGroupRootSlotProps>(() => ({ value: value.value, highlightedValue: highlighted.value, disabled: flags.value.disabled, readonly: flags.value.readonly }));
+    const slotProps = captureCollectionSlot<ToggleGroupRootSlotProps>(() => ({ value: value.value, highlightedValue: highlighted.value, disabled: disabled.value, readonly: readonly.value }));
     return (): VNodeChild => {
-      const root = h(Primitive, mergeProps(attrs, getToggleGroupRootAttributes({ orientation: props.orientation, direction: direction.value, ...(props.label === undefined ? {} : { label: props.label }), disabled: flags.value.disabled, readOnly: flags.value.readonly }) as Record<string, unknown>, {
+      return h(Primitive, mergeProps(attrs, getToggleGroupRootAttributes({ orientation: props.orientation, direction: direction.value, ...(props.label === undefined ? {} : { label: props.label }), disabled: disabled.value, readOnly: readonly.value }) as Record<string, unknown>, {
       as: props.as, asChild: props.asChild,
-      elementRef: (element: unknown) => { rootElement.value = element as HTMLElement | null; },
       onKeydown: (event: KeyboardEvent) => { if (apply(controller.value.handleKeyboardInput(event), event.currentTarget as HTMLElement)) event.preventDefault(); },
-      }, participation.controlProps.value), { default: () => slots['default']?.(slotProps.live) });
-      if (!participation.participating && props.name === undefined && props.form === undefined) return root;
-      return [root, ...value.value.map((selected, index) => h('input', {
-        ref: (element: unknown) => {
-          submissionElements[index] = element instanceof HTMLInputElement ? element : null;
-        },
-        type: 'hidden', ...submissionProps.value, value: selected,
-        style: visuallyHiddenInputStyle,
-      }))];
+      }), { default: () => slots['default']?.(slotProps.live) });
     };
   },
 });

@@ -15,8 +15,6 @@ import {
   getPaginationItems,
   getPaginationPageCount, tryCreatePaginationModel
 } from '../../.verification-dist/pagination.js';
-import { applyStepperEvent, createStepperState } from '../../.verification-dist/stepper.js';
-import { applyRatingEvent, createRatingState } from '../../.verification-dist/rating.js';
 import { applyPinInputEvent, createPinInputState } from '../../.verification-dist/pin-input.js';
 import { applyTagsInputEvent, createTagsInputState } from '../../.verification-dist/tags-input.js';
 import { unwrap } from '../support.mjs';
@@ -181,23 +179,6 @@ test('pagination handles empty collections and rejects unsafe projection inputs'
   assert.equal(tryCreatePaginationModel({ total: -1 }).ok, false);
   assert.equal(tryCreatePaginationModel({ total: 10, itemsPerPage: 0 }).ok, false);
   assert.equal(tryCreatePaginationModel({ total: 10, siblingCount: 1_001 }).ok, false);
-});
-
-test('stepper separates focus movement from step activation', () => {
-  const initial = createStepperState(domain, 'a');
-  const moved = unwrap(applyStepperEvent(domain, initial, 'next-step'));
-  assert.equal(moved.state.cursor.current, 'b');
-  assert.deepEqual(moved.state.selection.selected, ['a']);
-  const activated = unwrap(applyStepperEvent(domain, moved.state, 'activate-step'));
-  assert.deepEqual(activated.state.selection.selected, ['b']);
-});
-
-test('rating selects, increases, and clears one value', () => {
-  const initial = createRatingState(domain, 'a');
-  const increased = unwrap(applyRatingEvent(domain, initial, 'increase'));
-  assert.deepEqual(increased.state.selection.selected, ['b']);
-  const cleared = unwrap(applyRatingEvent(domain, increased.state, 'clear'));
-  assert.deepEqual(cleared.state.selection.selected, []);
 });
 
 test('pin input advances cells and emits completion', () => {

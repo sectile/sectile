@@ -56,8 +56,9 @@
       "id": "WI-030:terminal-root-grid-control-closure",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "." }
+      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "Rating and Stepper root re-exports"],
+      "replacement": { "package": "@sectile/terminal", "subpath": "." },
+      "removalReason": "Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead."
     },
     {
       "id": "WI-002:alert-dialog-foundation-closure",
@@ -95,11 +96,12 @@
       "replacement": { "package": "@sectile/terminal", "subpath": "./popover" }
     },
     {
-      "id": "WI-013:rating-canonical-engine",
-      "change": "signature-changed",
+      "id": "WI-008:terminal-rating-removal",
+      "change": "removed",
       "before": { "subpath": "./rating" },
-      "symbols": ["Rating controller declaration closure"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./rating" }
+      "symbols": ["all runtime and type exports"],
+      "replacement": null,
+      "removalReason": "Rating only translated radio-group input with a clear command. Use @sectile/terminal/radio-group with ordered score values, and clear by setting the controlled value to null."
     },
     {
       "id": "WI-013:switch-canonical-engine",
@@ -158,12 +160,12 @@
       "replacement": { "package": "@sectile/terminal", "subpath": "./tree-view" }
     },
     {
-      "id": "WI-008:terminal-stepper-manual-activation",
-      "change": "signature-changed",
+      "id": "WI-008:terminal-stepper-removal",
+      "change": "removed",
       "before": { "subpath": "./stepper" },
-      "symbols": ["StepperOptions.policies"],
-      "replacement": { "package": "@sectile/terminal", "subpath": "./stepper" },
-      "removalReason": "StepperOptions.policies now takes Core StepperPolicies without the tabs activation option, because steppers always use manual activation; remove any activation policy passed to createStepper."
+      "symbols": ["all runtime and type exports"],
+      "replacement": null,
+      "removalReason": "Stepper only translated tabs input under manual activation. Use @sectile/terminal/tabs with the default manual activation."
     },
     {
       "id": "WI-008:window-splitter-semantic-controller-closure",

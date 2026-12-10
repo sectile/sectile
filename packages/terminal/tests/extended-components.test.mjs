@@ -4,13 +4,11 @@ import { createCheckboxGroup } from '../.verification-dist/checkbox-group.js';
 import { createToggleGroup } from '../.verification-dist/toggle-group.js';
 import { createSelect } from '../.verification-dist/select.js';
 import { createPagination } from '../.verification-dist/pagination.js';
-import { createStepper } from '../.verification-dist/stepper.js';
-import { createRating } from '../.verification-dist/rating.js';
 import { createPinInput } from '../.verification-dist/pin-input.js';
 import { createTagsInput } from '../.verification-dist/tags-input.js';
 import { createEditable } from '../.verification-dist/editable.js';
 
-test('terminal extended selection facades own conventional keyboard input', async () => {
+test('terminal extended selection facades own conventional keyboard input', () => {
   const group = createCheckboxGroup({ items: ['a', 'b'], defaultValue: ['a'], defaultHighlightedValue: 'a' });
   group.handleKeyboardInput({ key: 'down' });
   group.handleKeyboardInput({ key: 'space' });
@@ -26,17 +24,6 @@ test('terminal extended selection facades own conventional keyboard input', asyn
   pagination.handleKeyboardInput({ key: 'right' });
   assert.equal(pagination.getSnapshot().state.page, 2);
   assert.deepEqual(pagination.getItemRange(), { start: 11, end: 20, total: 30 });
-
-  const stepper = createStepper({ items: ['one', 'two'], defaultValue: 'one', defaultHighlightedValue: 'one' });
-  stepper.handleKeyboardInput({ key: 'right' });
-  assert.deepEqual(stepper.getSnapshot().state.selection.selected, ['one']);
-  stepper.handleKeyboardInput({ key: 'enter' });
-  assert.deepEqual(stepper.getSnapshot().state.selection.selected, ['two']);
-
-  const rating = createRating({ items: ['1', '2', '3'], defaultValue: '1', defaultHighlightedValue: '1', clearable: true });
-  rating.handleEvent('increase');
-  await Promise.resolve();
-  assert.deepEqual(rating.getSnapshot().state.selection.selected, ['2']);
 });
 
 test('terminal select drains committed publication before rethrowing the first callback failure', () => {

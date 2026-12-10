@@ -24,7 +24,7 @@
     { "id": "WI-040:vue-switch-primitive-closure", "change": "signature-changed", "before": { "subpath": "./switch" }, "symbols": ["Primitive declaration closure"], "replacement": { "package": "@sectile/vue", "subpath": "./switch" }, "removalReason": "Only the additive Primitive/Anchor declaration closure changed; existing Switch contracts remain." },
     { "id": "WI-040:vue-toast-primitive-closure", "change": "signature-changed", "before": { "subpath": "./toast" }, "symbols": ["Primitive declaration closure"], "replacement": { "package": "@sectile/vue", "subpath": "./toast" }, "removalReason": "Only the additive Primitive/Anchor declaration closure changed in this Vue signature. The independently recorded Core explicit-null duration correction still applies to behavioral consumers." },
     { "id": "WI-040:vue-toggle-button-primitive-closure", "change": "signature-changed", "before": { "subpath": "./toggle-button" }, "symbols": ["Primitive declaration closure"], "replacement": { "package": "@sectile/vue", "subpath": "./toggle-button" }, "removalReason": "Only the additive Primitive/Anchor declaration closure changed; existing ToggleButton contracts remain." },
-    { "id": "WI-040:vue-toggle-group-primitive-closure", "change": "signature-changed", "before": { "subpath": "./toggle-group" }, "symbols": ["Primitive declaration closure"], "replacement": { "package": "@sectile/vue", "subpath": "./toggle-group" }, "removalReason": "Only the additive Primitive/Anchor declaration closure changed; existing ToggleGroup contracts remain." },
+    { "id": "WI-040:vue-toggle-group-primitive-closure", "change": "signature-changed", "before": { "subpath": "./toggle-group" }, "symbols": ["Primitive declaration closure", "ToggleGroupRoot", "ToggleGroupRootProps"], "replacement": { "package": "@sectile/vue", "subpath": "./toggle-group" }, "removalReason": "ToggleGroupRoot no longer accepts name, form, or required and no longer participates in Form fields, because pressed toggle buttons are command state. Use @sectile/vue/radio-group or @sectile/vue/checkbox-group for submitted choices. The Primitive/Anchor declaration closure change is additive." },
     { "id": "WI-040:vue-toolbar-primitive-closure", "change": "signature-changed", "before": { "subpath": "./toolbar" }, "symbols": ["Primitive declaration closure"], "replacement": { "package": "@sectile/vue", "subpath": "./toolbar" }, "removalReason": "Only the additive Primitive/Anchor declaration closure changed; existing Toolbar contracts remain." },
     { "id": "WI-040:vue-window-splitter-primitive-closure", "change": "signature-changed", "before": { "subpath": "./window-splitter" }, "symbols": ["Primitive declaration closure"], "replacement": { "package": "@sectile/vue", "subpath": "./window-splitter" }, "removalReason": "Only the additive Primitive/Anchor declaration closure changed; existing WindowSplitter contracts remain." },
     {
@@ -71,9 +71,9 @@
       "id": "WI-025:root-aggregate-removal-closure",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["tabular, temporal, and virtual aggregate declaration closures", "conditional presence component prop declaration closures", "DOM popup move lifecycle declaration closure"],
+      "symbols": ["tabular, temporal, and virtual aggregate declaration closures", "conditional presence component prop declaration closures", "DOM popup move lifecycle declaration closure", "Rating and Stepper root re-exports"],
       "replacement": { "package": "@sectile/vue", "subpath": "." },
-      "removalReason": "Vue popup Portals automatically pair the existing native owner's prepareMove/completeMove lifecycle. Public component props are unchanged; custom native factory connections must provide those two methods."
+      "removalReason": "Vue popup Portals automatically pair the existing native owner's prepareMove/completeMove lifecycle. Public component props are unchanged; custom native factory connections must provide those two methods. Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead."
     },
     {
       "id": "WI-009:cascade-list-domain-reconciliation",
@@ -223,20 +223,20 @@
       "removalReason": "RadioGroupIndicator adds forcePresent and retains finite exit motion before becoming hidden."
     },
     {
-      "id": "WI-002:rating-indicator-presence",
-      "change": "signature-changed",
+      "id": "WI-008:vue-rating-removal",
+      "change": "removed",
       "before": { "subpath": "./rating" },
-      "symbols": ["RatingIndicator.forcePresent"],
-      "replacement": { "package": "@sectile/vue", "subpath": "./rating" },
-      "removalReason": "RatingIndicator aliases RadioGroupIndicator and therefore exposes the same forcePresent presence contract."
+      "symbols": ["all runtime and type exports"],
+      "replacement": null,
+      "removalReason": "Rating only aliased radio-group parts with a clear control. Use @sectile/vue/radio-group with ordered score values, and clear with an application button that sets v-model to an empty string."
     },
     {
-      "id": "WI-005:stepper-content-presence",
-      "change": "signature-changed",
+      "id": "WI-008:vue-stepper-removal",
+      "change": "removed",
       "before": { "subpath": "./stepper" },
-      "symbols": ["StepperContent.forcePresent"],
-      "replacement": { "package": "@sectile/vue", "subpath": "./stepper" },
-      "removalReason": "StepperContent aliases TabsContent and therefore exposes the same forcePresent presence contract."
+      "symbols": ["all runtime and type exports"],
+      "replacement": null,
+      "removalReason": "Stepper only aliased tabs parts with manual activation and previous/next controls. Use @sectile/vue/tabs with activationMode=\"manual\" and render application previous/next controls."
     },
     {
       "id": "WI-005:tabs-content-presence",

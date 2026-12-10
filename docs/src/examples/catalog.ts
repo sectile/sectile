@@ -390,26 +390,6 @@ export const components: readonly ComponentDefinition[] = [
     ]
   },
   {
-    "subject": "Stepper",
-    "slug": "stepper",
-    "module": "@sectile/vue/stepper",
-    "description": "Navigate a three-step workflow without advancing merely because focus changes.",
-    "parts": [
-      "StepperRoot",
-      "StepperList",
-      "StepperStep",
-      "StepperContent",
-      "StepperPrevious",
-      "StepperNext"
-    ],
-    "composition": [
-      "Supply ordered step values and matching content. Bind v-model to the current step."
-    ],
-    "interaction": [
-      "Steps use manual activation. Previous and Next choose an available adjacent step; workflow validation remains application-owned."
-    ]
-  },
-  {
     "subject": "CheckboxGroup",
     "slug": "checkbox-group",
     "module": "@sectile/vue/checkbox-group",
@@ -666,24 +646,6 @@ export const components: readonly ComponentDefinition[] = [
     ],
     "interaction": [
       "A meter reports a measurement, not task completion. The slot exposes zone so the application can show equivalent text alongside color."
-    ]
-  },
-  {
-    "subject": "Rating",
-    "slug": "rating",
-    "module": "@sectile/vue/rating",
-    "description": "Select a delivery score or leave the question unanswered by clearing the selection.",
-    "parts": [
-      "RatingRoot",
-      "RatingItem",
-      "RatingIndicator",
-      "RatingClear"
-    ],
-    "composition": [
-      "Provide ordered string values and matching RatingItem values. Bind v-model to the selected string; an empty string represents no answer."
-    ],
-    "interaction": [
-      "Arrow keys move through available scores. clearable permits RatingClear to remove the selected score."
     ]
   },
   {
@@ -1673,31 +1635,6 @@ export const examples: readonly ExampleDefinition[] = [
     "related": []
   },
   {
-    "id": "vue-components-stepper-manual-steps",
-    "host": "vue",
-    "area": "components",
-    "subject": "Stepper",
-    "slug": "stepper/manual-steps",
-    "title": "Manual workflow steps",
-    "description": "Navigate a three-step workflow without advancing merely because focus changes.",
-    "focus": "Manual workflow steps",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Stepper"
-    ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/stepper/manual-steps/Preview.vue",
-    "code": [
-      {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/stepper/manual-steps/Preview.vue"
-      }
-    ],
-    "related": []
-  },
-  {
     "id": "vue-components-checkbox-group-selected-values",
     "host": "vue",
     "area": "components",
@@ -2178,32 +2115,6 @@ export const examples: readonly ExampleDefinition[] = [
         "label": "Vue",
         "language": "vue",
         "path": "./vue/components/meter/threshold-zones/Preview.vue"
-      }
-    ],
-    "related": []
-  },
-  {
-    "id": "vue-components-rating-clearable-score",
-    "host": "vue",
-    "area": "components",
-    "subject": "Rating",
-    "slug": "rating/clearable-score",
-    "title": "A clearable rating",
-    "description": "Select a delivery score or leave the question unanswered by clearing the selection.",
-    "focus": "A clearable rating",
-    "kind": "behavior",
-    "fixture": "control",
-    "tags": [
-      "Rating",
-      "v-model"
-    ],
-    "sourceOwner": "vue",
-    "previewPath": "./vue/components/rating/clearable-score/Preview.vue",
-    "code": [
-      {
-        "label": "Vue",
-        "language": "vue",
-        "path": "./vue/components/rating/clearable-score/Preview.vue"
       }
     ],
     "related": []

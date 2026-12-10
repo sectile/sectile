@@ -183,10 +183,6 @@
       "types": "dist/structures/range.d.ts"
     },
     {
-      "subpath": "./rating",
-      "types": "dist/rating.d.ts"
-    },
-    {
       "subpath": "./reorder",
       "types": "dist/reorder.d.ts"
     },
@@ -221,10 +217,6 @@
     {
       "subpath": "./spin-button",
       "types": "dist/spin-button.d.ts"
-    },
-    {
-      "subpath": "./stepper",
-      "types": "dist/stepper.d.ts"
     },
     {
       "subpath": "./switch",
@@ -295,7 +287,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "b4e7e83a5acf1d83b151a8940f2d4653bb011dd3224115870e52a87120d71f1c",
+  "fingerprint": "67b5ddeabc903db4260e5b94f5b8f1115f19f19ee522f55830aee6af5a5c31fc",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -546,10 +538,6 @@
       "sha256": "100d28b24793e3f329b3efe51a2274762eca13f5d4bb21852927d3bf802b2d98"
     },
     {
-      "path": "dist/rating.d.ts",
-      "sha256": "588bc2a3f29a5d5db62e89efccf44579aa77d95515d05bed2f16c96fae390c76"
-    },
-    {
       "path": "dist/reorder.d.ts",
       "sha256": "b0c9df70b23e870de70744f8e38defabea2862bf84319a0b5207b737de654761"
     },
@@ -580,10 +568,6 @@
     {
       "path": "dist/spin-button.d.ts",
       "sha256": "063a54e47fd4c1b322f54f23328db8a372347e906ac379df35b557638ba9178e"
-    },
-    {
-      "path": "dist/stepper.d.ts",
-      "sha256": "dc192cccf0d7d709c117266d3ac1d1db63ef1369299a02a23ce835faf7f346af"
     },
     {
       "path": "dist/structures/anchored-layout.d.ts",

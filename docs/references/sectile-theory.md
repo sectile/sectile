@@ -3918,12 +3918,6 @@ Tags Input은 확정된 tag 목록, 아직 tag가 아닌 text `draft`, 현재 ta
 
 DOM은 roving tabindex를 갖는 tag button, Enter·쉼표 추가, Backspace·Delete 제거, 읽기 방향에 따른 화살표, IME 처리를 소유한다. 추가·제거 안내를 어떤 live region으로 읽을지는 host가 정한다. Terminal은 같은 사건을 text input, Enter·쉼표, Backspace, 좌우 방향키로 번역한다. 제어 모드에서 tag 목록과 draft는 독립적으로 제어된다.
 
-## Stepper
-
-Stepper는 순서 있는 step sequence 위의 linear choice이며 선택은 하나뿐이다. Core stepper 사건 모델은 cursor와 선택을 분리하고 selection-follows-focus를 끈다. 그래서 step 이동은 focus만 옮기고 진행 중인 step은 명시적 활성화로만 바뀐다. 이동할 eligible step이 없으면 아무것도 바꾸지 않는다. eligibility 정책이 막은 step을 활성화하면 거부한다. 경계에서는 `stop`(기본)이나 `wrap`을 따른다.
-
-이 구조 덕분에 "앞 단계를 마쳐야 다음 단계로 간다" 같은 진행 조건은 eligibility 정책 하나로 표현되며, host가 이동 규칙을 다시 구현하지 않는다. DOM은 Tabs projection을 재사용하고 `aria-roledescription="stepper"`를 더한다. Terminal은 같은 Tabs 키 번역을 쓴다. step 내용, 완료 표시, 검증 시점은 host 책임이다.
-
 ## Pagination
 
 Pagination의 상태는 1부터 시작하는 `page`와 `itemsPerPage`뿐이다. page 수, 표시 항목, 항목 범위는 모두 파생값이다. page 수는 `max(1, ⌈total / itemsPerPage⌉)`이므로 항목이 없어도 page는 하나다. 모든 수량은 safe integer여야 하고, sibling 수는 1000을 넘으면 resource rejection으로 거부한다.

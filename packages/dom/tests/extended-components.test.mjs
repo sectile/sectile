@@ -4,8 +4,6 @@ import { createCheckboxGroup } from '../.verification-dist/checkbox-group.js';
 import { createToggleGroup } from '../.verification-dist/toggle-group.js';
 import { createSelect } from '../.verification-dist/select.js';
 import { createPagination } from '../.verification-dist/pagination.js';
-import { createStepper } from '../.verification-dist/stepper.js';
-import { createRating } from '../.verification-dist/rating.js';
 import { createPinInput } from '../.verification-dist/pin-input.js';
 import { createTagsInput } from '../.verification-dist/tags-input.js';
 import { createEditable } from '../.verification-dist/editable.js';
@@ -39,15 +37,6 @@ test('DOM selection facades project checkbox, select, pagination, and step seman
   assert.equal(page.attributes.get('aria-current'), 'page');
   pagination.handleEvent({ type: 'go-to-page', page: 3 });
   assert.equal(pagination.getSnapshot().state.page, 3);
-
-  const stepperRoot = new FakeElement();
-  const stepper = createStepper({ root: stepperRoot, items: ['account', 'profile'], defaultValue: 'account', defaultHighlightedValue: 'account' });
-  stepper.handleEvent('next-step');
-  assert.equal(stepper.getSnapshot().state.cursor.current, 'profile');
-  assert.deepEqual(stepper.getSnapshot().state.selection.selected, ['account']);
-  stepper.handleEvent('activate-step');
-  assert.deepEqual(stepper.getSnapshot().state.selection.selected, ['profile']);
-  assert.equal(stepperRoot.attributes.get('aria-roledescription'), 'stepper');
 });
 
 test('DOM select drains committed publication before rethrowing the first callback failure', () => {
@@ -220,15 +209,7 @@ test('DOM pagination removes globally disabled items from pointer and tab intera
   assert.equal(pagination.getSnapshot().state.page, 2);
 });
 
-test('DOM rating and structured input facades expose complete state transitions', async () => {
-  const ratingRoot = new FakeElement();
-  const rating = createRating({ root: ratingRoot, items: ['1', '2', '3'], defaultValue: '1', defaultHighlightedValue: '1', clearable: true });
-  rating.handleEvent('increase');
-  await Promise.resolve();
-  assert.deepEqual(rating.getSnapshot().state.selection.selected, ['2']);
-  rating.handleEvent('clear');
-  assert.deepEqual(rating.getSnapshot().state.selection.selected, []);
-
+test('DOM structured input facades expose complete state transitions', async () => {
   const inputs = [new FakeElement(), new FakeElement(), new FakeElement(), new FakeElement()];
   const completed = [];
   const pin = createPinInput({ root: new FakeElement(), inputs, onComplete: (value) => completed.push(value) });

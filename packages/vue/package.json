@@ -171,11 +171,6 @@
       "import": "./dist/radio-group.js",
       "default": "./dist/radio-group.js"
     },
-    "./rating": {
-      "types": "./dist/rating.d.ts",
-      "import": "./dist/rating.js",
-      "default": "./dist/rating.js"
-    },
     "./tabs": {
       "types": "./dist/tabs.d.ts",
       "import": "./dist/tabs.js",
@@ -190,11 +185,6 @@
       "types": "./dist/spin-button.d.ts",
       "import": "./dist/spin-button.js",
       "default": "./dist/spin-button.js"
-    },
-    "./stepper": {
-      "types": "./dist/stepper.d.ts",
-      "import": "./dist/stepper.js",
-      "default": "./dist/stepper.js"
     },
     "./combobox": {
       "types": "./dist/combobox.d.ts",

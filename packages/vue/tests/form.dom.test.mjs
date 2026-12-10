@@ -63,7 +63,6 @@ const { CascadeSelectRoot, CascadeSelectTrigger, CascadeSelectContent, CascadeSe
 const { MultiThumbSliderRoot, MultiThumbSliderThumb } = await import('../.verification-dist/multi-thumb-slider.js');
 const { PinInputInput, PinInputRoot } = await import('../.verification-dist/pin-input.js');
 const { RadioGroupRoot, RadioGroupItem } = await import('../.verification-dist/radio-group.js');
-const { RatingRoot, RatingItem, RatingClear } = await import('../.verification-dist/rating.js');
 const { provideFormControlReset } = await import('../.verification-dist/form/control.js');
 const {
   SelectContent,
@@ -78,7 +77,6 @@ const { SwitchRoot } = await import('../.verification-dist/switch.js');
 const { TagsInputInput, TagsInputRoot, TagsInputItem, TagsInputItemDelete } = await import('../.verification-dist/tags-input.js');
 const { TextField } = await import('../.verification-dist/text.js');
 const { TimeRangeFieldEndInput, TimeRangeFieldRoot, TimeRangeFieldStartInput } = await import('../.verification-dist/temporal/time-range-field.js');
-const { ToggleGroupRoot, ToggleGroupItem } = await import('../.verification-dist/toggle-group.js');
 const { formValueControlInventory } = await import('../.verification-dist/form/control-inventory.js');
 
 for (const controlled of [false, true]) test(`ColorPicker retains achromatic intent through owner sync and topology, and resets uncontrolled intent (${controlled})`, async () => {
@@ -304,8 +302,6 @@ test('ColorPicker cancels queued reset work and native handlers when unmounted b
 });
 
 for (const [Root, Item, initial, changed, stateAttribute] of [
-  [RatingRoot, RatingItem, 'a', 'b', 'aria-checked'],
-  [ToggleGroupRoot, ToggleGroupItem, ['a'], ['b'], 'aria-pressed'],
   [RadioGroupRoot, RadioGroupItem, 'a', 'b', 'aria-checked'],
   [SwitchRoot, null, true, false, 'aria-checked'],
 ]) for (const controlled of [false, true]) test(`${Root.name} registered reset retains mount baseline and controlled ownership (${controlled})`, async () => {
@@ -313,8 +309,8 @@ for (const [Root, Item, initial, changed, stateAttribute] of [
   const options = shallowRef({ items: ['a', 'b'], defaultValue: initial, ...(controlled ? { modelValue: initial } : {}) });
   const updates = [];
   const app = createApp({ render: () => h(FormRoot, {}, { default: () => h(FormField, { name: 'choice' }, {
-    default: () => h(Root, { ...options.value, ...(Root === RatingRoot ? { clearable: true } : {}), 'onUpdate:modelValue': value => updates.push(value) },
-      Item ? { default: () => [...options.value.items.map(value => h(Item, { value }, () => value)), ...(Root === RatingRoot ? [h(RatingClear, {}, () => 'Clear')] : [])] } : {}),
+    default: () => h(Root, { ...options.value, 'onUpdate:modelValue': value => updates.push(value) },
+      Item ? { default: () => options.value.items.map(value => h(Item, { value }, () => value)) } : {}),
   }) }) });
   try {
     app.mount(host); await nextTick(); await nextTick();
@@ -328,12 +324,6 @@ for (const [Root, Item, initial, changed, stateAttribute] of [
     assert.equal(controls[0].getAttribute(stateAttribute), controlled ? 'false' : 'true');
     assert.equal(updates.length, count, 'reset does not emit a selection proposal');
     assert.deepEqual(new FormData(form).getAll('choice'), controlled ? Item ? ['b'] : [] : Item ? ['a'] : ['on']);
-    if (Root === RatingRoot) {
-      host.querySelector('[data-part="clear"]').click(); await nextTick();
-      assert.deepEqual(new FormData(form).getAll('choice'), controlled ? ['b'] : []);
-      const count = updates.length; form.reset(); await nextTick(); await nextTick();
-      assert.deepEqual(new FormData(form).getAll('choice'), controlled ? ['b'] : ['a']); assert.equal(updates.length, count);
-    }
     if (Item && !controlled) {
       options.value = { ...options.value, items: ['b'] }; await nextTick();
       form.reset(); await nextTick(); await nextTick();
@@ -946,8 +936,6 @@ test('Vue Form value-control inventory is an explicit integration ratchet', () =
     'TransferRoot',
     'CascadeListRoot',
     'CascadeSelectRoot',
-    'RatingRoot',
-    'ToggleGroupRoot',
     'EditableRoot',
     'TagsInputRoot',
     'PinInputRoot',
@@ -2800,16 +2788,6 @@ test('token and toggle controls inherit metadata without naming their focus inpu
             }),
           ],
         }),
-        h(FormField, { id: 'formatting', name: ['editor', 'formats'] }, {
-          default: () => [
-            h(FormLabel, null, { default: () => 'Formatting' }),
-            h(ToggleGroupRoot, {
-              items: ['bold', 'italic'],
-              multiple: true,
-              defaultValue: ['bold', 'italic'],
-            }),
-          ],
-        }),
       ],
     }),
   });
@@ -2835,8 +2813,6 @@ test('token and toggle controls inherit metadata without naming their focus inpu
       ['profile.skills', 'TypeScript'],
       ['profile.skills', 'Accessibility'],
       ['security.code', '7291'],
-      ['editor.formats', 'bold'],
-      ['editor.formats', 'italic'],
     ],
   );
 

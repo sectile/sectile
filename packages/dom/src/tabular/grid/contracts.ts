@@ -97,7 +97,7 @@ export type GridDOMFilterControlOptions =
   | { readonly scope: 'global'; readonly id: string; readonly predicate: string }
   | { readonly scope: 'column'; readonly id: string; readonly predicate: string; readonly columnID: TabularColumnID };
 
-export interface GridDOMSelectionControlOptions { readonly rowID: TabularRowID; readonly name: string; readonly value: string; readonly form?: string; readonly disabled?: boolean }
+export interface GridDOMSelectionControlOptions { readonly rowID: TabularRowID; readonly disabled?: boolean }
 
 export type { BulkSelectionBindingOptions as GridDOMBulkSelectionControlOptions } from '../contracts.js';
 

@@ -119,9 +119,6 @@ export type DataTableFilterControlOptions =
 
 export interface DataTableSelectionControlOptions {
   readonly rowID: TabularRowID;
-  readonly name: string;
-  readonly value: string;
-  readonly form?: string;
   readonly disabled?: boolean;
 }
 
@@ -436,22 +433,12 @@ class DOMDataTable implements DataTableConnection {
   }
 
   public bindSelectionControl(element: HTMLElement, options: DataTableSelectionControlOptions): () => void {
-    const input = element.tagName === 'INPUT' ? element as HTMLInputElement : null;
-    if (input !== null) {
-      input.type = 'checkbox';
-      input.value = options.value;
-      if (options.form === undefined) input.removeAttribute('form');
-      else input.setAttribute('form', options.form);
-    }
+    if (element.tagName === 'INPUT') (element as HTMLInputElement).type = 'checkbox';
     element.setAttribute('data-part', 'selection-control');
     element.setAttribute('data-row-id', options.rowID);
     const update = (): void => {
       const selection = this.getSnapshot().state.rowSelection;
       setRowSelectionControlAttributes(element, rowSelected(selection, options.rowID), options.disabled === true);
-      if (input !== null) {
-        if (selection.kind === 'explicit-rows') input.name = options.name;
-        else input.removeAttribute('name');
-      }
     };
     const activate = (shiftKey: boolean): void => {
       if (options.disabled === true) return;

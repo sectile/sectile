@@ -65,12 +65,12 @@
       "removalReason": "Shared keyboard contracts now resolve to the lower interaction owner instead of Tabs. Public names and shapes remain unchanged; no consumer migration is required."
     },
     {
-      "id": "WI-008:dom-stepper-keyboard-closure",
-      "change": "signature-changed",
+      "id": "WI-008:dom-stepper-removal",
+      "change": "removed",
       "before": { "subpath": "./stepper" },
-      "symbols": ["DOM keyboard declaration closure", "StepperOptions.policies"],
-      "replacement": { "package": "@sectile/dom", "subpath": "./stepper" },
-      "removalReason": "The reachable keyboard declaration file moved to its lower interaction owner. StepperOptions.policies now takes Core StepperPolicies without the tabs activation option, because steppers always use manual activation; remove any activation policy passed to createStepper."
+      "symbols": ["all runtime and type exports"],
+      "replacement": null,
+      "removalReason": "Stepper only projected tabs with a stepper role description. Use @sectile/dom/tabs with the default manual activation and set aria-roledescription on the tab list when needed."
     },
     {
       "id": "WI-008:dom-tabs-keyboard-closure",
@@ -132,9 +132,9 @@
       "id": "WI-030:dom-root-grid-control-closure",
       "change": "signature-changed",
       "before": { "subpath": "." },
-      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "TextConnection.handleEvent", "FacadeConnection<TextConnection>.send", "GridConnection.setCellAttributes", "DOMPopupConnection.prepareMove", "DOMPopupConnection.completeMove"],
+      "symbols": ["GridEditMode", "GridPolicies", "GridState", "GridEvent", "TextConnection.handleEvent", "FacadeConnection<TextConnection>.send", "GridConnection.setCellAttributes", "DOMPopupConnection.prepareMove", "DOMPopupConnection.completeMove", "Rating and Stepper root re-exports"],
       "replacement": { "package": "@sectile/dom", "subpath": "." },
-      "removalReason": "Programmatic text transitions use handleEvent or send; handleBeforeInput is reserved for observing native beforeinput without cancellation. Popup connection implementations and mocks must supply prepareMove/completeMove; standard Dialog, AlertDialog, Drawer, Popover and Tooltip factories provide them. Pair a retained native move with these operations, or completeMove(false) to cancel; ordinary openings and close-focus defaults remain unchanged."
+      "removalReason": "Programmatic text transitions use handleEvent or send; handleBeforeInput is reserved for observing native beforeinput without cancellation. Popup connection implementations and mocks must supply prepareMove/completeMove; standard Dialog, AlertDialog, Drawer, Popover and Tooltip factories provide them. Pair a retained native move with these operations, or completeMove(false) to cancel; ordinary openings and close-focus defaults remain unchanged. Rating and Stepper root re-exports were removed with their subpaths; use the radio-group and tabs exports instead."
     },
     {
       "id": "WI-047:dom-form-outcomes",
@@ -206,11 +206,12 @@
       "removalReason": "Use position=false when tooltip layout remains consumer-owned."
     },
     {
-      "id": "WI-013:rating-canonical-engine",
-      "change": "signature-changed",
+      "id": "WI-008:dom-rating-removal",
+      "change": "removed",
       "before": { "subpath": "./rating" },
-      "symbols": ["Rating controller declaration closure"],
-      "replacement": { "package": "@sectile/dom", "subpath": "./rating" }
+      "symbols": ["all runtime and type exports"],
+      "replacement": null,
+      "removalReason": "Rating only projected radio-group semantics with a clear command. Use @sectile/dom/radio-group with ordered score values, and clear by setting the controlled value to null."
     },
     {
       "id": "WI-002:checkbox-foundation-closure",
@@ -260,8 +261,9 @@
       "id": "WI-017:tabular-activation-closure",
       "change": "signature-changed",
       "before": { "subpath": "./tabular" },
-      "symbols": ["Tabular DOM activation declaration closure"],
-      "replacement": { "package": "@sectile/dom", "subpath": "./tabular" }
+      "symbols": ["Tabular DOM activation declaration closure", "DataTableSelectionControlOptions", "DataGridRowSelectionControlOptions", "DataTreeGridRowSelectionControlOptions"],
+      "replacement": { "package": "@sectile/dom", "subpath": "./tabular" },
+      "removalReason": "Row selection controls no longer accept name, value, or form and never submit form data, because checkbox values cannot represent all-matching selections or rows outside the rendered page. Read rowSelection from the snapshot and serialize it in the application."
     },
     {
       "id": "WI-008:tree-grid-semantic-controller-closure",

@@ -2,7 +2,7 @@
 
 > Generated from `verification/core-layers/manifest.json` and Core source imports.
 
-Modules: 125; edges: 535; public subpaths: 74; cycles: 0; upward edges: 0.
+Modules: 123; edges: 525; public subpaths: 72; cycles: 0; upward edges: 0.
 
 ## Layers
 
@@ -12,7 +12,7 @@ Modules: 125; edges: 535; public subpaths: 74; cycles: 0; upward edges: 0.
 | editing | 2 |
 | foundation | 3 |
 | kernel | 6 |
-| public | 60 |
+| public | 58 |
 | reference | 24 |
 | runtime | 1 |
 | state | 5 |
@@ -22,26 +22,26 @@ Modules: 125; edges: 535; public subpaths: 74; cycles: 0; upward edges: 0.
 
 | Module | Transitive dependents | Public subpaths |
 |---|---:|---:|
-| `src/error-code.ts` | 122 | 73 |
-| `src/result.ts` | 120 | 73 |
-| `src/shared.ts` | 121 | 73 |
-| `src/internal/kernel/foundation.ts` | 117 | 70 |
-| `src/internal/kernel/machine.ts` | 83 | 50 |
-| `src/internal/kernel/indexed-sequence.ts` | 61 | 33 |
-| `src/structures/sequence.ts` | 60 | 33 |
-| `src/internal/state/cursor.ts` | 50 | 25 |
-| `src/internal/state/selection.ts` | 31 | 16 |
+| `src/error-code.ts` | 120 | 71 |
+| `src/result.ts` | 118 | 71 |
+| `src/shared.ts` | 119 | 71 |
+| `src/internal/kernel/foundation.ts` | 115 | 68 |
+| `src/internal/kernel/machine.ts` | 81 | 48 |
+| `src/internal/kernel/indexed-sequence.ts` | 59 | 31 |
+| `src/structures/sequence.ts` | 58 | 31 |
+| `src/internal/state/cursor.ts` | 48 | 23 |
+| `src/internal/state/selection.ts` | 29 | 14 |
 | `src/structures/tree.ts` | 24 | 13 |
 | `src/internal/kernel/decimal.ts` | 18 | 12 |
 | `src/internal/kernel/bounded-scalar.ts` | 14 | 9 |
 | `src/internal/kernel/exact-ratio.ts` | 15 | 9 |
 | `src/structures/range.ts` | 13 | 9 |
 | `src/internal/editing/text.ts` | 10 | 6 |
-| `src/internal/composites/linear-choice.ts` | 6 | 5 |
 | `src/internal/state/checked.ts` | 10 | 5 |
 | `src/internal/composites/listbox.ts` | 5 | 4 |
 | `src/internal/composites/menu.ts` | 5 | 4 |
 | `src/internal/composites/popup.ts` | 4 | 4 |
+| `src/internal/composites/slider.ts` | 6 | 4 |
 
 ## Public subpaths
 
@@ -93,7 +93,6 @@ Modules: 125; edges: 535; public subpaths: 74; cycles: 0; upward edges: 0.
 | `./quantity-field` | `src/quantity-field.ts` | public | `src/internal/kernel/decimal.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/number-field.ts`, `src/result.ts`, `src/shared.ts`, `src/text.ts`, `src/units.ts` |
 | `./radio-group` | `src/radio-group.ts` | public | `src/internal/composites/linear-choice.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./range` | `src/structures/range.ts` | structures | `src/internal/kernel/bounded-scalar.ts`, `src/internal/kernel/decimal.ts`, `src/internal/kernel/exact-ratio.ts`, `src/internal/kernel/exact-ratio.ts`, `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts`, `src/shared.ts` |
-| `./rating` | `src/rating.ts` | public | `src/internal/kernel/machine.ts`, `src/internal/state/selection.ts`, `src/radio-group.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./reorder` | `src/reorder.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts`, `src/structures/tree.ts` |
 | `./result` | `src/result.ts` | foundation | `src/error-code.ts`, `src/error-code.ts`, `src/shared.ts`, `src/shared.ts` |
 | `./revision` | `src/revision.ts` | public | `src/internal/kernel/machine.ts`, `src/internal/runtime/revision.ts`, `src/internal/runtime/revision.ts` |
@@ -103,7 +102,6 @@ Modules: 125; edges: 535; public subpaths: 74; cycles: 0; upward edges: 0.
 | `./sequence` | `src/structures/sequence.ts` | structures | `src/internal/kernel/foundation.ts`, `src/internal/kernel/indexed-sequence.ts`, `src/result.ts`, `src/shared.ts`, `src/shared.ts` |
 | `./slider` | `src/slider.ts` | public | `src/internal/composites/slider.ts`, `src/internal/composites/slider.ts` |
 | `./spin-button` | `src/spin-button.ts` | public | `src/internal/composites/slider.ts`, `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/range.ts` |
-| `./stepper` | `src/stepper.ts` | public | `src/internal/composites/linear-choice.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./switch` | `src/switch.ts` | public | `src/internal/state/checked.ts`, `src/result.ts`, `src/shared.ts` |
 | `./tabs` | `src/tabs.ts` | public | `src/internal/composites/linear-choice.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./tags-input` | `src/tags-input.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts` |

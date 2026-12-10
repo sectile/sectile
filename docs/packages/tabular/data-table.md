@@ -18,7 +18,7 @@ See [async data sources](./data-source.md) for a complete request, cancellation,
 
 Individual checkboxes, Shift ranges, and selecting every row matched by the current query share one selection contract. The header checkbox exposes false, mixed, and true for none, some, and all matching rows.
 
-`SelectionControl` inherits the current Body row. `BulkSelectionControl` with `all-matching` stores the query revision and exclusions rather than every unloaded ID. Set `name` for native form submission and override `value` only when it differs from the row ID.
+`SelectionControl` inherits the current Body row. `BulkSelectionControl` with `all-matching` stores the query revision and exclusions rather than every unloaded ID. Selection controls do not submit form values, because a checkbox list cannot represent an all-matching selection or rows outside the rendered page. To submit a selection, read `rowSelection` from the table state and serialize it in the application.
 
 ## Multi-level headers and edit intent
 

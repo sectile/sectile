@@ -90,8 +90,8 @@ test('DOM DataTable preserves native structure, form output, and disposable regi
   row.append(selection);
   row.append(styledSelection);
   row.append(bulkSelection);
-  const unbind = connection.bindSelectionControl(selection, { rowID: 'r1', name: 'users', value: 'r1' });
-  const unbindStyled = connection.bindSelectionControl(styledSelection, { rowID: 'r2', name: 'users', value: 'r2' });
+  const unbind = connection.bindSelectionControl(selection, { rowID: 'r1' });
+  const unbindStyled = connection.bindSelectionControl(styledSelection, { rowID: 'r2' });
   const unbindBulk = connection.bindBulkSelectionControl(bulkSelection, { target: { kind: 'all-matching' } });
   assert.equal(styledSelection.getAttribute('role'), 'checkbox');
   assert.equal(styledSelection.getAttribute('aria-checked'), 'false');
@@ -106,12 +106,10 @@ test('DOM DataTable preserves native structure, form output, and disposable regi
   assert.deepEqual(connection.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1'] });
   assert.equal(bulkSelection.getAttribute('aria-checked'), 'mixed');
   assert.equal(bulkSelection.getAttribute('data-state'), 'indeterminate');
-  assert.deepEqual(new window.FormData(form).getAll('users'), ['r1']);
+  assert.equal(selection.hasAttribute('name'), false, 'row selection is not form data');
   bulkSelection.click();
   assert.equal(bulkSelection.getAttribute('aria-checked'), 'true');
   assert.equal(bulkSelection.getAttribute('data-state'), 'checked');
-  assert.equal(selection.hasAttribute('name'), false);
-  assert.deepEqual(new window.FormData(form).getAll('users'), []);
   bulkSelection.click();
   assert.equal(bulkSelection.getAttribute('aria-checked'), 'false');
   assert.equal(bulkSelection.getAttribute('data-state'), 'unchecked');
@@ -399,7 +397,7 @@ test('DOM Tabular checkbox controls select and clear visible leaf ranges from on
   assert.equal(table.synchronizeView(clientResponse(table.controller, records)).ok, true);
   const tableControls = records.map((record) => {
     const element = tableWindow.document.createElement('button');
-    table.bindSelectionControl(element, { rowID: record.id, name: 'rows', value: record.id });
+    table.bindSelectionControl(element, { rowID: record.id });
     return element;
   });
   tableControls[0].click();
@@ -424,7 +422,7 @@ test('DOM Tabular checkbox controls select and clear visible leaf ranges from on
   assert.equal(grid.synchronizeView(clientResponse(grid.controller, records)).ok, true);
   const gridControls = records.map((record) => {
     const element = gridWindow.document.createElement('button');
-    grid.bindRowSelectionControl(element, { rowID: record.id, name: 'rows', value: record.id });
+    grid.bindRowSelectionControl(element, { rowID: record.id });
     return element;
   });
   gridControls[0].click();
@@ -443,8 +441,8 @@ test('DOM Tabular checkbox controls select and clear visible leaf ranges from on
   assert.equal(tree.synchronizeView(treeResponse(tree.controller, treeRows)).ok, true);
   const firstLeaf = treeWindow.document.createElement('button');
   const lastLeaf = treeWindow.document.createElement('button');
-  tree.bindRowSelectionControl(firstLeaf, { rowID: 'r1', name: 'rows', value: 'r1' });
-  tree.bindRowSelectionControl(lastLeaf, { rowID: 'r3', name: 'rows', value: 'r3' });
+  tree.bindRowSelectionControl(firstLeaf, { rowID: 'r1' });
+  tree.bindRowSelectionControl(lastLeaf, { rowID: 'r3' });
   firstLeaf.click();
   shiftClick(treeWindow, lastLeaf);
   assert.deepEqual(tree.getSnapshot().tabular.state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1', 'r2', 'r3'] });
@@ -456,7 +454,7 @@ test('DOM Tabular generic checkbox controls own Space while native controls keep
   const table = createDataTable({ columns, table: window.document.createElement('table') });
   assert.equal(table.synchronizeView(clientResponse(table.controller)).ok, true);
   const generic = window.document.createElement('div');
-  table.bindSelectionControl(generic, { rowID: 'r1', name: 'rows', value: 'r1' });
+  table.bindSelectionControl(generic, { rowID: 'r1' });
   assert.equal(generic.tabIndex, 0);
   const space = new window.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
   generic.dispatchEvent(space);
@@ -464,7 +462,7 @@ test('DOM Tabular generic checkbox controls own Space while native controls keep
   assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1'] });
 
   const native = window.document.createElement('button');
-  table.bindSelectionControl(native, { rowID: 'r2', name: 'rows', value: 'r2' });
+  table.bindSelectionControl(native, { rowID: 'r2' });
   const nativeSpace = new window.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
   native.dispatchEvent(nativeSpace);
   assert.equal(nativeSpace.defaultPrevented, false);
@@ -507,7 +505,7 @@ test('DOM tabular grids preserve query and nested native-control focus ownership
         assert.equal(document.activeElement === input, true, 'accepted source publication retains query focus');
       }
       const selection = document.createElement('input'); cells[0].append(selection);
-      connection.bindRowSelectionControl(selection, { rowID: 'r1', name: 'rows', value: 'r1' });
+      connection.bindRowSelectionControl(selection, { rowID: 'r1' });
       selection.focus(); await Promise.resolve();
       assert.equal(document.activeElement === selection, true, JSON.stringify({
         criterion: 'cursor publication retains native descendant focus', profile: create === createDataGrid ? 'grid' : 'treegrid',
@@ -588,7 +586,7 @@ test('DOM DataGrid projects ARIA, emits one reveal, restores focus, and tears do
   const styledSelection = document.createElement('button');
   root.append(styledSelection);
   root.append(bulkSelection);
-  connection.bindRowSelectionControl(styledSelection, { rowID: 'r1', name: 'rows', value: 'r1' });
+  connection.bindRowSelectionControl(styledSelection, { rowID: 'r1' });
   assert.equal(styledSelection.getAttribute('role'), 'checkbox');
   assert.equal(styledSelection.getAttribute('aria-checked'), 'false');
   styledSelection.click();

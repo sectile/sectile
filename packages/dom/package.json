@@ -116,16 +116,6 @@
       "import": "./dist/pagination.js",
       "default": "./dist/pagination.js"
     },
-    "./stepper": {
-      "types": "./dist/stepper.d.ts",
-      "import": "./dist/stepper.js",
-      "default": "./dist/stepper.js"
-    },
-    "./rating": {
-      "types": "./dist/rating.d.ts",
-      "import": "./dist/rating.js",
-      "default": "./dist/rating.js"
-    },
     "./pin-input": {
       "types": "./dist/pin-input.d.ts",
       "import": "./dist/pin-input.js",

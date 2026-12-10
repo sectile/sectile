@@ -222,19 +222,15 @@ const summary = computed(
     </i>
   </div>
   <div
-    v-else-if="['Pagination', 'Stepper', 'Toolbar', 'Timer', 'Rating'].includes(example.subject)"
+    v-else-if="['Pagination', 'Toolbar', 'Timer'].includes(example.subject)"
     class="docs-thumbnail-choice-row"
   >
     <span
       v-for="(label, index) in example.subject === 'Pagination'
         ? ['Previous', '1', '2', 'Next']
-        : example.subject === 'Stepper'
-          ? ['Address', 'Delivery', 'Confirm']
-          : example.subject === 'Toolbar'
-            ? ['Archive', 'Share']
-            : example.subject === 'Timer'
-              ? ['00:30', 'Start', 'Reset']
-              : ['1', '2', '3', '4', '5']"
+        : example.subject === 'Toolbar'
+          ? ['Archive', 'Share']
+          : ['00:30', 'Start', 'Reset']"
       :key="label"
       :class="{ 'is-selected': index === (example.subject === 'Pagination' ? 1 : 0) }"
     >
