@@ -198,7 +198,7 @@ test('explicit date-time formats reach both date-time pickers even with a 24-hou
     ]),
   }))
   assert.equal((html.match(/<[^>]+(?=[^>]*role="listbox")(?=[^>]*aria-label="오전 \/ 오후")[^>]*>/g) ?? []).length, 3)
-  assert.equal((html.match(/<span[^>]+class="ui-time-picker-column__label"[^>]*>구분<\/span>/g) ?? []).length, 3)
+  assert.equal((html.match(/<span[^>]+class="ui-time-picker-column__label"[^>]*>오전 \/ 오후<\/span>/g) ?? []).length, 3)
 })
 
 test('inline time columns expose the field and calendar interaction states', async () => {

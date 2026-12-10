@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Datum extends object">
 import { parseDateValue } from '@sectile/temporal/date-field'
 import { computed } from 'vue'
-import { useLabelLanguage } from '../shared/control-labels'
+import { useLocale } from '../shared/opus.messages'
 import type { ChartValueField, FieldOf } from './cartesian-series'
 import { chartFieldValue, chartNumber, chartTime, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
 import type { ChartTickFormatter } from './chart-renderer'
@@ -25,10 +25,10 @@ function dayTime(source: unknown) {
 
 const dayLength = 86_400_000
 const weekLength = dayLength * 7
-const language = useLabelLanguage()
-const weekdays = computed(() => new Intl.DateTimeFormat(language.value, { weekday: 'short', timeZone: 'UTC' }))
-const month = computed(() => new Intl.DateTimeFormat(language.value, { month: 'short', timeZone: 'UTC' }))
-const date = computed(() => new Intl.DateTimeFormat(language.value, { dateStyle: 'long', timeZone: 'UTC' }))
+const locale = useLocale()
+const weekdays = computed(() => new Intl.DateTimeFormat(locale.value, { weekday: 'short', timeZone: 'UTC' }))
+const month = computed(() => new Intl.DateTimeFormat(locale.value, { month: 'short', timeZone: 'UTC' }))
+const date = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'long', timeZone: 'UTC' }))
 const dateById = computed(() => new Map(cells.value.map(cell => [cell.id, date.value.format(cell.id)])))
 const cells = computed(() => {
   const values = new Map<number, { id: number; week: number; weekday: number; value: number }>()

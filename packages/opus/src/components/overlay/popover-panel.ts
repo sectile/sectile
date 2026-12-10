@@ -9,7 +9,7 @@ export type PopoverPanelOptions = { closeButton?: boolean; closeLabel?: string; 
 
 export const PopoverPanel = defineComponent({
   inheritAttrs: false,
-  props: { closeButton: Boolean, closeLabel: { type: String, default: '닫기' }, panelWidth: String },
+  props: { closeButton: Boolean, closeLabel: String, panelWidth: String },
   setup(props, { attrs, slots }) {
     return () => {
       const width = props.panelWidth ? { 'data-panel-width': '', style: { '--ui-popover-width': props.panelWidth } } : {}

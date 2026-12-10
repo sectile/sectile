@@ -10,20 +10,22 @@ import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import UICalendarNavigationButton from './UICalendarNavigationButton.vue'
 import UICalendarPeriodHeader from './UICalendarPeriodHeader.vue'
 import { calendarNavigationTarget } from './calendar.navigation'
+import { useMessages } from '../shared/opus.messages'
 import { useTemporalDisplay } from './temporal-display'
 import { calendarStyles } from './calendar.style'
+import { temporalMessages } from './temporal.messages'
 
-const { highlighted, disabled, min, max, labels, week, scope } = defineProps<{
+const { highlighted, disabled, min, max, week, scope } = defineProps<{
   highlighted: DateValue
   scope: 'calendar' | 'range-calendar'
   week?: boolean | undefined
   disabled: boolean
   min?: DateValue | undefined
   max?: DateValue | undefined
-  labels: { monthYear: string; previousYear: string; nextYear: string }
 }>()
 const emit = defineEmits<{ navigate: [date: DateValue] }>()
 const display = useTemporalDisplay()
+const messages = useMessages('temporal', temporalMessages)
 const period = useTemplateRef<HTMLElement>('period')
 const periodOpen = ref(false)
 const monthHighlight = ref(highlighted)
@@ -91,11 +93,11 @@ function focusHighlightedCell(grid: ParentNode | null) {
       >
         <template #previous>
           <UICalendarNavigationButton :direction="-1" :target="calendarNavigationTarget(state, 'month', -1, monthPolicies)"
-            :label="labels.previousYear" scope="month-picker" unit="year" @navigate="monthHighlight = $event" />
+            :label="messages.previousYear" scope="month-picker" unit="year" @navigate="monthHighlight = $event" />
         </template>
         <template #next>
           <UICalendarNavigationButton :direction="1" :target="calendarNavigationTarget(state, 'month', 1, monthPolicies)"
-            :label="labels.nextYear" scope="month-picker" unit="year" @navigate="monthHighlight = $event" />
+            :label="messages.nextYear" scope="month-picker" unit="year" @navigate="monthHighlight = $event" />
         </template>
         <template #grid>
           <MonthPickerGrid v-bind="calendarStyles({ disabled, readonly: false }, { view: 'year' }).grid">
@@ -115,7 +117,7 @@ function focusHighlightedCell(grid: ParentNode | null) {
         :data-scope="scope"
         data-part="year-view-trigger"
         class="ui-opening-trigger"
-        :aria-label="`${display.yearMonth(highlighted)}, ${labels.monthYear}`"
+        :aria-label="`${display.yearMonth(highlighted)}, ${messages.chooseMonthYear}`"
         :disabled="disabled"
         @click="openPeriod"
       >

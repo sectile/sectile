@@ -9,11 +9,13 @@ import {
 } from '@sectile/vue/temporal/year-picker'
 import type { DateValue } from '@sectile/temporal/date-field'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useMessages } from '../shared/opus.messages'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import UICalendarNavigationButton from './UICalendarNavigationButton.vue'
 import { calendarNavigationTarget } from './calendar.navigation'
 import { calendarPeriodRecipe } from './calendar.style'
 import { useTemporalDisplay } from './temporal-display'
+import { temporalMessages } from './temporal.messages'
 
 const { view, choosingMonth = false, yearFirst = false, min, max, labels } = defineProps<{
   view: { year: number; month: number }
@@ -29,9 +31,10 @@ const { view, choosingMonth = false, yearFirst = false, min, max, labels } = def
 const emit = defineEmits<{ 'select-year': [year: number] }>()
 provideFormBoundary()
 const display = useTemporalDisplay()
-const selectYearLabel = computed(() => labels?.selectYear ?? (display.locale.value.startsWith('ko') ? '연도 선택' : 'Select year'))
-const previousYearsLabel = computed(() => labels?.previousYears ?? (display.locale.value.startsWith('ko') ? '이전 연도 목록' : 'Previous years'))
-const nextYearsLabel = computed(() => labels?.nextYears ?? (display.locale.value.startsWith('ko') ? '다음 연도 목록' : 'Next years'))
+const messages = useMessages('temporal', temporalMessages)
+const selectYearLabel = computed(() => labels?.selectYear ?? messages.value.selectYear)
+const previousYearsLabel = computed(() => labels?.previousYears ?? messages.value.previousYears)
+const nextYearsLabel = computed(() => labels?.nextYears ?? messages.value.nextYears)
 const currentYear = computed(() => ({ year: view.year, month: 1, day: 1 }))
 const yearPolicies = computed(() => ({
   ...(min ? { min: { year: min.year, month: 1, day: 1 } } : {}),

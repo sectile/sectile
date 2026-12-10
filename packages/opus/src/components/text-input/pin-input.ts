@@ -5,6 +5,8 @@ import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { usesAsChild, useInputState } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
+import { useMessages } from '../shared/opus.messages'
+import { textInputMessages, type TextInputMessages } from './text-input.messages'
 
 type PinInputInstance = InstanceType<typeof PinInputRoot>
 type PinInputComponent = new () => Omit<PinInputInstance, '$props' | '$emit'> & {
@@ -37,29 +39,34 @@ const PinInputComposition = defineComponent({
   },
   setup(props, { attrs, slots, emit }) {
     const { readonly, disabled, editable, attrs: stateAttrs } = useInputState(props)
+    const messages = useMessages('textInput', textInputMessages)
     const value = () => props.modelValue ?? ''
     const complete = () => Array.from(value()).length === props.length
     const renderForm = useCompositeValueForm(props, {
       values: () => [value()],
       complete,
       focus: inputSelector,
-      requiredMessage: '확인 코드의 모든 자리를 입력하세요.',
+      get requiredMessage() { return messages.value.pinRequired },
     })
-    let defaultParts: { count: number; name: string; placeholder: string; cells: VNode[] } | undefined
+    let defaultParts: {
+      count: number; name: string; placeholder: string; cell: TextInputMessages['pinCell']; cells: VNode[]
+    } | undefined
 
     function defaultCells() {
       const count = props.length
-      const name = typeof attrs['label'] === 'string' ? attrs['label'] : '인증 코드'
+      const name = typeof attrs['label'] === 'string' ? attrs['label'] : messages.value.pinCode
       const { placeholder } = props
+      const cell = messages.value.pinCell
       // Keep the cells stable when the slot state changes.
-      if (defaultParts?.count === count && defaultParts.name === name && defaultParts.placeholder === placeholder) return defaultParts.cells
+      if (defaultParts?.count === count && defaultParts.name === name && defaultParts.placeholder === placeholder
+        && defaultParts.cell === cell) return defaultParts.cells
       const cells = Array.from({ length: count }, (_, index) => h(PinInputInput, {
         key: index,
         index,
         placeholder,
-        'aria-label': `${name} ${count}자리 중 ${index + 1}번째`,
+        'aria-label': cell(name, index + 1, count),
       }))
-      defaultParts = { count, name, placeholder, cells }
+      defaultParts = { count, name, placeholder, cell, cells }
       return cells
     }
 

@@ -8,9 +8,11 @@ import {
 import { interactionStyleAttributes } from '../../styles/interaction.state'
 import UIButton from '../button/UIButton.vue'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { renderSegmentLabel, UISelectionThumb } from '../selection/selection-thumb'
 import DocumentTabList from './DocumentTabList.vue'
+import { navigationMessages } from './navigation.messages'
 
 type StepperActionSlotProps = { readonly targetValue: string | null }
 
@@ -187,6 +189,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
     },
     slots: Object as SlotsType<PanelSlots & NextLabelSlot & DocumentSlots>,
     setup(props, { attrs, slots }) {
+      const messages = useMessages('navigation', navigationMessages)
       return () => {
         // The root's highlight event stays in the bindings and reaches the author unchanged.
         const { label, variant, onCloseRequest: onClose, onReorderRequest: onReorder, ...bindings } = attrs
@@ -223,9 +226,9 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
               part: parts.content, unmountOnExit: props.unmountOnExit,
             }, () => [
               slots.panel ? slots.panel({ item }) : item.description && h('p', item.description),
-              parts.actions && h(StepperAction, { direction: -1, size: props.size ?? 'sm', variant: 'ghost' }, () => '이전'),
+              parts.actions && h(StepperAction, { direction: -1, size: props.size ?? 'sm', variant: 'ghost' }, () => messages.value.previousStep),
               parts.actions && h(StepperAction, { direction: 1, size: props.size ?? 'sm' }, {
-                default: ({ targetValue }: StepperActionSlotProps) => slots['next-label']?.({ targetValue }) ?? '다음',
+                default: ({ targetValue }: StepperActionSlotProps) => slots['next-label']?.({ targetValue }) ?? messages.value.nextStep,
               }),
             ])),
           ],

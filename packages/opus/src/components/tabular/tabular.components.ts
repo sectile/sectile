@@ -3,8 +3,10 @@ import { createDataTableComponents } from '@sectile/vue/data-table'
 import { createDataTreeGridComponents } from '@sectile/vue/data-tree-grid'
 import { defineComponent, h, mergeProps, type Component } from 'vue'
 import { hasCustomControlContent, usesAsChild } from '../shared/control.attributes'
+import { useMessages } from '../shared/opus.messages'
 import UICheckboxBox from '../selection/UICheckboxBox.vue'
 import UITabularColumnAction from './UITabularColumnAction.vue'
+import { tabularMessages } from './tabular.messages'
 
 /** Opus grid editors cancel their edit when focus leaves them, unless the author opts out. */
 function cancelEditorOnBlur<Part extends Component>(Editor: Part): Part {
@@ -42,11 +44,12 @@ function styleSortTrigger<Part extends Component>(Trigger: Part): Part {
   return defineComponent({
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
+      const messages = useMessages('tabular', tabularMessages)
       return () => {
         if (hasCustomControlContent(attrs, slots) || (attrs['as'] != null && attrs['as'] !== 'button')) {
           return h(Trigger, attrs, slots)
         }
-        const label = String(attrs['aria-label'] ?? attrs['title'] ?? `${attrs['column']} 정렬`)
+        const label = String(attrs['aria-label'] ?? attrs['title'] ?? messages.value.sort(String(attrs['column'])))
         return h(Trigger, { ...attrs, asChild: true }, () => h(UITabularColumnAction, { kind: 'sort', label }))
       }
     },

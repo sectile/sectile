@@ -1,6 +1,7 @@
 import { inheritFormComponentMetadata, provideFormControlReset } from '@sectile/vue/form-boundary'
 import { defineComponent, h, mergeProps, shallowRef, type Component, type Slots, type VNode, type VNodeChild } from 'vue'
 import UIFieldClear from './UIFieldClear.vue'
+import type { ClearMessages } from './clear.messages'
 import { provideCompositeValueReset } from '../form/composite-value'
 import { clearRecipe } from './clear.style'
 import { hasClearableValue, provideClearable, useFieldClear, type ClearableProps } from './clearable'
@@ -24,7 +25,8 @@ const clearableProps = {
 
 type ControlModelOptions = { expose?: readonly string[] | undefined }
 type ClearOptions = {
-  label?: string
+  /** Built-in label of the clear control; `selection` by default. */
+  message?: keyof ClearMessages
   clearInput?: boolean
   placement?: 'inset' | 'end'
   defaultParts?: (attrs: Attrs) => VNode[]
@@ -77,7 +79,8 @@ function wrapControlModel<Part extends Component>(
       if (clearOptions) {
         provideClearable({
           enabled: () => props.clearable,
-          label: () => props.clearLabel ?? clearOptions.label,
+          label: () => props.clearLabel,
+          message: clearOptions.message,
           disabled: () => controlFlag(attrs['disabled']),
           readonly: () => controlFlag(attrs['readonly']),
           hasValue: () => hasClearableValue(model.value.value) || Boolean(input?.value.value),

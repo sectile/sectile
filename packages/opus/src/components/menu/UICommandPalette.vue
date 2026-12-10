@@ -7,6 +7,7 @@ import UIItemIcon from '../shared/UIItemIcon.vue'
 import UIButton from '../button/UIButton.vue'
 import { useControlValue } from '../shared/control-model'
 import type { ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import { useShortcuts } from '../headless/keyboard-shortcuts'
 import UISpinner from '../progress/UISpinner.vue'
 import UIInput from '../text-input/UIInput.vue'
@@ -14,6 +15,7 @@ import type { InputExpose } from '../text-input/text-input.contracts'
 import CommandPaletteFrame from './CommandPaletteFrame.vue'
 import { CommandPaletteLink } from './command-palette-link'
 import { useCommandPalette, type CommandPaletteExpose, type CommandPaletteGroup, type CommandPaletteItem } from './command-palette'
+import { menuMessages } from './menu.messages'
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{
@@ -31,7 +33,7 @@ const props = withDefaults(defineProps<{
   shortcut?: string | false
   shortcutTarget?: HTMLElement | null
 }>(), {
-  active: true, label: '명령 검색', size: 'lg', clearable: true,
+  active: true, size: 'lg', clearable: true,
   mode: 'inline', open: undefined, defaultOpen: false, shortcut: 'Mod+K',
 })
 const query = defineModel<string>({ default: '' })
@@ -43,6 +45,8 @@ const slots = defineSlots<{
   footer?(scope: { selected: Item | undefined; select(): void; close?: (() => void) | undefined }): unknown
 }>()
 
+const messages = useMessages('menu', menuMessages)
+const searchLabel = computed(() => props.label ?? messages.value.search)
 const dialog = computed(() => props.mode === 'dialog')
 const { value: open, set: setOpen } = useControlValue(() => props.open, props.defaultOpen, value => emit('update:open', value))
 const active = computed(() => props.active && (!dialog.value || open.value))
@@ -154,17 +158,17 @@ function retrySearch(retry?: () => unknown) {
 </script>
 
 <template>
-  <CommandPaletteFrame :dialog :open :title="title ?? label" :input-element="dialog ? inputElement : undefined" @update:open="setOpen">
+  <CommandPaletteFrame :dialog :open :title="title ?? searchLabel" :input-element="dialog ? inputElement : undefined" @update:open="setOpen">
     <template v-if="$slots['trigger']" #trigger><slot name="trigger" :open /></template>
     <div ref="palette" v-bind="$attrs" class="ui-command-palette" :class="{ 'ui-command-palette--dialog': dialog }" :data-size="size">
-      <UIInput :id="`${prefix}-input`" ref="search" v-model="query" class="ui-command-palette__input" :label="label" :placeholder="placeholder"
+      <UIInput :id="`${prefix}-input`" ref="search" v-model="query" class="ui-command-palette__input" :label="searchLabel" :placeholder="placeholder"
         :icon="Search" variant="soft" :size="size" :clearable="clearable" :clear-label="clearLabel"
         role="combobox" aria-autocomplete="list"
         :aria-controls="list" :aria-expanded="active" :aria-activedescendant="selected?.id"
         autocomplete="off" @keydown.down="move($event, 1)" @keydown.up="move($event, -1)" @keydown.enter="choose" />
       <div ref="viewport" class="ui-command-palette__viewport ui-scrollbar">
         <div class="ui-command-palette__viewport-content" :data-empty="!options.length || undefined">
-          <div :id="list" role="listbox" :aria-label="label" :aria-busy="pending" class="ui-command-palette__results">
+          <div :id="list" role="listbox" :aria-label="searchLabel" :aria-busy="pending" class="ui-command-palette__results">
             <div v-for="group in results" :key="group.id" v-show="group.items.length" class="ui-command-palette__group"
               role="group" :aria-label="group.label">
               <div class="ui-command-palette__label" aria-hidden="true">{{ group.label }}</div>
@@ -185,22 +189,22 @@ function retrySearch(retry?: () => unknown) {
               </template>
             </div>
           </div>
-          <div v-if="pending" class="ui-command-palette__status" role="status"><UISpinner /> 검색 중…</div>
-          <div v-else-if="!options.length && !failures.length" class="ui-command-palette__status" role="status">검색 결과가 없습니다.</div>
+          <div v-if="pending" class="ui-command-palette__status" role="status"><UISpinner /> {{ messages.searching }}</div>
+          <div v-else-if="!options.length && !failures.length" class="ui-command-palette__status" role="status">{{ messages.noResults }}</div>
           <div v-for="group in failures" :key="group.id" class="ui-command-palette__status ui-command-palette__status--error">
-            <span role="status">{{ group.label }} 검색에 실패했습니다.</span>
-            <UIButton size="sm" variant="outline" @click="retrySearch(group.retry)">다시 시도</UIButton>
+            <span role="status">{{ messages.searchFailed(group.label) }}</span>
+            <UIButton size="sm" variant="outline" @click="retrySearch(group.retry)">{{ messages.retry }}</UIButton>
           </div>
         </div>
       </div>
       <slot name="footer" :selected="selected?.item" :select="selectActive" :close="dialog ? close : undefined">
         <div v-if="dialog" class="ui-command-palette__footer">
-          <span class="ui-command-palette__hint" aria-hidden="true"><kbd data-symbol>↑</kbd><kbd data-symbol>↓</kbd> 이동</span>
+          <span class="ui-command-palette__hint" aria-hidden="true"><kbd data-symbol>↑</kbd><kbd data-symbol>↓</kbd> {{ messages.navigate }}</span>
           <UIButton class="ui-command-palette__action" size="sm" variant="ghost" :disabled="!selected" @click="selectActive">
-            열기 <kbd data-symbol aria-hidden="true">↵</kbd>
+            {{ messages.open }} <kbd data-symbol aria-hidden="true">↵</kbd>
           </UIButton>
           <UIButton class="ui-command-palette__action" size="sm" variant="ghost" @click="close">
-            닫기 <kbd aria-hidden="true">Esc</kbd>
+            {{ messages.close }} <kbd aria-hidden="true">Esc</kbd>
           </UIButton>
         </div>
       </slot>

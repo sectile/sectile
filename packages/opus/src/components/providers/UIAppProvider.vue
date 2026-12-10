@@ -5,6 +5,7 @@ import type { ThemeDefinition } from '../../styles/theme.runtime'
 import type { ToastPosition } from '../overlay/UIToastViewport.vue'
 import type { TemporalProviderProps } from '../temporal/temporal-provider'
 import type { ConfirmOptions } from '../headless/confirm'
+import type { OpusMessageOverrides } from '../shared/opus.messages'
 
 export interface AppProviderToastOptions {
   provider?: Omit<ToastProviderProps, 'toasts' | 'initialToasts'>
@@ -21,8 +22,10 @@ export interface AppProviderConfirmOptions {
 export interface AppProviderProps {
   host?: HostProviderProps
   theme?: ThemeDefinition
-  /** App locale for default control labels and temporal formatting. Built-in control labels use Korean for ko locales and English otherwise, including when no locale is set. */
+  /** App locale for dates, times and numbers. It does not change built-in text; pass `messages` for that. */
   locale?: string
+  /** Built-in text in another language, such as `koMessages`, or individual replacements. English is the default and the fallback. */
+  messages?: OpusMessageOverrides
   temporal?: TemporalProviderProps
   toast?: AppProviderToastOptions
   confirm?: AppProviderConfirmOptions
@@ -39,18 +42,15 @@ import { UIAlertDialog } from '../overlay/overlay-panel.composition'
 import { UITemporalProvider } from '../temporal/temporal-provider'
 import { UIToast } from '../overlay/toast.composition'
 import UIToastViewport from '../overlay/UIToastViewport.vue'
-import { provideLabelLocale, resolveLabelLanguage } from '../shared/control-labels'
+import { provideMessages, useMessages } from '../shared/opus.messages'
+import { confirmMessages } from './providers.messages'
 import UIConfirmProvider from '../headless/UIConfirmProvider.vue'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<AppProviderProps>()
 const configuredLocale = computed(() => props.locale?.trim() || undefined)
-const labelLocale = provideLabelLocale(configuredLocale)
-const confirmDefaults = {
-  ko: { accept: '확인', cancel: '취소' },
-  en: { accept: 'Confirm', cancel: 'Cancel' },
-}
-const confirmLabels = computed(() => confirmDefaults[resolveLabelLanguage(labelLocale.value)])
+const messages = provideMessages(computed(() => props.messages), configuredLocale)
+const confirmLabels = useMessages('confirm', confirmMessages, messages)
 const temporalOptions = computed(() => {
   const locale = configuredLocale.value
   const temporal = props.temporal

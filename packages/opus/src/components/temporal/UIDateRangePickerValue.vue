@@ -2,9 +2,11 @@
 import type { DateRange, DateValue } from '@sectile/temporal/date-field'
 import { computed } from 'vue'
 import PickerRangeValue from './PickerRangeValue.vue'
+import { useMessages } from '../shared/opus.messages'
 import { useCalendarValue, type CalendarGranularity } from './calendar-value'
+import { temporalMessages } from './temporal.messages'
 
-const { value, format, granularity = 'day', startPlaceholder = '시작일', endPlaceholder = '종료일' } = defineProps<{
+const { value, format, granularity = 'day', startPlaceholder, endPlaceholder } = defineProps<{
   value: DateRange | null
   format?: (date: DateValue) => string
   granularity?: CalendarGranularity
@@ -12,6 +14,7 @@ const { value, format, granularity = 'day', startPlaceholder = '시작일', endP
   endPlaceholder?: string
 }>()
 
+const messages = useMessages('temporal', temporalMessages)
 const endpoint = useCalendarValue()
 const end = computed(() => {
   if (!value) return undefined
@@ -25,7 +28,7 @@ const end = computed(() => {
   <PickerRangeValue
     :start="value ? endpoint(value.start, granularity, format) : undefined"
     :end="end"
-    :start-placeholder="startPlaceholder"
-    :end-placeholder="endPlaceholder"
+    :start-placeholder="startPlaceholder ?? messages.startDatePlaceholder"
+    :end-placeholder="endPlaceholder ?? messages.endDatePlaceholder"
   />
 </template>

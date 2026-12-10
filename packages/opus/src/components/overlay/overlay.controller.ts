@@ -2,6 +2,7 @@ import { computed, getCurrentScope, nextTick, onScopeDispose, shallowRef, type R
 import { useActionBinding, type ActionBinding, type ActionSource } from '../headless/action-binding'
 import { startAsyncWork, type AsyncWork } from '../headless/actions'
 import { createAsyncRequestOwner } from '../headless/async-request-owner'
+import { overlayMessages } from './overlay.messages'
 
 export type OverlayOpenOutcome<Data> =
   | { readonly status: 'accepted'; readonly data: Data }
@@ -28,6 +29,8 @@ export interface OverlayFeedback extends OverlayFeedbackState {
 interface OverlayPort {
   available(): boolean
   presented(): boolean
+  /** Built-in feedback text of the attached root, used when the controller's own `messages` has none; English otherwise. */
+  message?(key: 'loading' | 'loadFailed'): string
 }
 
 export interface OverlayMessages {
@@ -112,8 +115,10 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
 
   function failInput(cause: unknown, source?: ActionSource) {
     if (!requests.current && !view.value.open && !closing.value) {
+      // Without an attached root no feedback is shown, so the English default only fills the record.
+      const message = messages.error ?? display.value?.message?.('loadFailed') ?? overlayMessages.loadFailed
       const failure: OverlayFeedback = {
-        status: 'failed', message: messages.error ?? '내용을 불러오지 못했습니다.', source, startedAt: Date.now(),
+        status: 'failed', message, source, startedAt: Date.now(),
       }
       feedback.value = failure
       if (feedback.value === failure) error.value = cause
@@ -149,7 +154,7 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
     error.value = undefined
     if (request.isCurrent()) {
       feedback.value = {
-        status: 'pending', message: messages.loading ?? '불러오는 중…', source, binding, startedAt: Date.now(),
+        status: 'pending', message: messages.loading ?? port.message?.('loading') ?? overlayMessages.loading, source, binding, startedAt: Date.now(),
         cancel: () => { if (request.isCurrent()) void close() },
       }
     }
@@ -166,7 +171,7 @@ export function useOverlay<Input, Data>(options: OverlayOptions<Input, Data>): O
       if (result.status === 'failed') {
         request.release()
         const failure: OverlayFeedback = {
-          status: 'failed', message: messages.error ?? '내용을 불러오지 못했습니다.', source, binding, startedAt: Date.now(),
+          status: 'failed', message: messages.error ?? port.message?.('loadFailed') ?? overlayMessages.loadFailed, source, binding, startedAt: Date.now(),
           retry: () => { if (feedback.value === failure && port.available()) void start(input, source, binding) },
         }
         feedback.value = failure

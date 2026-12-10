@@ -357,6 +357,7 @@
         "defineStyleRecipe",
         "defineTheme",
         "isSearchMatch",
+        "koMessages",
         "startAsyncWork",
         "styleColorPairs",
         "styleRoles",
@@ -797,6 +798,20 @@
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "Lightbox",
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
+      "subpath": "./locale",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "koMessages"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": "koMessages",
       "fixtureModes": [
         "side-effect"
       ]

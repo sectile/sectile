@@ -16,8 +16,10 @@ import UIClearButton from '../clear/UIClearButton.vue'
 import type { ClearableProps } from '../clear/clearable'
 import { definedProps, inputStateAttrs } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import type { FileInputEvents, FileInputExpose } from './file-input.contracts'
+import { fileMessages, type FileMessages } from './file.messages'
 import UIFileRow from './UIFileRow.vue'
 
 defineOptions({ inheritAttrs: false })
@@ -78,12 +80,17 @@ const styles = computed(() => fileInputRecipe({ layout: props.variant }))
 const fileKeys = new WeakMap<File, number>()
 let nextFileKey = 0
 
-const errors: Partial<Record<FileInputErrorCode, string>> = {
-  'form-file-count-exceeded': '선택할 수 있는 파일 개수를 초과했습니다.',
-  'form-file-size-exceeded': '파일 하나가 허용 용량을 초과했습니다.',
-  'form-file-total-size-exceeded': '전체 파일 용량이 제한을 초과했습니다.',
-  'form-file-type-rejected': '허용되지 않는 파일 형식입니다.',
-  'dom.file-input-directory-rejected': '폴더 대신 파일을 선택하세요.',
+const messages = useMessages('file', fileMessages)
+const errorMessages: Partial<Record<FileInputErrorCode, keyof FileMessages & `error${string}`>> = {
+  'form-file-count-exceeded': 'errorCountExceeded',
+  'form-file-size-exceeded': 'errorSizeExceeded',
+  'form-file-total-size-exceeded': 'errorTotalSizeExceeded',
+  'form-file-type-rejected': 'errorTypeRejected',
+  'dom.file-input-directory-rejected': 'errorDirectoryRejected',
+}
+
+function errorText(code: FileInputErrorCode) {
+  return messages.value[errorMessages[code] ?? 'errorSelection']
 }
 
 function fileRows(files: readonly File[]) {
@@ -146,8 +153,8 @@ defineExpose<FileInputExpose>({
       v-else
       v-bind="{ ...styles.root, ...inputStateAttrs(state.disabled, state.readonly) }"
       :role="state.readonly && !state.disabled ? 'group' : undefined"
-      :aria-label="state.readonly ? label ?? '선택한 파일' : undefined"
-      :aria-description="state.readonly ? '읽기 전용' : undefined"
+      :aria-label="state.readonly ? label ?? messages.selectedFiles : undefined"
+      :aria-description="state.readonly ? messages.readOnly : undefined"
       :tabindex="state.readonly && !state.disabled ? 0 : undefined"
       :data-inline-file="hasInlineFile() || undefined"
     >
@@ -155,7 +162,7 @@ defineExpose<FileInputExpose>({
       <template v-if="hasInlineFile()">
         <UIFileRow
           :file="state.files[0]"
-          :placeholder="state.readonly ? '선택한 파일 없음' : pickerLabel ?? '파일 선택'"
+          :placeholder="state.readonly ? messages.noFileSelected : pickerLabel ?? messages.chooseFile"
           :size="size"
           :preview="preview"
           v-bind="inputStateAttrs(state.disabled, state.readonly)"
@@ -169,7 +176,7 @@ defineExpose<FileInputExpose>({
             <FileInputTrigger
               ref="trigger"
               as-child
-              :aria-label="state.files[0] ? `${state.files[0].name} 교체` : pickerLabel ?? '파일 선택'"
+              :aria-label="state.files[0] ? messages.replaceFile(state.files[0].name) : pickerLabel ?? messages.chooseFile"
               :title="state.files[0]?.name"
               :aria-describedby="[hint && `${id}-hint`, state.error && `${id}-error`].filter(Boolean).join(' ') || undefined"
             >
@@ -179,7 +186,7 @@ defineExpose<FileInputExpose>({
             </FileInputTrigger>
           </template>
           <template v-if="clearable && state.files[0] && !state.disabled && !state.readonly" #actions>
-            <UIClearButton :label="clearLabel ?? `${state.files[0].name} 제거`" @click="remove(0)" />
+            <UIClearButton :label="clearLabel ?? messages.removeFile(state.files[0].name)" @click="remove(0)" />
           </template>
         </UIFileRow>
         <small v-if="hint" :id="`${id}-hint`" class="ui-file-input__hint">{{ hint }}</small>
@@ -213,9 +220,9 @@ defineExpose<FileInputExpose>({
             <ArrowDownToLine v-if="state.dragging" class="ui-file-input__mark" aria-hidden="true" />
             <CircleCheck v-else-if="state.files.length && !state.error" class="ui-file-input__mark" aria-hidden="true" />
             <Paperclip v-else class="ui-file-input__mark" aria-hidden="true" />
-            <strong :id="`${id}-picker-label`">{{ state.dragging ? '파일을 놓으세요' : pickerLabel ?? (state.files.length ? '다시 선택' : '파일 선택') }}</strong>
+            <strong :id="`${id}-picker-label`">{{ state.dragging ? messages.dropFiles : pickerLabel ?? (state.files.length ? messages.chooseAgain : messages.chooseFile) }}</strong>
             <span :id="`${id}-instructions`" class="ui-file-input__hint">
-              {{ state.disabled ? '파일 선택 비활성화' : state.files.length ? `${state.files.length}개 선택됨` : '파일을 끌어 놓거나 붙여넣을 수 있어요.' }}
+              {{ state.disabled ? messages.pickerDisabled : state.files.length ? messages.selectedCount(state.files.length) : messages.dropOrPaste }}
             </span>
             <small v-if="hint" :id="`${id}-hint`" class="ui-file-input__hint">{{ hint }}</small>
           </div>
@@ -235,16 +242,16 @@ defineExpose<FileInputExpose>({
               >
                 <UIButton :size="size" variant="outline">
                   <template #leading><Paperclip /></template>
-                  {{ pickerLabel ?? (state.files.length ? '다시 선택' : '파일 선택') }}
+                  {{ pickerLabel ?? (state.files.length ? messages.chooseAgain : messages.chooseFile) }}
                 </UIButton>
               </FileInputTrigger>
               <span class="ui-file-input__status" role="status">
                 <CircleCheck v-if="state.files.length && !state.error" aria-hidden="true" />
-                {{ state.files.length ? `${state.files.length}개 선택됨` : '선택한 파일 없음' }}
+                {{ state.files.length ? messages.selectedCount(state.files.length) : messages.noFileSelected }}
               </span>
             </template>
             <FileInputClear v-if="clearable && state.files.length > 1 && !state.readonly && !state.disabled" as-child>
-              <UIClearButton :label="clearLabel ?? '파일 모두 지우기'" @click="focusTrigger" />
+              <UIClearButton :label="clearLabel ?? messages.clearAll" @click="focusTrigger" />
             </FileInputClear>
           </div>
           <small v-if="hasSeparateSummary(state) && hint" :id="`${id}-hint`" class="ui-file-input__hint">{{ hint }}</small>
@@ -252,24 +259,24 @@ defineExpose<FileInputExpose>({
       </template>
       <span v-if="variant === 'compact' && !$slots['picker'] && state.dragging" class="ui-file-input__drop-feedback" aria-hidden="true">
         <ArrowDownToLine />
-        파일을 놓으세요
+        {{ messages.dropFiles }}
       </span>
       <div class="ui-file-input__section" :data-open="!!state.error || undefined">
         <Transition name="ui-file-section" @before-leave="hideLeavingSection">
           <p v-if="state.error" :id="`${id}-error`" class="ui-file-input__error" role="alert">
             <CircleAlert aria-hidden="true" />
-            <span>{{ errors[state.error.code] ?? '파일을 선택하지 못했습니다.' }}</span>
+            <span>{{ errorText(state.error.code) }}</span>
           </p>
         </Transition>
       </div>
       <div v-if="!hasInlineFile()" class="ui-file-input__section" :data-open="state.files.length > 0 || undefined">
         <Transition name="ui-file-section" @before-leave="hideLeavingSection">
-          <TransitionGroup v-if="state.files.length" tag="ul" name="ui-file" class="ui-file-input__files" aria-label="선택한 파일">
+          <TransitionGroup v-if="state.files.length" tag="ul" name="ui-file" class="ui-file-input__files" :aria-label="messages.selectedFiles">
             <li v-for="({ file, key }, index) in fileRows(state.files)" :key="key">
               <UIFileRow :file="file" :size="size" :preview="preview" v-bind="inputStateAttrs(state.disabled, state.readonly)">
                 <template v-if="$slots['file-name']" #name><slot name="file-name" :file="file" /></template>
                 <template v-if="clearable && !state.disabled && !state.readonly" #actions>
-                  <UIClearButton :label="(state.files.length === 1 ? clearLabel : undefined) ?? `${file.name} 제거`" @click="remove(index)" />
+                  <UIClearButton :label="(state.files.length === 1 ? clearLabel : undefined) ?? messages.removeFile(file.name)" @click="remove(index)" />
                 </template>
               </UIFileRow>
             </li>

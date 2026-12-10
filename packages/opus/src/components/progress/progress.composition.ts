@@ -8,7 +8,9 @@ import {
   TimerActionTrigger, TimerArea, TimerControl, TimerItem, TimerRoot, TimerSeparator,
   type TimerCompleteHandler, type TimerRootProps, type TimerRunningChangeHandler, type TimerSlotProps, type TimerTickHandler,
 } from '@sectile/vue/timer'
-import { defineComponent, h, type Component, type PublicProps, type VNodeChild } from 'vue'
+import { defineComponent, h, type Component, type PublicProps, type Ref, type VNodeChild } from 'vue'
+import { useMessages } from '../shared/opus.messages'
+import { progressMessages, type ProgressMessages } from './progress.messages'
 
 type StatusSlots<State, Name extends string> = Partial<Record<Name, (state: State) => VNodeChild>>
 type TimerSlots = StatusSlots<TimerSlotProps, 'display' | 'controls' | 'footer'>
@@ -24,15 +26,18 @@ type StatusComponent<Props, Slots> = new () => {
   $slots: Slots
 }
 
-function withStatusContent<Props, State, Slots>(
+function withStatusContent<Props, State, Slots, Context = undefined>(
   root: Component,
-  render: (state: State, attrs: Record<string, unknown>, slots: Slots) => VNodeChild,
+  render: (state: State, attrs: Record<string, unknown>, slots: Slots, context: Context) => VNodeChild,
+  /** Reads setup-time context, such as messages, for `render`. */
+  useContext?: () => Context,
 ): StatusComponent<Props, Slots> {
   return defineComponent({
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
+      const context = useContext?.() as Context
       return () => h(root, { ...attrs, asChild: false }, {
-        default: (state: State) => render(state, attrs, slots as Slots),
+        default: (state: State) => render(state, attrs, slots as Slots, context),
       })
     },
   }) as unknown as StatusComponent<Props, Slots>
@@ -60,12 +65,13 @@ export const UIMeterGroup = withStatusContent<MeterGroupRootProps, MeterGroupRoo
   slots.footer?.(state),
 ])
 
-function renderTimer(state: TimerSlotProps, attrs: Record<string, unknown>, slots: TimerSlots) {
+function renderTimer(state: TimerSlotProps, attrs: Record<string, unknown>, slots: TimerSlots, messages: Readonly<Ref<ProgressMessages>>) {
   const startMs = Number(attrs['startMs'] ?? attrs['start-ms'] ?? 0)
   const atStart = state.valueMs === startMs
-  const [action, label, icon] = state.running ? ['pause', '일시 정지', Pause] as const
-    : state.completed ? ['restart', '다시 시작', Play] as const
-      : atStart ? ['start', '시작', Play] as const : ['resume', '계속', Play] as const
+  const text = messages.value
+  const [action, label, icon] = state.running ? ['pause', text.pause, Pause] as const
+    : state.completed ? ['restart', text.restart, Play] as const
+      : atStart ? ['start', text.start, Play] as const : ['resume', text.resume, Play] as const
   return [
     h(TimerArea, null, () => slots.display?.(state) ?? [
       state.parts.hours > 0 && h(TimerItem, { type: 'hours' }),
@@ -77,11 +83,12 @@ function renderTimer(state: TimerSlotProps, attrs: Record<string, unknown>, slot
     h(TimerControl, null, () => slots.controls?.(state) ?? [
       h(TimerActionTrigger, { action }, () => [h(icon, { 'aria-hidden': 'true' }), label]),
       h(TimerActionTrigger, { action: 'reset', disabled: atStart && !state.running && !state.completed }, () => [
-        h(RotateCcw, { 'aria-hidden': 'true' }), '초기화',
+        h(RotateCcw, { 'aria-hidden': 'true' }), text.reset,
       ]),
     ]),
     slots.footer?.(state),
   ]
 }
 
-export const UITimer = withStatusContent<TimerProps, TimerSlotProps, TimerSlots>(TimerRoot, renderTimer)
+export const UITimer = withStatusContent<TimerProps, TimerSlotProps, TimerSlots, Readonly<Ref<ProgressMessages>>>(
+  TimerRoot, renderTimer, () => useMessages('progress', progressMessages))

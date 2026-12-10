@@ -79,6 +79,10 @@
       "types": "dist/exports/lightbox.d.ts"
     },
     {
+      "subpath": "./locale",
+      "types": "dist/exports/locale.d.ts"
+    },
+    {
       "subpath": "./menu",
       "types": "dist/exports/menu.d.ts"
     },
@@ -183,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "e49a4cc841e1d943df87a4fd21dda8781a9d389b81203902da9eb0c19056121b",
+  "fingerprint": "f1fe2e634a9e45d6d2324ed2c01708be6f5641db89261b3202d49fb53d7c1c66",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -214,6 +218,10 @@
       "sha256": "269c596e5fda0153cea64b3c800ecb15fdcc60f9f2e93f5bd4d9d8941c8b825d"
     },
     {
+      "path": "dist/components/button/button.messages.d.ts",
+      "sha256": "c79ec1ff3e2b6cccf00fb2fee39329da0f54aa5cac2217b4690a92a3d877c0b5"
+    },
+    {
       "path": "dist/components/canvas/UIAngleScale.vue.d.ts",
       "sha256": "32c1cd15ad7eda6c81379db57ae6a5cb6fe0d4fd09abdd319592fda1b5756e15"
     },
@@ -236,6 +244,10 @@
     {
       "path": "dist/components/canvas/canvas-viewport.contracts.d.ts",
       "sha256": "aec81858b2eee2c0a8ad030b2b0837a3fa8b61bc5fbbc75a14d4df2c02767fc9"
+    },
+    {
+      "path": "dist/components/canvas/canvas.messages.d.ts",
+      "sha256": "2a7dd0b8de9b01ed69be0d26b1e9802e24072fc1985f4e4701094fadde1bfb01"
     },
     {
       "path": "dist/components/canvas/ruler-options.d.ts",
@@ -355,11 +367,15 @@
     },
     {
       "path": "dist/components/chart/chart-tooltip.d.ts",
-      "sha256": "5d77b784fbeb13826d4692a2f891ef8adae3f3aae10e6079147520e1fb190dcd"
+      "sha256": "ba8ac894204f3ee13500d037cc244f90f9baab3de1284554f74db7617728ab45"
     },
     {
       "path": "dist/components/chart/chart.components.d.ts",
       "sha256": "1f320e9d0ce76d12e186b0c40ff6db9389bad5d7548beaf828955ae8cbe2a144"
+    },
+    {
+      "path": "dist/components/chart/chart.messages.d.ts",
+      "sha256": "493ae03fbb3c802ea3dc46c16810d4a41d337185b523be766e08270c0612e5b6"
     },
     {
       "path": "dist/components/chart/chart.motion.d.ts",
@@ -378,12 +394,16 @@
       "sha256": "92235b5582c9222be2ee2b0b6976bad7ef9810dd3b11ab15640a14e38bc777dc"
     },
     {
+      "path": "dist/components/clear/clear.messages.d.ts",
+      "sha256": "ca1554209a2135abd08626f1e593d500431af7ccf7fea3ecbf1a212946387895"
+    },
+    {
       "path": "dist/components/clear/clearable.composition.d.ts",
-      "sha256": "f76a22e28e8cdc1bc63d2b1edf0d390af92b3d2cc25e29ca17883d660d6901b2"
+      "sha256": "e4ee732271e9d926a675d3b2cb768705a1639d55c843311f1e4354f960142a17"
     },
     {
       "path": "dist/components/clear/clearable.d.ts",
-      "sha256": "c5a257f63687696377bec83bcb15e1275b13d84ceb626b2dc769cc291a969537"
+      "sha256": "510bc57c8d08d368b4a31e76e60176d1244ec45470311d0dd329a4406a172fb2"
     },
     {
       "path": "dist/components/collection/UICarouselPause.vue.d.ts",
@@ -406,8 +426,16 @@
       "sha256": "61a8616c88399af0f953cc0c5f5dc14a1f482fde2b62fcb98d68bc3911a1829a"
     },
     {
+      "path": "dist/components/collection/collection.messages.d.ts",
+      "sha256": "fb65157372bee102c62f7265d4700ea3f20e698770bc4f51b215bd33f26cc8aa"
+    },
+    {
       "path": "dist/components/collection/toolbar.d.ts",
       "sha256": "12b9fd7cac0a411516e78956327a5f90bf18fbc5b92472711676c6eedab8167c"
+    },
+    {
+      "path": "dist/components/color-picker/color-picker.messages.d.ts",
+      "sha256": "19ff97749f7ba6e86e5bd5e95119a302263124db493762a904fd6d30841d99df"
     },
     {
       "path": "dist/components/color-picker/color-picker.runtime.d.ts",
@@ -440,6 +468,10 @@
     {
       "path": "dist/components/dashboard/UIDashboardToolbar.vue.d.ts",
       "sha256": "9e043fea683a9616ca08bae14f01e84970b7aba73afdb6110020bff98f2e0fc4"
+    },
+    {
+      "path": "dist/components/dashboard/dashboard.messages.d.ts",
+      "sha256": "689681d407d42ff3af557ae4043e9b8ada7ce83fd8e5063a11489049fb118123"
     },
     {
       "path": "dist/components/description-list/UIDescriptionList.vue.d.ts",
@@ -490,6 +522,10 @@
       "sha256": "5bb3e22ce37bdb9c190ea1b010c1e2bbc89308e86d23ba4c9cdb05e61bf74293"
     },
     {
+      "path": "dist/components/file/file.messages.d.ts",
+      "sha256": "31563d73eb37049113e01e1c195e5a3cc1871bb0d6e78d0897dbaa2cde8a22b7"
+    },
+    {
       "path": "dist/components/form/UIForm.vue.d.ts",
       "sha256": "66e4dc2c61fe01b9c64ddd843a75589ec1ec82b9272f30a36c12dd3d6765cfd2"
     },
@@ -528,6 +564,10 @@
     {
       "path": "dist/components/form/form.contracts.d.ts",
       "sha256": "df98596ffb1fb40f5a373359c65cfc0c9f688dfc1a28ce4fc6be504f93982964"
+    },
+    {
+      "path": "dist/components/form/form.messages.d.ts",
+      "sha256": "7e0f9fa0c7e1c9c3f0fece5e5a7a0f478854d580fb3a921b3081adb584f5b6b4"
     },
     {
       "path": "dist/components/headless/UIAsyncAction.vue.d.ts",
@@ -606,8 +646,12 @@
       "sha256": "c72e634da3cd78b095e2007744e1d973d367fb9d045b7a39734defe2349cff02"
     },
     {
+      "path": "dist/components/hierarchical/hierarchical.messages.d.ts",
+      "sha256": "b7818fa3f0c7ec49b2815f8fd3f8a7269973367b1e1250498269a75fa916ee37"
+    },
+    {
       "path": "dist/components/hierarchical/tree-choice-rows.d.ts",
-      "sha256": "d78e3a42ee0f5eeb4f6acce2479103d70129474fb0769ddc795049290948dc8b"
+      "sha256": "74411d2edc8616e502d139963831fe6f31f5fbcb3c7e52ec788f4b44f0c4bcd6"
     },
     {
       "path": "dist/components/hierarchical/tree-choice.composition.d.ts",
@@ -628,6 +672,10 @@
     {
       "path": "dist/components/lightbox/lightbox.contracts.d.ts",
       "sha256": "6372b9d28b6feda3dfcafa1ee3d4b17260c8d348e12b91334e2ee38f992f6873"
+    },
+    {
+      "path": "dist/components/lightbox/lightbox.messages.d.ts",
+      "sha256": "432b4c2cf7a7c8791a0b661a90a4a6f278b4a58f422d33ad1918304c8a556364"
     },
     {
       "path": "dist/components/menu/UICommandPalette.vue.d.ts",
@@ -654,6 +702,10 @@
       "sha256": "6148d40454824c45aa072dd24c3ff43118b55aef5df571038fdf99b2c3a25441"
     },
     {
+      "path": "dist/components/menu/menu.messages.d.ts",
+      "sha256": "93e947c5fde88e4f3cb3911128e12a3b6adee3e044a82dc0d0b38e00c149748d"
+    },
+    {
       "path": "dist/components/navigation/UIPagination.vue.d.ts",
       "sha256": "82c16e85d9f30511941f44fdd23622e358d439569b901a268bd83cef39202d95"
     },
@@ -670,8 +722,12 @@
       "sha256": "216dd78dd6adeca4062a75ff68a9d10448731d87acdce4b3a886338014a21e89"
     },
     {
+      "path": "dist/components/navigation/navigation.messages.d.ts",
+      "sha256": "03760677097be6dabbbc29ff719207cebdea3fbecff952b781e2f19a4a7a8eae"
+    },
+    {
       "path": "dist/components/navigation/pagination.parts.d.ts",
-      "sha256": "56ee82f103e653e9609ae27413f52fe6be9ad710a8c1d5d98c727df164353265"
+      "sha256": "a260e86503bd7de3ecf5d3d1065f38c5cc80155d015346702f20acd0f7d67dfb"
     },
     {
       "path": "dist/components/navigation/tabs.composition.d.ts",
@@ -687,11 +743,11 @@
     },
     {
       "path": "dist/components/overlay/UIDialogContent.vue.d.ts",
-      "sha256": "a25bb6f6a5885e5e0a6a6d7b03997c2efec036e15456142c689d7eb5ec0d6ad6"
+      "sha256": "646b1678704cfb293879ec933e1d1f8484ca40769027c22fb64a2add9580b100"
     },
     {
       "path": "dist/components/overlay/UIDrawerContent.vue.d.ts",
-      "sha256": "1b8d1f1519564c0faf89dd004ca77f7b55992f34272835752bde4a70eee04949"
+      "sha256": "3399458221274562b31322d4214c70a8a2feca311fb84ce9ce99ee1655696444"
     },
     {
       "path": "dist/components/overlay/UIOverlayMotionSurface.vue.d.ts",
@@ -719,11 +775,15 @@
     },
     {
       "path": "dist/components/overlay/overlay.controller.d.ts",
-      "sha256": "cb53ad4ece9c071c52bd6b98d895b0fac108fb2a7886340773ecf5a52587219a"
+      "sha256": "90022a6887ccc5ffee4da6ca6b535510c52a3a3eb290846103c461a12a3f5871"
     },
     {
       "path": "dist/components/overlay/overlay.events.d.ts",
       "sha256": "bc4e422205984a6663e3c8c418ed813fde4ab9df4fff1b68f88b098f9047744c"
+    },
+    {
+      "path": "dist/components/overlay/overlay.messages.d.ts",
+      "sha256": "3f96b3af435092b30faf00f3ae7a71ee57517d811c3263ee51960408b7c679dd"
     },
     {
       "path": "dist/components/overlay/overlay.runtime.d.ts",
@@ -731,7 +791,7 @@
     },
     {
       "path": "dist/components/overlay/popover-panel.d.ts",
-      "sha256": "8d98f7dd31731cb4b3e1213f6d1668606c2da87850b7acf79cd5ca43a8e1a145"
+      "sha256": "685fa7891149812b4f2ac57cc6420815a6c1c757d6d3b7827721c0dc330d2628"
     },
     {
       "path": "dist/components/overlay/shared-overlay-triggers.d.ts",
@@ -762,12 +822,20 @@
       "sha256": "bb1556c96fb302eb6ec1e8fb9ab0eee2892a58a49c6fe643149264630a28da78"
     },
     {
+      "path": "dist/components/progress/progress.messages.d.ts",
+      "sha256": "d2166f543e706563e0e2d5b6d5ad41fe0e4188ca8cf17a66c50b79fdc1bdba18"
+    },
+    {
       "path": "dist/components/providers/UIAppProvider.vue.d.ts",
-      "sha256": "22fd2a6b0b2b7293e014c37321d922ffd04d513d0351e91dcb38e3cfc098d505"
+      "sha256": "fd4bb0b434a2b4c7b471dfca4c95cd0da383877b60d402d160002d559bfa07cf"
     },
     {
       "path": "dist/components/providers/UIThemeProvider.vue.d.ts",
       "sha256": "1c161cb9f2ef02c47b76a777b48b0a62e1e006a681d534e837f134647502a96a"
+    },
+    {
+      "path": "dist/components/providers/providers.messages.d.ts",
+      "sha256": "ce17ca13d5ed4ecd9ad8d03930c7a78e6f70de0c9b5dfc0b19be05cb200aa82c"
     },
     {
       "path": "dist/components/reorder/UIReorderFeedback.vue.d.ts",
@@ -823,7 +891,7 @@
     },
     {
       "path": "dist/components/select/UISelect.vue.d.ts",
-      "sha256": "8f212bdb3935cff7da0a0d00c66d993be149858fbc711daa062c28c0eb30c8af"
+      "sha256": "10b8552af54b694b74d404d24df181f6eaa968301da62f670526de64aa9b8131"
     },
     {
       "path": "dist/components/select/combobox.composition.d.ts",
@@ -836,6 +904,10 @@
     {
       "path": "dist/components/select/select.context.d.ts",
       "sha256": "3a2fbca029e181579b22c7c3d9dae565be518dacaa763c82337319b0a4a4004f"
+    },
+    {
+      "path": "dist/components/select/select.messages.d.ts",
+      "sha256": "d488fb88865cf85f203e9b7b77ff3e3378e69d4ab458b1320885e0b007bea58f"
     },
     {
       "path": "dist/components/selection/UICheckbox.vue.d.ts",
@@ -870,8 +942,8 @@
       "sha256": "64027f963299d732a7ad989f3108ba05d1befc5d11d0c5fe34bf6c4b7cd4fe94"
     },
     {
-      "path": "dist/components/shared/control-labels.d.ts",
-      "sha256": "e85a8b51dfb7d53ee17d4a2c4383aa523bee8a5f97299681250abbc4747403c7"
+      "path": "dist/components/selection/selection.messages.d.ts",
+      "sha256": "df9e2e1458789856b252b01bbc9a5a82bb303deb3139006f7eb2489beb0a6d63"
     },
     {
       "path": "dist/components/shared/control.attributes.d.ts",
@@ -882,8 +954,16 @@
       "sha256": "7ed706361c39c581e68715fe60b8338d2d21465773a5d47e53d95bb2ea6e3801"
     },
     {
+      "path": "dist/components/shared/ko-messages.d.ts",
+      "sha256": "d90832a86c931c0bb056a07739135c7a85758e20c5231c40dee971b0de0fd6a9"
+    },
+    {
       "path": "dist/components/shared/link-component.d.ts",
       "sha256": "f63faed315f73f128596fedc19a588b51e2d83f015520981fa61e9c8181e2f4c"
+    },
+    {
+      "path": "dist/components/shared/opus.messages.d.ts",
+      "sha256": "c8081de7e02723a13eb055f6bd8b70d2d03ba328fcc7d8f67a2948fef1817880"
     },
     {
       "path": "dist/components/shared/policy-props.d.ts",
@@ -966,6 +1046,10 @@
       "sha256": "1f83b3c47ce5705a09141eacb24fec17e39b26c63a9ca33d3b4055674348f5b7"
     },
     {
+      "path": "dist/components/tabular/tabular.messages.d.ts",
+      "sha256": "bf588246488353de0ee21b3c5a279ec81143b1cfdca6878a3a3c3d248250bbf8"
+    },
+    {
       "path": "dist/components/tabular/tabular.runtime.d.ts",
       "sha256": "a5ae5e0c174bcddbbec4812a9ee708c2a783da449e82132c2a8410996c330468"
     },
@@ -974,12 +1058,16 @@
       "sha256": "e4f9b080e8e693cc79d195736b52bbfd5b41ed0e43974728afc4d71c90ea5af3"
     },
     {
+      "path": "dist/components/tags-input/tags-input.messages.d.ts",
+      "sha256": "8006ce4ed19e31b122e1ace4413192a86d3dfbd93c0c08157395febd2cfe57c6"
+    },
+    {
       "path": "dist/components/temporal/UIDatePickerValue.vue.d.ts",
-      "sha256": "9cfe5743ea348aaff5787aaec999a1df2a32d1e43765bd45193fd6474b608ed3"
+      "sha256": "b8cc5e057b67426c51f41710d08c115079fe60056e27f445bed42efdd7e4bc3a"
     },
     {
       "path": "dist/components/temporal/UIDateRangePickerValue.vue.d.ts",
-      "sha256": "5e596580fb67badd7a103dc40caabac6970f64e6335429c9af7068811771ea3e"
+      "sha256": "620525b2d12b3407819abac45c1de4e6f08dac9d3fb9e51d4f3c07e1978b4075"
     },
     {
       "path": "dist/components/temporal/calendar-value.d.ts",
@@ -1004,6 +1092,10 @@
     {
       "path": "dist/components/temporal/temporal.composition.d.ts",
       "sha256": "604992475a6b33fdcded93e238f9a085a7d4fb4e80c7c600a80944eb0fbb0242"
+    },
+    {
+      "path": "dist/components/temporal/temporal.messages.d.ts",
+      "sha256": "3e793c6746586cd19c76b1d3926a1e13c85f0a77fd37d2a80f29c0c5e92fe8e7"
     },
     {
       "path": "dist/components/temporal/temporal.parts.d.ts",
@@ -1044,6 +1136,10 @@
     {
       "path": "dist/components/text-input/text-input.contracts.d.ts",
       "sha256": "d5b4a5fa7e54761fe266c7aafdb13764ef52875a368eb5f38ea9e1ca9ee32208"
+    },
+    {
+      "path": "dist/components/text-input/text-input.messages.d.ts",
+      "sha256": "aa672dd73c3471e5e41ad8a3e8c73df501aa6b987c5e4eb1bfc2e2f0bac81661"
     },
     {
       "path": "dist/components/virtual/virtual.components.d.ts",
@@ -1150,6 +1246,10 @@
       "sha256": "99db0b57e4ad4ac81d59c324c320393e2bc92bc150705bb2db9d81b225958c59"
     },
     {
+      "path": "dist/exports/locale.d.ts",
+      "sha256": "6850949d4c19c9a0896a0995fb496f69a25d9fc5f2d5d36277805687deb99f1d"
+    },
+    {
       "path": "dist/exports/menu.d.ts",
       "sha256": "d27c5a8d67fbade6c0c7fd6de7cc39444240e82fa9c4e8caabfb4ce9cc955091"
     },
@@ -1243,7 +1343,7 @@
     },
     {
       "path": "dist/library-exports.d.ts",
-      "sha256": "5d02194abb48d8474a659d36eb42051049f95f42f7bef89f2b8738ea36fc0128"
+      "sha256": "6b4c73ebcf023420b49316600e2e8f4a889d08b070fb05ef2887440e21d600bb"
     },
     {
       "path": "dist/nuxt.d.ts",
@@ -1251,7 +1351,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "164cf5e49049bbb96e1e552a25cd39d0f3baa0a318f47b96b7fa1eafdfe0a8ef"
+      "sha256": "74b0ef7f92729462133b13bdb4fb8ceaaacf204008f16c8be83781a0af094564"
     },
     {
       "path": "dist/styles/style-check.d.ts",

@@ -14,6 +14,8 @@ import UIFieldClear from '../clear/UIFieldClear.vue'
 import { useFieldClear } from '../clear/clearable'
 import { controlFlag, inputStateAttrs, useInputState } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
+import { hierarchicalMessages } from './hierarchical.messages'
 import UICascadeSelectTrigger from './UICascadeSelectTrigger.vue'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
@@ -75,6 +77,7 @@ export const CascadeSelectComposition = defineComponent({
     const { required, editable } = useCascadeRequired(attrs)
     const clear = useFieldClear()
     if (clear?.reset) provideFormControlReset(clear.reset)
+    const messages = useMessages('hierarchical', hierarchicalMessages)
     return () => {
       const { columnLabels, 'column-labels': columnLabelsKebab, placeholder, ...rootAttrs } = attrs
       // The root's highlight event reaches the author unchanged.
@@ -109,12 +112,12 @@ export const CascadeSelectComposition = defineComponent({
             size: props.size,
             'aria-label': label,
             'aria-labelledby': labelledBy ? `${labelledBy} ${valueId}` : undefined,
-            'aria-description': state.readonly && !state.disabled ? '읽기 전용' : undefined,
+            'aria-description': state.readonly && !state.disabled ? messages.value.readOnly : undefined,
             ...inputStateAttrs(state.disabled, state.readonly),
           },
             () => [
               label && h('span', { id: labelId, hidden: true }, String(label)),
-              h(CascadeSelectValue, { id: valueId, placeholder: (placeholder ?? '항목 선택') as string }),
+              h(CascadeSelectValue, { id: valueId, placeholder: (placeholder ?? messages.value.selectItem) as string }),
             ]),
           h(CascadePopup, { unmountOnExit: props.unmountOnExit, contentOpen: state.open }, () => renderCascadeColumns(state, labelFor, labels, nodes, selectParts)),
         ],

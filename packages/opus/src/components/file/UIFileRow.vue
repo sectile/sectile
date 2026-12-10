@@ -2,13 +2,16 @@
 import { FileText } from '@lucide/vue'
 import { computed, onMounted, ref, useTemplateRef, watchEffect } from 'vue'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import { defineRecipe } from '../shared/recipe-variants'
 import UIOverflowText from '../overflow-text/UIOverflowText.vue'
 import { useFileSizeFormat } from './file-size'
+import { fileMessages } from './file.messages'
 
 const props = defineProps<{ file?: File | null | undefined; placeholder?: string; preview?: boolean; size?: ControlSize | undefined }>()
 const row = useTemplateRef<HTMLDivElement>('row')
-const name = computed(() => props.file?.name ?? props.placeholder ?? '파일 선택')
+const messages = useMessages('file', fileMessages)
+const name = computed(() => props.file?.name ?? props.placeholder ?? messages.value.chooseFile)
 const mounted = ref(false)
 const image = ref('')
 const fileSize = useFileSizeFormat()

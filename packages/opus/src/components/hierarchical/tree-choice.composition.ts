@@ -4,9 +4,11 @@ import { computed, defineComponent, h, shallowRef, type Component, type VNodeChi
 import { controlFlag } from '../shared/control.attributes'
 import type { FormControlProps } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { useCompositeValueForm } from '../form/composite-value'
 import UICheckboxBox from '../selection/UICheckboxBox.vue'
+import { hierarchicalMessages } from './hierarchical.messages'
 import { renderTreeChoiceRows, type LabeledTreeNode } from './tree-choice-rows'
 import { UICheckboxTreeGroup, UITreeViewGroup } from './tree-groups'
 
@@ -32,6 +34,7 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
     props: { size: controlSizeProp, unmountOnExit: Boolean },
     setup(props, { attrs, slots, expose }) {
       const handle = shallowRef<{ element?: HTMLElement | null; focus?(options?: FocusOptions): void }>()
+      const messages = useMessages('hierarchical', hierarchicalMessages)
       const nodes = () => attrs['nodes'] as readonly LabeledTreeNode[]
       const byID = computed(() => new Map(nodes().map(node => [node.id, node])))
       const renderForm = root === CheckboxTreeRoot ? useCompositeValueForm({
@@ -53,6 +56,7 @@ function createTreeChoice<Root extends typeof CheckboxTreeRoot | typeof TreeView
           ...parts,
           unmountOnExit: props.unmountOnExit,
           label: id => byID.value.get(id)?.label ?? id,
+          disclosureLabel: messages.value.subitems,
           renderLabel: (id, label) => slots['item']?.({ id, label }),
           icon: id => byID.value.get(id)?.icon,
           children: state.getChildren,

@@ -4,7 +4,9 @@ import { defineComponent, h, type Component, type PropType } from 'vue'
 import { definedProps, hasCustomControlContent } from '../shared/control.attributes'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import { textInputMessages } from './text-input.messages'
 
 type Instance = InstanceType<typeof SpinButtonRoot>
 type DefaultProps = {
@@ -35,6 +37,7 @@ const SpinButtonComposition = defineComponent({
     layout: String as PropType<DefaultProps['layout']>,
   },
   setup(props, { attrs, slots }) {
+    const messages = useMessages('textInput', textInputMessages)
     return () => {
       const root: Component = SpinButtonRoot
       const { id, name, form, required, placeholder, unit, size, layout } = props
@@ -43,16 +46,16 @@ const SpinButtonComposition = defineComponent({
         return h(root, { ...bindings, id, name, form, required }, slots)
       }
       const field = (layout ?? attrs['data-layout']) === 'field'
-      const label = typeof attrs['label'] === 'string' ? attrs['label'] + ' ' : ''
+      const label = typeof attrs['label'] === 'string' ? attrs['label'] : undefined
       return h(root, bindings, {
         default: () => {
           const input = h('span', { class: 'ui-numeric-value' }, [
             h(SpinButtonInput, definedProps({ id, name, form, required, placeholder })),
             unit ? h('span', { class: 'ui-numeric-unit', 'aria-hidden': 'true' }, unit) : null,
           ])
-          const increase = h(SpinButtonIncrement, { label: label + '늘리기' },
+          const increase = h(SpinButtonIncrement, { label: messages.value.increase(label) },
             () => h(field ? ChevronUp : Plus, { 'aria-hidden': 'true' }))
-          const decrease = h(SpinButtonDecrement, { label: label + '줄이기' },
+          const decrease = h(SpinButtonDecrement, { label: messages.value.decrease(label) },
             () => h(field ? ChevronDown : Minus, { 'aria-hidden': 'true' }))
           return field ? [input, increase, decrease] : [decrease, input, increase]
         },

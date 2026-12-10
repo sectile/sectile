@@ -17,6 +17,7 @@ import type { TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field
 import { computed, defineComponent, h, nextTick, provide, shallowRef, Transition, watch, type Component, type InjectionKey, type PropType } from 'vue'
 import { controlFlag, definedProps, hasCustomControlContent, inputStateAttrs } from '../shared/control.attributes'
 import { controlSizeProp, type ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import { provideCalendarDayLabel, withCalendarDayLabel } from './calendar-day'
 import { calendarStyles, calendarTimeRecipe } from './calendar.style'
@@ -28,6 +29,7 @@ import UIDateRangePickerValue from './UIDateRangePickerValue.vue'
 import UIDateTimeRangePickerValue from './UIDateTimeRangePickerValue.vue'
 import { UIDatePickerTrigger } from './temporal.parts'
 import { useTemporalDisplay } from './temporal-display'
+import { temporalMessages, type TemporalMessages } from './temporal.messages'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 
 type Value = DateValue | DateRange | DateTimeValue | DateTimeRange | null
@@ -106,23 +108,6 @@ async function retainTimePane(element: Element, done: () => void) {
   done()
 }
 
-const translations = {
-  ko: {
-    day: '날짜', month: '월', year: '연도', range: '기간', rangeUnit: '범위', dateTime: '일시',
-    dateTimeRange: '날짜와 시간 범위', start: '시작', end: '종료', time: '시간',
-    open: '선택 창 열기', monthYear: '연도와 월 선택',
-    previousWeek: '이전 주', nextWeek: '다음 주', previousMonth: '이전 달', nextMonth: '다음 달',
-    previousYear: '이전 연도', nextYear: '다음 연도', previousPage: '이전 연도 목록', nextPage: '다음 연도 목록',
-  },
-  en: {
-    day: 'Date', month: 'Month', year: 'Year', range: 'Date range', rangeUnit: 'range', dateTime: 'Date and time',
-    dateTimeRange: 'Date and time range', start: 'Start', end: 'End', time: 'Time',
-    open: 'picker', monthYear: 'Choose year and month',
-    previousWeek: 'Previous week', nextWeek: 'Next week', previousMonth: 'Previous month', nextMonth: 'Next month',
-    previousYear: 'Previous year', nextYear: 'Next year', previousPage: 'Previous years', nextPage: 'Next years',
-  },
-}
-
 const CalendarTimeControl = defineComponent({
   inheritAttrs: false,
   props: { picker: { type: [Object, Function] as PropType<Component>, required: true } },
@@ -172,6 +157,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       if (anchor) provide(datePickerUnmountOnExit, () => props.unmountOnExit)
       const reference = useTemporalReferenceDate()
       const display = useTemporalDisplay()
+      const messages = useMessages('temporal', temporalMessages)
       // Navigation stops at the days the owner offers, which a date-time picker's own bounds also narrow.
       const datePolicies = computed(() => dateTimePicker
         ? dateTimeCalendarPolicies((props.policies ?? {}) as DateTimePolicies) : props.policies as CalendarPolicies | undefined)
@@ -195,7 +181,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         emit('update:highlightedValue', value)
       }
 
-      function calendar(state: State, labels: typeof translations.en) {
+      function calendar(state: State, labels: TemporalMessages) {
         const choosingYear = kind === 'year'
         const choosingMonth = kind === 'month' || state.viewMode === 'year' && !choosingYear
         const week = !choosingYear && !choosingMonth && state.viewMode === 'week'
@@ -205,7 +191,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           : inlineTime ? 'calendar' : kind === 'day' ? range ? 'date-range' : 'date' : kind
         const { min, max } = datePolicies.value ?? {}
         const unit = choosingYear ? 'page' : choosingMonth ? 'year' : week ? 'week' : 'month'
-        const [previous, next] = choosingYear ? [labels.previousPage, labels.nextPage]
+        const [previous, next] = choosingYear ? [labels.previousYears, labels.nextYears]
           : choosingMonth ? [labels.previousYear, labels.nextYear]
           : week ? [labels.previousWeek, labels.nextWeek] : [labels.previousMonth, labels.nextMonth]
         const arrow = (direction: -1 | 1, label: string) => h(UICalendarNavigationButton, {
@@ -246,7 +232,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         if (week || readonlyRange) {
           return h(UIInlineCalendarPeriod, {
             class: 'ui-temporal-picker__calendar',
-            highlighted: state.highlightedValue, disabled: state.disabled, min, max, labels, week, onNavigate: navigate,
+            highlighted: state.highlightedValue, disabled: state.disabled, min, max, week, onNavigate: navigate,
             scope: inlineTime === 'range' ? 'range-calendar' : 'calendar',
           }, slots)
         }
@@ -258,7 +244,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           },
         }, {
           ...slots,
-          default: () => h(DatePickerYearViewTrigger, { class: 'ui-opening-trigger', 'aria-label': `${display.yearMonth(state.view)}, ${labels.monthYear}` }, () => [
+          default: () => h(DatePickerYearViewTrigger, { class: 'ui-opening-trigger', 'aria-label': `${display.yearMonth(state.view)}, ${labels.chooseMonthYear}` }, () => [
             display.yearMonth(state.view), h(UIOpeningIcon),
           ]),
         })
@@ -280,17 +266,20 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       }
 
       function renderDefault(state: State) {
-        const labels = display.locale.value.startsWith('ko') ? translations.ko : translations.en
+        const labels = messages.value
         const groupLabel = kind === 'date-time' ? labels.dateTime : kind === 'date-time-range' ? labels.dateTimeRange
-          : range ? (kind === 'day' ? labels.range : `${labels[kind]} ${labels.rangeUnit}`) : labels[kind]
-        const triggerLabel = `${String(attrs['label'] ?? groupLabel)} ${labels.open}`
+          : range ? { day: labels.dateRange, month: labels.monthRange, year: labels.yearRange }[kind]
+          : { day: labels.date, month: labels.month, year: labels.year }[kind]
+        const triggerLabel = labels.openPicker(String(attrs['label'] ?? groupLabel))
         const granularity = kind === 'month' || kind === 'year' ? kind : 'day'
         const combinedDateTime = kind === 'date-time' && props.inputLayout !== 'split'
         const summary = range && props.inputLayout === 'summary'
         const splitDateTimeRange = kind === 'date-time-range' && !summary
         const canOpen = props.picker && !state.readonly
-        const startLabel = props.startLabel ?? `${labels.start} ${kind === 'date-time-range' ? labels.dateTime : labels[granularity]}`
-        const endLabel = props.endLabel ?? `${labels.end} ${kind === 'date-time-range' ? labels.dateTime : labels[granularity]}`
+        const startLabel = props.startLabel ?? (kind === 'date-time-range' ? labels.startDateTime
+          : { day: labels.startDate, month: labels.startMonth, year: labels.startYear }[granularity])
+        const endLabel = props.endLabel ?? (kind === 'date-time-range' ? labels.endDateTime
+          : { day: labels.endDate, month: labels.endMonth, year: labels.endYear }[granularity])
         function renderInput(input: Component, label: string, path: string[] = [], id?: string, date?: DateValue) {
           const name = props.name && path.length ? encodeFormFieldPath(appendFormFieldPath(props.name, path)) : props.name
           const control = h(input, {
@@ -312,8 +301,8 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             const [startDate, startTime, endDate, endTime] = alternateInputs
             const group = (endpoint: 'start' | 'end', label: string, date: Component, time: Component) =>
               h('div', { role: 'group', 'aria-label': label }, [
-                renderInput(date, `${labels[endpoint]} ${labels.day}`, [endpoint, 'date'], endpoint === 'start' ? props.id : undefined),
-                renderInput(time, `${labels[endpoint]} ${labels.time}`, [endpoint, 'time']),
+                renderInput(date, endpoint === 'start' ? labels.startDate : labels.endDate, [endpoint, 'date'], endpoint === 'start' ? props.id : undefined),
+                renderInput(time, endpoint === 'start' ? labels.startTime : labels.endTime, [endpoint, 'time']),
               ])
             return [group('start', startLabel, startDate, startTime), group('end', endLabel, endDate, endTime)]
           }
@@ -321,7 +310,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         }
         const renderInputs = () => inputs.map((input, index) => {
           const segment = kind === 'date-time' ? (index ? 'time' : 'date') : range ? (index ? 'end' : 'start') : undefined
-          const label = kind === 'date-time' ? (index ? labels.time : labels.day)
+          const label = kind === 'date-time' ? (index ? labels.time : labels.date)
             : range ? (index ? endLabel : startLabel) : String(attrs['label'] ?? groupLabel)
           const date = periodPicker ? state.value as DateValue | DateRange | null : null
           const endpoint = date && 'start' in date ? index ? date.end : date.start : date
@@ -331,9 +320,9 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           const clock = inlineTime === 'single' && props.time !== undefined
             ? inlineClock(state, labels.time, props.time, time => emit('update:time', time)) : undefined
           const start = inlineTime === 'range' && props.startTime !== undefined
-            ? inlineClock(state, `${labels.start} ${labels.time}`, props.startTime, time => emit('update:startTime', time), 'start') : undefined
+            ? inlineClock(state, labels.startTime, props.startTime, time => emit('update:startTime', time), 'start') : undefined
           const end = inlineTime === 'range' && props.endTime !== undefined
-            ? inlineClock(state, `${labels.end} ${labels.time}`, props.endTime, time => emit('update:endTime', time), 'end') : undefined
+            ? inlineClock(state, labels.endTime, props.endTime, time => emit('update:endTime', time), 'end') : undefined
           const hasTime = Boolean(clock || start || end)
           return h(content, calendarStyles(state, { layout: hasTime ? 'inlineTime' : 'date' }).surface, () => [
             ...renderInputs(), calendar(state, labels),
@@ -346,7 +335,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             value: state.value as DateTimeRange | null,
             layout: props.summaryLayout,
             format: dateTimeFormat ? (value: DateTimeValue) => formatDateTimeFieldValue(value, dateTimeFormat) : undefined,
-            startPlaceholder: `${labels.start} ${labels.dateTime}`, endPlaceholder: `${labels.end} ${labels.dateTime}`,
+            startPlaceholder: labels.startDateTime, endPlaceholder: labels.endDateTime,
           })
           : h(UIDateRangePickerValue, {
             value: state.value as DateRange | null, granularity,
@@ -356,7 +345,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         const hasTimePanes = Boolean(timeChoices && props.timeChoices)
         function renderTime(endpoint?: 'start' | 'end') {
           if (!hasTimePanes || !timeChoices) return
-          const label = endpoint ? `${labels[endpoint]} ${labels.time}` : labels.time
+          const label = endpoint === 'start' ? labels.startTime : endpoint === 'end' ? labels.endTime : labels.time
           // The picker stops producing live time choices as soon as it closes.
           return h(Transition, { css: false, onLeave: retainTimePane }, () => state.open
             ? h('div', calendarTimeRecipe({ endpoint: endpoint ?? 'end' }).root, [

@@ -2,8 +2,9 @@
 import type { ChartWaterfallRole } from '@sectile/chart/contract'
 import { ChartCartesian, ChartWaterfall, ChartXAxis, ChartYAxis } from '@sectile/vue/chart'
 import { computed } from 'vue'
-import { useLabelLanguage } from '../shared/control-labels'
+import { useMessages } from '../shared/opus.messages'
 import type { ChartAxisOptions, ChartCategoryField, ChartValueField, FieldOf } from './cartesian-series'
+import { chartMessages } from './chart.messages'
 import { chartCategory, chartFieldValue, chartNumber, chartRowLabel, useChartRows, type ChartID, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
 import type { ChartGrid } from './chart-renderer'
 import UIChartLegend from './UIChartLegend.vue'
@@ -23,9 +24,9 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'bar' | 'line'> & {
 }>(), { openingValue: 0, tooltip: true, legend: true })
 defineSlots<ChartTooltipSlots>()
 
-const language = useLabelLanguage()
+const messages = useMessages('chart', chartMessages)
 const legendItems = computed(() => {
-  const labels = language.value === 'ko' ? ['증가', '감소', '합계'] : ['Increase', 'Decrease', 'Total']
+  const labels = [messages.value.increase, messages.value.decrease, messages.value.total]
   const colors = ['--ui-chart-rise', '--ui-chart-fall', '--ui-chart-total']
   return labels.map((label, index) => ({ label, color: `var(${colors[index]})` }))
 })

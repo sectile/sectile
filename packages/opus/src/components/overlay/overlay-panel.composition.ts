@@ -7,6 +7,7 @@ import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, on
 import UIButton from '../button/UIButton.vue'
 import { controlFlag } from '../shared/control.attributes'
 import { useControlValue } from '../shared/control-model'
+import { useMessages } from '../shared/opus.messages'
 import { actionSourceElement } from '../headless/action-source'
 import UIAlertDialogContent from './UIAlertDialogContent.vue'
 import UIDialogContent from './UIDialogContent.vue'
@@ -18,6 +19,7 @@ import type { OverlayListeners } from './overlay.events'
 import { PopoverPanel, type PopoverPanelOptions } from './popover-panel'
 import { provideOverlayTriggerScope, withOverlayTrigger } from './overlay-trigger'
 import { overlayRuntime, type OverlayController, type OverlayFeedbackState } from './overlay.controller'
+import { overlayMessages } from './overlay.messages'
 
 type PanelOptions = { title?: string; description?: string; triggerLabel?: string; triggerIcon?: Component; panelClass?: string }
 type ClosablePanel = { showClose?: boolean; closeLabel?: string }
@@ -104,6 +106,7 @@ function withPanelComposition<Props>(root: Component, parts: {
       const controller = shallowRef<AttachedController>()
       const mounted = ref(false)
       const hostActive = useHostActive()
+      const messages = useMessages('overlay', overlayMessages)
       const runtime = computed(() => controller.value?.[overlayRuntime])
       const popover = parts.content === PopoverPanel
       const popoverOpen = popover ? useControlValue(() => controlFlag(attrs['open']),
@@ -127,6 +130,7 @@ function withPanelComposition<Props>(root: Component, parts: {
         available: () => mounted.value && hostActive.value && attrs['presentation'] !== 'inline'
           && (!positioning() || Boolean(preparationAnchor.value ? focusCandidate(preparationAnchor.value) : anchor())),
         presented: () => admitted,
+        message: (key: 'loading' | 'loadFailed') => messages.value[key],
       }
       watch(() => props.controller, (next, previous, onCleanup) => {
         if (next !== previous) {

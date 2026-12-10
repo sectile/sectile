@@ -7,8 +7,9 @@ import { defineComponentHandlers } from '../../component-handlers'
 import { isCompositionKey } from '../../utils/composition-key'
 import { clientRectToLocal, elementViewportFrame } from '../../utils/element-geometry'
 import { captureFocus } from '../../utils/focus-restoration'
-import { useLabelLanguage } from '../shared/control-labels'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
+import { navigationMessages } from './navigation.messages'
 import { SequenceReorderHandle as UISequenceReorderHandle } from '@sectile/vue/reorder'
 import UIReorderFeedback from '../reorder/UIReorderFeedback.vue'
 import UIReorderGroup from '../reorder/UIReorderGroup.vue'
@@ -67,7 +68,7 @@ const locked = computed(() => props.disabled || props.readonly)
 const canReorder = computed(() => !!props.onReorder && !locked.value)
 const disabledItems = computed(() => new Set(props.disabledItems))
 const direction = useHostDirection()
-const language = useLabelLanguage()
+const messages = useMessages('navigation', navigationMessages)
 const axis = computed(() => direction.value === 'rtl' ? -1 : 1)
 // The press point anchors the lifted tab; a drag starts only after the pointer travels along the strip.
 const pointerOrigin = shallowRef<{ x: number; y: number }>()
@@ -188,7 +189,7 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
   <div ref="header" class="ui-document-tabs__bar" :dir="direction" v-bind="size && controlRecipe({ size }).root">
     <div ref="navigation" class="ui-document-tabs__navigation">
       <button v-if="overflowing" type="button" class="ui-document-tabs__control ui-document-tabs__navigator"
-        :aria-label="language === 'ko' ? '이전 탭 보기' : 'Show previous tab'" :aria-disabled="!canGoBack"
+        :aria-label="messages.previousTab" :aria-disabled="!canGoBack"
         @click="showNextTab(-1)"><ChevronLeft aria-hidden="true" /></button>
       <div ref="viewport" class="ui-document-tabs__viewport" @scroll.passive="measureNavigation">
         <!-- Tabs owns the roles; the reorder adds only movement and keeps focus on the tab handles. -->
@@ -230,7 +231,7 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
         </UISequenceReorder>
       </div>
       <button v-if="overflowing" type="button" class="ui-document-tabs__control ui-document-tabs__navigator"
-        :aria-label="language === 'ko' ? '다음 탭 보기' : 'Show next tab'" :aria-disabled="!canGoForward"
+        :aria-label="messages.nextTab" :aria-disabled="!canGoForward"
         @click="showNextTab(1)"><ChevronRight aria-hidden="true" /></button>
     </div>
     <div v-if="$slots['actions']" class="ui-document-tabs__actions">

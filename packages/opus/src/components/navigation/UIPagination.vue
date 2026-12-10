@@ -5,10 +5,11 @@ import { computed } from 'vue'
 import { interactionStyleAttributes } from '../../styles/interaction.state'
 import UIButton from '../button/UIButton.vue'
 import { definedProps } from '../shared/control.attributes'
-import { useLabelLanguage } from '../shared/control-labels'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import { defineRecipe } from '../shared/recipe-variants'
-import { paginationControlLabels, UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from './pagination.parts'
+import { navigationMessages } from './navigation.messages'
+import { paginationControlMessages, UIPaginationFirst, UIPaginationLast, UIPaginationNext, UIPaginationPrevious } from './pagination.parts'
 import { vPaginationMotion } from './pagination.motion'
 
 const paginationRecipe = defineRecipe({
@@ -22,16 +23,16 @@ const props = withDefaults(defineProps<PaginationRootProps & { size?: ControlSiz
   showControls: true,
   showEdges: true,
 })
-const language = useLabelLanguage()
+const messages = useMessages('navigation', navigationMessages)
 const rootProps = computed(() => {
   const { size: _size, ...pagination } = props
-  const currentLanguage = language.value
+  const text = messages.value
   return {
     ...definedProps(pagination),
-    label: pagination.label ?? (currentLanguage === 'ko' ? '페이지 탐색' : 'Pagination'),
-    getPageLabel: pagination.getPageLabel ?? ((page: number) => currentLanguage === 'ko' ? `${page} 페이지` : `Page ${page}`),
+    label: pagination.label ?? text.pagination,
+    getPageLabel: pagination.getPageLabel ?? text.page,
     getControlLabel: pagination.getControlLabel ?? ((control: Parameters<PaginationControlLabelResolver>[0]) =>
-      paginationControlLabels[control][currentLanguage]),
+      text[paginationControlMessages[control]]),
   }
 })
 

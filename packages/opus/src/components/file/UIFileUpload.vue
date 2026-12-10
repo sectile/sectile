@@ -6,11 +6,13 @@ import { computed, shallowRef, useTemplateRef, watch, type ShallowUnwrapRef } fr
 import UIButton from '../button/UIButton.vue'
 import { useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import UIProgress from '../progress/UIProgress.vue'
 import UIFileInput from './UIFileInput.vue'
 import UIFileRow from './UIFileRow.vue'
 import FileUploadAttempt from './FileUploadAttempt.vue'
 import { createUploadStatusObserver, type FileUploadFileChange, type FileUploadStatusChange } from './file-upload.events'
+import { fileMessages } from './file.messages'
 
 const props = withDefaults(defineProps<{
   file?: File | null
@@ -27,6 +29,7 @@ const emit = defineEmits<{
 }>()
 
 const { disabled, readonly, editable, attrs: stateAttrs } = useInputState(props)
+const messages = useMessages('file', fileMessages)
 
 const files = shallowRef<readonly File[]>([])
 const fileInput = useTemplateRef<InstanceType<typeof UIFileInput>>('fileInput')
@@ -65,16 +68,16 @@ defineSlots<{
 
 <template>
   <UIFileRow class="ui-file-upload" v-bind="stateAttrs" :file="file" :size="size" preview
-    :placeholder="readonly || (props.file !== undefined && !$slots['picker']) ? '선택한 파일 없음' : '파일 선택'"
-    role="group" aria-label="파일 업로드" :aria-disabled="disabled || undefined"
-    :aria-description="readonly ? '읽기 전용' : undefined" :tabindex="readonly ? 0 : undefined">
+    :placeholder="readonly || (props.file !== undefined && !$slots['picker']) ? messages.noFileSelected : messages.chooseFile"
+    role="group" :aria-label="messages.fileUpload" :aria-disabled="disabled || undefined"
+    :aria-description="readonly ? messages.readOnly : undefined" :tabindex="readonly ? 0 : undefined">
     <UIFileInput v-if="props.file === undefined && !$slots['picker']" ref="fileInput" v-model="files" :disabled="disabled" :readonly="readonly">
       <FileInputInput hidden tabindex="-1" />
     </UIFileInput>
     <FileUploadAttempt v-if="file" :key="attemptKey!" ref="attempt" :file="file" :adapter="adapter" :auto-start="autoStart && editable" />
     <template v-if="!file" #icon><FileUp /></template>
     <template v-if="$slots['name']" #name>
-      <slot name="name">{{ file?.name ?? (readonly || (props.file !== undefined && !$slots['picker']) ? '선택한 파일 없음' : '파일 선택') }}</slot>
+      <slot name="name">{{ file?.name ?? (readonly || (props.file !== undefined && !$slots['picker']) ? messages.noFileSelected : messages.chooseFile) }}</slot>
     </template>
     <template v-if="!readonly && ($slots['picker'] || props.file === undefined)" #picker>
       <span v-if="$slots['picker']" :inert="disabled">
@@ -83,7 +86,7 @@ defineSlots<{
       <UIButton v-else
           size="sm"
           variant="ghost"
-          :label="file ? `${file.name} 교체` : '파일 선택'"
+          :label="file ? messages.replaceFile(file.name) : messages.chooseFile"
           :title="file?.name"
           :disabled="disabled"
           @click="editable && fileInput?.open()"
@@ -94,33 +97,33 @@ defineSlots<{
     <template #metadata>
       <small class="ui-file-upload__status">
         <slot name="status" :status="state?.status">
-          <span v-if="(file && attempt?.error) || state?.status === 'failed'" role="alert">업로드 실패</span>
+          <span v-if="(file && attempt?.error) || state?.status === 'failed'" role="alert">{{ messages.uploadFailed }}</span>
         </slot>
       </small>
     </template>
-    <UIProgress v-if="state?.status === 'uploading'" class="ui-file-upload__progress" :value="progress" label="업로드 진행률" />
+    <UIProgress v-if="state?.status === 'uploading'" class="ui-file-upload__progress" :value="progress" :label="messages.uploadProgress" />
     <template v-if="!readonly && file && state?.status !== 'succeeded'" #actions>
       <UIButton
         v-if="state?.status === 'uploading'"
         size="sm"
         :variant="$slots['picker'] ? 'ghost' : 'outline'"
-        :label="$slots['picker'] && !$slots['cancel'] ? '업로드 취소' : undefined"
+        :label="$slots['picker'] && !$slots['cancel'] ? messages.cancelUpload : undefined"
         :disabled="disabled"
         @click="editable && attempt?.cancel()"
       >
         <template v-if="$slots['picker'] && !$slots['cancel']" #leading><X /></template>
-        <slot v-if="!$slots['picker'] || $slots['cancel']" name="cancel">Cancel</slot>
+        <slot v-if="!$slots['picker'] || $slots['cancel']" name="cancel">{{ messages.cancel }}</slot>
       </UIButton>
       <UIButton
         v-else-if="state?.status === 'failed' || state?.status === 'canceled' || (!autoStart && !$slots['picker'])"
         size="sm"
         :variant="$slots['picker'] ? 'ghost' : 'solid'"
-        :label="$slots['picker'] && !$slots['upload'] ? '다시 시도' : undefined"
+        :label="$slots['picker'] && !$slots['upload'] ? messages.retry : undefined"
         :disabled="disabled || !attempt?.ready"
         @click="editable && attempt?.start()"
       >
         <template v-if="$slots['picker'] && !$slots['upload']" #leading><RotateCcw /></template>
-        <slot v-if="!$slots['picker'] || $slots['upload']" name="upload" :status="state?.status">{{ state?.status === 'failed' ? 'Retry' : 'Upload' }}</slot>
+        <slot v-if="!$slots['picker'] || $slots['upload']" name="upload" :status="state?.status">{{ state?.status === 'failed' ? messages.retry : messages.upload }}</slot>
       </UIButton>
     </template>
   </UIFileRow>

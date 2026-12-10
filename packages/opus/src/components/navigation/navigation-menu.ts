@@ -7,11 +7,13 @@ import {
   type NavigationMenuRootSlotProps,
 } from '@sectile/vue/navigation-menu'
 import { computed, defineComponent, h, provide, type PropType, type VNode } from 'vue'
+import { useMessages } from '../shared/opus.messages'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { UIMenuSubContent } from '../menu/menu.composition'
 import { menuUnmountOnExit } from '../menu/menu.composition'
 import { MenuItemLink } from '../menu/menu-item-link'
 import type { NavigationMenuEntry } from './navigation-menu.contracts'
+import { navigationMessages } from './navigation.messages'
 import UIMenuPanels from '../menu/UIMenuPanels.vue'
 import NavigationMenuPopover from './UINavigationMenuPopover.vue'
 
@@ -50,6 +52,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
   },
   setup(props, { attrs, slots }) {
     provide(menuUnmountOnExit, () => props.unmountOnExit)
+    const messages = useMessages('navigation', navigationMessages)
     const menu = computed(() => {
       const entries: NavigationMenuEntry[] = []
       const nodes: MenuNodes[number][] = []
@@ -111,7 +114,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
           current: props.current,
           unmountOnExit: props.unmountOnExit,
           disabledItems: menu.value.disabledItems,
-          label: typeof attrs['label'] === 'string' ? attrs['label'] : '탐색 메뉴',
+          label: typeof attrs['label'] === 'string' ? attrs['label'] : messages.value.menu,
         }, slots)
       }
       // Both presentations emit invoke with the entry id, as the Vue navigation menu does.

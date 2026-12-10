@@ -11,10 +11,11 @@ import {
 } from '@sectile/vue/editable'
 import { defineComponent, h, useId, type PropType } from 'vue'
 import { definedProps, type FormControlProps } from '../shared/control.attributes'
-import { useLabelLanguage } from '../shared/control-labels'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
+import { messageText, useMessages } from '../shared/opus.messages'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { iconButtonPart } from '../button/icon-button.composition'
+import { textInputMessages } from './text-input.messages'
 
 type EditableInstance = InstanceType<typeof EditableRoot>
 type EditableCompositionInstance = new () => Omit<EditableInstance, '$props' | '$slots'> & {
@@ -28,8 +29,8 @@ type EditableCompositionInstance = new () => Omit<EditableInstance, '$props' | '
   }
 }
 
-const SaveButton = iconButtonPart(EditableSubmitTrigger, Check, { ko: '편집 저장', en: 'Save changes' }, { variant: 'ghost' })
-const CancelButton = iconButtonPart(EditableCancelTrigger, X, { ko: '편집 취소', en: 'Cancel editing' }, { variant: 'ghost' })
+const SaveButton = iconButtonPart(EditableSubmitTrigger, Check, messageText('textInput', textInputMessages, 'saveEdit'), { variant: 'ghost' })
+const CancelButton = iconButtonPart(EditableCancelTrigger, X, messageText('textInput', textInputMessages, 'cancelEdit'), { variant: 'ghost' })
 
 const EditableComposition = defineComponent({
   inheritAttrs: false,
@@ -47,11 +48,7 @@ const EditableComposition = defineComponent({
   },
   setup(props, { attrs }) {
     const messageId = useId()
-    const language = useLabelLanguage()
-    const defaults = {
-      ko: { readonly: '읽기 전용', edit: '편집' },
-      en: { readonly: 'Read only', edit: 'Edit' },
-    }
+    const messages = useMessages('textInput', textInputMessages)
 
     function focusInvalidPreview(event: Event) {
       const input = event.target
@@ -62,7 +59,7 @@ const EditableComposition = defineComponent({
 
     return () => {
       const { showActions, policies, invalidMessage, size, ...inputProps } = props
-      const labels = defaults[language.value]
+      const labels = messages.value
       return h(EditableRoot, {
         as: 'span',
         ...attrs,

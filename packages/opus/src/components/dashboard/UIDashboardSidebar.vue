@@ -7,8 +7,10 @@ import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import UIButton from '../button/UIButton.vue'
 import UIDisclosureContent from '../disclosure/UIDisclosureContent.vue'
 import UIScrollArea from '../scroll/UIScrollArea.vue'
+import { useMessages } from '../shared/opus.messages'
 import { defineRecipe } from '../shared/recipe-variants'
 import { useDashboardSidebar } from './dashboard-sidebar.context'
+import { dashboardMessages } from './dashboard.messages'
 
 const sidebarRecipe = defineRecipe({
   slots: { content: { class: 'ui-dashboard-sidebar__content' } },
@@ -27,7 +29,8 @@ const { label, fade, toggleTarget, toggleButtonStyle } = defineProps<{
 const sidebar = useDashboardSidebar()
 const collapsed = computed(() => sidebar?.collapsed.value ?? false)
 const collapsible = computed(() => sidebar?.collapsible.value ?? false)
-const collapseLabel = computed(() => `${label} ${collapsed.value ? '펼치기' : '접기'}`)
+const messages = useMessages('dashboard', dashboardMessages)
+const collapseLabel = computed(() => collapsed.value ? messages.value.expand(label) : messages.value.collapse(label))
 const navigationId = useId()
 const open = ref(false)
 const root = useTemplateRef<InstanceType<typeof DisclosureRoot>>('root')

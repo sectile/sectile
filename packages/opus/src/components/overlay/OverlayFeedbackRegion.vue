@@ -34,10 +34,14 @@ import { captureFocus } from '../../utils/focus-restoration'
 import { actionSourceElement } from '../headless/action-source'
 import UIButton from '../button/UIButton.vue'
 import UISpinner from '../progress/UISpinner.vue'
+import { useMessages } from '../shared/opus.messages'
 import type { OverlayFeedback, OverlayFeedbackState, OverlayMessages } from './overlay.controller'
+import { overlayMessages } from './overlay.messages'
 
 const props = defineProps<{ state?: OverlayFeedback; messages: OverlayMessages }>()
 defineSlots<{ default?(state: OverlayFeedbackState): unknown }>()
+// The controller's own `messages` prop keeps precedence over the built-in text.
+const text = useMessages('overlay', overlayMessages)
 
 const hostActive = useHostActive()
 const hostLayer = useHostLayerParent()
@@ -161,10 +165,10 @@ const feedback = computed<OverlayFeedbackState | undefined>(() => {
       <UISpinner v-if="feedback.status === 'pending'" aria-hidden="true" />
       <span aria-hidden="true">{{ feedback.message }}</span>
       <UIButton v-if="feedback.cancel" variant="ghost" size="sm" @click="feedback.cancel">
-        {{ messages.cancel ?? "취소" }}
+        {{ messages.cancel ?? text.cancel }}
       </UIButton>
       <UIButton v-if="feedback.retry" variant="outline" size="sm" @click="feedback.retry">
-        {{ messages.retry ?? "다시 시도" }}
+        {{ messages.retry ?? text.retry }}
       </UIButton>
     </div>
   </HostPortal>

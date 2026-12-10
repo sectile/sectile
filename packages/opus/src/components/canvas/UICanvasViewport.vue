@@ -2,8 +2,9 @@
 import { Minus, Plus, Scan } from '@lucide/vue'
 import { computed, useId, useTemplateRef } from 'vue'
 import UIIconButton from '../button/UIIconButton.vue'
-import { useTemporalDisplay } from '../temporal/temporal-display'
+import { useMessages } from '../shared/opus.messages'
 import RulerAxis from './RulerAxis.vue'
+import { canvasMessages } from './canvas.messages'
 import type { CanvasViewportProps, CanvasViewportView } from './canvas-viewport.contracts'
 import { useCanvasViewportView } from './canvas-viewport.view'
 import { rulerSpacing, type RulerProps } from './ruler-options'
@@ -17,17 +18,14 @@ const area = useTemplateRef<HTMLDivElement>('area')
 const { size, ready, scale, zoom, limits, sheet, origin, panning, fit, zoomBy, wheel } = useCanvasViewportView(area, props, view)
 defineExpose({ fit, zoomBy })
 
-const { locale } = useTemporalDisplay()
-const labels = computed(() => locale.value.startsWith('ko')
-  ? { x: '가로 눈금', y: '세로 눈금', area: '작업 영역', controls: '배율 조작', zoomOut: '축소', zoomIn: '확대', fit: '작업 영역에 맞춤' }
-  : { x: 'Horizontal ruler', y: 'Vertical ruler', area: 'Work area', controls: 'Zoom controls', zoomOut: 'Zoom out', zoomIn: 'Zoom in', fit: 'Fit to view' })
+const messages = useMessages('canvas', canvasMessages)
 const showRulers = computed(() => !!props.rulers && props.rulers.visible !== false)
 const unit = computed(() => props.rulers?.unit)
 const xAxis = computed(() => ({
-  label: labels.value.x, ...props.rulers?.x, end: (props.rulers?.x?.start ?? 0) + props.width,
+  label: messages.value.horizontalRuler, ...props.rulers?.x, end: (props.rulers?.x?.start ?? 0) + props.width,
 }))
 const yAxis = computed(() => ({
-  label: labels.value.y, ...props.rulers?.y, end: (props.rulers?.y?.start ?? 0) + props.height,
+  label: messages.value.verticalRuler, ...props.rulers?.y, end: (props.rulers?.y?.start ?? 0) + props.height,
 }))
 const xSpacing = computed(() => rulerSpacing(scale.value, xAxis.value))
 const ySpacing = computed(() => rulerSpacing(scale.value, yAxis.value))
@@ -106,19 +104,19 @@ const sheetStyle = computed(() => {
       </div>
     </template>
     <div ref="area" class="ui-canvas-viewport__area" :role="interactive || label ? 'region' : undefined"
-      :aria-label="label ?? (interactive ? labels.area : undefined)" :tabindex="interactive ? 0 : undefined"
+      :aria-label="label ?? (interactive ? messages.workArea : undefined)" :tabindex="interactive ? 0 : undefined"
       :aria-describedby="(interactive || label) && showRulers && unit ? unitId : undefined"
       :aria-keyshortcuts="interactive ? 'ArrowLeft ArrowRight ArrowUp ArrowDown Home' : undefined"
       :data-panning="panning || undefined" @wheel="wheel">
       <div class="ui-canvas-viewport__sheet" :data-grid="grid && ready || undefined" :style="sheetStyle"><slot /></div>
     </div>
-    <div v-if="interactive && controls" class="ui-canvas-viewport__controls" role="group" :aria-label="labels.controls">
-      <UIIconButton shape="circle" :icon="Minus" :label="labels.zoomOut" :title="labels.zoomOut" size="sm" variant="ghost"
+    <div v-if="interactive && controls" class="ui-canvas-viewport__controls" role="group" :aria-label="messages.zoomControls">
+      <UIIconButton shape="circle" :icon="Minus" :label="messages.zoomOut" :title="messages.zoomOut" size="sm" variant="ghost"
         :disabled="zoom <= limits.min" @click="zoomBy(-25)" />
       <span class="ui-canvas-viewport__zoom">{{ Math.round(zoom) }}%</span>
-      <UIIconButton shape="circle" :icon="Plus" :label="labels.zoomIn" :title="labels.zoomIn" size="sm" variant="ghost"
+      <UIIconButton shape="circle" :icon="Plus" :label="messages.zoomIn" :title="messages.zoomIn" size="sm" variant="ghost"
         :disabled="zoom >= limits.max" @click="zoomBy(25)" />
-      <UIIconButton shape="circle" :icon="Scan" :label="labels.fit" :title="labels.fit" size="sm" variant="ghost" @click="fit" />
+      <UIIconButton shape="circle" :icon="Scan" :label="messages.fit" :title="messages.fit" size="sm" variant="ghost" @click="fit" />
     </div>
   </div>
 </template>

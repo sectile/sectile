@@ -1,6 +1,8 @@
 import { compositeControlCapabilities, provideFormControlOwner, useFormControl, type FormSubmissionRegistration } from '@sectile/vue/form'
 import { h, inject, mergeProps, onBeforeUnmount, onMounted, onUpdated, provide, shallowRef, type InjectionKey, type VNodeChild } from 'vue'
 import { useInputState, type FormControlProps } from '../shared/control.attributes'
+import { useMessages } from '../shared/opus.messages'
+import { formMessages } from './form.messages'
 
 type Props = { [Key in keyof FormControlProps]?: FormControlProps[Key] | undefined } & {
   disabled?: boolean | undefined
@@ -24,6 +26,7 @@ export function useCompositeValueForm(props: Props, options: {
 }) {
   const state = useInputState(props)
   const modelReset = inject(compositeValueResetKey, undefined)
+  const messages = useMessages('form', formMessages)
   const constraint = shallowRef<HTMLSelectElement>()
   // Keep the visible control as the first sibling, including with as-child projection.
   const root = () => (constraint.value?.previousElementSibling as HTMLElement | undefined) ?? null
@@ -63,7 +66,7 @@ export function useCompositeValueForm(props: Props, options: {
     if (!field.participating) syncNativeForm(element?.form ?? undefined)
     const complete = options.complete?.() ?? options.values().length > 0
     element?.setCustomValidity(element.required && !element.disabled && !complete
-      ? options.requiredMessage ?? '항목을 하나 이상 선택하세요.'
+      ? options.requiredMessage ?? messages.value.requiredSelection
       : '')
   }
   onMounted(syncNativeConstraint)

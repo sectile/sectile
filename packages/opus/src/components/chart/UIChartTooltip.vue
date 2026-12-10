@@ -15,6 +15,8 @@ import { chartPolylineIdentities, chartTooltipDetailsKey, createSharedChartToolt
   type ChartTooltipTarget, type ChartTooltipVerticalSide } from './chart-tooltip'
 import type { ChartTickFormatter } from './chart-renderer'
 import { chartEmphasisKey } from './chart-emphasis'
+import { chartMessages } from './chart.messages'
+import { useMessages } from '../shared/opus.messages'
 import { prefersReducedMotion } from '../../utils/reduced-motion'
 
 const props = defineProps<{
@@ -27,6 +29,7 @@ const props = defineProps<{
   describe?: (elementID: string | undefined) => void
 }>()
 defineSlots<{ default?(datum: ChartTooltipDatum): unknown }>()
+const messages = useMessages('chart', chartMessages)
 const getDetails = inject(chartTooltipDetailsKey, undefined)
 const styles = inject(chartStylesKey, undefined)
 const emphasis = inject(chartEmphasisKey, undefined)
@@ -112,7 +115,7 @@ const hoveredHit = computed(() => {
 const projection = computed(() => props.scope.projection)
 const definition = computed(() => props.scope.definition)
 const sharedGroups = computed(() => props.shared
-  ? createSharedChartTooltip({ projection: projection.value, definition: definition.value }, props.groupValue)
+  ? createSharedChartTooltip({ projection: projection.value, definition: definition.value }, props.groupValue, messages.value)
   : undefined)
 const sharedTarget = computed(() => {
   if (!sharedGroups.value) return
@@ -141,7 +144,7 @@ const target = computed(() => {
   if (key !== presentedKey.value) return active.value?.value
   if (sharedTarget.value) return sharedTarget.value
   const candidate = hoveredHit.value ?? currentId.value
-  return candidate == null ? undefined : resolveChartTooltip(props.scope, candidate, props.getLabel, getDetails, props.formatTick)
+  return candidate == null ? undefined : resolveChartTooltip(props.scope, candidate, props.getLabel, getDetails, props.formatTick, messages.value)
 })
 const shown = computed(() => target.value ?? active.value?.value)
 

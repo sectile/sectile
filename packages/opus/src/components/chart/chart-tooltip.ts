@@ -15,12 +15,15 @@ import { createChartAxisBands, type ChartHit } from '@sectile/chart/query'
 import type { ChartRootProps, ChartRootSlotProps } from '@sectile/vue/chart'
 import { onScopeDispose, shallowRef, watch, type InjectionKey, type Ref } from 'vue'
 import type { ChartTickFormatter } from './chart-renderer'
+import { chartMessages, type ChartMessages } from './chart.messages'
 import type { ChartMarkStyles } from './chart.style'
 
 export type ChartTooltipID = ChartProjection['identities'][number]
 type AxisValue = string | number | null
 export type ChartTooltipGroup = (value: NonNullable<AxisValue>) => NonNullable<AxisValue>
 export type ChartTooltipSide = 'left' | 'right'
+/** Tooltip descriptions; the rendering component reads them in setup and passes them in. */
+export type ChartTooltipMessages = Pick<ChartMessages, 'median' | 'runningTotal'>
 type ChartTooltipDetails = Pick<ChartTooltipDatum, 'title' | 'value'> & { series?: string; seriesID?: ChartTooltipID }
 export type ChartTooltipDetailsGetter = (id: ChartTooltipID) => ChartTooltipDetails | undefined
 export const chartTooltipDetailsKey: InjectionKey<ChartTooltipDetailsGetter> = Symbol('chartTooltipDetails')
@@ -283,6 +286,7 @@ function tooltipMark(
   projection: ChartProjection,
   batch: ChartProjectionBatch,
   { geometry, xAxis, yAxis, horizontalBar, series, seriesID, markKind, model }: ReturnType<typeof tooltipLayer>,
+  messages: ChartTooltipMessages,
   index: number,
   id: ChartTooltipID | null,
   label: string,
@@ -315,13 +319,13 @@ function tooltipMark(
     } else if (info.lower !== undefined && info.upper !== undefined) {
       description = `${displayValue(info.lower, yAxis)} – ${displayValue(info.upper, yAxis)}`
     } else if (info.summary) {
-      description = `중앙값 ${displayValue(info.summary[2], yAxis)}`
+      description = messages.median(String(displayValue(info.summary[2], yAxis)))
     } else if (info.balance !== undefined) {
       const balance = displayValue(info.balance, yAxis)
       if (info.role === 'change' && info.delta !== undefined) {
         const unit = yAxis?.axis.unit
         const change = `${signedNumber.format(info.delta)}${unit ? ` ${unit}` : ''}`
-        description = `${change}, 누계 ${balance}`
+        description = messages.runningTotal(change, String(balance))
       } else {
         value = info.balance
         description = balance
@@ -364,6 +368,7 @@ export function resolveChartTooltip(
   getLabel?: NonNullable<ChartRootProps['dom']>['getAccessibleDatumLabel'],
   getDetails?: ChartTooltipDetailsGetter,
   formatTick?: ChartTickFormatter,
+  messages: ChartTooltipMessages = chartMessages,
 ): ChartTooltipTarget | undefined {
   const { controller, projection } = scope
   if (!projection) return
@@ -379,7 +384,7 @@ export function resolveChartTooltip(
     if (index < 0) continue
     const layer = tooltipLayer(scope, batch)
     const label = id === null ? layer.series : (getLabel?.(id, identityIndex) ?? String(id))
-    return tooltipMark(projection, batch, layer, index, id, label,
+    return tooltipMark(projection, batch, layer, messages, index, id, label,
       hit?.kind === 'aggregate' ? hit.representative : undefined, id === null ? undefined : getDetails?.(id), formatTick)
   }
   return undefined
@@ -388,6 +393,7 @@ export function resolveChartTooltip(
 export function createSharedChartTooltip(
   scope: Pick<ChartRootSlotProps, 'definition' | 'projection'>,
   groupValue?: ChartTooltipGroup,
+  messages: ChartTooltipMessages = chartMessages,
 ): SharedChartTooltip | undefined {
   const { projection } = scope
   const plot = projection?.layout?.plot
@@ -414,7 +420,7 @@ export function createSharedChartTooltip(
     for (const [index, identityIndex] of batch.identityIndices.entries()) {
       const id = projection.identities[identityIndex]
       if (id === undefined) continue
-      const mark = tooltipMark(projection, batch, layer, index, id, String(id))
+      const mark = tooltipMark(projection, batch, layer, messages, index, id, String(id))
       if (!mark || mark.datum.description === null) continue
       const value = horizontal ? mark.datum.y : mark.datum.x
       if (value === null) continue

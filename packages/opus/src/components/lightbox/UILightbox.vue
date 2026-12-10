@@ -9,11 +9,12 @@ import { ChevronLeft, ChevronRight, Download, X } from '@lucide/vue'
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type CSSProperties } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import UIButton from '../button/UIButton.vue'
-import { useLabelLanguage } from '../shared/control-labels'
+import { useMessages } from '../shared/opus.messages'
 import { actionElement } from '../headless/action-source'
 import UIScrollArea from '../scroll/UIScrollArea.vue'
 import LightboxThumbnail from './LightboxThumbnail.vue'
 import type { LightboxItem } from './lightbox.contracts'
+import { lightboxMessages } from './lightbox.messages'
 import { useLightboxTransition } from './lightbox.motion'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import { useOverlayLayoutMotion } from '../overlay/overlay-layout.motion'
@@ -48,19 +49,8 @@ const {
   closeOnInteractOutside?: boolean
   unmountOnExit?: boolean
 }>()
-const language = useLabelLanguage()
-const defaults = {
-  ko: {
-    title: '미디어 보기', previous: '이전 미디어', next: '다음 미디어', close: '닫기',
-    thumbnails: '미디어 썸네일', error: '미디어를 불러오지 못했습니다.', download: '현재 미디어 다운로드',
-  },
-  en: {
-    title: 'Media viewer', previous: 'Previous media', next: 'Next media', close: 'Close',
-    thumbnails: 'Media thumbnails', error: 'Could not load the media.', download: 'Download current media',
-  },
-}
-const defaultLabels = computed(() => defaults[language.value])
-const viewerLabel = computed(() => label ?? defaultLabels.value.title)
+const messages = useMessages('lightbox', lightboxMessages)
+const viewerLabel = computed(() => label ?? messages.value.title)
 const open = defineModel<boolean>('open', { default: false })
 const index = defineModel<number>('index', { default: 0 })
 defineSlots<{
@@ -422,9 +412,9 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
             <div class="ui-lightbox__controls">
               <slot name="actions" :item="current" :index="selectedIndex" :total="items.length" />
               <UIButton v-if="downloadHref" class="ui-lightbox__action" :href="downloadHref" download
-                :icon="Download" :label="labels?.download ?? defaultLabels.download" variant="ghost" size="sm" />
+                :icon="Download" :label="labels?.download ?? messages.download" variant="ghost" size="sm" />
               <DialogClose as-child>
-                <UIButton ref="closeButton" class="ui-lightbox__action" :icon="X" :label="labels?.close ?? defaultLabels.close"
+                <UIButton ref="closeButton" class="ui-lightbox__action" :icon="X" :label="labels?.close ?? messages.close"
                   variant="ghost" size="sm" />
               </DialogClose>
             </div>
@@ -433,7 +423,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
             <div class="ui-lightbox__figure-content">
               <UIScrollArea v-if="thumbnails && items.length > 1" ref="thumbnailScroll" class="ui-lightbox__strip"
                 scrollbar="hidden" :tabindex="-1" fade>
-                <div class="ui-lightbox__choices" role="group" :aria-label="labels?.thumbnails ?? defaultLabels.thumbnails">
+                <div class="ui-lightbox__choices" role="group" :aria-label="labels?.thumbnails ?? messages.thumbnails">
                   <button v-for="(item, position) in items" :key="item.id" class="ui-lightbox__choice" type="button"
                     :aria-label="item.label" :aria-current="position === selectedIndex ? 'true' : undefined"
                     :tabindex="position === selectedIndex ? 0 : -1" @click="goTo(position)">
@@ -447,7 +437,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
                   @pointerdown.capture="onPointerDown">
                   <p v-if="mediaFailed || (current.kind === 'video' && !current.sources.length)"
                     class="ui-lightbox__error" role="status">
-                    {{ labels?.error ?? defaultLabels.error }}
+                    {{ labels?.error ?? messages.error }}
                   </p>
                   <img v-else-if="current.kind === 'image'" :key="mediaKey" ref="photo" :src="current.src"
                     :alt="current.alt" :style="photoProjection" :data-projected="photoProjection ? '' : undefined"
@@ -464,12 +454,12 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
                 </div>
                 <div v-if="items.length > 1" class="ui-lightbox__navigation">
                   <UIButton class="ui-lightbox__arrow" variant="ghost"
-                    :label="labels?.previous ?? defaultLabels.previous" :aria-disabled="!canGoBack"
+                    :label="labels?.previous ?? messages.previous" :aria-disabled="!canGoBack"
                     :tabindex="canGoBack ? 0 : -1" @click="move(-1)">
                     <template #leading><ChevronLeft class="ui-lightbox__direction" /></template>
                   </UIButton>
                   <UIButton class="ui-lightbox__arrow" variant="ghost"
-                    :label="labels?.next ?? defaultLabels.next" :aria-disabled="!canGoForward"
+                    :label="labels?.next ?? messages.next" :aria-disabled="!canGoForward"
                     :tabindex="canGoForward ? 0 : -1" @click="move(1)">
                     <template #leading><ChevronRight class="ui-lightbox__direction" /></template>
                   </UIButton>

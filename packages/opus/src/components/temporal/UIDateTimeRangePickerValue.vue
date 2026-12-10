@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { formatDateTimeValue, type DateTimeRange, type DateTimeValue } from '@sectile/temporal/date-time-field'
 import PickerRangeValue from './PickerRangeValue.vue'
+import { useMessages } from '../shared/opus.messages'
 import { useTemporalDisplay } from './temporal-display'
+import { temporalMessages } from './temporal.messages'
 
-const { value, layout = 'inline', placeholder, format, startPlaceholder = '시작 일시', endPlaceholder = '종료 일시' } = defineProps<{
+const { value, layout = 'inline', placeholder, format, startPlaceholder, endPlaceholder } = defineProps<{
   value: DateTimeRange | null
   layout?: 'inline' | 'stacked' | undefined
   placeholder?: string | undefined
@@ -13,6 +15,7 @@ const { value, layout = 'inline', placeholder, format, startPlaceholder = '시�
 }>()
 
 const display = useTemporalDisplay()
+const messages = useMessages('temporal', temporalMessages)
 
 function endpoint(value: DateTimeValue) {
   return { datetime: formatDateTimeValue(value), label: format?.(value) ?? display.dateTime(value) }
@@ -25,8 +28,8 @@ function endpoint(value: DateTimeValue) {
     :layout="layout"
     :start="value ? endpoint(value.start) : undefined"
     :end="value ? endpoint(value.end) : undefined"
-    :start-placeholder="startPlaceholder"
-    :end-placeholder="endPlaceholder"
+    :start-placeholder="startPlaceholder ?? messages.startDateTime"
+    :end-placeholder="endPlaceholder ?? messages.endDateTime"
     :placeholder="placeholder"
   />
 </template>

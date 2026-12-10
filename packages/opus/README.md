@@ -28,8 +28,11 @@ Behavior changes from the Sectile packages Opus now builds on:
   `UICheckbox` or `UISwitch` for one submitted option, and `UIRadioGroup` or `UICheckboxGroup`
   for submitted choices.
 - Built-in labels, dates, and numbers default to English (`en-US`), and dates to the UTC time
-  zone. Set `locale` on `UIAppProvider` for Korean labels and localized formats, and
-  `temporal.formatting.timeZone` for another time zone.
+  zone. Set `locale` on `UIAppProvider` for localized dates, times, and numbers,
+  `temporal.formatting.timeZone` for another time zone, and `messages` for built-in text in
+  another language: `koMessages` from `@sectile/opus/locale` supplies Korean, and any object of
+  the `OpusMessageOverrides` shape replaces individual messages. Without `messages`, built-in
+  text stays English whatever the locale.
 - `createFileUploadAdapter` and `FileUploadHTTPOptions` are removed; the application owns upload
   transport. Pass a `FileUploadAdapter`, a function that receives `{ file, signal, reportProgress }`
   and returns `{ result }`, to `UIFileUpload` and `UIFileUploadQueue`.

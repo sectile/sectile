@@ -19,7 +19,9 @@ import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { useControlValue } from '../shared/control-model'
 import { definedProps, useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import { defineRecipe } from '../shared/recipe-variants'
+import { hierarchicalMessages } from './hierarchical.messages'
 import { renderTreeChoiceRows, type LabeledTreeNode } from './tree-choice-rows'
 import { UITreeSelectGroup } from './tree-groups'
 import UITreeSelectDisclosure from './UITreeSelectDisclosure.vue'
@@ -60,6 +62,7 @@ const byID = computed(() => new Map(props.nodes.map(node => [node.id, node])))
 const labelFor = (id: ID) => byID.value.get(id)?.label ?? id
 const selectedLabel = (ids: readonly ID[]) => ids.map(labelFor).join(', ')
 const fieldDefaults = useFormFieldDefaults()
+const messages = useMessages('hierarchical', hierarchicalMessages)
 const { required, editable } = useInputState(props)
 const treeSelectRecipe = defineRecipe({
   slots: { root: {} },
@@ -80,7 +83,7 @@ function inputAttrs(attrs: Record<string, unknown>) {
   return definedProps({
     id: attrs['id'],
     // TreeSelectInput applies the root label itself.
-    'aria-label': attrs['aria-label'] ?? (fieldDefaults ? undefined : '항목 검색'),
+    'aria-label': attrs['aria-label'] ?? (fieldDefaults ? undefined : messages.value.search),
     'aria-labelledby': attrs['aria-labelledby'],
     'aria-describedby': attrs['aria-describedby'],
     'aria-errormessage': attrs['aria-errormessage'],
@@ -175,6 +178,7 @@ function Rows({ state }: { state: TreeSelectRootSlotProps<ID> }) {
     group: UITreeSelectGroup,
     disclosure: UITreeSelectDisclosure,
     label: labelFor,
+    disclosureLabel: messages.value.subitems,
     renderLabel: (id, label) => slots['item']?.({ id, label }),
     icon: id => byID.value.get(id)?.icon,
     children: state.getChildren,
@@ -212,13 +216,13 @@ defineExpose({
       <UITreeSelectField
         v-bind="inputAttrs($attrs)"
         :size="props.size"
-        :placeholder="props.placeholder ?? '검색 또는 선택'"
+        :placeholder="props.placeholder ?? messages.searchOrSelect"
         :selected="state.value.length > 0"
       />
       <TreeSelectPopup :unmount-on-exit="props.unmountOnExit" :content-open="state.open">
         <Rows v-if="state.getChildren(null).length" :state="state" />
         <div v-else-if="!state.pending && (state.query || $slots['empty'])" role="status">
-          <slot name="empty" :query="state.query"><p>검색 결과가 없습니다.</p></slot>
+          <slot name="empty" :query="state.query"><p>{{ messages.noResults }}</p></slot>
         </div>
       </TreeSelectPopup>
     </template>

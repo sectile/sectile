@@ -7,6 +7,8 @@ import UIReorderFeedback from '../reorder/UIReorderFeedback.vue'
 import UIReorderGroup from '../reorder/UIReorderGroup.vue'
 import UISequenceReorder from '../reorder/UISequenceReorder.vue'
 import { UISequenceReorderItem } from '../reorder/reorder-item'
+import { useMessages } from '../shared/opus.messages'
+import { tagsInputMessages } from './tags-input.messages'
 import UITagChip from './UITagChip.vue'
 
 const props = defineProps<{
@@ -14,6 +16,7 @@ const props = defineProps<{
   readonly: boolean
   reorderable: boolean
 }>()
+const messages = useMessages('tagsInput', tagsInputMessages)
 const emit = defineEmits<{ reorder: [value: readonly string[]] }>()
 defineSlots<{ icon?(state: { tag: string }): unknown }>()
 
@@ -69,7 +72,7 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
     handle-only
     keyboard-mode="preview"
     orientation="horizontal"
-    label="태그 순서"
+    :label="messages.order"
     class="ui-tags-input__sorter"
     @keydown="isolateReorderArrows"
     v-bind="reorderHandlers"
@@ -84,7 +87,7 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
       <UISequenceReorderItem v-for="tag in tags" :key="tag.id" :value="tag.id" class="ui-tags-input__chip">
         <UITagChip :index="tag.index" :readonly="readonly" class="ui-tags-input__chip-content">
           <template #leading>
-            <UISequenceReorderHandle :label="`${tag.text} 이동`" class="ui-tags-input__handle">
+            <UISequenceReorderHandle :label="messages.move(tag.text)" class="ui-tags-input__handle">
               <GripVertical aria-hidden="true" />
             </UISequenceReorderHandle>
           </template>

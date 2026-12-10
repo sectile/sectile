@@ -4,9 +4,11 @@ import { computed, toRef } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import FileUploadQueueRow from './FileUploadQueueRow.vue'
 import { useActionBinding } from '../headless/action-binding'
 import type { FileUploadQueueItemStatusChange } from './file-upload.events'
+import { fileMessages } from './file.messages'
 
 const props = withDefaults(defineProps<{
   items: readonly FileUploadItem<ID, File>[]
@@ -16,11 +18,12 @@ const props = withDefaults(defineProps<{
   label?: string
   disabled?: boolean | undefined
   readonly?: boolean | undefined
-}>(), { label: '파일 전송 대기열', disabled: undefined, readonly: undefined })
+}>(), { disabled: undefined, readonly: undefined })
 
 const emit = defineEmits<{ itemStatusChange: [change: FileUploadQueueItemStatusChange<ID, Receipt>] }>()
 
 const { disabled, readonly, editable, attrs: stateAttrs } = useInputState(props)
+const messages = useMessages('file', fileMessages)
 const queue = useFileUploadGroup({ items: toRef(props, 'items'), adapter: toRef(props, 'adapter'), concurrency: () => props.concurrency ?? 3 })
 const { snapshot, ready, error, useItem } = queue
 const busy = computed(() => Boolean(snapshot.value?.state.active || snapshot.value?.state.pending))
@@ -65,8 +68,8 @@ defineExpose<{
 </script>
 
 <template>
-  <div class="ui-file-upload-queue" v-bind="stateAttrs" role="group" :aria-label="label"
-    :aria-disabled="disabled || undefined" :aria-description="readonly ? '읽기 전용' : undefined" :tabindex="readonly ? 0 : undefined">
+  <div class="ui-file-upload-queue" v-bind="stateAttrs" role="group" :aria-label="label ?? messages.queue"
+    :aria-disabled="disabled || undefined" :aria-description="readonly ? messages.readOnly : undefined" :tabindex="readonly ? 0 : undefined">
     <ul class="ui-file-upload-queue__items">
       <FileUploadQueueRow v-for="item in items" :key="item.id" :item="item" :observe="useItem"
         :size="size"
@@ -75,12 +78,12 @@ defineExpose<{
         @start="start([item.id])" @cancel="cancel([item.id])" />
     </ul>
     <div class="ui-file-upload-queue__footer">
-      <output aria-live="polite">{{ completed }} / {{ items.length }} 완료</output>
-      <span v-if="error" role="alert">전송 대기열을 준비하지 못했습니다.</span>
+      <output aria-live="polite">{{ messages.queueCompleted(completed, items.length) }}</output>
+      <span v-if="error" role="alert">{{ messages.queueError }}</span>
       <template v-if="!readonly || disabled">
-        <UIButton v-if="busy" :size="size ?? 'sm'" variant="outline" :disabled="disabled || !ready" :action="cancelAction">전송 취소</UIButton>
-        <UIButton v-else-if="allComplete" :size="size ?? 'sm'" variant="outline" :disabled="!canStart" @click="reset()">초기화</UIButton>
-        <UIButton v-else :size="size ?? 'sm'" :disabled="!canStart || !items.length" :action="startAction">전송 시작</UIButton>
+        <UIButton v-if="busy" :size="size ?? 'sm'" variant="outline" :disabled="disabled || !ready" :action="cancelAction">{{ messages.queueCancel }}</UIButton>
+        <UIButton v-else-if="allComplete" :size="size ?? 'sm'" variant="outline" :disabled="!canStart" @click="reset()">{{ messages.queueReset }}</UIButton>
+        <UIButton v-else :size="size ?? 'sm'" :disabled="!canStart || !items.length" :action="startAction">{{ messages.queueStart }}</UIButton>
       </template>
     </div>
   </div>

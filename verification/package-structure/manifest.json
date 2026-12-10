@@ -4910,6 +4910,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/button/button.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/button/icon-button.composition.ts": {
           "role": "components",
           "kind": "owner"
@@ -4951,6 +4955,10 @@
           "kind": "owner"
         },
         "src/components/canvas/canvas-viewport.view.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/canvas/canvas.messages.ts": {
           "role": "components",
           "kind": "owner"
         },
@@ -5110,6 +5118,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/chart/chart.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/chart/chart.motion.ts": {
           "role": "components",
           "kind": "owner"
@@ -5139,6 +5151,10 @@
           "kind": "owner"
         },
         "src/components/clear/clear-focus.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/clear/clear.messages.ts": {
           "role": "components",
           "kind": "owner"
         },
@@ -5182,7 +5198,15 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/collection/collection.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/collection/toolbar.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/color-picker/color-picker.messages.ts": {
           "role": "components",
           "kind": "owner"
         },
@@ -5219,6 +5243,10 @@
           "kind": "owner"
         },
         "src/components/dashboard/dashboard-sidebar.context.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/dashboard/dashboard.messages.ts": {
           "role": "components",
           "kind": "owner"
         },
@@ -5318,6 +5346,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/file/file.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/form/UIForm.vue": {
           "role": "components",
           "kind": "owner"
@@ -5363,6 +5395,10 @@
           "kind": "owner"
         },
         "src/components/form/form.contracts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/form/form.messages.ts": {
           "role": "components",
           "kind": "owner"
         },
@@ -5462,6 +5498,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/hierarchical/hierarchical.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/hierarchical/tree-choice-rows.ts": {
           "role": "components",
           "kind": "owner"
@@ -5491,6 +5531,10 @@
           "kind": "owner"
         },
         "src/components/lightbox/lightbox.contracts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/lightbox/lightbox.messages.ts": {
           "role": "components",
           "kind": "owner"
         },
@@ -5534,6 +5578,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/menu/menu.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/navigation/DocumentTabList.vue": {
           "role": "components",
           "kind": "owner"
@@ -5555,6 +5603,10 @@
           "kind": "owner"
         },
         "src/components/navigation/navigation-menu.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/navigation/navigation.messages.ts": {
           "role": "components",
           "kind": "owner"
         },
@@ -5670,6 +5722,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/overlay/overlay.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/overlay/overlay.runtime.ts": {
           "role": "components",
           "kind": "owner"
@@ -5718,11 +5774,19 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/progress/progress.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/providers/UIAppProvider.vue": {
           "role": "components",
           "kind": "owner"
         },
         "src/components/providers/UIThemeProvider.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/providers/providers.messages.ts": {
           "role": "components",
           "kind": "owner"
         },
@@ -5814,6 +5878,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/select/select.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/selection/UICheckbox.vue": {
           "role": "components",
           "kind": "owner"
@@ -5858,6 +5926,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/selection/selection.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/shared/UIItemIcon.vue": {
           "role": "foundation",
           "kind": "owner"
@@ -5867,10 +5939,6 @@
           "kind": "owner"
         },
         "src/components/shared/appearance.motion.ts": {
-          "role": "foundation",
-          "kind": "owner"
-        },
-        "src/components/shared/control-labels.ts": {
           "role": "foundation",
           "kind": "owner"
         },
@@ -5890,8 +5958,16 @@
           "role": "foundation",
           "kind": "owner"
         },
+        "src/components/shared/ko-messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/shared/link-component.ts": {
           "role": "foundation",
+          "kind": "owner"
+        },
+        "src/components/shared/opus.messages.ts": {
+          "role": "components",
           "kind": "owner"
         },
         "src/components/shared/policy-props.ts": {
@@ -5978,6 +6054,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/tabular/tabular.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/tabular/tabular.runtime.ts": {
           "role": "components",
           "kind": "owner"
@@ -5991,6 +6071,10 @@
           "kind": "owner"
         },
         "src/components/tags-input/UITagsInput.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tags-input/tags-input.messages.ts": {
           "role": "components",
           "kind": "owner"
         },
@@ -6070,6 +6154,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/temporal/temporal.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/temporal/temporal.parts.ts": {
           "role": "components",
           "kind": "owner"
@@ -6107,6 +6195,10 @@
           "kind": "owner"
         },
         "src/components/text-input/text-input.contracts.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/text-input.messages.ts": {
           "role": "components",
           "kind": "owner"
         },
@@ -6211,6 +6303,10 @@
           "kind": "facade"
         },
         "src/exports/lightbox.ts": {
+          "role": "library",
+          "kind": "facade"
+        },
+        "src/exports/locale.ts": {
           "role": "library",
           "kind": "facade"
         },

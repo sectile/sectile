@@ -5,7 +5,9 @@ import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import UIClearButton from '../clear/UIClearButton.vue'
 import type { ClearableProps } from '../clear/clearable'
+import { clearMessages } from '../clear/clear.messages'
 import { definedProps, useInputState } from '../shared/control.attributes'
+import { useMessages } from '../shared/opus.messages'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'for' })
@@ -16,6 +18,7 @@ const { unit, size, clearable, clearLabel, disabled = undefined, readonly = unde
     unit?: string; size?: ControlSize; placeholder?: string; min?: string; max?: string; evaluate?: Evaluate
   }>()
 const policies = computed(() => definedProps({ min, max, evaluator: evaluate ? { evaluate } : undefined }))
+const clearText = useMessages('clear', clearMessages)
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>()
 
 const control = useTemplateRef<InstanceType<typeof NumberField>>('control')
@@ -99,6 +102,6 @@ const clearHandlers = defineComponentHandlers(UIClearButton, {
       @change="syncText"
     />
     <span v-if="unit" :id="unitId" class="ui-numeric-unit">{{ unit }}</span>
-    <UIClearButton v-if="clearable" :visible="canClear" :label="clearLabel ?? '수량 지우기'" v-bind="clearHandlers" />
+    <UIClearButton v-if="clearable" :visible="canClear" :label="clearLabel ?? clearText.quantity" v-bind="clearHandlers" />
   </span>
 </template>

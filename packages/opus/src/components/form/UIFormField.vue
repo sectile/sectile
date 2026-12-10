@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { FormDescription, FormField, FormLabel, FormMessage, type FormFieldProps, type FormFieldSlotProps } from '@sectile/vue/form'
 import { definedProps } from '../shared/control.attributes'
+import { useMessages } from '../shared/opus.messages'
+import { formMessages } from './form.messages'
 
 const { label, description, ...fieldProps } = defineProps<FormFieldProps & {
   label?: string | undefined
@@ -13,13 +15,14 @@ defineSlots<{
   description?(state: FormFieldSlotProps): unknown
   message?(state: FormFieldSlotProps): unknown
 }>()
+const messages = useMessages('form', formMessages)
 </script>
 
 <template>
   <FormField v-bind="definedProps(fieldProps)" v-slot="state" class="ui-field ui-form-field" @invalid.capture.prevent>
     <FormLabel v-if="label || $slots['label']" class="ui-field-label ui-form-field__label">
       <slot name="label" v-bind="state">{{ label }}</slot>
-      <span v-if="fieldProps.required && !fieldProps.disabled && !fieldProps.readonly" class="ui-form-field__required"> (필수)</span>
+      <span v-if="fieldProps.required && !fieldProps.disabled && !fieldProps.readonly" class="ui-form-field__required"> {{ messages.requiredMarker }}</span>
     </FormLabel>
     <slot v-bind="state" />
     <FormDescription v-if="description || $slots['description']" class="ui-form-field__description">

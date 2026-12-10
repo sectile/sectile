@@ -7,7 +7,7 @@ import { withOverlayContentSlot } from './overlay-content-slot'
 
 const Content = withOverlayContentSlot(DrawerContent)
 
-const { as, asChild, showClose = true, closeLabel = '닫기' } = defineProps<DrawerPartProps & {
+const { as, asChild, showClose = true, closeLabel } = defineProps<DrawerPartProps & {
   showClose?: boolean
   closeLabel?: string
 }>()

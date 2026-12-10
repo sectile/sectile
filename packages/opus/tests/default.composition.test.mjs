@@ -14,7 +14,7 @@ import {
   Popover, PopoverContent, PopoverTitle,
   AngleScale, CanvasViewport, CoordinateAxes, PathScale, Ruler as UIRuler,
   Select as UISelect, Stepper as UIStepper, TemporalProvider as UITemporalProvider, TimeField as UITimeField, TimeRangeField as UITimeRangeField, ToggleButton as UIToggleButton, Toolbar as UIToolbar, ToolbarItem as UIToolbarItem,
-  Sheet, SheetContent, SheetHandle, SheetTitle,
+  Sheet, SheetContent, SheetHandle, SheetTitle, koMessages,
 } from '@sectile/opus'
 
 const date = { year: 2026, month: 8, day: 22 }
@@ -184,7 +184,7 @@ test('chart toolbar buttons follow the spatial order of each axis', async () => 
   ])
 })
 
-test('app locale supplies defaults with narrower label and temporal overrides', async () => {
+test('app messages supply built-in text in English by default, and narrower labels take precedence', async () => {
   const pages = { total: 100, defaultValue: 2 }
   const english = await render(AppProvider, { locale: 'en-US' }, () => [
     h(Pagination, pages), h(UICalendar, { defaultValue: date }),
@@ -193,15 +193,24 @@ test('app locale supplies defaults with narrower label and temporal overrides', 
     assert.ok(english.includes(`aria-label="${label}"`), label)
   }
 
-  const korean = await render(AppProvider, { locale: 'ko-KR', temporal: { formatting: { locale: 'en-US' } } }, () => [
+  // A Korean locale alone formats values; built-in text changes language only through messages.
+  const localeOnly = await render(AppProvider, { locale: 'ko-KR' }, () => h(Pagination, pages))
+  assert.ok(localeOnly.includes('aria-label="Previous page"'))
+  const korean = await render(AppProvider, { locale: 'ko-KR', messages: koMessages, temporal: { formatting: { locale: 'en-US' } } }, () => [
     h(Pagination, pages),
     h(Pagination, { ...pages, getControlLabel: control => `Results ${control}` }),
     h(UICalendar, { defaultValue: date }),
     chartWithToolbar({ label: 'View settings', labels: { reset: 'Reset this chart' } }),
   ])
-  for (const label of ['이전 페이지', 'Results last-page', 'Previous month', 'View settings', 'Horizontal 뒤로 이동', 'Horizontal Reset this chart']) {
+  for (const label of ['이전 페이지', 'Results last-page', '이전 달', 'View settings', 'Horizontal 뒤로 이동', 'Horizontal Reset this chart']) {
     assert.ok(korean.includes(`aria-label="${label}"`), label)
   }
+
+  // A nested provider replaces single messages and keeps the rest of its ancestor's.
+  const nested = await render(AppProvider, { messages: koMessages }, () => h(AppProvider, {
+    messages: { navigation: { previousPage: 'Back' } },
+  }, () => h(Pagination, pages)))
+  for (const label of ['Back', '다음 페이지']) assert.ok(nested.includes(`aria-label="${label}"`), label)
 })
 
 test('a sheet uses a width preset only when one is specified', async () => {
@@ -298,7 +307,7 @@ test('a popover adds a labeled close button beside its title when requested', as
     h(PopoverContent, { closeButton: true, closeLabel: 'Close activity' }, () => [
       h(PopoverTitle, null, () => title), h('p', 'Some activity'),
     ]))
-  for (const [html, label] of [[await composed({ 'close-button': '' }), '닫기'], [explicit, 'Close activity']]) {
+  for (const [html, label] of [[await composed({ 'close-button': '' }), 'Close'], [explicit, 'Close activity']]) {
     const elements = renderedElements(html)
     const heading = elements.find(({ attrs }) => attrs.get('data-part') === 'title')
     const close = findClose(elements)

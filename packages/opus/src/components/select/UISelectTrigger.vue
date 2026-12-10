@@ -5,8 +5,10 @@ import { fieldRecipe } from '../shared/control.style'
 import UIControlClearFrame from '../clear/UIControlClearFrame.vue'
 import UIPopupTriggerContent from '../overlay/UIPopupTriggerContent.vue'
 import { definedProps } from '../shared/control.attributes'
+import { useMessages } from '../shared/opus.messages'
 import UISelectValue from './UISelectValue.vue'
 import { useSelectContext, type SelectOption } from './select.context'
+import { selectMessages } from './select.messages'
 
 defineOptions({ inheritAttrs: false })
 defineProps<{ variant?: 'outline' | 'soft' | undefined }>()
@@ -15,6 +17,7 @@ defineSlots<{
 }>()
 
 const { uid, triggerId, readonly, size, aria } = useSelectContext()
+const messages = useMessages('select', selectMessages)
 const labelId = `${uid}-label`
 const valueId = `${uid}-value`
 
@@ -31,7 +34,7 @@ function triggerBindings(attrs: Record<string, unknown>) {
     'aria-describedby': [aria.value.describedby, attrs['aria-describedby']].filter(Boolean).join(' ') || undefined,
     'aria-invalid': aria.value.invalid ?? attrs['aria-invalid'],
     'aria-errormessage': aria.value.errorMessage ?? attrs['aria-errormessage'],
-    'aria-description': attrs['aria-description'] ?? (readonly.value ? '읽기 전용' : undefined),
+    'aria-description': attrs['aria-description'] ?? (readonly.value ? messages.value.readonly : undefined),
   })
 }
 </script>

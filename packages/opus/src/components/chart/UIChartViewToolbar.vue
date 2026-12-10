@@ -3,8 +3,9 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Minus, Plus, RotateC
 import { DEFAULT_CHART_PLOT_INSETS } from '@sectile/chart/layout'
 import { ChartPanControl, ChartResetView, ChartViewControls, ChartZoomControl } from '@sectile/vue/chart'
 import { computed } from 'vue'
-import { useLabelLanguage } from '../shared/control-labels'
+import { useMessages } from '../shared/opus.messages'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
+import { chartMessages, type ChartMessages } from './chart.messages'
 
 const chartToolbarRecipe = defineRecipe({
   slots: { axes: { class: 'ui-chart-view-toolbar__axes' } },
@@ -23,26 +24,10 @@ const {
   labels?: Partial<Record<ViewAction, string>>
 }>()
 
-const defaults = {
-  ko: {
-    label: '차트 조작',
-    backward: '뒤로 이동',
-    forward: '앞으로 이동',
-    zoomIn: '확대',
-    zoomOut: '축소',
-    reset: '보기 초기화',
-  },
-  en: {
-    label: 'Chart controls',
-    backward: 'Pan backward',
-    forward: 'Pan forward',
-    zoomIn: 'Zoom in',
-    zoomOut: 'Zoom out',
-    reset: 'Reset view',
-  },
-}
-const language = useLabelLanguage()
-const defaultLabels = computed(() => defaults[language.value])
+const messages = useMessages('chart', chartMessages)
+const actionMessages = {
+  backward: 'panBackward', forward: 'panForward', zoomIn: 'zoomIn', zoomOut: 'zoomOut', reset: 'resetView',
+} as const satisfies Record<ViewAction, keyof ChartMessages>
 const panControls = {
   x: [
     { direction: 'backward', icon: ChevronLeft },
@@ -62,13 +47,15 @@ const groups = computed(() => [
 const { top, right, bottom, left } = DEFAULT_CHART_PLOT_INSETS
 const insets = { '--ui-chart-view-insets': `${top}px ${right}px ${bottom}px ${left}px` }
 
+// A provided action label keeps naming the button after its axis label.
 function actionLabel(axis: string, action: ViewAction) {
-  return `${axis} ${labels[action] ?? defaultLabels.value[action]}`
+  const label = labels[action]
+  return label === undefined ? messages.value[actionMessages[action]](axis) : `${axis} ${label}`
 }
 </script>
 
 <template>
-  <div v-if="groups.length" class="ui-chart-view-toolbar" role="group" :aria-label="label ?? defaultLabels.label" :style="insets">
+  <div v-if="groups.length" class="ui-chart-view-toolbar" role="group" :aria-label="label ?? messages.viewControls" :style="insets">
     <div v-for="group in groups" :key="group.orientation" v-bind="chartToolbarRecipe({ orientation: group.orientation }).axes">
       <!-- The chart controls disable and ignore an axis that pointer navigation owns. -->
       <ChartViewControls v-for="axis in group.axes" :key="axis.id" :axis="axis.id" :aria-label="axis.label">

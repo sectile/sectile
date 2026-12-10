@@ -13,7 +13,9 @@ import UIFieldClear from '../clear/UIFieldClear.vue'
 import { useFieldClear } from '../clear/clearable'
 import { definedProps } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import UISelect from '../select/UISelect.vue'
+import { textInputMessages } from './text-input.messages'
 
 defineOptions({ inheritAttrs: false })
 
@@ -50,6 +52,7 @@ const slots = defineSlots<{
   unit?(state: { unit: string; symbol: string }): unknown
 }>()
 
+const messages = useMessages('textInput', textInputMessages)
 const usesDefaultContent = computed(() => !slots.default && !props.asChild)
 const policies = computed<QuantityPolicies>(() => {
   const base = props.unitRegistry
@@ -124,13 +127,13 @@ function unitSymbol(unit: string) {
   >
     <slot v-bind="state">
       <div v-if="!asChild" class="ui-quantity-control" v-bind="size && controlRecipe({ size }).root">
-        <QuantityFieldInput v-bind="definedProps({ id, name, form, required, placeholder: placeholder ?? '수량 입력' })" />
+        <QuantityFieldInput v-bind="definedProps({ id, name, form, required, placeholder: placeholder ?? messages.quantityPlaceholder })" />
         <DisplayUnitSelect
           v-if="displayUnits?.length && unitOptions.length > 1"
           :options="unitOptions"
           :model-value="state.displayUnit"
           :size="size"
-          :aria-label="label ? `${label} 표시 단위` : '표시 단위'"
+          :aria-label="messages.displayUnit(label)"
           :readonly="state.readonly"
           :disabled="state.disabled"
           @update:model-value="updateUnit"

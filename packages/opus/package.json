@@ -60,6 +60,7 @@
     "./hierarchical": { "types": "./dist/exports/hierarchical.d.ts", "import": "./dist/exports/hierarchical.js", "default": "./dist/exports/hierarchical.js" },
     "./image": { "types": "./dist/exports/image.d.ts", "import": "./dist/exports/image.js", "default": "./dist/exports/image.js" },
     "./lightbox": { "types": "./dist/exports/lightbox.d.ts", "import": "./dist/exports/lightbox.js", "default": "./dist/exports/lightbox.js" },
+    "./locale": { "types": "./dist/exports/locale.d.ts", "import": "./dist/exports/locale.js", "default": "./dist/exports/locale.js" },
     "./menu": { "types": "./dist/exports/menu.d.ts", "import": "./dist/exports/menu.js", "default": "./dist/exports/menu.js" },
     "./navigation": { "types": "./dist/exports/navigation.d.ts", "import": "./dist/exports/navigation.js", "default": "./dist/exports/navigation.js" },
     "./overflow-text": { "types": "./dist/exports/overflow-text.d.ts", "import": "./dist/exports/overflow-text.js", "default": "./dist/exports/overflow-text.js" },

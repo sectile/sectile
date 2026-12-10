@@ -400,6 +400,7 @@ export const utilityNames = [
   'defineStyleRecipe',
   'defineTheme',
   'isSearchMatch',
+  'koMessages',
   'startAsyncWork',
   'styleColorPairs',
   'styleRoles',

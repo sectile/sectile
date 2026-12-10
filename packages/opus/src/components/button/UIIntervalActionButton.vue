@@ -3,8 +3,9 @@ import { computed, inject, onActivated, onBeforeUnmount, onDeactivated, onMounte
 import { useDelayedAction } from '../../utils/delayed-action'
 import { createResizeTargets } from '../../utils/element-resize'
 import { definedProps } from '../shared/control.attributes'
-import { useLabelLanguage } from '../shared/control-labels'
+import { useMessages } from '../shared/opus.messages'
 import { actionFeedback, useActionBinding, type ActionSource } from '../headless/action-binding'
+import { buttonMessages } from './button.messages'
 import IntervalActionOutline, { type Countdown } from './IntervalActionOutline.vue'
 import UIButton, { type UIButtonProps } from './UIButton.vue'
 
@@ -37,7 +38,7 @@ defineSlots<{
 }>()
 
 const { schedule, cancel } = useDelayedAction()
-const language = useLabelLanguage()
+const messages = useMessages('button', buttonMessages)
 const parentFeedback = inject(actionFeedback, undefined)
 const active = ref(false)
 const running = ref(false)
@@ -81,9 +82,8 @@ const status = computed<CountdownStatus>(() => ({
 const description = computed(() => {
   if (blocked.value || !timedButton.value) return undefined
   const { cooldownIn, nextIn } = status.value
-  const korean = language.value === 'ko'
-  const untilManual = cooldownIn > 0 ? (korean ? `${cooldownIn}초 후 직접 실행 가능.` : `Manual action available in ${cooldownIn}s.`) : ''
-  const untilAuto = nextIn !== null ? (korean ? `${nextIn}초 후 자동 실행.` : `Automatic action in ${nextIn}s.`) : ''
+  const untilManual = cooldownIn > 0 ? messages.value.manualIn(cooldownIn) : ''
+  const untilAuto = nextIn !== null ? messages.value.autoIn(nextIn) : ''
   return [untilManual, untilAuto].filter(Boolean).join(' ') || undefined
 })
 const ring = computed(() => blocked.value || !timedButton.value ? undefined
@@ -97,7 +97,7 @@ const countdownText = computed(() => {
   const days = Math.ceil(seconds / 86400)
   return days <= 999 ? `${days}d` : '999d+'
 })
-const countdownLabel = computed(() => props.countdownOnly ? (language.value === 'ko' ? '실행' : 'Run action') : undefined)
+const countdownLabel = computed(() => props.countdownOnly ? messages.value.run : undefined)
 const countFrame = shallowRef<HTMLElement>()
 const countValue = shallowRef<HTMLElement>()
 const countScale = ref(1)

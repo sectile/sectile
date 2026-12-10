@@ -12,9 +12,11 @@ import { isFileListText } from './file-list-text'
 import type { FileListItem } from './file-list.contracts'
 import { defaultTemporalFormatting } from '../temporal/temporal-display'
 import { useFileSizeFormat } from './file-size'
+import { fileMessages } from './file.messages'
 import UIImage from '../image/UIImage.vue'
+import { useMessages } from '../shared/opus.messages'
 
-const { items, layout = 'list', label = '파일 목록', emptyLabel } = defineProps<{
+const { items, layout = 'list', label, emptyLabel } = defineProps<{
   items: readonly Item[]
   layout?: 'list' | 'grid'
   label?: string
@@ -27,6 +29,7 @@ defineSlots<{
   empty?(): unknown
 }>()
 
+const messages = useMessages('file', fileMessages)
 const temporal = useTemporalFormatter()
 const fileSize = useFileSizeFormat()
 const dateFormatter = computed(() => new Intl.DateTimeFormat(fileSize.locale.value, {
@@ -64,8 +67,9 @@ function mediaPreview(item: FileListItem, name: string, type: string | undefined
 const display = computed(() => {
   const previews: LightboxItem[] = []
   const positions = new Map<string, number>()
+  const text = messages.value
   const rows = items.map(item => {
-    const name = item.name.trim() ? item.name : '이름 없는 파일'
+    const name = item.name.trim() ? item.name : text.unnamedFile
     const type = item.contentType?.split(';', 1)[0]?.trim().toLowerCase()
     const media = mediaPreview(item, name, type)
     let position: number | undefined
@@ -76,8 +80,10 @@ const display = computed(() => {
     }
     const textUrl = !media && item.previewUrl && isFileListText(name, type) ? item.previewUrl : undefined
     const thumbnailTag = !item.previewUrl ? 'div' : media || textUrl ? 'button' : 'a'
-    const previewLabel = thumbnailTag === 'div' ? undefined : thumbnailTag === 'a' ? '미리보기 (새 탭)' : '미리보기'
-    return { item, name, position, textUrl, thumbnailTag, previewLabel,
+    const preview = thumbnailTag === 'div' ? undefined : thumbnailTag === 'a'
+      ? { title: text.previewNewTab, label: text.previewFileNewTab(name) }
+      : { title: text.preview, label: text.previewFile(name) }
+    return { item, name, position, textUrl, thumbnailTag, preview,
       kind: fileKind(item), size: fileSize.format(item.size), date: formatDate(item.modifiedAt) }
   })
   return { rows, previews, positions }
@@ -112,10 +118,10 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
   <div v-show="display.rows.length || emptyLabel || $slots['empty'] || keepVisible" ref="frame"
     class="ui-file-list" :data-layout="layout">
     <div class="ui-file-list__content">
-      <UILightbox v-model:open="previewOpen" v-model:index="previewIndex" :items="display.previews" label="파일 미리보기">
+      <UILightbox v-model:open="previewOpen" v-model:index="previewIndex" :items="display.previews" :label="messages.previews">
         <template #default="{ openAt }">
           <TransitionGroup tag="ul" name="ui-file-list-row" class="ui-file-list__items"
-            role="list" :aria-label="label" :aria-hidden="!display.rows.length || undefined" @before-leave="pinLeavingRow">
+            role="list" :aria-label="label ?? messages.list" :aria-hidden="!display.rows.length || undefined" @before-leave="pinLeavingRow">
             <li v-for="row in display.rows" :key="row.item.id" class="ui-file-list__item ui-inset-frame">
               <component :is="row.thumbnailTag" class="ui-file-list__thumbnail"
                 :type="row.thumbnailTag === 'button' ? 'button' : undefined"
@@ -124,7 +130,7 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
                 :target="row.thumbnailTag === 'a' ? '_blank' : undefined"
                 :rel="row.thumbnailTag === 'a' ? 'noopener noreferrer' : undefined"
                 :aria-hidden="row.thumbnailTag === 'div' || undefined"
-                :aria-label="row.previewLabel && `${row.name} ${row.previewLabel}`" :title="row.previewLabel"
+                :aria-label="row.preview?.label" :title="row.preview?.title"
                 @click="row.position !== undefined ? openAt(row.position, $event) : row.textUrl && openTextPreview(row.item.id, $event)">
                 <UIImage v-if="row.item.thumbnailUrl" class="ui-file-list__image"
                   :src="row.item.thumbnailUrl" alt="" loading="lazy">
@@ -146,7 +152,7 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
               <div v-if="row.item.downloadUrl || $slots['actions']" class="ui-file-list__actions">
                 <UIButton v-if="row.item.downloadUrl" variant="ghost" size="sm" layout="neutral-icon" :icon="Download"
                   :href="row.item.downloadUrl" :download="row.name" external
-                  :label="`${row.name} 다운로드`" title="다운로드" />
+                  :label="messages.downloadFile(row.name)" :title="messages.download" />
                 <slot name="actions" :item="row.item" />
               </div>
             </li>
@@ -154,7 +160,7 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
         </template>
         <template #actions="{ item }">
           <UIButton v-if="item.downloadSrc" variant="ghost" size="sm" :icon="Download"
-            :href="item.downloadSrc" :download="item.label" external :label="`${item.label} 다운로드`" />
+            :href="item.downloadSrc" :download="item.label" external :label="messages.downloadFile(item.label)" />
         </template>
       </UILightbox>
       <Transition name="ui-file-list-empty" @before-leave="element => element.setAttribute('inert', '')">

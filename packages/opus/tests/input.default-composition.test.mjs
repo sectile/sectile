@@ -22,7 +22,7 @@ test('PIN inputs render the configured length, masking and placeholders', async 
   assert.equal(maskedInputs.length, 4)
   assert.ok(maskedInputs.every(({ attrs }) => attrs.get('placeholder') === '○'))
   const custom = await render(UIPinInput, { length: 1, label: '보안 키' })
-  assert.match(custom, /aria-label="보안 키 1자리 중 1번째"/)
+  assert.match(custom, /aria-label="보안 키 1 of 1"/)
 })
 
 test('quantity defaults render the input and unit, and allow custom unit presentation', async () => {
@@ -37,10 +37,10 @@ test('quantity defaults render the input and unit, and allow custom unit present
   })
   assert.match(standard, /<input[^>]+name="length"[^>]+value="1.25"/)
   assert.match(standard, />m<\/span>/)
-  assert.match(standard, /class="ui-quantity-control">(?:(?!<\/div>)[\s\S])*aria-label="수량 지우기"/)
+  assert.match(standard, /class="ui-quantity-control">(?:(?!<\/div>)[\s\S])*aria-label="Clear quantity"/)
   const convertible = await render(UIQuantityField, { ...props, defaultDisplayUnit: 'centimetre', displayUnits: ['centimetre', 'metre'] })
   assert.match(convertible, /<input[^>]+value="125"/)
-  assert.match(convertible, /aria-label="길이 표시 단위"/)
+  assert.match(convertible, /aria-label="길이 display unit"/)
   const custom = await render(UIQuantityField, props, { unit: ({ unit }) => h('strong', unit) })
   assert.match(custom, /<input/)
   assert.match(custom, /<strong>metre<\/strong>/)
@@ -130,22 +130,22 @@ test('decorating tags preserves their text and individual delete actions', async
     const html = await render(UITagsInput, { ...props, reorderable }, slots)
     assert.match(html, /<span[^>]*aria-hidden="true"[^>]*>(?:<!--.*?-->)*<svg data-status="approved"/)
     assert.match(html, />승인<\/span>/)
-    assert.match(html, /aria-label="승인 삭제"/)
-    assert.match(html, /aria-label="검토 삭제"/)
+    assert.match(html, /aria-label="Remove 승인"/)
+    assert.match(html, /aria-label="Remove 검토"/)
     assert.match(html, /<input[^>]+placeholder="상태 추가"/)
     assert.doesNotMatch(html, /aria-label="태그 모두 지우기"/)
-    assert.equal(html.includes('aria-label="승인 이동"'), reorderable)
+    assert.equal(html.includes('aria-label="Move 승인"'), reorderable)
   }
   const readonly = await render(UITagsInput, { ...props, readonly: true }, slots)
   assert.match(readonly, /data-status="approved"/)
-  assert.doesNotMatch(readonly, /aria-label="승인 삭제"|aria-label="검토 삭제"/)
+  assert.doesNotMatch(readonly, /aria-label="Remove 승인"|aria-label="Remove 검토"/)
 })
 
 test('spin buttons supply the numeric input and step actions', async () => {
   const spinButton = await render(UISpinButton, { min: 1, max: 9, defaultValue: 4, layout: 'field', unit: '개' })
   assert.match(spinButton, /role="spinbutton"/)
-  assert.match(spinButton, /aria-label="늘리기"/)
-  assert.match(spinButton, /aria-label="줄이기"/)
+  assert.match(spinButton, /aria-label="Increase"/)
+  assert.match(spinButton, /aria-label="Decrease"/)
 })
 
 test('editable supplies optional confirmation controls', async () => {
@@ -183,7 +183,7 @@ test('composed editors pass placeholders to their inputs without using them as v
     assert.match(input, /<input[^>]+placeholder="예: 12.5"/)
   }
   const color = await render(UIColorPicker, { defaultValue: '#4168be', defaultFormat: 'hex', draft: '' })
-  assert.match(color, /<input[^>]+placeholder="예: #4168be"/i)
+  assert.match(color, /<input[^>]+placeholder="e\.g\. #4168be"/i)
 })
 
 test('empty search fields have a default prompt and accept an explicit override', async () => {
@@ -191,7 +191,7 @@ test('empty search fields have a default prompt and accept an explicit override'
     [UICombobox, { items: [{ id: 'a', label: '디자인' }] }],
     [UITreeSelect, { nodes: [{ id: 'a', parentID: null, label: '디자인' }] }],
   ]) {
-    assert.match(await render(component, props), /<input[^>]+placeholder="검색 또는 선택"/)
+    assert.match(await render(component, props), /<input[^>]+placeholder="Search or select"/)
     assert.match(await render(component, { ...props, placeholder: '팀 검색' }), /<input[^>]+placeholder="팀 검색"/)
     assert.match(await render(component, { ...props, placeholder: '' }), /<input[^>]+\bplaceholder(?:="")?(?=[\s>])/)
   }
@@ -199,13 +199,13 @@ test('empty search fields have a default prompt and accept an explicit override'
 
 test('an empty file upload describes whether a file can be picked', async () => {
   const adapter = () => { throw new Error('An empty upload should not execute the adapter') }
-  const pickers = elements => elements.filter(({ tag, attrs }) => tag === 'button' && attrs.get('aria-label') === '파일 선택')
+  const pickers = elements => elements.filter(({ tag, attrs }) => tag === 'button' && attrs.get('aria-label') === 'Choose file')
   const initial = renderedElements(await render(UIFileUpload, { adapter }))
-  assert.ok(initial.some(({ text }) => text === '파일 선택'))
+  assert.ok(initial.some(({ text }) => text === 'Choose file'))
   assert.ok(pickers(initial).some(({ attrs }) => !attrs.has('disabled')))
   for (const props of [{ file: null }, { readonly: true }]) {
     const elements = renderedElements(await render(UIFileUpload, { ...props, adapter }))
-    assert.ok(elements.some(({ text }) => text === '선택한 파일 없음'))
+    assert.ok(elements.some(({ text }) => text === 'No file selected'))
     assert.equal(pickers(elements).length, 0)
   }
 })

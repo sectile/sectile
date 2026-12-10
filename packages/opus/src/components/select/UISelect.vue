@@ -7,10 +7,12 @@ import { provideClearable, type ClearableProps } from '../clear/clearable'
 import { useControlValue } from '../shared/control-model'
 import { definedProps, useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import { useSelectionOptions } from '../selection/selection-options'
 import UISelectContent from './UISelectContent.vue'
 import UISelectTrigger from './UISelectTrigger.vue'
 import { selectKey, type SelectOption } from './select.context'
+import { selectMessages } from './select.messages'
 
 defineOptions({ inheritAttrs: false })
 
@@ -48,7 +50,7 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
   boundary?: 'stop' | 'wrap'
   maxScan?: number
 }>(), {
-  size: 'md', placeholder: '선택', open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true,
+  size: 'md', open: undefined, disabled: undefined, readonly: undefined, required: undefined, position: true,
   avoidCollisions: undefined, flip: undefined, shift: undefined, hideWhenDetached: undefined,
 })
 
@@ -63,6 +65,7 @@ defineSlots<{
 }>()
 
 const uid = useId()
+const messages = useMessages('select', selectMessages)
 const policies = computed(() => definedProps({ eligible: props.eligible, boundary: props.boundary, maxScan: props.maxScan }))
 const { readonly: isReadonly, editable, required: isRequired } = useInputState({
   get disabled() { return props.options.length ? props.disabled : true },
@@ -132,7 +135,7 @@ provide(selectKey, {
   options: computed(() => props.options),
   textValue,
   size: computed(() => props.size),
-  placeholder: computed(() => props.placeholder),
+  placeholder: computed(() => props.placeholder ?? messages.value.placeholder),
   readonly: isReadonly,
 })
 </script>

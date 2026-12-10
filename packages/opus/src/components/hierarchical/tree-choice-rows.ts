@@ -15,6 +15,8 @@ export function renderTreeChoiceRows<ID extends string>(options: {
   disclosure: Component
   unmountOnExit?: boolean
   label(id: ID): string
+  /** Name of a branch's disclosure button, from the branch label. */
+  disclosureLabel(label: string): string
   renderLabel?(id: ID, label: string): VNodeChild
   icon?(id: ID): Component | undefined
   children(parent: ID | null): readonly ID[]
@@ -27,7 +29,7 @@ export function renderTreeChoiceRows<ID extends string>(options: {
     const icon = options.icon?.(id)
     const branch = options.isBranch?.(id) ?? options.children(id).length > 0
     const row = h(options.item, { key: `item:${id}`, value: id, 'aria-label': label }, () => [
-      branch ? h(options.disclosure, { for: id, as: 'button', 'aria-label': `${label} 하위 항목` },
+      branch ? h(options.disclosure, { for: id, as: 'button', 'aria-label': options.disclosureLabel(label) },
         () => h(ChevronRight, { 'aria-hidden': 'true' }))
         : h('span', { class: 'ui-inset-icon ui-tree-item__leaf', 'data-leaf-dot': icon ? undefined : '', 'aria-hidden': 'true' },
           icon ? [h(UIItemIcon, { icon })] : []),

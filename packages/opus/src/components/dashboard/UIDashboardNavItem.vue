@@ -13,7 +13,9 @@ import UIDisclosure from '../disclosure/UIDisclosure.vue'
 import UIDisclosureContent from '../disclosure/UIDisclosureContent.vue'
 import UIOverflowText from '../overflow-text/UIOverflowText.vue'
 import type { LinkDestination } from '../shared/link-component'
+import { useMessages } from '../shared/opus.messages'
 import { useDashboardSidebar } from './dashboard-sidebar.context'
+import { dashboardMessages } from './dashboard.messages'
 
 const TooltipSurface = withAnimatedOverlayPart(TooltipContent, { frame: true })
 const { label, description, shortLabel, icon, href, to, current, active, disclosureLabel } = defineProps<{
@@ -30,6 +32,7 @@ const { label, description, shortLabel, icon, href, to, current, active, disclos
 const expanded = defineModel<boolean>('expanded', { default: false })
 const slots = defineSlots<{ default?(): VNodeChild; media?(): VNodeChild; children?(): VNodeChild }>()
 const sidebar = useDashboardSidebar()
+const messages = useMessages('dashboard', dashboardMessages)
 const collapsed = computed(() => sidebar?.collapsed.value ?? false)
 const isLink = computed(() => (to ?? href) != null)
 const isCurrent = computed(() => active || (!!current && current !== 'false'))
@@ -150,7 +153,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
       <DisclosureTrigger v-if="isLink && $slots['children']" as-child>
         <UIButton class="ui-dashboard-nav-item__expander" variant="ghost" size="sm" layout="neutral-icon"
           :data-ui-button-active="isCurrent ? '' : undefined"
-          :icon="ChevronRight" :label="disclosureLabel ?? `${label} 하위 메뉴`" v-bind="toggleHandlers" />
+          :icon="ChevronRight" :label="disclosureLabel ?? messages.submenu(label ?? '')" v-bind="toggleHandlers" />
       </DisclosureTrigger>
     </div>
     <UIDisclosureContent v-if="$slots['children']" class="ui-dashboard-nav-item__child-content">

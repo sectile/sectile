@@ -16,7 +16,9 @@ import UIButton from '../button/UIButton.vue'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { definedProps, useInputState } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import { defineRecipe } from '../shared/recipe-variants'
+import { selectionMessages } from './selection.messages'
 
 const transferRecipe = defineRecipe({
   slots: { root: {} },
@@ -39,8 +41,6 @@ const props = withDefaults(defineProps<Omit<TransferRootProps<ID>, 'policies' | 
   targetCapacity?: number
   maxScan?: number
 }>(), {
-  sourceLabel: '사용 가능한 항목',
-  targetLabel: '선택한 항목',
   disabled: undefined,
   readonly: undefined,
   required: undefined,
@@ -59,14 +59,19 @@ const rootProps = computed(() => {
   const policies = definedProps({ eligible, canMove, capacity, maxScan })
   return { ...definedProps(optionalProps), ...(size && controlRecipe({ size }).root), nodes, sourceId, targetId, policies, required: required.value && editable.value }
 })
+const messages = useMessages('selection', selectionMessages)
+const sideLabels = computed(() => ({
+  source: props.sourceLabel ?? messages.value.availableItems,
+  target: props.targetLabel ?? messages.value.selectedItems,
+}))
 const sides = ['source', 'target'] as const
 const actions = [
-  { from: 'source', label: '선택 항목을 오른쪽으로 이동', icon: ChevronRight },
-  { from: 'target', label: '선택 항목을 왼쪽으로 이동', icon: ChevronLeft },
+  { from: 'source', message: 'moveSelectedRight', icon: ChevronRight },
+  { from: 'target', message: 'moveSelectedLeft', icon: ChevronLeft },
 ] as const
 const bulkActions = [
-  { from: 'source', label: '전체 항목을 오른쪽으로 이동', icon: ChevronsRight },
-  { from: 'target', label: '전체 항목을 왼쪽으로 이동', icon: ChevronsLeft },
+  { from: 'source', message: 'moveAllRight', icon: ChevronsRight },
+  { from: 'target', message: 'moveAllLeft', icon: ChevronsLeft },
 ] as const
 
 defineExpose({
@@ -94,7 +99,7 @@ defineExpose({
     <slot v-if="$slots['default']" v-bind="state" />
     <div v-else class="ui-transfer__layout">
       <template v-for="side in sides" :key="side">
-        <div v-if="side === 'target'" class="ui-transfer__actions" role="group" aria-label="목록 간 이동">
+        <div v-if="side === 'target'" class="ui-transfer__actions" role="group" :aria-label="messages.moveBetweenLists">
           <TransferMove
             v-for="action in actions"
             :key="action.from"
@@ -102,23 +107,23 @@ defineExpose({
             :disabled="!(action.from === 'source' ? state.sourceValue : state.targetValue).length"
             as-child
           >
-            <UIButton variant="outline" :size="size ?? 'sm'" :label="action.label" :title="action.label">
+            <UIButton variant="outline" :size="size ?? 'sm'" :label="messages[action.message]" :title="messages[action.message]">
               <template #leading><component :is="action.icon" /></template>
             </UIButton>
           </TransferMove>
           <div class="ui-transfer__bulk">
             <TransferMove v-for="action in bulkActions" :key="action.from" :from="action.from" all as-child>
-              <UIButton variant="outline" :size="size ?? 'sm'" :label="action.label" :title="action.label">
+              <UIButton variant="outline" :size="size ?? 'sm'" :label="messages[action.message]" :title="messages[action.message]">
                 <template #leading><component :is="action.icon" /></template>
               </UIButton>
             </TransferMove>
           </div>
         </div>
         <div class="ui-transfer__pane">
-          <strong class="ui-transfer__title">{{ side === "source" ? sourceLabel : targetLabel }}</strong>
+          <strong class="ui-transfer__title">{{ sideLabels[side] }}</strong>
           <TransferList
             :side="side"
-            :label="side === 'source' ? sourceLabel : targetLabel"
+            :label="sideLabels[side]"
             class="ui-transfer__list"
           >
             <TransferItem
@@ -133,7 +138,7 @@ defineExpose({
               </slot>
             </TransferItem>
             <div v-if="!(side === 'source' ? state.sourceItems : state.targetItems).length" class="ui-transfer__empty">
-              항목 없음
+              {{ messages.noItems }}
             </div>
           </TransferList>
         </div>

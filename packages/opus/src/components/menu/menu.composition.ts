@@ -4,7 +4,9 @@ import { computed, defineComponent, h, mergeProps, provide, shallowRef, type Com
 import { hasCustomControlContent } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import type { LinkDestination } from '../shared/link-component'
+import { useMessages } from '../shared/opus.messages'
 import { policyBindings, type DirectPolicyProps } from '../shared/policy-props'
+import { menuMessages } from './menu.messages'
 import UIMenuButtonTrigger from './UIMenuButtonTrigger.vue'
 import UIMenuItem from './UIMenuItem.vue'
 import UIMenuPanels from './UIMenuPanels.vue'
@@ -62,6 +64,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
     },
     setup(props, { attrs: rawAttrs, expose, slots }) {
       provide(menuUnmountOnExit, () => props.unmountOnExit)
+      const messages = useMessages('menu', menuMessages)
       const bindingsFor = policyBindings(rawAttrs, menuPolicyProps)
       const actions = provideCollectionActions(() => props.actions, Boolean(parts.trigger))
       const invoke = (value: string) => actions.invoke(value)
@@ -121,7 +124,7 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
               ...(parts.trigger === UIMenuButtonTrigger && !slots['trigger'] ? { loading: actions.pending.value } : {}),
               ...(parts.trigger === UIMenuButtonTrigger ? { size: props.size } : {}),
               ...(props.triggerIcon ? { icon: props.triggerIcon } : {}),
-            }, () => slots['trigger']?.(state) ?? props.triggerLabel ?? String(attrs['label'] ?? '메뉴')),
+            }, () => slots['trigger']?.(state) ?? props.triggerLabel ?? String(attrs['label'] ?? messages.value.menu)),
             h(parts.content, null, () => renderMenu(state)),
           ] : renderMenu(state),
         })

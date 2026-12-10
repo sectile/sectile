@@ -292,7 +292,8 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     api: {
       host: '하위 컴포넌트의 포털 대상, 방향, 호스트 설정을 지정합니다. Nuxt 앱에서는 `portalTarget`에 `#teleports`를 전달할 수 있습니다.',
       theme: '테마 토큰을 앱과 포털에 적용합니다.',
-      locale: '기본 조작 문구와 날짜 및 시간 형식의 로캘을 지정합니다. 내장 조작 문구는 `ko` 계열에서 한국어를, 그 외 로캘에서 영어를 사용합니다. 컴포넌트에서 지정한 문구와 `temporal.formatting.locale`이 각각 우선합니다.',
+      locale: '날짜, 시간, 숫자 형식의 로캘을 지정합니다. 내장 문구의 언어는 바꾸지 않습니다. `temporal.formatting.locale`이 우선합니다.',
+      messages: '내장 문구를 다른 언어로 바꿉니다. 한국어는 `koMessages`를 전달하고, 일부 문구만 바꿀 때는 영역별로 필요한 항목만 전달합니다. 지정하지 않은 문구는 영어로 표시합니다. 컴포넌트에서 지정한 문구가 우선합니다.',
       temporal: '날짜와 시간의 기본 로캘, 시간대, 형식을 지정합니다.',
       toast: '알림 표시 위치, 영역 이름과 ToastProvider 동작을 지정합니다. 알림이 있을 때 표시 영역을 만듭니다.',
       confirm: '기본 확인창의 확인 및 취소 버튼 문구를 지정합니다.',

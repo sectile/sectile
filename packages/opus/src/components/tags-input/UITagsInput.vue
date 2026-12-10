@@ -10,6 +10,8 @@ import { useControlValue } from '../shared/control-model'
 import { definedProps } from '../shared/control.attributes'
 import { fieldRecipe, type ControlSize } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
+import { useMessages } from '../shared/opus.messages'
+import { tagsInputMessages } from './tags-input.messages'
 import UITagChips from './UITagChips.vue'
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'labelledby' })
@@ -34,12 +36,13 @@ defineSlots<{
   'tag-icon'?(state: { tag: string }): unknown
 }>()
 
+const messages = useMessages('tagsInput', tagsInputMessages)
 const policies = computed(() => definedProps({ maxTags: props.maxTags, normalize: props.normalize, allowDuplicate: props.allowDuplicate }))
 const rootProps = computed(() => {
   const { size, variant, placeholder, reorderable, name, form, required, maxTags, normalize, allowDuplicate, ...nativeProps } = props
   return definedProps({
     ...nativeProps,
-    removeLabel: nativeProps.removeLabel ?? ((tag: string) => `${tag} 삭제`),
+    removeLabel: nativeProps.removeLabel ?? messages.value.remove,
   })
 })
 const notice = ref('')
@@ -48,7 +51,7 @@ const draft = useControlValue(() => props.inputValue, props.defaultInputValue ??
 const renderForm = useCompositeValueForm(props, {
   values: () => tags.value.value,
   focus: '[data-scope="tags-input"][data-part="input"]',
-  requiredMessage: '태그를 하나 이상 추가하세요.',
+  get requiredMessage() { return messages.value.required },
   reset() {
     tags.reset()
     draft.reset()
@@ -68,7 +71,7 @@ const inputHandlers = defineComponentHandlers(TagsInputRoot, { 'update:modelValu
 const chipHandlers = defineComponentHandlers(UITagChips, { reorder: updateValue })
 
 function paste(added: readonly string[], skipped: readonly string[]) {
-  notice.value = skipped.length ? `${added.length}개를 추가하고 ${skipped.length}개를 제외했습니다.` : `${added.length}개 추가`
+  notice.value = messages.value.pasted(added.length, skipped.length)
   emit('paste', added, skipped)
 }
 
@@ -96,7 +99,7 @@ function paste(added: readonly string[], skipped: readonly string[]) {
         </template>
       </UITagChips>
       <TagsInputInput
-        :placeholder="placeholder ?? '태그 추가'"
+        :placeholder="placeholder ?? messages.placeholder"
         :aria-labelledby="$attrs['aria-labelledby'] ?? bindings['aria-labelledby']"
         :aria-describedby="$attrs['aria-describedby'] ?? bindings['aria-describedby']"
         :aria-invalid="$attrs['aria-invalid'] ?? bindings['aria-invalid']"

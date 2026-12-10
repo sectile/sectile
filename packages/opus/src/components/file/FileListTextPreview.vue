@@ -8,8 +8,10 @@ import { useAsyncAction } from '../headless/async-action.controller'
 import UICopyToClipboard from '../headless/UICopyToClipboard.vue'
 import UIInput from '../text-input/UIInput.vue'
 import { fileListTextPreviewBytes, findFileListTextMatches, readFileListText } from './file-list-text'
+import { fileMessages } from './file.messages'
 import { OverlayPanelToolbar } from '../overlay/OverlayPanelSections.vue'
 import { UIDialog } from '../overlay/overlay-panel.composition'
+import { useMessages } from '../shared/opus.messages'
 
 const { fileId, name, url, downloadUrl, opener } = defineProps<{
   fileId: string
@@ -20,6 +22,7 @@ const { fileId, name, url, downloadUrl, opener } = defineProps<{
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
+const messages = useMessages('file', fileMessages)
 const wrap = ref(false)
 const query = ref('')
 const matchIndex = ref(0)
@@ -64,47 +67,47 @@ function searchKey(event: KeyboardEvent) {
   <UIDialog v-model:open="open" :title="name" v-bind="opener === undefined ? {} : { restoreFocusTarget: opener }" panel-class="ui-file-list-text-preview">
     <template #body>
       <OverlayPanelToolbar>
-        <div class="ui-file-list-text-preview__search" role="search" aria-label="파일 본문 검색">
-          <UIInput v-model="query" size="sm" :icon="Search" label="본문 검색" placeholder="본문 검색"
+        <div class="ui-file-list-text-preview__search" role="search" :aria-label="messages.textSearchRegion">
+          <UIInput v-model="query" size="sm" :icon="Search" :label="messages.textSearch" :placeholder="messages.textSearch"
             :disabled="!text" clearable autocomplete="off" @keydown.enter="searchKey">
             <template v-if="query" #trailing>
-              <output class="ui-file-list-text-preview__match-count" aria-label="검색 결과">
-                {{ matches.length ? `${matchIndex + 1} / ${matches.length}` : "0개" }}
+              <output class="ui-file-list-text-preview__match-count" :aria-label="messages.searchResults">
+                {{ matches.length ? `${matchIndex + 1} / ${matches.length}` : messages.noMatches }}
               </output>
-              <UIButton label="이전 결과" title="이전 결과" :icon="ChevronUp" variant="ghost" size="sm"
+              <UIButton :label="messages.previousResult" :title="messages.previousResult" :icon="ChevronUp" variant="ghost" size="sm"
                 :disabled="matches.length < 2" @click="moveMatch(-1)" />
-              <UIButton label="다음 결과" title="다음 결과" :icon="ChevronDown" variant="ghost" size="sm"
+              <UIButton :label="messages.nextResult" :title="messages.nextResult" :icon="ChevronDown" variant="ghost" size="sm"
                 :disabled="matches.length < 2" @click="moveMatch(1)" />
             </template>
           </UIInput>
         </div>
       </OverlayPanelToolbar>
-      <p v-if="state.status === 'pending'" class="ui-file-list-text-preview__status" role="status">텍스트를 불러오는 중입니다.</p>
+      <p v-if="state.status === 'pending'" class="ui-file-list-text-preview__status" role="status">{{ messages.textLoading }}</p>
       <div v-else-if="state.status === 'failed'">
-        <p class="ui-file-list-text-preview__status" role="alert">텍스트를 불러오지 못했습니다.</p>
-        <UIButton variant="outline" size="sm" @click="run(url)">다시 시도</UIButton>
+        <p class="ui-file-list-text-preview__status" role="alert">{{ messages.textLoadFailed }}</p>
+        <UIButton variant="outline" size="sm" @click="run(url)">{{ messages.retry }}</UIButton>
       </div>
       <template v-else-if="state.status === 'succeeded'">
         <p v-if="state.result.truncated" class="ui-file-list-text-preview__status" role="status">
-          파일의 처음 {{ fileListTextPreviewBytes / 1024 }} KiB를 표시합니다.
+          {{ messages.textTruncated(fileListTextPreviewBytes / 1024) }}
         </p>
         <pre v-if="text" class="ui-file-list-text-preview__text" :data-wrap="wrap || undefined">{{ segments.before }}<mark
           v-if="activeMatch" ref="highlight" class="ui-file-list-text-preview__highlight"
         >{{ segments.current }}</mark>{{ segments.after }}</pre>
-        <p v-else class="ui-file-list-text-preview__status">파일이 비어 있습니다.</p>
+        <p v-else class="ui-file-list-text-preview__status">{{ messages.emptyFile }}</p>
       </template>
     </template>
     <template #footer-leading>
-      <UIToggleButton v-model="wrap" variant="outline" size="sm" :icon="TextWrap">줄바꿈</UIToggleButton>
+      <UIToggleButton v-model="wrap" variant="outline" size="sm" :icon="TextWrap">{{ messages.wrapLines }}</UIToggleButton>
     </template>
     <template #actions>
       <UICopyToClipboard :value="text" v-slot="{ action, copied, status }">
         <UIButton variant="outline" size="sm" :icon="copied ? Check : Copy" :action="action"
-          :disabled="!text" title="미리보기 텍스트 복사">
-          <span aria-live="polite">{{ copied ? "복사됨" : status === "failed" ? "다시 복사" : "복사" }}</span>
+          :disabled="!text" :title="messages.copyPreviewText">
+          <span aria-live="polite">{{ copied ? messages.copied : status === "failed" ? messages.copyAgain : messages.copy }}</span>
         </UIButton>
       </UICopyToClipboard>
-      <UIButton v-if="downloadUrl" variant="outline" size="sm" :icon="Download" :href="downloadUrl" :download="name" external>다운로드</UIButton>
+      <UIButton v-if="downloadUrl" variant="outline" size="sm" :icon="Download" :href="downloadUrl" :download="name" external>{{ messages.download }}</UIButton>
     </template>
   </UIDialog>
 </template>

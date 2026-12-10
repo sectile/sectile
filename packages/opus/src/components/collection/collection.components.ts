@@ -3,8 +3,9 @@ import { FeedItem, FeedRoot, type FeedRootSlotProps } from '@sectile/vue/feed'
 import { defineComponent, h, type Component, type PropType, type VNodeChild } from 'vue'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { hasCustomControlContent, usesAsChild } from '../shared/control.attributes'
-import { useLabelLanguage } from '../shared/control-labels'
+import { useMessages } from '../shared/opus.messages'
 import { UICarouselNext, UICarouselPrevious } from './carousel.parts'
+import { collectionMessages } from './collection.messages'
 import UICarouselPause from './UICarouselPause.vue'
 import UICarouselSlide from './UICarouselSlide.vue'
 import UICarouselViewport from './UICarouselViewport.vue'
@@ -31,7 +32,7 @@ const CarouselComposition = defineComponent({
     getIndicatorLabel: Function as PropType<CarouselIndicatorLabelResolver>,
   },
   setup(props, { attrs, slots }) {
-    const language = useLabelLanguage()
+    const messages = useMessages('collection', collectionMessages)
     return () => {
       const slides = props.slides.map(slide => typeof slide === 'string' ? { id: slide, title: slide } : slide)
       const ids = slides.map(slide => slide.id)
@@ -42,11 +43,11 @@ const CarouselComposition = defineComponent({
 
       const getIndicatorLabel: CarouselIndicatorLabelResolver = props.getIndicatorLabel ?? ((id, index) => {
         const title = slides[index]?.title ?? id
-        return language.value === 'ko' ? `${title} 슬라이드` : `Slide ${title}`
+        return messages.value.slide(title)
       })
 
       return h(CarouselRoot as Component, {
-        indicatorGroupLabel: language.value === 'ko' ? '슬라이드 선택' : 'Choose a slide',
+        indicatorGroupLabel: messages.value.chooseSlide,
         getSlideLabel: (id: string, index: number) => slides[index]?.title ?? id,
         getIndicatorLabel,
         ...bindings,

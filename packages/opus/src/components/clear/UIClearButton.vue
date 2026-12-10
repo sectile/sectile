@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
 import UIButton from '../button/UIButton.vue'
+import { useMessages } from '../shared/opus.messages'
+import { clearMessages } from './clear.messages'
 import { clearRecipe } from './clear.style'
 
 withDefaults(defineProps<{ label?: string | undefined; disabled?: boolean; text?: boolean; visible?: boolean | undefined }>(), { visible: true })
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
+const messages = useMessages('clear', clearMessages)
 </script>
 
 <template>
@@ -15,7 +18,7 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>()
     type="button"
     size="sm"
     variant="ghost"
-    :label="text ? undefined : label ?? '값 지우기'"
+    :label="text ? undefined : label ?? messages.button"
     :disabled="disabled"
     @mousedown.prevent
     @keydown.enter.stop
@@ -23,7 +26,7 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>()
     @click.stop="emit('click', $event)"
   >
     <template #leading><X /></template>
-    <template v-if="text" #default>{{ label ?? '값 지우기' }}</template>
+    <template v-if="text" #default>{{ label ?? messages.button }}</template>
   </UIButton>
 </template>
 

@@ -1,0 +1,160 @@
+/** A time picker column that shows a unit name. */
+export type TimeColumnUnit = 'hour' | 'minute' | 'second' | 'millisecond'
+
+export interface TemporalMessages {
+  /** Name of a date field, and the date input of a date-time field. */
+  readonly date: string
+  readonly month: string
+  readonly year: string
+  /** Name of a time field, and the time input of a date-time field or calendar. */
+  readonly time: string
+  readonly dateTime: string
+  readonly dateRange: string
+  readonly monthRange: string
+  readonly yearRange: string
+  readonly dateTimeRange: string
+  /** Start input of a time range field. */
+  readonly start: string
+  /** End input of a time range field. */
+  readonly end: string
+  readonly startDate: string
+  readonly endDate: string
+  readonly startMonth: string
+  readonly endMonth: string
+  readonly startYear: string
+  readonly endYear: string
+  readonly startTime: string
+  readonly endTime: string
+  readonly startDateTime: string
+  readonly endDateTime: string
+  /** Placeholder of `DateFieldValue` without a date. */
+  readonly datePlaceholder: string
+  /** Placeholder of `DateRangeFieldValue` without a start date. */
+  readonly startDatePlaceholder: string
+  /** Placeholder of `DateRangeFieldValue` without an end date. */
+  readonly endDatePlaceholder: string
+  /** Picker trigger of a field, named after the field's label. */
+  readonly openPicker: (label: string) => string
+  /** Picker trigger used outside a field. */
+  readonly openDatePicker: string
+  readonly openDateRangePicker: string
+  readonly openTimePicker: string
+  readonly openTimeRangePicker: string
+  /** Popup of a time range field. */
+  readonly chooseTimeRange: string
+  readonly previousWeek: string
+  readonly nextWeek: string
+  readonly previousMonth: string
+  readonly nextMonth: string
+  readonly previousYear: string
+  readonly nextYear: string
+  /** Moves the year list to the previous page of years. */
+  readonly previousYears: string
+  /** Moves the year list to the next page of years. */
+  readonly nextYears: string
+  readonly selectYear: string
+  /** Opens the year and month view of a calendar; follows the shown year and month. */
+  readonly chooseMonthYear: string
+  /** Shown when no time can be chosen. */
+  readonly noTimes: string
+  /** Shown when a required inline time has no value. */
+  readonly timeRequired: string
+  /** Heading of a time picker column; `unit` is the unit name in the temporal display locale. */
+  readonly timeColumn: (unit: string, column: TimeColumnUnit) => string
+  /** Heading of the day period column; `periods` are its choices in the temporal display locale. */
+  readonly dayPeriodColumn: (periods: string) => string
+}
+
+export const temporalMessages: TemporalMessages = {
+  date: 'Date',
+  month: 'Month',
+  year: 'Year',
+  time: 'Time',
+  dateTime: 'Date and time',
+  dateRange: 'Date range',
+  monthRange: 'Month range',
+  yearRange: 'Year range',
+  dateTimeRange: 'Date and time range',
+  start: 'Start',
+  end: 'End',
+  startDate: 'Start date',
+  endDate: 'End date',
+  startMonth: 'Start month',
+  endMonth: 'End month',
+  startYear: 'Start year',
+  endYear: 'End year',
+  startTime: 'Start time',
+  endTime: 'End time',
+  startDateTime: 'Start date and time',
+  endDateTime: 'End date and time',
+  datePlaceholder: 'Select date',
+  startDatePlaceholder: 'Start date',
+  endDatePlaceholder: 'End date',
+  openPicker: label => `${label} picker`,
+  openDatePicker: 'Open date picker',
+  openDateRangePicker: 'Open date range picker',
+  openTimePicker: 'Open time picker',
+  openTimeRangePicker: 'Open time range picker',
+  chooseTimeRange: 'Choose a time range',
+  previousWeek: 'Previous week',
+  nextWeek: 'Next week',
+  previousMonth: 'Previous month',
+  nextMonth: 'Next month',
+  previousYear: 'Previous year',
+  nextYear: 'Next year',
+  previousYears: 'Previous years',
+  nextYears: 'Next years',
+  selectYear: 'Select year',
+  chooseMonthYear: 'Choose year and month',
+  noTimes: 'No available times.',
+  timeRequired: 'Choose a time.',
+  timeColumn: unit => unit,
+  dayPeriodColumn: periods => periods,
+}
+
+export const temporalMessagesKo: TemporalMessages = {
+  date: '날짜',
+  month: '월',
+  year: '연도',
+  time: '시간',
+  dateTime: '일시',
+  dateRange: '기간',
+  monthRange: '월 범위',
+  yearRange: '연도 범위',
+  dateTimeRange: '날짜와 시간 범위',
+  start: '시작',
+  end: '종료',
+  startDate: '시작 날짜',
+  endDate: '종료 날짜',
+  startMonth: '시작 월',
+  endMonth: '종료 월',
+  startYear: '시작 연도',
+  endYear: '종료 연도',
+  startTime: '시작 시간',
+  endTime: '종료 시간',
+  startDateTime: '시작 일시',
+  endDateTime: '종료 일시',
+  datePlaceholder: '날짜 선택',
+  startDatePlaceholder: '시작일',
+  endDatePlaceholder: '종료일',
+  openPicker: label => `${label} 선택 창 열기`,
+  openDatePicker: '날짜 선택 열기',
+  openDateRangePicker: '날짜 범위 선택 열기',
+  openTimePicker: '시간 선택 열기',
+  openTimeRangePicker: '시간 범위 선택 열기',
+  chooseTimeRange: '시간 범위 선택',
+  previousWeek: '이전 주',
+  nextWeek: '다음 주',
+  previousMonth: '이전 달',
+  nextMonth: '다음 달',
+  previousYear: '이전 연도',
+  nextYear: '다음 연도',
+  previousYears: '이전 연도 목록',
+  nextYears: '다음 연도 목록',
+  selectYear: '연도 선택',
+  chooseMonthYear: '연도와 월 선택',
+  noTimes: '선택할 수 있는 시간이 없습니다.',
+  timeRequired: '시간을 선택하세요.',
+  timeColumn: (_unit, column) => ({ hour: '시', minute: '분', second: '초', millisecond: '밀리초' })[column],
+  dayPeriodColumn: () => '구분',
+}

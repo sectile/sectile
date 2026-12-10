@@ -11,8 +11,10 @@ import { withClearableControl } from '../clear/clearable.composition'
 import { definedProps } from '../shared/control.attributes'
 import { useControlValue } from '../shared/control-model'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import UIItemIcon from '../shared/UIItemIcon.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
+import { selectMessages } from './select.messages'
 
 const SearchInput = withClearableControl(ComboboxInput, 'input')
 const CustomEditor = withClearableControl(ComboboxEditor, 'input')
@@ -34,7 +36,7 @@ export const ComboboxComposition = defineComponent({
   props: {
     items: { type: Array as PropType<readonly ComboboxItemOption[]>, required: true },
     id: String, name: String, form: String, required: { type: Boolean, default: undefined },
-    placeholder: String, emptyLabel: { type: String, default: '검색 결과가 없습니다.' },
+    placeholder: String, emptyLabel: String,
     matches: { type: [Boolean, Function] as PropType<ComboboxMatches>, default: true },
     size: { type: controlSizeProp, default: 'md' },
     modelValue: String as PropType<ComboboxRootProps['modelValue']>,
@@ -46,6 +48,7 @@ export const ComboboxComposition = defineComponent({
   emits: { 'update:open': (_open: boolean) => true },
   slots: Object as SlotsType<ComboboxSlots>,
   setup(props, { attrs, emit, slots }) {
+    const messages = useMessages('select', selectMessages)
     const itemsByID = computed(() => new Map(props.items.map(item => [item.id, item])))
     const popup = useControlValue(() => props.open, props.defaultOpen, value => emit('update:open', value))
     const clear = useFieldClear()
@@ -89,7 +92,7 @@ export const ComboboxComposition = defineComponent({
           }
           return [
             slots.editor ? h(CustomEditor, editorAttrs, () => slots.editor?.({ size: props.size }))
-              : h(SearchInput, { ...input, ...editorAttrs, placeholder: props.placeholder ?? '검색 또는 선택' }),
+              : h(SearchInput, { ...input, ...editorAttrs, placeholder: props.placeholder ?? messages.value.searchPlaceholder }),
             h(Suggestions, { unmountOnExit: props.unmountOnExit, contentOpen: state.open }, () => [
               h(ComboboxResults, null, {
                 default: ({ items }: ComboboxResultsSlotProps) => items.map(({ id, label }) => {
@@ -103,7 +106,7 @@ export const ComboboxComposition = defineComponent({
                   })
                 }),
               }),
-              h(ComboboxEmpty, null, () => props.emptyLabel),
+              h(ComboboxEmpty, null, () => props.emptyLabel ?? messages.value.empty),
             ]),
           ]
         },

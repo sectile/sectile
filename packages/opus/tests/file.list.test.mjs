@@ -30,25 +30,25 @@ test('FileList opens previews from thumbnails and keeps downloads and custom act
 
   const action = label => elements.find(({ attrs }) => attrs.get('aria-label') === label)
   const hasClass = (element, name) => element.attrs.get('class')?.split(/\s+/).includes(name)
-  const previewActions = elements.filter(({ attrs }) => attrs.get('aria-label')?.includes(' 미리보기'))
+  const previewActions = elements.filter(({ attrs }) => attrs.get('aria-label')?.startsWith('Preview '))
   assert.equal(previewActions.length, 6)
   assert.ok(previewActions.every(element => hasClass(element, 'ui-file-list__thumbnail')))
   for (const name of ['상품.jpg', '영상.ts', '출처.MD', '기록', '데이터']) {
-    const preview = action(`${name} 미리보기`)
+    const preview = action(`Preview ${name}`)
     assert.equal(preview?.tag, 'button')
     assert.equal(preview.attrs.get('type'), 'button')
     assert.equal(preview.attrs.get('aria-haspopup'), 'dialog')
     assert.equal(preview.attrs.has('aria-hidden'), false)
   }
   const image = elements.find(({ tag, attrs }) => tag === 'img' && attrs.get('src') === '/thumb/image')
-  assert.equal(image?.parent.parent, action('상품.jpg 미리보기'))
+  assert.equal(image?.parent.parent, action('Preview 상품.jpg'))
 
-  const documentPreview = action('설명서.pdf 미리보기 (새 탭)')
+  const documentPreview = action('Preview 설명서.pdf (opens in new tab)')
   assert.equal(documentPreview?.tag, 'a')
   assert.equal(documentPreview.attrs.get('href'), '/preview/document')
   assert.equal(documentPreview.attrs.get('target'), '_blank')
 
-  const archiveDownload = action('원본.dat 다운로드')
+  const archiveDownload = action('Download 원본.dat')
   assert.equal(archiveDownload?.tag, 'a')
   assert.ok(hasClass(archiveDownload.parent, 'ui-file-list__actions'))
   assert.equal(archiveDownload.attrs.get('href'), '/download/archive')

@@ -11,28 +11,28 @@ import {
 } from '@sectile/vue/temporal/date-range-picker'
 import { defineComponent, h, mergeProps, type Component } from 'vue'
 import { hasCustomControlContent } from '../shared/control.attributes'
-import { resolveLabelLanguage } from '../shared/control-labels'
 import { controlSizeProp } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
 import { withClearableControl } from '../clear/clearable.composition'
-import { useTemporalDisplay } from './temporal-display'
 import { temporalFrameStyle, temporalTriggerIconStyle, temporalTriggerStyle } from './temporal-field.style'
+import { temporalMessages, type TemporalMessages } from './temporal.messages'
 
-type Labels = readonly [korean: string, english: string]
+type LabelMessage = { [Key in keyof TemporalMessages]: TemporalMessages[Key] extends string ? Key : never }[keyof TemporalMessages]
 type WithLabel<Part> = Part extends abstract new (...args: never[]) => infer Instance
   ? Instance extends { $props: infer Props }
     ? new () => Instance & { $props: Props & { label?: string } }
     : Part
   : Part
 
-function temporalButton<Part extends Component>(part: Part, icon: Component, labels: Labels, pickerTrigger = false): WithLabel<Part> {
+function temporalButton<Part extends Component>(part: Part, icon: Component, message: LabelMessage, pickerTrigger = false): WithLabel<Part> {
   return defineComponent({
     inheritAttrs: false,
     props: { label: String },
     setup(props, { attrs, slots }) {
-      const { locale } = useTemporalDisplay()
+      const messages = useMessages('temporal', temporalMessages)
       return () => {
         const custom = hasCustomControlContent(attrs, slots)
-        const label = props.label ?? (custom ? undefined : labels[resolveLabelLanguage(locale.value) === 'ko' ? 0 : 1])
+        const label = props.label ?? (custom ? undefined : messages.value[message])
         const style = pickerTrigger ? { ...temporalTriggerStyle, class: [temporalTriggerStyle.class, 'ui-temporal-trigger'] } : {}
         const glyph = () => h(icon, { 'aria-hidden': true, focusable: false })
         return h(part, mergeProps(style, label === undefined ? {} : { 'aria-label': label }, attrs),
@@ -43,23 +43,23 @@ function temporalButton<Part extends Component>(part: Part, icon: Component, lab
 }
 
 const moveLabels = {
-  week: { previous: ['이전 주', 'Previous week'], next: ['다음 주', 'Next week'] },
-  month: { previous: ['이전 달', 'Previous month'], next: ['다음 달', 'Next month'] },
-  year: { previous: ['이전 연도', 'Previous year'], next: ['다음 연도', 'Next year'] },
+  week: { previous: 'previousWeek', next: 'nextWeek' },
+  month: { previous: 'previousMonth', next: 'nextMonth' },
+  year: { previous: 'previousYear', next: 'nextYear' },
 } as const
 
 function moveButton<Part extends Component>(part: Part, direction: 'previous' | 'next', period: keyof typeof moveLabels) {
   return temporalButton(part, direction === 'previous' ? ChevronLeft : ChevronRight, moveLabels[period][direction])
 }
 
-export const UIDatePickerTrigger: WithLabel<typeof DatePickerTrigger> = temporalButton(DatePickerTrigger, CalendarDays, ['날짜 선택 열기', 'Open date picker'], true)
+export const UIDatePickerTrigger: WithLabel<typeof DatePickerTrigger> = temporalButton(DatePickerTrigger, CalendarDays, 'openDatePicker', true)
 export const UIDatePickerPreviousWeek: WithLabel<typeof DatePickerPreviousWeek> = moveButton(DatePickerPreviousWeek, 'previous', 'week')
 export const UIDatePickerNextWeek: WithLabel<typeof DatePickerNextWeek> = moveButton(DatePickerNextWeek, 'next', 'week')
 export const UIDatePickerPreviousMonth: WithLabel<typeof DatePickerPreviousMonth> = moveButton(DatePickerPreviousMonth, 'previous', 'month')
 export const UIDatePickerNextMonth: WithLabel<typeof DatePickerNextMonth> = moveButton(DatePickerNextMonth, 'next', 'month')
 export const UIDatePickerPreviousYear: WithLabel<typeof DatePickerPreviousYear> = moveButton(DatePickerPreviousYear, 'previous', 'year')
 export const UIDatePickerNextYear: WithLabel<typeof DatePickerNextYear> = moveButton(DatePickerNextYear, 'next', 'year')
-export const UIDateRangePickerTrigger: WithLabel<typeof DateRangePickerTrigger> = temporalButton(DateRangePickerTrigger, CalendarDays, ['날짜 범위 선택 열기', 'Open date range picker'], true)
+export const UIDateRangePickerTrigger: WithLabel<typeof DateRangePickerTrigger> = temporalButton(DateRangePickerTrigger, CalendarDays, 'openDateRangePicker', true)
 export const UIDateRangePickerPreviousWeek: WithLabel<typeof DateRangePickerPreviousWeek> = moveButton(DateRangePickerPreviousWeek, 'previous', 'week')
 export const UIDateRangePickerNextWeek: WithLabel<typeof DateRangePickerNextWeek> = moveButton(DateRangePickerNextWeek, 'next', 'week')
 export const UIDateRangePickerPreviousMonth: WithLabel<typeof DateRangePickerPreviousMonth> = moveButton(DateRangePickerPreviousMonth, 'previous', 'month')
@@ -68,7 +68,7 @@ export const UIDateRangePickerPreviousYear: WithLabel<typeof DateRangePickerPrev
 export const UIDateRangePickerNextYear: WithLabel<typeof DateRangePickerNextYear> = moveButton(DateRangePickerNextYear, 'next', 'year')
 
 export function withTimePickerTrigger<Part extends Component>(part: Part, range = false) {
-  return temporalButton(part, Clock, range ? ['시간 범위 선택 열기', 'Open time range picker'] : ['시간 선택 열기', 'Open time picker'], true)
+  return temporalButton(part, Clock, range ? 'openTimeRangePicker' : 'openTimePicker', true)
 }
 
 export function withTemporalPickerAnchor<Part extends Component>(part: Part): Part {

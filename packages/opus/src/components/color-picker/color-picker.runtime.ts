@@ -6,6 +6,8 @@ import {
 import { defineComponent, h } from 'vue'
 import { controlFlag, hasCustomControlContent } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type WithControlSize } from '../shared/control.style'
+import { useMessages } from '../shared/opus.messages'
+import { colorPickerMessages } from './color-picker.messages'
 
 export const UIColorPicker = defineComponent({
   name: 'UIColorPicker',
@@ -13,18 +15,20 @@ export const UIColorPicker = defineComponent({
   __sectileFormLabelMode: 'labelledby',
   props: { size: controlSizeProp },
   setup(props, { attrs, slots }) {
+    const messages = useMessages('colorPicker', colorPickerMessages)
     return () => h(ColorPickerRoot, { ...attrs, ...(props.size && controlRecipe({ size: props.size }).root) }, hasCustomControlContent(attrs, slots)
       ? slots
       : {
         default: ({ value, format }: ColorPickerRootSlotProps) => {
           const example = formatColorValue(value, format)
+          const text = messages.value
           return [
-            h(ColorPickerArea, { 'aria-label': '색 영역' }, () => h(ColorPickerAreaThumb)),
-            h(ColorPickerHueSlider, { 'aria-label': '색조' }),
-            controlFlag(attrs['allowAlpha'] ?? attrs['allow-alpha']) && h(ColorPickerAlphaSlider, { 'aria-label': '불투명도' }),
+            h(ColorPickerArea, { 'aria-label': text.area }, () => h(ColorPickerAreaThumb)),
+            h(ColorPickerHueSlider, { 'aria-label': text.hue }),
+            controlFlag(attrs['allowAlpha'] ?? attrs['allow-alpha']) && h(ColorPickerAlphaSlider, { 'aria-label': text.alpha }),
             h('div', { class: 'ui-color-sample' }, [
               h(ColorPickerSwatch, { role: 'img' }),
-              h(ColorPickerTextInput, { 'aria-label': '색상 값', placeholder: example.ok ? `예: ${example.value}` : undefined }),
+              h(ColorPickerTextInput, { 'aria-label': text.value, placeholder: example.ok ? text.example(example.value) : undefined }),
             ]),
           ]
         },

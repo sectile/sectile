@@ -2,6 +2,7 @@
 import {
   DashboardNavbar as UIDashboardNavbar,
   DashboardSidebar as UIDashboardSidebar,
+  koMessages,
   OverflowText,
 } from '@sectile/opus'
 import { Blocks, BookOpen, Braces, LayoutDashboard, MonitorPlay, Palette, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
@@ -119,7 +120,7 @@ onMounted(() => { mounted.value = true })
 </script>
 
 <template>
-  <UIAppProvider :host="{ portalTarget: '#teleports' }" :theme="theme" class="playground-theme" locale="ko-KR-u-hc-h23"
+  <UIAppProvider :host="{ portalTarget: '#teleports' }" :theme="theme" class="playground-theme" locale="ko-KR-u-hc-h23" :messages="koMessages"
     :temporal="{ formatting: { timeZone: 'Asia/Seoul' } }" :toast="{ label: '문서 알림', provider: { closeLabel: '알림 닫기' } }" :confirm="{ acceptLabel: '확인', cancelLabel: '취소' }">
   <NuxtPage v-if="$route.meta.layoutPreview" />
   <template v-else>

@@ -15,6 +15,7 @@
     "events",
     "input",
     "limits",
+    "messages",
     "motion",
     "navigation",
     "parts",

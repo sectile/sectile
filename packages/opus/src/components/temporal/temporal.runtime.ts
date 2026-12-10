@@ -39,6 +39,7 @@ import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 import { controlFlag, definedProps } from '../shared/control.attributes'
 import { controlSizeProp, type WithControlSize } from '../shared/control.style'
 import { useCompositeValueForm } from '../form/composite-value'
+import { useMessages } from '../shared/opus.messages'
 import { withPolicyProps, type ClearablePolicyComponent, type WithPolicyProps } from '../shared/policy-props'
 import { timeColumnRecipe } from './calendar.style'
 import UIScrollFade from '../scroll/UIScrollFade.vue'
@@ -57,6 +58,7 @@ import {
 import { timeChoiceFormats, withPickerInputPrecision } from './temporal-input-format'
 import { withRangeGridPresentation, withRangeCellPresentation, withRangeContentPresentation } from './temporal-range-presentation'
 import { useTemporalDisplay } from './temporal-display'
+import { temporalMessages } from './temporal.messages'
 import type { DateFieldGranularity } from '@sectile/temporal/date-field'
 import { createTimeFieldFormat, formatTimeFieldValue, parseTimeFieldValue, type TimeFieldFormat, type TimeFieldFormatPart, type TimeFieldPolicies, type TimeFieldPrecision, type TimeValue } from '@sectile/temporal/time-field'
 import {
@@ -164,11 +166,11 @@ function withStyledTimeChoices<Part extends Component>(part: Part): Part {
     inheritAttrs: false,
     props: { hourOnly: Boolean, format: Object as PropType<TimeFieldFormat> },
     setup(props, { attrs, slots }) {
-      const { locale } = useTemporalDisplay()
+      const messages = useMessages('temporal', temporalMessages)
       const formats = computed(() => props.format ? { time: timeChoiceFormats(props.format) } : undefined)
       const renderChoices = () => h(part, mergeProps({ class: 'ui-temporal-time-choices' }, attrs), {
         default: (state: DateTimeTimeChoicesSlotProps) => slots['default']?.(state) ?? (state.empty
-          ? h('p', { role: 'status' }, locale.value.startsWith('ko') ? '선택할 수 있는 시간이 없습니다.' : 'No available times.')
+          ? h('p', { role: 'status' }, messages.value.noTimes)
           : state.columns
             .filter(({ part }) => !props.hourOnly || part === 'hour' || part === 'dayPeriod')
             .map(column => renderTimeColumn(column.part))),
@@ -187,12 +189,11 @@ const TimePickerDefaultParts = defineComponent({
     picker: Boolean, portal: Boolean, readonly: Boolean, open: Boolean, unmountOnExit: Boolean,
     requestClose: { type: Function as PropType<() => void>, required: true } },
   setup(props) {
-    const { locale } = useTemporalDisplay()
+    const messages = useMessages('temporal', temporalMessages)
     const canOpen = computed(() => props.picker && !props.readonly)
     watch(canOpen, enabled => { if (!enabled && props.open) props.requestClose() }, { flush: 'post' })
     return () => {
-      const korean = locale.value.startsWith('ko')
-      const label = props.label ?? (korean ? '시간' : 'Time')
+      const label = props.label ?? messages.value.time
       const popup = () => h(UITimePickerContent, {
         'aria-label': label, unmountOnExit: props.unmountOnExit, contentOpen: props.open,
         class: 'ui-time-picker__content',
@@ -219,10 +220,10 @@ const InlineTimeField = defineComponent({
   },
   setup(props, { slots }) {
     const formatter = useTemporalEditingFormatter()
-    const { locale } = useTemporalDisplay()
+    const messages = useMessages('temporal', temporalMessages)
     const renderField = useCompositeValueForm(props, {
       focus: '[role="listbox"]',
-      get requiredMessage() { return locale.value.startsWith('ko') ? '시간을 선택하세요.' : 'Choose a time.' },
+      get requiredMessage() { return messages.value.timeRequired },
       values() {
         if (!props.value) return []
         const precision = props.precision ?? 'minute'
@@ -308,7 +309,7 @@ const TimeRangeEndpointChoices = defineComponent({
     choose: { type: Function as PropType<(part: TimeFieldFormatPart, choice: number) => boolean>, required: true },
   },
   setup(props) {
-    const { locale } = useTemporalDisplay()
+    const messages = useMessages('temporal', temporalMessages)
     const model = computed(() => props.model ?? null)
     const state = computed(() => {
       const result = model.value?.resolve(props.value ?? null)
@@ -323,7 +324,7 @@ const TimeRangeEndpointChoices = defineComponent({
       h('span', { class: 'ui-field-label', 'aria-hidden': true }, props.label),
       state.value.columns.length
         ? h('div', { class: 'ui-temporal-time-choices' }, state.value.columns.map(({ part }) => renderTimeColumn(part)))
-        : h('p', { role: 'status' }, locale.value.startsWith('ko') ? '선택할 수 있는 시간이 없습니다.' : 'No available times.'),
+        : h('p', { role: 'status' }, messages.value.noTimes),
     ])
   },
 })
@@ -401,7 +402,7 @@ const TimeRangeFieldComposition = defineComponent({
   },
   emits: { 'update:modelValue': (_value: TimeRange | null) => true, 'update:open': (_open: boolean) => true },
   setup(props, { attrs, emit, slots }) {
-    const { locale } = useTemporalDisplay()
+    const messages = useMessages('temporal', temporalMessages)
     const formatter = useTemporalEditingFormatter()
     const clear = useFieldClear()
     const editor = shallowRef<{ $el?: unknown }>()
@@ -414,7 +415,7 @@ const TimeRangeFieldComposition = defineComponent({
 
     function renderPicker(state: TimeRangeFieldRootSlotProps, startLabel: string, endLabel: string) {
       const element = editor.value?.$el
-      const label = locale.value.startsWith('ko') ? '시간 범위 선택' : 'Choose a time range'
+      const label = messages.value.chooseTimeRange
       const popup = (open: boolean) => h(TimeRangePickerContent, {
         class: 'ui-time-picker__content',
         contentOpen: open, unmountOnExit: props.unmountOnExit,
@@ -454,9 +455,8 @@ const TimeRangeFieldComposition = defineComponent({
       default: (state: TimeRangeFieldRootSlotProps) => {
         const custom = slots['default']?.(state)
         if (controlFlag(attrs['asChild'] ?? attrs['as-child'])) return custom
-        const korean = locale.value.startsWith('ko')
-        const start = ((attrs['startLabel'] ?? attrs['start-label']) as string | undefined) ?? (korean ? '시작' : 'Start')
-        const end = ((attrs['endLabel'] ?? attrs['end-label']) as string | undefined) ?? (korean ? '종료' : 'End')
+        const start = ((attrs['startLabel'] ?? attrs['start-label']) as string | undefined) ?? messages.value.start
+        const end = ((attrs['endLabel'] ?? attrs['end-label']) as string | undefined) ?? messages.value.end
         return [
           custom ?? [h(UITimeRangeFieldStartInput, { 'aria-label': start }), h(UITimeRangeFieldEndInput, { 'aria-label': end })],
           props.picker && !state.readonly && renderPicker(state, start, end),
@@ -468,7 +468,7 @@ const TimeRangeFieldComposition = defineComponent({
 }) as unknown as TimeRangeWithPicker
 
 export const UITimeRangeField: ClearablePolicyComponent<TimeRangeWithPicker, typeof timePolicyProps> =
-  withClearableModel(withPolicyProps(TimeRangeFieldComposition, timePolicyProps), null, { label: '범위 지우기' })
+  withClearableModel(withPolicyProps(TimeRangeFieldComposition, timePolicyProps), null, { message: 'range' })
 
 export const UICalendar: WithPolicyProps<ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>, typeof calendarPolicyProps> = withControlModel(withPolicyProps(withCalendarDefaults<typeof CalendarRoot, CalendarTimeModels>(CalendarRoot, {
   content: CalendarContent, inputs: [CalendarInput], timePicker: UITimeField, inlineTime: 'single',
@@ -480,7 +480,7 @@ export const UIDateTimeRangeField: ClearablePolicyComponent<CalendarFormComponen
   alternateInputs: [UIDateTimeRangePickerStartDateInput, UIDateTimeRangePickerStartTimeInput, UIDateTimeRangePickerEndDateInput, UIDateTimeRangePickerEndTimeInput],
   grid: UIDateTimeRangePickerGrid, cell: UIDateTimeRangePickerCell, monthCell: UIDateTimeRangePickerMonthCell,
   timeChoices: UIDateTimeRangePickerTimeChoices,
-}), dateTimeRangePickerPolicyProps), null, { label: '범위 지우기' })
+}), dateTimeRangePickerPolicyProps), null, { message: 'range' })
 const UIMonthPickerAnchor: typeof MonthPickerAnchor = withTemporalPickerAnchor(MonthPickerAnchor)
 const MonthField = withCalendarDefaults(MonthPickerRoot, {
   kind: 'month', anchor: UIMonthPickerAnchor, inputs: [UIMonthPickerInput],
@@ -524,7 +524,7 @@ export const UIDateField: ClearablePolicyComponent<typeof DayField, typeof calen
 ), null)
 export const UIDateRangeField: ClearablePolicyComponent<typeof DayRangeField, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(
   withDateGranularity(DayRangeField, MonthRangeField, YearRangeField), calendarPolicyProps,
-), null, { label: '범위 지우기' })
+), null, { message: 'range' })
 
 export type { DateValue } from '@sectile/vue/temporal/calendar'
 export type { TimeValue } from '@sectile/temporal/time-field'
@@ -593,6 +593,7 @@ const UITimePickerColumn = defineComponent({
   },
   setup(props, { attrs, slots }) {
     const { locale } = useTemporalDisplay()
+    const messages = useMessages('temporal', temporalMessages)
     const formatter = useTemporalEditingFormatter()
     const explicitFormat = useTemporalEditingFormat()
     const listbox = shallowRef<HTMLElement>()
@@ -613,13 +614,12 @@ const UITimePickerColumn = defineComponent({
           : explicit && 'precision' in explicit ? explicit : formatter.timeFieldFormat('minute')
         return format?.dayPeriods?.join(' / ') || 'AM / PM'
       }
-      const korean = { hour: '시', minute: '분', second: '초', millisecond: '밀리초' }
-      if (locale.value.startsWith('ko')) return korean[part]
-      return new Intl.NumberFormat(locale.value, { style: 'unit', unit: part })
+      const unit = new Intl.NumberFormat(locale.value, { style: 'unit', unit: part })
         .formatToParts(1).find(part => part.type === 'unit')?.value ?? part
+      return messages.value.timeColumn(unit, part)
     })
-    const heading = computed(() => props.label === undefined && props.part === 'dayPeriod' && locale.value.startsWith('ko')
-      ? '구분'
+    const heading = computed(() => props.label === undefined && props.part === 'dayPeriod'
+      ? messages.value.dayPeriodColumn(label.value)
       : label.value)
     return () => h('div', timeColumnRecipe({ part: props.part }).root, [
       heading.value ? h('span', { class: 'ui-time-picker-column__label', 'aria-hidden': 'true' }, heading.value) : null,

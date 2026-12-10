@@ -75,14 +75,14 @@ test('grid cell editors expose native readonly and disabled without losing the d
 test('read-only file controls keep names and focus while disabled actions cannot be triggered', async () => {
   const file = new File(['memo'], 'memo.txt')
   const input = await render(FileInput, { defaultValue: [file], readonly: true })
-  assert.match(input, /aria-description="읽기 전용" tabindex="0"/)
+  assert.match(input, /aria-description="Read-only" tabindex="0"/)
   assert.match(input, /memo\.txt/)
   assert.doesNotMatch(input, /<button/)
 
   const queue = await render(FileUploadQueue, {
     items: [{ id: 'memo', file }], adapter: () => ({ result: Promise.resolve() }), readonly: true,
   })
-  assert.match(queue, /aria-description="읽기 전용" tabindex="0"/)
+  assert.match(queue, /aria-description="Read-only" tabindex="0"/)
   assert.match(queue, /memo\.txt/)
   assert.doesNotMatch(queue, /<button/)
 

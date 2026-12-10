@@ -7,7 +7,7 @@ import { withOverlayContentSlot } from './overlay-content-slot'
 
 const Content = withOverlayContentSlot(DialogContent)
 
-const { as, asChild, showClose = true, closeLabel = '닫기', closeDisabled, movable, moveLabel, rememberPosition } = defineProps<DialogPartProps & {
+const { as, asChild, showClose = true, closeLabel, closeDisabled, movable, moveLabel, rememberPosition } = defineProps<DialogPartProps & {
   showClose?: boolean
   closeLabel?: string
   closeDisabled?: boolean
