@@ -367,7 +367,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "1933fa099454cf22b111bec03d92170f278abe844e504ca95d1f8129dff92891",
+  "fingerprint": "ae7897026dfc494b9805d6e9e96eafd961bad4ade6e583e3553efe0edf401b77",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -727,7 +727,7 @@
     },
     {
       "path": "dist/temporal/picker.d.ts",
-      "sha256": "e4e7185b27fe75a95698f6fdd704e5abf8c6408c4883c487cf607b01dd249b78"
+      "sha256": "58ec968093c0242f62a8346b06b98b3b2fa0611d7471383ecdde2980e163a702"
     },
     {
       "path": "dist/temporal/range-calendar.d.ts",

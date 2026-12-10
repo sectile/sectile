@@ -792,6 +792,23 @@ test('ISSUE-138: declarative date-picker policy changes preserve a keyboard grid
   host.remove()
 })
 
+test('date-time picker days follow the date-time min and max', async () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const day = value => Object.freeze({ year: 2026, month: 9, day: value })
+  const app = createApp({ render: () => h(DateTimePickerRoot, {
+    defaultOpen: true, position: false, highlightedValue: day(15),
+    policies: { min: { date: day(15), time: { hour: 10, minute: 0, second: 0, millisecond: 0 } } },
+  }, () => [h(DateTimePickerTrigger), h(DateTimePickerContent, null, () => h(DateTimePickerGrid, null, () => [14, 15].map(value =>
+    h(DateTimePickerCell, { value: day(value), key: value }, { default: ({ disabled }) => `${value}:${disabled}` }))))]) })
+  app.mount(host)
+  try {
+    await settle()
+    assert.equal(host.querySelector('[data-sectile-picker-date="2026-09-14"]')?.textContent, '14:true')
+    assert.equal(host.querySelector('[data-sectile-picker-date="2026-09-15"]')?.textContent, '15:false')
+  } finally { app.unmount(); host.remove() }
+})
+
 test('ISSUE-139: mounted day-cell slot and native availability stay synchronized across policy changes', async () => {
   const host = document.createElement('div')
   document.body.append(host)

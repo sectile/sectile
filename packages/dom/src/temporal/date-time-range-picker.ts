@@ -12,6 +12,7 @@ import {
   type DateTimeRangePickerPolicies,
   type DateTimeRangePickerState,
 } from '@sectile/temporal/date-time-range-picker'
+import { dateTimeCalendarPolicies } from '@sectile/temporal/date-time-picker'
 export type { DateTimeRangePickerPolicies } from '@sectile/temporal/date-time-range-picker'
 import { compareTimeValues, type TimeValue } from '@sectile/temporal/time-field'
 import { type FacadeConnection } from '@sectile/core/adapter-runtime'
@@ -211,6 +212,7 @@ class DOMDateTimeRangePicker implements DateTimeRangePickerConnection {
   readonly #startDateField: FacadeConnection<DateFieldConnection> | null
   readonly #endDateField: FacadeConnection<DateFieldConnection> | null
   readonly #popup: PickerPopup
+  readonly #calendarPolicies: ReturnType<typeof dateTimeCalendarPolicies>
   #choice: { readonly value: TimeValue; readonly endpoint: 'start' | 'end' } | null = null
   #syncingFields = false
   #disconnected = false
@@ -245,6 +247,7 @@ class DOMDateTimeRangePicker implements DateTimeRangePickerConnection {
     this.options = options
     this.runtime = runtime
     this.controls = controls
+    this.#calendarPolicies = options.policies === undefined ? undefined : dateTimeCalendarPolicies(options.policies)
     this.#popup = new PickerPopup(options, {
       readOpen: () => this.getSnapshot().state.calendar.open,
       close: restoreFocus => { this.#handleEvent('close', restoreFocus) },
@@ -399,7 +402,7 @@ class DOMDateTimeRangePicker implements DateTimeRangePickerConnection {
     setDatePickerCellAttributes(element, {
       selected: isSelected(state, value),
       highlighted: compareDateValues(state.calendar.highlighted, value) === 0,
-      available: isCalendarValueAvailable(value, this.options.policies?.date),
+      available: isCalendarValueAvailable(value, this.#calendarPolicies),
       rootDisabled: this.options.disabled,
     })
   }
@@ -423,7 +426,7 @@ class DOMDateTimeRangePicker implements DateTimeRangePickerConnection {
     if (this.#disconnected) return
     const state = this.getSnapshot().state
     const grid = this.#popup.elements?.grid
-    if (grid !== undefined) setDatePickerGridFocusEntry(grid, isCalendarValueAvailable(state.calendar.highlighted, this.options.policies?.date), this.options.disabled)
+    if (grid !== undefined) setDatePickerGridFocusEntry(grid, isCalendarValueAvailable(state.calendar.highlighted, this.#calendarPolicies), this.options.disabled)
     for (const [input, value] of [
       [this.options.startDateTimeInput, state.value?.start],
       [this.options.endDateTimeInput, state.value?.end],

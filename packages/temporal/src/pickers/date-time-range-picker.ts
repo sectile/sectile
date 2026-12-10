@@ -20,6 +20,7 @@ import {
   type DatePickerState,
   tryCreateDatePickerState,
 } from './date-picker.js'
+import { dateTimeCalendarPolicies } from './date-time-picker.js'
 import { compareTimeValues, createTimeValue, type TimeValue, tryCreateTimeValue } from '../values/time.js'
 import type { TimeFieldPolicies } from '../fields/time-field.js'
 
@@ -178,7 +179,7 @@ export function applyDateTimeRangePickerEvent(
     return selectDate(valid.value, event.value, policies)
   }
 
-  const update = applyDatePickerEvent(valid.value.calendar, event, policies.date)
+  const update = applyDatePickerEvent(valid.value.calendar, event, dateTimeCalendarPolicies(policies))
   if (!update.ok) return update
   return createMachineUpdate(
     Object.freeze({ ...valid.value, calendar: update.value.state }),
@@ -194,7 +195,7 @@ function selectDate(
 ): TemporalResult<DateTimeRangePickerUpdate> {
   const date = tryCreateDateValue(requested.year, requested.month, requested.day)
   if (!date.ok) return transitionFailure(date)
-  if (!isCalendarValueAvailable(date.value, policies.date)) {
+  if (!isCalendarValueAvailable(date.value, dateTimeCalendarPolicies(policies))) {
     return fail('transition-rejection', 'date-time-range-picker-date-unavailable', 'Date-time range endpoint is outside its selectable domain.')
   }
   if (state.anchor === null) {

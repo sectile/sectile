@@ -103,6 +103,24 @@ export interface DateTimePickerPolicies {
 
 export type DateTimePickerUnavailablePredicate = NonNullable<DateTimePickerPolicies['unavailable']>
 
+const noDate = (): boolean => true
+
+/**
+ * The calendar policies of a date-time picker: its date policies narrowed to the dates its `min` and `max` reach.
+ * Returns `policies.date` itself when neither bound is set.
+ */
+export function dateTimeCalendarPolicies(
+  policies: Pick<DateTimePickerPolicies, 'date' | 'min' | 'max'>,
+): DatePickerPolicies | undefined {
+  const { date, min, max } = policies
+  if (min === undefined && max === undefined) return date
+  const start = min !== undefined && (date?.min === undefined || compareDateValues(min.date, date.min) > 0) ? min.date : date?.min
+  const end = max !== undefined && (date?.max === undefined || compareDateValues(max.date, date.max) < 0) ? max.date : date?.max
+  // Disjoint date and date-time bounds leave no selectable day.
+  if (start !== undefined && end !== undefined && compareDateValues(start, end) > 0) return { ...date, unavailable: noDate }
+  return { ...date, ...(start === undefined ? {} : { min: start }), ...(end === undefined ? {} : { max: end }) }
+}
+
 export interface DateTimePickerUpdate {
   readonly state: DateTimePickerState
   readonly commands: readonly DateTimePickerCommand[]
@@ -179,7 +197,7 @@ export function applyDateTimePickerEvent(
     return selectDate(valid.value, event.value, policies)
   }
 
-  const update = applyDatePickerEvent(valid.value.calendar, event, policies.date)
+  const update = applyDatePickerEvent(valid.value.calendar, event, dateTimeCalendarPolicies(policies))
   if (!update.ok) return update
   return createMachineUpdate(
     Object.freeze({ value: valid.value.value, time: valid.value.time, calendar: update.value.state }),
@@ -195,7 +213,7 @@ function selectDate(
 ): TemporalResult<DateTimePickerUpdate> {
   const date = tryCreateDateValue(requested.year, requested.month, requested.day)
   if (!date.ok) return transitionFailure(date)
-  if (!isCalendarValueAvailable(date.value, policies.date)) {
+  if (!isCalendarValueAvailable(date.value, dateTimeCalendarPolicies(policies))) {
     return fail(
       'transition-rejection',
       'date-time-picker-date-unavailable',

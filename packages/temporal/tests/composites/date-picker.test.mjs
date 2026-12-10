@@ -9,7 +9,7 @@ import { applyMonthPickerEvent, createMonthPickerState, createMonthPickerValue, 
 import { applyMonthRangePickerEvent, createMonthRangePickerState, tryCreateMonthRangePickerState } from '../../.verification-dist/pickers/period/month-range-picker.js'
 import { applyYearPickerEvent, createYearPickerPage, createYearPickerState, createYearPickerValue, tryCreateYearPickerPage, tryCreateYearPickerState, tryCreateYearPickerValue, MAX_YEAR_PICKER_PAGE_SIZE } from '../../.verification-dist/pickers/period/year-picker.js'
 import { applyYearRangePickerEvent, createYearRangePickerState, tryCreateYearRangePickerState } from '../../.verification-dist/pickers/period/year-range-picker.js'
-import { applyDateTimePickerEvent, createDateTimePickerState, dateTimeChoiceInterval } from '../../.verification-dist/pickers/date-time-picker.js'
+import { applyDateTimePickerEvent, createDateTimePickerState, dateTimeCalendarPolicies, dateTimeChoiceInterval } from '../../.verification-dist/pickers/date-time-picker.js'
 import { applyDateTimeRangePickerEvent, createDateTimeRangePickerState } from '../../.verification-dist/pickers/date-time-range-picker.js'
 import { createTimeValue } from '../../.verification-dist/fields/time-field.js'
 
@@ -423,6 +423,21 @@ test('date-time picker combines calendar selection with its wall-clock time', ()
   assert.equal(state.calendar.open, true)
   state = applyDateTimePickerEvent(state, { type: 'set-time', value: createTimeValue(18, 45) }).value.state
   assert.equal(formatDateTimeValue(state.value), '2026-08-25T18:45')
+})
+
+test('date-time bounds narrow the days a date-time picker offers', () => {
+  const at = (day, hour) => createDateTimeValue(day, createTimeValue(hour))
+  const policies = { min: at(date(2026, 8, 20), 10), max: at(date(2026, 8, 26), 12), date: { min: date(2026, 8, 18), max: date(2026, 8, 24) } }
+  const calendar = dateTimeCalendarPolicies(policies)
+  assert.deepEqual([formatDateValue(calendar.min), formatDateValue(calendar.max)], ['2026-08-20', '2026-08-24'])
+  assert.equal(dateTimeCalendarPolicies({ date: policies.date }), policies.date)
+  assert.equal(dateTimeCalendarPolicies({ min: at(date(2026, 8, 25), 0), date: policies.date }).unavailable(date(2026, 8, 22)), true)
+  const state = createDateTimePickerState({ calendar: { highlighted: date(2026, 8, 20), open: true } })
+  assert.equal(applyDateTimePickerEvent(state, { type: 'select-date', value: date(2026, 8, 19) }, policies).error.code, 'date-time-picker-date-unavailable')
+  assert.equal(applyDateTimePickerEvent(state, 'previous-day', policies).ok, false)
+  assert.equal(formatDateValue(applyDateTimePickerEvent(state, 'next-day', policies).value.state.calendar.highlighted), '2026-08-21')
+  const range = createDateTimeRangePickerState({ calendar: { highlighted: date(2026, 8, 20), open: true } })
+  assert.equal(applyDateTimeRangePickerEvent(range, { type: 'select-date', value: date(2026, 8, 19) }, policies).error.code, 'date-time-range-picker-date-unavailable')
 })
 
 test('date-time range picker owns independent endpoint times', () => {

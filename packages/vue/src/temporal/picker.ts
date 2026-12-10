@@ -12,7 +12,7 @@ import type { DateTimeRangePickerOptions } from '@sectile/dom/temporal/date-time
 import { formatDateValue, parseDateValue, type DateFieldFormat, type DateRange, type DateValue } from '@sectile/dom/temporal/date-field'
 import type { DateTimeRange, DateTimeValue } from '@sectile/dom/temporal/date-time-field'
 import type { DateTimeFieldFormat } from '@sectile/temporal/date-time-field'
-import type { DateTimeChoiceLimits, DateTimePickerState } from '@sectile/temporal/date-time-picker'
+import { dateTimeCalendarPolicies, type DateTimeChoiceLimits, type DateTimePickerPolicies, type DateTimePickerState } from '@sectile/temporal/date-time-picker'
 import type { DateTimeRangePickerState } from '@sectile/temporal/date-time-range-picker'
 import type { TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field'
 import { unwrap } from '@sectile/core/result'
@@ -292,8 +292,10 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       const localHighlight = shallowRef<DateValue>(runtimeProps.highlightedValue ?? runtimeProps.defaultHighlightedValue ?? dateOf(localValue.value) ?? referenceDate.value)
       const periodReferenceYear = localHighlight.value.year
       const yearPageStart = shallowRef(localHighlight.value.year - Math.floor(yearPageSize / 2))
+      // A date-time picker's own min and max also bound the days it offers.
+      const dateTimeCalendar = computed(() => dateTimeCalendarPolicies((runtimeProps.policies ?? {}) as DateTimePickerPolicies))
       const calendarPolicies = (): CalendarPolicies | undefined => kind === 'date-time' || kind === 'date-time-range'
-        ? (runtimeProps.policies as { readonly date?: CalendarPolicies } | undefined)?.date
+        ? dateTimeCalendar.value
         : runtimeProps.policies as CalendarPolicies | undefined
       const weekStartsOn = calendarPolicies()?.weekStartsOn
       const dates = shallowRef<readonly (readonly DateValue[])[]>(runtimeProps.defaultView === 'week'
@@ -354,7 +356,7 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       onMounted(syncConstraintForm)
       onUpdated(syncConstraintForm)
       const periodAvailable = (value: CalendarMonthValue | PickerYearValue): boolean => {
-        const policies = runtimeProps.policies as PeriodPolicies | undefined
+        const policies = granularity === 'day' ? calendarPolicies() : runtimeProps.policies as PeriodPolicies | undefined
         if (granularity !== 'day') {
           const canonical = 'month' in value
             ? tryCreateDateValue(value.year, value.month, 1)
