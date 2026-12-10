@@ -464,7 +464,7 @@ test('all product sources have a reviewed role and only the recorded initial sou
   assertStructure(inspectStructure(graph, manifest, classes));
 });
 
-test('product source file names follow the naming rules or a recorded pending rename', async () => {
+test('product source file names follow the naming rules', async () => {
   const { packages } = await loadPublishedPackageGraph();
   const graph = await collectPackageGraph(root, packages);
   const policy = JSON.parse(await readFile(resolve(root, 'verification/package-structure/file-names.json'), 'utf8'));
@@ -492,54 +492,28 @@ test('source file names keep complete subjects, subpath entry names, known roles
   ]);
 });
 
-function fileNameFixture(paths) {
-  const exports = { '.': { types: './dist/index.d.ts', import: './dist/index.js' }, './date-field': { types: './dist/fields/date.d.ts', import: './dist/fields/date.js' }, './package.json': './package.json' };
+function fileNameFixture(paths, entry) {
+  const exports = { '.': { types: './dist/index.d.ts', import: './dist/index.js' }, './date-field': { types: `./dist/${entry}.d.ts`, import: `./dist/${entry}.js` }, './package.json': './package.json' };
   return {
     packages: [{ name: '@fixture/a', directory: 'a', manifest: { name: '@fixture/a', exports } }],
     graph: { modules: paths.map((path) => ({ path: `packages/a/${path}` })) },
   };
 }
 
-test('pending renames are the only accepted file name violations and are removed once applied', () => {
-  const { packages, graph } = fileNameFixture(['src/index.ts', 'src/grid/contracts.ts', 'src/fields/date.ts']);
-  const policy = {
-    schemaVersion: 1,
-    roles: ['contracts'],
-    pendingRenames: { a: { 'src/grid/contracts.ts': 'src/grid/grid.contracts.ts', 'src/fields/date.ts': 'src/fields/date-field.ts' } },
-  };
-  const report = inspectFileNames(policy, packages, graph);
-  assert.deepEqual(report, { unexpected: [], stale: [], pending: 2 });
-  assertFileNames(report);
+test('every source file name violation fails and the policy accepts no exceptions', () => {
+  const policy = { schemaVersion: 1, roles: ['contracts'] };
+  const valid = fileNameFixture(['src/index.ts', 'src/grid/grid.contracts.ts', 'src/fields/date-field.ts'], 'fields/date-field');
+  assert.deepEqual(inspectFileNames(policy, valid.packages, valid.graph), { violations: [] });
 
-  const unrecorded = structuredClone(policy);
-  delete unrecorded.pendingRenames.a['src/grid/contracts.ts'];
-  assert.throws(() => assertFileNames(inspectFileNames(unrecorded, packages, graph)), /Source file name violations/u);
-
-  const layered = fileNameFixture(['src/index.ts', 'src/combobox.ts', 'src/internal/combobox.ts', 'src/reference/combobox.ts']);
-  const layeredPolicy = {
-    schemaVersion: 1,
-    roles: ['composite', 'reference'],
-    pendingRenames: { a: { 'src/internal/combobox.ts': 'src/internal/combobox.composite.ts', 'src/reference/combobox.ts': 'src/reference/combobox.reference.ts' } },
-  };
-  assert.deepEqual(inspectFileNames(layeredPolicy, layered.packages, layered.graph).unexpected, []);
-  const partial = structuredClone(layeredPolicy);
-  delete partial.pendingRenames.a['src/reference/combobox.ts'];
-  assert.deepEqual(inspectFileNames(partial, layered.packages, layered.graph).unexpected.map(({ path, rule }) => `${rule}:${path}`), [
-    'duplicate:src/combobox.ts', 'duplicate:src/reference/combobox.ts',
+  const invalid = fileNameFixture(['src/index.ts', 'src/grid/contracts.ts', 'src/fields/date.ts'], 'fields/date');
+  const report = inspectFileNames(policy, invalid.packages, invalid.graph);
+  assert.deepEqual(report.violations.map(({ package: directory, path, rule }) => `${directory}:${rule}:${path}`), [
+    'a:role-only:src/grid/contracts.ts', 'a:entry:src/fields/date.ts',
   ]);
+  assert.throws(() => assertFileNames(report), /Source file name violations/u);
 
-  const applied = fileNameFixture(['src/index.ts', 'src/grid/grid.contracts.ts', 'src/fields/date.ts']);
-  assert.throws(() => assertFileNames(inspectFileNames(policy, applied.packages, applied.graph)), /Completed pending renames/u);
-
-  const invalidTarget = structuredClone(policy);
-  invalidTarget.pendingRenames.a['src/grid/contracts.ts'] = 'src/grid/grid.events.ts';
-  assert.throws(() => inspectFileNames(invalidTarget, packages, graph), /do not satisfy the file name rules/u);
-  const moved = structuredClone(policy);
-  moved.pendingRenames.a['src/grid/contracts.ts'] = 'src/data-grid/grid.contracts.ts';
-  assert.throws(() => inspectFileNames(moved, packages, graph), /keep their folder/u);
-  assert.throws(() => inspectFileNames({ ...policy, roles: ['view', 'contracts'] }, packages, graph), /sorted and unique/u);
-  assert.throws(() => inspectFileNames({ ...policy, pendingRenames: { a: {} } }, packages, graph), /empty pending rename list/u);
-  assert.throws(() => inspectFileNames({ ...policy, pendingRenames: { b: {} } }, packages, graph), /Unknown package/u);
+  assert.throws(() => inspectFileNames({ ...policy, pendingRenames: {} }, valid.packages, valid.graph), /only schemaVersion and roles/u);
+  assert.throws(() => inspectFileNames({ ...policy, roles: ['view', 'contracts'] }, valid.packages, valid.graph), /sorted and unique/u);
 });
 
 test('Chart contracts and storage stay below model, definition and projection assembly', async () => {

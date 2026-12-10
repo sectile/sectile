@@ -49,15 +49,13 @@ export async function checkPackageStructure({ sourceOnly = false } = {}) {
   const classes = validateStructureManifest(manifest, packages, source);
   const sourceReport = inspectStructure(source, manifest, classes);
   assertStructure(sourceReport);
-  const fileNames = inspectFileNames(JSON.parse(await readFile(resolve(root, 'verification/package-structure/file-names.json'), 'utf8')), packages, source);
-  assertFileNames(fileNames);
+  assertFileNames(inspectFileNames(JSON.parse(await readFile(resolve(root, 'verification/package-structure/file-names.json'), 'utf8')), packages, source));
   const result = {
     status: sourceReport.debt.length ? 'passed-with-recorded-debt' : 'passed',
     scope: sourceOnly ? 'source-only; runtime NOT checked' : 'source and fresh production output',
     policyDigest: digest(policyText),
     packages: packages.length,
     source: { modules: source.modules.length, edges: source.edges.length, cyclicComponents: sourceReport.components.length },
-    fileNames: { pendingRenames: fileNames.pending },
     runtime: null,
     debt: sourceReport.debt.map(({ id, owner, workItem }) => ({ id, owner, workItem })),
   };

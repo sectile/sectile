@@ -31,4 +31,4 @@ These rules apply to `packages/*/src/**/*.ts`. Folders, including layer folders 
 - A file that implements a public facade of the same subject takes the `runtime` role (`virtual/virtual-core.runtime.ts` behind `virtual-core.ts`).
 - A name that already identifies one subject keeps its form (`bar-planner.ts`, `query-index.ts`). A rename never changes a public subpath name.
 
-`verification/package-structure/file-names.json` also lists the pending renames from the adoption of these rules. Each package's renames land in one commit with their imports, `exports` targets, inventories, and documentation paths, and that commit removes the package's pending entries.
+The package-structure check enforces these rules for every product source file and accepts no exceptions. A new role is added to the list in `verification/package-structure/file-names.json` together with the first file that needs it.

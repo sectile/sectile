@@ -135,6 +135,15 @@ terminal 3. Applying the map to the current tree satisfies every rule above.
 
 Bulk path rewriting in S2 needs explicit authorization when it starts.
 
+Progress: phase S is complete on `main`. S0 is `6e24f1224` and S1 is
+`81dc25a2f`. S2 landed as `690e25d15` (core), `9fae13a57` (chart), `a843b55ab`
+(form), `a11b42622` (tabular), `d30e836e0` (temporal), `3eec57aba` (virtual),
+`3c9a251c6` and `1a4f61d6e` (dom), `3713298aa` (terminal) and `ba385db9d`
+(vue). Beyond paths, S2 raised Chart's JavaScript ceiling by 500 bytes for its
+longer specifiers (`package-boundary.md`) and corrected two consumer-bundle
+guards that named renamed files. S3 removed the rename map, and the check now
+rejects every naming violation.
+
 ### P1. Tier and authority definitions (docs and policy only)
 
 - Update `docs/engineering/package-boundary.md` and
