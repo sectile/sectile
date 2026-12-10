@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { FileText, Image as ImageIcon } from '@lucide/vue'
-import { ref, useTemplateRef } from 'vue'
+import { ref } from 'vue'
 
 const columns = ['문서', '분류 전', '이미지']
-const reorder = useTemplateRef('reorder')
 const types: Readonly<Record<string, string>> = { '스타일 가이드': '문서', '표지 그림': '이미지', '미리보기': '이미지' }
 const nodes = ref<readonly { id: string; parentID: string | null }[]>([
   ...columns.map((id) => ({ id, parentID: null })),
@@ -17,7 +16,6 @@ const canMove = ({ id, parentID }: { id: string; parentID: string | null }) => p
 
 <template>
   <UITreeReorder
-    ref="reorder"
     v-model:nodes="nodes"
     :can-move="canMove"
     layout="columns"
@@ -44,7 +42,7 @@ const canMove = ({ id, parentID }: { id: string; parentID: string | null }) => p
         <p v-if="!getChildren(column).length" class="reorder-board__hint">카드를 여기에 놓으세요.</p>
       </UITreeReorderDropTarget>
     </div>
-    <UIReorderFeedback :interaction="interaction" :focus="reorder?.focus">
+    <UIReorderFeedback :interaction="interaction">
       <template #lift="{ id }">
         <component :is="types[id] === '문서' ? FileText : ImageIcon" class="reorder-file-icon" aria-hidden="true" />
         {{ id }}

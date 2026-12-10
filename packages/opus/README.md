@@ -43,6 +43,8 @@ Behavior changes from the Sectile packages Opus now builds on:
   data. Negative or non-finite values, reversed bounds or intervals, and pie radii outside
   `0 <= inner-radius < outer-radius <= 1` are reported through the chart's `error` event, or
   thrown when nothing listens. Rows without a value are still left out.
+- `UIReorderFeedback` no longer takes `focus`. `UITreeReorder` and `UISequenceReorder` return
+  focus to an item that a move remounts, including across columns.
 - `UIRating` renders a horizontal radio group. Its parts carry `data-scope="radio-group"`,
   and the `ui-rating` and `ui-rating__item` classes replace `data-scope="rating"` in custom styles.
 - `UIStepper` renders tabs with manual activation. Its parts carry `data-scope="tabs"`, and the

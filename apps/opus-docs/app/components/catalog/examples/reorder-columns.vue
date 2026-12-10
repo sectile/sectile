@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { GripVertical } from '@lucide/vue'
-import { ref, useTemplateRef } from 'vue'
+import { ref } from 'vue'
 
 const columns = ['할 일', '진행 중', '완료']
-const reorder = useTemplateRef('reorder')
 const selected = ref<readonly string[]>([])
 const nodes = ref<readonly { id: string; parentID: string | null }[]>([
   ...columns.map((id) => ({ id, parentID: null })),
@@ -15,7 +14,6 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
 
 <template>
   <UITreeReorder
-    ref="reorder"
     v-model:nodes="nodes"
     v-model:selected="selected"
     multiple
@@ -49,7 +47,7 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
         <p v-if="!getChildren(column).length" class="reorder-board__hint">카드를 여기에 놓으세요.</p>
       </UITreeReorderDropTarget>
     </div>
-    <UIReorderFeedback :interaction="interaction" :focus="reorder?.focus">
+    <UIReorderFeedback :interaction="interaction">
       <template #lift-handle><GripVertical aria-hidden="true" /></template>
     </UIReorderFeedback>
   </UITreeReorder>

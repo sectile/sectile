@@ -6,7 +6,6 @@ import type { ReorderInteraction } from './reorder-selection'
 
 const props = defineProps<{
   interaction: ReorderInteraction<ID>
-  focus?: (id: ID) => void
   liftClass?: string
   pointerOrigin?: { x: number; y: number } | undefined
 }>()
@@ -25,7 +24,6 @@ const lift = shallowRef<LiftItem & { style: CSSProperties }>()
 const blocked = shallowRef<CSSProperties>()
 let marked = new Set<HTMLElement>()
 let source: HTMLElement | undefined
-let sourceId: ID | undefined
 let grab: { x: number; y: number } | undefined
 let frame: number | undefined
 
@@ -52,7 +50,6 @@ function syncFeedback() {
 
   if (source !== active) {
     source = active
-    sourceId = sourceID
     grab = undefined
   }
   const moving = new Set(sourceIDs ?? [sourceID])
@@ -110,22 +107,15 @@ function clear() {
   for (const item of marked) item.removeAttribute('data-ui-reorder-source')
   marked.clear()
   source = undefined
-  sourceId = undefined
   grab = undefined
   lift.value = undefined
   blocked.value = undefined
 }
 
+// The reorder root returns focus to an item remounted under another group.
 watch(() => props.interaction, ({ sourceID }) => {
-  if (sourceID !== null) {
-    schedule()
-    return
-  }
-
-  // Moving across TransitionGroups remounts the item under its new group.
-  const document = source?.ownerDocument
-  if (sourceId !== undefined && document?.activeElement === document?.body) props.focus?.(sourceId)
-  clear()
+  if (sourceID !== null) schedule()
+  else clear()
 }, { flush: 'post' })
 
 onMounted(() => {

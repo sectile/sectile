@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "862dc8ba9981643eafe07bf9eddd0acb7208dcf8539651815792b25c1b076a33",
+  "fingerprint": "5f46542934866cae3ca96a7678fdd7ca0b9b3ca673025c090f20b37dc5a12f41",
   "files": [
     {
       "path": "dist/component-contract.d.ts",
@@ -787,7 +787,7 @@
     },
     {
       "path": "dist/components/reorder/UIReorderFeedback.vue.d.ts",
-      "sha256": "fed1dccc052e87e373779b1986c34cfe83c91583e4b691bc23f05729cac9e4d5"
+      "sha256": "33ec08751b1bbe812754dc80093255ef3b82d8e03a21cdfddc623f3ca7d5007c"
     },
     {
       "path": "dist/components/reorder/UIReorderGridItem.vue.d.ts",
