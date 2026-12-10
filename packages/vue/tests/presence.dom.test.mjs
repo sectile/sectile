@@ -42,6 +42,28 @@ const { TreeViewGroup, TreeViewItem, TreeViewRoot } = await import('../.verifica
 const { createPopover } = await import('@sectile/dom/popover')
 const { HostProvider } = await import('../.verification-dist/host-provider.js')
 
+test('Escape on a radio inside a popover closes the popover', async () => {
+  const { RadioGroupItem, RadioGroupRoot } = await import('../.verification-dist/radio-group.js')
+  const host = document.createElement('div'), target = document.createElement('div'); document.body.append(host, target)
+  const requests = []
+  const app = createApp({ render: () => h(PopoverRoot, { defaultOpen: true, position: false, autoFocus: false, 'onUpdate:open': next => requests.push(next) }, {
+    default: () => h(PopoverPortal, { to: target }, { default: () => h(PopoverContent, null, {
+      default: () => h(RadioGroupRoot, { items: ['a', 'b'], defaultValue: 'a' }, { default: () => ['a', 'b'].map(value => h(RadioGroupItem, { key: value, value })) }),
+    }) }),
+  }) })
+  app.mount(host)
+  try {
+    for (let turn = 0; turn < 8; turn++) await nextTick()
+    const radio = target.querySelector('[role=radio]')
+    radio.focus()
+    const escape = new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    radio.dispatchEvent(escape)
+    for (let turn = 0; turn < 8; turn++) await nextTick()
+    assert.deepEqual(requests, [false])
+    assert.equal(radio.getAttribute('aria-checked'), 'true')
+  } finally { app.unmount(); host.remove(); target.remove() }
+})
+
 test('controlled menu opening retains its pointer trigger when the owner rerenders inline items', async () => {
   const host = document.createElement('div'); document.body.append(host)
   const open = ref(false), requests = []

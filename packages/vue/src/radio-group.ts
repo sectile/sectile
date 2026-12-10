@@ -105,6 +105,8 @@ export const RadioGroupRoot = defineComponent({
       const result = createListboxControllerFromItems({
         items: props.items,
         selectionMode: 'single',
+        // A radio group has no Escape action; leave Escape to an enclosing popup.
+        clearOnEscape: false,
         disabledItems: props.disabledItems,
         disabled: flags.value.disabled,
         readOnly: flags.value.readonly,
