@@ -4,17 +4,19 @@ import {
   MeterGroupIndicator, MeterGroupItem, MeterGroupItemIndicator, MeterGroupItemLabel, MeterGroupItemValue,
   MeterGroupList, MeterGroupRoot, MeterGroupSegment, MeterGroupTrack, MeterGroupValueText, type MeterGroupRootProps, type MeterGroupRootSlotProps,
 } from '@sectile/vue/meter-group'
-import { TimerActionTrigger, TimerArea, TimerControl, TimerItem, TimerRoot, TimerSeparator, type TimerRootProps, type TimerSlotProps } from '@sectile/vue/timer'
-import { defineComponent, h, mergeProps, onMounted, shallowRef, type Component, type PublicProps, type VNodeChild } from 'vue'
-import type { StateChange } from '../../component.contracts'
+import {
+  TimerActionTrigger, TimerArea, TimerControl, TimerItem, TimerRoot, TimerSeparator,
+  type TimerCompleteHandler, type TimerRootProps, type TimerRunningChangeHandler, type TimerSlotProps, type TimerTickHandler,
+} from '@sectile/vue/timer'
+import { defineComponent, h, type Component, type PublicProps, type VNodeChild } from 'vue'
 
 type StatusSlots<State, Name extends string> = Partial<Record<Name, (state: State) => VNodeChild>>
 type TimerSlots = StatusSlots<TimerSlotProps, 'display' | 'controls' | 'footer'>
-// The timer root's tick and complete events reach the author unchanged.
+// The timer root's tick, complete and runningChange events reach the author unchanged.
 type TimerProps = TimerRootProps & {
-  onTick?: (valueMs: number) => void
-  onComplete?: (valueMs: number) => void
-  onRunningChange?: (change: TimerRunningChange) => void
+  onTick?: TimerTickHandler
+  onComplete?: TimerCompleteHandler
+  onRunningChange?: TimerRunningChangeHandler
 }
 
 type StatusComponent<Props, Slots> = new () => {
@@ -82,75 +84,4 @@ function renderTimer(state: TimerSlotProps, attrs: Record<string, unknown>, slot
   ]
 }
 
-const timerActions = ['start', 'pause', 'resume', 'reset', 'restart', 'toggle'] as const
-type TimerAction = typeof timerActions[number]
-
-export interface TimerRunningChange extends StateChange<boolean, TimerAction | 'auto-start' | 'complete'> {
-  readonly detail: { readonly valueMs: number; readonly completed: boolean }
-}
-
-export const UITimer = defineComponent({
-  inheritAttrs: false,
-  // TimerRoot does not report its running state, so Opus observes it and emits the change.
-  emits: { runningChange: (_change: TimerRunningChange) => true },
-  setup(_, { attrs, slots, emit }) {
-    const timer = shallowRef<InstanceType<typeof TimerRoot> | null>(null)
-    let running = false
-    let startMs: number | undefined
-    let valueMs = 0
-
-    function observe(reason: TimerRunningChange['reason']) {
-      // TimerRoot's DOM owner commits this state before notifying its callers.
-      const phase = timer.value?.$el?.getAttribute?.('data-state')
-      if (phase !== 'running' && phase !== 'idle' && phase !== 'complete') return
-      if (reason === 'reset' || reason === 'restart') valueMs = startMs ?? valueMs
-      const current = phase === 'running'
-      if (current === running) return
-      const previous = running
-      running = current
-      emit('runningChange', { previous, current, reason, detail: { valueMs, completed: phase === 'complete' } })
-    }
-
-    function observeTrigger(event: MouseEvent) {
-      const trigger = event.target instanceof Element ? event.target.closest('[data-timer-action]') : null
-      if (!trigger || trigger.closest('[data-scope="timer"][data-part="root"]') !== timer.value?.$el) return
-      const action = timerActions.find(candidate => candidate === trigger.getAttribute('data-timer-action'))
-      if (!action) return
-      // Register at the button after the native action, including when its click stops bubbling.
-      const finish = () => observe(action)
-      trigger.addEventListener('click', finish, { once: true })
-      queueMicrotask(() => { trigger.removeEventListener('click', finish) })
-    }
-
-    function run(state: TimerSlotProps, action: Exclude<TimerAction, 'toggle'>) {
-      state[action]()
-      observe(action)
-    }
-
-    onMounted(() => observe('auto-start'))
-    // mergeProps chains this tick observer before the author's listener.
-    return () => h(TimerRoot, mergeProps({
-      onTick(next: number) {
-        valueMs = next
-        if (timer.value?.$el?.getAttribute?.('data-state') === 'complete') observe('complete')
-      },
-    }, attrs, {
-      ref: timer,
-      asChild: false,
-      onClickCapture: observeTrigger,
-    }), {
-      default(state: TimerSlotProps) {
-        startMs ??= state.valueMs
-        valueMs = state.valueMs
-        return renderTimer({
-          ...state,
-          start: () => run(state, 'start'),
-          pause: () => run(state, 'pause'),
-          resume: () => run(state, 'resume'),
-          reset: () => run(state, 'reset'),
-          restart: () => run(state, 'restart'),
-        }, attrs, slots)
-      },
-    })
-  },
-}) as unknown as StatusComponent<TimerProps, TimerSlots>
+export const UITimer = withStatusContent<TimerProps, TimerSlotProps, TimerSlots>(TimerRoot, renderTimer)

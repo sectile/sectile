@@ -2,14 +2,14 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 674; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 673; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
 | bounded-small | 61 |
-| migration-required | 178 |
+| migration-required | 177 |
 | result-proportional | 189 |
 | reuse | 246 |
 
@@ -21,7 +21,7 @@ Findings: 674; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 83 |
 | measurement-authority | 66 |
 | private-algorithm-bypass | 10 |
-| raw-full-domain-scan | 421 |
+| raw-full-domain-scan | 420 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 38 |
 
@@ -134,7 +134,6 @@ Findings: 674; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:211` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:296` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/shared-overlay-triggers.ts:78` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/progress/progress.composition.ts:117` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/reorder/reorder-handle-activation.ts:46` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-area.controller.ts:154` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-spy.ts:44` | geometry-measurement |

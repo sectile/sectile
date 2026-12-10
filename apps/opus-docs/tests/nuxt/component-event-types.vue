@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   createDataGridComponents, createDataTableComponents, createTableData, defineComponentHandlers, defineFormHandlers, useComponentEvent,
-  type FileUploadFileChange,
+  type FileUploadFileChange, type TimerRunningChangeCause,
 } from '@sectile/opus'
 import { object, pipe, string, transform } from 'valibot'
 
@@ -34,7 +34,9 @@ const file = new File(['contents'], 'sample.txt')
 const items = [{ id: 'sample', file }] as const
 expectType<boolean | undefined>(useComponentEvent('Fullscreen', 'activeChange').latest.value?.current)
 expectType<string | null | undefined>(useComponentEvent('ScrollSpy', 'activeIdChange').latest.value?.current)
-expectType<boolean | undefined>(useComponentEvent('Timer', 'runningChange').latest.value?.current)
+const timerRunning = useComponentEvent('Timer', 'runningChange')
+expectType<boolean | undefined>(timerRunning.latest.value?.[0])
+expectType<TimerRunningChangeCause | undefined>(timerRunning.latest.value?.[1])
 
 type TableRoot = InstanceType<ReturnType<typeof createDataTableComponents>['Root']>['$props']
 type GridRoot = InstanceType<ReturnType<typeof createDataGridComponents>['Root']>['$props']

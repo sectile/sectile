@@ -4524,17 +4524,6 @@
       "rationale": "Imported UI logic that ui-consolidation-audit.md assigns to Sectile owners or to presentation-only Opus; each audit group reclassifies its findings when it lands."
     },
     {
-      "detector": "raw-identity-lookup",
-      "category": "raw-full-domain-scan",
-      "path": "packages/opus/src/components/progress/progress.composition.ts",
-      "line": 117,
-      "evidence": ".find(",
-      "rule": "opus-audit-migration",
-      "classification": "migration-required",
-      "owner": "UI-AUDIT",
-      "rationale": "Imported UI logic that ui-consolidation-audit.md assigns to Sectile owners or to presentation-only Opus; each audit group reclassifies its findings when it lands."
-    },
-    {
       "detector": "geometry-measurement",
       "category": "measurement-authority",
       "path": "packages/opus/src/components/reorder/reorder-handle-activation.ts",

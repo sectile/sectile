@@ -254,7 +254,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     'target-ms': '타이머가 도달해야 할 목표 시간 값을 밀리초로 지정합니다.',
     'interval-ms': '타이머 값을 갱신하는 간격을 밀리초로 지정합니다.',
     '@tick': '타이머가 갱신될 때 새 시간값을 밀리초로 전달합니다.',
-    '@running-change': '실행 여부가 바뀌면 이전 값, 현재 값, 사유와 당시 시간값, 완료 여부를 받습니다.',
+    '@running-change': '실행 여부가 바뀌면 새 실행 여부와, 바꾼 동작 또는 목표 도달을 뜻하는 `complete`를 차례로 받습니다.',
     action: '이 트리거로 실행할 타이머 동작을 지정합니다.',
   },
   toast: {

@@ -86,11 +86,11 @@ their own arguments, and no longer wraps a payload in `{ value }`, `{ error }`, 
   | `UIVirtualList`, `UIVirtualGrid`, `UIVirtualizer` and the other virtual roots | `plan`, `state` | `@plan-change`, `@state-change` |
   | `UISequenceReorder`, `UITreeReorder` | `interaction` | `@interaction-change`, with `{ type, interaction, accepted }` |
   | `UIPinInput` | `completion` | `@complete`, with the completed code |
+  | `UITimer` | `running` | `@running-change`, with the running flag and the action or `complete` that changed it; starting with `auto-start` reports no change |
   | `UIAsyncAction`, `UICopyToClipboard`, `UIImage` | `status` | `@status-change` |
   | `UIFullscreen` | `active` | `@active-change` |
   | `UIInfiniteScroll` | `status` | `@load-status-change` |
   | `UIScrollSpy` | `activeId` | `@active-id-change` |
-  | `UITimer` | `running` | `@running-change` |
   | `UIFileInput` | `dragState` | `@drag-state-change` |
   | `UIFileUpload` | `file`, `status` | `@file-change`, `@status-change` |
   | `UIFileUploadQueue` | `itemStatus` | `@item-status-change` |

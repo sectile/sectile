@@ -309,6 +309,7 @@ owner is extended before the Opus code goes. Items not listed are open.
 | A34 | Resolved | `90de13929` parses date text with temporal. Week math stays numeric, and `reduction: 'sum'` would drop the day identity the tooltip reads. |
 | A35 | Resolved | `b903fa9c3` for pie, band, scatter, and interval. |
 | A36 | Resolved | `6153f95dc`. The Vue chart controls already disable pointer-owned axes; the renderer settles on `focus-datum`, and the tooltip follows the focus the chart moves. |
+| B28 | Resolved | The DOM timer reports `onRunningChange(running, cause)` and TimerRoot emits it as `runningChange`; UITimer forwards it and no longer reads `data-state` or captures trigger clicks. A timer that starts with `autoStart` reports no change, because its first state is already running. |
 | C6 | Kept in Opus | `6a005b606`: search matching is the caller's policy in every Sectile owner. |
 | C7 | Removed | `e20035d60`. |
 | C20 | Removed | `66270a796`. |
