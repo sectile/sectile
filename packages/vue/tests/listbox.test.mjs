@@ -117,6 +117,38 @@ test('Vue listbox follows controlled single selection', async () => {
   assert.equal(root.children[1].props['aria-selected'], 'true')
 })
 
+test('Vue listbox projects read-only state and lets Escape through when it does not clear', async () => {
+  const renderer = createTestRenderer()
+  const clear = ref(true)
+  let slotValue
+  const app = renderer.createApp({
+    render: () => h(ListboxRoot, { items, defaultValue: 'alpha', clearOnEscape: clear.value }, {
+      default: (slot) => { slotValue = slot.value; return options() },
+    }),
+  })
+  const container = createHostNode('root')
+  app.mount(container)
+  const escape = () => {
+    let prevented = false
+    container.children[0].props.onKeydown({ key: 'Escape', currentTarget: { focus() {} }, preventDefault() { prevented = true } })
+    return prevented
+  }
+  clear.value = false
+  await nextTick()
+  assert.equal(escape(), false, 'an unhandled Escape stays available to an enclosing popup')
+  await nextTick()
+  assert.equal(slotValue, 'alpha')
+  clear.value = true
+  await nextTick()
+  assert.equal(escape(), true)
+  await nextTick()
+  assert.equal(slotValue, '')
+  app.unmount()
+  const html = await renderToString(createSSRApp({ render: () => h(ListboxRoot, { items, readonly: true }, { default: options }) }))
+  assert.match(html, /aria-readonly="true"/)
+  assert.doesNotMatch(html, /aria-disabled/)
+})
+
 test('Vue listbox keeps disabled items out of interaction', async () => {
   const renderer = createTestRenderer()
   const app = renderer.createApp({

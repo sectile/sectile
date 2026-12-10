@@ -353,6 +353,8 @@ export const TimePickerColumn = /* @__PURE__ */ defineComponent<TimePickerColumn
       items: metadata.value.items, textValue: metadata.value.textValue, disabledItems: disabledItems.value, renderedItems: renderedItems.value,
       modelValue: column.value.selected === null ? '' : String(column.value.selected),
       disabled: context.disabled.value, readonly: context.readonly.value || context.composing.value,
+      // A time part has no empty choice to clear to; Escape reaches the enclosing picker popup.
+      clearOnEscape: false,
       as: props.as ?? 'div', asChild: props.asChild ?? false, ...(props.label === undefined ? {} : { 'aria-label': props.label }),
       'data-scope': 'time-picker', 'data-part': 'column', 'data-time-part': props.part,
       onHighlight: (id: string | null) => emit('highlight', id === null ? null : Number(id)),

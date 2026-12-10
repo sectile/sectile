@@ -21,6 +21,21 @@ test('Escape clears a selection and leaves an empty listbox unchanged', () => {
   } finally { connection.destroy() }
 })
 
+test('listbox root attributes carry disabled and read-only state, and the connection keeps them across refreshes', async () => {
+  const { getListboxRootAttributes } = await import('../.verification-dist/listbox.js')
+  assert.equal(getListboxRootAttributes({ readOnly: true })['aria-readonly'], 'true')
+  assert.equal(getListboxRootAttributes({ disabled: true })['aria-disabled'], 'true')
+  assert.deepEqual([getListboxRootAttributes()['aria-readonly'], getListboxRootAttributes()['aria-disabled']], [undefined, undefined])
+  const root = new FakeElement()
+  const connection = createListbox({ root, items: ['a', 'b'], readOnly: true, defaultHighlightedValue: 'a' })
+  try {
+    assert.equal(root.getAttribute('aria-readonly'), 'true')
+    connection.setListboxAttributes('Letters')
+    assert.equal(root.getAttribute('aria-readonly'), 'true')
+    assert.equal(root.getAttribute('aria-disabled'), null)
+  } finally { connection.disconnect() }
+})
+
 test('DOM listbox facade owns construction, keyboard dispatch, ARIA, and activation', async () => {
   const root = new FakeElement()
   root.setAttribute('aria-label', 'Authored name')

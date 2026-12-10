@@ -19,7 +19,6 @@ import { rejectRevisionInput, type RevisionResult, type RevisionSnapshot } from 
 import { findDelegatedStableID } from './identity/delegated-event.js'
 import { stableIDElementToken, stableIDToken } from './identity.js'
 import { createDisabledItems } from './choice/disabled-items.js'
-import { setInteractionAttributes } from './interaction/interaction.attributes.js'
 import { horizontalArrow, printableKey, repeatedTypeahead, type ReadingDirection } from './interaction/keyboard.js'
 
 export { DEFAULT_LISTBOX_SELECTION_MODE } from '@sectile/core/listbox'
@@ -234,6 +233,8 @@ export function getListboxRootAttributes(
     'aria-orientation': options.orientation ?? 'vertical',
     dir: options.direction,
     'aria-multiselectable': options.selectionMode === 'multiple' ? 'true' : undefined,
+    'aria-disabled': options.disabled === true ? 'true' : undefined,
+    'aria-readonly': options.readOnly === true ? 'true' : undefined,
     ...(options.label === undefined ? {} : { 'aria-label': options.label }),
     'data-scope': 'listbox',
     'data-part': 'root',
@@ -342,6 +343,7 @@ class DOMListboxConnection<ID extends StableID> implements ListboxConnection<ID>
   readonly #disabledItems: ReadonlySet<ID>
   readonly #typeaheadEnabled: boolean
   readonly #disabled: boolean
+  readonly #readOnly: boolean
   readonly #effectsPublished: boolean
   readonly #baseID: string
   readonly #itemIDs = new Map<ID, string>()
@@ -364,6 +366,7 @@ class DOMListboxConnection<ID extends StableID> implements ListboxConnection<ID>
     this.#disabledItems = new Set(options.disabledItems ?? [])
     this.#typeaheadEnabled = options.typeahead !== undefined
     this.#disabled = options.disabled ?? false
+    this.#readOnly = options.readOnly ?? false
     this.#effectsPublished = effectsPublished
     this.#baseID = options.root.id || `sectile-listbox-${nextListboxID++}`
     if (!options.root.id) options.root.id = this.#baseID
@@ -379,7 +382,6 @@ class DOMListboxConnection<ID extends StableID> implements ListboxConnection<ID>
     }
     this.#root.addEventListener('keydown', this.#handleKeydown)
     this.#root.addEventListener('click', this.#handleClick)
-    setInteractionAttributes(this.#root, options, false, true)
     this.setListboxAttributes(options.label)
   }
 
@@ -405,6 +407,7 @@ class DOMListboxConnection<ID extends StableID> implements ListboxConnection<ID>
       orientation: this.#orientation,
       direction: this.#direction,
       disabled: this.#disabled,
+      readOnly: this.#readOnly,
       ...(current === null || this.#itemIDs.get(current) === undefined
         ? {}
         : { activeDescendantID: this.#itemIDs.get(current) as string }),

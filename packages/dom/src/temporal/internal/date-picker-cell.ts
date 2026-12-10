@@ -2,6 +2,7 @@ export interface CalendarGridAttributesOptions {
   /** Effective accessible name; omit it to keep an author-supplied name. */
   readonly label?: string
   readonly disabled?: boolean
+  readonly readOnly?: boolean
   /** Whether the highlighted date can receive focus; otherwise the grid is the Tab entry. */
   readonly highlightedAvailable: boolean
 }
@@ -18,6 +19,7 @@ export function getCalendarGridAttributes(options: CalendarGridAttributesOptions
   return Object.freeze({
     role: 'grid', 'aria-label': options.label,
     'aria-disabled': options.disabled === true ? 'true' : undefined,
+    'aria-readonly': options.readOnly === true ? 'true' : undefined,
     tabindex: options.disabled !== true && !options.highlightedAvailable ? 0 : -1,
   })
 }

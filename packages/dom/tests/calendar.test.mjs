@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { formatDateValue } from '@sectile/temporal/date-field'
-import { createCalendar, toCalendarEvent } from '../.verification-dist/temporal/calendar.js'
+import { createCalendar, getCalendarGridAttributes, toCalendarEvent } from '../.verification-dist/temporal/calendar.js'
+
+test('calendar grid attributes carry read-only state beside disabled state', () => {
+  assert.equal(getCalendarGridAttributes({ highlightedAvailable: true, readOnly: true })['aria-readonly'], 'true')
+  assert.equal(getCalendarGridAttributes({ highlightedAvailable: true })['aria-readonly'], undefined)
+  assert.equal(getCalendarGridAttributes({ highlightedAvailable: true, disabled: true })['aria-disabled'], 'true')
+})
 
 test('calendar reconstruction preserves view while explicit controlled highlight takes precedence', () => {
   let calendar = createCalendar({ root: new FakeElement(), referenceDate: date(2026, 8, 1) })

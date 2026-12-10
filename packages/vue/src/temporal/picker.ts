@@ -832,12 +832,12 @@ export const PickerGrid = /* @__PURE__ */ defineComponent({
     return (): VNodeChild => {
       const label = root.label ?? attrs['aria-label']
       const grid = getCalendarGridAttributes({
-        highlightedAvailable: root.highlightedAvailable.value, disabled: root.state.value.disabled,
+        highlightedAvailable: root.highlightedAvailable.value, disabled: root.state.value.disabled, readOnly: root.state.value.readonly,
         ...(typeof label === 'string' ? { label } : {}),
       })
       return h(Primitive, mergeProps(attrs, {
         as: props.as, asChild: props.asChild, elementRef: (node: unknown) => root.register('grid', node instanceof HTMLElement ? node : undefined),
-        role: grid['role'], 'aria-label': grid['aria-label'], 'aria-disabled': grid['aria-disabled'],
+        role: grid['role'], 'aria-label': grid['aria-label'], 'aria-disabled': grid['aria-disabled'], 'aria-readonly': grid['aria-readonly'],
         // Only day grids have a DOM-owned Tab entry; period grids keep their cells' roving entry.
         ...(root.granularity === 'day' ? { tabindex: grid['tabindex'] } : {}),
         onKeydown: root.handleGridKey, 'data-scope': root.scope, 'data-part': 'grid',

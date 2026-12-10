@@ -371,7 +371,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "061f6b732d713b4567a41c44d2f38ce6b61c14982fb1c318e107db56352fd1b7",
+  "fingerprint": "a7077db5b3bb57ce8c2390d89ec78aa16ea5fbf90ef8ebaad62ba62941908056",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -523,7 +523,7 @@
     },
     {
       "path": "dist/listbox.d.ts",
-      "sha256": "380b4f09545c19c6c3213d0e112570cfb055b6843a104ff72105005a0063bd5a"
+      "sha256": "ff9d8fe63ba02045fecf2f9e4f3262a45dca23dc145ba417b8ee8e3a34b9997f"
     },
     {
       "path": "dist/media-gesture.d.ts",

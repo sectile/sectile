@@ -60,6 +60,8 @@ export interface ListboxRootProps {
   readonly form?: string
   readonly required?: boolean
   readonly textValue?: (id: string) => string
+  /** Escape clears the selection; false lets Escape reach an enclosing popup. Defaults to true. */
+  readonly clearOnEscape?: boolean
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
@@ -126,6 +128,7 @@ interface ListboxControllerProps {
   readonly orientation: 'horizontal' | 'vertical'
   readonly direction: HostDirection
   readonly textValue: ((id: string) => string) | undefined
+  readonly clearOnEscape: boolean
 }
 
 const listboxRootContextKey = Symbol('SectileListboxRoot')
@@ -153,6 +156,7 @@ export const ListboxRoot = defineComponent({
     form: { type: String, default: undefined },
     required: { type: Boolean, default: false },
     textValue: { type: Function as PropType<ListboxTextValueResolver>, default: undefined },
+    clearOnEscape: { type: Boolean, default: true },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
   },
@@ -347,7 +351,7 @@ export const ListboxRoot = defineComponent({
     })
     watch(
       [() => props.items, () => props.selectionMode, () => props.disabledItems,
-        () => flags.value.disabled, () => flags.value.readonly, () => props.orientation, () => props.textValue, direction],
+        () => flags.value.disabled, () => flags.value.readonly, () => props.orientation, () => props.textValue, () => props.clearOnEscape, direction],
       rebuild,
     )
     watch(() => props.renderedItems, syncActiveDescendant, { flush: 'post' })
@@ -544,6 +548,7 @@ function sameListboxControllerProps(
     && left.orientation === right.orientation
     && left.direction === right.direction
     && left.textValue === right.textValue
+    && left.clearOnEscape === right.clearOnEscape
 }
 
 function firstEnabledItem(props: ListboxControllerProps): string | undefined {
@@ -574,6 +579,7 @@ function createController(
     orientation: props.orientation,
     direction: props.direction,
     typeahead: { textValue: props.textValue ?? ((id) => id) },
+    clearOnEscape: props.clearOnEscape,
     ...(controlled ? { value } : { defaultValue: value }),
     defaultHighlightedValue: highlightedValue,
     onValueChange: (change) => emit('update:modelValue', fromIDs(change.value, props.selectionMode)),
