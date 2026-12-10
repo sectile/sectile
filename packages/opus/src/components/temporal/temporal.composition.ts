@@ -11,7 +11,7 @@ import { YearPickerCell } from '@sectile/vue/temporal/year-picker'
 import type { CalendarPolicies } from '@sectile/temporal/calendar'
 import { compareDateValues, type DateRange, type DateValue } from '@sectile/temporal/date-field'
 import { formatDateTimeFieldValue, type DateTimeFieldFormat, type DateTimeRange, type DateTimeValue } from '@sectile/temporal/date-time-field'
-import type { DateTimePickerPolicies } from '@sectile/temporal/date-time-picker'
+import { dateTimeCalendarPolicies, type DateTimePickerPolicies } from '@sectile/temporal/date-time-picker'
 import type { DateTimeRangePickerPolicies } from '@sectile/temporal/date-time-range-picker'
 import type { TimeFieldPrecision, TimeValue } from '@sectile/temporal/time-field'
 import { computed, defineComponent, h, nextTick, provide, shallowRef, Transition, watch, type Component, type InjectionKey, type PropType } from 'vue'
@@ -97,17 +97,6 @@ function selectedDate(value: Value | undefined): DateValue | undefined {
   return 'date' in value ? value.date : value
 }
 
-function withDateTimeCalendarBounds(policies?: DateTimePolicies) {
-  if (!policies?.min && !policies?.max) return policies
-  const { min, max, date } = policies
-  const start = min && (!date?.min || compareDateValues(min.date, date.min) > 0) ? min.date : date?.min
-  const end = max && (!date?.max || compareDateValues(max.date, date.max) < 0) ? max.date : date?.max
-  if (start && end && compareDateValues(start, end) > 0) {
-    return { ...policies, date: { ...date, unavailable: () => true } }
-  }
-  return { ...policies, date: { ...date, min: start, max: end } }
-}
-
 async function retainTimePane(element: Element, done: () => void) {
   element.setAttribute('inert', '')
   await nextTick()
@@ -184,10 +173,9 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       if (anchor) provide(datePickerUnmountOnExit, () => props.unmountOnExit)
       const reference = useTemporalReferenceDate()
       const display = useTemporalDisplay()
-      const policies = computed(() => dateTimePicker
-        ? withDateTimeCalendarBounds(props.policies as DateTimePolicies | undefined) : props.policies)
+      // Navigation stops at the days the owner offers, which a date-time picker's own bounds also narrow.
       const datePolicies = computed(() => dateTimePicker
-        ? (policies.value as DateTimePolicies | undefined)?.date : policies.value as CalendarPolicies | undefined)
+        ? dateTimeCalendarPolicies((props.policies ?? {}) as DateTimePolicies) : props.policies as CalendarPolicies | undefined)
       provideCalendarDayLabel(display.locale)
       const trigger = shallowRef<{ $el?: HTMLElement }>()
       const highlight = shallowRef<DateValue>()
@@ -409,7 +397,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       return () => {
         if (!periodPicker && !inlineTime && hasCustomControlContent(attrs, slots)) {
           return h(root, {
-            ...attrs, ...definedProps({ name: props.name, form: props.form }), id: props.id, policies: policies.value,
+            ...attrs, ...definedProps({ name: props.name, form: props.form }), id: props.id, policies: props.policies,
             'onUpdate:open': updateOpen, 'onUpdate:highlightedValue': selectHighlight,
           }, slots)
         }
@@ -422,7 +410,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         }
         return h(root, {
           ...bindings,
-          policies: policies.value,
+          policies: props.policies,
           ...(anchor ? { open: props.picker && isOpen(), 'onUpdate:open': updateOpen } : {}),
           asChild: false,
           highlightedValue: bindings['highlightedValue'] ?? highlighted ?? highlight.value ??

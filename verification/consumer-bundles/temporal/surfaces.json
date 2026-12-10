@@ -168,6 +168,7 @@
       "runtimeExports": [
         "applyDateTimePickerEvent",
         "createDateTimePickerState",
+        "dateTimeCalendarPolicies",
         "dateTimeChoiceInterval",
         "tryCreateDateTimePickerState"
       ],
