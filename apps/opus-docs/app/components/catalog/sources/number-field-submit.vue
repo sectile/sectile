@@ -7,7 +7,7 @@ const result = defineModel<string>('result', { default: '' })
 const value = ref<string | null>(null)
 
 const { bindings: form } = defineFormHandlers({
-  submit({ value: values }) {
+  submit({ values }) {
     result.value = String(values.quantity ?? '')
   },
 })

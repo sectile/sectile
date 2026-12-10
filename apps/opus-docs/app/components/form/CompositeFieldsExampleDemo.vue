@@ -12,7 +12,7 @@ const date = { year: 2026, month: 8, day: 22 }
 const submitted = defineModel<string>('submitted', { default: '' })
 
 const { bindings: form } = defineFormHandlers({
-  submit({ value: values }) {
+  submit({ values }) {
     submitted.value = JSON.stringify(values)
   },
   events: {

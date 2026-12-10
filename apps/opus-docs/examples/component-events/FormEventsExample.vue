@@ -23,8 +23,8 @@ const { schema, bindings: formHandlers } = defineFormHandlers({
       maxValue(99, '99 이하의 값을 입력하세요.'),
     ),
   }),
-  submit({ value }) {
-    emit('trace', 'submit', `value.quantity: ${value.quantity} (${typeof value.quantity})`)
+  submit({ values }) {
+    emit('trace', 'submit', `values.quantity: ${values.quantity} (${typeof values.quantity})`)
   },
   events: {
     submit(event) {

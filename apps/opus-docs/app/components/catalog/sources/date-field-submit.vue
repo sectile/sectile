@@ -7,7 +7,7 @@ const submitted = defineModel<string>('submitted', { default: '' })
 const selectedDate = ref({ year: 2026, month: 8, day: 22 })
 
 const { bindings: form } = defineFormHandlers({
-  submit({ value: values }) {
+  submit({ values }) {
     submitted.value = String(values.date ?? '')
   },
 })

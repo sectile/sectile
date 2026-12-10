@@ -9,7 +9,7 @@ const initialTags = ['프로젝트', '회의']
 const tags = ref<readonly string[]>(initialTags)
 
 const { bindings: form } = defineFormHandlers({
-  submit({ value: values }) {
+  submit({ values }) {
     const { topics } = values
     submitted.value = Array.isArray(topics) ? topics.join(', ') : String(topics ?? '')
   },

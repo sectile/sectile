@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "a5155f0f416277a27d1acaabe662707d623e0ee86f470c897eeb5b254118452e",
+  "fingerprint": "72aa962f3abe4dad1ec66bc4591921f50635cb4d7b7cd54441f2bfdde1264bfe",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -503,7 +503,7 @@
     },
     {
       "path": "dist/components/form/UIForm.vue.d.ts",
-      "sha256": "d4891c0f6ad9bee202105af903a898031368ef9b3f0bd5715fa1f718acc8bde7"
+      "sha256": "c2ae5b008558e1618ae26a37b4aeefb66c37a524a1cf3630080acb3e202680fa"
     },
     {
       "path": "dist/components/form/UIFormControl.vue.d.ts",
@@ -539,7 +539,7 @@
     },
     {
       "path": "dist/components/form/form.contracts.d.ts",
-      "sha256": "24a0a795de8d8e1db4f9f17710049eaf03d797ec9f315d1b8beb4856580caeda"
+      "sha256": "df98596ffb1fb40f5a373359c65cfc0c9f688dfc1a28ce4fc6be504f93982964"
     },
     {
       "path": "dist/components/headless/UIAsyncAction.vue.d.ts",
@@ -1147,7 +1147,7 @@
     },
     {
       "path": "dist/exports/form.d.ts",
-      "sha256": "5647c053cfc5ff15c229dc0f5f087d7ec8b6dba3a42b2269e9bfb68da2f5874a"
+      "sha256": "d30eb6a16aa273aab4460e7e3a2739e770a235e76b91b243f3552b842d937a4c"
     },
     {
       "path": "dist/exports/headless.d.ts",

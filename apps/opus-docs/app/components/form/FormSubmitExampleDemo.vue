@@ -6,8 +6,8 @@ const submitted = defineModel<string>('submitted', { default: '' })
 
 const { schema, bindings: form } = defineFormHandlers({
   schema: object({ name: string() }),
-  submit({ value }) {
-    submitted.value = value.name
+  submit({ values }) {
+    submitted.value = values.name
   },
   events: {
     reset() {

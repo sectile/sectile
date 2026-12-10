@@ -9,7 +9,7 @@ const submitted = defineModel<string>('submitted', { default: '' })
 
 const { schema, bindings: form } = defineFormHandlers({
   schema: object({ author: object({ firstName: string(), lastName: string() }) }),
-  submit({ value: values }) {
+  submit({ values }) {
     submitted.value = `${values.author.firstName} ${values.author.lastName}`
   },
 })

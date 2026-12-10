@@ -4,7 +4,7 @@ import { defineFormHandlers } from '@sectile/opus'
 const submitted = defineModel<string | null>('submitted', { default: null })
 
 const { bindings: form } = defineFormHandlers({
-  submit({ value: values }) {
+  submit({ values }) {
     submitted.value = String(values.notifications ?? '없음')
   },
 })

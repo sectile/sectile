@@ -6,7 +6,7 @@ const channels = ['메일', '문자', '앱']
 const result = defineModel<string[]>('result', { default: () => [] })
 
 const { bindings: form } = defineFormHandlers({
-  submit({ value: values }) {
+  submit({ values }) {
     const { channels } = values
     result.value = Array.isArray(channels) ? channels.map(String) : typeof channels === 'string' ? [channels] : []
   },

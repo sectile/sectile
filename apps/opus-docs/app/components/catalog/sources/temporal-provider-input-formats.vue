@@ -19,7 +19,7 @@ const appointment = ref<DateTimeValue | null>({ date: date.value, time: time.val
 const submitted = defineModel<string>('submitted', { default: '' })
 
 const { bindings: form } = defineFormHandlers({
-  submit({ value: values }) {
+  submit({ values }) {
     submitted.value = JSON.stringify(values)
   },
 })

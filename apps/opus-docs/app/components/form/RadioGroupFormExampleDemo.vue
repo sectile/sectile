@@ -12,7 +12,7 @@ const submitted = defineModel<string>('submitted', { default: '' })
 const selected = ref('compact')
 
 const { bindings: form } = defineFormHandlers({
-  submit({ value: values }) {
+  submit({ values }) {
     submitted.value = String(values.density ?? '')
   },
 })

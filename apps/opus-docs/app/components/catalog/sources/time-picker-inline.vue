@@ -7,7 +7,7 @@ const time = ref<TimeValue | null>(null)
 const submitted = defineModel<string>('submitted', { default: '' })
 
 const { bindings: form } = defineFormHandlers({
-  submit({ value: values }) {
+  submit({ values }) {
     submitted.value = String(values.arrival ?? '')
   },
 })

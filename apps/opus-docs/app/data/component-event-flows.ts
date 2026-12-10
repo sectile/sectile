@@ -49,7 +49,7 @@ export const formEventPaths = [
       [{ id: 'native', name: '@submit', detail: '제출이 시작되면 네이티브 SubmitEvent 받기' }],
       [{ id: 'state', name: 'state', detail: '검증과 제출의 이전 상태 및 현재 상태 전달' }],
       [
-        { id: 'submit', name: ':submit', detail: 'value.quantity에 검증한 숫자 전달' },
+        { id: 'submit', name: ':submit', detail: 'values.quantity에 검증한 숫자 전달' },
         { id: 'invalid', name: 'state', detail: 'validation.status → invalid' },
       ],
     ],

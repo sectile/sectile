@@ -13,7 +13,7 @@ const { schema, bindings: form } = defineFormHandlers({
       maxValue(99, '99 이하의 값을 입력하세요.'),
     ),
   }),
-  submit({ value: values }) {
+  submit({ values }) {
     submitted.value = values.quantity
   },
 })

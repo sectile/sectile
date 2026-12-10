@@ -19,7 +19,7 @@ function removeItem(id: number) {
 }
 
 const { bindings: form } = defineFormHandlers({
-  submit({ value: values }) {
+  submit({ values }) {
     submittedItems.value = Array.isArray(values.items) ? values.items.map(String) : []
   },
 })

@@ -15,7 +15,7 @@ const initialDensity = 'standard'
 const density = ref<string | null>(initialDensity)
 
 const { bindings: form } = defineFormHandlers({
-  submit({ value: values }) {
+  submit({ values }) {
     submitted.value = String(values.density || '미선택')
   },
   events: {

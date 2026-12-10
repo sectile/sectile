@@ -18,7 +18,7 @@ const endpoint = optional(object({ date: optional(string()), time: optional(stri
 
 const { schema, bindings: form } = defineFormHandlers({
   schema: object({ period: optional(object({ start: endpoint, end: endpoint })) }),
-  submit({ value: values }) {
+  submit({ values }) {
     const { start, end } = values.period ?? {}
     submitted.value = start?.date && start.time && end?.date && end.time
       ? `${start.date} ${start.time} ~ ${end.date} ${end.time}`

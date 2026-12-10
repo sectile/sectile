@@ -28,7 +28,7 @@ function resetReference() {
 }
 
 const { bindings: form } = defineFormHandlers({
-  submit({ value: values }) {
+  submit({ values }) {
     message.value = typeof values.reference === 'string' ? `참조 번호 ${values.reference} 제출 완료` : '제출된 참조 번호 없음'
   },
   events: {

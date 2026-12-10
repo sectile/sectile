@@ -16,7 +16,7 @@ const { schema, bindings: form } = defineFormHandlers({
       minLength(1, '알림 채널을 하나 이상 선택하세요.'),
     ),
   }),
-  submit({ value: values }) {
+  submit({ values }) {
     submitted.value = values.channels.join(', ')
   },
 })

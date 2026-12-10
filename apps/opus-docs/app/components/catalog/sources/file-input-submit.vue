@@ -6,7 +6,7 @@ const input = defineModel<InstanceType<typeof import('#components').UIFileInput>
 const submitted = defineModel<string>('submitted', { default: '' })
 
 const { bindings: form } = defineFormHandlers({
-  submit({ value: values }) {
+  submit({ values }) {
     const file = values.attachment
     submitted.value = file instanceof File && file.name ? `제출한 파일 ${file.name}` : '첨부 없음'
   },

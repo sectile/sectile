@@ -14,7 +14,7 @@ const submitted = defineModel<string>('submitted', { default: '' })
 
 const { schema, bindings: form } = defineFormHandlers({
   schema: object({ contact: object({ address: string(), channel: picklist(['email', 'chat']) }) }),
-  submit({ value: values }) {
+  submit({ values }) {
     submitted.value = `${values.contact.address} (${values.contact.channel})`
   },
 })

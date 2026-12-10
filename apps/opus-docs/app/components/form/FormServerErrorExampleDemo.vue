@@ -9,8 +9,8 @@ const text = ref('릴리스 안내')
 const saved = defineModel<string>('saved', { default: '' })
 
 const { bindings: handlers } = defineFormHandlers({
-  async submit({ value }) {
-    const title = String(value.title)
+  async submit({ values }) {
+    const title = String(values.title)
     try {
       await saveTitle(title)
       saved.value = title

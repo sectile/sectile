@@ -73,8 +73,8 @@ const submitted = defineModel<string>('submitted', { default: '' })
 watch(group, () => { submitted.value = '' })
 
 const { bindings: textForm } = defineFormHandlers({
-  submit({ value }) {
-    submitted.value = `제출한 표시 이름 ${value.displayName}`
+  submit({ values }) {
+    submitted.value = `제출한 표시 이름 ${values.displayName}`
   },
   events: {
     reset() {

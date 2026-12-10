@@ -92,7 +92,7 @@ const examples = [
   }),
   detail('FormSchemaExample', {
     id: 'form-schema', title: '스키마 검증',
-    description: '스키마가 변환한 숫자를 submit 처리 함수의 value.quantity에서 받습니다.', framed: true,
+    description: '스키마가 변환한 숫자를 submit 처리 함수의 values.quantity에서 받습니다.', framed: true,
   }),
   detail('DynamicFieldsExample', {
     id: 'dynamic-fields', title: '동적 필드',

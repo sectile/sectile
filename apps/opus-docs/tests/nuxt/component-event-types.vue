@@ -43,17 +43,17 @@ const inputHandlers = defineComponentHandlers('FileInput', {
 })
 const { schema, bindings: formHandlers } = defineFormHandlers({
   schema: object({ quantity: pipe(string(), transform(Number)) }),
-  submit({ value }) {
-    expectType<number>(value.quantity)
+  submit({ values }) {
+    expectType<number>(values.quantity)
     // @ts-expect-error The handler receives the validated output, after transformation.
-    expectType<string>(value.quantity)
+    expectType<string>(values.quantity)
   },
   events: { submit: event => expectType<SubmitEvent>(event) },
 })
 const { schema: optionalSchema, bindings: optionalHandlers } = defineFormHandlers({
   ...(Math.random() > 0.5 ? { schema } : {}),
-  submit({ value }) {
-    expectType<unknown>(value.quantity)
+  submit({ values }) {
+    expectType<unknown>(values.quantity)
   },
 })
 // @ts-expect-error State transitions use the transition prop.

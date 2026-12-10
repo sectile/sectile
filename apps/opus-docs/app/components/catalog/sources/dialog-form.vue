@@ -26,8 +26,8 @@ function validate(value: Record<string, unknown>) {
 }
 
 const { bindings: form } = defineFormHandlers({
-  submit({ value }) {
-    tasks.value = [...tasks.value, String(value.title).trim()]
+  submit({ values }) {
+    tasks.value = [...tasks.value, String(values.title).trim()]
     open.value = false
   },
 })

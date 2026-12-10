@@ -21,7 +21,7 @@ const submitted = defineModel<string>('submitted', { default: '' })
 
 const { schema, bindings: form } = defineFormHandlers({
   schema: object({ period: optional(object({ start: optional(string()), end: optional(string()) })) }),
-  submit({ value: values }) {
+  submit({ values }) {
     const { start, end } = values.period ?? {}
     submitted.value = start && end ? `${start} ~ ${end}` : ''
   },
