@@ -15,9 +15,9 @@ import {
   type TextEvent,
 } from '@sectile/core/text';
 import type { TerminalKeyboardInput } from './keyboard.js';
-import { toTerminalTextInput, toTextEvent, type TextInput } from './text/input.js';
+import { toTerminalTextInput, toTextEvent, type TextInput } from './text/text.input.js';
 
-export { toTextEvent, type TextInput } from './text/input.js';
+export { toTextEvent, type TextInput } from './text/text.input.js';
 
 export interface TextValueChangeDetails {
   readonly value: TextEditingState;

@@ -801,8 +801,8 @@ those public owners:
 
 ```text
 text/
-  input.ts      # TextInput and keyboard/text-to-Core event translation
-  grapheme.ts   # single segmenter, text boundaries and terminal cell widths
+  text.input.ts  # TextInput and keyboard/text-to-Core event translation
+  grapheme.ts    # single segmenter, text boundaries and terminal cell widths
 ```
 
 The public Text module retains its controller and connection. It re-exports the
@@ -832,9 +832,9 @@ temporal/
   *-picker.ts
   range-calendar.ts
   internal/
-    result.ts          # Core controller/facade adaptation for Temporal errors
+    temporal.result.ts # Core controller/facade adaptation for Temporal errors
     reference-date.ts  # construction-time platform date capture
-    input.ts           # date and period keyboard event translation
+    temporal.input.ts  # date and period keyboard event translation
 ```
 
 Field controllers consume the shared Terminal text-input owner. Calendar and

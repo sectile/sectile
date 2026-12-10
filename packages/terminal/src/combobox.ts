@@ -17,7 +17,7 @@ import {
   tryCreateTextEditingState,
   type TextEditingState,
 } from '@sectile/core/text';
-import { toTerminalTextInput, toTextEvent, type TextInput } from './text/input.js';
+import { toTerminalTextInput, toTextEvent, type TextInput } from './text/text.input.js';
 import type { TerminalKeyboardInput } from './keyboard.js';
 
 export type KeyboardInput = TerminalKeyboardInput;

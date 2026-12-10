@@ -1,5 +1,5 @@
 import { unwrap } from '@sectile/core/result';
-import { createTerminalTemporalController, createTerminalTemporalFacadeConnection, type TerminalTemporalController, type TerminalTemporalResult } from './internal/result.js';
+import { createTerminalTemporalController, createTerminalTemporalFacadeConnection, type TerminalTemporalController, type TerminalTemporalResult } from './internal/temporal.result.js';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import { compareDateValues, type DateValue } from '@sectile/temporal/date-field';
 import { compareDateTimeValues, type DateTimeValue } from '@sectile/temporal/date-time-field';
@@ -16,7 +16,7 @@ import {
 import { type FacadeConnection } from '@sectile/core/adapter-runtime';
 import type { TerminalKeyboardInput } from '../keyboard.js';
 import { currentReferenceDate } from './internal/reference-date.js';
-import { toDatePickerEvent } from './internal/input.js';
+import { toDatePickerEvent } from './internal/temporal.input.js';
 
 export interface DateTimePickerOptions {
   readonly policies?: DateTimePickerPolicies;

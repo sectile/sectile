@@ -3569,7 +3569,7 @@
           "role": "overlay-menu",
           "kind": "owner"
         },
-        "src/temporal/internal/input.ts": {
+        "src/temporal/internal/temporal.input.ts": {
           "role": "temporal-input",
           "kind": "owner"
         },
@@ -3581,11 +3581,11 @@
           "role": "temporal-reference",
           "kind": "owner"
         },
-        "src/temporal/internal/result.ts": {
+        "src/temporal/internal/temporal.result.ts": {
           "role": "temporal-result",
           "kind": "owner"
         },
-        "src/text/input.ts": {
+        "src/text/text.input.ts": {
           "role": "text-input",
           "kind": "owner"
         },

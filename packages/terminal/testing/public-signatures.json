@@ -279,7 +279,7 @@
       "types": "dist/temporal/year-range-picker.d.ts"
     }
   ],
-  "fingerprint": "f43db75df5c20772af4dd0d73454a460167acbf2f1163de413760f652e389051",
+  "fingerprint": "3318635a0269daf7768d3866a568a62b5489882ae1b53f289befec7d34777aa4",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -319,7 +319,7 @@
     },
     {
       "path": "dist/combobox.d.ts",
-      "sha256": "0bb7bb17e63f385e262cca3b2c8d0f63106ca250d6fa8e12ad7cf59cd1d49bcc"
+      "sha256": "d34364604b313d31fa1cfcda7eabecf87ee07282694b61cf9e7e24edc5d4ad99"
     },
     {
       "path": "dist/dialog.d.ts",
@@ -471,51 +471,51 @@
     },
     {
       "path": "dist/temporal/calendar.d.ts",
-      "sha256": "69e87d1ea541837915ff42471e8e2014e06f98a121a153e8764dab8adb8ffc25"
+      "sha256": "84c77f1124e597c86a260a6bd419b49131c08ca3da47bb72b9567f6f8ead0c52"
     },
     {
       "path": "dist/temporal/date-field.d.ts",
-      "sha256": "dbbe5f848df2f578e468f6264b4d383e2c3929077650bc9e67616fca91b0e3a3"
+      "sha256": "8311dd0d74a03101664655620b31de77568f6706c58a4e91baf89b2da9389d99"
     },
     {
       "path": "dist/temporal/date-picker.d.ts",
-      "sha256": "768eb26da42fc7d296066dc3336be1ec12e77223655002670bb5694f7745e612"
+      "sha256": "c83c9e1ca08eb68c9dfc96710db38ac769f2d85a81d6202aa43b14c0ff5e983c"
     },
     {
       "path": "dist/temporal/date-range-field.d.ts",
-      "sha256": "595f6e002c1bcc765a36b7d1438c9d478904a3f528c31e2b8e9f740c74f4bc11"
+      "sha256": "ee1da21f225eb56dacafe704eb8cb9d4de38ce7029e552a13c9ab9ed4f3163c7"
     },
     {
       "path": "dist/temporal/date-range-picker.d.ts",
-      "sha256": "eae897d529dcfba328ea68fdf48f4b324e84a5ce98068db503990f56886126e6"
+      "sha256": "3a544ce41f045b4a1417d5effcedbb6354f68f0d816748feb0d06e151c96772c"
     },
     {
       "path": "dist/temporal/date-time-field.d.ts",
-      "sha256": "4a3c02ef3d0f042ee1590ac1eb896f75c2576d4f7778d8f48594f269fc2ea5b5"
+      "sha256": "79fcb00164a7755ac886fd8581c9cb30cd37663b7859a82bdbbbaa45bb6733fc"
     },
     {
       "path": "dist/temporal/date-time-picker.d.ts",
-      "sha256": "68f4ce41abee46d5b1ee9caeaf199968f1cb0fa9b56ed23d68a043bdba1f1890"
+      "sha256": "db241ba3aaa6b5e29ade316f8fe2a5dfee5a1e1d5083351febb3efa2528c006e"
     },
     {
       "path": "dist/temporal/date-time-range-picker.d.ts",
-      "sha256": "3ca74331d2c2c5bf9f88c3be92789fda44d0600ba12f04e550de63063ce7c9a9"
+      "sha256": "b6d56cce74dfa37124a8150af0af76e267a799a6a18798705e7f51b5f7965e46"
     },
     {
-      "path": "dist/temporal/internal/input.d.ts",
+      "path": "dist/temporal/internal/temporal.input.d.ts",
       "sha256": "9aec868e4c6e5c60b3691ddfd792ae9824e5538761f8422aa131f58f662d5b2b"
     },
     {
-      "path": "dist/temporal/internal/result.d.ts",
+      "path": "dist/temporal/internal/temporal.result.d.ts",
       "sha256": "c2e4e5b50aa29cac1a5fde600ffe8d7786e17d2eb2eea0d1d46ab84d39fbc47f"
     },
     {
       "path": "dist/temporal/month-picker.d.ts",
-      "sha256": "e5e83b35fcd4a9f9effd1963ad7fbd50f0543d2235b62bfbb04a04d3fbf717a8"
+      "sha256": "4a6d70f6cf2390f8953f315ae8903a76ad71889eb241f1859794b11b4a9d7a25"
     },
     {
       "path": "dist/temporal/month-range-picker.d.ts",
-      "sha256": "8c04ca634d81584ade06fd46880072022bba874df41816dc99ce865b35463ea7"
+      "sha256": "6e3037fa7a1949f7594fcbc354f10a58cf719bf186b128bbc3bae7a4f63b61f7"
     },
     {
       "path": "dist/temporal/range-calendar.d.ts",
@@ -523,26 +523,26 @@
     },
     {
       "path": "dist/temporal/time-field.d.ts",
-      "sha256": "12e76c0ad9256d003de3bdf4d89d80654812ab00c80c3497b3e414a70a17ed31"
+      "sha256": "353f7433b7b59382177366506ff14f5ed1d31d70006bb4003164acd272699075"
     },
     {
       "path": "dist/temporal/time-range-field.d.ts",
-      "sha256": "e7bcb72650ed3c6612593a3d4784633073ddf67de7bde34344bb5c81c3aa0d5e"
+      "sha256": "83b0dea16e238682b9ddc9990d0333c440d8758f08f566c7aa283a39eefeaa5a"
     },
     {
       "path": "dist/temporal/year-picker.d.ts",
-      "sha256": "399e2a435e1bea8f2d8a14afa55df30fcb290af81e964eb59590693c560e3692"
+      "sha256": "640e77e12fab28541b7f28852f151785a305f67d322477c4d60c0965ae32722f"
     },
     {
       "path": "dist/temporal/year-range-picker.d.ts",
-      "sha256": "85b760e3f2fa10a94219ebc934ec6a7b5d75cea444a608c3848cc9e8a54640e1"
+      "sha256": "5f493d73188c5aa922896bda1dbc0e655166f65ff998c242163b58bc50204074"
     },
     {
       "path": "dist/text.d.ts",
-      "sha256": "81d9ca48ef8dc01e08eee84a30cc13cd6ab036f7bef9b74d96b404a66098f17d"
+      "sha256": "74326a426d105fb2fcaa47336f588ba4998247e856c5e9f68ecccc8fb8c8c74f"
     },
     {
-      "path": "dist/text/input.d.ts",
+      "path": "dist/text/text.input.d.ts",
       "sha256": "717e387722ab1468dd978d840988af154751166da56c49fa03708fa592758e08"
     },
     {

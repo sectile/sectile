@@ -1,11 +1,11 @@
 import { unwrap } from '@sectile/core/result';
-import { createTerminalTemporalController, createTerminalTemporalFacadeConnection, type TerminalTemporalController, type TerminalTemporalResult } from './internal/result.js';
+import { createTerminalTemporalController, createTerminalTemporalFacadeConnection, type TerminalTemporalController, type TerminalTemporalResult } from './internal/temporal.result.js';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import type { TextEditingState, TextEvent, TextSelectionInput } from '@sectile/core/text';
 import type { DateRange } from '@sectile/temporal/date-field';
 import { applyDateRangeFieldEvent, tryCreateDateRangeFieldState, type DateRangeFieldCommand, type DateRangeFieldEndpoint, type DateRangeFieldEvent, type DateRangeFieldPolicies, type DateRangeFieldState } from '@sectile/temporal/date-range-field';
 import { type FacadeConnection } from '@sectile/core/adapter-runtime';
-import { toTerminalTextInput, toTextEvent } from '../text/input.js';
+import { toTerminalTextInput, toTextEvent } from '../text/text.input.js';
 import type { TerminalKeyboardInput } from '../keyboard.js';
 
 export interface DateRangeFieldOptions { readonly value?: DateRange | null; readonly defaultValue?: DateRange | null; readonly startInputState?: TextEditingState; readonly defaultStartInputState?: TextEditingState; readonly endInputState?: TextEditingState; readonly defaultEndInputState?: TextEditingState; readonly policies?: DateRangeFieldPolicies; readonly disabled?: boolean; readonly readOnly?: boolean; readonly required?: boolean; readonly onValueChange?: (value: DateRange | null) => void; readonly onStartInputStateChange?: (value: TextEditingState) => void; readonly onEndInputStateChange?: (value: TextEditingState) => void; readonly onUpdate?: () => void }

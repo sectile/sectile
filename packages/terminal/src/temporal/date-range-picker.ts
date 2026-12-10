@@ -1,5 +1,5 @@
 import { unwrap } from '@sectile/core/result';
-import { createTerminalTemporalController, createTerminalTemporalFacadeConnection, type TerminalTemporalController, type TerminalTemporalResult } from './internal/result.js';
+import { createTerminalTemporalController, createTerminalTemporalFacadeConnection, type TerminalTemporalController, type TerminalTemporalResult } from './internal/temporal.result.js';
 import type { RevisionSnapshot } from '@sectile/core/revision';
 import { compareDateValues, formatDateValue, type DateRange, type DateValue } from '@sectile/temporal/date-field';
 import { createCalendarMonth } from '@sectile/temporal/calendar';
@@ -10,8 +10,8 @@ import { applyYearRangePickerEvent, tryCreateYearRangePickerState } from '@secti
 import { type FacadeConnection } from '@sectile/core/adapter-runtime';
 import { currentReferenceDate } from './internal/reference-date.js';
 import type { TerminalKeyboardInput } from '../keyboard.js';
-import { toDatePickerEvent } from './internal/input.js';
-import { toPeriodPickerEvent } from './internal/input.js';
+import { toDatePickerEvent } from './internal/temporal.input.js';
+import { toPeriodPickerEvent } from './internal/temporal.input.js';
 
 type DateRangePickerValueGranularity = 'date' | 'month' | 'year';
 interface InternalDateRangePickerOptions extends DateRangePickerOptions { readonly valueGranularity?: DateRangePickerValueGranularity }

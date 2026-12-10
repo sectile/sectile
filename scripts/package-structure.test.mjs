@@ -703,7 +703,7 @@ test('Terminal text translation and grapheme owners stay below controllers and r
   for (const edge of graph.edges) if (edge.target !== null) dependencies.get(edge.source).push(edge.target);
   for (const [entry, allowed] of [
     ['text/grapheme', ['text-grapheme']],
-    ['text/input', ['foundation', 'text-grapheme', 'text-input']],
+    ['text/text.input', ['foundation', 'text-grapheme', 'text-input']],
   ]) {
     const source = `packages/terminal/src/${entry}.ts`;
     const pending = [source];
@@ -745,9 +745,9 @@ test('Terminal Temporal support stays below field, calendar and picker controlle
     return visited;
   };
   for (const [entry, allowed] of [
-    ['result', ['temporal-result']],
+    ['temporal.result', ['temporal-result']],
     ['reference-date', ['temporal-reference']],
-    ['input', ['temporal-input', 'foundation', 'text-grapheme']],
+    ['temporal.input', ['temporal-input', 'foundation', 'text-grapheme']],
   ]) {
     const source = `packages/terminal/src/temporal/internal/${entry}.ts`;
     for (const path of closure(source)) {
@@ -763,7 +763,7 @@ test('Terminal Temporal support stays below field, calendar and picker controlle
   }
   for (const entry of ['date-range-picker', 'date-time-picker', 'date-time-range-picker']) {
     const reachable = closure(`packages/terminal/src/temporal/${entry}.ts`);
-    assert.ok(reachable.has('packages/terminal/src/temporal/internal/input.ts'), entry);
+    assert.ok(reachable.has('packages/terminal/src/temporal/internal/temporal.input.ts'), entry);
     assert.ok(!reachable.has('packages/terminal/src/temporal/date-picker.ts'), entry);
   }
   for (const phase of ['type', 'value']) {

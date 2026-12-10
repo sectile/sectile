@@ -1,6 +1,6 @@
 import { createDateRangePicker, tryCreateDateRangePicker, type DateRangePickerConnection, type DateRangePickerControlledValues, type DateRangePickerOptions } from './date-range-picker.js';
 import type { FacadeConnection } from '@sectile/core/adapter-runtime';
-import type { TerminalTemporalResult } from './internal/result.js';
+import type { TerminalTemporalResult } from './internal/temporal.result.js';
 import type { MonthRangePickerEvent } from '@sectile/temporal/month-range-picker';
 
 export type MonthRangePickerConnection = Omit<DateRangePickerConnection, 'handleEvent'> & { handleEvent(event: MonthRangePickerEvent): boolean };

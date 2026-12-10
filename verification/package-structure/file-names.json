@@ -25,11 +25,6 @@
     "view"
   ],
   "pendingRenames": {
-    "terminal": {
-      "src/temporal/internal/input.ts": "src/temporal/internal/temporal.input.ts",
-      "src/temporal/internal/result.ts": "src/temporal/internal/temporal.result.ts",
-      "src/text/input.ts": "src/text/text.input.ts"
-    },
     "vue": {
       "src/form/context.ts": "src/form/form.context.ts",
       "src/form/contracts.ts": "src/form/form.contracts.ts",
