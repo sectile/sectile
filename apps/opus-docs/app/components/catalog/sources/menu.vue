@@ -14,7 +14,7 @@ const commands = [
 ]
 
 const menuHandlers = defineComponentHandlers('Menu', {
-  'invoke'({ value: id }) {
+  'invoke'(id) {
     const command = commands.find(item => item.id === id)
     if (command) title.value = command.text
   },

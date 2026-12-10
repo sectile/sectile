@@ -7,7 +7,6 @@ import {
   type NavigationMenuRootSlotProps,
 } from '@sectile/vue/navigation-menu'
 import { computed, defineComponent, h, provide, type PropType, type VNode } from 'vue'
-import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from '../../component.events'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { UIMenuSubContent } from '../menu/menu.composition'
 import { menuUnmountOnExit } from '../menu/menu.composition'
@@ -34,9 +33,7 @@ type NavigationMenuPresentation = {
   'onUpdate:open'?: (open: boolean) => void
 }
 type NavigationMenuComponent = new () => Omit<Root, '$props' | '$emit' | '$slots'> & {
-  $props: ReplaceEventListeners<Root['$props'], 'items' | 'onInvoke', {
-    'invoke': [context: ValueEventContext<string>]
-  }> & NavigationMenuPresentation & { current?: string; unmountOnExit?: boolean }
+  $props: Omit<Root['$props'], 'items'> & NavigationMenuPresentation & { current?: string; unmountOnExit?: boolean }
   $slots: Root['$slots'] & { label?: (state: { entry: NavigationMenuEntry; open: boolean }) => VNode[] }
 }
 
@@ -53,7 +50,6 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
   },
   setup(props, { attrs, slots }) {
     provide(menuUnmountOnExit, () => props.unmountOnExit)
-    const forward = forwardComponentEvents({ onInvoke: ['onInvoke', valueEvent<string>] })
     const menu = computed(() => {
       const entries: NavigationMenuEntry[] = []
       const nodes: MenuNodes[number][] = []
@@ -112,7 +108,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
     return () => {
       if (props.presentation === 'popover') {
         return h(NavigationMenuPopover, {
-          ...forward(attrs),
+          ...attrs,
           items: menu.value.entries,
           current: props.current,
           unmountOnExit: props.unmountOnExit,
@@ -120,8 +116,9 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
           label: typeof attrs['label'] === 'string' ? attrs['label'] : '탐색 메뉴',
         }, slots)
       }
+      // Both presentations emit invoke with the entry id, as the Vue navigation menu does.
       const bindings = {
-        ...forward(attrs),
+        ...attrs,
         items: menu.value.nodes,
         disabledItems: menu.value.disabledItems,
         ...(props.textValue === undefined ? {} : { textValue: props.textValue }),

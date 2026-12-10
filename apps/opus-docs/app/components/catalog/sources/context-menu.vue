@@ -11,7 +11,7 @@ const status = defineModel<string>('status', { default: '실행한 명령 없음
 
 function itemHandlers(item: string) {
   return defineComponentHandlers('ContextMenu', {
-    invoke({ value }) {
+    invoke(value) {
       if (value !== 'mark') return
       const removed = marked.value.delete(item)
       if (!removed) marked.value.add(item)

@@ -11,7 +11,7 @@ const commands = [
 const bold = ref(false)
 const italic = ref(false)
 const handlers = defineComponentHandlers('Menu', {
-  'invoke'({ value: id }) {
+  'invoke'(id) {
     if (id === 'bold') bold.value = !bold.value
     if (id === 'italic') italic.value = !italic.value
     if (id === 'reset') {

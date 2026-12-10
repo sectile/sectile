@@ -14,7 +14,7 @@ const searchText: Record<string, string> = { view: '보기', left: 'Left', cente
 const alignment = ref<'left' | 'center' | 'right'>('left')
 
 const handlers = defineComponentHandlers('Menubar', {
-  'invoke'({ value: id }) {
+  'invoke'(id) {
     if (id === 'left' || id === 'center' || id === 'right') alignment.value = id
   },
 })

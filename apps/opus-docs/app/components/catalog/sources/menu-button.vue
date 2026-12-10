@@ -10,7 +10,7 @@ const commands = [
 const entries = ref(['회의 자료'])
 
 const menuHandlers = defineComponentHandlers('MenuButton', {
-  'invoke'({ value: id }) {
+  'invoke'(id) {
     const kind = id === 'new-file' ? '파일' : '폴더'
     entries.value.push(`새 ${kind} ${entries.value.length}`)
   },

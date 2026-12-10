@@ -8,7 +8,7 @@ const task = useTemplateRef<HTMLElement>('task')
 const menu = useTemplateRef<InstanceType<typeof ContextMenu>>('menu')
 
 const menuHandlers = defineComponentHandlers('ContextMenu', {
-  'invoke'({ value }) {
+  'invoke'(value) {
     if (value === 'complete') completed.value = !completed.value
   },
 })

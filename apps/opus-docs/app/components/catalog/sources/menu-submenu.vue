@@ -17,7 +17,7 @@ const visibleFiles = computed(() => sort.value === 'name'
   : recentFiles)
 
 const handlers = defineComponentHandlers('Menu', {
-  'invoke'({ value: id }) {
+  'invoke'(id) {
     sort.value = id
   },
 })

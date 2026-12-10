@@ -13,7 +13,7 @@ const items = [
 const detail = ref(false)
 
 const handlers = defineComponentHandlers('Menubar', {
-  'invoke'({ value: id }) {
+  'invoke'(id) {
     if (id === 'summary') detail.value = false
     if (id === 'detail') detail.value = true
   },

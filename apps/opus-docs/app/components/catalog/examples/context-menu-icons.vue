@@ -10,7 +10,7 @@ const commands = computed(() => [
   { id: 'favorite', parentID: null, label: favorite.value ? '즐겨찾기에서 제거' : '즐겨찾기에 추가', icon: favorite.value ? StarOff : Star },
 ])
 const handlers = defineComponentHandlers('ContextMenu', {
-  'invoke'({ value: id }) {
+  'invoke'(id) {
     if (id === 'pin') pinned.value = !pinned.value
     if (id === 'favorite') favorite.value = !favorite.value
   },

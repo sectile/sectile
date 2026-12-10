@@ -9,7 +9,7 @@ const favorite = ref(false)
 const archived = ref(false)
 
 const menuHandlers = defineComponentHandlers('MenuButton', {
-  'invoke'({ value: id }) {
+  'invoke'(id) {
     if (id === 'favorite') favorite.value = !favorite.value
     if (id === 'archive') archived.value = !archived.value
   },

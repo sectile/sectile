@@ -7,7 +7,7 @@ const items = ['bold', 'italic', 'underline'] as const
 const activeItem = ref<string | null>('bold')
 const marks = ref({ bold: false, underline: false })
 const toolbarHandlers = defineComponentHandlers('Toolbar', {
-  'invoke'({ value: id }) {
+  'invoke'(id) {
     if (id === 'bold' || id === 'underline') marks.value[id] = !marks.value[id]
   },
 })

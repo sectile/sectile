@@ -12,7 +12,7 @@ const title = '주간 회의록'
 const copies = ref<string[]>([])
 
 const menuHandlers = defineComponentHandlers('ContextMenu', {
-  'invoke'({ value: id }) {
+  'invoke'(id) {
     if (id === 'copy') copies.value.push(`${title} 사본 ${copies.value.length + 1}`)
   },
 })

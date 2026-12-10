@@ -44,7 +44,7 @@ function toggleSort(key: Column) {
 
 function columnMenuHandlers(key: Column) {
   return defineComponentHandlers('ContextMenu', {
-    'invoke'({ value: command }) {
+    'invoke'(command) {
       invoke(command, key)
     },
   })

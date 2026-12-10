@@ -7,7 +7,7 @@ const items = ['left', 'center', 'right'] as const
 const activeItem = ref<string | null>('left')
 const alignment = ref<'left' | 'center' | 'right'>('left')
 const toolbarHandlers = defineComponentHandlers('Toolbar', {
-  'invoke'({ value: id }) {
+  'invoke'(id) {
     if (id === 'left' || id === 'center' || id === 'right') alignment.value = id
   },
 })

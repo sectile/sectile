@@ -8,7 +8,7 @@ import { defineComponentHandlers } from '@sectile/opus'
 const title = defineModel<string>('title', { default: original })
 
 const menuHandlers = defineComponentHandlers('Menu', {
-  'invoke'({ value: id }) {
+  'invoke'(id) {
     if (id === 'uppercase') title.value = original.toUpperCase()
     if (id === 'reset') title.value = original
   },

@@ -1,7 +1,6 @@
 import { ContextMenuContent, ContextMenuRoot, ContextMenuTrigger, MenuButtonContent, MenuButtonRoot, MenuRoot, MenuSeparator, MenuSubContent, MenubarRoot, type MenuRootProps, type MenuRootSlotProps } from '@sectile/vue/menu'
 import type { ContextMenuOpenOptions, ContextMenuRootExpose } from '@sectile/vue/context-menu'
 import { computed, defineComponent, h, mergeProps, provide, shallowRef, type Component, type ComponentPublicInstance, type InjectionKey, type PropType, type VNodeChild } from 'vue'
-import { forwardComponentEvents, valueEvent, type ReplaceEventListeners, type ValueEventContext } from '../../component.events'
 import { hasCustomControlContent } from '../shared/control.attributes'
 import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/control.style'
 import type { LinkDestination } from '../shared/link-component'
@@ -34,9 +33,8 @@ type Command = MenuRootProps['items'][number] & {
 }
 type MenuRootComponent = typeof MenuRoot | typeof MenuButtonRoot | typeof ContextMenuRoot | typeof MenubarRoot
 const menuPolicyProps = { isItemDisabled: 'disabled' } as const
-type InvokeEvents = { 'invoke': [context: ValueEventContext<string>] }
-type ComposedMenu<Root extends MenuRootComponent> = new () => Omit<InstanceType<Root>, '$props' | '$slots' | '$emit'> & {
-  $props: ReplaceEventListeners<InstanceType<Root>['$props'], 'items' | 'policies' | 'onInvoke', InvokeEvents>
+type ComposedMenu<Root extends MenuRootComponent> = new () => Omit<InstanceType<Root>, '$props' | '$slots'> & {
+  $props: Omit<InstanceType<Root>['$props'], 'items' | 'policies'>
     & DirectPolicyProps<MenuRootProps['policies'], typeof menuPolicyProps> & {
     items: readonly Command[]
     triggerLabel?: string
@@ -67,7 +65,6 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       const bindingsFor = policyBindings(rawAttrs, menuPolicyProps)
       const actions = provideCollectionActions(() => props.actions, Boolean(parts.trigger))
       const invoke = (value: string) => actions.invoke(value)
-      const forward = forwardComponentEvents({ onInvoke: ['onInvoke', valueEvent<string>] })
       const contextMenu = root === ContextMenuRoot ? shallowRef<ContextMenuRootExpose | null>(null) : undefined
       if (contextMenu) expose({
         openAt: (opening: ContextMenuOpenOptions) => contextMenu.value?.openAt(opening) ?? false,
@@ -77,7 +74,8 @@ function withCommands<Root extends MenuRootComponent>(root: Root, parts: {
       const itemsByID = computed(() => new Map<string, Command>(props.items.map(item => [item.id, item])))
 
       return () => {
-        const attrs = mergeProps(forward(bindingsFor()), {
+        // The root's invoke event reaches the author unchanged; the item actions run alongside it.
+        const attrs = mergeProps(bindingsFor(), {
           onInvoke: invoke, items: props.items, ...(contextMenu === undefined ? {} : { ref: contextMenu }),
         })
         if (hasCustomControlContent(attrs, slots)) return h(root as Component, attrs, slots)

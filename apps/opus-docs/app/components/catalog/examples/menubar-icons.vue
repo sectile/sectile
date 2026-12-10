@@ -11,7 +11,7 @@ const commands = [
 const savedTitle = '팀 주간 회의'
 const draft = ref(savedTitle)
 const handlers = defineComponentHandlers('Menubar', {
-  'invoke'({ value: id }) {
+  'invoke'(id) {
     if (id === 'open') draft.value = savedTitle
     if (id === 'new') draft.value = ''
   },

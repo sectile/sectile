@@ -15,7 +15,7 @@ const savedTitle = defineModel<string>('savedTitle', { default: '팀 주간 회�
 const draft = ref(savedTitle.value)
 
 const menuHandlers = defineComponentHandlers('Menubar', {
-  'invoke'({ value: id }) {
+  'invoke'(id) {
     if (id === 'new') draft.value = ''
     if (id === 'save' && draft.value.trim()) savedTitle.value = draft.value.trim()
     if (id === 'restore') draft.value = savedTitle.value
