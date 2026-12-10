@@ -3,6 +3,7 @@ import { failResult, type Result } from '@sectile/core/result'
 import {
   connectScrollSpy,
   getScrollSpyActiveHeading,
+  getScrollSpyActiveProgress,
   type ScrollSpyConnection,
   type ScrollSpyErrorCode,
   type ScrollSpyHeading,
@@ -15,7 +16,7 @@ import { useConnectionLifetime } from './internal/connection-lifetime.js'
 
 export type { ScrollSpyErrorCode, ScrollSpyHeading, ScrollSpyHeadingLevel, ScrollSpyNavigationOptions, ScrollSpySnapshot } from '@sectile/dom/scroll-spy'
 
-export interface UseScrollSpyOptions extends Pick<ScrollSpyOptions, 'id' | 'levels' | 'offset'> {
+export interface UseScrollSpyOptions extends Pick<ScrollSpyOptions, 'id' | 'levels' | 'selector' | 'offset'> {
   readonly content: Readonly<Ref<HTMLElement | null>>
   readonly scrollRoot?: Readonly<Ref<Document | HTMLElement | null>>
   readonly exclude?: Readonly<Ref<HTMLElement | null>>
@@ -28,6 +29,8 @@ export interface UseScrollSpyReturn extends ScrollSpyMethods {
   /** Undefined before mount, while inactive and after disconnecting the native owner. */
   readonly snapshot: Readonly<ShallowRef<ScrollSpySnapshot | undefined>>
   readonly activeHeading: ComputedRef<ScrollSpyHeading | undefined>
+  /** How far the reading line has moved through the active heading, from 0 to 1. */
+  readonly activeProgress: ComputedRef<number>
   readonly error: Readonly<ShallowRef<ScrollSpyErrorCode | undefined>>
 }
 
@@ -44,7 +47,7 @@ function projectMethods(current: () => ScrollSpyConnection | null): ScrollSpyMet
 
 export function useScrollSpy(options: UseScrollSpyOptions): UseScrollSpyReturn {
   if (!getCurrentInstance()) throw Object.assign(new TypeError('useScrollSpy requires component setup'), { code: 'vue.scroll-spy-scope-required' })
-  const { id, offset } = options
+  const { id, offset, selector } = options
   const levels = options.levels?.slice()
   let sources: UseScrollSpyOptions | undefined = options
   let host: ReturnType<typeof useHostActive> | undefined = useHostActive()
@@ -54,6 +57,7 @@ export function useScrollSpy(options: UseScrollSpyOptions): UseScrollSpyReturn {
   const snapshot = shallowRef<ScrollSpySnapshot>()
   const error = shallowRef<ScrollSpyErrorCode>()
   const activeHeading = computed(() => snapshot.value === undefined ? undefined : getScrollSpyActiveHeading(snapshot.value))
+  const activeProgress = computed(() => snapshot.value === undefined ? 0 : getScrollSpyActiveProgress(snapshot.value))
   const handle = createComponentHandle<ScrollSpyConnection, ScrollSpyMethods>(projectMethods)
 
   const read = (): Input => {
@@ -79,6 +83,7 @@ export function useScrollSpy(options: UseScrollSpyOptions): UseScrollSpyReturn {
       ...(scrollRoot === undefined ? {} : { scrollRoot }),
       ...(exclude === undefined ? {} : { exclude }),
       ...(levels === undefined ? {} : { levels }),
+      ...(selector === undefined ? {} : { selector }),
       ...(offset === undefined ? {} : { offset }),
       onChange(value) {
         if (alive && epoch === token) {
@@ -104,5 +109,5 @@ export function useScrollSpy(options: UseScrollSpyOptions): UseScrollSpyReturn {
     disconnect: release,
     dispose() { alive = false; sources = undefined; host = undefined },
   })
-  return Object.freeze({ ...handle.view, snapshot: shallowReadonly(snapshot), activeHeading, error: shallowReadonly(error) })
+  return Object.freeze({ ...handle.view, snapshot: shallowReadonly(snapshot), activeHeading, activeProgress, error: shallowReadonly(error) })
 }

@@ -14,9 +14,20 @@ export interface ScrollSpySnapshot {
   /** Inclusive visible row bounds, or -1/-1 for an empty intersection. */
   readonly first: number; readonly last: number
 }
-export function getScrollSpyActiveHeading(snapshot: ScrollSpySnapshot): ScrollSpyHeading | undefined {
+const activeIndex = (snapshot: ScrollSpySnapshot): number => {
   const atEnd = snapshot.start > 0 && snapshot.end === snapshot.headings.length
-  return snapshot.headings[atEnd ? snapshot.last : snapshot.first]
+  return atEnd ? snapshot.last : snapshot.first
+}
+export function getScrollSpyActiveHeading(snapshot: ScrollSpySnapshot): ScrollSpyHeading | undefined {
+  return snapshot.headings[activeIndex(snapshot)]
+}
+/**
+ * How far the reading line has moved through the active heading's interval, from 0 to 1.
+ * It is 0 when the article end selected a heading that the reading line has not reached.
+ */
+export function getScrollSpyActiveProgress(snapshot: ScrollSpySnapshot): number {
+  const index = activeIndex(snapshot)
+  return index < 0 ? 0 : Math.max(0, Math.min(1, snapshot.start - index))
 }
 
 export interface ScrollSpyOptions {
@@ -27,7 +38,16 @@ export interface ScrollSpyOptions {
   readonly exclude?: HTMLElement
   readonly scrollRoot?: HTMLElement | Document
   readonly levels?: readonly ScrollSpyHeadingLevel[]
-  /** Occluded block-start pixels inside the actual visible scrollport. */
+  /**
+   * Track the elements matching this selector instead of headings, such as `section[id]`.
+   * A matched heading keeps its level; other elements take their nesting depth among the matches.
+   * Labels come from `aria-label`, `aria-labelledby`, the first heading inside, then the text.
+   */
+  readonly selector?: string
+  /**
+   * Occluded block-start pixels inside the actual visible scrollport.
+   * Defaults to the scroll root's `scroll-padding-top`.
+   */
   readonly offset?: number
   readonly onChange: (snapshot: ScrollSpySnapshot) => void
   readonly onError?: (error: import('@sectile/core').SectileError<ScrollSpyErrorCode>) => void
@@ -57,10 +77,13 @@ interface Host {
 /** Observe one scoped outline. Scroll, fragment and focus effects require an explicit navigation call. */
 export function connectScrollSpy(options: ScrollSpyOptions): Result<ScrollSpyConnection, ScrollSpyErrorCode> {
   const content = options.content, document = content?.ownerDocument, view = document?.defaultView
-  const root = options.scrollRoot ?? document, id = options.id, offset = options.offset ?? 0
-  const levels = options.levels ?? [2, 3]
+  const root = options.scrollRoot ?? document, id = options.id, offset = options.offset
+  const levels = options.levels ?? [2, 3], custom = options.selector
+  if (custom !== undefined && (options.levels !== undefined || typeof custom !== 'string' || !custom.trim() || !validSelector(content, custom))) {
+    return invalid('ScrollSpy requires either heading levels or one valid section selector')
+  }
   if (!content || content.nodeType !== 1 || !document || !view || !root || !validID(id)
-    || !Number.isFinite(offset) || offset < 0 || typeof options.onChange !== 'function'
+    || offset !== undefined && (!Number.isFinite(offset) || offset < 0) || typeof options.onChange !== 'function'
     || options.onError !== undefined && typeof options.onError !== 'function'
     || options.exclude !== undefined && (!options.exclude || options.exclude.nodeType !== 1 || options.exclude.ownerDocument !== document || options.exclude === content || options.exclude.contains(content))
     || !Array.isArray(levels) || !levels.length || levels.length > 6 || new Set(levels).size !== levels.length
@@ -68,14 +91,46 @@ export function connectScrollSpy(options: ScrollSpyOptions): Result<ScrollSpyCon
     || root !== document && (root.nodeType !== 1 || root.ownerDocument !== document || !root.contains(content))) {
     return invalid('ScrollSpy requires one content/root document, a unique ID, valid heading levels and a finite nonnegative offset')
   }
+  const selector = custom ?? levels.map(level => 'h' + level).join(',')
   if (typeof view.ResizeObserver !== 'function' || typeof view.MutationObserver !== 'function'
     || typeof view.requestAnimationFrame !== 'function' || typeof view.cancelAnimationFrame !== 'function') {
     return failResult('construction', 'dom.scroll-spy-unavailable', 'ScrollSpy requires native frame, resize and mutation observation')
   }
-  return connect({ content, root, document, view, exclude: options.exclude, change: options.onChange, error: options.onError }, id, levels.map(level => 'h' + level).join(','), offset)
+  return connect({ content, root, document, view, exclude: options.exclude, change: options.onChange, error: options.onError }, id, selector, offset)
 }
 
-function connect(initial: Host, prefix: string, selector: string, offset: number): Result<ScrollSpyConnection, ScrollSpyErrorCode> {
+function validSelector(content: HTMLElement | undefined, selector: string): boolean {
+  try { content?.matches(selector); return true } catch { return false }
+}
+
+const headingTag = /^H([1-6])$/u
+const textOf = (element: Element | null | undefined): string => element?.textContent?.trim() ?? ''
+
+/** Approximate the accessible name of a tracked section without walking the full name computation. */
+function sectionLabel(element: HTMLElement): string {
+  if (headingTag.test(element.tagName)) return textOf(element)
+  const label = element.getAttribute('aria-label')?.trim()
+  if (label) return label
+  const scope = element.getRootNode() as Document | ShadowRoot
+  const named = (element.getAttribute('aria-labelledby') ?? '').split(/\s+/u)
+    .map(id => id ? textOf(scope.getElementById?.(id)) : '').filter(Boolean).join(' ')
+  return named || textOf(element.querySelector('h1,h2,h3,h4,h5,h6')) || textOf(element)
+}
+
+interface Frame { readonly left: number; readonly top: number; readonly x: number; readonly y: number }
+const documentFrame: Frame = /* @__PURE__ */ Object.freeze({ left: 0, top: 0, x: 1, y: 1 })
+/** Transform scale from layout to client pixels. Differences within a pixel are layout rounding, not a transform. */
+const clientScale = (client: number, layout: number): number => client > 0 && layout > 0 && Math.abs(client - layout) > 1 ? client / layout : 1
+
+/** Pixel length of a computed block-start scroll padding or margin; percentages and `auto` count as zero. */
+function scrollInset(value: string): number {
+  if (!value.endsWith('px')) return 0
+  const pixels = Number.parseFloat(value)
+  return Number.isFinite(pixels) && pixels > 0 ? pixels : 0
+}
+
+function connect(initial: Host, prefix: string, selector: string, explicitOffset: number | undefined): Result<ScrollSpyConnection, ScrollSpyErrorCode> {
+  let offset = explicitOffset ?? 0
   let host: Host | undefined = initial, snapshot = empty, headings: HTMLElement[] = [], ancestors: HTMLElement[] = []
   let visibleHeadings = new Set<HTMLElement>()
   let index: ExtentIndex | undefined, origin = 0, generated = 0
@@ -110,35 +165,46 @@ function connect(initial: Host, prefix: string, selector: string, offset: number
   const scrollTop = (): number => {
     const h = host!; return h.root === h.document ? h.view.scrollY : (h.root as HTMLElement).scrollTop
   }
-  const coordinateOrigin = (): number => {
-    const h = host!; if (h.root === h.document) return 0
-    const element = h.root as HTMLElement; return element.getBoundingClientRect().top + element.clientTop
+  /** The scroll root's client-box origin in client pixels and its transform scale. */
+  const rootFrame = (): Frame => {
+    const h = host!; if (h.root === h.document) return documentFrame
+    const element = h.root as HTMLElement, box = element.getBoundingClientRect()
+    const x = clientScale(box.width, element.offsetWidth), y = clientScale(box.height, element.offsetHeight)
+    return { left: box.left + element.clientLeft * x, top: box.top + element.clientTop * y, x, y }
   }
-  const measureClip = (): number => {
+  const measureClip = (): Frame => {
     const h = host!, viewport = readViewportRect(h.document, h.view)
     const root = h.root === h.document ? undefined : h.root as HTMLElement
-    const rootBox = root?.getBoundingClientRect(), top = root ? rootBox!.top + root.clientTop : 0, left = root ? rootBox!.left + root.clientLeft : 0
+    const frame = rootFrame(), { left, top } = frame
+    if (explicitOffset === undefined) offset = scrollInset(h.view.getComputedStyle(root ?? h.document.documentElement).scrollPaddingTop)
     const xOffset = root ? root.scrollLeft : h.view.scrollX, yOffset = scrollTop()
-    const contentBox = h.content.getBoundingClientRect(), x = Math.min(0, contentBox.left - left + xOffset), y = Math.min(0, contentBox.top - top + yOffset)
+    // Flow coordinates are the root's unscaled layout pixels, offset by its scroll position.
+    const flowX = (client: number): number => (client - left) / frame.x + xOffset
+    const flowY = (client: number): number => (client - top) / frame.y + yOffset
+    const contentBox = h.content.getBoundingClientRect(), x = Math.min(0, flowX(contentBox.left)), y = Math.min(0, flowY(contentBox.top))
     const scroller = root ?? h.document.scrollingElement
-    let flow: Rect | null = { x, y, width: Math.max(scroller?.scrollWidth ?? 0, contentBox.right - left + xOffset, viewport.width + xOffset) - x,
-      height: Math.max(scroller?.scrollHeight ?? 0, contentBox.bottom - top + yOffset, viewport.height + yOffset) - y }
-    let visible: Rect | null = root ? intersectRects(viewport, { x: left, y: top, width: root.clientWidth, height: root.clientHeight }) : viewport
+    let flow: Rect | null = { x, y, width: Math.max(scroller?.scrollWidth ?? 0, flowX(contentBox.right), viewport.width + xOffset) - x,
+      height: Math.max(scroller?.scrollHeight ?? 0, flowY(contentBox.bottom), viewport.height + yOffset) - y }
+    let visible: Rect | null = root ? intersectRects(viewport, { x: left, y: top, width: root.clientWidth * frame.x, height: root.clientHeight * frame.y }) : viewport
     for (const element of ancestors) {
       const style = h.view.getComputedStyle(element), x = /^(auto|scroll|hidden|clip)$/u.test(style.overflowX), y = /^(auto|scroll|hidden|clip)$/u.test(style.overflowY)
       if (!x && !y) continue
       const inside = !root || root.contains(element), previous = inside ? flow : visible
       if (!previous) continue
-      const box = element.getBoundingClientRect(), clipped = intersectRects(previous, {
-        x: x ? box.left + element.clientLeft + (inside ? xOffset - left : 0) : previous.x,
-        y: y ? box.top + element.clientTop + (inside ? yOffset - top : 0) : previous.y,
-        width: x ? element.clientWidth : previous.width, height: y ? element.clientHeight : previous.height,
+      const box = element.getBoundingClientRect()
+      // Inside the root, clips stay in layout pixels; outside, they use their own client scale.
+      const scaleX = inside ? frame.x : clientScale(box.width, element.offsetWidth), scaleY = inside ? frame.y : clientScale(box.height, element.offsetHeight)
+      const clientX = box.left + element.clientLeft * scaleX, clientY = box.top + element.clientTop * scaleY
+      const clipped = intersectRects(previous, {
+        x: x ? inside ? flowX(clientX) : clientX : previous.x,
+        y: y ? inside ? flowY(clientY) : clientY : previous.y,
+        width: x ? element.clientWidth * (inside ? 1 : scaleX) : previous.width, height: y ? element.clientHeight * (inside ? 1 : scaleY) : previous.height,
       })
       if (inside) flow = clipped; else visible = clipped
     }
     flowClip = flow
-    localViewport = visible ? { ...visible, x: visible.x - left, y: visible.y - top } : null
-    return top
+    localViewport = visible ? { x: (visible.x - left) / frame.x, y: (visible.y - top) / frame.y, width: visible.width / frame.x, height: visible.height / frame.y } : null
+    return frame
   }
   const resize = (): void => { dirty = true; clipping = true; schedule() }
   const windowResize = (): void => { collect = true; resize() }
@@ -167,8 +233,9 @@ function connect(initial: Host, prefix: string, selector: string, offset: number
         || element.hasAttribute('hidden') || element.hasAttribute('inert') || element.getAttribute('aria-hidden') === 'true') excluded.add(element)
     }
     const next: HTMLElement[] = [], metadata: ScrollSpyHeading[] = [], ids = new Set<string>(), keep = new Set<HTMLElement>(), assign = new Map<HTMLElement, string>(), stack: number[] = []
+    const sections: HTMLElement[] = []
     for (const element of nodes) {
-      const label = element.textContent?.trim() ?? ''
+      const label = sectionLabel(element)
       if (!label || excluded.has(element) || !element.getClientRects().length) continue
       if (!isWellFormedPlainText(label)) return invalid('Heading labels require well-formed plain text')
       let id = element.id
@@ -178,7 +245,14 @@ function connect(initial: Host, prefix: string, selector: string, offset: number
       }
       const collision = h.document.getElementById(id)
       if (!validID(id) || ids.has(id) || collision !== null && collision !== element) return invalid('Heading IDs must be valid and unique')
-      const level = Number(element.tagName.slice(1)) as ScrollSpyHeadingLevel
+      const tag = headingTag.exec(element.tagName)
+      let level: ScrollSpyHeadingLevel
+      if (tag) level = Number(tag[1]) as ScrollSpyHeadingLevel
+      else {
+        while (sections.length && !sections[sections.length - 1]!.contains(element)) sections.pop()
+        level = Math.min(6, sections.length + 1) as ScrollSpyHeadingLevel
+        sections.push(element)
+      }
       while (stack.length && stack[stack.length - 1]! >= level) stack.pop()
       metadata.push(Object.freeze({ id, label, level, depth: stack.length })); stack.push(level)
       ids.add(id); keep.add(element); next.push(element)
@@ -215,9 +289,16 @@ function connect(initial: Host, prefix: string, selector: string, offset: number
       if (collect) { const result = discover(); if (!result.ok) return result; metadata = result.value; collect = false; dirty = true }
       const top = scrollTop()
       if (dirty) {
-        const h = host, nativeOrigin = coordinateOrigin()
-        const positions = headings.map(element => element.getBoundingClientRect().top - nativeOrigin + top)
-        const end = h.root === h.content ? h.content.scrollHeight : h.content.getBoundingClientRect().bottom - nativeOrigin + top
+        const h = host, frame = rootFrame()
+        // A section starts where navigation places it, above its scroll margin.
+        let previous = Number.NEGATIVE_INFINITY
+        const positions = headings.map(element => {
+          const edge = (element.getBoundingClientRect().top - frame.top) / frame.y + top
+          // Out-of-order edges stay as measured so the block-flow check below rejects them.
+          previous = edge < previous ? edge : Math.max(previous, edge - scrollInset(h.view.getComputedStyle(element).scrollMarginTop))
+          return previous
+        })
+        const end = h.root === h.content ? h.content.scrollHeight : (h.content.getBoundingClientRect().bottom - frame.top) / frame.y + top
         if (!Number.isFinite(end) || positions.some((position, i) => !Number.isFinite(position) || position > end || i > 0 && position < positions[i - 1]!
           || !Number.isFinite((positions[i + 1] ?? end) - position))) return invalid('ScrollSpy requires finite normal block-flow heading positions')
         origin = positions[0] ?? end
@@ -290,11 +371,11 @@ function connect(initial: Host, prefix: string, selector: string, offset: number
     if (!scroller || !target || typeof target.scrollTo !== 'function') return failResult('construction', 'dom.scroll-spy-unavailable', 'ScrollSpy requires a scrollable root')
     navigating = true
     try {
-      const rootTop = measureClip()
+      const frame = measureClip()
       const visibleStart = localViewport ? localViewport.y + Math.min(offset, localViewport.height) : offset
       const margin = Number.parseFloat(h.view.getComputedStyle(heading).scrollMarginTop) || 0
       const maximum = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
-      const requested = scrollTop() + heading.getBoundingClientRect().top - rootTop - visibleStart - margin
+      const requested = scrollTop() + (heading.getBoundingClientRect().top - frame.top) / frame.y - visibleStart - margin
       if (!Number.isFinite(requested)) return invalid('ScrollSpy requires finite heading coordinates')
       const reducedMotion = h.view.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
       target.scrollTo({ top: Math.max(0, Math.min(maximum, requested)), behavior: reducedMotion ? 'instant' : behavior })

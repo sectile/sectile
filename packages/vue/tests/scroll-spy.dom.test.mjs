@@ -45,6 +45,7 @@ test('Vue ScrollSpy waits for its requested root and retires the outline before 
     scrollRoot.value = root
     await nextTick()
     assert.equal(outline.activeHeading.value?.label, 'Overview')
+    assert.equal(outline.activeProgress.value, 0)
     assert.equal(navigate(heading.id).value, true)
     active.value = false
     assert.equal(outline.snapshot.value, undefined)
@@ -61,4 +62,34 @@ test('Vue ScrollSpy waits for its requested root and retires the outline before 
   assert.equal(heading.id, '')
   assert.equal(outline.activeHeading.value, undefined)
   assert.equal(navigate('outline-heading-1').error.code, 'dom.scroll-spy-disposed')
+})
+
+test('Vue ScrollSpy forwards a section selector to the native owner', async () => {
+  const container = document.createElement('div')
+  const article = document.createElement('article')
+  const section = document.createElement('section')
+  section.id = 'summary'
+  section.setAttribute('aria-label', 'Summary')
+  section.textContent = 'Body text'
+  document.body.append(container, article)
+  article.append(section)
+  const rect = height => new window.DOMRect(0, 0, 240, height)
+  article.getBoundingClientRect = () => rect(240)
+  section.getBoundingClientRect = () => rect(120)
+  section.getClientRects = () => [rect(120)]
+  let outline
+  const app = createApp({ setup() {
+    outline = useScrollSpy({ id: 'sections', content: shallowRef(article), selector: 'section[id]' })
+    return () => null
+  } })
+  app.mount(container)
+  try {
+    await nextTick()
+    assert.deepEqual(outline.snapshot.value?.headings.map(({ id, label }) => [id, label]), [['summary', 'Summary']])
+    assert.equal(outline.activeHeading.value?.id, 'summary')
+  } finally {
+    app.unmount()
+    article.remove()
+    container.remove()
+  }
 })

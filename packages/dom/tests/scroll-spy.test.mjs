@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Window } from 'happy-dom'
-import { connectScrollSpy, getScrollSpyActiveHeading } from '../.verification-dist/scroll-spy.js'
+import { connectScrollSpy, getScrollSpyActiveHeading, getScrollSpyActiveProgress } from '../.verification-dist/scroll-spy.js'
 
 test('ScrollSpy navigates inside its root and selects the final visible section at the article end', () => {
   const f = fixture({ nested: true })
@@ -179,7 +179,8 @@ test('ScrollSpy revokes invalid geometry, recovers, and releases saved callbacks
 
 test('ScrollSpy admission rejects invalid options and colliding authored IDs without retaining resources', () => {
   const f = fixture()
-  for (const props of [{ id: '' }, { levels: [2, 2] }, { offset: -1 }, { scrollRoot: f.view.document.createElement('div') }]) {
+  for (const props of [{ id: '' }, { levels: [2, 2] }, { offset: -1 }, { scrollRoot: f.view.document.createElement('div') },
+    { selector: '' }, { selector: '[' }, { selector: 'section', levels: [2] }]) {
     assert.equal(connectScrollSpy({ id: 'admit', content: f.content, onChange() {}, ...props }).ok, false)
   }
   f.headings[0].id = 'same'; f.headings[1].id = 'same'
@@ -206,6 +207,71 @@ async function retired() {
 }
 
 function range(c) { const { start, end, first, last } = c.getSnapshot(); return [start, end, first, last] }
+test('ScrollSpy tracks selected sections with their labels, nesting depth and active progress', () => {
+  const f = fixture(), document = f.view.document
+  const section = (parent, position, attributes = {}) => {
+    const element = document.createElement('section')
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value)
+    parent.append(element)
+    element.getBoundingClientRect = () => box(position - f.view.scrollY, 20)
+    element.getClientRects = () => [element.getBoundingClientRect()]
+    return element
+  }
+  const overview = section(f.content, 0, { 'aria-label': 'Overview' })
+  section(overview, 120).append(Object.assign(document.createElement('h4'), { textContent: 'Details' }))
+  section(f.content, 200, { 'aria-labelledby': 'closing-name' }).append(Object.assign(document.createElement('p'), { id: 'closing-name', textContent: 'Wrap up' }))
+  const c = connectScrollSpy({ id: 'sections', content: f.content, selector: 'section', onChange() {} }).value
+  try {
+    const { headings } = c.getSnapshot()
+    assert.deepEqual(headings.map(({ label, level, depth }) => [label, level, depth]), [['Overview', 1, 0], ['Details', 2, 1], ['Wrap up', 1, 0]])
+    f.scroll(150); f.run()
+    assert.deepEqual(range(c), [1.375, 2.5, 1, 2])
+    assert.equal(getScrollSpyActiveHeading(c.getSnapshot()).label, 'Details')
+    assert.equal(getScrollSpyActiveProgress(c.getSnapshot()), 0.375)
+  } finally { c.disconnect() }
+  // The article end selects the last visible heading before the reading line reaches it.
+  const end = Object.freeze({ headings: [{}, {}, {}], start: 1.5, end: 3, first: 1, last: 2 })
+  assert.equal(getScrollSpyActiveProgress(end), 0)
+  assert.equal(getScrollSpyActiveProgress(Object.freeze({ headings: [], start: 0, end: 0, first: -1, last: -1 })), 0)
+})
+test('ScrollSpy measures and navigates a transform-scaled scroll root in its layout pixels', () => {
+  const f = fixture({ nested: true }), scale = 0.5
+  f.rootTop = 0
+  // The fixture root's client box is 200 by 100 layout pixels.
+  Object.defineProperties(f.root, { offsetWidth: { value: 200 }, offsetHeight: { value: 100 }, scrollHeight: { value: 300 } })
+  f.root.getBoundingClientRect = () => ({ ...box(0, 100 * scale), width: 200 * scale, right: 200 * scale })
+  f.content.getBoundingClientRect = () => box(-f.root.scrollTop * scale, 300 * scale)
+  f.headings.forEach((heading, index) => {
+    heading.getBoundingClientRect = () => box((f.positions[index] - f.root.scrollTop) * scale, 20 * scale)
+    heading.getClientRects = () => [heading.getBoundingClientRect()]
+  })
+  const calls = []
+  f.root.scrollTo = options => { calls.push(options.top); f.scroll(options.top) }
+  const c = connectScrollSpy({ id: 'scaled', content: f.content, scrollRoot: f.root, offset: 0, onChange() {} }).value
+  try {
+    assert.deepEqual(range(c), [0, 1, 0, 0])
+    f.scroll(100); f.run()
+    assert.deepEqual(range(c), [1, 2, 1, 1])
+    f.scroll(0); f.run()
+    assert.deepEqual(c.scrollToHeading(f.headings[2].id), { ok: true, value: true })
+    assert.deepEqual(calls, [200])
+  } finally { c.disconnect() }
+})
+test('ScrollSpy starts sections at their scroll margin and defaults the offset to the scroll padding', () => {
+  const f = fixture()
+  f.headings[1].style.scrollMarginTop = '10px'
+  f.view.document.documentElement.style.scrollPaddingTop = '20px'
+  const padded = connectScrollSpy({ id: 'padded', content: f.content, onChange() {} }).value
+  const explicit = connectScrollSpy({ id: 'explicit', content: f.content, offset: 0, onChange() {} }).value
+  try {
+    f.scroll(70); f.run()
+    assert.equal(padded.getSnapshot().start, 1)
+    assert.equal(getScrollSpyActiveHeading(padded.getSnapshot()).label, 'Second')
+    // The first row ends where the second section's margin begins.
+    assert.equal(explicit.getSnapshot().start, 70 / 90)
+    assert.equal(getScrollSpyActiveHeading(explicit.getSnapshot()).label, 'First')
+  } finally { padded.disconnect(); explicit.disconnect() }
+})
 test('ScrollSpy excludes its presentation subtree without observing mutation feedback or losing its flow size', () => {
   const f = fixture(), nav = f.view.document.createElement('nav'), heading = f.view.document.createElement('h2')
   heading.id = 'presentation'; heading.textContent = 'Not article content'; heading.getClientRects = () => [box(250, 20)]; heading.getBoundingClientRect = () => box(250, 20)
