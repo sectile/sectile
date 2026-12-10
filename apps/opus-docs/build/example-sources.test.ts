@@ -162,8 +162,10 @@ test("ownership checks detect a locally rebuilt widget and private imports", () 
   const manual = `<template><UIInput :role="'combobox'" :aria-activedescendant="current" /></template>`;
   assert.equal(componentOwnershipProblems(manual, "Manual.vue").length, 1);
   assert.equal(componentOwnershipProblems('<template><div role="listbox" /></template>', "Manual.vue").length, 1);
-  assert.equal(componentOwnershipProblems('import { TextField } from "@sectile/vue/text";', "Manual.ts").length, 1);
-  assert.equal(componentOwnershipProblems('import { Button } from "@sectile/opus/dist/index.js";', "Manual.ts").length, 1);
+  // Interpolated so the repository import scan does not read the fixtures as imports.
+  const [headless, internal] = ["@sectile/vue/text", "@sectile/opus/dist/index.js"];
+  assert.equal(componentOwnershipProblems(`import { TextField } from "${headless}";`, "Manual.ts").length, 1);
+  assert.equal(componentOwnershipProblems(`import { Button } from "${internal}";`, "Manual.ts").length, 1);
   assert.deepEqual(componentOwnershipProblems('import { Button } from "@sectile/opus";', "Public.ts"), []);
   assert.equal(componentOwnershipProblems('field.querySelector<HTMLInputElement>("input");', "Manual.ts").length, 1);
   assert.deepEqual(componentOwnershipProblems('<template><UICommandPalette :groups="groups" /></template>', "Public.vue"), []);

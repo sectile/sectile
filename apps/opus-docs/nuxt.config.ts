@@ -67,7 +67,6 @@ export default defineNuxtConfig({
       fileURLToPath(new URL(`./app/data/${file}.ts`, import.meta.url))),
     fileURLToPath(new URL("./app/utils/syntax-highlighting.ts", import.meta.url)),
     fileURLToPath(new URL("tsconfig.build.json", uiPackage)),
-    fileURLToPath(new URL("../../pnpm-lock.yaml", import.meta.url)),
     // Regenerate the interaction preview stylesheet when the UI snapshot changes.
     ...(docsDev ? [devUiStyles] : []),
   ],

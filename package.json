@@ -84,6 +84,7 @@
     "@sectile/core": "workspace:*",
     "@sectile/dom": "workspace:*",
     "@sectile/form": "workspace:*",
+    "@sectile/opus": "workspace:*",
     "@sectile/tabular": "workspace:*",
     "@sectile/temporal": "workspace:*",
     "@sectile/terminal": "workspace:*",

@@ -2,7 +2,7 @@
 
 ## Product
 
-Sectile is a renderer-neutral interaction system. `@sectile/core`, `@sectile/chart`, `@sectile/form`, `@sectile/temporal`, `@sectile/tabular`, and `@sectile/virtual` own semantic domains. `@sectile/dom`, `@sectile/terminal`, and `@sectile/vue` project supported domain behavior into their platforms.
+Sectile is a renderer-neutral interaction system. `@sectile/core`, `@sectile/chart`, `@sectile/form`, `@sectile/temporal`, `@sectile/tabular`, and `@sectile/virtual` own semantic domains. `@sectile/dom`, `@sectile/terminal`, and `@sectile/vue` project supported domain behavior into their platforms. `@sectile/opus` is an optional styled Vue tier on top of them.
 
 ## Users
 
@@ -19,6 +19,7 @@ Library authors and application engineers who need predictable interaction behav
 
 - Semantic domains: `@sectile/core`, `@sectile/chart`, `@sectile/form`, `@sectile/temporal`, `@sectile/tabular`, and `@sectile/virtual`.
 - Host adapters: `@sectile/dom`, `@sectile/terminal`, and `@sectile/vue`.
+- Styled tier: `@sectile/opus`, which presents the Vue adapter with tokens and themes and adds no semantic authority.
 - Core and Temporal support DOM, Terminal, and Vue projections. Chart, Form, Tabular, and Virtual support DOM and Vue projections and intentionally have no Terminal projection. Vue uses the corresponding DOM projection.
 - Playgrounds: development witnesses, not end-user documentation.
 - Documentation: end-user learning and API reference surface.

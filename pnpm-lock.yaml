@@ -23,6 +23,9 @@ importers:
       '@sectile/form':
         specifier: workspace:*
         version: link:packages/form
+      '@sectile/opus':
+        specifier: workspace:*
+        version: link:packages/opus
       '@sectile/tabular':
         specifier: workspace:*
         version: link:packages/tabular

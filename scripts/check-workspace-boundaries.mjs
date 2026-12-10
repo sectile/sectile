@@ -35,7 +35,8 @@ function dependencies(manifest) {
 
 function assertDependency(manifests, manifest, declared, specifier, label) {
   if (!specifier.startsWith('@sectile/')) return false;
-  const [scope, name, ...parts] = specifier.split('/');
+  // Bundler queries such as `?raw` read a public export in another form.
+  const [scope, name, ...parts] = specifier.split('?')[0].split('/');
   const dependency = `${scope}/${name}`;
   assert.ok(dependency === manifest.name || declared.has(dependency), `${label}: undeclared dependency ${dependency}`);
   const target = manifests.get(dependency);
@@ -48,7 +49,7 @@ function assertDependency(manifests, manifest, declared, specifier, label) {
 
 export async function checkWorkspaceBoundaries() {
   const directories = [resolve(root, 'docs')];
-  for (const parent of ['packages', 'benchmarks', 'tools']) {
+  for (const parent of ['packages', 'apps', 'benchmarks', 'tools']) {
     for (const entry of await readdir(resolve(root, parent), { withFileTypes: true })) {
       const directory = resolve(root, parent, entry.name);
       if (entry.isDirectory() && existsSync(resolve(directory, 'package.json'))) directories.push(directory);

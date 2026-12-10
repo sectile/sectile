@@ -285,6 +285,16 @@ Parity against the Vite build of the same tree:
    `verification/package-structure/manifest.json` as a presentation owner with
    no semantic authority, and add `packages/opus/AGENTS.md` with the local rules
    (styles, tokens, docs examples). Both moved here from P1.
+   Done on the import branch for semantic authority: Opus joins the dependency
+   graph with its seven Sectile dependencies and no component or domain
+   authority, and the root `README.md` and `PRODUCT.md` list it as the styled
+   tier. `check:boundaries` now scans `apps/*`; it accepts bundler queries on
+   public subpaths, the root declares `@sectile/opus` for the verification
+   fixtures, and the docs no longer watch the root lockfile. The package-structure
+   manifest and the three file-name roles move to P5, because that check covers
+   only published packages and Opus joins `publishedPackageDirectories` there.
+   Until then, the release test that requires every public package to be
+   registered fails for Opus.
 
 | # | Axis | Connextable UI | Sectile | Direction on the import branch |
 | --- | --- | --- | --- | --- |
