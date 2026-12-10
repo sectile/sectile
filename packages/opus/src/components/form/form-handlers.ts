@@ -1,9 +1,10 @@
 import type { FormSchema } from '@sectile/vue/form'
 import { defineComponentHandlers, type CheckKeys, type ComponentHandlers, type ListenerBindings } from '../../component-handlers'
 import type { FormSubmissionHandler } from './form.contracts'
+import type UIForm from './UIForm.vue'
 
 /** 네이티브 제출과 초기화 알림을 받는 Form의 Vue 이벤트 핸들러입니다. */
-type FormEvents = ComponentHandlers<'Form'>
+type FormEvents = ComponentHandlers<typeof UIForm>
 
 /** 스키마가 제공되면 검증 후 반환하는 출력 타입을 사용합니다. 스키마가 생략될 수 있으면 필드값은 `unknown`입니다. */
 type FormValues<Schema> = [Schema] extends [FormSchema<object, infer Output>] ? Output : Record<string, unknown>

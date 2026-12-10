@@ -1,8 +1,6 @@
-import type * as library from './library-exports'
-import type { ComponentInstance as Instance, ComponentProps as Props, NamedKeysOnly as Named } from './component.contracts'
+import type { ComponentInstance as Instance, ComponentProps as Props, NamedKeysOnly as Named, PublicComponentTypes as Library } from './component.contracts'
 import type { ComponentRegistration, PublicComponentName, publicComponents } from './public-registry'
 
-type Library = typeof library
 type Registry = typeof publicComponents
 type Capability = NonNullable<ComponentRegistration['features']>[number]
 type FunctionContext<C> = C extends (props: never, context: infer Context, ...args: never[]) => unknown

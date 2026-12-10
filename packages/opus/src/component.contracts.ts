@@ -1,6 +1,15 @@
 import type { GlobalComponents, VNodeChild } from 'vue'
-import type * as library from './library-exports'
 import type { PublicComponentName } from './public-registry'
+
+/**
+ * The public library, registered by the root entry as `library`, so the shared helpers below
+ * resolve public names without depending on the library that uses them. A property keeps each
+ * component type lazy: resolving one name does not resolve the others.
+ */
+export interface PublicLibrary {}
+
+/** Public component types by public name, once the root entry registers the library. */
+export type PublicComponentTypes = PublicLibrary extends { readonly library: infer Library } ? Library : Record<never, never>
 
 // Collect names without instantiating unrelated global component types.
 /** Vue의 `GlobalComponents`에 이름으로 등록한 컴포넌트의 이름입니다. */
@@ -16,7 +25,7 @@ export type ComponentDefinition = (abstract new (...args: never[]) => { $props: 
 export type ComponentSource = PublicComponentName | RegisteredComponentName | ComponentDefinition
 
 /** 이름을 해당 Vue 컴포넌트 타입으로 해석합니다. 컴포넌트를 직접 넘기면 그 타입을 사용합니다. */
-export type ResolveComponent<Source> = Source extends PublicComponentName ? (typeof library)[Source]
+export type ResolveComponent<Source> = Source extends PublicComponentName & keyof PublicComponentTypes ? PublicComponentTypes[Source]
   : Source extends keyof GlobalComponents ? GlobalComponents[Source] : Source
 
 // Vue's generated slot types can add a second constructor with narrower props.
