@@ -230,7 +230,7 @@ by the shared tooling):
   options, since the project no longer carries them.
 - `check:styles` no longer runs inside the Opus build; P5 runs it.
 - `sectile-typecheck-sfc` uses the TypeScript 7 bridge, which Opus adopts with
-  A4; until then the declaration build is Opus's type check.
+  A4 (done; see the A4 row).
 
 Parity against the Vite build of the same tree:
 
@@ -300,7 +300,7 @@ Parity against the Vite build of the same tree:
 | --- | --- | --- | --- | --- |
 | A2 | Compiler strictness | `strict` only | base adds `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noPropertyAccessFromIndexSignature`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, and others | Re-measure (1,096 errors at `88cced7`, concentrated in `components/chart`). Enable flag by flag, mechanical flags first, up to every base option except `isolatedDeclarations` (D12). |
 | A3 | Module resolution | `Bundler`, extensionless imports | `NodeNext`, explicit `.js` | Not needed: A6 kept Vite, so `Bundler` resolution stays. |
-| A4 | Compiler and framework versions | TS 6.0.3, `vue-tsc` 3.4.1, Vite 8.4.1, Vue 3.5.47 | TS 7.0.2 (+ `typescript-sfc` bridge 6.0.3), `vue-tsc` 3.4.1, Vite 7.3.8, Vue 3.5.47 (re-read 2026-12-10; `vue-tsc` and Vue already match) | One version set; Sectile adopts Vite 8 in its own commit, UI adopts TS 7 with the SFC bridge. Until then the lockfile holds Vite 7.3.8 for Sectile and 8.4.1 for Opus, so the P2 parity build compares like with like. |
+| A4 | Compiler and framework versions | TS 6.0.3, `vue-tsc` 3.4.1, Vite 8.4.1, Vue 3.5.47 | TS 7.0.2 (+ `typescript-sfc` bridge 6.0.3), `vue-tsc` 3.4.1, Vite 7.3.8, Vue 3.5.47 (re-read 2026-12-10; `vue-tsc` and Vue already match) | One version set; Sectile adopts Vite 8 in its own commit, UI adopts TS 7 with the SFC bridge. Until then the lockfile holds Vite 7.3.8 for Sectile and 8.4.1 for Opus, so the P2 parity build compares like with like. Done: `e212219e8` moved the docs site, the Vue tests, and the Virtual benchmark to Vite 8.4.1, so Vite 7 left the lockfile. Opus follows Sectile's other SFC project, the docs site. It keeps `typescript` 6.0.3, because `@vitejs/plugin-vue` resolves imported prop types through the TypeScript 6 JavaScript API and Volar requires `typescript` below 7. Type checking and declarations run on the TypeScript 7 bridge (`typescript-sfc`): `sectile-build` runs `vue-tsc` through the same launcher as `sectile-typecheck-sfc`, and Opus gained a `typecheck` script over all of `src`. The bridge writes no files under `noEmitOnError` and still exits 0, so SFC builds turn that option off and fail on the exit status. Each production build now also fails when a `types` file named in `exports` is missing. The bridge's declarations match the TypeScript 6 output up to union and member order, alias expansion of `VNodeChild`, and a template literal in place of an equal string literal. Under the tsgo checker, `UIForm` bound `@submit.capture.self` to `FormRoot`'s `onSubmit` prop type. It now binds `onSubmitCapture` explicitly; at runtime the listener still reaches the native form, which a new test checks. The Opus docs app keeps `typescript` 6.0.3 for `nuxt typecheck`. |
 | A5 | Package manager and runtime | pnpm 12 with `catalog:` and `minimumReleaseAge`; Node 26 | pnpm 11; Node `>=24`, CI 24.x | UI joins Sectile's lockfile and runtime (D4). Done on the import branch before P2, so the parity build runs here: `apps/*` joined the workspace, `catalog:` became the exact catalog versions, and UI's root `package.json`, lockfile, workspace file, and `.node-version` were removed. Existing importers changed only in peer context (`jiti` beside Vite 7.3.8). On Node 24 the Opus build, its 209 tests, and the docs `check:styles`, `test:examples`, and `nuxt typecheck` pass. The built output has the same 885 files as the published 0.12.1, and `styles.css` differs only in the scope hashes derived from the moved file paths. Opus still depends on the released `@sectile/*` versions until P4. |
 | A6 | Build model | Vite library bundle + `vue-tsc` declarations + PostCSS token plugin | per-file `tsc` via `sectile-build` | Vite run by `sectile-build`, with the output policy fixed by the tooling (P2). |
 | A7 | Export policy | one root barrel (~490 lines) + Vite/Nuxt auto-import | focused subpaths; aggregate exports discouraged | Add per-component subpaths beside the root entry (D7). Done on the import branch: 40 family modules in `src/exports/` are the subpaths, one per public folder under `src/components/` plus `component`, `theme`, `preferences`, and `utils` for the authoring helpers. Each `@sectile/vue` re-export belongs to the family that uses it. The root re-exports every family, a test requires each public name in exactly one family with the same value as the root, and the style manifest reads component sources from the family modules (its component map is unchanged). |
@@ -365,13 +365,13 @@ Done on the import branch:
   the same before. `d71a3f792` on `main` adds an `idPrefix` to the tabular
   connections and their SSR projections, and Vue gives each Provider its own
   prefix. After merging it, `check:references` passes.
-- Open until A4: with both Vite 7 and 8 in the lockfile, pnpm hoists Vite 7
+- Resolved with A4: with both Vite 7 and 8 in the lockfile, pnpm hoisted Vite 7
   for packages that read `vite` types without declaring it, such as
-  `@nuxt/schema`. The Opus Nuxt module now passes its plugin with Nuxt's own
-  parameter type, so the Opus build no longer depends on the hoisted version.
-  The docs `nuxt typecheck` still does: it rejects `build.rolldownOptions` in
-  `nuxt.config.ts` under the hoisted Vite 7 and passes once `main` adopts
-  Vite 8.
+  `@nuxt/schema`. The Opus Nuxt module passes its plugin with Nuxt's own
+  parameter type, so the Opus build does not depend on the hoisted version.
+  The docs `nuxt typecheck` rejected `build.rolldownOptions` in
+  `nuxt.config.ts` under the hoisted Vite 7. `main` now uses Vite 8 only, and
+  the check passes.
 
 ### P5. Gates and CI
 
