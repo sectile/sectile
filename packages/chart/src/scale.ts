@@ -344,7 +344,7 @@ function createNumericScale(
       if (maximum === 0) return chartOK(Object.freeze([]))
       return chartOK(kind === 'logarithmic'
         ? logarithmicTicks(domain, frozenRange, maximum, logBase as number)
-        : uniformTicks(domain, frozenRange, maximum))
+        : kind === 'temporal' ? temporalTicks(domain, frozenRange, maximum) : uniformTicks(domain, frozenRange, maximum))
     },
   }
   return chartOK(Object.freeze(scale))
@@ -359,6 +359,31 @@ function uniformTicks(domain: ChartNumericDomain, range: ChartRange, maximum: nu
       value: interpolate(domain.minimum, domain.maximum, ratio),
       position: interpolate(range.start, range.end, ratio),
     }))
+  }
+  return Object.freeze(ticks)
+}
+
+const second = 1_000, minute = 60 * second, hour = 60 * minute, day = 24 * hour
+const temporalTickSteps = [
+  1, 2, 5, 10, 20, 50, 100, 200, 500,
+  second, 2 * second, 5 * second, 10 * second, 15 * second, 30 * second,
+  minute, 2 * minute, 5 * minute, 10 * minute, 15 * minute, 30 * minute,
+  hour, 2 * hour, 3 * hour, 6 * hour, 12 * hour,
+  day, 2 * day, 7 * day, 14 * day, 30 * day, 90 * day,
+]
+
+/**
+ * Ticks on whole multiples of a clock step, so the marks stay on the same instants while the domain pans or zooms.
+ * The step is the finest one that keeps the count within `maximum`. Spans no step fits keep uniform ticks.
+ */
+function temporalTicks(domain: ChartNumericDomain, range: ChartRange, maximum: number): readonly ChartTick<number>[] {
+  const span = domain.maximum - domain.minimum
+  const step = maximum < 2 ? undefined : temporalTickSteps.find(value => value >= span / (maximum - 1))
+  if (step === undefined || step > span) return uniformTicks(domain, range, maximum)
+  const ticks: ChartTick<number>[] = []
+  for (let index = Math.ceil(domain.minimum / step); index * step <= domain.maximum; index += 1) {
+    const value = index * step
+    ticks.push(Object.freeze({ value, position: interpolate(range.start, range.end, relativePosition(value, domain.minimum, domain.maximum)) }))
   }
   return Object.freeze(ticks)
 }

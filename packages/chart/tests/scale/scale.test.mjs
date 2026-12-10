@@ -23,10 +23,24 @@ test('CHT-03: linear and temporal scales round-trip finite values with bounded t
   ]) {
     const middle = scale.kind === 'temporal' ? 1_500 : 0
     assert.equal(scale.invert(scale.normalize(middle)), middle)
-    assert.equal(scale.ticks(7).length, 7)
+    assert.equal(scale.ticks(7).length, scale.kind === 'temporal' ? 6 : 7)
     assert.equal(Object.isFrozen(scale.ticks(2)), true)
     assert.equal(scale.tryTicks(MAX_CHART_TICKS + 1).error.code, 'chart-tick-ceiling-exceeded')
   }
+})
+
+test('temporal ticks stay on clock multiples while the domain moves', () => {
+  const minute = 60_000
+  const values = (minimum) => createTemporalScale({ minimum, maximum: minimum + 60 * minute }, { start: 0, end: 600 }).ticks(7).map(tick => tick.value)
+  assert.deepEqual(values(0), [0, 10, 20, 30, 40, 50, 60].map(value => value * minute))
+  // A pan by an odd offset keeps every visible mark on a ten-minute instant.
+  const panned = values(3 * minute + 17)
+  assert.deepEqual(panned, [10, 20, 30, 40, 50, 60].map(value => value * minute))
+  const scale = createTemporalScale({ minimum: 0, maximum: 60 * minute }, { start: 0, end: 600 })
+  assert.deepEqual(scale.ticks(7).map(tick => tick.position), [0, 100, 200, 300, 400, 500, 600])
+  // One tick, or a span beyond the coarsest step, keeps uniform ticks.
+  assert.deepEqual(scale.ticks(1).map(tick => tick.value), [0])
+  assert.equal(createTemporalScale({ minimum: 0, maximum: 1e15 }, { start: 0, end: 1 }).ticks(3)[1].value, 5e14)
 })
 
 test('CHT-03: keeps extreme finite domains and ranges within finite scale geometry', () => {
