@@ -374,7 +374,6 @@
         "useChartSelector",
         "useCommandPalette",
         "useComponentEvent",
-        "useComponentTransition",
         "useConfirm",
         "useDataGrid",
         "useDataGridContext",
@@ -621,8 +620,7 @@
       "platform": "browser",
       "runtimeExports": [
         "defineComponentHandlers",
-        "useComponentEvent",
-        "useComponentTransition"
+        "useComponentEvent"
       ],
       "typeBearing": true,
       "optionalPeer": null,
