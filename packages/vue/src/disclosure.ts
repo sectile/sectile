@@ -44,6 +44,8 @@ export interface DisclosureSlotProps {
   readonly disabled: boolean
   readonly: boolean
 }
+/** `present` stays true through an exit transition, so content can unmount once it ends. */
+export interface DisclosureContentSlotProps extends DisclosureSlotProps { readonly present: boolean }
 
 export interface DisclosureTriggerProps {
   readonly as?: PrimitiveAs
@@ -197,7 +199,7 @@ export const DisclosureContent = defineComponent({
     hiddenUntilFound: { type: Boolean, default: false },
   },
   slots: Object as SlotsType<{
-    default: (props: DisclosureSlotProps) => VNodeChild
+    default: (props: DisclosureContentSlotProps) => VNodeChild
   }>,
   setup(props, { attrs, slots }) {
     const context = useDisclosureContext('DisclosureContent')
@@ -222,7 +224,7 @@ export const DisclosureContent = defineComponent({
           ...(inactivePresent ? { inert: true, 'aria-hidden': 'true' } : {}),
         },
       ), {
-        default: () => slots['default']?.(context.slotProps.value),
+        default: () => slots['default']?.({ ...context.slotProps.value, present: presence.present.value }),
       })
     }
   },

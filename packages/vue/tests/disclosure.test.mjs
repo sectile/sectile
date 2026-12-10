@@ -22,6 +22,28 @@ test('Vue disclosure renders native trigger linkage and persistent content', asy
   assert.match(html, /data-part="content"/)
 })
 
+test('Vue content parts report whether they are present to their slots', async () => {
+  const { AccordionContent, AccordionItem, AccordionRoot } = await import('../.verification-dist/accordion.js')
+  const { TabsContent, TabsRoot } = await import('../.verification-dist/tabs.js')
+  const { CarouselRoot, CarouselSlide } = await import('../.verification-dist/carousel.js')
+  const { TreeViewGroup, TreeViewRoot } = await import('../.verification-dist/tree-view.js')
+  const seen = []
+  const report = name => state => { seen.push([name, state.present]); return name }
+  const parts = (open, forcePresent) => [
+    h(DisclosureRoot, { defaultValue: open }, () => h(DisclosureContent, { forcePresent }, report('disclosure'))),
+    h(AccordionRoot, { items: ['a', 'b'], defaultValue: open ? 'a' : 'b' }, () => h(AccordionItem, { value: 'a' }, () => h(AccordionContent, { forcePresent }, report('accordion')))),
+    h(TabsRoot, { items: ['a', 'b'], defaultValue: open ? 'a' : 'b' }, () => h(TabsContent, { value: 'a', forcePresent }, report('tabs'))),
+    h(CarouselRoot, { slides: ['a', 'b'], defaultValue: open ? 'a' : 'b' }, () => h(CarouselSlide, { value: 'a', forcePresent }, report('carousel'))),
+    h(TreeViewRoot, { nodes: [{ id: 'a', parentID: null }, { id: 'b', parentID: 'a' }], defaultExpandedValues: open ? ['a'] : [] },
+      () => h(TreeViewGroup, { for: 'a', forcePresent }, report('tree'))),
+  ]
+  for (const [open, forcePresent, present] of [[true, false, true], [false, false, false], [false, true, true]]) {
+    seen.length = 0
+    await renderToString(createSSRApp({ render: () => parts(open, forcePresent) }))
+    assert.deepEqual(seen, ['disclosure', 'accordion', 'tabs', 'carousel', 'tree'].map(name => [name, present]), `${open} ${forcePresent}`)
+  }
+})
+
 test('Vue disclosure owns uncontrolled open state and respects readonly', async () => {
   const renderer = createTestRenderer()
   const app = renderer.createApp({

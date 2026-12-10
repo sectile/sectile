@@ -50,6 +50,8 @@ export interface TreeViewRootSlotProps {
 export interface TreeViewItemSlotProps extends Omit<TreeViewRootSlotProps, 'value' | 'getChildren' | 'isBranch'> { readonly value: string; readonly selectedValues: readonly string[]; readonly selected: boolean; readonly expanded: boolean; readonly highlighted: boolean; readonly disabled: boolean }
 export interface TreeViewPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface TreeViewGroupProps extends TreeViewPartProps, ConditionalPresenceProps { readonly for: string }
+/** `present` stays true through an exit transition, so a group can unmount once it ends. */
+export interface TreeViewGroupSlotProps extends TreeViewRootSlotProps { readonly present: boolean }
 
 interface TreeViewConnectionOwner {
   readonly nodes: readonly TreeNodeInput<string>[]

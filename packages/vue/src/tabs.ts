@@ -47,7 +47,8 @@ export interface TabsListProps { readonly label?: string; readonly as?: Primitiv
 export interface TabsTriggerProps { readonly value: string; readonly disabled?: boolean; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface TabsTriggerSlotProps { readonly value: string; readonly selected: boolean; readonly highlighted: boolean; readonly disabled: boolean; readonly position: number; readonly count: number }
 export interface TabsContentProps extends ConditionalPresenceProps { readonly value: string; readonly as?: PrimitiveAs; readonly asChild?: boolean }
-export interface TabsContentSlotProps { readonly value: string; readonly selected: boolean }
+/** `present` stays true through an exit transition, so content can unmount once it ends. */
+export interface TabsContentSlotProps { readonly value: string; readonly selected: boolean; readonly present: boolean }
 export interface TabsIndicatorProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 
 export const TabsRoot = defineComponent({
@@ -288,7 +289,7 @@ export const TabsContent = defineComponent({
         ...(inactivePresent ? { inert: true, 'aria-hidden': 'true' } : {}),
         'data-scope': part.scope,
       }), {
-        default: () => slots['default']?.({ value: props.value, selected: selected.value }),
+        default: () => slots['default']?.({ value: props.value, selected: selected.value, present: presence.present.value }),
       })
     }
   },

@@ -40,6 +40,7 @@ export {
   AccordionItem,
   AccordionRoot,
   AccordionTrigger,
+  type AccordionContentSlotProps,
   type AccordionItemProps,
   type AccordionItemSlotProps,
   type AccordionPartProps,
@@ -77,6 +78,7 @@ export {
   DisclosureRoot,
   DisclosureTrigger,
   type DisclosureContentProps,
+  type DisclosureContentSlotProps,
   type DisclosureRootProps,
   type DisclosureSlotProps,
   type DisclosureTriggerProps,
@@ -399,6 +401,7 @@ export {
   CarouselViewport,
   type CarouselPartProps,
   type CarouselRootProps,
+  type CarouselIndicatorSlotProps,
   type CarouselRootSlotProps,
   type CarouselSlideSlotProps,
 } from './carousel.js'
@@ -435,6 +438,7 @@ export {
   type TreeViewItemSlotProps,
   type TreeViewPartProps,
   type TreeViewRootProps,
+  type TreeViewGroupSlotProps,
   type TreeViewRootSlotProps,
   type TreeViewSelectionMode,
 } from './tree-view.js'

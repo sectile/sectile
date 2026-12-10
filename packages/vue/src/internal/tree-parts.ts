@@ -3,7 +3,7 @@ import { computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, prov
 import type { CheckboxValue } from '@sectile/core/checkbox'
 import { getDisclosureAccessibilityAttributes } from '@sectile/dom/tree-view'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
-import type { TreeViewRootSlotProps, TreeViewItemSlotProps } from '../tree-view.js'
+import type { TreeViewGroupSlotProps, TreeViewRootSlotProps, TreeViewItemSlotProps } from '../tree-view.js'
 import { conditionalPresenceProps, useConditionalPresence } from '../presence/conditional-presence.js'
 import { projectActiveItem, projectItemMembership } from './collection.js'
 
@@ -94,7 +94,7 @@ export function createTreeGroup(name: string, scope: TreePartContext['scope']) {
   return defineComponent({
     name, inheritAttrs: false,
     props: { for: { type: String, required: true }, ...partProps, ...conditionalPresenceProps },
-    slots: Object as SlotsType<{ default: (props: TreeViewRootSlotProps) => VNodeChild }>,
+    slots: Object as SlotsType<{ default: (props: TreeViewGroupSlotProps) => VNodeChild }>,
     setup(props, { attrs, slots }) {
       const root = useRoot(name, scope)
       const expanded = computed(() => root.isExpanded(props.for))
@@ -104,7 +104,7 @@ export function createTreeGroup(name: string, scope: TreePartContext['scope']) {
         role: 'group', hidden: presence.hidden.value,
         ...(!expanded.value && presence.present.value ? { inert: true, 'aria-hidden': 'true' } : {}),
         'data-scope': scope, 'data-part': 'group', 'data-state': expanded.value ? 'open' : 'closed',
-      }), { default: () => slots['default']?.(root.slot()) })
+      }), { default: () => slots['default']?.({ ...root.slot(), present: presence.present.value }) })
     },
   })
 }

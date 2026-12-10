@@ -56,7 +56,9 @@ export interface CarouselRootSlotProps {
   readonly paused: boolean
   readonly disabled: boolean
 }
-export interface CarouselSlideSlotProps extends CarouselRootSlotProps { readonly value: string; readonly active: boolean }
+export interface CarouselIndicatorSlotProps extends CarouselRootSlotProps { readonly value: string; readonly active: boolean }
+/** `present` stays true through an exit transition, so content can unmount once it ends. */
+export interface CarouselSlideSlotProps extends CarouselIndicatorSlotProps { readonly present: boolean }
 export interface CarouselPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface CarouselSlideProps extends CarouselPartProps, ConditionalPresenceProps { readonly value: string }
 
@@ -225,10 +227,10 @@ export const CarouselSlide = defineComponent({
   slots: Object as SlotsType<{ default: (props: CarouselSlideSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('CarouselSlide')
-    const state = computed<CarouselSlideSlotProps>(() => ({ ...root.state.value, value: props.value, active: root.state.value.value === props.value }))
-    const active = computed(() => state.value.active)
+    const active = computed(() => root.state.value.value === props.value)
     const forcePresent = computed(() => props.forcePresent)
     const presence = useConditionalPresence(active, forcePresent)
+    const state = computed<CarouselSlideSlotProps>(() => ({ ...root.state.value, value: props.value, active: active.value, present: presence.present.value }))
     return (): VNodeChild => {
       const inactivePresent = !active.value && presence.present.value
       return h(Primitive, mergeProps(attrs, {
@@ -253,10 +255,10 @@ export const CarouselSlide = defineComponent({
 export const CarouselIndicator = defineComponent({
   name: 'SectileCarouselIndicator', inheritAttrs: false,
   props: { value: { type: String, required: true }, as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } },
-  slots: Object as SlotsType<{ default: (props: CarouselSlideSlotProps) => VNodeChild }>,
+  slots: Object as SlotsType<{ default: (props: CarouselIndicatorSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useRoot('CarouselIndicator')
-    const state = computed<CarouselSlideSlotProps>(() => ({ ...root.state.value, value: props.value, active: root.state.value.value === props.value }))
+    const state = computed<CarouselIndicatorSlotProps>(() => ({ ...root.state.value, value: props.value, active: root.state.value.value === props.value }))
     return (): VNodeChild => renderNamedPart(props, mergeProps(attrs, {
       type: props.as === 'button' ? 'button' : undefined,
       elementRef: (node: unknown) => { if (node instanceof HTMLElement) root.registerIndicator(node, props.value) },

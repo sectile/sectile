@@ -70,6 +70,8 @@ export interface AccordionItemSlotProps {
   readonly open: boolean
   readonly disabled: boolean
 }
+/** `present` stays true through an exit transition, so content can unmount once it ends. */
+export interface AccordionContentSlotProps extends AccordionItemSlotProps { readonly present: boolean }
 
 export interface AccordionPartProps {
   readonly as?: PrimitiveAs
@@ -367,7 +369,7 @@ export const AccordionContent = defineComponent({
   name: 'SectileAccordionContent',
   inheritAttrs: false,
   props: accordionContentProps,
-  slots: Object as SlotsType<{ default: (props: AccordionItemSlotProps) => VNodeChild }>,
+  slots: Object as SlotsType<{ default: (props: AccordionContentSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) {
     const root = useAccordionRootContext('AccordionContent')
     const item = useAccordionItemContext('AccordionContent')
@@ -392,7 +394,7 @@ export const AccordionContent = defineComponent({
           hidden: presenceHidden(presence.present.value, attributes.value['hidden'] as HiddenValue),
           ...(inactivePresent ? { inert: true, 'aria-hidden': 'true' } : {}),
         },
-      ), { default: () => slots['default']?.(item.slotProps.value) })
+      ), { default: () => slots['default']?.({ ...item.slotProps.value, present: presence.present.value }) })
     }
   },
 })

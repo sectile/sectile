@@ -367,15 +367,15 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "c8a3c4f34713dfd0b4534f6926ee614a955305dfcb9ba24dfb39a30fc0e973eb",
+  "fingerprint": "c23281bdd3347b54e2954d08edf16d9c2973f8b3ea01b85acd08c34babb38373",
   "files": [
     {
       "path": "dist/accordion.d.ts",
-      "sha256": "f2e6f7ba0f5ab655c06d85f2ed60cb90ff725e1791160264c7cccbe93ab99cdb"
+      "sha256": "1d9318189dfc7a149fc0ab06ffaefbf0731c1734f5d96c4fff3eb463454fa4da"
     },
     {
       "path": "dist/carousel.d.ts",
-      "sha256": "1e563cebd8c11dc127d924782df1b55247be5d6183e94eedf0968c44a30a7638"
+      "sha256": "abbeb998a75f5e9452fe357114d2cb45e80c9b3aa4c1c054878ac69038b8122e"
     },
     {
       "path": "dist/cascade-list.d.ts",
@@ -395,7 +395,7 @@
     },
     {
       "path": "dist/checkbox-tree.d.ts",
-      "sha256": "bf48a64b2b2e5f08118250b1bec53fa4d08ad8774d4df84fbf6fbfb1efb990ce"
+      "sha256": "355e59d865e1223bb35e1890eab9b2ec133eff4c5b662f884ee4315bee542e6e"
     },
     {
       "path": "dist/checkbox.d.ts",
@@ -419,7 +419,7 @@
     },
     {
       "path": "dist/disclosure.d.ts",
-      "sha256": "d6c1ee1adcae9982727a37d2591fab4423ab3347ad33d7948b5aa3c05190f198"
+      "sha256": "2f25f5ba191ef955d21a461787f2c4d7da2c79a9de68b24dc9315cb1a6267a12"
     },
     {
       "path": "dist/drag-drop.d.ts",
@@ -503,7 +503,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "2278d36b194627e2aa1a615882035263b6ae56b75caa46a87b713a60b0d19812"
+      "sha256": "9968094ef06ade1d0335263f3d762046341745b396776b7cc93468bee82c9ca7"
     },
     {
       "path": "dist/input/native-field.d.ts",
@@ -631,7 +631,7 @@
     },
     {
       "path": "dist/tabs.d.ts",
-      "sha256": "961bbd9eb74c9cf86033851834a93b6a74d379cd9d5f188621c69542abbd3665"
+      "sha256": "4c5dae87fc68de658fe8d2efc2f1f773612edf828e16759956bafad3296891be"
     },
     {
       "path": "dist/tabular/data-grid.d.ts",
@@ -795,11 +795,11 @@
     },
     {
       "path": "dist/tree-select.d.ts",
-      "sha256": "65880e0f821688942c1968b8901ed6c6d2f25c4d10127e9f907949d6cc3ffd39"
+      "sha256": "0475894979558d82c2546743ccb18ab9e6da7ed2ae758fe137d57a6b62ede486"
     },
     {
       "path": "dist/tree-view.d.ts",
-      "sha256": "baaec5b3cbab25d670c28e1f5448ea8a8ae15805c71c1c0274d91a57a85ad3d0"
+      "sha256": "cbe1b16276fd6dd08db6ef4279c00e567a260c98848345624310dc6d9e9bc229"
     },
     {
       "path": "dist/virtual-core.d.ts",
