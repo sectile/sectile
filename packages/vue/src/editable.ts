@@ -23,6 +23,7 @@ import {
   type EditablePolicies,
   type EditableState,
 } from '@sectile/dom/editable'
+import { applyEditableEvent } from '@sectile/core/editable'
 import { Primitive, type PrimitiveAs } from './primitive.js'
 import { useFormControlFlags, useNativeInputFormControl } from './form/control.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
@@ -47,6 +48,8 @@ export interface EditableRootSlotProps {
   readonly editing: boolean
   readonly disabled: boolean
   readonly: boolean
+  /** Whether the draft being edited would be rejected on commit by the policies. */
+  readonly invalid: boolean
 }
 
 export interface EditablePartProps {
@@ -214,11 +217,12 @@ export const EditableRoot = defineComponent({
     }, { flush: 'sync' })
     watch([root, preview, input, editTrigger, submitTrigger, cancelTrigger], requestMount, { flush: 'post' })
 
-    const slotProps = computed<EditableRootSlotProps>(() => Object.freeze({
-      ...snapshot.value,
-      disabled: flags.value.disabled,
-      readonly: flags.value.readonly,
-    }))
+    const slotProps = computed<EditableRootSlotProps>(() => {
+      const state = snapshot.value, { disabled, readonly } = flags.value
+      // Ask the Core transition whether the draft would commit, without applying it.
+      const invalid = state.editing && !disabled && !readonly && !applyEditableEvent(state, 'commit', props.policies).ok
+      return Object.freeze({ ...state, disabled, readonly, invalid })
+    })
     provide<EditableContext>(editableContextKey, {
       slotProps, root, preview, input, editTrigger, submitTrigger, cancelTrigger, multiline,
       inputAttributes: computed(() => getEditableInputAttributes(props.label === undefined ? {} : { label: props.label })),

@@ -2837,6 +2837,34 @@ test('token and toggle controls inherit metadata without naming their focus inpu
   host.remove()
 })
 
+test('Editable reports whether the draft would be rejected on commit', async () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  const seen = []
+  const app = createApp({
+    render: () => h(EditableRoot, { defaultValue: 'Alpha', policies: { validate: value => value.length >= 3 } }, {
+      default: (state) => { seen.push(state.invalid); return [h(EditablePreview), h(EditableInput)] },
+    }),
+  })
+  app.mount(host)
+  await nextTick()
+  const preview = host.querySelector('[data-part="preview"]')
+  const input = host.querySelector('[data-part="input"]')
+  assert.equal(seen.at(-1), false)
+  preview.click()
+  await nextTick()
+  input.value = 'Al'
+  input.dispatchEvent(new window.Event('input', { bubbles: true }))
+  await nextTick()
+  assert.equal(seen.at(-1), true)
+  input.value = 'Alp'
+  input.dispatchEvent(new window.Event('input', { bubbles: true }))
+  await nextTick()
+  assert.equal(seen.at(-1), false)
+  app.unmount()
+  host.remove()
+})
+
 test('numeric and editable controls register the actual native input', async () => {
   const host = document.createElement('div')
   document.body.append(host)
