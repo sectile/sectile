@@ -212,12 +212,10 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
         const disabled = (bindings['disabledItems'] ?? bindings['disabled-items']) as readonly string[] | undefined
         const disabledItems = [...new Set([...(disabled ?? []), ...items.filter(item => item.disabled).map(item => item.value)])]
         delete bindings['disabled-items']
-        const activationMode = bindings['activationMode'] ?? bindings['activation-mode'] ?? 'manual'
-        if (documentTabs) delete bindings['activation-mode']
         return h(root as Component, {
           ...bindings,
           onHighlight: highlight.change,
-          ...(documentTabs ? { class: [bindings['class'], 'ui-document-tabs'], orientation: 'horizontal', activationMode } : {}),
+          ...(documentTabs ? { class: [bindings['class'], 'ui-document-tabs'], orientation: 'horizontal' } : {}),
           asChild: false,
           items: values,
           disabledItems,
