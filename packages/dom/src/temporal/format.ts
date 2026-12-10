@@ -174,11 +174,16 @@ export function tryCreateTemporalFormatter(options: TemporalFormatterOptions): T
     },
   } satisfies TemporalFormatter))
 }
-/** Intl part projection only; portable field validation/parsing remain Temporal-owned. */
+/**
+ * Intl part projection only; portable field validation/parsing remain Temporal-owned.
+ * `formatToParts` keeps the no-break spaces of locale data (before AM/PM in en-US) that `format`
+ * already replaces and a keyboard cannot type, so every space separator in edit literals becomes
+ * the ordinary space.
+ */
 function editParts(parts: readonly Intl.DateTimeFormatPart[], time: boolean): { order: string[]; literals: string[] } | undefined {
   const order: string[] = [], literals = ['']
   for (const part of parts) {
-    if (part.type === 'literal') literals[literals.length - 1] += part.value
+    if (part.type === 'literal') literals[literals.length - 1] += part.value.replace(/\p{Zs}/gu, ' ')
     else if (time ? part.type === 'hour' || part.type === 'minute' || part.type === 'second' || part.type === 'fractionalSecond' || part.type === 'dayPeriod'
       : part.type === 'year' || part.type === 'month' || part.type === 'day') { order.push(part.type === 'fractionalSecond' ? 'millisecond' : part.type); literals.push('') }
     else return undefined

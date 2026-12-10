@@ -62,6 +62,22 @@ test('real time parts admit reusable edit formats across cycles, precision and n
   assert.equal(formatTimeFieldValue({ hour: 0, minute: 24, second: 0, millisecond: 0 }, value(formatter('en-GB').timeFieldFormat())), '00:24')
 })
 
+test('edit formats replace the no-break spaces of Intl parts with a typeable space', () => {
+  const f = formatter('en-US')
+  const intlParts = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
+    .formatToParts(Date.UTC(2000, 0, 1, 15, 24))
+  // en-US locale data puts a no-break space before AM/PM; a regular space here would make this test vacuous.
+  assert.ok(intlParts.some(({ type, value }) => type === 'literal' && /(?! )\p{Zs}/u.test(value)))
+  const format = value(f.timeFieldFormat())
+  assert.doesNotMatch(format.literals.join(''), /(?! )\p{Zs}/u)
+  assert.equal(formatTimeFieldValue({ ...time, second: 0, millisecond: 0 }, format), '03:24 PM')
+  assert.deepEqual(value(parseTimeFieldValue('03:24 PM', format)), { ...time, second: 0, millisecond: 0 })
+  const dateTimeFormat = value(f.dateTimeFieldFormat())
+  const typed = formatDateTimeFieldValue({ date, time: { ...time, second: 0, millisecond: 0 } }, dateTimeFormat)
+  assert.doesNotMatch(typed, /(?! )\p{Zs}/u)
+  assert.deepEqual(value(parseDateTimeFieldValue(typed, dateTimeFormat)), { date, time: { ...time, second: 0, millisecond: 0 } })
+})
+
 test('calendar labels, time precision and early Gregorian years retain their values', () => {
   const f = formatter('en-GB')
   assert.equal(value(f.month({ year: 2026, month: 10 })), 'October 2026')
