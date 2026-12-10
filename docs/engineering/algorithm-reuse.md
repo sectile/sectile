@@ -76,10 +76,10 @@ Findings: 674; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:992` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1000` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1010` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1202` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1236` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1289` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1619` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1195` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1229` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1282` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1612` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-tooltip.ts:249` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-tooltip.ts:311` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-tooltip.ts:312` | raw-identity-lookup |
