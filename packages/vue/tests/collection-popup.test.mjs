@@ -178,7 +178,7 @@ test('Vue menu variants preserve menu, menu button, and menubar roles', async ()
 
 test('Vue navigation menu preserves navigation, list, trigger, content, and native link composition', async () => {
   const items = [{ id: 'products', parentID: null }, { id: 'overview', parentID: 'products' }, { id: 'docs', parentID: null }]
-  const html = await render(() => h(NavigationMenuRoot, { items, label: 'Primary' }, { default: () => h(NavigationMenuList, null, { default: () => [
+  const html = await render(() => h(NavigationMenuRoot, { items, label: 'Primary', current: 'overview' }, { default: () => h(NavigationMenuList, null, { default: () => [
     h(NavigationMenuItem, null, { default: () => [
       h(NavigationMenuTrigger, { value: 'products', as: 'button' }, { default: () => 'Products' }),
       h(NavigationMenuContent, { for: 'products' }, { default: () => h(NavigationMenuLink, { value: 'overview', as: 'a', href: '/overview' }, { default: () => 'Overview' }) }),
@@ -190,6 +190,11 @@ test('Vue navigation menu preserves navigation, list, trigger, content, and nati
   assert.match(html, /href="\/docs"/)
   assert.doesNotMatch(html, /role="menuitem"/)
   assert.doesNotMatch(html, /aria-haspopup="menu"/)
+  // The current page's link is aria-current; it and its trigger are on the current path.
+  assert.match(html, /<a[^>]*aria-current="page"[^>]*data-current[^>]*>Overview</)
+  assert.match(html, /<button[^>]*data-current[^>]*>Products</)
+  assert.equal(html.match(/aria-current/g).length, 1)
+  assert.doesNotMatch(html, /<a[^>]*data-current[^>]*>Docs</)
 })
 
 test('Vue menu SSR renders the connection item Tab entry', async () => {

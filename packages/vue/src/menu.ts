@@ -45,6 +45,10 @@ export interface MenuRootProps {
   readonly asChild?: boolean
 }
 
+export interface NavigationMenuRootProps extends MenuRootProps {
+  /** The item for the current page: its link gets `aria-current="page"`, and it and its ancestors get `data-current`. */
+  readonly current?: string
+}
 export type MenuTextValueResolver = NonNullable<MenuRootProps['textValue']>
 export interface MenuButtonRootProps extends MenuRootProps, Omit<PositionOptions, 'arrowPadding'> {
   readonly open?: boolean
@@ -90,6 +94,9 @@ interface Context {
   /** Item disabled state the connection projects: disabled items or the disabled policy. */
   isItemPolicyDisabled(id: string): boolean
   isItemBranch(id: string): boolean
+  /** The navigation menu's current item and its ancestors. */
+  readonly currentPath: ComputedRef<ReadonlySet<string>>
+  readonly current: ComputedRef<string | undefined>
   registerRoot(element?: HTMLElement): void
   registerTrigger(element?: HTMLElement): void
   registerItem(element: HTMLElement | undefined, id: string, disabled: boolean): void
@@ -110,8 +117,10 @@ interface ResolvedRootProps extends PositionOptions {
   readonly defaultOpen?: boolean
   readonly position?: boolean
   readonly opening?: ContextMenuOpenOptions | null
+  readonly current?: string
 }
 const key = Symbol('SectileMenuRoot')
+const emptyPath: ReadonlySet<string> = new Set()
 const partProps = { as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false } }
 
 const commonProps = {
@@ -121,6 +130,11 @@ const commonProps = {
   textValue: { type: Function as PropType<MenuTextValueResolver>, default: undefined },
   policies: { type: Object as PropType<MenuPolicies<string>>, default: undefined },
   as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
+} as const
+
+const navigationMenuProps = {
+  ...commonProps,
+  current: { type: String as PropType<string | undefined>, default: undefined },
 } as const
 
 const menuButtonProps = {
@@ -138,7 +152,7 @@ const contextMenuProps = {
   strategy: { type: String as PropType<PositionStrategy>, default: 'fixed' },
 } as const
 
-function createRoot<RootProps extends typeof commonProps | typeof menuButtonProps | typeof contextMenuProps>(
+function createRoot<RootProps extends typeof commonProps | typeof navigationMenuProps | typeof menuButtonProps | typeof contextMenuProps>(
   kind: MenuKind,
   rootProps: RootProps,
   providerOnly = false,
@@ -160,6 +174,12 @@ function createRoot<RootProps extends typeof commonProps | typeof menuButtonProp
       const submenuID = (id: string): string => `sectile-menu-${baseID}-submenu-${stableIDElementToken(id)}`
       const itemID = (id: string): string => `sectile-menu-${baseID}-item-${stableIDElementToken(id)}`
       const model = computed(() => createMenuModel(runtimeProps.items))
+      const current = computed(() => kind === 'navigation-menu' ? runtimeProps.current : undefined)
+      const currentPath = computed<ReadonlySet<string>>(() => {
+        const id = current.value
+        const ancestors = id === undefined ? null : model.value.tree.ancestorsOf(id)
+        return ancestors === null ? emptyPath : new Set([id!, ...ancestors])
+      })
       const root = shallowRef<HTMLElement>(); const trigger = shallowRef<HTMLElement>(); const connection = shallowRef<MenuConnection<string> | ContextMenuConnection<string>>()
       providePortalMove(() => connection.value)
       let currentOpening = kind === 'context-menu' && runtimeProps.open === true ? runtimeProps.opening ?? undefined : undefined
@@ -343,6 +363,7 @@ function createRoot<RootProps extends typeof commonProps | typeof menuButtonProp
         isItemDisabled: (id) => state.disabled || disabledItemSet.has(id),
         isItemPolicyDisabled: (id) => disabledItemSet.has(id) || runtimeProps.policies?.disabled?.(id) === true,
         isItemBranch: (id) => model.value.tree.isLeaf(id) === false,
+        current, currentPath,
         registerRoot, registerTrigger,
         refresh: (parentID) => connection.value?.refresh(parentID ?? null),
         registerItem: (element, id, disabled) => connection.value?.setItemAttributes(element, id, { disabled }),
@@ -405,7 +426,7 @@ function createRoot<RootProps extends typeof commonProps | typeof menuButtonProp
 
 export const MenuRoot = /* @__PURE__ */ createRoot('menu', commonProps)
 export const MenubarRoot = /* @__PURE__ */ createRoot('menubar', commonProps)
-export const NavigationMenuRoot = /* @__PURE__ */ createRoot('navigation-menu', commonProps)
+export const NavigationMenuRoot = /* @__PURE__ */ createRoot('navigation-menu', navigationMenuProps)
 export const MenuButtonRoot = /* @__PURE__ */ createRoot('menu-button', menuButtonProps, true)
 const ContextMenuRootImplementation = /* @__PURE__ */ createRoot('context-menu', contextMenuProps, true)
 export const ContextMenuRoot = ContextMenuRootImplementation as typeof ContextMenuRootImplementation & {
@@ -500,6 +521,8 @@ export const MenuItem = defineComponent({
       'aria-controls': state.branch ? root.submenuControlID(props.value) : undefined,
       'data-scope': root.kind === 'navigation-menu' ? 'navigation-menu' : root.kind === 'menubar' ? 'menubar' : 'menu', 'data-part': 'item', 'data-highlighted': state.highlighted ? '' : undefined,
       'data-state': state.open ? 'open' : 'closed',
+      'aria-current': root.current.value === props.value && !state.branch ? 'page' : undefined,
+      'data-current': root.currentPath.value.has(props.value) ? '' : undefined,
     }), { default: () => slots['default']?.(state) })
     }
   },

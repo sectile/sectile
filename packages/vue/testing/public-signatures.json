@@ -367,7 +367,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "c23281bdd3347b54e2954d08edf16d9c2973f8b3ea01b85acd08c34babb38373",
+  "fingerprint": "29e33f3c04c26b01052bf707ecab734efa6c99a138a73406f3025880e5c7b71b",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -527,7 +527,7 @@
     },
     {
       "path": "dist/menu.d.ts",
-      "sha256": "57058c11030e210a4bc1237e7d42306993612bb3e744dcb58528be287e87f770"
+      "sha256": "381a43d70e810b1749e6ae3e4baa85e4f5fa0add7b0d5ef4015d2c5b96492c0b"
     },
     {
       "path": "dist/menubar.d.ts",
@@ -547,7 +547,7 @@
     },
     {
       "path": "dist/navigation-menu.d.ts",
-      "sha256": "e271ed1ad9b878ca48f51e2662d171e9e30869a8cc3493eced2c056d02eb05b8"
+      "sha256": "05e3a4ccc79ee7397bdbe3323b0b3f2d58a1be5df4fc926eea22b6e73c8744ae"
     },
     {
       "path": "dist/number-field.d.ts",

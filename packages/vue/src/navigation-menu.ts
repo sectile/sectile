@@ -12,7 +12,7 @@ export { MenuItem as NavigationMenuLink, MenuItem as NavigationMenuTrigger, Menu
 export type {
   MenuItemProps as NavigationMenuItemProps,
   MenuItemSlotProps as NavigationMenuItemSlotProps,
-  MenuRootProps as NavigationMenuRootProps,
+  NavigationMenuRootProps,
   MenuRootSlotProps as NavigationMenuRootSlotProps,
   MenuSubContentProps as NavigationMenuContentProps,
 } from './menu.js'
