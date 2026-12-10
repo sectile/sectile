@@ -2,6 +2,8 @@
 import {
   DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle,
 } from '@sectile/vue/dialog'
+import { applyCarouselEvent, createCarouselState } from '@sectile/core/carousel'
+import { tryCreateSequence } from '@sectile/core/sequence'
 import { useMediaGesture } from '@sectile/vue/media-gesture'
 import { ChevronLeft, ChevronRight, Download, X } from '@lucide/vue'
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type CSSProperties } from 'vue'
@@ -117,8 +119,20 @@ const mediaKey = computed(() => {
   if (!item) return undefined
   return JSON.stringify([item.id, item.kind, item.kind === 'image' ? item.src : item.sources])
 })
-const canGoBack = computed(() => items.length > 1 && (loop || selectedIndex.value > 0))
-const canGoForward = computed(() => items.length > 1 && (loop || selectedIndex.value < items.length - 1))
+// Items are keyed by id, so the ids already form the carousel's slide sequence.
+const slides = computed(() => {
+  const sequence = tryCreateSequence(items.map(item => item.id))
+  return sequence.ok ? sequence.value : undefined
+})
+function neighbor(offset: -1 | 1): number | undefined {
+  const sequence = slides.value, item = current.value
+  if (!sequence || !item) return undefined
+  const update = applyCarouselEvent(sequence, createCarouselState(sequence, item.id), offset === 1 ? 'next' : 'previous', { wrap: loop })
+  const id = update.ok ? update.value.state.cursor.current : null
+  return id === null || id === item.id ? undefined : sequence.indexOf(id) ?? undefined
+}
+const canGoBack = computed(() => neighbor(-1) !== undefined)
+const canGoForward = computed(() => neighbor(1) !== undefined)
 
 watch([mediaKey, displayedOpen], ([key, isOpen], [previousKey, wasOpen]) => {
   clearSwipe()
@@ -243,11 +257,11 @@ function goTo(position: number, direction?: 'next' | 'previous') {
 
 function move(offset: -1 | 1) {
   transition.stop()
-  if (!canMove(offset)) {
+  const position = neighbor(offset)
+  if (position === undefined) {
     clearSwipe()
     return
   }
-  const position = (selectedIndex.value + offset + items.length) % items.length
   goTo(position, offset === 1 ? 'next' : 'previous')
 }
 
