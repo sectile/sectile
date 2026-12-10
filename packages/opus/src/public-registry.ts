@@ -1,6 +1,6 @@
-import type { ComponentKind } from './component-contract'
 import type { StyleRole } from './styles/style-roles'
 
+type ComponentKind = 'component' | 'part' | 'provider' | 'renderless' | 'factory'
 type Capability = 'action' | 'data' | 'overlay' | 'form' | 'collection' | 'host' | 'status' | 'presence'
 export interface ComponentRegistration {
   readonly kind: Exclude<ComponentKind, 'factory'>
@@ -351,7 +351,6 @@ export const composableNames = [
   'useChartLayerSelector',
   'useChartSelector',
   'useComponentEvent',
-  'useComponentOwner',
   'useComponentTransition',
   'useCommandPalette',
   'useConfirm',
@@ -381,12 +380,10 @@ export const composableNames = [
 ] as const
 
 export const utilityNames = [
-  'actionFeature',
   'createChartData',
   'createChartFlowController',
   'createChartHierarchyController',
   'createChartRadarController',
-  'createComponentOwner',
   'createConfirmAction',
   'createDOMActionSource',
   'createDateFieldFormat',
@@ -398,18 +395,13 @@ export const utilityNames = [
   'createTimeFieldFormat',
   'createTooltipGroup',
   'createUniformExtentIndex',
-  'dataFeature',
-  'defineComponentContract',
-  'defineComponentFeature',
   'defineComponentHandlers',
   'defineFormHandlers',
   'defineStyleRecipe',
   'defineTheme',
   'isSearchMatch',
-  'provideComponentOwner',
   'startAsyncWork',
   'styleColorPairs',
-  'styleFeature',
   'styleRoles',
   'styleTokens',
   'svgToDataUrl',

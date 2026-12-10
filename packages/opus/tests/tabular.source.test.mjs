@@ -125,7 +125,7 @@ test("table and grid parts cannot operate on another controller's provider", asy
     }
     assert.match(await render(false), /Header/)
     assert.deepEqual(warnings, [])
-    await assert.rejects(render(true), /requires its Data(?:Table|Grid|TreeGrid) provider instance/)
+    await assert.rejects(render(true), /Header requires its matching Data(?:Table|Grid|TreeGrid)\.Provider/)
     assert.ok(warnings.length > 0)
     assert.ok(warnings.every(message => message.startsWith('Unhandled error during execution of setup function')))
   }

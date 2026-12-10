@@ -4860,15 +4860,7 @@
           "role": "library",
           "kind": "facade"
         },
-        "src/component-contract.ts": {
-          "role": "foundation",
-          "kind": "owner"
-        },
         "src/component-handlers.ts": {
-          "role": "foundation",
-          "kind": "owner"
-        },
-        "src/component-registration.ts": {
           "role": "foundation",
           "kind": "owner"
         },
@@ -5881,10 +5873,6 @@
           "kind": "owner"
         },
         "src/components/shared/appearance.motion.ts": {
-          "role": "foundation",
-          "kind": "owner"
-        },
-        "src/components/shared/component-owner.ts": {
           "role": "foundation",
           "kind": "owner"
         },

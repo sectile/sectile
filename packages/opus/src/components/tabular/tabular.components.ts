@@ -3,8 +3,6 @@ import { createDataTableComponents, type DataTableCommand, type DataTableError }
 import { createDataTreeGridComponents, type DataTreeGridCommand, type DataTreeGridError } from '@sectile/vue/data-tree-grid'
 import { defineComponent, h, mergeProps, type Component } from 'vue'
 import { withForwardedComponentEvents, type ComponentWithEventListeners } from '../../component.events'
-import { bindFactoryParts } from '../../component-registration'
-import { publicFactories } from '../../public-registry'
 import { hasCustomControlContent, usesAsChild } from '../shared/control.attributes'
 import UICheckboxBox from '../selection/UICheckboxBox.vue'
 import { withEditorCancellation } from './editor-cancellation'
@@ -59,43 +57,54 @@ function styleSortTrigger<Part extends Component>(Trigger: Part): Part {
   }) as unknown as Part
 }
 
+// The Vue factory returns one suite per controller, and its parts reject another
+// controller's Provider. Styling each suite once keeps the same identity per controller.
+const styledSuites = new WeakMap<object, object>()
+function styled<Suite extends object, Styled extends object>(suite: Suite, style: () => Styled): Styled {
+  const cached = styledSuites.get(suite)
+  if (cached) return cached as Styled
+  const parts = Object.freeze(style())
+  styledSuites.set(suite, parts)
+  return parts
+}
+
 export function createUIDataTableComponents<Leaf extends object, Group extends object>(
   controller: Parameters<typeof createDataTableComponents<Leaf, Group>>[0],
 ): TabularParts<ReturnType<typeof createDataTableComponents<Leaf, Group>>, DataTableCommand, DataTableError> {
   const parts = createDataTableComponents(controller)
-  return bindFactoryParts('createDataTableComponents', publicFactories.createDataTableComponents, controller, {
+  return styled(parts, () => ({
     ...parts,
     Root: withTabularEvents<DataTableCommand, DataTableError>()(parts.Root),
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     SelectionControl: styleSelectionControl(parts.SelectionControl, 'input'),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, 'button'),
-  })
+  }))
 }
 
 export function createUIDataGridComponents<Leaf extends object, Group extends object>(
   controller: Parameters<typeof createDataGridComponents<Leaf, Group>>[0],
 ): TabularParts<ReturnType<typeof createDataGridComponents<Leaf, Group>>, DataGridCommand, DataGridError> {
   const parts = createDataGridComponents(controller)
-  return bindFactoryParts('createDataGridComponents', publicFactories.createDataGridComponents, controller, {
+  return styled(parts, () => ({
     ...parts,
     Root: withTabularEvents<DataGridCommand, DataGridError>()(parts.Root),
     Editor: withEditorCancellation(parts.Editor, controller),
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, 'input'),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, 'button'),
-  })
+  }))
 }
 
 export function createUIDataTreeGridComponents<Leaf extends object, Group extends object>(
   controller: Parameters<typeof createDataTreeGridComponents<Leaf, Group>>[0],
 ): TabularParts<ReturnType<typeof createDataTreeGridComponents<Leaf, Group>>, DataTreeGridCommand, DataTreeGridError> {
   const parts = createDataTreeGridComponents(controller)
-  return bindFactoryParts('createDataTreeGridComponents', publicFactories.createDataTreeGridComponents, controller, {
+  return styled(parts, () => ({
     ...parts,
     Root: withTabularEvents<DataTreeGridCommand, DataTreeGridError>()(parts.Root),
     Editor: withEditorCancellation(parts.Editor, controller),
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, 'input'),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, 'button'),
-  })
+  }))
 }

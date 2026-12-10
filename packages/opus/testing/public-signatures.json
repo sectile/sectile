@@ -179,12 +179,8 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "5f46542934866cae3ca96a7678fdd7ca0b9b3ca673025c090f20b37dc5a12f41",
+  "fingerprint": "52fa5baf2d20e54197bbe039619d2e4e197979141496ebd8c4700ec2e74a25bb",
   "files": [
-    {
-      "path": "dist/component-contract.d.ts",
-      "sha256": "e98f834efd29c7c19a2fcc2683568e361b9b6f01d398c8b63071bfa38364ad2e"
-    },
     {
       "path": "dist/component-handlers.d.ts",
       "sha256": "1628e30d8f0f60e5c1a99e055103a67abdcd14c2048f405e3a8834b71967837a"
@@ -890,10 +886,6 @@
       "sha256": "2275325fd4b612b394168ce4d69fd75f8275944b44ba7114c2dc8847c0d2e9db"
     },
     {
-      "path": "dist/components/shared/component-owner.d.ts",
-      "sha256": "8aac501f9cdc1bace59b800df259b35aeb52ef69863eb2abc26c2572d33f2949"
-    },
-    {
       "path": "dist/components/shared/control-labels.d.ts",
       "sha256": "e85a8b51dfb7d53ee17d4a2c4383aa523bee8a5f97299681250abbc4747403c7"
     },
@@ -1143,7 +1135,7 @@
     },
     {
       "path": "dist/exports/component.d.ts",
-      "sha256": "168f9e1a269cdba47955ea2a923c49227045f84063b8e9d09559269f020c58da"
+      "sha256": "130e6b3b636f5cbe9d60ee53acf099cdc3554431ff0d1ce7ccbf775c3e8ff990"
     },
     {
       "path": "dist/exports/dashboard.d.ts",
@@ -1283,7 +1275,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "07ebf8b3f3859179c2f21dab6702c85c64ea81e48da24fb74d9ede881a1756c6"
+      "sha256": "2023145cf627ce1542864f42067d44dfed8dcaec8da3380b3e2bf73e5b8e2223"
     },
     {
       "path": "dist/styles/style-check.d.ts",

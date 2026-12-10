@@ -45,9 +45,7 @@ Read-only and disabled inputs and the initial state of expanding regions follow
    `choice-row`, and `overlay-surface` roles with `defineStyleRecipe`.
 2. Bind the recipe attributes to the DOM elements with `v-bind`, and import
    `@sectile/opus/styles.css`.
-3. Type-check slots and recipes through the `style` option of
-   `defineComponentContract`. Build a component's own layout from local slots
-   and `styleTokens`.
+3. Build a component's own layout from local slots and `styleTokens`.
 
 | Root | States |
 | --- | --- |
