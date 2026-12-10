@@ -227,6 +227,15 @@ test('Vue toolbar uses roving-control structure without styling', async () => {
   assert.match(html, /role="separator"/)
 })
 
+test('Vue toolbar items project a toggle state only when given one', async () => {
+  const html = await render(() => h(ToolbarRoot, { items: ['bold', 'italic', 'cut'], label: 'Formatting' }, {
+    default: () => [h(ToolbarItem, { value: 'bold', pressed: true }), h(ToolbarItem, { value: 'italic', pressed: false }), h(ToolbarItem, { value: 'cut' })],
+  }))
+  const items = html.match(/<button[^>]+data-part="item"[^>]*>/g) ?? []
+  assert.deepEqual(items.map((item) => item.match(/aria-pressed="(\w+)"/)?.[1]), ['true', 'false', undefined])
+  assert.deepEqual(items.map((item) => /data-pressed/.test(item)), [true, false, false])
+})
+
 test('Vue toolbar SSR renders the connection Tab entry on the first available item', async () => {
   const html = await render(() => h(ToolbarRoot, { items: ['cut', 'copy', 'paste'], disabledItems: ['cut'], label: 'Edit' }, {
     default: () => ['cut', 'copy', 'paste'].map((value) => h(ToolbarItem, { value })),

@@ -61,6 +61,8 @@ export interface ToolbarItemAttributesOptions {
   readonly currentAvailable: boolean
   /** Whether the item is the first available item in toolbar order. */
   readonly first: boolean
+  /** Toggle state of a toggle-button item; omit it for an ordinary button. */
+  readonly pressed?: boolean | undefined
 }
 
 type ToolbarAttributeRecord = Readonly<Record<string, string | number | undefined>>
@@ -81,6 +83,7 @@ export function getToolbarItemAttributes(options: ToolbarItemAttributesOptions):
   const available = options.disabled !== true
   return Object.freeze({
     'aria-disabled': available ? undefined : 'true',
+    'aria-pressed': options.pressed === undefined ? undefined : String(options.pressed),
     tabindex: available && (options.current || (!options.currentAvailable && options.first)) ? 0 : -1,
   })
 }

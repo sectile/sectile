@@ -14,7 +14,12 @@ import { useControlledStateInvariant } from './internal/controlled-state.js'
 
 export interface ToolbarRootProps { readonly items: readonly string[]; readonly modelValue?: string | null; readonly defaultValue?: string | null; readonly disabledItems?: readonly string[]; readonly disabled?: boolean; readonly orientation?: 'horizontal' | 'vertical'; readonly label?: string; readonly policies?: ToolbarPolicies<string>; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface ToolbarRootSlotProps { readonly highlightedValue: string | null; readonly disabled: boolean; readonly orientation: 'horizontal' | 'vertical' }
-export interface ToolbarItemProps { readonly value: string; readonly disabled?: boolean; readonly as?: PrimitiveAs; readonly asChild?: boolean }
+export interface ToolbarItemProps {
+  readonly value: string; readonly disabled?: boolean
+  /** Toggle state for a toggle-button item; it projects `aria-pressed` and `data-pressed`. */
+  readonly pressed?: boolean | undefined
+  readonly as?: PrimitiveAs; readonly asChild?: boolean
+}
 export interface ToolbarItemSlotProps { readonly value: string; readonly highlighted: boolean; readonly disabled: boolean }
 export interface ToolbarPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 interface Context {
@@ -96,7 +101,7 @@ export type ToolbarInvokeHandler = (value: string) => void
 
 export const ToolbarItem = defineComponent({
   name: 'SectileToolbarItem', inheritAttrs: false,
-  props: { value: { type: String, required: true }, disabled: { type: Boolean, default: false }, as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } },
+  props: { value: { type: String, required: true }, disabled: { type: Boolean, default: false }, pressed: { type: Boolean, default: undefined }, as:{ type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'button' }, asChild: { type: Boolean, default: false } },
   slots: Object as SlotsType<{ default: (props: ToolbarItemSlotProps) => VNodeChild }>,
   setup(props, { attrs, slots }) { const root = useRoot(); const state = computed<ToolbarItemSlotProps>(() => ({ value: props.value, highlighted: root.state.value.highlightedValue === props.value, disabled: root.state.value.disabled || props.disabled || root.disabledItems.value.has(props.value) })); return (): VNodeChild => h(Primitive, mergeProps(attrs, {
     as: props.as, asChild: props.asChild, type: props.as === 'button' ? 'button' : undefined,
@@ -104,9 +109,10 @@ export const ToolbarItem = defineComponent({
     disabled: state.value.disabled && props.as === 'button' ? true : undefined,
     ...getToolbarItemAttributes({
       disabled: state.value.disabled, current: state.value.highlighted,
-      currentAvailable: root.currentAvailable.value, first: root.firstAvailable.value === props.value,
+      currentAvailable: root.currentAvailable.value, first: root.firstAvailable.value === props.value, pressed: props.pressed,
     }),
     'data-sectile-toolbar-id': props.value, 'data-scope': 'toolbar', 'data-part': 'item', 'data-highlighted': state.value.highlighted ? '' : undefined,
+    'data-pressed': props.pressed ? '' : undefined,
   }), { default: () => slots['default']?.(state.value) }) },
 })
 
