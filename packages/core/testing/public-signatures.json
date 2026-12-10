@@ -287,7 +287,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "fd149547c400844b4675a6148694b4cf25e181c921d6163617748fd012ed0f2c",
+  "fingerprint": "cf785bde87b637c55bde3019c94a9b053be4c146be1218b889c2ba65ee09ef2f",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -519,7 +519,7 @@
     },
     {
       "path": "dist/pin-input.d.ts",
-      "sha256": "1d853e0fbb40dc043cbcba1a128360105a15136835c31ebda72c93288ce164f7"
+      "sha256": "ff082d71daa683f23dcf4aea63f2b3b83f9d7c5ce6e9bf3221b9d5cd06f1aa2b"
     },
     {
       "path": "dist/popover.d.ts",

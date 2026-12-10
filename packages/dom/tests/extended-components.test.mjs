@@ -226,6 +226,27 @@ test('DOM structured input facades expose complete state transitions', async () 
   assert.deepEqual(tags.getSnapshot().state.tags, ['terminal'])
 })
 
+test('DOM PIN input turns a paste into one fill of every cell from the focused one', async () => {
+  const inputs = [new FakeElement(), new FakeElement(), new FakeElement(), new FakeElement()]
+  const values = [], completed = []
+  const pin = createPinInput({ root: new FakeElement(), inputs, policies: { accept: part => /^\d$/.test(part) },
+    onValueChange: value => values.push(value), onComplete: value => completed.push(value) })
+  const paste = (input, text) => {
+    const event = { prevented: false, clipboardData: { getData: () => text }, preventDefault() { this.prevented = true } }
+    input.emit('paste', event); return event.prevented
+  }
+  inputs[1].emit('focus')
+  assert.equal(paste(inputs[1], ''), false)
+  assert.equal(paste(inputs[1], '12'), true)
+  assert.deepEqual(inputs.map(input => input.value), ['', '1', '2', '']); assert.deepEqual(values, ['12'])
+  await Promise.resolve(); assert.equal(inputs[3].focused, true)
+  assert.equal(paste(inputs[3], 'x9'), true); assert.deepEqual(values, ['12'])
+  assert.equal(paste(inputs[3], '1 2 3 4'), true)
+  assert.deepEqual(inputs.map(input => input.value), ['1', '2', '3', '4']); assert.deepEqual(completed, ['1234'])
+  pin.disconnect()
+  assert.ok(inputs.every(input => [...input.listeners.values()].every(listeners => listeners.size === 0)))
+})
+
 test('DOM PIN input preserves caller cell names and releases only its generated labels', () => {
   const inputs = [new FakeElement(), new FakeElement()]
   inputs[0].setAttribute('aria-label', '인증 코드 첫 번째 자리')

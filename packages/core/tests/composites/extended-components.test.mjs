@@ -188,6 +188,20 @@ test('pin input advances cells and emits completion', () => {
   const rejected = applyPinInputEvent(4, state, { type: 'input', value: 'x' }, { accept: (part) => /^\d$/.test(part) })
   assert.equal(rejected.ok, false)
 })
+test('pin input paste fills from the current cell, or every cell, and rejects refused text whole', () => {
+  const digits = { accept: (part) => /^\d$/.test(part) }
+  const focused = unwrap(applyPinInputEvent(4, createPinInputState(4, '9'), { type: 'focus', index: 1 })).state
+  const partial = unwrap(applyPinInputEvent(4, focused, { type: 'paste', value: ' 1 2\n' }, digits))
+  assert.deepEqual(partial.state.values, ['9', '1', '2', '']); assert.equal(partial.state.current, 3)
+  assert.deepEqual(partial.commands, [{ type: 'focus-cell', index: 3 }])
+  const full = unwrap(applyPinInputEvent(4, partial.state, { type: 'paste', value: '4321' }, digits))
+  assert.deepEqual(full.state.values, ['4', '3', '2', '1']); assert.equal(full.state.current, 3)
+  assert.deepEqual(full.commands, [{ type: 'complete', value: '4321' }])
+  const tail = unwrap(applyPinInputEvent(4, partial.state, { type: 'paste', value: '567' }, digits))
+  assert.deepEqual(tail.state.values, ['9', '1', '2', '5'])
+  for (const value of ['12a', ' ', '']) assert.equal(applyPinInputEvent(4, focused, { type: 'paste', value }, digits).error.code, 'pin-input-value-rejected')
+  assert.equal(applyPinInputEvent(4, focused, { type: 'paste', value: 1 }).error.code, 'invalid-pin-input-event')
+})
 
 test('tags input normalizes additions, rejects duplicates, and preserves focus after removal', () => {
   const initial = createTagsInputState(['dom'], ' terminal ')

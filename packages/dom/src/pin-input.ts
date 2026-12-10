@@ -105,6 +105,13 @@ class DOMPinInputConnection implements PinInputConnection {
         ignoreNextCompositionInput = false
         if (!ignoreCompositionTail) commitNativeValue()
       }
+      const pasted = (event: ClipboardEvent): void => {
+        const text = event.clipboardData?.getData('text')
+        if (!text) return
+        // A one-character cell would otherwise keep only the first pasted character.
+        event.preventDefault()
+        this.handleEvent({ type: 'paste', value: text })
+      }
       const compositionStart = (): void => {
         this.#composing.add(input)
         ignoreNextCompositionInput = false
@@ -117,6 +124,7 @@ class DOMPinInputConnection implements PinInputConnection {
       input.addEventListener('focus', focus)
       input.addEventListener('keydown', keydown)
       input.addEventListener('input', changed)
+      input.addEventListener('paste', pasted)
       input.addEventListener('compositionstart', compositionStart)
       input.addEventListener('compositionend', compositionEnd)
       this.#listeners.push(() => {
@@ -124,6 +132,7 @@ class DOMPinInputConnection implements PinInputConnection {
         input.removeEventListener('focus', focus)
         input.removeEventListener('keydown', keydown)
         input.removeEventListener('input', changed)
+        input.removeEventListener('paste', pasted)
         input.removeEventListener('compositionstart', compositionStart)
         input.removeEventListener('compositionend', compositionEnd)
       })
