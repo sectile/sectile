@@ -34,8 +34,8 @@
           "bytes": 319957
         },
         "declarations": {
-          "files": 39,
-          "bytes": 83262
+          "files": 40,
+          "bytes": 88877
         },
         "sourceMaps": {
           "files": 39,
@@ -104,11 +104,11 @@
         },
         "declarations": {
           "files": 30,
-          "bytes": 61577
+          "bytes": 64861
         },
         "sourceMaps": {
           "files": 30,
-          "bytes": 100289
+          "bytes": 105734
         },
         "other": {
           "files": 3,

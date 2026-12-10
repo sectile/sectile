@@ -42,3 +42,15 @@ The new Chart families add packed fills and strokes, shared renderer paths, and 
 | DOM source maps | 797,536 B | 840,204 B |
 
 The package-local Chart JavaScript cap is 320,000 bytes. The Form state adds one reserved configuration issue and checks the submit generation before replay. Its incumbent runtime measures 74,961 bytes, so the package-local cap is 75,284 bytes. The Form packed-install categories pass their existing budgets. The existing five-percent category tolerance and optional-peer rules apply to the measured baselines.
+
+## Opus owner extensions, 2026-12-11
+
+Moving Opus behavior into its owners adds public Chart and Temporal API: clock-aligned temporal ticks, treemap spacing, the column and axis-band queries, the candlestick layer (B5, B6, B1, B2, B7 in `docs/engineering/proposals/ui-consolidation-audit.md`) and the time-range picker model (B34). Only the categories below exceeded their gates; every other package, category, tarball and install tree passes its recorded baseline, which stays unchanged.
+
+| Package and category | Previous baseline | Previous gate | Measured and recorded |
+| --- | ---: | ---: | ---: |
+| Chart declarations | 83,262 B | 87,458 B | 88,877 B |
+| Temporal declarations | 61,577 B | 64,688 B | 64,861 B |
+| Temporal source maps | 100,289 B | 105,336 B | 105,734 B |
+
+Chart runtime JavaScript measures 332,399 bytes against its 335,987-byte gate, and Temporal runtime JavaScript 137,703 bytes against 138,299. The package-local caps move to 333,000 bytes for Chart and 138,000 bytes for Temporal. No runtime dependency is added. Opus measures smaller than its baseline in every category because its own geometry and paint-coordinate rebuilds were removed.
