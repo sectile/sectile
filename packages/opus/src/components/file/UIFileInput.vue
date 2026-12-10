@@ -11,18 +11,16 @@ import {
   type FileInputSlotProps,
 } from '@sectile/vue/form/file-input'
 import { computed, ref, useId, useTemplateRef } from 'vue'
-import { createTransitionReporter, type TransitionHandler } from '../../component-transitions'
 import UIButton from '../button/UIButton.vue'
 import UIClearButton from '../clear/UIClearButton.vue'
 import type { ClearableProps } from '../clear/clearable'
 import { definedProps, inputStateAttrs } from '../shared/control.attributes'
 import { controlRecipe, type ControlSize } from '../shared/control.style'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
-import type { FileInputDragTransitionContext, FileInputEvents, FileInputExpose } from './file-input.contracts'
+import type { FileInputDragStateChange, FileInputEvents, FileInputExpose } from './file-input.contracts'
 import UIFileRow from './UIFileRow.vue'
 
 defineOptions({ inheritAttrs: false })
-type Transitions = { dragState: FileInputDragTransitionContext }
 const props = withDefaults(defineProps<Omit<FileInputRootProps, 'policy' | 'disabled' | 'readonly' | 'required'> & ClearableProps & {
   disabled?: boolean | undefined
   readonly?: boolean | undefined
@@ -40,11 +38,9 @@ const props = withDefaults(defineProps<Omit<FileInputRootProps, 'policy' | 'disa
   maxTotalSize?: number
   maxAcceptCodeUnits?: number
   maxMetadataCodeUnits?: number
-  transition?: TransitionHandler<Transitions>
 }>(), { disabled: undefined, readonly: undefined, required: undefined, multiple: undefined, variant: 'compact', size: 'md', clearable: true })
 
 const emit = defineEmits<FileInputEvents>()
-const report = createTransitionReporter<Transitions>(() => props.transition)
 
 const slots = defineSlots<{
   default?(state: FileInputSlotProps): unknown
@@ -65,7 +61,7 @@ const policy = computed(() => definedProps({
 }))
 const rootProps = computed(() => {
   const { label, hint, pickerLabel, variant, preview, size, clearable, clearLabel,
-    accept, multiple, maxFiles, maxFileSize, maxTotalSize, maxAcceptCodeUnits, maxMetadataCodeUnits, transition: _transition, ...nativeProps } = props
+    accept, multiple, maxFiles, maxFileSize, maxTotalSize, maxAcceptCodeUnits, maxMetadataCodeUnits, ...nativeProps } = props
   return definedProps(nativeProps)
 })
 const id = useId()
@@ -142,11 +138,11 @@ function isDragging(state: FileInputSlotProps) {
   return dragDepth.value > 0 && canDrop(state)
 }
 
-function setDragDepth(depth: number, reason: FileInputDragTransitionContext['reason']) {
+function setDragDepth(depth: number, reason: FileInputDragStateChange['reason']) {
   const previous = dragDepth.value > 0 ? 'dragging' : 'idle'
   const current = depth > 0 ? 'dragging' : 'idle'
   dragDepth.value = depth
-  if (current !== previous) report({ name: 'dragState', previous, current, reason })
+  if (current !== previous) emit('dragStateChange', { previous, current, reason })
 }
 
 function trackDrag(event: DragEvent, state: FileInputSlotProps) {

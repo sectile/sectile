@@ -109,7 +109,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     '#item': '각 피드 항목의 데이터와 상태를 받아 내용을 렌더링합니다.',
   },
   'file-input': {
-    transition: '선택 영역의 파일 드래그가 시작되거나 끝나면 `dragState` 전이를 받습니다.',
+    '@drag-state-change': '선택 영역의 파일 드래그가 시작되거나 끝나면 드래그 상태의 이전 값, 현재 값과 사유를 받습니다.',
     '@change': '선택이 적용되면 파일 목록과 변경 출처를 전달합니다.',
     '@reject': '정책에 의해 파일 선택이 거절되면 오류를 전달합니다.',
     'max-accept-code-units': '파일 형식 제한 문자열에서 처리할 UTF-16 코드 단위의 상한을 지정합니다.',
@@ -119,12 +119,13 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     refresh: '현재 네이티브 파일 입력의 선택 상태를 다시 읽습니다.',
   },
   'file-upload': {
-    transition: '`file`은 선택한 파일과 변경 출처를, `status`는 전송 상태와 시도 정보를 전달합니다. 성공하면 `detail.receipt`를, 실패하면 `detail.failure`를 받습니다.',
+    '@file-change': '선택한 파일이 바뀌면 이전 파일, 현재 파일과 변경 출처를 받습니다.',
+    '@status-change': '전송 상태가 바뀌면 이전 상태, 현재 상태, 사유와 파일 및 시도 정보를 받습니다. 성공하면 `detail.receipt`를, 실패하면 `detail.failure`를 받습니다.',
     '#upload': '업로드를 시작하는 동작과 상태를 받아 시작 버튼을 구성합니다.',
     '#cancel': '업로드를 중단하는 동작과 상태를 받아 취소 버튼을 구성합니다.',
   },
   'file-upload-queue': {
-    transition: '`itemStatus`에서 대기열 항목의 ID, 시도 식별자, 이전 상태, 현재 상태와 결과를 받습니다.',
+    '@item-status-change': '대기열 항목의 전송 상태가 바뀌면 항목 ID, 시도 정보, 이전 상태, 현재 상태와 결과를 받습니다.',
     start: '지정한 항목의 전송을 시작합니다.',
     cancel: '지정한 항목의 전송을 중단합니다.',
     reset: '지정한 항목의 전송 상태를 초기화합니다.',

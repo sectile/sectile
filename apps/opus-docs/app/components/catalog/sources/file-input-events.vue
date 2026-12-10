@@ -1,30 +1,19 @@
 <script lang="ts">
-type EventName = 'dragState' | 'update:modelValue' | 'change' | 'reject'
+type EventName = 'dragStateChange' | 'update:modelValue' | 'change' | 'reject'
 export type TraceEntry = { sequence: number; name: EventName; detail: string }
 
 type FileInputInstance = InstanceType<typeof import('#components').UIFileInput>
-export type DragChange = Extract<Parameters<NonNullable<FileInputInstance['$props']['transition']>>[0], { name: 'dragState' }>
 </script>
 
 <script setup lang="ts">
-import { defineComponentHandlers, useComponentTransition } from '@sectile/opus'
-import { watch } from 'vue'
+import { defineComponentHandlers, type FileInputDragStateChange } from '@sectile/opus'
 
 const input = defineModel<FileInputInstance | null>('input', { default: null })
-const dragChange = defineModel<DragChange>('dragChange')
-
-const { latest, transition } = useComponentTransition('UIFileInput', 'dragState')
+const dragChange = defineModel<FileInputDragStateChange>('dragChange')
 
 const disabled = defineModel<boolean>('disabled', { default: false })
 
 const trace = defineModel<TraceEntry[]>('trace', { default: () => [] })
-
-watch(latest, change => {
-  if (!change) return
-  dragChange.value = change
-  const { previous, current, reason } = change
-  record('dragState', `${previous} → ${current} (${reason})`)
-}, { flush: 'sync' })
 
 function record(name: EventName, detail: string) {
   trace.value.push({ sequence: trace.value.length + 1, name, detail })
@@ -34,7 +23,11 @@ function describeFiles(files: readonly File[]) {
   return files.map(file => `${file.name} (${file.size} B)`).join(', ') || '선택한 파일 없음'
 }
 
-const selectionBindings = defineComponentHandlers('UIFileInput', {
+const handlers = defineComponentHandlers('UIFileInput', {
+  'dragStateChange': change => {
+    dragChange.value = change
+    record('dragStateChange', `${change.previous} → ${change.current} (${change.reason})`)
+  },
   'update:modelValue': files => record('update:modelValue', describeFiles(files)),
   'change': (files, source) => record('change', `${describeFiles(files)} / ${source}`),
   'reject': error => record('reject', error.code),
@@ -42,7 +35,7 @@ const selectionBindings = defineComponentHandlers('UIFileInput', {
 </script>
 
 <template>
-  <UIFileInput v-bind="selectionBindings" ref="input" :transition class="file-input-events__input" :disabled label="검토 파일" variant="card" accept="text/plain" :max-file-size="64" />
+  <UIFileInput v-bind="handlers" ref="input" class="file-input-events__input" :disabled label="검토 파일" variant="card" accept="text/plain" :max-file-size="64" />
 </template>
 
 <style scoped>

@@ -3,7 +3,6 @@ import { ChevronRight, FileUp, RotateCcw, X } from '@lucide/vue'
 import { FileInputInput } from '@sectile/vue/form/file-input'
 import type { FileUploadAdapter, UseFileUploadReturn } from '@sectile/vue/form/file-upload'
 import { computed, shallowRef, useTemplateRef, watch, type ShallowUnwrapRef } from 'vue'
-import { createTransitionReporter, type TransitionHandler } from '../../component-transitions'
 import UIButton from '../button/UIButton.vue'
 import { useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
@@ -11,12 +10,7 @@ import UIProgress from '../progress/UIProgress.vue'
 import UIFileInput from './UIFileInput.vue'
 import UIFileRow from './UIFileRow.vue'
 import FileUploadAttempt from './FileUploadAttempt.vue'
-import { createUploadStatusObserver, type FileUploadFileTransitionContext, type FileUploadStatusTransitionContext } from './file-upload.events'
-
-type Transitions = {
-  file: FileUploadFileTransitionContext
-  status: FileUploadStatusTransitionContext<Receipt>
-}
+import { createUploadStatusObserver, type FileUploadFileChange, type FileUploadStatusChange } from './file-upload.events'
 
 const props = withDefaults(defineProps<{
   file?: File | null
@@ -25,10 +19,12 @@ const props = withDefaults(defineProps<{
   size?: ControlSize
   disabled?: boolean | undefined
   readonly?: boolean | undefined
-  transition?: TransitionHandler<Transitions>
 }>(), { disabled: undefined, readonly: undefined })
 
-const report = createTransitionReporter<Transitions>(() => props.transition)
+const emit = defineEmits<{
+  fileChange: [change: FileUploadFileChange]
+  statusChange: [change: FileUploadStatusChange<Receipt>]
+}>()
 
 const { disabled, readonly, editable, attrs: stateAttrs } = useInputState(props)
 
@@ -44,13 +40,14 @@ const state = computed(() => {
   return current?.file === file.value ? current : undefined
 })
 watch(file, (current, previous) => {
-  report({ name: 'file', previous, current, reason: props.file === undefined ? 'picker' : 'prop' })
+  emit('fileChange', { previous, current, reason: props.file === undefined ? 'picker' : 'prop' })
 }, { flush: 'sync' })
 
 const observeStatus = createUploadStatusObserver<Receipt>()
 watch([file, state, () => attempt.value?.file === file.value ? attempt.value?.error : undefined], ([selected, current, error]) => {
-  const changes = observeStatus(current, selected && error ? { file: selected, cause: error } : undefined)
-  report(...changes.map(context => ({ name: 'status' as const, ...context })))
+  for (const change of observeStatus(current, selected && error ? { file: selected, cause: error } : undefined)) {
+    emit('statusChange', change)
+  }
 }, { immediate: true, flush: 'sync' })
 const progress = computed(() => state.value?.total
   ? 100 * state.value.loaded / state.value.total

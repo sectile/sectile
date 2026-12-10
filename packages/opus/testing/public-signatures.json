@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "7c7534b666f86d4afb0419dbe5126db186c02c1bc2cd6d92d1a83953c7959c88",
+  "fingerprint": "bdfef05b1ebe65e993a2b33705c2e332febc4edcee4ccfb0f2a2428936724c27",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -471,7 +471,7 @@
     },
     {
       "path": "dist/components/file/UIFileInput.vue.d.ts",
-      "sha256": "0d72ccec2d7400a54d4743a24b049e78e779dc80f69bcc048de91872c2eaa1b5"
+      "sha256": "d13f26ddc3f0814188b90c0426f640851c9f492150d281b6fd082d7bf8f33f64"
     },
     {
       "path": "dist/components/file/UIFileList.vue.d.ts",
@@ -479,15 +479,15 @@
     },
     {
       "path": "dist/components/file/UIFileUpload.vue.d.ts",
-      "sha256": "dde45dbab6c26ced236e36d128e3d7c516c2602c041e9812419d3ce59891380b"
+      "sha256": "27ca2d1b73357ff43ba3a9d8a38548c6dcfe84eca0e518cc83ca6aab99ed0487"
     },
     {
       "path": "dist/components/file/UIFileUploadQueue.vue.d.ts",
-      "sha256": "f252be953d325714b7ec860c4c6a2012683971669a48d8b282fe0fa8544e010e"
+      "sha256": "716cc4622f9980f892c826737f41ed6a85aec5057da6374730b39c47148ab37e"
     },
     {
       "path": "dist/components/file/file-input.contracts.d.ts",
-      "sha256": "e4c9ca58ccc792d983030b1f74023d2543456694638fb0b64bea159396536fad"
+      "sha256": "fae107473f38f5dfdca22e7dd927e40c54c80d899301d7781ab53efac3c345da"
     },
     {
       "path": "dist/components/file/file-list.contracts.d.ts",
@@ -495,7 +495,7 @@
     },
     {
       "path": "dist/components/file/file-upload.events.d.ts",
-      "sha256": "d556358457abaab2f9e962adf2c481fc30c6d1c3bedfd863b3092567d2e09b82"
+      "sha256": "5bb3e22ce37bdb9c190ea1b010c1e2bbc89308e86d23ba4c9cdb05e61bf74293"
     },
     {
       "path": "dist/components/form/UIForm.vue.d.ts",
@@ -1139,7 +1139,7 @@
     },
     {
       "path": "dist/exports/file.d.ts",
-      "sha256": "db1754de4e5607ee648620f8de6a9a132c93340ce9a7e181cd55e6c309005c90"
+      "sha256": "57fcb149889407d15867af50592517cb00c9254d8efdab8ce23594122fa3ed56"
     },
     {
       "path": "dist/exports/form.d.ts",

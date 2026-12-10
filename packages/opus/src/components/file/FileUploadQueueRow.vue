@@ -7,7 +7,7 @@ import UIProgress from '../progress/UIProgress.vue'
 import UIFileRow from './UIFileRow.vue'
 import { useActionBinding } from '../headless/action-binding'
 import type { ControlSize } from '../shared/control.style'
-import { createUploadStatusObserver, type FileUploadQueueItemStatusTransitionContext } from './file-upload.events'
+import { createUploadStatusObserver, type FileUploadQueueItemStatusChange } from './file-upload.events'
 
 const props = defineProps<{
   item: FileUploadItem<ID, File>
@@ -16,7 +16,7 @@ const props = defineProps<{
   readonly: boolean
   canStart: boolean
   size?: ControlSize | undefined
-  onStatusChange: (...changes: FileUploadQueueItemStatusTransitionContext<ID, Receipt>[]) => void
+  onStatusChange: (...changes: FileUploadQueueItemStatusChange<ID, Receipt>[]) => void
 }>()
 const emit = defineEmits<{ start: []; cancel: [] }>()
 

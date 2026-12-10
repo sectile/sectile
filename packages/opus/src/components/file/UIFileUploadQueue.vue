@@ -1,15 +1,13 @@
 <script setup lang="ts" generic="ID extends string = string, Receipt = unknown">
 import { useFileUploadGroup, type FileUploadAdapter, type FileUploadItem } from '@sectile/vue/form/file-upload'
 import { computed, toRef } from 'vue'
-import { createTransitionReporter, type TransitionHandler } from '../../component-transitions'
 import UIButton from '../button/UIButton.vue'
 import { useInputState } from '../shared/control.attributes'
 import type { ControlSize } from '../shared/control.style'
 import FileUploadQueueRow from './FileUploadQueueRow.vue'
 import { useActionBinding } from '../headless/action-binding'
-import type { FileUploadQueueItemStatusTransitionContext } from './file-upload.events'
+import type { FileUploadQueueItemStatusChange } from './file-upload.events'
 
-type Transitions = { itemStatus: FileUploadQueueItemStatusTransitionContext<ID, Receipt> }
 const props = withDefaults(defineProps<{
   items: readonly FileUploadItem<ID, File>[]
   adapter: FileUploadAdapter<File, Receipt>
@@ -18,10 +16,9 @@ const props = withDefaults(defineProps<{
   label?: string
   disabled?: boolean | undefined
   readonly?: boolean | undefined
-  transition?: TransitionHandler<Transitions>
 }>(), { label: '파일 전송 대기열', disabled: undefined, readonly: undefined })
 
-const report = createTransitionReporter<Transitions>(() => props.transition)
+const emit = defineEmits<{ itemStatusChange: [change: FileUploadQueueItemStatusChange<ID, Receipt>] }>()
 
 const { disabled, readonly, editable, attrs: stateAttrs } = useInputState(props)
 const queue = useFileUploadGroup({ items: toRef(props, 'items'), adapter: toRef(props, 'adapter'), concurrency: () => props.concurrency ?? 3 })
@@ -54,8 +51,8 @@ const cancelAction = useActionBinding({
   invoke: () => { cancel() },
 })
 
-function itemStatusChange(...changes: FileUploadQueueItemStatusTransitionContext<ID, Receipt>[]) {
-  report(...changes.map(context => ({ name: 'itemStatus' as const, ...context })))
+function itemStatusChange(...changes: FileUploadQueueItemStatusChange<ID, Receipt>[]) {
+  for (const change of changes) emit('itemStatusChange', change)
 }
 
 defineExpose<{

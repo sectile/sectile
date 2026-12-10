@@ -219,41 +219,42 @@ test('Vue model bindings, observation and direct listeners compose on one event'
   assert.deepEqual(calls, [['observe', true], ['listener', true], ['once', true], ['observe', false], ['listener', false]])
 })
 
-test('FileUpload delivers both state names through one prop and keeps state while unobserved', async (t) => {
+test('FileUpload emits file and status changes and keeps state while unobserved', async (t) => {
   const file = shallowRef(null)
-  const observe = useComponentTransition('FileUpload')
-  const selection = useComponentTransition('FileUpload', 'file')
-  const handler = shallowRef(observe.transition)
-  const received = []
-  const stop = watch(observe.latest, change => received.push(change), { flush: 'sync' })
+  const listening = shallowRef(true)
+  const files = []
+  const statuses = []
   const adapter = () => ({ result: Promise.resolve('receipt') })
   const app = createTestRenderer().createApp({
-    render: () => h(FileUpload, { file: file.value, adapter, transition: handler.value }),
+    render: () => h(FileUpload, {
+      file: file.value,
+      adapter,
+      ...(listening.value && { onFileChange: change => files.push(change), onStatusChange: change => statuses.push(change) }),
+    }),
   })
-  t.after(() => { stop(); app.unmount() })
+  t.after(() => app.unmount())
   app.mount(createNode())
-  assert.equal(observe.latest.value, undefined)
 
   const first = new File(['first'], 'first.txt')
   file.value = first
   await nextTick()
-  assert.ok(received.some(change => change.name === 'file' && change.previous === null && change.current === first))
-  assert.ok(received.some(change => change.name === 'status' && change.current === 'queued' && change.detail.file === first))
+  assert.deepEqual(files, [{ previous: null, current: first, reason: 'prop' }])
+  assert.ok(statuses.some(change => change.current === 'queued' && change.detail.file === first))
 
-  handler.value = undefined
+  listening.value = false
   await nextTick()
   const second = new File(['second'], 'second.txt')
   file.value = second
   await nextTick()
-  const latest = observe.latest.value
+  const observed = statuses.length
 
-  handler.value = selection.transition
+  listening.value = true
   await nextTick()
-  assert.equal(selection.latest.value, undefined)
   file.value = null
   await nextTick()
-  assert.deepEqual(selection.latest.value, { name: 'file', previous: second, current: null, reason: 'prop' })
-  assert.equal(observe.latest.value, latest)
+  assert.deepEqual(files.at(-1), { previous: second, current: null, reason: 'prop' })
+  assert.equal(files.length, 2)
+  assert.ok(statuses.slice(observed).every(change => change.detail.file === second))
 })
 
 test("Virtualizer passes the root's planChange through its wrapper", async () => {

@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import type { FileInputDragStateChange } from '@sectile/opus'
 import { computed, ref, shallowRef, useId, watch } from 'vue'
-import Example, { type DragChange, type TraceEntry } from '../sources/file-input-events.vue'
+import Example, { type TraceEntry } from '../sources/file-input-events.vue'
 
 const input = shallowRef<InstanceType<typeof import('#components').UIFileInput> | null>(null)
-const latest = shallowRef<DragChange>()
+const latest = shallowRef<FileInputDragStateChange>()
 
 type EventName = TraceEntry['name']
 
@@ -39,7 +40,7 @@ function eventNode(name: EventName) {
   return { name, count: entries.length, latest: entries.at(-1) }
 }
 
-const dragNode = computed(() => eventNode('dragState'))
+const dragNode = computed(() => eventNode('dragStateChange'))
 
 const lastDragReason = computed(() => dragNode.value.latest ? latest.value?.reason : undefined)
 
@@ -69,11 +70,11 @@ watch(() => trace.value.length, (_, previous) => {
     steps[name] = { '--file-input-event-step': step }
   }
 
-  const reason = recent.some(entry => entry.name === 'dragState') ? latest.value?.reason : undefined
+  const reason = recent.some(entry => entry.name === 'dragStateChange') ? latest.value?.reason : undefined
   if (reason) {
     travel(reason === 'enter' ? 'enter' : 'return', 1.5)
     travel('drag-event', 0.5)
-    arrive('dragState')
+    arrive('dragStateChange')
   }
 
   const outcome = recent.findLast(entry => entry.name === 'change' || entry.name === 'reject')?.name
@@ -181,7 +182,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
             <div class="file-input-events__node-label"><code>{{ dragNode.name }}</code><span>{{ dragNode.count }}회</span></div>
             <p>{{ dragNode.latest?.detail ?? '발생 대기' }}</p>
           </div>
-          <span v-if="motion.dragState" :key="motionKey" class="file-input-events__arrival" :style="motion.dragState" aria-hidden="true"></span>
+          <span v-if="motion.dragStateChange" :key="motionKey" class="file-input-events__arrival" :style="motion.dragStateChange" aria-hidden="true"></span>
         </div>
         <div class="file-input-events__edge file-input-events__drop-edge" :data-active="Boolean(motion.drop) || undefined">
           <code class="file-input-events__edge-label">drop</code>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   createDataGridComponents, createDataTableComponents, createTableData, defineComponentHandlers, defineFormHandlers, useComponentEvent,
+  type FileUploadFileChange,
 } from '@sectile/opus'
 import { object, pipe, string, transform } from 'valibot'
 
@@ -8,8 +9,12 @@ function expectType<T>(_value: T) {}
 
 const tableData = createTableData({ rows: [{ id: 'a', cells: { count: 1 } }], columns: [{ id: 'count', label: 'Count' }] })
 
-const drag = useComponentTransition('FileInput', 'dragState')
+const drag = useComponentEvent('FileInput', 'dragStateChange')
 expectType<'idle' | 'dragging' | undefined>(drag.latest.value?.current)
+const uploadFile = useComponentEvent('UIFileUpload', 'fileChange')
+expectType<FileUploadFileChange | undefined>(uploadFile.latest.value)
+const uploadStatus = useComponentEvent('FileUpload', 'statusChange')
+if (uploadStatus.latest.value?.current === 'failed') expectType<unknown>(uploadStatus.latest.value.detail.failure.cause)
 const selection = useComponentEvent('FileInput', 'change')
 expectType<readonly File[] | undefined>(selection.latest.value?.[0])
 const selectedFileCount = useComponentEvent('FileInput', 'change', {
@@ -24,6 +29,9 @@ const button = useComponentEvent('Button', 'click')
 expectType<MouseEvent | undefined>(button.latest.value)
 
 const work = async (input: number) => String(input)
+const adapter = () => ({ result: Promise.resolve({ uploaded: 1 }) })
+const file = new File(['contents'], 'sample.txt')
+const items = [{ id: 'sample', file }] as const
 expectType<boolean | undefined>(useComponentEvent('Fullscreen', 'activeChange').latest.value?.current)
 expectType<string | null | undefined>(useComponentEvent('ScrollSpy', 'activeIdChange').latest.value?.current)
 expectType<boolean | undefined>(useComponentEvent('Timer', 'runningChange').latest.value?.current)
@@ -61,7 +69,7 @@ const { schema: optionalSchema, bindings: optionalHandlers } = defineFormHandler
     expectType<unknown>(values.quantity)
   },
 })
-// @ts-expect-error State transitions use the transition prop.
+// @ts-expect-error State change events end in Change.
 useComponentEvent('FileInput', 'dragState')
 // @ts-expect-error Bindings use event names.
 useComponentEvent('FileInput', 'onUpdate:modelValue')
@@ -74,7 +82,14 @@ useComponentEvent('MissingComponent', 'click')
 <template>
   <UIForm v-bind="formHandlers" :schema />
   <UIForm v-bind="optionalHandlers" :schema="optionalSchema" />
-  <UIFileInput v-bind="inputHandlers" :transition="drag.transition" />
+  <UIFileInput v-bind="{ ...inputHandlers, ...drag.bindings }" />
+  <UIFileUpload :file :adapter v-bind="{ ...uploadFile.bindings, ...uploadStatus.bindings }" @status-change="change => {
+    if (change.current === 'succeeded') expectType<number>(change.detail.receipt.uploaded);
+  }" />
+  <UIFileUploadQueue :items :adapter @item-status-change="change => {
+    expectType<'sample'>(change.detail.id);
+    if (change.current === 'succeeded') expectType<number>(change.detail.receipt.uploaded);
+  }" />
   <UIDataTable label="Table" :data="tableData" v-bind="{ ...table.bindings, ...tableError.bindings }" @command="expectType<TableCommand>($event)" />
   <UIDataGrid label="Grid" :data="tableData" v-bind="{ ...grid.bindings, ...gridError.bindings }" />
   <UIButton v-bind="button.bindings" label="Button" />

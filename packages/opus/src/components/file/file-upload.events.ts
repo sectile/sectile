@@ -1,7 +1,7 @@
 import type { FileUploadAttempt, FileUploadState } from '@sectile/form/uploads'
-import type { StateTransitionContext } from '../../component-transitions'
+import type { StateChange } from '../../component.contracts'
 
-export interface FileUploadFileTransitionContext extends StateTransitionContext<File | null, 'picker' | 'prop'> {}
+export interface FileUploadFileChange extends StateChange<File | null, 'picker' | 'prop'> {}
 
 type UploadStatus = FileUploadState['status'] | null
 interface UploadDetail {
@@ -9,7 +9,7 @@ interface UploadDetail {
   readonly attempt: FileUploadAttempt | null
 }
 
-export type FileUploadStatusTransitionContext<Receipt = unknown> = StateTransitionContext<UploadStatus> & {
+export type FileUploadStatusChange<Receipt = unknown> = StateChange<UploadStatus> & {
   readonly detail: UploadDetail
 } & (
   | { readonly current: null; readonly reason: 'released' }
@@ -21,8 +21,8 @@ export type FileUploadStatusTransitionContext<Receipt = unknown> = StateTransiti
   | { readonly current: 'canceled'; readonly reason: 'canceled' }
 )
 
-export type FileUploadQueueItemStatusTransitionContext<ID extends string = string, Receipt = unknown> =
-  FileUploadStatusTransitionContext<Receipt> & { readonly detail: { readonly id: ID } }
+export type FileUploadQueueItemStatusChange<ID extends string = string, Receipt = unknown> =
+  FileUploadStatusChange<Receipt> & { readonly detail: { readonly id: ID } }
 
 interface AdmissionFailure {
   readonly file: File
@@ -30,10 +30,10 @@ interface AdmissionFailure {
 }
 
 export function createUploadStatusObserver<Receipt>() {
-  let observed: FileUploadStatusTransitionContext<Receipt> | undefined
+  let observed: FileUploadStatusChange<Receipt> | undefined
 
   return (state: FileUploadState<File, Receipt> | undefined, admission?: AdmissionFailure) => {
-    const transitions: FileUploadStatusTransitionContext<Receipt>[] = []
+    const transitions: FileUploadStatusChange<Receipt>[] = []
     const file = admission?.file ?? state?.file
     if (observed && file !== observed.detail.file) {
       transitions.push({
