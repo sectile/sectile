@@ -61,7 +61,7 @@ const aggregates = computed(() => {
 })
 
 const treeHandlers = defineComponentHandlers(DataTreeGrid.Root, {
-  async 'command'({ value: command }) {
+  async 'command'(command) {
     if (command.type !== 'request-bulk-selection' || command.target.kind !== 'group-leaves' || !command.target.intent) return
     const { scope, requestID, rowSelection, selected: selectGroup } = command.target.intent
     await new Promise<void>(resolve => setTimeout(resolve, 200))

@@ -96,7 +96,7 @@ const directPorts = {
   FormReset: { form: ['prop:disabled', 'slot:default'] },
   FormSubmit: { form: ['prop:disabled', 'slot:default'] },
   Fullscreen: { host: ['prop:asChild', 'slot:default'] },
-  Grid: { collection: ['prop:rows', 'prop:editMode', 'prop:onCommitEdit'] },
+  Grid: { collection: ['prop:rows', 'prop:editMode', 'prop:onEditCommit'] },
   HostProvider: { host: ['prop:portalTarget', 'prop:active', 'slot:default'] },
   Image: { status: ['prop:src', 'slot:fallback'] },
   InfiniteScroll: { data: ['prop:source', 'prop:edge', 'slot:default'] },

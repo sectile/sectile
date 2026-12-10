@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "bb40afc39eabcf26391b14ad256347a3dae48fbfddd7d7836509ac1f8409202e",
+  "fingerprint": "bfe9c5bb0eba14c44ac1af0188337d8665fd1690cedfaebf465ade8a99edf845",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -375,7 +375,7 @@
     },
     {
       "path": "dist/components/chart/chart.runtime.d.ts",
-      "sha256": "1a71ce5652e86e9e3016ceb17b5066a54dfa47abee0133b3dc7b8c9d022c6ae1"
+      "sha256": "c2ef0c1552157dd1f29e5ab63eb1048c869d5100266dd443e3e598bfd11b787a"
     },
     {
       "path": "dist/components/chart/chart.style.d.ts",
@@ -971,7 +971,7 @@
     },
     {
       "path": "dist/components/tabular/local-data.d.ts",
-      "sha256": "eb9790f953d782a03fd451303121d99651deb771151b395b5d352342a57c8109"
+      "sha256": "230d742ff25245348f04df5b42600db5220beeb3e4a81497fe37823929df393e"
     },
     {
       "path": "dist/components/tabular/source.d.ts",
@@ -979,15 +979,11 @@
     },
     {
       "path": "dist/components/tabular/tabular.components.d.ts",
-      "sha256": "e5a322f8b67faa5c70aac5776a8b1c715ca370a9adc9b1abc6b045096e9fd29b"
-    },
-    {
-      "path": "dist/components/tabular/tabular.events.d.ts",
-      "sha256": "43d7878e5fecc575fd3869bba68e68283d251df913255ed317cb8db6abf042f5"
+      "sha256": "1f83b3c47ce5705a09141eacb24fec17e39b26c63a9ca33d3b4055674348f5b7"
     },
     {
       "path": "dist/components/tabular/tabular.runtime.d.ts",
-      "sha256": "6450110b406e8603593eda7d05981281d79cc4bea20f76993ebb3a294b0433ca"
+      "sha256": "a5ae5e0c174bcddbbec4812a9ee708c2a783da449e82132c2a8410996c330468"
     },
     {
       "path": "dist/components/tags-input/UITagsInput.vue.d.ts",

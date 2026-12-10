@@ -1,7 +1,5 @@
 import { ChartBar, ChartCartesian, ChartLine, ChartNavigation, ChartRenderer, ChartRoot, ChartXAxis, ChartYAxis, createChartComponents, type ChartAxisProps, type ChartNavigationProps, type ChartRootProps, type ChartRootPublicProps, type ChartRootSlotProps } from '@sectile/vue/chart'
 import { computed, defineComponent, h, inject, mergeProps, onBeforeUnmount, onMounted, provide, shallowRef, unref, watch, type Component, type InjectionKey, type PropType, type ShallowRef, type VNodeChild } from 'vue'
-import { errorEvent, forwardComponentEvents, valueEvent,
-  type ErrorEventContext, type ReplaceEventListeners, type ValueEventContext } from '../../component.events'
 import { defineRecipe } from '../shared/recipe-variants'
 import { chartOverlayDefaults, createUIChartRenderer, type ChartGrid, type ChartTickFormatter } from './chart-renderer'
 import { chartHoverSuspendedKey, chartPointerNavigationKey } from './chart.navigation'
@@ -65,11 +63,8 @@ function renderSeries(series: ChartSeries) {
   ]
 }
 
-type ChartCommand<ID extends string | number> = Parameters<NonNullable<ChartRootPublicProps<ID>['onCommand']>>[0]
-type ChartProps<ID extends string | number> = ReplaceEventListeners<ChartRootPublicProps<ID>, 'onCommand' | 'onError', {
-  'command': [context: ValueEventContext<ChartCommand<ID>>]
-  'error': [context: ErrorEventContext<unknown>]
-}> & ChartAppearanceProps
+// The chart root's command and error events reach the author unchanged.
+type ChartProps<ID extends string | number> = ChartRootPublicProps<ID> & ChartAppearanceProps
 
 interface UIChartComponent {
   new <ID extends string | number = string | number>(props: ChartProps<ID>): {
@@ -104,10 +99,6 @@ function themedRoot(
       tooltipGroup: Function as PropType<ChartTooltipGroup>,
     },
     setup(props, { attrs, slots, expose }) {
-      const forward = forwardComponentEvents({
-        onCommand: ['onCommand', valueEvent],
-        onError: ['onError', errorEvent],
-      })
       const root = shallowRef<(ChartInstance & { $el: HTMLElement }) | null>(null)
       const navigation = shallowRef<ChartNavigationState>()
       provide(chartNavigationKey, navigation)
@@ -225,7 +216,7 @@ function themedRoot(
             }, { default: slots['tooltip'] }),
           ],
         }
-        return h(rootComponent as unknown as Component, mergeProps(forward(attrs), {
+        return h(rootComponent as unknown as Component, mergeProps(attrs, {
           style: styles.value.style,
           ref: root,
           'data-ui-chart-hover-suspended': hoverSuspended.value || undefined,

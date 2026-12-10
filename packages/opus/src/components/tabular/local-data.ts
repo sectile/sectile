@@ -3,10 +3,8 @@ import type { TabularAccessState, TabularCellRecord, TabularRequest, TabularWire
 import { useDataGrid, type DataGridCommand, type DataGridError } from '@sectile/vue/data-grid'
 import { useDataTable, type DataTableCommand, type DataTableError } from '@sectile/vue/data-table'
 import { computed, defineComponent, h, ref, watch, type Component, type PropType, type VNodeChild } from 'vue'
-import type { ComponentEventListeners, ErrorEventContext, ValueEventContext } from '../../component.events'
 import UIPagination from '../navigation/UIPagination.vue'
 import { createUIDataGridComponents, createUIDataTableComponents } from './tabular.components'
-import type { TabularEvents } from './tabular.events'
 
 export interface TableColumn<ID extends string = string> {
   id: ID
@@ -55,21 +53,21 @@ export interface LocalDataProps<Cells extends WireCells<Cells>, ID extends Colum
   pageSize?: number | undefined
 }
 
+// The Vue root rethrows an error when no error listener is attached.
 export interface LocalDataGridProps<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>> extends LocalDataProps<Cells, ID> {
-  'onCommand'?: (context: ValueEventContext<DataGridCommand>) => void
-  'onError'?: (context: ErrorEventContext<DataGridError>) => void
+  'onCommand'?: (command: DataGridCommand) => void
+  'onError'?: (error: DataGridError) => void
 }
 
 export interface LocalDataTableProps<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>> extends LocalDataProps<Cells, ID> {
-  'onCommand'?: (context: ValueEventContext<DataTableCommand>) => void
-  'onError'?: (context: ErrorEventContext<DataTableError>) => void
+  'onCommand'?: (command: DataTableCommand) => void
+  'onError'?: (error: DataTableError) => void
 }
 
 type LocalDataMode = 'table' | 'grid'
-export type LocalDataGridEvents = TabularEvents<DataGridCommand, DataGridError>
-export type LocalDataTableEvents = TabularEvents<DataTableCommand, DataTableError>
 type LocalDataListeners<Mode extends LocalDataMode> = Mode extends 'table'
-  ? ComponentEventListeners<LocalDataTableEvents> : ComponentEventListeners<LocalDataGridEvents>
+  ? { readonly onCommand: ((command: DataTableCommand) => void) | undefined; readonly onError: ((error: DataTableError) => void) | undefined }
+  : { readonly onCommand: ((command: DataGridCommand) => void) | undefined; readonly onError: ((error: DataGridError) => void) | undefined }
 
 function formatValue(value: TabularWireValue) {
   if (value === null) return ''
@@ -170,10 +168,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
 
   return () => h(parts.Provider as Component, null, () => [
     h(parts.Root as Component, {
-      ...attrs, ...listeners, 'aria-label': props.label,
-      // One-time listeners are called by the public component's emit.
-      'onCommandOnce': undefined,
-      'onErrorOnce': undefined,
+      ...attrs, onCommand: listeners.onCommand, onError: listeners.onError, 'aria-label': props.label,
     }, () => [
       h(parts.Header as Component, null, () => h(parts.HeaderRow as Component, null, () => props.data.columns.map(column =>
         h(parts.ColumnHeader as Component, { key: column.id, column: column.id, 'data-ui-tabular-align': column.align }, () => column.label)))),

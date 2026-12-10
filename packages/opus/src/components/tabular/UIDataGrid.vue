@@ -1,21 +1,16 @@
 <script setup lang="ts" generic="Cells extends WireCells<Cells> = TabularCellRecord, ID extends ColumnID<Cells> = ColumnID<Cells>">
 import type { TabularCellRecord } from '@sectile/tabular'
 import { useAttrs, type VNodeChild } from 'vue'
-import { createComponentEvents } from '../../component.events'
-import { useLocalDataView, type ColumnID, type LocalDataGridEvents, type LocalDataGridProps, type TableCell, type WireCells } from './local-data'
+import { useLocalDataView, type ColumnID, type LocalDataGridProps, type TableCell, type WireCells } from './local-data'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<LocalDataGridProps<Cells, ID>>()
 const slots = defineSlots<{ cell?: (scope: TableCell<NoInfer<Cells>, NoInfer<ID>>) => VNodeChild }>()
 
-const events = createComponentEvents<LocalDataGridEvents>()
-
+// Read at render so the grid root sees whether an error listener is attached.
 const Render = useLocalDataView<Cells, ID, 'grid'>('grid', props, useAttrs(), slots, {
-  'onCommand': context => events.emit('command', context),
-  'onError'(context) {
-    if (!events.hasListeners('error')) throw context.error
-    events.emit('error', context)
-  },
+  get onCommand() { return props.onCommand },
+  get onError() { return props.onError },
 })
 </script>
 

@@ -14,15 +14,15 @@ const draft = ref('')
 const feedback = defineModel<string>('feedback', { default: '' })
 
 const gridHandlers = defineComponentHandlers('Grid', {
-  'startEdit'({ value: id }) {
+  'editStart'(id) {
     draft.value = values.value[id] ?? ''
     feedback.value = ''
   },
-  'commitEdit'({ value: id }) {
+  'editCommit'(id) {
     values.value[id] = draft.value
     feedback.value = '셀 값을 저장했습니다.'
   },
-  'cancelEdit'() {
+  'editCancel'() {
     feedback.value = '편집을 취소했습니다.'
   },
 })

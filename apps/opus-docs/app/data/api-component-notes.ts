@@ -145,9 +145,9 @@ const guideNotes: Readonly<Record<string, Notes>> = {
   fullscreen: { transition: '브라우저에서 대상 요소의 실제 전체 화면 활성 여부 `active`가 바뀌면 전이를 받습니다.' },
   grid: {
     ...gridEdit,
-    '@cancel-edit': '편집을 취소한 셀의 식별자를 value로 전달합니다.',
-    '@commit-edit': '편집을 확정한 셀의 식별자를 value로 전달합니다.',
-    '@start-edit': '편집을 시작한 셀의 식별자를 value로 전달합니다.',
+    '@edit-cancel': '편집을 취소한 셀의 식별자를 전달합니다.',
+    '@edit-commit': '편집을 확정한 셀의 식별자를 전달합니다.',
+    '@edit-start': '편집을 시작한 셀의 식별자를 전달합니다.',
   },
   'host-provider': {
     'create-id': '하위 컴포넌트가 사용하는 식별자를 생성할 함수를 지정합니다.',
