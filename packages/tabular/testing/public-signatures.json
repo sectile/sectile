@@ -35,7 +35,7 @@
       "types": "dist/virtual.d.ts"
     }
   ],
-  "fingerprint": "3050a6152056082a20cf953f1a42223cc3a008cd6fe7d42d8280f7cf4501963a",
+  "fingerprint": "5f3d9891bb50857ea02f469bb739814810aa72612e903823f8af821025e1c3c2",
   "files": [
     {
       "path": "dist/index.d.ts",
@@ -79,7 +79,7 @@
     },
     {
       "path": "dist/source/source.d.ts",
-      "sha256": "f20290f2aa52b149b9cbabfd7baf414ca302f7d6f2b1fbd54b1a455d771bf5b2"
+      "sha256": "659a1d1d1edc4ab90d5ba7ba5df01cf6c50520d31ef0be6b6ac303fc0429b6fb"
     },
     {
       "path": "dist/tabular.contracts.d.ts",

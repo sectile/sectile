@@ -232,6 +232,61 @@ export function resolveClientTabularRequest(
   }
 }
 
+/** Rows and counts a remote source resolved for one request, with the column schema they belong to. */
+export interface TabularResponseInput<Row extends TabularRow = TabularRow> {
+  readonly columns: TabularColumnSchema['columns']
+  readonly headers?: TabularColumnSchema['headers']
+  readonly rows: readonly Row[]
+  /** Defaults to the number of leaf rows in `rows`. */
+  readonly matchingLeafCount?: number | 'unknown'
+  /** Defaults to the number of rows in `rows`. */
+  readonly visibleRowCount?: number | 'unknown'
+  readonly removedRowIDs?: readonly TabularRowID[]
+}
+
+/** The request fields a response echoes so the controller can match it to its request. */
+export type TabularResponseIdentity = Pick<TabularRequest,
+  'protocolVersion' | 'requestID' | 'sourceGeneration' | 'queryRevision' | 'expansionRevision' | 'access' | 'columnSchemaRevision'>
+
+const tabularCount = (value: number | 'unknown'): TabularCount =>
+  value === 'unknown' ? { kind: 'unknown' } : { kind: 'known', value }
+
+/** Answers a request with rows a remote source resolved, echoing the request's identity and revisions. */
+export function createTabularViewResponse<Row extends TabularRow>(
+  request: TabularResponseIdentity,
+  { columns, headers = [], rows, matchingLeafCount, visibleRowCount = rows.length, removedRowIDs = [] }: TabularResponseInput<Row>,
+): TabularViewResponse<Row> {
+  let leaves = 0
+  if (matchingLeafCount === undefined) for (const row of rows) if (row.kind === 'leaf') leaves++
+  return {
+    protocolVersion: request.protocolVersion,
+    requestID: request.requestID,
+    sourceGeneration: request.sourceGeneration,
+    queryRevision: request.queryRevision,
+    expansionRevision: request.expansionRevision,
+    viewRevision: request.requestID,
+    access: request.access,
+    rows,
+    matchingLeafCount: tabularCount(matchingLeafCount ?? leaves),
+    visibleRowCount: tabularCount(visibleRowCount),
+    columnSchema: { revision: request.columnSchemaRevision, columns, headers },
+    removedRowIDs,
+  }
+}
+
+/**
+ * Answers a new controller's first request before the controller exists, for its `initialView`.
+ * A new controller starts every revision at zero, and its first request takes request revision one.
+ */
+export function createInitialTabularViewResponse<Row extends TabularRow>(
+  access: TabularAccessRange,
+  input: TabularResponseInput<Row>,
+): TabularViewResponse<Row> {
+  return createTabularViewResponse({
+    protocolVersion: 1, requestID: 1, sourceGeneration: 0, queryRevision: 0, expansionRevision: 0, columnSchemaRevision: 0, access,
+  }, input)
+}
+
 export function synchronizeTabularView(
   request: TabularRequest,
   response: TabularViewResponse,

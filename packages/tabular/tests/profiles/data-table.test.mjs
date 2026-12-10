@@ -3,7 +3,9 @@ import test from 'node:test'
 import { applyDataTableEvent, createDataTable, getAllMatchingSelectionState, getGroupSelectionState, tryCreateDataTable } from '../../.verification-dist/profiles/data-table.js'
 import { prepareControlledDataTableState } from '../../.verification-dist/profiles/table-state.js'
 import { createTabularModel, tryCreateTabularState } from '../../.verification-dist/model/model.js'
-import { createClientTabularSource, resolveClientTabularRequest } from '../../.verification-dist/source/source.js'
+import {
+  createClientTabularSource, createInitialTabularViewResponse, createTabularViewResponse, resolveClientTabularRequest,
+} from '../../.verification-dist/source/source.js'
 
 const columns = [{ id: 'name', capabilities: ['sort', 'edit'] }, { id: 'score' }]
 const source = createClientTabularSource({
@@ -49,6 +51,30 @@ test('new all-matching scope ignores a retained zero count from the prior query'
     assert.equal(table.dispatch({ type: 'set-query', query: { ...state.query, filters } }).ok, true)
     assert.equal(table.dispatch({ type: 'select-all-matching' }).ok, true)
     assert.equal(getAllMatchingSelectionState(table.getSnapshot()), 'checked')
+  } finally { table.dispose() }
+})
+
+test('remote response builders answer a new controller first request and later requests', () => {
+  const table = createDataTable({ columns })
+  try {
+    const first = table.getSnapshot().state.requestState.pendingRequest
+    const rows = [{ kind: 'leaf', id: 'a', cells: { name: 'Alpha', score: 1 } }]
+    const initial = createInitialTabularViewResponse(first.access, { columns, rows })
+    assert.deepEqual(
+      { ...initial, rows: undefined, columnSchema: undefined },
+      { protocolVersion: 1, requestID: first.requestID, sourceGeneration: first.sourceGeneration, queryRevision: first.queryRevision,
+        expansionRevision: first.expansionRevision, viewRevision: first.requestID, access: first.access, rows: undefined, columnSchema: undefined,
+        matchingLeafCount: { kind: 'known', value: 1 }, visibleRowCount: { kind: 'known', value: 1 }, removedRowIDs: [] },
+    )
+    assert.equal(initial.columnSchema.revision, first.columnSchemaRevision)
+    assert.equal(table.synchronizeView(initial).ok, true)
+    assert.equal(table.dispatch({ type: 'set-query', query: { ...table.getSnapshot().state.query, sort: [{ id: 'name', columnID: 'name', direction: 'descending', comparator: 'text' }] } }).ok, true)
+    const next = table.getSnapshot().state.requestState.pendingRequest
+    const response = createTabularViewResponse(next, { columns, rows })
+    assert.equal(response.viewRevision, next.requestID)
+    assert.equal(table.synchronizeView(response).ok, true)
+    const unknown = createTabularViewResponse(next, { columns, rows, matchingLeafCount: 'unknown', visibleRowCount: 'unknown' })
+    assert.deepEqual([unknown.matchingLeafCount, unknown.visibleRowCount], [{ kind: 'unknown' }, { kind: 'unknown' }])
   } finally { table.dispose() }
 })
 
