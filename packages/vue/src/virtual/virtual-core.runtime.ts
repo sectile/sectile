@@ -425,6 +425,21 @@ export function useVirtualizer<State, ID extends StableID, Measurement, Mutation
   })
 }
 
+/**
+ * A named `div` root is a landmark region; when it is its own scrollport it is also
+ * a Tab stop, so keyboard users can scroll it. Authored roles and tab indexes win.
+ */
+function namedScrollportAttributes(
+  attrs: Readonly<Record<string, unknown>>,
+  props: { readonly as: PrimitiveAs; readonly asChild: boolean; readonly scrollport: VirtualizerScrollportTarget | null },
+): Readonly<Record<string, unknown>> {
+  const name = attrs['aria-label'] ?? attrs['aria-labelledby']
+  if (typeof name !== 'string' || name.trim() === '' || props.as !== 'div' || props.asChild || attrs['role'] !== undefined) return {}
+  return props.scrollport === 'root' && attrs['tabindex'] === undefined && attrs['tabIndex'] === undefined
+    ? { role: 'region', tabindex: 0 }
+    : { role: 'region' }
+}
+
 export const VirtualizerRoot = /* @__PURE__ */ defineComponent({
   name: 'SectileVirtualizerRoot',
   inheritAttrs: false,
@@ -586,6 +601,7 @@ export const VirtualizerRoot = /* @__PURE__ */ defineComponent({
           as: props.as,
           asChild: props.asChild,
           elementRef: setRootElement,
+          ...namedScrollportAttributes(attrs, props),
           'data-scope': 'virtualizer',
           'data-part': 'root',
         }),

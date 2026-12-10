@@ -255,6 +255,24 @@ test('high-level virtual collections share SSR scrollport defaults and caller st
   }
 })
 
+test('named virtual roots are regions and own scrollports are Tab stops', async () => {
+  const base = { items: [{ id: 'item' }], getID: (item) => item.id, sizePolicy: { kind: 'fixed', extent: 20 },
+    lanePolicy: { kind: 'fixed', count: 1 }, initialViewport: { x: 0, y: 0, width: 120, height: 80 } }
+  const root = async (props) => {
+    const host = document.createElement('div')
+    host.innerHTML = await renderToString(h(VirtualList, { ...base, ...props }))
+    const element = host.querySelector('[data-part="root"]')
+    return [element.getAttribute('role'), element.getAttribute('tabindex')]
+  }
+  assert.deepEqual(await root({}), [null, null])
+  assert.deepEqual(await root({ 'aria-label': 'Results' }), ['region', '0'])
+  assert.deepEqual(await root({ 'aria-labelledby': 'heading', scrollport: 'document' }), ['region', null])
+  assert.deepEqual(await root({ 'aria-label': 'Results', tabindex: -1 }), ['region', '-1'])
+  assert.deepEqual(await root({ 'aria-label': 'Results', role: 'feed' }), ['feed', null])
+  assert.deepEqual(await root({ 'aria-label': 'Results', as: 'ul' }), [null, null])
+  assert.deepEqual(await root({ 'aria-label': ' ' }), [null, null])
+})
+
 test('deferred spatial, list, and grid initialization preserves the hydrated shell', async () => {
   const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')
   const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight')
