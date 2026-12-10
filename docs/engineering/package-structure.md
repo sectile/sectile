@@ -49,6 +49,11 @@ paths and undeclared dependencies are errors, not silently omitted edges.
 Source references must stay in their package or use a declared public export.
 Development-only dependencies cannot satisfy an emitted runtime import.
 
+Source file names follow `docs/engineering/naming.md`. The check reads the role
+list and pending renames in `verification/package-structure/file-names.json`;
+a pending rename is the only accepted violation, its target must satisfy every
+rule, and a rename that has been applied must be removed from the list.
+
 Role directions apply independently of filesystem visibility. Lower owners
 cannot import a higher composition facade merely because its file is convenient.
 Both source and runtime graphs report strongly connected components. A source
