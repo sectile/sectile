@@ -249,20 +249,25 @@ test('shared package builder preserves other outputs and fails closed on invalid
   } finally { await rm(fixture, { recursive: true, force: true }) }
 })
 
-test('a production build names every exported declaration it did not emit', async () => {
+test('a production build names every declaration it did not emit', async () => {
   const { mkdir, mkdtemp, rm, writeFile } = await import('node:fs/promises')
   const { tmpdir } = await import('node:os')
-  const { missingExportDeclarations } = await import('@sectile/tooling/build')
+  const { missingDeclarations } = await import('@sectile/tooling/build')
   const cwd = await mkdtemp(join(tmpdir(), 'sectile-declarations-'))
   try {
-    await mkdir(join(cwd, 'dist'))
-    await writeFile(join(cwd, 'dist/index.d.ts'), 'export {}\n')
+    await mkdir(join(cwd, 'dist/scroll'), { recursive: true })
+    await mkdir(join(cwd, 'src/scroll'), { recursive: true })
+    for (const path of ['src/index.ts', 'src/scroll/Area.vue', 'src/scroll/state.ts']) await writeFile(join(cwd, path), '')
+    // Area2.vue.js is a bundler chunk with no source module of its own.
+    for (const path of ['dist/index.js', 'dist/index.d.ts', 'dist/scroll/Area.vue.js', 'dist/scroll/Area2.vue.js', 'dist/scroll/state.js', 'dist/scroll/state.d.ts']) {
+      await writeFile(join(cwd, path), '')
+    }
     const manifest = { exports: {
       '.': { types: './dist/index.d.ts', import: './dist/index.js' },
       './form': { types: './dist/form.d.ts', default: './dist/form.js' },
       './styles.css': './dist/styles.css',
     } }
-    assert.deepEqual(missingExportDeclarations({ cwd, manifest }), ['./dist/form.d.ts'])
+    assert.deepEqual(missingDeclarations({ cwd, manifest, output: join(cwd, 'dist') }), ['./dist/form.d.ts', 'dist/scroll/Area.vue.d.ts'])
   } finally { await rm(cwd, { recursive: true, force: true }) }
 })
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { dirname, resolve } from 'node:path'
+import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { compactJavaScript } from './compact-javascript.mjs'
 
@@ -45,15 +45,31 @@ export function packageBuildCommand(packageRoot, mode = 'production') {
   return { cwd, args, output: resolve(cwd, output), production, vite: sfc ? require.resolve('vite') : undefined, manifest }
 }
 
-/** Fail when a declaration file named by the package exports was not emitted. */
-export function missingExportDeclarations(command) {
+/**
+ * Name the declarations a production build should have emitted but did not: each `types`
+ * file in the package exports, and each JavaScript module built from a source file. The
+ * TypeScript 7 bridge drops a module whose declaration fails without reporting an error.
+ */
+export function missingDeclarations(command) {
   const paths = new Set()
   const visit = (value, condition) => {
     if (typeof value === 'string') { if (condition === 'types') paths.add(value); return }
     if (value && typeof value === 'object') for (const [key, next] of Object.entries(value)) visit(next, key)
   }
   visit(command.manifest.exports)
-  return [...paths].filter((path) => !existsSync(resolve(command.cwd, path))).sort()
+  const missing = [...paths].filter((path) => !existsSync(resolve(command.cwd, path)))
+  if (existsSync(command.output)) {
+    for (const file of readdirSync(command.output, { recursive: true })) {
+      const path = String(file).replaceAll('\\', '/')
+      if (!path.endsWith('.js')) continue
+      const module = path.slice(0, -'.js'.length)
+      const source = resolve(command.cwd, 'src', module.endsWith('.vue') ? module : `${module}.ts`)
+      if (existsSync(source) && !existsSync(resolve(command.output, `${module}.d.ts`))) {
+        missing.push(`${relative(command.cwd, command.output).replaceAll('\\', '/')}/${module}.d.ts`)
+      }
+    }
+  }
+  return missing.sort()
 }
 
 function packageBin(require, name, bin) {
@@ -116,8 +132,8 @@ async function main() {
   if (result.error) throw result.error
   if (result.status !== 0) { process.exitCode = result.status ?? 1; return }
   if (command.production) {
-    const missing = missingExportDeclarations(command)
-    assert.deepEqual(missing, [], `Exported declarations were not emitted: ${missing.join(', ')}`)
+    const missing = missingDeclarations(command)
+    assert.deepEqual(missing, [], `Declarations were not emitted: ${missing.join(', ')}`)
   }
   if (command.production) await compactJavaScript(command.output, { allowUnmapped: command.vite !== undefined })
 }
