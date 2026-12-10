@@ -1,22 +1,13 @@
 <script setup lang="ts">
 import { Pencil } from '@lucide/vue'
-import { nextTick } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import UIButton from '../button/UIButton.vue'
 
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 
+// The grid moves focus to the cell's editor when this click begins its edit.
 const activateHandlers = defineComponentHandlers(UIButton, {
-  async click(event) {
-    const cell = (event.currentTarget as HTMLButtonElement).closest("[data-part='cell']")
-    emit('click', event)
-    await nextTick()
-    const editor = cell?.querySelector<HTMLElement>("[data-part='editor']:not([hidden])")
-    editor?.focus()
-    if (editor instanceof HTMLInputElement || editor instanceof HTMLTextAreaElement) {
-      editor.select()
-    }
-  },
+  click(event) { emit('click', event) },
 })
 </script>
 

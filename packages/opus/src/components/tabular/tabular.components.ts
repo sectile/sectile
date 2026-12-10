@@ -4,8 +4,17 @@ import { createDataTreeGridComponents } from '@sectile/vue/data-tree-grid'
 import { defineComponent, h, mergeProps, type Component } from 'vue'
 import { hasCustomControlContent, usesAsChild } from '../shared/control.attributes'
 import UICheckboxBox from '../selection/UICheckboxBox.vue'
-import { withEditorCancellation } from './editor-cancellation'
 import UITabularColumnAction from './UITabularColumnAction.vue'
+
+/** Opus grid editors cancel their edit when focus leaves them, unless the author opts out. */
+function cancelEditorOnBlur<Part extends Component>(Editor: Part): Part {
+  return defineComponent({
+    inheritAttrs: false,
+    setup(_, { attrs, slots }) {
+      return () => h(Editor, { cancelOnBlur: true, ...attrs }, slots)
+    },
+  }) as unknown as Part
+}
 
 function styleSelectionControl<Part extends Component>(Control: Part, tag: 'input' | 'button'): Part {
   return defineComponent({
@@ -73,7 +82,7 @@ export function createUIDataGridComponents<Leaf extends object, Group extends ob
   const parts = createDataGridComponents(controller)
   return styled(parts, () => ({
     ...parts,
-    Editor: withEditorCancellation(parts.Editor, controller),
+    Editor: cancelEditorOnBlur(parts.Editor),
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, 'input'),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, 'button'),
@@ -86,7 +95,7 @@ export function createUIDataTreeGridComponents<Leaf extends object, Group extend
   const parts = createDataTreeGridComponents(controller)
   return styled(parts, () => ({
     ...parts,
-    Editor: withEditorCancellation(parts.Editor, controller),
+    Editor: cancelEditorOnBlur(parts.Editor),
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, 'input'),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, 'button'),

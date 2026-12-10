@@ -99,6 +99,7 @@ const tabular: Readonly<Record<string, string>> = {
   'group-selection': '특정 그룹의 선택 상태를 표시하는 데 사용할 집계값을 전달합니다.',
   'parse-value': '편집한 문자열을 셀에 저장할 값으로 변환하고 변환 결과를 반환합니다.',
   'commit-on-change': '편집 입력의 변경 시점에 셀 값을 확정합니다.',
+  'cancel-on-blur': '포커스가 다른 셀이 아닌 곳으로 옮겨 가면 편집을 취소합니다. Opus 편집 입력은 기본으로 켜져 있으며 false로 끌 수 있습니다.',
 }
 
 export const virtualOverscanDescription = '뷰포트 바깥에서 미리 렌더링할 기본 범위를 지정합니다. 빠르게 스크롤하면 이를 지원하는 배치 전략이 스크롤 방향으로 범위를 일시적으로 넓힐 수 있습니다.'
