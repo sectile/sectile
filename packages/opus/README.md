@@ -54,3 +54,51 @@ Behavior changes from the Sectile packages Opus now builds on:
   component your application provides (Nuxt's `NuxtLink` through `@sectile/opus/nuxt`), so
   route objects are typed as plain objects.
 - Node.js 24 or later is required.
+
+Event changes. Opus forwards the events of the Sectile parts under their own names and with
+their own arguments, and no longer wraps a payload in `{ value }`, `{ error }`, or `{ reason }`:
+
+- Handlers receive the value directly: `invoke(id)`, `closeRequest(reason)`, `command(command)`,
+  `error(error)`, `tick(valueMs)`, `select(item)`, and likewise for `activate`, `announce`,
+  `reorderRequest`, `interactOutside`, `anchorPositioned`, `enter`, `leave`, `gestureMove`, and
+  `gestureEnd`.
+- Renamed events:
+
+  | Component | `@connextable/ui` | `@sectile/opus` |
+  | --- | --- | --- |
+  | `UICombobox` | `@select` | `@accept` |
+  | `UIFeed` | `@window-request` | `@request-window` |
+  | `UIGrid` | `@start-edit`, `@commit-edit`, `@cancel-edit` | `@edit-start`, `@edit-commit`, `@edit-cancel`, each with the cell id |
+  | `UIFileInput` | `@select` | `@change`, with the files and the change source |
+  | `UITransfer` | `@move-request` | `@move`; `@activate` receives `(side, id)` |
+  | `UITreeSelect` | `@search-request` | `@search` |
+
+- `UIForm` and `defineFormHandlers` pass the Sectile submit event to `submit`. Read the validated
+  values from `submit({ values })` instead of `submit({ value })`.
+- The `transition` prop, `useComponentTransition`, `ComponentTransition`, `TransitionHandler`, and
+  `StateTransitionContext` are removed. State changes are Vue events, which `useComponentEvent`
+  also observes:
+
+  | Component | `transition` entry | Event |
+  | --- | --- | --- |
+  | `UISelect`, `UICombobox`, `UIListbox`, `UICascadeSelect`, `UITabs`, `UIFeed` | `highlightedValue` | `@highlight`, with the highlighted value |
+  | `UIForm` | `state` | `@state-change`, with the new `FormState` |
+  | `UIVirtualList`, `UIVirtualGrid`, `UIVirtualizer` and the other virtual roots | `plan`, `state` | `@plan-change`, `@state-change` |
+  | `UISequenceReorder`, `UITreeReorder` | `interaction` | `@interaction-change`, with `{ type, interaction, accepted }` |
+  | `UIPinInput` | `completion` | `@complete`, with the completed code |
+  | `UIAsyncAction`, `UICopyToClipboard`, `UIImage` | `status` | `@status-change` |
+  | `UIFullscreen` | `active` | `@active-change` |
+  | `UIInfiniteScroll` | `status` | `@load-status-change` |
+  | `UIScrollSpy` | `activeId` | `@active-id-change` |
+  | `UITimer` | `running` | `@running-change` |
+  | `UIFileInput` | `dragState` | `@drag-state-change` |
+  | `UIFileUpload` | `file`, `status` | `@file-change`, `@status-change` |
+  | `UIFileUploadQueue` | `itemStatus` | `@item-status-change` |
+
+  The `*-change` events from `@status-change` down carry `{ previous, current, reason }` and any
+  `detail`, typed as `StateChange`. Their `*TransitionContext` types are renamed to `*Change`,
+  such as `AsyncActionStatusChange`.
+- `@sectile/opus/component` no longer exports the component owner kit
+  (`defineComponentContract`, `defineComponentFeature`, `createComponentOwner`,
+  `provideComponentOwner`, `useComponentOwner`, and their types), `ValueEventContext`,
+  `ErrorEventContext`, or `FormSubmitContext`.
