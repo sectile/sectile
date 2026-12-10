@@ -39,6 +39,16 @@ test('external expansion can repair an uncontrolled hidden cursor through the ex
   assert.equal(synchronizeTreeSelectState(tree, initial, { expanded: [], current: 'a', cursorFallback: 'first' }).error.code, 'tree-view-cursor-hidden')
   assert.equal(synchronizeTreeSelectState(tree, initial, { cursorFallback: 'anything' }).error.code, 'invalid-boundary')
 })
+test('a typed query opens the popup while an external query keeps it closed', () => {
+  const tree = createTree(nodes), closed = createTreeSelectState(tree, { selected: ['c'], expanded: ['root'] })
+  const typed = step(tree, closed, { type: 'query', query: 'b' })
+  assert.equal(typed.state.open, true); assert.equal(typed.state.pending, true); assert.deepEqual(typed.commands.map(command => command.type), ['search'])
+  const cleared = step(tree, createTreeSelectState(tree, { selected: ['c'], expanded: ['root'], query: 'x' }), { type: 'query', query: '' })
+  assert.equal(cleared.state.open, true); assert.equal(cleared.state.view.cursor.current, 'c'); assert.deepEqual(cleared.commands, [{ type: 'focus', id: 'c' }])
+  const synced = synchronizeTreeSelectState(tree, closed, { query: 'b' }).value
+  assert.equal(synced.state.open, false); assert.deepEqual(synced.commands.map(command => command.type), ['search'])
+  assert.equal(synchronizeTreeSelectState(tree, closed, { query: 'b', open: true }).value.state.open, true)
+})
 test('raw search responses are admitted only after request identity checks', () => {
   const tree = createTree(nodes), initial = createTreeSelectState(tree, { query: 'delivery', selected: ['other'] })
   const response = step(tree, initial, { type: 'results', request: initial.request, results: ['b'] }).state
@@ -108,7 +118,8 @@ test('search request identity refuses A-to-B-to-A responses before reading their
   assert.equal(applyTreeSelectEvent(tree, third, { type: 'select', id: 'a' }).error.code, 'tree-select-search-pending')
   assert.equal(applyTreeSelectEvent(tree, third, 'next').error.code, 'tree-select-search-pending')
   const resolved = step(tree, third, { type: 'results', request: third.request, results: createTreeSelectResults(tree, ['a']) })
-  assert.equal(resolved.state.pending, false); assert.equal(resolved.state.selection, original.selection); assert.deepEqual(resolved.commands, [])
+  // Typing opened the popup, so the resolved results focus their first row.
+  assert.equal(resolved.state.pending, false); assert.equal(resolved.state.selection, original.selection); assert.deepEqual(resolved.commands, [{ type: 'focus', id: 'root' }])
   assert.equal(resolved.state.view.expansion.has('branch'), true); assert.equal(resolved.state.expansion.has('branch'), false)
   assert.equal(resolved.state.view.cursor.current, 'root')
   const restored = step(tree, resolved.state, { type: 'query', query: '' }).state

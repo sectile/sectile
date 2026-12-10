@@ -93,6 +93,16 @@ test('TreeSelect keeps controlled selection proposals separate from accepted row
     assert.equal(mounted.host.querySelectorAll('[name="delivery"]').length, 1)
   } finally { mounted.close() }
 })
+test('TreeSelect opens its popup when the user types a query', async () => {
+  const opens = []
+  const mounted = mount(() => h(Root, { nodes, position: false, defaultExpandedValues: ['root'], 'onUpdate:open': open => opens.push(open) }, { default: parts }))
+  try {
+    await drain(); const input = mounted.host.querySelector('input'); input.focus()
+    assert.equal(input.getAttribute('aria-expanded'), 'false')
+    input.value = 'a'; input.dispatchEvent(new Event('input', { bubbles: true })); await drain()
+    assert.deepEqual(opens, [true]); assert.equal(input.getAttribute('aria-expanded'), 'true')
+  } finally { mounted.close() }
+})
 test('TreeSelect controlled queries only search on acceptance and stale response props cannot block later control updates', async () => {
   const query = shallowRef(''), response = shallowRef(), searches = [], proposals = [], root = shallowRef()
   let state

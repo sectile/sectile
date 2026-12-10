@@ -102,6 +102,7 @@ export interface TreeSelectStateInput<ID extends StableID = StableID> {
 type NavigationEvent<ID extends StableID> = Exclude<TreeViewEvent<ID>, 'toggle-select' | { readonly type: 'toggle-select'; readonly id: ID }>
 export type TreeSelectEvent<ID extends StableID = StableID> = NavigationEvent<ID> | 'open' | 'close' | 'toggle' | 'select' | 'clear'
   | { readonly type: 'select'; readonly id: ID }
+  /** A changed query opens the popup, as typing in a combobox does. */
   | { readonly type: 'query'; readonly query: string }
   | { readonly type: 'results'; readonly request: TreeSelectSearchRequest; readonly results: TreeSelectResults<ID> | readonly ID[] }
 export interface TreeSelectPolicies<ID extends StableID = StableID> {
@@ -201,11 +202,11 @@ export function applyTreeSelectEvent<ID extends StableID>(tree: Tree<ID>, accept
     if (!isWellFormedPlainText(query)) return fail('transition-rejection', 'invalid-tree-select-query', 'TreeSelect query must be well-formed plain text.')
     if (query === state.request.query) return createMachineUpdate(state)
     const request = issueRequest(query)
-    if (query !== '') return createMachineUpdate(updateState(tree, state, { request, pending: true }), [{ type: 'search', request }])
+    if (query !== '') return createMachineUpdate(updateState(tree, state, { request, pending: true, open: true }), [{ type: 'search', request }])
     const view = createView(tree, state.expansion, null)
     if (!view.ok) return view
-    const focused = focusView(tree, view.value, state.view.cursor.current, policies)
-    return focused.ok ? createMachineUpdate(updateState(tree, state, { request, results: null, pending: false, view: focused.value.state }), state.open ? focused.value.commands : []) : focused
+    const focused = focusView(tree, view.value, state.view.cursor.current ?? (state.open ? null : state.selection.selected[0] ?? null), policies)
+    return focused.ok ? createMachineUpdate(updateState(tree, state, { request, results: null, pending: false, view: focused.value.state, open: true }), focused.value.commands) : focused
   }
   if (typeof event === 'object' && event !== null && event.type === 'results') {
     if (event.request !== state.request) return fail('transition-rejection', 'tree-select-stale-results', 'Search results belong to an older request.')
@@ -292,7 +293,8 @@ export function synchronizeTreeSelectState<ID extends StableID>(tree: Tree<ID>, 
   const before = accepted as SelectSnapshot<ID>; let state = before, commands: readonly TreeSelectCommand<ID>[] = []
   if (query !== undefined && query !== state.request.query) {
     const changed = applyTreeSelectEvent(tree, state, { type: 'query', query }, policies)
-    if (!changed.ok) return changed; state = changed.value.state as SelectSnapshot<ID>; commands = changed.value.commands
+    // An external query keeps the popup state; only typed queries open it.
+    if (!changed.ok) return changed; state = updateState(tree, changed.value.state as SelectSnapshot<ID>, { open: before.open }); commands = changed.value.commands
   }
   if (results !== undefined) {
     const changed = applyTreeSelectEvent(tree, state, { type: 'results', request: results.request, get results() { return results.results } }, policies)
