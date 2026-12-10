@@ -63,6 +63,11 @@ export interface SequenceReorderRootProps<ID extends string = string> {
   readonly disabled?: boolean
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
+  /** Lets Ctrl/Meta+press and Shift+Space select items that then move together with the item a move starts from. */
+  readonly multiple?: boolean
+  /** The selected items, for `v-model:selected`; a selection only applies with `multiple`. */
+  readonly selected?: readonly NoInfer<ID>[]
+  readonly defaultSelected?: readonly NoInfer<ID>[]
 }
 export interface TreeReorderRootProps<ID extends string = string> {
   readonly nodes: readonly TreeReorderNode<ID>[]
@@ -80,6 +85,11 @@ export interface TreeReorderRootProps<ID extends string = string> {
   readonly policies?: TreeReorderOptions<NoInfer<ID>>['policies']
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
+  /** Lets Ctrl/Meta+press and Shift+Space select items that then move together with the item a move starts from. */
+  readonly multiple?: boolean
+  /** The selected items, for `v-model:selected`; a selection only applies with `multiple`. */
+  readonly selected?: readonly NoInfer<ID>[]
+  readonly defaultSelected?: readonly NoInfer<ID>[]
 }
 export interface ReorderRootSlotProps<ID extends string = string> {
   readonly items: readonly ID[]
@@ -107,6 +117,12 @@ export interface ReorderItemSlotProps<ID extends string = string> {
   readonly level: number
   readonly setSize: number
   readonly disabled: boolean
+  /** Whether the item is in the root's `multiple` selection. */
+  readonly selected: boolean
+  /** Whether the item can join or leave the selection: the root takes `multiple` and neither is disabled. */
+  readonly selectable: boolean
+  /** Adds the item to the selection or removes it, as the selection gestures do; for an item's own checkbox. */
+  toggleSelected(): void
 }
 export interface ReorderItemProps<ID extends string = string> {
   readonly value: ID
@@ -115,8 +131,8 @@ export interface ReorderItemProps<ID extends string = string> {
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
-export type SequenceReorderRootEmits<ID extends string = string> = { 'update:items': [items: readonly NoInfer<ID>[]]; 'interaction-change': [change: ReorderInteractionChange<NoInfer<ID>>] }
-export type TreeReorderRootEmits<ID extends string = string> = { 'update:nodes': [nodes: readonly TreeReorderNode<NoInfer<ID>>[]]; 'interaction-change': [change: ReorderInteractionChange<NoInfer<ID>>] }
+export type SequenceReorderRootEmits<ID extends string = string> = { 'update:items': [items: readonly NoInfer<ID>[]]; 'update:selected': [selected: readonly NoInfer<ID>[]]; 'interaction-change': [change: ReorderInteractionChange<NoInfer<ID>>] }
+export type TreeReorderRootEmits<ID extends string = string> = { 'update:nodes': [nodes: readonly TreeReorderNode<NoInfer<ID>>[]]; 'update:selected': [selected: readonly NoInfer<ID>[]]; 'interaction-change': [change: ReorderInteractionChange<NoInfer<ID>>] }
 export type { ReorderInteractionSnapshot, ReorderInteractionChange } from '@sectile/dom/reorder'
 export interface SequenceReorderRootSlots<ID extends string = string> { default?: (state: ReorderRootSlotProps<ID>) => VNodeChild }
 export interface TreeReorderRootSlots<ID extends string = string> { default?: (state: TreeReorderRootSlotProps<ID>) => VNodeChild }
@@ -147,6 +163,11 @@ interface ReorderContext {
   active(): boolean
   /** Whether the host owns the roles, so items render no list ARIA. */
   presentational?(): boolean
+  /** Whether the item is in the `multiple` selection. */
+  selected(id: string): boolean
+  /** Whether the root takes a `multiple` selection. */
+  multiple(): boolean
+  toggle(id: string): void
   register(element: HTMLElement, id: string): void
   unregister(element: HTMLElement, id: string): void
 }
@@ -172,11 +193,42 @@ function treeContextPort(source: TreeContext) {
   let port: TreeContext | undefined = source
   const value: TreeContext = { position: id => port?.position(id) ?? 0, level: id => port?.level(id) ?? 0, size: id => port?.size(id) ?? 0,
     disabled: () => port?.disabled() ?? true, active: () => port?.active() ?? false, columns: () => port?.columns() ?? false,
-    tabStop: () => port?.tabStop() ?? null,
+    tabStop: () => port?.tabStop() ?? null, selected: id => port?.selected(id) ?? false, multiple: () => port?.multiple() ?? false,
+    toggle: id => port?.toggle(id),
     getChildren: parent => port?.getChildren(parent) ?? emptyItems, getParent: id => port?.getParent(id) ?? null,
     register: (element,id) => port?.register(element,id), unregister: (element,id) => port?.unregister(element,id),
     registerTarget: (element,target) => port?.registerTarget(element,target), unregisterTarget: element => port?.unregisterTarget(element) }
   return { value, retire: (): void => { port = undefined } }
+}
+const selectionProps = {
+  multiple: { type: Boolean, default: false },
+  selected: { type: Array as PropType<readonly string[]>, default: undefined },
+  defaultSelected: { type: Array as PropType<readonly string[]>, default: (): readonly string[] => emptyItems },
+}
+/** The move selection: the DOM owner reports toggles, and a move from a selected item carries the selection. */
+function useMoveSelection(
+  props: { readonly multiple: boolean; readonly selected: readonly string[] | undefined; readonly defaultSelected: readonly string[] },
+  emit: (selected: readonly string[]) => void,
+) {
+  const own = shallowRef(props.defaultSelected)
+  const current = computed(() => props.selected ?? own.value)
+  const members = computed(() => new Set(current.value))
+  return {
+    selected: (id: string): boolean => props.multiple && members.value.has(id),
+    toggle: (id: string): void => {
+      if (!props.multiple) return
+      const next = members.value.has(id) ? current.value.filter(entry => entry !== id) : [...current.value, id]
+      if (props.selected === undefined) own.value = next
+      emit(next)
+    },
+    sources: (primary: string): readonly string[] | undefined =>
+      props.multiple && members.value.has(primary) ? current.value : undefined,
+  }
+}
+function itemSelection(root: ReorderContext, props: { readonly value: string; readonly disabled: boolean }) {
+  const selectable = (): boolean => root.multiple() && !props.disabled && !root.disabled()
+  const toggleSelected = (): void => { if (selectable()) root.toggle(props.value) }
+  return (): Pick<ReorderItemSlotProps, 'selectable' | 'toggleSelected'> => ({ selectable: selectable(), toggleSelected })
 }
 function treeExposure(source: TreeReorderExpose) {
   let port: TreeReorderExpose | undefined = source
@@ -209,8 +261,8 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
     direction: { type: String as PropType<'ltr' | 'rtl'>, default: undefined },
     semantics: { type: String as PropType<'list' | 'none'>, default: 'list' },
     activationDistance: { type: Number, default: 0 },
-  }),
-  emits: { 'update:items': (_items: readonly string[]): boolean => true, 'interaction-change': (_change: ReorderInteractionChange<string>): boolean => true },
+  }, selectionProps),
+  emits: { 'update:items': (_items: readonly string[]): boolean => true, 'update:selected': (_selected: readonly string[]): boolean => true, 'interaction-change': (_change: ReorderInteractionChange<string>): boolean => true },
   slots: Object as SlotsType<{ default: (props: ReorderRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
     const root = shallowRef<HTMLElement>()
@@ -223,6 +275,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
     const registrations = new Map<string, HTMLElement>()
     const inheritedDirection = useHostDirection()
     const direction = computed(() => props.direction ?? inheritedDirection.value)
+    const selection = useMoveSelection(props, value => emit('update:selected', value))
     const connect = (): void => {
       connection.value?.disconnect()
       connection.value = undefined; interaction.value = idleInteraction
@@ -232,7 +285,8 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
         root: root.value,
         ids: props.controlled ? props.items : current.value.ids,
         keyboardMode: props.keyboardMode,
-        getSourceIDs: id => props.getSourceIDs?.(id),
+        getSourceIDs: id => props.getSourceIDs?.(id) ?? selection.sources(id),
+        ...(props.multiple ? { onSelectionToggle: selection.toggle } : {}),
         controlled: props.controlled,
         handleOnly: props.handleOnly,
         ...reorderLabelOptions(props, attrs),
@@ -258,6 +312,9 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
       disabled: () => props.disabled,
       active: () => active.value,
       presentational: () => props.semantics === 'none',
+      selected: selection.selected,
+      multiple: () => props.multiple,
+      toggle: selection.toggle,
       register: (element, id) => {
         registrations.set(id, element)
         connection.value?.setItemAttributes(element, id)
@@ -270,7 +327,7 @@ const SequenceRootImplementation = /* @__PURE__ */ defineComponent({
     onMounted(connect)
     onBeforeUnmount(() => { preview.retire(); const previous = connection.value; connection.value = undefined
       try { previous?.disconnect() } finally { root.value = undefined; registrations.clear() } })
-    watch([active, () => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.controlled, () => props.handleOnly, () => props.label, () => props.roleDescription, direction, () => props.semantics, () => props.activationDistance], connect)
+    watch([active, () => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.controlled, () => props.handleOnly, () => props.label, () => props.roleDescription, direction, () => props.semantics, () => props.activationDistance, () => props.multiple], connect)
     watch(() => props.items, (items) => {
       current.value = connection.value === undefined
         ? createSequenceReorderState(items)
@@ -307,6 +364,8 @@ export const SequenceReorderItem = /* @__PURE__ */ defineComponent({
     const root = useSequenceContext('SequenceReorderItem')
     const elementRef = useReorderItemRef(root, () => props.value)
     const position = computed(() => root.position(props.value))
+    const selected = computed(() => root.selected(props.value))
+    const selection = itemSelection(root, props)
     return (): VNodeChild => h(Primitive, mergeProps(attrs, {
       as: props.as,
       asChild: props.asChild,
@@ -320,8 +379,11 @@ export const SequenceReorderItem = /* @__PURE__ */ defineComponent({
         'aria-setsize': root.size(props.value),
         ...(root.active() ? getReorderItemAttributes(authoredTabIndex(attrs)) : {}),
       }),
+      // A list item has no ARIA selected state, so a sequence selection is presentation data.
+      'data-selected': selected.value ? '' : undefined,
       ...disabledItemAttributes(props.disabled),
-    }), { default: () => slots['default']?.({ value: props.value, position: position.value, level: 1, setSize: root.size(props.value), disabled: props.disabled }) })
+    }), { default: () => slots['default']?.({ value: props.value, position: position.value, level: 1, setSize: root.size(props.value),
+      disabled: props.disabled, selected: selected.value, ...selection() }) })
   },
 })
 
@@ -338,8 +400,8 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
     layout: { type: String as PropType<'tree' | 'columns'>, default: 'tree' },
     direction: { type: String as PropType<'ltr' | 'rtl'>, default: undefined },
     policies: { type: Object as PropType<TreeReorderOptions<string>['policies']>, default: undefined },
-  }),
-  emits: { 'update:nodes': (_nodes: readonly TreeReorderNode[]): boolean => true, 'interaction-change': (_change: ReorderInteractionChange<string>): boolean => true },
+  }, selectionProps),
+  emits: { 'update:nodes': (_nodes: readonly TreeReorderNode[]): boolean => true, 'update:selected': (_selected: readonly string[]): boolean => true, 'interaction-change': (_change: ReorderInteractionChange<string>): boolean => true },
   slots: Object as SlotsType<{ default: (props: TreeReorderRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots, expose }) {
     const root = shallowRef<HTMLElement>()
@@ -353,6 +415,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
     const targets = new Map<HTMLElement, NativeDropTarget<string>>()
     const active = useHostActive(), inheritedDirection = useHostDirection()
     const direction = computed(() => props.direction ?? inheritedDirection.value)
+    const selection = useMoveSelection(props, value => { if (alive) emit('update:selected', value) })
     let alive = true, mounted = false, generation = 0
     let connectedElement: HTMLElement | undefined
     let pendingFocus: {
@@ -415,7 +478,8 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
           nodes: props.controlled ? props.nodes : current.value.nodes,
           controlled: props.controlled, handleOnly: props.handleOnly,
           keyboardMode: props.keyboardMode,
-          getSourceIDs: id => props.getSourceIDs?.(id),
+          getSourceIDs: id => props.getSourceIDs?.(id) ?? selection.sources(id),
+          ...(props.multiple ? { onSelectionToggle: (id: string) => { if (isCurrent()) selection.toggle(id) } } : {}),
           ...reorderLabelOptions(props, attrs),
           orientation: props.orientation, disabled: props.disabled,
           readOnly: props.readonly, layout: props.layout, direction: direction.value,
@@ -474,6 +538,9 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
       disabled: () => props.disabled || props.readonly,
       active: () => active.value,
       columns: () => props.layout === 'columns',
+      selected: selection.selected,
+      multiple: () => props.multiple,
+      toggle: (id) => { if (alive) selection.toggle(id) },
       // Before the connection registers items (including SSR), the first node in tree order is the Tab stop.
       tabStop: () => props.layout === 'columns' ? null
         : connection.value ? tabStop.value : getTreeReorderHierarchy(current.value).preorder().at(0),
@@ -535,7 +602,8 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
       pendingFocus = undefined; repairFocus.cancel(); connect()
     }, { flush: 'post' })
     watch([() => props.keyboardMode, () => props.orientation, () => props.disabled, () => props.readonly, () => props.controlled, () => props.handleOnly,
-      () => props.label, () => props.roleDescription, () => props.layout, () => props.policies, direction], () => connect(true), { flush: 'post' })
+      () => props.label, () => props.roleDescription, () => props.layout, () => props.policies, direction, () => props.multiple],
+    () => connect(true), { flush: 'post' })
     watch(() => props.nodes, (nodes) => {
       current.value = connection.value === undefined
         ? createTreeReorderState(nodes, props.layout === 'columns' ? { maxDepth: 1 } : undefined)
@@ -547,6 +615,7 @@ const TreeRootImplementation = /* @__PURE__ */ defineComponent({
       asChild: props.asChild,
       elementRef: (element: unknown) => { root.value = typeof HTMLElement !== 'undefined' && element instanceof HTMLElement ? element : undefined },
       role: props.layout === 'columns' ? attrs['role'] ?? 'group' : 'tree',
+      'aria-multiselectable': props.layout === 'tree' && props.multiple ? 'true' : undefined,
       tabindex: props.layout === 'columns' ? -1 : undefined,
       dir: direction.value,
       ...getReorderRootAttributes({ ...reorderLabelOptions(props, attrs), disabled: props.disabled }),
@@ -586,6 +655,9 @@ export const TreeReorderItem = /* @__PURE__ */ defineComponent({
     const level = computed(() => root.level(props.value))
     // A per-item boolean re-renders only the items whose Tab stop membership changes.
     const tabStop = computed(() => root.tabStop() === props.value)
+    const selected = computed(() => root.selected(props.value))
+    const multiple = (): boolean => root.multiple()
+    const selection = itemSelection(root, props)
     return (): VNodeChild => {
       const columns = root.columns()
       const role = columns ? attrs['role'] ?? (level.value === 1 ? 'group' : 'listitem') : 'treeitem'
@@ -607,9 +679,13 @@ export const TreeReorderItem = /* @__PURE__ */ defineComponent({
           'aria-posinset': position.value || undefined,
           'aria-setsize': root.size(props.value),
         }),
+        // A multiselectable tree states selection on every item; other roles carry it as data only.
+        ...(role === 'treeitem' && multiple() ? { 'aria-selected': String(selected.value) } : {}),
+        'data-selected': selected.value ? '' : undefined,
         ...entry,
         ...disabledItemAttributes(props.disabled),
-      }), { default: () => slots['default']?.({ value: props.value, position: position.value, level: level.value, setSize: root.size(props.value), disabled: props.disabled }) })
+      }), { default: () => slots['default']?.({ value: props.value, position: position.value, level: level.value, setSize: root.size(props.value),
+        disabled: props.disabled, selected: selected.value, ...selection() }) })
     }
   },
 })

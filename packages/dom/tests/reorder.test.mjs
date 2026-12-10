@@ -204,6 +204,43 @@ test('selected sequence items share one pointer proposal and one commit', () => 
   } finally { reorder.disconnect() }
 })
 
+test('reorder selection gestures request toggles instead of starting a move', () => {
+  const root = new FakeElement()
+  const ids = ['a', 'b']
+  const elements = ids.map((_id, index) => new FakeElement(index * 40))
+  const handle = new FakeElement()
+  handle.parentElement = elements[1]
+  handle.setAttribute('data-sectile-reorder-handle', '')
+  const toggles = [], changes = []
+  const reorder = createReorder({ root, ids, onSelectionToggle: id => toggles.push(id), onInteractionChange: change => changes.push(change.type) })
+  try {
+    elements.forEach((element, index) => reorder.setItemAttributes(element, ids[index]))
+    const press = { ...pointer(elements[0], 1, 5), ctrlKey: true, prevented: false, preventDefault() { this.prevented = true } }
+    root.emit('pointerdown', press)
+    assert.equal(press.prevented, true)
+    assert.equal(elements[0].focused, true)
+    root.emit('pointerdown', { ...pointer(elements[1], 2, 45), metaKey: true })
+    assert.deepEqual(toggles, ['a', 'b'])
+    assert.deepEqual(changes, [])
+    // A modified press on a handle keeps its usual meaning.
+    root.emit('pointerdown', { ...pointer(handle, 3, 45), ctrlKey: true })
+    assert.deepEqual(toggles, ['a', 'b'])
+    assert.equal(changes[0], 'start')
+    root.emit('pointercancel', pointer(handle, 3, 45))
+    // A label or scripted checkbox in the item toggles on its own click, so the press leaves it alone.
+    const label = new FakeElement()
+    label.parentElement = elements[0]
+    label.closest = () => label
+    root.emit('pointerdown', { ...pointer(label, 4, 5), ctrlKey: true })
+    root.emit('pointercancel', pointer(label, 4, 5))
+    assert.deepEqual(toggles, ['a', 'b'])
+    // Shift+Space toggles only from the focused item itself.
+    root.emit('keydown', { ...keyboard(elements[0], ' '), altKey: false, shiftKey: true })
+    root.emit('keydown', { ...keyboard(handle, ' '), altKey: false, shiftKey: true })
+    assert.deepEqual(toggles, ['a', 'b', 'a'])
+  } finally { reorder.disconnect() }
+})
+
 test('tree keyboard preview moves an ancestor once while keeping the lifted descendant primary', () => {
   const root = new FakeElement()
   const nodes = [{ id: 'a', parentID: null }, { id: 'child', parentID: 'a' }, { id: 'b', parentID: null }, { id: 'c', parentID: null }]

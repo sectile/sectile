@@ -98,6 +98,12 @@ interface ReorderHostOptions<ID extends StableID> {
   readonly onUpdate?: () => void
   readonly keyboardMode?: 'immediate' | 'preview'
   readonly getSourceIDs?: (primaryID: ID) => readonly ID[] | undefined
+  /**
+   * Requests that an item join or leave the caller's move selection, which `getSourceIDs` then reads. A primary
+   * press with Ctrl or Meta on an enabled item outside its handles and native controls, or Shift+Space on a focused
+   * item, asks for the toggle instead of starting a move. The connection keeps no selection of its own.
+   */
+  readonly onSelectionToggle?: (id: ID) => void
   readonly onInteractionChange?: (change: ReorderInteractionChange<ID>) => void
 }
 
@@ -155,6 +161,12 @@ interface DropFeedback {
   readonly element: HTMLElement; readonly position: 'before' | 'after' | 'inside'
   readonly axis: ReorderOrientation; readonly allowed: boolean
 }
+/** Labels and scripted controls inside an item activate on their own click, so a selection press would toggle twice. */
+function insideItemControl(target: EventTarget | null, item: HTMLElement): boolean {
+  const control = (target as Element | null)?.closest?.('label,[role="button"],[role="checkbox"],[role="switch"],[role="radio"]')
+  return control != null && control !== item && item.contains(control)
+}
+
 function sameDropTarget<ID extends StableID>(left: DropTarget<ID> | null, right: DropTarget<ID> | null): boolean {
   if (left === right) return true
   return left?.kind === 'item' && right?.kind === 'item' && left.id === right.id && left.before === right.before
@@ -345,6 +357,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   readonly #keyboardMode: 'immediate' | 'preview'
   #onInteractionChange: ReorderHostOptions<ID>['onInteractionChange']
   #getSourceIDs: ReorderHostOptions<ID>['getSourceIDs']
+  #onSelectionToggle: ReorderHostOptions<ID>['onSelectionToggle']
   #cohort: { readonly ids: readonly ID[]; readonly members: ReadonlySet<ID> } | undefined
   #interaction: ReorderInteractionSnapshot<ID> = Object.freeze({ sourceID: null, input: null, target: null, allowed: false, clientPoint: null })
   #proposal: Event | null = null
@@ -381,6 +394,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     this.#activationDistance = options.activationDistance ?? 0
     this.#onInteractionChange = options.onInteractionChange
     this.#getSourceIDs = options.getSourceIDs
+    this.#onSelectionToggle = options.onSelectionToggle
     this.#disabled = options.disabled === true || readOnly === true
     this.#handleOnly = options.handleOnly === true
     this.#keydown = (event) => {
@@ -396,6 +410,11 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
       if (this.#disabled) return
       if (event.key === 'Escape' && this.#interaction.sourceID !== null) { this.cancelInteraction(); event.preventDefault(); return }
       const id = this.resolveTarget(event.target)
+      if (id !== null && event.key === ' ' && event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey && !event.repeat
+        && this.#onSelectionToggle && this.#interaction.sourceID === null && event.target === this.elements.get(id)
+        && this.allowedOrigin(event.target, this.elements.get(id)!, false)) {
+        event.preventDefault(); this.#onSelectionToggle(id); return
+      }
       if (id !== null && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && this.#keyboardMode === 'preview'
         && this.allowedOrigin(event.target, this.elements.get(id)!, false)) {
         if (event.key === ' ' || (event.key === 'Enter' && this.#keyboard?.id === id)) {
@@ -424,6 +443,15 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
       if (!this.#active || event.defaultPrevented || event.button !== 0 || event.isPrimary === false || this.#disabled || this.#drag !== null || this.#clearingDrag) return
       const id = this.resolveTarget(event.target)
       const item = id === null ? undefined : this.elements.get(id)
+      // Selection belongs to the item body; a modified press on a handle or native control keeps its usual meaning.
+      if (id !== null && item && (event.ctrlKey || event.metaKey) && this.#onSelectionToggle
+        && this.allowedOrigin(event.target, item, false) === item && !insideItemControl(event.target, item)) {
+        event.preventDefault()
+        this.cancelInteraction(); if (!this.#active) return
+        item.focus({ preventScroll: true })
+        this.#onSelectionToggle?.(id)
+        return
+      }
       const origin = item === undefined ? null : this.allowedOrigin(event.target, item, this.#handleOnly)
       if (id === null || !item || !origin || !this.#active) return
       this.cancelInteraction(); if (!this.#active) return
@@ -547,8 +575,10 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
       || this.#drag !== null || this.#keyboard !== undefined) return false
     if (selected === undefined) return true
     if (!Array.isArray(selected)) return false
-    if (selected.length < 2 || !selected.includes(primary)) return true
-    const ids = this.normalizeCohort(selected, before.state)
+    // A disabled item stays in place, so it does not travel with a selection either.
+    const movable = selected.filter(id => id === primary || this.elements.get(id)?.getAttribute?.('aria-disabled') !== 'true')
+    if (movable.length < 2 || !movable.includes(primary)) return true
+    const ids = this.normalizeCohort(movable, before.state)
     if (ids === null) return false
     if (ids.length > 1 || ids[0] !== primary) this.#cohort = { ids, members: new Set(ids) }
     return true
@@ -716,7 +746,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
     drain(() => root.ownerDocument?.removeEventListener?.('visibilitychange', this.#visibility))
     drain(() => root.ownerDocument?.defaultView?.removeEventListener?.('blur', this.#blur))
     this.elements.clear(); this.#elementOwners = new WeakMap(); this.#focusRecipient = undefined; this.#onUpdate = undefined; this.#onKeyboardFocus = undefined
-    this.#onInteractionChange = undefined; this.#getSourceIDs = undefined
+    this.#onInteractionChange = undefined; this.#getSourceIDs = undefined; this.#onSelectionToggle = undefined
     if (this.#bindings) { for (const binding of this.#bindings.values()) drain(() => binding.disconnect()); this.#bindings.clear() }
     this.#root = undefined
     if (failed) throw first

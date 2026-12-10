@@ -367,7 +367,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "3ff455c9ec13ea8dd830350d40d88dd7e4cb0b46aba377d77e2ddcf8e58e7774",
+  "fingerprint": "1f6d45b336a618cfe1ac14b7519eb5738597630a781a71585f428021e6840078",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -607,7 +607,7 @@
     },
     {
       "path": "dist/reorder.d.ts",
-      "sha256": "6eec686f8924a8dabb4a9a652f9f22c49f70d86d6c5972f1a0929572531b681a"
+      "sha256": "06effa977b544db85131150521d4b13541297bcc21e07c73e8f07245745f41b1"
     },
     {
       "path": "dist/scroll-spy.d.ts",

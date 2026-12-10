@@ -185,6 +185,44 @@ test('Vue sequence reorder forwards the activation distance to the DOM owner', a
     pointer('pointercancel', 16)
   } finally { unmount(fixture.app, fixture.host) }
 })
+test('Vue reorder roots keep a multiple move selection and move it together', async () => {
+  const updates = [], changes = [], slots = {}
+  const fixture = mount(() => h(SequenceReorderRoot, { items: ['a', 'b', 'c'], multiple: true,
+    'onUpdate:selected': value => updates.push(value), onInteractionChange: change => changes.push(change) }, {
+    default: () => ['a', 'b', 'c'].map(value => h(SequenceReorderItem, { key: value, value, disabled: value === 'c' },
+      { default: state => { slots[value] = state; return `${value}:${state.selected}` } })),
+  }))
+  try {
+    await settle()
+    const item = value => fixture.host.querySelector(`[data-value="${value}"]`)
+    const press = (value, init) => item(value).dispatchEvent(new window.PointerEvent('pointerdown',
+      { pointerId: 2, button: 0, buttons: 1, isPrimary: true, bubbles: true, cancelable: true, ...init }))
+    press('a', { ctrlKey: true }); await settle()
+    item('b').dispatchEvent(new window.KeyboardEvent('keydown', { key: ' ', shiftKey: true, bubbles: true, cancelable: true }))
+    await settle()
+    // A disabled item cannot join the selection.
+    press('c', { metaKey: true }); await settle()
+    assert.deepEqual(updates, [['a'], ['a', 'b']])
+    assert.equal(item('a').hasAttribute('data-selected'), true)
+    assert.equal(item('c').hasAttribute('data-selected'), false)
+    assert.equal(item('b').textContent, 'b:true')
+    press('a')
+    assert.deepEqual(changes.at(-1).interaction.sourceIDs, ['a', 'b'])
+    fixture.host.querySelector('[data-part="root"]').dispatchEvent(new window.PointerEvent('pointercancel', { pointerId: 2, bubbles: true }))
+    // An item's own control toggles through the slot, with the same disabled rule.
+    assert.equal(slots.c.selectable, false)
+    slots.c.toggleSelected(); slots.b.toggleSelected(); await settle()
+    assert.deepEqual(updates.at(-1), ['a'])
+  } finally { unmount(fixture.app, fixture.host) }
+  const tree = mount(() => h(TreeReorderRoot, { nodes: [{ id: 'x', parentID: null }, { id: 'y', parentID: null }], multiple: true, defaultSelected: ['y'] }, {
+    default: () => ['x', 'y'].map(value => h(TreeReorderItem, { key: value, value })),
+  }))
+  try {
+    await settle()
+    assert.equal(tree.host.querySelector('[role="tree"]').getAttribute('aria-multiselectable'), 'true')
+    assert.deepEqual([...tree.host.querySelectorAll('[role="treeitem"]')].map(node => node.getAttribute('aria-selected')), ['false', 'true'])
+  } finally { unmount(tree.app, tree.host) }
+})
 function heldBoardPorts() {
   const root = shallowRef(), payload = { marker: 'board-policy' }; let state
   const fixture = mount(() => h(TreeReorderRoot, { ref: root, nodes: boardNodes, layout: 'columns', policies: { canMove: () => !!payload.marker } }, {
