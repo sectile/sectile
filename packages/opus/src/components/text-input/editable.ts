@@ -1,5 +1,4 @@
 import { Check, X } from '@lucide/vue'
-import { applyEditableEvent } from '@sectile/core/editable'
 import {
   EditableArea,
   EditableCancelTrigger,
@@ -71,8 +70,7 @@ const EditableComposition = defineComponent({
         ...definedProps({ name: props.name, required: props.required, policies }),
       }, {
         default: (state: EditableRootSlotProps) => {
-          const invalid = Boolean(invalidMessage && state.editing && !state.disabled && !state.readonly &&
-            !applyEditableEvent(state, 'commit', policies).ok)
+          const invalid = Boolean(invalidMessage && state.invalid)
           return [
             h(EditableArea, { as: 'span', ...(size && controlRecipe({ size }).root) }, () => [
               h(EditablePreview, {
