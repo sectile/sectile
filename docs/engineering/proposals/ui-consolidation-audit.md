@@ -274,20 +274,28 @@ owner is extended before the Opus code goes. Items not listed are open.
 
 | ID | Outcome | Evidence |
 | --- | --- | --- |
+| A1 | Moved to B | No Vue composite root (TagsInput, PinInput, CheckboxGroup) applies a native `required` constraint for an empty value, which the Opus constraint `select` supplies. The TreeView and CheckboxTree roots have no form participation, and TimePickerRoot submits only through TimePickerInput, which the inline time column does not render. |
+| A2 | Moved to B | The Vue checkbox keeps `required` on its hidden input while readonly (`vue/src/checkbox.ts` `inputAttributes`), so a readonly unchecked box blocks submission. Native readonly controls are barred from constraint validation; Opus drops `required` until the owner does the same. |
 | A3 | Moved to B | Without a FormField, nothing derives `start.date`-style part names from `name`; the Vue picker roots need a `name` prop first. |
 | A6 | Resolved for UIInput; UINumberField moved to B | `33459f815` reads `getTextSnapshot()` on `snapshotChange`. The number field has no draft change signal. |
+| A11 | Kept in Opus (C) | The outline ring is a CSS animation that must end at a wall-clock deadline, and the countdowns never pause; they are discarded when the button is blocked. Core Timer accumulates tick deltas with pause and resume, and no owner models an interval-triggered action with a cooldown. |
 | A12 | Resolved | `61d977651` exposes `getChildren`/`isBranch` on the TreeView and CheckboxTree root slots; `5216b5cdc` uses them. |
 | A14 | Resolved | `9b3c23a33` reads structure from `MenuRootSlotProps.model.tree`. |
 | A15 | No change | The DOM menu adds item-level `disabled` to `policies.disabled` (`dom/src/overlay/menu/control.ts:186`), so Opus already feeds the owner. `aria-busy` shows a pending action, which no owner models. |
 | A16 | Resolved | `41241c0e8`. |
+| A17 | Moved to B | The DOM popup restores focus to one target or its trigger (`dom/src/overlay/focus.ts` `restoreOutsideFocus`) and does not remember what was focused before opening. A panel opened by a controller has no trigger, so the Opus fallback to the action source and the pre-open focus is the only return target. |
 | A19 | Moved to B | The watcher covers a real gap: the close button mounts with the content, so the DOM popup applies its fallback focus first and then treats the late `initialFocus` as configuration (`popup.connection.ts:492`). |
 | A20 | Resolved | `b66328eaa`. |
 | A21 | Resolved | `511e57b9c`. Stepper keeps manual activation on purpose. |
 | A25 | Resolved | `38e3b1254`; checked in the docs build. |
+| A27 | Resolved | `c737814e0`. Every request resolves through the client source, and pagination follows the owner's access state, which also fixes a stale page after a query. The page still moves back when rows are removed because the owner rejects a page past the end. |
 | A26 | Moved to B | The DOM marks only a pointer drag's source with `data-sectile-reorder-dragging`; the keyboard source and the moving cohort have no attribute. |
 | A28, A29 | Moved to B | The DOM grid focuses an editor only when grid-owned focus precedes the update, so a late-mounted editor or a begin-edit from a cell action is missed, and it has no cancel on blur or draft restore. |
+| A32 | Partly resolved | `d01284307` clamps point tooltips with `clampRect`. Side selection stays in Opus: the anchored layout solver tries all four sides and shifts only on the cross axis, while the chart tooltip flips only to the opposite side and stays inside the plot. |
+| A33 | Moved to B | The chart's heatmap projection colors cells with fixed stops (`chart/src/internal/projection/project.ts` `heatmapColors`), and the heatmap layer takes no color stops, so Opus cannot hand it the token colors yet. Both normalize over the visible cells. |
 | A34 | Resolved | `90de13929` parses date text with temporal. Week math stays numeric, and `reduction: 'sum'` would drop the day identity the tooltip reads. |
 | A35 | Resolved | `b903fa9c3` for pie, band, scatter, and interval. |
+| A36 | Resolved | `6153f95dc`. The Vue chart controls already disable pointer-owned axes; the renderer settles on `focus-datum`, and the tooltip follows the focus the chart moves. |
 | C6 | Kept in Opus | `6a005b606`: search matching is the caller's policy in every Sectile owner. |
 | C7 | Removed | `e20035d60`. |
 | C20 | Removed | `66270a796`. |
