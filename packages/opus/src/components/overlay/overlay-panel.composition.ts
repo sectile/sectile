@@ -1,5 +1,5 @@
 import { AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, AlertDialogTrigger, type AlertDialogRootProps } from '@sectile/vue/alert-dialog'
-import { DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger, type DialogInteractOutsideHandler, type DialogRootProps, type DialogRootSlotProps, type PopupCloseReason } from '@sectile/vue/dialog'
+import { DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger, type DialogRootProps, type DialogRootSlotProps } from '@sectile/vue/dialog'
 import { DrawerDescription, DrawerHandle, DrawerOverlay, DrawerPortal, DrawerRoot, DrawerTitle, DrawerTrigger, type DrawerRootProps } from '@sectile/vue/drawer'
 import { PopoverArrow, PopoverDescription, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger, type PopoverRootProps } from '@sectile/vue/popover'
 import { useHostActive } from '@sectile/vue/host-provider'
@@ -59,9 +59,6 @@ type AsyncPanelComponent<Props> = new <Input = never, Data = undefined>(props: P
   PanelInstance<PanelProps<Props, Input, Data>, Data>
 
 type AttachedController = OverlayController<never, unknown>
-
-// Sectile can offer the same pointerdown to the next layer after admitting a close.
-const outsideDismissals = new WeakSet<PointerEvent>()
 
 function focusReturnCandidate(element: unknown): HTMLElement | undefined {
   if (typeof HTMLElement === 'undefined' || !(element instanceof HTMLElement)) return
@@ -125,7 +122,6 @@ function withPanelComposition<Props>(root: Component, parts: {
       let admitted = false
       let beforeOpen: HTMLElement | undefined
       let rootKey = 0
-      let outsidePointer: PointerEvent | undefined
       const preparationAnchor = shallowRef<HTMLElement>()
       const positioning = () => parts.positioned && attrs['position'] !== false
       function anchor() {
@@ -192,18 +188,6 @@ function withPanelComposition<Props>(root: Component, parts: {
         return value ? current.trigger.invoke(trigger.claimTrigger() ?? trigger.defaultTrigger()) : close()
       }
 
-      const observeOutside: DialogInteractOutsideHandler = event => {
-        const pointer = event.originalEvent
-        if (outsideDismissals.has(pointer)) {
-          event.preventDefault()
-          return
-        }
-        outsidePointer = pointer
-        queueMicrotask(() => {
-          if (outsidePointer === pointer) outsidePointer = undefined
-        })
-      }
-
       return () => {
         const current = runtime.value
         const view = current?.view.value
@@ -246,12 +230,6 @@ function withPanelComposition<Props>(root: Component, parts: {
           ref: handle,
           key: rootKey,
           'onUpdate:open': requestChange,
-          onInteractOutside: observeOutside,
-          onCloseRequest(reason: PopupCloseReason) {
-            if (reason === 'interact-outside' && outsidePointer?.currentTarget) {
-              outsideDismissals.add(outsidePointer)
-            }
-          },
           onAfterClose() {
             admitted = false
             current?.afterClose(port)
