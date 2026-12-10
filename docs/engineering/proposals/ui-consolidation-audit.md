@@ -1,8 +1,8 @@
 # Audit: Connextable UI responsibility and boundaries
 
-Status: investigation only. Nothing here is fixed before the import; every item
-is resolved after P3/P4 of [ui-consolidation.md](ui-consolidation.md), once the
-code lives in `packages/opus`.
+Status: being resolved in `packages/opus` after P5 of
+[ui-consolidation.md](ui-consolidation.md). The findings below are the original
+investigation; [Resolution](#resolution) records each item's outcome.
 
 - UI snapshot: `connextable/ui` `e20c987ec` (2026-12-10, release 0.12.1; frozen).
 - Sectile snapshot: `main` `204981ae4`.
@@ -265,3 +265,33 @@ conflict with UI code.
   UI tests.
 - Visual-only, no findings: overflow-text, card, badge, description-list, image
   (apart from A22).
+
+## Resolution
+
+Outcomes recorded so far, with the commit on `main` or the reason an item
+moved. "Moved to B" means reading the owner showed a capability gap, so the
+owner is extended before the Opus code goes. Items not listed are open.
+
+| ID | Outcome | Evidence |
+| --- | --- | --- |
+| A3 | Moved to B | Without a FormField, nothing derives `start.date`-style part names from `name`; the Vue picker roots need a `name` prop first. |
+| A6 | Resolved for UIInput; UINumberField moved to B | `33459f815` reads `getTextSnapshot()` on `snapshotChange`. The number field has no draft change signal. |
+| A12 | Resolved | `61d977651` exposes `getChildren`/`isBranch` on the TreeView and CheckboxTree root slots; `5216b5cdc` uses them. |
+| A14 | Resolved | `9b3c23a33` reads structure from `MenuRootSlotProps.model.tree`. |
+| A15 | No change | The DOM menu adds item-level `disabled` to `policies.disabled` (`dom/src/overlay/menu/control.ts:186`), so Opus already feeds the owner. `aria-busy` shows a pending action, which no owner models. |
+| A16 | Resolved | `41241c0e8`. |
+| A19 | Moved to B | The watcher covers a real gap: the close button mounts with the content, so the DOM popup applies its fallback focus first and then treats the late `initialFocus` as configuration (`popup.connection.ts:492`). |
+| A20 | Resolved | `b66328eaa`. |
+| A21 | Resolved | `511e57b9c`. Stepper keeps manual activation on purpose. |
+| A25 | Resolved | `38e3b1254`; checked in the docs build. |
+| A26 | Moved to B | The DOM marks only a pointer drag's source with `data-sectile-reorder-dragging`; the keyboard source and the moving cohort have no attribute. |
+| A28, A29 | Moved to B | The DOM grid focuses an editor only when grid-owned focus precedes the update, so a late-mounted editor or a begin-edit from a cell action is missed, and it has no cancel on blur or draft restore. |
+| A34 | Resolved | `90de13929` parses date text with temporal. Week math stays numeric, and `reduction: 'sum'` would drop the day identity the tooltip reads. |
+| A35 | Resolved | `b903fa9c3` for pie, band, scatter, and interval. |
+| C6 | Kept in Opus | `6a005b606`: search matching is the caller's policy in every Sectile owner. |
+| C7 | Removed | `e20035d60`. |
+| C20 | Removed | `66270a796`. |
+| C21 | Resolved | `48075117d`. |
+| D7 | Resolved | `fbfef0e61`. |
+| E | Partly resolved | `3808ff1ef` and `8353a99b7` remove the Korean defaults; the message layer is open. |
+| F1 | Resolved | `338d9bebd`. |
