@@ -1,0 +1,46 @@
+name: runner-retry
+
+# Hosted macOS arm64 capacity sometimes leaves a deep-verification job
+# unassigned until GitHub cancels it. Re-run such a run only when every
+# failed job carries that runner-acquisition annotation, so real failures
+# stay visible. This runs separately because it needs actions: write, which
+# the verification workflow must not hold while it executes pull request code.
+
+on:
+  workflow_run:
+    workflows: [deep-verification]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+    steps:
+      - name: Re-run jobs that never acquired a hosted runner
+        run: |
+          set -euo pipefail
+          urls=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name != "result" and (.conclusion == "failure" or .conclusion == "cancelled")) | .check_run_url')
+          if test -z "$urls"; then
+            echo "No failed jobs besides the result gate; nothing to retry."
+            exit 0
+          fi
+          for url in $urls; do
+            if ! gh api "$url/annotations" --jq '.[].message' | grep -q 'was not acquired by Runner'; then
+              echo "A job failed for another reason ($url); leaving the run for review."
+              exit 0
+            fi
+          done
+          gh run rerun "$RUN_ID" --failed
