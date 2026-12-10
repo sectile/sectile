@@ -6,7 +6,6 @@ import { computed, defineComponent, h, ref, watch, type Component, type PropType
 import type { ComponentEventListeners, ErrorEventContext, ValueEventContext } from '../../component.events'
 import UIPagination from '../navigation/UIPagination.vue'
 import { createUIDataGridComponents, createUIDataTableComponents } from './tabular.components'
-import { createInitialTabularView, createUITabularSource } from './source'
 import type { TabularEvents } from './tabular.events'
 
 export interface TableColumn<ID extends string = string> {
@@ -92,48 +91,22 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   slots: { cell?: (scope: TableCell<Cells, ID>) => VNodeChild },
   listeners: LocalDataListeners<NoInfer<Mode>>,
 ) {
-  const currentPage = ref(1)
   const pageSize = computed(() => {
     const size = props.pageSize ?? 20
     return Number.isFinite(size) ? Math.max(1, Math.trunc(size)) : 20
   })
-  const pageCount = computed(() => Math.max(1, Math.ceil(props.data.rows.length / pageSize.value)))
-  const page = computed(() => Math.min(currentPage.value, pageCount.value))
   const rowIDs = computed<string[]>(previous => stableIDs(props.data.rows.map(row => row.id), previous))
   const columnIDs = computed<string[]>(previous => stableIDs(props.data.columns.map(column => column.id), previous))
   const rowsByID = computed(() => new Map(props.data.rows.map(row => [row.id, row])))
+  const columns = computed(() => columnIDs.value.map(id => ({ id })))
   const queried = ref(false)
-  const pageAccess = () => ({
-    kind: 'page', page: page.value, itemsPerPage: pageSize.value, visibleRowCount: null, pagination: null,
-  } satisfies TabularAccessState)
 
-  const schema = computed(() => {
-    const columns = columnIDs.value.map(id => ({ id }))
-    return { columns, cells: Object.fromEntries(columns.map(({ id }) => [id, null])) }
-  })
-
-  function localPage(access: TabularRequest['access']) {
-    const ids = rowIDs.value
-    if (rowsByID.value.size !== ids.length) throw new Error('Tabular source: duplicate row ID')
-    const start = access.kind === 'page' ? (access.page - 1) * access.itemsPerPage : access.start
-    const count = access.kind === 'page' ? access.itemsPerPage : access.count
-    // The local cells read reactive values directly. The controller only needs the page's structure.
-    return {
-      rows: ids.slice(start, start + count).map(id => ({ kind: 'leaf' as const, id, cells: schema.value.cells })),
-      matchingLeafCount: ids.length,
-      visibleRowCount: ids.length,
-    }
-  }
-
-  function source(request: TabularRequest, context: { signal: AbortSignal }) {
-    queried.value = Object.values(request.query).some(descriptors => descriptors.length > 0)
-    if (!queried.value) {
-      return createUITabularSource({ columns: schema.value.columns, source: { read: ({ access }) => localPage(access) } })(request, context)
-    }
-
+  // The client source slices, sorts, filters and rejects duplicate row IDs. Cells render from the
+  // reactive rows, so the source is rebuilt per request from the current rows.
+  function resolve(request: TabularRequest) {
     const result = createClientTabularSource({
       records: props.data.rows,
-      columnSchema: { revision: request.columnSchemaRevision, columns: props.data.columns, headers: [] },
+      columnSchema: { revision: request.columnSchemaRevision, columns: columns.value, headers: [] },
       getRowID: row => row.id,
       getValue: (row, column) => readCell(row.cells, column),
       cellMaterialization: 'access-range',
@@ -141,18 +114,39 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     if (!result.ok) throw new Error(`Tabular source: ${result.error.code}`)
     return { ...result.value, viewRevision: request.requestID }
   }
-  const defaultAccessState = pageAccess()
-  const access = { kind: defaultAccessState.kind, page: defaultAccessState.page, itemsPerPage: defaultAccessState.itemsPerPage }
-  const initialView = rowsByID.value.size === rowIDs.value.length
-    ? createInitialTabularView({ access, schema: schema.value, result: localPage(access) }) : undefined
+
+  function source(request: TabularRequest) {
+    queried.value = Object.values(request.query).some(descriptors => descriptors.length > 0)
+    return resolve(request)
+  }
+  const access = { kind: 'page', page: 1, itemsPerPage: pageSize.value } as const
+  const defaultAccessState = { ...access, visibleRowCount: null, pagination: null } satisfies TabularAccessState
+  const initialView = rowsByID.value.size === rowIDs.value.length ? resolve({
+    protocolVersion: 1, requestID: 1, sourceGeneration: 0, queryRevision: 0, expansionRevision: 0, columnSchemaRevision: 0,
+    query: { sort: [], filters: [], groups: [], aggregates: [], pivots: [] }, expansion: [], access,
+  }) : undefined
   const options = { source, defaultAccessState, ...(initialView === undefined ? {} : { initialView }) }
   const view = mode === 'table' ? useDataTable(options) : useDataGrid(options)
   const parts = mode === 'table'
     ? createUIDataTableComponents(view as ReturnType<typeof useDataTable>)
     : createUIDataGridComponents(view as ReturnType<typeof useDataGrid>)
-  watch([page, pageSize, rowIDs, columnIDs], ([next, size], [previousPage, previousSize]) => {
-    currentPage.value = next
-    if (next !== previousPage || size !== previousSize) view.dispatch({ type: 'set-access', accessState: pageAccess() })
+
+  // The owner keeps the page and, once a view settles, the count after filtering.
+  const accessState = computed(() => {
+    const snapshot = view.snapshot.value
+    return ('tabular' in snapshot ? snapshot.tabular : snapshot).state.accessState
+  })
+  const page = computed(() => accessState.value.kind === 'page' ? accessState.value.page : 1)
+  const total = computed(() => accessState.value.kind === 'page' && accessState.value.visibleRowCount !== null
+    ? accessState.value.visibleRowCount : props.data.rows.length)
+  const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
+  function showPage(next: number) {
+    view.dispatch({ type: 'set-access', accessState: { kind: 'page', page: next, itemsPerPage: pageSize.value, visibleRowCount: null, pagination: null } })
+  }
+  watch([pageSize, rowIDs, columnIDs], ([size], [previousSize]) => {
+    // The owner rejects a page past the end, so removed rows move the page back first.
+    const next = Math.min(page.value, Math.max(1, Math.ceil(props.data.rows.length / size)))
+    if (size !== previousSize || next !== page.value) showPage(next)
     else view.reload()
   })
   watch(() => queried.value ? props.data.rows : undefined, (rows, previous) => {
@@ -196,10 +190,10 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
       }),
     ]),
     pageCount.value > 1 && h(UIPagination, {
-      total: props.data.rows.length,
+      total: total.value,
       itemsPerPage: pageSize.value,
       modelValue: page.value,
-      'onUpdate:modelValue': (next: number) => currentPage.value = next,
+      'onUpdate:modelValue': showPage,
     }),
   ])
 }
