@@ -34,9 +34,10 @@ range operation, selection rule, color operation, or reusable index.
   and terminal resource lifecycle.
 - Vue owns reactivity bridges, component composition, refs, provide/inject,
   rendering, SSR, and hydration integration.
-- UI (`@sectile/ui`) owns visual composition, styles, design tokens, themes,
-  and its Vite and Nuxt integrations. It owns no state transition: its styled
-  components render Vue components and pass their semantics through unchanged.
+- Opus (`@sectile/opus`), the styled Vue tier, owns visual composition, styles,
+  design tokens, themes, and its Vite and Nuxt integrations. It owns no state
+  transition: its styled components render Vue components and pass their
+  semantics through unchanged.
 
 Host code may normalize platform input before calling an owner and may translate
 commands into effects afterward. It must not decide the portable next state.
@@ -55,13 +56,14 @@ Core
 DOM ──> Core + domains
 Terminal ──> Core + Temporal
 Vue ──> Core + DOM + domains
-UI ──> Vue + Core + domains
+Opus ──> Vue + Core + domains
 ```
 
 Core never imports a domain or host. Domains never import hosts. Hosts do not
-import semantic implementations from other hosts. UI imports only public
-subpaths and never imports DOM or Terminal; DOM behavior reaches it through Vue. New cross-domain edges need
-an explicit authority decision and cycle check.
+import semantic implementations from other hosts. Opus imports only public
+subpaths and never imports DOM or Terminal; DOM behavior reaches it through
+Vue. New cross-domain edges need an explicit authority decision and cycle
+check.
 
 ### Violations
 
@@ -73,7 +75,7 @@ Treat these as blockers:
 - a domain recreating an available Core primitive;
 - Core importing DOM, Vue, Terminal, or domain vocabulary;
 - a host calling another host to obtain semantics;
-- a UI component deciding state that Vue or a semantic owner already decides;
+- an Opus component deciding state that Vue or a semantic owner already decides;
 - public behavior with no declared canonical owner;
 - a migration exception added without an owner and removal work item.
 

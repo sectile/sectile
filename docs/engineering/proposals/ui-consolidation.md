@@ -1,4 +1,4 @@
-# Proposal: consolidate Connextable UI as `@sectile/ui`
+# Proposal: consolidate Connextable UI as `@sectile/opus`
 
 Status: Draft (maintainer request; not approved)
 Policy revision read: `12ef57ded` (`main`)
@@ -7,7 +7,7 @@ Inspected sources: `sectile/sectile@12ef57ded`, `connextable/ui@e20c987ec` (`@co
 ## Goal
 
 Move `connextable/ui` into this repository as a first-party styled tier,
-`@sectile/ui`, with its full history. After consolidation, generalize its design
+`@sectile/opus`, with its full history. After consolidation, generalize its design
 tokens so the Connextable look becomes one theme preset instead of the library
 default.
 
@@ -29,6 +29,12 @@ Recorded 2026-12-10:
    does not adopt UI's mechanical "first word boundary becomes a dot" rule.
 4. `connextable/ui` receives no further updates until the move. P3 imports its
    final `main`, and UI file names are corrected on the import branch (A14).
+5. The package is `@sectile/opus`, after opus sectile, the finished inlay
+   assembled from cut pieces. It is a styled Vue tier and stays Vue-only:
+   another framework would need its own styled package, not an addition to this
+   one. A generic name such as `@sectile/ui` would suggest a framework-neutral
+   package, and `@sectile/vue-ui` was declined. The package description, its
+   peers, and its README state that it is for Vue.
 
 ## Current facts
 
@@ -54,7 +60,7 @@ Packaging, package boundaries, and consumer install/bundle cost are all
 affected, so this work is strict.
 
 1. **Operation kind and owner.** Package consolidation plus a new presentation
-   tier. `@sectile/ui` owns visual composition, styling, tokens, themes, and
+   tier. `@sectile/opus` owns visual composition, styling, tokens, themes, and
    framework integrations (Vite/Nuxt). It owns no portable transitions; all
    interaction semantics stay with Core, domains, DOM, and Vue.
 2. **Cardinalities.** One new published package, one new docs app, ~171 SFCs,
@@ -63,7 +69,7 @@ affected, so this work is strict.
    existing component set.
 3. **Bounds.** No runtime algorithm changes. Consumer closure and bundle bytes
    for existing Sectile packages must not change; phase S changes module paths
-   only. Measure `@sectile/ui` JS/CSS raw/gzip/brotli and install footprint as
+   only. Measure `@sectile/opus` JS/CSS raw/gzip/brotli and install footprint as
    new baselines; they are not compared against `@connextable/ui` ceilings,
    since none exist.
 4. **Frequency.** Build-time and component-render work only; unchanged from the
@@ -81,7 +87,7 @@ affected, so this work is strict.
 Dependency direction after consolidation:
 
 ```text
-UI ──> Vue + Core + domains   (public subpaths only; never DOM internals or another host)
+Opus ──> Vue + Core + domains   (public subpaths only; never DOM internals or another host)
 ```
 
 ## Decisions needed before implementation
@@ -89,8 +95,8 @@ UI ──> Vue + Core + domains   (public subpaths only; never DOM internals or 
 | ID | Decision | Recommendation |
 | --- | --- | --- |
 | D1 | License | Relicense UI as MIT (single owner), or keep Apache-2.0 per package with its NOTICE. |
-| D2 | First `@sectile/ui` version | `0.13.0`, above the released `@connextable/ui@0.12.1`. Release planning reads the explicit `publishedPackageDirectories` list, so UI joins it only in P5; at that point it needs a seed tag, because a package without a tag must otherwise match the independent baseline `v0.14.1`. |
-| D3 | Docs app location | New workspace glob `apps/*` with `apps/ui-docs`; keep Nuxt for now. `check-workspace-boundaries` scans only `docs`, `packages`, `benchmarks`, and `tools`, so it must also scan `apps`. |
+| D2 | First `@sectile/opus` version | `0.13.0`, above the released `@connextable/ui@0.12.1`. Release planning reads the explicit `publishedPackageDirectories` list, so UI joins it only in P5; at that point it needs a seed tag, because a package without a tag must otherwise match the independent baseline `v0.14.1`. |
+| D3 | Docs app location | New workspace glob `apps/*` with `apps/opus-docs`; keep Nuxt for now. `check-workspace-boundaries` scans only `docs`, `packages`, `benchmarks`, and `tools`, so it must also scan `apps`. |
 | D4 | Toolchain | UI adopts Sectile's pnpm and Node policy on import; drop `devtools.toml` and `verify.py`; replace `catalog:` specifiers. Confirm whether UI needs any Node 26-only API. |
 | D5 | Integration peers | `nuxt` and `vue-router` become optional peers; the link component stays injection-based. |
 | D6 | Docs domain and old package | Redirect `ui.connextable.com`; publish a final `@connextable/ui` deprecation notice. |
@@ -147,13 +153,13 @@ rejects every naming violation.
 ### P1. Tier and authority definitions (docs and policy only)
 
 - Update `docs/engineering/package-boundary.md` and
-  `docs/agents/rules/architecture.md` with the UI tier, its dependency
+  `docs/agents/rules/architecture.md` with the styled tier, its dependency
   direction, and authority (presentation only).
 
 Progress: done on `main`. The other items first planned here need the package
 in the workspace, because `semantic-authority.json` and the package-structure
 manifest validate each package's `package.json`. They move to P3 (authority and
-structure classification, `packages/ui/AGENTS.md`) and P6 (README package table
+structure classification, `packages/opus/AGENTS.md`) and P6 (README package table
 and host coverage, once the package is published).
 
 ### P2. Tooling for SFC and CSS packages
@@ -163,7 +169,7 @@ and host coverage, once the package is published).
 
 - add an SFC-aware production/verification mode that resolves the caller's
   declared `vue`/`@vue/compiler-sfc` and `typescript`;
-- keep the PostCSS token plugin as package-local source in `packages/ui`;
+- keep the PostCSS token plugin as package-local source in `packages/opus`;
 - extend `sectile-check-build` reproducibility coverage to emitted CSS;
 - reuse `sectile-typecheck-sfc` for declaration checks.
 
@@ -179,7 +185,7 @@ adaptation commits.
 
 1. In a scratch clone of `connextable/ui`, run
    `git filter-repo --to-subdirectory-filter <tmp>` and move `packages/ui` to
-   `packages/ui` and `apps/docs` to `apps/ui-docs`.
+   `packages/opus` and `apps/docs` to `apps/opus-docs`.
 2. Merge into a local import branch with `--allow-unrelated-histories`.
 3. Remove `devtools.toml`, `scripts/verify.py`, and the repository-level
    workflows; map `check-copy`, `check-styles`, `check-catalog-references`,
@@ -189,9 +195,9 @@ adaptation commits.
    directly after the merge, and contains only renames with their import and
    path updates, so later adaptation commits work on the final file names and
    `git log --follow` traces each file across the rename.
-5. Classify `@sectile/ui` in `verification/semantic-authority.json` and
+5. Classify `@sectile/opus` in `verification/semantic-authority.json` and
    `verification/package-structure/manifest.json` as a presentation owner with
-   no semantic authority, and add `packages/ui/AGENTS.md` with the local rules
+   no semantic authority, and add `packages/opus/AGENTS.md` with the local rules
    (styles, tokens, docs examples). Both moved here from P1.
 
 | # | Axis | Connextable UI | Sectile | Direction on the import branch |
@@ -205,41 +211,41 @@ adaptation commits.
 | A8 | Export conditions | `types` + `import` | `types` + `import` + `default` | Add `default`. |
 | A9 | Code style | double quotes, no semicolons | single quotes, semicolons | Target for both: single quotes, no semicolons. Sectile reformats in its own commit on `main`; UI is reformatted on the import branch. Each reformat is listed in `.git-blame-ignore-revs`. |
 | A10 | Commands and verification | `devtools` runner, `scripts/verify.py` (Python) | root Node scripts, `pnpm verify` | Package scripts for local checks; cross-package checks under root `scripts/`. |
-| A11 | Release | single package, manual publish workflow, no changelog | independent package tags, Releaseway changelogs | Seed `packages/ui/CHANGELOG.md`; seed tag per D2. |
+| A11 | Release | single package, manual publish workflow, no changelog | independent package tags, Releaseway changelogs | Seed `packages/opus/CHANGELOG.md`; seed tag per D2. |
 | A12 | Language of records | Korean README and engineering docs | English repository records | Translate engineering records; user-facing docs language follows D3. |
 | A13 | License | Apache-2.0 + NOTICE | MIT | Decision D1. |
 | A14 | File naming | first word boundary becomes a dot | phase S rule | Rename files whose first dot splits a compound subject or a non-subject word, such as `spin.button.ts` → `spin-button.ts`, `cascade.select.ts` → `cascade-select.ts`, `multi.thumb-slider.ts` → `multi-thumb-slider.ts`, `description.list-types.ts` → `description-list.types.ts`, and `with.clearable.ts` (no subject before the dot). Names whose first word is already the subject, such as `select.context.ts` and `overlay.surface.css`, stay. Each file is decided in the import branch rename map. |
 
 ### P4. Rename and dependency switch
 
-- `@connextable/ui` → `@sectile/ui`; dependencies to `workspace:*`.
-- Rename the plugin names, `configKey` (`sectileUI`), theme `Symbol`, link key,
+- `@connextable/ui` → `@sectile/opus`; dependencies to `workspace:*`.
+- Rename the plugin names, `configKey` (`sectileOpus`), theme `Symbol`, link key,
   generated declaration name, and the PostCSS at-rule.
 - Resolve the unreleased breaking changes in `1e04eec74` using
   `docs/engineering/breaking-changes.md`: rebuild the rating component on
   `radio-group`, the stepped navigation on `tabs` with manual activation, and
   drop any `name`, `form`, or `required` use on `ToggleGroupRoot`.
 - Replace the `@sectile/*/dist/…` declaration paths in
-  `apps/ui-docs/build/public-api-types.ts` with public exports.
+  `apps/opus-docs/build/public-api-types.ts` with public exports.
 - Apply D5 to the manifest.
 - Add an entrypoint migration note for `@connextable/ui` consumers.
 
 ### P5. Gates and CI
 
-- Register `@sectile/ui` in consumer bundles (JS and CSS), consumer install,
+- Register `@sectile/opus` in consumer bundles (JS and CSS), consumer install,
   source maps, public signatures, breaking baseline, and reproducible builds.
-- Add a `ui` verification unit and select it from `packages/ui/**` and
-  `apps/ui-docs/**` changes, so UI-only changes do not run every semantic gate.
-- Add UI docs examples to browser verification where they already have tests.
-- Add UI to `publishedPackageDirectories`, release planning, and publish (with
+- Add an `opus` verification unit and select it from `packages/opus/**` and
+  `apps/opus-docs/**` changes, so Opus-only changes do not run every semantic gate.
+- Add Opus docs examples to browser verification where they already have tests.
+- Add Opus to `publishedPackageDirectories`, release planning, and publish (with
   the D2 seed tag).
 
 ### P6. Release and sunset
 
-- Release `@sectile/ui` at the D2 version.
-- Add UI to the README package table and host coverage paragraph (moved here
+- Release `@sectile/opus` at the D2 version.
+- Add Opus to the README package table and host coverage paragraph (moved here
   from P1).
-- Deprecate `@connextable/ui` with a pointer to `@sectile/ui`.
+- Deprecate `@connextable/ui` with a pointer to `@sectile/opus`.
 - Archive `connextable/ui` with a README pointing here; redirect the docs domain.
 
 ### P7. Token generalization (separate follow-up work)
@@ -262,10 +268,10 @@ Start only after P6, so visual changes are not mixed with the move.
   complexity contracts, and the module DAG pass; `git log --follow` on a renamed
   file shows its earlier history.
 - `pnpm verify` affected plan, including `package-structure`,
-  `check:boundaries`, `check:semantic-authority`, and the new `ui` unit.
-- `@sectile/ui` build output parity with the pre-move `vite build` (P2/P4).
-- UI test suite (`packages/ui/tests`) and docs example tests passing in place.
-- Consumer bundle/install/source-map baselines recorded for `@sectile/ui`;
+  `check:boundaries`, `check:semantic-authority`, and the new `opus` unit.
+- `@sectile/opus` build output parity with the pre-move `vite build` (P2/P4).
+- Opus test suite (`packages/opus/tests`) and docs example tests passing in place.
+- Consumer bundle/install/source-map baselines recorded for `@sectile/opus`;
   existing packages' baselines unchanged.
 - `git log --follow` on a moved UI file shows pre-import history (P3).
 - Packed tarball contains `dist`, declarations, CSS, LICENSE/NOTICE per D1.
@@ -280,7 +286,7 @@ Start only after P6, so visual changes are not mixed with the move.
 - **Path churn (S2).** Moving `dist` files is invisible to consumers that use
   public subpaths. Anything that names `dist` paths directly, such as the UI docs
   build file, breaks and is fixed in P4.
-- **CI time** grows with a second docs app and browser examples; the `ui`
-  verification unit keeps UI-only changes scoped.
-- **Coupled releases**: semantic breaking changes now break UI in the same change.
+- **CI time** grows with a second docs app and browser examples; the `opus`
+  verification unit keeps Opus-only changes scoped.
+- **Coupled releases**: semantic breaking changes now break Opus in the same change.
   This is intended, but it raises the cost of Vue/DOM changes.
