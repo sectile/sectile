@@ -27,6 +27,9 @@ Behavior changes from the Sectile packages Opus now builds on:
   and `required`; `UIToggleButton` also drops `value`. Pressed toggles are command state. Use
   `UICheckbox` or `UISwitch` for one submitted option, and `UIRadioGroup` or `UICheckboxGroup`
   for submitted choices.
+- Built-in labels, dates, and numbers default to English (`en-US`), and dates to the UTC time
+  zone. Set `locale` on `UIAppProvider` for Korean labels and localized formats, and
+  `temporal.formatting.timeZone` for another time zone.
 - `UIRating` renders a horizontal radio group. Its parts carry `data-scope="radio-group"`,
   and the `ui-rating` and `ui-rating__item` classes replace `data-scope="rating"` in custom styles.
 - `UIStepper` renders tabs with manual activation. Its parts carry `data-scope="tabs"`, and the

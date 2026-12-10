@@ -11,7 +11,9 @@ type DisplayPart = 'yearMonth' | 'year' | 'month' | 'day' | 'weekday' | 'date' |
 type CivilDateFormat = Omit<Intl.DateTimeFormatOptions, 'calendar' | 'timeZone' | 'timeZoneName'>
 export type TemporalDisplayFormats = Partial<Record<DisplayPart, CivilDateFormat>>
 
-export const defaultTemporalFormatting = { locale: 'ko-KR-u-hc-h23', timeZone: 'Asia/Seoul' }
+// English is the default locale (D8). UTC is the one zone that does not depend on the host,
+// so server and client render the same dates until the app provides its own zone.
+export const defaultTemporalFormatting = { locale: 'en-US', timeZone: 'UTC' }
 export const temporalDisplayFormatsKey: InjectionKey<Readonly<Ref<TemporalDisplayFormats | undefined>>> =
   Symbol('TemporalDisplayFormats')
 

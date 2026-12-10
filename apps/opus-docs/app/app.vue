@@ -120,7 +120,7 @@ onMounted(() => { mounted.value = true })
 
 <template>
   <UIAppProvider :host="{ portalTarget: '#teleports' }" :theme="theme" class="playground-theme" locale="ko-KR-u-hc-h23"
-    :toast="{ label: '문서 알림', provider: { closeLabel: '알림 닫기' } }" :confirm="{ acceptLabel: '확인', cancelLabel: '취소' }">
+    :temporal="{ formatting: { timeZone: 'Asia/Seoul' } }" :toast="{ label: '문서 알림', provider: { closeLabel: '알림 닫기' } }" :confirm="{ acceptLabel: '확인', cancelLabel: '취소' }">
   <NuxtPage v-if="$route.meta.layoutPreview" />
   <template v-else>
   <a class="playground-skip" href="#playground-content">본문으로 건너뛰기</a>

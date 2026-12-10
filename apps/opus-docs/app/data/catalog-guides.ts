@@ -510,7 +510,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     description: 'reference-date를 하위 달력의 기준일과 처음 표시할 달에 적용합니다.',
     api: {
       'reference-date': '날짜 입력과 달력의 공통 기준일입니다.',
-      formatting: 'locale과 timeZone으로 날짜 순서, 숫자, 시간제와 기준일의 시간대를 설정합니다. 기본값은 한국어 24시간제와 Asia/Seoul입니다.',
+      formatting: 'locale과 timeZone으로 날짜 순서, 숫자, 시간제와 기준일의 시간대를 설정합니다. 기본값은 en-US와 UTC이며, UIAppProvider의 locale이 있으면 그 locale을 씁니다.',
       formats: 'yearMonth, year, month, day, weekday, date, dateTime에 Intl 옵션을 지정해 달력과 선택값의 표시를 바꿉니다.',
       'input-formats': '날짜 순서, 구분자, 시간제 등 입력과 확정 서식을 지정합니다. 생략한 값은 상위 Provider 또는 로케일에서 가져옵니다.',
       useTemporalDisplay: '사용자 정의 달력 슬롯과 선택값 표시에도 같은 로케일과 서식을 적용합니다.',

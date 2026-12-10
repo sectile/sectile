@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { DateRangeField } from '@sectile/opus'
+import { DateRangeField, TemporalProvider } from '@sectile/opus'
+
+// Built-in temporal output is en-US by default; these expectations read Korean month and year labels.
+const formatting = { locale: 'ko-KR-u-hc-h23', timeZone: 'Asia/Seoul' }
 
 test('period ranges mark their actual endpoints in the initial calendar', async () => {
   const examples = [
@@ -28,7 +31,8 @@ test('period ranges mark their actual endpoints in the initial calendar', async 
 
   for (const { granularity, scope, value, expected } of examples) {
     const html = await renderToString(createSSRApp({
-      render: () => h(DateRangeField, { granularity, picker: true, defaultValue: value, defaultOpen: true, position: false }),
+      render: () => h(TemporalProvider, { formatting }, () =>
+        h(DateRangeField, { granularity, picker: true, defaultValue: value, defaultOpen: true, position: false })),
     }))
 
     const cells = new Map([...html.matchAll(/(<button\b[^>]*role="gridcell"[^>]*>)\s*([^<]+)<\/button>/g)]

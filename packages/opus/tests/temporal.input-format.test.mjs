@@ -181,7 +181,9 @@ test('explicit date-time formats reach both date-time pickers even with a 24-hou
   const start = { date, time: { ...minutes, hour: 9 } }
   const end = { date, time: minutes }
   const html = await renderToString(createSSRApp({
-    render: () => h(UITemporalProvider, { inputFormats: { time: { hourCycle: 'h23' } }, referenceDate: date }, () => [
+    render: () => h(UITemporalProvider, {
+      formatting: { locale: 'ko-KR', timeZone: 'Asia/Seoul' }, inputFormats: { time: { hourCycle: 'h23' } }, referenceDate: date,
+    }, () => [
       pickerExample('explicit-open-date-time', UIDateTimeField, { defaultValue: end, format, picker: true, defaultOpen: true }),
       pickerExample('explicit-open-date-time-range', UIDateTimeRangeField, { defaultValue: { start, end }, format, picker: true, defaultOpen: true }),
     ]),

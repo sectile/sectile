@@ -30,6 +30,12 @@ function render(component, props, content) {
   return renderToString(createSSRApp({ render: () => h(component, props, content) }))
 }
 
+// Built-in temporal output is en-US in UTC by default; these assertions read Korean output.
+const koreanFormatting = { locale: 'ko-KR-u-hc-h23', timeZone: 'Asia/Seoul' }
+function renderKorean(component, props, content) {
+  return render(UITemporalProvider, { formatting: koreanFormatting }, () => h(component, props, content))
+}
+
 test('inactive panel bodies stay mounted by default and opt out with unmount-on-exit', async () => {
   const items = ['active', 'inactive']
   const panels = [
@@ -609,10 +615,11 @@ test('calendar and picker roots provide interactive parts without a default slot
     assert.match(html, /role="grid"/)
     assert.match(html, /role="gridcell"/)
   }
+  // The en-US default uses a 12-hour clock, so each time has hour, minute and AM/PM lists.
   const emptyRange = await render(UIDateTimeRangeField, { picker: true, defaultOpen: true })
-  assert.equal([...emptyRange.matchAll(/role="listbox"/g)].length, 4)
+  assert.equal([...emptyRange.matchAll(/role="listbox"/g)].length, 6)
   const appointment = await render(UIDateTimeField, { picker: true, defaultValue: dateTime, defaultOpen: true })
-  assert.equal([...appointment.matchAll(/role="listbox"/g)].length, 2)
+  assert.equal([...appointment.matchAll(/role="listbox"/g)].length, 3)
   const dateOnlyPopup = await render(UIDateTimeField, { picker: true, defaultValue: dateTime, defaultOpen: true, timeChoices: false })
   assert.doesNotMatch(dateOnlyPopup, /role="listbox"/)
   const clock = await render(UITimeField, { picker: true, defaultValue: time, defaultOpen: true })
@@ -627,7 +634,7 @@ test('month and year fields display localized values while keeping their editabl
     [UIDateField, date, 'year', ['2026'], '2026년'],
     [UIDateRangeField, dates, 'year', ['2026', '2026'], '2026년'],
   ]) {
-    const editable = await render(component, { granularity, modelValue })
+    const editable = await renderKorean(component, { granularity, modelValue })
     const inputs = [...editable.matchAll(/<input\b[^>]*type="text"[^>]*>/g)].map(match => match[0])
     assert.equal(inputs.length, values.length)
     for (const [index, input] of inputs.entries()) {
@@ -703,7 +710,7 @@ test('the standalone inline time picker keeps a native submission value and vali
 })
 
 test('year navigation keeps a year selectable when only part of it is available', async () => {
-  const html = await render(UIRangeCalendar, {
+  const html = await renderKorean(UIRangeCalendar, {
     defaultView: 'year', defaultValue: dates, min: date, max: endDate,
   })
   const yearCells = [...html.matchAll(/<[^>]+role="gridcell"[^>]*>(202[567])년<\//g)]
