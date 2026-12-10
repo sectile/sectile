@@ -97,9 +97,12 @@ export interface ReorderItemSlotProps<ID extends string = string> {
   readonly position: number
   readonly level: number
   readonly setSize: number
+  readonly disabled: boolean
 }
 export interface ReorderItemProps<ID extends string = string> {
   readonly value: ID
+  /** Keeps the item in place: it cannot start a pointer or keyboard move. */
+  readonly disabled?: boolean
   readonly as?: PrimitiveAs
   readonly asChild?: boolean
 }
@@ -272,6 +275,7 @@ export const SequenceReorderItem = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     value: { type: String, required: true },
+    disabled: { type: Boolean, default: false },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
   },
@@ -291,7 +295,8 @@ export const SequenceReorderItem = /* @__PURE__ */ defineComponent({
       'aria-posinset': position.value || undefined,
       'aria-setsize': root.size(props.value),
       ...(root.active() ? getReorderItemAttributes(authoredTabIndex(attrs)) : {}),
-    }), { default: () => slots['default']?.({ value: props.value, position: position.value, level: 1, setSize: root.size(props.value) }) })
+      ...disabledItemAttributes(props.disabled),
+    }), { default: () => slots['default']?.({ value: props.value, position: position.value, level: 1, setSize: root.size(props.value), disabled: props.disabled }) })
   },
 })
 
@@ -540,6 +545,7 @@ export const TreeReorderItem = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     value: { type: String, required: true },
+    disabled: { type: Boolean, default: false },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' },
     asChild: { type: Boolean, default: false },
   },
@@ -577,12 +583,17 @@ export const TreeReorderItem = /* @__PURE__ */ defineComponent({
           'aria-setsize': root.size(props.value),
         }),
         ...entry,
-      }), { default: () => slots['default']?.({ value: props.value, position: position.value, level: level.value, setSize: root.size(props.value) }) })
+        ...disabledItemAttributes(props.disabled),
+      }), { default: () => slots['default']?.({ value: props.value, position: position.value, level: level.value, setSize: root.size(props.value), disabled: props.disabled }) })
     }
   },
 })
 
 /** The DOM connection preserves an authored non-negative tab index on items. */
+/** The DOM reorder refuses to start a move from an item marked `aria-disabled="true"`. */
+function disabledItemAttributes(disabled: boolean): Readonly<Record<string, string>> {
+  return disabled ? { 'aria-disabled': 'true', 'data-disabled': '' } : {}
+}
 function authoredTabIndex(attrs: Readonly<Record<string, unknown>>): { readonly tabIndex?: number } {
   const value = attrs['tabindex']
   const tabIndex = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : Number.NaN

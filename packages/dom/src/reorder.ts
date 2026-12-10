@@ -707,7 +707,7 @@ abstract class DOMReorderHost<ID extends StableID, State, Event> {
   }
 
   private allowedOrigin(target: EventTarget | null, item: HTMLElement, handleOnly: boolean): HTMLElement | null {
-    if (item.hasAttribute?.('disabled')) return null
+    if (item.hasAttribute?.('disabled') || item.getAttribute?.('aria-disabled') === 'true') return null
     let element = target as HTMLElement | null
     while (element && element !== item) {
       if (element.hasAttribute?.('disabled')) return null

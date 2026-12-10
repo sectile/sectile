@@ -315,6 +315,15 @@ test('DOM Reorder routes nested items and preserves handle and native input owne
   root.emit('pointerdown', pointer(a, 10, 0))
   assert.equal(root.capture, null)
   disabled.disconnect()
+  // An item marked aria-disabled cannot start a move either.
+  const marked = createReorder({ root, ids: ['a'] })
+  marked.setItemAttributes(a, 'a'); a.setAttribute('aria-disabled', 'true')
+  root.emit('pointerdown', pointer(a, 11, 0))
+  assert.equal(root.capture, null)
+  a.removeAttribute('aria-disabled')
+  root.emit('pointerdown', pointer(a, 12, 0))
+  assert.equal(root.capture, 12)
+  marked.disconnect()
 })
 
 test('DOM Reorder does not acquire a gesture after focus retires its origin', () => {

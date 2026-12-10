@@ -91,6 +91,20 @@ test('Vue reorder roots expose sequence and tree compound boundaries', async () 
   for (const html of [sequence, tree]) assert.match(html, /<button[^>]+type="button"[^>]+aria-label="Move [AB]"/)
 })
 
+test('Vue reorder items project disabled to the DOM owner and their slots', async () => {
+  const slots = []
+  const sequence = await render(() => h(SequenceReorderRoot, { items: ['a', 'b'] }, {
+    default: () => ['a', 'b'].map(value => h(SequenceReorderItem, { value, disabled: value === 'a' }, { default: state => { slots.push(state.disabled); return value } })),
+  }))
+  const tree = await render(() => h(TreeReorderRoot, { nodes: [{ id: 'a', parentID: null }] }, {
+    default: () => h(TreeReorderItem, { value: 'a', disabled: true }, { default: state => { slots.push(state.disabled); return 'A' } }),
+  }))
+  assert.match(sequence.match(/<div[^>]+data-value="a"[^>]*>/)?.[0], /aria-disabled="true" data-disabled/)
+  assert.doesNotMatch(sequence.match(/<div[^>]+data-value="b"[^>]*>/)?.[0], /aria-disabled/)
+  assert.match(tree.match(/<div[^>]+data-value="a"[^>]*>/)?.[0], /aria-disabled="true"/)
+  assert.deepEqual(slots, [true, false, true])
+})
+
 test('Vue reorder SSR renders the connection item keyboard entry', async () => {
   const sequence = await render(() => h(SequenceReorderRoot, { items: ['a', 'b'] }, {
     default: () => [h(SequenceReorderItem, { value: 'a' }), h(SequenceReorderItem, { value: 'b' })],
