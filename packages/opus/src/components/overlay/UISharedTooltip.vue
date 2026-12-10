@@ -15,7 +15,7 @@ const props = withDefaults(defineProps<SharedOverlayPosition & {
 defineSlots<SharedOverlaySlots>()
 
 const panel = useTemplateRef<InstanceType<typeof UITooltipContent>>('panel')
-const { active, anchor, open, close, trigger, enterPanel, leavePanel } = useSharedOverlayTriggers(
+const { active, anchor, open, close, trigger } = useSharedOverlayTriggers(
   () => actionElement(panel.value), () => props,
 )
 
@@ -32,7 +32,7 @@ const handlers = defineComponentHandlers(UITooltip, {
   <UITooltip :open="open" :unmount-on-exit="props.unmountOnExit" v-bind="{ ...placement, ...handlers }">
     <slot :trigger="trigger" />
     <UITooltipPortal>
-      <UITooltipContent ref="panel" @pointerenter="enterPanel" @pointerleave="leavePanel">
+      <UITooltipContent ref="panel">
         <UITooltipArrow />
         <slot v-if="active" name="content" :value="active.value" :close="close">
           {{ active.value }}

@@ -1121,7 +1121,8 @@
         "PopoverPortal",
         "PopoverRoot",
         "PopoverTitle",
-        "PopoverTrigger"
+        "PopoverTrigger",
+        "usePopoverTriggers"
       ],
       "typeBearing": true,
       "optionalPeer": null,
@@ -1890,7 +1891,8 @@
         "TooltipPortal",
         "TooltipRoot",
         "TooltipTrigger",
-        "createTooltipGroup"
+        "createTooltipGroup",
+        "useTooltipTriggers"
       ],
       "typeBearing": true,
       "optionalPeer": null,

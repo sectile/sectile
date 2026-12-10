@@ -2709,6 +2709,28 @@
       "rationale": "DOM registries and geometry reads are host-owned projection, lifecycle, or changed-entry measurement work."
     },
     {
+      "detector": "linear-membership",
+      "category": "raw-full-domain-scan",
+      "path": "packages/dom/src/overlay/popup-triggers.ts",
+      "line": 113,
+      "evidence": ".includes(",
+      "rule": "dom-host-authority",
+      "classification": "reuse",
+      "owner": null,
+      "rationale": "DOM registries and geometry reads are host-owned projection, lifecycle, or changed-entry measurement work."
+    },
+    {
+      "detector": "derived-index-construction",
+      "category": "discarded-canonical-index",
+      "path": "packages/dom/src/overlay/popup-triggers.ts",
+      "line": 195,
+      "evidence": "new Map(names.map(",
+      "rule": "dom-host-authority",
+      "classification": "reuse",
+      "owner": null,
+      "rationale": "DOM registries and geometry reads are host-owned projection, lifecycle, or changed-entry measurement work."
+    },
+    {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
       "path": "packages/dom/src/overlay/popup/popup.connection.ts",
@@ -4495,17 +4517,6 @@
       "category": "raw-full-domain-scan",
       "path": "packages/opus/src/components/overlay/overlay-layout.motion.ts",
       "line": 296,
-      "evidence": ".some(",
-      "rule": "opus-audit-migration",
-      "classification": "migration-required",
-      "owner": "UI-AUDIT",
-      "rationale": "Imported UI logic that ui-consolidation-audit.md assigns to Sectile owners or to presentation-only Opus; each audit group reclassifies its findings when it lands."
-    },
-    {
-      "detector": "raw-identity-lookup",
-      "category": "raw-full-domain-scan",
-      "path": "packages/opus/src/components/overlay/shared-overlay-triggers.ts",
-      "line": 78,
       "evidence": ".some(",
       "rule": "opus-audit-migration",
       "classification": "migration-required",

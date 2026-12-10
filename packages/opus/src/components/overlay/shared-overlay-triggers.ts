@@ -1,7 +1,7 @@
-import type { PopoverRootProps } from '@sectile/vue/popover'
-import { useId, type VNode } from 'vue'
-import { useDelayedAction } from '../../utils/delayed-action'
-import { useSharedOverlay } from './shared-overlay'
+import { usePopoverTriggers, type PopoverRootProps, type PopupTriggerBinding } from '@sectile/vue/popover'
+import { useTooltipTriggers } from '@sectile/vue/tooltip'
+import { computed, watch } from 'vue'
+import { usePanelFocus } from './shared-overlay'
 
 export interface SharedOverlayPosition {
   /** Preferred side of the active trigger. */
@@ -12,19 +12,7 @@ export interface SharedOverlayPosition {
   sideOffset?: number
 }
 
-export interface SharedOverlayTriggerBindings {
-  'aria-controls'?: string | undefined
-  'aria-describedby'?: string | undefined
-  'aria-expanded'?: boolean
-  'aria-haspopup'?: 'dialog'
-  onClick?: (event: MouseEvent) => void
-  onKeydown?: (event: KeyboardEvent) => void
-  onPointerenter?: (event: PointerEvent) => void
-  onPointerleave?: (event: PointerEvent) => void
-  onPointerdown?: (event: PointerEvent) => void
-  onFocus?: (event: FocusEvent) => void
-  onBlur?: (event: FocusEvent) => void
-}
+export type SharedOverlayTriggerBindings = PopupTriggerBinding
 
 export interface SharedOverlaySlots {
   /** Bind trigger(value) to each trigger with a unique value. */
@@ -33,123 +21,29 @@ export interface SharedOverlaySlots {
   content?(state: { value: string; close(): void }): unknown
 }
 
-interface TriggerBindings extends SharedOverlayTriggerBindings {
-  'data-ui-overlay-group'?: string
-  onVnodeBeforeUnmount(vnode: VNode): void
-}
-
+/**
+ * The Vue trigger group owns activation, trigger ARIA and the active trigger. Opus adds only the
+ * move of focus into a popover opened from the keyboard, timed to its positioner.
+ */
 export function useSharedOverlayTriggers(
   panel: () => HTMLElement | undefined,
   timing?: () => { openDelay: number; closeDelay: number },
 ) {
-  const overlay = useSharedOverlay<string>()
-  const { schedule, cancel: cancelDelay } = useDelayedAction()
-  const groupID = useId()
-  let hovered: HTMLElement | undefined
-  let focused: HTMLElement | undefined
-  let panelHovered = false
-
-  function close() {
-    cancelDelay()
-    panelHovered = false
-    overlay.close()
+  const triggers = timing ? useTooltipTriggers<string>(timing) : usePopoverTriggers<string>()
+  const { focusPanel } = usePanelFocus(triggers.open)
+  watch(panel, element => { triggers.content(element) }, { immediate: true, flush: 'post' })
+  if (!timing) {
+    watch([triggers.open, triggers.active], ([open, active], [wasOpen, previous]) => {
+      if (open && triggers.method.value === 'keyboard' && (!wasOpen || active !== previous)) focusPanel(panel)
+    }, { flush: 'post' })
   }
 
-  function scheduleClose() {
-    const anchor = overlay.anchor.value
-    if (panelHovered || anchor && (hovered === anchor || focused === anchor)) {
-      cancelDelay()
-      return
-    }
-    schedule(close, timing?.().closeDelay ?? 0)
+  return {
+    open: triggers.open,
+    active: triggers.active,
+    anchor: computed(() => triggers.active.value?.element),
+    trigger: triggers.trigger,
+    close: triggers.close,
+    isTriggerEvent: triggers.contains,
   }
-
-  function enterPanel() {
-    panelHovered = true
-    cancelDelay()
-  }
-
-  function leavePanel() {
-    panelHovered = false
-    scheduleClose()
-  }
-
-  function isTriggerEvent(event: Event) {
-    return event.composedPath().some(node => node instanceof HTMLElement
-      && node.getAttribute('data-ui-overlay-group') === groupID)
-  }
-
-  function trigger(value: string): TriggerBindings {
-    function unmount(vnode: VNode) {
-      const element = vnode.el
-      if (hovered === element) {
-        hovered = undefined
-        cancelDelay()
-      }
-      if (focused === element) focused = undefined
-      if (overlay.anchor.value === element) {
-        panelHovered = false
-        cancelDelay()
-        overlay.reset()
-      }
-    }
-
-    const expanded = overlay.open.value && overlay.active.value?.value === value
-    if (!timing) {
-      function open(event: MouseEvent | KeyboardEvent, keyboard: boolean) {
-        const element = event.currentTarget as HTMLElement
-        if (!overlay.activate(value, element)) return
-        if (keyboard) overlay.focusPanel(panel)
-      }
-
-      return {
-        'aria-haspopup': 'dialog',
-        'aria-expanded': expanded,
-        'aria-controls': expanded ? panel()?.id : undefined,
-        'data-ui-overlay-group': groupID,
-        onClick(event) {
-          if (event.defaultPrevented) return
-          if (overlay.open.value && overlay.active.value?.value === value && event.currentTarget === overlay.anchor.value) close()
-          else open(event, event.detail === 0)
-        },
-        onKeydown(event) {
-          if (event.defaultPrevented || event.key !== 'ArrowDown' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-          event.preventDefault()
-          open(event, true)
-        },
-        onVnodeBeforeUnmount: unmount,
-      }
-    }
-
-    return {
-      'aria-describedby': expanded ? panel()?.id : undefined,
-      onPointerenter(event) {
-        if (event.pointerType === 'touch') return
-        const element = event.currentTarget as HTMLElement
-        if (element.matches(":disabled, [aria-disabled='true']")) return
-        hovered = element
-        schedule(() => { overlay.activate(value, element) }, overlay.open.value ? 0 : timing().openDelay)
-      },
-      onPointerleave(event) {
-        if (event.currentTarget !== hovered) return
-        hovered = undefined
-        scheduleClose()
-      },
-      onPointerdown: close,
-      onFocus(event) {
-        const element = event.currentTarget as HTMLElement
-        if (!element.matches(':focus-visible')) return
-        cancelDelay()
-        if (overlay.activate(value, element)) focused = element
-      },
-      onBlur(event) {
-        if (event.currentTarget !== focused) return
-        focused = undefined
-        scheduleClose()
-      },
-      onVnodeBeforeUnmount: unmount,
-    }
-  }
-
-  return { ...overlay, close, trigger, enterPanel, leavePanel, isTriggerEvent }
 }

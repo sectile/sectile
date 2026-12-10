@@ -943,6 +943,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createPopover",
+        "createPopupTriggerGroup",
         "tryCreatePopover"
       ],
       "typeBearing": true,
@@ -1641,6 +1642,7 @@
       "platform": "browser",
       "runtimeExports": [
         "connectTooltipDescription",
+        "createPopupTriggerGroup",
         "createTooltip",
         "createTooltipGroup",
         "getTooltipTriggerAttributes",

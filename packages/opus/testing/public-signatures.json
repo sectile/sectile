@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "acf9f59d9933fa903629509ebf525ffa4c5760cc992fe8fc4ead282ebd93f67d",
+  "fingerprint": "4e1377ecfe2ee4ad1843d4f615220ada979a92a71ad071586d7036d55854a8da",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -731,11 +731,11 @@
     },
     {
       "path": "dist/components/overlay/shared-overlay-triggers.d.ts",
-      "sha256": "88b6fe811fc64651061bf624fd874e6e92adf73b40f8f09a65e53d16ab067d46"
+      "sha256": "3db797236c6a5a9d8733b92b97209c86fd3fe38bc4de8c5aab341a02486a366e"
     },
     {
       "path": "dist/components/overlay/shared-overlay.d.ts",
-      "sha256": "5e79fea08eb82232f43235a38045988254ea2f5c85192ea9e8e050d907d94543"
+      "sha256": "f921ec3bd0b6061803bfaec135537a0b213e42f549761cc885c58441f1f8d1d5"
     },
     {
       "path": "dist/components/overlay/toast.composition.d.ts",

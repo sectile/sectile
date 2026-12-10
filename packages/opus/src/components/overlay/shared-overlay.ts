@@ -35,11 +35,8 @@ export function useRetainedOverlayTarget<T>(read: () => T | null | undefined, av
   })
 }
 
-/** Share one panel across triggers, retaining its last value and anchor through exit. */
-export function useSharedOverlay<Value>(options: { readonly open?: Ref<boolean> } = {}): SharedOverlayController<Value> {
-  const open = options.open ?? shallowRef(false)
-  const selection = shallowRef<SharedOverlayTarget<Value>>()
-  const anchor = computed(() => selection.value?.element)
+/** Move focus into a panel once its positioner shows it; a closed panel cancels the request. */
+export function usePanelFocus(open: Readonly<Ref<boolean>>) {
   let focusRequest = 0
   let pendingFocus: MutationObserver | undefined
 
@@ -47,27 +44,6 @@ export function useSharedOverlay<Value>(options: { readonly open?: Ref<boolean> 
     focusRequest++
     pendingFocus?.disconnect()
     pendingFocus = undefined
-  }
-
-  function activate(value: Value, element: HTMLElement) {
-    if (!element.isConnected || element.closest('[hidden], [inert]')
-      || element.matches(":disabled, [aria-disabled='true']")) return false
-    if (selection.value?.element !== element || !Object.is(selection.value?.value, value)) {
-      cancelFocus()
-      selection.value = { value, element }
-    }
-    open.value = true
-    return true
-  }
-
-  function close() {
-    open.value = false
-    cancelFocus()
-  }
-
-  function reset() {
-    close()
-    selection.value = undefined
   }
 
   function focusPanel(resolve: () => HTMLElement | null | undefined, target?: (panel: HTMLElement) => HTMLElement | null) {
@@ -95,6 +71,36 @@ export function useSharedOverlay<Value>(options: { readonly open?: Ref<boolean> 
 
   watch(open, visible => { if (!visible) cancelFocus() }, { flush: 'sync' })
   onScopeDispose(cancelFocus)
+  return { focusPanel, cancelFocus }
+}
+
+/** Share one panel across triggers, retaining its last value and anchor through exit. */
+export function useSharedOverlay<Value>(options: { readonly open?: Ref<boolean> } = {}): SharedOverlayController<Value> {
+  const open = options.open ?? shallowRef(false)
+  const selection = shallowRef<SharedOverlayTarget<Value>>()
+  const anchor = computed(() => selection.value?.element)
+  const { focusPanel, cancelFocus } = usePanelFocus(open)
+
+  function activate(value: Value, element: HTMLElement) {
+    if (!element.isConnected || element.closest('[hidden], [inert]')
+      || element.matches(":disabled, [aria-disabled='true']")) return false
+    if (selection.value?.element !== element || !Object.is(selection.value?.value, value)) {
+      cancelFocus()
+      selection.value = { value, element }
+    }
+    open.value = true
+    return true
+  }
+
+  function close() {
+    open.value = false
+    cancelFocus()
+  }
+
+  function reset() {
+    close()
+    selection.value = undefined
+  }
 
   return {
     active: computed(() => selection.value),
