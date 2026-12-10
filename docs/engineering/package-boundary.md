@@ -19,6 +19,19 @@ against an earlier ceiling, because Connextable UI recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
+## December 2026 Opus owner events
+
+Core's package JavaScript ceiling moves from 471,500 to 473,000 bytes. Before
+these changes Core contained 470,351 JavaScript bytes, measured at
+`ce4ec8570^`. The candidate contains 472,951 bytes under Node 24.22.1. All
+2,600 additional bytes are in four modules: `pin-input.js` grows from 2,962 to
+4,014 bytes for pasted codes, `transfer.js` from 11,353 to 12,102 bytes for
+moving every movable item, `tags-input.js` from 3,591 to 4,294 bytes for
+adding a list of tags, and the tree-select composite by 96 bytes for opening
+on a typed query. Opus replayed each of these rules itself; keeping them in
+Core lets DOM, Vue, and Terminal share them. The new ceiling leaves 49 bytes of
+headroom.
+
 ## December 2026 source file names
 
 The source file naming rule in `naming.md` lengthens internal file names, and

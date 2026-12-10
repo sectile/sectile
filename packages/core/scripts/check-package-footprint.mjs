@@ -3,7 +3,7 @@ import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const ceilings = Object.freeze({
-  javascriptBytes: 471_500,
+  javascriptBytes: 473_000,
 })
 
 async function files(directory) {

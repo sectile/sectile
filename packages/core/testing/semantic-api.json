@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "cc7f9300fad3ab9c51a197fc203b48093d3fdb5934357c45035f09ae3c17492b",
+    "publicSignatureFingerprint": "821d370f1ce36b77fcba4b18def24af02fc68d13e8f8a004d34933dcaa37549d",
     "subpaths": [
       ".",
       "./accordion",
@@ -559,7 +559,7 @@
     }
   ],
   "acceptance": {
-    "classification": "type-change-reviewed",
-    "reason": "Internal Core files gained role suffixes under the source file naming rule; public declarations change only in their relative import paths."
+    "classification": "breaking",
+    "reason": "PinInputEvent adds paste, TransferEvent adds move-all, TagsInputEvent adds add-all and TagsInputCommand adds announce-tags, so exhaustive switches must handle the new cases. canMoveAllTransferItems is additive. A typed TreeSelect query now opens the popup."
   }
 }
