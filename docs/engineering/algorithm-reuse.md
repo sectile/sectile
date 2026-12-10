@@ -9,8 +9,8 @@ Findings: 673; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | Classification | Count |
 |---|---:|
 | bounded-small | 61 |
-| migration-required | 177 |
-| result-proportional | 189 |
+| migration-required | 176 |
+| result-proportional | 190 |
 | reuse | 246 |
 
 ## Categories
@@ -160,7 +160,6 @@ Findings: 673; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal.input.ts:206` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal.input.ts:207` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal.runtime.ts:652` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/text-input/pin-input.ts:63` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-geometry.ts:23` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/utils/element-resize.ts:24` | raw-identity-lookup |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/accordion.ts:189` | controller-rebuild |
@@ -179,8 +178,8 @@ Findings: 673; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-field.ts:290` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-range-field.ts:247` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/listbox.ts:341` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:225` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:283` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:228` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:286` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/popup.ts:464` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/overlay/popup.ts:522` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/pagination.ts:141` | controller-rebuild |
@@ -191,7 +190,7 @@ Findings: 673; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:250` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:503` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/reorder.ts:507` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/slider.ts:273` | controller-rebuild |
+| WI-040 | vue-controller-reconfiguration | `packages/vue/src/slider.ts:275` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/spin-button.ts:218` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/switch.ts:133` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/tabs.ts:144` | controller-rebuild |

@@ -1501,7 +1501,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       mask: '입력한 문자를 가립니다.',
       readonly: { description: '입력한 코드를 표시하고 칸의 포커스를 유지합니다. 타이핑, 붙여넣기, <kbd>Backspace</kbd> 입력은 값을 바꾸지 않습니다.', example: 'basic-example' },
       disabled: { description: '모든 칸의 입력과 키보드 포커스를 비활성화합니다. 연결된 값은 유지합니다.', example: 'basic-example' },
-      '@complete': { description: '모든 자리를 채우면 완성된 코드를 받습니다. 붙여넣은 코드도 포함하며, 입력 중인 코드는 `v-model`에서 읽습니다.', example: 'basic-example' },
+      '@complete': { description: '사용자가 입력하거나 붙여넣어 모든 자리를 채우면 완성된 코드를 받습니다. `v-model`로 완성된 값을 넣을 때는 발생하지 않으며, 입력 중인 코드는 `v-model`에서 읽습니다.', example: 'basic-example' },
     },
   },
   'quantity-field': {

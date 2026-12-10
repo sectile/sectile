@@ -85,7 +85,7 @@ their own arguments, and no longer wraps a payload in `{ value }`, `{ error }`, 
   | `UIForm` | `state` | `@state-change`, with the new `FormState` |
   | `UIVirtualList`, `UIVirtualGrid`, `UIVirtualizer` and the other virtual roots | `plan`, `state` | `@plan-change`, `@state-change` |
   | `UISequenceReorder`, `UITreeReorder` | `interaction` | `@interaction-change`, with `{ type, interaction, accepted }` |
-  | `UIPinInput` | `completion` | `@complete`, with the completed code |
+  | `UIPinInput` | `completion` | `@complete`, with the code the user completed by typing or pasting; a complete `v-model` value does not emit it |
   | `UITimer` | `running` | `@running-change`, with the running flag and the action or `complete` that changed it; starting with `auto-start` reports no change |
   | `UIFileInput` | `dragState` | `@drag-change`, with the dragging flag and `enter`, `leave`, `drop` or `unavailable`; a cancelled drag reports `leave` |
   | `UIAsyncAction`, `UICopyToClipboard`, `UIImage` | `status` | `@status-change` |
