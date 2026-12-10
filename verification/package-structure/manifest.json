@@ -4864,10 +4864,6 @@
           "role": "foundation",
           "kind": "owner"
         },
-        "src/component-transitions.ts": {
-          "role": "foundation",
-          "kind": "owner"
-        },
         "src/component.contracts.ts": {
           "role": "foundation",
           "kind": "owner"
@@ -6337,10 +6333,6 @@
           "kind": "owner"
         },
         "src/public-registry.ts": {
-          "role": "foundation",
-          "kind": "owner"
-        },
-        "src/scoped-dispatch.ts": {
           "role": "foundation",
           "kind": "owner"
         },

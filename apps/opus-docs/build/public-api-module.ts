@@ -79,10 +79,7 @@ export default defineNuxtModule({
         const names = detail.members?.flatMap(({ eventName }) => eventName && !eventName.startsWith('update:') ? [eventName] : [])
         return names?.length ? [{ name: item.name, slug: item.slug, names }] : []
       })
-      const componentTransitions = references.flatMap(({ item, detail }) => detail.transitions?.length
-        ? [{ name: item.name, slug: item.slug, names: detail.transitions.map(transition => transition.name) }]
-        : [])
-      return `export const componentEvents = ${JSON.stringify(componentEvents)}\nexport const componentTransitions = ${JSON.stringify(componentTransitions)}`
+      return `export const componentEvents = ${JSON.stringify(componentEvents)}`
     } })
     addTemplate({ filename: `${prefix}-load.js`, getContents() {
       const loaders = groups.map(group => `${JSON.stringify(group)}: () => import("#build/${prefix}-${group}.mjs")`)
@@ -104,7 +101,6 @@ export const types: Readonly<Record<string, PublicApiTypeReference>>;
     addTypeTemplate({ filename: `${prefix}-events.d.ts`, getContents: () => `
 type ComponentNames = readonly { readonly name: string; readonly slug: string; readonly names: readonly string[] }[];
 export const componentEvents: ComponentNames;
-export const componentTransitions: ComponentNames;
 ` })
     addTypeTemplate({ filename: `${prefix}-load.d.ts`, getContents: () => `
 import type { DocumentedApiMember, PublicApiDetail } from "~/data/public-api";

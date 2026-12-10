@@ -1,4 +1,4 @@
-import { defineComponentHandlers, defineFormHandlers, Form, useComponentEvent, useComponentTransition, type ComponentHandlers } from '@sectile/opus'
+import { defineComponentHandlers, defineFormHandlers, Form, useComponentEvent, type ComponentHandlers } from '@sectile/opus'
 import { defineComponent } from 'vue'
 
 const ProjectChoice = defineComponent({
@@ -86,9 +86,9 @@ const quantitySchema: {
 
 const { schema, bindings: formListeners } = defineFormHandlers({
   schema: quantitySchema,
-  async submit({ value: values, detail: { event } }) {
+  async submit({ values, nativeEvent }) {
     values.quantity.toFixed()
-    event.values.quantity.toFixed()
+    const submitted: SubmitEvent = nativeEvent
     // @ts-expect-error The schema converts quantity to a number.
     values.quantity.toUpperCase()
     return values.quantity > 0 ? { ok: true } : { ok: false, issues: [{ message: 'Positive quantity required' }] }
@@ -106,8 +106,8 @@ const form: Parameters<typeof Form<{ quantity: string }, { quantity: number }>>[
   ...formListeners,
   schema,
 }
-const formState = useComponentTransition('Form', 'state')
-const submitCount: number | undefined = formState.latest.value?.current.submission.count
+const formState = useComponentEvent('Form', 'stateChange')
+const submitCount: number | undefined = formState.latest.value?.submission.count
 const observed = useComponentEvent('ProjectChoice', 'select')
 const latest: string | undefined = observed.latest.value
 observed.bindings.onSelect('spring')
@@ -115,7 +115,7 @@ observed.bindings.onSelect('spring')
 observed.latest.value = 'summer'
 
 const untypedForm = defineFormHandlers({
-  submit({ value: values }) {
+  submit({ values }) {
     const quantity = values.quantity
     // @ts-expect-error A named field is unknown when no schema supplies an output type.
     quantity.toFixed()
@@ -125,7 +125,7 @@ const implicitSchema: undefined = untypedForm.schema
 declare const validateQuantity: boolean
 const conditionalForm = defineFormHandlers({
   ...(validateQuantity ? { schema: quantitySchema } : {}),
-  submit({ value }) {
+  submit({ values: value }) {
     const notes: unknown = value.notes
     // @ts-expect-error The schema may be absent, so the field may be untransformed.
     value.quantity.toFixed()
@@ -150,9 +150,9 @@ defineFormHandlers({
       },
     },
   },
-  submit({ value, detail: { event } }) {
-    const quantity: number = value.quantity
-    const submittedQuantity: number = event.values.quantity
+  submit({ values, nativeEvent }) {
+    const quantity: number = values.quantity
+    const submitted: SubmitEvent = nativeEvent
   },
 })
 defineComponentHandlers('AppForm', { submit: event => event.submitter })

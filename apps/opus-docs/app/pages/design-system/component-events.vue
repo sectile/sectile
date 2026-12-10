@@ -2,7 +2,7 @@
 import { ref, useTemplateRef } from 'vue'
 import { actionEventPaths, dialogEventPaths, formEventPaths, projectEventPaths } from '~/data/component-event-flows'
 import { publicApiPath } from '~/data/public-api'
-import { componentEvents, componentTransitions } from '#build/docs-public-api-events.js'
+import { componentEvents } from '#build/docs-public-api-events.js'
 import DialogEventsExample from '../../../examples/component-events/DialogEventsExample.vue'
 import dialogSource from '../../../examples/component-events/DialogEventsExample.vue?example-code&raw'
 import FormEventsExample from '../../../examples/component-events/FormEventsExample.vue'
@@ -28,19 +28,19 @@ const failPreparation = ref(false)
   <div class="docs-guide">
     <section aria-labelledby="instance-events">
       <h2 id="instance-events" data-playground-heading tabindex="-1">컴포넌트 이름으로 이벤트 구독하기</h2>
-      <p id="file-input-transition">
-        <UIAnchor to="/components/file-input#file-input-events">FileInput 이벤트 예제</UIAnchor>에서 파일 선택, 거절, 드래그 상태 전이를 확인할 수 있습니다.
+      <p id="file-input-events">
+        <UIAnchor to="/components/file-input#file-input-events">FileInput 이벤트 예제</UIAnchor>에서 파일 선택, 거절, 드래그 상태 변경을 확인할 수 있습니다.
       </p>
       <dl class="docs-guide-facts">
         <div><dt><UIAnchor to="/api/use-component-event"><code>useComponentEvent(component, name)</code></UIAnchor></dt><dd><code>bindings</code>를 대상에 <code>v-bind</code>하고, 최신 이벤트는 읽기 전용 ref인 <code>latest</code>에서 읽습니다.</dd></div>
-        <div><dt><UIAnchor to="/api/use-component-transition"><code>useComponentTransition("FileInput", "dragState")</code></UIAnchor></dt><dd>반환된 콜백을 <code>:transition</code>으로 연결합니다. 상태가 바뀌면 <code>latest</code>에서 이전 값, 현재 값, 사유를 읽습니다.</dd></div>
+        <div><dt><code>useComponentEvent("FileInput", "dragStateChange")</code></dt><dd>드래그 상태가 바뀌면 <code>latest</code>에서 이전 값, 현재 값, 사유를 읽습니다.</dd></div>
         <div><dt><code>change</code>, <code>reject</code></dt><dd>파일 정책을 통과하면 파일 배열과 입력 출처를 차례로 받습니다. 거절되면 오류를 받습니다. <code>update:modelValue</code>는 Vue 모델에 새 파일 배열을 전달합니다.</dd></div>
       </dl>
     </section>
 
     <section aria-labelledby="switch-event-source">
       <h2 id="switch-event-source" data-playground-heading tabindex="-1">구독할 인스턴스 바꾸기</h2>
-      <ComponentEventFlow id="watch-action-events" title="선택한 보고서의 전이와 파일명 읽기"
+      <ComponentEventFlow id="watch-action-events" title="선택한 보고서의 상태 변경과 파일명 읽기"
         description="보고서를 준비하면 실행과 결과가 전이도에 표시됩니다. 준비를 취소하거나 실패를 재현하고, 구독 대상도 바꿔 보세요."
         :source="watchActionSource" :paths="actionEventPaths">
         <template #header>
@@ -53,7 +53,7 @@ const failPreparation = ref(false)
           <output aria-label="구독한 작업의 결과">{{ actionExample?.report ?? "준비된 보고서 없음" }}</output>
         </template>
       </ComponentEventFlow>
-      <p>선택한 작업에만 <code>transition</code>을 연결합니다. 작업을 바꾸면 다음 전이가 올 때까지 결과 표시를 비웁니다.</p>
+      <p>두 작업의 <code>@status-change</code> 중 선택한 작업의 변경만 기록합니다. 작업을 바꾸면 다음 변경이 올 때까지 결과 표시를 비웁니다.</p>
     </section>
 
     <section aria-labelledby="built-in-events">
@@ -96,7 +96,7 @@ const failPreparation = ref(false)
         :source="formSource" :paths="formEventPaths" v-slot="{ record }">
         <FormEventsExample @trace="record" />
       </ComponentEventFlow>
-      <p><UIAnchor to="/api/define-form-handlers"><code>defineFormHandlers</code></UIAnchor>를 호출해 스키마와 제출 처리를 정의합니다. <code>submit</code>은 스키마가 검증한 <code>value</code>를 받고, <code>events.submit</code>은 브라우저의 <code>SubmitEvent</code>를 받습니다. 반환된 <code>schema</code>와 <code>bindings</code>를 각각 <code>:schema</code>와 <code>v-bind</code>로 연결합니다. <UIAnchor to="/components/form#form-submit">Form 제출 예제</UIAnchor></p>
+      <p><UIAnchor to="/api/define-form-handlers"><code>defineFormHandlers</code></UIAnchor>를 호출해 스키마와 제출 처리를 정의합니다. <code>submit</code>은 스키마가 검증한 <code>values</code>를 받고, <code>events.submit</code>은 브라우저의 <code>SubmitEvent</code>를 받습니다. 반환된 <code>schema</code>와 <code>bindings</code>를 각각 <code>:schema</code>와 <code>v-bind</code>로 연결합니다. <UIAnchor to="/components/form#form-submit">Form 제출 예제</UIAnchor></p>
     </section>
 
     <section aria-labelledby="event-reference">
@@ -104,21 +104,11 @@ const failPreparation = ref(false)
       <dl class="docs-guide-facts">
         <div><dt><code>change</code>, <code>reject</code>, <code>error</code></dt><dd>컴포넌트가 내보내는 인자를 감싸지 않고 그대로 받습니다. 거절과 오류는 오류 객체를 받습니다.</dd></div>
         <div><dt><code>update:*</code>, <code>click</code></dt><dd>Vue 모델 갱신은 새 값을, 브라우저 클릭은 <code>MouseEvent</code>를 바로 전달합니다.</dd></div>
+        <div><dt><code>*Change</code></dt><dd>Opus가 관리하는 상태가 바뀌면 <UIAnchor to="/api/state-change"><code>StateChange</code></UIAnchor>를 받습니다. <code>previous</code>, <code>current</code>, <code>reason</code>에서 바뀐 내용을 읽고, 상태별 데이터는 <code>detail</code>에서 읽습니다.</dd></div>
       </dl>
       <dl class="docs-guide-facts">
         <div v-for="{ name, slug, names } in componentEvents" :key="slug">
           <dt><UIAnchor :to="`${publicApiPath(slug)}#events`">{{ name }}</UIAnchor></dt>
-          <dd><code>{{ names.join(", ") }}</code></dd>
-        </div>
-      </dl>
-    </section>
-
-    <section aria-labelledby="transition-reference">
-      <h2 id="transition-reference" data-playground-heading tabindex="-1">컴포넌트별 상태 전이</h2>
-      <p>하나의 <code>transition</code> 콜백에 상태별 전이가 전달됩니다. <code>name</code>으로 상태와 데이터 타입을 구분하고, <code>previous</code>, <code>current</code>, <code>reason</code>에서 바뀐 내용을 읽습니다.</p>
-      <dl class="docs-guide-facts">
-        <div v-for="{ name, slug, names } in componentTransitions" :key="slug">
-          <dt><UIAnchor :to="`${publicApiPath(slug)}#transitions`">{{ name }}</UIAnchor></dt>
           <dd><code>{{ names.join(", ") }}</code></dd>
         </div>
       </dl>

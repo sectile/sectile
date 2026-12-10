@@ -125,7 +125,7 @@ export function createApiTypeReferences(
   }
 
   function previews() {
-    const types = new Map<string, { item: PublicApiTypeReference; detail?: Omit<PublicApiDetail, 'members' | 'methods' | 'transitions'> }>()
+    const types = new Map<string, { item: PublicApiTypeReference; detail?: Omit<PublicApiDetail, 'members' | 'methods'> }>()
     const described = dependencyDescriptions(program, checker, resolve)
     for (const [key, { item, node, symbol }] of declarations) {
       const detail = item.slug ? undefined : {

@@ -179,15 +179,11 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "bdfef05b1ebe65e993a2b33705c2e332febc4edcee4ccfb0f2a2428936724c27",
+  "fingerprint": "10085c54ff99a7c1f533300799a8a7be9ba471062d46a89f5298f4bd0d648ef7",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
       "sha256": "1628e30d8f0f60e5c1a99e055103a67abdcd14c2048f405e3a8834b71967837a"
-    },
-    {
-      "path": "dist/component-transitions.d.ts",
-      "sha256": "e6c09c35089189c1a464c8cb7418eb1e09104643c546f834642d41a0cd440e95"
     },
     {
       "path": "dist/component.contracts.d.ts",
@@ -1123,7 +1119,7 @@
     },
     {
       "path": "dist/exports/component.d.ts",
-      "sha256": "a7cfa9edee596a86cd53f6f27667151f252c089b29f9bb091806cdafae0b4284"
+      "sha256": "253f473c63fc01b982d56ed64113a1d078933f00f52b83b20b9bf35fa581e2b1"
     },
     {
       "path": "dist/exports/dashboard.d.ts",
@@ -1263,7 +1259,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "2023145cf627ce1542864f42067d44dfed8dcaec8da3380b3e2bf73e5b8e2223"
+      "sha256": "a8410ea33902e743b9dd3274950c1dcb113cf5114687145b14d08772d777c5ba"
     },
     {
       "path": "dist/styles/style-check.d.ts",

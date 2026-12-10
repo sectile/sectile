@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   AsyncAction, Chart, ChartPie, ChartRadial, CommandPalette, FileUpload, Form, IconButton, Tabs, VirtualMasonry, Virtualizer, createDenseTrackGridLayout, createUniformExtentIndex,
-  defineComponentHandlers, defineFormHandlers, trackGridLayoutStrategy, useComponentEvent, useComponentTransition,
+  defineComponentHandlers, defineFormHandlers, trackGridLayoutStrategy, useComponentEvent,
 } from '@sectile/opus'
 import { applyMasonryMeasurements, masonryRectAt } from '@sectile/virtual/masonry-layout'
-import { createRenderer, createSSRApp, defineComponent, h, isReadonly, isRef, mergeProps, nextTick, shallowRef, watch } from 'vue'
+import { createRenderer, createSSRApp, defineComponent, h, mergeProps, nextTick, shallowRef } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { linkComponentKey } from '../dist/components/shared/link-component.js'
 

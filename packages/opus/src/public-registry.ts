@@ -351,7 +351,6 @@ export const composableNames = [
   'useChartLayerSelector',
   'useChartSelector',
   'useComponentEvent',
-  'useComponentTransition',
   'useCommandPalette',
   'useConfirm',
   'useDataGrid',

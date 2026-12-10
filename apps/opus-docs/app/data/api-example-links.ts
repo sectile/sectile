@@ -14,7 +14,6 @@ export function withMemberExampleLinks(detail: PublicApiDetail<DocumentedApiMemb
   return {
     ...detail,
     members: detail.members?.map(link),
-    transitions: detail.transitions?.map(link),
     methods: detail.methods?.map(link),
   }
 }

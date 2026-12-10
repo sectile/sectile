@@ -43,8 +43,6 @@ const sections = computed(() => {
       group.id === 'models' ? member.name === 'model-value' ? 'v-model' : `v-model:${member.name}` : member.name)),
   }))
   return [...memberGroups, {
-    id: 'transitions', title: '상태 전이', rows: (detail.value?.transitions ?? []).map(member => withLabel(member, member.name)),
-  }, {
     id: 'methods', title: '메서드', rows: (detail.value?.methods ?? []).map(member => withLabel(member, member.name)),
   }].filter(group => group.rows.length)
 })
@@ -53,7 +51,6 @@ const typeAncestors = [item.slug]
 const relatedTypes = computed(() => resolveApiTypes(types, [
   ...(detail.value?.relatedTypes ?? []),
   ...(detail.value?.members ?? []).flatMap(member => member.relatedTypes ?? []),
-  ...(detail.value?.transitions ?? []).flatMap(member => member.relatedTypes ?? []),
   ...(detail.value?.methods ?? []).flatMap(member => member.relatedTypes ?? []),
 ], typeAncestors))
 </script>
@@ -86,9 +83,8 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
     <PlaygroundExampleSection v-for="section in sections" :id="section.id" :key="section.id" :title="section.title">
       <dl class="docs-api__members docs-reference-frame" :data-api-component="item.name">
         <DocsReferenceRow v-for="({ member, label, example }, index) in section.rows"
-          :id="`${section.id === 'transitions' ? 'transition' : 'member'}-${member.name}`" :key="member.name"
-          :data-api-name="section.id === 'transitions' ? undefined : member.name"
-          :data-transition-name="section.id === 'transitions' ? member.name : undefined" tabindex="-1"
+          :id="`member-${member.name}`" :key="member.name"
+          :data-api-name="member.name" tabindex="-1"
           :name="label" :declaration="member" :content-id="`api-${section.id}-type-${index}`">
           <template #term>
             <code>{{ label }}</code>
