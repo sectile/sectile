@@ -96,9 +96,9 @@ test('navigation menu marks the branches above the current page from the owner t
     ] },
   ]
   const elements = renderedElements(await render(NavigationMenu, { items, current: 'color', label: 'Main navigation' }))
-  const selected = text => elements.find(({ tag, text: label }) => tag === 'button' && label === text)?.attrs.get('data-ui-selected')
-  assert.equal(selected('Guides'), 'true')
-  assert.equal(elements.find(({ tag, text }) => tag === 'a' && text === 'Home')?.attrs.get('data-ui-selected'), undefined)
+  const current = text => elements.find(({ tag, text: label }) => tag === 'button' && label === text)?.attrs.get('data-current')
+  assert.equal(current('Guides'), '')
+  assert.equal(elements.find(({ tag, text }) => tag === 'a' && text === 'Home')?.attrs.get('data-current'), undefined)
 })
 
 test('calendar heatmap buckets valid date text and instants by UTC day', async () => {

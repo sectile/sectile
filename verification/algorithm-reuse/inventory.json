@@ -6705,7 +6705,7 @@
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
       "path": "packages/vue/src/menu.ts",
-      "line": 205,
+      "line": 225,
       "evidence": ".includes(",
       "rule": "vue-host-residual-reviewed",
       "classification": "reuse",

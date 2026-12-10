@@ -58,7 +58,7 @@
       outline-offset: var(--ui-focus-ring-offset);
     }
 
-    &[data-part="item"]:is([aria-expanded="true"], [aria-current]:not([aria-current="false"]), [data-ui-selected="true"]):not(:disabled, [aria-disabled="true"]) {
+    &[data-part="item"]:is([aria-expanded="true"], [aria-current]:not([aria-current="false"]), [data-current]):not(:disabled, [aria-disabled="true"]) {
       background: var(--ui-color-accent-soft);
       color: var(--ui-color-accent);
     }
