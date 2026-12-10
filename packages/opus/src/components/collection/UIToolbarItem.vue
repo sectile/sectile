@@ -12,7 +12,6 @@ defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<ToolbarItemProps & {
   label?: string
   icon?: Component
-  pressed?: boolean | undefined
   size?: ControlSize
 }>(), { pressed: undefined })
 
@@ -29,7 +28,7 @@ const action = useCollectionActionItem(() => props.value, () => actionElement(el
       ...(!props.asChild && props.size && controlRecipe({ size: props.size }).root),
       ...(props.as !== undefined ? { as: props.as } : {}),
       ...(props.label !== undefined ? { 'aria-label': props.label } : {}),
-      ...(props.pressed !== undefined ? { 'aria-pressed': props.pressed } : {}),
+      ...(props.pressed !== undefined ? { pressed: props.pressed } : {}),
       ...(action?.pending.value ? { 'aria-busy': true } : {}),
       ...interactionStyleAttributes({ selected: props.pressed ?? false, pending: action?.pending.value ?? false }),
     }"

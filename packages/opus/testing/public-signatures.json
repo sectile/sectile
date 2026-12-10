@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "884658227ed63b5229f4e329a4a8dc42664ae124a6533586da42d617e09f76b5",
+  "fingerprint": "acf9f59d9933fa903629509ebf525ffa4c5760cc992fe8fc4ead282ebd93f67d",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -387,7 +387,7 @@
     },
     {
       "path": "dist/components/collection/UIToolbarItem.vue.d.ts",
-      "sha256": "8572c3239c17d7d6017db6ec56b143a0b03f3003b2953608f15bd456648fe845"
+      "sha256": "d49fef7c70e5858c3129ece0772955dfc3d4c377e6b3149cd5ce7e43035f6f57"
     },
     {
       "path": "dist/components/collection/carousel.parts.d.ts",
