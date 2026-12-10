@@ -1,9 +1,9 @@
-import type { StateTransitionContext } from '../../component-transitions'
+import type { StateChange } from '../../component.contracts'
 
-export interface CopyToClipboardStatusTransitionContext extends StateTransitionContext<
+export interface CopyToClipboardStatusChange extends StateChange<
   'idle' | 'pending' | 'copied' | 'failed', 'copy' | 'copied' | 'failed' | 'expired' | 'value-change'
 > {
   readonly detail?: { readonly error: unknown }
 }
 
-export interface FullscreenActiveTransitionContext extends StateTransitionContext<boolean, 'browser'> {}
+export interface FullscreenActiveChange extends StateChange<boolean, 'browser'> {}

@@ -23,6 +23,9 @@ expectType<number | undefined>(selectedFileCount.latest.value)
 const button = useComponentEvent('Button', 'click')
 expectType<MouseEvent | undefined>(button.latest.value)
 
+const work = async (input: number) => String(input)
+expectType<boolean | undefined>(useComponentEvent('Fullscreen', 'activeChange').latest.value?.current)
+
 type TableRoot = InstanceType<ReturnType<typeof createDataTableComponents>['Root']>['$props']
 type GridRoot = InstanceType<ReturnType<typeof createDataGridComponents>['Root']>['$props']
 type TableCommand = Parameters<NonNullable<TableRoot['onCommand']>>[0]
@@ -73,4 +76,7 @@ useComponentEvent('MissingComponent', 'click')
   <UIDataTable label="Table" :data="tableData" v-bind="{ ...table.bindings, ...tableError.bindings }" @command="expectType<TableCommand>($event)" />
   <UIDataGrid label="Grid" :data="tableData" v-bind="{ ...grid.bindings, ...gridError.bindings }" />
   <UIButton v-bind="button.bindings" label="Button" />
+  <UIAsyncAction :work @status-change="change => {
+    if (change.current === 'succeeded') expectType<string>(change.detail.result);
+  }"><template #default="{}" /></UIAsyncAction>
 </template>

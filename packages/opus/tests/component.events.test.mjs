@@ -126,67 +126,32 @@ test('command links keep their destination and listbox selection semantics', asy
   assert.match(link, /\btabindex="-1"/)
 })
 
-test('transition callbacks follow the bound instance and preserve reentrant delivery order', async (t) => {
+test('AsyncAction emits each status change, including one a listener causes', async (t) => {
   const renderer = createTestRenderer()
-  const target = shallowRef('first')
   const observed = []
-  const delivery = []
   const started = []
-  let firstAction
-  let secondAction
+  let action
   const work = input => { started.push(input); return input }
-  const { latest, transition } = useComponentTransition('AsyncAction', 'status')
-  const stop = watch(latest, change => {
-    if (change.current === 'pending' && change === observed[0]) firstAction.cancel('aborted by listener')
-  }, { flush: 'sync' })
-  const receive = change => {
-    delivery.push(`before ${change.current}`)
+  const onStatusChange = change => {
     observed.push(change)
-    transition(change)
-    delivery.push(`after ${change.current}`)
+    if (change.current === 'pending' && observed.length === 1) action.cancel('aborted by listener')
   }
-  const props = name => ({ work, transition: target.value === name ? receive : undefined })
   const app = renderer.createApp({
-    render() {
-      return [
-        h(AsyncAction, props('first'), { default: action => { firstAction = action; return null } }),
-        h(AsyncAction, props('second'), { default: action => { secondAction = action; return null } }),
-      ]
-    },
+    render: () => h(AsyncAction, { work, onStatusChange }, { default: scope => { action = scope; return null } }),
   })
-  t.after(() => { stop(); app.unmount() })
+  t.after(() => app.unmount())
   app.mount(createNode())
   await nextTick()
 
-  assert.ok(isRef(latest) && isReadonly(latest))
-  assert.equal(latest.value, undefined)
-  assert.deepEqual(await firstAction.run('first'), { status: 'canceled', reason: 'aborted by listener' })
-  assert.deepEqual(await secondAction.run('second'), { status: 'succeeded', result: 'second' })
+  assert.deepEqual(await action.run('first'), { status: 'canceled', reason: 'aborted by listener' })
+  assert.deepEqual(await action.run('second'), { status: 'succeeded', result: 'second' })
   assert.deepEqual(observed, [
-    { name: 'status', previous: 'idle', current: 'pending', reason: 'start' },
-    { name: 'status', previous: 'pending', current: 'idle', reason: 'canceled', detail: { cause: 'aborted by listener' } },
+    { previous: 'idle', current: 'pending', reason: 'start' },
+    { previous: 'pending', current: 'idle', reason: 'canceled', detail: { cause: 'aborted by listener' } },
+    { previous: 'idle', current: 'pending', reason: 'start' },
+    { previous: 'pending', current: 'succeeded', reason: 'succeeded', detail: { result: 'second' } },
   ])
-  assert.deepEqual(delivery, ['before pending', 'after pending', 'before idle', 'after idle'])
-  assert.equal(latest.value, observed.at(-1))
   assert.deepEqual(started, ['second'])
-
-  target.value = 'second'
-  await nextTick()
-  const previous = latest.value
-  await firstAction.run('ignored')
-  assert.equal(latest.value, previous)
-  await secondAction.run('third')
-  assert.deepEqual(observed.slice(2), [
-    { name: 'status', previous: 'succeeded', current: 'pending', reason: 'start' },
-    { name: 'status', previous: 'pending', current: 'succeeded', reason: 'succeeded', detail: { result: 'third' } },
-  ])
-  assert.equal(latest.value, observed.at(-1))
-
-  target.value = undefined
-  await nextTick()
-  await secondAction.run('after removing bindings')
-  assert.equal(observed.length, 4)
-  assert.equal(latest.value.detail.result, 'third')
 })
 
 test('handler bindings convert event names to Vue listener keys', () => {

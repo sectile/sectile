@@ -5,7 +5,7 @@ export { createUIConfirmAction as createConfirmAction, useConfirm, type ConfirmA
 export { default as AsyncAction } from '../components/headless/UIAsyncAction.vue'
 export { startAsyncWork, type AsyncActionContext, type AsyncRun, type AsyncWork, type AsyncWorkOutcome, type StartAsyncWorkOptions } from '../components/headless/actions'
 export { useAsyncAction, type AsyncActionOutcome, type AsyncActionState,
-  type AsyncActionStatusTransitionContext } from '../components/headless/async-action.controller'
+  type AsyncActionStatusChange } from '../components/headless/async-action.controller'
 export { useActionBinding, type ActionBinding, type ActionSource } from '../components/headless/action-binding'
 export { useShortcuts, type Shortcuts, type ShortcutOptions, type ShortcutsOptions } from '../components/headless/keyboard-shortcuts'
 export { createDOMActionSource } from '../components/headless/action-source'
@@ -18,4 +18,4 @@ export { useFullscreen, type UseFullscreenOptions as FullscreenOptions,
 export { useMediaGesture, type UseMediaGestureOptions as MediaGestureOptions,
   type MediaGestureInput, type MediaGestureEnd,
   type MediaPointerAdmission } from '@sectile/vue/media-gesture'
-export type { CopyToClipboardStatusTransitionContext, FullscreenActiveTransitionContext } from '../components/headless/host-transition.contracts'
+export type { CopyToClipboardStatusChange, FullscreenActiveChange } from '../components/headless/host-transition.contracts'

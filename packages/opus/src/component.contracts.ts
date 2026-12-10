@@ -44,3 +44,10 @@ export type ComponentProps<Component> = InstanceProps<ComponentInstance<Componen
 export type NamedKeysOnly<Value> = {
   [Key in keyof Value as string extends Key ? never : number extends Key ? never : symbol extends Key ? never : Key]: Value[Key]
 }
+
+/** Opus가 소유한 상태가 바뀔 때 `<상태>Change` 이벤트로 전달하는 이전 값, 현재 값과 사유입니다. */
+export interface StateChange<State, Reason extends string = string> {
+  readonly previous: State
+  readonly current: State
+  readonly reason: Reason
+}

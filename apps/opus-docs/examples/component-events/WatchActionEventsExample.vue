@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useComponentTransition } from '@sectile/opus'
-import { computed, ref, shallowRef, watch } from 'vue'
+import type { AsyncActionStatusChange } from '@sectile/opus'
+import { computed, ref, shallowRef } from 'vue'
 
 const props = defineProps<{ failPreparation?: boolean }>()
 const emit = defineEmits<{
@@ -14,25 +14,25 @@ const options = [
 ]
 
 const selected = ref('summary')
-const { latest, transition } = useComponentTransition('AsyncAction', 'status')
-const beforeSelection = shallowRef(latest.value)
+const latest = shallowRef<AsyncActionStatusChange<string>>()
 const report = computed(() => {
-  const event = latest.value
-  if (event !== beforeSelection.value && event?.current === 'succeeded') return event.detail.result
+  const change = latest.value
+  if (change?.current === 'succeeded') return change.detail.result
 })
 defineExpose({ report })
 
-watch(latest, event => {
-  if (!event) return
-  const status = `${event.previous} → ${event.current} (${event.reason})`
-  if (event.current === 'succeeded') emit('trace', event.reason, `${status} / ${event.detail.result}`)
-  else if (event.current === 'failed') emit('trace', event.reason, `${status} / ${String(event.detail.error)}`)
-  else emit('trace', event.reason, status)
-}, { flush: 'sync' })
+function observe(target: string, change: AsyncActionStatusChange<string>) {
+  if (target !== selected.value) return
+  latest.value = change
+  const status = `${change.previous} → ${change.current} (${change.reason})`
+  if (change.current === 'succeeded') emit('trace', change.reason, `${status} / ${change.detail.result}`)
+  else if (change.current === 'failed') emit('trace', change.reason, `${status} / ${String(change.detail.error)}`)
+  else emit('trace', change.reason, status)
+}
 
 function selectTarget(value: string) {
   if (value === selected.value) return
-  beforeSelection.value = latest.value
+  latest.value = undefined
   selected.value = value
   emit('trace-reset')
   emit('trace', 'target', `${value} / 이벤트 기록과 결과 표시를 비움`)
@@ -51,13 +51,13 @@ async function prepareReport(title: string, { signal }: { signal: AbortSignal })
   <div class="ui-field action-events">
     <UIRadioGroup :model-value="selected" :options="options" label="구독할 작업" orientation="horizontal" @update:model-value="selectTarget" />
     <div class="ui-field">
-      <UIAsyncAction :work="prepareReport" :transition="selected === 'summary' ? transition : undefined" v-slot="{ state, run, cancel }">
+      <UIAsyncAction :work="prepareReport" @status-change="change => observe('summary', change)" v-slot="{ state, run, cancel }">
         <div class="action-events__buttons">
           <UIButton size="sm" variant="outline" :loading="state.status === 'pending'" @click="run('요약 보고서')">요약 준비</UIButton>
           <UIButton size="sm" variant="ghost" :disabled="state.status !== 'pending'" @click="cancel()">요약 취소</UIButton>
         </div>
       </UIAsyncAction>
-      <UIAsyncAction :work="prepareReport" :transition="selected === 'detail' ? transition : undefined" v-slot="{ state, run, cancel }">
+      <UIAsyncAction :work="prepareReport" @status-change="change => observe('detail', change)" v-slot="{ state, run, cancel }">
         <div class="action-events__buttons">
           <UIButton size="sm" variant="outline" :loading="state.status === 'pending'" @click="run('상세 보고서')">상세 준비</UIButton>
           <UIButton size="sm" variant="ghost" :disabled="state.status !== 'pending'" @click="cancel()">상세 취소</UIButton>

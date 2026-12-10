@@ -1,5 +1,5 @@
 import { computed, getCurrentScope, onScopeDispose, shallowRef } from 'vue'
-import type { StateTransitionContext } from '../../component-transitions'
+import type { StateChange } from '../../component.contracts'
 import { startAsyncWork, type AsyncWork, type AsyncWorkOutcome } from './actions'
 import { createAsyncRequestOwner } from './async-request-owner'
 
@@ -9,7 +9,7 @@ export type AsyncActionState<Result> =
 
 export type AsyncActionOutcome<Result> = AsyncWorkOutcome<Result> | { readonly status: 'busy' }
 
-export type AsyncActionStatusTransitionContext<Result> = StateTransitionContext<AsyncActionState<Result>['status']> & (
+export type AsyncActionStatusChange<Result> = StateChange<AsyncActionState<Result>['status']> & (
   | { readonly current: 'pending'; readonly reason: 'start' }
   | { readonly current: 'idle'; readonly reason: 'canceled'; readonly detail: { readonly cause: unknown } }
   | { readonly current: 'succeeded'; readonly reason: 'succeeded'; readonly detail: { readonly result: Result } }
@@ -18,7 +18,7 @@ export type AsyncActionStatusTransitionContext<Result> = StateTransitionContext<
 
 export function useAsyncAction<Input, Result>(
   work: AsyncWork<Input, Result>,
-  onStatusChange?: (context: AsyncActionStatusTransitionContext<Awaited<Result>>) => void,
+  onStatusChange?: (change: AsyncActionStatusChange<Awaited<Result>>) => void,
 ) {
   const state = shallowRef<AsyncActionState<Awaited<Result>>>({ status: 'idle' })
   const requests = createAsyncRequestOwner()

@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "3c90811ee04d26fa63dab02646170769421e92fc395e9d840362835e5b2f0a64",
+  "fingerprint": "8f441188d6d477ffd601f50d1473621be1e9cb36668a1ffa0788ad0baa5ce4f8",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -191,7 +191,7 @@
     },
     {
       "path": "dist/component.contracts.d.ts",
-      "sha256": "d15722be0243e20425040434c3db3600a45663cca444f3b0730812a6d7b1d2b4"
+      "sha256": "84afe704726d06f96392fc5c0d621c09fe90ca82441c161d95ee8dcc934b8a8f"
     },
     {
       "path": "dist/components/badge/UIBadge.vue.d.ts",
@@ -539,7 +539,7 @@
     },
     {
       "path": "dist/components/headless/UIAsyncAction.vue.d.ts",
-      "sha256": "d40452e939976162cc363af1dcd48e254faa340ee6efb37ca05ab84b06971da8"
+      "sha256": "d63b736ec2142a8331882bae3d290c36f956118401cf2c801ad59c5cb0c472de"
     },
     {
       "path": "dist/components/headless/UIConfirmProvider.vue.d.ts",
@@ -547,11 +547,11 @@
     },
     {
       "path": "dist/components/headless/UICopyToClipboard.vue.d.ts",
-      "sha256": "c3bec8a3541697d9b7a2c849aaa2677dd9958c49e5ecb4b47842b9403076508b"
+      "sha256": "b5c2438f335e6f1588f230c465c09f4de32661cd7cdf2e3e5555951e0f101082"
     },
     {
       "path": "dist/components/headless/UIFullscreen.vue.d.ts",
-      "sha256": "18e96eb4357538703320e4d06292f44a1dee2edd31c25d9ab78a2dc4cbec2daa"
+      "sha256": "b5ac9dbfac8dd6e37b267c39e4f4b9a5beee9910edf3513099986caf9758a22d"
     },
     {
       "path": "dist/components/headless/UIInView.vue.d.ts",
@@ -575,7 +575,7 @@
     },
     {
       "path": "dist/components/headless/async-action.controller.d.ts",
-      "sha256": "26d898f6404f1483fc80810ef6a22fc39b2c518ad71bc531ac5248496eda6c25"
+      "sha256": "1d0d226b5f74ba55390d57683f0201f25709454cef6c64a7c2e8fe6b61ead001"
     },
     {
       "path": "dist/components/headless/confirm.d.ts",
@@ -591,7 +591,7 @@
     },
     {
       "path": "dist/components/headless/host-transition.contracts.d.ts",
-      "sha256": "57ce32c94214c513e0dc0727771c1c62d65d9490b70b660274e7e462e40a6c8b"
+      "sha256": "e2ce3c341197180c784d4293c073249c1e8520d939817ec71a0916474d0b049b"
     },
     {
       "path": "dist/components/headless/keyboard-shortcuts.d.ts",
@@ -1123,7 +1123,7 @@
     },
     {
       "path": "dist/exports/component.d.ts",
-      "sha256": "1a1cb345ff408bc2b5a97d9da1d2cb7ea5cc551204a118592c6acb3f7b14a8c8"
+      "sha256": "a7cfa9edee596a86cd53f6f27667151f252c089b29f9bb091806cdafae0b4284"
     },
     {
       "path": "dist/exports/dashboard.d.ts",
@@ -1147,7 +1147,7 @@
     },
     {
       "path": "dist/exports/headless.d.ts",
-      "sha256": "bafeb4352c8edb03b421ad3af35a1d0e851372f8100ff37a12f2576e506840b3"
+      "sha256": "e63a5e1dc670a50aaf1983272d5410adb54beccdda5a23d275f1311833020bb0"
     },
     {
       "path": "dist/exports/hierarchical.d.ts",

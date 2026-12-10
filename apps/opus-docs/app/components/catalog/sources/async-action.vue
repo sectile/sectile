@@ -7,7 +7,7 @@ const status = defineModel<AsyncActionState<string>['status']>('status', { defau
 </script>
 
 <template>
-  <UIAsyncAction :work="createExport" :transition="event => status = event.current" v-slot="{ run, cancel, state }">
+  <UIAsyncAction :work="createExport" @status-change="change => status = change.current" v-slot="{ run, cancel, state }">
     <div class="export-actions">
       <UIButton :icon="state.status === 'succeeded' ? Check : Download" :loading="state.status === 'pending'" @click="run(undefined)">
         {{ state.status === 'failed' ? "다시 시도" : "내보내기 준비" }}

@@ -39,8 +39,8 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     replace: '내부 이동 시 브라우저 방문 기록의 현재 항목을 교체합니다.',
     '#content': '링크 상태를 받아 실제 링크 콘텐츠를 구성합니다.',
   },
-  'async-action': { transition: '실행 상태 `status`가 바뀌면 성공 결과, 실패 오류 또는 취소 사유를 해당 전이에서 받습니다.' },
-  'copy-to-clipboard': { transition: '복사 시작, 성공, 실패와 피드백 초기화에 따른 `status` 전이를 전달합니다.' },
+  'async-action': { '@status-change': '실행 상태가 바뀌면 이전 상태, 현재 상태, 사유와 함께 성공 결과, 실패 오류 또는 취소 사유를 받습니다.' },
+  'copy-to-clipboard': { '@status-change': '복사 시작, 성공, 실패와 피드백 초기화로 상태가 바뀌면 이전 상태, 현재 상태와 사유를 받습니다. 실패하면 `detail.error`도 받습니다.' },
   carousel: {
     paused: '자동 재생을 일시 정지할지 외부 상태와 연결합니다.',
     'default-paused': '자동 재생의 초기 일시 정지 상태를 지정합니다.',
@@ -142,7 +142,7 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     select: '폼이나 필드 상태에서 구독할 부분을 고르는 함수를 지정합니다.',
     equals: '이전 구독값과 새 구독값이 같은지 비교하는 함수를 지정합니다.',
   },
-  fullscreen: { transition: '브라우저에서 대상 요소의 실제 전체 화면 활성 여부 `active`가 바뀌면 전이를 받습니다.' },
+  fullscreen: { '@active-change': '브라우저에서 대상 요소의 실제 전체 화면 활성 여부가 바뀌면 이전 값, 현재 값과 사유를 받습니다.' },
   grid: {
     ...gridEdit,
     '@edit-cancel': '편집을 취소한 셀의 식별자를 전달합니다.',

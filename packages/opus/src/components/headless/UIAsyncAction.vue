@@ -1,15 +1,13 @@
 <script setup lang="ts" generic="Input, Result">
-import { createTransitionReporter, type TransitionHandler } from '../../component-transitions'
 import type { AsyncWork } from './actions'
-import { useAsyncAction, type AsyncActionOutcome, type AsyncActionState, type AsyncActionStatusTransitionContext } from './async-action.controller'
+import { useAsyncAction, type AsyncActionOutcome, type AsyncActionState, type AsyncActionStatusChange } from './async-action.controller'
 
-type Transitions = { status: AsyncActionStatusTransitionContext<Awaited<Result>> }
-const props = defineProps<{ work: AsyncWork<Input, Result>; transition?: TransitionHandler<Transitions> }>()
-const report = createTransitionReporter<Transitions>(() => props.transition)
+const props = defineProps<{ work: AsyncWork<Input, Result> }>()
+const emit = defineEmits<{ statusChange: [change: AsyncActionStatusChange<Awaited<Result>>] }>()
 
 const { state, run, cancel } = useAsyncAction(
   (input: Input, context) => props.work(input, context),
-  context => report({ name: 'status', ...context }),
+  change => emit('statusChange', change),
 )
 
 defineSlots<{
