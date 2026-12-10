@@ -53,7 +53,8 @@ export interface TimePickerExpose {
   readonly element: HTMLInputElement | null
   focus(options?: FocusOptions): void
   select(): void
-  requestClose(): void
+  /** Closes the picker popup; `closeRequest` reports `reason`, which defaults to `'programmatic'`. */
+  requestClose(reason?: PopupCloseReason): void
   selectChoice(part: TimePickerPart, choice: number): boolean
 }
 export interface TimePickerRootSlotProps extends Omit<PopoverRootSlotProps, 'disabled'> {
@@ -146,7 +147,7 @@ function projectView(current: () => LivePicker | null): TimePickerExpose {
     get element() { return current()?.input?.element ?? null },
     focus(options) { current()?.input?.element?.focus(options) },
     select() { current()?.input?.element?.select() },
-    requestClose() { current()?.popup?.requestClose() },
+    requestClose(reason) { current()?.popup?.requestClose(reason) },
     selectChoice(part, choice) { return current()?.selectChoice(part, choice) ?? false },
   }
 }

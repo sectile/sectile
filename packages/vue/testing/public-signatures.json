@@ -367,7 +367,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "071286166ce0a81b19e3057df7e933589a0d7ce03b4816f6f92d3f3eb27a0a38",
+  "fingerprint": "9763a1050d6a0d9d5cf189e90c01d72e6f7aef82d471c023add35b8d73a52afa",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -571,7 +571,7 @@
     },
     {
       "path": "dist/overlay/popup.d.ts",
-      "sha256": "b38d27b45c025ef9154b3de627e6715f55060a1fefdb3ae2490919f2315ba3bb"
+      "sha256": "8258865423f0a37ab0e27f3235defc8d8955663d10dbc4a5893c35e390f8cb37"
     },
     {
       "path": "dist/overlay/tooltip.d.ts",
@@ -747,7 +747,7 @@
     },
     {
       "path": "dist/temporal/time-picker.d.ts",
-      "sha256": "297440821924d9f9b34c626c48936c63c6b7e286e7d269b35c34e840ef8041e2"
+      "sha256": "b17076e78861c6fe021661f8fcbc40b87de306b37caaffa17da14ef5e47bb750"
     },
     {
       "path": "dist/temporal/time-range-field.d.ts",

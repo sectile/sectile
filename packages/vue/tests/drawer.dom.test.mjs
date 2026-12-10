@@ -86,10 +86,11 @@ test('Drawer retained inline projection transfers one subtree and releases popup
 test('Drawer inline transfer waits for accepted closure and current exit, preserving refusal and reopen', async () => {
   const host = document.createElement('div'); document.body.append(host)
   const placement = shallowRef('overlay'), open = shallowRef(true), owner = shallowRef()
-  const requests = [], errors = []; let state
+  const requests = [], reasons = [], errors = []; let state
   const app = createApp({ render: () => h(DrawerRoot, {
     ref: owner, presentation: placement.value, open: open.value, unmountOnExit: false,
     'onUpdate:open': value => { requests.push(value) },
+    onCloseRequest: reason => { reasons.push(reason) },
   }, { default: value => { state = value; return [h(DrawerTrigger), h(DrawerContent, {
     style: { transitionProperty: 'opacity', transitionDuration: '20ms' },
   }, { default: () => h('input') })] } }) })
@@ -98,8 +99,9 @@ test('Drawer inline transfer waits for accepted closure and current exit, preser
   app.mount(host)
   try {
     await settle(); const content = host.querySelector('[data-part="content"]'), input = content.querySelector('input')
-    owner.value.requestClose(); await settle()
+    owner.value.requestClose('escape'); await settle()
     assert.deepEqual(requests, [false]); assert.equal(state.open, true); assert.equal(state.placement, 'overlay')
+    assert.deepEqual(reasons, ['escape'])
     placement.value = 'inline'; await settle()
     assert.ok(errors.some(error => /closed, retained/.test(error.message)))
     assert.equal(state.placement, 'overlay'); assert.equal(content.getAttribute('aria-modal'), 'true')

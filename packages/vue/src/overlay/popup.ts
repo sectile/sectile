@@ -127,7 +127,10 @@ export interface PopupRootSlotProps {
   /** Canonical paint generation; absent before DOM admission, including SSR. */
   readonly presentation: DOMLayerPresentationSnapshot | undefined
 }
-export interface PopupRootExpose { requestClose(): void }
+export interface PopupRootExpose {
+  /** Closes the popup; `closeRequest` reports `reason`, which defaults to `'programmatic'`. */
+  requestClose(reason?: PopupCloseReason): void
+}
 export interface PopupRootProps extends PositionOptions {
   /** Positioned roots prefer this element over a rendered Anchor or Trigger. */
   readonly anchor?: HTMLElement | null
@@ -288,7 +291,7 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
       const availability = computed(() => hostAvailability.value && (!localOpen.value || parentAllowsPresentation()))
       const active = shallowRef(availability.value)
       provideHostActive(active)
-      expose({ requestClose: () => { connection.value?.handleEvent('close', 'programmatic') } } satisfies PopupRootExpose)
+      expose({ requestClose: (reason?: PopupCloseReason) => { connection.value?.handleEvent('close', 'programmatic', reason) } } satisfies PopupRootExpose)
       const invocation = config.scope === 'dialog' || config.scope === 'drawer' || config.scope === 'alert-dialog' ? useHostPopup() : undefined
       let reservation = invocation?.reservation
       if (reservation !== undefined && (!localOpen.value || inline.value)) throw new TypeError('A reserved popup binding requires an initially open overlay.')
