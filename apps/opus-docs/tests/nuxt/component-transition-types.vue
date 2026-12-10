@@ -13,7 +13,6 @@ expectType<FileUploadFileTransitionContext | undefined>(selected.latest.value)
 expectType<'file' | 'status' | undefined>(upload.latest.value?.name)
 const maybeFile = useComponentTransition('FileUpload', Math.random() > 0.5 ? 'file' : undefined)
 if (maybeFile.latest.value?.name === 'status') expectType<string>(maybeFile.latest.value.reason)
-expectType<boolean | undefined>(useComponentTransition('Timer', 'running').latest.value?.current)
 // @ts-expect-error Model updates are Vue events.
 useComponentTransition('FileUpload', 'update:modelValue')
 // @ts-expect-error Button has no transition prop.

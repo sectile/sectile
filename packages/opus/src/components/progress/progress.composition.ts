@@ -5,8 +5,8 @@ import {
   MeterGroupList, MeterGroupRoot, MeterGroupSegment, MeterGroupTrack, MeterGroupValueText, type MeterGroupRootProps, type MeterGroupRootSlotProps,
 } from '@sectile/vue/meter-group'
 import { TimerActionTrigger, TimerArea, TimerControl, TimerItem, TimerRoot, TimerSeparator, type TimerRootProps, type TimerSlotProps } from '@sectile/vue/timer'
-import { defineComponent, h, mergeProps, onMounted, shallowRef, type Component, type PropType, type PublicProps, type VNodeChild } from 'vue'
-import { createTransitionReporter, type StateTransitionContext, type TransitionHandler } from '../../component-transitions'
+import { defineComponent, h, mergeProps, onMounted, shallowRef, type Component, type PublicProps, type VNodeChild } from 'vue'
+import type { StateChange } from '../../component.contracts'
 
 type StatusSlots<State, Name extends string> = Partial<Record<Name, (state: State) => VNodeChild>>
 type TimerSlots = StatusSlots<TimerSlotProps, 'display' | 'controls' | 'footer'>
@@ -14,7 +14,7 @@ type TimerSlots = StatusSlots<TimerSlotProps, 'display' | 'controls' | 'footer'>
 type TimerProps = TimerRootProps & {
   onTick?: (valueMs: number) => void
   onComplete?: (valueMs: number) => void
-  transition?: TransitionHandler<TimerTransitions>
+  onRunningChange?: (change: TimerRunningChange) => void
 }
 
 type StatusComponent<Props, Slots> = new () => {
@@ -85,23 +85,21 @@ function renderTimer(state: TimerSlotProps, attrs: Record<string, unknown>, slot
 const timerActions = ['start', 'pause', 'resume', 'reset', 'restart', 'toggle'] as const
 type TimerAction = typeof timerActions[number]
 
-export interface TimerRunningTransitionContext extends StateTransitionContext<boolean, TimerAction | 'auto-start' | 'complete'> {
+export interface TimerRunningChange extends StateChange<boolean, TimerAction | 'auto-start' | 'complete'> {
   readonly detail: { readonly valueMs: number; readonly completed: boolean }
 }
 
-type TimerTransitions = { running: TimerRunningTransitionContext }
-
 export const UITimer = defineComponent({
   inheritAttrs: false,
-  props: { transition: Function as PropType<TransitionHandler<TimerTransitions>> },
-  setup(props, { attrs, slots }) {
-    const report = createTransitionReporter<TimerTransitions>(() => props.transition)
+  // TimerRoot does not report its running state, so Opus observes it and emits the change.
+  emits: { runningChange: (_change: TimerRunningChange) => true },
+  setup(_, { attrs, slots, emit }) {
     const timer = shallowRef<InstanceType<typeof TimerRoot> | null>(null)
     let running = false
     let startMs: number | undefined
     let valueMs = 0
 
-    function observe(reason: TimerRunningTransitionContext['reason']) {
+    function observe(reason: TimerRunningChange['reason']) {
       // TimerRoot's DOM owner commits this state before notifying its callers.
       const phase = timer.value?.$el?.getAttribute?.('data-state')
       if (phase !== 'running' && phase !== 'idle' && phase !== 'complete') return
@@ -110,7 +108,7 @@ export const UITimer = defineComponent({
       if (current === running) return
       const previous = running
       running = current
-      report({ name: 'running', previous, current, reason, detail: { valueMs, completed: phase === 'complete' } })
+      emit('runningChange', { previous, current, reason, detail: { valueMs, completed: phase === 'complete' } })
     }
 
     function observeTrigger(event: MouseEvent) {
