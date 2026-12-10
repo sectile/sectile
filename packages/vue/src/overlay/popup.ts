@@ -22,6 +22,7 @@ import {
   type VNodeChild,
 } from 'vue'
 import type { TooltipGroup } from '@sectile/dom/tooltip'
+import type { PopoverHover } from '@sectile/dom/popover'
 import { positionProps, positionSources, readPositionOptions } from '../internal/position-options.js'
 import type {
   PopupAnchorPositionedHandler,
@@ -69,6 +70,7 @@ export interface PopupFactoryOptions extends PositionOptions {
   readonly openDelay?: number
   readonly closeDelay?: number
   readonly group?: TooltipGroup
+  readonly hover?: PopoverHover
   readonly root: HTMLElement
   readonly trigger?: HTMLElement
   readonly anchor?: HTMLElement
@@ -117,6 +119,8 @@ export interface PopupComponentConfig {
   readonly defaultSide?: 'top' | 'right' | 'bottom' | 'left'
   /** Retained closed content may project as an inline region (Drawer only). */
   readonly inlinePresentation?: boolean
+  /** A resting pointer may also open the click popup (Popover only). */
+  readonly hoverIntent?: boolean
   create(options: PopupFactoryOptions): PopupConnection
 }
 
@@ -254,6 +258,7 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
       arrowPadding: { type: Number, default: 8 },
       unmountOnExit: { type: Boolean, default: false },
       presentation: { type: String as PropType<'overlay' | 'inline'>, default: 'overlay' },
+      hover: { type: Object as PropType<PopoverHover>, default: undefined },
     },
     emits: {
       'update:open': (_open: boolean): boolean => true,
@@ -433,6 +438,7 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
           manageVisibility: false,
           ...(config.triggerMode === 'focus-hover' ? { openDelay: props.openDelay, closeDelay: props.closeDelay,
             ...(props.group === undefined ? {} : { group: props.group }) } : {}),
+          ...(config.hoverIntent && props.hover !== undefined ? { hover: props.hover } : {}),
           retainExit: true,
           ...(host == null ? {} : { layerHost: host }),
           ...(reservation === undefined ? {} : { reservation }),
@@ -607,6 +613,7 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
         if (current) unwrap(current.syncDismissal({ closeOnEscape: props.closeOnEscape, closeOnInteractOutside: props.closeOnInteractOutside }))
       })
       watch([() => props.openDelay, () => props.closeDelay, () => props.group], () => { if (config.triggerMode === 'focus-hover') scheduleConnect() })
+      if (config.hoverIntent) watch(() => props.hover, scheduleConnect)
       watch(localOpen, (next, previous) => {
         if (inlineReturn) {
           if (next) inlineReturn.armed = false

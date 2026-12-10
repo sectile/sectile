@@ -1,11 +1,14 @@
-import { createPopover, type PopoverConnection, type PopoverOptions } from '@sectile/dom/popover'
+import { createPopover, type PopoverConnection, type PopoverHover, type PopoverOptions } from '@sectile/dom/popover'
+export { createPopoverHover, type PopoverHover, type PopoverHoverOptions } from '@sectile/dom/popover'
 import {
   createPopupComponents,
   type PopupFactoryOptions,
   type PopupPartProps,
   type PopupPortalProps,
+  type PopupRootComponent,
   type PopupRootProps,
   type PopupRootSlotProps,
+  type PositionedPopupRootEmits,
   type PopupRootExpose,
 } from './popup.js'
 
@@ -18,11 +21,11 @@ export function usePopoverTriggers<Value>(): UsePopupTriggersReturn<Value> {
 }
 
 const parts = createPopupComponents({
-  scope: 'popover', role: 'dialog', modal: false, triggerMode: 'click', closeOnInteractOutside: true, positioned: true,
+  scope: 'popover', role: 'dialog', modal: false, triggerMode: 'click', closeOnInteractOutside: true, positioned: true, hoverIntent: true,
   create: (options: PopupFactoryOptions): PopoverConnection => createPopover(options as PopoverOptions),
 })
 
-export const PopoverRoot = parts.Root
+export const PopoverRoot = parts.Root as unknown as PopupRootComponent<PopoverRootProps, PositionedPopupRootEmits>
 export type PopoverOpenChangeHandler = PopupFactoryOptions['onOpenChange']
 export type PopoverInteractOutsideHandler = NonNullable<PopupFactoryOptions['onInteractOutside']>
 export const PopoverTrigger = parts.Trigger
@@ -33,7 +36,15 @@ export const PopoverTitle = parts.Title
 export const PopoverDescription = parts.Description
 export const PopoverClose = parts.Close
 export const PopoverArrow = parts.Arrow
-export type PopoverRootProps = PopupRootProps
+export interface PopoverRootProps extends PopupRootProps {
+  /**
+   * Also open from a pointer resting on the Trigger, with timing from `createPopoverHover`. Such an
+   * opening closes once the pointer has left the Trigger and the content and focus is not inside
+   * it, and it neither takes nor returns focus unless focus moved inside. Clicks and keys keep
+   * their behavior.
+   */
+  readonly hover?: PopoverHover
+}
 export type PopoverRootSlotProps = PopupRootSlotProps
 export type PopoverRootExpose = PopupRootExpose
 export type PopoverPartProps = PopupPartProps

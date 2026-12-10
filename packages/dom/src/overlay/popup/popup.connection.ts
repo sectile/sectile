@@ -91,7 +91,13 @@ export interface PopupBehaviorOptions {
 }
 
 export interface PopupFocusHoverHooks { readOpen(): boolean; request(open: boolean, inputMethod: PopupInputMethod): void }
-export interface PopupFocusHoverBinding { cancelPending(): void; syncOpen?(open: boolean): void; disconnect(): void }
+export interface PopupFocusHoverBinding {
+  cancelPending(): void
+  syncOpen?(open: boolean): void
+  /** True while the current opening came from a resting pointer; such an opening neither takes nor returns focus. */
+  hoverOpened?(): boolean
+  disconnect(): void
+}
 export interface DOMPopupOptions<State, Event, Command extends object> {
   readonly root: HTMLElement
   readonly trigger?: HTMLElement | undefined
@@ -337,14 +343,13 @@ class DOMPopup<State, Event, Command extends object> implements DOMPopupConnecti
     options.root.addEventListener('keydown', this.#keydown)
     options.trigger?.addEventListener('keydown', this.#keydown)
     options.root.ownerDocument?.addEventListener?.('keydown', this.#documentKeydown, true)
-    if (options.triggerMode === 'focus-hover') {
-      const binding = options.bindFocusHover?.({ readOpen: () => this.#isOpen(),
+    if (options.bindFocusHover !== undefined) {
+      const binding = options.bindFocusHover({ readOpen: () => this.#isOpen(),
         request: (open, method) => { this.handleEvent(open ? options.open : options.close, method) } })
-      if (this.#disconnected || this.#suspended) { binding?.disconnect(); return }
+      if (this.#disconnected || this.#suspended) { binding.disconnect(); return }
       this.#focusHover = binding
-    } else {
-      options.trigger?.addEventListener('click', this.#click)
     }
+    if (options.triggerMode !== 'focus-hover') options.trigger?.addEventListener('click', this.#click)
     this.#syncOutsideSubscription()
   }
 
@@ -610,6 +615,9 @@ class DOMPopup<State, Event, Command extends object> implements DOMPopupConnecti
     if (previous !== undefined && this.#publishedRevision === revision) return
     this.#publishedRevision = revision
     const open = this.#isOpen()
+    // A pointer opening returns focus only when focus has moved into the popup.
+    const keepFocus = !open && previous === true && this.#focusHover?.hoverOpened?.() === true
+      && !this.#options.root.contains(this.#options.root.ownerDocument?.activeElement ?? null)
     this.#focusHover?.syncOpen?.(open)
     if (open) this.#isolation.set(false)
     if (!open) this.#focusHover?.cancelPending()
@@ -624,14 +632,15 @@ class DOMPopup<State, Event, Command extends object> implements DOMPopupConnecti
           const effects = this.#modalEffects
           this.#modalEffects = undefined
           this.#removeFocusGuards()
+          const restore = this.#behavior.restoreFocus && this.#closeReason !== 'ancestor-closed' && !keepFocus
           const retire = (): void => {
             if (this.#isOpen() || this.#disconnected) return
-            if (this.#behavior.restoreFocus && this.#closeReason !== 'ancestor-closed') {
+            if (restore) {
               restoreOutsideFocus(this.#options.root, this.#behavior.restoreFocusTarget ?? undefined, this.#options.trigger)
             }
             if (this.#isOpen() || this.#disconnected) return
             const focused = this.#options.root.ownerDocument?.activeElement
-            if (this.#behavior.restoreFocus && this.#closeReason !== 'ancestor-closed'
+            if (restore
               && focused !== null && focused !== undefined && this.#options.root.contains(focused)) (focused as HTMLElement).blur?.()
             this.#isolation.set(true)
           }
@@ -650,7 +659,7 @@ class DOMPopup<State, Event, Command extends object> implements DOMPopupConnecti
     }
   }
   #applyInitialFocus(): void {
-    if (this.#initialFocusApplied || !this.#behavior.autoFocus || this.#options.root.hidden) return
+    if (this.#initialFocusApplied || !this.#behavior.autoFocus || this.#options.root.hidden || this.#focusHover?.hoverOpened?.() === true) return
     const requested = this.#behavior.initialFocus
     const target = requested !== undefined && availableFocusTarget(requested) ? requested : firstFocusable(this.#options.root) ?? this.#options.root
     focusElement(target)

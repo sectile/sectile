@@ -107,6 +107,34 @@ test('one popover is shared by several triggers and anchors to the active one', 
   assert.equal(host.querySelector('#first'), null)
 })
 
+test('a hover popover opens from a resting pointer without taking focus and closes after the pointer leaves', async () => {
+  const host = document.createElement('div'), target = document.createElement('div'); document.body.append(host, target)
+  const { createPopoverHover } = await import('../.verification-dist/overlay/popover.js')
+  const open = ref(false), requests = [], hover = createPopoverHover()
+  const settle = async () => { await new Promise(resolve => setTimeout(resolve, 5)); for (let turn = 0; turn < 8; turn++) await nextTick() }
+  const app = createApp({ render: () => h(PopoverRoot, {
+    open: open.value, hover, position: false,
+    'onUpdate:open': next => { requests.push(next); open.value = next },
+  }, { default: () => [
+    h(PopoverTrigger, { id: 'hover-trigger' }, { default: () => 'Open' }),
+    h(PopoverPortal, { to: target }, { default: () => h(PopoverContent, null, { default: () => h('input', { id: 'hover-field' }) }) }),
+  ] }) })
+  app.mount(host)
+  try {
+    await settle()
+    const trigger = host.querySelector('#hover-trigger')
+    trigger.dispatchEvent(new window.PointerEvent('pointerenter', { pointerType: 'mouse' }))
+    await settle()
+    assert.deepEqual(requests, [true])
+    assert.equal(trigger.getAttribute('aria-expanded'), 'true')
+    assert.notEqual(document.activeElement, target.querySelector('#hover-field'))
+    trigger.dispatchEvent(new window.PointerEvent('pointerleave', { pointerType: 'mouse' }))
+    await settle()
+    assert.deepEqual(requests, [true, false])
+    assert.notEqual(document.activeElement, trigger)
+  } finally { app.unmount(); host.remove(); target.remove() }
+})
+
 test('controlled menu opening retains its pointer trigger when the owner rerenders inline items', async () => {
   const host = document.createElement('div'); document.body.append(host)
   const open = ref(false), requests = []

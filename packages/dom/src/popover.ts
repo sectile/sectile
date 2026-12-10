@@ -12,6 +12,8 @@ import type { PopupOpenChangeHandler } from './overlay/popup/popup.connection.js
 export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
 
 export type { InteractOutsideEvent, InteractOutsideHandler } from './interact-outside.js'
+import { popoverHoverBinder, type PopoverHover } from './overlay/popover-hover.js'
+export { createPopoverHover, type PopoverHover, type PopoverHoverOptions } from './overlay/popover-hover.js'
 export { createPopupTriggerGroup, type PopupTriggerGroup, type PopupTriggerGroupOptions, type PopupTriggerMethod, type PopupTriggerTarget } from './overlay/popup-triggers.js'
 export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js'
 export type { PopupBehaviorOptions, PopupBehaviorErrorCode } from './overlay/popup/popup.connection.js'
@@ -51,6 +53,13 @@ export interface PopoverOptions extends PositionOptions {
   readonly retainExit?: boolean
   readonly layerHost?: LayerHostConnection
   readonly position?: boolean
+  /**
+   * Also open from a pointer resting on the trigger, with timing from `createPopoverHover`. Such an
+   * opening closes once the pointer has left the trigger and the popover and focus is not inside
+   * it; it neither takes focus nor returns it unless focus moved inside. Clicks and keys keep
+   * their behavior.
+   */
+  readonly hover?: PopoverHover
 }
 
 export type PopoverOpenChangeHandler = NonNullable<PopoverOptions['onOpenChange']>
@@ -72,6 +81,7 @@ export function tryCreatePopover(options: PopoverOptions): Result<FacadeConnecti
 }
 
 function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConnection> {
+  const hover = options.hover === undefined ? undefined : popoverHoverBinder(options.hover)
   if (options.anchorRect !== undefined) options = { ...options, anchorRect: snapshotPositionRect(options.anchorRect)! }
   let connection: PositionedPopup<PopoverState, PopoverEvent> | undefined
   const modal = options.modal ?? false
@@ -102,6 +112,9 @@ function tryCreatePopoverConnection(options: PopoverOptions): Result<PopoverConn
     manageVisibility: options.manageVisibility,
     retainExit: options.retainExit, layerHost: options.layerHost,
     onOpenChange: options.onOpenChange,
+    ...(hover === undefined || options.trigger === undefined ? {} : {
+      bindFocusHover: hooks => hover(options.root, options.trigger!, hooks),
+    }),
     onPresentationSuspend: () => { connection?.suspendResources() },
     onPresentationResume: () => { connection?.resumeResources() },
     command: (command) => command.type === 'request-initial-focus' ? options.onInitialFocus?.() : options.onFocusRestore?.(),
