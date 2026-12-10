@@ -25,10 +25,25 @@ integrations. It has no semantic authority.
   file-name rule describes. Vue components keep the `UI` prefix (`UIButton.vue`).
 - Run `check:styles` after changing CSS or the style manifest.
 
+## Presentation contracts
+
+Keep these records current when the behavior they describe changes:
+
+- [Shared component styles](docs/component-layout.md): surfaces, frames and
+  insets, shared motion, style recipes, themes, and clearing values.
+- [Shared form control contract](docs/form-control-contract.md): form
+  participation and submission keys of each control.
+- [Input states and motion](docs/input-states-and-motion.md): read-only and
+  disabled states and the initial state of expanding regions.
+- [Dashboard and Workspace](docs/dashboard-workspace.md): what the layout
+  components own and what the application provides.
+
 ## Documentation examples
 
 Read the
-[documentation example rules](../../connextable-ui/.agents/skills/ui-docs-examples/SKILL.md)
+[documentation example rules](../../.agents/skills/opus-docs-examples/SKILL.md)
 before creating, editing, or reviewing an example in `apps/opus-docs`, its
 copyable source, or its guide entry. Examples import only `@sectile/opus`, never
-the headless packages or Opus source files.
+the headless packages or Opus source files. In `apps/opus-docs/app/components/`,
+keep `Playground*` components in `playground/` and `Docs*` components in
+`docs/`; Nuxt registers them under the same names.

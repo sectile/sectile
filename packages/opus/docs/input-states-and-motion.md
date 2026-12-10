@@ -1,40 +1,64 @@
-# 입력 상태와 화면 전환
+# Input states and motion
 
-필수 값과 제출을 포함한 입력 API는 [공통 입력 폼 계약](form-control-contract.md)에서 확인한다.
+Input APIs, including required values and submission, are described in the
+[shared form control contract](./form-control-contract.md).
 
-- 파일 대기열을 교체하거나 재정렬할 때 항목 ID로 전송 상태를 유지한다.
-- 단일 체크박스, 그룹, 트리는 체크 표시와 상태 색을 공유한다.
-- 처음부터 열린 영역은 열린 높이로 표시한다. 이후 열고 닫을 때 전환하며 `prefers-reduced-motion`에서는 즉시 바뀐다.
-- 버튼은 라벨과 진행 표시를 교체하는 동안 크기와 위치를 유지한다. 첫 데이터 요청은 로딩 중인 영역에 표시하고 버튼은 직접 실행한 작업의 진행 상태를 표시한다.
+- When the file queue is replaced or reordered, each item keeps its transfer
+  state by item ID.
+- Single checkboxes, groups, and trees share one check mark and state color.
+- A region that starts open renders at its open height. Later opening and
+  closing transitions, and with `prefers-reduced-motion` the change is
+  immediate.
+- A button keeps its size and position while its label and progress indicator
+  swap. The first data request shows in the loading region, and a button shows
+  progress only for the work it started.
 
-## 입력 상태 규칙
+## Input state rules
 
-- 읽기 전용 입력은 값 변경을 막고 키보드 포커스와 값 탐색을 지원한다. 텍스트 입력은 네이티브 `readonly`를, 지원하는 사용자 정의 위젯 역할은 `aria-readonly`를 사용한다. 기본 커서와 공통 읽기 전용 표면을 사용하고 선택 표시를 유지한다. [WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria-1.2/#aria-readonly)
-- 비활성 입력은 조작이 중지되며 일반 <kbd>Tab</kbd> 순서에서 제외한다. 사용자 정의 위젯은 각 패턴의 포커스 규칙을 따르고 상태를 전달한다. 비활성 색과 `not-allowed` 커서를 사용한다. [HTML Standard](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#enabling-and-disabling-form-controls), [WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_disabled_controls)
-- 두 상태가 함께 지정되면 비활성화가 우선한다. 펼치기처럼 값을 변경하지 않는 트리와 달력 탐색은 읽기 전용에도 지원한다.
+- A read-only input blocks value changes but supports keyboard focus and value
+  navigation. Text inputs use the native `readonly`, and custom widget roles that
+  support it use `aria-readonly`. Read-only inputs use the default cursor and the
+  shared read-only surface, and keep their selection marks.
+  [WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria-1.2/#aria-readonly)
+- A disabled input stops interaction and leaves the normal <kbd>Tab</kbd> order.
+  Custom widgets follow the focus rules of their pattern and expose the state.
+  Disabled inputs use the disabled color and the `not-allowed` cursor.
+  [HTML Standard](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#enabling-and-disabling-form-controls),
+  [WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_disabled_controls)
+- When both states are set, disabled wins. Tree and calendar navigation that
+  does not change the value, such as expanding, still works while read-only.
 
-`control.attrs.ts`는 새 입력에서 폼의 상태를 상속하고 변경 가능 여부와 `data-ui-input-state`를 함께 제공한다. `input.state.css`는 네이티브 입력 속성과 Sectile의 상태 속성을 동일한 표면, 텍스트, 커서 토큰에 연결한다. 선택값은 상태 표면과 별도로 체크 표시나 선택 강조로 유지한다.
+`useInputState` in `src/components/shared/control.attributes.ts` lets a new
+input inherit the form's state and provides whether it is editable together with
+`data-ui-input-state`. `src/styles/input-state.css` maps native input attributes
+and Sectile's state attributes to the same surface, text, and cursor tokens. A
+selected value keeps its check mark or selection highlight apart from the state
+surface.
 
-| 확인 범위 | 상태 적용부 |
+| Controls | Where the state applies |
 | --- | --- |
-| Input, Editable, PIN, Tags, Number, Quantity, SpinButton, GridEditor | 입력값, 내부 액션, 지우기 버튼 |
-| Checkbox, CheckboxGroup, CheckboxTree, RadioGroup, Switch, ToggleButton, ToggleGroup | 체크와 선택 표시와 값 변경 |
-| Select, Combobox, TreeSelect, Listbox, CascadeSelect, Transfer | 검색 입력, 선택값, 목록의 조작 상태 |
-| Slider, MultiThumbSlider, Rating, ColorPicker | 손잡이, 단계, 색상 값과 상태 표면 |
-| Calendar, RangeCalendar, 날짜, 시간, 월, 연도의 입력과 피커 | 입력, 날짜 선택, 달력 탐색 |
-| FileInput, FileUpload, FileUploadQueue | 파일 선택, 전송 시작, 취소와 재시도 |
+| Input, Editable, PIN, Tags, Number, Quantity, SpinButton, GridEditor | Input value, inner actions, clear button |
+| Checkbox, CheckboxGroup, CheckboxTree, RadioGroup, Switch, ToggleButton, ToggleGroup | Check and selection marks, value changes |
+| Select, Combobox, TreeSelect, Listbox, CascadeSelect, Transfer | Search input, selected value, list interaction |
+| Slider, MultiThumbSlider, Rating, ColorPicker | Thumbs, steps, color value, state surface |
+| Calendar, RangeCalendar, and date, time, month, and year inputs and pickers | Input, date selection, calendar navigation |
+| FileInput, FileUpload, FileUploadQueue | File selection, starting a transfer, cancel and retry |
 
-`appearance.motion.ts`는 첫 렌더링이 표시된 뒤 펼침 전환을 활성화한다. 기본 펼침 영역은 닫힌 동안에도 높이 0을 유지하고 키보드와 접근성 탐색에서 빠진다. 따라서 외부 목록이 처음 나타날 때 이미 열려 있는 그룹은 처음부터 실제 높이로 표시된다.
+`src/components/shared/appearance.motion.ts` enables expand transitions after the
+first render has painted. A collapsed region keeps a height of zero and stays out
+of keyboard and accessibility navigation. A group that is already open when an
+outer list first appears therefore renders at its real height from the start.
 
-## 확인 항목
+## Checks
 
-- 대기열 동시 실행과 진행률, 대기 중인 전송 취소, 실패한 파일 재시도, 완료 후 초기화를 확인한다.
-- 대표 네이티브 및 사용자 정의 입력을 렌더링해 상태 속성, 포커스, 클릭과 키 입력 때의 값, 배경과 커서를 확인한다.
-- 코드 블록, Disclosure, Accordion, CheckboxTree, TreeView, TreeSelect의 초기 열린 상태와 이후 토글을 확인한다.
-
-## 입력 상태 점검 결과
-
-- 공개 값 입력 및 선택 컴포넌트 46개를 기본, 읽기 전용, 비활성 상태로 서버 렌더링해 실제 입력 요소와 위젯에 상태가 전달되는지 확인했다.
-- PIN은 공통 상태 해석을 사용한다. 두 상태를 함께 켜면 비활성이 우선한다. 브라우저에서 읽기 전용 전환 후 포커스와 기존 값을 유지하고, 키 입력과 지우기를 막으며, 비활성 전환 후 <kbd>Tab</kbd> 순서에서 빠지는 것을 확인했다.
-- 기본 Editable 미리보기 버튼은 `disabled`를 네이티브 버튼에 전달한다. 셀 편집기 `UIGridEditor`는 네이티브 `readonly`와 `disabled`를 지원한다. 브라우저에서 일반 셀 편집과 저장을 확인했다.
-- PIN, 라디오 그룹, 토글 버튼의 기본 예제에서 두 상태를 바꾸고, 복사할 코드에서 해당 속성을 확인할 수 있다. 폼 필드의 상태 상속과 PIN, Editable, 셀 편집기의 상태를 회귀 테스트에 포함했다.
+- File queue: concurrent transfers and progress, canceling a pending transfer,
+  retrying a failed file, and reset after completion.
+- Representative native and custom inputs: state attributes, focus, the value
+  after clicks and key presses, background, and cursor.
+- Code blocks, Disclosure, Accordion, CheckboxTree, TreeView, and TreeSelect:
+  the initial open state and later toggles.
+- Public value and selection controls in their default, read-only, and disabled
+  states, server-rendered, so the state reaches the actual input element or
+  widget. Turning on both states keeps disabled in effect; a read-only PIN keeps
+  focus and its value but blocks typing and clearing, and a disabled one leaves
+  the <kbd>Tab</kbd> order.
