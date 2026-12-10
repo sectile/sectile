@@ -79,6 +79,7 @@ export type TemporalOwnErrorCode =
   | 'invalid-time-picker-choice'
   | 'invalid-time-picker-part'
   | 'invalid-time-range-field-endpoint'
+  | 'invalid-time-range-picker-endpoint'
   | 'invalid-time-second'
   | 'invalid-time-text'
   | 'invalid-week-start'

@@ -1,7 +1,7 @@
 import { unwrap } from '@sectile/core/result'
 import type { TemporalResult } from '../error.js'
 import { fail, ok } from '../internal/foundation.js'
-import { addTimeMilliseconds, createTimeValue, timeToMilliseconds, tryCreateTimeValue, type TimeValue } from '../values/time.js'
+import { addTimeMilliseconds, compareTimeValues, createTimeValue, timeToMilliseconds, tryCreateTimeRange, tryCreateTimeValue, type TimeRange, type TimeValue } from '../values/time.js'
 import { applyTimeFieldEvent, tryCreateTimeFieldState, type TimeFieldPolicies, type TimeFieldState } from '../fields/time-field.js'
 import { createTimeFieldFormat, formatTimeFieldValue, parseTimeFieldValue, timeFieldFormatLayout, type TimeFieldFormat, type TimeFieldFormatPart, type TimeFieldPrecision } from '../fields/time-format.js'
 
@@ -136,6 +136,69 @@ export function tryCreateTimePicker(options: TimePickerOptions = {}): TemporalRe
       return source.ok ? choose(source.value, column, column.choices[choiceId]!) : source
     },
   }))
+}
+
+export type TimeRangePickerEndpoint = 'start' | 'end'
+/** Endpoints chosen so far. A range exists once both are chosen. */
+export interface TimeRangePickerDraft { readonly start: TimeValue | null; readonly end: TimeValue | null }
+export interface TimeRangePickerUpdate { readonly draft: TimeRangePickerDraft; readonly value: TimeRange | null }
+/**
+ * Part-choice model for both endpoints of a time range. Each endpoint is bounded by the policies
+ * and by the other endpoint, so every choice keeps the start at or before the end.
+ */
+export interface TimeRangePicker {
+  readonly format: TimeFieldFormat
+  /** Admit endpoints, dropping one outside the policies and an end before the start. */
+  draft(start?: TimeValue | null, end?: TimeValue | null): TimeRangePickerDraft
+  /** The choice model for one endpoint of an admitted draft. */
+  endpoint(draft: TimeRangePickerDraft, endpoint: TimeRangePickerEndpoint): TemporalResult<TimePicker>
+  select(draft: TimeRangePickerDraft, endpoint: TimeRangePickerEndpoint, part: TimeFieldFormatPart, choiceId: number): TemporalResult<TimeRangePickerUpdate>
+}
+
+export function createTimeRangePicker(options: TimePickerOptions = {}): TimeRangePicker {
+  return unwrap(tryCreateTimeRangePicker(options))
+}
+export function tryCreateTimeRangePicker(options: TimePickerOptions = {}): TemporalResult<TimeRangePicker> {
+  const base = tryCreateTimePicker(options)
+  if (!base.ok) return base
+  const { format } = base.value
+  const capture = (value: TimeValue | undefined) => value && unwrap(tryCreateTimeValue(value.hour, value.minute, value.second, value.millisecond))
+  const min = capture(options.min), max = capture(options.max)
+  const within = (value: TimeValue | null | undefined): TimeValue | null =>
+    value && (!min || compareTimeValues(value, min) >= 0) && (!max || compareTimeValues(value, max) <= 0) ? value : null
+  // One endpoint model per side is reused while the opposite endpoint stays the same.
+  const cached: Record<TimeRangePickerEndpoint, { other: number | null; picker: TimePicker } | undefined> = { start: undefined, end: undefined }
+  const picker: TimeRangePicker = {
+    format,
+    draft(start = null, end = null) {
+      const first = within(start), last = within(end)
+      return Object.freeze({ start: first, end: first && last && compareTimeValues(first, last) > 0 ? null : last })
+    },
+    endpoint(draft, endpoint) {
+      if (endpoint !== 'start' && endpoint !== 'end') return fail('transition-rejection', 'invalid-time-range-picker-endpoint', 'Time range picker endpoint must be start or end.')
+      const admitted = picker.draft(draft.start, draft.end)
+      const other = endpoint === 'start' ? admitted.end : admitted.start
+      const key = other === null ? null : timeToMilliseconds(other)
+      const hit = cached[endpoint]
+      if (hit !== undefined && hit.other === key) return ok(hit.picker)
+      const created = other === null ? base
+        : tryCreateTimePicker(endpoint === 'start' ? { format, ...(min ? { min } : {}), max: other } : { format, min: other, ...(max ? { max } : {}) })
+      if (created.ok) cached[endpoint] = { other: key, picker: created.value }
+      return created
+    },
+    select(draft, endpoint, part, choiceId) {
+      const admitted = picker.draft(draft.start, draft.end)
+      const model = picker.endpoint(admitted, endpoint)
+      if (!model.ok) return model
+      const chosen = model.value.select(admitted[endpoint], part, choiceId)
+      if (!chosen.ok) return chosen
+      const next = Object.freeze({ ...admitted, [endpoint]: chosen.value })
+      if (next.start === null || next.end === null) return ok(Object.freeze({ draft: next, value: null }))
+      const range = tryCreateTimeRange(next.start, next.end)
+      return range.ok ? ok(Object.freeze({ draft: next, value: range.value })) : range
+    },
+  }
+  return ok(Object.freeze(picker))
 }
 
 function createChoiceColumns(format: TimeFieldFormat): readonly Column[] {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createTimePicker, tryCreateTimePicker } from '../../.verification-dist/pickers/time-picker.js'
+import { createTimePicker, createTimeRangePicker, tryCreateTimePicker, tryCreateTimeRangePicker } from '../../.verification-dist/pickers/time-picker.js'
 import { createTimeValue, createTimeFieldFormat } from '../../.verification-dist/fields/time-field.js'
 const time = (hour, minute = 0, second = 0, millisecond = 0) => createTimeValue(hour, minute, second, millisecond)
 const accepted = result => { assert.equal(result.ok, true, result.ok ? '' : result.error.message); return result.value }
@@ -95,4 +95,26 @@ test('time choices admit actual layouts and IDs and isolate caller-owned mutable
   assert.equal(model.select(null, 'second', 0).error.code, 'invalid-time-picker-part')
   for (const id of [-1, 60, NaN, Infinity, 0.5]) assert.equal(model.select(null, 'minute', id).error.code, 'invalid-time-picker-choice')
   const select = model.select; assert.deepEqual(accepted(select(null, 'minute', 45)), time(9, 45))
+})
+
+test('time range choices bound each endpoint by the other and commit once both are chosen', () => {
+  const picker = createTimeRangePicker({ min: time(8), max: time(18) })
+  assert.deepEqual(picker.draft(time(7), time(19)), { start: null, end: null })
+  assert.deepEqual(picker.draft(time(12), time(9)), { start: time(12), end: null })
+
+  let update = accepted(picker.select(picker.draft(), 'start', 'hour', 10))
+  assert.deepEqual(update, { draft: { start: time(10), end: null }, value: null })
+  const end = accepted(accepted(picker.endpoint(update.draft, 'end')).resolve())
+  const hours = column(end, 'hour').choices
+  assert.deepEqual(hours.filter(choice => !choice.disabled).map(choice => choice.id), [10, 11, 12, 13, 14, 15, 16, 17, 18])
+  update = accepted(picker.select(update.draft, 'end', 'hour', 14))
+  assert.deepEqual(update.value, { start: time(10), end: time(14) })
+
+  // The start cannot pass the chosen end, and a choice beyond it is unavailable.
+  const start = accepted(accepted(picker.endpoint(update.draft, 'start')).resolve(update.draft.start))
+  assert.equal(column(start, 'hour').choices[15].disabled, true)
+  assert.equal(picker.select(update.draft, 'start', 'hour', 15).ok, false)
+  assert.equal(accepted(picker.endpoint(update.draft, 'start')), accepted(picker.endpoint({ start: null, end: time(14) }, 'start')))
+  assert.equal(picker.endpoint(update.draft, 'middle').error.code, 'invalid-time-range-picker-endpoint')
+  assert.equal(tryCreateTimeRangePicker({ min: time(10), max: time(9) }).ok, false)
 })
