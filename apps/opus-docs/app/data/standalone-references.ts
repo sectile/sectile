@@ -307,7 +307,7 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     '@diagnostics-change': note('필드나 컨트롤의 연결 상태가 달라지면 구성 진단 목록을 전달합니다. 각 진단의 `code`, `fieldId`, `message`로 문제를 찾을 수 있습니다.', 'form-composition-diagnostics'),
     submit: note('검증이 통과하면 제출 이벤트를 받습니다. `values`에서 검증한 값을 읽고, 처리 결과를 반환하거나 `reinitialize`로 제출 후 상태를 정할 수 있습니다.', 'form-submit'),
     '@reset': note('폼을 초기화할 때 호출합니다. 외부에서 관리하는 결과나 입력 상태를 함께 되돌릴 수 있습니다.', 'FormReset'),
-    transition: note('검증과 제출을 포함한 폼 상태가 바뀌면 `state` 전이를 받습니다.', 'form-server-error'),
+    '@state-change': note('검증과 제출을 포함한 폼 상태가 바뀌면 새 상태를 받습니다.', 'form-server-error'),
     defineFormHandlers: { group: '팩토리와 유틸리티', description: 'Form에 연결할 스키마와 핸들러를 반환합니다. submit은 스키마에서 추론한 제출값을 받고, events에는 Form의 Vue 이벤트를 등록합니다.', example: 'form-submit' },
     schema: note('필드 값을 검증하고 지원하는 스키마 변환을 제출 데이터에 적용합니다.', 'form-schema'),
     'Field name': { ...note('제출 객체에서 사용할 필드 키입니다. 같은 필드 안에 라벨과 입력을 배치합니다.', form), owner: 'FormField', label: 'name' },

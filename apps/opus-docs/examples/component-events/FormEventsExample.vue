@@ -1,19 +1,9 @@
 <script setup lang="ts">
-import { defineFormHandlers, useComponentTransition } from '@sectile/opus'
+import { defineFormHandlers, type FormState } from '@sectile/opus'
 import { maxValue, object, pipe, regex, string, transform } from 'valibot'
-import { watch } from 'vue'
 
 const emit = defineEmits<{ trace: [step: 'native' | 'state' | 'submit' | 'invalid' | 'reset', detail: string, summary?: string] }>()
-const { latest, transition } = useComponentTransition('Form', 'state')
-watch(latest, change => {
-  if (!change) return
-  const { previous, current } = change
-  const from = previous ? `${previous.validation.status} / ${previous.submission.status}` : '폼 초기화 전'
-  const to = `${current.validation.status} / ${current.submission.status}`
-  const step = current.validation.status === 'invalid' ? 'invalid' : 'state'
-  const summary = `${from} → ${to}`
-  emit('trace', step, current.dirty ? `${summary} / 입력 변경됨` : summary, summary)
-}, { flush: 'sync' })
+let previous: FormState | undefined
 const { schema, bindings: formHandlers } = defineFormHandlers({
   schema: object({
     quantity: pipe(
@@ -33,12 +23,20 @@ const { schema, bindings: formHandlers } = defineFormHandlers({
     reset() {
       emit('trace', 'reset', '입력값과 검증 상태를 초기화함')
     },
+    stateChange(current) {
+      const from = previous ? `${previous.validation.status} / ${previous.submission.status}` : '폼 초기화 전'
+      const to = `${current.validation.status} / ${current.submission.status}`
+      previous = current
+      const step = current.validation.status === 'invalid' ? 'invalid' : 'state'
+      const summary = `${from} → ${to}`
+      emit('trace', step, current.dirty ? `${summary} / 입력 변경됨` : summary, summary)
+    },
   },
 })
 </script>
 
 <template>
-  <UIForm v-bind="formHandlers" :schema :transition>
+  <UIForm v-bind="formHandlers" :schema>
     <UIFormField label="수량" name="quantity">
       <UIInput inputmode="numeric" placeholder="1–99" />
     </UIFormField>

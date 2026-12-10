@@ -1,32 +1,23 @@
 <script setup lang="ts" generic="Input extends object = Record<string, unknown>, Output extends object = Input">
 import { FormRoot, type FormCompositionDiagnostic, type FormRootProps, type FormRootSlotProps, type FormState } from '@sectile/vue/form'
 import { useTemplateRef } from 'vue'
-import { omitComponentListeners } from '../../component.events'
-import { createTransitionReporter, observeTransitionChange, type StateTransitionContext, type TransitionHandler } from '../../component-transitions'
 import { definedProps } from '../shared/control.attributes'
 import type { FormSubmissionHandler } from './form.contracts'
 
 defineOptions({ inheritAttrs: false })
-type Transitions = { state: StateTransitionContext<FormState | undefined, 'form'> & { readonly current: FormState } }
-const { layout = 'vertical', submit, transition, ...formProps } = defineProps<Omit<FormRootProps<Input, Output>, 'onSubmit'> & {
+const { layout = 'vertical', submit, ...formProps } = defineProps<Omit<FormRootProps<Input, Output>, 'onSubmit'> & {
   layout?: 'vertical' | 'horizontal'
-  transition?: TransitionHandler<Transitions>
   submit?: FormSubmissionHandler<Output>
 }>()
 const emit = defineEmits<{
   submit: [event: SubmitEvent]
   reset: []
+  stateChange: [state: FormState]
   diagnosticsChange: [diagnostics: readonly FormCompositionDiagnostic[]]
 }>()
 // FormRoot has no capture listener prop, so this one reaches the native form and receives its SubmitEvent.
 function forwardSubmit(event: SubmitEvent) {
   if (event.target === event.currentTarget) emit('submit', event)
-}
-const report = createTransitionReporter<Transitions>(() => transition)
-const stateChanged = observeTransitionChange<FormState | undefined, 'form'>(undefined, 'form')
-function reportState(value: FormState) {
-  const context = stateChanged(value)
-  if (context) report({ name: 'state', ...context, current: value })
 }
 const root = useTemplateRef<InstanceType<typeof FormRoot>>('root')
 defineExpose({ root })
@@ -36,9 +27,9 @@ defineSlots<{
 </script>
 
 <template>
-  <FormRoot v-bind="{ ...omitComponentListeners($attrs, 'onReset', 'onStateChange'), ...definedProps(formProps), ...(submit ? { onSubmit: submit } : {}), onSubmitCapture: forwardSubmit }"
+  <FormRoot v-bind="{ ...$attrs, ...definedProps(formProps), ...(submit ? { onSubmit: submit } : {}), onSubmitCapture: forwardSubmit }"
     ref="root" v-slot="state" class="ui-form" :data-layout="layout"
-    @reset="emit('reset')" @state-change="reportState"
+    @reset="emit('reset')" @state-change="emit('stateChange', $event)"
     @diagnostics-change="emit('diagnosticsChange', $event)">
     <slot v-bind="state" />
   </FormRoot>

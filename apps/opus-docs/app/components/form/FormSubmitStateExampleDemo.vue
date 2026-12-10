@@ -19,7 +19,7 @@ const { bindings: form } = defineFormHandlers({
 </script>
 
 <template>
-  <UIForm v-bind="form" :transition="({ current }) => succeeded = current.submission.status === 'succeeded'">
+  <UIForm v-bind="form" @state-change="state => succeeded = state.submission.status === 'succeeded'">
     <div class="example-actions example-actions--column-gap-md">
       <UIFormSubmit v-slot="{ submitting }" size="sm">
         {{ submitting ? "저장 중" : "저장" }}

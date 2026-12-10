@@ -6,7 +6,7 @@ export {
   type FormControlRegistration,
   type FormSubmissionRegistration,
 } from '../components/form/form-control'
-export type { FormCompositionDiagnostic, FormCompositionDiagnosticCode, FormSubmitEvent } from '@sectile/vue/form'
+export type { FormCompositionDiagnostic, FormCompositionDiagnosticCode, FormState, FormSubmitEvent } from '@sectile/vue/form'
 export type { FormSubmissionHandler } from '../components/form/form.contracts'
 export { defineFormHandlers } from '../components/form/form-handlers'
 export { default as FormField } from '../components/form/UIFormField.vue'

@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "94470c12581054a7a8145a4c9441794f4f945cb9e73d922f20b9714c50d94698",
+  "fingerprint": "1e825bce942f47e53d9e57d5d17bfc4f98c79d94dd0ddd494f0004d3facd14e0",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -499,7 +499,7 @@
     },
     {
       "path": "dist/components/form/UIForm.vue.d.ts",
-      "sha256": "c2ae5b008558e1618ae26a37b4aeefb66c37a524a1cf3630080acb3e202680fa"
+      "sha256": "66e4dc2c61fe01b9c64ddd843a75589ec1ec82b9272f30a36c12dd3d6765cfd2"
     },
     {
       "path": "dist/components/form/UIFormControl.vue.d.ts",
@@ -1143,7 +1143,7 @@
     },
     {
       "path": "dist/exports/form.d.ts",
-      "sha256": "d30eb6a16aa273aab4460e7e3a2739e770a235e76b91b243f3552b842d937a4c"
+      "sha256": "2f0e7dae8d8f1cfcb465b9e5962cdff3fc9cf4c64685c2066f95a7b336c86b38"
     },
     {
       "path": "dist/exports/headless.d.ts",

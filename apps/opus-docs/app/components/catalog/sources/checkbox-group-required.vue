@@ -23,7 +23,7 @@ const { schema, bindings: form } = defineFormHandlers({
 </script>
 
 <template>
-  <UIForm v-bind="form" :schema :transition="({ current }) => succeeded = current.submission.status === 'succeeded'">
+  <UIForm v-bind="form" :schema @state-change="state => succeeded = state.submission.status === 'succeeded'">
     <UIFormField name="channels" label="알림 채널">
       <UICheckboxGroup :items="channels" />
     </UIFormField>
