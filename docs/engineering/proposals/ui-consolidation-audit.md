@@ -1,0 +1,267 @@
+# Audit: Connextable UI responsibility and boundaries
+
+Status: investigation only. Nothing here is fixed before the import; every item
+is resolved after P3/P4 of [ui-consolidation.md](ui-consolidation.md), once the
+code lives in `packages/opus`.
+
+- UI snapshot: `connextable/ui` `e20c987ec` (2026-12-10, release 0.12.1; frozen).
+- Sectile snapshot: `main` `204981ae4`.
+- Method: read-only reading of the UI tarball, compared against each Sectile
+  owner's source and public `exports`. Nothing from the UI was built or run.
+- Status values: **confirmed** means both the UI code and the Sectile owner (or
+  the absence of one, with the search stated) were read. **Candidate** means
+  only one side was read, or equivalence was not fully traced.
+
+The authority being checked is the Opus tier in
+`docs/agents/rules/architecture.md` and `docs/engineering/package-boundary.md`.
+Opus owns visual composition, styles, tokens, themes and its Vite/Nuxt
+integration. It decides no state that Core, a domain, DOM or Vue decides, and it
+reaches owners only through public subpaths of Vue, Core and the domains.
+
+UI paths are relative to `packages/ui/src` unless they start with `apps/`.
+
+## Summary
+
+| Group | Items | Meaning |
+| --- | --- | --- |
+| A. Owner already covers it | 36 | Delete the UI logic and compose the owner. |
+| B. Owner exists but lacks the capability | 53 | Extend the Sectile owner first, then delete the UI logic. |
+| C. No owner | 23 | Decide an owner, or keep it in Opus as explicitly presentation-only. |
+| D. Boundary and private surface | 7 | Imports or tooling that cross a package boundary. |
+| E. Locale | 1 (cross-cutting) | Hardcoded Korean text and inconsistent locale fallbacks. |
+| F. Unreleased `main` changes | 3 | Sectile changes since the UI's pinned releases that the UI conflicts with. |
+
+API presence is not a problem: the UI imports 117 `@sectile/*` subpaths and 755
+named bindings. All of them resolve against `main`'s built declarations except
+`@sectile/vue/rating` and `@sectile/vue/stepper` (D1). There are no DOM, Terminal,
+`internal` or `dist` imports in `packages/ui/src`.
+
+Recurring patterns account for most items:
+
+- **Model mirroring.** `shared/control.model.ts` `useControlValue` and the
+  wrappers in `clear/with.clearable.ts` make Sectile roots controlled and keep
+  their own uncontrolled value, default and reset (A9).
+- **Form re-implementation.** `form/composite.value.ts` and
+  `shared/control.attrs.ts` redo form participation, flags and required
+  handling (A1, A2, A3, A4).
+- **ARIA and focus written onto Sectile parts** instead of being projected by
+  DOM (A4, A5, B14, B24, B47).
+- **Raw platform observers** (`ResizeObserver`, `IntersectionObserver`,
+  `MutationObserver`, `matchMedia`) where DOM has the capability but Vue does
+  not expose it (B48).
+
+## A. Owner already covers it
+
+| ID | UI | Owner | Change | Status |
+| --- | --- | --- | --- | --- |
+| A1 | `form/composite.value.ts` and its callers: ToggleButton, the ToggleGroup selection composition, TagsInput, PinInput, tree choice, temporal time column | Vue form participation in each root (`vue/src/tags-input.ts`, `pin-input.ts`, …); ToggleGroup intentionally has none (F1) | Delete; use the root's `name`/`form`/`required` | confirmed |
+| A2 | `shared/control.attrs.ts:29-37` `useInputState`; callers drop `required` when not editable (`UICheckbox.vue:51`, `UISwitch.vue:50`, `UIRadioGroup.vue:63`, `UISelect.vue:138`, `UITransfer.vue:61`, `UITreeSelect.vue:74`, …) | `useFormControlFlags` (`vue/src/form/control.ts:194-208`), required projection (`vue/src/form/field.ts:169-195`) | Use the Vue flags | confirmed |
+| A3 | `temporal/temporal.composition.ts:315-349`, `form/UIFormFieldGroup.vue:31-34` compute submission names | `vue/src/temporal/picker.ts:1078-1090`, FormField relative paths (`vue/src/form/field.ts:283-299`) | Rely on the owner's names | confirmed |
+| A4 | Field ARIA written by UI: `UIFileInput.vue:241,262,276-277,301`, `UISelectTrigger.vue:25-35`, `select.context.ts:19-25`, `UITagsInput.vue:123-125`, `UITreeSelect.vue:78-88` | FormField metadata projection (`vue/src/form/field.ts:182-195`, `control.ts:42-51`) | Delete | confirmed |
+| A5 | Selector-based `focus()` calls: `clear/clear.focus.ts:14-35`, calendar navigation and period header, `temporal.ts:265-268`, `UIFileInput.vue:121-133`, `UITagChips.vue:47-60`, `editable.ts:58-63` | Owner `focus()` exposes (`FileInputRootExpose.focus`, `TimePickerExpose.focus`) and owner parts that keep the tab stop | Use the owner APIs and parts | confirmed |
+| A6 | `text-input/UIInput.vue:39-50`, `UINumberField.vue:26-32,61-68` keep shadow text to show the clear button | `TextFieldExpose.getTextSnapshot`/`clear` (`vue/src/text.ts:51-57`), `NumberFieldExpose.getText` | Read from the owner | confirmed |
+| A7 | `text-input/QuantityFieldComposition.vue:66-102` duplicates the display unit and its reset; renders UISelect | `vue/src/quantity-field.ts:68-138`, `QuantityFieldUnitSelect`, `getQuantityFieldDisplayUnits` (`core/src/quantity-field.ts:70`) | Use the owner's unit state and part | confirmed |
+| A8 | `temporal/calendar.navigation.ts:23-39`, `UICalendarNavigationButton.vue`, `temporal.composition.ts:226-261`: own previous/next period targets, raw `<button>` with Sectile `data-part` | `findCalendarPeriodTarget`, `browse-period` (`temporal/src/calendar.ts:138-240`), `period.navigation.ts`, Vue `*Previous*/*Next*` parts | Render the owner's move parts | confirmed |
+| A9 | `shared/control.model.ts:3-24` `useControlValue` and `clear/with.clearable.ts:136-214`; mirrors in `UISelect.vue:67-88`, `UIRadioGroup.vue:46-51`, `UITreeSelect.vue:96-128`, `UITagsInput.vue:45-46`, `UIToggleButton.vue:20`, `combobox.composition.ts:93-98`, `temporal.composition.ts:194-210`, `overlay/panel.composition.ts:112-113`, `UICommandPalette.vue:48`. Ownership can switch at runtime. | Each Vue root owns `modelValue`/`default*` and reset; `vue/src/internal/controlled-state.ts` forbids switching | Bind the owner's model and defaults directly | confirmed |
+| A10 | `temporal/UIInlineCalendarPeriod.vue:28-67`, `UICalendarPeriodHeader.vue:35-62`: nested Month/Year pickers with own open, highlight and month clamp | Calendar `set-view-mode`/`select-month` (`temporal/src/calendar.ts:146-164`), Vue `*YearViewTrigger`/`*MonthViewTrigger` | Drive the view mode through the owner | confirmed |
+| A11 | `button/UIIntervalActionButton.vue:38-168`: countdown state machine on `performance.now` | `@sectile/core/timer`, `@sectile/vue/timer` | Compose Timer | confirmed |
+| A12 | `hierarchical/tree.choice-rows.ts:77-85` rebuilds a children index | `Tree.childrenOf` (`core/src/structures/tree.ts:38`); slot exposure is B | Use the owner tree | confirmed |
+| A13 | `menu/UICommandPalette.vue:90-150,162,170-176`: hand-rolled combobox (roles, `aria-activedescendant`, arrows, Enter, IME guard, `scrollIntoView`) | `@sectile/vue/combobox` with `policies.matches`, `@sectile/vue/listbox` | Render the Vue Combobox | confirmed |
+| A14 | `navigation/navigation.menu.ts:57-116`, `menu/menu.composition.ts:80-92` rebuild parent/child maps | `MenuRootSlotProps.model.tree` (`vue/src/menu.ts:61`), `Tree.ancestorsOf` | Use `model.tree` | confirmed |
+| A15 | `menu/UIMenuItem.vue:43-45`, `UIMenuButtonTrigger.vue`: write `aria-busy`, derive `disabled` from UI action state | `@sectile/vue/menu` disabled policy | Feed disabled through the policy | confirmed |
+| A16 | `overlay/panel.composition.ts:63-64,193-203,248-252`: module `WeakSet<PointerEvent>` so one outside pointerdown dismisses one layer | DOM layer manager `#outsidePointerInputs`, `ownsOutsidePointer` (`dom/src/overlay/layer/manager.ts:174,210,507`) | Delete | confirmed |
+| A17 | `overlay/panel.composition.ts:66-76,169,209-216`: chooses the eligible focus-return target | `dom/src/overlay/focus.ts`, Vue `restoreFocusTarget` (`vue/src/overlay/popup.ts:358-375`) | Pass only the author's target | confirmed |
+| A18 | `lightbox/UILightbox.vue:84-86,119-120,242-249,412-417`: index clamp, loop wrap, thumbnail roving tabindex | Core carousel (`core/src/carousel.ts:34-65`), Vue Carousel parts | Compose Carousel in the Dialog | confirmed |
+| A19 | `lightbox/UILightbox.vue:139-144`: watcher forces focus on close although `initial-focus` is passed | `@sectile/vue/dialog` `initialFocus` | Delete the watcher | confirmed |
+| A20 | `dashboard/UIDashboardNavItem.vue:77-96,118-119`: `aria-expanded`/`aria-controls` on a TooltipTrigger | `DisclosureTrigger` (already imported there) | Compose the owner triggers | confirmed |
+| A21 | Default overrides: document tabs `activationMode: "manual"` (`navigation/tabbed.composition.ts:85-90`); splitter `step`/`pageStep` (`splitter/window.splitter.ts:34-36`) | `@sectile/vue/tabs` (automatic), `@sectile/vue/window-splitter` | Pass author values; keep owner defaults | confirmed |
+| A22 | `component.transitions.ts:7-75`, `scoped.dispatch.ts`: public `transition` prop and `useComponentTransition` used in ~17 files | Vue emits (`interaction-change`, `tick`/`complete`, `stateChange`) | Remove; pass Vue emits through, add missing emits in Vue | confirmed |
+| A23 | `component.events.ts:53-125`: renames owner events (`onEditStart` → `onStartEdit`) and wraps payloads in `{value}` | `vue/src/grid.ts:72`, `vue/src/tabular/tabular.parts.ts:301` | Keep Vue names and payloads | confirmed |
+| A24 | `component.registration.ts:20-81`, `shared/component.owner.ts`, `component.contract.ts:59-90`: own provide/inject owner checks, patches `__vccOpts`; exported | Vue part contexts (`useDisclosureContext`, `vue/src/overlay/popup.ts:212`) | Remove | confirmed |
+| A25 | `reorder/UITreeReorder.vue:35-55`, `UISequenceReorder.vue:30-42`, `UIReorderFeedback.vue:127`: focus repair after moves | `vue/src/reorder.ts:328-354` `repairFocus`, `dom/src/reorder.ts:591-627` | Delete; fix gaps in the owner | confirmed |
+| A26 | `reorder/UIReorderFeedback.vue:61,94`: writes `data-ui-reorder-source`, measures blocked drop | DOM `data-sectile-reorder-dragging`/`-drop*` (`dom/src/reorder.ts:410-440`) | Style the DOM attributes | confirmed |
+| A27 | `tabular/local.data.ts:95-126,153-157`: own pagination, page clamp, slice, duplicate-ID check | `createClientTabularSource` (`tabular/src/source/source.ts:151`), `@sectile/core/pagination` | Always use the client source | confirmed |
+| A28 | `tabular/UITabularEditTrigger.vue:10-19`, `UIGridEditor.vue:19-25`: focus and select the editor | `focusCurrent` (`dom/src/tabular/grid/data-grid.connection.ts:459-475`) | Delete; editor part is B | confirmed |
+| A29 | `tabular/editor.cancellation.ts:16-64`: dispatches `cancel-edit` with `focus-transfer` on focusout | `tabular/src/profiles/grid.ts:539-559` already emits `focus-transfer` cancels | Delete; draft restore is B | confirmed |
+| A30 | `scroll/scroll.section-tracking.ts:25-193`, `UIScrollSpy.vue`: full scroll spy | `@sectile/vue/scroll-spy` over `dom/src/scroll-spy.ts`; section progress is B | Use the owner | confirmed |
+| A31 | `scroll/infinite.scroll-loading.ts:35-130`: load state machine with generations | `@sectile/core/collection-window`, `@sectile/vue/feed` `requestWindow` | Compose the owner | confirmed |
+| A32 | `chart/chart.tooltip.ts:96-159`: tooltip flip and clamp | `@sectile/core/anchored-layout`, `@sectile/core/geometry` `clampRect` | Compose; hysteresis stays visual | confirmed |
+| A33 | `chart/chart.renderer.ts:164-208,826-872`, `UIHeatmapChart.vue`: heatmap ramp and normalization | `createContinuousColorScale` (`chart/src/scale.ts:180-233`) | Opus supplies token colors only | confirmed |
+| A34 | `chart/UICalendarHeatmap.vue:25-66`: ISO parse by regex, week start, day bucketing | `@sectile/temporal/date-field`, `createCalendarWeek`, heatmap `reduction: 'sum'` | Use the temporal exports (reduction equivalence: candidate) | confirmed |
+| A35 | Chart data silently clamped or dropped: `cartesian.series.ts:43-78`, `UIPieChart.vue:22-31`, Interval, Band, Scatter | Definition resolver rejects them (`chart/src/internal/definition/resolve.ts:269,282`) | Pass data through, surface owner errors | confirmed (pie); candidate (others) |
+| A36 | `chart/UIChartViewToolbar.vue:49-57,90-104` duplicates the axis click guard and `aria-disabled`; `chart.renderer.ts:1093-1171`, `UIChartTooltip.vue:375-383` match raw chart keys | `vue/src/chart.ts:602-609,1195-1229`, DOM chart keymap and `ChartCommand` | React to commands and state, not keys | confirmed |
+
+## B. Owner exists but lacks the capability
+
+Each item needs a Sectile change in the named owner before the UI logic can go.
+
+### Chart
+
+| ID | UI | Missing in owner | Status |
+| --- | --- | --- | --- |
+| B1 | `chart/chart.tooltip.ts:218-252` `pickChartColumnDatum` with hysteresis, overriding `activeDatum` | Column/axis hit mode in `@sectile/chart/query` | confirmed |
+| B2 | `chart/chart.tooltip.ts:431-533` shared tooltip: groups marks by axis value, midpoint bands, binary search | Axis-group query in `@sectile/chart/query` | confirmed |
+| B3 | `chart/UIChartTooltip.vue:297-386`: tooltip mode machine, outside/Escape dismissal, writes `aria-describedby` onto DOM-created `[role=option]` nodes | Chart tooltip/describedby part in DOM and `@sectile/vue/chart` | confirmed |
+| B4 | `chart/UIChartSelectionPreview.vue:27-95`: re-tracks pointer drags for the selection rectangle | Pending drag region from DOM chart navigation through Vue | confirmed |
+| B5 | `chart/chart.motion.ts:41-98` `alignChartTimeTicks` | Nice temporal ticks in `@sectile/chart/scale` | confirmed |
+| B6 | `chart/chart.treemap.ts:26-105`: wraps the controller and rewrites rectangles | Treemap padding and header options in `@sectile/chart/hierarchy` | confirmed |
+| B7 | `chart/UICandlestickChart.vue:26-47`, `chart.candlesticks.ts`: rebuilds candles from paint coordinates | Vue candlestick layer over `@sectile/chart/candlestick` | confirmed |
+| B8 | `chart/chart.renderer.ts:149-154,284-288,401-411`: tick labels in fixed `en-US`/`en-CA`/`en-GB` at UTC | Locale-aware tick formatter reachable through Vue | confirmed |
+| B9 | `chart/chart.renderer.ts:79-143` `stackedBarJoins` infers stacks from float geometry | Stack membership in `@sectile/chart/projection` | candidate |
+| B10 | `chart/chart.renderer.ts` (1,655 lines) replaces the DOM renderer through `dom.renderer` | Acceptable as presentation once B5, B8, B9 and A33 move | candidate |
+
+### Overlay, menu and navigation
+
+| ID | UI | Missing in owner | Status |
+| --- | --- | --- | --- |
+| B11 | `overlay/overlay.controller.ts:78-262` `useOverlay`: async open with accepted/failed/canceled/busy outcomes, retry, port attach | Vue overlay controller on `HostPopupBinding` (`vue/src/host-provider.ts:79-108`) | confirmed |
+| B12 | `overlay/popover.hover.ts`, `panel.composition.ts:26-31,112-121,257-261`: popover hover mode with delays | Hover trigger mode in DOM/Vue popover (only `triggerMode: 'click'`) | confirmed |
+| B13 | `overlay/tooltip.ts:15-40,67-132`: close on non-`:focus-visible` focus, close on click, one pointer tooltip per document, group force-close | Those policies in `dom/src/overlay/tooltip-interaction.ts` | confirmed |
+| B14 | `overlay/shared.overlay-triggers.ts`, `anchored.overlay.ts`, `UISharedPopover.vue`, `UISharedTooltip.vue`: one popup, many triggers; UI writes trigger ARIA | Multi-trigger anchors in DOM/Vue | confirmed |
+| B15 | `navigation/UINavigationMenuPopover.vue:46-165,203`: parallel navigation menu with hover intent and own ARIA | Build on `NavigationMenuRoot`; hover intent in DOM | confirmed |
+| B16 | `navigation/navigation.menu.ts`: writes `aria-current="page"` and `data-ui-selected` on MenuItem | Current-item concept in navigation-menu | confirmed |
+| B17 | `menu/menu.item-link.ts:33-52`: Enter/Space on anchors calls `anchor.click()`; blocks `aria-disabled` clicks | Link activation for every menu kind (`dom/src/overlay/menu/control.ts:300-305,856`) | confirmed |
+| B18 | `lightbox/UILightbox.vue:312-358`: swipe classification with axis lock, resistance, thresholds, RTL | Swipe navigation in the carousel owner | confirmed |
+| B19 | `navigation/DocumentTabList.vue:35-43,210`: strips SequenceReorder ARIA to nest it in tabs | Reorder-inside-tabs option in `@sectile/vue/reorder` | confirmed |
+| B20 | `navigation/DocumentTabList.vue:81,150-163`: reverses item order for RTL | `direction` on `SequenceReorderRoot` (only tree/columns have it) | confirmed |
+| B21 | `overlay/overlay.trigger.ts`: trigger registry choosing anchor, focus return and action source | Possibly Vue popup trigger handling; not fully traced | candidate |
+
+### Reorder, tabular, timer and presence
+
+| ID | UI | Missing in owner | Status |
+| --- | --- | --- | --- |
+| B22 | `reorder/reorder.selection.ts:31-63`, `reorder.item.ts:38-55`: multi-selection and its gestures | Selection input to DOM/Vue reorder (compose `@sectile/core/selection`) | confirmed |
+| B23 | `reorder/reorder.handle-activation.ts`, `ReorderEdgeScroll.vue`: 5px threshold, scroll cancel, ±16px drop zone, edge auto-scroll | Activation distance and auto-scroll in DOM reorder | confirmed |
+| B24 | `reorder/reorder.item.ts:29-33,66`: writes `disabled`/`aria-disabled` on items | `disabled` prop on Vue reorder items (root only today) | confirmed |
+| B25 | `reorder/UIReorderGridItem.vue:13-19`: grid insertion `beforeId` | Grid drop-target resolution in DOM/Core reorder | candidate |
+| B26 | `tabular/editor.cancellation.ts`: restores editor value and `aria-invalid` after cancel | Draft restore in tabular/DOM | confirmed |
+| B27 | `tabular/UIGridEditor.vue:32`: fake `data-scope="grid" data-part="editor"` on a UI input | Grid editor part in Vue/DOM | confirmed |
+| B28 | `progress/status.composition.ts:60-65,97-162`: reads TimerRoot `data-state`, picks start/resume/restart | Running-state emit in `@sectile/vue/timer` | confirmed |
+| B29 | `shared/exit.content.ts`, `UIDisclosureContent.vue:10-19`, `disclosure.presence.ts`: observes `hidden`, adds lazy mount/unmount | Presence state and unmount option exposed from Vue | confirmed |
+| B30 | `tabular/UIDataGrid.vue:16`: rethrows source errors without an `error` listener | Error policy in Vue data-grid | candidate |
+| B31 | `tabular/UITabularFilterPopover.vue:15-22`: captures Escape before a radio group | Verify which part clears on Escape | candidate |
+| B32 | `collection/collection.actions.ts:176-228`, `UIToolbarItem.vue`: writes `aria-busy`, `aria-pressed`, overrides disabled on ToolbarItem | See C5; pressed state needs a Toolbar or toggle owner | confirmed |
+
+### Inputs, temporal and files
+
+| ID | UI | Missing in owner | Status |
+| --- | --- | --- | --- |
+| B33 | `temporal/temporal.input.ts:87-144,201-250`: lenient parsing (년/월/일, compact digits, NFKC) with synthetic input events | Lenient parse in `@sectile/temporal`, applied by the DOM binding | confirmed |
+| B34 | `temporal/temporal.ts:315-409`: time-range picker with endpoint drafts | Time-range picker in temporal and Vue | confirmed |
+| B35 | `temporal/temporal.composition.ts:100-109`: datetime bounds projected onto the date grid | Bound projection in temporal date-time pickers | confirmed |
+| B36 | `temporal/temporal.input-format.ts:292-323,370-394`: time format and precision derivation | Format-option derivation in temporal | candidate |
+| B37 | `temporal/temporal.ts:621-639`: MutationObserver reveals the active option; disabled choices filtered without `renderedChoices` | Active-descendant reveal in the DOM listbox; pass `renderedChoices` | confirmed |
+| B38 | `text-input/editable.ts:58-99`: dry-runs `commit` for validity, writes `aria-invalid` and a live region | Validity and its ARIA in Vue Editable | confirmed |
+| B39 | `text-input/pin.input.ts:57-74`: multi-character paste | Paste event in Core pin-input | confirmed |
+| B40 | `tags-input/UITagsInput.vue:69-97`: delimiter split, batch add, rejection count | Batch/paste add in Core tags-input | confirmed |
+| B41 | `hierarchical/UITreeSelect.vue:141-167`: open on typing, close by indicator hit test | Open-on-query in Core tree-select, translated by DOM | confirmed |
+| B42 | `file/UIFileInput.vue:121-126,155-183`: drag depth, paste source, remove one file | Drag state, `paste` source and remove-at in DOM/Vue file-input | confirmed |
+| B43 | `file/file.upload-events.ts:32-66`, `FileUploadAttempt.vue`, `UIFileUploadQueue.vue`: transitions, auto-start, start/cancel gates | Transition events and auto-start in form/uploads and Vue | confirmed |
+| B44 | `selection/UITransfer.vue:114-128`: move-all eligibility from `disabledItems` only | Move-all in Core transfer | confirmed |
+| B45 | `slider/slider.ts:16-19`, `multi.thumb-slider.ts:53-63`: read host direction | Vue sliders default to `'ltr'` and ignore the host direction (`vue/src/slider.ts:82`) | confirmed |
+| B46 | `slider/UIMultiThumbSliderThumb.vue:14-23`: thumb precedence at shared edges | DOM `#nearestThumb` | candidate |
+| B47 | ARIA and roles on owner parts: file dropzone `role=group`/`tabindex`, `aria-disabled`/`aria-readonly` on time column and calendar grid, day-cell `aria-label`, "읽기 전용" descriptions; Escape capture in `temporal.controls.ts:86-93`; forced close on readonly; `@invalid.capture.prevent` in `UIFormField.vue:18` | DOM projections and owner close/validation policies | candidate |
+
+Also in B, from the observation utilities:
+
+| ID | UI | Missing in owner | Status |
+| --- | --- | --- | --- |
+| B48 | `utils/element.resize.ts`, `element.intersection.ts`, `reduced.motion.ts`, `UICarouselViewport.vue`; `dashboard/UIDashboard.vue:26-53`, `UIDashboardSidebar.vue:41-57`, `workspace/UIWorkspaceToolRail.vue:11-26` derive semantic state (collapsible, orientation) from CSS variables | Vue bridge for `@sectile/dom/layout-basis`, layout motion and reduced motion | confirmed |
+| B49 | `overlay/overlay.layout-motion.ts:19-60,137-320`: document rAF loop re-measuring positioner geometry | `connectLayoutMotion` through Vue | candidate |
+| B50 | `collection/layout.collections.ts:19-30,121-130`: infers the feed scrollport, selects internal `[data-sectile-feed-item]` | Scrollport resolution in DOM/Vue feed; a public item attribute | confirmed |
+| B51 | `virtual/virtual.events.ts:65-74`: writes `role="region"`/`tabindex=0` on virtual roots | Scrollport accessibility in DOM virtual | confirmed |
+| B52 | `scroll/scroll.section-tracking.ts`: section progress and non-heading sections | Extension of `@sectile/vue/scroll-spy` | confirmed |
+| B53 | `hierarchical/tree.choice-rows.ts`: needs children per node | Children in CheckboxTree/TreeView slot props | confirmed |
+
+## C. No owner
+
+Decide an owner, or keep the item in Opus and state that it is presentation-only.
+
+| ID | UI | Semantics held | Status |
+| --- | --- | --- | --- |
+| C1 | `chart/chart.emphasis.ts`, `UIChartLegend.vue:96-106`: series focus/recede, an inspected datum that overrides `activeDatum` | Chart emphasis state (candidate owner: chart interaction) | confirmed |
+| C2 | `chart/UIHistogramChart.vue:18-45`: histogram binning | Chart domain | confirmed |
+| C3 | `canvas/canvas.viewport-view.ts:26-159`: pan/zoom state, fit, anchor zoom, pinch, arrow pan | Viewport transform (Core, or the chart view transform) | confirmed |
+| C4 | `canvas/ruler.options.ts:58-113`, `ruler.labels.ts:119-167`: nice ticks, label culling; `canvas/scale.geometry.ts:94-227`: angular, path and 3D projection | Tick generation owner; geometry may stay as Opus graphics | confirmed |
+| C5 | Action system: `headless/actions.ts`, `action.binding`, `button/UIButton.vue:73-129`, `collection/collection.actions.ts` (pending, canInvoke, busy, disabled links) | Async action state | confirmed (UIButton: candidate) |
+| C6 | `utils/search.text.ts:13-23` `isSearchMatch` (NFC, case folding, Hangul initial consonants); default matcher in combobox, command palette and tree select; exported | Core text-match policy, or an explicit Opus-supplied `matches` policy | confirmed |
+| C7 | `preferences.ts:47-143`: persisted preference store; exported | Outside Opus scope | confirmed |
+| C8 | `tabular/source.ts:36-77`: builds `TabularViewResponse` for remote reads; exported | Remote response builder in tabular | candidate |
+| C9 | `scroll/scroll.area-controller.ts:30-168`: scroll state, RTL offsets, scroll into view | DOM scroll-area capability (internal equivalents exist in `dom/src/virtual/scroll-host.ts`) | confirmed |
+| C10 | `overlay/overlay.drag-position.ts`, `OverlayMoveControls.vue`: movable dialog with drag threshold, clamp, keyboard nudge, hand-written disclosure | DOM/Vue surface move using `clampRect` | confirmed |
+| C11 | `overlay/OverlayFeedbackRegion.vue`: own live region, top-modal detection by selector, body-wide MutationObserver | Announcement owner; topmost from the layer manager | confirmed |
+| C12 | `menu/command.search.ts`, `headless/data.source-controller.ts`, `async.request-owner.ts`: latest-wins requests, abort, retry | Async source owner (Vue tabular has a private equivalent) | confirmed |
+| C13 | `headless/keyboard.shortcuts.ts`: shortcut grammar, platform modifiers, IME guards | DOM utility (DOM toast has a private matcher) | confirmed |
+| C14 | `dashboard/UIDashboardSidebar.vue:59-121`: responsive navigation drawer (Escape, close on navigate, focus, `inert`) | Navigation drawer owner | confirmed |
+| C15 | `navigation/DocumentTabList.vue:165-195,222`: closable tabs, Delete to close, focus after close | Tabs close concept | confirmed |
+| C16 | `headless/confirm.ts`, `UIConfirmProvider.vue`: promise confirm | `HostPopupBinding`, or app glue | confirmed |
+| C17 | `headless/UICopyToClipboard.vue`: clipboard status machine | Clipboard owner | confirmed |
+| C18 | `headless/UIInView.vue`, `utils/element.intersection.ts` | Visibility observation owner | confirmed |
+| C19 | `menu/CommandPaletteFrame.vue:17-44`: fits to the visual viewport with an on-screen keyboard | DOM `internal/viewport.ts` has no public subpath | candidate |
+| C20 | `file/file.upload-adapter.ts`: XHR upload transport | Outside Opus (the host owns transport, `form/src/uploads.ts:49`) | confirmed |
+| C21 | `file/UIFileList.vue`, `FileListTextPreview.vue`, `file.list-text.ts`: text preview fetch, search, byte formatting (duplicated in `UIFileRow.vue`) | Preview and byte-format owner | confirmed |
+| C22 | `lightbox/UILightbox.vue:288-297`: arrow/Home/End/RTL keys | Carousel keyboard (with A18) | confirmed |
+| C23 | `tags-input/UITagChips.vue:35`: left/right arrows across chips | Tags-input chip navigation | confirmed |
+
+## D. Boundary and private surface
+
+| ID | Location | Problem | Status |
+| --- | --- | --- | --- |
+| D1 | `selection/rating.ts`, `navigation/tabbed.composition.ts` | `@sectile/vue/rating` and `@sectile/vue/stepper` were removed by `1e04eec74`; already planned in P4 | confirmed |
+| D2 | `__sectileFormLabelMode` (25 uses), `__sectileSubmissionPart` (6 uses), e.g. `temporal/temporal.input.ts:77-80`, `clear/with.clearable.ts:141,235` | Private Vue metadata keys (`formLabelModeKey` in `vue/src/form/control.ts:26` is not exported) | confirmed |
+| D3 | `chart/UIChartTooltip.vue` | Depends on DOM-created `[role=option]` nodes (with B3) | confirmed |
+| D4 | `collection/layout.collections.ts` | Depends on internal `[data-sectile-feed-item]` (with B50) | confirmed |
+| D5 | `apps/docs/build/public-api-types.ts` | Names `@sectile/vue/dist/…` and `@sectile/form/dist/…`; already planned in P4 | confirmed |
+| D6 | `apps/docs/build/ui-package.ts:8-12`, `public-api-project.ts:9-10`, `public-api-module.ts:14`, `nuxt.config.ts:12-13,68,88,101-103` | Docs app reads the UI package's `src/` and `tsconfig.build.json`, aliases into `.cache/`, watches the root lockfile | confirmed |
+| D7 | `apps/docs/nuxt.config.ts:97` | Lists `@sectile/vue`, `@sectile/temporal`, `@sectile/chart` in `optimizeDeps.exclude` without declaring them | confirmed |
+
+D6 and D7 violate the tooling ownership rule in `AGENTS.md`: cross-package
+inspection belongs to root `scripts/`, and a package references only its local
+files and the public exports of declared dependencies.
+
+## E. Locale
+
+- 201 non-comment source lines in 65 files contain hardcoded Korean text. The
+  largest areas are file (61 lines), temporal (30), overlay (14), chart (11) and
+  navigation (11), for example validation messages in
+  `file/UIFileInput.vue:100-106`, required messages in `temporal/temporal.ts:236`,
+  and the "(필수)" marker in `form/UIFormField.vue:21`.
+- Locale branching: 13 `locale.startsWith("ko")` branches and 16
+  `useLabelLanguage`/`resolveLabelLanguage` calls whose fallback differs by file
+  (`"ko"` in most chart components, `"en"` in `UIChartViewToolbar`).
+- Hardcoded defaults: `ko-KR-u-hc-h23` with `Asia/Seoul`
+  (`temporal/temporal.display.ts:14`), `Intl.NumberFormat("ko-KR")`
+  (`file/UIFileRow.vue:13`), and fixed English chart tick formatters (B8).
+- Strings built by concatenation, such as `UIChartViewToolbar.vue:79`.
+
+Direction: one Opus message layer keyed by locale with a single fallback and no
+Korean default, or labels required as props where the owner already takes them.
+
+## F. Unreleased `main` changes that affect the UI
+
+The UI pins the latest releases. These `main` changes since those releases
+conflict with UI code.
+
+| ID | `main` change | UI conflict |
+| --- | --- | --- |
+| F1 | `1e04eec74` removes form participation from ToggleGroup and treats pressed state as command state | `selection/selection.composition.ts` and `UIToggleButton.vue` re-add it through `composite.value.ts` (A1) |
+| F2 | `ff2974fdb` closes Disclosure and Accordion panels with `hidden="until-found"` | `styles/sectile.controls.css:3` `:where([data-scope][data-part])[hidden] { display: none; }` blocks find-in-page reveal; exclude `until-found` |
+| F3 | `2a1d8f47c` wraps toast items in `<ol data-part="list">` | `.ui-toast-stack` list styles (`styles/overlay.surface.css:335-360`) apply to the viewport, not the list; check visually |
+
+## Coverage
+
+- Read fully: chart (scripts of every chart component and the tooltip,
+  emphasis, navigation, data, series, treemap, candlestick and definition
+  modules), canvas (outline only for the scale-graphic template and geometry
+  body), collection, virtual, scroll, overlay (most files), menu, navigation,
+  splitter, headless (most files), form, text-input, tags-input, select,
+  selection, hierarchical, clear, slider, color-picker, tabular, reorder,
+  progress, disclosure, providers, shared, utils, and the top-level `src` files.
+- Sampled: `chart/chart.renderer.ts`, `chart/chart.motion.ts`, temporal (six
+  value components unread), file (`file.list-motion.ts` partly), dashboard,
+  workspace, status-bar, lightbox styles, `library.exports.ts`,
+  `public.registry.ts`, `styles/style.*.ts`.
+- Not assessed: CSS beyond F2/F3, `apps/docs` beyond the boundary scan, and
+  UI tests.
+- Visual-only, no findings: overflow-text, card, badge, description-list, image
+  (apart from A22).

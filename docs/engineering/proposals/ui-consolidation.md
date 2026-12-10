@@ -53,6 +53,7 @@ Recorded 2026-12-10:
 | Tokens | ~470 `--ui-*` variables; `style-metadata.ts` + `defineTheme()` | — |
 | Brand coupling | package name, Vite/Nuxt plugin names, `configKey`, theme `Symbol`, link key, generated `.d.ts` name, `@connextable-style-tokens` at-rule (~8 files) | — |
 | License | Apache-2.0 (+ NOTICE) | MIT |
+| Responsibility and boundaries | UI logic that duplicates, lacks, or bypasses a Sectile owner; recorded in [ui-consolidation-audit.md](ui-consolidation-audit.md) at `e20c987ec` | Resolved after the import, not before |
 
 ## Strict design gate
 
