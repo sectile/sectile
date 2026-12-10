@@ -179,7 +179,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "546a11510c8ee1e410c4a76ffc2c16996f3cfc4319b0ba911c94c463610ecd2e",
+  "fingerprint": "3c90811ee04d26fa63dab02646170769421e92fc395e9d840362835e5b2f0a64",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1043,7 +1043,7 @@
     },
     {
       "path": "dist/components/text-input/pin-input.d.ts",
-      "sha256": "8bee917321ea3e10e93fdc8f78de94166dcd9ed08b6be2fe7311dc89b5e7e0fd"
+      "sha256": "51a723d1901be12d05623b06f7b2b54df838baf2e97b441b7d55d281b908a034"
     },
     {
       "path": "dist/components/text-input/quantity-field.d.ts",

@@ -115,7 +115,7 @@ const directPorts = {
   NumberField: { form: [...model, 'expose:commitValue'] },
   OverlayMotionSurface: { overlay: ['prop:open', 'prop:trackAnchor', 'prop:motion', 'expose:retarget'] },
   Pagination: { collection: ['prop:total', 'prop:modelValue', 'prop:itemsPerPage'] },
-  PinInput: { form: [...model, 'prop:transition'] },
+  PinInput: { form: [...model, 'prop:onComplete'] },
   Popover: { action: prepared, overlay: [...popup, 'prop:mode'], presence },
   Primitive: { host: ['prop:elementRef', 'expose:element'] },
   Progress: { status: ['prop:value', 'prop:max', 'slot:value'] },

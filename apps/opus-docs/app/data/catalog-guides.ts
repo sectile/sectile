@@ -1491,9 +1491,9 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     framed: true,
     title: '여러 칸에 코드 입력',
     exampleLinks: {
-      'v-model': 'basic-example', 'transition': 'basic-example',
+      'v-model': 'basic-example', '@complete': 'basic-example',
     },
-    description: 'length로 자리 수를 정합니다. 직접 입력하거나 붙여넣은 코드가 완성되면 completion 전이로 확인할 수 있습니다.',
+    description: 'length로 자리 수를 정합니다. 직접 입력하거나 붙여넣은 코드가 완성되면 complete 이벤트로 확인할 수 있습니다.',
     api: {
       length: '입력할 코드 자리 수를 지정합니다.',
       'v-model': '입력한 코드를 문자열로 연결합니다.',
@@ -1501,7 +1501,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       mask: '입력한 문자를 가립니다.',
       readonly: { description: '입력한 코드를 표시하고 칸의 포커스를 유지합니다. 타이핑, 붙여넣기, <kbd>Backspace</kbd> 입력은 값을 바꾸지 않습니다.', example: 'basic-example' },
       disabled: { description: '모든 칸의 입력과 키보드 포커스를 비활성화합니다. 연결된 값은 유지합니다.', example: 'basic-example' },
-      transition: { description: '`completion`의 `current`는 모든 자리를 채우면 `true`, 빈 자리가 생기면 `false`입니다. 입력한 코드는 `v-model`에서 읽습니다.', example: 'basic-example' },
+      '@complete': { description: '모든 자리를 채우면 완성된 코드를 받습니다. 붙여넣은 코드도 포함하며, 입력 중인 코드는 `v-model`에서 읽습니다.', example: 'basic-example' },
     },
   },
   'quantity-field': {

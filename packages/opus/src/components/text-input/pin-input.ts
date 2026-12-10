@@ -1,6 +1,5 @@
 import { PinInputInput, PinInputRoot, type PinInputRootProps, type PinInputRootSlotProps } from '@sectile/vue/pin-input'
-import { defineComponent, h, nextTick, watch, type PropType, type VNode } from 'vue'
-import { createTransitionReporter, type StateTransitionContext, type TransitionHandler } from '../../component-transitions'
+import { defineComponent, h, nextTick, watch, type VNode } from 'vue'
 import { withControlModel } from '../clear/clearable.composition'
 import { withPolicyProps, type WithPolicyProps } from '../shared/policy-props'
 import { usesAsChild, useInputState } from '../shared/control.attributes'
@@ -8,12 +7,10 @@ import { controlRecipe, controlSizeProp, type ControlSize } from '../shared/cont
 import { useCompositeValueForm } from '../form/composite-value'
 
 type PinInputInstance = InstanceType<typeof PinInputRoot>
-type Transitions = { completion: StateTransitionContext<boolean, 'value'> }
 type PinInputComponent = new () => Omit<PinInputInstance, '$props' | '$emit'> & {
-  $props: Omit<PinInputInstance['$props'], 'onComplete'> & {
+  $props: PinInputInstance['$props'] & {
     placeholder?: string
     size?: ControlSize
-    transition?: TransitionHandler<Transitions>
   }
   $emit: InstanceType<typeof PinInputComposition>['$emit']
 }
@@ -34,17 +31,17 @@ const PinInputComposition = defineComponent({
     required: { type: Boolean, default: undefined },
     readonly: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
-    transition: Function as PropType<TransitionHandler<Transitions>>,
   },
   emits: {
     'update:modelValue': (_value: string) => true,
+    'complete': (_value: string) => true,
   },
   setup(props, { attrs, slots, emit }) {
-    const report = createTransitionReporter<Transitions>(() => props.transition)
     const { readonly, disabled, editable, attrs: stateAttrs } = useInputState(props)
     const value = () => props.modelValue ?? ''
     const complete = () => Array.from(value()).length === props.length
-    watch(complete, (current, previous) => report({ name: 'completion', previous, current, reason: 'value' }))
+    // Emit the root's complete event from the shared model so pasted codes count too.
+    watch(complete, (current) => { if (current) emit('complete', value()) })
     const renderForm = useCompositeValueForm(props, {
       values: () => [value()],
       complete,
@@ -93,10 +90,8 @@ const PinInputComposition = defineComponent({
     }
 
     return () => {
-      // Report completion from the shared model so pasted codes count too.
-      const { onComplete: _onComplete, onCompleteOnce: _onCompleteOnce, ...rootAttrs } = attrs
       const bindings = {
-        ...rootAttrs,
+        ...attrs,
         ...(props.size && controlRecipe({ size: props.size }).root),
         ...stateAttrs.value,
         ...(props.modelValue === undefined ? {} : { modelValue: props.modelValue }),

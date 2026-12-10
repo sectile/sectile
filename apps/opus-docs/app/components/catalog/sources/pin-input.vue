@@ -14,6 +14,8 @@ const disabled = defineModel<boolean>('disabled', { default: false })
 
 watch(() => length, count => { code.value = code.value.slice(0, count) })
 
+watch(code, value => { if (Array.from(value).length < length) completed.value = false })
+
 const attributes = computed(() => ({
   label: '인증 코드',
   length,
@@ -24,5 +26,5 @@ const attributes = computed(() => ({
 </script>
 
 <template>
-  <UIPinInput v-bind="attributes" v-model="code" :transition="({ current }) => completed = current" />
+  <UIPinInput v-bind="attributes" v-model="code" @complete="completed = true" />
 </template>
