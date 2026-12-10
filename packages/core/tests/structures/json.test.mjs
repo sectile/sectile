@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { tryMeasureJSON, tryParseJSON, trySnapshotJSON, tryStringifyJSON } from '@sectile/core/json';
+import { tryMeasureJSON, tryParseJSON, trySnapshotJSON, tryStringifyJSON } from '../../.verification-dist/structures/json.js';
 
 const limits = { maxInputBytes: 4096, maxInputValues: 128, maxInputDepth: 8, maxStringCodeUnits: 1024 };
 const options = { limits };
