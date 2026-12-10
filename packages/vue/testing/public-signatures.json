@@ -367,7 +367,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "58ef8f58fb8e3769314074559e7533ac8c179842aa44ffc12e90673db5e4c689",
+  "fingerprint": "66bb86cbcf86c649cd45b024fd5e7a4d647e365f94fa3f6b1fd3fdfd2d93acd4",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -543,7 +543,7 @@
     },
     {
       "path": "dist/multi-thumb-slider.d.ts",
-      "sha256": "503e1138178935d631824c57e4b3939f0d46c28512c136e80b6443887da09c30"
+      "sha256": "db87b862043b98c65445ada0a034c3c1d0810deca17405a9049c072f8d843fdf"
     },
     {
       "path": "dist/navigation-menu.d.ts",
@@ -619,7 +619,7 @@
     },
     {
       "path": "dist/slider.d.ts",
-      "sha256": "61b3ec2b226288a10cb2e32b426289b097cedddb0d8adf3ef885bdb0b72c6e1f"
+      "sha256": "7b7a62269776ac85913188327742000a153cfb1cc51fb0289d19c7d69c2e02dc"
     },
     {
       "path": "dist/spin-button.d.ts",

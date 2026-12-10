@@ -11,6 +11,7 @@ import {
   type SliderController,
 } from '@sectile/dom/slider'
 import { Primitive, type PrimitiveAs } from './primitive.js'
+import { useHostDirection } from './host-provider.js'
 import {
   hiddenInputSubmissionCapabilities,
   useCompositeFormControl,
@@ -79,7 +80,8 @@ export const SliderRoot = /* @__PURE__ */ defineComponent({
     defaultValue: { type: [Number, String], default: 0 },
     pageStep: { type: Number, default: 10 },
     orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: 'horizontal' },
-    direction: { type: String as PropType<'ltr' | 'rtl'>, default: 'ltr' },
+    // Without a direction the slider follows the host's reading direction.
+    direction: { type: String as PropType<'ltr' | 'rtl'>, default: undefined },
     role: { type: String as PropType<'slider' | 'separator'>, default: 'slider' },
     disabled: { type: Boolean, default: false },
     readonly: { type: Boolean, default: false },
@@ -144,7 +146,7 @@ export const SliderRoot = /* @__PURE__ */ defineComponent({
       readonly: flags.value.readonly,
     }))
     const orientation = computed(() => props.orientation)
-    const direction = computed(() => props.direction)
+    const hostDirection = useHostDirection(), direction = computed(() => props.direction ?? hostDirection.value)
     const role = computed(() => props.role)
     const label = computed(() => props.label)
     const formatValue = computed(() => props.formatValue)

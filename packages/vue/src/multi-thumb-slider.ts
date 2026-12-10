@@ -18,6 +18,7 @@ import {
   useFormControlFlags,
 } from './form/control.js'
 import { Primitive, type PrimitiveAs } from './primitive.js'
+import { useHostDirection } from './host-provider.js'
 import { useControlledStateInvariant } from './internal/controlled-state.js'
 
 export interface MultiThumbSliderRootProps {
@@ -72,7 +73,8 @@ export const MultiThumbSliderRoot = /* @__PURE__ */ defineComponent({
     defaultValue: { type: Array as PropType<readonly (number | string)[]>, default: undefined },
     min: { type: [Number, String], default: 0 }, max: { type: [Number, String], default: 100 }, step: { type: [Number, String], default: 1 },
     orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: 'horizontal' },
-    direction: { type: String as PropType<'ltr' | 'rtl'>, default: 'ltr' },
+    // Without a direction the slider follows the host's reading direction.
+    direction: { type: String as PropType<'ltr' | 'rtl'>, default: undefined },
     disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false }, label: { type: String, default: undefined },
     getThumbLabel: { type: Function as PropType<MultiThumbSliderThumbLabelResolver>, default: undefined },
     formatValue: { type: Function as PropType<MultiThumbSliderValueFormatter>, default: undefined },
@@ -85,6 +87,7 @@ export const MultiThumbSliderRoot = /* @__PURE__ */ defineComponent({
   slots: Object as SlotsType<{ default: (props: MultiThumbSliderRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
     const flags = useFormControlFlags(props)
+    const hostDirection = useHostDirection(), direction = computed(() => props.direction ?? hostDirection.value)
     const thumbs = computed<readonly string[]>((previous) => {
       const next = props.thumbs
       return previous !== undefined && (previous === next || sameStableIDOrder(previous, next)) ? previous : next
@@ -158,7 +161,7 @@ export const MultiThumbSliderRoot = /* @__PURE__ */ defineComponent({
         root: root.value, ...(track.value === undefined ? {} : { track: track.value }), thumbs: thumbs.value,
         min: String(props.min), max: String(props.max), step: String(props.step),
         ...(controlled ? { values: ticks(current.value) } : { defaultValues: ticks(current.value) }),
-        disabled: flags.value.disabled, readOnly: flags.value.readonly, orientation: props.orientation, direction: props.direction,
+        disabled: flags.value.disabled, readOnly: flags.value.readonly, orientation: props.orientation, direction: direction.value,
         ...(props.label === undefined ? {} : { label: props.label }),
         ...(props.getThumbLabel === undefined ? {} : { getThumbLabel: props.getThumbLabel }),
         ...(props.formatValue === undefined ? {} : { formatValue: props.formatValue }),
@@ -211,7 +214,7 @@ export const MultiThumbSliderRoot = /* @__PURE__ */ defineComponent({
       connection.value?.disconnect(); connection.value = undefined
       root.value = undefined; track.value = undefined; submissions.clear()
     })
-    watch([thumbs, () => props.min, () => props.max, () => props.step, () => props.orientation, () => props.direction,
+    watch([thumbs, () => props.min, () => props.max, () => props.step, () => props.orientation, direction,
       () => flags.value.disabled, () => flags.value.readonly, () => props.policies, () => props.label,
       () => props.getThumbLabel, () => props.formatValue, () => props.modelValue], (next, previous) => {
       if (!mounted) return

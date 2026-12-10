@@ -147,6 +147,38 @@ test('Vue slider reconfigures interaction when readonly and disabled change', as
   host.remove()
 })
 
+test('Vue sliders follow the host reading direction unless they set their own', async () => {
+  const { HostProvider } = await import('../.verification-dist/host-provider.js')
+  const host = document.createElement('div')
+  document.body.append(host)
+  const hostDirection = shallowRef('rtl'), own = shallowRef(undefined)
+  const app = createApp({
+    render: () => h(HostProvider, { direction: hostDirection.value }, {
+      default: () => [
+        h(SliderRoot, { defaultValue: 40, direction: own.value }, { default: () => h(SliderTrack, null, { default: () => h(SliderThumb) }) }),
+        h(MultiThumbSliderRoot, { thumbs: ['only'], defaultValue: [40], direction: own.value }, {
+          default: () => h(MultiThumbSliderTrack, null, { default: () => h(MultiThumbSliderThumb, { value: 'only' }) }),
+        }),
+      ],
+    }),
+  })
+  app.mount(host)
+  await settle()
+  const thumbs = [...host.querySelectorAll('[data-part="thumb"]')]
+  const press = async () => {
+    for (const thumb of thumbs) thumb.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+    await settle()
+    return thumbs.map(thumb => thumb.getAttribute('aria-valuenow'))
+  }
+  assert.deepEqual(await press(), ['39', '39'])
+  hostDirection.value = 'ltr'; await settle()
+  assert.deepEqual(await press(), ['40', '40'])
+  hostDirection.value = 'rtl'; own.value = 'ltr'; await settle()
+  assert.deepEqual(await press(), ['41', '41'])
+  app.unmount()
+  host.remove()
+})
+
 test('Vue multi-thumb slider keeps both thumbs adjustable', async () => {
   const host = document.createElement('div')
   document.body.append(host)
