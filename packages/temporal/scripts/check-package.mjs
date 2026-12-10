@@ -28,8 +28,9 @@ for (const path of await files('dist')) {
   else if (path.endsWith('.d.ts')) declarationBytes += size
   else if (path.endsWith('.js')) javascriptBytes += size
 }
-// Calendar period browsing brings the measured runtime footprint to 131,682 bytes.
-const javascriptByteCeiling = 132_000
+// Calendar period browsing brought the measured runtime footprint to 131,682 bytes. Lenient
+// date and time text and date-time calendar bounds bring it to 135,681 bytes.
+const javascriptByteCeiling = 136_000
 assert.ok(javascriptBytes < javascriptByteCeiling, `JavaScript footprint ${javascriptBytes} exceeds the ${javascriptByteCeiling}-byte ceiling`)
 assert.ok(exportedTargets.size > 1)
 
