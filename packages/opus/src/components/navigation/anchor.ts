@@ -10,7 +10,11 @@ type AnchorLinkProps = AnchorInstance['$props'] & LinkPrefetchProps & {
   external?: boolean | undefined
   replace?: boolean | undefined
   icon?: Component | undefined
+  /** When the link shows its underline: in running text only (`auto`), always, or on hover and focus only. */
+  underline?: AnchorUnderline | undefined
 }
+
+export type AnchorUnderline = 'auto' | 'always' | 'hover'
 
 export const UIAnchor = defineComponent({
   name: 'UIAnchor',
@@ -20,6 +24,7 @@ export const UIAnchor = defineComponent({
     disabled: Boolean,
     asChild: Boolean,
     icon: [Object, Function] as PropType<Component>,
+    underline: { type: String as PropType<AnchorUnderline>, default: 'auto' },
   },
   setup(props, { attrs, slots, expose }) {
     const anchor = shallowRef<AnchorExpose | null>(null)
@@ -37,6 +42,7 @@ export const UIAnchor = defineComponent({
         disabled: props.disabled,
         asChild: props.asChild,
         ...feedback,
+        'data-underline': props.underline === 'auto' ? undefined : props.underline,
         // An absent href lets an adopted anchor supply its own destination.
         ...(link['href'] === undefined ? {} : link),
       }) as AnchorProps & VNodeProps, props.icon && !props.asChild ? {

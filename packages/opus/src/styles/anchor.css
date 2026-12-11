@@ -2,14 +2,23 @@
   margin-inline-end: var(--opus-space-xs);
 }
 
+/* A standalone link reads as one by its place and color, so its underline appears only on hover and focus. */
 .opus-anchor {
   border-radius: var(--opus-radius-2xs);
   color: var(--opus-color-accent);
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 48%, transparent);
+  text-decoration-color: transparent;
+  text-decoration-thickness: max(1px, 0.0625em);
   text-underline-offset: 0.2em;
   transition: color var(--opus-motion-fast) var(--opus-ease-out),
     text-decoration-color var(--opus-motion-fast) var(--opus-ease-out);
+}
+
+/* The accent alone does not set a link apart from the running text around it, so a link in prose keeps a light
+   underline. Navigation lists are not prose; the underline prop decides when this guess does not fit. */
+:where(p, li, dd, td, blockquote, figcaption) .opus-anchor:where(:not(nav *, [data-underline])),
+.opus-anchor[data-underline="always"] {
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
 }
 
 .opus-anchor:focus-visible:not([aria-disabled="true"], [aria-current]:not([aria-current="false"])) {

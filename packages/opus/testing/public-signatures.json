@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "f9a507a214d3968bdbd2c0b91da7a0f6480a6fdc7aefd8925e2ecac54342b85c",
+  "fingerprint": "cacf81a9385e8b0bb7fe54d56dbdecff92213ef153766f9aa31cd2d7639be747",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -711,7 +711,7 @@
     },
     {
       "path": "dist/components/navigation/anchor.d.ts",
-      "sha256": "e9a9f99a195e47e221af6c6b127bf8b216c99a06f879daa5af0acb26fbc86bcc"
+      "sha256": "5f21b670892f17f9141f6e0fd1b42f19747f083d3a0cfd24f71b28c772a02c6d"
     },
     {
       "path": "dist/components/navigation/navigation-menu.contracts.d.ts",
@@ -1255,7 +1255,7 @@
     },
     {
       "path": "dist/exports/navigation.d.ts",
-      "sha256": "21155b9cd3bb4104bb2c4c0a7a713c2ac015f9b8c2f2ce3c1645804bcc64b1f2"
+      "sha256": "bffcf47e9d905287fbdd12874a8b7ca666ffb62be506d517953570b8a0b53e56"
     },
     {
       "path": "dist/exports/overflow-text.d.ts",

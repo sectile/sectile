@@ -565,12 +565,13 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'anchor-icon', section: 'usage-options', title: '링크에 아이콘 붙이기', description: 'icon에 Vue 컴포넌트를 전달해 링크 텍스트 앞에 표시합니다.' },
       { id: 'anchor-current', section: 'usage-options', title: '현재 위치 표시', description: '선택된 링크의 현재 위치를 접근성 트리에 알립니다.' },
       { id: 'anchor-disabled', section: 'usage-options', title: '이동할 수 없는 링크', description: '비활성 링크를 클릭해도 페이지는 바뀌지 않습니다.' },
+      { id: 'anchor-underline', section: 'usage-options', title: '밑줄 표시', description: '문장 속 링크는 밑줄을 유지하고, 따로 놓인 링크는 호버와 키보드 포커스에서만 밑줄을 표시합니다. `underline`으로 직접 정할 수 있습니다.' },
       { id: 'anchor-nuxt', section: 'examples-2', title: 'Nuxt 라우트 객체로 이동하기', description: 'Nuxt 모듈을 등록한 앱에서는 Anchor의 to에 경로와 섹션을 담은 라우트 객체를 전달할 수 있습니다.' },
     ],
     title: '경로와 문서 앵커 링크 걸기',
     exampleLinks: {
       'href': 'anchor-current', 'icon': 'anchor-icon', 'to': 'anchor-icon', 'current': 'anchor-current',
-      'disabled': 'anchor-disabled',
+      'disabled': 'anchor-disabled', 'underline': 'anchor-underline',
     },
     description: 'href에 경로와 프래그먼트를 전달하면 링크를 열 때 지정한 섹션으로 이동합니다.',
     api: {
@@ -580,6 +581,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       external: 'Nuxt에서 정적 파일이나 별도 앱으로 이동할 때 지정합니다.',
       current: '현재 위치를 접근성 트리에 전달합니다.',
       disabled: '링크의 활성화를 막습니다.',
+      underline: { description: '밑줄을 표시할 때를 정합니다. `auto`는 문장 속 링크에만, `always`는 항상, `hover`는 호버와 키보드 포커스에서만 표시합니다.', example: 'anchor-underline' },
     },
   },
   'tree-reorder': {
