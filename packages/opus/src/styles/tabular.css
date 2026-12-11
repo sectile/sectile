@@ -147,10 +147,6 @@
     background: var(--opus-color-accent-soft);
   }
 
-  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"],
-    [data-scope="grid"], [data-scope="tree-grid"]):where([data-part="cell"][aria-disabled="true"]) {
-    color: var(--opus-color-disabled);
-  }
 
   :where(table[data-scope="data-table"][data-part="root"]) {
     border-collapse: separate;

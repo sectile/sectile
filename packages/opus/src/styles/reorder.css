@@ -123,10 +123,6 @@
     }
   }
 
-  :where([data-scope$="-reorder"][data-part="handle"]:is(:disabled, [aria-disabled="true"])) {
-    color: var(--opus-color-disabled);
-  }
-
   :where([data-opus-reorder-source="pointer"]) {
     border-style: dashed;
     opacity: 0.34;

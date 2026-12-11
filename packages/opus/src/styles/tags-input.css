@@ -151,7 +151,6 @@
 }
 
 .opus-tags-input [data-part="item-delete"]:disabled {
-  color: var(--opus-color-disabled);
   cursor: not-allowed;
 }
 

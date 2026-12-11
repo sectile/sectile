@@ -13,9 +13,15 @@
 :where([data-opus-style-role], [data-scope][data-part], [data-opus-input-state], [data-opus-readonly],
   .opus-field-control, .opus-input__control, .opus-anchor, .opus-document-tabs__control
 ):where(:disabled, [aria-disabled="true"], [data-disabled], [data-opus-input-state="disabled"]) {
-  --opus-input-state-surface: var(--opus-color-surface-muted);
-  --opus-input-state-ink: var(--opus-color-disabled);
   --opus-input-state-cursor: not-allowed;
+}
+
+/* A disabled control keeps its own surface, border, marks, and text and fades as a whole.
+   Only the outermost disabled element fades, so a disabled part inside a disabled control does not fade twice.
+   A loading button marks itself aria-disabled but shows progress, so it keeps full strength.
+   The rule has no specificity, so a part that sets its own opacity, such as a transparent native control, keeps it. */
+:where(:--opus-disabled-control):where(:not(:--opus-disabled-control *)) {
+  opacity: 0.5;
 }
 
 :where([data-opus-style-role], [data-scope][data-part], [data-opus-input-state], [data-opus-readonly],
@@ -48,7 +54,7 @@
 
 :where([data-scope="color-picker"], [data-scope="listbox"], [data-scope="cascade-list"],
   [data-scope="transfer"], .opus-rating, [data-scope="toggle-group"]
-)[data-part="root"]:where([aria-readonly="true"], [aria-disabled="true"], [data-readonly], [data-disabled]) {
+)[data-part="root"]:where([aria-readonly="true"], [data-readonly]):where(:not([aria-disabled="true"], [data-disabled])) {
   border-radius: var(--opus-control-radius);
   background-color: var(--opus-input-state-surface);
 }

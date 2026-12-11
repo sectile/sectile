@@ -33,7 +33,6 @@
   white-space: nowrap;
 
   input:not(:focus, :placeholder-shown, [aria-invalid="true"]) + & { display: block; }
-  input:disabled + & { color: var(--opus-color-disabled); }
 }
 
 .opus-temporal-field {

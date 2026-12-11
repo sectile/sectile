@@ -116,10 +116,6 @@
     background: var(--opus-color-surface-active);
   }
 
-  &:is(:disabled, [aria-disabled="true"]) {
-    color: var(--opus-color-disabled);
-  }
-
   > :where([data-part="indicator"]:not([hidden])) {
     display: flex;
     flex: none;
@@ -127,8 +123,14 @@
 }
 
 :is(.opus-choice, [data-scope="checkbox-group"][data-part="item"], [data-scope="checkbox-tree"][data-part="item"]):where(
-  :disabled, [aria-disabled="true"], [aria-disabled="true"] *, [aria-readonly="true"], [aria-readonly="true"] *
+  :disabled, [aria-disabled="true"], [aria-disabled="true"] *
 ) {
+  cursor: var(--opus-input-state-cursor, not-allowed);
+}
+
+:is(.opus-choice, [data-scope="checkbox-group"][data-part="item"], [data-scope="checkbox-tree"][data-part="item"]):where(
+  [aria-readonly="true"], [aria-readonly="true"] *
+):where(:not(:disabled, [aria-disabled="true"], [aria-disabled="true"] *)) {
   background: var(--opus-input-state-surface);
   color: var(--opus-input-state-ink, var(--opus-color-text));
   cursor: var(--opus-input-state-cursor);

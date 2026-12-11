@@ -413,7 +413,7 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 }
 
 :slotted(:is(a, button):is(:disabled, [aria-disabled="true"])) {
-  color: var(--opus-color-disabled);
+  opacity: 0.5;
   cursor: var(--opus-input-state-cursor, not-allowed);
 }
 

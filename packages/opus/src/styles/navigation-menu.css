@@ -65,7 +65,6 @@
 
     &[data-part="item"][aria-disabled="true"] {
       background: transparent;
-      color: var(--opus-color-disabled);
     }
 
     &[data-part="item"] > svg {
@@ -246,7 +245,7 @@
   }
 
   &:is(:disabled, [aria-disabled="true"]) {
-    color: var(--opus-color-disabled);
+    opacity: 0.5;
   }
 
   small {

@@ -66,9 +66,6 @@
   }
 
   &:is(:disabled, [aria-disabled="true"], [data-opus-input-state="disabled"], [data-disabled], :has(> :is(input, textarea):disabled, > [data-part="trigger"]:disabled)) {
-    --opus-field-border: var(--opus-color-border);
-    --opus-field-surface: var(--opus-input-state-surface, var(--opus-color-surface-muted));
-    color: var(--opus-input-state-ink, var(--opus-color-disabled));
     cursor: not-allowed;
   }
 
@@ -207,8 +204,6 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
   }
 
   &:is([data-opus-input-state="disabled"], [data-disabled], :has(input:disabled)) {
-    background: var(--opus-input-state-surface, var(--opus-color-surface-muted));
-    color: var(--opus-input-state-ink, var(--opus-color-disabled));
     cursor: not-allowed;
   }
 
@@ -302,10 +297,6 @@ input.opus-temporal-input:where(:not(.opus-temporal-field input, .opus-field-con
     padding: 0;
     border-radius: var(--opus-inset-radius);
     transition: background-color var(--opus-motion-fast) var(--opus-ease-out);
-
-    &:disabled {
-      color: var(--opus-color-disabled);
-    }
 
     @media (hover: hover) {
       &:hover:enabled:not([aria-disabled="true"]) {

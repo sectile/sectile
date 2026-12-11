@@ -98,7 +98,6 @@
 
     &:where([data-part="cell"], [data-part="month-cell"], [data-part="year-cell"])[aria-disabled="true"] {
       background: transparent;
-      color: var(--opus-color-disabled);
       text-decoration: line-through;
     }
 

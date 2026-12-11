@@ -46,7 +46,6 @@
   }
 
   :where([data-scope][data-part]):where(:disabled, [aria-disabled="true"]) {
-    color: var(--opus-color-disabled);
     cursor: var(--opus-input-state-cursor, not-allowed);
   }
 
@@ -73,9 +72,6 @@
     caret-color: transparent;
   }
 
-  :where(input[data-scope][data-part]:not([type="file"], [type="hidden"], [type="range"]), textarea[data-scope][data-part]):disabled {
-    background: var(--opus-input-state-surface, var(--opus-color-surface-muted));
-  }
 
   :where([data-scope="pin-input"][data-part="root"],
     [data-scope="toggle-group"][data-part="root"],
@@ -267,10 +263,6 @@
   :where(button[data-scope="timer"][data-action="reset"]) {
     background: transparent;
     color: var(--opus-color-text-muted);
-  }
-
-  :where(button[data-scope="timer"][data-part="action-trigger"]):is(:disabled, [aria-disabled="true"]) {
-    color: var(--opus-color-disabled);
   }
 
   @media (hover: hover) {

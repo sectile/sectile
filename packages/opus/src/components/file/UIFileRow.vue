@@ -92,14 +92,6 @@ watchEffect((onCleanup) => {
   outline-offset: var(--opus-focus-ring-offset);
 }
 
-.opus-file-row[data-disabled] {
-  background: var(--opus-color-surface-muted);
-}
-
-.opus-file-row[data-disabled] .opus-file-row__details strong {
-  color: var(--opus-color-disabled);
-}
-
 .opus-file-row__preview {
   display: grid;
   place-items: center;

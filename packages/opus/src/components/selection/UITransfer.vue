@@ -219,10 +219,6 @@ defineExpose({
   color: var(--opus-color-accent);
 }
 
-.opus-transfer__item[aria-disabled="true"] {
-  color: var(--opus-color-disabled);
-}
-
 .opus-transfer__empty {
   padding: var(--opus-space-sm);
   color: var(--opus-color-text-muted);

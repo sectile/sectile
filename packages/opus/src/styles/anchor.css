@@ -44,6 +44,5 @@
 }
 
 .opus-anchor[aria-disabled="true"] {
-  color: var(--opus-color-disabled);
   text-decoration: none;
 }

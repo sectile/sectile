@@ -64,7 +64,7 @@ const { mark } = choiceRecipe()
 }
 
 .opus-checkbox__box:has(> .opus-checkbox__control:disabled) {
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
 .opus-checkbox__box > :slotted(.opus-checkbox__control:disabled) {

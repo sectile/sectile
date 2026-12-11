@@ -97,9 +97,8 @@
   outline-color: var(--opus-color-on-accent);
 }
 
-/* A disabled button keeps its variant's fill, border and ink at reduced strength, so its emphasis stays recognizable. */
+/* A disabled button keeps its variant's fill, border and ink; input-state.css fades it with other disabled controls. */
 [data-opus-style-role="button"][data-opus-style-slot="root"]:is(:disabled, [data-disabled], [aria-disabled="true"]:not([data-loading])) {
-  opacity: 0.5;
   cursor: var(--opus-input-state-cursor, not-allowed);
 }
 

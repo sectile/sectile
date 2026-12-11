@@ -177,10 +177,6 @@
   fill: currentColor;
 }
 
-:where(.opus-rating__item:is(:disabled, [aria-disabled="true"])) > svg {
-  opacity: 0.5;
-}
-
 @media (hover: hover) {
   :where(.opus-rating__item:hover:not(:--opus-feedback-suppressed)) > svg {
     color: var(--opus-color-accent-hover);
