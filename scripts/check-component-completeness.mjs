@@ -1,9 +1,5 @@
 import assert from 'node:assert/strict'
 import { readFile, stat } from 'node:fs/promises'
-import {
-  documentedScenarios,
-  isStandaloneDocumentationScenario,
-} from '../docs/data/component-documentation.mjs'
 
 const semanticPackagePaths = [
   'packages/core/package.json',
@@ -225,18 +221,6 @@ for (const entry of entries) {
       `${entry.id}: completed ${host} examples require at least one named scenario.`)
     assert.equal(new Set(scenarios).size, scenarios.length,
       `${entry.id}: ${host} scenario IDs must be unique.`)
-  }
-
-  const documentationScenarios = documentedScenarios(entry)
-  assert.ok(documentationScenarios.length >= 1,
-    `${entry.id}: declare at least one meaningful DOM documentation example.`)
-  assert.equal(new Set(documentationScenarios).size, documentationScenarios.length,
-    `${entry.id}: documentation example IDs must be unique.`)
-  for (const scenario of documentationScenarios) {
-    assert.ok(entry.scenarios.dom.includes(scenario),
-      `${entry.id}: documentation example ${scenario} is not a declared DOM scenario.`)
-    assert.ok(isStandaloneDocumentationScenario(scenario),
-      `${entry.id}: ${scenario} is an API/state concern, not a standalone visual example.`)
   }
 }
 

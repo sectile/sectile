@@ -3,7 +3,6 @@
 *.tsbuildinfo
 node_modules/
 .pnpm-store/
-docs/public/benchmark-runner/
 
 dist/
 .*-dist/

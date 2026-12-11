@@ -11,10 +11,6 @@ tools = ["node", "pnpm"]
 port = 14700
 range = [14700, 14749]
 
-[ports.legacy-docs]
-port = 14750
-range = [14750, 14799]
-
 # A stable local route for the docs server; `devtools expose start docs --provider tailscale`
 # shares it over HTTPS inside the tailnet. The default rewrite policy sends a loopback Host, so the
 # dev server's host check needs no tailnet names.
@@ -61,20 +57,4 @@ DOCS_URL = { template = "http://127.0.0.1:${bind.DOCS_PORT}" }
 
 [commands."dev:docs".ready]
 exec = ["node", "-e", "fetch(process.env.DOCS_URL).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-timeout = "5s"
-
-# The earlier Sectile site in docs/, kept until its pages move into apps/docs.
-[commands."dev:legacy-docs"]
-exec = [
-  "pnpm", "--filter", "@sectile/legacy-docs", "exec",
-  "vite", "--host", "127.0.0.1", "--port", "${bind.LEGACY_DOCS_PORT}", "--strictPort",
-]
-serve = ["legacy-docs"]
-
-[commands."dev:legacy-docs".bind]
-LEGACY_DOCS_PORT = { port = "legacy-docs" }
-LEGACY_DOCS_URL = { template = "http://127.0.0.1:${bind.LEGACY_DOCS_PORT}" }
-
-[commands."dev:legacy-docs".ready]
-exec = ["node", "-e", "fetch(process.env.LEGACY_DOCS_URL).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 timeout = "5s"

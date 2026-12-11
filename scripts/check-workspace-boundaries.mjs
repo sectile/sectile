@@ -48,7 +48,7 @@ function assertDependency(manifests, manifest, declared, specifier, label) {
 }
 
 export async function checkWorkspaceBoundaries() {
-  const directories = [resolve(root, 'docs')]
+  const directories = []
   for (const parent of ['packages', 'apps', 'benchmarks', 'tools']) {
     for (const entry of await readdir(resolve(root, parent), { withFileTypes: true })) {
       const directory = resolve(root, parent, entry.name)

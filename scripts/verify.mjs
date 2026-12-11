@@ -65,8 +65,6 @@ const aliases = new Map(graph.packages.flatMap((entry) => [
   [entry.directory, entry.name],
   [`packages/${entry.directory}`, entry.name],
 ]))
-aliases.set('docs', '@sectile/legacy-docs')
-aliases.set('@sectile/legacy-docs', '@sectile/legacy-docs')
 
 const explicitTargets = new Set(targetArguments.map((argument) => {
   const target = aliases.get(argument)
@@ -75,9 +73,6 @@ const explicitTargets = new Set(targetArguments.map((argument) => {
   }
   return target
 }))
-if (compatibility && explicitTargets.has('@sectile/legacy-docs')) {
-  throw new Error('compatibility verification accepts published package targets only')
-}
 
 const fullRepositoryVerification = fullRequested || releaseRequested
 const changedFiles = !fullRepositoryVerification && !compatibility ? collectChangedFiles() : []
@@ -87,28 +82,21 @@ const scopedChangedFiles = explicitTargets.size === 0
 const affectedSelection = exactRequested || scopedChangedFiles.length === 0
   ? null
   : deriveAffectedSelection(graph, scopedChangedFiles, { crossoverGovernedSources })
-const explicitPackages = [...explicitTargets].filter((name) => name !== '@sectile/legacy-docs')
 const selectedPackages = new Set(
   compatibility
     ? explicitTargets.size === 0
       ? graph.packages.map(({ name }) => name)
-      : explicitPackages
+      : explicitTargets
     : fullRepositoryVerification
       ? graph.packages.map(({ name }) => name)
       : explicitTargets.size > 0
-        ? [...explicitPackages, ...(affectedSelection?.selectedPackages ?? [])]
+        ? [...explicitTargets, ...(affectedSelection?.selectedPackages ?? [])]
         : affectedSelection?.selectedPackages ?? [],
 )
-const includeDocumentation = compatibility
-  ? false
-  : fullRepositoryVerification
-    || explicitTargets.has('@sectile/legacy-docs')
-    || affectedSelection?.includeDocumentation === true
-const buildDocumentationSite = includeDocumentation && (releaseRequested || !fullRepositoryVerification)
 const workspaceGates = new Set(exactRequested ? [] : affectedSelection?.workspaceGates ?? [])
 const verificationDependencies = new Set(selectedPackages)
 if (selectedPackages.has('@sectile/tabular')) verificationDependencies.add('@sectile/dom')
-const dependencyClosure = collectDependencyClosure(selectedPackagesGraph(), verificationDependencies, includeDocumentation)
+const dependencyClosure = collectDependencyClosure(selectedPackagesGraph(), verificationDependencies)
 const modeLabel = compatibility
   ? 'runtime compatibility'
   : releaseRequested
@@ -120,8 +108,8 @@ const targetLabel = fullRepositoryVerification || (compatibility && explicitTarg
   ? 'all packages'
   : explicitTargets.size > 0
     ? [...explicitTargets].join(', ')
-    : selectedPackages.size > 0 || includeDocumentation
-      ? [...selectedPackages, ...(includeDocumentation ? ['@sectile/legacy-docs'] : [])].join(', ')
+    : selectedPackages.size > 0
+      ? [...selectedPackages].join(', ')
       : 'no affected targets'
 
 const packagePipelines = Object.freeze({
@@ -168,8 +156,6 @@ if (listUnitsRequested) {
     scopedChangedFiles,
     selectedPackages: [...selectedPackages],
     preparedPackages: graph.order.filter(({ name }) => dependencyClosure.has(name) && !selectedPackages.has(name)).map(({ name }) => name),
-    documentation: includeDocumentation,
-    documentationSiteBuild: buildDocumentationSite,
     workspaceGates: [...workspaceGates],
     certificationPerformance: releaseRequested,
     failFast: !continueOnFailure,
@@ -227,11 +213,6 @@ function verificationSteps() {
         `@sectile/docs ${script}`, 'pnpm', ['--filter', '@sectile/docs', '--silent', 'run', script],
       )),
     ])))
-  }
-  if (includeDocumentation) {
-    const documentationScripts = ['typecheck', 'test']
-    if (buildDocumentationSite) documentationScripts.push('build')
-    result.push(packageScriptStep('documentation', 'documentation verification', '@sectile/legacy-docs', documentationScripts))
   }
   if (fullRepositoryVerification) result.push(...workspaceContractSteps({ includePerformance: releaseRequested }))
   else result.push(...affectedWorkspaceContractSteps())
@@ -640,15 +621,10 @@ function cleanGeneratedOutputs() {
     rmSync(join(root, 'packages', entry.directory, '.verification-dist'), { recursive: true, force: true })
   }
   rmSync(publicationPackDirectory, { recursive: true, force: true })
-  if (includeDocumentation) rmSync(join(root, 'docs', 'dist'), { recursive: true, force: true })
 }
 
 function fileMatchesExplicitTargets(path) {
   for (const target of explicitTargets) {
-    if (target === '@sectile/legacy-docs') {
-      if (path === 'docs' || path.startsWith('docs/')) return true
-      continue
-    }
     const entry = graph.byName.get(target)
     if (entry === undefined) continue
     if (path.startsWith(`packages/${entry.directory}/`)) return true

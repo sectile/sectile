@@ -60,7 +60,6 @@ test('Opus documentation changes select only Opus and the boundary gate', () => 
   const selection = deriveAffectedSelection(graph, ['apps/docs/app/pages/index.vue'])
   assert.deepEqual(selection.selectedPackages, ['@sectile/opus'])
   assert.deepEqual(selection.runtimePackages, [])
-  assert.equal(selection.includeDocumentation, false)
   assert.deepEqual(selection.workspaceGates, ['workspace-boundaries'])
   const vue = deriveAffectedSelection(graph, ['packages/vue/src/popup.ts'])
   assert.ok(vue.selectedPackages.includes('@sectile/opus'), 'Opus depends on the Vue runtime')
@@ -96,7 +95,6 @@ test('tooling-only changes select tooling without pulling packages', () => {
 test('shared tooling changes verify consumers and workspace ownership', () => {
   const selection = deriveAffectedSelection(graph, ['tools/tooling/build.mjs'])
   assert.deepEqual(new Set(selection.selectedPackages), new Set(graph.packages.map(({ name }) => name)))
-  assert.equal(selection.includeDocumentation, true)
   assert.ok(selection.workspaceGates.includes('tooling'))
   assert.ok(selection.workspaceGates.includes('workspace-boundaries'))
 })
@@ -145,7 +143,7 @@ test('structure policy, internal sources and production settings select the stru
 
 test('dependency closure prepares dependencies without verifying unrelated dependents', () => {
   assert.deepEqual(
-    collectDependencyClosure(graph, new Set(['@sectile/chart']), false),
+    collectDependencyClosure(graph, new Set(['@sectile/chart'])),
     new Set(['@sectile/core', '@sectile/chart']),
   )
 })
@@ -180,7 +178,6 @@ test('verification CLI separates affected, full deterministic, and release certi
   assert.ok(full.units.some(({ id }) => id === `consumer-bundles:vue:${shardCount}-of-${shardCount}`))
   assert.ok(full.units.some(({ id }) => id === 'public-signatures'))
   assert.equal(full.certificationPerformance, false)
-  assert.equal(full.documentationSiteBuild, false)
 
   const bundleUnit = explain(['--full', '--unit', firstVueBundle.id])
   assert.equal(bundleUnit.selectedUnit, firstVueBundle.id)
@@ -199,15 +196,6 @@ test('verification CLI separates affected, full deterministic, and release certi
   const release = explain(['--release'])
   assert.equal(release.stages.includes('performance certification'), true)
   assert.equal(release.certificationPerformance, true)
-  assert.equal(release.documentationSiteBuild, true)
-  assert.equal(release.units.some(({ id }) => id === 'documentation:assets'), false)
-  assert.deepEqual(
-    release.units.find(({ id }) => id === 'documentation').commands,
-    ['@sectile/legacy-docs typecheck', '@sectile/legacy-docs test', '@sectile/legacy-docs build'],
-  )
-
-  const docs = explain(['docs'])
-  assert.equal(docs.documentationSiteBuild, true)
 })
 
 test('verification unit CLI lists stable units and rejects unknown IDs', () => {

@@ -32,14 +32,11 @@ export function validateVerificationReports(plan, reports) {
 export function deriveAffectedSelection(graph, changedFiles, options = {}) {
   const directPackages = new Set()
   const runtimePackages = new Set()
-  let includeDocumentation = false
 
   for (const path of changedFiles) {
     if (path.startsWith('tools/tooling/')) {
       for (const entry of graph.packages) directPackages.add(entry.name)
-      includeDocumentation = true
     }
-    if (path === 'docs' || path.startsWith('docs/')) includeDocumentation = true
     // The Opus documentation app is verified in the Opus unit.
     if (path.startsWith('apps/docs/') && graph.byName.has('@sectile/opus')) directPackages.add('@sectile/opus')
     const entry = packageEntryForPath(graph, path)
@@ -64,7 +61,6 @@ export function deriveAffectedSelection(graph, changedFiles, options = {}) {
     selectedPackages: Object.freeze([...selectedPackages]),
     directPackages: Object.freeze([...directPackages]),
     runtimePackages: Object.freeze([...runtimePackages]),
-    includeDocumentation,
     workspaceGates: Object.freeze(deriveAffectedWorkspaceGates(changedFiles, selectedPackages, options)),
   })
 }
@@ -125,8 +121,8 @@ export function deriveAffectedWorkspaceGates(changedFiles, selectedPackages, opt
   return [...gates]
 }
 
-export function collectDependencyClosure(graph, targets, includeDocumentation) {
-  const closure = new Set(includeDocumentation ? graph.packages.map(({ name }) => name) : [])
+export function collectDependencyClosure(graph, targets) {
+  const closure = new Set()
   const visit = (name) => {
     if (closure.has(name)) return
     closure.add(name)
