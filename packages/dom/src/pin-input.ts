@@ -5,6 +5,7 @@ import type { RevisionSnapshot } from '@sectile/core/revision'
 import { applyPinInputEvent, tryCreatePinInputState, type PinInputCommand, type PinInputEvent, type PinInputPolicies, type PinInputState } from '@sectile/core/pin-input'
 export type { PinInputPolicies } from '@sectile/core/pin-input'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
+import { printableKey } from './interaction/keyboard.js'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 
 export interface PinInputOptions { readonly root: HTMLElement; readonly inputs: readonly HTMLInputElement[]; readonly policies?: PinInputPolicies; readonly disabled?: boolean; readonly readOnly?: boolean; readonly value?: string; readonly defaultValue?: string; readonly label?: string; readonly onValueChange?: (value: string) => void; readonly onComplete?: (value: string) => void; readonly onUpdate?: () => void }
@@ -95,7 +96,16 @@ class DOMPinInputConnection implements PinInputConnection {
         if (semantic !== null) {
           event.preventDefault()
           this.handleEvent(semantic)
-        }
+        } else if (printableKey(event) !== null) selectFilledCell(input)
+      }
+      // Keyboards without key values still announce the insertion; a full cell would refuse it natively.
+      const beforeInput = (incoming: Event): void => {
+        const event = incoming as InputEvent
+        if (this.#composing.has(input) || event.isComposing || !event.cancelable || event.inputType !== 'insertText'
+          || typeof event.data !== 'string' || Array.from(event.data).length !== 1
+          || input.value === '' || input.selectionStart !== input.selectionEnd) return
+        event.preventDefault()
+        this.handleEvent({ type: 'input', value: event.data })
       }
       const changed = (event: Event): void => {
         const inputEvent = event as InputEvent
@@ -123,6 +133,7 @@ class DOMPinInputConnection implements PinInputConnection {
       }
       input.addEventListener('focus', focus)
       input.addEventListener('keydown', keydown)
+      input.addEventListener('beforeinput', beforeInput)
       input.addEventListener('input', changed)
       input.addEventListener('paste', pasted)
       input.addEventListener('compositionstart', compositionStart)
@@ -131,6 +142,7 @@ class DOMPinInputConnection implements PinInputConnection {
         this.#composing.delete(input)
         input.removeEventListener('focus', focus)
         input.removeEventListener('keydown', keydown)
+        input.removeEventListener('beforeinput', beforeInput)
         input.removeEventListener('input', changed)
         input.removeEventListener('paste', pasted)
         input.removeEventListener('compositionstart', compositionStart)
@@ -168,6 +180,14 @@ class DOMPinInputConnection implements PinInputConnection {
     }
   }
   #render(preserveInput?: HTMLInputElement): void { const state = this.#runtime.getSnapshot().state; this.#options.inputs.forEach((input, index) => { const value = state.values[index] ?? ''; if (input !== preserveInput && !this.#composing.has(input) && input.value !== value) input.value = value; input.tabIndex = getPinInputInputAttributes({ index, current: state.current })['tabindex'] as number }) }
+}
+
+/**
+ * A one-character cell refuses typing at a collapsed caret once it is filled. Selecting its digit before the key's
+ * native insertion lets the typed character replace it through the ordinary input path.
+ */
+function selectFilledCell(input: HTMLInputElement): void {
+  if (input.value !== '' && input.selectionStart === input.selectionEnd) input.setSelectionRange(0, input.value.length)
 }
 
 function pinInputStateAtCurrent(length: number, value: string | readonly string[], current: number): Result<PinInputState> {

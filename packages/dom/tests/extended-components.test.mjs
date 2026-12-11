@@ -247,6 +247,49 @@ test('DOM PIN input turns a paste into one fill of every cell from the focused o
   assert.ok(inputs.every(input => [...input.listeners.values()].every(listeners => listeners.size === 0)))
 })
 
+test('DOM PIN input replaces a filled cell typed at a collapsed caret and moves on', async () => {
+  const inputs = Array.from({ length: 4 }, () => Object.assign(new FakeElement(), {
+    selectionStart: 0, selectionEnd: 0,
+    setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end },
+  }))
+  const values = []
+  const pin = createPinInput({ root: new FakeElement(), inputs, defaultValue: '123', policies: { accept: part => /^\d$/.test(part) },
+    onValueChange: value => values.push(value) })
+  const key = (input, value) => {
+    const event = { key: value, prevented: false, preventDefault() { this.prevented = true } }
+    input.emit('keydown', event); return event
+  }
+  const beforeInput = (input, data) => {
+    const event = { inputType: 'insertText', data, cancelable: true, isComposing: false, prevented: false, preventDefault() { this.prevented = true } }
+    input.emit('beforeinput', event); return event.prevented
+  }
+
+  // A key with a value selects the digit, so the native insertion replaces it through the input path.
+  inputs[0].emit('focus'); inputs[0].setSelectionRange(1, 1)
+  assert.equal(key(inputs[0], '9').prevented, false)
+  assert.deepEqual([inputs[0].selectionStart, inputs[0].selectionEnd], [0, 1])
+  assert.equal(beforeInput(inputs[0], '9'), false)
+  inputs[0].value = '9'; inputs[0].emit('input', { inputType: 'insertText', isComposing: false })
+  assert.deepEqual(values, ['923']); await Promise.resolve(); assert.equal(inputs[1].focused, true)
+
+  // Keyboards without key values reach the transition from the announced insertion before the caret.
+  inputs[1].emit('focus'); inputs[1].setSelectionRange(0, 0)
+  assert.equal(beforeInput(inputs[1], '8'), true)
+  assert.deepEqual(inputs.map(input => input.value), ['9', '8', '3', '']); assert.deepEqual(values, ['923', '983'])
+  await Promise.resolve(); assert.equal(inputs[2].focused, true)
+
+  // Empty cells, a refused character and a modified key keep their native or rejected outcome.
+  inputs[3].emit('focus')
+  assert.equal(beforeInput(inputs[3], '4'), false)
+  inputs[2].emit('focus'); inputs[2].setSelectionRange(1, 1)
+  assert.equal(beforeInput(inputs[2], 'x'), true); assert.equal(inputs[2].value, '3'); assert.deepEqual(values, ['923', '983'])
+  key(inputs[2], 'ArrowLeft'); assert.deepEqual([inputs[2].selectionStart, inputs[2].selectionEnd], [1, 1])
+  inputs[1].setSelectionRange(1, 1); inputs[1].emit('keydown', { key: 'c', ctrlKey: true, preventDefault() {} })
+  assert.deepEqual([inputs[1].selectionStart, inputs[1].selectionEnd], [1, 1])
+  pin.disconnect()
+  assert.ok(inputs.every(input => [...input.listeners.values()].every(listeners => listeners.size === 0)))
+})
+
 test('DOM PIN input preserves caller cell names and releases only its generated labels', () => {
   const inputs = [new FakeElement(), new FakeElement()]
   inputs[0].setAttribute('aria-label', '인증 코드 첫 번째 자리')

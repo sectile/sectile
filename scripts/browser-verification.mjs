@@ -112,7 +112,16 @@ async function runPlaywright(url) {
     if(id !== 'pin') await page.evaluate(()=>document.querySelector('#native-reference').remove())
     await page.evaluate(id => window.sectileProbe.field(id), id)
     const initial = await page.locator(`#${id}`).inputValue()
-    if (id === 'pin') { report.results.push({ id, history: 'specialized per-cell admission; checked through native composition' }); continue }
+    if (id === 'pin') {
+      // A filled cell takes a typed character at a collapsed caret on either side of its own and moves on.
+      await page.locator('#pin').focus(); await page.keyboard.type('1234')
+      for (const [cell, caret, key] of [['#pin', 1, '9'], ['#pin-1', 0, '8']]) {
+        await page.locator(cell).focus(); await page.locator(cell).evaluate((input, at) => input.setSelectionRange(at, at), caret)
+        await page.keyboard.press(key)
+      }
+      await page.waitForFunction(() => window.sectileProbe.nativeState().value === '9834' && document.activeElement?.id === 'pin-2')
+      report.results.push({ id, history: 'specialized per-cell admission; checked through native composition', replace: 'passed' }); continue
+    }
     await page.locator(`#${id}`).focus(); await page.keyboard.press('ControlOrMeta+a')
     await page.evaluate(() => { window.sectileProbe.valueWrites.length = 0 })
     await page.keyboard.type('abc')
