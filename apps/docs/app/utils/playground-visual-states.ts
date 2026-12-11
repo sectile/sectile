@@ -72,8 +72,9 @@ export function findVisualStateSpecimen(source: HTMLElement, browser: boolean): 
   const canTab = (element: HTMLElement | SVGElement) => browser
     ? element.tabIndex >= 0
     : Number(element.getAttribute('tabindex') ?? '0') >= 0
+  const calendarCell = targets.find(element => canTab(element) && element.matches('[data-part="cell"]') && element.closest(calendarContent))
   const target = (uploader && targets.find(element => uploader.contains(element)))
-    || targets.find(element => canTab(element) && element.matches('[data-part="cell"]') && element.closest(calendarContent))
+    || (calendarCell && plainCalendarDay(calendarCell, targets))
     || targets.find(element => element.matches('[data-part="trigger"]') && element.closest(pickerAnchor))
     || targets.find(element => element.matches('.opus-navigation-rail button[aria-controls]'))
     || targets.find(element => element.matches('[data-scope="window-splitter"][data-part="handle"]'))
@@ -97,6 +98,16 @@ export function findVisualStateSpecimen(source: HTMLElement, browser: boolean): 
   if (scrollport && (!browser || scrollport.scrollHeight > scrollport.clientHeight || scrollport.scrollWidth > scrollport.clientWidth)) {
     return { root: scrollport, keyboardScroll: true, states: [] }
   }
+}
+
+// The tabbable day is usually the selected one, whose fill hides hover, press, and focus. The states show on the next
+// plain day of the same month instead.
+function plainCalendarDay(tabbable: HTMLElement | SVGElement, targets: readonly (HTMLElement | SVGElement)[]) {
+  const content = tabbable.closest(calendarContent)
+  const start = targets.indexOf(tabbable)
+  const days = targets.filter(element => element.closest(calendarContent) === content
+    && element.matches('[data-part="cell"]:not([aria-selected="true"], [data-outside-month])'))
+  return days.find(day => targets.indexOf(day) > start) ?? days[0] ?? tabbable
 }
 
 export function markVisualInteraction(target: Element, root: Element, state: VisualVariant) {
