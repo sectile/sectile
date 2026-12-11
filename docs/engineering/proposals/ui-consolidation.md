@@ -8,9 +8,9 @@ Inspected sources: `sectile/sectile@12ef57ded`, `connextable/ui@e20c987ec` (`@co
 ## Goal
 
 Move `connextable/ui` into this repository as a first-party styled tier,
-`@sectile/opus`, with its full history. After consolidation, generalize its design
-tokens so the Connextable look becomes one theme preset instead of the library
-default.
+`@sectile/opus`, with its full history. After consolidation, give its design
+tokens and classes Opus names. Sectile and its packages do not refer to the
+source project; its look is the Opus default theme.
 
 Non-goals for the consolidation itself: changing component behavior, redesigning
 tokens, merging the two documentation sites, or moving semantics out of the
@@ -430,7 +430,9 @@ P5 decisions made on the import branch:
 - Add Opus to the README package table and host coverage paragraph (moved here
   from P1).
 - Deprecate `@connextable/ui` with a pointer to `@sectile/opus`.
-- Archive `connextable/ui` with a README pointing here.
+- Archive `connextable/ui` with a README pointing here. That README carries the
+  migration guide in [ui-consolidation-migration.md](ui-consolidation-migration.md);
+  the Opus README and changelog do not mention the old package.
 - No docs deployment is added (D10). UI deployed `.output/public` to the
   Cloudflare Pages project `connextable-ui` by hand-run workflow; that workflow
   was removed in P3 step 3, and the old deployment is left as it is.
@@ -442,12 +444,13 @@ final token names, and its visual changes stay out of the import commits.
 
 - Rename the design tokens from `--ui-*` to `--opus-*` and the CSS classes from
   `ui-*` to `opus-*`; components keep the `UI` prefix (D13).
-- Split tokens into primitive → semantic → component tiers, with
-  `style-metadata.ts` as the single source.
-- Make the current values a `connextable` theme preset defined with
-  `defineTheme()`; pick a neutral default theme.
-- Emit a DTCG-format token JSON alongside CSS for design-tool interchange.
 - Record the CSS size impact as a bundle decision if baselines move.
+
+The current values stay the Opus default theme; no preset is named after the
+source project, because Sectile does not refer to it. Splitting the tokens into
+primitive, semantic, and component tiers and emitting DTCG token JSON are left
+for after `0.1.0`: both add to the token surface without renaming it, so D14
+does not need them before the first release.
 
 ## Validation at close (per phase as applicable)
 

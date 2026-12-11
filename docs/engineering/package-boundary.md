@@ -3,7 +3,7 @@
 ## December 2026 Opus styled tier
 
 `@sectile/opus` joins the repository as a styled presentation tier above Vue,
-imported from Connextable UI as described in
+imported from a standalone package as described in
 `docs/engineering/proposals/ui-consolidation.md`. It is Vue-only. It owns
 visual composition, styles, design tokens, themes, and its Vite and Nuxt
 integrations. It has no semantic authority: interaction state and transitions
@@ -15,7 +15,7 @@ The tier adds no dependency to an existing package, so the bundle, install, and
 source-map baselines of the existing packages must not change when it lands.
 Opus receives its own JavaScript and CSS bundle, install, and source-map
 baselines when it joins those gates. They are new measurements, not comparisons
-against an earlier ceiling, because Connextable UI recorded none. The
+against an earlier ceiling, because the imported package recorded none. The
 package-structure manifest and `verification/semantic-authority.json` classify
 Opus as a presentation owner once the package exists in the workspace.
 
