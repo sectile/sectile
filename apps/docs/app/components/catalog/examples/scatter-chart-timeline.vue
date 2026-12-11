@@ -1,22 +1,30 @@
 <script setup lang="ts">
 import { createChartData } from '@sectile/opus'
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 
 const { step = 0 } = defineProps<{ step?: number }>()
+const label = defineModel<string>('label')
+
 const services = ['검색', '결제', '주문', '알림']
-const snapshots = [
-  [[64, 99.7, 800], [112, 99.5, 420], [85, 99.8, 630], [72, 99.3, 250]],
-  [[174, 98.3, 1530], [88, 99.6, 820], [123, 99.1, 1070], [62, 99.4, 420]],
-  [[87, 99.7, 910], [184, 98.2, 1410], [157, 98.7, 1200], [120, 99.1, 570]],
-  [[108, 99.3, 1060], [107, 99.4, 640], [73, 99.8, 840], [176, 98.4, 1280]],
-  [[65, 99.8, 630], [92, 99.7, 510], [82, 99.6, 760], [59, 99.7, 410]],
-] as const
+// 서비스마다 부하가 다른 주기로 오르내립니다. 부하가 높을수록 요청이 많고 응답이 느려지며 가용성이 떨어집니다.
+function load(service: number) {
+  return 0.5 + 0.32 * Math.sin(step * 0.7 + service * 1.6) + 0.15 * Math.sin(step * 1.9 + service)
+}
+
 const chart = computed(() => createChartData('scatter', {
-  data: snapshots[step]!.map(([x, y, requests], index) => ({ id: services[index]!, x, y, requests })),
+  data: services.map((id, service) => {
+    const value = load(service)
+    return { id, x: Math.round(55 + 130 * value ** 1.5), y: Math.round((99.9 - 1.7 * value ** 2) * 100) / 100, requests: Math.round(250 + 1300 * value) }
+  }),
   x: { label: '응답 시간', unit: 'ms', domain: { kind: 'numeric', minimum: 40, maximum: 200 } },
   y: { label: '가용성', unit: '%', domain: { kind: 'numeric', minimum: 98, maximum: 100 } },
   size: { field: 'requests', maximumRadius: 22, domainMaximum: 1600 },
 }))
+
+watchEffect(() => {
+  const slowest = chart.value.data.reduce((top, point) => point.x > top.x ? point : top)
+  label.value = `${String((9 + step) % 24).padStart(2, '0')}:00 상태, 응답이 가장 느린 서비스 ${slowest.id} ${slowest.x}ms`
+})
 </script>
 
 <template>

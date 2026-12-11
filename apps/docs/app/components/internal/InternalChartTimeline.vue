@@ -11,12 +11,13 @@ const presentation = computed(() => {
   const { timeline, ...example } = props.example
   return example
 })
-const labels = computed(() => props.example.timeline ?? [])
+// The example derives its data from the step alone, so playback can advance without end.
 const step = ref(0)
+const label = ref('')
 const rate = ref(1)
 const running = ref(false)
 function next() {
-  step.value = (step.value + 1) % Math.max(1, labels.value.length)
+  step.value += 1
 }
 
 watch([running, rate, step], ([playing], _, cleanup) => {
@@ -33,9 +34,9 @@ watch([running, rate, step], ([playing], _, cleanup) => {
       <InternalChartPlayback v-model:running="running" v-model:rate="rate" />
       <UIButton size="sm" variant="ghost" :disabled="step === 0" @click="step = 0">처음으로</UIButton>
     </template>
-    <component :is="preview" :step />
+    <component :is="preview" v-model:label="label" :step />
     <template #footer>
-      <output :aria-live="running ? 'off' : 'polite'">{{ labels[step] }} ({{ step + 1 }}/{{ labels.length }})</output>
+      <output :aria-live="running ? 'off' : 'polite'">{{ label }}</output>
     </template>
   </InternalExample>
 </template>

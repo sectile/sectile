@@ -8,7 +8,8 @@ export interface ExamplePresentation {
   description?: string
   source?: ExampleSource
   wide?: boolean
-  timeline?: readonly string[]
+  /** The example takes a `step` that playback advances without end and reports its state through `v-model:label`. */
+  timeline?: boolean
 }
 
 export interface ExampleSourceFile extends Readonly<InternalCodeHighlight> {

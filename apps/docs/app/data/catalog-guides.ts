@@ -16,7 +16,7 @@ export interface CatalogExample {
   parts?: readonly string[]
   restore?: ExampleRestore
   sourceFile?: string
-  timeline?: readonly string[]
+  timeline?: boolean
 }
 
 export interface CatalogExampleSection {

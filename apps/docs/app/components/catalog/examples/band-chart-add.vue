@@ -1,20 +1,37 @@
 <script setup lang="ts">
 import { createChartData } from '@sectile/opus'
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 
 const { step = 0 } = defineProps<{ step?: number }>()
-const days = [3, 4, 6]
+const label = defineModel<string>('label')
+
+const start = Date.UTC(2026, 6, 20)
+const day = 24 * 60 * 60_000
+const visible = 7
+const date = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', timeZone: 'Asia/Seoul' })
+// 한 단계마다 하루치 예보가 새로 발표됩니다. 같은 날짜는 언제나 같은 값을 냅니다.
+function forecast(index: number) {
+  const lower = Math.round(18 + 3 * Math.sin(index * 0.8) + 2 * Math.sin(index * 0.31))
+  return { lower, upper: lower + Math.round(8 + 3 * Math.sin(index * 1.3)) }
+}
+
+const last = computed(() => 2 + step)
+const first = computed(() => Math.max(0, last.value - visible + 1))
 const chart = computed(() => createChartData('band', {
-  data: [
-    { id: 1, x: 1, lower: 14, upper: 21 },
-    { id: 2, x: 2, lower: 12, upper: 23 },
-    { id: 3, x: 3, lower: 16, upper: 26 },
-    { id: 4, x: 4, lower: 15, upper: 30 },
-    { id: 5, x: 5, lower: 13, upper: 25 },
-    { id: 6, x: 6, lower: 10, upper: 23 },
-  ].slice(0, days[step]),
-  x: { label: '예보일', unit: '일차', ticks: 6, domain: { kind: 'numeric', minimum: 1, maximum: 6 } },
+  data: Array.from({ length: last.value - first.value + 1 }, (_, offset) => {
+    const index = first.value + offset
+    return { id: index, date: start + index * day, ...forecast(index) }
+  }),
+  // 최근 7일을 보여 주고, 새 날짜가 오른쪽에 붙으면 범위가 함께 밀립니다.
+  x: { field: 'date', scale: 'temporal', label: '예보일', domain: {
+    kind: 'temporal', minimum: start + first.value * day, maximum: start + (first.value + visible - 1) * day,
+  } },
 }))
+
+watchEffect(() => {
+  label.value = step === 0 ? `${chart.value.data.length}일 예보 발표`
+    : `${date.format(start + last.value * day)} 예보 추가, ${chart.value.data.length}일 범위 표시`
+})
 </script>
 
 <template>

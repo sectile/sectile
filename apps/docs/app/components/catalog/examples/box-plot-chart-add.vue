@@ -1,16 +1,36 @@
 <script setup lang="ts">
 import { createChartData } from '@sectile/opus'
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 
 const { step = 0 } = defineProps<{ step?: number }>()
+const label = defineModel<string>('label')
+
+// 한 단계마다 시험 환경 하나의 측정이 끝납니다. 같은 환경은 언제나 같은 분포를 냅니다.
+const environments = ['데스크톱', '휴대전화', '태블릿', '키오스크', '스마트 TV', '저사양 노트북', '구형 휴대전화', '차량 디스플레이', '사내 단말', '전자책 단말']
+function summary(index: number) {
+  const median = Math.round(45 + 18 * Math.sin(index * 1.9) + 8 * Math.sin(index * 0.7))
+  const lower = Math.round(10 + 4 * Math.sin(index * 1.3))
+  const upper = Math.round(14 + 5 * Math.sin(index * 2.1))
+  return [
+    Math.max(1, median - lower - 12), median - lower, median, median + upper, median + upper + Math.round(15 + 9 * Math.sin(index * 0.9)),
+  ] as const
+}
+
+// 최근 다섯 환경을 비교하고, 더 들어오면 가장 먼저 측정한 환경을 내립니다.
+const recent = 5
+const last = computed(() => step + 1)
+const first = computed(() => Math.max(0, last.value - recent + 1))
 const chart = computed(() => createChartData('box-plot', {
-  data: ([
-    { id: 'desktop', category: '데스크톱', summary: [10, 28, 39, 47, 61] },
-    { id: 'mobile', category: '휴대전화', summary: [24, 48, 69, 83, 119] },
-    { id: 'tablet', category: '태블릿', summary: [14, 29, 48, 72, 100] },
-    { id: 'kiosk', category: '키오스크', summary: [17, 22, 32, 43, 83] },
-  ] as const).slice(0, step + 2),
+  data: Array.from({ length: last.value - first.value + 1 }, (_, offset) => {
+    const index = first.value + offset
+    return { id: `environment-${index}`, category: environments[index % environments.length]!, summary: summary(index) }
+  }),
 }))
+
+watchEffect(() => {
+  label.value = step === 0 ? `환경 ${chart.value.data.length}개 측정 완료`
+    : `${environments[last.value % environments.length]} 측정 추가, 환경 ${chart.value.data.length}개 비교`
+})
 </script>
 
 <template>

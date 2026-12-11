@@ -1,17 +1,35 @@
 <script setup lang="ts">
 import { createChartData } from '@sectile/opus'
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 
 const { step = 0 } = defineProps<{ step?: number }>()
+const label = defineModel<string>('label')
+
 const stages = [
   { id: 'source', nodes: [{ id: '검색' }, { id: '추천' }, { id: '캠페인' }] },
   { id: 'result', nodes: [{ id: '가입' }, { id: '이탈' }] },
 ]
 const routes = [['검색', '가입'], ['검색', '이탈'], ['추천', '가입'], ['추천', '이탈'], ['캠페인', '가입'], ['캠페인', '이탈']] as const
-const snapshots = [[72, 18, 23, 20, 7, 12], [20, 16, 77, 18, 9, 13], [16, 27, 18, 15, 62, 16], [31, 21, 23, 54, 12, 14], [51, 12, 39, 16, 40, 8]]
+// 주마다 경로별 인원이 바뀝니다. 가입 흐름이 이탈 흐름보다 크게 움직이고, 같은 주차는 언제나 같은 값을 냅니다.
+function people(week: number, route: number) {
+  const [base, swing, ripple] = route % 2 === 0 ? [42, 22, 8] : [18, 8, 4]
+  return Math.round(base + swing * Math.sin(week * 0.9 + route * 1.7) + ripple * Math.sin(week * 2.1 + route))
+}
+
 const chart = computed(() => createChartData('sankey', {
-  data: { stages, links: routes.map(([source, target], id) => ({ id, source, target, weight: snapshots[step]![id]!, label: `${source} 후 ${target}` })) },
+  data: { stages, links: routes.map(([source, target], id) => ({ id, source, target, weight: people(step, id), label: `${source} 후 ${target}` })) },
 }))
+
+watchEffect(() => {
+  if (step === 0) {
+    label.value = `1주차, 가입 ${routes.reduce((sum, _, route) => sum + (route % 2 === 0 ? people(0, route) : 0), 0)}명`
+    return
+  }
+  const changes = routes.map((_, route) => people(step, route) - people(step - 1, route))
+  const growth = Math.max(...changes)
+  const [source, target] = routes[changes.indexOf(growth)]!
+  label.value = growth > 0 ? `${step + 1}주차, 가장 많이 늘어난 흐름 ${source} 후 ${target} +${growth}명` : `${step + 1}주차, 모든 흐름 감소`
+})
 </script>
 
 <template>

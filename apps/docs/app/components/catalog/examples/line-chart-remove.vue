@@ -1,23 +1,46 @@
 <script setup lang="ts">
 import { createChartData } from '@sectile/opus'
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 
 const { step = 0 } = defineProps<{ step?: number }>()
+const label = defineModel<string>('label')
+
+const weekdays = ['일', '월', '화', '수', '목', '금', '토']
+// 2026년 8월 10일(월)부터 하루씩 측정이 끝납니다.
+function day(index: number) {
+  const date = new Date(Date.UTC(2026, 7, 10 + index))
+  return `${date.getUTCMonth() + 1}/${date.getUTCDate()}(${weekdays[date.getUTCDay()]})`
+}
+const usage = (index: number) => 42 + 10 * Math.sin(index * 0.9)
+
+// 최근 나흘의 실측과 사흘 뒤까지의 예측을 함께 봅니다.
+// 측정이 끝난 날은 상한과 하한 예측값을 빼고, 가까운 날일수록 예측 범위가 좁아집니다.
+const measured = computed(() => 3 + step)
 const chart = computed(() => createChartData('line', {
-  data: [
-    { id: 1, day: '월', measured: 31, lower: 24, upper: 50 },
-    { id: 2, day: '화', measured: 48, lower: 32, upper: 67 },
-    { id: 3, day: '수', measured: 34, lower: 18, upper: 59 },
-    { id: 4, day: '목', measured: 53, lower: 35, upper: 80 },
-    { id: 5, day: '금', measured: 42, lower: 29, upper: 72 },
-  ],
+  data: Array.from({ length: 7 }, (_, offset) => {
+    const index = measured.value - 3 + offset
+    const ahead = index - measured.value
+    const forecast = ahead > 0
+    return {
+      id: index,
+      day: day(index),
+      measured: forecast ? null : Math.round(usage(index) + 5 * Math.sin(index * 2.2)),
+      lower: forecast ? Math.round(usage(index) - 4 - 3 * ahead) : null,
+      upper: forecast ? Math.round(usage(index) + 4 + 3 * ahead) : null,
+    }
+  }),
   x: { field: 'day', scale: 'categorical' },
-  series: ([
+  series: [
     { field: 'measured', label: '실측' },
     { field: 'lower', label: '하한 예측' },
     { field: 'upper', label: '상한 예측' },
-  ] as const).slice(0, 3 - step),
+  ],
 }))
+
+watchEffect(() => {
+  const today = day(measured.value)
+  label.value = step === 0 ? `${today}까지 실측, 이후 3일은 예측` : `${today} 실측 반영, 그날 예측값 제외`
+})
 </script>
 
 <template>

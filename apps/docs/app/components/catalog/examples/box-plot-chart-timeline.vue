@@ -1,24 +1,35 @@
 <script setup lang="ts">
 import { createChartData } from '@sectile/opus'
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 
 const { step = 0 } = defineProps<{ step?: number }>()
-// Weekly summaries after the checkout fix: the other APIs hold steady while checkout narrows.
-const weeks = [
-  { list: [38, 52, 61, 74, 96], search: [70, 102, 118, 136, 168], checkout: [64, 88, 121, 214, 352] },
-  { list: [37, 51, 60, 73, 95], search: [71, 103, 117, 138, 170], checkout: [62, 86, 116, 180, 296] },
-  { list: [39, 53, 62, 75, 98], search: [69, 100, 116, 134, 166], checkout: [60, 84, 110, 150, 240] },
-  { list: [38, 52, 61, 74, 96], search: [70, 101, 118, 136, 168], checkout: [58, 80, 104, 128, 196] },
-  { list: [37, 51, 60, 72, 94], search: [70, 102, 119, 137, 169], checkout: [56, 78, 98, 118, 160] },
-] as const
+const label = defineModel<string>('label')
+
+// 아래 수염, 1사분위수, 중앙값, 3사분위수, 위 수염입니다.
+type Summary = readonly [number, number, number, number, number]
+// 결제는 개선 전 분포에서 안정된 분포로 주마다 좁아지고, 목록 조회와 검색은 평소 수준을 유지합니다.
 const apis = [
-  { id: 'list', category: '목록 조회' },
-  { id: 'search', category: '검색' },
-  { id: 'checkout', category: '결제' },
+  { id: 'list', category: '목록 조회', before: [38, 52, 61, 74, 96], settled: [38, 52, 61, 74, 96] },
+  { id: 'search', category: '검색', before: [70, 102, 118, 136, 168], settled: [70, 102, 118, 136, 168] },
+  { id: 'checkout', category: '결제', before: [64, 88, 121, 214, 352], settled: [54, 76, 96, 114, 150] },
 ] as const
+// 주마다 트래픽에 따라 조금씩 흔들립니다. 같은 주차는 언제나 같은 값을 냅니다.
+function weekly(before: Summary, settled: Summary, api: number) {
+  const remaining = 0.6 ** step
+  const scale = 1 + 0.03 * Math.sin(step * 1.1 + api * 2)
+  const shift = 1.5 * Math.sin(step * 0.43 + api)
+  const at = (index: 0 | 1 | 2 | 3 | 4) => Math.round((settled[index] + (before[index] - settled[index]) * remaining) * scale + shift)
+  return [at(0), at(1), at(2), at(3), at(4)] as const
+}
+
 const chart = computed(() => createChartData('box-plot', {
-  data: apis.map(({ id, category }) => ({ id, category, summary: weeks[step]![id] })),
+  data: apis.map(({ id, category, before, settled }, api) => ({ id, category, summary: weekly(before, settled, api) })),
 }))
+
+watchEffect(() => {
+  const checkout = chart.value.data[2]!.summary
+  label.value = `${step ? `개선 ${step}주차` : '개선 전'} 집계, 결제 최댓값 ${checkout[4]}ms`
+})
 </script>
 
 <template>

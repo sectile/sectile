@@ -1,21 +1,33 @@
 <script setup lang="ts">
 import { createChartData } from '@sectile/opus'
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 
 const { step = 0 } = defineProps<{ step?: number }>()
-// Daily mean temperatures as observed, and how far each earlier forecast missed them.
-const observed = [3, 1, -4, -6, -2, 2, 4]
-const missed = [1, 3, 6, 7, 5, 2, 1]
-// Each later forecast misses less and is surer of itself.
-const accuracy = [0, 0.4, 0.7, 0.9, 1]
-const spreads = [7, 5, 3.5, 2, 1]
+const label = defineModel<string>('label')
+
+// 매일 다음 7일의 일 평균기온 예보를 다시 발표합니다. 한 단계가 하루입니다.
+const start = Date.UTC(2026, 11, 14)
+const day = 24 * 60 * 60_000
+const date = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', timeZone: 'Asia/Seoul' })
+// 실제 기온과, 먼 예보가 그날을 얼마나 빗나가는지입니다. 같은 날짜는 언제나 같은 값을 냅니다.
+const observed = (index: number) => -1 + 2.5 * Math.sin(index * 0.9) + 2 * Math.sin(index * 0.37)
+const missed = (index: number) => 3 * Math.sin(index * 1.7)
+
 const chart = computed(() => createChartData('band', {
-  data: observed.map((temperature, index) => {
-    const expected = temperature + missed[index]! * (1 - accuracy[step]!)
-    return { id: index, date: Date.UTC(2026, 11, 14 + index), lower: expected - spreads[step]!, upper: expected + spreads[step]! }
+  data: Array.from({ length: 7 }, (_, lead) => {
+    const index = step + lead
+    // 날짜가 가까워질수록 빗나간 정도가 줄고 범위도 좁아집니다.
+    const expected = observed(index) + missed(index) * lead / 6
+    const spread = 1 + lead * 0.85
+    return { id: index, date: start + index * day, lower: expected - spread, upper: expected + spread }
   }),
   x: { field: 'date', scale: 'temporal', label: '날짜' },
 }))
+
+watchEffect(() => {
+  const coldest = chart.value.data.reduce((low, row) => row.lower + row.upper < low.lower + low.upper ? row : low)
+  label.value = `${date.format(start + step * day)} 발표, 가장 추운 날 ${date.format(coldest.date)} 약 ${Math.round((coldest.lower + coldest.upper) / 2)}°C`
+})
 </script>
 
 <template>

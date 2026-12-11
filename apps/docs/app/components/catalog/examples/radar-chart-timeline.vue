@@ -1,19 +1,30 @@
 <script setup lang="ts">
 import { createChartData } from '@sectile/opus'
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 
 const { step = 0 } = defineProps<{ step?: number }>()
-const spokes = ['속도', '정확성', '안정성', '사용성', '응답성'].map(label => ({ id: label, label }))
-const results = [[33, 85, 49, 76, 30], [91, 81, 42, 68, 89], [60, 72, 92, 40, 68], [77, 91, 74, 93, 57], [94, 92, 88, 89, 93]]
+const label = defineModel<string>('label')
+
+const spokes = ['속도', '정확성', '안정성', '사용성', '응답성'].map(name => ({ id: name, label: name }))
+const target = 80
+// 주마다 지표별 점수를 다시 측정합니다. 같은 주차는 언제나 같은 점수를 냅니다.
+const scores = computed(() => spokes.map((_, index) =>
+  Math.round(70 + 15 * Math.sin(step * 0.6 + index * 1.4) + 8 * Math.sin(step * 1.7 + index * 2.3))))
 const chart = computed(() => createChartData('radar', {
   data: {
     spokes, domain: { minimum: 0, maximum: 100 },
     series: [
-      { id: 'observed', label: '서비스 점수', fill: true, values: spokes.map(({ id: spokeID }, index) => ({ id: `score-${index}`, spokeID, value: results[step]![index]! })) },
-      { id: 'target', label: '목표 점수', values: spokes.map(({ id: spokeID }, index) => ({ id: `target-${index}`, spokeID, value: 80 })) },
+      { id: 'observed', label: '서비스 점수', fill: true, values: spokes.map(({ id: spokeID }, index) => ({ id: `score-${index}`, spokeID, value: scores.value[index]! })) },
+      { id: 'target', label: '목표 점수', values: spokes.map(({ id: spokeID }, index) => ({ id: `target-${index}`, spokeID, value: target })) },
     ],
   },
 }))
+
+watchEffect(() => {
+  const lowest = Math.min(...scores.value)
+  const met = scores.value.filter(score => score >= target).length
+  label.value = `${step + 1}주차, 목표 달성 ${met}개, 가장 낮은 지표 ${spokes[scores.value.indexOf(lowest)]!.label} ${lowest}점`
+})
 </script>
 
 <template>

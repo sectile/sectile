@@ -1,19 +1,26 @@
 <script setup lang="ts">
 import { createChartData } from '@sectile/opus'
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 
 const { step = 0 } = defineProps<{ step?: number }>()
+const label = defineModel<string>('label')
+
+const names = ['속도', '정확성', '가용성', '비용', '설치', '보안', '확장성', '지원', '문서화']
+// 같은 지표 번호는 언제나 같은 측정 점수와 목표를 냅니다.
+function measure(index: number) {
+  return {
+    id: `measure-${index}`, label: names[index % names.length]!,
+    score: Math.round(66 + 20 * Math.sin(index * 2.3) + 8 * Math.sin(index * 0.9)), target: Math.round(78 + 8 * Math.sin(index * 1.1)),
+  }
+}
+
+// 단계마다 가장 오래된 지표를 평가에서 빼고, 세 단계마다 새 지표 3개를 반영합니다. 지표는 4–6개를 오갑니다.
+const batch = computed(() => 3 * Math.floor(step / 3))
 const chart = computed(() => {
-  const measures = [
-    { id: 'speed', label: '속도', score: 91, target: 75 },
-    { id: 'accuracy', label: '정확성', score: 68, target: 82 },
-    { id: 'availability', label: '가용성', score: 87, target: 90 },
-    { id: 'cost', label: '비용', score: 42, target: 70 },
-    { id: 'setup', label: '설치', score: 53, target: 75 },
-  ].slice(0, 5 - step)
+  const measures = Array.from({ length: batch.value + 6 - step }, (_, offset) => measure(step + offset))
   return createChartData('radar', {
     data: {
-      spokes: measures.map(({ id, label }) => ({ id, label })),
+      spokes: measures.map(({ id, label: name }) => ({ id, label: name })),
       domain: { minimum: 0, maximum: 100 },
       series: [
         { id: 'service', label: '측정 점수', fill: true, values: measures.map(({ id: spokeID, score: value }) => ({ id: `service-${spokeID}`, spokeID, value })) },
@@ -21,6 +28,12 @@ const chart = computed(() => {
       ],
     },
   })
+})
+
+watchEffect(() => {
+  const count = chart.value.data.spokes.length
+  label.value = step === 0 ? `지표 ${count}개로 평가`
+    : `${measure(step - 1).label} 제외, ${step === batch.value ? '새 지표 3개 반영' : `지표 ${count}개로 평가`}`
 })
 </script>
 

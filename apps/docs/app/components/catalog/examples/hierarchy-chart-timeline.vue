@@ -1,18 +1,28 @@
 <script setup lang="ts">
 import { createChartData } from '@sectile/opus'
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 
 const { step = 0 } = defineProps<{ step?: number }>()
+const label = defineModel<string>('label')
+
 const areas = ['호스팅', '고객 지원', '제품', '연구']
-const snapshots = [[58, 22, 13, 7], [23, 57, 12, 8], [10, 15, 63, 12], [9, 13, 22, 56], [26, 14, 47, 13]]
+// 분기마다 부문별 예산(억 원)을 다시 배분합니다. 같은 분기는 언제나 같은 배분을 냅니다.
+const budgets = computed(() => areas.map((_, index) =>
+  Math.round(25 + 14 * Math.sin(step * 0.8 + index * 1.6) + 6 * Math.sin(step * 1.9 + index * 2.7))))
 const chart = computed(() => createChartData('hierarchy', {
   data: [
     { id: 'budget', parentID: null, label: '예산' },
     { id: 'operations', parentID: 'budget', label: '운영' },
     { id: 'product', parentID: 'budget', label: '개발' },
-    ...areas.map((label, index) => ({ id: label, parentID: index < 2 ? 'operations' : 'product', label, weight: snapshots[step]![index]! })),
+    ...areas.map((area, index) => ({ id: area, parentID: index < 2 ? 'operations' : 'product', label: area, weight: budgets.value[index]! })),
   ],
 }))
+
+watchEffect(() => {
+  const largest = Math.max(...budgets.value)
+  const share = Math.round(largest / budgets.value.reduce((sum, budget) => sum + budget, 0) * 100)
+  label.value = `${2026 + Math.floor(step / 4)}년 ${step % 4 + 1}분기, 가장 큰 항목 ${areas[budgets.value.indexOf(largest)]} ${share}%`
+})
 </script>
 
 <template>

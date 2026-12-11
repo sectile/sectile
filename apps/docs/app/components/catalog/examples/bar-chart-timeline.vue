@@ -1,16 +1,43 @@
 <script setup lang="ts">
 import { createChartData } from '@sectile/opus'
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 
 const { step = 0 } = defineProps<{ step?: number }>()
-const snapshots = [[22, 8, 34, 6], [71, 17, 54, 23], [16, 76, 12, 68], [25, 11, 30, 53], [55, 33, 9, 17]]
-const chart = computed(() => createChartData('bar', {
-  data: ['본점', '역삼점'].map((branch, index) => ({
-    id: branch, branch, store: snapshots[step]![index * 2]!, delivery: snapshots[step]![index * 2 + 1]!,
-  })),
-  category: 'branch',
-  series: [{ field: 'store', label: '매장 주문' }, { field: 'delivery', label: '배달 주문' }],
-}))
+const label = defineModel<string>('label')
+
+// 11시부터 22시까지 한 시간씩 집계하고, 다음 날 11시부터 다시 집계합니다.
+// 문서 앱은 시각을 한국 시간으로 표시하므로 상태 문구도 같은 시간대로 맞춥니다.
+const start = Date.UTC(2026, 7, 12, 2)
+const hours = 12
+const clock = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' })
+
+// 점심과 저녁에 주문이 몰리고 늦은 시간에는 배달 주문이 늘어납니다. 날마다 지점이 붐비는 정도가 다릅니다.
+const chart = computed(() => {
+  const day = Math.floor(step / hours)
+  const hour = 11 + step % hours
+  const rush = Math.exp(-((hour - 12.5) ** 2) / 2) + 0.8 * Math.exp(-((hour - 18.5) ** 2) / 3)
+  const late = hour >= 20 ? 1 : 0
+  return createChartData('bar', {
+    data: ['본점', '역삼점'].map((branch, index) => {
+      const busy = 0.85 + 0.15 * Math.sin(day * 1.3 + index * 2.1)
+      return {
+        id: branch,
+        branch,
+        store: Math.round((10 + 40 * rush) * busy + 4 * Math.sin(step * 1.7 + index * 2)),
+        delivery: Math.round((8 + 28 * rush + 12 * late) * busy + 4 * Math.sin(step * 1.1 + index)),
+      }
+    }),
+    category: 'branch',
+    series: [{ field: 'store', label: '매장 주문' }, { field: 'delivery', label: '배달 주문' }],
+  })
+})
+
+watchEffect(() => {
+  const time = start + Math.floor(step / hours) * 86_400_000 + step % hours * 3_600_000
+  const store = chart.value.data.reduce((sum, row) => sum + row.store, 0)
+  const delivery = chart.value.data.reduce((sum, row) => sum + row.delivery, 0)
+  label.value = `${clock.format(time)} 주문, 배달 비중 ${Math.round(delivery / (store + delivery) * 100)}%`
+})
 </script>
 
 <template>
