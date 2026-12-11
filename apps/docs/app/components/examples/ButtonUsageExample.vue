@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ArrowRight, Check, Plus, Search, UserRound } from '@lucide/vue'
 import { computed, ref } from 'vue'
+import ButtonDisabledExampleDemo from './ButtonDisabledExampleDemo.vue'
+import disabledSource from './ButtonDisabledExampleDemo.vue?example-code&raw'
 import ButtonUsageDemo from './ButtonUsageDemo.vue'
-import source from './ButtonUsageDemo.vue?example-code&raw'
+import usageSource from './ButtonUsageDemo.vue?example-code&raw'
 
 const topics = {
   label: {
@@ -33,12 +35,13 @@ const topics = {
   disabled: {
     id: 'button-disabled',
     title: '비활성',
-    description: 'disabled는 버튼이 활성화되지 않도록 하고 키보드 탭 순서에서도 제외합니다.',
+    description: 'disabled는 버튼이 활성화되지 않도록 하고 키보드 탭 순서에서도 제외합니다. 비활성 버튼도 variant의 채움과 테두리를 유지하므로 강조 수준을 구분할 수 있습니다.',
   },
 } as const
 
 const props = defineProps<{ topic: keyof typeof topics }>()
 const topic = computed(() => topics[props.topic])
+const source = computed(() => props.topic === 'disabled' ? disabledSource : usageSource)
 const sizes = ['sm', 'md', 'lg'] as const
 const variants = ['solid', 'soft', 'outline', 'ghost'] as const
 const sizeOptions = sizes.map(value => ({ value, label: value }))
@@ -106,6 +109,7 @@ const options = computed(() => ({
       <UISwitch variant="outline" v-if="props.topic === 'loading'" v-model="loading" label="loading" size="sm" />
       <UISwitch variant="outline" v-if="props.topic === 'disabled'" v-model="disabled" label="disabled" size="sm" />
     </template>
-    <ButtonUsageDemo :label="buttonLabel" :options />
+    <ButtonDisabledExampleDemo v-if="props.topic === 'disabled'" :disabled />
+    <ButtonUsageDemo v-else :label="buttonLabel" :options />
   </InternalExample>
 </template>
