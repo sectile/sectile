@@ -1,13 +1,13 @@
 ---
 name: opus-docs-examples
-description: Create, revise, or review interactive examples in the Opus documentation (apps/opus-docs), including their previews, copyable Vue sources, descriptions, catalog registration, and links from the API reference.
+description: Create, revise, or review interactive examples in the Opus documentation (apps/docs), including their previews, copyable Vue sources, descriptions, catalog registration, and links from the API reference.
 ---
 
 # Opus documentation examples
 
 Before starting, read the public API of the target component and the related
 examples across the whole documentation. Paths below are relative to
-`apps/opus-docs`.
+`apps/docs`.
 
 ## Choose what an example shows
 
@@ -19,7 +19,7 @@ examples across the whole documentation. Paths below are relative to
   closing.
 - Examples that show space in the body, such as opening and closing, resizing,
   or slot layout, use the documentation's
-  [WireframePlaceholder](../../../apps/opus-docs/app/components/examples/WireframePlaceholder.vue)
+  [WireframePlaceholder](../../../apps/docs/app/components/examples/WireframePlaceholder.vue)
   under its auto-registered name: `block size="lg"` for a panel body and
   `block size="sm"` for a small popover. The copyable code leaves a comment where
   content goes. Examples whose capability is typing, focus, or selection use real
@@ -52,7 +52,7 @@ an option changes the value.
 ## Fill the example frame
 
 Use the shared frame of
-[PlaygroundExample](../../../apps/opus-docs/app/components/playground/PlaygroundExample.vue).
+[PlaygroundExample](../../../apps/docs/app/components/playground/PlaygroundExample.vue).
 
 | Part | Role | Typical case |
 | --- | --- | --- |
@@ -76,9 +76,9 @@ model and renders the auto-registered `<UICheckbox>`.
 ```
 
 When a label must sit apart from its input, use `PlaygroundExampleControl` as in
-the [Input example](../../../apps/opus-docs/app/components/examples/InputExample.vue).
+the [Input example](../../../apps/docs/app/components/examples/InputExample.vue).
 When there is no preview setting to change, as in the
-[form submission example](../../../apps/opus-docs/app/components/examples/ButtonFormExample.vue),
+[form submission example](../../../apps/docs/app/components/examples/ButtonFormExample.vue),
 use only the body and the result footer.
 
 ## Register an example and its copyable source
@@ -102,16 +102,16 @@ example when merging duplicates. Register a new page's route in
 | Service calls | The example receives request functions or adapters as props, and the preview passes functions that reproduce the case. | A form's `saveTitle` prop receives the save function. |
 
 The request failure example uses `sourceFile: "data-table-retry"`, so its
-[preview](../../../apps/opus-docs/app/components/catalog/examples/data-table-retry.vue)
+[preview](../../../apps/docs/app/components/catalog/examples/data-table-retry.vue)
 renders the
-[Vue source](../../../apps/opus-docs/app/components/catalog/sources/data-table-retry.vue).
+[Vue source](../../../apps/docs/app/components/catalog/sources/data-table-retry.vue).
 State any error or mock request the preview reproduces in the example
 description.
 
 Write fixed choices as array constants and initial state as the default of `ref`
 or `defineModel`. Keep values used only by the example inside it. When the frame
 needs the same labels, as in the
-[CheckboxGroup example](../../../apps/opus-docs/app/components/catalog/sources/checkbox-group.vue),
+[CheckboxGroup example](../../../apps/docs/app/components/catalog/sources/checkbox-group.vue),
 import the array constant. For state a chart or table builds internally, pass
 only the range, count, or loading state the footer shows.
 
@@ -132,7 +132,7 @@ only the range, count, or loading state the footer shows.
   internal `data-part` or `data-scope` in the preview, not in the copyable file.
 - A multi-file example imports its entry Vue file with `?example-files&raw` and
   lists the paths and order to show in
-  [the example source plugin](../../../apps/opus-docs/build/example-source-plugin.ts).
+  [the example source plugin](../../../apps/docs/build/example-source-plugin.ts).
   Link a detailed example to its main API entries with the guide's `example` and
   `parts`.
 - Preview-only controls, such as replaying a simulation, live in the frame
@@ -173,14 +173,14 @@ only the range, count, or loading state the footer shows.
 ## Choose the checks for a change
 
 Rebuild Opus before checking the documentation: `pnpm build` in
-`packages/opus`. For an interactive server, run `OPUS_DOCS_DEV=1 pnpm dev` in
-`apps/opus-docs`, and rerun the Opus build after changing Opus sources or CSS.
+`packages/opus`. For an interactive server, run `DOCS_DEV=1 pnpm dev` in
+`apps/docs`, and rerun the Opus build after changing Opus sources or CSS.
 The documentation reads Opus only through its published exports, so the server
 picks up the rebuilt package and refreshes the API reference.
 
 | What to check | How |
 | --- | --- |
 | Settings and real interaction | In a browser, check the initial screen, a narrow viewport, and representative keyboard or pointer operation. For a checkbox, turn on disabled and confirm selection is blocked, then turn it off, select, and confirm the footer updates. |
-| Code view and copying | In a browser, check that the copied code works, and run `pnpm test:examples` in `apps/opus-docs`. A copied checkbox must work with its defaults and without the documentation switch. |
-| Vue bindings and types | After changing bindings or types, run `pnpm typecheck` in `apps/opus-docs`. |
-| Registration and links | After changing registration, phases, or API links, run `pnpm build` and then `pnpm check:references` in `apps/opus-docs`. It checks every route, the sidebar order, example file registration and heading levels, the initially open Vue code, reference anchors, and example links. |
+| Code view and copying | In a browser, check that the copied code works, and run `pnpm test:examples` in `apps/docs`. A copied checkbox must work with its defaults and without the documentation switch. |
+| Vue bindings and types | After changing bindings or types, run `pnpm typecheck` in `apps/docs`. |
+| Registration and links | After changing registration, phases, or API links, run `pnpm build` and then `pnpm check:references` in `apps/docs`. It checks every route, the sidebar order, example file registration and heading levels, the initially open Vue code, reference anchors, and example links. |

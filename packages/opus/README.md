@@ -7,7 +7,7 @@ Opus builds on the headless `@sectile/vue` parts and adds layout, tokens, and th
 npm install @sectile/opus
 ```
 
-- [Documentation site source](https://github.com/sectile/sectile/tree/main/apps/opus-docs)
+- [Documentation site source](https://github.com/sectile/sectile/tree/main/apps/docs)
 - [MIT License](LICENSE)
 
 Built-in labels, dates, and numbers default to English (`en-US`), and dates to the UTC time zone.

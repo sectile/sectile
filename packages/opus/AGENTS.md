@@ -42,8 +42,8 @@ Keep these records current when the behavior they describe changes:
 
 Read the
 [documentation example rules](../../.agents/skills/opus-docs-examples/SKILL.md)
-before creating, editing, or reviewing an example in `apps/opus-docs`, its
+before creating, editing, or reviewing an example in `apps/docs`, its
 copyable source, or its guide entry. Examples import only `@sectile/opus`, never
-the headless packages or Opus source files. In `apps/opus-docs/app/components/`,
+the headless packages or Opus source files. In `apps/docs/app/components/`,
 keep `Playground*` components in `playground/` and `Docs*` components in
 `docs/`; Nuxt registers them under the same names.

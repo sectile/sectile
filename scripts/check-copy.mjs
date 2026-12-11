@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 // Opus user-facing copy separates titles, states, and values with structure, not a middle dot.
-export const copyScopes = ['packages/opus', 'apps/opus-docs']
+export const copyScopes = ['packages/opus', 'apps/docs']
 const textFile = /\.(?:[cm]?[jt]sx?|vue|mdx?|mdc|html?|css|svg|jsonc?|ya?ml|toml|txt)$/iu
 const middleDot = String.fromCodePoint(0x00b7)
 const encodedMiddleDot = /&(?:middot|centerdot);|&#(?:0*183(?!\d)|x0*b7(?![\da-f]));?|\\(?:u(?:00b7|\{0*b7\})|xb7)/iu

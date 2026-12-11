@@ -57,7 +57,7 @@ test('public source targets and extracted private owners retain public and deliv
 })
 
 test('Opus documentation changes select only Opus and the boundary gate', () => {
-  const selection = deriveAffectedSelection(graph, ['apps/opus-docs/app/pages/index.vue'])
+  const selection = deriveAffectedSelection(graph, ['apps/docs/app/pages/index.vue'])
   assert.deepEqual(selection.selectedPackages, ['@sectile/opus'])
   assert.deepEqual(selection.runtimePackages, [])
   assert.equal(selection.includeDocumentation, false)
@@ -203,7 +203,7 @@ test('verification CLI separates affected, full deterministic, and release certi
   assert.equal(release.units.some(({ id }) => id === 'documentation:assets'), false)
   assert.deepEqual(
     release.units.find(({ id }) => id === 'documentation').commands,
-    ['@sectile/docs typecheck', '@sectile/docs test', '@sectile/docs build'],
+    ['@sectile/legacy-docs typecheck', '@sectile/legacy-docs test', '@sectile/legacy-docs build'],
   )
 
   const docs = explain(['docs'])

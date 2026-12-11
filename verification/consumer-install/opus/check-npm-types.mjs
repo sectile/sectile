@@ -6,11 +6,11 @@ import { execFilePortable } from '../../../tools/tooling/portable-process.mjs'
 
 const repositoryRoot = fileURLToPath(new URL('../../../', import.meta.url))
 const fixtures = fileURLToPath(new URL('./fixtures/', import.meta.url))
-const installation = join(repositoryRoot, 'apps/opus-docs/examples/installation')
-const nuxtTableTypes = join(repositoryRoot, 'apps/opus-docs/tests/nuxt/data-table-types.vue')
+const installation = join(repositoryRoot, 'apps/docs/examples/installation')
+const nuxtTableTypes = join(repositoryRoot, 'apps/docs/tests/nuxt/data-table-types.vue')
 
 const opusManifest = await readManifest('packages/opus/package.json')
-const documentationManifest = await readManifest('apps/opus-docs/package.json')
+const documentationManifest = await readManifest('apps/docs/package.json')
 const coreManifest = await readManifest('packages/core/package.json')
 
 // Compilers follow the workspace: TypeScript 6 and the SFC bridge come from the
@@ -40,7 +40,7 @@ const vueTools = Object.freeze({
  * Type-checks one isolated npm consumer of the packed Opus tarball: its exports,
  * the Vite integration, and (except on the plain TypeScript 7 compiler, which
  * has no Vue language tools) Vite, Vue, and Nuxt templates together with the
- * apps/opus-docs installation examples. Every Sectile package is installed from
+ * apps/docs installation examples. Every Sectile package is installed from
  * `tarballs`; only third-party tools come from the public registry.
  */
 export async function verifyOpusConsumerTypes({ root, compiler, tarballs, npmCache }) {

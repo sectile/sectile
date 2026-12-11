@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 
 export function useDocsPreferences(path: string) {
   // A cookie gives the server and the browser the same saved value for the first render.
-  const cookie = useCookie<{ sidebarCollapsed?: unknown } | null>('opus-docs-preferences', {
+  const cookie = useCookie<{ sidebarCollapsed?: unknown } | null>('docs-preferences', {
     default: () => null,
     maxAge: 60 * 60 * 24 * 365,
     path,

@@ -56,7 +56,7 @@ importers:
         specifier: 5.51.4
         version: 5.51.4
 
-  apps/opus-docs:
+  apps/docs:
     dependencies:
       '@lucide/vue':
         specifier: 1.88.0

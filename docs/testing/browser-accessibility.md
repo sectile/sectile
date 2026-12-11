@@ -24,7 +24,7 @@ Run the built documentation examples at the release commit in each engine. Recor
 | Firefox | Firefox on Windows for NVDA and on one supported desktop OS without AT | the same browser scenarios plus NVDA announcements |
 | WebKit | Safari on macOS | the same browser scenarios plus VoiceOver announcements |
 
-Start the site with `pnpm --filter @sectile/docs dev` and use the generated component pages. Do not replace these checks with screenshots; inspect focus, values, attributes, form output, console warnings, and spoken output.
+Start the site with `pnpm dev:legacy-docs` and use the generated component pages. Do not replace these checks with screenshots; inspect focus, values, attributes, form output, console warnings, and spoken output.
 
 ## Browser scenarios
 

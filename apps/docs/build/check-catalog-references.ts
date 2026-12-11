@@ -16,10 +16,10 @@ const buildDirectory = new URL('../.output/', import.meta.url)
 const publicDirectory = new URL('public/', buildDirectory)
 const origin = new URL('https://docs.invalid')
 const outputFiles = await readdir(publicDirectory).catch(() => {
-  throw new Error('Static documentation is missing. Run pnpm build and pnpm check:references in apps/opus-docs.')
+  throw new Error('Static documentation is missing. Run pnpm build and pnpm check:references in apps/docs.')
 })
 const manifestSource = await readFile(new URL(publicApiManifestFile, buildDirectory), 'utf8').catch(() => {
-  throw new Error('The static documentation API manifest is missing. Run pnpm build and pnpm check:references in apps/opus-docs.')
+  throw new Error('The static documentation API manifest is missing. Run pnpm build and pnpm check:references in apps/docs.')
 })
 const manifest: PublicApiManifest = JSON.parse(manifestSource)
 const publicApi = { references: new Map(manifest.references), types: new Map(manifest.types) }

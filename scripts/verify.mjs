@@ -65,8 +65,8 @@ const aliases = new Map(graph.packages.flatMap((entry) => [
   [entry.directory, entry.name],
   [`packages/${entry.directory}`, entry.name],
 ]))
-aliases.set('docs', '@sectile/docs')
-aliases.set('@sectile/docs', '@sectile/docs')
+aliases.set('docs', '@sectile/legacy-docs')
+aliases.set('@sectile/legacy-docs', '@sectile/legacy-docs')
 
 const explicitTargets = new Set(targetArguments.map((argument) => {
   const target = aliases.get(argument)
@@ -75,7 +75,7 @@ const explicitTargets = new Set(targetArguments.map((argument) => {
   }
   return target
 }))
-if (compatibility && explicitTargets.has('@sectile/docs')) {
+if (compatibility && explicitTargets.has('@sectile/legacy-docs')) {
   throw new Error('compatibility verification accepts published package targets only')
 }
 
@@ -87,7 +87,7 @@ const scopedChangedFiles = explicitTargets.size === 0
 const affectedSelection = exactRequested || scopedChangedFiles.length === 0
   ? null
   : deriveAffectedSelection(graph, scopedChangedFiles, { crossoverGovernedSources })
-const explicitPackages = [...explicitTargets].filter((name) => name !== '@sectile/docs')
+const explicitPackages = [...explicitTargets].filter((name) => name !== '@sectile/legacy-docs')
 const selectedPackages = new Set(
   compatibility
     ? explicitTargets.size === 0
@@ -102,7 +102,7 @@ const selectedPackages = new Set(
 const includeDocumentation = compatibility
   ? false
   : fullRepositoryVerification
-    || explicitTargets.has('@sectile/docs')
+    || explicitTargets.has('@sectile/legacy-docs')
     || affectedSelection?.includeDocumentation === true
 const buildDocumentationSite = includeDocumentation && (releaseRequested || !fullRepositoryVerification)
 const workspaceGates = new Set(exactRequested ? [] : affectedSelection?.workspaceGates ?? [])
@@ -121,7 +121,7 @@ const targetLabel = fullRepositoryVerification || (compatibility && explicitTarg
   : explicitTargets.size > 0
     ? [...explicitTargets].join(', ')
     : selectedPackages.size > 0 || includeDocumentation
-      ? [...selectedPackages, ...(includeDocumentation ? ['@sectile/docs'] : [])].join(', ')
+      ? [...selectedPackages, ...(includeDocumentation ? ['@sectile/legacy-docs'] : [])].join(', ')
       : 'no affected targets'
 
 const packagePipelines = Object.freeze({
@@ -224,14 +224,14 @@ function verificationSteps() {
       commandEntry('Opus copy', 'pnpm', ['check:copy']),
       // The reference check reads the generated site, so the site build always runs here.
       ...opusDocumentationScripts.map((script) => commandEntry(
-        `@sectile/opus-docs ${script}`, 'pnpm', ['--filter', '@sectile/opus-docs', '--silent', 'run', script],
+        `@sectile/docs ${script}`, 'pnpm', ['--filter', '@sectile/docs', '--silent', 'run', script],
       )),
     ])))
   }
   if (includeDocumentation) {
     const documentationScripts = ['typecheck', 'test']
     if (buildDocumentationSite) documentationScripts.push('build')
-    result.push(packageScriptStep('documentation', 'documentation verification', '@sectile/docs', documentationScripts))
+    result.push(packageScriptStep('documentation', 'documentation verification', '@sectile/legacy-docs', documentationScripts))
   }
   if (fullRepositoryVerification) result.push(...workspaceContractSteps({ includePerformance: releaseRequested }))
   else result.push(...affectedWorkspaceContractSteps())
@@ -645,7 +645,7 @@ function cleanGeneratedOutputs() {
 
 function fileMatchesExplicitTargets(path) {
   for (const target of explicitTargets) {
-    if (target === '@sectile/docs') {
+    if (target === '@sectile/legacy-docs') {
       if (path === 'docs' || path.startsWith('docs/')) return true
       continue
     }

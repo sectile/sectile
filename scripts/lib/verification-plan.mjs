@@ -41,7 +41,7 @@ export function deriveAffectedSelection(graph, changedFiles, options = {}) {
     }
     if (path === 'docs' || path.startsWith('docs/')) includeDocumentation = true
     // The Opus documentation app is verified in the Opus unit.
-    if (path.startsWith('apps/opus-docs/') && graph.byName.has('@sectile/opus')) directPackages.add('@sectile/opus')
+    if (path.startsWith('apps/docs/') && graph.byName.has('@sectile/opus')) directPackages.add('@sectile/opus')
     const entry = packageEntryForPath(graph, path)
     if (entry === null) continue
     directPackages.add(entry.name)

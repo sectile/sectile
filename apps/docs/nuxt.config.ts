@@ -6,12 +6,12 @@ import { interactionStyleAssets, interactionStyles } from './build/interaction-s
 import catalogPreviewModule from './build/catalog-preview-module'
 import publicApiModule from './build/public-api-module'
 
-const docsDev = process.env.OPUS_DOCS_DEV === '1'
+const docsDev = process.env.DOCS_DEV === '1'
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-20',
   // Keep the files a running Nuxt server reads away from workspace builds and typechecks.
-  buildDir: docsDev ? 'node_modules/.cache/opus-docs/nuxt' : undefined,
+  buildDir: docsDev ? 'node_modules/.cache/docs/nuxt' : undefined,
   modules: [
     '@sectile/opus/nuxt',
     () => addComponent({
