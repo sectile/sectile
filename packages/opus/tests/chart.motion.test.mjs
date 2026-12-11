@@ -69,11 +69,26 @@ function markX(frame, id) {
   return batch.rectangles[index * 4] + batch.rectangles[index * 4 + 2] / 2
 }
 
-function barHeight(frame, id) {
+function barIndex(frame, id) {
   const [batch] = frame.batches
   const index = batch.identityIndices.findIndex((identity, index) => (frame.identities[identity] ?? batch.retainedIDs?.get(index)) === id)
   assert.ok(index >= 0, `Expected a bar for ${id}`)
+  return [batch, index]
+}
+
+function barHeight(frame, id) {
+  const [batch, index] = barIndex(frame, id)
   return batch.rectangles[index * 4 + 3]
+}
+
+function barX(frame, id) {
+  const [batch, index] = barIndex(frame, id)
+  return batch.rectangles[index * 4]
+}
+
+function barOpacity(frame, id) {
+  const [batch, index] = barIndex(frame, id)
+  return batch.markOpacity?.[index] ?? 1
 }
 
 function assertAligned(first, second) {
@@ -238,41 +253,47 @@ test('a categorical line window slides its path instead of crossfading a second 
   assert.ok(settled.positions[departing * 2] < after.layout.plot.x)
 })
 
-test('a replaced bar clears its row before the new bar grows', t => {
+test('bars that join or leave a reordering set keep their height and fade in turn', t => {
   const products = rows => definition('bar', { scale: 'categorical' }, rows.map(([id, y]) => ({ id, x: id, y })))
   const [before, after] = projections(t, products([['mug', 80], ['plate', 60], ['bowl', 40]]),
-    products([['mug', 80], ['jug', 70], ['bowl', 40]]))
+    products([['jug', 70], ['bowl', 40], ['mug', 80]]))
   const tween = createChartFrameTween(before, after)
-  const leaving = progress => barHeight(tween(progress), 'plate')
-  const entering = progress => barHeight(tween(progress), 'jug')
-  assert.ok(leaving(0.25) < barHeight(before, 'plate'))
-  assertAligned(leaving(0.5), 0)
-  assertAligned(entering(0.5), 0)
-  assert.ok(entering(0.75) > 0 && entering(0.75) < barHeight(after, 'jug'))
-  assertAligned(entering(1), barHeight(after, 'jug'))
+  for (const progress of [0.25, 0.5, 0.75]) {
+    const frame = tween(progress)
+    assertAligned(barHeight(frame, 'plate'), barHeight(before, 'plate'))
+    assertAligned(barHeight(frame, 'jug'), barHeight(after, 'jug'))
+    assertAligned(barHeight(frame, 'mug'), barHeight(after, 'mug'))
+    assertAligned(barOpacity(frame, 'mug'), 1)
+    // The leaving bar fades on the curve the joining bar mirrors, so their solid phases never meet.
+    assertAligned(barOpacity(frame, 'plate'), barOpacity(tween(1 - progress), 'jug'))
+  }
+  assert.ok(barOpacity(tween(0.25), 'plate') > barOpacity(tween(0.25), 'jug'))
+  assert.ok(barOpacity(tween(0.5), 'plate') < 0.5 && barOpacity(tween(0.5), 'jug') < 0.5)
+  assertAligned(barOpacity(tween(1), 'jug'), 1)
+  const mug = [0, 0.5, 1].map(progress => barX(tween(progress), 'mug'))
+  assert.ok(mug[0] < mug[1] && mug[1] < mug[2], 'a kept bar moves to its new place')
 })
 
-test('categorical bars ease into and out of changes in height', t => {
+test('categorical bars ease changes in height and scroll in at their own height', t => {
   const [before, accumulated, advanced] = projections(t, hourlyBars(17), hourlyBars(17, 36), hourlyBars(18))
   const accumulate = createChartFrameTween(before, accumulated)
-  const advance = createChartFrameTween(accumulated, advanced)
   const times = [0, 0.1, 0.2, 0.9, 1].map(easeChartProgress)
-  const changes = [
-    { name: 'accumulating bar', samples: times.map(progress => barHeight(accumulate(progress), 17)),
-      from: barHeight(before, 17), to: barHeight(accumulated, 17) },
-    { name: 'incoming bar', samples: times.map(progress => barHeight(advance(progress), 18)),
-      from: 0, to: barHeight(advanced, 18) },
-    { name: 'departing bar', samples: times.map(progress => -barHeight(advance(progress), 10)),
-      from: -barHeight(accumulated, 10), to: 0 },
-  ]
-  for (const { name, samples, from, to } of changes) {
-    const [start, first, second, late, finish] = samples
-    assertAligned(start, from)
-    assertAligned(finish, to)
-    assert.ok(start < first && second < late && late < finish, name)
-    assert.ok(first - start < second - first, `${name} accelerates from the start`)
-    assert.ok(finish - late < second - first, `${name} slows toward its destination`)
+  const [start, first, second, late, finish] = times.map(progress => barHeight(accumulate(progress), 17))
+  assertAligned(start, barHeight(before, 17))
+  assertAligned(finish, barHeight(accumulated, 17))
+  assert.ok(start < first && second < late && late < finish)
+  assert.ok(first - start < second - first, 'the accumulating bar accelerates from the start')
+  assert.ok(finish - late < second - first, 'the accumulating bar slows toward its destination')
+
+  // The window carries arriving and leaving bars along with the rest instead of resizing them.
+  const advance = createChartFrameTween(accumulated, advanced)
+  const step = barX(accumulated, 11) - barX(accumulated, 10)
+  for (const progress of [0, 0.5, 1]) {
+    assertAligned(barHeight(advance(progress), 18), barHeight(advanced, 18))
+    assertAligned(barX(advance(progress), 18), barX(advanced, 18) + step * (1 - progress))
   }
+  assertAligned(barHeight(advance(0.5), 10), barHeight(accumulated, 10))
+  assertAligned(barX(advance(0.5), 10), barX(accumulated, 10) - step / 2)
 })
 
 test('continuous heatmap playback releases cells and ticks once they leave the plot', t => {
@@ -748,6 +769,28 @@ test('removing an interior observation transitions the line on fixed axes', t =>
   assert.equal(paintDatumID(middle, newPath, 1), 'last')
 })
 
+test('pie slices open and close their share so the ring never gaps or overlaps', t => {
+  const pie = rows => ({ coordinate: { kind: 'radial' }, layers: [{ id: 'share', kind: 'pie', getValue: row => row.value,
+    data: rows.map(([id, value]) => ({ id, value })) }] })
+  const [before, after] = projections(t, pie([['a', 2], ['b', 1], ['c', 3]]), pie([['a', 2], ['c', 3], ['d', 1]]))
+  const tween = createChartFrameTween(before, after)
+  for (const progress of [0, 0.3, 0.6, 1]) {
+    const frame = tween(progress)
+    const slices = frame.batches.flatMap(batch => batch.type !== 'arc' ? [] : Array.from(batch.identityIndices, (_, index) => ({
+      id: paintDatumID(frame, batch, index),
+      start: batch.arcs[index * 6 + 4], end: batch.arcs[index * 6 + 5],
+      opacity: batch.transitionOpacity ?? 1,
+    })))
+    const byID = Object.fromEntries(slices.map(slice => [slice.id, slice]))
+    // a, the closing b, c and the opening d tile the whole circle in order at every frame.
+    const order = ['a', 'b', 'c', 'd'].filter(id => byID[id])
+    assertAligned(byID[order[0]].start, 0)
+    for (let index = 1; index < order.length; index++) assertAligned(byID[order[index]].start, byID[order[index - 1]].end)
+    assertAligned(byID[order.at(-1)].end, Math.PI * 2)
+    for (const slice of slices) assertAligned(slice.opacity, 1)
+  }
+})
+
 test('point radius and membership animate even when the axes stay fixed', t => {
   const chart = (x, size, ids) => {
     const input = definition('scatter', { scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 10 } },
@@ -759,12 +802,15 @@ test('point radius and membership animate even when the axes stay fixed', t => {
   const tween = createChartFrameTween(before, after)
   const [leaving, entering] = tween(0.5).batches
   assert.equal(paintDatumID(tween(0.5), leaving, 0), 'removed')
-  assert.equal(leaving.transitionOpacity, 0.5)
-  assert.equal(entering.markOpacity[1], 0.5)
+  // Membership fades mirror each other; the joining point keeps its own size while it appears.
+  assertAligned(leaving.transitionOpacity, entering.markOpacity[1])
+  assert.ok(leaving.transitionOpacity > 0 && leaving.transitionOpacity < 0.5)
   const [first] = before.batches
   const [last] = after.batches
   assert.notEqual(first.radii[0], last.radii[0])
   assertAligned(entering.radii[0], (first.radii[0] + last.radii[0]) / 2)
+  assertAligned(entering.radii[1], last.radii[1])
+  assertAligned(tween(0.25).batches[0].transitionOpacity, tween(0.75).batches[1].markOpacity[1])
   assert.deepEqual(tween(1).batches.find(batch => !batch.departing).radii, last.radii)
 })
 
