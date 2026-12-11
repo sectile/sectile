@@ -2,7 +2,7 @@ type TokenTuple = readonly [kind: string, defaultValue: string, theme: boolean]
 
 const definitions = {
   'font-sans': ['font', '"Pretendard Variable", Pretendard, "Noto Sans KR", ui-sans-serif, system-ui, sans-serif', true],
-  'font-mono': ['font', '"Fira Code Variable", "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace', true],
+  'font-mono': ['font', '"Fira Code Variable", "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, "Pretendard Variable", Pretendard, "Noto Sans KR", monospace', true],
   'font-size-caption': ['length', '0.75rem', true],
   'font-size-metadata': ['length', '0.8125rem', true],
   'font-size-body-sm': ['length', '0.875rem', true],
