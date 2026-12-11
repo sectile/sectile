@@ -563,7 +563,8 @@ test('DOM combobox commands project into active-descendant and acceptance effect
 })
 
 test('uncontrolled DOM combobox filters, navigates, composes, and accepts', () => {
-  const controller = unwrap(createComboboxController(fixture()))
+  const opens = []
+  const controller = unwrap(createComboboxController({ ...fixture(), onOpenChange: ({ value, inputMethod, reason }) => opens.push([value, inputMethod, reason]) }))
   let result = controller.handleTextInput({
     type: 'beforeinput',
     inputType: 'insertText',
@@ -606,6 +607,11 @@ test('uncontrolled DOM combobox filters, navigates, composes, and accepts', () =
   assert.equal(result.snapshot.state.popupOpen, false)
   assert.deepEqual(result.snapshot.state.selection.selected, ['b'])
   assert.deepEqual(result.commands, [{ type: 'dispatch-accept', id: 'b' }])
+  // Typing opens without a reason; Escape and an accepted candidate close for their own causes.
+  assert.deepEqual(opens, [[true, 'keyboard', undefined], [false, 'keyboard', 'escape'], [true, 'keyboard', undefined], [false, 'keyboard', 'select']])
+  controller.handleTextInput({ type: 'beforeinput', inputType: 'insertText', data: 'a', startCodeUnitOffset: 0, endCodeUnitOffset: 4, selection: selection(1) })
+  controller.handleEvent('close')
+  assert.deepEqual(opens.slice(4).map(([open, , reason]) => [open, reason]), [[true, undefined], [false, 'programmatic']])
 })
 
 test('controlled DOM combobox emits full input-state proposals until synchronized', () => {
@@ -641,7 +647,7 @@ test('controlled DOM combobox emits full input-state proposals until synchronize
   assert.equal(result.snapshot.state.popupOpen, false)
   assert.equal(result.snapshot.state.cursor.current, null)
   assert.equal(inputStates[0].value.snapshot.text, 'be')
-  assert.deepEqual(openValues, [{ value: true, previousValue: false }])
+  assert.deepEqual(openValues, [{ inputMethod: 'keyboard', value: true, previousValue: false }])
   assert.deepEqual(highlights, [{ value: 'b', previousValue: null }])
   const synchronized = unwrap(controller.syncControlledValues({
     inputState: inputStates[0].value,

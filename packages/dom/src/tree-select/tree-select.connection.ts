@@ -4,7 +4,8 @@ import { unwrap } from '@sectile/core/result'
 import type { RevisionSnapshot } from '@sectile/core/revision'
 import { tryCreateTree, type Tree, type TreeNodeInput } from '@sectile/core/tree'
 import type { TreeSelectEvent, TreeSelectSearchRequest, TreeSelectState } from '@sectile/core/tree-select'
-import { createTreeSelectController, toTreeSelectEvent, type TreeSelectController, type TreeSelectControllerOptions, type TreeSelectControlledValues } from './tree-select.controller.js'
+import { OpenChangeCause } from '../overlay/open-change.js'
+import { createTreeSelectController, getTreeSelectOpenChangeCause, toTreeSelectEvent, type TreeSelectController, type TreeSelectControllerOptions, type TreeSelectControlledValues } from './tree-select.controller.js'
 import { stableIDElementToken, stableIDToken } from '../identity.js'
 import { findDelegatedStableID } from '../identity/delegated-event.js'
 import { setDisclosureAccessibility, setInteractionAttributes } from '../interaction/interaction.attributes.js'
@@ -109,7 +110,11 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
   #scope: Presentation<ID> | undefined
   #snapshot: RevisionSnapshot<TreeSelectState<ID>>
   #nativeGeneration = 0
-  readonly #keydown = (event: Event): void => { if (this.handleKeyboardEvent(event as KeyboardEvent)) event.preventDefault() }
+  readonly #cause: OpenChangeCause
+  readonly #keydown = (event: Event): void => {
+    const escape = (event as KeyboardEvent).key === 'Escape'
+    if (this.#cause.run('keyboard', escape ? 'escape' : undefined, () => this.handleKeyboardEvent(event as KeyboardEvent))) event.preventDefault()
+  }
   readonly #beginInputEditing = (): void => { if (this.#scope) this.#setInputEditing(this.#scope, true) }
   readonly #endInputEditing = (): void => { if (this.#scope) this.#setInputEditing(this.#scope, false) }
   readonly #input = (): void => {
@@ -118,7 +123,7 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
     const query = scope.input.value
     if (scope.nativeQuery === query) return
     const pending = scope.nativeQuery !== undefined; scope.nativeQuery = query
-    try { this.handleEvent({ type: 'query', query }) }
+    try { this.#cause.run('keyboard', undefined, () => this.handleEvent({ type: 'query', query })) }
     finally {
       if (!pending && this.#scope === scope && scope.nativeQuery !== undefined) {
         const generation = ++this.#nativeGeneration
@@ -141,7 +146,11 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
     this.#input()
     this.#publishInputEditing(scope)
   }
+  // Keyboard activation of a row reports a click without a pointer detail.
   readonly #click = (event: Event): void => {
+    this.#cause.run((event as MouseEvent).detail > 0 ? 'pointer' : 'keyboard', undefined, () => { this.#activateRow(event) })
+  }
+  #activateRow(event: Event): void {
     const scope = this.#scope; if (!scope || !this.getActive() || event.defaultPrevented) return
     const disclosure = findDelegatedStableID(event.target, scope.popup, 'treeSelectDisclosureId') as ID | null
     if (disclosure !== null) this.handleEvent({ type: 'set-expanded', id: disclosure, open: !scope.controller.getSnapshot().state.view.expansion.has(disclosure) })
@@ -153,6 +162,8 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
   }
   public constructor(options: TreeSelectConnectionOptions<ID>, owned?: TreeSelectController<ID>) {
     this.tree = options.controller.tree; this.#snapshot = options.controller.getSnapshot()
+    // A caller-supplied controller reports its own causes; this connection only names the input it translates.
+    this.#cause = getTreeSelectOpenChangeCause(options.controller as TreeSelectController<StableID>) ?? new OpenChangeCause()
     const visibility = options.manageVisibility === false ? undefined : createHiddenBinding(options.popup)
     const generatedPopupID = options.popup.id ? undefined : `sectile-tree-select-${++nextPopupID}`
     if (generatedPopupID !== undefined) options.popup.id = generatedPopupID
@@ -160,7 +171,7 @@ class DOMTreeSelectConnection<ID extends StableID> implements TreeSelectConnecti
     try {
       layer = createDOMLayerBinding({ surface: options.popup, owner: options.input,
         ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }), dismissOnInteractOutside: true,
-        readOpen: () => this.#scope?.controller.getSnapshot().state.open ?? false, close: () => { this.handleEvent('close') },
+        readOpen: () => this.#scope?.controller.getSnapshot().state.open ?? false, close: (reason) => { this.#cause.runLayerClose(reason, () => this.handleEvent('close')) },
         presentation: { suspend: () => this.#suspend(), resume: () => this.#resume() } })
       position = options.position === false ? manualPositionConnection : createPosition({ root: options.popup, reference: options.input,
         side: options.side, align: options.align, sideOffset: options.sideOffset, collisionPadding: options.collisionPadding,

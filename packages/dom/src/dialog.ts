@@ -6,7 +6,7 @@ import { applyDialogEvent, tryCreateDialogState, type DialogCommand, type Dialog
 import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/popup.connection.js'
 import type { InteractOutsideHandler } from './interact-outside.js'
 import type { PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
-export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
+export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeDetails, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
 
 export type { InteractOutsideEvent, InteractOutsideHandler } from './interact-outside.js'
 export type { PopupDismissalOptions } from './overlay/popup/popup.connection.js'

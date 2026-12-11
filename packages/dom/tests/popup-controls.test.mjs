@@ -344,7 +344,7 @@ test('popup input origin follows native requests and explicit dispatch without l
     root.style.removeProperty = name => { delete root.style[name] }
     const failure = new Error('consumer callback'); let fail = false
     const popup = create({ root, trigger, position: false, autoFocus: false, closeOnInteractOutside: true,
-      onOpenChange: (open, inputMethod, reason) => { requests.push([open, inputMethod, reason]); if (fail) throw failure } })
+      onOpenChange: (open, { inputMethod, reason }) => { requests.push([open, inputMethod, reason]); if (fail) throw failure } })
     try {
       popup.handleEvent('open', 'pointer')
       document.emit('keydown', { key: 'Escape', preventDefault() {} })
@@ -369,7 +369,7 @@ test('popup input origin follows native requests and explicit dispatch without l
   }
   const document = new Fake(), root = new Fake(document), requests = []
   const popup = createPopover({ root, position: false, open: true, autoFocus: false,
-    onOpenChange: (open, method, reason) => { requests.push([open, method, reason]); popup.handleEvent('open', 'pointer', 'swipe') } })
+    onOpenChange: (open, { inputMethod, reason }) => { requests.push([open, inputMethod, reason]); popup.handleEvent('open', 'pointer', 'swipe') } })
   try {
     document.emit('keydown', { key: 'Escape', preventDefault() {} })
     assert.deepEqual(requests, [[false, 'keyboard', 'escape']])
@@ -577,7 +577,7 @@ test('host transfer keeps canonical parent dismissal and retained subtree owners
   const parent = createPopover({ root: parentRoot, position: false, defaultOpen: true })
   const reasons = []
   const child = createPopover({ root: new Fake(document), trigger, position: false, defaultOpen: true, retainExit: true,
-    onOpenChange: (open, method, reason) => reasons.push(reason) })
+    onOpenChange: (open, { reason }) => reasons.push(reason) })
   const host = connectLayerHost({ element: parentRoot, policy: { key: 'nested-transfer', capacity: 1 } }).value
   const values = []; child.subscribeLayerPresentation(value => values.push(value))
   const generation = values.at(-1).generation
@@ -1626,7 +1626,7 @@ test('outside dismissal retains ownership through veto, controlled refusal and r
           popups[1].handleEvent('open')
         }
       },
-      onOpenChange(open, _method, reason) { if (!open) requests.push(reason) },
+      onOpenChange(open, { reason }) { if (!open) requests.push(reason) },
     })
     try {
       assert.deepEqual(pressOutside(document), [])

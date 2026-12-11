@@ -5,7 +5,7 @@ import {
   type VNodeProps, type ShallowRef,
 } from 'vue'
 import { getCalendarCellAttributes, getCalendarGridAttributes, type CalendarPolicies } from '@sectile/dom/temporal/calendar'
-import type { DatePickerOptions, PickerPopupElements, PickerPositionOptions, CalendarMonthValue, CalendarViewMode } from '@sectile/dom/temporal/date-picker'
+import type { DatePickerOptions, PickerPopupElements, PickerPositionOptions, CalendarMonthValue, CalendarViewMode, PopupCloseReason, PopupOpenChangeDetails } from '@sectile/dom/temporal/date-picker'
 import type { DateRangePickerOptions } from '@sectile/dom/temporal/date-range-picker'
 import type { DateTimePickerOptions } from '@sectile/dom/temporal/date-time-picker'
 import type { DateTimeRangePickerOptions } from '@sectile/dom/temporal/date-time-range-picker'
@@ -143,6 +143,7 @@ export type PickerRootPublicProps<Kind extends PickerKind> =
   & {
     readonly 'onUpdate:modelValue'?: (value: PickerValueFor<Kind>) => unknown
     readonly 'onUpdate:open'?: (value: boolean) => unknown
+    readonly onCloseRequest?: (reason: PopupCloseReason) => unknown
     readonly 'onUpdate:highlightedValue'?: (value: DateValue) => unknown
   }
 
@@ -253,7 +254,8 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
       ...positionProps,
       as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
     },
-    emits: { 'update:modelValue': (_value: PickerValueFor<Kind>): boolean => true, 'update:open': (_value: boolean): boolean => true, 'update:highlightedValue': (_value: DateValue): boolean => true },
+    emits: { 'update:modelValue': (_value: PickerValueFor<Kind>): boolean => true, 'update:open': (_value: boolean): boolean => true,
+      closeRequest: (_reason: PopupCloseReason): boolean => true, 'update:highlightedValue': (_value: DateValue): boolean => true },
     slots: Object as SlotsType<{ default: (props: RootSlotFor<Kind>) => VNodeChild }>,
     setup(props, { emit, slots }) {
       const runtimeProps = props as unknown as ResolvedPickerRootProps<Kind>
@@ -463,7 +465,10 @@ export function createPickerRoot<Kind extends PickerKind>(capability: PickerFami
           })
           if (controlled.open) base['open'] = runtimeProps.open
           else base['defaultOpen'] = localOpen.value
-          base['onOpenChange'] = (value: boolean) => { localOpen.value = value; emit('update:open', value) }
+          base['onOpenChange'] = (value: boolean, { reason }: PopupOpenChangeDetails) => {
+            localOpen.value = value
+            try { if (reason !== undefined) emit('closeRequest', reason) } finally { emit('update:open', value) }
+          }
         }
         if (granularity === 'day' || fieldFirst) {
           Object.assign(base, inputPresentation.value?.options)

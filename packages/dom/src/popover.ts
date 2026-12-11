@@ -9,7 +9,7 @@ export type { PopupPositionOptions } from './overlay/positioned-popup.js'
 import { createDOMPopup, readPopupOpen, type DOMPopupConnection } from './overlay/popup/popup.connection.js'
 import type { InteractOutsideHandler } from './interact-outside.js'
 import type { PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
-export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
+export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeDetails, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
 
 export type { InteractOutsideEvent, InteractOutsideHandler } from './interact-outside.js'
 import { popoverHoverBinder, type PopoverHover } from './overlay/popover-hover.js'

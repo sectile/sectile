@@ -16,7 +16,9 @@ import { currentReferenceDate } from './internal/reference-date.js'
 import type { PickerPositionOptions } from '../overlay/position/picker.js'
 import type { PeriodPickerHost, PeriodPickerEvent } from './internal/period-picker.js'
 import { createDateField, type DateFieldConnection } from './date-field.js'
-import { calendarFocusEvent, PickerPopup, pickerSurfaceElements, type PickerPopupElements } from './internal/picker-popup.js'
+import { calendarFocusEvent, PickerPopup, pickerCloseReason, pickerSurfaceElements, type PickerPopupElements } from './internal/picker-popup.js'
+import { OpenChangeCause, type PopupOpenChangeHandler } from '../overlay/open-change.js'
+export type { PopupCloseReason, PopupInputMethod, PopupOpenChangeDetails } from '../overlay/open-change.js'
 import { pickerFieldFormat, preparePickerFieldState } from './internal/picker-field-options.js'
 import { detachedFieldState } from '../text/controlled-input.js'
 import { bindTemporalSubmit } from './internal/submit.js'
@@ -35,7 +37,7 @@ export interface DateRangePickerOptions {
   readonly defaultFieldStates?: DateRangeFieldStates
 }
 
-export interface DateRangePickerOptions extends PickerPositionOptions, Partial<PickerPopupElements> { readonly defaultState?: DateRangePickerState; readonly startInput?: HTMLInputElement; readonly endInput?: HTMLInputElement; readonly policies?: DatePickerPolicies; readonly value?: DateRange | null; readonly defaultValue?: DateRange | null; readonly highlightedValue?: DateValue; readonly defaultHighlightedValue?: DateValue; readonly referenceDate?: DateValue; readonly open?: boolean; readonly defaultOpen?: boolean; readonly disabled?: boolean; readonly readOnly?: boolean; readonly required?: boolean; readonly label?: string; readonly manageVisibility?: boolean; readonly onValueChange?: (value: DateRange | null) => void; readonly onHighlightedValueChange?: (value: DateValue) => void; readonly onOpenChange?: (open: boolean) => void; readonly onUpdate?: () => void }
+export interface DateRangePickerOptions extends PickerPositionOptions, Partial<PickerPopupElements> { readonly defaultState?: DateRangePickerState; readonly startInput?: HTMLInputElement; readonly endInput?: HTMLInputElement; readonly policies?: DatePickerPolicies; readonly value?: DateRange | null; readonly defaultValue?: DateRange | null; readonly highlightedValue?: DateValue; readonly defaultHighlightedValue?: DateValue; readonly referenceDate?: DateValue; readonly open?: boolean; readonly defaultOpen?: boolean; readonly disabled?: boolean; readonly readOnly?: boolean; readonly required?: boolean; readonly label?: string; readonly manageVisibility?: boolean; readonly onValueChange?: (value: DateRange | null) => void; readonly onHighlightedValueChange?: (value: DateValue) => void; readonly onOpenChange?: PopupOpenChangeHandler; readonly onUpdate?: () => void }
 
 export type DateRangePickerValueChangeHandler = NonNullable<DateRangePickerOptions['onValueChange']>
 export type DateRangePickerHighlightedValueChangeHandler = NonNullable<DateRangePickerOptions['onHighlightedValueChange']>
@@ -77,16 +79,18 @@ function construct(options: DateRangePickerOptions): DOMTemporalResult<DateRange
   const requestedOpen = controls.open ? options.open : options.defaultOpen
   const initial = stateFactory({ ...options.defaultState, referenceDate: options.referenceDate ?? currentReferenceDate(), ...(requestedValue === undefined ? {} : { value: requestedValue }), calendar: { ...options.defaultState?.calendar, ...(requestedHighlight === undefined ? {} : { highlighted: requestedHighlight }), ...(requestedOpen === undefined ? {} : { open: requestedOpen }), ...(requestedHighlight !== undefined && options.defaultState !== undefined && compareDateValues(requestedHighlight, options.defaultState.calendar.highlighted) !== 0 ? { view: { year: requestedHighlight.year, month: requestedHighlight.month } } : {}) } })
   const policies = { ...options.policies, ...(options.required === undefined ? {} : { required: options.required }) }
+  const cause = new OpenChangeCause()
   const runtime = createDOMTemporalController<DateRangePickerState, DateRangePickerEvent, DateRangePickerCommand, DateRangePickerCommand>({ initial, reducer: (state, event) => reducer(state, event, policies), reconcile: (previous, proposed) => stateFactory({ value: controls.value ? previous.value : proposed.value, anchor: proposed.anchor, calendar: { ...proposed.calendar, highlighted: controls.highlighted ? previous.calendar.highlighted : proposed.calendar.highlighted, view: controls.highlighted ? previous.calendar.view : proposed.calendar.view, open: controls.open ? previous.calendar.open : proposed.calendar.open } }), notify: [
     (previous, proposed) => { if (rangeKey(previous.value) !== rangeKey(proposed.value)) options.onValueChange?.(proposed.value) },
     (previous, proposed) => { if (compareDateValues(previous.calendar.highlighted, proposed.calendar.highlighted) !== 0) options.onHighlightedValueChange?.(proposed.calendar.highlighted) },
-    (previous, proposed) => { if (previous.calendar.open !== proposed.calendar.open) options.onOpenChange?.(proposed.calendar.open) },
+    (previous, proposed) => { if (previous.calendar.open !== proposed.calendar.open) options.onOpenChange?.(proposed.calendar.open, cause.details(proposed.calendar.open)) },
   ], toEffect: (command) => command, interaction: options })
-  return runtime.ok ? { ok: true, value: new DOMDateRangePicker(options, runtime.value, controls, stateFactory) } : runtime
+  return runtime.ok ? { ok: true, value: new DOMDateRangePicker(options, runtime.value, controls, stateFactory, cause) } : runtime
 }
 class DOMDateRangePicker implements DateRangePickerConnection {
   readonly options: DateRangePickerOptions; readonly runtime: DOMTemporalController<DateRangePickerState, DateRangePickerEvent, DateRangePickerCommand>; readonly controls: { value: boolean; highlighted: boolean; open: boolean }; readonly stateFactory: DateRangePickerStateFactory
   readonly #popup: PickerPopup
+  readonly #cause: OpenChangeCause
   readonly #fields: Partial<Record<Endpoint, FacadeConnection<DateFieldConnection>>> = {}
   #draft: Record<Endpoint, DateValue | null>
   #fieldBasis: DateRange | null
@@ -97,11 +101,12 @@ class DOMDateRangePicker implements DateRangePickerConnection {
   readonly #trigger = (): void => { if (this.getActive()) this.handleEvent('toggle') }
   readonly #keydown = (event: KeyboardEvent): void => { if (!this.getActive()) return; const semantic = this.#keyEvent!(event); if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic) } }
   readonly #click = (event: MouseEvent): void => { if (!this.getActive()) return; const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-date-picker-id]') : null; const parts = target?.dataset['datePickerId']?.split('-').map(Number); if (target !== null && this.#popup.elements?.grid.contains(target) && parts?.length === 3) this.handleEvent({ type: 'select', value: { year: parts[0] as number, month: parts[1] as number, day: parts[2] as number } }) }
-  public constructor(options: DateRangePickerOptions, runtime: DOMTemporalController<DateRangePickerState, DateRangePickerEvent, DateRangePickerCommand>, controls: { value: boolean; highlighted: boolean; open: boolean }, stateFactory: DateRangePickerStateFactory) {
-    this.options = options; this.runtime = runtime; this.controls = controls; this.stateFactory = stateFactory
+  public constructor(options: DateRangePickerOptions, runtime: DOMTemporalController<DateRangePickerState, DateRangePickerEvent, DateRangePickerCommand>, controls: { value: boolean; highlighted: boolean; open: boolean }, stateFactory: DateRangePickerStateFactory, cause: OpenChangeCause) {
+    this.options = options; this.runtime = runtime; this.controls = controls; this.stateFactory = stateFactory; this.#cause = cause
     this.#fieldBasis = runtime.getSnapshot().state.value
     this.#draft = { start: this.#fieldBasis?.start ?? null, end: this.#fieldBasis?.end ?? null }
     this.#popup = new PickerPopup(options, {
+      cause,
       readOpen: () => this.getSnapshot().state.calendar.open,
       close: restoreFocus => { this.#handleEvent('close', restoreFocus) },
       trigger: this.#trigger, keydown: this.#keydown, click: this.#click,
@@ -203,7 +208,7 @@ class DOMDateRangePicker implements DateRangePickerConnection {
     return this.#handleEvent(event, true)
   }
   #handleEvent(event: DateRangePickerEvent | PeriodPickerEvent, restoreFocus: boolean): boolean {
-    const result = this.runtime.handle(event as DateRangePickerEvent)
+    const result = this.#cause.run(undefined, pickerCloseReason(event), () => this.runtime.handle(event as DateRangePickerEvent))
     if (result.ok) {
       this.refresh(); this.options.onUpdate?.()
       if (this.getActive()) {

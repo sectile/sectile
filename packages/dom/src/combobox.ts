@@ -23,6 +23,8 @@ import type { TextElement } from './text.js'
 import { DOMTextElementBinding } from './text/element-binding.js'
 import { textCaretAnchor } from './text/caret.js'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
+import { OpenChangeCause, type PopupCloseReason, type PopupOpenChangeDetails } from './overlay/open-change.js'
+export type { PopupCloseReason, PopupInputMethod, PopupOpenChangeDetails } from './overlay/open-change.js'
 import { findDelegatedStableID } from './identity/delegated-event.js'
 import { stableIDElementToken, stableIDToken } from './identity.js'
 import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/layer/binding.js'
@@ -56,7 +58,7 @@ export interface ComboboxInputStateChangeDetails {
   readonly previousValue: TextEditingState
 }
 
-export interface ComboboxOpenChangeDetails {
+export interface ComboboxOpenChangeDetails extends PopupOpenChangeDetails {
   readonly value: boolean
   readonly previousValue: boolean
 }
@@ -219,21 +221,30 @@ export function createComboboxController<ID extends StableID>(
   })
   if (!initial.ok) return initial
   let controller: DOMComboboxController<ID>
+  const cause = new OpenChangeCause()
   const runtime = createSemanticController<ComboboxState<ID>, ComboboxEvent<ID>, ComboboxCommand<ID>, ComboboxEffect<ID>>({
     initial,
     reducer: (state, event) => controller.reduce(state, event),
     reconcile: (previous, proposed) => controller.reconcile(previous, proposed),
     notify: [
       (previous, proposed) => controller.notifyInput(previous, proposed),
-      ...comboboxNotifiers(options),
+      ...comboboxNotifiers(options, cause),
     ],
     toEffect: toComboboxEffect,
     interaction: options,
     interactionIntent: comboboxIntent,
   })
   if (!runtime.ok) return runtime
-  controller = new DOMComboboxController(options, runtime.value)
+  controller = new DOMComboboxController(options, runtime.value, cause)
+  comboboxCauses.set(controller, cause)
   return { ok: true, value: controller }
+}
+
+/** Causes of controllers this module created, so a connection reports the input it translates into one. */
+const comboboxCauses = new WeakMap<ComboboxController<StableID>, OpenChangeCause>()
+
+function comboboxCloseReason<ID extends StableID>(event: ComboboxEvent<ID>): PopupCloseReason | undefined {
+  return event === 'accept' || (typeof event === 'object' && event.type === 'accept') ? 'select' : undefined
 }
 
 export function createCombobox<ID extends StableID>(
@@ -326,10 +337,13 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
   readonly #position: PositionConnection
   readonly #handleKeydown: (event: Event) => void
   readonly #handleClick: (event: MouseEvent) => void
+  readonly #cause: OpenChangeCause
   #active = true
   #disconnected = false
 
   public constructor(options: ComboboxConnectionOptions<ID>) {
+    // A caller-supplied controller reports its own causes; this connection only names the input it translates.
+    this.#cause = comboboxCauses.get(options.controller as ComboboxController<StableID>) ?? new OpenChangeCause()
     const presentation = unwrap(readComboboxPresentation(options.presentation))
     const anchor = unwrap(readComboboxAnchor(options.anchor))
     this.#inline = presentation === 'inline'
@@ -360,7 +374,7 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
       ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }),
       dismissOnInteractOutside: true,
       readOpen: () => this.#controller.getSnapshot().state.popupOpen,
-      close: () => { this.handleEvent('close') },
+      close: (reason) => { this.#cause.runLayerClose(reason, () => this.handleEvent('close')) },
       presentation: { suspend: () => this.#suspendResources(), resume: () => this.#resumeResources() },
     })
     this.#position = this.#popup === undefined || presentation === 'inline' || options.position === false
@@ -388,7 +402,7 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     this.#handleClick = (event): void => {
       if (event.defaultPrevented || !this.getActive() || this.#popup === undefined) return
       const id = findDelegatedStableID(event.target, this.#popup, 'comboboxId')
-      if (id !== null) this.handleEvent({ type: 'accept', id: id as ID })
+      if (id !== null) this.#cause.run(event.detail > 0 ? 'pointer' : 'keyboard', undefined, () => this.handleEvent({ type: 'accept', id: id as ID }))
     }
     this.#bindNative()
     if (options.manageText !== false) setInteractionAttributes(this.#input, options, true, true)
@@ -486,7 +500,7 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     if (!this.getActive()) return false
     const semanticEvent = toComboboxEvent<ID>(input)
     if (semanticEvent === null) return false
-    return this.handleEvent(semanticEvent)
+    return this.#cause.run('keyboard', event.key === 'Escape' ? 'escape' : undefined, () => this.handleEvent(semanticEvent))
   }
 
   public handleEvent(event: ComboboxEvent<ID>): boolean {
@@ -557,9 +571,9 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     input: TextInput,
   ): RevisionResult<ComboboxState<ID>, ComboboxEffect<ID>> {
     const event = toComboboxTextEvent<ID>(input)
-    const result = event === null
+    const result = this.#cause.run('keyboard', undefined, () => event === null
       ? this.#controller.handleTextInput(input)
-      : this.#controller.handleEvent(event)
+      : this.#controller.handleEvent(event))
     if (result.ok) this.#applyEffects(result.commands)
     if (event !== null) this.#onTransition?.(Object.freeze({ event, result }))
     this.#renderPopupState()
@@ -590,11 +604,14 @@ class DOMComboboxController<ID extends StableID> implements ComboboxController<I
   #pendingInputState: TextEditingState | null = null
   #inputNotificationBase: TextEditingState | null = null
   #handlingTextEvent = false
+  readonly #cause: OpenChangeCause
 
   public constructor(
     options: ComboboxControllerOptions<ID>,
     runtime: SemanticController<ComboboxState<ID>, ComboboxEvent<ID>, ComboboxEffect<ID>>,
+    cause: OpenChangeCause,
   ) {
+    this.#cause = cause
     this.domain = options.domain
     this.labels = options.labels
     this.#domain = options.domain
@@ -656,7 +673,7 @@ class DOMComboboxController<ID extends StableID> implements ComboboxController<I
     const event = toComboboxEvent<ID>(input)
     return event === null
       ? this.#runtime.reject('unsupported-dom-key', 'DOM keyboard input does not map to a combobox semantic event.', { key: input.key })
-      : this.handleEvent(event, expectedRevision)
+      : this.#cause.run('keyboard', input.key === 'Escape' ? 'escape' : undefined, () => this.handleEvent(event, expectedRevision))
   }
 
   public handleTextInput(
@@ -666,14 +683,14 @@ class DOMComboboxController<ID extends StableID> implements ComboboxController<I
     const event = toComboboxTextEvent<ID>(input)
     return event === null
       ? this.#runtime.reject('unsupported-dom-text-input', 'DOM text input does not map to a combobox semantic event.')
-      : this.handleEvent(event, expectedRevision)
+      : this.#cause.run('keyboard', undefined, () => this.handleEvent(event, expectedRevision))
   }
 
   public handleEvent(
     event: ComboboxEvent<ID>,
     expectedRevision = this.#runtime.getSnapshot().revision,
   ): RevisionResult<ComboboxState<ID>, ComboboxEffect<ID>> {
-    return this.#runtime.handle(event, expectedRevision)
+    return this.#cause.run(undefined, comboboxCloseReason(event), () => this.#runtime.handle(event, expectedRevision))
   }
 
   public reduce(state: ComboboxState<ID>, event: ComboboxEvent<ID>) {
@@ -722,6 +739,7 @@ class DOMComboboxController<ID extends StableID> implements ComboboxController<I
 
 function comboboxNotifiers<ID extends StableID>(
   options: ComboboxControllerOptions<ID>,
+  cause: OpenChangeCause,
 ): readonly ((previous: ComboboxState<ID>, proposed: ComboboxState<ID>) => void)[] {
   return Object.freeze([
     (previous, proposed) => {
@@ -732,6 +750,7 @@ function comboboxNotifiers<ID extends StableID>(
     (previous, proposed) => {
       if (previous.popupOpen !== proposed.popupOpen) {
         options.onOpenChange?.(Object.freeze({
+          ...cause.details(proposed.popupOpen),
           value: proposed.popupOpen,
           previousValue: previous.popupOpen,
         }))

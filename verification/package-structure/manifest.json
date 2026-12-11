@@ -2196,6 +2196,10 @@
           "reason": "Native focus return eligibility and fallback shared by popup and menu connections.",
           "allows": []
         },
+        "overlay-open-change": {
+          "reason": "Open-change cause vocabulary and dispatch-scoped cause tracking shared by popup, menu, collection and picker connections.",
+          "allows": []
+        },
         "overlay-popup": {
           "reason": "Shared popup connection coordinating focus, layer, modal, visibility and outside-interaction resources.",
           "allows": [
@@ -2205,6 +2209,7 @@
             "overlay-modal",
             "overlay-interact",
             "overlay-focus",
+            "overlay-open-change",
             "overlay-surface-move",
             "overlay-popup"
           ]
@@ -2226,6 +2231,7 @@
             "overlay-position-connection",
             "composite-focus",
             "overlay-focus",
+            "overlay-open-change",
             "overlay-surface-move",
             "overlay-menu"
           ]
@@ -2260,6 +2266,7 @@
             "positioning",
             "overlay-layer-binding",
             "overlay-layer-regions",
+            "overlay-open-change",
             "overlay-position-connection",
             "identity-delegated",
             "choice-disabled",
@@ -2541,6 +2548,7 @@
             "interaction-attributes",
             "interaction-visibility",
             "overlay-layer-binding",
+            "overlay-open-change",
             "overlay-position-connection",
             "overlay-position-picker",
             "temporal-field",
@@ -2880,6 +2888,7 @@
         "src/interaction/clock.ts": { "role": "foundation", "kind": "owner" },
         "src/interaction/gesture.ts": { "role": "foundation", "kind": "owner" },
         "src/overlay/focus.ts": { "role": "overlay-focus", "kind": "owner" },
+        "src/overlay/open-change.ts": { "role": "overlay-open-change", "kind": "owner" },
         "src/overlay/layer/binding.ts": {
           "role": "overlay-layer-binding",
           "kind": "owner"

@@ -78,6 +78,92 @@ test('native choice popups release actual position sources when their popup ance
   }
 })
 
+test('choice popups report an outside interaction and an ancestor close as their open-change causes', () => {
+  const creators = [createSelect, createCascadeSelect, createCombobox, createMenuButton, createDatePicker, createMonthPicker, createYearPicker,
+    createDateRangePicker, createMonthRangePicker, createYearRangePicker, createDateTimePicker, createDateTimeRangePicker]
+  const expected = {
+    outside: { inputMethod: 'pointer', reason: 'interact-outside' },
+    ancestor: { inputMethod: 'programmatic', reason: 'ancestor-closed' },
+  }
+  for (const create of creators) for (const scenario of ['outside', 'ancestor']) {
+    const temporal = create !== createSelect && create !== createCascadeSelect && create !== createCombobox && create !== createMenuButton
+    const fixture = createPopupFixture(create === createCombobox ? 'input' : 'button')
+    const parentSurface = document.createElement('section'); parentSurface.append(fixture.root); document.body.append(parentSurface)
+    const parent = createPopover({ root: parentSurface, defaultOpen: true, position: false, autoFocus: false })
+    const changes = []
+    const popup = create({ root: create === createMenuButton || temporal ? fixture.popup : fixture.root, trigger: fixture.target, popup: fixture.popup,
+      ...(create === createSelect ? { items: ['seoul'] } : create === createCombobox ? { input: fixture.target, items: [{ id: 'seoul', label: 'Seoul' }] }
+        : create === createMenuButton ? { items: [{ id: 'seoul', parentID: null }] }
+          : temporal ? { grid: fixture.popup, referenceDate: { year: 2026, month: 1, day: 1 } } : { nodes: cascadeNodes }),
+      defaultOpen: true, position: false,
+      onOpenChange: (change, details) => changes.push(typeof change === 'boolean' ? [change, details] : [change.value, change.inputMethod, change.reason]) })
+    try {
+      if (scenario === 'outside') document.body.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, bubbles: true, composed: true, cancelable: true }))
+      else parent.handleEvent('close')
+      const { inputMethod, reason } = expected[scenario]
+      assert.deepEqual(changes, create === createCombobox ? [[false, inputMethod, reason]] : [[false, { inputMethod, reason }]], `${create.name}: ${scenario}`)
+    } finally { popup.disconnect(); parent.disconnect(); fixture.close() }
+  }
+})
+
+test('choice popups tell a selection, Escape, a pointer and a caller apart and share one record per cause', () => {
+  const fixture = createPopupFixture('button')
+  const changes = []
+  const item = document.createElement('button'); fixture.popup.append(item)
+  const select = createSelect({ root: fixture.root, trigger: fixture.target, popup: fixture.popup, items: ['seoul'], position: false,
+    onOpenChange: (open, details) => changes.push([open, details]) })
+  select.setItemAttributes(item, 'seoul')
+  const press = (target, key) => target.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  try {
+    fixture.target.dispatchEvent(new window.MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }))
+    item.dispatchEvent(new window.MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }))
+    fixture.target.dispatchEvent(new window.MouseEvent('click', { detail: 0, bubbles: true, cancelable: true }))
+    press(fixture.popup, 'Escape')
+    select.handleEvent('open'); select.handleEvent({ type: 'select', id: 'seoul' })
+    select.handleEvent('open'); select.handleEvent('close')
+    assert.deepEqual(changes, [
+      [true, { inputMethod: 'pointer' }], [false, { inputMethod: 'pointer', reason: 'select' }],
+      [true, { inputMethod: 'keyboard' }], [false, { inputMethod: 'keyboard', reason: 'escape' }],
+      [true, { inputMethod: 'programmatic' }], [false, { inputMethod: 'programmatic', reason: 'select' }],
+      [true, { inputMethod: 'programmatic' }], [false, { inputMethod: 'programmatic', reason: 'programmatic' }],
+    ])
+    assert.equal(changes[4][1], changes[6][1], 'one frozen record per cause')
+    assert.ok(Object.isFrozen(changes[7][1]))
+  } finally { select.disconnect() }
+
+  const menuChanges = []
+  const menu = createMenuButton({ root: fixture.popup, trigger: fixture.target, items: [{ id: 'seoul', parentID: null }], position: false,
+    onOpenChange: (open, details) => menuChanges.push([open, details]) })
+  try {
+    menu.handleEvent('open-popup'); press(fixture.popup, 'Escape')
+    menu.handleEvent('open-popup'); menu.handleEvent('first'); menu.handleEvent('invoke')
+    assert.deepEqual(menuChanges, [
+      [true, { inputMethod: 'programmatic' }], [false, { inputMethod: 'keyboard', reason: 'escape' }],
+      [true, { inputMethod: 'programmatic' }], [false, { inputMethod: 'programmatic', reason: 'select' }],
+    ])
+  } finally { menu.disconnect() }
+
+  const cascadeChanges = []
+  const cascade = createCascadeSelect({ root: fixture.root, trigger: fixture.target, popup: fixture.popup, nodes: cascadeNodes, position: false,
+    onOpenChange: (open, details) => cascadeChanges.push([open, details]) })
+  try {
+    cascade.handleEvent('open'); cascade.handleEvent({ type: 'select', id: 'seoul' })
+    assert.deepEqual(cascadeChanges, [[true, { inputMethod: 'programmatic' }], [false, { inputMethod: 'programmatic', reason: 'select' }]])
+  } finally { cascade.disconnect() }
+
+  const pickerChanges = []
+  const picker = createDatePicker({ root: fixture.popup, trigger: fixture.target, grid: fixture.popup, referenceDate: { year: 2026, month: 1, day: 1 },
+    position: false, onOpenChange: (open, details) => pickerChanges.push([open, details]) })
+  try {
+    picker.handleEvent('open'); picker.handleEvent('select-highlighted')
+    picker.handleEvent('open'); picker.handleEvent({ type: 'select', value: { year: 2026, month: 1, day: 2 } })
+    assert.deepEqual(pickerChanges, [
+      [true, { inputMethod: 'programmatic' }], [false, { inputMethod: 'programmatic', reason: 'select' }],
+      [true, { inputMethod: 'programmatic' }], [false, { inputMethod: 'programmatic', reason: 'select' }],
+    ])
+  } finally { picker.disconnect(); fixture.close() }
+})
+
 test('suspended positioned popups release source observers and resume from current configuration', async () => {
   for (const create of [createPopover, createTooltip]) {
     const before = readPositionSourceRegistryDiagnostics(), fixture = createPopupFixture('button')

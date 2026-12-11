@@ -5,6 +5,13 @@ import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerBindingOption
 import { createPickerPosition, type PickerPositionOptions } from '../../overlay/position/picker.js'
 import type { PositionConnection } from '../../overlay/position/position.connection.js'
 import { focusDatePickerEntry } from './date-picker-cell.js'
+import type { OpenChangeCause, PopupCloseReason } from '../../overlay/open-change.js'
+
+/** A chosen day, month, year or range closes a picker as a selection. */
+export function pickerCloseReason(event: string | { readonly type: string }): PopupCloseReason | undefined {
+  const type = typeof event === 'string' ? event : event.type
+  return type === 'select' || type.startsWith('select-') || type === 'commit-range' || type === 'value-committed' ? 'select' : undefined
+}
 
 export interface PickerPopupElements {
   readonly root: HTMLElement
@@ -27,6 +34,8 @@ type PopupOptions = PickerPositionOptions & {
 }
 
 interface PopupOwner {
+  /** Cause the owner's open-change notification reports; the popup names the input of its native listeners. */
+  readonly cause: OpenChangeCause
   readOpen(): boolean
   close(restoreFocus: boolean): void
   trigger(): void
@@ -54,7 +63,14 @@ export class PickerPopup {
   readonly #owner: PopupOwner
   readonly #keydown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || event.isComposing || (event.key === 'Escape' && (this.#options.inline === true || this.#surface?.layer?.hasEscapeInput(event)))) return
-    this.#owner.keydown(event)
+    this.#owner.cause.run('keyboard', event.key === 'Escape' ? 'escape' : undefined, () => { this.#owner.keydown(event) })
+  }
+  // Keyboard activation of a button or cell reports a click without a pointer detail.
+  readonly #trigger = (event: MouseEvent): void => {
+    this.#owner.cause.run(event.detail > 0 ? 'pointer' : 'keyboard', undefined, () => { this.#owner.trigger() })
+  }
+  readonly #click = (event: MouseEvent): void => {
+    this.#owner.cause.run(event.detail > 0 ? 'pointer' : 'keyboard', undefined, () => { this.#owner.click(event) })
   }
 
   constructor(options: PopupOptions, owner: PopupOwner) {
@@ -99,7 +115,7 @@ export class PickerPopup {
         surface: root, owner: trigger,
         ...(this.#options.layerHost === undefined ? {} : { layerHost: this.#options.layerHost }),
         dismissOnInteractOutside: true, readOpen: this.#owner.readOpen,
-        close: reason => { if (this.#surface === surface) this.#owner.close(reason === 'escape') },
+        close: reason => { if (this.#surface === surface) this.#owner.cause.runLayerClose(reason, () => { this.#owner.close(reason === 'escape') }) },
         presentation: {
           suspend: () => {
             if (this.#surface !== surface) return
@@ -206,18 +222,18 @@ export class PickerPopup {
   #bind(surface: Surface): void {
     if (surface.bound) return
     const { trigger, grid } = surface.elements
-    trigger?.addEventListener('click', this.#owner.trigger)
+    trigger?.addEventListener('click', this.#trigger)
     grid.addEventListener('keydown', this.#keydown)
-    grid.addEventListener('click', this.#owner.click)
+    grid.addEventListener('click', this.#click)
     surface.bound = true
   }
 
   #unbind(surface: Surface): void {
     if (!surface.bound) return
     const { trigger, grid } = surface.elements
-    trigger?.removeEventListener('click', this.#owner.trigger)
+    trigger?.removeEventListener('click', this.#trigger)
     grid.removeEventListener('keydown', this.#keydown)
-    grid.removeEventListener('click', this.#owner.click)
+    grid.removeEventListener('click', this.#click)
     surface.bound = false
   }
 }

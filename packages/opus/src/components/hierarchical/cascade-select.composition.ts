@@ -92,7 +92,7 @@ export const CascadeSelectComposition = defineComponent({
 
       if (props.inline) {
         const { open: _open, defaultOpen: _defaultOpen, 'default-open': _defaultOpenKebab, ...listBindings } =
-          omitComponentListeners(bindings, 'onUpdate:open')
+          omitComponentListeners(bindings, 'onUpdate:open', 'onCloseRequest')
         return h(CascadeListRoot as Component, { ...listBindings, ...(props.size && controlRecipe({ size: props.size }).root) }, {
           default: (state: CascadeListRootSlotProps) => [
             h(CascadeListValue, null, () => [

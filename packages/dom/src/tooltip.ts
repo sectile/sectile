@@ -44,7 +44,7 @@ export interface TooltipOptions extends PositionOptions, TooltipTimingOptions {
 }
 
 export type TooltipOpenChangeHandler = NonNullable<TooltipOptions['onOpenChange']>
-export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
+export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeDetails, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
 export type TooltipUpdateHandler = NonNullable<TooltipOptions['onUpdate']>
 export type TooltipBehaviorOptions = PopupBehaviorOptions & {
   readonly modal: false

@@ -371,7 +371,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "2454ea65daa0b9dfaee0ae42483171c7d32adfc9db4f374fff2a81908ff1313f",
+  "fingerprint": "ccfe838b83d9b39f6f78a15fc2d101513136b5fe3e44ac8964a2ac109be33ae1",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -387,7 +387,7 @@
     },
     {
       "path": "dist/cascade-select.d.ts",
-      "sha256": "7b907fb362721425557477546c0863350fb941880f65d04d878634eac1aaa6eb"
+      "sha256": "94f7b382e7650d7cd0e22db49784702f398339dc4d2e74ce1e660995bb69c3e7"
     },
     {
       "path": "dist/chart.d.ts",
@@ -411,7 +411,7 @@
     },
     {
       "path": "dist/combobox.d.ts",
-      "sha256": "107a5eeb034b20741942c0c82be1ceea8d7d5307403c0ab54ac277f42d46038e"
+      "sha256": "ee6465c463264c5d368847cb6abd6831ba3337f509ab826ce64797b61cc2bf88"
     },
     {
       "path": "dist/component-handle.d.ts",
@@ -535,7 +535,7 @@
     },
     {
       "path": "dist/menu.d.ts",
-      "sha256": "381a43d70e810b1749e6ae3e4baa85e4f5fa0add7b0d5ef4015d2c5b96492c0b"
+      "sha256": "0f972bbcc96a29e74b09b63cb2223b5747d1cd626dc13e4beb6ecd2cfaa51981"
     },
     {
       "path": "dist/menubar.d.ts",
@@ -627,7 +627,7 @@
     },
     {
       "path": "dist/select.d.ts",
-      "sha256": "0b0e4b13b99bc6ffb567b7f8eee43e54eec9f6fb14ac25ecd0847b83ff95dcd4"
+      "sha256": "f7d8421fe9616555eb25b66d34df8da9ff6193127bcde04586e1bc2105dd4dda"
     },
     {
       "path": "dist/slider.d.ts",
@@ -739,7 +739,7 @@
     },
     {
       "path": "dist/temporal/picker.d.ts",
-      "sha256": "58ec968093c0242f62a8346b06b98b3b2fa0611d7471383ecdde2980e163a702"
+      "sha256": "2b40e189bb81caab15a366a7e66ab755c84ace18db4b298f3c5866da3844d26a"
     },
     {
       "path": "dist/temporal/range-calendar.d.ts",
@@ -807,7 +807,7 @@
     },
     {
       "path": "dist/tree-select.d.ts",
-      "sha256": "0475894979558d82c2546743ccb18ab9e6da7ed2ae758fe137d57a6b62ede486"
+      "sha256": "6467eaf24b950b4db7e9c5a790a21d52d950046693c8fd359070205d6855ef04"
     },
     {
       "path": "dist/tree-view.d.ts",

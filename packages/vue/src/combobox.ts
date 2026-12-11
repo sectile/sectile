@@ -4,6 +4,7 @@ import {
 } from 'vue'
 import {
   createCombobox, type ComboboxConnection, type ComboboxItem as ComboboxItemDefinition, type ComboboxOptions, type ComboboxPolicies, type ComboboxPresentation, type ComboboxAnchor,
+  type PopupCloseReason,
 } from '@sectile/dom/combobox'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
 import type {
@@ -98,6 +99,7 @@ export const ComboboxRoot = /* @__PURE__ */ defineComponent({
     'update:modelValue': (_value: string | null): boolean => true,
     'update:inputValue': (_value: string): boolean => true,
     'update:open': (_value: boolean): boolean => true,
+    closeRequest: (_reason: PopupCloseReason): boolean => true,
     highlight: (_value: string | null): boolean => true,
     accept: (_value: string): boolean => true,
   },
@@ -248,7 +250,10 @@ export const ComboboxRoot = /* @__PURE__ */ defineComponent({
             syncControlledValues(proposal.snapshot.text === text ? proposal : createTextState(text))
           })
         },
-        onOpenChange: ({ value }) => { if (!controlled.open) localOpen.value = value; emit('update:open', value) },
+        onOpenChange: ({ value, reason }) => {
+          if (!controlled.open) localOpen.value = value
+          try { if (reason !== undefined) emit('closeRequest', reason) } finally { emit('update:open', value) }
+        },
         onHighlightedValueChange: ({ value }) => { highlighted.value = value; emit('highlight', value) },
         onAccept: (id) => emit('accept', id), onUpdate: refresh,
       })

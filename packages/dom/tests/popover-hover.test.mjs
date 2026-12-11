@@ -13,7 +13,7 @@ function setup(options = {}) {
   const changes = []
   const popover = createPopover({
     root, trigger, position: false, autoFocus: true, hover: createPopoverHover({ openDelay: 100, closeDelay: 50 }), ...options,
-    onOpenChange: (open, method) => { changes.push([open, method]) },
+    onOpenChange: (open, { inputMethod }) => { changes.push([open, inputMethod]) },
   })
   const pointer = (target, type, pointerType = 'mouse') => target.dispatchEvent(new window.PointerEvent(type, { pointerType }))
   return { window, document, trigger, root, field, popover, changes, pointer }

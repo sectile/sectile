@@ -9,6 +9,8 @@ import { findDelegatedStableID } from './identity/delegated-event.js'
 import { stableIDToken } from './identity.js'
 import { createDisabledItems } from './choice/disabled-items.js'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
+import { OpenChangeCause, type PopupOpenChangeHandler } from './overlay/open-change.js'
+export type { PopupCloseReason, PopupInputMethod, PopupOpenChangeDetails } from './overlay/open-change.js'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/layer/binding.js'
 import {
@@ -20,7 +22,7 @@ import type { PositionOptions } from './position.js'
 import type { LayerHostConnection } from './layer-host.js'
 import { createHiddenBinding, type HiddenBinding } from './interaction/visibility.js'
 
-export interface SelectOptions<ID extends StableID = StableID> extends PositionOptions { readonly layerHost?: LayerHostConnection | null; readonly root: HTMLElement; readonly trigger: HTMLButtonElement; readonly popup: HTMLElement; readonly items: readonly ID[]; readonly disabledItems?: readonly ID[]; readonly policies?: SelectPolicies<ID>; readonly disabled?: boolean; readonly readOnly?: boolean; readonly value?: ID | null; readonly defaultValue?: ID | null; readonly highlightedValue?: ID | null; readonly defaultHighlightedValue?: ID | null; readonly open?: boolean; readonly defaultOpen?: boolean; readonly label?: string; readonly textValue?: (id: ID) => string; readonly typeaheadTimeoutMs?: number; readonly position?: boolean; readonly manageVisibility?: boolean; readonly onValueChange?: (value: ID | null) => void; readonly onHighlightedValueChange?: (value: ID | null) => void; readonly onOpenChange?: (open: boolean) => void; readonly onUpdate?: () => void }
+export interface SelectOptions<ID extends StableID = StableID> extends PositionOptions { readonly layerHost?: LayerHostConnection | null; readonly root: HTMLElement; readonly trigger: HTMLButtonElement; readonly popup: HTMLElement; readonly items: readonly ID[]; readonly disabledItems?: readonly ID[]; readonly policies?: SelectPolicies<ID>; readonly disabled?: boolean; readonly readOnly?: boolean; readonly value?: ID | null; readonly defaultValue?: ID | null; readonly highlightedValue?: ID | null; readonly defaultHighlightedValue?: ID | null; readonly open?: boolean; readonly defaultOpen?: boolean; readonly label?: string; readonly textValue?: (id: ID) => string; readonly typeaheadTimeoutMs?: number; readonly position?: boolean; readonly manageVisibility?: boolean; readonly onValueChange?: (value: ID | null) => void; readonly onHighlightedValueChange?: (value: ID | null) => void; readonly onOpenChange?: PopupOpenChangeHandler; readonly onUpdate?: () => void }
 
 export interface SelectContentAttributesOptions { readonly label?: string; readonly readOnly?: boolean }
 export interface SelectItemAttributesOptions { readonly selected: boolean; readonly highlighted: boolean; readonly disabled: boolean }
@@ -62,6 +64,7 @@ function tryCreateSelectConnection<ID extends StableID>(options: SelectOptions<I
   const policies: SelectPolicies<ID> = { ...options.policies, eligible: (id) => !disabled.value.has(id) && (suppliedEligibility?.(id) ?? true) }
   const controlled = { value: options.value !== undefined, highlighted: options.highlightedValue !== undefined, open: options.open !== undefined }
   let connection: DOMSelectConnection<ID> | undefined
+  const cause = new OpenChangeCause()
   const runtime = createSemanticController<SelectState<ID>, SelectEvent<ID>, SelectCommand<ID>, SelectEffect<ID>>({
     interaction: options, interactionIntent: (event) => event === 'select' || (typeof event === 'object' && event.type === 'select') ? 'mutate' : 'navigate',
     initial: tryCreateSelectState(domain.value, { value: options.value === undefined ? options.defaultValue ?? null : options.value, ...(options.highlightedValue !== undefined ? { current: options.highlightedValue } : options.defaultHighlightedValue !== undefined ? { current: options.defaultHighlightedValue } : {}), open: options.open ?? options.defaultOpen ?? false }),
@@ -70,13 +73,13 @@ function tryCreateSelectConnection<ID extends StableID>(options: SelectOptions<I
     notify: [
       (previous, proposed) => { const before = previous.choice.selection.selected[0] ?? null; const after = proposed.choice.selection.selected[0] ?? null; if (before !== after) options.onValueChange?.(after) },
       (previous, proposed) => { if (previous.choice.cursor.current !== proposed.choice.cursor.current) options.onHighlightedValueChange?.(proposed.choice.cursor.current) },
-      (previous, proposed) => { if (previous.open !== proposed.open) options.onOpenChange?.(proposed.open) },
+      (previous, proposed) => { if (previous.open !== proposed.open) options.onOpenChange?.(proposed.open, cause.details(proposed.open)) },
     ],
     toEffect: (command) => command.type === 'focus' ? { type: 'focus-option', id: command.id } : { type: 'close-popup' },
     complete: (effects) => connection?.complete(effects),
   })
   if (!runtime.ok) return runtime
-  connection = new DOMSelectConnection(options, domain.value, runtime.value, disabled.value, controlled)
+  connection = new DOMSelectConnection(options, domain.value, runtime.value, disabled.value, controlled, cause)
   return { ok: true, value: connection }
 }
 
@@ -85,15 +88,16 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
   #pendingFocus: ID | null = null
   #focusQueued = false
   #restoreFocusOnClose = false
+  readonly #cause: OpenChangeCause
   readonly #visibility: HiddenBinding | undefined
-  readonly #options: SelectOptions<ID>; readonly #domain: Sequence<ID>; readonly #runtime: SemanticController<SelectState<ID>, SelectEvent<ID>, SelectEffect<ID>>; readonly #disabled: ReadonlySet<ID>; readonly #controlled: { value: boolean; highlighted: boolean; open: boolean }; readonly #triggerClick: () => void; readonly #keydown: (event: KeyboardEvent) => void; readonly #click: (event: MouseEvent) => void; readonly #layer: DOMLayerBinding; readonly #position: PositionConnection; #typeahead = ''; #typeaheadTimer: ReturnType<typeof setTimeout> | undefined; #active = true; #publishedRevision: number
-  constructor(options: SelectOptions<ID>, domain: Sequence<ID>, runtime: SemanticController<SelectState<ID>, SelectEvent<ID>, SelectEffect<ID>>, disabled: ReadonlySet<ID>, controlled: { value: boolean; highlighted: boolean; open: boolean }) {
+  readonly #options: SelectOptions<ID>; readonly #domain: Sequence<ID>; readonly #runtime: SemanticController<SelectState<ID>, SelectEvent<ID>, SelectEffect<ID>>; readonly #disabled: ReadonlySet<ID>; readonly #controlled: { value: boolean; highlighted: boolean; open: boolean }; readonly #triggerClick: (event: MouseEvent) => void; readonly #keydown: (event: KeyboardEvent) => void; readonly #click: (event: MouseEvent) => void; readonly #layer: DOMLayerBinding; readonly #position: PositionConnection; #typeahead = ''; #typeaheadTimer: ReturnType<typeof setTimeout> | undefined; #active = true; #publishedRevision: number
+  constructor(options: SelectOptions<ID>, domain: Sequence<ID>, runtime: SemanticController<SelectState<ID>, SelectEvent<ID>, SelectEffect<ID>>, disabled: ReadonlySet<ID>, controlled: { value: boolean; highlighted: boolean; open: boolean }, cause: OpenChangeCause) {
     this.#publishedRevision = runtime.getSnapshot().revision; this.#options = options
     this.#visibility = options.manageVisibility === false ? undefined : createHiddenBinding(options.popup)
-    this.#domain = domain; this.#runtime = runtime; this.#disabled = disabled; this.#controlled = controlled
+    this.#domain = domain; this.#runtime = runtime; this.#disabled = disabled; this.#controlled = controlled; this.#cause = cause
     this.#layer = createDOMLayerBinding({ surface: options.popup, owner: options.trigger, dismissOnInteractOutside: true,
       ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }),
-      readOpen: () => this.#runtime.getSnapshot().state.open, close: reason => { this.#close(reason === 'escape') },
+      readOpen: () => this.#runtime.getSnapshot().state.open, close: reason => { this.#cause.runLayerClose(reason, () => { this.#close(reason === 'escape') }) },
       presentation: { suspend: () => { this.#suspendResources() }, resume: () => { this.#bindNative(); this.#render() } },
     })
     this.#position = options.position === false ? manualPositionConnection : createPosition({ root: options.popup, reference: options.trigger,
@@ -105,23 +109,25 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
     const contentAttributes = getSelectContentAttributes(options)
     for (const name in contentAttributes) { const value = contentAttributes[name]; if (value !== undefined) options.popup.setAttribute(name, value) }
     if (options.label !== undefined) options.trigger.setAttribute('aria-label', options.label)
-    this.#triggerClick = () => { this.handleEvent('toggle') }
-    this.#keydown = (event) => {
-      if (event.defaultPrevented || event.isComposing) return
-      const open = this.#runtime.getSnapshot().state.open
-      if (event.key === 'Escape') {
-        if (!open || this.#layer.hasEscapeInput(event) || event.altKey || event.ctrlKey || event.metaKey) return
-        event.preventDefault()
-        this.#close(true)
-        return
-      }
-      const isClosedTriggerActivation = event.target === options.trigger && !open && (event.key === 'Enter' || event.key === ' ')
-      const semantic = isClosedTriggerActivation ? 'open' : toSelectEvent<ID>(event)
-      if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic); return }
-      if (isTypeaheadKey(event)) { const target = this.#typeaheadTarget(event.key); if (target !== null) { event.preventDefault(); this.handleEvent({ type: 'focus', id: target }) } }
-    }
-    this.#click = (event) => { const id = findDelegatedStableID(event.target, options.popup, 'selectId') as ID | null; if (id !== null && !this.#disabled.has(id)) this.handleEvent({ type: 'select', id }) }
+    // Keyboard activation of the trigger button reports a click without a pointer detail.
+    this.#triggerClick = (event) => { this.#cause.run(event.detail > 0 ? 'pointer' : 'keyboard', undefined, () => this.handleEvent('toggle')) }
+    this.#keydown = (event) => { this.#cause.run('keyboard', undefined, () => { this.#handleKeydown(event) }) }
+    this.#click = (event) => { const id = findDelegatedStableID(event.target, options.popup, 'selectId') as ID | null; if (id !== null && !this.#disabled.has(id)) this.#cause.run('pointer', undefined, () => this.handleEvent({ type: 'select', id })) }
     this.#bindNative(); this.#render()
+  }
+  #handleKeydown(event: KeyboardEvent): void {
+    if (event.defaultPrevented || event.isComposing) return
+    const open = this.#runtime.getSnapshot().state.open
+    if (event.key === 'Escape') {
+      if (!open || this.#layer.hasEscapeInput(event) || event.altKey || event.ctrlKey || event.metaKey) return
+      event.preventDefault()
+      this.#cause.run(undefined, 'escape', () => { this.#close(true) })
+      return
+    }
+    const isClosedTriggerActivation = event.target === this.#options.trigger && !open && (event.key === 'Enter' || event.key === ' ')
+    const semantic = isClosedTriggerActivation ? 'open' : toSelectEvent<ID>(event)
+    if (semantic !== null) { event.preventDefault(); this.handleEvent(semantic); return }
+    if (isTypeaheadKey(event)) { const target = this.#typeaheadTarget(event.key); if (target !== null) { event.preventDefault(); this.handleEvent({ type: 'focus', id: target }) } }
   }
   getActive(): boolean { return this.#active && this.#layer.getActive() }
   getLayerOrder(): number | null { return this.#layer.getLayerOrder() }
@@ -142,7 +148,10 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
     element.tabIndex = Number(attributes['tabindex'])
     if (this.#pendingFocus === id) this.#scheduleFocus()
   }
-  handleEvent(event: SelectEvent<ID>): boolean { return this.#runtime.handle(event).ok }
+  handleEvent(event: SelectEvent<ID>): boolean {
+    const select = event === 'select' || (typeof event === 'object' && event.type === 'select')
+    return this.#cause.run(undefined, select ? 'select' : undefined, () => this.#runtime.handle(event).ok)
+  }
   #close(restoreFocus: boolean): void {
     this.#restoreFocusOnClose = restoreFocus
     this.handleEvent('close')

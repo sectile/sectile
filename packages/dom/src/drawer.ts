@@ -18,7 +18,7 @@ import { assertPopupWritable, createDOMPopup, type DOMPopupConnection, type DOML
 import { isEventInside, type InteractOutsideHandler } from './interact-outside.js'
 import { eventOrigin, gestureParent, protectsNativeInteraction } from './interaction/gesture.js'
 import type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
-export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
+export type { PopupInputMethod, PopupCloseReason, PopupOpenChangeDetails, PopupOpenChangeHandler } from './overlay/popup/popup.connection.js'
 
 export type { DrawerSide } from '@sectile/core/drawer'
 export type { InteractOutsideEvent, InteractOutsideHandler } from './interact-outside.js'

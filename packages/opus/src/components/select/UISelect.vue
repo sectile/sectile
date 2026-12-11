@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { provideFormControlReset } from '@sectile/vue/form-boundary'
 import { SelectPortal, SelectRoot, type SelectRootProps } from '@sectile/vue/select'
+import type { PopupCloseReason } from '@sectile/vue/dialog'
 import { computed, provide, ref, useId, watch, type AriaAttributes } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import { provideClearable, type ClearableProps } from '../clear/clearable'
@@ -57,6 +58,7 @@ const props = withDefaults(defineProps<Pick<SelectRootProps,
 const emit = defineEmits<{
   'update:modelValue': [value: string | null]
   'update:open': [open: boolean]
+  'closeRequest': [reason: PopupCloseReason]
   'highlight': [value: string | null]
 }>()
 defineSlots<{
@@ -95,7 +97,9 @@ function updateOpen(open: boolean) {
   emit('update:open', open)
 }
 
-const rootHandlers = defineComponentHandlers(SelectRoot, { 'update:open': updateOpen })
+const rootHandlers = defineComponentHandlers(SelectRoot, {
+  'update:open': updateOpen, closeRequest: reason => emit('closeRequest', reason),
+})
 
 provideClearable({
   enabled: () => props.clearable,

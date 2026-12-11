@@ -117,7 +117,7 @@ const overlayNotes: Readonly<Record<string, string>> = {
   'close-on-escape': '<kbd>Escape</kbd>를 누르면 팝업을 닫습니다.',
   'close-on-interact-outside': '팝업 바깥을 조작하면 팝업을 닫습니다.',
   'interact-outside-exclusions': '팝업 바깥에 있어도 닫기 조건에서 제외할 요소를 지정합니다.',
-  '@close-request': '팝업을 닫으려는 동작이 발생하면 닫기 요청을 전달합니다.',
+  '@close-request': '팝업을 닫으려는 동작이 발생하면 <kbd>Escape</kbd>, 바깥 조작, 값 선택 같은 닫는 이유를 전달합니다.',
   '@after-close': '팝업을 닫는 절차가 완료되면 호출됩니다.',
   '@interact-outside': '팝업 바깥에서 일어난 상호작용을 전달합니다.',
   requestClose: '컴포넌트의 닫기 절차를 거쳐 팝업을 닫도록 요청합니다.',

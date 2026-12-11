@@ -3,11 +3,8 @@ import { SectileResultError, okResult, failResult } from '@sectile/core/result'
 import type { LayerPolicy } from '@sectile/core/layer-stack'
 export type PopupBehaviorErrorCode = import('@sectile/core').CoreErrorCode | 'dom.popup-options-invalid'
 import type { InteractionIntent, InteractionStateInput } from '@sectile/core/interaction'
-/** Origin of one popup request, not a second interaction state machine. */
-export type PopupInputMethod = 'keyboard' | 'pointer' | 'programmatic'
-export type PopupCloseReason = 'escape' | 'interact-outside' | 'close-button' | 'programmatic' | 'ancestor-closed' | 'swipe'
-/** Close cause describes a request; controlled acceptance remains the caller's decision. */
-export type PopupOpenChangeHandler = (open: boolean, inputMethod: PopupInputMethod, reason?: PopupCloseReason) => void
+import { getPopupOpenChangeDetails, isPopupCloseReason, isPopupInputMethod, type PopupCloseReason, type PopupInputMethod, type PopupOpenChangeHandler } from '../open-change.js'
+export type { PopupCloseReason, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler } from '../open-change.js'
 import type { MachineUpdate, RevisionSnapshot } from '@sectile/core/revision'
 import {
   createControlledComponentController,
@@ -204,7 +201,7 @@ export function createDOMPopup<State, Event, Command extends object>(options: DO
       let firstError: unknown
       try { popup?.publishCommittedOpen(previous) }
       catch (error) { failed = true; firstError = error }
-      try { options.onOpenChange?.(open, popup?.inputMethod ?? 'programmatic', open ? undefined : popup?.closeReason ?? 'programmatic') }
+      try { options.onOpenChange?.(open, getPopupOpenChangeDetails(popup?.inputMethod ?? 'programmatic', open ? undefined : popup?.closeReason ?? 'programmatic')) }
       catch (error) { if (!failed) { failed = true; firstError = error } }
       if (failed) throw firstError
     },
@@ -531,8 +528,7 @@ class DOMPopup<State, Event, Command extends object> implements DOMPopupConnecti
   public get inputMethod(): PopupInputMethod { return this.#inputMethod }
   public get closeReason(): PopupCloseReason { return this.#closeReason }
   public handleEvent(event: Event, inputMethod: PopupInputMethod = 'programmatic', reason: PopupCloseReason = 'programmatic'): boolean {
-    if (inputMethod !== 'keyboard' && inputMethod !== 'pointer' && inputMethod !== 'programmatic') return false
-    if (reason !== 'escape' && reason !== 'interact-outside' && reason !== 'close-button' && reason !== 'programmatic' && reason !== 'ancestor-closed' && reason !== 'swipe') return false
+    if (!isPopupInputMethod(inputMethod) || !isPopupCloseReason(reason)) return false
     const previous = this.#inputMethod
     const previousReason = this.#closeReason
     this.#inputMethod = inputMethod

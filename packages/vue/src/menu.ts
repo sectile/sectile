@@ -1,12 +1,12 @@
 import {
   Fragment, computed, defineComponent, h, inject, mergeProps, nextTick, onBeforeUnmount, onMounted, provide,
-  shallowReactive, shallowRef, watch, type Component, type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
+  shallowReactive, shallowRef, watch, type Component, type ComputedRef, type EmitFn, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue'
 import {
   getMenuFallbackItem, getMenuItemAttributes, getMenuRootAttributes, tryCreateMenu,
   type MenuConnection, type MenuItemDefinition, type MenuKind as MenuConnectionKind, type MenuPolicies,
 } from '@sectile/dom/menu'
-import { getMenuTriggerAttributes, tryCreateMenuButton } from '@sectile/dom/menu-button'
+import { getMenuTriggerAttributes, tryCreateMenuButton, type PopupCloseReason, type PopupOpenChangeDetails } from '@sectile/dom/menu-button'
 import { tryCreateContextMenu, type ContextMenuConnection, type ContextMenuOpenOptions } from '@sectile/dom/context-menu'
 import { tryCreateMenubar } from '@sectile/dom/menubar'
 import { tryCreateNavigationMenu } from '@sectile/dom/navigation-menu'
@@ -152,19 +152,28 @@ const contextMenuProps = {
   strategy: { type: String as PropType<PositionStrategy>, default: 'fixed' },
 } as const
 
-function createRoot<RootProps extends typeof commonProps | typeof navigationMenuProps | typeof menuButtonProps | typeof contextMenuProps>(
+const menuEmits = { 'update:open': (_value: boolean): boolean => true, invoke: (_value: string): boolean => true }
+// Only a popup menu closes for a cause of its own.
+const popupMenuEmits = { ...menuEmits, closeRequest: (_reason: PopupCloseReason): boolean => true }
+
+function createRoot<
+  RootProps extends typeof commonProps | typeof navigationMenuProps | typeof menuButtonProps | typeof contextMenuProps,
+  Emits extends typeof menuEmits = typeof menuEmits,
+>(
   kind: MenuKind,
   rootProps: RootProps,
   providerOnly = false,
+  rootEmits: Emits = menuEmits as Emits,
 ) {
   const popup = kind === 'menu-button' || kind === 'context-menu'
   return defineComponent({
     name: kind === 'context-menu' ? 'SectileContextMenuRoot' : kind === 'menu-button' ? 'SectileMenuButtonRoot' : kind === 'menubar' ? 'SectileMenubarRoot' : kind === 'navigation-menu' ? 'SectileNavigationMenuRoot' : 'SectileMenuRoot',
     inheritAttrs: false,
     props: rootProps,
-    emits: { 'update:open': (_value: boolean): boolean => true, invoke: (_value: string): boolean => true },
+    emits: rootEmits,
     slots: Object as SlotsType<{ default: (props: MenuRootSlotProps) => VNodeChild }>,
-    setup(props, { attrs, emit, expose, slots }) {
+    setup(props, { attrs, emit: rootEmit, expose, slots }) {
+      const emit = rootEmit as unknown as EmitFn<typeof popupMenuEmits>
       const runtimeProps = props as unknown as ResolvedRootProps
       const direction = useHostDirection()
       const layerHost = useHostLayer()
@@ -301,7 +310,10 @@ function createRoot<RootProps extends typeof commonProps | typeof navigationMenu
           defaultHighlightedValue: reconciled.current,
           ...(runtimeProps.label === undefined ? {} : { label: runtimeProps.label }),
           ...(runtimeProps.textValue === undefined ? {} : { typeahead: { textValue: runtimeProps.textValue } }),
-          onOpenChange: (value: boolean) => { publishOpen(value); emit('update:open', value) },
+          onOpenChange: (value: boolean, { reason }: PopupOpenChangeDetails) => {
+            publishOpen(value)
+            try { if (reason !== undefined) emit('closeRequest', reason) } finally { emit('update:open', value) }
+          },
           onInvoke: (value: string) => emit('invoke', value), onUpdate: refresh,
         }
         const create = (retained: boolean) => {
@@ -427,8 +439,8 @@ function createRoot<RootProps extends typeof commonProps | typeof navigationMenu
 export const MenuRoot = /* @__PURE__ */ createRoot('menu', commonProps)
 export const MenubarRoot = /* @__PURE__ */ createRoot('menubar', commonProps)
 export const NavigationMenuRoot = /* @__PURE__ */ createRoot('navigation-menu', navigationMenuProps)
-export const MenuButtonRoot = /* @__PURE__ */ createRoot('menu-button', menuButtonProps, true)
-const ContextMenuRootImplementation = /* @__PURE__ */ createRoot('context-menu', contextMenuProps, true)
+export const MenuButtonRoot = /* @__PURE__ */ createRoot('menu-button', menuButtonProps, true, popupMenuEmits)
+const ContextMenuRootImplementation = /* @__PURE__ */ createRoot('context-menu', contextMenuProps, true, popupMenuEmits)
 export const ContextMenuRoot = ContextMenuRootImplementation as typeof ContextMenuRootImplementation & {
   new(): InstanceType<typeof ContextMenuRootImplementation> & ContextMenuRootExpose
 }

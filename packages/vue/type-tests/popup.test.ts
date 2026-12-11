@@ -142,3 +142,17 @@ const menuModel: import('@sectile/core/menu').MenuModel<string> = menuSlot.model
 const menuLayer: import('@sectile/dom/dialog').DOMLayerPresentationSnapshot | undefined = menuSlot.presentation
 const menuBranch: boolean = menuItemSlot.branch
 void [menuModel, menuLayer, menuBranch]
+type CloseCause = import('@sectile/dom/dialog').PopupCloseReason
+type CloseListener<C extends abstract new (...args: never) => { $props: { onCloseRequest?: unknown } }> = NonNullable<InstanceType<C>['$props']['onCloseRequest']>
+const choiceCauses: readonly [
+  CloseListener<typeof import('@sectile/vue/select').SelectRoot>, CloseListener<typeof import('@sectile/vue/combobox').ComboboxRoot>,
+  CloseListener<typeof import('@sectile/vue/cascade-select').CascadeSelectRoot>, CloseListener<typeof import('@sectile/vue/tree-select').TreeSelectRoot>,
+  CloseListener<typeof import('@sectile/vue/menu').MenuButtonRoot>, CloseListener<typeof import('@sectile/vue/context-menu').ContextMenuRoot>,
+  CloseListener<typeof import('@sectile/vue/temporal/date-picker').DatePickerRoot>,
+] = [
+  (reason: CloseCause) => reason, (reason: CloseCause) => reason, (reason: CloseCause) => reason, (reason: CloseCause) => reason,
+  (reason: CloseCause) => reason, (reason: CloseCause) => reason, (reason: CloseCause) => reason,
+]
+// @ts-expect-error An inline menu has no popup of its own to close.
+const inlineMenuCause: InstanceType<typeof import('@sectile/vue/menu').MenuRoot>['$props']['onCloseRequest'] = undefined
+void [choiceCauses, inlineMenuCause]

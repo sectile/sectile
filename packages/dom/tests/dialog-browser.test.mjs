@@ -64,7 +64,7 @@ test('accepted ancestor closure quarantines a controlled child that refuses mode
   parentRoot.append(trigger); document.body.append(background, parentRoot, root); document.body.style.overflow = 'auto'
   const reasons = [], parent = createDialog({ root: parentRoot, defaultOpen: true, autoFocus: false })
   const child = createDialog({ root, trigger, open: true, retainExit: true, autoFocus: false,
-    onOpenChange: (open, method, reason) => reasons.push([open, reason]) })
+    onOpenChange: (open, { reason }) => reasons.push([open, reason]) })
   try {
     parent.handleEvent('close')
     assert.equal(child.getSnapshot().state.open, true, 'controlled refusal preserves accepted model')

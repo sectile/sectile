@@ -508,6 +508,24 @@ test('picker initial view data agrees with the mounted owner projection', async 
   }
 })
 
+test('popup pickers emit a chosen day as the close cause before the open model', async () => {
+  const { DatePickerRoot, DatePickerTrigger, DatePickerContent, DatePickerGrid, DatePickerCell } = await import('../.verification-dist/temporal/date-picker.js')
+  const date = { year: 2026, month: 10, day: 14 }, events = []
+  const host = document.createElement('div'); document.body.append(host)
+  const app = createApp({ render: () => h(DatePickerRoot, {
+    referenceDate: date, defaultOpen: true, position: false,
+    onCloseRequest: reason => events.push(['closeRequest', reason]), 'onUpdate:open': open => events.push(['update:open', open]),
+  }, { default: () => [h(DatePickerTrigger), h(DatePickerContent, {}, { default: () => h(DatePickerGrid, {}, {
+    default: () => h(DatePickerCell, { value: date, 'data-candidate': '' }),
+  }) })] }) })
+  app.mount(host)
+  try {
+    await settle()
+    host.querySelector('[data-candidate]').click(); await settle()
+    assert.deepEqual(events, [['closeRequest', 'select'], ['update:open', false]])
+  } finally { app.unmount(); host.remove() }
+})
+
 test('all popup picker families restore initial Form serialization after selection and reset', async () => {
   const date = { year: 2026, month: 10, day: 14 }, time = { hour: 9, minute: 30, second: 0, millisecond: 0 }
   for (const [file, prefix, granularity, range, withTime] of [

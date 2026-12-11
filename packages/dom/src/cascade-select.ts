@@ -22,6 +22,8 @@ import {
 import type { PositionOptions } from './position.js'
 import { createHiddenBinding, type HiddenBinding } from './interaction/visibility.js'
 import { horizontalArrow, type ReadingDirection } from './interaction/keyboard.js'
+import { OpenChangeCause, type PopupOpenChangeHandler } from './overlay/open-change.js'
+export type { PopupCloseReason, PopupInputMethod, PopupOpenChangeDetails } from './overlay/open-change.js'
 
 export type { TreeNodeInput as CascadeSelectItemDefinition } from '@sectile/core/tree'
 export type { CascadeSelectPolicies } from '@sectile/core/cascade-select'
@@ -63,7 +65,7 @@ export interface CascadeSelectOptions<ID extends StableID = StableID> extends Po
   readonly manageVisibility?: boolean
   readonly onValueChange?: (value: ID | null) => void
   readonly onHighlightedValueChange?: (value: ID | null) => void
-  readonly onOpenChange?: (open: boolean) => void
+  readonly onOpenChange?: PopupOpenChangeHandler
   readonly onUpdate?: () => void
 }
 
@@ -117,6 +119,7 @@ function tryCreateCascadeSelectConnection<ID extends StableID>(options: CascadeS
   const suppliedEligibility = options.policies?.eligible
   const policies: CascadeSelectPolicies<ID> = { ...options.policies, eligible: (id) => !disabled.has(id) && (suppliedEligibility?.(id) ?? true) }
   const controlled = { value: options.value !== undefined, highlighted: options.highlightedValue !== undefined, open: options.open !== undefined }
+  const cause = new OpenChangeCause()
   const runtime = createSemanticController<CascadeSelectState<ID>, CascadeSelectEvent<ID>, CascadeSelectCommand<ID>, CascadeSelectEffect<ID>>({
     interaction: options,
     interactionIntent: (event) => event === 'select'
@@ -145,7 +148,7 @@ function tryCreateCascadeSelectConnection<ID extends StableID>(options: CascadeS
         if (previous.highlighted !== proposed.highlighted) options.onHighlightedValueChange?.(proposed.highlighted)
       },
       (previous, proposed) => {
-        if (previous.open !== proposed.open) options.onOpenChange?.(proposed.open)
+        if (previous.open !== proposed.open) options.onOpenChange?.(proposed.open, cause.details(proposed.open))
       },
     ],
     toEffect: (command) => command.type === 'focus'
@@ -153,7 +156,7 @@ function tryCreateCascadeSelectConnection<ID extends StableID>(options: CascadeS
       : command,
   })
   if (!runtime.ok) return runtime
-  return { ok: true, value: new DOMCascadeSelectConnection(options, tree.value, runtime.value, disabled, controlled) }
+  return { ok: true, value: new DOMCascadeSelectConnection(options, tree.value, runtime.value, disabled, controlled, cause) }
 }
 
 class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectConnection<ID> {
@@ -161,19 +164,21 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectCo
   readonly #options: CascadeSelectOptions<ID>
   readonly #runtime: SemanticController<CascadeSelectState<ID>, CascadeSelectEvent<ID>, CascadeSelectEffect<ID>>
   readonly #controlled: { value: boolean; highlighted: boolean; open: boolean }
-  readonly #triggerClick: () => void
+  readonly #triggerClick: (event: MouseEvent) => void
+  readonly #cause: OpenChangeCause
   readonly #layer: DOMLayerBinding
   readonly #choice: DOMCascadeChoiceBinding<ID>
   readonly #position: PositionConnection
   readonly #visibility: HiddenBinding | undefined
   #disconnected = false
 
-  public constructor(options: CascadeSelectOptions<ID>, tree: Tree<ID>, runtime: SemanticController<CascadeSelectState<ID>, CascadeSelectEvent<ID>, CascadeSelectEffect<ID>>, disabled: ReadonlySet<ID>, controlled: { value: boolean; highlighted: boolean; open: boolean }) {
+  public constructor(options: CascadeSelectOptions<ID>, tree: Tree<ID>, runtime: SemanticController<CascadeSelectState<ID>, CascadeSelectEvent<ID>, CascadeSelectEffect<ID>>, disabled: ReadonlySet<ID>, controlled: { value: boolean; highlighted: boolean; open: boolean }, cause: OpenChangeCause) {
+    this.#cause = cause
     const manageVisibility = options.manageVisibility
     this.#options = options; this.tree = tree; this.#runtime = runtime; this.#controlled = controlled; this.#visibility = manageVisibility === false ? undefined : createHiddenBinding(options.popup)
     this.#layer = createDOMLayerBinding({ surface: options.popup, owner: options.trigger, dismissOnInteractOutside: true,
       ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }),
-      readOpen: () => this.getSnapshot().state.open, close: () => { this.handleEvent('close') },
+      readOpen: () => this.getSnapshot().state.open, close: (reason) => { this.#cause.runLayerClose(reason, () => this.handleEvent('close')) },
       presentation: { suspend: () => { this.#suspendResources() }, resume: () => {
         this.#choice.resume(); options.trigger.addEventListener('click', this.#triggerClick); this.#render()
       } },
@@ -206,7 +211,11 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectCo
       label: options.label,
       scope: 'cascade-select',
       readState: () => this.getSnapshot().state,
-      handleEvent: (event) => this.handleEvent(event),
+      handleEvent: (event, source) => {
+        // Keyboard activation of an item reports a click without a pointer detail.
+        const keyboard = 'key' in source
+        return this.#cause.run(keyboard || source.detail === 0 ? 'keyboard' : 'pointer', keyboard && source.key === 'Escape' ? 'escape' : undefined, () => this.handleEvent(event))
+      },
       toEvent: (event) => {
         const target = event.target
         if (target != null && target !== options.root && target !== options.trigger && !options.popup.contains(target as Node)) return null
@@ -219,7 +228,7 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectCo
     options.trigger.disabled = options.disabled === true
     const triggerAttributes = getCascadeSelectTriggerAttributes({ open: false, ...(options.label === undefined ? {} : { label: options.label }) })
     for (const name of ['aria-haspopup', 'aria-label'] as const) { const value = triggerAttributes[name]; if (value !== undefined) options.trigger.setAttribute(name, value) }
-    this.#triggerClick = () => { this.handleEvent('toggle') }
+    this.#triggerClick = (event) => { this.#cause.run(event.detail > 0 ? 'pointer' : 'keyboard', undefined, () => this.handleEvent('toggle')) }
     options.trigger.addEventListener('click', this.#triggerClick); this.#render()
   }
   public getSnapshot(): RevisionSnapshot<CascadeSelectState<ID>> { return this.#runtime.getSnapshot() }
@@ -240,6 +249,10 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectCo
   public setColumnAttributes(element: HTMLElement, parentID: ID | null = null, label?: string): void { this.#choice.setColumnAttributes(element, parentID, label) }
   public setItemAttributes(element: HTMLElement, id: ID, disabled = false): void { this.#choice.setItemAttributes(element, id, disabled) }
   public handleEvent(event: CascadeSelectEvent<ID>): boolean {
+    const select = event === 'select' || (typeof event === 'object' && event.type === 'select')
+    return this.#cause.run(undefined, select ? 'select' : undefined, () => this.#dispatch(event))
+  }
+  #dispatch(event: CascadeSelectEvent<ID>): boolean {
     const result = this.#runtime.handle(event); if (!result.ok) return false; this.#render()
     for (const effect of result.commands) {
       if (!this.getActive()) continue

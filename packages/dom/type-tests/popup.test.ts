@@ -312,14 +312,23 @@ void [reparented, parents]
 const inputMethods: readonly [import('@sectile/dom/dialog').PopupInputMethod, import('@sectile/dom/alert-dialog').PopupInputMethod,
   import('@sectile/dom/drawer').PopupInputMethod, import('@sectile/dom/popover').PopupInputMethod,
   import('@sectile/dom/tooltip').PopupInputMethod] = ['keyboard', 'pointer', 'programmatic', 'keyboard', 'pointer']
-const inputHandler: import('@sectile/dom/popover').PopupOpenChangeHandler = (open, method) => {
-  const value: boolean = open; const source: 'keyboard' | 'pointer' | 'programmatic' = method; void [value, source]
+const inputHandler: import('@sectile/dom/popover').PopupOpenChangeHandler = (open, details) => {
+  const value: boolean = open; const source: 'keyboard' | 'pointer' | 'programmatic' = details.inputMethod; void [value, source]
 }
 const inputOptions: PopoverOptions = { root: document.createElement('div'), onOpenChange: inputHandler }
 const oldHandler: DialogOptions = { root: document.createElement('div'), onOpenChange: open => { const value: boolean = open; void value } }
-const closeHandler: import('@sectile/dom/dialog').PopupOpenChangeHandler = (open, method, reason) => {
-  const cause: import('@sectile/dom/dialog').PopupCloseReason | undefined = reason; void [open, method, cause]
+const closeHandler: import('@sectile/dom/dialog').PopupOpenChangeHandler = (open, { inputMethod, reason }) => {
+  const cause: import('@sectile/dom/dialog').PopupCloseReason | undefined = reason; void [open, inputMethod, cause]
 }
+// @ts-expect-error The cause is one details record, not positional arguments.
+const positionalHandler: import('@sectile/dom/dialog').PopupOpenChangeHandler = (open, method: string, reason: string) => { void [open, method, reason] }
+const collectionCauses: readonly import('@sectile/dom/select').PopupOpenChangeDetails[] = [{ inputMethod: 'pointer', reason: 'select' }, { inputMethod: 'keyboard' }]
+const selectHandler: NonNullable<import('@sectile/dom/select').SelectOptions['onOpenChange']> = closeHandler
+const menuHandler: import('@sectile/dom/menu-button').PopupOpenChangeHandler = closeHandler
+const contextHandler: import('@sectile/dom/context-menu').PopupOpenChangeHandler = closeHandler
+const pickerHandler: NonNullable<import('@sectile/dom/temporal/date-picker').DatePickerOptions['onOpenChange']> = closeHandler
+const comboboxCause = (change: import('@sectile/dom/combobox').ComboboxOpenChangeDetails): import('@sectile/dom/combobox').PopupCloseReason | undefined => change.reason
+void [positionalHandler, collectionCauses, selectHandler, menuHandler, contextHandler, pickerHandler, comboboxCause]
 popup.handleEvent('close', 'keyboard', 'close-button'); gestureDrawer.handleEvent('close', 'pointer', 'swipe')
 // @ts-expect-error Close cause uses the canonical popup vocabulary.
 popup.handleEvent('close', 'programmatic', 'unknown')

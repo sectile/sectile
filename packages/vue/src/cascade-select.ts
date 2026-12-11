@@ -4,7 +4,7 @@ import {
 } from 'vue'
 import {
   createCascadeSelect, getCascadeSelectItemAttributes, getCascadeSelectTriggerAttributes, tryCreateCascadeSelect, type CascadeSelectConnection, type CascadeSelectItemDefinition, type CascadeSelectOptions,
-  type CascadeSelectPolicies,
+  type CascadeSelectPolicies, type PopupCloseReason,
 } from '@sectile/dom/cascade-select'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
 import { unwrap } from '@sectile/core/result'
@@ -99,7 +99,8 @@ export const CascadeSelectRoot = defineComponent({
     textValue: { type: Function as PropType<CascadeSelectTextValueResolver>, default: undefined }, policies: { type: Object as PropType<CascadeSelectPolicies<string>>, default: undefined },
     as: { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }, asChild: { type: Boolean, default: false },
   },
-  emits: { 'update:modelValue': (_value: string | null): boolean => true, 'update:open': (_value: boolean): boolean => true, highlight: (_value: string | null): boolean => true },
+  emits: { 'update:modelValue': (_value: string | null): boolean => true, 'update:open': (_value: boolean): boolean => true,
+    closeRequest: (_reason: PopupCloseReason): boolean => true, highlight: (_value: string | null): boolean => true },
   slots: Object as SlotsType<{ default: (props: CascadeSelectRootSlotProps) => VNodeChild }>,
   setup(props, { attrs, emit, slots }) {
     const flags = useFormControlFlags(props)
@@ -148,7 +149,10 @@ export const CascadeSelectRoot = defineComponent({
       const value = requestedValue !== null && leafIDs.has(requestedValue) ? requestedValue : null
       localValue.value = value
       if (valueControlled && requestedValue !== value) emit('update:modelValue', value)
-      const options: CascadeSelectOptions<string> = { root: root.value, trigger: trigger.value, popup: popup.value, nodes: props.nodes, disabledItems: props.disabledItems, ...readPositionOptions(props), manageVisibility: false, ...(props.policies === undefined ? {} : { policies: props.policies }), ...(valueControlled ? { value } : { defaultValue: value }), ...(openControlled ? { open: props.open as boolean } : { defaultOpen: localOpen.value }), disabled: props.disabled, readOnly: props.readonly, ...(props.label === undefined ? {} : { label: props.label }), onValueChange: (next) => { localValue.value = next; emit('update:modelValue', next) }, onHighlightedValueChange: (next) => { highlighted.value = next; emit('highlight', next) }, onOpenChange: (next) => { if (!openControlled) localOpen.value = next; emit('update:open', next) }, onUpdate: refresh }
+      const options: CascadeSelectOptions<string> = { root: root.value, trigger: trigger.value, popup: popup.value, nodes: props.nodes, disabledItems: props.disabledItems, ...readPositionOptions(props), manageVisibility: false, ...(props.policies === undefined ? {} : { policies: props.policies }), ...(valueControlled ? { value } : { defaultValue: value }), ...(openControlled ? { open: props.open as boolean } : { defaultOpen: localOpen.value }), disabled: props.disabled, readOnly: props.readonly, ...(props.label === undefined ? {} : { label: props.label }), onValueChange: (next) => { localValue.value = next; emit('update:modelValue', next) }, onHighlightedValueChange: (next) => { highlighted.value = next; emit('highlight', next) }, onOpenChange: (next, { reason }) => {
+        if (!openControlled) localOpen.value = next
+        try { if (reason !== undefined) emit('closeRequest', reason) } finally { emit('update:open', next) }
+      }, onUpdate: refresh }
       const host = lifecycle.layerHost.value
       const layer = host === undefined ? {} : { layerHost: host }
       const interaction = { disabled: flags.value.disabled, readOnly: flags.value.readonly }

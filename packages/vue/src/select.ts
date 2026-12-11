@@ -3,7 +3,7 @@ import {
   shallowRef, watch, type Component, type ComputedRef, type PropType, type ShallowRef, type SlotsType, type VNodeChild,
 } from 'vue'
 import { stableIDElementToken } from '@sectile/dom/identity'
-import { createSelect, getSelectContentAttributes, getSelectItemAttributes, type SelectConnection, type SelectPolicies } from '@sectile/dom/select'
+import { createSelect, getSelectContentAttributes, getSelectItemAttributes, type PopupCloseReason, type SelectConnection, type SelectPolicies } from '@sectile/dom/select'
 import type { DOMLayerPresentationSnapshot } from '@sectile/dom/dialog'
 import type {
   PositionOptions,
@@ -117,6 +117,7 @@ export const SelectRoot = defineComponent({
   emits: {
     'update:modelValue': (_value: string | null): boolean => true,
     'update:open': (_value: boolean): boolean => true,
+    closeRequest: (_reason: PopupCloseReason): boolean => true,
     highlight: (_value: string | null): boolean => true,
   },
   slots: Object as SlotsType<{ default: (props: SelectRootSlotProps) => VNodeChild }>,
@@ -244,7 +245,10 @@ export const SelectRoot = defineComponent({
         disabled: flags.value.disabled, readOnly: flags.value.readonly, ...(props.label === undefined ? {} : { label: props.label }),
         onValueChange: (next) => { localValue.value = next; emit('update:modelValue', next) },
         onHighlightedValueChange: (next) => { highlighted.value = next; emit('highlight', next) },
-        onOpenChange: (next) => { if (!openControlled) localOpen.value = next; emit('update:open', next) }, onUpdate: refresh,
+        onOpenChange: (next, { reason }) => {
+          if (!openControlled) localOpen.value = next
+          try { if (reason !== undefined) emit('closeRequest', reason) } finally { emit('update:open', next) }
+        }, onUpdate: refresh,
       })
       refreshItems(); refresh()
     }

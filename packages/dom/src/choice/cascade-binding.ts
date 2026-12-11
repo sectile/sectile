@@ -29,7 +29,8 @@ export interface DOMCascadeChoiceBindingOptions<
   readonly label: string | undefined
   readonly scope: 'cascade-list' | 'cascade-select'
   readonly readState: () => DOMCascadeChoiceState<ID>
-  readonly handleEvent: (event: Event) => boolean
+  /** `source` is the native input the semantic event was translated from. */
+  readonly handleEvent: (event: Event, source: KeyboardEvent | MouseEvent) => boolean
   readonly toEvent: (event: KeyboardEvent) => Event | null
 }
 
@@ -101,12 +102,12 @@ class DOMCascadeChoiceBindingImplementation<
       const semantic = options.toEvent(event)
       if (semantic !== null) {
         event.preventDefault()
-        options.handleEvent(semantic)
+        options.handleEvent(semantic, event)
       }
     }
     this.#click = (event): void => {
       const id = findDelegatedStableID(event.target, options.surface, this.#idDataKey) as ID | null
-      if (id !== null && !options.disabledItems.has(id)) options.handleEvent({ type: 'select', id } as Event)
+      if (id !== null && !options.disabledItems.has(id)) options.handleEvent({ type: 'select', id } as Event, event)
     }
     this.#bind()
   }

@@ -5,6 +5,7 @@ import type { PositionOptions, PositionRect } from './position.js'
 import { snapshotPositionRect } from './overlay/position/position.connection.js'
 import { createMenuControl, type ContextMenuControl, type ContextMenuOpenOptions, type MenuHostOptions, type MenuConstructionErrorCode } from './overlay/menu/control.js'
 export type { ContextMenuOpenOptions, MenuConstructionErrorCode, MenuItemRegistration } from './overlay/menu/control.js'
+export type { PopupCloseReason, PopupInputMethod, PopupOpenChangeDetails, PopupOpenChangeHandler } from './overlay/menu/control.js'
 
 /** A context-triggered Menu; the trigger owns keyboard access and focus return. */
 export type ContextMenuOptions<ID extends StableID = StableID> = MenuHostOptions<ID> & PositionOptions & {

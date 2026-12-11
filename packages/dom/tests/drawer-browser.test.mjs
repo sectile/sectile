@@ -29,7 +29,7 @@ function pointer(window, type, init) {
 
 test('live drawer gesture configuration preserves paint and cancels obsolete captures with bounded listeners', () => {
   const listeners = new Map(), captures = new Set(), closeReasons = []; let destroyDuringUpdate = false, reentrant
-  const f = setup('right', { retainExit: true, onOpenChange: (open, method, reason) => { if (!open) closeReasons.push(reason) }, onUpdate: () => {
+  const f = setup('right', { retainExit: true, onOpenChange: (open, { reason }) => { if (!open) closeReasons.push(reason) }, onUpdate: () => {
     if (destroyDuringUpdate) {
       reentrant = f.drawer.syncGesture({ side: 'bottom', swipeToDismiss: true }); f.drawer.destroy()
     }

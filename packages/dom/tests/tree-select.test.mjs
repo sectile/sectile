@@ -15,6 +15,17 @@ test('Native TreeSelect delegates controlled proposals and suppresses refused qu
   assert.deepEqual(result.commands, []); assert.deepEqual(searches, []); assert.equal(owner.isDisabled('locked'), true); assert.equal(owner.isDisabled('missing'), null)
   assert.equal(owner.syncControlledValues({ query: '' }).error.code, 'controlled-value-required'); owner.dispose()
 })
+test('TreeSelect reports a typed query, Escape and a chosen row as its open-change causes', () => {
+  const changes = []
+  const owner = controller({ defaultExpandedValues: ['root'], onOpenChange: (open, details) => changes.push([open, details]) })
+  owner.handleEvent('open'); owner.handleEvent({ type: 'select', id: 'a' })
+  owner.handleEvent({ type: 'query', query: 'a' }); owner.handleKeyboardInput({ key: 'Escape' })
+  assert.deepEqual(changes, [
+    [true, { inputMethod: 'programmatic' }], [false, { inputMethod: 'programmatic', reason: 'select' }],
+    [true, { inputMethod: 'programmatic' }], [false, { inputMethod: 'keyboard', reason: 'escape' }],
+  ])
+  owner.dispose()
+})
 test('synchronous parent query acceptance publishes only the accepted request and can resolve it immediately', () => {
   const requests = [], effects = []; let owner
   owner = controller({ query: '', defaultOpen: true, onQueryChange(query) { assert.equal(owner.syncControlledValues({ query }).ok, true) },

@@ -1050,6 +1050,41 @@ test('Vue select clears a controlled value removed from its items', async () => 
   unmount(app, host)
 })
 
+test('Vue choice popups emit the close cause before the open model', async () => {
+  const items = [{ id: 'a', label: 'Alpha' }], nodes = [{ id: 'a', parentID: null }]
+  const cases = [
+    ['Select', on => h(SelectRoot, { items: ['a'], defaultOpen: true, position: false, ...on }, {
+      default: () => [h(SelectTrigger), h(SelectContent, null, () => h(SelectItem, { value: 'a' }, () => 'Alpha'))],
+    })],
+    ['Combobox', on => h(ComboboxRoot, { items, defaultOpen: true, position: false, ...on }, {
+      default: () => [h(ComboboxInput), h(ComboboxContent, null, () => h(ComboboxItem, { value: 'a' }, () => 'Alpha'))],
+    })],
+    ['CascadeSelect', on => h(CascadeSelectRoot, { nodes, defaultOpen: true, position: false, ...on }, {
+      default: () => [h(CascadeSelectTrigger), h(CascadeSelectContent)],
+    })],
+    ['TreeSelect', on => h(TreeSelectRoot, { nodes, defaultOpen: true, position: false, ...on }, {
+      default: () => [h(TreeSelectInput), h(TreeSelectContent, null, () => h(TreeSelectItem, { value: 'a' }, () => 'Alpha'))],
+    })],
+    ['MenuButton', on => h(MenuButtonRoot, { items: [{ id: 'a' }], defaultOpen: true, position: false, ...on }, {
+      default: () => [h(MenuButtonTrigger), h(MenuButtonContent, null, () => h(MenuItem, { value: 'a' }, () => 'Alpha'))],
+    })],
+  ]
+  for (const [name, render] of cases) {
+    const events = []
+    const fixture = mount(() => render({
+      onCloseRequest: reason => events.push(['closeRequest', reason]), 'onUpdate:open': open => events.push(['update:open', open]),
+    }))
+    try {
+      await settle()
+      document.body.dispatchEvent(new browserWindow.PointerEvent('pointerdown', { button: 0, bubbles: true, composed: true, cancelable: true }))
+      await settle()
+      assert.deepEqual(events, [['closeRequest', 'interact-outside'], ['update:open', false]], name)
+    } finally {
+      unmount(fixture.app, fixture.host)
+    }
+  }
+})
+
 test('Vue cascade select clears a controlled leaf removed from its tree', async () => {
   const nodes = ref([{ id: 'root', parentID: null }, { id: 'leaf', parentID: 'root' }])
   const value = ref('leaf')

@@ -442,7 +442,7 @@ export function createPopupComponents(config: PopupComponentConfig): PopupCompon
           retainExit: true,
           ...(host == null ? {} : { layerHost: host }),
           ...(reservation === undefined ? {} : { reservation }),
-          onOpenChange: (next, method, reason) => {
+          onOpenChange: (next, { inputMethod: method, reason }) => {
             inputMethod.value = method
             if (!controlled) localOpen.value = next
             try {

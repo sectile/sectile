@@ -21,6 +21,21 @@ defineComponentHandlers('Dialog', {
   },
 })
 
+type CloseReason = 'escape' | 'interact-outside' | 'close-button' | 'programmatic' | 'ancestor-closed' | 'swipe' | 'select'
+const closeCause = {
+  closeRequest(reason: CloseReason) {
+    const value: CloseReason = reason
+    return value
+  },
+}
+defineComponentHandlers('Select', closeCause)
+defineComponentHandlers('Combobox', closeCause)
+defineComponentHandlers('CascadeSelect', closeCause)
+defineComponentHandlers('TreeSelect', closeCause)
+defineComponentHandlers('MenuButton', closeCause)
+defineComponentHandlers('ContextMenu', closeCause)
+defineComponentHandlers('DateField', closeCause)
+
 const projectHandlers = {
   select(project) {
     return project.toUpperCase()
