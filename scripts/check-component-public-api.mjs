@@ -74,7 +74,7 @@ for (const [profile, profileContract] of Object.entries(manifest.profiles ?? {})
     const expectedBase = packageName === 'dom'
       ? './dist/tabular'
       : packageName === 'tabular'
-        ? `./dist/profiles/${profile === 'data-table' ? 'table' : profile}`
+        ? `./dist/profiles/${profile}`
         : `./dist/tabular/${profile}`
     assert.deepEqual(target, { types: `${expectedBase}.d.ts`, import: `${expectedBase}.js`, default: `${expectedBase}.js` })
     const [module, rootModule, declaration, rootDeclaration] = await Promise.all([
