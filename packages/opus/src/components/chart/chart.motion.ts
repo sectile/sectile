@@ -413,6 +413,78 @@ function retainLineEdges(
   }
 }
 
+// A categorical window that drops its first categories and appends new ones slides the
+// line by one category step. Points that leave keep moving until the plot clip hides them,
+// and arriving points come in from beyond the right edge.
+function scrollCategoryLine(
+  previous: ChartPaintFrame,
+  before: ChartPolylineBatch,
+  next: ChartProjection,
+  batch: ChartPolylineBatch,
+  travel: number,
+) {
+  if (before.offsets.length !== 2 || batch.offsets.length !== 2) return
+  const stride = CHART_POINT_STRIDE
+  const oldCount = before.identityIndices.length
+  const newCount = batch.identityIndices.length
+  const firstID = newCount ? next.identities[batch.identityIndices[0]!] : undefined
+  let lead = 0
+  while (lead < oldCount && paintDatumID(previous, before, lead) !== firstID) lead++
+  const kept = oldCount - lead
+  if (!lead || !kept || kept > newCount) return
+  for (let index = 0; index < kept; index++) {
+    if (paintDatumID(previous, before, lead + index) !== next.identities[batch.identityIndices[index]!]) return
+  }
+
+  const positions = new Float32Array((lead + newCount) * stride)
+  const starts = new Float32Array(positions.length)
+  const ends = new Float32Array(positions.length)
+  const identityIndices = new Uint32Array(lead + newCount).fill(paintOnlyIndex)
+  identityIndices.set(batch.identityIndices, lead)
+  const retainedIDs = new Map<number, DatumID>()
+  for (let index = 0; index < lead; index++) {
+    const id = paintDatumID(previous, before, index)
+    if (id !== undefined) retainedIDs.set(index, id)
+    const offset = index * stride
+    starts.set(before.positions.subarray(offset, offset + stride), offset)
+    ends.set(before.positions.subarray(offset, offset + stride), offset)
+    ends[offset]! -= travel
+  }
+  for (let index = 0; index < newCount; index++) {
+    const offset = (lead + index) * stride
+    const target = index * stride
+    ends.set(batch.positions.subarray(target, target + stride), offset)
+    if (index < kept) {
+      const origin = (lead + index) * stride
+      starts.set(before.positions.subarray(origin, origin + stride), offset)
+    } else {
+      starts.set(batch.positions.subarray(target, target + stride), offset)
+      starts[offset]! += travel
+    }
+  }
+
+  const painted = { ...batch, positions, identityIndices, retainedIDs, offsets: Uint32Array.of(0, identityIndices.length) }
+  return (progress: number) => {
+    for (let index = 0; index < positions.length; index++) positions[index] = mix(starts[index]!, ends[index]!, progress)
+    return painted
+  }
+}
+
+function unbrokenPath(batch: ChartPolylineBatch) {
+  const endpoints = batch.draw?.endpoints
+  if (!endpoints || batch.offsets.length !== 2 || endpoints.length !== Math.max(0, batch.identityIndices.length - 1) * 2) return false
+  for (let index = 0; index < endpoints.length; index += 2) {
+    if (endpoints[index] !== index / 2 || endpoints[index + 1] !== index / 2 + 1) return false
+  }
+  return true
+}
+
+function withoutDraw<Batch extends ChartPaintBatch | ChartProjectionBatch>(batch: Batch): Batch {
+  if (batch.type !== 'polyline' || !batch.draw) return batch
+  const { draw: _, ...path } = batch
+  return path as Batch
+}
+
 export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProjection, navigating = false,
   scrollingAxis?: ChartAxisLayout['axis']['id']) {
   if (!sameChartViewport(previous, next) || previous.coordinate !== next.coordinate) return
@@ -459,10 +531,15 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     }
   }
   let hasAnimatedMarks = false
-  const plans = next.batches.map((batch): BatchPlan => {
-    const batchID = batchKey(next, batch)
-    const previousBatch = previousBatches.get(batchID)
+  const plans = next.batches.map((source): BatchPlan => {
+    const batchID = batchKey(next, source)
+    const previousSource = previousBatches.get(batchID)
     previousBatches.delete(batchID)
+    // An unbroken segment list draws the same path as its points, so it can move like a plain line.
+    const plainPath = source.type === 'polyline' && (!source.draw || unbrokenPath(source))
+      && (previousSource?.type !== 'polyline' || !previousSource.draw || unbrokenPath(previousSource))
+    const batch = plainPath ? withoutDraw(source) : source
+    const previousBatch = plainPath && previousSource ? withoutDraw(previousSource) : previousSource
     const fadeIn = () => fadeBatch({ ...batch, transitionOpacity: 0 }, 1)
     const resumeOpacity = (plan: BatchPlan): BatchPlan => {
       const from = previousBatch?.transitionOpacity
@@ -496,7 +573,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
         if (id !== undefined) oldPositions.set(id, { values, offset, index })
       }
     }
-    const data = getChartDataBatch(next, batch)
+    const data = getChartDataBatch(next, source)
     const x = layout?.axes.find(({ axis }) => axis.id === data?.xAxisID)
       ?? layout?.axes.find(({ axis }) => axis.orientation === 'x')
     const y = layout?.axes.find(({ axis }) => axis.id === data?.yAxisID)
@@ -524,6 +601,16 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     const movingLineWindow = batch.type === 'polyline' && oldX && x
       && x.axis.scale !== 'categorical' && oldX.axis.scale === x.axis.scale
       && (navigating || (shift !== undefined && (shift !== 0 || previousBatch?.lineData !== undefined)))
+    const lineScroll = (batch.type === 'polyline' || batch.type === 'point') && x?.axis.scale === 'categorical'
+      && y?.axis.scale !== 'categorical' && previous.generation !== next.generation
+      ? categoryTravel(oldX, x, x.axis.id === scrollingAxis) : 0
+    if (lineScroll && batch.type === 'polyline' && previousBatch?.type === 'polyline') {
+      const tween = scrollCategoryLine(previous, previousBatch, next, batch, lineScroll)
+      if (tween) {
+        hasAnimatedMarks = true
+        return resumeOpacity(tween)
+      }
+    }
     if (batch.type === 'polyline' && previousBatch?.type === 'polyline' && !movingLineWindow) {
       const oldIDs = previousBatch.identityIndices
       const newIDs = batch.identityIndices
@@ -568,6 +655,10 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
         if (easeExistingBars && (from[offset] !== target[offset] || from[offset + 2] !== target[offset + 2])) {
           easedBarOffsets.push(offset)
         }
+      } else if (lineScroll) {
+        // Arriving markers slide in with the line from one category beyond the edge.
+        from[index] = target[index]! + lineScroll
+        from[index + 1] = target[index + 1]!
       } else if (batch.type === 'polyline' && anchor && !movingLineWindow && previous.generation !== next.generation) {
         from[index] = anchor.values[anchor.offset]!
         from[index + 1] = anchor.values[anchor.offset + 1]!
@@ -610,7 +701,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
 
     if (movingLineWindow && batch.offsets.length === 2 && lineData?.length && y && oldY?.axis.scale === y.axis.scale
       && y.axis.scale !== 'categorical') {
-      const tween = retainLineEdges(previous, previousBatch, batch, lineData, from, x, y)
+      const tween = retainLineEdges(previous, previousSource, batch, lineData, from, x, y)
       if (tween) return resumeOpacity(tween)
     }
 
@@ -688,7 +779,19 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     }
     if (previousBatch && previous.generation !== next.generation) {
       const departing = departingMarks(previous, previousBatch, next, batch)
-      if (departing) retire(batchID, departing)
+      if (departing?.type === 'point' && lineScroll) {
+        // Leaving markers travel with the scrolled line while they fade.
+        const fade = fadeBatch(departing, 0, {
+          key: batchID, identities: previous.identities, definition: previous.definition, seriesID: paintSeriesID(previous, departing),
+        })
+        const origin = departing.positions
+        const positions = new Float32Array(origin.length)
+        keepExit(batchID, progress => {
+          positions.set(origin)
+          for (let index = 0; index < positions.length; index += CHART_POINT_STRIDE) positions[index]! -= lineScroll * progress
+          return { ...fade(progress), positions } as ChartPaintBatch
+        })
+      } else if (departing) retire(batchID, departing)
     }
     if (batch.type === 'polyline' && !previousBatch && batch.identityIndices.length) {
       hasAnimatedMarks = true

@@ -210,6 +210,34 @@ test('an incoming hourly label follows its bar from the right and keeps its posi
   assertAligned(axisTick(retarget(1), hourLabel(18)).position, axisTick(revised, hourLabel(18)).position)
 })
 
+test('a categorical line window slides its path instead of crossfading a second copy', t => {
+  // Line charts break at missing values, which projects the path as a segment list.
+  const hourlyLine = last => ({ ...hourlyBars(last), layers: [{ ...hourlyBars(last).layers[0], kind: 'line', missing: 'break' }] })
+  const [before, after] = projections(t, hourlyLine(17), hourlyLine(18))
+  const tween = createChartFrameTween(before, after)
+  const first = tween(0)
+  const lines = frame => frame.batches.filter(batch => batch.type === 'polyline')
+  assert.equal(lines(first).length, 1)
+  assert.ok(lines(first).every(batch => (batch.transitionOpacity ?? 1) === 1))
+  const incoming = axisTick(first, hourLabel(18)).position
+  assert.ok(incoming > before.layout.plot.x + before.layout.plot.width)
+  assertAligned(incoming, markX(first, 18))
+  assertAligned(markX(first, 12), markX(before, 12))
+
+  const middle = tween(0.5)
+  assert.equal(lines(middle).length, 1)
+  const kept = markX(middle, 12)
+  assert.ok(kept < markX(before, 12) && kept > markX(after, 12))
+  assertAligned(kept, axisTick(middle, hourLabel(12)).position)
+  const [path] = lines(middle)
+  const departing = Array.from(path.identityIndices.keys()).find(index => paintDatumID(middle, path, index) === 10)
+  assert.ok(departing !== undefined, 'The departing point stays on the path while it scrolls out')
+  assertAligned(path.positions[departing * 2] - markX(before, 10), kept - markX(before, 12))
+
+  const settled = lines(tween(1))[0]
+  assert.ok(settled.positions[departing * 2] < after.layout.plot.x)
+})
+
 test('categorical bars ease into and out of changes in height', t => {
   const [before, accumulated, advanced] = projections(t, hourlyBars(17), hourlyBars(17, 36), hourlyBars(18))
   const accumulate = createChartFrameTween(before, accumulated)
@@ -669,8 +697,9 @@ test('an incompatible path in a mixed chart does not skip other layers', t => {
   const chart = values => {
     const rows = values.map((y, index) => ({ id: `orders-${index}`, x: index, y }))
     const input = definition('bar', { scale: 'categorical', domain: { kind: 'categorical', values: [0, 1, 2] } }, rows)
+    // Revised forecasts replace the later points, so the path cannot move point by point.
     input.layers.push({ id: 'forecasts', kind: 'line', xAxis: 'x', yAxis: 'y', missing: 'break',
-      data: rows.map(({ x, y }) => ({ id: `target-${x}`, x, y })) })
+      data: rows.map(({ x, y }) => ({ id: rows.length > 2 && x > 0 ? `revised-${x}` : `target-${x}`, x, y })) })
     return input
   }
   const [before, after] = projections(t, chart([30, 60]), chart([80, 60, 45]))
@@ -685,8 +714,8 @@ test('an incompatible path in a mixed chart does not skip other layers', t => {
   assert.ok(lines[0].departing)
   assert.equal(paintDatumID(middle, lines[0], 0), 'target-0')
   assert.equal(tween(1).batches.find(batch => batch.departing).transitionOpacity, 0)
-  assert.deepEqual(tween(1).batches.find(batch => batch.type === 'polyline' && !batch.departing).draw.segments,
-    after.batches.find(batch => batch.type === 'polyline').draw.segments)
+  assert.deepEqual(tween(1).batches.find(batch => batch.type === 'polyline' && !batch.departing).positions,
+    after.batches.find(batch => batch.type === 'polyline').positions)
   const reversed = createChartFrameTween(tween(0.5), before)(0)
   assert.deepEqual(reversed.batches.filter(batch => batch.type === 'polyline').map(batch => batch.transitionOpacity), [0.5, 0.5, 0])
 })
