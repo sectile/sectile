@@ -187,7 +187,17 @@ test('a controlled choice popup returns focus on close exactly as an uncontrolle
       const connection = createDateRangePicker({ root: fixture.popup, trigger: fixture.target, grid: fixture.popup, referenceDate: day(1), position: false, ...open })
       connection.setCellAttributes(start, day(2)); connection.setCellAttributes(end, day(3)); return { connection, picks: [start, end] }
     },
+    'date-time': (fixture, open) => {
+      const cell = document.createElement('button'); fixture.popup.append(cell)
+      return { connection: createDateTimePicker({ root: fixture.popup, trigger: fixture.target, grid: fixture.popup, position: false, ...open }), picks: [cell] }
+    },
+    'date-time-range': (fixture, open) => {
+      const cell = document.createElement('button'); fixture.popup.append(cell)
+      return { connection: createDateTimeRangePicker({ root: fixture.popup, trigger: fixture.target, grid: fixture.popup, position: false, ...open }), picks: [cell] }
+    },
   }
+  // A completed range or a chosen date-time day keeps its picker open, so those exercise only the dismiss paths.
+  const staysOpenOnSelect = new Set(['range', 'date-time', 'date-time-range'])
   const settle = async () => { for (let turn = 0; turn < 3; turn++) await new Promise(resolve => setTimeout(resolve, 0)) }
   // The owner accepts a proposal one task later, as a Vue watcher does, and may refuse one first.
   const run = async (kind, scenario, controlled) => {
@@ -212,15 +222,14 @@ test('a controlled choice popup returns focus on close exactly as an uncontrolle
       return { open: state.calendar?.open ?? state.open, focus: active === fixture.target ? 'trigger' : fixture.popup.contains(active) ? 'popup' : 'outside' }
     } finally { connection.disconnect(); fixture.close() }
   }
-  // A completed range keeps its picker open, so range exercises only the dismiss paths.
-  const scenarios = kind => kind === 'range' ? ['escape', 'outside'] : ['select', 'escape', 'outside']
+  const scenarios = kind => staysOpenOnSelect.has(kind) ? ['escape', 'outside'] : ['select', 'escape', 'outside']
   for (const kind of Object.keys(builders)) for (const scenario of scenarios(kind)) {
     const uncontrolled = await run(kind, scenario, false)
     // An outside press leaves focus to the browser's own pointer default, which this window does not run.
     if (scenario !== 'outside') assert.deepEqual(uncontrolled, { open: false, focus: 'trigger' }, `${kind} ${scenario} uncontrolled`)
     assert.deepEqual(await run(kind, scenario, true), uncontrolled, `${kind} ${scenario} controlled`)
   }
-  for (const kind of Object.keys(builders)) if (kind !== 'range') {
+  for (const kind of Object.keys(builders)) if (!staysOpenOnSelect.has(kind)) {
     assert.deepEqual(await run(kind, 'refused', true), await run(kind, 'outside', false), `${kind} refused selection then outside`)
   }
 })
