@@ -371,11 +371,6 @@
   font-size: var(--opus-font-size-metadata);
 }
 
-[data-opus-style-role="choice-row"][data-opus-style-slot="root"]:is(:disabled, [aria-disabled="true"], [data-disabled])
-  [data-opus-style-role="choice-row"][data-opus-style-slot="description"] {
-  color: inherit;
-}
-
 [data-opus-style-role="choice-row"][data-opus-style-slot="leading"] {
   color: var(--opus-color-accent);
   display: grid;
