@@ -166,6 +166,8 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
           this.#pendingFocus = effect.id
           this.#scheduleFocus()
         } else if (!this.#runtime.getSnapshot().state.open) this.#options.trigger.focus()
+        // A controlled owner applies the close later; #render returns focus once it does.
+        else this.#restoreFocusOnClose = true
       } catch (error) { if (!hasError) { hasError = true; firstError = error } }
     }
     try { this.#publishUpdate() } catch (error) { if (!hasError) { hasError = true; firstError = error } }

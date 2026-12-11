@@ -59,6 +59,7 @@ export class PickerPopup {
   #active = true
   #disposed = false
   #generation = 0
+  #focusTriggerOnClose = false
   readonly #options: PopupOptions
   readonly #owner: PopupOwner
   readonly #keydown = (event: KeyboardEvent): void => {
@@ -115,7 +116,8 @@ export class PickerPopup {
         surface: root, owner: trigger,
         ...(this.#options.layerHost === undefined ? {} : { layerHost: this.#options.layerHost }),
         dismissOnInteractOutside: true, readOpen: this.#owner.readOpen,
-        close: reason => { if (this.#surface === surface) this.#owner.cause.runLayerClose(reason, () => { this.#owner.close(reason === 'escape') }) },
+        // Each close request decides focus return afresh, dropping one an owner refused earlier.
+        close: reason => { if (this.#surface === surface) { this.#focusTriggerOnClose = false; this.#owner.cause.runLayerClose(reason, () => { this.#owner.close(reason === 'escape') }) } },
         presentation: {
           suspend: () => {
             if (this.#surface !== surface) return
@@ -156,11 +158,15 @@ export class PickerPopup {
     const surface = this.#surface
     if (surface === null) return
     const open = this.#readOpen()
-    surface.elements.trigger?.setAttribute('aria-haspopup', 'dialog')
-    surface.elements.trigger?.setAttribute('aria-expanded', String(open))
+    const { root, trigger } = surface.elements, focused = root.ownerDocument?.activeElement
+    const restoreFocus = !open && this.#focusTriggerOnClose && focused != null && root.contains(focused)
+    if (!open) this.#focusTriggerOnClose = false
+    trigger?.setAttribute('aria-haspopup', 'dialog')
+    trigger?.setAttribute('aria-expanded', String(open))
     surface.hidden?.setHidden(!this.getActive() || !open)
     surface.layer?.sync()
     if (this.getActive()) surface.position?.update()
+    if (restoreFocus && this.getActive()) trigger?.focus({ preventScroll: true })
   }
 
   focusGrid(): void {
@@ -176,6 +182,8 @@ export class PickerPopup {
 
   focusTrigger(): void {
     this.#generation++
+    // A controlled owner applies the close later; refresh returns focus once it does.
+    if (this.#readOpen()) { this.#focusTriggerOnClose = true; return }
     if (this.getActive()) this.elements?.trigger?.focus()
   }
 

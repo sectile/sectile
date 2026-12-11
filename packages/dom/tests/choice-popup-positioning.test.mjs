@@ -164,6 +164,67 @@ test('choice popups tell a selection, Escape, a pointer and a caller apart and s
   } finally { picker.disconnect(); fixture.close() }
 })
 
+test('a controlled choice popup returns focus on close exactly as an uncontrolled one does', async () => {
+  const day = (value) => ({ year: 2026, month: 1, day: value })
+  const builders = {
+    select: (fixture, open) => {
+      const item = document.createElement('div'); fixture.popup.append(item)
+      const connection = createSelect({ root: fixture.root, trigger: fixture.target, popup: fixture.popup, items: ['seoul'], position: false, ...open })
+      connection.setItemAttributes(item, 'seoul'); return { connection, picks: [item] }
+    },
+    cascade: (fixture, open) => {
+      const item = document.createElement('button'); fixture.popup.append(item)
+      const connection = createCascadeSelect({ root: fixture.root, trigger: fixture.target, popup: fixture.popup, nodes: [{ id: 'seoul', parentID: null }], position: false, ...open })
+      connection.setItemAttributes(item, 'seoul'); return { connection, picks: [item] }
+    },
+    date: (fixture, open) => {
+      const cell = document.createElement('button'); fixture.popup.append(cell)
+      const connection = createDatePicker({ root: fixture.popup, trigger: fixture.target, grid: fixture.popup, referenceDate: day(1), position: false, ...open })
+      connection.setCellAttributes(cell, day(2)); return { connection, picks: [cell] }
+    },
+    range: (fixture, open) => {
+      const start = document.createElement('button'), end = document.createElement('button'); fixture.popup.append(start, end)
+      const connection = createDateRangePicker({ root: fixture.popup, trigger: fixture.target, grid: fixture.popup, referenceDate: day(1), position: false, ...open })
+      connection.setCellAttributes(start, day(2)); connection.setCellAttributes(end, day(3)); return { connection, picks: [start, end] }
+    },
+  }
+  const settle = async () => { for (let turn = 0; turn < 3; turn++) await new Promise(resolve => setTimeout(resolve, 0)) }
+  // The owner accepts a proposal one task later, as a Vue watcher does, and may refuse one first.
+  const run = async (kind, scenario, controlled) => {
+    const fixture = createPopupFixture('button')
+    let connection, accept = scenario !== 'refused'
+    const open = controlled
+      ? { open: true, onOpenChange: next => queueMicrotask(() => { if (accept) connection.syncControlledValues({ open: next }) }) }
+      : { defaultOpen: true }
+    const built = builders[kind](fixture, open); connection = built.connection
+    try {
+      await settle(); built.picks[0].focus()
+      const outside = () => document.body.dispatchEvent(new window.PointerEvent('pointerdown', { button: 0, bubbles: true, composed: true, cancelable: true }))
+      if (scenario === 'escape') document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      else if (scenario === 'outside') outside()
+      else {
+        for (const pick of built.picks) { pick.dispatchEvent(new window.MouseEvent('click', { detail: 1, bubbles: true, cancelable: true })); await settle() }
+        if (scenario === 'refused') { await settle(); built.picks[0].focus(); accept = true; outside() }
+      }
+      await settle()
+      const state = connection.getSnapshot().state
+      const active = document.activeElement
+      return { open: state.calendar?.open ?? state.open, focus: active === fixture.target ? 'trigger' : fixture.popup.contains(active) ? 'popup' : 'outside' }
+    } finally { connection.disconnect(); fixture.close() }
+  }
+  // A completed range keeps its picker open, so range exercises only the dismiss paths.
+  const scenarios = kind => kind === 'range' ? ['escape', 'outside'] : ['select', 'escape', 'outside']
+  for (const kind of Object.keys(builders)) for (const scenario of scenarios(kind)) {
+    const uncontrolled = await run(kind, scenario, false)
+    // An outside press leaves focus to the browser's own pointer default, which this window does not run.
+    if (scenario !== 'outside') assert.deepEqual(uncontrolled, { open: false, focus: 'trigger' }, `${kind} ${scenario} uncontrolled`)
+    assert.deepEqual(await run(kind, scenario, true), uncontrolled, `${kind} ${scenario} controlled`)
+  }
+  for (const kind of Object.keys(builders)) if (kind !== 'range') {
+    assert.deepEqual(await run(kind, 'refused', true), await run(kind, 'outside', false), `${kind} refused selection then outside`)
+  }
+})
+
 test('suspended positioned popups release source observers and resume from current configuration', async () => {
   for (const create of [createPopover, createTooltip]) {
     const before = readPositionSourceRegistryDiagnostics(), fixture = createPopupFixture('button')

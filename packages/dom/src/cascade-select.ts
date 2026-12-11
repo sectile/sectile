@@ -171,6 +171,7 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectCo
   readonly #position: PositionConnection
   readonly #visibility: HiddenBinding | undefined
   #disconnected = false
+  #restoreFocusOnClose = false
 
   public constructor(options: CascadeSelectOptions<ID>, tree: Tree<ID>, runtime: SemanticController<CascadeSelectState<ID>, CascadeSelectEvent<ID>, CascadeSelectEffect<ID>>, disabled: ReadonlySet<ID>, controlled: { value: boolean; highlighted: boolean; open: boolean }, cause: OpenChangeCause) {
     this.#cause = cause
@@ -178,7 +179,7 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectCo
     this.#options = options; this.tree = tree; this.#runtime = runtime; this.#controlled = controlled; this.#visibility = manageVisibility === false ? undefined : createHiddenBinding(options.popup)
     this.#layer = createDOMLayerBinding({ surface: options.popup, owner: options.trigger, dismissOnInteractOutside: true,
       ...(options.layerHost === undefined ? {} : { layerHost: options.layerHost }),
-      readOpen: () => this.getSnapshot().state.open, close: (reason) => { this.#cause.runLayerClose(reason, () => this.handleEvent('close')) },
+      readOpen: () => this.getSnapshot().state.open, close: (reason) => { this.#restoreFocusOnClose = reason === 'escape'; this.#cause.runLayerClose(reason, () => this.handleEvent('close')) },
       presentation: { suspend: () => { this.#suspendResources() }, resume: () => {
         this.#choice.resume(); options.trigger.addEventListener('click', this.#triggerClick); this.#render()
       } },
@@ -213,8 +214,10 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectCo
       readState: () => this.getSnapshot().state,
       handleEvent: (event, source) => {
         // Keyboard activation of an item reports a click without a pointer detail.
-        const keyboard = 'key' in source
-        return this.#cause.run(keyboard || source.detail === 0 ? 'keyboard' : 'pointer', keyboard && source.key === 'Escape' ? 'escape' : undefined, () => this.handleEvent(event))
+        const keyboard = 'key' in source, escape = keyboard && source.key === 'Escape'
+        // Escape returns focus to the trigger, as Select does; #render applies it once the popup is closed.
+        if (escape) this.#restoreFocusOnClose = true
+        return this.#cause.run(keyboard || source.detail === 0 ? 'keyboard' : 'pointer', escape ? 'escape' : undefined, () => this.handleEvent(event))
       },
       toEvent: (event) => {
         const target = event.target
@@ -257,7 +260,11 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectCo
     for (const effect of result.commands) {
       if (!this.getActive()) continue
       if (effect.type === 'focus-option') this.#choice.focusItem(effect.id)
-      else if (effect.type === 'close-popup' && !this.getSnapshot().state.open) this.#options.trigger.focus()
+      else if (effect.type === 'close-popup') {
+        if (!this.getSnapshot().state.open) this.#options.trigger.focus()
+        // A controlled owner applies the close later; #render returns focus once it does.
+        else this.#restoreFocusOnClose = true
+      }
     }
     this.#options.onUpdate?.(); return true
   }
@@ -283,8 +290,12 @@ class DOMCascadeSelectConnection<ID extends StableID> implements CascadeSelectCo
   #render(): void {
     if (this.#disconnected) return
     const state = this.getSnapshot().state; this.#options.trigger.setAttribute('aria-expanded', String(state.open))
+    const { popup, trigger } = this.#options, focused = popup.ownerDocument?.activeElement
+    const restoreFocus = !state.open && this.#restoreFocusOnClose && focused != null && popup.contains(focused)
+    if (!state.open) this.#restoreFocusOnClose = false
     this.#visibility?.setHidden(!this.getActive() || !state.open); this.#layer.sync()
     if (this.getActive()) this.#position.update()
+    if (restoreFocus && this.getActive()) trigger.focus({ preventScroll: true })
   }
 }
 

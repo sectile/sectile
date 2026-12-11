@@ -196,7 +196,7 @@ class DOMDatePicker implements DatePickerConnection {
       this.refresh(); this.options.onUpdate?.()
       if (this.getActive()) {
         const open = result.commands.find(command => command.type === 'open-changed')?.open
-        if (restoreFocus && open === false && !this.getSnapshot().state.open) this.#popup.focusTrigger()
+        if (restoreFocus && open === false) this.#popup.focusTrigger()
         else if (open === true || calendarFocusEvent(event) && result.commands.some(command => command.type === 'highlight-changed')) this.#popup.focusGrid()
       }
     }
