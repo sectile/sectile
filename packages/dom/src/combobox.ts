@@ -337,6 +337,10 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
   readonly #position: PositionConnection
   readonly #handleKeydown: (event: Event) => void
   readonly #handleClick: (event: MouseEvent) => void
+  // Pressing an option keeps focus in the input, where typing and the active descendant live.
+  readonly #handlePointerdown = (event: Event): void => {
+    if (this.getActive() && this.#popup !== undefined && findDelegatedStableID(event.target, this.#popup, 'comboboxId') !== null) event.preventDefault()
+  }
   readonly #cause: OpenChangeCause
   #active = true
   #disconnected = false
@@ -545,6 +549,7 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
   #bindNative(): void {
     this.#input.addEventListener('keydown', this.#handleKeydown)
     this.#popup?.addEventListener('click', this.#handleClick)
+    this.#popup?.addEventListener('pointerdown', this.#handlePointerdown)
   }
 
   #resumeResources(): void {
@@ -560,6 +565,7 @@ class DOMComboboxConnection<ID extends StableID> implements ComboboxConnection<I
     this.#binding?.suspend()
     this.#input.removeEventListener('keydown', this.#handleKeydown)
     this.#popup?.removeEventListener('click', this.#handleClick)
+    this.#popup?.removeEventListener('pointerdown', this.#handlePointerdown)
     let failed = false, failure: unknown
     try { this.#position.disconnect() } catch (error) { failed = true; failure = error }
     try { if (!this.#disconnected) this.#visibility?.setHidden(true) } catch (error) { if (!failed) { failed = true; failure = error } }

@@ -545,10 +545,19 @@ test('DOM combobox delegates option clicks into direct acceptance', () => {
   })
   const item = new FakeElement()
   connection.setItemAttributes(item, { id: 'b' })
+  // Pressing an option keeps focus in the input; pressing the popup elsewhere keeps the browser default.
+  const press = (target) => { let prevented = false; popup.emit('pointerdown', { target, preventDefault: () => { prevented = true } }); return prevented }
+  assert.equal(press(item), true)
+  assert.equal(press(popup), false)
   popup.emit('click', { target: item })
   assert.deepEqual(accepted, ['b'])
   assert.equal(input.value, 'Beta')
   assert.deepEqual(connection.getSnapshot().state.selection.selected, ['b'])
+  connection.suspend()
+  assert.equal(popup.listeners.get('pointerdown')?.size ?? 0, 0)
+  connection.resume()
+  connection.disconnect()
+  assert.equal(popup.listeners.get('pointerdown')?.size ?? 0, 0)
 })
 
 test('DOM combobox commands project into active-descendant and acceptance effects', () => {
