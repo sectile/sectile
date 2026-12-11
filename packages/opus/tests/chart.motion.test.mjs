@@ -238,6 +238,20 @@ test('a categorical line window slides its path instead of crossfading a second 
   assert.ok(settled.positions[departing * 2] < after.layout.plot.x)
 })
 
+test('a replaced bar clears its row before the new bar grows', t => {
+  const products = rows => definition('bar', { scale: 'categorical' }, rows.map(([id, y]) => ({ id, x: id, y })))
+  const [before, after] = projections(t, products([['mug', 80], ['plate', 60], ['bowl', 40]]),
+    products([['mug', 80], ['jug', 70], ['bowl', 40]]))
+  const tween = createChartFrameTween(before, after)
+  const leaving = progress => barHeight(tween(progress), 'plate')
+  const entering = progress => barHeight(tween(progress), 'jug')
+  assert.ok(leaving(0.25) < barHeight(before, 'plate'))
+  assertAligned(leaving(0.5), 0)
+  assertAligned(entering(0.5), 0)
+  assert.ok(entering(0.75) > 0 && entering(0.75) < barHeight(after, 'jug'))
+  assertAligned(entering(1), barHeight(after, 'jug'))
+})
+
 test('categorical bars ease into and out of changes in height', t => {
   const [before, accumulated, advanced] = projections(t, hourlyBars(17), hourlyBars(17, 36), hourlyBars(18))
   const accumulate = createChartFrameTween(before, accumulated)

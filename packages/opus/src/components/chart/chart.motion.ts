@@ -61,6 +61,11 @@ function mix(from: number, to: number, progress: number) {
   return from + (to - from) * progress
 }
 
+/** Maps the second half of a transition onto a full progress range. */
+function laterHalf(progress: number) {
+  return Math.max(0, progress * 2 - 1)
+}
+
 export function paintDatumID(frame: ChartPaintFrame, batch: ChartPaintBatch, index: number) {
   const identity = batch.identityIndices[index]
   const id = identity === undefined ? undefined : (batch.departing?.identities ?? frame.identities)[identity]
@@ -634,6 +639,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     const opacity = fadeMarks ? new Float32Array(batch.identityIndices.length).fill(1) : undefined
     let hasFadingMarks = false
     const easedBarOffsets: number[] = []
+    const enteringBarOffsets: number[] = []
     let anchor: { values: Float32Array; offset: number; index: number } | undefined
     let anchorX: number | undefined
     for (let index = 0; index < target.length; index += stride) {
@@ -679,7 +685,9 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
         from[offset + 2] = 0
         if (categoricalBars) {
           from[index + categoryOffset]! += barTravel
-          easedBarOffsets.push(offset)
+          // Without a scrolling window, a new bar grows once leaving bars have cleared the rows it shares.
+          if (barTravel) easedBarOffsets.push(offset)
+          else enteringBarOffsets.push(offset)
         }
       } else if (batch.type === 'arc') {
         hasAnimatedMarks = true
@@ -696,6 +704,11 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
       for (const offset of easedBarOffsets) {
         output[offset] = mix(from[offset]!, target[offset]!, sizeProgress)
         output[offset + 2] = mix(from[offset + 2]!, target[offset + 2]!, sizeProgress)
+      }
+      const growth = easeInOutChartProgress(laterHalf(progress))
+      for (const offset of enteringBarOffsets) {
+        output[offset] = mix(from[offset]!, target[offset]!, growth)
+        output[offset + 2] = mix(from[offset + 2]!, target[offset + 2]!, growth)
       }
     }
 
@@ -733,7 +746,8 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
           const painted = { ...batch, rectangles, identityIndices, retainedIDs }
           return resumeOpacity(progress => {
             interpolate(rectangles, progress)
-            const collapse = easeInOutChartProgress(progress)
+            // Rows reorder around a removed bar, so it clears before the others settle into its row.
+            const collapse = easeInOutChartProgress(barTravel ? progress : Math.min(1, progress * 2))
             for (const [index, { rectangle, baseline }] of departing.entries()) {
               const offset = target.length + index * CHART_RECTANGLE_STRIDE
               rectangles.set(rectangle, offset)
