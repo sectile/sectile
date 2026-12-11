@@ -19,6 +19,27 @@ export function focusElement(element: HTMLElement | undefined): void {
   element?.focus?.({ preventScroll: true })
 }
 
+/**
+ * Focuses a popup descendant without scrolling the page, which may still
+ * hold the popup at its unpositioned flow location, and reveals it only
+ * within the scrollports between it and the popup root.
+ */
+export function focusPopupItem(element: HTMLElement, popup: HTMLElement): void {
+  element.focus({ preventScroll: true })
+  const view = element.ownerDocument?.defaultView
+  if (view?.getComputedStyle === undefined || !popup.contains(element)) return
+  for (let port = element.parentElement; port !== null; port = port === popup ? null : port.parentElement) {
+    if (port.scrollHeight <= port.clientHeight) continue
+    const overflow = view.getComputedStyle(port).overflowY
+    if (overflow !== 'auto' && overflow !== 'scroll') continue
+    const item = element.getBoundingClientRect(), top = port.getBoundingClientRect().top + port.clientTop
+    const above = item.top - top, below = item.bottom - top - port.clientHeight
+    // Reveal the nearest edge; an item taller than the port keeps its start visible.
+    if (above < 0) port.scrollTop += above
+    else if (below > 0) port.scrollTop += Math.min(below, above)
+  }
+}
+
 export function restoreOutsideFocus(root: HTMLElement, target: HTMLElement | undefined, fallback: HTMLElement | undefined): void {
   const tryFocus = (candidate: HTMLElement | undefined): boolean => {
     if (candidate === undefined || candidate.ownerDocument !== root.ownerDocument

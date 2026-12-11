@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Window } from 'happy-dom'
 import { createCascadeSelect } from '../.verification-dist/cascade-select.js'
+import { createCascadeList } from '../.verification-dist/cascade-list.js'
+import { focusPopupItem } from '../.verification-dist/overlay/focus.js'
 import { createCombobox } from '../.verification-dist/combobox.js'
 import { createMenuButton } from '../.verification-dist/menu-button.js'
 import { createPopover } from '../.verification-dist/popover.js'
@@ -232,6 +234,60 @@ test('a controlled choice popup returns focus on close exactly as an uncontrolle
   for (const kind of Object.keys(builders)) if (!staysOpenOnSelect.has(kind)) {
     assert.deepEqual(await run(kind, 'refused', true), await run(kind, 'outside', false), `${kind} refused selection then outside`)
   }
+})
+
+test('popup focus moves never scroll the page and reveal the item only inside the popup', async () => {
+  const fixture = createPopupFixture('button')
+  try {
+    // A focused item below a scrollport's fold moves into view by the nearest edge, and only that port scrolls.
+    const port = document.createElement('div'), item = document.createElement('button')
+    port.style.overflowY = 'auto'; port.append(item); fixture.popup.append(port)
+    let scrollTop = 0
+    Object.defineProperties(port, {
+      scrollHeight: { configurable: true, value: 400 }, clientHeight: { configurable: true, value: 100 }, clientTop: { configurable: true, value: 0 },
+      scrollTop: { configurable: true, get: () => scrollTop, set: (value) => { scrollTop = value } },
+    })
+    setRect(port, { x: 0, y: 0, width: 100, height: 100 })
+    item.getBoundingClientRect = () => { const top = 250 - scrollTop; return { top, bottom: top + 30, left: 0, right: 100, width: 100, height: 30, x: 0, y: top } }
+    const options = []; const focus = item.focus; item.focus = (value) => { options.push(value); focus.call(item, value) }
+    focusPopupItem(item, fixture.popup)
+    assert.deepEqual(options, [{ preventScroll: true }]); assert.equal(document.activeElement, item); assert.equal(scrollTop, 180)
+    focusPopupItem(item, fixture.popup); assert.equal(scrollTop, 180, 'a visible item keeps the port still')
+    scrollTop = 300; focusPopupItem(item, fixture.popup); assert.equal(scrollTop, 250, 'an item above the fold aligns to the top')
+  } finally { fixture.close() }
+
+  // Popup entry focus asks for no page scroll; an inline cascade list keeps the browser default.
+  const spy = (element) => { const calls = []; const focus = element.focus; element.focus = (value) => { calls.push(value); focus.call(element, value) }; return calls }
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+  const press = (target, key) => target.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  const popupCases = {
+    select: (fixture, item) => { const connection = createSelect({ root: fixture.root, trigger: fixture.target, popup: fixture.popup, items: ['seoul'], position: false }); connection.setItemAttributes(item, 'seoul'); return connection },
+    cascade: (fixture, item) => { const connection = createCascadeSelect({ root: fixture.root, trigger: fixture.target, popup: fixture.popup, nodes: [{ id: 'seoul', parentID: null }], position: false }); connection.setItemAttributes(item, 'seoul'); return connection },
+    date: (fixture, item) => { const connection = createDatePicker({ root: fixture.popup, trigger: fixture.target, grid: fixture.popup, referenceDate: { year: 2026, month: 1, day: 2 }, position: false }); connection.setCellAttributes(item, { year: 2026, month: 1, day: 2 }); return connection },
+  }
+  for (const [kind, create] of Object.entries(popupCases)) {
+    const fixture = createPopupFixture('button')
+    const item = document.createElement('button'); fixture.popup.append(item)
+    const connection = create(fixture, item)
+    try {
+      const calls = spy(item)
+      fixture.target.focus()
+      if (kind === 'date') fixture.target.dispatchEvent(new window.MouseEvent('click', { detail: 0, bubbles: true, cancelable: true }))
+      else press(fixture.target, 'ArrowDown')
+      await settle()
+      assert.equal(document.activeElement, item, `${kind} focuses its entry`)
+      assert.deepEqual(calls, [{ preventScroll: true }], `${kind} entry focus`)
+    } finally { connection.disconnect(); fixture.close() }
+  }
+  const fixture2 = createPopupFixture('div')
+  const list = createCascadeList({ root: fixture2.popup, nodes: [{ id: 'seoul', parentID: null }, { id: 'busan', parentID: null }], defaultHighlightedValue: 'seoul' })
+  try {
+    const seoul = document.createElement('button'), busan = document.createElement('button'); fixture2.popup.append(seoul, busan)
+    list.setItemAttributes(seoul, 'seoul'); list.setItemAttributes(busan, 'busan')
+    seoul.focus(); const calls = spy(busan)
+    press(seoul, 'ArrowDown'); await settle()
+    assert.equal(document.activeElement, busan); assert.deepEqual(calls, [undefined], 'inline cascade list focus')
+  } finally { list.disconnect(); fixture2.close() }
 })
 
 test('suspended positioned popups release source observers and resume from current configuration', async () => {

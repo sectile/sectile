@@ -2118,6 +2118,7 @@
             "foundation",
             "interaction-attributes",
             "identity-delegated",
+            "overlay-focus",
             "choice-cascade"
           ]
         },
@@ -2193,7 +2194,7 @@
           "allows": []
         },
         "overlay-focus": {
-          "reason": "Native focus return eligibility and fallback shared by popup and menu connections.",
+          "reason": "Native focus return eligibility and fallback, and popup-bounded focus moves, shared by popup, menu, collection and picker connections.",
           "allows": []
         },
         "overlay-open-change": {
@@ -2266,6 +2267,7 @@
             "positioning",
             "overlay-layer-binding",
             "overlay-layer-regions",
+            "overlay-focus",
             "overlay-open-change",
             "overlay-position-connection",
             "identity-delegated",
@@ -2548,6 +2550,7 @@
             "interaction-attributes",
             "interaction-visibility",
             "overlay-layer-binding",
+            "overlay-focus",
             "overlay-open-change",
             "overlay-position-connection",
             "overlay-position-picker",

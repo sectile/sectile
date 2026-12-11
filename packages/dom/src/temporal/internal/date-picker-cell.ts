@@ -60,9 +60,10 @@ export function setDatePickerGridFocusEntry(grid: HTMLElement, highlightedAvaila
   grid.tabIndex = getCalendarGridAttributes({ highlightedAvailable, ...(disabled === undefined ? {} : { disabled }) })['tabindex'] as number
 }
 
+export function getDatePickerEntry(grid: HTMLElement): HTMLElement | null {
+  return grid.tabIndex === 0 ? grid : grid.querySelector<HTMLElement>('[tabindex="0"]')
+}
+
 export function focusDatePickerEntry(grid: HTMLElement): void {
-  const entry = grid.tabIndex === 0
-    ? grid
-    : grid.querySelector<HTMLElement>('[tabindex="0"]')
-  entry?.focus()
+  getDatePickerEntry(grid)?.focus()
 }

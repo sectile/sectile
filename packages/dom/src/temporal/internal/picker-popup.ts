@@ -4,7 +4,8 @@ import { setInteractionAttributes } from '../../interaction/interaction.attribut
 import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerBindingOptions, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription, type DOMLayerReparentErrorCode } from '../../overlay/layer/binding.js'
 import { createPickerPosition, type PickerPositionOptions } from '../../overlay/position/picker.js'
 import type { PositionConnection } from '../../overlay/position/position.connection.js'
-import { focusDatePickerEntry } from './date-picker-cell.js'
+import { getDatePickerEntry } from './date-picker-cell.js'
+import { focusPopupItem } from '../../overlay/focus.js'
 import type { OpenChangeCause, PopupCloseReason } from '../../overlay/open-change.js'
 
 /** A chosen day, month, year or range closes a picker as a selection. */
@@ -175,7 +176,11 @@ export class PickerPopup {
     const generation = ++this.#generation
     queueMicrotask(() => {
       if (generation === this.#generation && this.#surface === surface && this.getActive() && this.#readOpen()) {
-        focusDatePickerEntry(surface.elements.grid)
+        const entry = getDatePickerEntry(surface.elements.grid)
+        // An inline calendar scrolls the page like any focus; a popup reveals its entry only inside itself.
+        if (entry === null) return
+        if (this.#options.inline === true) entry.focus()
+        else focusPopupItem(entry, surface.elements.root)
       }
     })
   }

@@ -10,6 +10,7 @@ import { stableIDToken } from './identity.js'
 import { createDisabledItems } from './choice/disabled-items.js'
 import { setInteractionAttributes } from './interaction/interaction.attributes.js'
 import { OpenChangeCause, type PopupOpenChangeHandler } from './overlay/open-change.js'
+import { focusPopupItem } from './overlay/focus.js'
 export type { PopupCloseReason, PopupInputMethod, PopupOpenChangeDetails } from './overlay/open-change.js'
 import { createSemanticController, type SemanticController } from '@sectile/core/adapter-runtime'
 import { createDOMLayerBinding, type DOMLayerBinding, type DOMLayerReparentErrorCode, type DOMLayerPresentationListener, type DOMLayerPresentationSubscription } from './overlay/layer/binding.js'
@@ -235,7 +236,7 @@ class DOMSelectConnection<ID extends StableID> implements SelectConnection<ID> {
       for (const element of this.#options.popup.querySelectorAll<HTMLElement>('[data-select-id]')) {
         if (element.dataset['selectId'] !== token) continue
         this.#pendingFocus = null
-        element.focus()
+        focusPopupItem(element, this.#options.popup)
         break
       }
     })

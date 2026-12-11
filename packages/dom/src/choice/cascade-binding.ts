@@ -3,6 +3,7 @@ import type { Tree } from '@sectile/core/tree'
 import { findDelegatedStableID } from '../identity/delegated-event.js'
 import { stableIDToken } from '../identity.js'
 import { setInteractionAttributes } from '../interaction/interaction.attributes.js'
+import { focusPopupItem } from '../overlay/focus.js'
 
 export type DOMCascadeChoiceEvent<ID extends StableID = StableID> =
   | 'next' | 'previous' | 'first' | 'last'
@@ -157,8 +158,12 @@ class DOMCascadeChoiceBindingImplementation<
     const generation = this.#focusGeneration
     queueMicrotask(() => {
       if (!this.#active || generation !== this.#focusGeneration) return
-      for (const element of this.#options.surface.querySelectorAll<HTMLElement>(this.#itemSelector)) {
-        if (element.dataset[this.#idDataKey] === stableIDToken(id)) element.focus()
+      const surface = this.#options.surface
+      for (const element of surface.querySelectorAll<HTMLElement>(this.#itemSelector)) {
+        if (element.dataset[this.#idDataKey] !== stableIDToken(id)) continue
+        // An inline list scrolls the page like any focus; a popup reveals the item only inside itself.
+        if (this.#options.scope === 'cascade-select') focusPopupItem(element, surface)
+        else element.focus()
       }
     })
   }
