@@ -19,18 +19,24 @@ const expanded = ref(false)
 const rail = shallowRef<{
   path: string
   length: number
-  indicatorLength: number
   segments: Map<string, { start: number; end: number }>
 }>()
-const { activeId, sectionProgress, markTarget } = useScrollSpy({ content: () => props.content, selector: headingSelector, trackHash: true })
+const { activeId, headings: sections, visibleRange, markTarget } = useScrollSpy({ content: () => props.content, selector: headingSelector, trackHash: true })
+// The indicator covers the part of the rail whose sections are on screen, from the viewport's top to its bottom.
 const indicatorStyle = computed(() => {
-  if (!rail.value || !activeId.value) return
-  const { length, indicatorLength, segments } = rail.value
-  const segment = segments.get(activeId.value)
-  if (!segment) return
-  const center = segment.start + (segment.end - segment.start) * sectionProgress.value
-  const start = Math.max(0, center - indicatorLength / 2)
-  const end = Math.min(length, center + indicatorLength / 2)
+  const range = visibleRange.value
+  if (!rail.value || !range) return
+  const { length, segments } = rail.value
+  const count = sections.value.length
+  const railPosition = (row: number) => {
+    const clamped = Math.min(Math.max(row, 0), count)
+    const index = Math.min(Math.floor(clamped), count - 1)
+    const segment = segments.get(sections.value[index]?.id ?? '')
+    return segment ? segment.start + (segment.end - segment.start) * (clamped - index) : undefined
+  }
+  const start = railPosition(range.start)
+  const end = railPosition(range.end)
+  if (start === undefined || end === undefined || end <= start) return
   return {
     strokeDasharray: `${end - start} ${length}`,
     strokeDashoffset: -start,
@@ -109,7 +115,7 @@ function measureRail() {
     if (next && exit) lineTo((row.x + next.x) / 2, row.bottom)
     segments.set(row.id, { start, end: length })
   }
-  rail.value = length > 0 ? { path: path.join(' '), length, indicatorLength: length / rows.length, segments } : undefined
+  rail.value = length > 0 ? { path: path.join(' '), length, segments } : undefined
 }
 
 watch(entries, (element, _previous, onCleanup) => {

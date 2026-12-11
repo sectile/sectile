@@ -335,7 +335,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       offset: '스크롤 영역 위쪽이 가려진 높이를 픽셀로 지정합니다. 생략하면 root의 scroll-padding-top을 사용합니다.',
       'track-hash': '주소의 해시가 가리키는 섹션을 화면에 보이는 동안 활성 항목으로 유지합니다.',
       '#default': 'activeId, headings, scrollToSection을 받습니다. focus를 사용하려면 대상이 포커스 가능해야 합니다.',
-      useScrollSpy: '스크립트에서 읽기 위치와 이동 기능을 연결합니다. sectionProgress는 현재 섹션에서 다음 섹션까지의 진행률을 0~1로 제공합니다.',
+      useScrollSpy: '스크립트에서 읽기 위치와 이동 기능을 연결합니다. sectionProgress는 현재 섹션에서 다음 섹션까지의 진행률을 0~1로 제공합니다. visibleRange는 화면에 보이는 구간의 시작과 끝을 섹션 단위로 제공하며, i번째 섹션이 i부터 i + 1까지를 차지합니다.',
     },
   },
   'async-action': {
