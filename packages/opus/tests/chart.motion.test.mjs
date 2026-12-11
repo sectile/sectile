@@ -69,26 +69,11 @@ function markX(frame, id) {
   return batch.rectangles[index * 4] + batch.rectangles[index * 4 + 2] / 2
 }
 
-function barIndex(frame, id) {
+function barHeight(frame, id) {
   const [batch] = frame.batches
   const index = batch.identityIndices.findIndex((identity, index) => (frame.identities[identity] ?? batch.retainedIDs?.get(index)) === id)
   assert.ok(index >= 0, `Expected a bar for ${id}`)
-  return [batch, index]
-}
-
-function barHeight(frame, id) {
-  const [batch, index] = barIndex(frame, id)
   return batch.rectangles[index * 4 + 3]
-}
-
-function barX(frame, id) {
-  const [batch, index] = barIndex(frame, id)
-  return batch.rectangles[index * 4]
-}
-
-function barOpacity(frame, id) {
-  const [batch, index] = barIndex(frame, id)
-  return batch.markOpacity?.[index] ?? 1
 }
 
 function assertAligned(first, second) {
@@ -253,47 +238,27 @@ test('a categorical line window slides its path instead of crossfading a second 
   assert.ok(settled.positions[departing * 2] < after.layout.plot.x)
 })
 
-test('bars that join or leave a reordering set keep their height and fade in turn', t => {
-  const products = rows => definition('bar', { scale: 'categorical' }, rows.map(([id, y]) => ({ id, x: id, y })))
-  const [before, after] = projections(t, products([['mug', 80], ['plate', 60], ['bowl', 40]]),
-    products([['jug', 70], ['bowl', 40], ['mug', 80]]))
-  const tween = createChartFrameTween(before, after)
-  for (const progress of [0.25, 0.5, 0.75]) {
-    const frame = tween(progress)
-    assertAligned(barHeight(frame, 'plate'), barHeight(before, 'plate'))
-    assertAligned(barHeight(frame, 'jug'), barHeight(after, 'jug'))
-    assertAligned(barHeight(frame, 'mug'), barHeight(after, 'mug'))
-    assertAligned(barOpacity(frame, 'mug'), 1)
-    // The leaving bar fades on the curve the joining bar mirrors, so their solid phases never meet.
-    assertAligned(barOpacity(frame, 'plate'), barOpacity(tween(1 - progress), 'jug'))
-  }
-  assert.ok(barOpacity(tween(0.25), 'plate') > barOpacity(tween(0.25), 'jug'))
-  assert.ok(barOpacity(tween(0.5), 'plate') < 0.5 && barOpacity(tween(0.5), 'jug') < 0.5)
-  assertAligned(barOpacity(tween(1), 'jug'), 1)
-  const mug = [0, 0.5, 1].map(progress => barX(tween(progress), 'mug'))
-  assert.ok(mug[0] < mug[1] && mug[1] < mug[2], 'a kept bar moves to its new place')
-})
-
-test('categorical bars ease changes in height and scroll in at their own height', t => {
+test('categorical bars ease into and out of changes in height', t => {
   const [before, accumulated, advanced] = projections(t, hourlyBars(17), hourlyBars(17, 36), hourlyBars(18))
   const accumulate = createChartFrameTween(before, accumulated)
-  const times = [0, 0.1, 0.2, 0.9, 1].map(easeChartProgress)
-  const [start, first, second, late, finish] = times.map(progress => barHeight(accumulate(progress), 17))
-  assertAligned(start, barHeight(before, 17))
-  assertAligned(finish, barHeight(accumulated, 17))
-  assert.ok(start < first && second < late && late < finish)
-  assert.ok(first - start < second - first, 'the accumulating bar accelerates from the start')
-  assert.ok(finish - late < second - first, 'the accumulating bar slows toward its destination')
-
-  // The window carries arriving and leaving bars along with the rest instead of resizing them.
   const advance = createChartFrameTween(accumulated, advanced)
-  const step = barX(accumulated, 11) - barX(accumulated, 10)
-  for (const progress of [0, 0.5, 1]) {
-    assertAligned(barHeight(advance(progress), 18), barHeight(advanced, 18))
-    assertAligned(barX(advance(progress), 18), barX(advanced, 18) + step * (1 - progress))
+  const times = [0, 0.1, 0.2, 0.9, 1].map(easeChartProgress)
+  const changes = [
+    { name: 'accumulating bar', samples: times.map(progress => barHeight(accumulate(progress), 17)),
+      from: barHeight(before, 17), to: barHeight(accumulated, 17) },
+    { name: 'incoming bar', samples: times.map(progress => barHeight(advance(progress), 18)),
+      from: 0, to: barHeight(advanced, 18) },
+    { name: 'departing bar', samples: times.map(progress => -barHeight(advance(progress), 10)),
+      from: -barHeight(accumulated, 10), to: 0 },
+  ]
+  for (const { name, samples, from, to } of changes) {
+    const [start, first, second, late, finish] = samples
+    assertAligned(start, from)
+    assertAligned(finish, to)
+    assert.ok(start < first && second < late && late < finish, name)
+    assert.ok(first - start < second - first, `${name} accelerates from the start`)
+    assert.ok(finish - late < second - first, `${name} slows toward its destination`)
   }
-  assertAligned(barHeight(advance(0.5), 10), barHeight(accumulated, 10))
-  assertAligned(barX(advance(0.5), 10), barX(accumulated, 10) - step / 2)
 })
 
 test('continuous heatmap playback releases cells and ticks once they leave the plot', t => {
@@ -802,15 +767,12 @@ test('point radius and membership animate even when the axes stay fixed', t => {
   const tween = createChartFrameTween(before, after)
   const [leaving, entering] = tween(0.5).batches
   assert.equal(paintDatumID(tween(0.5), leaving, 0), 'removed')
-  // Membership fades mirror each other; the joining point keeps its own size while it appears.
-  assertAligned(leaving.transitionOpacity, entering.markOpacity[1])
-  assert.ok(leaving.transitionOpacity > 0 && leaving.transitionOpacity < 0.5)
+  assert.equal(leaving.transitionOpacity, 0.5)
+  assert.equal(entering.markOpacity[1], 0.5)
   const [first] = before.batches
   const [last] = after.batches
   assert.notEqual(first.radii[0], last.radii[0])
   assertAligned(entering.radii[0], (first.radii[0] + last.radii[0]) / 2)
-  assertAligned(entering.radii[1], last.radii[1])
-  assertAligned(tween(0.25).batches[0].transitionOpacity, tween(0.75).batches[1].markOpacity[1])
   assert.deepEqual(tween(1).batches.find(batch => !batch.departing).radii, last.radii)
 })
 

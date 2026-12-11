@@ -61,16 +61,6 @@ function mix(from: number, to: number, progress: number) {
   return from + (to - from) * progress
 }
 
-/**
- * Opacity of a mark that joins or leaves a set while the others move. A leaving mark fades
- * during the first part and a joining mark during the last part, so marks passing through
- * their places are never covered by two solid marks at once.
- */
-function chartMembershipOpacity(progress: number, joining: boolean) {
-  const fade = 0.6
-  return joining ? Math.min(1, Math.max(0, (progress - (1 - fade)) / fade)) : Math.max(0, 1 - progress / fade)
-}
-
 export function paintDatumID(frame: ChartPaintFrame, batch: ChartPaintBatch, index: number) {
   const identity = batch.identityIndices[index]
   const id = identity === undefined ? undefined : (batch.departing?.identities ?? frame.identities)[identity]
@@ -235,15 +225,12 @@ function batchKey(frame: ChartPaintFrame, batch: ChartPaintBatch) {
   return JSON.stringify([layer ?? null, layer === undefined ? batch.layerIndex : null, batch.part ?? 0, batch.type])
 }
 
-function fadeBatch(batch: ChartPaintBatch, to: number, departing = batch.departing, curve = (progress: number) => progress): BatchPlan {
+function fadeBatch(batch: ChartPaintBatch, to: number, departing = batch.departing): BatchPlan {
   const from = batch.transitionOpacity ?? 1
   // A previous animation may reuse its buffers when the next frame is sampled.
   const stable = batch.markOpacity ? { ...batch, markOpacity: batch.markOpacity.slice() } : batch
-  return progress => ({ ...stable, departing, transitionOpacity: mix(from, to, curve(progress)) })
+  return progress => ({ ...stable, departing, transitionOpacity: mix(from, to, progress) })
 }
-
-/** Fades marks that left a set on the same curve that joining marks mirror. */
-const leavingProgress = (progress: number) => 1 - chartMembershipOpacity(progress, false)
 
 // Ribbons and other independent meshes can be repacked when their neighbors
 // change. Match each triangle by datum, while validating vertex correspondence.
@@ -640,6 +627,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     const categoricalBars = bar && categoryAxis?.axis.scale === 'categorical'
     const categoryOffset = horizontal ? 1 : 0
     const valueOffset = horizontal ? 0 : 1
+    const zero = bar ? valueAxis?.geometryScale.normalize(0) : undefined
     const oldValueAxis = categoricalBars && valueAxis ? oldAxes.get(valueAxis.axis.id) : undefined
     const easeExistingBars = oldValueAxis && valueAxis && sameChartAxis(oldValueAxis.axis, valueAxis.axis)
     const barTravel = categoricalBars && categoryAxis
@@ -688,10 +676,6 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     const opacity = fadeMarks ? new Float32Array(batch.identityIndices.length).fill(1) : undefined
     let hasFadingMarks = false
     const easedBarOffsets: number[] = []
-    // Marks that join keep their own geometry and fade in, so only the marks that stay change shape.
-    // A scrolling window carries them in from the edge instead.
-    const joining: number[] = []
-    const scrollingCells = batch.type === 'cell' && (scrollX !== 0 || scrollY !== 0)
     let anchor: { values: Float32Array; offset: number; index: number } | undefined
     let anchorX: number | undefined
     for (let index = 0; index < target.length; index += stride) {
@@ -699,12 +683,10 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
       const known = id !== undefined ? oldPositions.get(id) : undefined
       const item = index / stride
       if (opacity) {
-        opacity[item] = known ? previousBatch?.markOpacity?.[known.index] ?? 1 : scrollingCells ? 1 : 0
-        if (!known && !scrollingCells) joining.push(item)
+        opacity[item] = known ? previousBatch?.markOpacity?.[known.index] ?? 1 : 0
         hasFadingMarks ||= opacity[item] !== 1
       }
       if (radii && known && previousBatch?.type === 'point') radii[item] = previousBatch.radii?.[known.index] ?? 3.5
-      else if (radii && !known) radii[item] = batch.type === 'point' ? batch.radii?.[item] ?? 3.5 : 3.5
       if (known) {
         hasAnimatedMarks = true
         anchor = known
@@ -732,9 +714,15 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
           from[index] = origin + offset
         }
         if (yValue != null) from[index + 1] = oldY?.scale.normalize(yValue) ?? target[index + 1]!
-      } else if (bar && barTravel) {
+      } else if (bar) {
         hasAnimatedMarks = true
-        from[index + categoryOffset]! += barTravel
+        const offset = index + valueOffset
+        from[offset] = barBaseline(target[offset]!, target[offset + 2]!, zero, horizontal)
+        from[offset + 2] = 0
+        if (categoricalBars) {
+          from[index + categoryOffset]! += barTravel
+          easedBarOffsets.push(offset)
+        }
       } else if (batch.type === 'arc') {
         // Slices share one whole, so a joining slice opens its share while the others make room.
         hasAnimatedMarks = true
@@ -742,9 +730,6 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
         const edge = anchor?.values[anchor.offset + 5] ?? target[index + 4]!
         from[index + 4] = edge
         from[index + 5] = edge
-      } else if (bar) {
-        hasAnimatedMarks = true
-        joining.push(item)
       } else if (batch.type === 'cell') {
         from[index]! += scrollX
         from[index + 1]! += scrollY
@@ -759,10 +744,6 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
         output[offset + 2] = mix(from[offset + 2]!, target[offset + 2]!, sizeProgress)
       }
     }
-    function joinOpacity(output: Float32Array, progress: number) {
-      const shown = chartMembershipOpacity(progress, true)
-      for (const item of joining) output[item] = shown
-    }
 
     if (movingLineWindow && batch.offsets.length === 2 && lineData?.length && y && oldY?.axis.scale === y.axis.scale
       && y.axis.scale !== 'categorical') {
@@ -774,7 +755,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
       const previousBars = previousBatch
       if (previousBars?.type === 'rectangle') {
         const active = new Set(Array.from(batch.identityIndices, index => next.identities[index]))
-        const departing: { id: DatumID; rectangle: Float32Array }[] = []
+        const departing: { id: DatumID; rectangle: Float32Array; baseline: number }[] = []
         for (let index = 0; index < previousBars.identityIndices.length; index++) {
           const id = paintDatumID(previous, previousBars, index)
           if (id === undefined || active.has(id)) continue
@@ -784,7 +765,9 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
           const width = previousBars.rectangles[origin + 2]!
           const height = previousBars.rectangles[origin + 3]!
           if (width <= 0 || height <= 0 || !intersectsChartPlot(previousPlot, x, y, width, height)) continue
-          departing.push({ id, rectangle: previousBars.rectangles.slice(origin, origin + CHART_RECTANGLE_STRIDE) })
+          const rectangle = previousBars.rectangles.slice(origin, origin + CHART_RECTANGLE_STRIDE)
+          const baseline = barBaseline(rectangle[valueOffset]!, rectangle[valueOffset + 2]!, zero, horizontal)
+          departing.push({ id, rectangle, baseline })
         }
         if (departing.length) {
           hasAnimatedMarks = true
@@ -793,17 +776,16 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
           identityIndices.set(batch.identityIndices)
           // Keep exits in the paint frame so a reversal can resume them from their visible geometry.
           const retainedIDs = new Map(departing.map(({ id }, index) => [batch.identityIndices.length + index, id]))
-          // Leaving bars keep their length: a scrolling window carries them out, otherwise they fade.
-          const markOpacity = new Float32Array(identityIndices.length).fill(1)
-          const painted = { ...batch, rectangles, identityIndices, retainedIDs, markOpacity }
+          const painted = { ...batch, rectangles, identityIndices, retainedIDs }
           return resumeOpacity(progress => {
             interpolate(rectangles, progress)
-            joinOpacity(markOpacity, progress)
-            markOpacity.fill(barTravel ? 1 : chartMembershipOpacity(progress, false), batch.identityIndices.length)
-            for (const [index, { rectangle }] of departing.entries()) {
+            const collapse = easeInOutChartProgress(progress)
+            for (const [index, { rectangle, baseline }] of departing.entries()) {
               const offset = target.length + index * CHART_RECTANGLE_STRIDE
               rectangles.set(rectangle, offset)
               rectangles[offset + categoryOffset]! -= barTravel * progress
+              rectangles[offset + valueOffset] = mix(rectangle[valueOffset]!, baseline, collapse)
+              rectangles[offset + valueOffset + 2] = mix(rectangle[valueOffset + 2]!, 0, collapse)
             }
             return painted
           })
@@ -847,7 +829,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
         // Leaving markers travel with the scrolled line while they fade.
         const fade = fadeBatch(departing, 0, {
           key: batchID, identities: previous.identities, definition: previous.definition, seriesID: paintSeriesID(previous, departing),
-        }, leavingProgress)
+        })
         const origin = departing.positions
         const positions = new Float32Array(origin.length)
         keepExit(batchID, progress => {
@@ -860,11 +842,7 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
           ...departing,
           departing: { key: batchID, identities: previous.identities, definition: previous.definition, seriesID: paintSeriesID(previous, departing) },
         }))
-      } else if (departing && (departing.transitionOpacity ?? 1) > 0) {
-        keepExit(batchID, fadeBatch(departing, 0, {
-          key: batchID, identities: previous.identities, definition: previous.definition, seriesID: paintSeriesID(previous, departing),
-        }, leavingProgress))
-      }
+      } else if (departing) retire(batchID, departing)
     }
     if (batch.type === 'polyline' && !previousBatch && batch.identityIndices.length) {
       hasAnimatedMarks = true
@@ -874,13 +852,10 @@ export function createChartFrameTween(previous: ChartPaintFrame, next: ChartProj
     const markOpacity = hasFadingMarks && opacity ? blendGeometry(opacity, new Float32Array(opacity.length).fill(1)) : undefined
     const radiusTween = radii && batch.type === 'point'
       ? blendGeometry(radii, batch.radii ?? new Float32Array(radii.length).fill(3.5)) : undefined
-    const joined = joining.length && !markOpacity ? new Float32Array(batch.identityIndices.length).fill(1) : undefined
     return resumeOpacity(progress => {
       interpolate(values, progress)
-      const alpha = markOpacity?.(progress) ?? joined
-      if (alpha) joinOpacity(alpha, progress)
-      if (frame.type === 'point' && radiusTween) return { ...frame, radii: radiusTween(progress), markOpacity: alpha }
-      if (alpha) return { ...frame, markOpacity: alpha }
+      if (frame.type === 'point' && radiusTween) return { ...frame, radii: radiusTween(progress), markOpacity: markOpacity?.(progress) }
+      if (markOpacity) return { ...frame, markOpacity: markOpacity(progress) }
       return frame
     })
   })
