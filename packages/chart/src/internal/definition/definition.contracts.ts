@@ -29,6 +29,12 @@ export interface ResolvedChartLayer<ID extends StableID = StableID> {
   readonly projection: 'exact' | 'density' | 'heatmap-aggregate'
   readonly reduction?: ChartHeatmapReduction
   readonly barPlacement?: ChartBarPlacement
+  /**
+   * Position of a placed bar layer among the slots that share its category axes. Slot `index`
+   * covers `[index / count, (index + 1) / count)` of each category band, so a renderer can tell
+   * bars of one category group from those of the next.
+   */
+  readonly barSlot?: Readonly<{ readonly index: number; readonly count: number }>
   /** Compact boundaries between connected observations in an explicitly gapped line. */
   readonly lineRuns?: Uint32Array
   readonly interpolation?: 'step-after'

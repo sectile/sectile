@@ -80,6 +80,9 @@ test('stacked bars share signed accumulators and reserve independent category sl
     assert.deepEqual(three.data.map(values), [[0, -12, 0, .5], [0, 0, 1, 1.5]])
     assert.deepEqual(values(other.data[0]), [0, 5, .5, 1])
     assert.deepEqual(values(ordinary.data[0]), [0, 3, 0, 1])
+    // Renderers read each placed layer's slot to tell one category group from the next.
+    assert.deepEqual(chart.layers.map(({ barSlot }) => barSlot),
+      [{ index: 0, count: 2 }, { index: 0, count: 2 }, { index: 0, count: 2 }, { index: 1, count: 2 }, undefined])
     assert.equal(getChartDatumInfo(chart.model, 'two-1').value, -20)
     const clipped = createChartDefinition({ ...input, coordinate: { kind: 'cartesian', axes: axes.map((axis) =>
       axis.scale === 'linear' ? { ...axis, domain: { kind: 'numeric', minimum: 0, maximum: 50 } } : axis) } })

@@ -67,7 +67,7 @@
       "types": "dist/view.d.ts"
     }
   ],
-  "fingerprint": "e3ef97e6848e102256f020265b87afa2896bbe3c370d3c5a608bbac7ac431f73",
+  "fingerprint": "0e2ad459565a8c202f9713f9cb89dac8449966087b628284143a18bd595e5d49",
   "files": [
     {
       "path": "dist/candlestick.d.ts",
@@ -103,7 +103,7 @@
     },
     {
       "path": "dist/internal/definition/definition.contracts.d.ts",
-      "sha256": "7b0b7ba31bac00050420cd320925804eb702d00224602a94fe626cd9f0ed335b"
+      "sha256": "5005f72ee0111a419c6e95c6aecc94948628a58ffd33befbd9b3534ece3d2372"
     },
     {
       "path": "dist/internal/definition/resolve.d.ts",

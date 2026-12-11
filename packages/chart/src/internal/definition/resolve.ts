@@ -700,9 +700,10 @@ function compileCategoricalRanges<ID extends StableID>(
   if (data.some((datum) => datum.x1 === null || datum.y1 === null || datum.x2 === null || datum.y2 === null)) {
     return invalidDefinition('Range categories fall outside their declared domain.')
   }
+  const layer = resolvedLayer(definition, 'cartesian-segment', 'exact')
   return chartOK({
     model: Object.freeze({ id: definition.id, profile: 'cartesian-segment', data: Object.freeze(data) }) as ChartLayer<ID>,
-    layer: resolvedLayer(definition, 'cartesian-segment', 'exact'),
+    layer: plan === undefined ? layer : Object.freeze({ ...layer, barSlot: Object.freeze({ index: plan.slot, count }) }),
   })
 }
 
@@ -851,6 +852,7 @@ function sameDefinitionMetadata<ID extends StableID>(
     if (a.id !== b.id || a.kind !== b.kind || a.profile !== b.profile || a.label !== b.label
       || a.xAxis !== b.xAxis || a.yAxis !== b.yAxis || a.projection !== b.projection || a.reduction !== b.reduction
       || !sameBarPlacement(a.barPlacement, b.barPlacement)
+      || a.barSlot?.index !== b.barSlot?.index || a.barSlot?.count !== b.barSlot?.count
       || !sameNumbers(a.lineRuns, b.lineRuns)
       || a.interpolation !== b.interpolation
       || a.sizing?.maximumRadius !== b.sizing?.maximumRadius || a.sizing?.domainMaximum !== b.sizing?.domainMaximum
