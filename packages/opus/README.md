@@ -1,6 +1,6 @@
 # Sectile Opus
 
-Styled Vue components for business applications, from operations dashboards to canvas editors.
+Styled Vue components for any kind of service, from dashboards and forms to canvas editors.
 Opus builds on the headless `@sectile/vue` parts and adds layout, tokens, and themes.
 
 ```sh
