@@ -587,7 +587,8 @@ async function runPlaywright(url) {
       await page.evaluate(kind => window.sectileProbe.composedTrigger(kind), kind)
       const button = page.locator('[data-composed-native]'), original = await button.elementHandle()
       assert.equal(await button.count(), 1)
-      await button.focus(); await page.getByRole('tooltip').waitFor({ state: 'visible' })
+      // A tooltip opens on visible focus only; the earlier pointer steps leave focus non-visible until a key press.
+      await page.keyboard.press('Shift'); await button.focus(); await page.getByRole('tooltip').waitFor({ state: 'visible' })
       await page.keyboard.press('Enter')
       await page.waitForFunction(() => window.sectileProbe.composed.open)
       await page.evaluate(() => window.sectileProbe.moveComposed())
