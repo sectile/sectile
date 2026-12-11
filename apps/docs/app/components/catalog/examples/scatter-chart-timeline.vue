@@ -20,7 +20,5 @@ const chart = computed(() => createChartData('scatter', {
 </script>
 
 <template>
-  <UIScatterChart v-bind="chart" tooltip label="시간대별 서비스 상태" :animate="{ update: true }">
-    <template #tooltip="{ id, x, y, info }"><strong>{{ id }}</strong><span>{{ x }}ms / {{ y }}% / {{ info?.size }}건</span></template>
-  </UIScatterChart>
+  <UIScatterChart v-bind="chart" label="시간대별 서비스 상태" :animate="{ update: true }" />
 </template>

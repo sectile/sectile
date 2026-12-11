@@ -12,6 +12,6 @@ const chart = createChartData('box-plot', {
 </script>
 
 <template>
-  <UIBoxPlotChart v-bind="chart" tooltip label="API별 응답 시간 분포"
+  <UIBoxPlotChart v-bind="chart" label="API별 응답 시간 분포"
     :value-axis="{ label: '응답 시간', unit: 'ms', domain: { kind: 'numeric', minimum: 0, maximum: 400 }, ticks: 5 }" />
 </template>

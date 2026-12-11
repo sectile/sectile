@@ -56,8 +56,6 @@ const fields = ['open', 'high', 'low', 'close'] as const
 
 const labels = { open: '시가', high: '고가', low: '저가', close: '종가' } as const
 
-const pricesByDate = computed(() => new Map(prices.value.map(price => [price.date, price])))
-
 const priceLabels = computed(() => new Map<string, string>(prices.value.map(price => [
   String(price.date),
   `${format.format(price.date)} ${fields.map(field => `${labels[field]} ${price[field]}`).join(', ')}`,
@@ -124,7 +122,7 @@ function accessiblePriceLabel(id: string | number) {
 </script>
 
 <template>
-  <UIChart :animate="{ update: true }" tooltip="shared" :dom="{
+  <UIChart :animate="{ update: true }" :dom="{
     accessibilityLabel: '가상 종목 일봉',
     getAccessibleDatumLabel: accessiblePriceLabel,
   }">
@@ -144,15 +142,6 @@ function accessiblePriceLabel(id: string | number) {
         <UIChartZoomControl direction="out" label="축소">축소</UIChartZoomControl>
         <UIChartResetView to="latest" label="최근 12일로 이동">최근 12일로 이동</UIChartResetView>
       </UIChartViewControls>
-    </template>
-    <template #tooltip="{ title, x }">
-      <strong>{{ title }}</strong>
-      <template v-if="typeof x === 'number' && pricesByDate.has(x)">
-        <div v-for="field in fields" :key="field" class="opus-chart-tooltip__value">
-          <span>{{ labels[field] }}</span>
-          <strong>{{ pricesByDate.get(x)?.[field] }}</strong>
-        </div>
-      </template>
     </template>
   </UIChart>
 </template>

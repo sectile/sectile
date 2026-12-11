@@ -8,9 +8,7 @@ const services = [
 </script>
 
 <template>
-  <UIScatterChart tooltip label="서비스별 응답 시간, 가용성과 요청량" :data="services"
+  <UIScatterChart label="서비스별 응답 시간, 가용성과 요청량" :data="services"
     :x="{ field: 'latency', label: '응답 시간', unit: 'ms' }" :y="{ field: 'availability', label: '가용성', unit: '%' }"
-    :size="{ field: 'requests', maximumRadius: 24 }">
-    <template #tooltip="{ id, info }"><strong>{{ id }}</strong> 요청 {{ info?.size }}건</template>
-  </UIScatterChart>
+    :size="{ field: 'requests', maximumRadius: 24 }" />
 </template>

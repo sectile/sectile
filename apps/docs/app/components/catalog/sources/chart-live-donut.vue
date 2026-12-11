@@ -44,7 +44,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <UIChart :animate="{ update: true }" tooltip :dom="dom">
+  <UIChart :animate="{ update: true }" :dom="dom">
     <template #default>
       <UIChartLegend :items="states.map(row => ({ label: row.label, value: `${row.count}건` }))" />
       <UIChartRadial>
@@ -54,13 +54,6 @@ onMounted(() => {
         <UIChartRenderer />
         <UIChartCenter label="완료율" :value="`${percent}%`" />
       </UIChartPlot>
-    </template>
-    <template #tooltip="{ id, title, description }">
-      <strong>{{ title }}</strong>
-      <div class="opus-chart-tooltip__value">
-        <span>{{ states.find(row => row.id === id)?.count }}건</span>
-        <strong>{{ description }}</strong>
-      </div>
     </template>
   </UIChart>
 </template>

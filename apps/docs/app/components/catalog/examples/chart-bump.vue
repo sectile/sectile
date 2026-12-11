@@ -23,7 +23,7 @@ const dom = {
 </script>
 
 <template>
-  <UIChart tooltip="shared" :dom>
+  <UIChart :dom>
     <UIChartLegend :items="services" />
     <UIChartCartesian>
       <UIChartXAxis id="week" scale="categorical" field="week" :ticks="releases.length" />
