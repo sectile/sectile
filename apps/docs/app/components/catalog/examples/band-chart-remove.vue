@@ -17,5 +17,5 @@ const chart = computed(() => createChartData('band', {
 
 <template>
   <UIBandChart v-bind="chart" label="남은 날짜의 예상 적설량"
-    :y="{ unit: 'cm', domain: { kind: 'numeric', minimum: 0, maximum: 25 } }" :animate="{ update: true }" />
+    :y="{ label: '적설량', unit: 'cm', domain: { kind: 'numeric', minimum: 0, maximum: 25 }, ticks: 6 }" :animate="{ update: true }" />
 </template>

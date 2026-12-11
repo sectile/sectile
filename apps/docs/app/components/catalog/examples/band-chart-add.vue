@@ -19,5 +19,5 @@ const chart = computed(() => createChartData('band', {
 
 <template>
   <UIBandChart v-bind="chart" label="발표된 날짜별 최저 기온과 최고 기온"
-    :y="{ unit: '°C', domain: { kind: 'numeric', minimum: 5, maximum: 35 } }" :animate="{ update: true }" />
+    :y="{ label: '기온', unit: '°C', domain: { kind: 'numeric', minimum: 5, maximum: 35 }, ticks: 4 }" :animate="{ update: true }" />
 </template>

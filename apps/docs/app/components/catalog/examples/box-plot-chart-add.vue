@@ -15,5 +15,5 @@ const chart = computed(() => createChartData('box-plot', {
 
 <template>
   <UIBoxPlotChart v-bind="chart" label="시험 환경별 첫 화면 표시 시간"
-    :value-axis="{ unit: 'ms', domain: { kind: 'numeric', minimum: 0, maximum: 125 } }" :animate="{ update: true }" />
+    :value-axis="{ label: '표시 시간', unit: 'ms', domain: { kind: 'numeric', minimum: 0, maximum: 120 }, ticks: 5 }" :animate="{ update: true }" />
 </template>

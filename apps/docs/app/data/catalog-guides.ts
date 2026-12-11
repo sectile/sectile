@@ -2261,11 +2261,11 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { section: 'settings-and-behavior', heading: { title: '축과 렌더링' } },
     ],
     examples: [
-      { id: 'chart-band', section: 'chart-range-examples', title: '관측값의 상한과 하한 표시하기', description: '시점마다 예상 최저 기온과 최고 기온 사이를 채웁니다.', parts: ['ChartBand'] },
+      { id: 'chart-band', section: 'chart-range-examples', title: '관측값의 상한과 하한 표시하기', description: '지난 4주 동안 시간대별 응답 시간의 하위 10%와 상위 10% 사이를 띠로 채웁니다. 점심과 저녁에 띠가 넓어집니다. 띠를 가리키면 가까운 시각의 하한과 상한을 읽을 수 있습니다.', parts: ['ChartBand'] },
       { id: 'chart-interval', section: 'chart-range-examples', title: '업무별 일정 범위 표시하기', description: '업무마다 시작일부터 종료일까지의 구간을 그립니다.', parts: ['ChartInterval'] },
       { id: 'chart-waterfall', section: 'chart-range-examples', title: '잔액이 바뀌는 과정 보기', description: '기초 잔액에 각 항목의 증감을 차례로 더해 기말 잔액을 표시합니다.', parts: ['ChartWaterfall'] },
       { id: 'chart-histogram', sourceFile: 'chart-histogram', framed: true, section: 'chart-distribution-examples', title: '히스토그램 구간 너비 바꾸기', description: '5초, 10초, 20초 너비로 같은 응답 시간을 나누어 막대 개수와 빈도가 어떻게 달라지는지 비교합니다.' },
-      { id: 'chart-box-plot', section: 'chart-distribution-examples', title: '상자수염 그림으로 분포 비교하기', description: '기능별 응답 시간의 사분위수와 양끝 수염을 표시합니다. 상자를 가리키면 중앙값을 읽을 수 있습니다.', parts: ['ChartBoxPlot'] },
+      { id: 'chart-box-plot', section: 'chart-distribution-examples', title: '상자수염 그림으로 분포 비교하기', description: '세 API의 응답 시간 분포를 비교합니다. 검색과 결제는 중앙값이 비슷하지만 결제는 상자와 위쪽 수염이 길어 느린 요청이 많습니다. 상자를 가리키면 수염 끝과 사분위수, 중앙값을 읽을 수 있습니다.', parts: ['ChartBoxPlot'] },
       { id: 'chart-scatter', section: 'chart-scatter-examples', title: '산점도', description: '관측값을 두 수치 축에 점으로 표시해 두 값의 관계를 볼 수 있습니다.', parts: ['ChartScatter'] },
       { id: 'chart-bubble', section: 'chart-scatter-examples', title: '산점도의 원 넓이로 요청량 표시하기', description: '원 넓이는 요청량에 비례합니다. 원을 가리켜 서비스의 요청 건수를 읽습니다.' },
       { id: 'chart-hierarchy', sourceFile: 'chart-hierarchy', framed: true, section: 'chart-structure-examples', title: '부문과 세부 예산 살펴보기', description: '트리맵은 운영과 제품 개발을 각각 큰 상자로 묶습니다. 선버스트로 바꾸면 안쪽 고리에서 부문을, 바깥쪽 고리에서 세부 항목을 읽을 수 있습니다.', parts: ['createChartHierarchyController'] },

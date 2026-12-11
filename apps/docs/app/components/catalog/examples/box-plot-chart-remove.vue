@@ -15,5 +15,5 @@ const chart = computed(() => createChartData('box-plot', {
 
 <template>
   <UIBoxPlotChart v-bind="chart" label="지역별 평균 배송 소요 시간의 분포"
-    :value-axis="{ unit: '시간', domain: { kind: 'numeric', minimum: 0, maximum: 85 } }" :animate="{ update: true }" />
+    :value-axis="{ label: '소요 시간', unit: '시간', domain: { kind: 'numeric', minimum: 0, maximum: 80 }, ticks: 5 }" :animate="{ update: true }" />
 </template>
