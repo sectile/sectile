@@ -4,6 +4,37 @@ Renderer-neutral interaction semantics for interfaces that must behave consisten
 
 Core defines the interaction rules. Host packages translate native input into them and project the result, while markup, data, and styling stay with the application.
 
+## Layers
+
+```mermaid
+flowchart TB
+  subgraph components [Vue components]
+    opus["@sectile/opus<br/>styled"]
+    vue["@sectile/vue<br/>headless"]
+  end
+  subgraph hosts [Hosts]
+    dom["@sectile/dom"]
+    terminal["@sectile/terminal"]
+  end
+  subgraph domains [Domains]
+    chart["@sectile/chart"]
+    form["@sectile/form"]
+    tabular["@sectile/tabular"]
+    virtual["@sectile/virtual"]
+    temporal["@sectile/temporal"]
+  end
+  core["@sectile/core<br/>interaction rules"]
+
+  opus --> vue
+  vue --> dom
+  dom -. optional .-> domains
+  terminal --> temporal
+  domains --> core
+  hosts --> core
+```
+
+Solid arrows are dependencies; the dotted arrow marks optional peer integrations.
+
 ## Packages
 
 **Domains**
@@ -26,7 +57,7 @@ Core defines the interaction rules. Host packages translate native input into th
 | [`@sectile/vue`](packages/vue) | Headless Vue components backed by the DOM host |
 | [`@sectile/opus`](packages/opus) | Styled Vue components, design tokens, and themes |
 
-Vue builds on the DOM host, and Opus styles the Vue components without adding interaction rules of its own.
+Opus styles the Vue components without adding interaction rules of its own.
 
 ## Principles
 
