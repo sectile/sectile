@@ -17,7 +17,7 @@ import { onScopeDispose, shallowRef, watch, type InjectionKey, type Ref } from '
 import type { ChartTickFormatter } from './chart-renderer'
 import type { ChartEmphasisGroup, ChartEmphasisMarker } from './chart-emphasis'
 import { chartMessages, type ChartMessages } from './chart.messages'
-import { chartBarSlotInset, chartMarkStyle, chartStepInset, type ChartMarkStyles, type ChartStyles } from './chart.style'
+import { chartBarSpan, chartMarkStyle, chartStepInset, type ChartMarkStyles, type ChartStyles } from './chart.style'
 
 export type ChartTooltipID = ChartProjection['identities'][number]
 type AxisValue = string | number | null
@@ -290,9 +290,11 @@ function tooltipLayer(
     : layer?.kind === 'interval' ? 'interval'
     : layer?.kind === 'box' ? 'box'
     : layer?.kind === 'bar' || layer?.kind === 'waterfall' || batch.hit !== 'exact' ? 'bar' : 'node'
+  const categoryScale = (horizontalBar ? yAxis : xAxis)?.geometryScale
   return {
     geometry, xAxis, yAxis, horizontalBar, series, seriesID, markKind, model: definition?.model,
-    layerKind: layer?.kind, stacked: typeof layer?.barPlacement === 'object', paint,
+    layerKind: layer?.kind, stacked: typeof layer?.barPlacement === 'object', paint, barSlot: layer?.barSlot,
+    categoryAscending: !categoryScale || (categoryScale.normalize(1) ?? 0) >= (categoryScale.normalize(0) ?? 0),
   }
 }
 
@@ -385,7 +387,7 @@ function clampToPlot(value: number, top: number, height: number) {
 /** The extent the renderer paints for a filled mark, inside the slot its projection reserves. */
 function markBounds(
   batch: ChartProjectionBatch, index: number,
-  { horizontalBar, markKind, seriesID, layerKind, stacked, paint }: ReturnType<typeof tooltipLayer>,
+  { horizontalBar, markKind, seriesID, layerKind, stacked, paint, barSlot, categoryAscending }: ReturnType<typeof tooltipLayer>,
 ): ChartTooltipBounds | undefined {
   if (batch.type === 'cell') {
     const offset = index * CHART_CELL_STRIDE
@@ -397,20 +399,23 @@ function markBounds(
   const { rectangles } = batch
   const width = rectangles[offset + 2]!
   const height = rectangles[offset + 3]!
-  let insetX = 0
-  let insetY = 0
+  const x = rectangles[offset]!
+  const y = rectangles[offset + 1]!
   if (layerKind === 'waterfall') {
-    insetX = chartStepInset(width, chartMarkStyle(paint?.options, 'bar', seriesID), 'waterfall')
-  } else if (markKind === 'interval') {
-    insetY = chartStepInset(height, chartMarkStyle(paint?.options, 'interval', seriesID), 'interval')
-  } else if (markKind === 'bar') {
-    const style = stacked ? paint?.options?.bar : chartMarkStyle(paint?.options, 'bar', seriesID)
-    const inset = chartBarSlotInset(horizontalBar ? height : width, style, paint?.adjoining === true)
-    if (horizontalBar) insetY = inset
-    else insetX = inset
+    const inset = chartStepInset(width, chartMarkStyle(paint?.options, 'bar', seriesID), 'waterfall')
+    return { x: x + inset, y, width: Math.max(0, width - inset * 2), height }
   }
-  return { x: rectangles[offset]! + insetX, y: rectangles[offset + 1]! + insetY,
-    width: Math.max(0, width - insetX * 2), height: Math.max(0, height - insetY * 2) }
+  if (markKind === 'interval') {
+    const inset = chartStepInset(height, chartMarkStyle(paint?.options, 'interval', seriesID), 'interval')
+    return { x, y: y + inset, width, height: Math.max(0, height - inset * 2) }
+  }
+  if (markKind !== 'bar') return { x, y, width, height }
+  const style = stacked ? paint?.options?.bar : chartMarkStyle(paint?.options, 'bar', seriesID)
+  const [start, thickness] = chartBarSpan(horizontalBar ? y : x, horizontalBar ? height : width, style,
+    { adjoining: paint?.adjoining === true, slot: barSlot, ascending: categoryAscending })
+  return horizontalBar
+    ? { x, y: start, width, height: Math.max(0, thickness) }
+    : { x: start, y, width: Math.max(0, thickness), height }
 }
 
 function unionBounds(first: ChartTooltipBounds | undefined, second: ChartTooltipBounds) {

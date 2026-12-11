@@ -160,6 +160,31 @@ export function chartBarSlotInset(size: number, style: ChartBarStyle | undefined
     style, adjoining ? 1 : 0.66)
 }
 
+/** Gap between bars that share a category, narrow enough that the group reads as one unit. */
+const chartGroupedBarGap = 2
+
+/**
+ * The painted start and thickness of a bar across its category axis. `start` and `size` describe
+ * its slot; bars that share a category band keep their thickness and close up around the band's
+ * center, so the space between groups stays wider than the space inside one. `ascending` tells
+ * whether slot order runs toward larger pixel positions.
+ */
+export function chartBarSpan(start: number, size: number, style: ChartBarStyle | undefined, details: {
+  readonly adjoining: boolean
+  readonly slot?: Readonly<{ index: number; count: number }> | undefined
+  readonly ascending?: boolean
+}): readonly [start: number, thickness: number] {
+  const inset = chartBarSlotInset(size, style, details.adjoining)
+  const thickness = size - inset * 2
+  const { slot } = details
+  if (!slot || slot.count <= 1 || details.adjoining) return [start + inset, thickness]
+  const order = details.ascending === false ? slot.count - 1 - slot.index : slot.index
+  const gap = Math.min(chartGroupedBarGap, inset * 2)
+  const group = slot.count * thickness + (slot.count - 1) * gap
+  // Every term is linear in `start`, so a bar keeps its place in the group while it moves.
+  return [start - order * size + (slot.count * size - group) / 2 + order * (thickness + gap), thickness]
+}
+
 /** The inset of a waterfall step across its width and of an interval across its height. */
 export function chartStepInset(size: number, style: ChartBarStyle | undefined, kind: 'waterfall' | 'interval') {
   return chartBarInset(size, Math.max(size * 0.18, (size - (kind === 'waterfall' ? 64 : 28)) / 2), style, 0.64)

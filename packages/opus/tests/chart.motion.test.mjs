@@ -5,7 +5,7 @@ import { createChartFlowController } from '@sectile/chart/flow'
 import { createChartRadarController } from '@sectile/chart/radar'
 import { chartRevealProgress, createChartFrameTween, easeChartProgress, paintDatumID } from '../dist/components/chart/chart.motion.js'
 import { createUIChartRenderer } from '../dist/components/chart/chart-renderer.js'
-import { chartStylePresentation } from '../dist/components/chart/chart.style.js'
+import { chartBarSpan, chartStylePresentation } from '../dist/components/chart/chart.style.js'
 import { useCartesianSeries } from '../dist/components/chart/cartesian-series.js'
 
 const viewport = { width: 800, height: 250 }
@@ -774,6 +774,47 @@ test('point radius and membership animate even when the axes stay fixed', t => {
   assert.notEqual(first.radii[0], last.radii[0])
   assertAligned(entering.radii[0], (first.radii[0] + last.radii[0]) / 2)
   assert.deepEqual(tween(1).batches.find(batch => !batch.departing).radii, last.radii)
+})
+
+test('grouped bars close up within a category so each group stays apart from the next', t => {
+  const series = ['web', 'app', 'partner']
+  const definitionFor = orientation => {
+    const [categoryAxis, valueAxis] = orientation === 'horizontal' ? ['y', 'x'] : ['x', 'y']
+    return {
+      coordinate: { kind: 'cartesian', axes: [
+        { id: categoryAxis, orientation: categoryAxis, field: categoryAxis, scale: 'categorical' },
+        { id: valueAxis, orientation: valueAxis, field: valueAxis, scale: 'linear', domain: { kind: 'numeric', minimum: 0, maximum: 10 } },
+      ] },
+      layers: series.map((id, slot) => ({
+        id, kind: 'bar', orientation, placement: 'grouped', xAxis: 'x', yAxis: 'y',
+        data: ['April', 'May'].map(month => ({ id: `${id}-${month}`, [categoryAxis]: month, [valueAxis]: slot + 3 })),
+      })),
+    }
+  }
+  for (const orientation of ['vertical', 'horizontal']) {
+    const controller = createChartController({ definition: definitionFor(orientation) })
+    t.after(() => controller.dispose())
+    const projection = controller.project({ viewport }).value
+    const { layers } = controller.getDefinition()
+    const horizontal = orientation === 'horizontal'
+    const axis = projection.layout.axes.find(({ axis }) => axis.id === (horizontal ? 'y' : 'x')).geometryScale
+    const ascending = axis.normalize(1) >= axis.normalize(0)
+    const spans = projection.batches.flatMap(batch => {
+      const layer = layers[batch.layerIndex]
+      assert.deepEqual(layer.barSlot, { index: series.indexOf(layer.id), count: 3 })
+      return Array.from(batch.identityIndices, (_, mark) => {
+        const offset = mark * 4 + (horizontal ? 1 : 0)
+        const size = batch.rectangles[offset + 2]
+        const [start, thickness] = chartBarSpan(batch.rectangles[offset], size, undefined, { adjoining: false, slot: layer.barSlot, ascending })
+        // A grouped bar keeps the thickness it had in its own slot.
+        assertAligned(thickness, Math.min(size * 0.66, 48))
+        return [start, start + thickness]
+      })
+    }).sort((left, right) => left[0] - right[0])
+    const gaps = spans.slice(1).map(([start], index) => start - spans[index][1])
+    assert.deepEqual(gaps.map(gap => Math.round(gap * 1000) / 1000), [2, 2, gaps[2], 2, 2].map(gap => Math.round(gap * 1000) / 1000))
+    assert.ok(gaps[2] > 10 * 2, `${orientation} groups stay apart`)
+  }
 })
 
 test('chart frames reuse the axis font until the bitmap resets its drawing state', t => {

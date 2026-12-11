@@ -16,7 +16,7 @@ import { readCssDuration } from '../../styles/css-duration'
 import { observeElementIntersection } from '../../utils/element-intersection'
 import { observeReducedMotion, prefersReducedMotion } from '../../utils/reduced-motion'
 import {
-  chartBarSlotInset,
+  chartBarSpan,
   chartDash,
   chartMarkStyle,
   chartSeriesColor,
@@ -1467,6 +1467,9 @@ export function createUIChartRenderer(
         const opacity = batchOpacity * (bar ? 1 : fade)
         context.globalAlpha = opacity
         const barZero = bar && progress < 1 ? barValueZero(projection, batch, layer, horizontalBars) : undefined
+        const categoryScale = layer?.barSlot
+          ? layout?.axes.find(({ axis }) => axis.id === (horizontalBars ? layer.yAxis : layer.xAxis))?.geometryScale : undefined
+        const categoryAscending = !categoryScale || (categoryScale.normalize(1) ?? 0) >= (categoryScale.normalize(0) ?? 0)
         const joins = stackJoins?.get(batch)
         let previousBalance: { x: number; y: number } | undefined
         for (let index = 0; index < rectangles.length; index += CHART_RECTANGLE_STRIDE) {
@@ -1482,13 +1485,18 @@ export function createUIChartRenderer(
           const node = treemap?.get(identities[batch.identityIndices[mark]!]!)
           const shortSide = horizontalBars ? height : width
           const widthStyle = stacked ? options?.bar : rectangle
-          const inset = bar ? chartBarSlotInset(shortSide, widthStyle, histogram) : 0
-          const insetX = waterfall ? chartStepInset(width, rectangle, 'waterfall') : horizontalBars ? 0 : inset
-          const insetY = interval ? chartStepInset(height, rectangle, 'interval') : horizontalBars ? inset : 0
+          const insetX = waterfall ? chartStepInset(width, rectangle, 'waterfall') : 0
+          const insetY = interval ? chartStepInset(height, rectangle, 'interval') : 0
           let x = rectangles[index]! + insetX
           let y = rectangles[index + 1]! + insetY
           let barWidth = width - insetX * 2
           let barHeight = height - insetY * 2
+          if (bar) {
+            const [start, thickness] = chartBarSpan(horizontalBars ? y : x, shortSide, widthStyle,
+              { adjoining: histogram, slot: layer?.barSlot, ascending: categoryAscending })
+            if (horizontalBars) [y, barHeight] = [start, thickness]
+            else [x, barWidth] = [start, thickness]
+          }
           if (bar && progress < 1) {
             const reveal = chartRevealProgress(progress, barRevealOffset(plot, rectangles[index]!, rectangles[index + 1]!, width, height, horizontalBars))
             if (reveal <= 0) continue

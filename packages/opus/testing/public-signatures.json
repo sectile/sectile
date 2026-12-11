@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "6499d24b6eee1f7bf5dbffa3aa0ae7786ddace1b4864d38a8d76e35aec16e332",
+  "fingerprint": "11170cada16d6623333aefab6f41555af74cceec69a15a15bab313b71ca05f79",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -387,7 +387,7 @@
     },
     {
       "path": "dist/components/chart/chart.style.d.ts",
-      "sha256": "77e38efb459211450b3b3fba67cb0f446ad2b6f9e02095a6633f9d20ba191f57"
+      "sha256": "a959ac74c2fdeef439c1892e2cdf64e4a48346a56a0baaa83af62fd0f63b2e22"
     },
     {
       "path": "dist/components/clear/UIFieldClear.vue.d.ts",
