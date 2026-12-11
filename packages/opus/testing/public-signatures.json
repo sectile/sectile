@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "fd258081ec060a95eaff0a20de902674b7b0cfc0b3bf7595484f8fbd3809009e",
+  "fingerprint": "abb4352432798c5799f015266bd7cfdd0164911c982b431c73d2f42c1be038a6",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -287,7 +287,7 @@
     },
     {
       "path": "dist/components/chart/UIChartPlot.vue.d.ts",
-      "sha256": "26e3168d57c46f58c7712989620cb294e706d78f406d8312cf2d455d20455202"
+      "sha256": "ba1aebad5f76830384c38c78a0e210e2d41e0bad26eb36f54c94e7cae5613d13"
     },
     {
       "path": "dist/components/chart/UIChartScaleLegend.vue.d.ts",
@@ -343,7 +343,7 @@
     },
     {
       "path": "dist/components/chart/cartesian-series.d.ts",
-      "sha256": "5b2cecb8c370d581ab195d47b061794ab28c97739dedf10e8a99a6da69d91492"
+      "sha256": "4b3f5d2179320ec2f64b16f54a807c8b198975fe5406a65c3efba551ef811fe0"
     },
     {
       "path": "dist/components/chart/chart-data-builder.d.ts",
@@ -351,7 +351,7 @@
     },
     {
       "path": "dist/components/chart/chart-data.d.ts",
-      "sha256": "122bd4d4b16e595c3060c63ac126d7da66c3ab5cd0b8c27adbc769d37ac62fe1"
+      "sha256": "b8ed82531f46d1900e92348c9bda615017c296d00fdb6576ab9ea750ff0cd985"
     },
     {
       "path": "dist/components/chart/chart-emphasis.d.ts",
@@ -379,11 +379,11 @@
     },
     {
       "path": "dist/components/chart/chart.motion.d.ts",
-      "sha256": "159d0fd35203ad2f8ac166ddfccf5167aeaed24c46cc9fdaaac7b453bd98da75"
+      "sha256": "b031a5e7413c302089b2b2233db66790761e554f1b5da58ded7e115a00f18c82"
     },
     {
       "path": "dist/components/chart/chart.runtime.d.ts",
-      "sha256": "81605967914b2cb7d2138760782a842837d09a5c2b3783ef849b01fb9ed8d60e"
+      "sha256": "1b06a4ea96d998ab458752dff86e3574a2a865ae481ebfa1980869ee043f7669"
     },
     {
       "path": "dist/components/chart/chart.style.d.ts",

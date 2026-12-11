@@ -11,7 +11,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'point' | 'cell'> &
   y?: ChartFieldAxis<NoInfer<Datum>, ChartAxisInputValue | null | undefined>
   size?: { field: ChartValueField<NoInfer<Datum>>; maximumRadius: number; domainMaximum?: number }
   density?: boolean
-}>(), { tooltip: true })
+}>(), { tooltip: false })
 defineSlots<ChartTooltipSlots>()
 
 const { rows, datumLabel } = useChartRows(props, row => {

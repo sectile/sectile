@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'bar' | 'line'> & {
   valueAxis?: ChartAxisOptions
   legend?: boolean
   grid?: ChartGrid
-}>(), { openingValue: 0, tooltip: true, legend: true })
+}>(), { openingValue: 0, tooltip: false, legend: true })
 defineSlots<ChartTooltipSlots>()
 
 const messages = useMessages('chart', chartMessages)

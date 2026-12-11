@@ -14,6 +14,7 @@ export interface DataChartProps<Kind extends keyof ChartMarkStyles = keyof Chart
   readonly label: string
   readonly styles?: ChartStyles<Kind> | undefined
   readonly animate?: ChartAppearanceProps['animate'] | undefined
+  /** Shows a tooltip for the mark under the pointer. Off by default. */
   readonly tooltip?: boolean | undefined
 }
 

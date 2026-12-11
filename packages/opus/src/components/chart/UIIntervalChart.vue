@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'interval'> & {
   timeAxis?: ChartAxisOptions
   laneAxis?: ChartAxisOptions
   grid?: ChartGrid
-}>(), { tooltip: true })
+}>(), { tooltip: false })
 defineSlots<ChartTooltipSlots>()
 
 const { rows, datumLabel } = useChartRows(props, row => {

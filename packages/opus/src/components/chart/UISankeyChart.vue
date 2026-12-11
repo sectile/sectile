@@ -5,7 +5,7 @@ import { useChartDefinition } from './chart-definition'
 import UIChartMarkLabels from './UIChartMarkLabels.vue'
 import UIDataChartFrame from './UIDataChartFrame.vue'
 
-const props = withDefaults(defineProps<DataChartProps<'node' | 'link'> & { data: ChartFlowDefinition }>(), { tooltip: true })
+const props = withDefaults(defineProps<DataChartProps<'node' | 'link'> & { data: ChartFlowDefinition }>(), { tooltip: false })
 defineSlots<ChartTooltipSlots>()
 
 const { chart, components, available } = useChartDefinition(

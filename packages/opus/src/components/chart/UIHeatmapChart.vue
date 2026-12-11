@@ -19,7 +19,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'cell'> & {
   reduction?: ChartHeatmapReduction
   legend?: boolean
   formatTick?: ChartTickFormatter
-}>(), { legend: true, tooltip: true })
+}>(), { legend: true, tooltip: false })
 defineSlots<ChartTooltipSlots>()
 
 const messages = useMessages('chart', chartMessages)

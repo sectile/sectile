@@ -10,7 +10,7 @@ import UIDataChartFrame from './UIDataChartFrame.vue'
 const props = withDefaults(defineProps<DataChartProps<'line' | 'point' | 'area'> & {
   data: ChartRadarDefinition
   legend?: boolean
-}>(), { tooltip: true, legend: true })
+}>(), { tooltip: false, legend: true })
 defineSlots<ChartTooltipSlots>()
 
 const { chart, components, available } = useChartDefinition(

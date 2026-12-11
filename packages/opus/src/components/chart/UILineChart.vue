@@ -10,14 +10,14 @@ const props = withDefaults(defineProps<CartesianSeriesChartProps<Datum, 'line' |
   x: ChartAxisOptions & { field: ChartField<NoInfer<Datum>>; scale?: NonNullable<ChartAxisProps['scale']> }
   y?: ChartAxisOptions & { scale?: 'linear' | 'logarithmic' }
   interpolation?: 'linear' | 'step-after'
-}>(), { legend: true, tooltip: undefined })
+}>(), { legend: true, tooltip: false })
 defineSlots<{ tooltip?(datum: ChartTooltipDatum): unknown }>()
 
 const { layers, dom, legend: legendItems, styles: plotStyles } = useCartesianSeries(props, () => props.x.field, () => 'line')
 </script>
 
 <template>
-  <UIChart :dom :styles="plotStyles" :animate :grid :format-tick="formatTick" :tooltip="tooltip ?? true"
+  <UIChart :dom :styles="plotStyles" :animate :grid :format-tick="formatTick" :tooltip
     :tooltip-group="tooltipGroup">
     <UIChartLegend v-if="legend" :items="legendItems" />
     <ChartCartesian>

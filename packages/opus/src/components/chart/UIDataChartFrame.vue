@@ -13,7 +13,7 @@ const props = withDefaults(defineProps<Pick<ChartAppearanceProps, 'styles' | 'an
   tooltipDetails?: ChartTooltipDetailsGetter
   adjoiningBars?: boolean
   kind?: 'distribution' | 'band' | 'interval' | 'radar' | 'hierarchy' | 'sankey' | 'waterfall'
-}>(), { tooltip: true })
+}>(), { tooltip: false })
 defineSlots<ChartTooltipSlots & { default?(scope: ChartRootSlotProps): unknown; overlay?(scope: ChartRootSlotProps): unknown }>()
 const dom = computed(() => ({ accessibilityLabel: props.label, getAccessibleDatumLabel: props.datumLabel }))
 provide(chartTooltipDetailsKey, id => props.tooltipDetails?.(id))

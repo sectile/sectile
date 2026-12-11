@@ -35,6 +35,7 @@ import { chartFocusedLineWidth, chartGroupRecededOpacity, createChartSeriesReced
   type ChartEmphasisGroup, type ChartEmphasisSource } from './chart-emphasis'
 import {
   barBaseline,
+  chartRevealProgress,
   chartScrollingAxis,
   chartTransitionDurationToken,
   createChartFrameTween,
@@ -76,6 +77,11 @@ function revealBarStart(start: number, size: number, zero: number | null | undef
   return start + (barBaseline(start, size, zero, horizontal) - start) * (1 - progress)
 }
 
+// Where a bar's category sits along its axis, so bars rise in reading order.
+function barRevealOffset(plot: ChartPlotRect, x: number, y: number, width: number, height: number, horizontal: boolean) {
+  return horizontal ? (y + height / 2 - plot.y) / plot.height : (x + width / 2 - plot.x) / plot.width
+}
+
 function stackedBarJoins(frame: ChartPaintFrame, plot: ChartPlotRect, progress: number, styles?: ChartStyles) {
   type Segment = { start: number; end: number; joins: Uint8Array; mark: number }
   let stacks: Map<string, Map<string, Segment[]>> | undefined
@@ -111,11 +117,12 @@ function stackedBarJoins(frame: ChartPaintFrame, plot: ChartPlotRect, progress: 
 
       const position = horizontal ? x : y
       const size = horizontal ? width : height
-      const start = progress < 1 ? revealBarStart(position, size, zero, horizontal, progress) : position
+      const reveal = progress < 1 ? chartRevealProgress(progress, barRevealOffset(plot, x, y, width, height, horizontal)) : 1
+      const start = reveal < 1 ? revealBarStart(position, size, zero, horizontal, reveal) : position
       const bandKey = horizontal ? `${y}:${height}` : `${x}:${width}`
       let segments = bands.get(bandKey)
       if (!segments) bands.set(bandKey, segments = [])
-      segments.push({ start, end: start + size * progress, joins, mark })
+      segments.push({ start, end: start + size * reveal, joins, mark })
     }
   }
 
@@ -219,8 +226,9 @@ function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartPaintFr
     rise: read('--opus-chart-rise'),
     fall: read('--opus-chart-fall'),
     duration: {
-      '--opus-motion-fast': readCssDuration(css, '--opus-motion-fast'),
-      '--opus-motion-standard': readCssDuration(css, '--opus-motion-standard'),
+      '--opus-chart-enter-duration': readCssDuration(css, '--opus-chart-enter-duration'),
+      '--opus-chart-update-duration': readCssDuration(css, '--opus-chart-update-duration'),
+      '--opus-chart-leave-duration': readCssDuration(css, '--opus-chart-leave-duration'),
       '--opus-chart-category-duration': readCssDuration(css, '--opus-chart-category-duration'),
     },
   }
@@ -1319,8 +1327,11 @@ export function createUIChartRenderer(
     }
     if (radialGuides && overlay.grid === 'renderer' && getGrid() !== 'none') paintRadialGrid(context, radialGuides, appearance)
     if (plot && group?.guide && progress > 0) paintGroupGuide(context, plot, group, appearance)
+    // Marks without their own reveal fade in, and lines and arcs sweep with a gentle start and finish.
+    const fade = easeChartProgress(progress)
+    const sweep = easeInOutChartProgress(progress)
     const lineReveal = progress > 0 && progress < 1 ? new Path2D() : undefined
-    lineReveal?.rect(plot?.x ?? 0, plot?.y ?? 0, (plot?.width ?? width) * progress, plot?.height ?? height)
+    lineReveal?.rect(plot?.x ?? 0, plot?.y ?? 0, (plot?.width ?? width) * sweep, plot?.height ?? height)
 
     const verticalAxis = layout?.axes.find(({ axis }) => axis.orientation === 'y')
     const bottom = layout ? layout.plot.y + layout.plot.height : height
@@ -1392,7 +1403,7 @@ export function createUIChartRenderer(
         const lineColors = line?.stroke || customPalette || kind === 'radar' || kind === 'distribution' || layer?.kind === 'line' ? undefined : batch.draw?.colors
         paintLine(context, batch, plot, area, lineColors, lineWidth > 0 && lineOpacity > 0, dash.length > 0)
       } else if (batch.type === 'point') {
-        context.globalAlpha = progress * batchOpacity
+        context.globalAlpha = fade * batchOpacity
         paintPoints(context, batch, appearance, chartMarkStyle(options, 'point', series), color, plot, highlight, pointDatumStyle)
       } else if (batch.type === 'rectangle') {
         const { rectangles } = batch
@@ -1406,7 +1417,7 @@ export function createUIChartRenderer(
         const base = chartMarkStyle(options, markKind, series)
         const stacked = typeof layer?.barPlacement === 'object'
         const box = layer?.kind === 'box'
-        const opacity = batchOpacity * (bar ? 1 : progress)
+        const opacity = batchOpacity * (bar ? 1 : fade)
         context.globalAlpha = opacity
         const barZero = bar && progress < 1 ? barValueZero(projection, batch, layer, horizontalBars) : undefined
         const joins = stackJoins?.get(batch)
@@ -1433,12 +1444,14 @@ export function createUIChartRenderer(
           let barWidth = width - insetX * 2
           let barHeight = height - insetY * 2
           if (bar && progress < 1) {
+            const reveal = chartRevealProgress(progress, barRevealOffset(plot, rectangles[index]!, rectangles[index + 1]!, width, height, horizontalBars))
+            if (reveal <= 0) continue
             if (horizontalBars) {
-              x = revealBarStart(x, barWidth, barZero, true, progress)
-              barWidth *= progress
+              x = revealBarStart(x, barWidth, barZero, true, reveal)
+              barWidth *= reveal
             } else {
-              y = revealBarStart(y, barHeight, barZero, false, progress)
-              barHeight *= progress
+              y = revealBarStart(y, barHeight, barZero, false, reveal)
+              barHeight *= reveal
             }
           }
           let fill = chartMarkColor(markColors, mark) ?? color
@@ -1500,14 +1513,14 @@ export function createUIChartRenderer(
           emphasizeMark(context, emphasis, colors)
         }
       } else if (batch.type === 'cell') {
-        context.globalAlpha = progress * batchOpacity
+        context.globalAlpha = fade * batchOpacity
         paintCells(context, batch, appearance, chartMarkStyle(options, 'cell', series), plot, highlight, datumStyle)
       } else if (batch.type === 'polygon') {
-        paintPolygon(context, batch, color, appearance, progress * batchOpacity,
+        paintPolygon(context, batch, color, appearance, fade * batchOpacity,
           chartMarkStyle(options, kind === 'sankey' ? 'link' : 'area', series), datumStyle, highlight)
       } else {
         const arcColors = customPalette || kind === 'hierarchy' || layer?.kind === 'pie' || layer?.kind === 'donut' ? undefined : batch.colors
-        paintArcs(context, batch, appearance, arcColors, chartMarkStyle(options, 'slice', series), datumStyle, highlight, progress)
+        paintArcs(context, batch, appearance, arcColors, chartMarkStyle(options, 'slice', series), datumStyle, highlight, sweep)
       }
       context.restore()
       if (batch.type === 'polyline' && batch.offsets.length > 1) {
@@ -1590,8 +1603,8 @@ export function createUIChartRenderer(
   function progressAt(transition: ChartMarkAnimation, now: number) {
     const elapsed = delayId === undefined ? now - transition.start : 0
     const fraction = Math.min(1, Math.max(0, elapsed / (transition.end - transition.start)))
-    const progress = transition.to === 1 ? 1 - (1 - fraction) ** 3 : easeInOutChartProgress(fraction)
-    return transition.from + (transition.to - transition.from) * progress
+    // Progress stays linear in time; painting eases each mark from its own start.
+    return transition.from + (transition.to - transition.from) * fraction
   }
 
   function paintMarkFrame(transition: ChartMarkAnimation, now: number) {
@@ -1626,7 +1639,7 @@ export function createUIChartRenderer(
       return true
     }
     const from = previous ? progressAt(previous, now) : markProgress
-    const durationToken = to === 1 ? '--opus-motion-standard' : '--opus-motion-fast'
+    const durationToken = to === 1 ? '--opus-chart-enter-duration' : '--opus-chart-leave-duration'
     const duration = (style ??= readChartPaintStyle(canvas, projection, getStyles?.())).duration[durationToken] * Math.abs(to - from)
     const current = animation?.kind === 'update' ? animation.at(now) : previous
     stopAnimation()

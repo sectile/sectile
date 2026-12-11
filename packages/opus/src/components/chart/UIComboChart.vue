@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<Omit<CartesianSeriesChartProps<Datum, 'ba
     axis?: 'primary' | 'secondary'
     interpolation?: 'linear' | 'step-after'
   })[]
-}>(), { legend: true, tooltip: undefined })
+}>(), { legend: true, tooltip: false })
 defineSlots<ChartTooltipSlots>()
 
 const { layers, dom, legend: legendItems, styles: plotStyles } = useCartesianSeries<Datum>(props, () => props.x?.field, index => {
@@ -33,7 +33,7 @@ const xScale = computed(() => props.series.some(series => series.kind === 'bar')
 
 <template>
   <UIDataChartFrame :label :datum-label="dom.getAccessibleDatumLabel" :styles="plotStyles" :animate :grid :format-tick="formatTick"
-    :tooltip="tooltip ?? (series.length > 1 ? 'shared' : true)" :tooltip-group="tooltipGroup">
+    :tooltip :tooltip-group="tooltipGroup">
     <UIChartLegend v-if="legend" :items="legendItems" />
     <ChartCartesian>
       <ChartXAxis :scale="xScale" v-bind="x" id="x" field="axis" />

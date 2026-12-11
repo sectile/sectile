@@ -3,6 +3,14 @@ import { ChartPlot, useChartContext } from '@sectile/vue/chart'
 import { computed } from 'vue'
 import { chartAxisTitle } from './chart-renderer'
 
+const { controls = 'auto' } = defineProps<{
+  /**
+   * When the `controls` slot shows: on pointer hover and keyboard focus for fine pointers and
+   * always for touch (`auto`), or always. Gesture navigation requires view controls, so they cannot be hidden.
+   */
+  controls?: 'auto' | 'always'
+}>()
+
 const { controller, snapshot } = useChartContext()
 const definition = computed(() => snapshot.value ? controller.value?.getDefinition() : undefined)
 const titles = computed(() => {
@@ -25,7 +33,7 @@ const titles = computed(() => {
     <div v-else-if="titles.left" class="opus-chart-plot__title">{{ titles.left }}</div>
     <div class="opus-chart-plot__stage">
       <slot />
-      <div v-if="$slots['controls']" class="opus-chart-plot__controls">
+      <div v-if="$slots['controls']" class="opus-chart-plot__controls" :data-visibility="controls">
         <slot name="controls" />
       </div>
     </div>

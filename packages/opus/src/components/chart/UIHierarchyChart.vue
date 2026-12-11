@@ -11,7 +11,7 @@ const props = withDefaults(defineProps<DataChartProps<'tile' | 'slice'> & {
   layout?: ChartHierarchyDefinition['layout']
   rootId?: ChartID
   visibleDepth?: number
-}>(), { layout: 'treemap', tooltip: true })
+}>(), { layout: 'treemap', tooltip: false })
 defineSlots<ChartTooltipSlots>()
 
 const { chart, components, available } = useChartDefinition(

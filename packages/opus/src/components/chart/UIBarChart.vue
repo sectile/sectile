@@ -13,7 +13,7 @@ const props = withDefaults(defineProps<CartesianSeriesChartProps<Datum, 'bar'> &
   valueAxis?: ChartAxisOptions
   orientation?: 'vertical' | 'horizontal'
   placement?: 'grouped' | 'stacked'
-}>(), { legend: true, orientation: 'vertical', placement: 'grouped', tooltip: undefined })
+}>(), { legend: true, orientation: 'vertical', placement: 'grouped', tooltip: false })
 defineSlots<{ tooltip?(datum: ChartTooltipDatum): unknown }>()
 
 const { rows, layers, dom, legend: legendItems, styles: plotStyles } = useCartesianSeries(props, () => props.category, () => 'bar')
@@ -39,7 +39,7 @@ const bars = computed(() => layers.value.map(layer => ({
 </script>
 
 <template>
-  <UIChart :dom :styles="plotStyles" :animate :grid :format-tick="formatTick" :tooltip="tooltip ?? (series.length > 1 ? 'shared' : true)"
+  <UIChart :dom :styles="plotStyles" :animate :grid :format-tick="formatTick" :tooltip
     :tooltip-group="tooltipGroup">
     <UIChartLegend v-if="legend" :items="legendItems" />
     <ChartCartesian>

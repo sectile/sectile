@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createChartController } from '@sectile/chart/controller'
 import { createChartFlowController } from '@sectile/chart/flow'
 import { createChartRadarController } from '@sectile/chart/radar'
-import { createChartFrameTween, easeChartProgress, paintDatumID } from '../dist/components/chart/chart.motion.js'
+import { chartRevealProgress, createChartFrameTween, easeChartProgress, paintDatumID } from '../dist/components/chart/chart.motion.js'
 import { createUIChartRenderer } from '../dist/components/chart/chart-renderer.js'
 import { chartStylePresentation } from '../dist/components/chart/chart.style.js'
 import { useCartesianSeries } from '../dist/components/chart/cartesian-series.js'
@@ -78,6 +78,17 @@ function barHeight(frame, id) {
 
 function assertAligned(first, second) {
   assert.ok(Math.abs(first - second) < 0.001, `Expected ${first} to align with ${second}`)
+}
+
+// Where a painted vertical bar's category sits across the plot.
+function barRevealOffset(projection) {
+  const { plot } = projection.layout
+  return bar => (bar.x + bar.width / 2 - plot.x) / plot.width
+}
+
+// A bar that has not started rising yet is not painted.
+function paintedHeight(bars, bar) {
+  return bars.find(item => item.x === bar.x)?.height ?? 0
 }
 
 test('radar fills, vertices and drawn segments move together after a data update', t => {
@@ -317,7 +328,7 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
     },
     getComputedStyle: () => ({
       fontSize: '12px', fontFamily: 'sans-serif',
-      getPropertyValue: name => chartStyles?.().style[name] ?? (name === '--opus-motion-fast' ? '140ms' : '220ms'),
+      getPropertyValue: name => chartStyles?.().style[name] ?? (name === '--opus-chart-leave-duration' ? '140ms' : '220ms'),
     }),
   }
   for (const [name, value] of Object.entries(globals)) {
@@ -709,7 +720,7 @@ test('a value revision during a rolling window preserves its frame and scroll de
   canvas.frame(150)
   const from = axisTick(before, seconds(100)).position
   const to = axisTick(after, seconds(100)).position
-  assertAligned(canvas.labels.get(clockLabel), to + (from - to) * (1 - 150 / 220) ** 2)
+  assertAligned(canvas.labels.get(clockLabel), to + (from - to) * (1 - 150 / 220) ** 3)
   canvas.frame(220)
   assertAligned(canvas.labels.get(clockLabel), to)
   assert.equal(canvas.pendingFrames, 0)
@@ -779,17 +790,20 @@ test('first visible marks wait for the enter delay while axes stay visible', t =
   canvas.frame(269)
   assert.equal(canvas.bars.length, 0)
   canvas.frame(270)
-  canvas.frame(325)
-  const starting = canvas.bars.at(-1)
-  canvas.frame(380)
-  const partial = canvas.bars.at(-1)
-  canvas.frame(435)
-  const finishing = canvas.bars.at(-1)
-  canvas.frame(490)
-  const final = canvas.bars.at(-1)
-  assertAligned(starting.height, final.height * 0.578125)
-  assertAligned(partial.height, final.height * 0.875)
-  assertAligned(finishing.height, final.height * 0.984375)
+  const paintedAt = time => {
+    canvas.frame(time)
+    return [...canvas.bars]
+  }
+  const samples = [[paintedAt(325), 0.25], [paintedAt(380), 0.5], [paintedAt(435), 0.75]]
+  const finals = paintedAt(490)
+  const final = finals.at(-1)
+  const offset = barRevealOffset(projection)
+  // Each bar eases up from its own start, so the first category rises ahead of the last.
+  for (const [bars, progress] of samples) {
+    for (const bar of [finals[0], final]) assertAligned(paintedHeight(bars, bar), bar.height * chartRevealProgress(progress, offset(bar)))
+  }
+  assert.ok(paintedHeight(samples[1][0], finals[0]) > paintedHeight(samples[1][0], final))
+  const partial = samples[1][0].find(bar => bar.x === final.x)
   assertAligned(partial.y + partial.height, final.y + final.height)
 
   canvas.setVisible(false)
@@ -834,11 +848,12 @@ test('crossing the mark threshold runs enter and leave without changing axes or 
   assert.deepEqual(canvas.labels, axes)
 
   canvas.setVisible(true, 0.19)
+  const offset = barRevealOffset(projection)(full)
   canvas.frame(335)
-  assert.ok(canvas.bars.at(-1).height > full.height * 0.75)
+  assertAligned(canvas.bars.at(-1).height, full.height * chartRevealProgress(0.75, offset))
   canvas.frame(370)
   const leaving = canvas.bars.at(-1)
-  assertAligned(leaving.height, full.height / 2)
+  assertAligned(leaving.height, full.height * chartRevealProgress(0.5, offset))
   assertAligned(leaving.y + leaving.height, full.y + full.height)
   canvas.setVisible(true, 0.25)
   assert.deepEqual(canvas.bars.at(-1), leaving)

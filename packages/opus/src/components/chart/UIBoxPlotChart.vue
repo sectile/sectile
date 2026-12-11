@@ -12,7 +12,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'box' | 'line' | 'p
   summary?: FieldOf<NoInfer<Datum>, ChartBoxSummary>
   categoryAxis?: ChartAxisOptions
   valueAxis?: ChartAxisOptions
-}>(), { tooltip: true })
+}>(), { tooltip: false })
 defineSlots<ChartTooltipSlots>()
 const messages = useMessages('chart', chartMessages)
 

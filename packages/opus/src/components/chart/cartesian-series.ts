@@ -30,6 +30,7 @@ export interface CartesianSeriesChartProps<Datum extends object, Kind extends ke
   readonly animate?: ChartAppearanceProps['animate'] | undefined
   readonly grid?: ChartGrid | undefined
   readonly formatTick?: ChartTickFormatter | undefined
+  /** Shows a tooltip for the mark under the pointer, or with `shared` for every series at its axis value. Off by default. */
   readonly tooltip?: boolean | 'shared' | undefined
   readonly tooltipGroup?: ChartTooltipGroup | undefined
 }

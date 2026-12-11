@@ -46,6 +46,7 @@ export interface ChartAppearanceProps {
   } | undefined
   readonly grid?: ChartGrid | undefined
   readonly formatTick?: ChartTickFormatter | undefined
+  /** Shows a tooltip for the mark under the pointer, or with `shared` for every mark at its axis value. Off by default. */
   readonly tooltip?: boolean | 'shared' | undefined
   readonly tooltipGroup?: ChartTooltipGroup | undefined
 }
@@ -94,7 +95,7 @@ function themedRoot(
       animate: Object as PropType<ChartAppearanceProps['animate']>,
       grid: { type: String as PropType<ChartGrid>, default: 'auto' },
       formatTick: Function as PropType<ChartTickFormatter>,
-      tooltip: { type: [Boolean, String] as PropType<ChartAppearanceProps['tooltip']>, default: true },
+      tooltip: { type: [Boolean, String] as PropType<ChartAppearanceProps['tooltip']>, default: false },
       tooltipGroup: Function as PropType<ChartTooltipGroup>,
     },
     setup(props, { attrs, slots, expose }) {

@@ -11,7 +11,7 @@ const props = withDefaults(defineProps<DataChartProps<'bar'> & {
   binWidth?: number
   xAxis?: ChartAxisOptions
   yAxis?: ChartAxisOptions
-}>(), { tooltip: true })
+}>(), { tooltip: false })
 defineSlots<ChartTooltipSlots>()
 
 const limit = 512

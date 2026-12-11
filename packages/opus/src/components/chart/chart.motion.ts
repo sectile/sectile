@@ -35,8 +35,22 @@ export type ChartPaintFrame = Omit<ChartProjection, 'layout' | 'batches'> & {
 }
 const paintOnlyIndex = 0xffffffff
 
+/** Eases updates and each revealed mark: quick at first, then settling gently into place. */
 export function easeChartProgress(progress: number) {
-  return progress * (2 - progress)
+  return 1 - (1 - progress) ** 3
+}
+
+// Share of an entrance that later marks wait, so marks rise one after another along their axis.
+const chartRevealStagger = 0.4
+
+/**
+ * The eased reveal of a mark at `offset`, from 0 at the start of its axis to 1 at the end,
+ * after `progress` of the entrance time. Leaving runs the same curve backwards.
+ */
+export function chartRevealProgress(progress: number, offset: number) {
+  if (progress >= 1) return 1
+  const local = (progress - chartRevealStagger * Math.min(1, Math.max(0, offset))) / (1 - chartRevealStagger)
+  return local <= 0 ? 0 : local >= 1 ? 1 : easeChartProgress(local)
 }
 
 export function easeInOutChartProgress(progress: number) {
@@ -155,7 +169,7 @@ export function chartTransitionDurationToken(previous: ChartProjection | undefin
       && (old.values.length !== domain.values.length || domain.values.some((value, index) => value !== old.values[index]))
   })) return '--opus-chart-category-duration'
 
-  return '--opus-motion-standard'
+  return '--opus-chart-update-duration'
 }
 
 function batchGeometry(batch: ChartProjectionBatch) {

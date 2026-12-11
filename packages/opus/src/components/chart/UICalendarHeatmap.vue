@@ -13,7 +13,7 @@ const props = withDefaults(defineProps<Omit<ChartRowsProps<Datum, 'cell'>, 'getI
   valueLabel?: string
   weekStartsOn?: 0 | 1
   legend?: boolean
-}>(), { tooltip: true, legend: true, weekStartsOn: 1 })
+}>(), { tooltip: false, legend: true, weekStartsOn: 1 })
 defineSlots<ChartTooltipSlots>()
 
 // Date text goes through the temporal owner's `YYYY-MM-DD` parser; dates and timestamps are UTC instants.

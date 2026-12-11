@@ -15,7 +15,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'slice'> & {
   outerRadius?: number
   legend?: boolean
   center?: { label: string; value?: string | number }
-}>(), { legend: true, tooltip: true })
+}>(), { legend: true, tooltip: false })
 defineSlots<ChartTooltipSlots>()
 
 const { rows, datumLabel } = useChartRows(props, row => {

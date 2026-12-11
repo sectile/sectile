@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<DataChartProps<'candle'> & {
   xAxis?: ChartAxisOptions
   yAxis?: ChartAxisOptions
   legend?: boolean
-}>(), { tooltip: true, legend: true })
+}>(), { tooltip: false, legend: true })
 defineSlots<ChartTooltipSlots>()
 
 const fields = ['open', 'high', 'low', 'close'] as const

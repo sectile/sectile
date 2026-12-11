@@ -10,7 +10,7 @@ const props = withDefaults(defineProps<ChartRowsProps<Datum, 'area'> & {
   y?: ChartAxisSettings
   lower?: ChartValueField<NoInfer<Datum>>
   upper?: ChartValueField<NoInfer<Datum>>
-}>(), { tooltip: true })
+}>(), { tooltip: false })
 defineSlots<ChartTooltipSlots>()
 
 const { rows, datumLabel } = useChartRows(props, row => {

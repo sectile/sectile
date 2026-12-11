@@ -16,6 +16,9 @@
     --opus-chart-grid: color-mix(in srgb, var(--opus-chart-label) 10%, var(--opus-color-divider));
     --opus-chart-tick-size: var(--opus-font-size-caption);
     --opus-chart-category-duration: 340ms;
+    --opus-chart-enter-duration: 720ms;
+    --opus-chart-update-duration: 420ms;
+    --opus-chart-leave-duration: 300ms;
 
     position: relative;
     display: grid;
@@ -246,13 +249,13 @@
 
   @media (hover: hover) and (pointer: fine) {
     :where([data-scope="chart"][data-part="root"]:not(:focus-within)
-      .opus-chart-plot__stage:not(:hover):not(:has([aria-expanded="true"])) .opus-chart-plot__controls) {
+      .opus-chart-plot__stage:not(:hover):not(:has([aria-expanded="true"])) .opus-chart-plot__controls[data-visibility="auto"]) {
       opacity: 0;
       pointer-events: none;
     }
 
     :where([data-scope="chart"][data-part="root"]:not(:focus-within)
-      .opus-chart-plot__stage:not(:hover):not(:has([aria-expanded="true"])) .opus-chart-plot__controls [data-part="view-controls"]) {
+      .opus-chart-plot__stage:not(:hover):not(:has([aria-expanded="true"])) .opus-chart-plot__controls[data-visibility="auto"] [data-part="view-controls"]) {
       pointer-events: none;
     }
   }
