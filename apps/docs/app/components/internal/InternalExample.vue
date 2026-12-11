@@ -228,6 +228,24 @@ onMounted(() => watch(() => route.query.code, id => {
   display: grid;
 }
 
+/* The toggle spans the frame's last row, so its corners follow the frame and its focus ring stays inside. */
+.internal-example__toggle {
+  --opus-focus-ring-offset: calc(-1 * var(--opus-focus-ring-width));
+
+  inline-size: 100%;
+  border-radius: calc(var(--opus-expandable-radius) - var(--opus-frame-border-width));
+}
+
+:is(.internal-example__header, .internal-example__preview, .internal-example__footer:not(:empty)) ~ .internal-example__code > .internal-example__toggle {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+.internal-example__toggle[aria-expanded="true"] {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
 .internal-example__source {
   overflow: clip;
   border-end-start-radius: calc(var(--opus-expandable-radius) - var(--opus-frame-border-width));

@@ -2366,7 +2366,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'chart-bars', section: 'chart-bar-examples', title: '그룹 막대 차트', description: '같은 범주의 여러 계열을 막대 묶음으로 표시합니다.' },
       { id: 'chart-stacked-bars', section: 'chart-bar-examples', title: '부호에 따라 막대 쌓기', description: '같은 범주에서 양수는 0 위에, 음수는 0 아래에 쌓입니다.' },
       { id: 'chart-conversion-funnel', section: 'chart-bar-examples', title: '전환 퍼널', description: '상품 조회부터 주문 완료까지 각 단계에 도달한 세션 수를 가로 막대로 비교합니다. 툴팁에서 이전 단계 대비 전환율을 읽습니다.' },
-      { id: 'chart-diverging-bar', section: 'chart-bar-examples', title: '증감 막대 차트', description: '양수와 음수를 0 기준선의 양쪽에 표시합니다.' },
+      { id: 'chart-diverging-bar', section: 'chart-bar-examples', title: '증감 막대 차트', description: '양수와 음수를 0 기준선의 양쪽에 표시하고, 비용이 늘어난 항목은 `styles.byId`로 다른 색을 칠합니다.' },
       { id: 'chart-bar-categories', sourceFile: 'chart-bar-categories', framed: true, section: chartMembershipSection.section, title: '막대 차트의 X축 항목 추가와 삭제', description: '상단에서 표시할 월을 바꾸면 막대와 눈금이 함께 갱신됩니다. 기존 막대도 새 위치로 이동합니다.' },
       { id: 'chart-live-bars', sourceFile: 'chart-live-bars', framed: true, section: 'composition', title: '실시간 막대 누적', description: '집계 추가를 눌러 현재 막대의 누적을 확인합니다. 한 시간대의 집계가 끝나면 다음 시간대의 막대가 나타납니다.' },
       { id: 'chart-live-ranking', sourceFile: 'chart-live-ranking', framed: true, section: 'composition', title: '실시간 가로 막대 순위', description: '다음 시간대를 누르거나 재생하면 접속자 수에 따라 막대의 길이와 순위가 바뀝니다.' },
