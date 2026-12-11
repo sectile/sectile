@@ -1243,8 +1243,6 @@ export function createUIChartRenderer(
     stopObserving?.()
     stopObserving = undefined
     observedThreshold = undefined
-    canvas?.removeEventListener('pointerdown', settle, true)
-    canvas?.removeEventListener('pointermove', settleEnter, true)
     root?.removeEventListener('focusin', settleForChartFocus, true)
     root?.removeEventListener('focusin', refreshFocusEmphasis)
     root?.removeEventListener('focusout', refreshFocusEmphasis)
@@ -1253,8 +1251,8 @@ export function createUIChartRenderer(
     canvas = element
     root = canvas?.closest<HTMLElement>('[data-opus-chart-themed]') ?? null
     context = canvas?.getContext('2d') ?? null
-    canvas?.addEventListener('pointerdown', settle, true)
-    canvas?.addEventListener('pointermove', settleEnter, true)
+    // Pointing at or pressing on the chart lets its entrance finish; pointer navigation paints
+    // immediately on its own render. Keyboard focus still settles marks so the cursor ring lands on them.
     root?.addEventListener('focusin', settleForChartFocus, true)
     root?.addEventListener('focusin', refreshFocusEmphasis)
     root?.addEventListener('focusout', refreshFocusEmphasis)
