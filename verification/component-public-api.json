@@ -29,7 +29,7 @@
         "subpath": "./timer",
         "root": true,
         "runtime": ["createTimer", "getTimerActionAttributes", "getTimerRootAttributes", "tryCreateTimer", "tryResolveTimerInterval"],
-        "types": ["TimerAction", "TimerAttributeRecord", "TimerCompleteHandler", "TimerConnection", "TimerErrorCode", "TimerItemType", "TimerOptions", "TimerRootAttributesOptions", "TimerTickHandler", "TimerUpdateHandler"]
+        "types": ["TimerAction", "TimerAttributeRecord", "TimerCompleteHandler", "TimerConnection", "TimerErrorCode", "TimerItemType", "TimerOptions", "TimerRootAttributesOptions", "TimerRunningChangeCause", "TimerRunningChangeHandler", "TimerTickHandler", "TimerUpdateHandler"]
       },
       "terminal": {
         "subpath": "./timer",
@@ -41,7 +41,7 @@
         "subpath": "./timer",
         "root": true,
         "runtime": ["TimerActionTrigger", "TimerArea", "TimerControl", "TimerItem", "TimerRoot", "TimerSeparator"],
-        "types": ["TimerCompleteHandler", "TimerPartProps", "TimerRootProps", "TimerSlotProps", "TimerTickHandler"]
+        "types": ["TimerCompleteHandler", "TimerPartProps", "TimerRootProps", "TimerRunningChangeCause", "TimerRunningChangeHandler", "TimerSlotProps", "TimerTickHandler"]
       }
     },
     "meter": {

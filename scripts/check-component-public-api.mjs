@@ -112,7 +112,8 @@ function declarationExports(source) {
   for (const match of source.matchAll(/export\s+(?:declare\s+)?(?:abstract\s+)?(?:const|function|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)/gu)) {
     if (match[1] !== undefined) names.push(match[1])
   }
-  for (const match of source.matchAll(/export\s*(?:type\s*)?\{([\s\S]*?)\}\s*from\s*['"][^'"]+['"]/gu)) {
+  // Local export lists re-export imported names as well as those with a source module.
+  for (const match of source.matchAll(/export\s*(?:type\s*)?\{([\s\S]*?)\}/gu)) {
     for (const raw of (match[1] ?? '').split(',')) {
       const entry = raw.trim().replace(/^type\s+/u, '')
       if (entry.length === 0) continue
