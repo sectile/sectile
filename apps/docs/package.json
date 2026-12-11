@@ -11,11 +11,12 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
+    "@fontsource-variable/fira-code": "5.3.0",
+    "@lucide/vue": "1.88.0",
     "@sectile/chart": "workspace:*",
     "@sectile/opus": "workspace:*",
     "@sectile/temporal": "workspace:*",
     "@sectile/vue": "workspace:*",
-    "@lucide/vue": "1.88.0",
     "linkedom": "0.18.15",
     "nuxt": "4.7.1",
     "thesvg": "4.1.1",

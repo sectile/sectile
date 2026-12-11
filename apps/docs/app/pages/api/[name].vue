@@ -122,6 +122,7 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
 .docs-api__members > div + div { border-block-start: 1px solid var(--opus-color-divider); }
 .docs-api__members :deep(.docs-reference-row > :is(dt, dd)) { overflow-wrap: anywhere; }
 .docs-api__members :deep(.docs-reference-row > dt) { font-weight: 650; }
+.docs-api__members dt > code { font-size: var(--opus-font-size-metadata); }
 .docs-api__members dt > span,
 .docs-api__default { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-metadata); }
 .docs-api__members dt > span { margin-inline-start: var(--opus-space-sm); }

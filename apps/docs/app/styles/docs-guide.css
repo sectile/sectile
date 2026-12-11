@@ -55,6 +55,8 @@
 
 .docs-guide-facts dt { font-weight: 700; }
 
+.docs-guide-facts code { font-size: var(--opus-font-size-metadata); }
+
 .docs-guide-facts dd {
   margin: 0;
   color: var(--opus-color-text-muted);

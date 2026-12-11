@@ -1,3 +1,11 @@
+/* Code without its own font would fall back to the browser's monospace default, which also shrinks it.
+   The site ships Fira Code, the theme's first monospace choice, so code reads the same on every platform.
+   Code shows the characters a reader types, so Fira Code's ligatures stay off there. */
+:where(code, pre, kbd, samp) {
+  font-family: var(--opus-font-mono);
+  font-variant-ligatures: none;
+}
+
 html[data-docs-theme="light"] { color-scheme: light; }
 html[data-docs-theme="dark"] { color-scheme: dark; }
 

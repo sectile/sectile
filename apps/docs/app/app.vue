@@ -12,6 +12,7 @@ import { relatedComponents } from '~/data/catalog-navigation'
 import { defaultDocsAppearance, docsHeaderButton, docsTheme, type DocsAppearance } from '~/data/docs-appearance'
 import { docsSection, docsSections, docsTopicNavigation, docsTopicPages } from '~/data/docs-navigation'
 import { apiGroups } from '~/data/public-api'
+import '@fontsource-variable/fira-code'
 import '~/styles/docs-appearance.css'
 import '~/styles/docs-guide.css'
 import documentLayout from '~/styles/docs-document-layout.css?raw'
@@ -377,6 +378,8 @@ body {
   border-block-start: 1px solid var(--opus-color-divider);
   overflow-wrap: anywhere;
 }
+
+.docs-index__items code { font-size: var(--opus-font-size-metadata); }
 
 .docs-index__items p {
   margin: var(--opus-space-2xs) 0 0;

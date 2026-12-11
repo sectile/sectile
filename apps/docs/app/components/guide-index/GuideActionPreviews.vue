@@ -108,6 +108,9 @@ const orderNumber = 'ORD-2026-0148'
   background: var(--opus-color-surface-muted);
 }
 
+.guide-action-card__row code,
+.guide-primitive-card code { font-size: var(--opus-font-size-metadata); }
+
 .guide-action-card__title,
 .guide-pending { display: flex; align-items: center; gap: var(--opus-space-sm); }
 .guide-action-card__title svg { inline-size: 1rem; block-size: 1rem; }
