@@ -538,7 +538,7 @@
     "happy-dom": "^21.0.4",
     "typescript": "7.0.2",
     "typescript-sfc": "npm:typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2",
-    "vite": "8.4.1",
+    "vite": "8.4.2",
     "vue": "3.5.47",
     "vue-tsc": "3.4.1"
   }

@@ -13,7 +13,7 @@
     "@sectile/dom": "workspace:*",
     "@sectile/virtual": "workspace:*",
     "@sectile/vue": "workspace:*",
-    "@tanstack/react-virtual": "3.14.32",
+    "@tanstack/react-virtual": "3.14.33",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-virtualized": "10.0.2",
@@ -28,6 +28,6 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "typescript": "7.0.2",
-    "vite": "8.4.1"
+    "vite": "8.4.2"
   }
 }
