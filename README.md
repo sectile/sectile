@@ -68,9 +68,9 @@ Opus styles the Vue components without adding interaction rules of its own.
 
 ## Documentation
 
-- [Package guides and examples](docs/)
+- [Documentation site](apps/docs): the Sectile docs app, which covers Opus today and will take in the other package guides
+- [Package guides](docs/packages): the earlier guides for the headless packages, kept until they move into the docs app
 - [Sectile theory](docs/references/sectile-theory.md)
-- [Opus documentation site source](apps/docs)
 
 ## Contributing
 
