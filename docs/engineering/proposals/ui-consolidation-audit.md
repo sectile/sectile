@@ -1,7 +1,7 @@
 # Audit: Connextable UI responsibility and boundaries
 
-Status: being resolved in `packages/opus` after P5 of
-[ui-consolidation.md](ui-consolidation.md). The findings below are the original
+Status: resolved in `packages/opus` after P5 of
+[ui-consolidation.md](ui-consolidation.md); every item has a recorded outcome. The findings below are the original
 investigation; [Resolution](#resolution) records each item's outcome.
 
 - UI snapshot: `connextable/ui` `e20c987ec` (2026-12-10, release 0.12.1; frozen).

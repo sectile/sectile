@@ -1,7 +1,7 @@
 # Proposal: consolidate Connextable UI as `@sectile/opus`
 
-Status: In progress (all maintainer decisions recorded; S and P1 on `main`; P2,
-P4, A5, and A14 on the import branch)
+Status: Ready for release (S, P1 to P5, the audit fixes, D8, and P7 on `main`;
+P6 waits for the maintainer to run `pnpm release`)
 Policy revision read: `12ef57ded` (`main`)
 Inspected sources: `sectile/sectile@12ef57ded`, `connextable/ui@e20c987ec` (`@connextable/ui@0.12.1`)
 
@@ -21,8 +21,8 @@ existing owners.
 Recorded 2026-12-10:
 
 1. UI is adapted to Sectile while it is imported, on the import branch in this
-   repository. `connextable/ui` receives no alignment work; it only receives the
-   sunset changes in P6.
+   repository. `connextable/ui` receives no alignment work and no sunset
+   changes from this plan.
 2. Before the import, Sectile adopts one file naming rule (phase S) that the
    imported UI files also follow. Sectile keeps its layer folders; only file
    names change.
@@ -103,7 +103,7 @@ Confirmed by the maintainer on 2026-12-10, as recommended:
 | D3 | Docs app location | New workspace glob `apps/*` with `apps/opus-docs`; keep Nuxt for now. `check-workspace-boundaries` scans only `docs`, `packages`, `benchmarks`, and `tools`, so it must also scan `apps`. |
 | D4 | Toolchain | Opus adopts Sectile's pnpm and Node policy on import; drop `devtools.toml` and `verify.py`; replace `catalog:` specifiers. Confirm on the import branch that no Node 26-only API is used. |
 | D5 | Integration peers | `nuxt` and `vue-router` become optional peers; the link component stays injection-based. Amended in P5: `vue-router` is no peer at all, because no Opus module references it. |
-| D6 | Docs domain and old package | Publish a final `@connextable/ui` deprecation notice. The existing `ui.connextable.com` deployment is out of scope (amended by D10). |
+| D6 | Docs domain and old package | Out of scope: the old package and its deployment are not handled from Sectile (amended by D10 and in P6). |
 
 Confirmed by the maintainer on 2026-12-10, after the import began:
 
@@ -424,18 +424,27 @@ P5 decisions made on the import branch:
 - D2 amended: Opus takes its own version line, first released as `0.1.0`, with
   the `0.0.0` seed tag on the import commit.
 
-### P6. Release and sunset
+### P6. Release
 
 - Release `@sectile/opus` at the D2 version.
 - Add Opus to the README package table and host coverage paragraph (moved here
   from P1).
-- Deprecate `@connextable/ui` with a pointer to `@sectile/opus`.
-- Archive `connextable/ui` with a README pointing here. That README carries the
-  migration guide in [ui-consolidation-migration.md](ui-consolidation-migration.md);
-  the Opus README and changelog do not mention the old package.
+- The source repository and its npm package are outside this plan: Sectile
+  does not deprecate, archive, or document them, and the Opus README and
+  changelog do not mention them.
 - No docs deployment is added (D10). UI deployed `.output/public` to the
   Cloudflare Pages project `connextable-ui` by hand-run workflow; that workflow
   was removed in P3 step 3, and the old deployment is left as it is.
+
+Prepared on `main`: the README table and host coverage paragraph already name
+Opus (P1). `release:check` passes for the 10 packages, and `release:plan` takes
+Opus from `0.0.0` to `0.1.0`. The other packages take the bumps their own
+commits call for, minor for Core, Chart, Temporal, Terminal, Tabular, DOM, and
+Vue and patch for Form and Virtual, so one release set ships them together.
+`pnpm pack` holds `dist`, the README, the license, and the manifest, which
+now names the root declarations in `types` like the other packages. Running
+`pnpm release` pushes `main` and the tags and starts the publishing workflow,
+so the maintainer runs it.
 
 ### P7. Token generalization
 
@@ -456,7 +465,7 @@ Done on `main`: the rename also covers the names that share the prefix, so a
 consumer meets one name everywhere: `data-ui-*` attributes become `data-opus-*`,
 the cascade layers `ui.*` become `opus.*`, and keyframes, view transition names,
 and counters move with the classes. CSS generic font families such as
-`ui-sans-serif` keep their names. The migration guide lists the renames.
+`ui-sans-serif` keep their names.
 
 ## Validation at close (per phase as applicable)
 
