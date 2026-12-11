@@ -1,6 +1,6 @@
 {
   "name": "@sectile/terminal",
-  "version": "0.15.6",
+  "version": "0.16.0",
   "description": "Terminal host adapters for Sectile semantic interaction machines.",
   "license": "MIT",
   "type": "module",
@@ -379,8 +379,8 @@
     "typecheck:public:prepared": "tsc --project type-tests/tsconfig.json --pretty false"
   },
   "dependencies": {
-    "@sectile/core": "workspace:^0.17.0",
-    "@sectile/temporal": "workspace:^0.17.0"
+    "@sectile/core": "workspace:^0.18.0",
+    "@sectile/temporal": "workspace:^0.18.0"
   },
   "devDependencies": {
     "@sectile/tooling": "workspace:*",

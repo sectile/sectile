@@ -1,6 +1,6 @@
 {
   "name": "@sectile/opus",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Styled Vue components and composables with Nuxt and Vite integrations.",
   "license": "MIT",
   "repository": {
@@ -9,8 +9,12 @@
     "directory": "packages/opus"
   },
   "type": "module",
-  "files": ["dist"],
-  "sideEffects": ["**/*.css"],
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
@@ -43,46 +47,206 @@
       "import": "./dist/public-registry.js",
       "default": "./dist/public-registry.js"
     },
-    "./badge": { "types": "./dist/exports/badge.d.ts", "import": "./dist/exports/badge.js", "default": "./dist/exports/badge.js" },
-    "./button": { "types": "./dist/exports/button.d.ts", "import": "./dist/exports/button.js", "default": "./dist/exports/button.js" },
-    "./canvas": { "types": "./dist/exports/canvas.d.ts", "import": "./dist/exports/canvas.js", "default": "./dist/exports/canvas.js" },
-    "./card": { "types": "./dist/exports/card.d.ts", "import": "./dist/exports/card.js", "default": "./dist/exports/card.js" },
-    "./chart": { "types": "./dist/exports/chart.d.ts", "import": "./dist/exports/chart.js", "default": "./dist/exports/chart.js" },
-    "./clear": { "types": "./dist/exports/clear.d.ts", "import": "./dist/exports/clear.js", "default": "./dist/exports/clear.js" },
-    "./collection": { "types": "./dist/exports/collection.d.ts", "import": "./dist/exports/collection.js", "default": "./dist/exports/collection.js" },
-    "./color-picker": { "types": "./dist/exports/color-picker.d.ts", "import": "./dist/exports/color-picker.js", "default": "./dist/exports/color-picker.js" },
-    "./component": { "types": "./dist/exports/component.d.ts", "import": "./dist/exports/component.js", "default": "./dist/exports/component.js" },
-    "./dashboard": { "types": "./dist/exports/dashboard.d.ts", "import": "./dist/exports/dashboard.js", "default": "./dist/exports/dashboard.js" },
-    "./description-list": { "types": "./dist/exports/description-list.d.ts", "import": "./dist/exports/description-list.js", "default": "./dist/exports/description-list.js" },
-    "./disclosure": { "types": "./dist/exports/disclosure.d.ts", "import": "./dist/exports/disclosure.js", "default": "./dist/exports/disclosure.js" },
-    "./file": { "types": "./dist/exports/file.d.ts", "import": "./dist/exports/file.js", "default": "./dist/exports/file.js" },
-    "./form": { "types": "./dist/exports/form.d.ts", "import": "./dist/exports/form.js", "default": "./dist/exports/form.js" },
-    "./headless": { "types": "./dist/exports/headless.d.ts", "import": "./dist/exports/headless.js", "default": "./dist/exports/headless.js" },
-    "./hierarchical": { "types": "./dist/exports/hierarchical.d.ts", "import": "./dist/exports/hierarchical.js", "default": "./dist/exports/hierarchical.js" },
-    "./image": { "types": "./dist/exports/image.d.ts", "import": "./dist/exports/image.js", "default": "./dist/exports/image.js" },
-    "./lightbox": { "types": "./dist/exports/lightbox.d.ts", "import": "./dist/exports/lightbox.js", "default": "./dist/exports/lightbox.js" },
-    "./locale": { "types": "./dist/exports/locale.d.ts", "import": "./dist/exports/locale.js", "default": "./dist/exports/locale.js" },
-    "./menu": { "types": "./dist/exports/menu.d.ts", "import": "./dist/exports/menu.js", "default": "./dist/exports/menu.js" },
-    "./navigation": { "types": "./dist/exports/navigation.d.ts", "import": "./dist/exports/navigation.js", "default": "./dist/exports/navigation.js" },
-    "./overflow-text": { "types": "./dist/exports/overflow-text.d.ts", "import": "./dist/exports/overflow-text.js", "default": "./dist/exports/overflow-text.js" },
-    "./overlay": { "types": "./dist/exports/overlay.d.ts", "import": "./dist/exports/overlay.js", "default": "./dist/exports/overlay.js" },
-    "./progress": { "types": "./dist/exports/progress.d.ts", "import": "./dist/exports/progress.js", "default": "./dist/exports/progress.js" },
-    "./providers": { "types": "./dist/exports/providers.d.ts", "import": "./dist/exports/providers.js", "default": "./dist/exports/providers.js" },
-    "./reorder": { "types": "./dist/exports/reorder.d.ts", "import": "./dist/exports/reorder.js", "default": "./dist/exports/reorder.js" },
-    "./scroll": { "types": "./dist/exports/scroll.d.ts", "import": "./dist/exports/scroll.js", "default": "./dist/exports/scroll.js" },
-    "./select": { "types": "./dist/exports/select.d.ts", "import": "./dist/exports/select.js", "default": "./dist/exports/select.js" },
-    "./selection": { "types": "./dist/exports/selection.d.ts", "import": "./dist/exports/selection.js", "default": "./dist/exports/selection.js" },
-    "./slider": { "types": "./dist/exports/slider.d.ts", "import": "./dist/exports/slider.js", "default": "./dist/exports/slider.js" },
-    "./splitter": { "types": "./dist/exports/splitter.d.ts", "import": "./dist/exports/splitter.js", "default": "./dist/exports/splitter.js" },
-    "./status-bar": { "types": "./dist/exports/status-bar.d.ts", "import": "./dist/exports/status-bar.js", "default": "./dist/exports/status-bar.js" },
-    "./tabular": { "types": "./dist/exports/tabular.d.ts", "import": "./dist/exports/tabular.js", "default": "./dist/exports/tabular.js" },
-    "./tags-input": { "types": "./dist/exports/tags-input.d.ts", "import": "./dist/exports/tags-input.js", "default": "./dist/exports/tags-input.js" },
-    "./temporal": { "types": "./dist/exports/temporal.d.ts", "import": "./dist/exports/temporal.js", "default": "./dist/exports/temporal.js" },
-    "./text-input": { "types": "./dist/exports/text-input.d.ts", "import": "./dist/exports/text-input.js", "default": "./dist/exports/text-input.js" },
-    "./theme": { "types": "./dist/exports/theme.d.ts", "import": "./dist/exports/theme.js", "default": "./dist/exports/theme.js" },
-    "./utils": { "types": "./dist/exports/utils.d.ts", "import": "./dist/exports/utils.js", "default": "./dist/exports/utils.js" },
-    "./virtual": { "types": "./dist/exports/virtual.d.ts", "import": "./dist/exports/virtual.js", "default": "./dist/exports/virtual.js" },
-    "./workspace": { "types": "./dist/exports/workspace.d.ts", "import": "./dist/exports/workspace.js", "default": "./dist/exports/workspace.js" },
+    "./badge": {
+      "types": "./dist/exports/badge.d.ts",
+      "import": "./dist/exports/badge.js",
+      "default": "./dist/exports/badge.js"
+    },
+    "./button": {
+      "types": "./dist/exports/button.d.ts",
+      "import": "./dist/exports/button.js",
+      "default": "./dist/exports/button.js"
+    },
+    "./canvas": {
+      "types": "./dist/exports/canvas.d.ts",
+      "import": "./dist/exports/canvas.js",
+      "default": "./dist/exports/canvas.js"
+    },
+    "./card": {
+      "types": "./dist/exports/card.d.ts",
+      "import": "./dist/exports/card.js",
+      "default": "./dist/exports/card.js"
+    },
+    "./chart": {
+      "types": "./dist/exports/chart.d.ts",
+      "import": "./dist/exports/chart.js",
+      "default": "./dist/exports/chart.js"
+    },
+    "./clear": {
+      "types": "./dist/exports/clear.d.ts",
+      "import": "./dist/exports/clear.js",
+      "default": "./dist/exports/clear.js"
+    },
+    "./collection": {
+      "types": "./dist/exports/collection.d.ts",
+      "import": "./dist/exports/collection.js",
+      "default": "./dist/exports/collection.js"
+    },
+    "./color-picker": {
+      "types": "./dist/exports/color-picker.d.ts",
+      "import": "./dist/exports/color-picker.js",
+      "default": "./dist/exports/color-picker.js"
+    },
+    "./component": {
+      "types": "./dist/exports/component.d.ts",
+      "import": "./dist/exports/component.js",
+      "default": "./dist/exports/component.js"
+    },
+    "./dashboard": {
+      "types": "./dist/exports/dashboard.d.ts",
+      "import": "./dist/exports/dashboard.js",
+      "default": "./dist/exports/dashboard.js"
+    },
+    "./description-list": {
+      "types": "./dist/exports/description-list.d.ts",
+      "import": "./dist/exports/description-list.js",
+      "default": "./dist/exports/description-list.js"
+    },
+    "./disclosure": {
+      "types": "./dist/exports/disclosure.d.ts",
+      "import": "./dist/exports/disclosure.js",
+      "default": "./dist/exports/disclosure.js"
+    },
+    "./file": {
+      "types": "./dist/exports/file.d.ts",
+      "import": "./dist/exports/file.js",
+      "default": "./dist/exports/file.js"
+    },
+    "./form": {
+      "types": "./dist/exports/form.d.ts",
+      "import": "./dist/exports/form.js",
+      "default": "./dist/exports/form.js"
+    },
+    "./headless": {
+      "types": "./dist/exports/headless.d.ts",
+      "import": "./dist/exports/headless.js",
+      "default": "./dist/exports/headless.js"
+    },
+    "./hierarchical": {
+      "types": "./dist/exports/hierarchical.d.ts",
+      "import": "./dist/exports/hierarchical.js",
+      "default": "./dist/exports/hierarchical.js"
+    },
+    "./image": {
+      "types": "./dist/exports/image.d.ts",
+      "import": "./dist/exports/image.js",
+      "default": "./dist/exports/image.js"
+    },
+    "./lightbox": {
+      "types": "./dist/exports/lightbox.d.ts",
+      "import": "./dist/exports/lightbox.js",
+      "default": "./dist/exports/lightbox.js"
+    },
+    "./locale": {
+      "types": "./dist/exports/locale.d.ts",
+      "import": "./dist/exports/locale.js",
+      "default": "./dist/exports/locale.js"
+    },
+    "./menu": {
+      "types": "./dist/exports/menu.d.ts",
+      "import": "./dist/exports/menu.js",
+      "default": "./dist/exports/menu.js"
+    },
+    "./navigation": {
+      "types": "./dist/exports/navigation.d.ts",
+      "import": "./dist/exports/navigation.js",
+      "default": "./dist/exports/navigation.js"
+    },
+    "./overflow-text": {
+      "types": "./dist/exports/overflow-text.d.ts",
+      "import": "./dist/exports/overflow-text.js",
+      "default": "./dist/exports/overflow-text.js"
+    },
+    "./overlay": {
+      "types": "./dist/exports/overlay.d.ts",
+      "import": "./dist/exports/overlay.js",
+      "default": "./dist/exports/overlay.js"
+    },
+    "./progress": {
+      "types": "./dist/exports/progress.d.ts",
+      "import": "./dist/exports/progress.js",
+      "default": "./dist/exports/progress.js"
+    },
+    "./providers": {
+      "types": "./dist/exports/providers.d.ts",
+      "import": "./dist/exports/providers.js",
+      "default": "./dist/exports/providers.js"
+    },
+    "./reorder": {
+      "types": "./dist/exports/reorder.d.ts",
+      "import": "./dist/exports/reorder.js",
+      "default": "./dist/exports/reorder.js"
+    },
+    "./scroll": {
+      "types": "./dist/exports/scroll.d.ts",
+      "import": "./dist/exports/scroll.js",
+      "default": "./dist/exports/scroll.js"
+    },
+    "./select": {
+      "types": "./dist/exports/select.d.ts",
+      "import": "./dist/exports/select.js",
+      "default": "./dist/exports/select.js"
+    },
+    "./selection": {
+      "types": "./dist/exports/selection.d.ts",
+      "import": "./dist/exports/selection.js",
+      "default": "./dist/exports/selection.js"
+    },
+    "./slider": {
+      "types": "./dist/exports/slider.d.ts",
+      "import": "./dist/exports/slider.js",
+      "default": "./dist/exports/slider.js"
+    },
+    "./splitter": {
+      "types": "./dist/exports/splitter.d.ts",
+      "import": "./dist/exports/splitter.js",
+      "default": "./dist/exports/splitter.js"
+    },
+    "./status-bar": {
+      "types": "./dist/exports/status-bar.d.ts",
+      "import": "./dist/exports/status-bar.js",
+      "default": "./dist/exports/status-bar.js"
+    },
+    "./tabular": {
+      "types": "./dist/exports/tabular.d.ts",
+      "import": "./dist/exports/tabular.js",
+      "default": "./dist/exports/tabular.js"
+    },
+    "./tags-input": {
+      "types": "./dist/exports/tags-input.d.ts",
+      "import": "./dist/exports/tags-input.js",
+      "default": "./dist/exports/tags-input.js"
+    },
+    "./temporal": {
+      "types": "./dist/exports/temporal.d.ts",
+      "import": "./dist/exports/temporal.js",
+      "default": "./dist/exports/temporal.js"
+    },
+    "./text-input": {
+      "types": "./dist/exports/text-input.d.ts",
+      "import": "./dist/exports/text-input.js",
+      "default": "./dist/exports/text-input.js"
+    },
+    "./theme": {
+      "types": "./dist/exports/theme.d.ts",
+      "import": "./dist/exports/theme.js",
+      "default": "./dist/exports/theme.js"
+    },
+    "./utils": {
+      "types": "./dist/exports/utils.d.ts",
+      "import": "./dist/exports/utils.js",
+      "default": "./dist/exports/utils.js"
+    },
+    "./virtual": {
+      "types": "./dist/exports/virtual.d.ts",
+      "import": "./dist/exports/virtual.js",
+      "default": "./dist/exports/virtual.js"
+    },
+    "./workspace": {
+      "types": "./dist/exports/workspace.d.ts",
+      "import": "./dist/exports/workspace.js",
+      "default": "./dist/exports/workspace.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./base.css": "./dist/base.css"
   },
@@ -101,13 +265,13 @@
   },
   "dependencies": {
     "@lucide/vue": "1.89.0",
-    "@sectile/chart": "workspace:^0.19.0",
-    "@sectile/core": "workspace:^0.17.0",
+    "@sectile/chart": "workspace:^0.20.0",
+    "@sectile/core": "workspace:^0.18.0",
     "@sectile/form": "workspace:^0.15.5",
-    "@sectile/tabular": "workspace:^0.18.2",
-    "@sectile/temporal": "workspace:^0.17.1",
+    "@sectile/tabular": "workspace:^0.19.0",
+    "@sectile/temporal": "workspace:^0.18.0",
     "@sectile/virtual": "workspace:^0.16.6",
-    "@sectile/vue": "workspace:^0.30.2",
+    "@sectile/vue": "workspace:^0.31.0",
     "postcss": "8.5.34",
     "postcss-value-parser": "4.2.0",
     "unimport": "7.0.3",
@@ -119,8 +283,12 @@
     "vue": "^3.5.42"
   },
   "peerDependenciesMeta": {
-    "nuxt": { "optional": true },
-    "vite": { "optional": true }
+    "nuxt": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@sectile/tooling": "workspace:*",

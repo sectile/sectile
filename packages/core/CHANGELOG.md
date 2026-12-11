@@ -1,5 +1,26 @@
 # @sectile/core
 
+## 0.18.0
+
+### Changes
+
+- test(core): classify the carousel swipe API addition (25c1adc27)
+- feat(carousel): resolve horizontal swipes in Core (B18) (da04d7e2c)
+- test(core): admit and classify the owner event additions (74024dd13)
+- refactor(opus): let the tree select owner open on typing (B41) (0ae98cc55)
+- feat(tree-select): open the popup on a typed query (B41) (917f5c621)
+- feat(tags-input): add delimited pastes as tags (B40) (6c34bb7e5)
+- feat(pin-input): fill cells from a paste (B39) (53e156470)
+- feat(transfer): move every movable item at once (B44) (07a37953e)
+- test: refresh source evidence after the quote and semicolon style change (a55a2690f)
+- style: use single quotes and drop statement semicolons (5a8efa3f5)
+- refactor(core): add role suffixes to internal source file names (f598ab043)
+- feat!: remove rating, stepper, and non-data form participation (1e04eec74)
+- test(core): load the JSON tests from the verification build (f0341e5ec)
+- test(verification): record native top-layer package measurements (2ffea13c8)
+- test(core): classify the horizontal menu arrow API addition (27e81b46b)
+- refactor(menu): resolve horizontal menu arrows in Core (d21b62c4e)
+
 ## 0.17.0
 
 ### Changes

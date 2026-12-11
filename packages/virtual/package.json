@@ -1,6 +1,6 @@
 {
   "name": "@sectile/virtual",
-  "version": "0.16.6",
+  "version": "0.16.7",
   "description": "Renderer-neutral dynamic virtualization and layout semantics for Sectile.",
   "license": "MIT",
   "type": "module",
@@ -87,7 +87,7 @@
     "typecheck:public:prepared": "tsc --project type-tests/tsconfig.json --pretty false"
   },
   "dependencies": {
-    "@sectile/core": "workspace:^0.17.0"
+    "@sectile/core": "workspace:^0.18.0"
   },
   "devDependencies": {
     "@chenglou/pretext": "1.0.0",

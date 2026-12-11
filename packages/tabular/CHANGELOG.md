@@ -1,5 +1,18 @@
 # @sectile/tabular
 
+## 0.19.0
+
+### Changes
+
+- test(tabular): account for remote view responses in the evidence (baf450ede)
+- feat(tabular): build remote view responses for requests (C8) (c7446b6ee)
+- test(tabular): record the implementation evidence for the refreshed groups (3432c1014)
+- test: refresh source evidence after the quote and semicolon style change (a55a2690f)
+- style: use single quotes and drop statement semicolons (5a8efa3f5)
+- refactor(temporal): name field and picker files after their subpaths (a8bb08cfd)
+- refactor(tabular): name source files after their subjects (e702d32fa)
+- test(verification): record native top-layer package measurements (2ffea13c8)
+
 ## 0.18.2
 
 ### Changes

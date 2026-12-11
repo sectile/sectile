@@ -1,5 +1,17 @@
 # @sectile/chart
 
+## 0.20.0
+
+### Changes
+
+- feat(chart): add a candlestick layer (B7) (604cec758)
+- feat(chart): query line columns and axis bands (B1, B2) (b243af3eb)
+- feat(chart): nest treemap children inside parent headers (B6) (e8b040123)
+- test(chart): account for clock-aligned ticks in the package budget (a49fa142f)
+- feat(chart): place temporal ticks on clock multiples (B5) (4a05a1fda)
+- style: use single quotes and drop statement semicolons (5a8efa3f5)
+- refactor(chart): give internal source files complete subjects (0d217ff34)
+
 ## 0.19.0
 
 ### Changes

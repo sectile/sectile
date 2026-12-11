@@ -1,5 +1,19 @@
 # @sectile/terminal
 
+## 0.16.0
+
+### Changes
+
+- style: use single quotes and drop statement semicolons (5a8efa3f5)
+- refactor(terminal): give input and result owners complete subjects (45036aeb7)
+- feat!: remove rating, stepper, and non-data form participation (1e04eec74)
+- test(stepper): record the narrowed stepper option signatures (458512d6c)
+- fix(stepper): keep DOM and Terminal steppers on manual activation (8daa084a1)
+- fix(terminal): decide Escape from the proposed restored text (15752a592)
+- fix(terminal): yield Escape when a field has only a moved caret (73933c81f)
+- refactor(menu): resolve horizontal menu arrows in Core (d21b62c4e)
+- refactor(fields): share draft Escape and blur settlement (f8adcc1af)
+
 ## 0.15.6
 
 ### Changes

@@ -1,5 +1,13 @@
 # @sectile/virtual
 
+## 0.16.7
+
+### Changes
+
+- style: use single quotes and drop statement semicolons (5a8efa3f5)
+- refactor(virtual): name layout and index files after their subpaths (fa57f3c97)
+- build: refresh workspace dependencies (b56dc4352)
+
 ## 0.16.6
 
 ### Changes

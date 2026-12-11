@@ -1,6 +1,6 @@
 {
   "name": "@sectile/chart",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "Renderer-neutral chart models, interaction, and packed projections for Sectile.",
   "license": "MIT",
   "type": "module",
@@ -121,7 +121,7 @@
     "verify:reproducible-build": "sectile-check-build"
   },
   "dependencies": {
-    "@sectile/core": "workspace:^0.17.0"
+    "@sectile/core": "workspace:^0.18.0"
   },
   "devDependencies": {
     "@sectile/tooling": "workspace:*",

@@ -1,5 +1,12 @@
 # @sectile/form
 
+## 0.15.6
+
+### Changes
+
+- style: use single quotes and drop statement semicolons (5a8efa3f5)
+- refactor(form): give internal source files complete subjects (86c49d647)
+
 ## 0.15.5
 
 ### Changes

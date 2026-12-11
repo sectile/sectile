@@ -1,5 +1,17 @@
 # @sectile/temporal
 
+## 0.18.0
+
+### Changes
+
+- test(temporal): account for time range choices in the package budget (9120f3572)
+- feat(temporal): choose both endpoints of a time range (B34) (5c74cffb3)
+- test(temporal): account for lenient text in the package budget (763ee49a6)
+- feat(temporal): read lenient date and time text (B33) (e818dbb03)
+- feat(temporal): bound date-time calendars by the date-time limits (B35) (7639fb5fa)
+- style: use single quotes and drop statement semicolons (5a8efa3f5)
+- refactor(temporal): name field and picker files after their subpaths (a8bb08cfd)
+
 ## 0.17.1
 
 ### Changes
