@@ -22,7 +22,9 @@ Input APIs, including required values and submission, are described in the
   [WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria-1.2/#aria-readonly)
 - A disabled input stops interaction and leaves the normal <kbd>Tab</kbd> order.
   Custom widgets follow the focus rules of their pattern and expose the state.
-  Disabled inputs use the disabled color and the `not-allowed` cursor.
+  Disabled inputs use the disabled color and the `not-allowed` cursor. A disabled
+  button keeps its variant's fill, border, and text at half strength, so its
+  emphasis level stays recognizable.
   [HTML Standard](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#enabling-and-disabling-form-controls),
   [WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_disabled_controls)
 - When both states are set, disabled wins. Tree and calendar navigation that
