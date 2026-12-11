@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "abb4352432798c5799f015266bd7cfdd0164911c982b431c73d2f42c1be038a6",
+  "fingerprint": "b36ae70ec1a4c93cabb8798c3d7d5163d9dc2ce3188c01e8fc7ef1ee6ca524d3",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -355,7 +355,7 @@
     },
     {
       "path": "dist/components/chart/chart-emphasis.d.ts",
-      "sha256": "063b216199429f875fa02803339754ebca8fa19064f123f30cc0b7c57916c915"
+      "sha256": "2477db6f95c87eef2574359e1da4e32ad7e7bcd33f24940fdde4320d98055612"
     },
     {
       "path": "dist/components/chart/chart-pie.d.ts",
@@ -367,7 +367,7 @@
     },
     {
       "path": "dist/components/chart/chart-tooltip.d.ts",
-      "sha256": "127609437aacd510a989b406b477e866a5c0b2fb9925cd0948019ae614e757b2"
+      "sha256": "0fbed401e53022c2122a89f98d16130c7efb5406f560921bbd39686e940ecf34"
     },
     {
       "path": "dist/components/chart/chart.components.d.ts",
@@ -387,7 +387,7 @@
     },
     {
       "path": "dist/components/chart/chart.style.d.ts",
-      "sha256": "e38c04ee2bf4982e1b3dedeba443e087ac53dfcac360ca8c7aa363ad1a02daec"
+      "sha256": "77e38efb459211450b3b3fba67cb0f446ad2b6f9e02095a6633f9d20ba191f57"
     },
     {
       "path": "dist/components/clear/UIFieldClear.vue.d.ts",
@@ -1359,7 +1359,7 @@
     },
     {
       "path": "dist/styles/style-metadata.d.ts",
-      "sha256": "2ad679c777c61a58880ecbedf6e3684cebee9957411782d2cff97bf5c07087ad"
+      "sha256": "a3c44b875875bb291671dc8aabc2d8670381a6a7f0d0aa679cfff2b745d71174"
     },
     {
       "path": "dist/styles/style-recipe.d.ts",

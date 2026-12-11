@@ -1,19 +1,22 @@
 @layer opus.sectile {
   :where([data-scope="chart"][data-part="root"]) {
-    --opus-chart-series-1: var(--opus-color-accent);
+    --opus-chart-series-1: var(--opus-color-chart-series-1);
     --opus-chart-series-2: var(--opus-color-chart-series-2);
     --opus-chart-series-3: var(--opus-color-chart-series-3);
     --opus-chart-series-4: var(--opus-color-chart-series-4);
     --opus-chart-series-5: var(--opus-color-chart-series-5);
     --opus-chart-series-6: var(--opus-color-chart-series-6);
-    --opus-chart-heatmap-low: color-mix(in oklab, var(--opus-color-surface), var(--opus-color-chart-series-2) 11%);
-    --opus-chart-heatmap-mid: var(--opus-color-chart-series-5);
-    --opus-chart-heatmap-high: var(--opus-color-chart-series-4);
+    /* Magnitude reads along one hue, from a surface tint to a deep step toward the text color. */
+    --opus-chart-heatmap-low: color-mix(in oklab, var(--opus-color-surface), var(--opus-color-chart-series-1) 10%);
+    --opus-chart-heatmap-mid: color-mix(in oklab, var(--opus-color-surface), var(--opus-color-chart-series-1) 62%);
+    --opus-chart-heatmap-high: color-mix(in oklab, var(--opus-color-chart-series-1), var(--opus-color-text) 32%);
     --opus-chart-rise: var(--opus-color-chart-rise);
     --opus-chart-fall: var(--opus-color-danger);
     --opus-chart-total: var(--opus-chart-series-1);
     --opus-chart-label: var(--opus-color-text-muted);
     --opus-chart-grid: color-mix(in srgb, var(--opus-chart-label) 10%, var(--opus-color-divider));
+    --opus-chart-inspect-band: color-mix(in srgb, var(--opus-chart-label) 9%, transparent);
+    --opus-chart-inspect-band-edge: color-mix(in srgb, var(--opus-chart-label) 16%, transparent);
     --opus-chart-tick-size: var(--opus-font-size-caption);
     --opus-chart-category-duration: 340ms;
     --opus-chart-enter-duration: 720ms;
@@ -29,7 +32,7 @@
   }
 
   :where([data-opus-chart-kind="distribution"]) {
-    --opus-chart-series-1: var(--opus-color-chart-series-2);
+    --opus-chart-series-1: var(--opus-color-chart-series-3);
   }
 
   :where([data-opus-chart-kind="band"]) {
@@ -37,7 +40,7 @@
   }
 
   :where([data-opus-chart-kind="interval"]) {
-    --opus-chart-series-1: var(--opus-color-chart-series-5);
+    --opus-chart-series-1: var(--opus-color-chart-series-2);
   }
 
   :where([data-opus-chart-kind="radar"]) {
