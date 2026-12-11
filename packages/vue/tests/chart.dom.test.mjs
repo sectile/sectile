@@ -419,7 +419,7 @@ test('ChartRoot hydrates deterministic structure before creating renderer resour
   const renderer = mockRenderer(projections)
   let hydratedController = null
   const component = {
-    render: () => h(ChartRoot, { dom: { renderer } }, {
+    render: () => h(ChartRoot, { dom: { renderer, accessibilityLabel: 'Signups' } }, {
       default: (slot) => {
         hydratedController = slot.controller
         return [
@@ -438,6 +438,8 @@ test('ChartRoot hydrates deterministic structure before creating renderer resour
   assert.match(html, /data-part="root"/)
   assert.match(html, /data-part="plot"/)
   assert.match(html, /data-part="renderer"/)
+  // Assistive technology finds the named chart region before hydration.
+  assert.match(html, /<div role="region" aria-label="Signups"[^>]*data-part="root"/)
 
   const host = document.createElement('div')
   host.innerHTML = html
@@ -447,6 +449,10 @@ test('ChartRoot hydrates deterministic structure before creating renderer resour
   await nextTick(); await nextTick()
   assert.ok(hydratedController)
   assert.ok(projections.length >= 1)
+  const root = host.querySelector('[data-part="root"]')
+  assert.equal(root.getAttribute('role'), 'region')
+  assert.equal(root.getAttribute('aria-label'), 'Signups')
+  assert.equal(root.getAttribute('tabindex'), '0')
   app.unmount(); host.remove()
 })
 

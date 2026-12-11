@@ -724,6 +724,9 @@ const ChartRootRuntime = /* @__PURE__ */ defineComponent({
     })
 
     return (): VNodeChild => h('div', {
+      // Server output names the region before the DOM connection adds its interactive semantics.
+      role: 'region',
+      'aria-label': props.dom?.accessibilityLabel,
       ...attrs,
       ref: (element: unknown) => { root.value = element as HTMLElement | null },
       'data-scope': 'chart',
