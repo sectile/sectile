@@ -47,6 +47,24 @@ export function chartTime(value: unknown) {
   return chartNumber(time) && Math.abs(time) <= 8_640_000_000_000_000 ? time : undefined
 }
 
+/**
+ * Updates `slots` so colors follow rows instead of their positions: a row keeps its palette slot
+ * while it stays, a row that left releases its slot, and a new row takes the lowest free slot.
+ */
+export function retainChartColorSlots(slots: Map<ChartID, number>, ids: Iterable<ChartID>) {
+  const present = new Set(ids)
+  for (const id of slots.keys()) if (!present.has(id)) slots.delete(id)
+  const used = new Set(slots.values())
+  let free = 0
+  for (const id of present) {
+    if (slots.has(id)) continue
+    while (used.has(free)) free++
+    slots.set(id, free)
+    used.add(free)
+  }
+  return slots
+}
+
 export function useChartRows<Datum extends object, Mark extends object>(
   props: ChartRowsProps<Datum>,
   resolve: (row: Datum) => Mark | undefined,

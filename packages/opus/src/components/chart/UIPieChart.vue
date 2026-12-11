@@ -1,8 +1,11 @@
 <script setup lang="ts" generic="Datum extends object">
 import { ChartRadial } from '@sectile/vue/chart'
 import { computed } from 'vue'
+import { chartSeriesColor, chartSeriesCount } from './chart.style'
 import type { ChartCategoryField, ChartValueField } from './cartesian-series'
-import { chartCategory, chartFieldValue, chartRowLabel, useChartRows, type ChartRowsProps, type ChartTooltipSlots } from './chart-data'
+import {
+  chartCategory, chartFieldValue, chartRowLabel, retainChartColorSlots, useChartRows, type ChartID, type ChartRowsProps, type ChartTooltipSlots,
+} from './chart-data'
 import { UIChartPie } from './chart-pie'
 import UIChartCenter from './UIChartCenter.vue'
 import UIChartLegend from './UIChartLegend.vue'
@@ -28,8 +31,28 @@ const { rows, datumLabel } = useChartRows(props, row => {
 }, datum => chartRowLabel(datum.label, datum.value))
 const total = computed(() => rows.value.reduce((sum, row) => sum + row.value, 0))
 const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 })
+
+// Slice colors follow each row, so rows that join or leave do not repaint the others.
+const slots = new Map<ChartID, number>()
+const colorSlots = computed(() => {
+  const previous = new Map(slots)
+  const current = new Map(retainChartColorSlots(slots, rows.value.map(row => row.id)))
+  // Slices that just left keep their color while their exit animation closes them.
+  const leaving = [...previous].filter(([id]) => !current.has(id))
+  return { current, painted: leaving.length ? new Map([...leaving, ...current]) : current }
+})
+const styles = computed(() => {
+  if (props.styles?.slice?.fill) return props.styles
+  const count = props.styles?.palette?.length || chartSeriesCount
+  const byId = new Map(props.styles?.byId)
+  for (const [id, slot] of colorSlots.value.painted) {
+    const own = byId.get(id)
+    if (!own?.slice?.fill) byId.set(id, { ...own, slice: { ...own?.slice, fill: `var(${chartSeriesColor(slot, count)})` } })
+  }
+  return { ...props.styles, byId }
+})
 const items = computed(() => rows.value.map(({ id, label, value }) => ({ id, label, mark: 'slice' as const, series: 'slices',
-  value: percent.format(total.value > 0 ? value / total.value : 0) })))
+  colorIndex: colorSlots.value.current.get(id)!, value: percent.format(total.value > 0 ? value / total.value : 0) })))
 const outer = computed(() => props.outerRadius ?? 1)
 const inner = computed(() => props.innerRadius ?? 0)
 </script>

@@ -3,6 +3,7 @@ import test from 'node:test'
 import { createCommentVNode, createSSRApp, Fragment, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { renderedElements } from './rendered.markup.mjs'
+import { retainChartColorSlots } from '../dist/components/chart/chart-data.js'
 import {
   Accordion, AppProvider, Carousel, DashboardNavItem, Disclosure, DisclosureContent, HostProvider, NavigationMenu, Pagination, Tabs,
   Button as UIButton, Calendar as UICalendar, Combobox as UICombobox, DateField as UIDateField, DateFieldCell as UIDateFieldCell, DateFieldContent as UIDateFieldContent, DateFieldGrid as UIDateFieldGrid, DateFieldTrigger as UIDateFieldTrigger, DescriptionList as UIDescriptionList,
@@ -140,6 +141,22 @@ test('data charts pass invalid values to the chart layer and omit only rows with
   assert.deepEqual(band.data.map(row => [row.lower, row.upper]), [[5, 2], [null, null]])
   const scatter = await layerProps(ScatterChart, { data: [{ x: 1, y: 1, r: -2 }, { x: 2, y: 2 }], size: { field: 'r', maximumRadius: 8 } })
   assert.deepEqual(scatter.data.map(row => row.size), [-2])
+})
+
+test('pie slice colors follow their rows when other rows join or leave', async () => {
+  const slots = new Map()
+  assert.deepEqual([...retainChartColorSlots(slots, ['a', 'b', 'c'])], [['a', 0], ['b', 1], ['c', 2]])
+  // c keeps its color and the new row d takes the color b released.
+  assert.deepEqual([...retainChartColorSlots(slots, ['a', 'c', 'd'])], [['a', 0], ['c', 2], ['d', 1]])
+  assert.deepEqual([...retainChartColorSlots(slots, ['e', 'd'])], [['d', 1], ['e', 0]])
+
+  // The legend and the slices read the same row color, and an explicit fill still wins.
+  const html = await render(PieChart, {
+    label: 'Share', data: [{ id: 'a', label: 'A', value: 2 }, { id: 'b', label: 'B', value: 1 }],
+    styles: { byId: new Map([['b', { slice: { fill: 'red' } }]]) },
+  })
+  const swatches = renderedElements(html).filter(({ attrs }) => attrs.get('class')?.includes('opus-chart-legend__swatch'))
+  assert.deepEqual(swatches.map(({ attrs }) => attrs.get('style')), ['background-color:var(--opus-chart-series-1);', 'background-color:red;'])
 })
 
 test('dashboard nav items expose their children through the disclosure trigger', async () => {

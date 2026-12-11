@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "b36ae70ec1a4c93cabb8798c3d7d5163d9dc2ce3188c01e8fc7ef1ee6ca524d3",
+  "fingerprint": "6499d24b6eee1f7bf5dbffa3aa0ae7786ddace1b4864d38a8d76e35aec16e332",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -351,7 +351,7 @@
     },
     {
       "path": "dist/components/chart/chart-data.d.ts",
-      "sha256": "b8ed82531f46d1900e92348c9bda615017c296d00fdb6576ab9ea750ff0cd985"
+      "sha256": "e89afc4efc39b891d673382747a35367aae885bc703b254451c5438fe553e6a8"
     },
     {
       "path": "dist/components/chart/chart-emphasis.d.ts",
