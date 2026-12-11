@@ -6,8 +6,8 @@ const result = ref<string[]>([])
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:result="result" />
     <template #footer><output>{{ result.join(", ") }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

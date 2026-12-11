@@ -24,10 +24,10 @@ async function readPage(offset: number, signal: AbortSignal): Promise<readonly A
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <InfiniteScrollDemo v-model:loaded="loaded" v-model:failed="failed" :initial-records="initialRecords" :total :read-page="readPage" />
     <template #footer>
       <output>{{ failed ? "불러오지 못했습니다. 다시 시도해 주세요." : `${loaded} / ${total}건` }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

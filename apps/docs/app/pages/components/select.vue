@@ -36,46 +36,46 @@ const appearanceExamples = [
 
 <template>
   <div class="select-page">
-    <PlaygroundExampleSection id="usage" title="기본 사용법">
+    <InternalExampleSection id="usage" title="기본 사용법">
       <SelectBasicExample />
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
-      <PlaygroundExample
+    </InternalExampleSection>
+    <InternalExampleSection id="settings-and-behavior" title="설정과 동작">
+      <InternalExample
         id="select-disabled-option"
         title="비활성 옵션"
         description="옵션의 disabled를 지정하면 목록에서 그 옵션을 선택할 수 없습니다."
         :source="disabledOptionSource"
       >
         <SelectDisabledOptionExample />
-      </PlaygroundExample>
-      <PlaygroundExample id="select-typeahead" title="입력한 글자로 항목 탐색"
+      </InternalExample>
+      <InternalExample id="select-typeahead" title="입력한 글자로 항목 탐색"
         description="목록을 열고 글자를 입력하면 해당 글자로 시작하는 항목으로 이동합니다." :source="SelectTypeaheadExampleSource">
         <SelectTypeaheadExample />
-      </PlaygroundExample>
-      <PlaygroundExample
+      </InternalExample>
+      <InternalExample
         id="select-icons"
         title="선택지와 선택값의 아이콘"
         description="options의 icon으로 목록 항목과 현재 선택값 앞에 같은 아이콘을 표시합니다."
         :source="iconSource"
       >
         <SelectIconExample />
-      </PlaygroundExample>
-      <PlaygroundExample
+      </InternalExample>
+      <InternalExample
         id="select-content-scroll"
         title="긴 옵션 목록"
         description="팝업 안에서 목록을 스크롤하고 <kbd>End</kbd>로 마지막 항목까지 이동합니다."
         :source="scrollSource"
       >
         <SelectContentScrollExample />
-      </PlaygroundExample>
+      </InternalExample>
       <SelectFormExample
         id="select-form"
         title="선택값 제출"
         description="FormField의 라벨을 눌러 선택 목록을 열고 항목을 고릅니다. 폼을 제출하면 필드 이름으로 선택값을 읽습니다."
         :source="formSource"
       />
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
+    </InternalExampleSection>
+    <InternalExampleSection id="composition-and-extension" title="조합과 확장">
       <SelectTriggerExample
         id="select-trigger-variant" title="선택 버튼 스타일"
         description="variant로 열기 버튼의 테두리나 배경 스타일을 바꿉니다."
@@ -86,7 +86,7 @@ const appearanceExamples = [
         description="content-width로 목록 너비를 옵션 내용 또는 열기 버튼에 맞춥니다."
         :source="contentSource"
       />
-      <PlaygroundExample
+      <InternalExample
         v-for="entry in appearanceExamples"
         :id="entry.id"
         :key="entry.id"
@@ -95,20 +95,20 @@ const appearanceExamples = [
         :source="entry.source"
       >
         <component :is="entry.component" />
-      </PlaygroundExample>
+      </InternalExample>
       <SelectPortalExample
         id="select-portal" title="포털에 선택 목록 배치"
         description="선택 목록을 포털 대상에 렌더링하면 입력을 감싸는 요소의 잘림 영역을 벗어나 표시할 수 있습니다."
         :source="portalSource"
       />
-      <PlaygroundExample
+      <InternalExample
         id="select-item-marker"
         title="옵션 앞에 상태 표시하기"
         description="#option-leading 슬롯에 옵션별 상태 점을 넣습니다."
         :source="markerSource"
       >
         <SelectItemMarkerExample />
-      </PlaygroundExample>
-    </PlaygroundExampleSection>
+      </InternalExample>
+    </InternalExampleSection>
   </div>
 </template>

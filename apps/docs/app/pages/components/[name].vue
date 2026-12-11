@@ -39,9 +39,9 @@ if (chartGuides.length) {
 
 <template>
   <div class="catalog-document">
-    <PlaygroundExampleSection id="usage" title="기본 사용법">
-      <DocsGuideLinks v-if="chartGuides.length" :items="chartGuides" />
-      <PlaygroundCatalogExample
+    <InternalExampleSection id="usage" title="기본 사용법">
+      <InternalGuideLinks v-if="chartGuides.length" :items="chartGuides" />
+      <InternalCatalogExample
         :example="{
           id: 'basic-example',
           title,
@@ -53,15 +53,15 @@ if (chartGuides.length) {
         :restore
         :preview="Preview"
       />
-    </PlaygroundExampleSection>
-    <PlaygroundAdditionalSections>
-      <PlaygroundCatalogExamples
+    </InternalExampleSection>
+    <InternalAdditionalSections>
+      <InternalCatalogExamples
         v-if="exampleSections.length"
         :sections="exampleSections"
         :wide="entry.wide"
       />
-      <PlaygroundReference :component="entry.title" :api-name="entry.primaryApi" :parts="parts" :api="api" />
-    </PlaygroundAdditionalSections>
+      <InternalReference :component="entry.title" :api-name="entry.primaryApi" :parts="parts" :api="api" />
+    </InternalAdditionalSections>
   </div>
 </template>
 

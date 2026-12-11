@@ -8,7 +8,7 @@ const items = computed(() => fileListFiles.slice(0, visibleCount.value))
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UIButton size="sm" variant="outline" :disabled="visibleCount >= fileListFiles.length" @click="visibleCount += 1">
         파일 추가
@@ -21,5 +21,5 @@ const items = computed(() => fileListFiles.slice(0, visibleCount.value))
     <template #footer>
       <output>파일 {{ items.length }}개</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

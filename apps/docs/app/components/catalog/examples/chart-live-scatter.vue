@@ -9,10 +9,10 @@ const playbackRate = ref(1)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UIButton size="sm" variant="outline" :disabled="running" @click="phase++">다음 관측</UIButton>
-      <PlaygroundChartPlayback v-model:running="running" v-model:rate="playbackRate" />
+      <InternalChartPlayback v-model:running="running" v-model:rate="playbackRate" />
     </template>
     <Example v-model:phase="phase" v-model:observation="observation" :running :playback-rate="playbackRate" />
     <template #footer>
@@ -20,5 +20,5 @@ const playbackRate = ref(1)
         관측 #{{ observation.phase + 1 }} ({{ observation.points }}점), X축 0–{{ observation.maximumLoad }}건, Y축 0–{{ observation.maximumLatency }}ms
       </output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -6,10 +6,10 @@ const environment = ref<string | null>('production')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model="environment" />
     <template #footer>
       <output>{{ environments.find(item => item.id === environment)?.label ?? "선택 없음" }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

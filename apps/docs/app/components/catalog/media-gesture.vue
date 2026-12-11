@@ -3,7 +3,7 @@ import Example from './sources/media-gesture.vue'
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

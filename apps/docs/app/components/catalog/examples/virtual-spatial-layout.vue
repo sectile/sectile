@@ -6,7 +6,7 @@ const compact = ref(false)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch v-model="compact" variant="outline" size="sm" label="4열로 배치" />
     </template>
@@ -14,5 +14,5 @@ const compact = ref(false)
     <template #footer>
       <output>{{ compact ? '4열 배치' : '8열 배치' }} (구역 {{ stationCount }}개)</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -22,33 +22,33 @@ const variant = ref<string | null>('spoke')
 
 <template>
   <div>
-    <PlaygroundExampleSection id="usage" title="기본 사용법">
-      <PlaygroundExample
+    <InternalExampleSection id="usage" title="기본 사용법">
+      <InternalExample
         id="spinner-example"
         title="진행 표시 모양 바꾸기"
         description="방사형, 웨이브, 원호형을 같은 위치에서 비교합니다. 단독으로 표시할 때는 label로 진행 상태의 이름을 지정합니다."
         :source="spinnerSource"
       >
         <template #header>
-          <PlaygroundExampleControl v-slot="{ labelId }" label="표시 모양">
+          <InternalExampleControl v-slot="{ labelId }" label="표시 모양">
             <UISelect v-model="variant" :options="variants" :aria-labelledby="labelId" :clearable="false" size="sm" />
-          </PlaygroundExampleControl>
+          </InternalExampleControl>
         </template>
         <SpinnerExample :variant="variants.find(option => option.value === variant)?.value" />
-      </PlaygroundExample>
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection id="examples" title="실전 예제">
-      <PlaygroundExample
+      </InternalExample>
+    </InternalExampleSection>
+    <InternalExampleSection id="examples" title="실전 예제">
+      <InternalExample
         id="spinner-status"
         title="상태 메시지와 함께 표시"
         description="텍스트가 상태를 알릴 때는 메시지에 status 역할을 지정합니다."
         :source="statusSource"
       >
         <SpinnerStatusExample />
-      </PlaygroundExample>
+      </InternalExample>
       <SpinnerAsyncExample id="spinner-async" title="목록을 새로 고칠 때 로딩 표시하기"
         description="새로 고침을 누르면 이전 목록을 유지하면서 스피너를 표시합니다. 모의 조회가 끝나면 목록을 새 항목으로 갱신합니다."
         :source="SpinnerAsyncExampleSource" />
-    </PlaygroundExampleSection>
+    </InternalExampleSection>
   </div>
 </template>

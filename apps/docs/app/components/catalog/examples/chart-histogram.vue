@@ -8,10 +8,10 @@ const options = binWidths.map(width => ({ value: String(width), label: `${width}
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISelect v-model="selected" label="구간 너비" size="sm" variant="outline" :options />
     </template>
     <Example :bin-width="binWidth" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -29,7 +29,7 @@ const narrow = ref(false)
 </script>
 
 <template>
-  <PlaygroundExample id="ruler-scale" title="한 축의 범위와 눈금 간격 바꾸기" wide description="가로 눈금에서 영역을 좁혀 보세요. `step`을 생략하면 눈금 간격도 바뀝니다. 숫자 라벨은 눈금 사이의 공간에 맞춰 표시합니다." :source="source">
+  <InternalExample id="ruler-scale" title="한 축의 범위와 눈금 간격 바꾸기" wide description="가로 눈금에서 영역을 좁혀 보세요. `step`을 생략하면 눈금 간격도 바뀝니다. 숫자 라벨은 눈금 사이의 공간에 맞춰 표시합니다." :source="source">
     <template #header>
       <UISelect v-model="selected" label="좌표 범위" :options="scales" size="sm" :clearable="false" />
       <UISelect v-model="direction" label="눈금 방향" :options="orientations" size="sm" :clearable="false" />
@@ -40,5 +40,5 @@ const narrow = ref(false)
     <template #footer>
       <output>{{ scale.start }}–{{ scale.end }}, {{ step ? `간격 ${step}` : "자동 간격" }} ({{ unit }})</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

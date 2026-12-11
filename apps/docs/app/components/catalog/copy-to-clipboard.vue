@@ -12,10 +12,10 @@ type ExampleResult = { status: 'idle' | 'pending' | 'copied' | 'failed'; copied:
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:result="result" />
     <template #footer>
         <output>{{ copied ? "주문번호를 복사했습니다." : status === "failed" ? "복사에 실패했습니다. 번호를 직접 복사해 주세요." : "" }}</output>
       </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

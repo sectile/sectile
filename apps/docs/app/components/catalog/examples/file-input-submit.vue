@@ -15,11 +15,11 @@ const selectSampleHandlers = defineComponentHandlers('Button', {
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UIButton size="sm" variant="outline" v-bind="selectSampleHandlers">샘플 파일 선택</UIButton>
     </template>
     <Example v-model:submitted="submitted" v-model:input="input" />
     <template #footer><output>{{ submitted }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -1,11 +1,11 @@
 import { isSearchMatch } from '@sectile/opus'
 
-export type DocsSearchKind = 'guide' | 'component' | 'layout' | 'showcase' | 'api'
+export type InternalSearchKind = 'guide' | 'component' | 'layout' | 'showcase' | 'api'
 
-export interface DocsSearchEntry {
+export interface InternalSearchEntry {
   path: string
   title: string
-  kind: DocsSearchKind
+  kind: InternalSearchKind
   description?: string
   detail?: string
   parts?: readonly string[]
@@ -17,7 +17,7 @@ const words = (text: string) => text.normalize('NFKC')
   .replace(/([\p{Ll}\d])(\p{Lu})/gu, '$1 $2')
   .toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
 
-export function createDocsSearch(entries: readonly DocsSearchEntry[]) {
+export function createInternalSearch(entries: readonly InternalSearchEntry[]) {
   const index = entries.map(entry => {
     const slug = entry.path.split('/').at(-1) ?? ''
     const keys = [normalize(entry.title), normalize(slug)]
@@ -33,7 +33,7 @@ export function createDocsSearch(entries: readonly DocsSearchEntry[]) {
   return (query: string) => {
     const term = normalize(query)
     const terms = words(query)
-    const groups = new Map<DocsSearchKind, DocsSearchEntry[]>()
+    const groups = new Map<InternalSearchKind, InternalSearchEntry[]>()
     if (!term) return groups
 
     const matches = index.flatMap(item => {

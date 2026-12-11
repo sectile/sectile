@@ -34,9 +34,9 @@ export const docsTopics = {
   },
 } as const
 
-type DocsSectionId = (typeof docsSections)[number]['id']
-type DocsTopic = (typeof docsTopics)[keyof typeof docsTopics]
-export const docsTopicNavigation: Partial<Record<DocsSectionId, readonly { title: string; items: readonly DocsTopic[] }[]>> = {
+type InternalSectionId = (typeof docsSections)[number]['id']
+type InternalTopic = (typeof docsTopics)[keyof typeof docsTopics]
+export const docsTopicNavigation: Partial<Record<InternalSectionId, readonly { title: string; items: readonly InternalTopic[] }[]>> = {
   start: [
     { title: '개요와 설치', items: [docsTopics.overview, docsTopics.installation] },
     { title: '프로젝트 연동', items: [docsTopics.nuxt, docsTopics.vite, docsTopics.vue, docsTopics.webview] },

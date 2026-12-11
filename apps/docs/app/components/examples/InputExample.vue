@@ -37,7 +37,7 @@ const presentation = computed(() => ({
 </script>
 
 <template>
-  <PlaygroundExample
+  <InternalExample
     :id="example.id"
     :title="example.title"
     :description="multiline
@@ -47,12 +47,12 @@ const presentation = computed(() => ({
     preview-inline-size="26rem"
   >
     <template #header>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="size">
+      <InternalExampleControl v-slot="{ labelId }" label="size">
         <UISelect v-model="selectedSize" :options="sizeOptions" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="variant">
+      </InternalExampleControl>
+      <InternalExampleControl v-slot="{ labelId }" label="variant">
         <UISelect v-model="selectedVariant" :options="variantOptions" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
+      </InternalExampleControl>
       <UISwitch variant="outline" v-model="clearable" size="sm" label="clearable" />
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
       <UISwitch variant="outline" v-model="disabled" size="sm" label="disabled" />
@@ -60,5 +60,5 @@ const presentation = computed(() => ({
     </template>
     <InputDemo v-model="text" :options="presentation" />
     <template #footer><output aria-live="off">{{ text || "입력값 없음" }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

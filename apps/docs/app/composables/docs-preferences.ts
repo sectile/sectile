@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 
-export function useDocsPreferences(path: string) {
+export function useInternalPreferences(path: string) {
   // A cookie gives the server and the browser the same saved value for the first render.
   const cookie = useCookie<{ sidebarCollapsed?: unknown } | null>('docs-preferences', {
     default: () => null,

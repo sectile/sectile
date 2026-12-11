@@ -6,12 +6,12 @@ const status = ref('')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:status="status" />
     <template #footer>
       <output class="feed-demo__status">{{ status }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>
 
 <style scoped>

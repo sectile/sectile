@@ -15,21 +15,21 @@ const workspaceExample = layoutExampleById.get('workspace-example')!
 </script>
 
 <template>
-  <PlaygroundExampleSection id="usage" title="기본 사용법">
+  <InternalExampleSection id="usage" title="기본 사용법">
     <LayoutExampleGallery class="workspace-layout-gallery" layout="workspace" />
-  </PlaygroundExampleSection>
-  <PlaygroundExampleSection id="examples" title="실전 예제">
-    <PlaygroundExample :id="propertyExample.id" :title="propertyExample.title"
+  </InternalExampleSection>
+  <InternalExampleSection id="examples" title="실전 예제">
+    <InternalExample :id="propertyExample.id" :title="propertyExample.title"
       description="속성 입력값은 확정할 때 캔버스에 반영됩니다."
       :source="propertySource">
       <UIAnchor :to="`/layout-preview/${propertyExample.id}`">{{ propertyExample.title }} 화면 예제 열기</UIAnchor>
-    </PlaygroundExample>
-    <PlaygroundExample :id="workspaceExample.id" :title="workspaceExample.title"
+    </InternalExample>
+    <InternalExample :id="workspaceExample.id" :title="workspaceExample.title"
       description="탭마다 CanvasViewport의 배율과 위치를 유지합니다. 탭은 드래그나 <kbd>Alt</kbd>+<kbd>방향키</kbd>로 재정렬합니다."
       :sources="sources">
       <UIAnchor :to="`/layout-preview/${workspaceExample.id}`">{{ workspaceExample.title }} 화면 예제 열기</UIAnchor>
-    </PlaygroundExample>
-  </PlaygroundExampleSection>
+    </InternalExample>
+  </InternalExampleSection>
 </template>
 
 <style scoped>

@@ -6,8 +6,8 @@ const visibleCount = ref(columns.length)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:visible-count="visibleCount" />
     <template #footer><output>{{ visibleCount }}개 열 표시</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

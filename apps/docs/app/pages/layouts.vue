@@ -6,5 +6,5 @@ prerenderRoutes(layoutExamples.map(example => `/layout-preview/${example.id}`))
 </script>
 
 <template>
-  <DocsGuideIndex section="layouts" />
+  <InternalGuideIndex section="layouts" />
 </template>

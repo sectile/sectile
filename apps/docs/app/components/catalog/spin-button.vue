@@ -14,16 +14,16 @@ const step = ref<string | null>('1')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="layout">
+      <InternalExampleControl v-slot="{ labelId }" label="layout">
         <UISelect v-model="layout" :options="layoutOptions" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="step">
+      </InternalExampleControl>
+      <InternalExampleControl v-slot="{ labelId }" label="step">
         <UISelect v-model="step" :options="steps" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
+      </InternalExampleControl>
     </template>
     <Example v-model:layout="layout" v-model:step="step" v-model:count="count" />
     <template #footer><output>주문 수량 <strong>{{ count }}개</strong></output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

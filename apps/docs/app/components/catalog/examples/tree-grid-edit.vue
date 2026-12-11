@@ -6,10 +6,10 @@ const owner = ref('민지')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:owner="owner" />
     <template #footer>
       <output>웹사이트 담당자 {{ owner }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

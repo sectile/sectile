@@ -8,10 +8,10 @@ const selected = ref('')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <FileListActionsExample :items="files" @select="selected = $event.name" />
     <template #footer>
       <output aria-live="polite">{{ selected ? `선택한 파일 ${selected}` : "선택한 파일 없음" }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

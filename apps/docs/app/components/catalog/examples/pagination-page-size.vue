@@ -22,12 +22,12 @@ const pageSizes = [
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="페이지당 항목 수">
+      <InternalExampleControl v-slot="{ labelId }" label="페이지당 항목 수">
         <UISelect v-model="pageSize" size="sm" :aria-labelledby="labelId" :options="pageSizes" />
-      </PlaygroundExampleControl>
+      </InternalExampleControl>
     </template>
     <Example v-model:size="size" v-model:page="page" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

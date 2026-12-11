@@ -13,10 +13,10 @@ const display = useTemporalDisplay()
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:stay="stay" v-model:arrival="arrival" v-model:departure="departure" />
     <template #footer>
       <output>{{ display.date(stay.start) }} {{ arrival ? display.time(arrival) : '시간 미선택' }} – {{ display.date(stay.end) }} {{ departure ? display.time(departure) : '시간 미선택' }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

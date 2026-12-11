@@ -11,10 +11,10 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:nodes="nodes" />
     <template #footer>
       <output>색상의 현재 폴더 {{ nodes.find(node => node.id === '색상')?.parentID ?? "최상위" }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

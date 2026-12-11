@@ -11,7 +11,7 @@ const result = computed(() => aggregateLatency(exampleLatencies, reduction.value
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISelect v-model="selected" label="집계 방식" size="sm" variant="outline" :options />
     </template>
@@ -21,5 +21,5 @@ const result = computed(() => aggregateLatency(exampleLatencies, reduction.value
         싱가포르 16시의 {{ reductionLabels[reduction] }} {{ result }}ms (측정 {{ exampleLatencies.length }}건)
       </output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

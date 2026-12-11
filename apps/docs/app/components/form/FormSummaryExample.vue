@@ -7,8 +7,8 @@ const saved = ref('')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :source="source">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" :source="source">
     <Example v-model:saved="saved" />
     <template #footer><output>{{ saved ? `저장한 알림 수신 방법 ${saved}` : "" }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -8,10 +8,10 @@ const sample = new File(['신규 문서 검토'], '검토 메모.txt', { type: '
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UIButton size="sm" variant="outline" @click="attachment?.selectFiles([sample])">검토 메모 선택</UIButton>
     </template>
     <Example v-model:attachment="attachment" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

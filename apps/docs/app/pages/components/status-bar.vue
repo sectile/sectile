@@ -20,26 +20,26 @@ definePageMeta({
 
 <template>
   <div>
-    <PlaygroundExampleSection id="usage" title="기본 사용법">
-      <PlaygroundExample id="StatusBarText" title="값과 상태 표시하기"
+    <InternalExampleSection id="usage" title="기본 사용법">
+      <InternalExample id="StatusBarText" title="값과 상태 표시하기"
         description="leading과 trailing에 항목을 나누고 StatusBarText에 라벨, 아이콘, 상태 색을 지정합니다."
-        :source="textSource"><StatusBarTextExample /></PlaygroundExample>
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
-      <PlaygroundExample id="StatusBarButton" title="명령 버튼과 팝오버 트리거"
+        :source="textSource"><StatusBarTextExample /></InternalExample>
+    </InternalExampleSection>
+    <InternalExampleSection id="settings-and-behavior" title="설정과 동작">
+      <InternalExample id="StatusBarButton" title="명령 버튼과 팝오버 트리거"
         description="StatusBarButton으로 명령을 실행하거나 기존 팝오버의 트리거를 구성합니다."
-        :source="buttonSource"><StatusBarButtonExample /></PlaygroundExample>
-      <PlaygroundExample id="StatusBarToggle" title="토글 상태 연결하기"
+        :source="buttonSource"><StatusBarButtonExample /></InternalExample>
+      <InternalExample id="StatusBarToggle" title="토글 상태 연결하기"
         description="v-model로 켜짐과 꺼짐을 연결합니다. 현재 상태는 키보드와 보조 기술에서도 확인할 수 있습니다."
-        :source="toggleSource"><StatusBarToggleExample /></PlaygroundExample>
-      <PlaygroundExample id="StatusBarProgress" title="진행 상태 표시하기"
+        :source="toggleSource"><StatusBarToggleExample /></InternalExample>
+      <InternalExample id="StatusBarProgress" title="진행 상태 표시하기"
         description="`value`가 `null`이면 미확정 상태, 값과 `max`가 있으면 완료 비율을 표시합니다."
-        :source="progressSource"><StatusBarProgressExample /></PlaygroundExample>
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
-      <PlaygroundExample id="status-bar-zoom" title="값과 조작 버튼 묶기"
+        :source="progressSource"><StatusBarProgressExample /></InternalExample>
+    </InternalExampleSection>
+    <InternalExampleSection id="composition-and-extension" title="조합과 확장">
+      <InternalExample id="status-bar-zoom" title="값과 조작 버튼 묶기"
         description="값과 조작 버튼을 그룹으로 묶고 범위 끝에 도달한 방향의 버튼을 비활성화합니다."
-        :source="zoomSource"><StatusBarZoomExample /></PlaygroundExample>
-    </PlaygroundExampleSection>
+        :source="zoomSource"><StatusBarZoomExample /></InternalExample>
+    </InternalExampleSection>
   </div>
 </template>

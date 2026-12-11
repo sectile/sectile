@@ -9,10 +9,10 @@ const display = useTemporalDisplay()
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:range="range" />
     <template #footer>
       <output>{{ range ? `확정 시간 ${display.dateTime(range.start)}–${display.dateTime(range.end)}` : "확정한 범위 없음" }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

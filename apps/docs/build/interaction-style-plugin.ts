@@ -5,7 +5,7 @@ import { transform, type MediaQuery } from 'lightningcss'
 import { addRendererPlugin, addTemplate, createResolver, defineNuxtModule } from 'nuxt/kit'
 
 const require = createRequire(import.meta.url)
-const moduleId = 'virtual:playground-interaction-styles'
+const moduleId = 'virtual:internal-interaction-styles'
 
 function isPointerCapability(condition: NonNullable<MediaQuery['condition']>): boolean {
   if (condition.type === 'operation') {
@@ -39,7 +39,7 @@ async function renderInteractionStyles(filename: string) {
     },
   })
   return `${code.toString()}
-:host { --docs-interaction-visibility: visible; }
+:host { --internal-interaction-visibility: visible; }
 :host > * { box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%; }
 :host([data-fill]) > * { inline-size: 100%; }
 :host > :is([role="progressbar"], [data-scope][data-part="content"]) { inline-size: min(100%, 20rem); }
@@ -51,7 +51,7 @@ export function interactionStyleAssets(filename = require.resolve('@sectile/opus
     setup(_, nuxt) {
       addRendererPlugin(createResolver(import.meta.url).resolve('./visual-state-example-styles'))
       const style = addTemplate({
-        filename: 'playground-visual-states/styles.css',
+        filename: 'internal-visual-states/styles.css',
         write: true,
         getContents: () => renderInteractionStyles(filename),
       })
@@ -64,7 +64,7 @@ export function interactionStyleAssets(filename = require.resolve('@sectile/opus
 
 export function interactionStyles(filename = require.resolve('@sectile/opus/styles.css')) {
   return {
-    name: 'playground:interaction-styles',
+    name: 'internal:interaction-styles',
     resolveId(id: string) {
       if (id === moduleId) return `\0${moduleId}`
     },

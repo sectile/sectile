@@ -13,11 +13,11 @@ const signed = new Intl.NumberFormat('ko-KR', { signDisplay: 'exceptZero' })
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="비교 주차">
+      <InternalExampleControl v-slot="{ labelId }" label="비교 주차">
         <UISelect v-model="selected" size="sm" :aria-labelledby="labelId" :options />
-      </PlaygroundExampleControl>
+      </InternalExampleControl>
     </template>
     <Example :reference />
     <template #footer>
@@ -26,5 +26,5 @@ const signed = new Intl.NumberFormat('ko-KR', { signDisplay: 'exceptZero' })
         (차이 {{ signed.format(currentTotal - referenceTotal) }}건)
       </output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

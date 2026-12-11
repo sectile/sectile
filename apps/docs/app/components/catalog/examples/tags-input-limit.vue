@@ -6,8 +6,8 @@ const topics = shallowRef<readonly string[]>(['기획'])
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:topics="topics" />
     <template #footer><output>{{ topics.length }} / {{ maxTags }}개</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -8,10 +8,10 @@ const layouts = [{ value: 'treemap', label: '트리맵' }, { value: 'sunburst', 
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISelect v-model="selected" label="계층 표시 방식" :options="layouts" size="sm" variant="outline" />
     </template>
     <Example :layout />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

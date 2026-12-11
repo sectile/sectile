@@ -6,10 +6,10 @@ const usePortal = ref(true)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch v-model="usePortal" variant="outline" size="sm" label="페이지 포털 사용" />
     </template>
     <Example v-model:use-portal="usePortal" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

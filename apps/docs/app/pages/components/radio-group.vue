@@ -17,36 +17,36 @@ definePageMeta({
 
 <template>
   <div>
-    <PlaygroundExampleSection id="usage" title="기본 사용법">
+    <InternalExampleSection id="usage" title="기본 사용법">
       <RadioGroupExample />
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
-      <PlaygroundExample
+    </InternalExampleSection>
+    <InternalExampleSection id="settings-and-behavior" title="설정과 동작">
+      <InternalExample
         id="radio-disabled"
         title="비활성 옵션"
         description="<kbd>방향키</kbd>로 이동하면 `disabled` 옵션을 건너뜁니다."
         :source="radioGroupDisabledExampleSource"
       >
         <RadioGroupDisabledExample />
-      </PlaygroundExample>
-      <PlaygroundExample id="radio-description" title="옵션 설명"
+      </InternalExample>
+      <InternalExample id="radio-description" title="옵션 설명"
         description="항목 아래 설명을 넣어 선택에 필요한 정보를 표시합니다." :source="RadioGroupDescriptionExampleSource">
         <RadioGroupDescriptionExample />
-      </PlaygroundExample>
-      <PlaygroundExample
+      </InternalExample>
+      <InternalExample
         id="radio-icons"
         title="라디오 옵션 아이콘"
         description="options의 icon으로 각 옵션 이름 앞에 표시할 아이콘을 지정합니다."
         :source="iconSource"
       >
         <RadioGroupIconExample />
-      </PlaygroundExample>
+      </InternalExample>
       <RadioGroupFormExample
         id="radio-form"
         title="선택값 제출"
         description="그룹의 선택값을 폼 필드 이름으로 제출합니다."
         :source="formSource"
       />
-    </PlaygroundExampleSection>
+    </InternalExampleSection>
   </div>
 </template>

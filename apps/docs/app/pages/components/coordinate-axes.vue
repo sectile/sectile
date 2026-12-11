@@ -9,7 +9,7 @@ definePageMeta({
 </script>
 
 <template>
-  <PlaygroundExampleSection id="usage" title="기본 사용법">
+  <InternalExampleSection id="usage" title="기본 사용법">
     <CoordinateAxesExample />
-  </PlaygroundExampleSection>
+  </InternalExampleSection>
 </template>

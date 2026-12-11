@@ -7,8 +7,8 @@ const refreshed = ref(false)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :source="source">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" :source="source">
     <Example v-model:refreshed="refreshed" />
     <template #footer><output>{{ refreshed ? "목록을 갱신했습니다." : "" }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

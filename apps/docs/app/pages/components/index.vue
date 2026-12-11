@@ -3,5 +3,5 @@ definePageMeta({ title: '컴포넌트', description: '컴포넌트의 사용법�
 </script>
 
 <template>
-  <DocsGuideIndex section="components" />
+  <InternalGuideIndex section="components" />
 </template>

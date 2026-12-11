@@ -6,8 +6,8 @@ const selectedCode = ref('')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:selected-code="selectedCode" />
     <template #footer><output>{{ selectedCode || "항목을 선택하면 문서 번호가 표시됩니다." }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -14,7 +14,7 @@ const percentage = new Intl.NumberFormat('ko-KR', { style: 'percent', maximumFra
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISelect v-model="selected" label="표시할 유입 경로" size="sm" variant="outline" :options />
     </template>
@@ -22,5 +22,5 @@ const percentage = new Intl.NumberFormat('ko-KR', { style: 'percent', maximumFra
     <template #footer>
       <output>{{ other ? `기타 ${other.count}건 (${percentage.format(other.count / totalVisits)})` : `유입 경로 ${channelCount}개` }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

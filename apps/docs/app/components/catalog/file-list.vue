@@ -8,13 +8,13 @@ const layout = ref<'list' | 'grid'>('list')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="보기">
+      <InternalExampleControl v-slot="{ labelId }" label="보기">
         <UISelect :model-value="layout" :options="layouts" size="sm" :aria-labelledby="labelId"
           @update:model-value="layout = $event === 'grid' ? 'grid' : 'list'" />
-      </PlaygroundExampleControl>
+      </InternalExampleControl>
     </template>
     <FileListExample :items="fileListFiles" :layout="layout" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

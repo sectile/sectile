@@ -6,7 +6,7 @@ const opened = ref<(typeof rows)[number]>()
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:opened="opened" />
     <template #footer>
       <output aria-live="polite">
@@ -14,5 +14,5 @@ const opened = ref<(typeof rows)[number]>()
         <template v-else>상세 버튼을 눌러 사용 목적을 확인하세요.</template>
       </output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

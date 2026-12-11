@@ -6,10 +6,10 @@ const selectedCount = ref(0)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:selected-count="selectedCount" />
     <template #footer>
       <output aria-live="polite">{{ selectedCount }}개 선택</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

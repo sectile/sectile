@@ -51,7 +51,7 @@ watch(entries, (current, previous) => {
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template v-if="$slots.header" #header><slot name="header" /></template>
     <slot :record="record" :clear="clear" />
     <section class="component-event-flow__diagram" :aria-labelledby="labelId">
@@ -92,7 +92,7 @@ watch(entries, (current, previous) => {
         </ol>
       </div>
     </section>
-  </PlaygroundExample>
+  </InternalExample>
 </template>
 
 <style scoped>

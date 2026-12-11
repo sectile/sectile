@@ -5,9 +5,9 @@ import { gzipSync } from 'node:zlib'
 import type { VitePlugin } from 'nuxt/schema'
 import { catalogGuides, catalogPrimaryPreview } from '../app/data/catalog-guides.ts'
 import type { ExampleSourceFile } from '../app/utils/example-source-file.ts'
-import { preparePlaygroundCodeHighlight, type PlaygroundCodeHighlight } from '../app/utils/playground-code-highlight.ts'
+import { prepareInternalCodeHighlight, type InternalCodeHighlight } from '../app/utils/internal-code-highlight.ts'
 import type { CodeLanguage } from '../app/utils/syntax-highlighting.ts'
-import { formatDocsCode, formatVueExample } from './docs-code-formatting.ts'
+import { formatInternalCode, formatVueExample } from './docs-code-formatting.ts'
 
 const docsRoot = fileURLToPath(new URL('../', import.meta.url))
 const catalogRoot = 'app/components/catalog'
@@ -41,11 +41,11 @@ async function readHighlight(filename: string, gutter: boolean) {
   const code = language === 'vue' ? await formatVueExample(source, filename)
     : language === 'css' ? source
     : language === 'shellscript' ? source.trimEnd()
-    : (await formatDocsCode(source, { filepath: filename })).trimEnd()
-  return preparePlaygroundCodeHighlight(code, language, gutter)
+    : (await formatInternalCode(source, { filepath: filename })).trimEnd()
+  return prepareInternalCodeHighlight(code, language, gutter)
 }
 
-function emitExampleModule(source: string | PlaygroundCodeHighlight | ExampleSourceFile[], compress: boolean) {
+function emitExampleModule(source: string | InternalCodeHighlight | ExampleSourceFile[], compress: boolean) {
   if (!compress) return `export default ${JSON.stringify(source)};`
 
   // Store the prepared markup compactly in the server bundle.
@@ -57,7 +57,7 @@ export default JSON.parse(gunzipSync(Buffer.from(${JSON.stringify(payload)}, "ba
 
 export function highlightExamples() {
   return {
-    name: 'playground:highlight-examples',
+    name: 'internal:highlight-examples',
     enforce: 'pre' as const,
     hotUpdate: {
       order: 'post',

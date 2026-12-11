@@ -1,4 +1,4 @@
-declare module 'virtual:playground-interaction-styles' {
+declare module 'virtual:internal-interaction-styles' {
   const css: string
   export default css
 }

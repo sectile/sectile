@@ -6,8 +6,8 @@ const value = ref<string | null>('12.5')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:value="value" />
     <template #footer><output>확정한 숫자 <strong>{{ value ?? "없음" }}</strong></output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

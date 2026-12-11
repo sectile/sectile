@@ -6,12 +6,12 @@ const unit = ref<(typeof units)[number]['value'] | null>('minute')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="시간 선택 단위">
+      <InternalExampleControl v-slot="{ labelId }" label="시간 선택 단위">
         <UISelect v-model="unit" :options="units" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
+      </InternalExampleControl>
     </template>
     <Example v-model:unit="unit" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

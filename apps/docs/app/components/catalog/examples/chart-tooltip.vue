@@ -12,10 +12,10 @@ const options = [
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISelect v-model="selected" label="툴팁 표시 방식" size="sm" variant="outline" :options />
     </template>
     <Example :mode />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -11,11 +11,11 @@ function choose(count: number) {
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UIButton size="sm" variant="outline" @click="choose(2)">파일 2개 선택</UIButton>
       <UIButton size="sm" variant="outline" @click="choose(3)">파일 3개 선택</UIButton>
     </template>
     <Example v-model:attachments="attachments" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

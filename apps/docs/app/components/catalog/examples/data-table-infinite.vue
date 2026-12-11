@@ -9,7 +9,7 @@ const rowCount = ref(0)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:status="status" v-model:row-count="rowCount" />
     <template #footer>
         <output aria-live="polite">
@@ -17,5 +17,5 @@ const rowCount = ref(0)
           {{ status === 'loading' ? '(불러오는 중)' : status === 'error' ? '(요청 실패)' : rowCount === total ? '(끝)' : '' }}
         </output>
       </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

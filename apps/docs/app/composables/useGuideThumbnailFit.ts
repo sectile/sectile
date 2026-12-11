@@ -36,7 +36,7 @@ export function useGuideThumbnailFit(root: Readonly<Ref<HTMLElement | null>>) {
       }
     }, { rootMargin: '600px 0px' })
 
-    for (const scene of container.querySelectorAll<HTMLElement>('.docs-guide-thumbnail__scene')) {
+    for (const scene of container.querySelectorAll<HTMLElement>('.internal-guide-thumbnail__scene')) {
       const frame = scene.parentElement
       const thumbnail = frame?.parentElement
       if (!thumbnail || !frame) continue

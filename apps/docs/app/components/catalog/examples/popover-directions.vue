@@ -6,12 +6,12 @@ const selected = ref<string | null>('bottom')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="열리는 방향">
+      <InternalExampleControl v-slot="{ labelId }" label="열리는 방향">
         <UISelect v-model="selected" :options="placements" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
+      </InternalExampleControl>
     </template>
     <Example v-model:selected="selected" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

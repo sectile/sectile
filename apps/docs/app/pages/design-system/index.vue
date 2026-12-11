@@ -59,7 +59,7 @@ onUnmounted(() => {
 <template>
   <div ref="preview" class="design-overview">
     <section aria-labelledby="design-colors">
-      <h2 id="design-colors" data-playground-heading tabindex="-1">색상</h2>
+      <h2 id="design-colors" data-internal-heading tabindex="-1">색상</h2>
       <ul class="design-palette" role="list">
         <li v-for="color in colors" :key="color.token" :title="color.token">
           <span
@@ -75,7 +75,7 @@ onUnmounted(() => {
 
     <div class="design-overview__comparison">
       <section aria-labelledby="design-typography">
-        <h2 id="design-typography" data-playground-heading tabindex="-1">타이포그래피</h2>
+        <h2 id="design-typography" data-internal-heading tabindex="-1">타이포그래피</h2>
         <dl class="design-type-scale">
           <div v-for="type in typeScale" :key="type.token" class="design-type-scale__row">
             <dt :title="type.token">{{ type.label }} <code>{{ tokenValues[type.token] }}</code></dt>
@@ -83,12 +83,12 @@ onUnmounted(() => {
           </div>
         </dl>
       </section>
-      <PlaygroundOverviewMotion :token-values="tokenValues" />
+      <InternalOverviewMotion :token-values="tokenValues" />
     </div>
 
-    <PlaygroundOverviewGeometry :token-values="tokenValues" />
+    <InternalOverviewGeometry :token-values="tokenValues" />
     <section aria-labelledby="design-scrollbar">
-      <h2 id="design-scrollbar" data-playground-heading tabindex="-1">스크롤바 스타일 적용하기</h2>
+      <h2 id="design-scrollbar" data-internal-heading tabindex="-1">스크롤바 스타일 적용하기</h2>
       <p><code>opus-scrollbar</code>를 붙이고, 양쪽 여백이 같아야 하면 <code>data-opus-scrollbar="centered"</code>를 추가합니다. <UIAnchor to="/components/scroll-area">ScrollArea 예제</UIAnchor></p>
       <div class="design-scrollbar-example opus-scrollbar" tabindex="0" role="region" aria-label="스크롤 예제">
         <ul role="list">
@@ -96,12 +96,12 @@ onUnmounted(() => {
         </ul>
       </div>
     </section>
-    <PlaygroundOverviewControls />
-    <PlaygroundOverviewStates />
-    <PlaygroundOverviewTokens :token-values="tokenValues" />
+    <InternalOverviewControls />
+    <InternalOverviewStates />
+    <InternalOverviewTokens :token-values="tokenValues" />
     <section aria-labelledby="design-app-setup">
-      <h2 id="design-app-setup" data-playground-heading tabindex="-1">앱에 기본 설정 적용하기</h2>
-      <DocsGuideLinks :items="systemGuides" />
+      <h2 id="design-app-setup" data-internal-heading tabindex="-1">앱에 기본 설정 적용하기</h2>
+      <InternalGuideLinks :items="systemGuides" />
     </section>
   </div>
 </template>
@@ -133,7 +133,7 @@ onUnmounted(() => {
   column-gap: var(--opus-space-3xl);
 }
 
-.design-overview :deep(h2[data-playground-heading]) {
+.design-overview :deep(h2[data-internal-heading]) {
   margin: 0 0 var(--opus-space-lg);
   font-size: 1.375rem;
   font-weight: 700;

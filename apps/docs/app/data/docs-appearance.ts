@@ -10,11 +10,11 @@ export const docsAppearanceOptions = {
   density: [{ value: 'default', label: '기본' }, { value: 'compact', label: '조밀하게' }, { value: 'roomy', label: '여유 있게' }],
 } as const
 
-export type DocsAppearance = {
+export type InternalAppearance = {
   [Key in keyof typeof docsAppearanceOptions]: (typeof docsAppearanceOptions)[Key][number]['value'];
 }
 
-export const defaultDocsAppearance: Readonly<DocsAppearance> = {
+export const defaultInternalAppearance: Readonly<InternalAppearance> = {
   dashboard: 'flush',
   theme: 'light',
   accent: 'default',
@@ -50,15 +50,15 @@ const corners = {
   default: {},
   square: { 'radius-xs': '0.0625rem', 'radius-sm': '0.125rem', 'radius-md': '0.25rem', 'radius-lg': '0.375rem', 'panel-radius': '0.5rem' },
   rounded: { 'radius-xs': '0.375rem', 'radius-sm': '0.75rem', 'radius-md': '1rem', 'radius-lg': '1.25rem', 'panel-radius': '1.5rem' },
-} as const satisfies Record<DocsAppearance['corners'], ThemeOverrides>
+} as const satisfies Record<InternalAppearance['corners'], ThemeOverrides>
 
 const densities = {
   default: {},
   compact: { 'control-height-small': '2rem', 'control-height': '2.625rem', 'control-height-large': '3.125rem', 'space-sm': '0.375rem', 'space-md': '0.625rem' },
   roomy: { 'control-height-small': '2.5rem', 'control-height': '3.25rem', 'control-height-large': '3.75rem', 'space-sm': '0.625rem', 'space-md': '0.875rem' },
-} as const satisfies Record<DocsAppearance['density'], ThemeOverrides>
+} as const satisfies Record<InternalAppearance['density'], ThemeOverrides>
 
-export function docsTheme({ theme, accent, corners: radius, density }: DocsAppearance) {
+export function docsTheme({ theme, accent, corners: radius, density }: InternalAppearance) {
   const isDark = theme === 'dark'
   const shade = isDark ? 'white' : 'black'
   const color = accents[accent][theme]

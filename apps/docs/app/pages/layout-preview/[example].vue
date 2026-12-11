@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, Code2 } from '@lucide/vue'
 import { defineAsyncComponent } from 'vue'
-import DocsAppWindow from '~/components/docs/DocsAppWindow.vue'
+import InternalAppWindow from '~/components/internal/InternalAppWindow.vue'
 import LayoutExamplePreview from '~/components/examples/LayoutExamplePreview.vue'
 import { layoutExampleById } from '~/data/layout-examples'
 
@@ -23,11 +23,11 @@ useSeoMeta({ title: `${example.title} | Sectile Opus`, description: example.summ
       <h1>{{ example.title }}</h1>
       <UIAnchor :to="{ path: guide, query: { code: example.id }, hash: `#${example.id}` }" :icon="Code2">예제 코드</UIAnchor>
     </header>
-    <DocsAppWindow :label="example.title">
+    <InternalAppWindow :label="example.title">
       <LayoutExamplePreview class="layout-preview-page__example">
         <Preview v-bind="example.previewProps" />
       </LayoutExamplePreview>
-    </DocsAppWindow>
+    </InternalAppWindow>
   </main>
 </template>
 
@@ -36,7 +36,7 @@ useSeoMeta({ title: `${example.title} | Sectile Opus`, description: example.summ
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   block-size: 100dvh;
-  background: var(--playground-document-surface);
+  background: var(--internal-document-surface);
 }
 
 .layout-preview-page__header {

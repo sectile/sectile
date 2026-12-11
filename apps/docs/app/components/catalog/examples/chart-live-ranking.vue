@@ -12,14 +12,14 @@ const timeLabel = computed(() => `${8 + hour.value % 16}:00`)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UIButton size="sm" variant="outline" :disabled="running" @click="hour++">다음 시간대</UIButton>
-      <PlaygroundChartPlayback v-model:running="running" v-model:rate="playbackRate" />
+      <InternalChartPlayback v-model:running="running" v-model:rate="playbackRate" />
     </template>
     <Example v-model:hour="hour" :running :playback-rate="playbackRate" />
     <template #footer>
       <output :aria-live="running ? 'off' : 'polite'">{{ timeLabel }} 1위 {{ leader.name }} {{ leader.users }}명</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

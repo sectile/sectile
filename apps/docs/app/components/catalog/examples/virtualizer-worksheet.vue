@@ -6,8 +6,8 @@ const current = ref('')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:current="current" />
     <template #footer><output>{{ current ? `${current} 선택됨` : `${rows}행 × ${columns}열` }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

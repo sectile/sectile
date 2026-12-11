@@ -29,10 +29,10 @@ const status = ref('')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <FeedDemo v-model:failed="failed" v-model:status="status" :initial-history="initialHistory" :total="history.length" :read-earlier="readEarlier" />
     <template #footer>
       <output aria-live="polite">{{ status }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

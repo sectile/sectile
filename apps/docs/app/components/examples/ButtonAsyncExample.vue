@@ -22,12 +22,12 @@ function saveDraft() {
 </script>
 
 <template>
-  <PlaygroundExample
+  <InternalExample
     id="button-async"
     title="비동기 요청과 재시도"
     description="예제에서는 첫 저장이 실패합니다. 입력한 제목을 유지한 채 다시 저장할 수 있습니다. 복사한 코드에는 `saveDraft`를 연결합니다."
     :source="source"
   >
     <ButtonAsyncSource :save-draft="saveDraft" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

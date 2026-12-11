@@ -10,13 +10,13 @@ const rightToLeft = ref(false)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="orientation">
+      <InternalExampleControl v-slot="{ labelId }" label="orientation">
         <UISelect v-model="orientation" :options="options" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
+      </InternalExampleControl>
       <UISwitch v-model="rightToLeft" variant="outline" size="sm" label="오른쪽에서 왼쪽" />
     </template>
     <Example v-model:orientation="orientation" v-model:right-to-left="rightToLeft" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

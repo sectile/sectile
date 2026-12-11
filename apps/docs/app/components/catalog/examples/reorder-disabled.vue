@@ -6,10 +6,10 @@ const locked = ref(true)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch v-model="locked" variant="outline" size="sm" label="순서 잠금" />
     </template>
     <Example v-model:locked="locked" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

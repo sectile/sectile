@@ -1,9 +1,9 @@
 /* The document grid and outline visibility are needed in the first HTML response. */
-.playground-document-region {
-  container: playground-document / inline-size;
+.internal-document-region {
+  container: internal-document / inline-size;
 }
 
-.playground-document {
+.internal-document {
   display: grid;
   grid-template:
     "header outline" auto
@@ -15,34 +15,34 @@
   margin-inline: auto;
 }
 
-.playground-document__header {
+.internal-document__header {
   grid-area: header;
 }
 
-.playground-document__content {
+.internal-document__content {
   grid-area: content;
   min-inline-size: 0;
 }
 
-.playground-document__outline {
-  --playground-outline-top: calc(var(--playground-sticky-height) + var(--opus-space-xl));
-  --playground-outline-height: calc(100dvh - var(--playground-outline-top) - var(--opus-space-xl));
+.internal-document__outline {
+  --internal-outline-top: calc(var(--internal-sticky-height) + var(--opus-space-xl));
+  --internal-outline-height: calc(100dvh - var(--internal-outline-top) - var(--opus-space-xl));
   position: sticky;
   grid-area: outline;
-  inset-block-start: var(--playground-outline-top);
+  inset-block-start: var(--internal-outline-top);
   box-sizing: border-box;
-  max-block-size: var(--playground-outline-height);
+  max-block-size: var(--internal-outline-height);
   padding-block: 0.375rem;
 }
 
-.playground-outline nav[data-playground-outline-empty],
-.playground-outline__toggle {
+.internal-outline nav[data-internal-outline-empty],
+.internal-outline__toggle {
   display: none;
 }
 
 /* Leave room for split previews, the outline, and their gutters. */
-@container playground-document (inline-size < 65rem) {
-  .playground-document {
+@container internal-document (inline-size < 65rem) {
+  .internal-document {
     grid-template:
       "header"
       "outline"
@@ -51,31 +51,31 @@
     gap: var(--opus-space-xl);
   }
 
-  .playground-document__outline {
+  .internal-document__outline {
     position: static;
     max-block-size: none;
   }
 
-  .playground-outline__title {
+  .internal-outline__title {
     display: none;
   }
 
-  .playground-outline__toggle {
+  .internal-outline__toggle {
     display: block;
   }
 
-  .playground-outline__content {
+  .internal-outline__content {
     display: grid;
     grid-template-rows: 1fr;
     transition: grid-template-rows var(--opus-motion-standard) var(--opus-ease-out);
   }
 
-  .playground-outline__content:not([data-expanded]) {
+  .internal-outline__content:not([data-expanded]) {
     visibility: hidden;
     grid-template-rows: 0fr;
   }
 
-  .playground-outline__clip {
+  .internal-outline__clip {
     min-block-size: 0;
     overflow: hidden;
   }

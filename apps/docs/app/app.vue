@@ -9,7 +9,7 @@ import { Blocks, BookOpen, Braces, LayoutDashboard, MonitorPlay, Palette, PanelL
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { catalogBySlug } from '~/data/catalog'
 import { relatedComponents } from '~/data/catalog-navigation'
-import { defaultDocsAppearance, docsHeaderButton, docsTheme, type DocsAppearance } from '~/data/docs-appearance'
+import { defaultInternalAppearance, docsHeaderButton, docsTheme, type InternalAppearance } from '~/data/docs-appearance'
 import { docsSection, docsSections, docsTopicNavigation, docsTopicPages } from '~/data/docs-navigation'
 import { apiGroups } from '~/data/public-api'
 import '@fontsource-variable/fira-code'
@@ -26,9 +26,9 @@ const documentContent = useTemplateRef<HTMLElement>('documentContent')
 const sidebar = useTemplateRef<InstanceType<typeof UIDashboardSidebar>>('sidebar')
 const navbar = useTemplateRef<InstanceType<typeof UIDashboardNavbar>>('navbar')
 const sidebarToggleTarget = useTemplateRef<HTMLSpanElement>('sidebarToggleTarget')
-const appearance = ref<DocsAppearance>({ ...defaultDocsAppearance })
+const appearance = ref<InternalAppearance>({ ...defaultInternalAppearance })
 const theme = computed(() => docsTheme(appearance.value))
-const { sidebarCollapsed } = useDocsPreferences(baseURL)
+const { sidebarCollapsed } = useInternalPreferences(baseURL)
 const sidebarToggleLabel = computed(() => sidebarCollapsed.value ? '문서 탐색 펼치기' : '문서 탐색 접기')
 const sidebarHeight = ref<number>()
 const measuredScrollPadding = ref<number>()
@@ -48,7 +48,7 @@ const title = computed(() =>
 const description = computed(() =>
   catalogPage.value?.description ?? topicPage.value?.description ?? route.meta.description,
 )
-const guides = useDocsGuides()
+const guides = useInternalGuides()
 const searchGuides = [...guides.entries.values()]
 const groups = computed(() => {
   const { id } = section.value
@@ -110,9 +110,9 @@ useHead(() => ({
   ],
   htmlAttrs: {
     lang: 'ko',
-    'data-docs-theme': appearance.value.theme,
+    'data-internal-theme': appearance.value.theme,
     style: measuredScrollPadding.value !== undefined
-      ? `--playground-scroll-padding: ${measuredScrollPadding.value}px;`
+      ? `--internal-scroll-padding: ${measuredScrollPadding.value}px;`
       : undefined,
   },
 }))
@@ -121,25 +121,25 @@ onMounted(() => { mounted.value = true })
 </script>
 
 <template>
-  <UIAppProvider :host="{ portalTarget: '#teleports' }" :theme="theme" class="playground-theme" locale="ko-KR-u-hc-h23" :messages="koMessages"
+  <UIAppProvider :host="{ portalTarget: '#teleports' }" :theme="theme" class="internal-theme" locale="ko-KR-u-hc-h23" :messages="koMessages"
     :temporal="{ formatting: { timeZone: 'Asia/Seoul' } }" :toast="{ label: '문서 알림', provider: { closeLabel: '알림 닫기' } }" :confirm="{ acceptLabel: '확인', cancelLabel: '취소' }">
   <NuxtPage v-if="$route.meta.layoutPreview" />
   <template v-else>
-  <a class="playground-skip" href="#playground-content">본문으로 건너뛰기</a>
+  <a class="internal-skip" href="#internal-content">본문으로 건너뛰기</a>
   <UIDashboard v-model:sidebar-collapsed="sidebarCollapsed" collapsible-sidebar :variant="appearance.dashboard"
-    class="playground-dashboard"
-    :style="sidebarHeight === undefined ? undefined : { '--playground-sidebar-height': `${sidebarHeight}px` }">
+    class="internal-dashboard"
+    :style="sidebarHeight === undefined ? undefined : { '--internal-sidebar-height': `${sidebarHeight}px` }">
     <template #sidebar>
-      <UIDashboardSidebar id="docs-section-sidebar" ref="sidebar" label="문서 탐색" class="docs-section-sidebar"
+      <UIDashboardSidebar id="internal-section-sidebar" ref="sidebar" label="문서 탐색" class="internal-section-sidebar"
         :toggle-target="sidebarToggleTarget" :toggle-button-style="docsHeaderButton">
         <template #header>
-          <UIAnchor class="playground-brand" to="/">
+          <UIAnchor class="internal-brand" to="/">
             <img :src="brandMark" alt="" width="24" height="24" />
-            <span class="playground-brand__wordmark">Sectile Opus</span>
+            <span class="internal-brand__wordmark">Sectile Opus</span>
           </UIAnchor>
         </template>
         <template #collapsed-header>
-          <UIAnchor class="playground-brand playground-brand--compact" to="/">
+          <UIAnchor class="internal-brand internal-brand--compact" to="/">
             <img :src="brandMark" alt="Sectile Opus" width="24" height="24" />
           </UIAnchor>
         </template>
@@ -150,17 +150,17 @@ onMounted(() => { mounted.value = true })
         </UIDashboardNavGroup>
       </UIDashboardSidebar>
     </template>
-    <UIDashboardPanel as="main" class="playground-main" sticky-header>
+    <UIDashboardPanel as="main" class="internal-main" sticky-header>
       <template #header>
-        <UIDashboardNavbar ref="navbar" class="playground-navbar">
+        <UIDashboardNavbar ref="navbar" class="internal-navbar">
           <template #leading>
-            <span ref="sidebarToggleTarget" class="playground-sidebar-toggle">
+            <span ref="sidebarToggleTarget" class="internal-sidebar-toggle">
               <UIButton v-if="!sidebarToggleTarget" v-bind="docsHeaderButton" layout="neutral-icon"
                 :icon="sidebarCollapsed ? PanelLeftOpen : PanelLeftClose" :label="sidebarToggleLabel" :title="sidebarToggleLabel"
-                :aria-expanded="!sidebarCollapsed" aria-controls="docs-section-sidebar" />
+                :aria-expanded="!sidebarCollapsed" aria-controls="internal-section-sidebar" />
             </span>
           </template>
-          <nav aria-label="현재 위치" class="playground-location opus-control-text" data-opus-control-size="sm">
+          <nav aria-label="현재 위치" class="internal-location opus-control-text" data-opus-control-size="sm">
             <UIAnchor v-if="route.path !== section.path" :to="section.path">{{ section.title }}</UIAnchor>
             <span v-else>{{ section.title }}</span>
             <template v-if="category && category !== section.title">
@@ -169,22 +169,22 @@ onMounted(() => { mounted.value = true })
             </template>
           </nav>
           <template #trailing>
-            <DocsSearch :guides="searchGuides" />
-            <DocsAppearanceControl v-model="appearance" />
-            <DocsProjectLinks />
+            <InternalSearch :guides="searchGuides" />
+            <InternalAppearanceControl v-model="appearance" />
+            <InternalProjectLinks />
           </template>
         </UIDashboardNavbar>
       </template>
       <template v-if="groups.length || section.id === 'api'" #sidebar>
         <UIDashboardSidebar :key="section.id" :label="navigationLabels[section.id]"
-          class="docs-panel-navigation" fade>
+          class="internal-panel-navigation" fade>
           <UIDashboardNavGroup v-if="section.id === 'api'" label="API 분류">
             <UIDashboardNavItem v-for="group in apiGroups" :key="group.id" :label="group.title"
               :to="{ path: '/api', hash: `#${group.id}` }" :current="(apiItem?.kind ?? selectedPart) === group.id ? 'location' : undefined" />
           </UIDashboardNavGroup>
           <UIDashboardNavGroup v-for="group in groups" :key="group.title" :label="group.title">
             <UIDashboardNavItem v-for="item in group.items" :key="item.path">
-              <UIAnchor class="playground-sidebar-link" :to="item.path"
+              <UIAnchor class="internal-sidebar-link" :to="item.path"
                 :current="route.path === item.path ? 'page' : undefined">
                 <OverflowText :text="item.title" trigger="parent" />
               </UIAnchor>
@@ -192,22 +192,22 @@ onMounted(() => { mounted.value = true })
           </UIDashboardNavGroup>
         </UIDashboardSidebar>
       </template>
-      <div class="playground-document-region">
-        <div id="playground-content" class="playground-document" tabindex="-1">
-          <header v-if="title" class="playground-document__header">
+      <div class="internal-document-region">
+        <div id="internal-content" class="internal-document" tabindex="-1">
+          <header v-if="title" class="internal-document__header">
             <h1>{{ title }}</h1>
-            <p v-if="description" class="playground-intro">{{ description }}</p>
-            <nav v-if="related.length" class="playground-related" aria-label="관련 컴포넌트">
+            <p v-if="description" class="internal-intro">{{ description }}</p>
+            <nav v-if="related.length" class="internal-related" aria-label="관련 컴포넌트">
               <span>관련 컴포넌트</span>
               <UIAnchor v-for="entry in related" :key="entry.path" :to="entry.path">{{ entry.title }}</UIAnchor>
             </nav>
           </header>
-          <PlaygroundOutline :content="documentContent" class="playground-document__outline" />
-          <article ref="documentContent" class="playground-document__content">
+          <InternalOutline :content="documentContent" class="internal-document__outline" />
+          <article ref="documentContent" class="internal-document__content">
             <NuxtPage v-slot="{ Component, route: pageRoute }">
-              <PlaygroundComponentExamples :key="pageRoute.path">
+              <InternalComponentExamples :key="pageRoute.path">
                 <component :is="Component" />
-              </PlaygroundComponentExamples>
+              </InternalComponentExamples>
             </NuxtPage>
           </article>
         </div>
@@ -220,19 +220,19 @@ onMounted(() => { mounted.value = true })
 
 <style>
 html,
-.playground-dashboard {
-  --playground-navbar-size: max(3.5rem, calc(var(--opus-control-height-small) + 2 * var(--opus-space-sm)));
-  --playground-header-size: calc(var(--playground-navbar-size) + var(--opus-frame-border-width));
-  --playground-section-bar-size: calc(var(--opus-control-height) + 2 * var(--opus-space-md) + var(--opus-frame-border-width));
+.internal-dashboard {
+  --internal-navbar-size: max(3.5rem, calc(var(--opus-control-height-small) + 2 * var(--opus-space-sm)));
+  --internal-header-size: calc(var(--internal-navbar-size) + var(--opus-frame-border-width));
+  --internal-section-bar-size: calc(var(--opus-control-height) + 2 * var(--opus-space-md) + var(--opus-frame-border-width));
 }
 
 html {
-  --playground-section-title-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.625rem);
-  --playground-section-title-weight: 750;
-  --playground-section-title-tracking: -0.025em;
-  --playground-example-title-size: var(--opus-font-size-lg);
-  --playground-scroll-padding: var(--playground-header-size);
-  scroll-padding-block-start: var(--playground-scroll-padding);
+  --internal-section-title-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.625rem);
+  --internal-section-title-weight: 750;
+  --internal-section-title-tracking: -0.025em;
+  --internal-example-title-size: var(--opus-font-size-lg);
+  --internal-scroll-padding: var(--internal-header-size);
+  scroll-padding-block-start: var(--internal-scroll-padding);
   scroll-padding-block-end: var(--opus-space-sm);
 }
 
@@ -240,15 +240,15 @@ body {
   margin: 0;
 }
 
-.playground-theme {
+.internal-theme {
   min-block-size: 100dvh;
-  background: var(--playground-shell-surface);
+  background: var(--internal-shell-surface);
   color: var(--opus-color-text);
   font-family: var(--opus-font-sans);
   line-height: var(--opus-line-height-body);
 }
 
-.playground-skip {
+.internal-skip {
   position: fixed;
   z-index: 4;
   inset-block-start: var(--opus-space-sm);
@@ -258,13 +258,13 @@ body {
   color: var(--opus-color-text);
 }
 
-.playground-skip:not(:focus) {
+.internal-skip:not(:focus) {
   clip-path: inset(50%);
   overflow: hidden;
   white-space: nowrap;
 }
 
-.playground-brand {
+.internal-brand {
   display: inline-flex;
   align-items: center;
   gap: var(--opus-space-sm);
@@ -274,7 +274,7 @@ body {
   text-decoration: none;
 }
 
-.playground-brand__wordmark {
+.internal-brand__wordmark {
   overflow: hidden;
   font-size: 1.125rem;
   font-weight: 700;
@@ -283,61 +283,61 @@ body {
   white-space: nowrap;
 }
 
-.playground-brand--compact {
+.internal-brand--compact {
   justify-content: center;
   inline-size: var(--opus-control-height);
 }
 
-.playground-skip:focus-visible {
+.internal-skip:focus-visible {
   outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
   outline-offset: var(--opus-focus-ring-offset);
 }
 
 @container opus-dashboard (inline-size <= 42rem) {
-  .playground-dashboard[data-variant="flush"] .playground-main {
-    --opus-dashboard-panel-sticky-offset: var(--playground-sidebar-height, var(--playground-section-bar-size));
+  .internal-dashboard[data-variant="flush"] .internal-main {
+    --opus-dashboard-panel-sticky-offset: var(--internal-sidebar-height, var(--internal-section-bar-size));
   }
 }
 
-.playground-sidebar-link {
+.internal-sidebar-link {
   min-inline-size: 0;
 }
 
-.playground-main {
-  --playground-sticky-height: calc(var(--opus-dashboard-panel-sticky-offset, var(--opus-dashboard-frame-offset, 0px)) + var(--playground-header-size));
+.internal-main {
+  --internal-sticky-height: calc(var(--opus-dashboard-panel-sticky-offset, var(--opus-dashboard-frame-offset, 0px)) + var(--internal-header-size));
 
   min-block-size: 100%;
 }
 
-.opus-dashboard__sidebar > .docs-section-sidebar .opus-dashboard-sidebar__collapse {
+.opus-dashboard__sidebar > .internal-section-sidebar .opus-dashboard-sidebar__collapse {
   display: none;
 }
 
-.playground-sidebar-toggle {
+.internal-sidebar-toggle {
   display: inline-grid;
   place-items: center;
   min-inline-size: var(--opus-control-height-small);
 }
 
 @container opus-dashboard-panel (inline-size > 42rem) {
-  .playground-main.opus-dashboard-panel:has(> .opus-dashboard-panel__sidebar) {
+  .internal-main.opus-dashboard-panel:has(> .opus-dashboard-panel__sidebar) {
     > .opus-dashboard-panel__header[data-sticky] { grid-column: 2; }
 
     > .opus-dashboard-panel__sidebar { grid-row: 1 / 4; }
   }
 
-  .playground-main > .opus-dashboard-panel__sidebar > .docs-panel-navigation {
+  .internal-main > .opus-dashboard-panel__sidebar > .internal-panel-navigation {
     position: sticky;
     inset-block-start: var(--opus-dashboard-frame-offset, 0px);
     block-size: var(--opus-dashboard-available-height);
   }
 }
 
-.playground-document:focus {
+.internal-document:focus {
   outline: none;
 }
 
-.playground-location {
+.internal-location {
   flex-wrap: wrap;
   gap: var(--opus-space-sm);
   margin: 0;
@@ -345,16 +345,16 @@ body {
   font-weight: 650;
 }
 
-.playground-location span[aria-hidden] {
+.internal-location span[aria-hidden] {
   color: var(--opus-color-border-strong);
 }
 
-.playground-document__header {
+.internal-document__header {
   padding-block-end: 1.75rem;
   border-block-end: 1px solid var(--opus-color-divider);
 }
 
-.playground-document__content :where(p > code, p > a > code, li > code) {
+.internal-document__content :where(p > code, p > a > code, li > code) {
   padding: 0.08em 0.3em;
   border-radius: var(--opus-radius-xs);
   background: var(--opus-color-surface-muted);
@@ -363,7 +363,7 @@ body {
   overflow-wrap: anywhere;
 }
 
-.docs-index__items {
+.internal-index__items {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: var(--opus-space-xs) var(--opus-space-lg);
@@ -372,22 +372,22 @@ body {
   list-style: none;
 }
 
-.docs-index__items li {
+.internal-index__items li {
   min-inline-size: 0;
   padding-block: var(--opus-space-xs);
   border-block-start: 1px solid var(--opus-color-divider);
   overflow-wrap: anywhere;
 }
 
-.docs-index__items code { font-size: var(--opus-font-size-metadata); }
+.internal-index__items code { font-size: var(--opus-font-size-metadata); }
 
-.docs-index__items p {
+.internal-index__items p {
   margin: var(--opus-space-2xs) 0 0;
   color: var(--opus-color-text-muted);
   font-size: var(--opus-font-size-body-sm);
 }
 
-.playground-document h1 {
+.internal-document h1 {
   margin: 0;
   font-size: clamp(2rem, 5vw, 3.25rem);
   letter-spacing: -0.045em;
@@ -395,7 +395,7 @@ body {
   overflow-wrap: anywhere;
 }
 
-.playground-intro {
+.internal-intro {
   max-inline-size: 52ch;
   margin: var(--opus-space-md) 0 0;
   color: var(--opus-color-text-muted);
@@ -403,7 +403,7 @@ body {
   overflow-wrap: anywhere;
 }
 
-.playground-related {
+.internal-related {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -414,24 +414,24 @@ body {
   overflow-wrap: anywhere;
 }
 
-[data-playground-heading] {
+[data-internal-heading] {
   scroll-margin-block-start: 2rem;
 }
 
-.playground-document [data-playground-heading]:focus-visible {
+.internal-document [data-internal-heading]:focus-visible {
   outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
   outline-offset: var(--opus-space-2xs);
 }
 
 @container opus-dashboard (inline-size <= 42rem) {
-  .playground-navbar > .opus-dashboard-navbar__leading {
+  .internal-navbar > .opus-dashboard-navbar__leading {
     display: none;
   }
 }
 
 @media (width <= 42rem) {
   html {
-    --playground-scroll-padding: calc(var(--playground-section-bar-size) + var(--playground-header-size));
+    --internal-scroll-padding: calc(var(--internal-section-bar-size) + var(--internal-header-size));
   }
 }
 </style>

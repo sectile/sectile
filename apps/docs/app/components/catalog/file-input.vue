@@ -12,14 +12,14 @@ const clearable = ref(true)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="variant">
+      <InternalExampleControl v-slot="{ labelId }" label="variant">
         <UISelect v-model="variant" :options="options" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
+      </InternalExampleControl>
       <UISwitch variant="outline" v-model="clearable" size="sm" label="clearable" />
     </template>
     <Example v-model:variant="variant" v-model:clearable="clearable" v-model:files="files" />
     <template #footer><output>{{ files.length ? files.map(file => file.name).join(", ") : "선택한 파일 없음" }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

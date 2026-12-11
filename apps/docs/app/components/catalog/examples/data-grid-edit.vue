@@ -6,10 +6,10 @@ const message = ref('')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:message="message" />
     <template #footer>
       <output aria-live="polite">{{ message }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

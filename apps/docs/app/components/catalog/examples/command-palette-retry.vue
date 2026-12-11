@@ -26,8 +26,8 @@ const reportsSource: DataSource<string, readonly Report[]> = {
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:summary="summary" :reports-source="reportsSource" />
     <template #footer><output aria-label="보고서 요약">{{ summary }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

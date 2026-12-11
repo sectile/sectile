@@ -134,16 +134,16 @@ async function checkExampleLinks(path: string, html: string) {
 }
 
 function checkGuidePreviews(path: string, html: string, destinations: readonly string[]) {
-  const cards = [...html.matchAll(/<article\b[^>]*\bclass="docs-guide-card"[^>]*>/g)]
+  const cards = [...html.matchAll(/<article\b[^>]*\bclass="internal-guide-card"[^>]*>/g)]
   const previews = new Map<string, string>()
   for (const [index, card] of cards.entries()) {
     const markup = html.slice(card.index, cards[index + 1]?.index)
-    const link = /<a\b(?=[^>]*\bdocs-guide-card__link\b)[^>]*\shref="([^"]+)"/.exec(markup)
+    const link = /<a\b(?=[^>]*\binternal-guide-card__link\b)[^>]*\shref="([^"]+)"/.exec(markup)
     if (link?.[1]) previews.set(link[1], markup.slice(0, link.index))
   }
   for (const destination of destinations) {
     const preview = previews.get(destination) ?? ''
-    const scene = /class="docs-guide-thumbnail__scene"[^>]*>(?:\s|<!--[\s\S]*?-->)*(?:<[a-zA-Z]|[^<\s])/.test(preview)
+    const scene = /class="internal-guide-thumbnail__scene"[^>]*>(?:\s|<!--[\s\S]*?-->)*(?:<[a-zA-Z]|[^<\s])/.test(preview)
     if (!scene || preview.includes('미리 보기를 불러오지 못했습니다.')) {
       failures.push(`${path} ${destination} preview is missing from the initial HTML`)
     } else if (path === '/components' && componentGuidePreviewFraming(destination.slice(componentPath.length)) === 'chart'
@@ -171,7 +171,7 @@ async function checkGuideIndexPayload(path: string, expected: readonly string[])
 
 async function checkGuideIndexThumbnails() {
   const directory = exportedFile('/__nuxt_island/')
-  const files = (await readdir(directory)).filter(file => /^DocsGuideIndexThumbnail_.*\.json$/.test(file))
+  const files = (await readdir(directory)).filter(file => /^InternalGuideIndexThumbnail_.*\.json$/.test(file))
   if (files.length !== 2) {
     failures.push(`Guide indexes export ${files.length} thumbnail batches for two indexes`)
   }
@@ -240,23 +240,23 @@ async function checkStaticAssets() {
 }
 
 function checkDocumentShell(path: string, html: string) {
-  if (!/<button\b[^>]*\saria-controls="docs-section-sidebar"/.test(html) || !html.includes('id="docs-section-sidebar"')) {
+  if (!/<button\b[^>]*\saria-controls="internal-section-sidebar"/.test(html) || !html.includes('id="internal-section-sidebar"')) {
     failures.push(`${path} has no initial sidebar toggle with a navigation target`)
   }
 
-  const headings = [...html.matchAll(/<h[1-6]\b(?=[^>]*\bdata-playground-heading\b)[^>]*\sid="([^"]+)"/g)]
+  const headings = [...html.matchAll(/<h[1-6]\b(?=[^>]*\bdata-internal-heading\b)[^>]*\sid="([^"]+)"/g)]
     .map(([, id]) => id)
   if (!headings.length) return
   const outline = /<nav\b([^>]*\saria-label="이 페이지"[^>]*)>([\s\S]*?)<\/nav>/.exec(html)
   const links = [...(outline?.[2] ?? '').matchAll(/<a\b[^>]*\shref="#([^"]+)"/g)].map(([, id]) => id)
-  if (!outline || outline[1]?.includes('data-playground-outline-empty') || links.length !== headings.length
+  if (!outline || outline[1]?.includes('data-internal-outline-empty') || links.length !== headings.length
     || headings.some((id, index) => links[index] !== id)) {
     failures.push(`${path} has no initial outline matching its document headings`)
   }
 
   const headingIDs = new Set(headings)
   const page = new URL(path, origin)
-  const article = /<article\b[^>]*\bclass="playground-document__content"[^>]*>([\s\S]*)<\/article>/.exec(html)?.[1] ?? ''
+  const article = /<article\b[^>]*\bclass="internal-document__content"[^>]*>([\s\S]*)<\/article>/.exec(html)?.[1] ?? ''
   for (const [, content = ''] of article.matchAll(/<nav\b[^>]*>([\s\S]*?)<\/nav>/g)) {
     for (const [, href = ''] of content.matchAll(/<a\b[^>]*\shref="([^"]*#[^"]+)"/g)) {
       const target = new URL(href, page)
@@ -357,7 +357,7 @@ async function check(slug: string) {
     const ids = new Map<string, number>()
     for (const [, id] of html.matchAll(/\sid="([^"]+)"/g)) ids.set(id!, (ids.get(id!) ?? 0) + 1)
 
-    const sidebarLinks = [...html.matchAll(/<a\s[^>]*\bplayground-sidebar-link\b[^>]*>/g)]
+    const sidebarLinks = [...html.matchAll(/<a\s[^>]*\binternal-sidebar-link\b[^>]*>/g)]
       .flatMap(([tag]) => {
         const match = /\shref="([^"#]+)(?:#([^"]+))?"/.exec(tag)
         return match ? [match] : []
@@ -367,7 +367,7 @@ async function check(slug: string) {
       const expected = slug === layoutOrder[0] ? layoutOrder : componentOrder
       if (sidebarSlugs.join(' ') !== expected.join(' ')) failures.push(`${path} rendered sidebar order differs from its guide index`)
     }
-    const relatedNavigation = /<nav\b[^>]*\bclass="playground-related"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? ''
+    const relatedNavigation = /<nav\b[^>]*\bclass="internal-related"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? ''
     const relatedLinks = [...relatedNavigation.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)].map(([, href]) => href)
     const expectedRelated = (relatedComponents[slug] ?? []).map(target => `${componentPath}${target}`)
     if (relatedLinks.join(' ') !== expectedRelated.join(' ')) failures.push(`${path} rendered related links differ from the catalog`)
@@ -381,7 +381,7 @@ async function check(slug: string) {
       if (count > 1) failures.push(`${path} duplicate document id #${id} (${count} targets)`)
     }
 
-    const headings = [...html.matchAll(/<h([1-6])\b(?=[^>]*\bdata-playground-heading\b)[^>]*\sid="([^"]+)"/g)]
+    const headings = [...html.matchAll(/<h([1-6])\b(?=[^>]*\bdata-internal-heading\b)[^>]*\sid="([^"]+)"/g)]
       .map(([, level, id]) => ({ id: id!, level: Number(level) }))
     for (const { id, level } of headings) {
       if (level !== 2 && level !== 3) failures.push(`${path} document heading #${id} uses h${level} instead of h2 or h3`)
@@ -399,7 +399,7 @@ async function check(slug: string) {
       failures.push(`${path} top-level sections do not follow the catalog order`)
     }
 
-    const [firstToggle, ...otherExampleToggles] = html.matchAll(/<button\s[^>]*\bplayground-example__toggle\b[^>]*>/g)
+    const [firstToggle, ...otherExampleToggles] = html.matchAll(/<button\s[^>]*\binternal-example__toggle\b[^>]*>/g)
     const renderedExampleControls = new Set(otherExampleToggles.map(([tag]) => /\saria-controls="([^"]+)"/.exec(tag)?.[1]))
     if (guide) {
       const expected = [{ id: 'usage', level: 2 }, { id: 'basic-example', level: 3 }]
@@ -438,7 +438,7 @@ async function check(slug: string) {
       }
     }
 
-    const reference = /<div class="playground-reference"[\s\S]*?(?=<\/article>)/.exec(html)?.[0]
+    const reference = /<div class="internal-reference"[\s\S]*?(?=<\/article>)/.exec(html)?.[0]
     if (!reference) throw new Error('missing shared reference')
     const rootApi = publicApiPath(publicApiSlug(entry?.primaryApi ?? entry?.title ?? standalonePage!.title))
     expectAnchor('declared-api', 'link to the full API')
@@ -501,7 +501,7 @@ async function checkApi(entry: { item: PublicApiItem; detail: PublicApiDetail })
       }
       else checkedDeclaredMembers++
     }
-    const headings = [...html.matchAll(/<h2\b(?=[^>]*\bdata-playground-heading\b)[^>]*\sid="([^"]+)"/g)].map(([, id]) => id!)
+    const headings = [...html.matchAll(/<h2\b(?=[^>]*\bdata-internal-heading\b)[^>]*\sid="([^"]+)"/g)].map(([, id]) => id!)
     const order = ['import', 'signature', 'returned-components', 'models', 'props', 'slots', 'events', 'methods', 'types']
     if (headings.join(' ') !== order.filter(id => headings.includes(id)).join(' ')) failures.push(`${path} has out-of-order API sections`)
   } catch (error) {
@@ -537,7 +537,7 @@ async function checkIndexes() {
     }
     if (section.id === 'components' || section.id === 'layouts') {
       const expected = section.id === 'components' ? componentOrder : layoutOrder
-      const cards = [...html.matchAll(/<a\s[^>]*\bdocs-guide-card__link\b[^>]*>/g)]
+      const cards = [...html.matchAll(/<a\s[^>]*\binternal-guide-card__link\b[^>]*>/g)]
         .map(([tag]) => /\shref="([^"]+)"/.exec(tag)?.[1])
       if (cards.join(' ') !== expected.map(slug => `${componentPath}${slug}`).join(' ')) {
         failures.push(`${section.path} rendered cards differ from the guide index`)
@@ -547,7 +547,7 @@ async function checkIndexes() {
     }
     if (section.id === 'showcase') checkGuidePreviews(path, html, showcaseApps.map(app => `/showcase/${app.id}`))
     if (section.id === 'api') {
-      const headings = [...html.matchAll(/<h2\b(?=[^>]*\bdata-playground-heading\b)[^>]*\sid="([^"]+)"/g)].map(([, id]) => id)
+      const headings = [...html.matchAll(/<h2\b(?=[^>]*\bdata-internal-heading\b)[^>]*\sid="([^"]+)"/g)].map(([, id]) => id)
       if (headings.join(' ') !== apiGroups.map(group => group.id).join(' ')) failures.push('API index has out-of-order groups')
       for (const { item } of publicApi.references.values()) {
         if (!html.includes(`href="${publicApiPath(item.slug)}"`)) failures.push(`API index omits ${item.name}`)

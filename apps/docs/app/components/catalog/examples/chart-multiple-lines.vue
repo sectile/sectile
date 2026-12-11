@@ -16,10 +16,10 @@ const tooltip = computed(() => {
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISelect v-model="mode" label="툴팁 표시 방식" size="sm" variant="outline" :options="modes" />
     </template>
     <Example :tooltip />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

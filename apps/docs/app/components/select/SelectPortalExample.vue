@@ -7,10 +7,10 @@ const portal = ref(true)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :source="source">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" :source="source">
     <template #header>
       <UISwitch v-model="portal" variant="outline" size="sm" label="페이지 포털 사용" />
     </template>
     <Example v-model:portal="portal" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -25,7 +25,7 @@ function simulateFailure() {
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UIButton size="sm" variant="outline" :disabled="status === 'loading'" @click="simulateFailure">
         오류 재현
@@ -38,5 +38,5 @@ function simulateFailure() {
           : status === 'success' ? '서비스 2개의 최신 응답' : '표를 불러오는 중' }}
       </output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

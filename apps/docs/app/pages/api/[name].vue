@@ -56,33 +56,33 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
 </script>
 
 <template>
-  <div class="docs-api">
-    <PlaygroundExampleSection id="import" title="임포트">
-      <PlaygroundCodeBlock class="docs-api__code docs-reference-frame" :code="importCode" language="typescript" label="임포트 코드" />
+  <div class="internal-api">
+    <InternalExampleSection id="import" title="임포트">
+      <InternalCodeBlock class="internal-api__code internal-reference-frame" :code="importCode" language="typescript" label="임포트 코드" />
       <p v-if="item.factory">{{ item.name }}은 <UIAnchor :to="publicApiPath(publicApiSlug(importName))"><code>{{ importName }}</code></UIAnchor> 반환값에 포함됩니다.</p>
       <p v-if="guideTarget"><UIAnchor :to="guideTarget" underline="hover">사용법과 예제</UIAnchor></p>
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection v-if="signature || declaration" id="signature"
+    </InternalExampleSection>
+    <InternalExampleSection v-if="signature || declaration" id="signature"
       :title="signature ? '시그니처' : '타입 선언'">
-      <p v-if="detail?.description"><DocsInlineText :text="detail.description" /></p>
+      <p v-if="detail?.description"><InternalInlineText :text="detail.description" /></p>
       <template v-if="signature">
-        <PlaygroundCodeBlock class="docs-api__code docs-reference-frame" :code="signature.code"
+        <InternalCodeBlock class="internal-api__code internal-reference-frame" :code="signature.code"
           language="typescript" :label="`${item.name} 시그니처`" />
-        <p v-for="note in signature.notes" :key="note"><DocsInlineText :text="note" /></p>
+        <p v-for="note in signature.notes" :key="note"><InternalInlineText :text="note" /></p>
       </template>
-      <DocsDeclaration v-else-if="declaration" class="docs-api__code"
+      <InternalDeclaration v-else-if="declaration" class="internal-api__code"
         :code="declaration" :summary="detail?.typeSummary" :html="detail?.declarationHtml" :label="item.name" />
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection v-if="returnedComponents.length" id="returned-components" title="반환 컴포넌트">
-      <ul class="docs-index__items" role="list">
+    </InternalExampleSection>
+    <InternalExampleSection v-if="returnedComponents.length" id="returned-components" title="반환 컴포넌트">
+      <ul class="internal-index__items" role="list">
         <li v-for="part in returnedComponents" :key="part.name">
           <UIAnchor :to="publicApiPath(part.slug)" underline="hover"><code>{{ part.name }}</code></UIAnchor>
         </li>
       </ul>
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection v-for="section in sections" :id="section.id" :key="section.id" :title="section.title">
-      <dl class="docs-api__members docs-reference-frame" :data-api-component="item.name">
-        <DocsReferenceRow v-for="({ member, label, example }, index) in section.rows"
+    </InternalExampleSection>
+    <InternalExampleSection v-for="section in sections" :id="section.id" :key="section.id" :title="section.title">
+      <dl class="internal-api__members internal-reference-frame" :data-api-component="item.name">
+        <InternalReferenceRow v-for="({ member, label, example }, index) in section.rows"
           :id="`member-${member.name}`" :key="member.name"
           :data-api-name="member.name" tabindex="-1"
           :name="label" :declaration="member" :content-id="`api-${section.id}-type-${index}`">
@@ -92,39 +92,39 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
             <span v-if="member.required">필수</span>
           </template>
           <template #default>
-            <div v-if="member.guideNote?.default !== undefined" class="docs-api__default">기본값 <code>{{ member.guideNote.default }}</code></div>
-            <p v-if="member.description"><DocsInlineText :text="member.description" /></p>
+            <div v-if="member.guideNote?.default !== undefined" class="internal-api__default">기본값 <code>{{ member.guideNote.default }}</code></div>
+            <p v-if="member.description"><InternalInlineText :text="member.description" /></p>
             <UIAnchor v-if="example" data-guide-example-link :to="example.to" underline="hover">
               {{ example.label }}
             </UIAnchor>
           </template>
-        </DocsReferenceRow>
+        </InternalReferenceRow>
       </dl>
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection v-if="relatedTypes.length" id="types" title="관련 타입">
-      <ul class="docs-reference-types" role="list">
-        <DocsReferenceType v-for="type in relatedTypes" :key="type.key" :item="type" :ancestors="typeAncestors" />
+    </InternalExampleSection>
+    <InternalExampleSection v-if="relatedTypes.length" id="types" title="관련 타입">
+      <ul class="internal-reference-types" role="list">
+        <InternalReferenceType v-for="type in relatedTypes" :key="type.key" :item="type" :ancestors="typeAncestors" />
       </ul>
-    </PlaygroundExampleSection>
+    </InternalExampleSection>
   </div>
 </template>
 
 <style scoped>
-.docs-api :is(.docs-api__code, .docs-api__members) {
+.internal-api :is(.internal-api__code, .internal-api__members) {
   margin: 0;
 }
 
-.docs-api__code {
+.internal-api__code {
   min-inline-size: 0;
 }
 
-.docs-api__members > div { padding: var(--opus-space-md); }
-.docs-api__members > div + div { border-block-start: 1px solid var(--opus-color-divider); }
-.docs-api__members :deep(.docs-reference-row > :is(dt, dd)) { overflow-wrap: anywhere; }
-.docs-api__members :deep(.docs-reference-row > dt) { font-weight: 650; }
-.docs-api__members dt > code { font-size: var(--opus-font-size-metadata); }
-.docs-api__members dt > span,
-.docs-api__default { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-metadata); }
-.docs-api__members dt > span { margin-inline-start: var(--opus-space-sm); }
-.docs-api__members dd p { margin-block: var(--opus-space-xs); }
+.internal-api__members > div { padding: var(--opus-space-md); }
+.internal-api__members > div + div { border-block-start: 1px solid var(--opus-color-divider); }
+.internal-api__members :deep(.internal-reference-row > :is(dt, dd)) { overflow-wrap: anywhere; }
+.internal-api__members :deep(.internal-reference-row > dt) { font-weight: 650; }
+.internal-api__members dt > code { font-size: var(--opus-font-size-metadata); }
+.internal-api__members dt > span,
+.internal-api__default { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-metadata); }
+.internal-api__members dt > span { margin-inline-start: var(--opus-space-sm); }
+.internal-api__members dd p { margin-block: var(--opus-space-xs); }
 </style>

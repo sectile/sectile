@@ -24,7 +24,7 @@ defineOptions({ inheritAttrs: false })
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:result="result" v-model:sample-count="sampleCount" />
     <template #footer>
         <output v-if="projection" aria-live="off">
@@ -34,5 +34,5 @@ defineOptions({ inheritAttrs: false })
           그린 점 {{ number.format(projection.diagnostics.emittedPrimitives) }}개
         </output>
       </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

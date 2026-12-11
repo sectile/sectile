@@ -6,10 +6,10 @@ const block = ref(true)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch v-model="block" variant="outline" size="sm" label="화면 너비 채우기" />
     </template>
     <Example v-model:block="block" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

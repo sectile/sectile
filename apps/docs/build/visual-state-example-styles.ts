@@ -1,10 +1,10 @@
 import type { RendererPlugin } from 'nuxt/server'
 
-const scopeMarker = /<!--playground-example-scopes:((?:data-v-[\da-f]{8} ?)+)-->/g
+const scopeMarker = /<!--internal-example-scopes:((?:data-v-[\da-f]{8} ?)+)-->/g
 
 export default (({ hooks }) => {
   hooks.hook('render:html', (html) => {
-    if (!html.body.some(fragment => fragment.includes('<!--playground-example-scopes:'))) return
+    if (!html.body.some(fragment => fragment.includes('<!--internal-example-scopes:'))) return
 
     const head = html.head.join('')
     const styles = [...head.matchAll(/<style\b[^>]*>[\s\S]*?<\/style>|<link\b[^>]*\srel="stylesheet"[^>]*>/g)]

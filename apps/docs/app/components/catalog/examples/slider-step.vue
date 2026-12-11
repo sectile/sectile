@@ -6,8 +6,8 @@ const volume = ref('50')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:volume="volume" />
     <template #footer><output>볼륨 <strong>{{ volume }}%</strong></output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

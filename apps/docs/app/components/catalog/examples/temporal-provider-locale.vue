@@ -6,12 +6,12 @@ const locale = ref<string | null>(locales[0].value)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="표시 로캘">
+      <InternalExampleControl v-slot="{ labelId }" label="표시 로캘">
         <UISelect v-model="locale" :options="locales" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
+      </InternalExampleControl>
     </template>
     <Example :locale />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

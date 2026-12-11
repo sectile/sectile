@@ -16,7 +16,7 @@ onMounted(() => scrollChart(false))
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch v-model="delayed" label="600ms 지연" size="sm" variant="outline" />
       <UIButton size="sm" variant="outline" @click="scrollChart(true)">플롯 일부 보기</UIButton>
@@ -25,7 +25,7 @@ onMounted(() => scrollChart(false))
     <div ref="scrollport" class="chart-motion-scroll" role="region" aria-label="차트 스크롤 영역" tabindex="0">
       <Example :delay="delayed ? 600 : 0" />
     </div>
-  </PlaygroundExample>
+  </InternalExample>
 </template>
 
 <style scoped>

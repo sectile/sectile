@@ -3,7 +3,7 @@ import { Blocks, Download, Layers, LayoutDashboard, MonitorPlay, Palette, Workfl
 import { docsTopics } from '~/data/docs-navigation'
 import { integrationGuides } from '~/data/integration-guides'
 
-const OverviewArtwork = defineLazyHydrationComponent('never', () => import('~/components/guide-index/DocsOverviewArtwork.vue'))
+const OverviewArtwork = defineLazyHydrationComponent('never', () => import('~/components/guide-index/InternalOverviewArtwork.vue'))
 
 const layers = [
   {
@@ -44,40 +44,40 @@ const setupGuides = [
 </script>
 
 <template>
-  <div class="docs-guide docs-overview">
+  <div class="internal-guide internal-overview">
     <section aria-labelledby="library-structure">
-      <h2 id="library-structure" data-playground-heading tabindex="-1">라이브러리 구조 살펴보기</h2>
-      <ol class="docs-architecture" role="list">
-        <li v-for="layer in layers" :key="layer.scene" class="docs-architecture__layer">
-          <strong class="docs-architecture__label">{{ layer.title }}</strong>
-          <DocsGuideLinks class="docs-overview__links docs-overview__links--featured" :data-scene="layer.scene" :items="layer.items">
+      <h2 id="library-structure" data-internal-heading tabindex="-1">라이브러리 구조 살펴보기</h2>
+      <ol class="internal-architecture" role="list">
+        <li v-for="layer in layers" :key="layer.scene" class="internal-architecture__layer">
+          <strong class="internal-architecture__label">{{ layer.title }}</strong>
+          <InternalGuideLinks class="internal-overview__links internal-overview__links--featured" :data-scene="layer.scene" :items="layer.items">
             <template #thumbnail="{ index }">
               <OverviewArtwork v-if="index === 0" :scene="layer.scene" />
             </template>
-          </DocsGuideLinks>
+          </InternalGuideLinks>
         </li>
       </ol>
     </section>
 
     <section aria-labelledby="setup">
-      <h2 id="setup" data-playground-heading tabindex="-1">설치하고 연결하기</h2>
-      <DocsGuideLinks class="docs-overview__links" :items="setupGuides" />
-      <p id="base-styles" class="docs-overview__anchor">
+      <h2 id="setup" data-internal-heading tabindex="-1">설치하고 연결하기</h2>
+      <InternalGuideLinks class="internal-overview__links" :items="setupGuides" />
+      <p id="base-styles" class="internal-overview__anchor">
         <UIAnchor :to="docsTopics.baseStyles.path" underline="hover">브라우저 기본 스타일</UIAnchor>
       </p>
     </section>
 
     <section aria-labelledby="reference">
-      <h2 id="reference" data-playground-heading tabindex="-1">공개 API</h2>
+      <h2 id="reference" data-internal-heading tabindex="-1">공개 API</h2>
       <p><UIAnchor to="/api" underline="hover">컴포넌트, 함수와 타입 찾아보기</UIAnchor></p>
     </section>
   </div>
 </template>
 
 <style scoped>
-.docs-overview { container: docs-overview / inline-size; }
+.internal-overview { container: internal-overview / inline-size; }
 
-.docs-architecture {
+.internal-architecture {
   display: grid;
   gap: clamp(2rem, 4cqi, 3rem);
   margin: var(--opus-space-xl) 0 0;
@@ -85,17 +85,17 @@ const setupGuides = [
   list-style: none;
 }
 
-.docs-architecture__layer {
+.internal-architecture__layer {
   display: grid;
   gap: var(--opus-space-md);
   min-inline-size: 0;
 }
 
-.docs-architecture__label {
+.internal-architecture__label {
   font-size: var(--opus-font-size-lg);
 }
 
-.docs-overview .docs-overview__links {
+.internal-overview .internal-overview__links {
   --overview-card-padding: clamp(1.25rem, 2.7cqi, 2rem);
 
   grid-template-columns: minmax(0, 1fr);
@@ -103,11 +103,11 @@ const setupGuides = [
   margin-block-start: var(--opus-space-xl);
 }
 
-.docs-architecture__layer > .docs-overview__links { margin-block-start: 0; }
+.internal-architecture__layer > .internal-overview__links { margin-block-start: 0; }
 
-.docs-overview__links :deep(.docs-guide-card) { isolation: isolate; }
+.internal-overview__links :deep(.internal-guide-card) { isolation: isolate; }
 
-.docs-overview__links :deep(.docs-guide-card__copy) {
+.internal-overview__links :deep(.internal-guide-card__copy) {
   display: grid;
   align-content: start;
   gap: var(--opus-space-xs);
@@ -115,61 +115,61 @@ const setupGuides = [
   padding: var(--overview-card-padding);
 }
 
-.docs-overview__links :deep(.docs-guide-card__copy p) {
+.internal-overview__links :deep(.internal-guide-card__copy p) {
   margin: 0;
   font-size: var(--opus-font-size-body);
 }
 
-.docs-overview__links :deep(.docs-guide-card__title) {
+.internal-overview__links :deep(.internal-guide-card__title) {
   font-size: clamp(var(--opus-font-size-body), 2.4cqi, var(--opus-font-size-lg));
 }
 
-.docs-overview__links :deep(.docs-guide-card__icon) {
+.internal-overview__links :deep(.internal-guide-card__icon) {
   inline-size: 1.25rem;
   block-size: 1.25rem;
 }
 
-.docs-overview__links :deep(.docs-guide-card__link:focus-visible::after) {
+.internal-overview__links :deep(.internal-guide-card__link:focus-visible::after) {
   outline-offset: calc(-1 * var(--opus-focus-ring-width));
 }
 
-.docs-overview__links--featured > :deep(li:first-child) { grid-column: 1 / -1; }
+.internal-overview__links--featured > :deep(li:first-child) { grid-column: 1 / -1; }
 
-.docs-overview__links--featured {
+.internal-overview__links--featured {
   --overview-feature-padding: clamp(1.125rem, 2.2cqi, 1.625rem);
   --overview-artwork-height: 7rem;
 }
 
-.docs-overview__links--featured[data-scene="showcase"] { --overview-artwork-height: 9rem; }
+.internal-overview__links--featured[data-scene="showcase"] { --overview-artwork-height: 9rem; }
 
-.docs-overview__links--featured > :deep(li:first-child .docs-guide-card) {
+.internal-overview__links--featured > :deep(li:first-child .internal-guide-card) {
   background: linear-gradient(155deg, var(--opus-color-surface) 40%,
     color-mix(in srgb, var(--opus-color-surface) 93%, var(--opus-color-accent)));
 }
 
-.docs-overview__links--featured > :deep(li:first-child .docs-guide-card__copy) {
+.internal-overview__links--featured > :deep(li:first-child .internal-guide-card__copy) {
   min-block-size: 0;
   padding: var(--overview-feature-padding);
   padding-block-end: calc(var(--overview-artwork-height) + var(--opus-space-xs));
 }
 
-.docs-overview__links--featured > :deep(li:first-child .docs-guide-card__title) {
+.internal-overview__links--featured > :deep(li:first-child .internal-guide-card__title) {
   padding-inline-end: calc(1rem + var(--opus-space-md));
   font-size: clamp(1.35rem, 3cqi, 1.875rem);
 }
 
-.docs-overview__links--featured > :deep(li:first-child .docs-guide-card__arrow) {
+.internal-overview__links--featured > :deep(li:first-child .internal-guide-card__arrow) {
   position: absolute;
   inset-block-start: calc(var(--overview-feature-padding) + 0.4em);
   inset-inline-end: var(--overview-feature-padding);
 }
 
-@container docs-overview (inline-size >= 40rem) {
-  .docs-overview .docs-overview__links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container internal-overview (inline-size >= 40rem) {
+  .internal-overview .internal-overview__links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.docs-overview__anchor {
+.internal-overview__anchor {
   display: block;
-  scroll-margin-block-start: calc(var(--playground-sticky-height) + var(--opus-space-lg));
+  scroll-margin-block-start: calc(var(--internal-sticky-height) + var(--opus-space-lg));
 }
 </style>

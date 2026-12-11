@@ -6,10 +6,10 @@ const selected = ref<readonly string[]>(['sms'])
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model="selected" />
     <template #footer>
       <output>{{ channels.filter(channel => selected.includes(channel.value)).map(channel => channel.label).join(", ") || "선택 없음" }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

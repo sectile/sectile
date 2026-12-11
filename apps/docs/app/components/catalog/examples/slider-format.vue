@@ -6,8 +6,8 @@ const value = ref('40')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:value="value" />
     <template #footer><output>음량 <strong>{{ value }}%</strong></output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

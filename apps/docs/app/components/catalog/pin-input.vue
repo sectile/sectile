@@ -21,16 +21,16 @@ const disabled = ref(false)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="length">
+      <InternalExampleControl v-slot="{ labelId }" label="length">
         <UISelect v-model="selectedLength" :options="lengths" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
+      </InternalExampleControl>
       <UISwitch variant="outline" v-model="mask" size="sm" label="mask" />
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
       <UISwitch variant="outline" v-model="disabled" size="sm" label="disabled" />
     </template>
     <Example v-model:mask="mask" v-model:readonly="readonly" v-model:disabled="disabled" v-model:completed="completed" v-model:code="code" :length />
     <template #footer><output>{{ completed ? "입력 완료" : `${code.length} / ${length}자리 입력` }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

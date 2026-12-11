@@ -7,6 +7,6 @@ export default defineNuxtPlugin({
     history.listen((_to, _from, { type }) => {
       if (type === 'pop') historyEntry = history.state
     })
-    return { provide: { isDocsHistoryNavigation: () => historyEntry === history.state } }
+    return { provide: { isInternalHistoryNavigation: () => historyEntry === history.state } }
   },
 })

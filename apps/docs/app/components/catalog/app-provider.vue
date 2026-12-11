@@ -4,7 +4,7 @@ import sources from './app-provider/App.vue?example-files&raw'
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :sources="sources">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" :sources="sources">
     <App />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

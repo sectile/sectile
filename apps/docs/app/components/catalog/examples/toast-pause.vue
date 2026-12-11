@@ -12,10 +12,10 @@ type ExampleResult = { count: number; paused: boolean }
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:result="result" />
     <template #footer>
         <output><template v-if="count">{{ paused ? "자동 닫힘 일시 정지" : "자동 닫힘 진행 중" }}</template></output>
       </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

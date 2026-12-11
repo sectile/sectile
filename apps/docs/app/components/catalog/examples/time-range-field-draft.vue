@@ -6,10 +6,10 @@ const range = ref({ start: { hour: 9, minute: 30, second: 0, millisecond: 0 }, e
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:range="range" />
     <template #footer>
       <output>{{ range ? "시작과 종료 시간이 확정됐습니다." : "확정한 범위 없음" }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

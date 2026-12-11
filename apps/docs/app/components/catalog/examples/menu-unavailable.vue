@@ -6,10 +6,10 @@ const title = ref(original)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:title="title" />
     <template #footer>
       <output>미리보기 제목 {{ title }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

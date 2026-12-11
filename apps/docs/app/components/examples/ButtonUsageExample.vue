@@ -86,26 +86,26 @@ const options = computed(() => ({
 </script>
 
 <template>
-  <PlaygroundExample :id="topic.id" :title="topic.title" :description="topic.description" :source>
+  <InternalExample :id="topic.id" :title="topic.title" :description="topic.description" :source>
     <template #header>
-      <PlaygroundExampleControl v-if="props.topic === 'label'" v-slot="{ labelId }" label="라벨">
+      <InternalExampleControl v-if="props.topic === 'label'" v-slot="{ labelId }" label="라벨">
         <UIInput v-model="label" size="sm" placeholder="문서 저장" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
-      <PlaygroundExampleControl v-if="props.topic === 'appearance'" v-slot="{ labelId }" label="variant">
+      </InternalExampleControl>
+      <InternalExampleControl v-if="props.topic === 'appearance'" v-slot="{ labelId }" label="variant">
         <UISelect v-model="variant" :options="variantOptions" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
-      <PlaygroundExampleControl v-if="props.topic === 'size'" v-slot="{ labelId }" label="size">
+      </InternalExampleControl>
+      <InternalExampleControl v-if="props.topic === 'size'" v-slot="{ labelId }" label="size">
         <UISelect v-model="size" :options="sizeOptions" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
-      <PlaygroundExampleControl v-if="props.topic === 'icons'" v-slot="{ labelId }" label="icon">
+      </InternalExampleControl>
+      <InternalExampleControl v-if="props.topic === 'icons'" v-slot="{ labelId }" label="icon">
         <UISelect v-model="leading" :options="iconOptions" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
-      <PlaygroundExampleControl v-if="props.topic === 'icons'" v-slot="{ labelId }" label="trailing-icon">
+      </InternalExampleControl>
+      <InternalExampleControl v-if="props.topic === 'icons'" v-slot="{ labelId }" label="trailing-icon">
         <UISelect v-model="trailing" :options="iconOptions" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
+      </InternalExampleControl>
       <UISwitch variant="outline" v-if="props.topic === 'loading'" v-model="loading" label="loading" size="sm" />
       <UISwitch variant="outline" v-if="props.topic === 'disabled'" v-model="disabled" label="disabled" size="sm" />
     </template>
     <ButtonUsageDemo :label="buttonLabel" :options />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

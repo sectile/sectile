@@ -9,10 +9,10 @@ import { parse, type SFCDescriptor } from 'vue/compiler-sfc'
 import { catalog } from '../app/data/catalog.ts'
 import { catalogExampleSourcePath } from '../app/data/catalog-example-paths.ts'
 import { catalogGuides, catalogPrimaryPreview } from '../app/data/catalog-guides.ts'
-import { createDocsSearch } from '../app/data/docs-search.ts'
+import { createInternalSearch } from '../app/data/docs-search.ts'
 import type { ExampleSourceFile } from '../app/utils/example-source-file.ts'
 import { highlightExampleCode } from '../app/utils/syntax-highlighting.ts'
-import { preparePlaygroundCodeHighlight, rememberPlaygroundCodeHighlight } from '../app/utils/playground-code-highlight.ts'
+import { prepareInternalCodeHighlight, rememberInternalCodeHighlight } from '../app/utils/internal-code-highlight.ts'
 import { formatVueExample } from './docs-code-formatting.ts'
 import { highlightExamples } from './example-source-plugin.ts'
 
@@ -69,7 +69,7 @@ function copyableVueProblems(source: string, filename: string, bundledStyles?: R
   const templateElements = [...elements(template?.ast?.children ?? [])]
   const imports = setupOnlyImports(descriptor, filename)
   if (imports.length) problems.push(`Move imports used only by the demo into script setup: ${imports.join(', ')}.`)
-  if (templateElements.some(node => node.tag === 'PlaygroundExample' || node.tag === 'PlaygroundExampleControl')) {
+  if (templateElements.some(node => node.tag === 'InternalExample' || node.tag === 'InternalExampleControl')) {
     problems.push('Move the documentation frame to the preview.')
   }
   if (/\bfrom\s*["'](?:#components|[~@]\/(?:components|data|utils|composables)\/)/.test(script)) {
@@ -87,7 +87,7 @@ function copyableVueProblems(source: string, filename: string, bundledStyles?: R
     if (style.src?.startsWith('.') && !bundledStyles?.has(style.src)) {
       problems.push(`Keep the styles needed by the example in the copied files: ${style.src}.`)
     }
-    if (/\.example-actions--footer\b|\.playground-example(?:__|--|\b)/.test(style.content)) {
+    if (/\.example-actions--footer\b|\.internal-example(?:__|--|\b)/.test(style.content)) {
       problems.push('Use the preview frame for header and footer styling.')
     }
     if (/\[\s*data-(?:part|scope|opus-tabular-scroll)(?![\w-])/.test(style.content)) {
@@ -112,7 +112,7 @@ function previewFooterProblems(source: string, filename: string): string[] {
   const script = [descriptor.script?.content, descriptor.scriptSetup?.content].join('\n')
   const problems = []
   for (const frame of elements(template.ast.children)) {
-    if (frame.tag !== 'PlaygroundExample') continue
+    if (frame.tag !== 'InternalExample') continue
     for (const slot of frame.children) {
       if (slot.type !== 1 || !slot.props.some(prop => prop.type === 7 && prop.name === 'slot'
         && prop.arg?.type === 4 && prop.arg.content === 'footer')) continue
@@ -187,7 +187,7 @@ test('documentation app and examples compose public interaction widgets', async 
 test('documentation search accepts Korean initials and preserves component aliases', () => {
   const tooltip = { path: '/components/tooltip', title: '도움말 표시', kind: 'component' } as const
   const carousel = { path: '/components/carousel', title: 'Carousel', kind: 'component', parts: ['CarouselIndicator'] } as const
-  const search = createDocsSearch([tooltip, carousel])
+  const search = createInternalSearch([tooltip, carousel])
   assert.deepEqual(search('ㄷㅇㅁ').get('component'), [tooltip])
   assert.deepEqual(search('UI Carousel').get('component'), [carousel])
   assert.deepEqual(search('carousel indicator').get('component'), [carousel])
@@ -217,7 +217,7 @@ test('example checks catch copied preview controls, internal styles, and unconne
 
   const preview = [
     '<script setup lang="ts">', 'const count = ref(0);', '</script>',
-    '<template><PlaygroundExample><Example /><template #footer><output>{{ count }}</output></template></PlaygroundExample></template>',
+    '<template><InternalExample><Example /><template #footer><output>{{ count }}</output></template></InternalExample></template>',
   ].join('\n')
   assert.match(previewFooterProblems(preview, 'ChartPreview.vue').join('\n'), /Connect count to the example/)
 })
@@ -285,7 +285,7 @@ test('multi-file examples include each declared source file', async () => {
     assert.equal(file.code, await formatVueExample(await readFile(filename, 'utf8'), filename), file.path)
     assert.equal(parseHTML(file.html).document.querySelector('pre code')?.textContent, file.code, file.path)
     assert.equal(file.gutter, true, file.path)
-    assert.match(file.html, /playground-code-gutter/, file.path)
+    assert.match(file.html, /internal-code-gutter/, file.path)
   }
 })
 
@@ -391,14 +391,14 @@ test('published example sources follow the copy and preview frame rules', async 
       const html = JSON.parse(output.slice('export default '.length, -1))
       assert.equal(parseHTML(html).document.querySelector('pre code')?.textContent,
         await formatVueExample(source, filename), module)
-      assert.doesNotMatch(source, /<PlaygroundExample\b|\bas UI\w+\b[^}]*\}\s*from\s*["']@sectile\/opus["']/, module)
+      assert.doesNotMatch(source, /<InternalExample\b|\bas UI\w+\b[^}]*\}\s*from\s*["']@sectile\/opus["']/, module)
       assert.doesNotMatch(source, /\bfrom\s*["']#components["']/, module)
     }
     if (module.endsWith('?example-source&raw')) {
       const { code, html } = JSON.parse(output.slice('export default '.length, -1))
       assert.match(html, /--shiki-light:/, module)
       assert.match(html, /--shiki-dark:/, module)
-      assert.doesNotMatch(html, /playground-code-gutter/, module)
+      assert.doesNotMatch(html, /internal-code-gutter/, module)
       if (/\.(?:css|vue)\?/.test(module)) {
         const filename = module.slice(0, module.indexOf('?'))
         const source = await readFile(filename, 'utf8')
@@ -427,38 +427,38 @@ test('the copyable Form example retains the form bindings and public API', async
   const code = await copiedVue(url)
   assert.match(code, /const\s*\{\s*schema\s*,\s*bindings:\s*form\s*\}\s*=\s*defineFormHandlers\(/)
   assert.match(code, /<UIForm\s+v-bind="form"\s+:schema/)
-  assert.doesNotMatch(code, /PlaygroundExample|example-code&raw/)
+  assert.doesNotMatch(code, /InternalExample|example-code&raw/)
 })
 
 test('single-line types and shell commands keep syntax colors without a gutter', async () => {
   const html = await highlightExampleCode('string | undefined\r\n  \r\n', 'typescript', true)
   assert.match(html, /--shiki-light:/)
   assert.match(html, /--shiki-dark:/)
-  assert.doesNotMatch(html, /playground-code-gutter/)
+  assert.doesNotMatch(html, /internal-code-gutter/)
   assert.equal(html.match(/<code>(.*)<\/code>/)?.[1]?.replace(/<[^>]*>/g, ''), 'string | undefined')
 
   const shell = await highlightExampleCode('npm install @sectile/opus\nnpm run dev', 'shellscript', true)
   assert.match(shell, /--shiki-light:/)
-  assert.doesNotMatch(shell, /playground-code-gutter/)
+  assert.doesNotMatch(shell, /internal-code-gutter/)
 })
 
 test('code highlights are reused for the same source, language, and gutter setting', async () => {
   const code = '[\n  "ready"\n]'
-  const first = preparePlaygroundCodeHighlight(code, 'json')
-  assert.equal(preparePlaygroundCodeHighlight(code, 'json'), first)
+  const first = prepareInternalCodeHighlight(code, 'json')
+  assert.equal(prepareInternalCodeHighlight(code, 'json'), first)
   const highlighted = await first
-  assert.equal(await preparePlaygroundCodeHighlight(code, 'json'), highlighted)
-  assert.doesNotMatch(highlighted.html, /playground-code-gutter|playground-code-fold/)
-  const numbered = await preparePlaygroundCodeHighlight(code, 'json', true)
-  assert.match(numbered.html, /playground-code-gutter/)
-  assert.equal(await preparePlaygroundCodeHighlight(code, 'json', true), numbered)
-  assert.notEqual(await preparePlaygroundCodeHighlight(code, 'typescript'), highlighted)
-  assert.notEqual(await preparePlaygroundCodeHighlight('["changed"]', 'json'), highlighted)
+  assert.equal(await prepareInternalCodeHighlight(code, 'json'), highlighted)
+  assert.doesNotMatch(highlighted.html, /internal-code-gutter|internal-code-fold/)
+  const numbered = await prepareInternalCodeHighlight(code, 'json', true)
+  assert.match(numbered.html, /internal-code-gutter/)
+  assert.equal(await prepareInternalCodeHighlight(code, 'json', true), numbered)
+  assert.notEqual(await prepareInternalCodeHighlight(code, 'typescript'), highlighted)
+  assert.notEqual(await prepareInternalCodeHighlight('["changed"]', 'json'), highlighted)
 
   const serverCode = 'npm run docs'
   const serverHighlight = { code: serverCode, language: 'shellscript' as const, gutter: false, html: await highlightExampleCode(serverCode, 'shellscript') }
-  rememberPlaygroundCodeHighlight(serverHighlight)
-  assert.equal(await preparePlaygroundCodeHighlight(serverCode, 'shellscript'), serverHighlight)
+  rememberInternalCodeHighlight(serverHighlight)
+  assert.equal(await prepareInternalCodeHighlight(serverCode, 'shellscript'), serverHighlight)
 })
 
 test('numbered Vue code preserves source lines and nested folds while trimming trailing blank lines', async () => {

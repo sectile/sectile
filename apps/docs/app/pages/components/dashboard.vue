@@ -42,40 +42,40 @@ onScopeDispose(removeRouteHook)
 
 <template>
   <div>
-    <PlaygroundExampleSection id="usage" title="기본 사용법">
-      <PlaygroundExample id="dashboard-layout" title="사이드바 링크를 본문에 연결하기"
+    <InternalExampleSection id="usage" title="기본 사용법">
+      <InternalExample id="dashboard-layout" title="사이드바 링크를 본문에 연결하기"
         description="사이드바에서 메모를 골라 해당 제목으로 이동합니다. 헤더의 버튼은 현재 섹션 링크를 복사합니다." :source="layoutSource" wide>
         <LayoutExamplePreview compact>
           <DashboardExample class="dashboard-navigation-demo" />
         </LayoutExamplePreview>
-      </PlaygroundExample>
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection id="examples" title="실전 예제">
+      </InternalExample>
+    </InternalExampleSection>
+    <InternalExampleSection id="examples" title="실전 예제">
       <LayoutExampleGallery layout="dashboard" />
-      <PlaygroundExample :id="asideExample.id" :title="asideExample.title" :source="asideSource">
+      <InternalExample :id="asideExample.id" :title="asideExample.title" :source="asideSource">
         <UIAnchor :to="`/layout-preview/${asideExample.id}`">{{ asideExample.title }} 화면 예제 열기</UIAnchor>
-      </PlaygroundExample>
-      <PlaygroundExample :id="projectsExample.id" :title="projectsExample.title" :sources="projectSources">
+      </InternalExample>
+      <InternalExample :id="projectsExample.id" :title="projectsExample.title" :sources="projectSources">
         <UIAnchor :to="`/layout-preview/${projectsExample.id}`">{{ projectsExample.title }} 화면 예제 열기</UIAnchor>
-      </PlaygroundExample>
-      <PlaygroundExample :id="navigationExample.id" :title="navigationExample.title"
+      </InternalExample>
+      <InternalExample :id="navigationExample.id" :title="navigationExample.title"
         description="바깥 사이드바를 접으면 각 항목의 대표 표시를 남길 수 있습니다."
         :source="navigationSource">
         <UIAnchor :to="`/layout-preview/${navigationExample.id}`">{{ navigationExample.title }} 화면 예제 열기</UIAnchor>
-      </PlaygroundExample>
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
-      <PlaygroundExample id="dashboard-panel-slots" title="헤더와 툴바에 조작 배치하기"
+      </InternalExample>
+    </InternalExampleSection>
+    <InternalExampleSection id="composition-and-extension" title="조합과 확장">
+      <InternalExample id="dashboard-panel-slots" title="헤더와 툴바에 조작 배치하기"
         description="툴바에서 검토 대기 문서만 표시합니다. 헤더의 초기화 버튼으로 전체 목록을 되돌립니다."
         :source="panelSource" wide>
         <LayoutExamplePreview compact>
           <DashboardPanelSlotsExample />
         </LayoutExamplePreview>
-      </PlaygroundExample>
-    </PlaygroundExampleSection>
+      </InternalExample>
+    </InternalExampleSection>
     <section class="dashboard-anatomy" aria-labelledby="dashboard-parts-title">
       <span v-for="(_, name) in dashboardParts" :id="name" :key="name" class="dashboard-anatomy__anchor" aria-hidden="true" />
-      <h2 id="dashboard-parts-title" data-playground-heading tabindex="-1">구성도</h2>
+      <h2 id="dashboard-parts-title" data-internal-heading tabindex="-1">구성도</h2>
       <p>영역이나 컴포넌트 이름을 가리키면 해당 위치에 점선과 이름이 표시됩니다.</p>
       <DashboardAnatomy v-model="selectedPart" />
     </section>
@@ -84,7 +84,7 @@ onScopeDispose(removeRouteHook)
 
 <style scoped>
 .dashboard-navigation-demo {
-  --opus-dashboard-panel-sticky-offset: var(--playground-sticky-height);
+  --opus-dashboard-panel-sticky-offset: var(--internal-sticky-height);
 }
 
 .dashboard-anatomy {

@@ -10,11 +10,11 @@ const text = new File(['진행 현황'], '진행 현황.txt', { type: 'text/plai
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UIButton size="sm" variant="outline" @click="attachment?.selectFiles([csv])">CSV 선택</UIButton>
       <UIButton size="sm" variant="outline" @click="attachment?.selectFiles([text])">TXT 선택</UIButton>
     </template>
     <Example v-model:attachment="attachment" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

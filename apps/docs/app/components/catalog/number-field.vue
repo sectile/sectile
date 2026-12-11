@@ -14,15 +14,15 @@ const readonly = ref(false)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="unit">
+      <InternalExampleControl v-slot="{ labelId }" label="unit">
         <UISelect v-model="unit" :options="units" size="sm" :aria-labelledby="labelId" />
-      </PlaygroundExampleControl>
+      </InternalExampleControl>
       <UISwitch variant="outline" v-model="clearable" size="sm" label="clearable" />
       <UISwitch variant="outline" v-model="readonly" size="sm" label="readonly" />
     </template>
     <Example v-model:unit="unit" v-model:clearable="clearable" v-model:readonly="readonly" v-model:length="length" />
     <template #footer><output>확정한 숫자 <strong>{{ length ?? "없음" }}</strong></output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -14,8 +14,8 @@ async function saveTitle() {
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :source="source">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" :source="source">
     <Example v-model:saved="saved" :save-title="saveTitle" />
     <template #footer><output>{{ saved ? `저장한 문서 ${saved}` : "" }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

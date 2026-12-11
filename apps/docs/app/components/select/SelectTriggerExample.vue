@@ -7,10 +7,10 @@ const soft = ref(false)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :source="source">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" :source="source">
     <template #header>
       <UISwitch v-model="soft" variant="outline" size="sm" label="채워진 배경" />
     </template>
     <Example v-model:soft="soft" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

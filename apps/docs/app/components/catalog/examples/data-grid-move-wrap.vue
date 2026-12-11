@@ -6,10 +6,10 @@ const columnLabel = ref<string>()
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:column-label="columnLabel" />
     <template #footer>
       <output aria-live="polite">{{ columnLabel ? `현재 열 ${columnLabel}` : '셀을 선택해 탐색 시작' }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import PlaygroundAnatomy from '~/components/playground/PlaygroundAnatomy.vue'
+import InternalAnatomy from '~/components/internal/InternalAnatomy.vue'
 import { dashboardParts } from '~/data/dashboard-parts'
 import WireframePlaceholder from './WireframePlaceholder.vue'
 
@@ -7,7 +7,7 @@ const part = defineModel<string>({ required: true })
 </script>
 
 <template>
-  <PlaygroundAnatomy v-model="part" label="대시보드 구성 영역" :parts="dashboardParts">
+  <InternalAnatomy v-model="part" label="대시보드 구성 영역" :parts="dashboardParts">
     <div class="dashboard-diagram">
       <div class="dashboard-diagram__sidebar" data-opus-anatomy-part="DashboardSidebar">
         <WireframePlaceholder class="dashboard-diagram__title" />
@@ -31,7 +31,7 @@ const part = defineModel<string>({ required: true })
         </div>
       </div>
     </div>
-  </PlaygroundAnatomy>
+  </InternalAnatomy>
 </template>
 
 <style scoped>

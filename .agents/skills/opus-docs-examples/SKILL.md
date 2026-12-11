@@ -52,7 +52,7 @@ an option changes the value.
 ## Fill the example frame
 
 Use the shared frame of
-[PlaygroundExample](../../../apps/docs/app/components/playground/PlaygroundExample.vue).
+[InternalExample](../../../apps/docs/app/components/internal/InternalExample.vue).
 
 | Part | Role | Typical case |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ model and renders the auto-registered `<UICheckbox>`.
 </template>
 ```
 
-When a label must sit apart from its input, use `PlaygroundExampleControl` as in
+When a label must sit apart from its input, use `InternalExampleControl` as in
 the [Input example](../../../apps/docs/app/components/examples/InputExample.vue).
 When there is no preview setting to change, as in the
 [form submission example](../../../apps/docs/app/components/examples/ButtonFormExample.vue),

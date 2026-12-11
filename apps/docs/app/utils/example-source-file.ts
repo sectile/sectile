@@ -1,4 +1,4 @@
-import type { PlaygroundCodeHighlight } from './playground-code-highlight'
+import type { InternalCodeHighlight } from './internal-code-highlight'
 
 export type ExampleSource = string | (() => Promise<string | undefined>)
 
@@ -11,7 +11,7 @@ export interface ExamplePresentation {
   timeline?: readonly string[]
 }
 
-export interface ExampleSourceFile extends Readonly<PlaygroundCodeHighlight> {
+export interface ExampleSourceFile extends Readonly<InternalCodeHighlight> {
   /** Relative file path shown in the example's file tree. */
   readonly path: string
 }

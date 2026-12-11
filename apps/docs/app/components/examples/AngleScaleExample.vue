@@ -15,7 +15,7 @@ const directions = [{ value: 'initial', label: '오른쪽 (0°)' }, { value: 'ro
 </script>
 
 <template>
-  <PlaygroundExample id="angle-scale-example" title="원호에 각도 눈금 표시하기" description="`start`와 `end`로 표시할 각도를 정합니다. `rotation`을 바꾸면 0°가 가리키는 방향이 돌아갑니다." :source="source">
+  <InternalExample id="angle-scale-example" title="원호에 각도 눈금 표시하기" description="`start`와 `end`로 표시할 각도를 정합니다. `rotation`을 바꾸면 0°가 가리키는 방향이 돌아갑니다." :source="source">
     <template #header>
       <UISelect v-model="range" label="각도 범위" :options="ranges" size="sm" :clearable="false" />
       <UISelect v-model="direction" label="0° 방향" :options="directions" size="sm" :clearable="false" />
@@ -24,5 +24,5 @@ const directions = [{ value: 'initial', label: '오른쪽 (0°)' }, { value: 'ro
     <template #footer>
       <output>0–{{ end }}, 기준 회전 {{ rotation }} (°)</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -44,6 +44,10 @@ Read the
 [documentation example rules](../../.agents/skills/opus-docs-examples/SKILL.md)
 before creating, editing, or reviewing an example in `apps/docs`, its
 copyable source, or its guide entry. Examples import only `@sectile/opus`, never
-the headless packages or Opus source files. In `apps/docs/app/components/`,
-keep `Playground*` components in `playground/` and `Docs*` components in
-`docs/`; Nuxt registers them under the same names.
+the headless packages or Opus source files. Components, helpers, classes and
+CSS variables that only the documentation app uses start with `Internal`
+(`internal-` in kebab case). Auto-registered `Internal*` components live in
+`apps/docs/app/components/internal/`, where Nuxt registers them under the same
+names; `Internal*` components in other folders are imported explicitly. Public
+Opus names never carry
+`Internal`, `Playground` or `Docs`.

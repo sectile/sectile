@@ -25,7 +25,7 @@ async function readActivities(offset: number, signal: AbortSignal) {
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch v-model="auto" variant="outline" size="sm" label="자동으로 더 불러오기" />
       <UIButton size="sm" variant="outline" :disabled="!hasMore || status === 'loading' || failNext" @click="failNext = true">
@@ -36,5 +36,5 @@ async function readActivities(offset: number, signal: AbortSignal) {
     <template #footer>
       <output>{{ status === 'loading' ? '불러오는 중' : status === 'failed' ? '불러오지 못했습니다.' : hasMore ? `${activityCount}건 중 ${displayed}건 표시 중` : `전체 ${displayed}건 표시됨` }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -2,7 +2,7 @@ import { format, type Options } from 'prettier'
 import { camelize } from 'vue'
 import { parse } from 'vue/compiler-sfc'
 
-export function formatDocsCode(source: string, options: Options) {
+export function formatInternalCode(source: string, options: Options) {
   return format(source, { ...options, semi: false, singleQuote: true })
 }
 
@@ -42,5 +42,5 @@ export async function formatVueExample(source: string, filename: string) {
     code += source.slice(offset, start) + replacement
     offset = end
   }
-  return (await formatDocsCode(code + source.slice(offset), { filepath: filename })).trimEnd()
+  return (await formatInternalCode(code + source.slice(offset), { filepath: filename })).trimEnd()
 }

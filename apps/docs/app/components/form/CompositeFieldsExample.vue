@@ -7,8 +7,8 @@ const submitted = ref('')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :source="source">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" :source="source">
     <Example v-model:submitted="submitted" />
     <template #footer><output>{{ submitted }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

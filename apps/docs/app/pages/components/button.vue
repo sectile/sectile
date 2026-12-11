@@ -16,10 +16,10 @@ definePageMeta({
 
 <template>
   <div>
-    <PlaygroundExampleSection id="usage" title="기본 사용법">
+    <InternalExampleSection id="usage" title="기본 사용법">
       <ButtonExample />
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
+    </InternalExampleSection>
+    <InternalExampleSection id="settings-and-behavior" title="설정과 동작">
       <ButtonUsageExample topic="label" />
       <ButtonUsageExample topic="icons" />
       <p id="button-icon-only" class="button-page__intro">
@@ -36,12 +36,12 @@ definePageMeta({
       </p>
       <ButtonLinkExample />
       <ButtonPrefetchExample />
-    </PlaygroundExampleSection>
-    <PlaygroundExampleSection id="examples" title="실전 예제">
+    </InternalExampleSection>
+    <InternalExampleSection id="examples" title="실전 예제">
       <ButtonPendingExample />
       <ButtonAsyncExample />
       <div id="form"><ButtonFormExample /></div>
-    </PlaygroundExampleSection>
+    </InternalExampleSection>
   </div>
 </template>
 

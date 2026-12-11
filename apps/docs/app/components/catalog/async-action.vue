@@ -18,12 +18,12 @@ const createExport: AsyncWork<void, string> = async (_, { signal }) => {
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <AsyncActionDemo v-model:status="status" :create-export="createExport" />
     <template #footer>
       <output>
         {{ status === 'pending' ? '준비 중…' : status === 'failed' ? '준비에 실패했습니다. 다시 시도해 주세요.' : status === 'succeeded' ? 'CSV 준비 완료' : '내보내기 대기 중' }}
       </output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

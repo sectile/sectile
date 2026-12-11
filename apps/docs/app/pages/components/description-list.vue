@@ -31,15 +31,15 @@ const columns = computed(() => columnOptions.find(option => option.value === col
 </script>
 
 <template>
-  <PlaygroundExampleSection id="usage" title="기본 사용법">
-    <PlaygroundExample id="description-list-basic" title="항목과 값 표시하기"
+  <InternalExampleSection id="usage" title="기본 사용법">
+    <InternalExample id="description-list-basic" title="항목과 값 표시하기"
       description="릴리스 정보를 배열로 전달합니다. 남은 항목이 0개면 0을 표시하고, 배포일이 비어 있으면 ‘미정’을 표시합니다."
       :source="source">
       <DescriptionListExample class="description-list-preview" />
-    </PlaygroundExample>
-  </PlaygroundExampleSection>
-  <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
-    <PlaygroundExample id="description-list-spacing" title="항목 간격과 값 정렬 바꾸기"
+    </InternalExample>
+  </InternalExampleSection>
+  <InternalExampleSection id="settings-and-behavior" title="설정과 동작">
+    <InternalExample id="description-list-spacing" title="항목 간격과 값 정렬 바꾸기"
       description="행 높이와 항목 사이 간격을 각각 바꿔 보세요. 금액을 끝에 정렬하면 자릿수를 비교하기 쉽습니다."
       :source="spacingSource">
       <template #header>
@@ -50,26 +50,26 @@ const columns = computed(() => columnOptions.find(option => option.value === col
       </template>
       <DescriptionListSpacingExample class="description-list-preview"
         :value-align="endAligned ? 'end' : 'start'" :compact :spaced :dividers />
-    </PlaygroundExample>
-    <PlaygroundExample id="description-list-columns" title="여러 열에 배치하고 항목 너비 채우기"
+    </InternalExample>
+    <InternalExample id="description-list-columns" title="여러 열에 배치하고 항목 너비 채우기"
       description="최대 열 수를 바꾸거나 패널을 좁혀 보세요. 배송 안내는 사용 가능한 열을 모두 차지합니다."
       :source="columnsSource">
       <template #header>
-        <PlaygroundExampleControl v-slot="{ labelId }" label="최대 열 수">
+        <InternalExampleControl v-slot="{ labelId }" label="최대 열 수">
           <UISelect v-model="columnChoice" :options="columnOptions" :aria-labelledby="labelId" :clearable="false" size="sm" />
-        </PlaygroundExampleControl>
+        </InternalExampleControl>
         <UISwitch v-model="narrow" label="좁은 패널" size="sm" variant="outline" />
       </template>
       <DescriptionListColumnsExample class="description-list-columns" :columns :data-narrow="narrow || undefined" />
-    </PlaygroundExample>
-  </PlaygroundExampleSection>
-  <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
-    <PlaygroundExample id="description-list-example" title="항목별 슬롯으로 값과 입력 배치하기"
+    </InternalExample>
+  </InternalExampleSection>
+  <InternalExampleSection id="composition-and-extension" title="조합과 확장">
+    <InternalExample id="description-list-example" title="항목별 슬롯으로 값과 입력 배치하기"
       description="릴리스 이름 라벨을 눌러 입력으로 이동하거나 배포 환경을 바꿔 보세요. 항목 ID로 라벨, 입력, 상태 배지를 각각 지정합니다."
       :source="itemSlotsSource">
       <DescriptionListItemSlotsExample class="description-list-preview" />
-    </PlaygroundExample>
-  </PlaygroundExampleSection>
+    </InternalExample>
+  </InternalExampleSection>
 </template>
 
 <style scoped>

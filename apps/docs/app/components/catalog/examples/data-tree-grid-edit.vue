@@ -6,10 +6,10 @@ const saved = ref('')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:saved="saved" />
     <template #footer>
       <output>{{ saved ? `저장한 담당자 ${saved}` : "" }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

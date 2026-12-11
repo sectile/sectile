@@ -8,8 +8,8 @@ const minutes = ref('30')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :source="source">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" :source="source">
     <Example v-model:hours="hours" v-model:minutes="minutes" />
     <template #footer><output>{{ hours }}:{{ minutes }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

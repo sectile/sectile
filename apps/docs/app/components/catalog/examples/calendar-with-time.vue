@@ -11,10 +11,10 @@ const display = useTemporalDisplay()
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:date="date" v-model:time="time" />
     <template #footer>
       <output>{{ date ? display.date(date) : '날짜 미선택' }} {{ time ? display.time(time) : '시간 미선택' }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

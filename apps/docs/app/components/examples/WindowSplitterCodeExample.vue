@@ -5,7 +5,7 @@ import WindowSplitterExample from '../catalog/window-splitter.vue'
 <template>
   <WindowSplitterExample>
     <template #source="{ filename, code }">
-      <PlaygroundCodeBlock
+      <InternalCodeBlock
         :code="code"
         :language="filename === 'App.vue' ? 'vue' : 'typescript'"
         :label="`${filename} 소스`"

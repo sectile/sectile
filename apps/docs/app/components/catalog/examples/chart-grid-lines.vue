@@ -16,7 +16,7 @@ defineOptions({ inheritAttrs: false })
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
         <UISwitch v-model="vertical" variant="outline" size="sm" label="세로 보조선" />
         <UISwitch v-model="horizontal" variant="outline" size="sm" label="가로 보조선" />
@@ -29,5 +29,5 @@ defineOptions({ inheritAttrs: false })
           축마다 눈금 {{ projection.layout.axes[0]?.ticks.length }}개
         </output>
       </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

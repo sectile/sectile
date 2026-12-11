@@ -1,7 +1,7 @@
 import { catalog } from '~/data/catalog'
 import { componentNavigation, layoutNavigation } from '~/data/docs-navigation'
 
-type DocsGuide = {
+type InternalGuide = {
   slug: string
   path: string
   title: string
@@ -9,8 +9,8 @@ type DocsGuide = {
   parts?: readonly string[]
 }
 
-export function useDocsGuides() {
-  const entries = new Map<string, DocsGuide>()
+export function useInternalGuides() {
+  const entries = new Map<string, InternalGuide>()
   for (const { path, meta, aliasOf } of useRouter().getRoutes()) {
     if (aliasOf || !path.startsWith('/components/') || typeof meta.title !== 'string') continue
     const slug = path.slice('/components/'.length)

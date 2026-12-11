@@ -7,6 +7,6 @@ declare module '*.vue?example-files&raw' {
   export default files
 }
 declare module '*?example-source&raw' {
-  const highlight: import('../utils/playground-code-highlight').PlaygroundCodeHighlight
+  const highlight: import('../utils/internal-code-highlight').InternalCodeHighlight
   export default highlight
 }

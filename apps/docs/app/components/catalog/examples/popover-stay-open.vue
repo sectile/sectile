@@ -6,10 +6,10 @@ const dismissible = ref(false)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch v-model="dismissible" variant="outline" size="sm" label="바깥 클릭과 Escape로 닫기" />
     </template>
     <Example v-model:dismissible="dismissible" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -56,23 +56,23 @@ function foldEnds(lines: readonly string[], language: CodeLanguage) {
   return ends
 }
 
-function playgroundLines(lines: readonly string[], language: CodeLanguage): ShikiTransformer {
+function internalLines(lines: readonly string[], language: CodeLanguage): ShikiTransformer {
   const ends = foldEnds(lines, language)
   return {
     pre(node) {
-      node.properties.style = `--playground-code-line-width: ${String(lines.length).length}ch`
+      node.properties.style = `--internal-code-line-width: ${String(lines.length).length}ch`
     },
     line(node, number) {
       const end = ends.get(number)
       node.children.unshift({
         type: 'element',
         tagName: 'span',
-        properties: { class: 'playground-code-gutter' },
+        properties: { class: 'internal-code-gutter' },
         children: [
           {
             type: 'element',
             tagName: 'span',
-            properties: { class: 'playground-code-line-number', 'data-line-number': number, 'aria-hidden': 'true' },
+            properties: { class: 'internal-code-line-number', 'data-line-number': number, 'aria-hidden': 'true' },
             children: [],
           },
           ...(end === undefined ? [] : [{
@@ -80,7 +80,7 @@ function playgroundLines(lines: readonly string[], language: CodeLanguage): Shik
             tagName: 'button',
             properties: {
               type: 'button',
-              class: 'playground-code-fold',
+              class: 'internal-code-fold',
               'data-fold-start': number,
               'data-fold-end': end,
               'aria-label': `${number}–${end}행 접기`,
@@ -97,7 +97,7 @@ function playgroundLines(lines: readonly string[], language: CodeLanguage): Shik
           tagName: 'button',
           properties: {
             type: 'button',
-            class: 'playground-code-fold-marker',
+            class: 'internal-code-fold-marker',
             hidden: true,
             tabIndex: -1,
             'data-label': `${count}줄 접힘`,
@@ -132,6 +132,6 @@ export async function highlightExampleCode(code: string, language: CodeLanguage 
     lang: language,
     themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' },
     defaultColor: false,
-    transformers: lines.length > 1 ? [playgroundLines(lines, language)] : [],
+    transformers: lines.length > 1 ? [internalLines(lines, language)] : [],
   })
 }

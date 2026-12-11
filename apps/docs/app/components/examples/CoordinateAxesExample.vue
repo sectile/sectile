@@ -13,7 +13,7 @@ const viewpoint = ref<string | null>('diagonal')
 </script>
 
 <template>
-  <PlaygroundExample id="coordinate-axes-example" title="3차원 좌표축의 투영 바꾸기" description="시점이나 투영 방식을 바꾸면 화면에서 축과 눈금의 위치가 달라집니다. 각 축의 길이와 좌표값은 유지됩니다." :source="source">
+  <InternalExample id="coordinate-axes-example" title="3차원 좌표축의 투영 바꾸기" description="시점이나 투영 방식을 바꾸면 화면에서 축과 눈금의 위치가 달라집니다. 각 축의 길이와 좌표값은 유지됩니다." :source="source">
     <template #header>
       <UISelect v-model="projection" label="투영 방식" :options="projections" size="sm" :clearable="false" />
       <UISelect v-model="viewpoint" label="시점" :options="viewpoints" size="sm" :clearable="false" />
@@ -22,5 +22,5 @@ const viewpoint = ref<string | null>('diagonal')
     <template #footer>
       <output>X {{ size.x }}, Y {{ size.y }}, Z {{ size.z }} ({{ unit }})</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

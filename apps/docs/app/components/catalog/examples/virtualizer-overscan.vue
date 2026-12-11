@@ -8,7 +8,7 @@ const overscan = ref(false)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch v-model="overscan" variant="outline" size="sm" label="준비 범위 확장" />
     </template>
@@ -16,5 +16,5 @@ const overscan = ref(false)
     <template #footer>
       <output>보이는 셀 {{ counts.visible }}개, 준비한 셀 {{ counts.mounted }}개</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

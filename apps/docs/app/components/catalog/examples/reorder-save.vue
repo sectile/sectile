@@ -24,10 +24,10 @@ const status = computed(() => messages[state.value])
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:state="state" :save-order="saveOrder" />
     <template #footer>
       <output :data-failed="state === 'failed' || undefined">{{ status }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

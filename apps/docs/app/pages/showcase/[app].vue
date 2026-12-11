@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft } from '@lucide/vue'
 import { defineAsyncComponent } from 'vue'
-import DocsAppWindow from '~/components/docs/DocsAppWindow.vue'
+import InternalAppWindow from '~/components/internal/InternalAppWindow.vue'
 import { showcaseApps } from '~/data/showcase-apps'
 
 definePageMeta({ layoutPreview: true, key: route => route.path })
@@ -20,9 +20,9 @@ useSeoMeta({ title: `${app.title} | Sectile Opus`, description: app.description 
       <UIAnchor to="/showcase" :icon="ArrowLeft">쇼케이스</UIAnchor>
       <span>샘플 데이터</span>
     </header>
-    <DocsAppWindow :label="app.title">
+    <InternalAppWindow :label="app.title">
       <Showcase />
-    </DocsAppWindow>
+    </InternalAppWindow>
   </div>
 </template>
 
@@ -31,7 +31,7 @@ useSeoMeta({ title: `${app.title} | Sectile Opus`, description: app.description 
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   block-size: 100dvh;
-  background: var(--playground-document-surface);
+  background: var(--internal-document-surface);
 }
 
 .showcase-page__header {

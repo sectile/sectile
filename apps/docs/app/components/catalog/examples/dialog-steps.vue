@@ -8,8 +8,8 @@ const currentRole = computed(() => roles.find(role => role.value === assigned.va
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:assigned="assigned" />
     <template #footer><output>정지우 님의 현재 보고서 권한 {{ currentRole.label }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

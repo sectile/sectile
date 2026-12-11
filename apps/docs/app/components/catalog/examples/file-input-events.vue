@@ -125,21 +125,21 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="샘플 파일">
+      <InternalExampleControl v-slot="{ labelId }" label="샘플 파일">
         <div class="file-input-events__actions" role="group" :aria-labelledby="labelId">
           <UIButton size="sm" variant="outline" :disabled="!canUseSamples" @click="input?.selectFiles([sampleFile()])">샘플 파일 선택</UIButton>
           <UIButton size="sm" variant="outline" :disabled="!canUseSamples" @click="selectLargeSample">용량 초과 파일 선택</UIButton>
         </div>
-      </PlaygroundExampleControl>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="샘플 드래그">
+      </InternalExampleControl>
+      <InternalExampleControl v-slot="{ labelId }" label="샘플 드래그">
         <div class="file-input-events__actions" role="group" :aria-labelledby="labelId">
           <UIButton size="sm" variant="outline" :disabled="!canUseSamples" @click="startSampleDrag">끌어오기</UIButton>
           <UIButton size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('drop')">놓기</UIButton>
           <UIButton size="sm" variant="outline" :disabled="!sampleDrag" @click="finishSampleDrag('dragleave')">벗어나기</UIButton>
         </div>
-      </PlaygroundExampleControl>
+      </InternalExampleControl>
       <UISwitch v-model="disabled" variant="outline" size="sm" label="입력 비활성화" :disabled="!input" />
     </template>
     <Example v-model:disabled="disabled" v-model:trace="trace" v-model:input="input" v-model:drag-change="latest" />
@@ -240,7 +240,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
         </div>
       </div>
     </section>
-  </PlaygroundExample>
+  </InternalExample>
 </template>
 
 <style scoped>

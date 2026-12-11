@@ -11,12 +11,12 @@ const view = ref('packing')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <PlaygroundExampleControl v-slot="{ labelId }" label="열 프리셋">
+      <InternalExampleControl v-slot="{ labelId }" label="열 프리셋">
         <UISelect v-model="view" :options="views" :aria-labelledby="labelId" size="sm" />
-      </PlaygroundExampleControl>
+      </InternalExampleControl>
     </template>
     <Example v-model:view="view" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

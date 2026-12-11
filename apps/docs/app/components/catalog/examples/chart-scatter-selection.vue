@@ -12,7 +12,7 @@ const summary = computed(() => {
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UIButton size="sm" variant="outline" @click="selection = slowRequests">120ms 이상 선택</UIButton>
       <UIButton size="sm" variant="outline" :disabled="selection.type === 'points' && !selection.ids.length"
@@ -22,5 +22,5 @@ const summary = computed(() => {
     <template #footer>
       <output>{{ summary }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

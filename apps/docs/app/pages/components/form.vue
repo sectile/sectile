@@ -132,26 +132,26 @@ const selectors = [
 
 <template>
   <div>
-    <PlaygroundExampleSection id="usage" title="기본 사용법">
+    <InternalExampleSection id="usage" title="기본 사용법">
       <FormSubmitExample />
       <p><UIAnchor :to="{ path: docsTopics.componentEvents.path, hash: '#schema-form-events' }" underline="hover">네이티브 제출 이벤트와 검증한 제출값을 함께 받는 예제</UIAnchor></p>
-    </PlaygroundExampleSection>
-    <PlaygroundAdditionalSections>
-      <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
-        <PlaygroundDeferredExample v-for="item in settings" :key="item.example.id" v-bind="item" />
-      </PlaygroundExampleSection>
-      <PlaygroundExampleSection id="examples" title="실전 예제">
-        <PlaygroundDeferredExample v-for="item in examples" :key="item.example.id" v-bind="item" />
-      </PlaygroundExampleSection>
-      <PlaygroundExampleSection id="composition-and-extension" title="조합과 확장">
-        <PlaygroundDeferredExample v-bind="customControl" />
-        <PlaygroundDeferredExample v-bind="diagnostics" />
+    </InternalExampleSection>
+    <InternalAdditionalSections>
+      <InternalExampleSection id="settings-and-behavior" title="설정과 동작">
+        <InternalDeferredExample v-for="item in settings" :key="item.example.id" v-bind="item" />
+      </InternalExampleSection>
+      <InternalExampleSection id="examples" title="실전 예제">
+        <InternalDeferredExample v-for="item in examples" :key="item.example.id" v-bind="item" />
+      </InternalExampleSection>
+      <InternalExampleSection id="composition-and-extension" title="조합과 확장">
+        <InternalDeferredExample v-bind="customControl" />
+        <InternalDeferredExample v-bind="diagnostics" />
         <p id="custom-component-handlers">
           <UIAnchor :to="{ path: docsTopics.componentEvents.path, hash: '#local-events' }" underline="hover">사용자 정의 컴포넌트의 이벤트 타입 가져오기</UIAnchor>
         </p>
-        <PlaygroundDeferredExample v-for="item in selectors" :key="item.example.id" v-bind="item" />
-      </PlaygroundExampleSection>
-      <PlaygroundReference v-if="reference" component="Form" v-bind="reference" />
-    </PlaygroundAdditionalSections>
+        <InternalDeferredExample v-for="item in selectors" :key="item.example.id" v-bind="item" />
+      </InternalExampleSection>
+      <InternalReference v-if="reference" component="Form" v-bind="reference" />
+    </InternalAdditionalSections>
   </div>
 </template>

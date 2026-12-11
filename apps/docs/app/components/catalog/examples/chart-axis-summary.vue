@@ -7,11 +7,11 @@ const summary = ref('')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch v-model="logarithmic" variant="outline" size="sm" label="로그 축" />
     </template>
     <Example v-model:summary="summary" :logarithmic />
     <template #footer><output>{{ summary }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -6,7 +6,7 @@ const delayed = ref(false)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch v-model="delayed" variant="outline" size="sm" label="품질 검사 지연" />
     </template>
@@ -14,5 +14,5 @@ const delayed = ref(false)
     <template #footer>
       <output aria-live="polite">{{ delayed ? "품질 검사에 지연을 반영했습니다." : "최초 작업 일정" }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

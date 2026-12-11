@@ -6,10 +6,10 @@ const selected = ref(12)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:selected="selected" />
     <template #footer>
       <output aria-live="polite">선택한 상자 {{ selected }}번</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

@@ -6,38 +6,38 @@
   font-variant-ligatures: none;
 }
 
-html[data-docs-theme="light"] { color-scheme: light; }
-html[data-docs-theme="dark"] { color-scheme: dark; }
+html[data-internal-theme="light"] { color-scheme: light; }
+html[data-internal-theme="dark"] { color-scheme: dark; }
 
-.playground-theme {
-  --playground-shell-surface: light-dark(
+.internal-theme {
+  --internal-shell-surface: light-dark(
     color-mix(in srgb, var(--opus-color-surface-muted) 94%, var(--opus-color-text)),
     color-mix(in srgb, var(--opus-color-surface) 74%, black)
   );
-  --playground-navigation-surface: light-dark(
+  --internal-navigation-surface: light-dark(
     var(--opus-color-surface-muted),
     color-mix(in srgb, var(--opus-color-surface) 86%, black)
   );
-  --playground-document-surface: light-dark(white, var(--opus-color-surface));
-  --playground-code-surface: light-dark(
-    color-mix(in srgb, var(--playground-document-surface) 70%, var(--opus-color-surface-muted)),
-    color-mix(in srgb, var(--playground-document-surface) 95%, var(--opus-color-text))
+  --internal-document-surface: light-dark(white, var(--opus-color-surface));
+  --internal-code-surface: light-dark(
+    color-mix(in srgb, var(--internal-document-surface) 70%, var(--opus-color-surface-muted)),
+    color-mix(in srgb, var(--internal-document-surface) 95%, var(--opus-color-text))
   );
-  --playground-code-header-surface: var(--playground-navigation-surface);
-  --playground-code-gutter-surface: color-mix(in srgb, var(--playground-code-header-surface) 94%, var(--opus-color-text));
-  --playground-demo-surface: light-dark(
+  --internal-code-header-surface: var(--internal-navigation-surface);
+  --internal-code-gutter-surface: color-mix(in srgb, var(--internal-code-header-surface) 94%, var(--opus-color-text));
+  --internal-demo-surface: light-dark(
     color-mix(in srgb, var(--opus-color-surface-muted) 97%, var(--opus-color-text)),
     var(--opus-color-surface-muted)
   );
 }
 
-.docs-reference-frame {
+.internal-reference-frame {
   overflow: clip;
   border: var(--opus-frame-border-width) solid var(--opus-color-divider);
   border-radius: var(--opus-radius-md);
 }
 
-.docs-reference-types {
+.internal-reference-types {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--opus-space-sm);
@@ -46,7 +46,7 @@ html[data-docs-theme="dark"] { color-scheme: dark; }
   list-style: none;
 }
 
-:where(.playground-document__content, [data-scope="tooltip"][data-part="content"]) kbd:not(:where([data-part="item"] > kbd)) {
+:where(.internal-document__content, [data-scope="tooltip"][data-part="content"]) kbd:not(:where([data-part="item"] > kbd)) {
   display: inline-block;
   padding-inline: 0.35em;
   border: var(--opus-frame-border-width) solid var(--opus-color-border);
@@ -59,4 +59,4 @@ html[data-docs-theme="dark"] { color-scheme: dark; }
 }
 
 .shiki span { color: var(--shiki-light, inherit); }
-html[data-docs-theme="dark"] .shiki span { color: var(--shiki-dark, inherit); }
+html[data-internal-theme="dark"] .shiki span { color: var(--shiki-dark, inherit); }

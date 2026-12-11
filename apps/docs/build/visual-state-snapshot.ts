@@ -2,7 +2,7 @@ import { parseHTML } from 'linkedom'
 import {
   fillCard, findVisualStateSpecimen, markVisualInteraction, roomyControl,
   visualStyleScopes, visualVariants, type VisualStateSnapshot,
-} from '../app/utils/playground-visual-states'
+} from '../app/utils/internal-visual-states'
 
 export function snapshotVisualStates(html: string): VisualStateSnapshot | undefined {
   const { document } = parseHTML(html)

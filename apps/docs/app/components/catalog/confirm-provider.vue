@@ -8,8 +8,8 @@ const rows = computed(() => drafts.filter(draft => !removedIDs.value.includes(dr
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:removed-i-ds="removedIDs" />
     <template #footer><output>남은 항목 {{ rows.length }}개</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

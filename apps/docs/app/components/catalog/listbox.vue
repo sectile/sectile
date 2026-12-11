@@ -6,8 +6,8 @@ const selected = ref('production')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model="selected" />
     <template #footer><output>{{ environments.find(option => option.value === selected)?.label ?? "선택 없음" }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

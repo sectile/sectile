@@ -6,10 +6,10 @@ const grouped = ref(true)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch v-model="grouped" variant="outline" size="sm" label="도구 사이 대기 생략" />
     </template>
     <Example v-model:grouped="grouped" />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

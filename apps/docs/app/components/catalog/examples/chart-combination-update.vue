@@ -6,7 +6,7 @@ const updated = ref(false)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch v-model="updated" variant="outline" size="sm" label="확정 실적" />
     </template>
@@ -14,5 +14,5 @@ const updated = ref(false)
     <template #footer>
       <output>{{ updated ? "확정 실적" : "잠정 실적" }} (9월 {{ (updated ? revised : counts).at(-1) }}건, 목표 {{ targets.at(-1)?.value }}건)</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

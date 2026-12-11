@@ -4,7 +4,7 @@ import { catalog, catalogBySlug } from '../app/data/catalog.ts'
 import { catalogNavigation } from '../app/data/catalog-navigation.ts'
 import { layoutSlugs, renderlessSlugs } from '../app/data/docs-navigation.ts'
 import { isLongReferenceType, publicApiSlug, type ApiKind, type PublicApiDetail, type PublicApiItem } from '../app/data/public-api.ts'
-import { formatDocsCode } from './docs-code-formatting.ts'
+import { formatInternalCode } from './docs-code-formatting.ts'
 import { readCallSignature, summarizeReferenceType } from './public-api-signatures.ts'
 import { createApiTypeReferences } from './public-api-types.ts'
 
@@ -97,7 +97,7 @@ export function extractPublicApi(program: ts.Program, declaration: string, regis
   const checker = program.getTypeChecker()
   const source = program.getSourceFile(declaration)
   const module = source && checker.getSymbolAtLocation(source)
-  if (!module) throw new Error('Build @sectile/opus before generating its Playground API reference.')
+  if (!module) throw new Error('Build @sectile/opus before generating its documentation API reference.')
   const exports = new Map(checker.getExportsOfModule(module).map(symbol => [symbol.name, symbol]))
   const aliases = new Map<string, string>()
   for (const [name, symbol] of exports) {
@@ -235,7 +235,7 @@ export function createPublicApiFormatter() {
     let formatted = formattedTypes.get(type)
     if (!formatted) {
       const prefix = 'type Reference ='
-      formatted = formatDocsCode(`${prefix} ${type}`, referenceFormat)
+      formatted = formatInternalCode(`${prefix} ${type}`, referenceFormat)
         .then(code => code.slice(prefix.length).trim())
         .catch(() => type)
       formattedTypes.set(type, formatted)
@@ -251,7 +251,7 @@ export function createPublicApiFormatter() {
   }
 
   async function formatDeclaration(declaration: string) {
-    return (await formatDocsCode(declaration, referenceFormat)).trimEnd()
+    return (await formatInternalCode(declaration, referenceFormat)).trimEnd()
   }
 
   return async function formatDetail<Member extends DeclaredApiMember>(detail: PublicApiDetail<Member>): Promise<PublicApiDetail<Member>> {

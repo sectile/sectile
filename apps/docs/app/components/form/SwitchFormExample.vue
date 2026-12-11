@@ -7,8 +7,8 @@ const submitted = ref<boolean | null>(null)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :source="source">
+  <InternalExample v-bind="$attrs as { id: string; title: string }" :source="source">
     <Example v-model:submitted="submitted" />
     <template #footer><output><span v-if="submitted !== null">제출한 설정 {{ submitted ? "켜짐" : "꺼짐" }}</span></output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

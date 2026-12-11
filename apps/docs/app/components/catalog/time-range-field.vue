@@ -6,10 +6,10 @@ const readonly = ref(false)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch v-model="readonly" variant="outline" size="sm" label="읽기 전용" />
     </template>
     <Example :readonly />
-  </PlaygroundExample>
+  </InternalExample>
 </template>

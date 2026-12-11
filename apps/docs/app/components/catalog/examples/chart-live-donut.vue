@@ -13,15 +13,15 @@ function reset() {
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UIButton size="sm" variant="outline" :disabled="step === 0 && !running" @click="reset">초기화</UIButton>
       <UIButton size="sm" variant="outline" :disabled="running" @click="step++">한 단계 진행</UIButton>
-      <PlaygroundChartPlayback v-model:running="running" v-model:rate="playbackRate" />
+      <InternalChartPlayback v-model:running="running" v-model:rate="playbackRate" />
     </template>
     <Example v-model:step="step" :running :playback-rate="playbackRate" />
     <template #footer>
       <output aria-live="off">배치 #{{ Math.floor(step / cycleLength) + 1 }} (총 {{ total }}건)</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

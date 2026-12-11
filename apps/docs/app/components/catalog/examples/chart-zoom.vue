@@ -10,7 +10,7 @@ defineOptions({ inheritAttrs: false })
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:state="state" />
     <template #footer>
         <output aria-live="off">
@@ -22,5 +22,5 @@ defineOptions({ inheritAttrs: false })
           </span>
         </output>
       </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

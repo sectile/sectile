@@ -7,10 +7,10 @@ const index = ref(1)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:index="index" />
     <template #footer>
       <output>마지막으로 본 자료 <strong>{{ observationMedia[index]?.label }}</strong></output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

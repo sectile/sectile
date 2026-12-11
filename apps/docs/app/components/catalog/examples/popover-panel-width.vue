@@ -7,7 +7,7 @@ const submitted = ref('')
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
       <UISwitch v-model="fixedWidth" variant="outline" size="sm" label='panel-width="20rem"' />
     </template>
@@ -15,5 +15,5 @@ const submitted = ref('')
     <template #footer>
       <output>{{ submitted ? `대조 요청 ${submitted}` : "요청 없음" }}</output>
     </template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

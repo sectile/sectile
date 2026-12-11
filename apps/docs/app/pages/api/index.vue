@@ -7,13 +7,13 @@ const groups = groupPublicApi(items)
 </script>
 
 <template>
-  <div class="docs-index">
-    <PlaygroundExampleSection v-for="group in groups" :id="group.id" :key="group.id" :title="group.title">
-      <ul class="docs-index__items" role="list">
+  <div class="internal-index">
+    <InternalExampleSection v-for="group in groups" :id="group.id" :key="group.id" :title="group.title">
+      <ul class="internal-index__items" role="list">
         <li v-for="item in group.items" :key="item.name">
           <UIAnchor :to="publicApiPath(item.slug)" underline="hover"><code>{{ item.name }}</code></UIAnchor>
         </li>
       </ul>
-    </PlaygroundExampleSection>
+    </InternalExampleSection>
   </div>
 </template>

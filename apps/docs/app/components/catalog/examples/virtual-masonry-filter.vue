@@ -7,8 +7,8 @@ const visibleCount = ref(noteCount)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:selected="selected" v-model:visible-count="visibleCount" />
     <template #footer><output aria-live="polite">{{ selected ?? "전체" }} 메모 {{ visibleCount }}개</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>

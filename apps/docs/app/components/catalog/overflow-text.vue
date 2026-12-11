@@ -8,8 +8,8 @@ const selectedFile = computed(() => nodes.find(node => node.id === selection.val
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }">
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:selection="selection" />
     <template v-if="selectedFile" #footer><output>{{ selectedFile }}</output></template>
-  </PlaygroundExample>
+  </InternalExample>
 </template>
