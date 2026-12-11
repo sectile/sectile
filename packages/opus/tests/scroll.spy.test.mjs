@@ -83,6 +83,19 @@ test('scroll spy reads the active section and its progress from the native owner
   assert.equal(spy.scrollToSection('missing'), false)
 })
 
+test('scroll spy reports the scrollport extent in section units', async t => {
+  const port = scrollport(t)
+  const { spy, attach } = mount(t, port)
+  assert.equal(spy.visibleRange.value, undefined)
+  await attach()
+  // Each section is one scrollport tall, so the extent moves by half a section per 200 pixels.
+  assert.deepEqual(spy.visibleRange.value, { start: 0, end: 1 })
+  port.scroll(200)
+  assert.deepEqual(spy.visibleRange.value, { start: 0.5, end: 1.5 })
+  port.scroll(600)
+  assert.deepEqual(spy.visibleRange.value, { start: 1.5, end: 2.5 })
+})
+
 test('scroll spy holds a chosen section while it stays in view', async t => {
   const port = scrollport(t)
   const { spy, changes, attach } = mount(t, port)

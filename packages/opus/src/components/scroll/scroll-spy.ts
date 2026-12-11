@@ -22,6 +22,12 @@ export interface ScrollSpyOptions {
 
 export interface ScrollSpyActiveIdChange extends StateChange<string | null, 'tracking' | 'target'> {}
 
+/** The scrollport's extent in section units: section `i` spans `[i, i + 1)` and the article ends at the section count. */
+export interface ScrollSpyVisibleRange {
+  readonly start: number
+  readonly end: number
+}
+
 export interface ScrollToSectionOptions {
   behavior?: ScrollBehavior
   focus?: boolean
@@ -54,6 +60,11 @@ export function useScrollSpy(options: ScrollSpyOptions = {}) {
   const held = computed(() => targetVisible.value && spy.activeHeading.value?.id !== target.value)
   const activeId = computed(() => held.value ? target.value! : spy.activeHeading.value?.id ?? null)
   const sectionProgress = computed(() => held.value ? 0.5 : spy.activeProgress.value)
+  const visibleRange = computed((): ScrollSpyVisibleRange | undefined => {
+    const snapshot = spy.snapshot.value
+    if (snapshot === undefined || snapshot.first < 0) return undefined
+    return { start: snapshot.start, end: snapshot.end }
+  })
 
   watch(activeId, (current, previous) => {
     options.onActiveIdChange?.({ previous, current, reason: current !== null && current === target.value ? 'target' : 'tracking' })
@@ -98,6 +109,7 @@ export function useScrollSpy(options: ScrollSpyOptions = {}) {
   return {
     activeId: readonly(activeId),
     sectionProgress: readonly(sectionProgress),
+    visibleRange: readonly(visibleRange),
     headings,
     error: spy.error,
     refresh: () => { spy.refresh() },
