@@ -480,6 +480,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./carousel:resolveCarouselSwipe",
+      "package": "core",
+      "subpath": "./carousel",
+      "exportName": "resolveCarouselSwipe",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./carousel:resolveCarouselSwipeEnd",
+      "package": "core",
+      "subpath": "./carousel",
+      "exportName": "resolveCarouselSwipeEnd",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./carousel:tryCreateCarouselState",
       "package": "core",
       "subpath": "./carousel",
@@ -3621,6 +3639,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./transfer:canMoveAllTransferItems",
+      "package": "core",
+      "subpath": "./transfer",
+      "exportName": "canMoveAllTransferItems",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./transfer:createTransferState",
       "package": "core",
       "subpath": "./transfer",
@@ -4278,6 +4305,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "chart:./hierarchy:chartTreemapHeader",
+      "package": "chart",
+      "subpath": "./hierarchy",
+      "exportName": "chartTreemapHeader",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "chart:./hierarchy:createChartHierarchyController",
       "package": "chart",
       "subpath": "./hierarchy",
@@ -4584,6 +4620,15 @@
       "inherits": "public-value-v1"
     },
     {
+      "key": "chart:./query:createChartAxisBands",
+      "package": "chart",
+      "subpath": "./query",
+      "exportName": "createChartAxisBands",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "chart:./query:hitTestChartProjection",
       "package": "chart",
       "subpath": "./query",
@@ -4606,6 +4651,15 @@
       "package": "chart",
       "subpath": "./query",
       "exportName": "prepareChartProjectionQueries",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "chart:./query:queryChartColumn",
+      "package": "chart",
+      "subpath": "./query",
+      "exportName": "queryChartColumn",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -6348,6 +6402,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./popover:createPopoverHover",
+      "package": "dom",
+      "subpath": "./popover",
+      "exportName": "createPopoverHover",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./popover:createPopupTriggerGroup",
+      "package": "dom",
+      "subpath": "./popover",
+      "exportName": "createPopupTriggerGroup",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./popover:tryCreatePopover",
       "package": "dom",
       "subpath": "./popover",
@@ -6577,6 +6649,15 @@
       "package": "dom",
       "subpath": "./scroll-spy",
       "exportName": "getScrollSpyActiveHeading",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./scroll-spy:getScrollSpyActiveProgress",
+      "package": "dom",
+      "subpath": "./scroll-spy",
+      "exportName": "getScrollSpyActiveProgress",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -7857,6 +7938,15 @@
       "exportName": "connectTooltipDescription",
       "kind": "function",
       "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tooltip:createPopupTriggerGroup",
+      "package": "dom",
+      "subpath": "./tooltip",
+      "exportName": "createPopupTriggerGroup",
+      "kind": "function",
+      "aliasOf": "dom:./popover:createPopupTriggerGroup",
       "inherits": "public-callable-v1"
     },
     {
@@ -10236,6 +10326,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./source:createInitialTabularViewResponse",
+      "package": "tabular",
+      "subpath": "./source",
+      "exportName": "createInitialTabularViewResponse",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./source:createTabularViewResponse",
+      "package": "tabular",
+      "subpath": "./source",
+      "exportName": "createTabularViewResponse",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./source:resolveClientTabularRequest",
       "package": "tabular",
       "subpath": "./source",
@@ -10632,6 +10740,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./date-field:parseLenientDateFieldValue",
+      "package": "temporal",
+      "subpath": "./date-field",
+      "exportName": "parseLenientDateFieldValue",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./date-field:reformatDateFieldState",
       "package": "temporal",
       "subpath": "./date-field",
@@ -10902,6 +11019,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./date-time-field:parseLenientDateTimeFieldValue",
+      "package": "temporal",
+      "subpath": "./date-time-field",
+      "exportName": "parseLenientDateTimeFieldValue",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./date-time-field:reformatDateTimeFieldState",
       "package": "temporal",
       "subpath": "./date-time-field",
@@ -10960,6 +11086,15 @@
       "package": "temporal",
       "subpath": "./date-time-picker",
       "exportName": "createDateTimePickerState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./date-time-picker:dateTimeCalendarPolicies",
+      "package": "temporal",
+      "subpath": "./date-time-picker",
+      "exportName": "dateTimeCalendarPolicies",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -11298,6 +11433,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./time-field:parseLenientTimeFieldValue",
+      "package": "temporal",
+      "subpath": "./time-field",
+      "exportName": "parseLenientTimeFieldValue",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./time-field:parseTimeFieldValue",
       "package": "temporal",
       "subpath": "./time-field",
@@ -11388,6 +11532,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "temporal:./time-picker:createTimeRangePicker",
+      "package": "temporal",
+      "subpath": "./time-picker",
+      "exportName": "createTimeRangePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "temporal:./time-picker:timeChoicePrecision",
       "package": "temporal",
       "subpath": "./time-picker",
@@ -11401,6 +11554,15 @@
       "package": "temporal",
       "subpath": "./time-picker",
       "exportName": "tryCreateTimePicker",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "temporal:./time-picker:tryCreateTimeRangePicker",
+      "package": "temporal",
+      "subpath": "./time-picker",
+      "exportName": "tryCreateTimeRangePicker",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -16041,6 +16203,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./chart:ChartCandlestick",
+      "package": "vue",
+      "subpath": "./chart",
+      "exportName": "ChartCandlestick",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./chart:ChartCanvas",
       "package": "vue",
       "subpath": "./chart",
@@ -17283,6 +17454,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./form-boundary:inheritFormComponentMetadata",
+      "package": "vue",
+      "subpath": "./form-boundary",
+      "exportName": "inheritFormComponentMetadata",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./form-boundary:provideFormBoundary",
       "package": "vue",
       "subpath": "./form-boundary",
@@ -17386,6 +17566,15 @@
       "package": "vue",
       "subpath": "./grid",
       "exportName": "GridCell",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./grid:GridEditor",
+      "package": "vue",
+      "subpath": "./grid",
+      "exportName": "GridEditor",
       "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -17539,6 +17728,15 @@
       "package": "vue",
       "subpath": "./image",
       "exportName": "useImage",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./layout-basis:useLayoutBasis",
+      "package": "vue",
+      "subpath": "./layout-basis",
+      "exportName": "useLayoutBasis",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -18179,6 +18377,24 @@
       "subpath": "./popover",
       "exportName": "PopoverTrigger",
       "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./popover:createPopoverHover",
+      "package": "vue",
+      "subpath": "./popover",
+      "exportName": "createPopoverHover",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./popover:usePopoverTriggers",
+      "package": "vue",
+      "subpath": "./popover",
+      "exportName": "usePopoverTriggers",
+      "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
     },
@@ -20550,6 +20766,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./tooltip:useTooltipTriggers",
+      "package": "vue",
+      "subpath": "./tooltip",
+      "exportName": "useTooltipTriggers",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./transfer:TransferItem",
       "package": "vue",
       "subpath": "./transfer",
@@ -21780,6 +22005,15 @@
       "exportName": "GridCell",
       "kind": "object",
       "aliasOf": "vue:./grid:GridCell",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:GridEditor",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "GridEditor",
+      "kind": "object",
+      "aliasOf": "vue:./grid:GridEditor",
       "inherits": "public-callable-v1"
     },
     {
