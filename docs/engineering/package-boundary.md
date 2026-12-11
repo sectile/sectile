@@ -34,7 +34,7 @@ new ceiling leaves 109 bytes of headroom.
 
 Core's package JavaScript ceiling moves from 471,500 to 473,000 bytes. Before
 these changes Core contained 470,351 JavaScript bytes, measured at
-`ce4ec8570^`. The candidate contains 472,951 bytes under Node 24.22.1. All
+`07a37953e^`. The candidate contains 472,951 bytes under Node 24.22.1. All
 2,600 additional bytes are in four modules: `pin-input.js` grows from 2,962 to
 4,014 bytes for pasted codes, `transfer.js` from 11,353 to 12,102 bytes for
 moving every movable item, `tags-input.js` from 3,591 to 4,294 bytes for
@@ -51,7 +51,7 @@ it. Bundlers drop these specifiers, so all consumer bundles keep their
 recorded sizes; only the installed JavaScript grows.
 
 Chart's package JavaScript ceiling moves from 320,000 to 320,500 bytes. Chart
-contained 319,957 JavaScript bytes at `690e25d15`, 43 bytes below the ceiling.
+contained 319,957 JavaScript bytes at `f598ab043`, 43 bytes below the ceiling.
 After its 13 renames it contains 320,417 bytes under Node 24.22.1. All 460
 additional bytes are longer specifiers. The new ceiling leaves 83 bytes of
 headroom.
