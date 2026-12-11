@@ -11,7 +11,7 @@ const groups = groupPublicApi(items)
     <PlaygroundExampleSection v-for="group in groups" :id="group.id" :key="group.id" :title="group.title">
       <ul class="docs-index__items" role="list">
         <li v-for="item in group.items" :key="item.name">
-          <UIAnchor :to="publicApiPath(item.slug)"><code>{{ item.name }}</code></UIAnchor>
+          <UIAnchor :to="publicApiPath(item.slug)" underline="hover"><code>{{ item.name }}</code></UIAnchor>
         </li>
       </ul>
     </PlaygroundExampleSection>

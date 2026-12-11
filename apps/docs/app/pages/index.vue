@@ -63,13 +63,13 @@ const setupGuides = [
       <h2 id="setup" data-playground-heading tabindex="-1">설치하고 연결하기</h2>
       <DocsGuideLinks class="docs-overview__links" :items="setupGuides" />
       <p id="base-styles" class="docs-overview__anchor">
-        <UIAnchor :to="docsTopics.baseStyles.path">브라우저 기본 스타일</UIAnchor>
+        <UIAnchor :to="docsTopics.baseStyles.path" underline="hover">브라우저 기본 스타일</UIAnchor>
       </p>
     </section>
 
     <section aria-labelledby="reference">
       <h2 id="reference" data-playground-heading tabindex="-1">공개 API</h2>
-      <p><UIAnchor to="/api">컴포넌트, 함수와 타입 찾아보기</UIAnchor></p>
+      <p><UIAnchor to="/api" underline="hover">컴포넌트, 함수와 타입 찾아보기</UIAnchor></p>
     </section>
   </div>
 </template>

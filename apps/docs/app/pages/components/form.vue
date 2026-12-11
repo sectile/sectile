@@ -134,7 +134,7 @@ const selectors = [
   <div>
     <PlaygroundExampleSection id="usage" title="기본 사용법">
       <FormSubmitExample />
-      <p><UIAnchor :to="{ path: docsTopics.componentEvents.path, hash: '#schema-form-events' }">네이티브 제출 이벤트와 검증한 제출값을 함께 받는 예제</UIAnchor></p>
+      <p><UIAnchor :to="{ path: docsTopics.componentEvents.path, hash: '#schema-form-events' }" underline="hover">네이티브 제출 이벤트와 검증한 제출값을 함께 받는 예제</UIAnchor></p>
     </PlaygroundExampleSection>
     <PlaygroundAdditionalSections>
       <PlaygroundExampleSection id="settings-and-behavior" title="설정과 동작">
@@ -147,7 +147,7 @@ const selectors = [
         <PlaygroundDeferredExample v-bind="customControl" />
         <PlaygroundDeferredExample v-bind="diagnostics" />
         <p id="custom-component-handlers">
-          <UIAnchor :to="{ path: docsTopics.componentEvents.path, hash: '#local-events' }">사용자 정의 컴포넌트의 이벤트 타입 가져오기</UIAnchor>
+          <UIAnchor :to="{ path: docsTopics.componentEvents.path, hash: '#local-events' }" underline="hover">사용자 정의 컴포넌트의 이벤트 타입 가져오기</UIAnchor>
         </p>
         <PlaygroundDeferredExample v-for="item in selectors" :key="item.example.id" v-bind="item" />
       </PlaygroundExampleSection>

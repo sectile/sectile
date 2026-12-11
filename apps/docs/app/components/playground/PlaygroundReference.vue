@@ -78,10 +78,10 @@ function loadDeclarations() {
               </template>
               <p><DocsInlineText :text="entry.description" /></p>
               <UIAnchor v-if="publicNames.has(entry.anchor ?? entry.name)"
-                class="playground-reference__api-link" :to="publicApiPath(publicApiSlug(entry.anchor ?? entry.name))">
+                class="playground-reference__api-link" :to="publicApiPath(publicApiSlug(entry.anchor ?? entry.name))" underline="hover">
                 <span>API 레퍼런스</span><ArrowRight aria-hidden="true" />
               </UIAnchor>
-              <UIAnchor v-if="entry.exampleLink" class="playground-reference__example" data-guide-example-link :to="entry.exampleLink.to">
+              <UIAnchor v-if="entry.exampleLink" class="playground-reference__example" data-guide-example-link :to="entry.exampleLink.to" underline="hover">
                 <span>{{ entry.exampleLink.label }}</span><ArrowRight aria-hidden="true" />
               </UIAnchor>
             </DocsReferenceRow>
@@ -89,7 +89,7 @@ function loadDeclarations() {
         </section>
       </div>
       <p v-if="section.id === 'api' && publicNames.has(primaryApi)" id="declared-api">
-        <UIAnchor :to="publicApiPath(publicApiSlug(primaryApi))">{{ primaryApi }} 전체 API</UIAnchor>
+        <UIAnchor :to="publicApiPath(publicApiSlug(primaryApi))" underline="hover">{{ primaryApi }} 전체 API</UIAnchor>
       </p>
     </PlaygroundExampleSection>
   </UIInView>

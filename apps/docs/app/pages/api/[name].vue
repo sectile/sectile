@@ -60,7 +60,7 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
     <PlaygroundExampleSection id="import" title="임포트">
       <PlaygroundCodeBlock class="docs-api__code docs-reference-frame" :code="importCode" language="typescript" label="임포트 코드" />
       <p v-if="item.factory">{{ item.name }}은 <UIAnchor :to="publicApiPath(publicApiSlug(importName))"><code>{{ importName }}</code></UIAnchor> 반환값에 포함됩니다.</p>
-      <p v-if="guideTarget"><UIAnchor :to="guideTarget">사용법과 예제</UIAnchor></p>
+      <p v-if="guideTarget"><UIAnchor :to="guideTarget" underline="hover">사용법과 예제</UIAnchor></p>
     </PlaygroundExampleSection>
     <PlaygroundExampleSection v-if="signature || declaration" id="signature"
       :title="signature ? '시그니처' : '타입 선언'">
@@ -76,7 +76,7 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
     <PlaygroundExampleSection v-if="returnedComponents.length" id="returned-components" title="반환 컴포넌트">
       <ul class="docs-index__items" role="list">
         <li v-for="part in returnedComponents" :key="part.name">
-          <UIAnchor :to="publicApiPath(part.slug)"><code>{{ part.name }}</code></UIAnchor>
+          <UIAnchor :to="publicApiPath(part.slug)" underline="hover"><code>{{ part.name }}</code></UIAnchor>
         </li>
       </ul>
     </PlaygroundExampleSection>
@@ -94,7 +94,7 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
           <template #default>
             <div v-if="member.guideNote?.default !== undefined" class="docs-api__default">기본값 <code>{{ member.guideNote.default }}</code></div>
             <p v-if="member.description"><DocsInlineText :text="member.description" /></p>
-            <UIAnchor v-if="example" data-guide-example-link :to="example.to">
+            <UIAnchor v-if="example" data-guide-example-link :to="example.to" underline="hover">
               {{ example.label }}
             </UIAnchor>
           </template>
