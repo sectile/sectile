@@ -23,7 +23,7 @@ test('CHT-03: linear and temporal scales round-trip finite values with bounded t
   ]) {
     const middle = scale.kind === 'temporal' ? 1_500 : 0
     assert.equal(scale.invert(scale.normalize(middle)), middle)
-    assert.equal(scale.ticks(7).length, scale.kind === 'temporal' ? 6 : 7)
+    assert.equal(scale.ticks(7).length, scale.kind === 'temporal' ? 6 : 5)
     assert.equal(Object.isFrozen(scale.ticks(2)), true)
     assert.equal(scale.tryTicks(MAX_CHART_TICKS + 1).error.code, 'chart-tick-ceiling-exceeded')
   }
@@ -41,6 +41,24 @@ test('temporal ticks stay on clock multiples while the domain moves', () => {
   // One tick, or a span beyond the coarsest step, keeps uniform ticks.
   assert.deepEqual(scale.ticks(1).map(tick => tick.value), [0])
   assert.equal(createTemporalScale({ minimum: 0, maximum: 1e15 }, { start: 0, end: 1 }).ticks(3)[1].value, 5e14)
+})
+
+test('linear ticks keep round even spacing and otherwise land on round steps', () => {
+  const values = (minimum, maximum, count) => createLinearScale({ minimum, maximum }, { start: 0, end: 100 }).ticks(count).map(tick => tick.value)
+  // Spacing that already lands on round values stays even and reaches both edges.
+  assert.deepEqual(values(0, 120, 5), [0, 30, 60, 90, 120])
+  assert.deepEqual(values(0, 24, 7), [0, 4, 8, 12, 16, 20, 24])
+  // Uneven spacing falls back to the finest 1, 2, 2.5 or 5 step within the maximum.
+  assert.deepEqual(values(62, 93, 5), [70, 80, 90])
+  assert.deepEqual(values(0, 8, 6), [0, 2, 4, 6, 8])
+  assert.deepEqual(values(-40, 80, 5), [-25, 0, 25, 50, 75])
+  assert.deepEqual(values(0, 1, 6), [0, 0.2, 0.4, 0.6, 0.8, 1])
+  // Spacings such as 9 or 0.6 are whole but not round, so ticks move to a coarser round step.
+  assert.deepEqual(values(90, 135, 6), [90, 100, 110, 120, 130])
+  assert.deepEqual(values(0, 3, 6), [0, 1, 2, 3])
+  // A pan by an odd offset keeps every visible mark on the same values.
+  assert.deepEqual(values(3.7, 63.7, 4), [20, 40, 60])
+  assert.equal(Object.is(values(-1, 1, 3)[1], 0), true)
 })
 
 test('CHT-03: keeps extreme finite domains and ranges within finite scale geometry', () => {

@@ -1,5 +1,6 @@
 import { unwrap } from '@sectile/core/result'
 import { chartFail, chartOK } from './internal/chart.result.js'
+import { innerMultiples, niceMultiple, niceRank, wholeMultiple } from './internal/layout/nice.js'
 import type { ChartResult } from './result.js'
 
 export type ChartScaleKind = 'linear' | 'logarithmic' | 'temporal' | 'categorical'
@@ -344,7 +345,7 @@ function createNumericScale(
       if (maximum === 0) return chartOK(Object.freeze([]))
       return chartOK(kind === 'logarithmic'
         ? logarithmicTicks(domain, frozenRange, maximum, logBase as number)
-        : kind === 'temporal' ? temporalTicks(domain, frozenRange, maximum) : uniformTicks(domain, frozenRange, maximum))
+        : kind === 'temporal' ? temporalTicks(domain, frozenRange, maximum) : linearTicks(domain, frozenRange, maximum))
     },
   }
   return chartOK(Object.freeze(scale))
@@ -361,6 +362,36 @@ function uniformTicks(domain: ChartNumericDomain, range: ChartRange, maximum: nu
     }))
   }
   return Object.freeze(ticks)
+}
+
+/**
+ * Evenly spaced ticks when they already land on round values, as 0–120 does in five ticks: a spacing
+ * of one to five times a power of ten, starting on a multiple of itself.
+ * Otherwise ticks fall on whole multiples of the finest 1, 2, 2.5 or 5 × 10^n step that keeps
+ * at least two and at most `maximum` of them, so they stay on the same values while the domain pans or zooms.
+ */
+function linearTicks(domain: ChartNumericDomain, range: ChartRange, maximum: number): readonly ChartTick<number>[] {
+  if (maximum < 2) return uniformTicks(domain, range, maximum)
+  const span = domain.maximum - domain.minimum
+  const even = span / (maximum - 1)
+  const unit = 10 ** Math.floor(Math.log10(even))
+  const digit = Math.round(even / unit)
+  if (!Number.isFinite(unit) || (wholeMultiple(even, unit) && digit <= 5 && wholeMultiple(domain.minimum, even))) {
+    return uniformTicks(domain, range, maximum)
+  }
+  // Every four ranks multiply the step by ten, so a few coarser steps always fit.
+  for (let rank = niceRank(span / maximum), last = rank + 8; rank < last; rank += 1) {
+    const [first, final] = innerMultiples(domain.minimum, domain.maximum, rank)
+    if (final - first + 1 < 2) break
+    if (final - first + 1 > maximum) continue
+    const ticks: ChartTick<number>[] = []
+    for (let index = first; index <= final; index += 1) {
+      const value = niceMultiple(rank, index)
+      ticks.push(Object.freeze({ value, position: interpolate(range.start, range.end, relativePosition(value, domain.minimum, domain.maximum)) }))
+    }
+    return Object.freeze(ticks)
+  }
+  return uniformTicks(domain, range, maximum)
 }
 
 const second = 1_000, minute = 60 * second, hour = 60 * minute, day = 24 * hour

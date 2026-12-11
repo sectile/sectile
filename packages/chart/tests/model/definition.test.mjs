@@ -39,6 +39,22 @@ test('definition replacement resolves source values once and retains geometry on
   assert.equal(tryReplaceChartDefinition(next, definition('B')).value, next)
 })
 
+test('automatic linear domains round outward so ticks can reach both edges', () => {
+  const domain = (values, ticks) => createChartDefinition({
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'categorical' },
+      { id: 'y', orientation: 'y', scale: 'linear', ...(ticks === undefined ? {} : { ticks }) },
+    ] },
+    layers: [{ id: 'line', kind: 'line', xAxis: 'x', yAxis: 'y', data: values.map((y, index) => ({ id: `${index}`, x: index, y })) }],
+  }).axes[1].domain
+  assert.deepEqual(domain([62, 93]), { kind: 'numeric', minimum: 60, maximum: 100 })
+  assert.deepEqual(domain([27, 76]), { kind: 'numeric', minimum: 20, maximum: 80 })
+  assert.deepEqual(domain([0.12, 0.87]), { kind: 'numeric', minimum: 0, maximum: 1 })
+  // An explicit count rounds to the step that count needs.
+  assert.deepEqual(domain([62, 93], 3), { kind: 'numeric', minimum: 60, maximum: 100 })
+  assert.deepEqual(domain([-30, 65], 5), { kind: 'numeric', minimum: -50, maximum: 100 })
+})
+
 test('stacked bars share signed accumulators and reserve independent category slots', () => {
   for (const orientation of ['vertical', 'horizontal']) {
     const horizontal = orientation === 'horizontal'
@@ -55,7 +71,8 @@ test('stacked bars share signed accumulators and reserve independent category sl
       bar('three', 'left', [['A', -12], ['B', 0]]), bar('other', 'right', [['A', 5]]), bar('default', undefined, [['A', 3]]),
     ] }
     const chart = createChartDefinition(input)
-    assert.deepEqual(chart.axes[horizontal ? 0 : 1].domain, { kind: 'numeric', minimum: -30, maximum: 65 })
+    // The stacked extent -30–65 rounds outward to a 25 step.
+    assert.deepEqual(chart.axes[horizontal ? 0 : 1].domain, { kind: 'numeric', minimum: -50, maximum: 75 })
     const [one, two, three, other, ordinary] = chart.model.toModel().layers
     const values = ({ x1, y1, x2, y2 }) => horizontal ? [x1, x2, y1, y2] : [y1, y2, x1, x2]
     assert.deepEqual(one.data.map(values), [[0, 40, 0, .5], [0, -10, 1, 1.5]])

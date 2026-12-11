@@ -27,8 +27,13 @@ import type {
   ResolvedChartAxis,
   ResolvedChartAxisDomain,
 } from './layout.contracts.js'
+import { niceExtent } from './nice.js'
 import type { StableID } from '@sectile/core'
 import { unwrap } from '@sectile/core/result'
+
+// Automatic linear domains round to the step this many ticks would need when an axis leaves its count to the plot size.
+// Six keeps the padding small; a plot that fits fewer ticks still finds round ones inside the domain.
+const defaultNiceTickCount = 6
 
 export const DEFAULT_CHART_PLOT_INSETS: ChartPlotInsets = Object.freeze({
   top: 16,
@@ -113,8 +118,9 @@ export function tryCreateChartPlotLayout<ID extends StableID>(
       : Object.freeze({ start: plot.y + plot.height, end: plot.y })
     const scale = scaleFor(axis, range)
     if (!scale.ok) return scale
+    // Stacked Y labels need less room than side-by-side X labels, so a vertical axis fits ticks more closely.
     const maximumTicks = axis.ticks === 0
-      ? Math.max(2, Math.min(12, Math.floor((axis.orientation === 'x' ? width : height) / 72)))
+      ? Math.max(2, Math.min(12, axis.orientation === 'x' ? Math.floor(width / 72) : Math.ceil(height / 40)))
       : axis.ticks
     const ticks = scale.value.tryTicks(maximumTicks)
     if (!ticks.ok) return ticks
@@ -232,6 +238,11 @@ function resolveAxisDomain<Datum, ID extends StableID>(
     if (expanded === null) return invalidDomain(axis.id, 'Automatic continuous axis domain cannot be represented safely.')
     minimum = expanded.minimum
     maximum = expanded.maximum
+  }
+  if (axis.scale === 'linear') {
+    const nice = niceExtent(minimum, maximum, axis.ticks !== undefined && axis.ticks > 1 ? axis.ticks : defaultNiceTickCount)
+    minimum = nice.minimum
+    maximum = nice.maximum
   }
   if (!validContinuousDomain(axis.scale, minimum, maximum)) {
     return invalidDomain(axis.id, 'Automatic continuous axis domain must be finite, increasing, and scale-compatible.')

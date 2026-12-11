@@ -124,7 +124,7 @@ test('explicit null breaks preserve disconnected runs, singleton identities and 
   ]
   const chart = createChartDefinition(input(data, 'break'))
   assert.deepEqual(chart.model.identities, ['start', 'same-x', 'crest', 'left', 'right', 'finish', 'singleton'])
-  assert.deepEqual(chart.axes[0].domain, { kind: 'numeric', minimum: -1, maximum: 20 })
+  assert.deepEqual(chart.axes[0].domain, { kind: 'numeric', minimum: -5, maximum: 20 })
   const viewport = { width: 600, height: 240 }
   const frame = createChartProjection(chart, { viewport })
   assert.deepEqual(frame.batches.map(({ type }) => type), ['polyline', 'point'])
@@ -250,7 +250,7 @@ test('each box keeps one source identity across its body, median and clipped whi
     ['rectangle', 0, undefined], ['polyline', 0, 1], ['point', 1, undefined],
   ])
   assert.equal(frame.diagnostics.representedDatums, 3)
-  assert.deepEqual(chart.axes[1].domain, { kind: 'numeric', minimum: 0, maximum: 9 })
+  assert.deepEqual(chart.axes[1].domain, { kind: 'numeric', minimum: 0, maximum: 10 })
   assert.deepEqual(getChartDatumInfo(chart.model, 'sample').summary, [0, 2, 3, 6, 8])
   const [x, y] = frame.layout.axes
   for (const value of [0, 1, 3, 5, 7, 8]) {
