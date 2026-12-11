@@ -207,6 +207,11 @@
     flex-wrap: wrap;
     gap: var(--opus-space-xs);
   }
+
+  /* The columns sit one popup inset from its edges, so their corners follow the popup's. */
+  .opus-time-picker-column {
+    --opus-frame-radius: max(0px, calc(var(--opus-overlay-frame-radius) - var(--opus-overlay-frame-padding) - var(--opus-overlay-frame-border-width)));
+  }
 }
 
 .opus-time-range-picker__choices {
@@ -290,19 +295,21 @@
 .opus-time-picker-column {
   --opus-frame-radius: var(--opus-radius-sm);
   --opus-time-picker-list-height: min(10rem, 42dvh);
+  --opus-time-picker-option-inline-size: 2.75rem;
 
   display: grid;
   flex: 0 1 auto;
   grid-template-rows: auto minmax(0, 1fr);
   box-sizing: border-box;
-  inline-size: 3.875rem;
+  /* The options sit one inset distance from every edge of the frame, so the frame is no wider than they are. */
+  inline-size: calc(var(--opus-time-picker-option-inline-size) + 2 * var(--opus-inset-distance));
   min-inline-size: 0;
   border: var(--opus-frame-border-width) solid var(--opus-color-border);
   border-radius: var(--opus-frame-radius);
   padding: var(--opus-frame-padding);
   font-variant-numeric: tabular-nums;
 
-  &[data-time-part="millisecond"] { inline-size: 4.5rem; }
+  &[data-time-part="millisecond"] { --opus-time-picker-option-inline-size: 3.375rem; }
 
   &:has(> .opus-time-picker-column__viewport > [role="listbox"]:focus-visible) {
     outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
@@ -318,6 +325,11 @@
   }
 
   > .opus-time-picker-column__viewport > [role="listbox"] {
+    /* The list has no frame of its own here: its options use the column's inset geometry. */
+    --opus-inset-distance: inherit;
+    --opus-inset-size: inherit;
+    --opus-inset-radius: inherit;
+
     box-sizing: border-box;
     inline-size: 100%;
     min-inline-size: 0;
@@ -328,8 +340,7 @@
     scrollbar-width: none;
     border: 0;
     border-radius: var(--opus-inset-radius);
-    padding-block: 0;
-    padding-inline: var(--opus-space-xs);
+    padding: 0;
     outline: none;
 
     & [role="option"] {

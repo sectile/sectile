@@ -82,7 +82,8 @@ const monthHandlers = defineComponentHandlers('MenuButton', {
   grid-template-columns: 3rem minmax(0, 1fr);
   gap: var(--opus-space-sm);
   padding: var(--opus-space-sm) var(--opus-space-md);
-  border-radius: var(--opus-radius-sm);
+  /* The rows sit one list padding inside the area's 1px frame, so they follow its corners. */
+  border-radius: max(0px, calc(var(--opus-radius-lg) - var(--opus-space-xs) - 1px));
 }
 
 .inspection-history__list li[aria-current="true"] {

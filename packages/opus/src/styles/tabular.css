@@ -134,7 +134,8 @@
       position: absolute;
       inset: var(--opus-space-xs);
       border: 1px solid var(--opus-color-focus);
-      border-radius: max(0px, calc(var(--opus-tabular-radius, var(--opus-radius-md)) - var(--opus-space-xs)));
+      /* A corner cell's ring sits inside the 1px frame border and its own inset. */
+      border-radius: max(0px, calc(var(--opus-tabular-radius, var(--opus-radius-md)) - var(--opus-space-xs) - 1px));
       pointer-events: none;
       content: "";
 

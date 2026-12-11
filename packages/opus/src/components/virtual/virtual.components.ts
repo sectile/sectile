@@ -62,9 +62,11 @@ function withCollectionProps(root: Component, hasLanes: boolean, masonry = false
       return () => {
         const { sizePolicy: _size, 'size-policy': _sizeKebab, lanePolicy: _lane, 'lane-policy': _laneKebab,
           placementPolicy: _placement, 'placement-policy': _placementKebab, ...bindings } = attrs
+        // The frame keeps the lane gap between its edge and the outer items as well.
+        const edge = hasLanes && props.laneGap !== undefined ? { '--opus-virtual-edge': `${props.laneGap}px` } : undefined
         return h(root, {
           // The root's planChange, stateChange and error events reach the author unchanged.
-          ...bindings, sizePolicy: sizePolicy.value,
+          ...bindings, ...(edge ? { style: [bindings.style, edge] } : {}), sizePolicy: sizePolicy.value,
           ...(hasLanes ? { lanePolicy: lanePolicy.value } : {}),
           ...(masonry ? { placementPolicy: props.placement } : {}),
           ref: instance,

@@ -71,7 +71,8 @@ const nodes = defineModel<typeof initialNodes>('nodes', { default: () => [...ini
   display: block;
   inline-size: 100%;
   aspect-ratio: 4 / 3;
-  border-radius: var(--opus-radius-sm);
+  /* The photo sits at the item's padding, so it follows the item's inner corners. */
+  border-radius: var(--opus-reorder-handle-radius);
   object-fit: cover;
 }
 

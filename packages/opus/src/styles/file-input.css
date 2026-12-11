@@ -54,6 +54,8 @@
   inline-size: 100%;
   block-size: 100%;
   border: 0;
+  /* It covers the card inside its border, so its focus ring follows the card's inner corners. */
+  border-radius: calc(var(--opus-inset-radius) + var(--opus-frame-padding));
   padding: 0;
   background: transparent;
 }

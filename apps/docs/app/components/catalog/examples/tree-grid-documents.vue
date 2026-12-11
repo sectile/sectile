@@ -73,7 +73,8 @@ const values = new Map(files.flatMap(file => [[file.id, file.name], [`${file.id}
 <style scoped>
 .example-surface {
   --example-surface-padding: var(--opus-space-sm);
-  --example-surface-radius: var(--opus-radius-lg);
+  /* The grid keeps the library's radius one padding inside this surface, so the surface's corners enclose it. */
+  --example-surface-radius: calc(var(--opus-radius-md) + var(--example-surface-padding) + 1px);
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);

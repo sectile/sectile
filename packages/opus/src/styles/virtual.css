@@ -55,6 +55,18 @@
     background-attachment: local;
   }
 
+  /*
+   * The virtualizer lays lanes out across the client box, which excludes borders. A transparent border keeps the
+   * lane gap at the frame's edges, and an inside outline draws the frame line on its outer pixel.
+   */
+  :where([data-virtual-layout="virtual-grid"], [data-virtual-layout="virtual-masonry"]):where([data-scope="virtualizer"][data-part="root"]):not(:where([data-opus-virtual-scrollport] > *)) {
+    --opus-virtual-item-radius: max(0px, calc(var(--opus-virtual-radius, var(--opus-radius-lg)) - 1px - var(--opus-virtual-edge, 0px)));
+
+    border: calc(1px + var(--opus-virtual-edge, 0px)) solid transparent;
+    outline: 1px solid var(--opus-color-divider);
+    outline-offset: -1px;
+  }
+
   :where([data-scope="virtual-grid"], [data-scope="virtual-masonry"], [data-scope="virtual-spatial"]):where([data-part="item"]) {
     border: 1px solid var(--opus-color-divider);
     border-radius: var(--opus-virtual-item-radius);

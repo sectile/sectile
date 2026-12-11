@@ -51,7 +51,8 @@ const items = ref<readonly string[]>(Object.keys(durations))
   place-items: center;
   inline-size: 1.75rem;
   block-size: 1.75rem;
-  border-radius: var(--opus-radius-sm);
+  /* The position sits at the item's padding like the handle, so it shares the handle's inner corners. */
+  border-radius: var(--opus-reorder-handle-radius);
   background: var(--opus-color-accent-soft);
   color: var(--opus-color-accent);
   font-size: var(--opus-font-size-body-sm);
