@@ -1337,7 +1337,9 @@ export function createUIChartRenderer(
     const now = canvas.ownerDocument.defaultView?.performance.now() ?? 0
     const paintedSeries = chartPaintSeries(projection)
     const pointedSeries = emphasis?.series?.()
-    const focusedDatum = sharedTooltip ? undefined : active ?? (root?.contains(root.ownerDocument.activeElement) ? cursor : undefined)
+    // Other series recede for what a tooltip describes or the keyboard focuses, not for a bare pointer hover.
+    const focusedDatum = sharedTooltip || isHoverSuspended() ? undefined
+      : inspected ?? (root?.contains(root.ownerDocument.activeElement) ? cursor : undefined)
     const focusSeries = paintedSeries.length < 2 ? undefined
       : pointedSeries !== undefined && paintedSeries.includes(pointedSeries) ? pointedSeries
         : chartDatumSeries(projection, focusedDatum)

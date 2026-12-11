@@ -100,8 +100,11 @@ const currentId = computed(() => {
   if (mode.value === 'touch' || mode.value === 'focus') return focusedCursor.value
   return undefined
 })
-// The renderer emphasizes the picked vertex and its series instead of the nearest hit.
-watch(() => mode.value === 'pointer' && !hideForNavigation.value ? columnDatum.value : undefined, inspected => {
+// The renderer emphasizes what the tooltip describes, such as a picked vertex instead of the nearest hit,
+// and recedes the other series only for a described datum.
+watch(() => mode.value === 'pointer' && !hideForNavigation.value
+  ? columnDatum.value !== undefined ? columnDatum.value : props.scope.state?.activeDatum ?? undefined
+  : undefined, inspected => {
   if (emphasis) emphasis.inspected.value = inspected
 }, { immediate: true, flush: 'sync' })
 
