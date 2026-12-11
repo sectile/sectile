@@ -33,6 +33,16 @@ function rules(stylesheet) {
   return list
 }
 
+test('the stylesheet and every selection state the layer order before any layer opens', () => {
+  // Component state rules live in opus.sectile and must outrank the opus.controls normalization.
+  const order = ['opus.base', 'opus.controls', 'opus.sectile']
+  for (const stylesheet of [css, createStyleSelection(manifest, ['Calendar']).select(css)]) {
+    const first = parse(stylesheet).nodes.find(node => node.type === 'atrule' && node.name === 'layer')
+    assert.equal(first?.nodes, undefined, 'The first layer rule must be the order statement.')
+    assert.deepEqual(first.params.split(',').map(name => name.trim()), order)
+  }
+})
+
 test('selecting every component keeps the whole stylesheet', () => {
   assert.equal(createStyleSelection(manifest, Object.keys(manifest.components)).select(css), css)
 })

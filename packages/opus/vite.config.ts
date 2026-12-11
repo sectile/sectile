@@ -30,6 +30,21 @@ export default defineConfig({
       })
     },
   }, {
+    name: 'sectile-opus:layer-order',
+    // Component styles are bundled ahead of the entry's imports, and the first rule to open a layer would otherwise
+    // fix the cascade order. The stylesheet states the order from base.css before any rule.
+    generateBundle: {
+      order: 'post',
+      handler(_, bundle) {
+        const asset = bundle['styles.css']
+        if (asset?.type !== 'asset') this.error('Missing Sectile Opus stylesheet for the layer order.')
+        const order = /^@layer [\w.,\s-]+;/u.exec(readFileSync(new URL('./src/styles/base.css', import.meta.url), 'utf8'))
+        if (!order) this.error('base.css must start with the Sectile Opus layer order.')
+        const source = typeof asset.source === 'string' ? asset.source : new TextDecoder().decode(asset.source)
+        asset.source = `${order[0]}\n${source}`
+      },
+    },
+  }, {
     name: 'sectile-opus:style-manifest',
     // Runs after the stylesheet is emitted, because the manifest follows the scope values it styles.
     generateBundle: {
