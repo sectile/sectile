@@ -77,7 +77,9 @@ export function withTemporalInputAppearance<T extends Component>(part: T, placeh
     inheritAttrs: false,
     ...inheritFormComponentMetadata(part),
     setup(_, { attrs, slots }) {
-      return () => h(part, mergeProps(temporalEditorStyle, { placeholder }, attrs), slots)
+      // Without its own hint the input keeps the picker's: the server renders that attribute and the browser field sets it,
+      // so an undefined placeholder here would make hydration expect no attribute.
+      return () => h(part, mergeProps(temporalEditorStyle, placeholder === undefined ? {} : { placeholder }, attrs), slots)
     },
   }) as unknown as T
 }
