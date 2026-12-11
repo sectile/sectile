@@ -1,10 +1,10 @@
-# Audit: Connextable UI responsibility and boundaries
+# Audit: imported UI responsibility and boundaries
 
 Status: resolved in `packages/opus` after P5 of
 [ui-consolidation.md](ui-consolidation.md); every item has a recorded outcome. The findings below are the original
 investigation; [Resolution](#resolution) records each item's outcome.
 
-- UI snapshot: `connextable/ui` `e20c987ec` (2026-12-10, release 0.12.1; frozen).
+- UI snapshot: the UI repository at `e20c987ec` (2026-12-10, release 0.12.1; frozen).
 - Sectile snapshot: `main` `204981ae4`.
 - Method: read-only reading of the UI tarball, compared against each Sectile
   owner's source and public `exports`. Nothing from the UI was built or run.
