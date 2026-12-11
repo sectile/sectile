@@ -67,9 +67,9 @@ const cartesianChartApi = {
   legend: '계열 이름과 색을 표시합니다. 기본값은 true입니다.',
   grid: '`x`는 세로, `y`는 가로, `both`는 양쪽 보조선을 그립니다. 기본값 `auto`는 주 수치축을 따르며, `none`은 숨깁니다.',
   'format-tick': '축 눈금 텍스트를 바꿉니다. `undefined`를 반환하면 기본 서식을 사용하고 빈 문자열을 반환하면 라벨을 숨깁니다.',
-  tooltip: '여러 계열의 기본값은 `shared`, 한 계열의 기본값은 `true`입니다. `false`는 툴팁을 숨깁니다.',
+  tooltip: '기본값 `false`는 툴팁을 표시하지 않습니다. `true`는 가리킨 마크를, `shared`는 같은 축 값의 모든 계열을 한 툴팁에 표시합니다.',
   'tooltip-group': '공유 툴팁에서 축 값을 묶을 그룹을 지정합니다.',
-  '#tooltip': '가리키거나 포커스한 마크의 제목, 값과 계열을 받아 기본 툴팁 내용을 바꿉니다. `:tooltip="false"`이면 슬롯도 표시하지 않습니다.',
+  '#tooltip': '가리키거나 포커스한 마크의 제목, 값과 계열을 받아 기본 툴팁 내용을 바꿉니다. `tooltip`을 켜야 슬롯이 표시됩니다.',
   animate: '플롯의 등장, 퇴장과 데이터 갱신에 Chart와 같은 애니메이션 설정을 사용합니다.',
 } satisfies ApiNotes
 
@@ -114,7 +114,7 @@ function separateChartGuides(guide: CatalogGuide): Record<string, CatalogGuide> 
         label: cartesianChartApi.label,
         styles: chartStylesApi,
         animate: { description: cartesianChartApi.animate, example: `${slug}-timeline` },
-        tooltip: { description: slug === 'combo-chart' ? cartesianChartApi.tooltip : '기본 툴팁에 마크의 제목과 값을 표시합니다. `false`를 지정하면 숨깁니다.', example: 'chart#chart-tooltip' },
+        tooltip: { description: slug === 'combo-chart' ? cartesianChartApi.tooltip : '켜면 가리킨 마크의 제목과 값을 기본 툴팁에 표시합니다. 기본값은 `false`입니다.', example: 'chart#chart-tooltip' },
         '#tooltip': { description: cartesianChartApi['#tooltip'], example: 'chart#chart-tooltip' },
         ...api,
       },
@@ -2237,7 +2237,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       animate: '기본 Canvas 테마의 애니메이션 설정입니다. `threshold`는 플롯이 화면에 보이는 비율로, 0부터 1까지 지정하며 기본값은 0입니다. `enter: true`는 기준에 도달하고 데이터가 준비되면 마크를 그립니다. `enter: { delay: 200 }`은 시작을 200ms 늦춥니다. `leave: true`는 기준 미만으로 내려가면 축과 범례를 유지하며 마크를 숨깁니다. 다시 기준에 도달하면 `enter`를 재생합니다. `update: true`는 데이터 갱신에 적용됩니다. 모션 감소 설정을 따릅니다.',
       grid: '기본 Canvas 테마의 보조선 방향입니다. `x`는 세로, `y`는 가로, `both`는 두 방향, `none`은 숨김, `auto`는 주 수치축을 따릅니다.',
       'format-tick': '기본 Canvas 테마의 축 눈금 텍스트를 바꿉니다. 빈 문자열은 라벨을 숨기고, `undefined`는 기본 서식을 사용합니다.',
-      tooltip: '`shared`는 첫 번째 계열의 X축을 기준으로 같은 축 값을 가진 계열을 한 툴팁에 표시합니다. 가로 막대는 Y 범주를 기준으로 묶습니다. 기본값 `true`는 가리키거나 포커스한 개별 항목을 표시하고, `false`는 툴팁을 숨깁니다. `true`에서 계열이 여럿이면 그 항목의 계열을 강조하고 나머지 계열을 흐리게 표시합니다. 선은 가리킨 X값에서 가장 가까운 점을 고릅니다.',
+      tooltip: '`shared`는 첫 번째 계열의 X축을 기준으로 같은 축 값을 가진 계열을 한 툴팁에 표시합니다. 가로 막대는 Y 범주를 기준으로 묶습니다. `true`는 가리키거나 포커스한 개별 항목을 표시하고, 기본값 `false`는 툴팁을 표시하지 않습니다. `true`에서 계열이 여럿이면 그 항목의 계열을 강조하고 나머지 계열을 흐리게 표시합니다. 선은 가리킨 X값에서 가장 가까운 점을 고릅니다.',
       'tooltip-group': '공유 툴팁에서 여러 축 값을 하나의 그룹 이름으로 묶습니다.',
       '#tooltip': '마크나 계열의 값으로 내용을 구성합니다. 공유 툴팁은 items, 집계 마크는 aggregate, 정의로 만든 차트의 관측값은 info로 전달합니다.',
       'Candlestick body': partApiNote('ChartCandlestick', 'body', '몸통 너비를 이웃 캔들과의 간격에 대한 비율(ratio, 기본 0.64)과 최대 픽셀(maximum, 기본 14)로 정합니다.'),
@@ -2252,6 +2252,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       'Pie outer-radius': partApiNote('ChartPie', 'outer-radius', { description: '사용 가능한 반지름에 대한 바깥쪽 반지름의 비율입니다. 안쪽 반지름보다 커야 하고 최대값은 1입니다.', default: '1', example: 'chart-donut' }),
       ChartNavigation: 'ChartAxisView로 설정한 축에서 드래그 이동, 휠과 핀치 확대와 축소, 키보드 탐색을 연결합니다.',
       'ChartPlot #controls': partApiNote('ChartPlot', '#controls', '플롯 안쪽에 보조 컨트롤을 배치합니다. 마우스 사용자는 호버할 때, 키보드 사용자는 포커스할 때 접근할 수 있습니다.'),
+      'ChartPlot controls': partApiNote('ChartPlot', 'controls', { description: '`#controls` 슬롯의 표시 시점입니다. auto는 마우스를 올리거나 포커스할 때 보이고 터치 화면에서는 항상 보입니다. always는 항상 표시합니다. 제스처 탐색에는 조작 버튼이 필요하므로 숨길 수는 없습니다.', default: 'auto', example: 'chart-zoom' }),
       'ChartLegend items': partApiNote('ChartLegend', 'items', '표시할 계열이나 구간의 이름과 값을 전달합니다. `series`에 레이어 ID를, `mark`에 `bar`, `line`, `point`처럼 요소 종류를 주면 차트의 계열 색을 사용합니다. 조각처럼 개별 색을 읽는 항목은 `id`와 `mark`를 지정합니다. `colorIndex`는 팔레트 위치를 바꾸고 `color`는 범례 색을 직접 지정합니다.'),
     },
     sections: [

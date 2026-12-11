@@ -7,6 +7,8 @@ export const axes = [{ id: 'load', label: 'X축', orientation: 'x' }, { id: 'lat
 <script setup lang="ts">
 import { defineComponent, useId, watch } from 'vue'
 
+const { controls = 'auto' } = defineProps<{ controls?: 'auto' | 'always' }>()
+
 const state = defineModel<ExampleResult['state']>('state')
 
 const instructionsId = useId()
@@ -58,7 +60,7 @@ const ReportResult = defineComponent(
           </UIChartYAxis>
           <UIChartScatter id="requests" :data="samples" x-axis="load" y-axis="latency" label="응답 시간" />
           <UIChartNavigation :axes="axisIds" drag="pan" wheel="zoom" wheel-modifier="control" pinch keyboard />
-        </UIChartCartesian><UIChartPlot data-opus-chart-pan>
+        </UIChartCartesian><UIChartPlot :controls data-opus-chart-pan>
           <UIChartRenderer />
           <template #controls>
             <UIChartViewToolbar :axes="axes" label="축 조작" :labels="controlLabels" />

@@ -12,7 +12,7 @@ const targets = orders.map(({ id, day, target }) => ({ id: `target-${id}`, day, 
 </script>
 
 <template>
-  <UIChart :animate="{ enter: { delay }, leave: true, threshold: 0.7 }" tooltip="shared" :dom="{ accessibilityLabel: '요일별 주문 실적과 목표' }">
+  <UIChart :animate="{ enter: { delay }, leave: true, threshold: 0.7 }" :dom="{ accessibilityLabel: '요일별 주문 실적과 목표' }">
     <UIChartLegend :items="[{ label: '주문 실적' }, { label: '목표' }]" />
     <UIChartCartesian>
       <UIChartXAxis id="day" field="day" scale="categorical" :ticks="orders.length" />

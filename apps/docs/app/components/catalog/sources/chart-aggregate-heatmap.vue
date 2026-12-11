@@ -39,7 +39,7 @@ const label = computed(() => `${reductionLabels[reduction]} 응답 시간 (ms)`)
 </script>
 
 <template>
-  <UIHeatmapChart label="지역과 시간대별 응답 시간 집계" :data="samples" :x="{ field: 'hour', ticks: hours.length }"
+  <UIHeatmapChart tooltip label="지역과 시간대별 응답 시간 집계" :data="samples" :x="{ field: 'hour', ticks: hours.length }"
     :y="{ field: 'region', ticks: regions.length }" value="latency" :value-label="label" :reduction>
     <template #tooltip="{ title, value, aggregate }">
       <strong>{{ title }}</strong>

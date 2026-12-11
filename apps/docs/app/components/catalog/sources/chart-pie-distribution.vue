@@ -27,7 +27,7 @@ const rows = computed(() => channels.map((channel, index) => ({ ...channel, coun
 </script>
 
 <template>
-  <UIPieChart label="월별 방문 경로 비중" :data="rows" category="label" value="count" :animate="{ update: true }">
+  <UIPieChart tooltip label="월별 방문 경로 비중" :data="rows" category="label" value="count" :animate="{ update: true }">
     <template #tooltip="{ id, title, description }">
       <strong>{{ title }}</strong>
       <div class="opus-chart-tooltip__value">

@@ -23,6 +23,6 @@ const chart = createChartData('band', {
 </script>
 
 <template>
-  <UIBandChart v-bind="chart" label="시간대별 평소 응답 시간 범위"
+  <UIBandChart v-bind="chart" tooltip label="시간대별 평소 응답 시간 범위"
     :y="{ label: '응답 시간', unit: 'ms', domain: { kind: 'numeric', minimum: 0, maximum: 200 }, ticks: 5 }" />
 </template>

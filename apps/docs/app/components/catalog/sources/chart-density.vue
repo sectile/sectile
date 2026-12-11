@@ -45,7 +45,7 @@ const domain = { kind: 'numeric', minimum: 0, maximum: 100 } as const
 
 <template>
   <div class="density-comparison">
-    <UIChart v-for="panel in panels" :key="panel.id" :dom="panel.dom">
+    <UIChart v-for="panel in panels" :key="panel.id" tooltip :dom="panel.dom">
       <h4>{{ panel.label }}</h4>
       <UIChartCartesian>
         <UIChartXAxis id="time" scale="linear" field="time" :domain="domain" :ticks="6" label="상담 시간 (분)" />

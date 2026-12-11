@@ -13,7 +13,7 @@ const rates = new Map(stages.slice(1).map((stage, index) => [
 </script>
 
 <template>
-  <UIBarChart label="상품 조회에서 주문 완료까지의 전환 퍼널" :data="stages" category="stage"
+  <UIBarChart tooltip label="상품 조회에서 주문 완료까지의 전환 퍼널" :data="stages" category="stage"
     :series="[{ field: 'sessions', label: '도달 세션 수' }]" orientation="horizontal" :legend="false"
     :category-axis="{ ticks: stages.length }" :value-axis="{ label: '도달 세션 수', ticks: 5 }">
     <template #tooltip="{ title, value }">

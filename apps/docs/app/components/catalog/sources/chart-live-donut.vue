@@ -44,7 +44,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <UIChart :animate="{ update: true }" :dom="dom">
+  <UIChart :animate="{ update: true }" tooltip :dom="dom">
     <template #default>
       <UIChartLegend :items="states.map(row => ({ label: row.label, value: `${row.count}건` }))" />
       <UIChartRadial>
