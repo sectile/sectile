@@ -3,11 +3,13 @@ import { defineComponentHandlers, useAsyncAction } from '@sectile/opus'
 import { computed, ref, watch } from 'vue'
 import { preparePlaygroundCodeHighlight } from '~/utils/playground-code-highlight'
 
-const props = defineProps<{ code: string; label: string; summary?: string }>()
+// `html` is the build-time highlight of `code`; without it the declaration is highlighted when it first opens.
+const props = defineProps<{ code: string; label: string; summary?: string; html?: string }>()
 const open = ref(false)
 const { state, run: prepare, cancel } = useAsyncAction((code: string) => preparePlaygroundCodeHighlight(code, 'typescript'))
-const highlight = computed(() => state.value.status === 'succeeded' && state.value.result.code === props.code
-  ? state.value.result : undefined)
+const highlight = computed(() => props.html !== undefined
+  ? { code: props.code, language: 'typescript' as const, gutter: false, html: props.html }
+  : state.value.status === 'succeeded' && state.value.result.code === props.code ? state.value.result : undefined)
 
 const declarationHandlers = defineComponentHandlers('Disclosure', {
   async 'update:modelValue'(value) {
@@ -42,6 +44,7 @@ watch(() => props.code, () => {
       </UIDisclosureContent>
     </UIDisclosure>
   </div>
+  <PlaygroundCodeBlock v-else-if="html !== undefined" class="docs-reference-frame" :prepared="highlight" :label="label" />
   <PlaygroundCodeBlock v-else class="docs-reference-frame" :code="code" language="typescript" :label="label" />
 </template>
 

@@ -19,6 +19,8 @@ export interface DeclaredApiMember {
   eventName?: string
   type: string
   typeSummary?: string
+  /** Build-time highlighted HTML of the type. */
+  typeHtml?: string
   required?: boolean
   description?: string
   relatedTypes?: readonly string[]

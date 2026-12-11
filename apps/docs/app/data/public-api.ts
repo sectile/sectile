@@ -39,6 +39,8 @@ export interface PublicApiDetail<Member extends DeclaredApiMember = DeclaredApiM
   declaration?: string
   type?: string
   typeSummary?: string
+  /** Build-time highlighted HTML of the declaration or type. */
+  declarationHtml?: string
   description?: string
   relatedTypes?: readonly string[]
 }

@@ -16,9 +16,15 @@ const { state, run: prepare } = useAsyncAction(async () => {
   return {
     description: detail?.description,
     related: resolveApiTypes(types, detail?.relatedTypes ?? [], ancestors.value),
-    highlight: await preparePlaygroundCodeHighlight(declaration, 'typescript'),
+    highlight: detail?.declarationHtml === undefined
+      ? await preparePlaygroundCodeHighlight(declaration, 'typescript')
+      : { code: declaration, language: 'typescript' as const, gutter: false, html: detail.declarationHtml },
   }
 })
+// Pointing at or focusing the trigger starts loading the declaration chunk before the click.
+function preload() {
+  if (!preview.value) load(props.item.key, props.item.name).catch(() => {})
+}
 const preview = computed(() => state.value.status === 'succeeded' ? state.value.result : undefined)
 
 const typeDisclosureHandlers = defineComponentHandlers('Disclosure', {
@@ -32,7 +38,7 @@ const typeDisclosureHandlers = defineComponentHandlers('Disclosure', {
 <template>
   <UIDisclosure as="li" class="docs-reference-type" variant="outline"
     :model-value="open" v-bind="typeDisclosureHandlers">
-    <div class="docs-reference-type__header">
+    <div class="docs-reference-type__header" @pointerenter="preload" @focusin="preload">
       <UIDisclosureTrigger class="docs-reference-type__trigger" size="sm" variant="ghost"
         :loading="state.status === 'pending'" :aria-label="`${item.name} 선언 ${open ? '접기' : '펼치기'}`">
         <code>{{ item.name }}</code>

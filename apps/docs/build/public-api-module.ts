@@ -1,7 +1,9 @@
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { addServerTemplate, addTemplate, addTypeTemplate, defineNuxtModule, updateTemplates } from 'nuxt/kit'
-import { publicApiManifestFile, publicApiPath, publicApiSlug, type DocumentedApiMember, type PublicApiDetail, type PublicApiManifest } from '../app/data/public-api.ts'
+import type { DeclaredApiMember } from '../app/data/catalog-reference.ts'
+import { publicApiDeclaration, publicApiManifestFile, publicApiPath, publicApiSlug, type DocumentedApiMember, type PublicApiDetail, type PublicApiManifest } from '../app/data/public-api.ts'
+import { highlightExampleCode } from '../app/utils/syntax-highlighting.ts'
 import { documentPublicApi } from './public-api-documentation.ts'
 import { createPublicApiFormatter } from './public-component-api.ts'
 import type { PublicApiSnapshot } from './public-api-project.ts'
@@ -25,6 +27,19 @@ function documentSnapshot(snapshot: PublicApiSnapshot, dev: boolean) {
 function groupOf(name: string) {
   const slug = publicApiSlug(name)
   return /^[a-z]/.test(slug) ? slug[0]! : 'other'
+}
+
+// Declarations open highlighted without loading the highlighter in the browser.
+async function highlightDetail<Member extends DeclaredApiMember>(detail: PublicApiDetail<Member>): Promise<PublicApiDetail<Member>> {
+  const highlightMembers = (members: Member[]) => Promise.all(members.map(async member =>
+    ({ ...member, typeHtml: await highlightExampleCode(member.type, 'typescript', false) })))
+  const declaration = publicApiDeclaration(detail)
+  return {
+    ...detail,
+    members: detail.members && await highlightMembers(detail.members),
+    methods: detail.methods && await highlightMembers(detail.methods),
+    declarationHtml: declaration && await highlightExampleCode(declaration, 'typescript', false),
+  }
 }
 
 export default defineNuxtModule({
@@ -110,7 +125,7 @@ export function load(key: string, name: string): Promise<PublicApiDetail<Documen
     for (const group of groups) {
       addTemplate({ filename: `${prefix}-${group}.mjs`, async getContents() {
         const details = await Promise.all(declarations().filter(entry => entry.group === group).map(async ({ key, detail }) =>
-          [key, await formatDetail(detail)] as const))
+          [key, await highlightDetail(await formatDetail(detail))] as const))
         return `export default ${JSON.stringify(Object.fromEntries(details))}`
       } })
     }

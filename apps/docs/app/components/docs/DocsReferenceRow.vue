@@ -37,7 +37,8 @@ function toggleFromRow(event: MouseEvent) {
     <dd v-if="declaration" class="docs-reference-row__type">
       <UIDisclosureContent flush lazy-mount>
         <div class="docs-reference-row__code">
-          <DocsDeclaration :code="declaration.type" :summary="declaration.typeSummary" :label="declaration.name" />
+          <DocsDeclaration :code="declaration.type" :summary="declaration.typeSummary" :html="declaration.typeHtml"
+            :label="declaration.name" />
         </div>
         <ul v-if="relatedTypes.length" class="docs-reference-types docs-reference-row__related" role="list" aria-label="관련 타입">
           <DocsReferenceType v-for="related in relatedTypes" :key="related.key" :item="related" />

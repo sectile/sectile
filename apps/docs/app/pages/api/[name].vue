@@ -71,7 +71,7 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
         <p v-for="note in signature.notes" :key="note"><DocsInlineText :text="note" /></p>
       </template>
       <DocsDeclaration v-else-if="declaration" class="docs-api__code"
-        :code="declaration" :summary="detail?.typeSummary" :label="item.name" />
+        :code="declaration" :summary="detail?.typeSummary" :html="detail?.declarationHtml" :label="item.name" />
     </PlaygroundExampleSection>
     <PlaygroundExampleSection v-if="returnedComponents.length" id="returned-components" title="반환 컴포넌트">
       <ul class="docs-index__items" role="list">
