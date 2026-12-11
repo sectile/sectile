@@ -147,6 +147,24 @@ function pixels(value: number | undefined) {
   return value !== undefined && Number.isFinite(value) && value >= 0 ? `${value}px` : undefined
 }
 
+/** The space a painted mark leaves on each side of its slot, given the default inset and an optional width style. */
+export function chartBarInset(size: number, defaults: number, style: ChartBarStyle | undefined, defaultRatio: number) {
+  if (style?.widthRatio === undefined && style?.maxWidth === undefined) return defaults
+  const width = size * chartStyleNumber(style.widthRatio, defaultRatio, 1)
+  return (size - Math.min(width, chartStyleNumber(style.maxWidth, width))) / 2
+}
+
+/** The inset of a bar across its short side. Adjoining bars, as in a histogram, keep only a hairline gap. */
+export function chartBarSlotInset(size: number, style: ChartBarStyle | undefined, adjoining: boolean) {
+  return chartBarInset(size, adjoining ? Math.min(0.75, size / 4) : Math.max(size * 0.17, (size - 48) / 2),
+    style, adjoining ? 1 : 0.66)
+}
+
+/** The inset of a waterfall step across its width and of an interval across its height. */
+export function chartStepInset(size: number, style: ChartBarStyle | undefined, kind: 'waterfall' | 'interval') {
+  return chartBarInset(size, Math.max(size * 0.18, (size - (kind === 'waterfall' ? 64 : 28)) / 2), style, 0.64)
+}
+
 export function chartDash(dash: readonly number[] | undefined, fallback: number[]) {
   return dash?.every(value => Number.isFinite(value) && value >= 0) ? [...dash] : fallback
 }

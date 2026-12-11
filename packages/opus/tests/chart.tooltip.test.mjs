@@ -71,7 +71,39 @@ test('stacked tooltips show the signed contribution instead of the projected sta
   assert.equal(first.group.guide, false)
   assert.equal(first.group.horizontal, false)
   assert.equal(first.anchor.x, first.group.position)
-  assert.ok(first.reach > 0)
+  // The tooltip keeps clear of the painted stack, which is at most 48px wide, rather than its whole slot.
+  const base = resolveChartTooltip(scope, 'base-a').bounds
+  const extra = resolveChartTooltip(scope, 'extra-a').bounds
+  assert.ok(Math.abs(first.bounds.width - 48) < 1e-3)
+  assert.ok(first.bounds.x < first.anchor.x && first.anchor.x < first.bounds.x + first.bounds.width)
+  assert.ok(Math.abs(first.bounds.y - Math.min(base.y, extra.y)) < 1e-3)
+  assert.ok(Math.abs(first.bounds.y + first.bounds.height - Math.max(base.y + base.height, extra.y + extra.height)) < 1e-3)
+  assert.equal(first.reach, undefined)
+})
+
+test('a bar tooltip measures the painted bar inside its slot and honors bar width styles', t => {
+  const controller = createChartController({ definition: {
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'categorical', field: 'category' },
+      { id: 'y', orientation: 'y', scale: 'linear', field: 'amount' },
+    ] },
+    layers: [{ id: 'requests', kind: 'bar', label: 'Requests', xAxis: 'x', yAxis: 'y',
+      data: [{ id: 'web', category: 'Web', amount: 18 }, { id: 'app', category: 'App', amount: 28 }] }],
+  } })
+  t.after(() => controller.dispose())
+  const result = controller.project({ viewport: { width: 600, height: 260 } })
+  assert.ok(result.ok)
+  const scope = { controller, projection: result.value, definition: controller.getDefinition() }
+  const slot = result.value.batches.find(batch => batch.type === 'rectangle').rectangles
+  const painted = resolveChartTooltip(scope, 'web').bounds
+  assert.ok(slot[2] > 100)
+  assert.ok(Math.abs(painted.width - 48) < 1e-3)
+  assert.ok(Math.abs(painted.x + painted.width / 2 - (slot[0] + slot[2] / 2)) < 1e-3)
+  const styled = resolveChartTooltip(scope, 'web', undefined, undefined, undefined, undefined,
+    { options: { bar: { widthRatio: 0.5 } } }).bounds
+  assert.ok(Math.abs(styled.width - slot[2] / 2) < 1e-3)
+  const adjoining = resolveChartTooltip(scope, 'web', undefined, undefined, undefined, undefined, { adjoining: true }).bounds
+  assert.ok(Math.abs(adjoining.width - (slot[2] - 1.5)) < 1e-3)
 })
 
 test('a shared line tooltip draws a guide through the vertices of its column', t => {
@@ -91,6 +123,7 @@ test('a shared line tooltip draws a guide through the vertices of its column', t
   assert.deepEqual([...target.group.ids].sort(), ['app-tue', 'web-tue'])
   assert.equal(target.group.guide, true)
   assert.equal(target.reach, undefined)
+  assert.equal(target.bounds, undefined)
   assert.deepEqual(target.datum.items.map(({ series }) => series), ['web', 'app'])
 })
 
@@ -123,19 +156,22 @@ test('a box plot tooltip resolves a whisker or median hit to the box it belongs 
   assert.deepEqual(fromHit.anchor, fromID.anchor)
   assert.equal(fromHit.datum.markKind, 'box')
   const rectangles = projection.batches[body].rectangles
-  assert.equal(fromHit.reach, rectangles[6] / 2)
+  // A box body is painted at its projected size.
+  assert.deepEqual(fromHit.bounds, { x: rectangles[4], y: rectangles[5], width: rectangles[6], height: rectangles[7] })
 })
 
+const at = position => ({ start: position, end: position })
+
 test('a chart tooltip beside a wide mark keeps the mark uncovered where it fits', () => {
-  assert.deepEqual(placeChartTooltipHorizontally(200, 80, { ...bounds, reach: 40 }, 'right'), { side: 'right', x: 248 })
-  assert.deepEqual(placeChartTooltipHorizontally(340, 80, { ...bounds, reach: 40 }, 'right'), { side: 'left', x: 212 })
+  assert.deepEqual(placeChartTooltipHorizontally({ start: 160, end: 240 }, 80, bounds, 'right'), { side: 'right', x: 248 })
+  assert.deepEqual(placeChartTooltipHorizontally({ start: 300, end: 380 }, 80, bounds, 'right'), { side: 'left', x: 212 })
 })
 
 test('a chart tooltip keeps its side as its content changes near the canvas edge', () => {
-  const wide = placeChartTooltipHorizontally(300, 100, bounds, 'right')
-  const narrow = placeChartTooltipHorizontally(300, 76, bounds, wide.side)
-  const wider = placeChartTooltipHorizontally(300, 104, bounds, narrow.side)
-  const oppositeEdge = placeChartTooltipHorizontally(42, 104, bounds, wider.side)
+  const wide = placeChartTooltipHorizontally(at(300), 100, bounds, 'right')
+  const narrow = placeChartTooltipHorizontally(at(300), 76, bounds, wide.side)
+  const wider = placeChartTooltipHorizontally(at(300), 104, bounds, narrow.side)
+  const oppositeEdge = placeChartTooltipHorizontally(at(42), 104, bounds, wider.side)
 
   assert.deepEqual(wide, { side: 'left', x: 192 })
   assert.deepEqual(narrow, { side: 'left', x: 216 })
@@ -144,8 +180,8 @@ test('a chart tooltip keeps its side as its content changes near the canvas edge
 })
 
 test('a chart tooltip stays inside the canvas when neither side can fit its full width', () => {
-  assert.deepEqual(placeChartTooltipHorizontally(200, 320, bounds, 'left'), { side: 'left', x: 8 })
-  assert.deepEqual(placeChartTooltipHorizontally(200, 320, bounds, 'right'), { side: 'right', x: 72 })
+  assert.deepEqual(placeChartTooltipHorizontally(at(200), 320, bounds, 'left'), { side: 'left', x: 8 })
+  assert.deepEqual(placeChartTooltipHorizontally(at(200), 320, bounds, 'right'), { side: 'right', x: 72 })
 })
 
 test('a passing hit on an overlapping chart mark keeps the presented tooltip target', t => {
@@ -282,7 +318,7 @@ test('line tooltips pick the x column first and keep the series until another is
   assert.equal(queryChartColumn(projection, { x: -50, y: high.y }), null)
 })
 
-test('a point tooltip sits diagonally off the mark and stays put while the next mark is uncovered and close', () => {
+test('a point tooltip sits diagonally off the mark and moves with every mark it describes', () => {
   const area = { left: 8, top: 8, right: 392, bottom: 252, offset: 16 }
   const size = { width: 120, height: 60 }
   const start = { side: 'right', vertical: 'below' }
@@ -293,9 +329,10 @@ test('a point tooltip sits diagonally off the mark and stays put while the next 
     { x: 116, y: 144, side: 'right', vertical: 'above' })
   // Near the middle the previous vertical side holds.
   assert.equal(placeChartTooltipNearPoint({ x: 100, y: 140 }, size, area, { side: 'right', vertical: 'above' }).vertical, 'above')
-  assert.deepEqual(placeChartTooltipNearPoint({ x: 150, y: 50 }, size, area, start, { x: 116, y: 66 }),
-    { x: 116, y: 66, side: 'right', vertical: 'below' })
-  assert.deepEqual(placeChartTooltipNearPoint({ x: 240, y: 60 }, size, area, start, { x: 116, y: 66 }),
+  // A nearby mark still moves the panel by the same offset, rather than leaving it where it was.
+  assert.deepEqual(placeChartTooltipNearPoint({ x: 150, y: 50 }, size, area, start),
+    { x: 166, y: 66, side: 'right', vertical: 'below' })
+  assert.deepEqual(placeChartTooltipNearPoint({ x: 240, y: 60 }, size, area, start),
     { x: 256, y: 76, side: 'right', vertical: 'below' })
   assert.deepEqual(placeChartTooltipNearPoint({ x: 360, y: 50 }, size, area, start),
     { x: 224, y: 66, side: 'left', vertical: 'below' })

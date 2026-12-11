@@ -13,7 +13,7 @@ import type { ChartTooltipDatum, ChartTooltipGroup } from './chart-tooltip'
 import { useThemeScope } from '../../styles/theme.runtime'
 import { chartSeriesIDsKey, chartStylePresentation, chartStylesKey, type ChartStyles } from './chart.style'
 import type { ChartID } from './chart-data'
-import { chartEmphasisKey, type ChartEmphasisGroup, type ChartEmphasisState } from './chart-emphasis'
+import { chartEmphasisKey, type ChartEmphasisBand, type ChartEmphasisGroup, type ChartEmphasisState } from './chart-emphasis'
 
 const chartRecipe = defineRecipe({
   slots: { root: {} },
@@ -113,6 +113,7 @@ function themedRoot(
       const emphasis: ChartEmphasisState = {
         inspected: shallowRef<ChartID | null | undefined>(),
         group: shallowRef<ChartEmphasisGroup | undefined>(),
+        band: shallowRef<ChartEmphasisBand | undefined>(),
         series: shallowRef<ChartID | undefined>(),
         focus: shallowRef<ChartID | undefined>(),
       }
@@ -159,13 +160,14 @@ function themedRoot(
           {
             inspected: () => emphasis.inspected.value,
             group: () => emphasis.group.value,
+            band: () => emphasis.band.value,
             series: () => emphasis.series.value,
             onFocusChange: series => { emphasis.focus.value = series },
           },
           () => temporal.value ?? defaultTemporalFormatting,
         )
         : undefined
-      watch([emphasis.inspected, emphasis.group, emphasis.series], () => renderer?.refreshEmphasis(), { flush: 'sync' })
+      watch([emphasis.inspected, emphasis.group, emphasis.band, emphasis.series], () => renderer?.refreshEmphasis(), { flush: 'sync' })
 
       function resumeHover(event: PointerEvent) {
         if (!hoverSuspended.value || pointerNavigation.value || event.buttons || event.pointerType === 'touch'

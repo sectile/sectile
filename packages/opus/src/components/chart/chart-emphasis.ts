@@ -30,11 +30,24 @@ export interface ChartEmphasisGroup {
   readonly markers?: readonly ChartEmphasisMarker[]
 }
 
+/** The painted extent of the filled marks a tooltip describes, in projection coordinates. */
+export interface ChartEmphasisBand {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+/** Space the highlight band leaves around the marks it surrounds, in CSS pixels. */
+export const chartEmphasisBandPadding = 6
+
 export interface ChartEmphasisSource {
   /** The datum the pointer inspects. `undefined` defers to the chart's active datum. */
   readonly inspected?: () => ChartID | null | undefined
   /** The group a shared tooltip describes. */
   readonly group?: () => ChartEmphasisGroup | undefined
+  /** The filled marks a tooltip describes, which the renderer surrounds with a highlight beneath them. */
+  readonly band?: () => ChartEmphasisBand | undefined
   /** A series pointed at outside the plot, such as a legend item. */
   readonly series?: () => ChartID | undefined
   readonly onFocusChange?: (series: ChartID | undefined) => void
@@ -45,6 +58,8 @@ export interface ChartEmphasisState {
   readonly inspected: ShallowRef<ChartID | null | undefined>
   /** Written by a shared tooltip while it describes a group. */
   readonly group: ShallowRef<ChartEmphasisGroup | undefined>
+  /** Written by the tooltip while it describes filled marks. */
+  readonly band: ShallowRef<ChartEmphasisBand | undefined>
   /** Written by the legend while the pointer is over a series item. */
   readonly series: ShallowRef<ChartID | undefined>
   /** The series currently in focus, as painted. */

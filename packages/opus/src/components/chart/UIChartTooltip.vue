@@ -50,7 +50,9 @@ const { active, open, activate, close } = useSharedOverlay<ChartTooltipTarget>()
 const geometry = ref<{ translate: string; width: string; height: string; transformOrigin: string }>()
 let placementSide: ChartTooltipSide = 'right'
 let placementVertical: ChartTooltipVerticalSide = 'below'
-let placedPoint: { x: number; y: number } | undefined
+// The latest pointer position over the canvas in projection coordinates, which the panel follows.
+let pointerAt: { x: number; y: number } | undefined
+let pointerFrame: number | undefined
 let presented: ChartTooltipGeometry | undefined
 let followTarget: ChartTooltipGeometry | undefined
 let followFrame: number | undefined
@@ -113,8 +115,11 @@ const hoveredHit = computed(() => {
 })
 const projection = computed(() => props.scope.projection)
 const definition = computed(() => props.scope.definition)
+// Adjoining bars are a theme decision, so the host's style says how wide bars are painted.
+const adjoining = ref(false)
+const paint = computed(() => ({ options: styles?.value.options, adjoining: adjoining.value }))
 const sharedGroups = computed(() => props.shared
-  ? createSharedChartTooltip({ projection: projection.value, definition: definition.value }, props.groupValue, messages.value)
+  ? createSharedChartTooltip({ projection: projection.value, definition: definition.value }, props.groupValue, messages.value, paint.value)
   : undefined)
 const sharedTarget = computed(() => {
   if (!sharedGroups.value) return
@@ -143,12 +148,20 @@ const target = computed(() => {
   if (key !== presentedKey.value) return active.value?.value
   if (sharedTarget.value) return sharedTarget.value
   const candidate = hoveredHit.value ?? currentId.value
-  return candidate == null ? undefined : resolveChartTooltip(props.scope, candidate, props.getLabel, getDetails, props.formatTick, messages.value)
+  return candidate == null ? undefined
+    : resolveChartTooltip(props.scope, candidate, props.getLabel, getDetails, props.formatTick, messages.value, paint.value)
 })
 const shown = computed(() => target.value ?? active.value?.value)
 // The renderer marks the described group in the plot, so the marks themselves stay uncovered.
 watch(() => target.value?.group, group => {
   if (emphasis) emphasis.group.value = group
+}, { immediate: true, flush: 'sync' })
+// Tiles and cells already fill their space, so only marks with room around them get a band.
+watch(() => {
+  const kind = target.value?.datum.markKind
+  return kind === 'cell' || kind === 'tile' ? undefined : target.value?.bounds
+}, band => {
+  if (emphasis) emphasis.band.value = band
 }, { immediate: true, flush: 'sync' })
 
 function setMode(next?: TooltipMode) {
@@ -224,18 +237,28 @@ function positionTooltip() {
   if (nearPoint) {
     const placed = placeChartTooltipNearPoint({ x: anchorX, y: anchorY }, { width, height },
       { left: padding, top: padding, right, bottom, offset: padding * 2 },
-      continuing ? { side: placementSide, vertical: placementVertical } : { side: 'right', vertical: 'below' },
-      continuing ? placedPoint : undefined)
+      continuing ? { side: placementSide, vertical: placementVertical } : { side: 'right', vertical: 'below' })
     ;({ x, y } = placed)
     placementSide = placed.side
     placementVertical = placed.vertical
     origin = `${placed.side === 'right' ? 'left' : 'right'} ${placed.vertical === 'below' ? 'top' : 'bottom'}`
   } else {
-    const reach = (point.reach ?? 0) * canvasWidth / point.viewport.width
-    const placed = placeChartTooltipHorizontally(anchorX, width,
-      { start: padding, end: right, gap: padding, reach }, continuing ? placementSide : 'right')
+    const scaleX = canvasWidth / point.viewport.width
+    const scaleY = canvasHeight / point.viewport.height
+    const bounds = point.bounds
+    const reach = (point.reach ?? 0) * scaleX
+    const mark = bounds
+      ? { start: bounds.x * scaleX, end: (bounds.x + bounds.width) * scaleX }
+      : { start: anchorX - reach, end: anchorX + reach }
+    const placed = placeChartTooltipHorizontally(mark, width,
+      { start: padding, end: right, gap: padding * 1.5 }, continuing ? placementSide : 'right')
     x = placed.x
-    y = Math.max(padding, Math.min(anchorY - height / 2, bottom - height))
+    // The panel rides along the pointer's height within the mark, so it answers every move.
+    const pointerY = mode.value === 'pointer' || mode.value === 'touch' ? pointerAt?.y : undefined
+    const centerY = pointerY === undefined ? anchorY : bounds
+      ? Math.max(bounds.y * scaleY, Math.min(pointerY * scaleY, (bounds.y + bounds.height) * scaleY))
+      : pointerY * scaleY
+    y = Math.max(padding, Math.min(centerY - height / 2, bottom - height))
     placementSide = placed.side
     origin = `${placed.side === 'right' ? 'left' : 'right'} center`
   }
@@ -243,7 +266,6 @@ function positionTooltip() {
     closeTooltip()
     return
   }
-  placedPoint = { x, y }
   // Keep the scale pivot steady through an interrupted entrance or exit.
   if (!continuing) transformOrigin = origin
   const next = { x: left + x, y: top + y, width, height }
@@ -296,7 +318,6 @@ function closeTooltip() {
   // Fade out where the panel is now rather than finishing the glide.
   stopFollow()
   followTarget = presented
-  placedPoint = undefined
   close()
 }
 
@@ -318,14 +339,25 @@ onMounted(() => {
   bindCanvas()
   listeners = new AbortController()
   const signal = listeners.signal
+  const view = host.ownerDocument.defaultView
+  adjoining.value = view?.getComputedStyle(host).getPropertyValue('--opus-chart-adjoining-bars').trim() === '1'
   const pointAtCanvas = (event: PointerEvent) => {
     if (!canvas || event.target !== canvas) return
     lastPointerType = event.pointerType
     if (navigating.value || mode.value === 'focus' || event.buttons) return
+    const point = projectionPoint(event)
+    pointerAt = point
     if (props.shared || columnTargeting.value || props.scope.projection?.diagnostics.aggregateRepresentatives) {
-      pointer.value = projectionPoint(event)
+      pointer.value = point
     }
     if (event.pointerType !== 'touch') setMode('pointer')
+    // Follow the pointer within the mark, at most once a frame.
+    if (open.value && view && pointerFrame === undefined) {
+      pointerFrame = view.requestAnimationFrame(() => {
+        pointerFrame = undefined
+        positionTooltip()
+      })
+    }
   }
   host.addEventListener('pointermove', pointAtCanvas, { signal })
   host.addEventListener('pointerdown', event => {
@@ -338,7 +370,9 @@ onMounted(() => {
     if (mode.value === 'pointer') setMode()
   }, { signal })
   host.addEventListener('pointerout', event => {
-    if (event.target === canvas && mode.value === 'pointer') setMode()
+    if (event.target !== canvas) return
+    pointerAt = undefined
+    if (mode.value === 'pointer') setMode()
   }, { signal })
   host.addEventListener('click', event => {
     if (event.target !== canvas || navigating.value || (consumedPointer && event.detail !== 0)) return
@@ -390,9 +424,12 @@ onUnmounted(() => {
   resize.disconnect()
   listeners?.abort()
   stopFollow()
+  if (pointerFrame !== undefined) host?.ownerDocument.defaultView?.cancelAnimationFrame(pointerFrame)
+  pointerFrame = undefined
   if (emphasis) {
     emphasis.inspected.value = undefined
     emphasis.group.value = undefined
+    emphasis.band.value = undefined
   }
 })
 </script>

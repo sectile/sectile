@@ -256,7 +256,7 @@ test('continuous heatmap playback releases cells and ticks once they leave the p
 })
 
 function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = false, animateUpdates = true, chartStyles, controller,
-  isPointerNavigating, isHoverSuspended, formatting } = {}) {
+  isPointerNavigating, isHoverSuspended, formatting, emphasis } = {}) {
   const labels = new Map()
   const lineVertices = []
   const bars = []
@@ -342,7 +342,7 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
   const renderer = createUIChartRenderer(() => canvas, () => controller,
     () => animateUpdates, () => 'auto', () => undefined,
     { enterDelay: () => enterDelay, threshold: () => threshold ?? 0, leave: () => leave },
-    undefined, chartStyles, undefined, isPointerNavigating, isHoverSuspended, undefined, formatting && (() => formatting))
+    undefined, chartStyles, undefined, isPointerNavigating, isHoverSuspended, emphasis, formatting && (() => formatting))
   t.after(() => renderer.disconnect())
   return {
     renderer, labels, lineVertices, bars, radii, preference, fills, strokes, customPoints,
@@ -375,6 +375,39 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
     },
   }
 }
+
+test('the highlight band glides to new marks on one frame chain and stops once it lands or fades', t => {
+  const [frame] = projections(t, hourlyBars(12, 18))
+  let band
+  const canvas = canvasRenderer(t, { animateUpdates: false, emphasis: { band: () => band } })
+  canvas.renderer.render(frame)
+  const painted = () => canvas.bars.filter(bar => bar.corners === 6)
+  // The first band appears in place and fades in.
+  band = { x: 40, y: 60, width: 24, height: 80 }
+  canvas.setTime(1000)
+  canvas.renderer.refreshEmphasis()
+  assert.equal(painted()[0]?.x, 40 - 6 + 0.5)
+  assert.equal(canvas.pendingFrames, 1)
+  // Moving to another bar glides there; each frame schedules exactly one more.
+  band = { x: 140, y: 40, width: 24, height: 100 }
+  canvas.renderer.refreshEmphasis()
+  let now = 1000
+  const positions = []
+  for (let step = 0; step < 60 && canvas.pendingFrames; step++) {
+    assert.equal(canvas.pendingFrames, 1)
+    canvas.frame(now += 16)
+    positions.push(painted()[0]?.x)
+  }
+  assert.equal(canvas.pendingFrames, 0)
+  assert.ok(positions[0] > 40 - 6 && positions[0] < 140 - 6)
+  assert.equal(positions.at(-1), 140 - 6 + 0.5)
+  // Clearing the band fades it out and then stops repainting.
+  band = undefined
+  canvas.renderer.refreshEmphasis()
+  for (let step = 0; step < 60 && canvas.pendingFrames; step++) canvas.frame(now += 16)
+  assert.equal(canvas.pendingFrames, 0)
+  assert.equal(painted().length, 0)
+})
 
 test('live data paints immediately during pointer navigation and animates again after release', t => {
   const frames = projections(t, hourlyBars(12, 18), hourlyBars(12, 31), hourlyBars(12, 55), hourlyBars(12, 70))

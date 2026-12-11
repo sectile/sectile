@@ -17,7 +17,7 @@ import { onScopeDispose, shallowRef, watch, type InjectionKey, type Ref } from '
 import type { ChartTickFormatter } from './chart-renderer'
 import type { ChartEmphasisGroup, ChartEmphasisMarker } from './chart-emphasis'
 import { chartMessages, type ChartMessages } from './chart.messages'
-import type { ChartMarkStyles } from './chart.style'
+import { chartBarSlotInset, chartMarkStyle, chartStepInset, type ChartMarkStyles, type ChartStyles } from './chart.style'
 
 export type ChartTooltipID = ChartProjection['identities'][number]
 type AxisValue = string | number | null
@@ -57,11 +57,28 @@ export interface ChartTooltipDatum<ID extends ChartTooltipID = ChartTooltipID> {
   readonly items?: readonly ChartTooltipItem[]
 }
 
+/** A rectangle in projection coordinates. */
+export interface ChartTooltipBounds {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+/** What the tooltip needs to know about painting to find a mark's painted extent. */
+export interface ChartTooltipPaint {
+  readonly options?: ChartStyles | undefined
+  /** Bars adjoin, as in a histogram. */
+  readonly adjoining?: boolean
+}
+
 export interface ChartTooltipTarget {
   readonly datum: ChartTooltipDatum
   readonly anchor: { x: number; y: number }
   readonly viewport: ChartProjection['viewport']
-  /** Half the mark's width around the anchor, which a tooltip beside the mark keeps clear. */
+  /** The painted extent of the described filled marks, which a tooltip beside them keeps clear. */
+  readonly bounds?: ChartTooltipBounds
+  /** Half the spread of a group of points around the anchor, which a tooltip beside them keeps clear. */
   readonly reach?: number
   /** The marks a shared tooltip describes. */
   readonly group?: ChartEmphasisGroup
@@ -101,13 +118,13 @@ export function useChartTooltipHoverKey(key: Readonly<Ref<string | undefined>>, 
   return presented
 }
 
-/** Places a tooltip beside a mark that spans `reach` on each side of the anchor, keeping the mark uncovered where it fits. */
+/** Places a tooltip `gap` beside a mark spanning `mark`, keeping the mark uncovered where it fits. */
 export function placeChartTooltipHorizontally(
-  anchor: number, width: number, { start, end, gap, reach = 0 }: { start: number; end: number; gap: number; reach?: number },
+  mark: { start: number; end: number }, width: number, { start, end, gap }: { start: number; end: number; gap: number },
   preferred: ChartTooltipSide,
 ) {
-  const left = anchor - reach - gap - width
-  const right = anchor + reach + gap
+  const left = mark.start - gap - width
+  const right = mark.end + gap
   const fitsLeft = left >= start
   const fitsRight = right + width <= end
   let side = preferred
@@ -124,30 +141,17 @@ export interface ChartTooltipPointPlacement {
   readonly vertical: ChartTooltipVerticalSide
 }
 
-/** Farthest a settled tooltip may sit from its point before it moves, in CSS pixels. */
-const settleDistance = 120
-
 /**
  * Places a tooltip diagonally off a point, on the emptier half of the plot, so it does not
- * cover the line leaving the point. A previous position is kept while the new point stays
- * uncovered and close, which keeps the panel still as the pointer moves between nearby marks.
+ * cover the line leaving the point. Sides flip only when the point nears an edge, so the panel
+ * glides along with the point rather than jumping across it.
  */
 export function placeChartTooltipNearPoint(
   anchor: { x: number; y: number },
   { width, height }: { width: number; height: number },
   { left, top, right, bottom, offset }: { left: number; top: number; right: number; bottom: number; offset: number },
   preferred: { side: ChartTooltipSide; vertical: ChartTooltipVerticalSide },
-  previous?: { x: number; y: number },
 ): ChartTooltipPointPlacement {
-  if (previous) {
-    const inside = previous.x >= left - 0.5 && previous.x + width <= right + 0.5
-      && previous.y >= top - 0.5 && previous.y + height <= bottom + 0.5
-    const dx = Math.max(previous.x - anchor.x, 0, anchor.x - (previous.x + width))
-    const dy = Math.max(previous.y - anchor.y, 0, anchor.y - (previous.y + height))
-    const distance = Math.hypot(dx, dy)
-    if (inside && distance >= offset && distance <= settleDistance) return { ...previous, ...preferred }
-  }
-
   const fitsRight = anchor.x + offset + width <= right
   const fitsLeft = anchor.x - offset - width >= left
   const side = fitsRight !== fitsLeft ? (fitsRight ? 'right' : 'left') : preferred.side
@@ -267,6 +271,7 @@ function markAnchor(batch: ChartProjectionBatch, index: number) {
 function tooltipLayer(
   { definition, projection }: Pick<ChartRootSlotProps, 'definition' | 'projection'>,
   batch: ChartProjectionBatch,
+  paint?: ChartTooltipPaint,
 ) {
   const layer = definition?.layers[batch.layerIndex]
   const data = projection && getChartDataBatch(projection, batch)
@@ -285,13 +290,16 @@ function tooltipLayer(
     : layer?.kind === 'interval' ? 'interval'
     : layer?.kind === 'box' ? 'box'
     : layer?.kind === 'bar' || layer?.kind === 'waterfall' || batch.hit !== 'exact' ? 'bar' : 'node'
-  return { geometry, xAxis, yAxis, horizontalBar, series, seriesID, markKind, model: definition?.model }
+  return {
+    geometry, xAxis, yAxis, horizontalBar, series, seriesID, markKind, model: definition?.model,
+    layerKind: layer?.kind, stacked: typeof layer?.barPlacement === 'object', paint,
+  }
 }
 
 function tooltipMark(
   projection: ChartProjection,
   batch: ChartProjectionBatch,
-  { geometry, xAxis, yAxis, horizontalBar, series, seriesID, markKind, model }: ReturnType<typeof tooltipLayer>,
+  layer: ReturnType<typeof tooltipLayer>,
   messages: ChartTooltipMessages,
   index: number,
   id: ChartTooltipID | null,
@@ -300,6 +308,7 @@ function tooltipMark(
   details?: ChartTooltipDetails,
   formatTick?: ChartTickFormatter,
 ): ChartTooltipTarget | undefined {
+  const { geometry, xAxis, yAxis, horizontalBar, series, seriesID, markKind, model } = layer
   const anchor = markAnchor(batch, index)
   const plot = projection.layout?.plot
   if (plot && (anchor.x < plot.x - 0.5 || anchor.x > plot.x + plot.width + 0.5
@@ -365,18 +374,51 @@ function tooltipMark(
     value: value ?? (horizontalBar ? x : y),
     aggregate, ...(info && { info }),
   }
-  const reach = markReach(batch, index)
-  return { datum, anchor, viewport: projection.viewport, ...(reach > 0 ? { reach } : {}) }
+  const bounds = markBounds(batch, index, layer)
+  return { datum, anchor, viewport: projection.viewport, ...(bounds ? { bounds } : {}) }
 }
 
 function clampToPlot(value: number, top: number, height: number) {
   return Math.max(top, Math.min(top + height, value))
 }
 
-function markReach(batch: ChartProjectionBatch, index: number) {
-  if (batch.type === 'rectangle') return batch.rectangles[index * CHART_RECTANGLE_STRIDE + 2]! / 2
-  if (batch.type === 'cell') return batch.cells[index * CHART_CELL_STRIDE + 2]! / 2
-  return 0
+/** The extent the renderer paints for a filled mark, inside the slot its projection reserves. */
+function markBounds(
+  batch: ChartProjectionBatch, index: number,
+  { horizontalBar, markKind, seriesID, layerKind, stacked, paint }: ReturnType<typeof tooltipLayer>,
+): ChartTooltipBounds | undefined {
+  if (batch.type === 'cell') {
+    const offset = index * CHART_CELL_STRIDE
+    const { cells } = batch
+    return { x: cells[offset]!, y: cells[offset + 1]!, width: cells[offset + 2]!, height: cells[offset + 3]! }
+  }
+  if (batch.type !== 'rectangle') return
+  const offset = index * CHART_RECTANGLE_STRIDE
+  const { rectangles } = batch
+  const width = rectangles[offset + 2]!
+  const height = rectangles[offset + 3]!
+  let insetX = 0
+  let insetY = 0
+  if (layerKind === 'waterfall') {
+    insetX = chartStepInset(width, chartMarkStyle(paint?.options, 'bar', seriesID), 'waterfall')
+  } else if (markKind === 'interval') {
+    insetY = chartStepInset(height, chartMarkStyle(paint?.options, 'interval', seriesID), 'interval')
+  } else if (markKind === 'bar') {
+    const style = stacked ? paint?.options?.bar : chartMarkStyle(paint?.options, 'bar', seriesID)
+    const inset = chartBarSlotInset(horizontalBar ? height : width, style, paint?.adjoining === true)
+    if (horizontalBar) insetY = inset
+    else insetX = inset
+  }
+  return { x: rectangles[offset]! + insetX, y: rectangles[offset + 1]! + insetY,
+    width: Math.max(0, width - insetX * 2), height: Math.max(0, height - insetY * 2) }
+}
+
+function unionBounds(first: ChartTooltipBounds | undefined, second: ChartTooltipBounds) {
+  if (!first) return second
+  const x = Math.min(first.x, second.x)
+  const y = Math.min(first.y, second.y)
+  return { x, y, width: Math.max(first.x + first.width, second.x + second.width) - x,
+    height: Math.max(first.y + first.height, second.y + second.height) - y }
 }
 
 export function resolveChartTooltip(
@@ -386,6 +428,7 @@ export function resolveChartTooltip(
   getDetails?: ChartTooltipDetailsGetter,
   formatTick?: ChartTickFormatter,
   messages: ChartTooltipMessages = chartMessages,
+  paint?: ChartTooltipPaint,
 ): ChartTooltipTarget | undefined {
   const { controller, projection } = scope
   if (!projection) return
@@ -403,7 +446,7 @@ export function resolveChartTooltip(
     let index = hit?.primitiveIndex ?? batch.identityIndices.indexOf(identityIndex)
     if (index < 0 && batch.type === 'polygon') index = batch.otherIdentityIndices?.indexOf(identityIndex) ?? -1
     if (index < 0) continue
-    const layer = tooltipLayer(scope, batch)
+    const layer = tooltipLayer(scope, batch, paint)
     const label = id === null ? layer.series : (getLabel?.(id, identityIndex) ?? String(id))
     return tooltipMark(projection, batch, layer, messages, index, id, label,
       hit?.kind === 'aggregate' ? hit.representative : undefined, id === null ? undefined : getDetails?.(id), formatTick)
@@ -415,6 +458,7 @@ export function createSharedChartTooltip(
   scope: Pick<ChartRootSlotProps, 'definition' | 'projection'>,
   groupValue?: ChartTooltipGroup,
   messages: ChartTooltipMessages = chartMessages,
+  paint?: ChartTooltipPaint,
 ): SharedChartTooltip | undefined {
   const { projection } = scope
   const plot = projection?.layout?.plot
@@ -425,7 +469,7 @@ export function createSharedChartTooltip(
   const layers = projection.batches
     .filter(batch => batch.type === 'rectangle' || batch.type === 'point' || (batch.type === 'polyline' && batch.part === undefined)
       || (batch.type === 'polygon' && batch.knotX !== undefined && batch.otherIdentityIndices !== undefined))
-    .map(batch => ({ batch, layer: tooltipLayer(scope, batch) }))
+    .map(batch => ({ batch, layer: tooltipLayer(scope, batch, paint) }))
   const firstLayer = layers[0]?.layer
   const horizontal = firstLayer?.horizontalBar === true
   const groupAxis = horizontal ? firstLayer?.yAxis : firstLayer?.xAxis
@@ -435,6 +479,7 @@ export function createSharedChartTooltip(
     first: ChartTooltipTarget
     minimum: number
     maximum: number
+    bounds: ChartTooltipBounds | undefined
     ids: Set<ChartTooltipID>
     guide: boolean
     markers: ChartEmphasisMarker[]
@@ -449,11 +494,12 @@ export function createSharedChartTooltip(
     const position = horizontal ? mark.anchor.y : mark.anchor.x
     let group = groups.get(key)
     if (!group) {
-      group = { first: mark, minimum: position, maximum: position, ids: new Set(), guide: false, markers: [], items: new Map() }
+      group = { first: mark, minimum: position, maximum: position, bounds: undefined, ids: new Set(), guide: false, markers: [], items: new Map() }
       groups.set(key, group)
     }
     group.minimum = Math.min(group.minimum, position)
     group.maximum = Math.max(group.maximum, position)
+    if (mark.bounds) group.bounds = unionBounds(group.bounds, mark.bounds)
     group.ids.add(id)
     // Bars and candles stand out on their own; a column of line vertices or band bounds needs a guide.
     if (batch.type !== 'rectangle') group.guide = true
@@ -521,11 +567,12 @@ export function createSharedChartTooltip(
   const targets = new Map<NonNullable<AxisValue>, SharedTooltipTarget>()
   for (const { key: value, position } of axisBands.bands) {
     const group = groups.get(value)!
-    const reach = (group.first.reach ?? 0) + (horizontal ? 0 : (group.maximum - group.minimum) / 2)
+    const reach = group.bounds || horizontal ? 0 : (group.maximum - group.minimum) / 2
     const target: SharedTooltipTarget = {
-      ...group.first,
+      viewport: group.first.viewport,
       key: `group:${typeof value}:${value}`,
       anchor: horizontal ? { x: group.first.anchor.x, y: position } : { x: position, y: group.first.anchor.y },
+      ...(group.bounds ? { bounds: group.bounds } : {}),
       ...(reach > 0 ? { reach } : {}),
       group: { ids: group.ids, position, horizontal, guide: group.guide, ...(group.markers.length ? { markers: group.markers } : {}) },
       datum: {

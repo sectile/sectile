@@ -16,13 +16,14 @@ import { readCssDuration } from '../../styles/css-duration'
 import { observeElementIntersection } from '../../utils/element-intersection'
 import { observeReducedMotion, prefersReducedMotion } from '../../utils/reduced-motion'
 import {
+  chartBarSlotInset,
   chartDash,
   chartMarkStyle,
   chartSeriesColor,
   chartSeriesCount,
+  chartStepInset,
   chartStyleNumber,
   mergeChartMarkStyle,
-  type ChartBarStyle,
   type ChartMarkStyles,
   type ChartPointStyle,
   type ChartStylePresentation,
@@ -31,8 +32,9 @@ import {
 import { chartTreemapMarks } from './chart-treemap'
 import type { ChartID } from './chart-data'
 import { defaultTemporalFormatting } from '../temporal/temporal-display'
-import { chartFocusedLineWidth, chartGroupRecededOpacity, createChartSeriesRecede,
-  type ChartEmphasisGroup, type ChartEmphasisSource } from './chart-emphasis'
+import { chartEmphasisBandPadding, chartFocusedLineWidth, chartGroupRecededOpacity, createChartSeriesRecede,
+  type ChartEmphasisBand, type ChartEmphasisGroup, type ChartEmphasisSource } from './chart-emphasis'
+import { followChartTooltip } from './chart-tooltip'
 import {
   barBaseline,
   chartRevealProgress,
@@ -218,6 +220,8 @@ function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartPaintFr
     direction: css.direction === 'rtl' ? 'rtl' as const : 'ltr' as const,
     textHeight,
     colors: { surface: read('--opus-color-surface'), focus: read('--opus-color-focus') },
+    band: read('--opus-chart-inspect-band'),
+    bandEdge: read('--opus-chart-inspect-band-edge'),
     waterfall: [read('--opus-chart-rise'), read('--opus-chart-fall'), read('--opus-chart-total')],
     ramp: heatmap ? Array.from({ length: 17 }, (_, index) => index <= 8
       ? `color-mix(in oklab, ${middle} ${index * 12.5}%, ${low})`
@@ -236,12 +240,6 @@ function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartPaintFr
 
 type ChartPaintStyle = ReturnType<typeof readChartPaintStyle>
 type AxisContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
-
-function barInset(size: number, defaults: number, style: ChartBarStyle | undefined, defaultRatio: number) {
-  if (style?.widthRatio === undefined && style?.maxWidth === undefined) return defaults
-  const width = size * chartStyleNumber(style.widthRatio, defaultRatio, 1)
-  return (size - Math.min(width, chartStyleNumber(style.maxWidth, width))) / 2
-}
 
 function outlineMark(context: CanvasRenderingContext2D, appearance: ChartPaintStyle, stroke: string | undefined,
   width: number | undefined, defaultWidth: number, color = appearance.colors.surface, path?: Path2D) {
@@ -368,6 +366,27 @@ function gridOpacity(layout: ChartPaintLayout | undefined, grid: ChartGrid): Gri
     return { x: hasY ? 0 : 1, y: hasY ? 1 : 0, categorical: 0 }
   }
   return { x: grid === 'both' || grid === 'x' ? 1 : 0, y: grid === 'both' || grid === 'y' ? 1 : 0, categorical: 1 }
+}
+
+/** Milliseconds the highlight band takes to fade fully in or out. */
+const chartBandFadeTime = 140
+
+/** A soft rounded highlight around the marks a tooltip describes, painted beneath them and inside the plot. */
+function paintEmphasisBand(context: CanvasRenderingContext2D, clip: Path2D, band: ChartEmphasisBand, opacity: number,
+  style: ChartPaintStyle) {
+  const padding = chartEmphasisBandPadding
+  context.save()
+  context.clip(clip)
+  context.globalAlpha = opacity
+  context.fillStyle = style.band
+  context.strokeStyle = style.bandEdge
+  context.lineWidth = 1
+  context.setLineDash([])
+  context.beginPath()
+  context.roundRect(band.x - padding + 0.5, band.y - padding + 0.5, band.width + padding * 2 - 1, band.height + padding * 2 - 1, padding)
+  context.fill()
+  context.stroke()
+  context.restore()
 }
 
 /** A hairline across the plot through the group a shared tooltip describes, painted beneath the marks. */
@@ -1157,6 +1176,11 @@ export function createUIChartRenderer(
   let markProgress = 0
   const recede = createChartSeriesRecede()
   let recedeFrame: number | undefined
+  // The highlight band glides to the marks a tooltip describes and fades as it appears or leaves.
+  let band: ChartEmphasisBand | undefined
+  let bandOpacity = 0
+  let bandTime = 0
+  let bandMoving = false
 
   function repaintShown() {
     // A running mark or update animation repaints on its next frame.
@@ -1169,9 +1193,30 @@ export function createUIChartRenderer(
     const step = () => {
       recedeFrame = undefined
       repaintShown()
-      if (recede.running(view.performance.now())) recedeFrame = view.requestAnimationFrame(step)
+      // The repaint may already have scheduled the next frame for a moving band.
+      // A running mark animation repaints the band itself, and a hidden chart waits for its next paint.
+      if (recedeFrame === undefined && (recede.running(view.performance.now()) || (bandMoving && visible && !animation))) {
+        recedeFrame = view.requestAnimationFrame(step)
+      }
     }
     recedeFrame = view.requestAnimationFrame(step)
+  }
+
+  function advanceBand(target: ChartEmphasisBand | undefined, now: number) {
+    const elapsed = Math.min(64, Math.max(0, now - bandTime))
+    bandTime = now
+    const reduced = !canvas || prefersReducedMotion(canvas.ownerDocument)
+    let settled = true
+    if (target) {
+      if (!band || bandOpacity <= 0 || reduced) band = target
+      else ({ geometry: band, settled } = followChartTooltip(band, target, elapsed))
+    }
+    const goal = target ? 1 : 0
+    bandOpacity = reduced ? goal : goal > bandOpacity
+      ? Math.min(1, bandOpacity + elapsed / chartBandFadeTime) : Math.max(0, bandOpacity - elapsed / chartBandFadeTime)
+    if (bandOpacity <= 0) band = undefined
+    bandMoving = !settled || bandOpacity !== goal
+    if (bandMoving && !animation) scheduleRecede()
   }
 
   function refreshFocusEmphasis() {
@@ -1324,6 +1369,8 @@ export function createUIChartRenderer(
       plotClip.rect(plot.x, plot.y, plot.width, plot.height)
     }
     if (radialGuides && overlay.grid === 'renderer' && getGrid() !== 'none') paintRadialGrid(context, radialGuides, appearance)
+    advanceBand(isHoverSuspended() ? undefined : emphasis?.band?.(), now)
+    if (plot && plotClip && band && progress > 0) paintEmphasisBand(context, plotClip, band, bandOpacity, appearance)
     if (plot && group?.guide && progress > 0) paintGroupGuide(context, plot, group, appearance)
     // Marks without their own reveal fade in, and lines and arcs sweep with a gentle start and finish.
     const fade = easeChartProgress(progress)
@@ -1433,10 +1480,9 @@ export function createUIChartRenderer(
           const node = treemap?.get(identities[batch.identityIndices[mark]!]!)
           const shortSide = horizontalBars ? height : width
           const widthStyle = stacked ? options?.bar : rectangle
-          const inset = bar ? barInset(shortSide, histogram ? Math.min(0.75, shortSide / 4) : Math.max(shortSide * 0.17, (shortSide - 48) / 2),
-            widthStyle, histogram ? 1 : 0.66) : 0
-          const insetX = waterfall ? barInset(width, Math.max(width * 0.18, (width - 64) / 2), rectangle, 0.64) : horizontalBars ? 0 : inset
-          const insetY = interval ? barInset(height, Math.max(height * 0.18, (height - 28) / 2), rectangle, 0.64) : horizontalBars ? inset : 0
+          const inset = bar ? chartBarSlotInset(shortSide, widthStyle, histogram) : 0
+          const insetX = waterfall ? chartStepInset(width, rectangle, 'waterfall') : horizontalBars ? 0 : inset
+          const insetY = interval ? chartStepInset(height, rectangle, 'interval') : horizontalBars ? inset : 0
           let x = rectangles[index]! + insetX
           let y = rectangles[index + 1]! + insetY
           let barWidth = width - insetX * 2
