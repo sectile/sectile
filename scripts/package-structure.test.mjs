@@ -859,7 +859,7 @@ test('DOM identity, choice, and composite helpers stay below control owners', as
     ['identity/token', ['foundation', 'identity-token']],
     ['identity/delegated-event', ['foundation', 'identity-token', 'identity-delegated']],
     ['choice/disabled-items', ['choice-disabled']],
-    ['choice/cascade-binding', ['foundation', 'interaction-attributes', 'identity-token', 'identity-delegated', 'choice-cascade']],
+    ['choice/cascade-binding', ['foundation', 'interaction-attributes', 'identity-token', 'identity-delegated', 'overlay-focus', 'choice-cascade']],
     ['composite/focus-entry', ['composite-focus']],
   ]) {
     const source = `packages/dom/src/${entry}.ts`
