@@ -25,7 +25,8 @@ const contentId = useId()
 const heightStep = 24
 const measuredHeight = ref(0)
 const maxHeight = ref(0)
-const minHeight = computed(() => Math.min(160, maxHeight.value))
+const resizeMinHeight = 160
+const minHeight = computed(() => Math.min(resizeMinHeight, maxHeight.value))
 const minBlockSize = computed(() => `${minHeight.value}px`)
 const resizedHeight = ref<number>()
 const currentHeight = computed(() => clampHeight(resizedHeight.value ?? measuredHeight.value))
@@ -161,6 +162,18 @@ const displayedLanguage = computed(() => codeLanguages[
   displayedCode.value === undefined ? requestedLanguage.value : displayedHighlight.value?.language ?? requestedLanguage.value
 ])
 const copySource = computed(() => displayedCode.value ?? getSource)
+// Before the first measurement, on the server and through hydration, the body height follows from its line count and
+// the rows the styles below give it: 1.65 × 13px, at least 24px beside fold controls, inside 4px of block padding with a
+// gutter and 12px without. The resize bar then renders with the page instead of appearing after hydration.
+const estimatedHeight = computed(() => {
+  const html = renderedHTML.value
+  if (!html) return 0
+  const lines = html.split('<span class="line"').length - 1
+  const row = html.includes('class="playground-code-fold"') ? Math.max(13 * 1.65, 24) : 13 * 1.65
+  return lines * row + (html.includes('class="playground-code-gutter') ? 8 : 24)
+})
+const showResize = computed(() => props.resizable === true
+  && (maxHeight.value > 0 ? maxHeight.value > minHeight.value : estimatedHeight.value > resizeMinHeight))
 const compact = computed(() => !props.filename && !props.resizable && displayedCode.value !== undefined
   && (props.compact || !/[\r\n]/.test(trimTrailingCodeLines(displayedCode.value))))
 </script>
@@ -210,9 +223,10 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
         <UIButton size="sm" variant="outline" @click="refresh()">다시 시도</UIButton>
       </div>
     </div>
-    <div v-if="resizable && maxHeight > minHeight" class="playground-code-block__resize" role="separator" tabindex="0"
+    <div v-if="showResize" class="playground-code-block__resize" role="separator" tabindex="0"
       aria-orientation="horizontal" aria-label="코드 블록 높이 조절" :aria-controls="contentId"
-      :aria-valuemin="minHeight" :aria-valuemax="maxHeight" :aria-valuenow="currentHeight"
+      :aria-valuemin="maxHeight > 0 ? minHeight : undefined" :aria-valuemax="maxHeight || undefined"
+      :aria-valuenow="maxHeight > 0 ? currentHeight : undefined"
       @pointerdown="startResize" @pointermove="moveResize" @lostpointercapture="stopResize"
       @keydown="resizeWithKeyboard" />
   </div>
