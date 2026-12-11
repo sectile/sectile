@@ -1,0 +1,73 @@
+profile = "sectile"
+
+[tools]
+node = { version = "24" }
+pnpm = { version = "11" }
+
+[defaults]
+tools = ["node", "pnpm"]
+
+[ports.docs]
+port = 14700
+range = [14700, 14749]
+
+[ports.legacy-docs]
+port = 14750
+range = [14750, 14799]
+
+[commands."install:workspace"]
+exec = ["pnpm", "install", "--frozen-lockfile"]
+
+[commands.build]
+exec = ["pnpm", "build"]
+
+[commands.typecheck]
+exec = ["pnpm", "typecheck"]
+
+[commands.test]
+exec = ["pnpm", "test"]
+
+# Affected verification against the base ref the caller passes, such as --base=origin/main.
+[commands.verify]
+exec = ["pnpm", "verify"]
+
+[commands."verify:full"]
+exec = ["pnpm", "verify:full"]
+
+# Previews the next release set without changing files, tags, or the registry.
+[commands."release:plan"]
+exec = ["pnpm", "release:plan"]
+
+# The docs read Opus through its published exports, so the server starts from a fresh Opus build.
+[commands."dev:docs"]
+exec = [
+  "sh", "-c",
+  'pnpm --filter @sectile/opus --silent run build && cd apps/docs && exec ./node_modules/.bin/nuxt dev "$@"',
+  "dev:docs", "--host", "127.0.0.1", "--port", "${bind.DOCS_PORT}",
+]
+serve = ["docs"]
+
+[commands."dev:docs".bind]
+DOCS_DEV = { template = "1" }
+DOCS_PORT = { port = "docs" }
+DOCS_URL = { template = "http://127.0.0.1:${bind.DOCS_PORT}" }
+
+[commands."dev:docs".ready]
+exec = ["node", "-e", "fetch(process.env.DOCS_URL).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+timeout = "5s"
+
+# The earlier Sectile site in docs/, kept until its pages move into apps/docs.
+[commands."dev:legacy-docs"]
+exec = [
+  "pnpm", "--filter", "@sectile/legacy-docs", "exec",
+  "vite", "--host", "127.0.0.1", "--port", "${bind.LEGACY_DOCS_PORT}", "--strictPort",
+]
+serve = ["legacy-docs"]
+
+[commands."dev:legacy-docs".bind]
+LEGACY_DOCS_PORT = { port = "legacy-docs" }
+LEGACY_DOCS_URL = { template = "http://127.0.0.1:${bind.LEGACY_DOCS_PORT}" }
+
+[commands."dev:legacy-docs".ready]
+exec = ["node", "-e", "fetch(process.env.LEGACY_DOCS_URL).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+timeout = "5s"
