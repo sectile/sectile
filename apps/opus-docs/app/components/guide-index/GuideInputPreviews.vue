@@ -146,7 +146,7 @@ const fittedPreviews = new Set(['pin-input', 'number-field', 'spin-button', 'qua
 </template>
 
 <style scoped>
-.guide-input-error { color: var(--ui-color-danger); }
+.guide-input-error { color: var(--opus-color-danger); }
 
 .guide-spin-preview { --guide-preview-inline-size: 14rem; }
 .guide-attachments-preview { --guide-preview-inline-size: 22rem; }
@@ -160,12 +160,12 @@ const fittedPreviews = new Set(['pin-input', 'number-field', 'spin-button', 'qua
 .guide-file-input-invalid small {
   display: flex;
   align-items: flex-start;
-  gap: var(--ui-space-xs);
-  padding: var(--ui-space-xs) var(--ui-space-sm);
-  border-radius: var(--ui-radius-md);
-  background: color-mix(in srgb, var(--ui-color-danger) 8%, var(--ui-color-surface));
-  color: var(--ui-color-danger);
-  font-size: var(--ui-font-size-metadata);
+  gap: var(--opus-space-xs);
+  padding: var(--opus-space-xs) var(--opus-space-sm);
+  border-radius: var(--opus-radius-md);
+  background: color-mix(in srgb, var(--opus-color-danger) 8%, var(--opus-color-surface));
+  color: var(--opus-color-danger);
+  font-size: var(--opus-font-size-metadata);
 }
 
 .guide-file-input-invalid svg {
@@ -174,20 +174,20 @@ const fittedPreviews = new Set(['pin-input', 'number-field', 'spin-button', 'qua
   block-size: 1rem;
 }
 
-.guide-editable-row svg { inline-size: 1rem; block-size: 1rem; color: var(--ui-color-text-muted); }
+.guide-editable-row svg { inline-size: 1rem; block-size: 1rem; color: var(--opus-color-text-muted); }
 
 .guide-upload {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: var(--ui-space-sm);
-  padding: var(--ui-space-md);
-  border: var(--ui-frame-border-width) dashed var(--ui-color-divider);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-color-surface);
+  gap: var(--opus-space-sm);
+  padding: var(--opus-space-md);
+  border: var(--opus-frame-border-width) dashed var(--opus-color-divider);
+  border-radius: var(--opus-radius-lg);
+  background: var(--opus-color-surface);
 }
 
-.guide-upload > svg { color: var(--ui-color-accent); }
+.guide-upload > svg { color: var(--opus-color-accent); }
 
 .guide-form__actions { --guide-preview-row-align: flex-end; }
 </style>

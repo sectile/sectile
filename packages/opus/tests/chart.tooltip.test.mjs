@@ -147,7 +147,7 @@ test('style-positioned chart overlays start moving before the next paint', t => 
     removeEventListener: noop,
     getComputedStyle: () => ({
       position: 'absolute', visibility: 'visible', transform: 'none', width: '80px', height: '40px',
-      getPropertyValue: name => name === '--ui-motion-standard' ? '220ms' : 'ease-out',
+      getPropertyValue: name => name === '--opus-motion-standard' ? '220ms' : 'ease-out',
     }),
   }
   const document = { defaultView: view, timeline: { currentTime: 16 }, addEventListener: noop }

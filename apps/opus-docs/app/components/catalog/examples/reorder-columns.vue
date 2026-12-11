@@ -56,7 +56,7 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
 <style scoped>
 .reorder-board {
   align-items: start;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
 }
 
 .reorder-board__lane {
@@ -68,29 +68,29 @@ const nodes = ref<readonly { id: string; parentID: string | null }[]>([
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-xs);
-  padding: 0 var(--ui-space-xs);
-  margin-block-end: var(--ui-space-sm);
-  font-size: var(--ui-font-size-body-sm);
+  gap: var(--opus-space-xs);
+  padding: 0 var(--opus-space-xs);
+  margin-block-end: var(--opus-space-sm);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .reorder-board__count {
-  padding: var(--ui-space-xs) var(--ui-space-sm);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-surface-muted);
-  color: var(--ui-color-text-muted);
+  padding: var(--opus-space-xs) var(--opus-space-sm);
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-surface-muted);
+  color: var(--opus-color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .reorder-board__count[data-full] {
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
+  background: var(--opus-color-accent-soft);
+  color: var(--opus-color-accent);
 }
 
 .reorder-board__hint {
-  margin: var(--ui-space-xs) 0 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  margin: var(--opus-space-xs) 0 0;
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
   text-align: center;
 }
 </style>

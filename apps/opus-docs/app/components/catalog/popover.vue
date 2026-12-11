@@ -20,6 +20,6 @@ const highlighted = ref(false)
 .popover-preview {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 </style>

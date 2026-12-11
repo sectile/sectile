@@ -31,8 +31,8 @@ test('nested themes preserve their effective styles when sharing an SSR portal t
       parse(`x { ${style} }`).walkDecls(({ prop, value }) => { declarations.set(prop, value) })
       for (const [prop, value] of declarations) if (!inherited.has(prop)) inherited.set(prop, value)
     }
-    assert.equal(inherited.get('--ui-color-surface'), surface)
-    assert.equal(inherited.get('--ui-space-md'), '1rem')
+    assert.equal(inherited.get('--opus-color-surface'), surface)
+    assert.equal(inherited.get('--opus-space-md'), '1rem')
     assert.equal(inherited.get('color-scheme'), 'dark')
   }
 })

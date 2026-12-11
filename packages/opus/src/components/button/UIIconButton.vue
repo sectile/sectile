@@ -14,7 +14,7 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>()
 </script>
 
 <template>
-  <UIButton v-bind="definedProps({ ...button, prefetch, noPrefetch })" :data-ui-icon-button-shape="shape" @click="emit('click', $event)">
+  <UIButton v-bind="definedProps({ ...button, prefetch, noPrefetch })" :data-opus-icon-button-shape="shape" @click="emit('click', $event)">
     <template v-if="$slots['loading']" #loading><slot name="loading" /></template>
     <template v-if="$slots['decoration']" #decoration><slot name="decoration" /></template>
   </UIButton>

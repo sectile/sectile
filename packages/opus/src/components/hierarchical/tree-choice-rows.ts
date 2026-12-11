@@ -31,7 +31,7 @@ export function renderTreeChoiceRows<ID extends string>(options: {
     const row = h(options.item, { key: `item:${id}`, value: id, 'aria-label': label }, () => [
       branch ? h(options.disclosure, { for: id, as: 'button', 'aria-label': options.disclosureLabel(label) },
         () => h(ChevronRight, { 'aria-hidden': 'true' }))
-        : h('span', { class: 'ui-inset-icon ui-tree-item__leaf', 'data-leaf-dot': icon ? undefined : '', 'aria-hidden': 'true' },
+        : h('span', { class: 'opus-inset-icon opus-tree-item__leaf', 'data-leaf-dot': icon ? undefined : '', 'aria-hidden': 'true' },
           icon ? [h(UIItemIcon, { icon })] : []),
       options.beforeLabel?.(id),
       branch && icon && h(UIItemIcon, { icon }),

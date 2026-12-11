@@ -60,14 +60,14 @@ const visible = computed(() => readyOnly.value === true ? requests.filter(reques
 </template>
 
 <style scoped>
-.review-queue { --ui-scroll-area-max-height: clamp(25rem, 56dvh, 35rem); inline-size: 100%; }
-.review-queue__header, .review-queue__footer { padding: var(--ui-space-sm) var(--ui-space-md); }
-.review-queue__header { border-block-end: 1px solid var(--ui-color-divider); }
-.review-queue__footer { border-block-start: 1px solid var(--ui-color-divider); }
-.review-queue__bar, .review-queue__list li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--ui-space-xs) var(--ui-space-md); }
-.review-queue__details { color: var(--ui-color-text-muted); font-size: var(--ui-font-size-body-sm); }
-.review-queue__details p { margin: var(--ui-space-sm) 0; }
-.review-queue__list { margin: 0; padding: 0 var(--ui-space-md); list-style: none; }
-.review-queue__list li { min-block-size: 3.5rem; padding: var(--ui-space-xs) var(--ui-space-sm); }
-.review-queue__list li + li { border-block-start: 1px solid var(--ui-color-divider); }
+.review-queue { --opus-scroll-area-max-height: clamp(25rem, 56dvh, 35rem); inline-size: 100%; }
+.review-queue__header, .review-queue__footer { padding: var(--opus-space-sm) var(--opus-space-md); }
+.review-queue__header { border-block-end: 1px solid var(--opus-color-divider); }
+.review-queue__footer { border-block-start: 1px solid var(--opus-color-divider); }
+.review-queue__bar, .review-queue__list li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--opus-space-xs) var(--opus-space-md); }
+.review-queue__details { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
+.review-queue__details p { margin: var(--opus-space-sm) 0; }
+.review-queue__list { margin: 0; padding: 0 var(--opus-space-md); list-style: none; }
+.review-queue__list li { min-block-size: 3.5rem; padding: var(--opus-space-xs) var(--opus-space-sm); }
+.review-queue__list li + li { border-block-start: 1px solid var(--opus-color-divider); }
 </style>

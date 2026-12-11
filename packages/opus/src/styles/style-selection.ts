@@ -160,7 +160,7 @@ export function createStyleSelection(manifest: StyleManifest, components: readon
   // classes stay.
   const allows = (hook: string) => {
     if (hook.startsWith('data-')) return external.has(hook) || !known(hook) || available(hook)
-    if (hook.startsWith('ui-')) return !known(hook) || available(hook)
+    if (hook.startsWith('opus-')) return !known(hook) || available(hook)
     return true
   }
   const matches = createMatcher(allows)

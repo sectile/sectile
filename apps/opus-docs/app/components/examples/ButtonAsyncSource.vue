@@ -38,6 +38,6 @@ const saveHandlers = defineComponentHandlers('Button', {
 </template>
 
 <style scoped>
-.draft-editor { display: grid; justify-items: start; gap: var(--ui-space-sm); inline-size: min(100%, 22rem); }
+.draft-editor { display: grid; justify-items: start; gap: var(--opus-space-sm); inline-size: min(100%, 22rem); }
 .draft-editor p { margin: 0; }
 </style>

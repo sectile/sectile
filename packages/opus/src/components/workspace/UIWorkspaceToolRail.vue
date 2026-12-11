@@ -11,16 +11,16 @@ defineSlots<{ default(): VNodeChild }>()
 const rail = useTemplateRef<HTMLDivElement>('rail')
 const basisProbe = useTemplateRef<HTMLSpanElement>('basis')
 const basis = useLayoutBasis(() => rail.value && basisProbe.value
-  ? { element: rail.value, marker: basisProbe.value, property: '--ui-workspace-tool-horizontal' }
+  ? { element: rail.value, marker: basisProbe.value, property: '--opus-workspace-tool-horizontal' }
   : undefined)
 const orientation = computed(() => basis.value.projection === '1' ? 'horizontal' : 'vertical')
 </script>
 
 <template>
-  <div ref="rail" class="ui-workspace-tool-rail">
-    <span ref="basis" class="ui-workspace-tool-rail__basis" aria-hidden="true" />
+  <div ref="rail" class="opus-workspace-tool-rail">
+    <span ref="basis" class="opus-workspace-tool-rail__basis" aria-hidden="true" />
     <UIToolbar
-      class="ui-workspace-tool-rail__toolbar" :label="label" :items="items"
+      class="opus-workspace-tool-rail__toolbar" :label="label" :items="items"
       v-bind="actions === undefined ? {} : { actions }" :orientation="orientation"
     >
       <slot />
@@ -29,19 +29,19 @@ const orientation = computed(() => basis.value.projection === '1' ? 'horizontal'
 </template>
 
 <style scoped>
-.ui-workspace-tool-rail { min-inline-size: 0; }
+.opus-workspace-tool-rail { min-inline-size: 0; }
 
 /* Layout basis probe: its inline size follows the row projection, so a change is observed. */
-.ui-workspace-tool-rail__basis {
+.opus-workspace-tool-rail__basis {
   position: absolute;
-  inline-size: calc(1px + var(--ui-workspace-tool-horizontal, 0) * 1px);
+  inline-size: calc(1px + var(--opus-workspace-tool-horizontal, 0) * 1px);
   block-size: 1px;
   overflow: hidden;
   clip-path: inset(50%);
   pointer-events: none;
 }
 
-.ui-workspace-tool-rail__toolbar {
+.opus-workspace-tool-rail__toolbar {
   max-inline-size: 100%;
   padding: 0;
   border: 0;

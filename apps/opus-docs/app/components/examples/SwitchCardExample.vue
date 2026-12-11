@@ -16,7 +16,7 @@ const weeklyEmail = ref(false)
 <style scoped>
 .notification-settings {
   display: grid;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   inline-size: min(100%, 24rem);
 }
 </style>

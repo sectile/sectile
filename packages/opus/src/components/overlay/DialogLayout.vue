@@ -23,16 +23,16 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
 </script>
 
 <template>
-  <div ref="surface" class="ui-dialog__surface" :class="{ 'ui-dialog__surface--movable': movable }">
-    <OverlayMoveControls v-if="movable" class="ui-dialog__move" :layout="surface?.parentElement" :label="moveLabel"
+  <div ref="surface" class="opus-dialog__surface" :class="{ 'opus-dialog__surface--movable': movable }">
+    <OverlayMoveControls v-if="movable" class="opus-dialog__move" :layout="surface?.parentElement" :label="moveLabel"
       :saved-position="savedPosition" :take-offset="motion.takeOffset" />
     <slot name="close" />
     <OverlayPanelSections>
       <slot />
       <template v-if="$slots['footer-leading'] || $slots['actions']" #footer>
-        <div class="ui-dialog__footer">
-          <div v-if="$slots['footer-leading']" class="ui-dialog__footer-leading"><slot name="footer-leading" /></div>
-          <div v-if="$slots['actions']" class="ui-dialog__actions"><slot name="actions" /></div>
+        <div class="opus-dialog__footer">
+          <div v-if="$slots['footer-leading']" class="opus-dialog__footer-leading"><slot name="footer-leading" /></div>
+          <div v-if="$slots['actions']" class="opus-dialog__actions"><slot name="actions" /></div>
         </div>
       </template>
     </OverlayPanelSections>
@@ -40,8 +40,8 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
 </template>
 
 <style>
-.ui-dialog-panel:not([hidden]) {
-  --ui-dialog-padding: var(--ui-panel-radius);
+.opus-dialog-panel:not([hidden]) {
+  --opus-dialog-padding: var(--opus-panel-radius);
 
   display: flex;
   flex-direction: column;
@@ -49,7 +49,7 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   overflow: hidden;
 }
 
-.ui-dialog__surface {
+.opus-dialog__surface {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -59,131 +59,131 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
   border-radius: inherit;
 }
 
-.ui-dialog-panel:is([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"][data-presentation="overlay"]):not([hidden]) {
+.opus-dialog-panel:is([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"][data-presentation="overlay"]):not([hidden]) {
   overflow: visible;
   border-color: transparent;
   background: transparent;
   box-shadow: none;
 }
 
-.ui-dialog-panel:is([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"][data-presentation="overlay"]) > .ui-dialog__surface {
+.opus-dialog-panel:is([data-scope="dialog"], [data-scope="alert-dialog"], [data-scope="drawer"][data-presentation="overlay"]) > .opus-dialog__surface {
   border-radius: inherit;
-  background: var(--ui-color-surface);
-  outline: 1px solid var(--ui-color-border);
-  box-shadow: var(--ui-shadow-elevated);
+  background: var(--opus-color-surface);
+  outline: 1px solid var(--opus-color-border);
+  box-shadow: var(--opus-shadow-elevated);
 }
 
-.ui-drawer-panel[data-presentation="overlay"]:is([data-side="left"], [data-side="right"]) > .ui-dialog__surface {
+.opus-drawer-panel[data-presentation="overlay"]:is([data-side="left"], [data-side="right"]) > .opus-dialog__surface {
   flex: 1 1 auto;
 }
 
-.ui-dialog__surface > .ui-overlay-panel-sections {
+.opus-dialog__surface > .opus-overlay-panel-sections {
   overflow: clip;
   border-radius: inherit;
 }
 
-.ui-dialog__surface :is(.ui-overlay-panel-sections__header, .ui-overlay-panel-sections__body) {
-  padding: var(--ui-dialog-padding);
+.opus-dialog__surface :is(.opus-overlay-panel-sections__header, .opus-overlay-panel-sections__body) {
+  padding: var(--opus-dialog-padding);
 }
 
-.ui-dialog__surface .ui-overlay-panel-sections__header {
+.opus-dialog__surface .opus-overlay-panel-sections__header {
   padding-block-end: 0;
 }
 
-.ui-dialog__surface .ui-overlay-panel-sections__header:not(:empty) + .ui-overlay-panel-sections__scroll .ui-overlay-panel-sections__body {
-  padding-block-start: var(--ui-space-md);
+.opus-dialog__surface .opus-overlay-panel-sections__header:not(:empty) + .opus-overlay-panel-sections__scroll .opus-overlay-panel-sections__body {
+  padding-block-start: var(--opus-space-md);
 }
 
-.ui-dialog__surface .ui-overlay-panel-sections__body:empty {
+.opus-dialog__surface .opus-overlay-panel-sections__body:empty {
   padding-block-start: 0;
 }
 
-.ui-dialog-panel--with-close {
-  --ui-frame-padding: var(--ui-space-sm);
-  --ui-frame-radius: var(--ui-panel-radius);
-  --ui-dialog-close-edge: calc(var(--ui-frame-padding) + var(--ui-control-height-small));
+.opus-dialog-panel--with-close {
+  --opus-frame-padding: var(--opus-space-sm);
+  --opus-frame-radius: var(--opus-panel-radius);
+  --opus-dialog-close-edge: calc(var(--opus-frame-padding) + var(--opus-control-height-small));
 }
 
-.ui-dialog__surface--movable {
-  --ui-dialog-move-inset: var(--ui-space-sm);
-  --ui-dialog-title-end: calc(var(--ui-dialog-move-inset) + var(--ui-control-height-small));
+.opus-dialog__surface--movable {
+  --opus-dialog-move-inset: var(--opus-space-sm);
+  --opus-dialog-title-end: calc(var(--opus-dialog-move-inset) + var(--opus-control-height-small));
 }
 
-.ui-dialog-panel--with-close > .ui-dialog__surface--movable {
-  --ui-dialog-move-inset: calc(var(--ui-dialog-close-edge) + var(--ui-space-2xs));
+.opus-dialog-panel--with-close > .opus-dialog__surface--movable {
+  --opus-dialog-move-inset: calc(var(--opus-dialog-close-edge) + var(--opus-space-2xs));
 }
 
-.ui-dialog__surface > .ui-dialog__move {
+.opus-dialog__surface > .opus-dialog__move {
   position: absolute;
   z-index: 2;
-  inset-block-start: var(--ui-frame-padding, var(--ui-space-sm));
-  inset-inline-end: var(--ui-dialog-move-inset);
+  inset-block-start: var(--opus-frame-padding, var(--opus-space-sm));
+  inset-inline-end: var(--opus-dialog-move-inset);
   padding: 0;
 }
 
-.ui-dialog__move > .ui-overlay-move-options {
+.opus-dialog__move > .opus-overlay-move-options {
   position: absolute;
-  inset-block-start: calc(100% + var(--ui-space-2xs));
+  inset-block-start: calc(100% + var(--opus-space-2xs));
   inset-inline-end: 0;
   inline-size: max-content;
   max-inline-size: calc(100dvw - 6rem);
-  padding: var(--ui-space-xs);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-control-radius);
-  background: var(--ui-color-surface);
-  box-shadow: var(--ui-shadow-elevated);
+  padding: var(--opus-space-xs);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-control-radius);
+  background: var(--opus-color-surface);
+  box-shadow: var(--opus-shadow-elevated);
 }
 
-.ui-dialog-panel:is(.ui-dialog-panel--with-close, :has(> .ui-dialog__surface--movable)):not([data-presentation="inline"]) .ui-overlay-panel-sections__header > [data-part="title"]:first-child {
+.opus-dialog-panel:is(.opus-dialog-panel--with-close, :has(> .opus-dialog__surface--movable)):not([data-presentation="inline"]) .opus-overlay-panel-sections__header > [data-part="title"]:first-child {
   box-sizing: border-box;
-  min-block-size: max(0px, calc(var(--ui-space-sm) + var(--ui-control-height-small) - var(--ui-dialog-padding)));
-  padding-inline-end: max(0px, calc(var(--ui-dialog-title-end, var(--ui-dialog-close-edge)) + var(--ui-space-sm) - var(--ui-dialog-padding)));
+  min-block-size: max(0px, calc(var(--opus-space-sm) + var(--opus-control-height-small) - var(--opus-dialog-padding)));
+  padding-inline-end: max(0px, calc(var(--opus-dialog-title-end, var(--opus-dialog-close-edge)) + var(--opus-space-sm) - var(--opus-dialog-padding)));
   overflow-wrap: anywhere;
 }
 
-.ui-dialog-panel:is(.ui-dialog-panel--with-close, :has(> .ui-dialog__surface--movable)):not([data-presentation="inline"]) .ui-overlay-panel-sections:not(:has(.ui-overlay-panel-sections__header > [data-part="title"]:first-child)) .ui-overlay-panel-sections__body {
-  padding-block-start: calc(2 * var(--ui-space-sm) + var(--ui-control-height-small));
+.opus-dialog-panel:is(.opus-dialog-panel--with-close, :has(> .opus-dialog__surface--movable)):not([data-presentation="inline"]) .opus-overlay-panel-sections:not(:has(.opus-overlay-panel-sections__header > [data-part="title"]:first-child)) .opus-overlay-panel-sections__body {
+  padding-block-start: calc(2 * var(--opus-space-sm) + var(--opus-control-height-small));
 }
 
-.ui-dialog-panel .ui-dialog__close {
+.opus-dialog-panel .opus-dialog__close {
   position: absolute;
   z-index: 1;
-  inset-block-start: var(--ui-frame-padding);
-  inset-inline-end: var(--ui-frame-padding);
+  inset-block-start: var(--opus-frame-padding);
+  inset-inline-end: var(--opus-frame-padding);
 }
 
-.ui-dialog-panel[data-presentation="inline"] .ui-dialog__close {
+.opus-dialog-panel[data-presentation="inline"] .opus-dialog__close {
   display: none;
 }
 
-.ui-dialog__footer {
+.opus-dialog__footer {
   display: flex;
   flex: none;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm) var(--ui-space-md);
-  padding: var(--ui-space-md) var(--ui-dialog-padding) var(--ui-dialog-padding);
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  padding: var(--opus-space-md) var(--opus-dialog-padding) var(--opus-dialog-padding);
 }
 
-.ui-dialog__surface .ui-overlay-panel-sections:has(> .ui-overlay-panel-sections__footer:not(:empty)) .ui-overlay-panel-sections__body {
-  padding-block-end: var(--ui-space-xs);
+.opus-dialog__surface .opus-overlay-panel-sections:has(> .opus-overlay-panel-sections__footer:not(:empty)) .opus-overlay-panel-sections__body {
+  padding-block-end: var(--opus-space-xs);
 }
 
-.ui-dialog__footer-leading {
+.opus-dialog__footer-leading {
   min-inline-size: 0;
   max-inline-size: 100%;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
   overflow-wrap: anywhere;
 }
 
-.ui-dialog__actions {
+.opus-dialog__actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
   max-inline-size: 100%;
   margin-inline-start: auto;

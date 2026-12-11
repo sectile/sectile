@@ -1,9 +1,9 @@
-:where(.ui-scrollbar) {
+:where(.opus-scrollbar) {
   scrollbar-width: thin;
-  scrollbar-color: var(--ui-scrollbar-thumb) var(--ui-scrollbar-track);
+  scrollbar-color: var(--opus-scrollbar-thumb) var(--opus-scrollbar-track);
   scrollbar-gutter: stable;
 
-  &[data-ui-scrollbar="centered"] {
+  &[data-opus-scrollbar="centered"] {
     scrollbar-gutter: stable both-edges;
 
     @supports selector(::-webkit-scrollbar) {
@@ -14,24 +14,24 @@
   }
 }
 
-:where(.ui-scrollbar)::-webkit-scrollbar {
-  width: var(--ui-scrollbar-size);
-  height: var(--ui-scrollbar-size);
+:where(.opus-scrollbar)::-webkit-scrollbar {
+  width: var(--opus-scrollbar-size);
+  height: var(--opus-scrollbar-size);
 }
 
-:where(.ui-scrollbar)::-webkit-scrollbar-thumb {
-  border-radius: var(--ui-scrollbar-size);
-  background: var(--ui-scrollbar-thumb);
+:where(.opus-scrollbar)::-webkit-scrollbar-thumb {
+  border-radius: var(--opus-scrollbar-size);
+  background: var(--opus-scrollbar-thumb);
 }
 
-:where(.ui-scrollbar)::-webkit-scrollbar-track {
-  background: var(--ui-scrollbar-track);
+:where(.opus-scrollbar)::-webkit-scrollbar-track {
+  background: var(--opus-scrollbar-track);
 }
 
 @media (forced-colors: active) {
-  :where(.ui-scrollbar) {
+  :where(.opus-scrollbar) {
     scrollbar-color: auto;
 
-    &[data-ui-scrollbar="centered"] { scrollbar-width: thin; }
+    &[data-opus-scrollbar="centered"] { scrollbar-width: thin; }
   }
 }

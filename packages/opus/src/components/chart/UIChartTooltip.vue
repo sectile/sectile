@@ -204,8 +204,8 @@ function positionTooltip() {
   const bottom = canvasHeight - padding
   if (right <= padding || bottom <= padding) return
 
-  body.style.setProperty('--ui-chart-tooltip-width-limit', `${right - padding}px`)
-  body.style.setProperty('--ui-chart-tooltip-height-limit', `${bottom - padding}px`)
+  body.style.setProperty('--opus-chart-tooltip-width-limit', `${right - padding}px`)
+  body.style.setProperty('--opus-chart-tooltip-height-limit', `${bottom - padding}px`)
   const width = body.offsetWidth
   const height = body.offsetHeight
   if (!width || !height) return
@@ -399,7 +399,7 @@ onUnmounted(() => {
 <template>
   <UIOverlayMotionSurface
     v-if="shared"
-    class="ui-chart-tooltip__band"
+    class="opus-chart-tooltip__band"
     aria-hidden="true"
     :open="open && !!bandGeometry"
     :data-open="open && !!bandGeometry"
@@ -411,7 +411,7 @@ onUnmounted(() => {
   <UIOverlayMotionSurface
     :id="id"
     ref="surface"
-    class="ui-chart-tooltip"
+    class="opus-chart-tooltip"
     role="tooltip"
     :motion="false"
     :open="open"
@@ -420,20 +420,20 @@ onUnmounted(() => {
     :data-navigating="hideForNavigation"
     :style="[geometry, styles?.tooltip]"
   >
-    <div ref="content" class="ui-chart-tooltip__content">
+    <div ref="content" class="opus-chart-tooltip__content">
       <slot v-if="shown" v-bind="shown.datum">
-        <strong class="ui-chart-tooltip__title">{{ shown.datum.title }}</strong>
-        <div v-for="item in shown.datum.items" :key="item.colorIndex" class="ui-chart-tooltip__value">
-          <span class="ui-chart-tooltip__series">
-            <span class="ui-chart-legend__swatch"
+        <strong class="opus-chart-tooltip__title">{{ shown.datum.title }}</strong>
+        <div v-for="item in shown.datum.items" :key="item.colorIndex" class="opus-chart-tooltip__value">
+          <span class="opus-chart-tooltip__series">
+            <span class="opus-chart-legend__swatch"
               :style="{ backgroundColor: chartSwatch(item.colorIndex, styles, item.colorMark, item.colorSeries, item.markKind) }" aria-hidden="true" />
             {{ item.series }}
           </span>
           <strong>{{ item.description }}</strong>
         </div>
-        <div v-if="!shown.datum.items && shown.datum.description !== null" class="ui-chart-tooltip__value">
-          <span v-if="shown.datum.series" class="ui-chart-tooltip__series">
-            <span v-if="shown.datum.colorIndex !== undefined" class="ui-chart-legend__swatch"
+        <div v-if="!shown.datum.items && shown.datum.description !== null" class="opus-chart-tooltip__value">
+          <span v-if="shown.datum.series" class="opus-chart-tooltip__series">
+            <span v-if="shown.datum.colorIndex !== undefined" class="opus-chart-legend__swatch"
               :style="{ backgroundColor: chartSwatch(shown.datum.colorIndex, styles, shown.datum.colorMark, shown.datum.colorSeries, shown.datum.markKind) }" aria-hidden="true" />
             {{ shown.datum.series }}
           </span>

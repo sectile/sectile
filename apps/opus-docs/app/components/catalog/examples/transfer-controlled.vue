@@ -25,7 +25,7 @@ const approveHandlers = defineComponentHandlers('Button', {
 </script>
 
 <template>
-  <div class="ui-field">
+  <div class="opus-field">
     <UITransfer
       controlled
       :nodes="nodes"

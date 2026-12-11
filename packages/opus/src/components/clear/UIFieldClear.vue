@@ -22,7 +22,7 @@ const clearHandlers = defineComponentHandlers(UIClearButton, {
 </script>
 
 <template>
-  <div v-if="visible && footer" class="ui-clearable-footer">
+  <div v-if="visible && footer" class="opus-clearable-footer">
     <UIClearButton :label="$props.label ?? label" v-bind="clearHandlers" />
   </div>
   <UIClearButton v-else-if="enabled && !footer" :visible="visible" :label="$props.label ?? label" :text="text" v-bind="clearHandlers" />

@@ -102,37 +102,37 @@ function loadDeclarations() {
 }
 
 .playground-reference__group {
-  border-color: var(--ui-color-border);
+  border-color: var(--opus-color-border);
 }
 
 .playground-reference__group + .playground-reference__group {
-  margin-block-start: var(--ui-space-md);
+  margin-block-start: var(--opus-space-md);
 }
 
 .playground-reference__group-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--ui-space-xs) var(--ui-space-md);
+  gap: var(--opus-space-xs) var(--opus-space-md);
   margin: 0;
-  padding: var(--ui-space-sm) var(--ui-space-lg);
-  border-block-end: 1px solid var(--ui-color-divider);
-  background: var(--ui-color-surface-muted);
-  color: var(--ui-color-text);
-  font-size: var(--ui-font-size-body);
+  padding: var(--opus-space-sm) var(--opus-space-lg);
+  border-block-end: 1px solid var(--opus-color-divider);
+  background: var(--opus-color-surface-muted);
+  color: var(--opus-color-text);
+  font-size: var(--opus-font-size-body);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .playground-reference__group-heading > code {
   min-inline-size: 0;
-  font-family: var(--ui-font-mono);
+  font-family: var(--opus-font-mono);
 }
 
 .playground-reference__group-heading > code + span {
   margin-inline-start: auto;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
   font-weight: 600;
   text-align: end;
   word-break: keep-all;
@@ -143,32 +143,32 @@ function loadDeclarations() {
 }
 
 .playground-reference__entries > div {
-  --docs-reference-row-inset: var(--ui-space-lg);
+  --docs-reference-row-inset: var(--opus-space-lg);
   display: grid;
   grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
-  column-gap: var(--ui-space-xl);
+  column-gap: var(--opus-space-xl);
   align-items: start;
-  padding: var(--ui-space-md) var(--ui-space-lg);
+  padding: var(--opus-space-md) var(--opus-space-lg);
   overflow-wrap: anywhere;
 }
 
 .playground-reference__entries > div + div {
-  border-block-start: 1px solid var(--ui-color-divider);
+  border-block-start: 1px solid var(--opus-color-divider);
 }
 
 .playground-reference__entries > div:target {
-  background: var(--ui-color-accent-soft);
+  background: var(--opus-color-accent-soft);
 }
 
 .playground-reference__entries dt > code,
 .playground-reference__entries dt a > code {
-  color: var(--ui-color-accent);
+  color: var(--opus-color-accent);
   font-weight: 700;
 }
 
 .playground-reference__entries code {
-  font-family: var(--ui-font-mono);
-  font-size: var(--ui-font-size-body-sm);
+  font-family: var(--opus-font-mono);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .playground-reference__entries p {
@@ -176,8 +176,8 @@ function loadDeclarations() {
 }
 
 .playground-reference__entries :deep(dd) {
-  color: var(--ui-color-text);
-  font-size: var(--ui-font-size-body);
+  color: var(--opus-color-text);
+  font-size: var(--opus-font-size-body);
   line-height: 1.55;
   word-break: keep-all;
 }
@@ -185,15 +185,15 @@ function loadDeclarations() {
 .playground-reference__meta {
   display: grid;
   grid-template-columns: 2.75rem minmax(0, 1fr);
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   align-items: baseline;
-  margin-block-start: var(--ui-space-2xs);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  margin-block-start: var(--opus-space-2xs);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 
 .playground-reference__meta :deep(code) {
-  color: var(--ui-color-text);
+  color: var(--opus-color-text);
   font-size: inherit;
 }
 
@@ -201,9 +201,9 @@ function loadDeclarations() {
 .playground-reference__api-link {
   display: inline-flex;
   align-items: center;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   max-inline-size: 100%;
-  margin-block-start: var(--ui-space-xs);
+  margin-block-start: var(--opus-space-xs);
 }
 
 :is(.playground-reference__example, .playground-reference__api-link) svg {
@@ -216,7 +216,7 @@ function loadDeclarations() {
   }
 
   .playground-reference__entries :deep(.docs-reference-row > dd:first-of-type) {
-    margin-block-start: var(--ui-space-sm);
+    margin-block-start: var(--opus-space-sm);
   }
 }
 </style>

@@ -1,10 +1,10 @@
 /* Keep the native baseline below the styles of the control's actual owner. */
-@layer ui.base, ui.controls, ui.sectile;
+@layer opus.base, opus.controls, opus.sectile;
 
-@layer ui.controls {
+@layer opus.controls {
   :where(button, input, select, textarea):where(
-    [data-ui-style-role], [data-ui-control-size], [data-scope][data-part],
-    .ui-input__control, .ui-document-tabs__control
+    [data-opus-style-role], [data-opus-control-size], [data-scope][data-part],
+    .opus-input__control, .opus-document-tabs__control
   ) {
     box-sizing: border-box;
     margin: 0;
@@ -14,13 +14,13 @@
   }
 
   :where(button, input[type="search"]):where(
-    [data-ui-style-role], [data-ui-control-size], [data-scope][data-part],
-    .ui-input__control, .ui-document-tabs__control
+    [data-opus-style-role], [data-opus-control-size], [data-scope][data-part],
+    .opus-input__control, .opus-document-tabs__control
   ) {
     appearance: none;
   }
 
-  :where(input, textarea):where([data-ui-style-role], [data-scope][data-part], .ui-input__control):disabled {
+  :where(input, textarea):where([data-opus-style-role], [data-scope][data-part], .opus-input__control):disabled {
     opacity: 1;
     -webkit-text-fill-color: currentColor;
   }

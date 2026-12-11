@@ -33,7 +33,7 @@ function temporalButton<Part extends Component>(part: Part, icon: Component, mes
       return () => {
         const custom = hasCustomControlContent(attrs, slots)
         const label = props.label ?? (custom ? undefined : messages.value[message])
-        const style = pickerTrigger ? { ...temporalTriggerStyle, class: [temporalTriggerStyle.class, 'ui-temporal-trigger'] } : {}
+        const style = pickerTrigger ? { ...temporalTriggerStyle, class: [temporalTriggerStyle.class, 'opus-temporal-trigger'] } : {}
         const glyph = () => h(icon, { 'aria-hidden': true, focusable: false })
         return h(part, mergeProps(style, label === undefined ? {} : { 'aria-label': label }, attrs),
           custom ? slots : () => pickerTrigger ? h('span', temporalTriggerIconStyle, glyph()) : glyph())

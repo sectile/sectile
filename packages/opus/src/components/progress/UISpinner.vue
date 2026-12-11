@@ -8,7 +8,7 @@ defineProps<{ label?: string; variant?: 'spoke' | 'wave' | 'arc' }>()
 
 <template>
   <span
-    class="ui-spinner"
+    class="opus-spinner"
     :role="label ? 'status' : undefined"
     :aria-label="label"
     :aria-hidden="label ? undefined : true"
@@ -20,13 +20,13 @@ defineProps<{ label?: string; variant?: 'spoke' | 'wave' | 'arc' }>()
 </template>
 
 <style scoped>
-.ui-spinner {
-  --ui-spinner-ease: cubic-bezier(0.645, 0.045, 0.355, 1);
-  --ui-spinner-stagger: 120ms;
+.opus-spinner {
+  --opus-spinner-ease: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --opus-spinner-stagger: 120ms;
 
   display: inline-grid;
   flex: none;
-  inline-size: var(--ui-control-size-icon, 1.25rem);
-  block-size: var(--ui-control-size-icon, 1.25rem);
+  inline-size: var(--opus-control-size-icon, 1.25rem);
+  block-size: var(--opus-control-size-icon, 1.25rem);
 }
 </style>

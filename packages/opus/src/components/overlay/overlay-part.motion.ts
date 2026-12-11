@@ -42,16 +42,16 @@ export function withAnimatedOverlayPart<Part extends Component>(
           }), [[bind]])
         }
         const { panelClose, ...contentSlots } = slots
-        const bindings = frame ? { ...styled, 'data-ui-overlay-positioner': '' } : styled
+        const bindings = frame ? { ...styled, 'data-opus-overlay-positioner': '' } : styled
         return withDirectives(h(part, bindings, frame ? {
           ...contentSlots,
           default: (state: unknown) => h('div', {
             ...roleAttributes('overlay-surface', 'root'), ref: display,
-            class: ['ui-overlay-part-frame', panel && 'ui-overlay-part-frame--panel'],
+            class: ['opus-overlay-part-frame', panel && 'opus-overlay-part-frame--panel'],
           }, !bodyIsPresent(state) ? undefined : panel ? [h(OverlayPanelSections, null, {
             default: () => slots['default']?.(state),
             ...(panelClose ? { close: panelClose } : {}),
-            ...(slots['actions'] ? { footer: () => h('div', { class: 'ui-overlay-panel-sections__actions' }, slots['actions']?.(state)) } : {}),
+            ...(slots['actions'] ? { footer: () => h('div', { class: 'opus-overlay-panel-sections__actions' }, slots['actions']?.(state)) } : {}),
           })] : slots['default']?.(state)),
         } : slots), [[bind]])
       }

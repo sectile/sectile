@@ -102,9 +102,9 @@ export const UIFeed = defineComponent({
           key: item.id,
           value: item.id,
           'aria-label': item.title,
-        }, () => slots['item']?.({ item }) ?? h('div', { class: 'ui-feed-entry' }, [
-          h('div', { class: 'ui-feed-entry__header' }, [
-            h('strong', { class: 'ui-feed-entry__title' }, [
+        }, () => slots['item']?.({ item }) ?? h('div', { class: 'opus-feed-entry' }, [
+          h('div', { class: 'opus-feed-entry__header' }, [
+            h('strong', { class: 'opus-feed-entry__title' }, [
               item.icon && h(item.icon, { 'aria-hidden': 'true' }),
               h('span', item.title),
             ]),

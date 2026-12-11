@@ -49,20 +49,20 @@ const groups: readonly CommandPaletteGroup<DocumentItem>[] = [{
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto 1.5rem;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   inline-size: 100%;
 }
 
 .document-palette__title { display: grid; min-inline-size: 0; overflow-wrap: anywhere; }
-.document-palette__title small { color: var(--ui-color-text-muted); }
+.document-palette__title small { color: var(--opus-color-text-muted); }
 
 .document-palette__item :is(code, kbd) {
-  padding: var(--ui-space-2xs) var(--ui-space-xs);
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-color-surface);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  padding: var(--opus-space-2xs) var(--opus-space-xs);
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-xs);
+  background: var(--opus-color-surface);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
   text-align: center;
 }
 </style>

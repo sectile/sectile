@@ -50,7 +50,7 @@ const emit = defineEmits<{ select: [element: PosterElement | null] }>()
   padding: 7%;
   background: var(--poster-paper);
   color: var(--poster-ink);
-  font-family: var(--ui-font-sans);
+  font-family: var(--opus-font-sans);
   text-align: start;
   overflow-wrap: anywhere;
 }

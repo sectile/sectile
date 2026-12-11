@@ -42,7 +42,7 @@ function itemHandlers(item: string) {
 <style scoped>
 .context-targets {
   display: grid;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   inline-size: min(100%, 22rem);
   margin: 0;
   padding: 0;
@@ -53,14 +53,14 @@ function itemHandlers(item: string) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm);
-  padding: var(--ui-space-sm) var(--ui-space-md);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-surface);
+  gap: var(--opus-space-sm);
+  padding: var(--opus-space-sm) var(--opus-space-md);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-surface);
 }
 
 .context-target:hover {
-  background: var(--ui-color-surface-hover);
+  background: var(--opus-color-surface-hover);
 }
 </style>

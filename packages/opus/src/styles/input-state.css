@@ -1,58 +1,58 @@
 /* Resolve state on styled controls and preserve inheritance within composed widgets. */
-:where([data-ui-style-role], [data-scope][data-part], [data-ui-input-state], [data-ui-readonly],
-  .ui-field-control, .ui-input__control, .ui-anchor, .ui-document-tabs__control
-):where([readonly], [aria-readonly="true"], [data-readonly], [data-ui-readonly], [data-ui-input-state="readonly"]) {
-  --ui-input-state-surface: var(--ui-color-surface-readonly);
-  --ui-input-state-cursor: default;
+:where([data-opus-style-role], [data-scope][data-part], [data-opus-input-state], [data-opus-readonly],
+  .opus-field-control, .opus-input__control, .opus-anchor, .opus-document-tabs__control
+):where([readonly], [aria-readonly="true"], [data-readonly], [data-opus-readonly], [data-opus-input-state="readonly"]) {
+  --opus-input-state-surface: var(--opus-color-surface-readonly);
+  --opus-input-state-cursor: default;
 }
 
-:where(input, textarea):where([data-ui-style-role], [data-scope][data-part], .ui-input__control):where([readonly]) {
-  --ui-input-state-cursor: text;
+:where(input, textarea):where([data-opus-style-role], [data-scope][data-part], .opus-input__control):where([readonly]) {
+  --opus-input-state-cursor: text;
 }
 
-:where([data-ui-style-role], [data-scope][data-part], [data-ui-input-state], [data-ui-readonly],
-  .ui-field-control, .ui-input__control, .ui-anchor, .ui-document-tabs__control
-):where(:disabled, [aria-disabled="true"], [data-disabled], [data-ui-input-state="disabled"]) {
-  --ui-input-state-surface: var(--ui-color-surface-muted);
-  --ui-input-state-ink: var(--ui-color-disabled);
-  --ui-input-state-cursor: not-allowed;
+:where([data-opus-style-role], [data-scope][data-part], [data-opus-input-state], [data-opus-readonly],
+  .opus-field-control, .opus-input__control, .opus-anchor, .opus-document-tabs__control
+):where(:disabled, [aria-disabled="true"], [data-disabled], [data-opus-input-state="disabled"]) {
+  --opus-input-state-surface: var(--opus-color-surface-muted);
+  --opus-input-state-ink: var(--opus-color-disabled);
+  --opus-input-state-cursor: not-allowed;
 }
 
-:where([data-ui-style-role], [data-scope][data-part], [data-ui-input-state], [data-ui-readonly],
-  .ui-field-control, .ui-input__control, .ui-anchor, .ui-document-tabs__control
-):is(:disabled, [aria-disabled="true"], [data-disabled], [data-ui-input-state], [aria-readonly="true"], [data-readonly], [data-ui-readonly], [readonly]) {
-  cursor: var(--ui-input-state-cursor);
+:where([data-opus-style-role], [data-scope][data-part], [data-opus-input-state], [data-opus-readonly],
+  .opus-field-control, .opus-input__control, .opus-anchor, .opus-document-tabs__control
+):is(:disabled, [aria-disabled="true"], [data-disabled], [data-opus-input-state], [aria-readonly="true"], [data-readonly], [data-opus-readonly], [readonly]) {
+  cursor: var(--opus-input-state-cursor);
 }
 
 :where(input[data-scope][data-part], textarea[data-scope][data-part]):is(:disabled, [readonly]) {
-  color: var(--ui-input-state-ink, var(--ui-color-text));
+  color: var(--opus-input-state-ink, var(--opus-color-text));
 }
 
 /* Keep value targets visually locked while disclosure and calendar navigation stay available. */
 :where([data-scope="transfer"][data-part="item"], [data-scope="listbox"][data-part="item"],
   [data-scope="cascade-list"][data-part="item"], [data-scope="tree-view"][data-part="item"],
   [data-scope="toggle-group"][data-part="item"],
-  .ui-rating__item, [data-scope="color-picker"][data-part="area"],
+  .opus-rating__item, [data-scope="color-picker"][data-part="area"],
   [data-scope="color-picker"][data-part="native-input"], [data-scope="editable"][data-part="preview"],
   [data-scope="slider"][data-part="track"], [data-scope="multi-thumb-slider"][data-part="track"],
   :is([data-scope="calendar"], [data-scope="range-calendar"], [data-scope^="date"],
     [data-scope^="month-"], [data-scope^="year-"]):is([data-part="cell"], [data-part="month-cell"], [data-part="year-cell"])
 ) {
-  cursor: var(--ui-input-state-cursor, pointer);
+  cursor: var(--opus-input-state-cursor, pointer);
 }
 
-:where([data-ui-input-state="readonly"][tabindex="0"]):focus-visible {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
+:where([data-opus-input-state="readonly"][tabindex="0"]):focus-visible {
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: var(--opus-focus-ring-offset);
 }
 
 :where([data-scope="color-picker"], [data-scope="listbox"], [data-scope="cascade-list"],
-  [data-scope="transfer"], .ui-rating, [data-scope="toggle-group"]
+  [data-scope="transfer"], .opus-rating, [data-scope="toggle-group"]
 )[data-part="root"]:where([aria-readonly="true"], [aria-disabled="true"], [data-readonly], [data-disabled]) {
-  border-radius: var(--ui-control-radius);
-  background-color: var(--ui-input-state-surface);
+  border-radius: var(--opus-control-radius);
+  background-color: var(--opus-input-state-surface);
 }
 
 :where([data-scope="slider"], [data-scope="multi-thumb-slider"])[data-part="track"]::before {
-  background: var(--ui-input-state-surface, var(--ui-color-surface));
+  background: var(--opus-input-state-surface, var(--opus-color-surface));
 }

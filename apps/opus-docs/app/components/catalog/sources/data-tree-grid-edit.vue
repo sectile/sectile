@@ -58,7 +58,7 @@ function editOwner(rowID: string) {
           </DataTreeGrid.HeaderRow>
         </DataTreeGrid.Header>
         <DataTreeGrid.Body v-slot="{ row }">
-          <DataTreeGrid.Cell column="service" data-ui-tree-column>
+          <DataTreeGrid.Cell column="service" data-opus-tree-column>
             <DataTreeGrid.RowDisclosure v-if="row.kind === 'group'" aria-label="플랫폼 그룹">
               <ChevronRight aria-hidden="true" />
             </DataTreeGrid.RowDisclosure>

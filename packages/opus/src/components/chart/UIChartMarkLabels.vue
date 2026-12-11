@@ -54,7 +54,7 @@ const labels = computed(() => {
 </script>
 
 <template>
-  <div class="ui-chart-mark-labels" aria-hidden="true">
+  <div class="opus-chart-mark-labels" aria-hidden="true">
     <span v-for="mark in labels" :key="mark.id" :style="mark.style" :data-align="mark.align" :data-group="mark.group ? '' : undefined">{{ mark.text }}</span>
   </div>
 </template>

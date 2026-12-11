@@ -64,8 +64,8 @@ const priceLabels = computed(() => new Map<string, string>(prices.value.map(pric
 ] as const)))
 
 const legend = [
-  { label: '상승', color: 'var(--ui-chart-rise)' },
-  { label: '하락', color: 'var(--ui-chart-fall)' },
+  { label: '상승', color: 'var(--opus-chart-rise)' },
+  { label: '하락', color: 'var(--opus-chart-fall)' },
 ]
 
 let updatesInCandle = 0
@@ -148,7 +148,7 @@ function accessiblePriceLabel(id: string | number) {
     <template #tooltip="{ title, x }">
       <strong>{{ title }}</strong>
       <template v-if="typeof x === 'number' && pricesByDate.has(x)">
-        <div v-for="field in fields" :key="field" class="ui-chart-tooltip__value">
+        <div v-for="field in fields" :key="field" class="opus-chart-tooltip__value">
           <span>{{ labels[field] }}</span>
           <strong>{{ pricesByDate.get(x)?.[field] }}</strong>
         </div>

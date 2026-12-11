@@ -37,5 +37,5 @@ const handlers = defineComponentHandlers('Menu', {
 </template>
 
 <style scoped>
-.document-list { display: grid; gap: var(--ui-space-sm); inline-size: min(100%, 18rem); }
+.document-list { display: grid; gap: var(--opus-space-sm); inline-size: min(100%, 18rem); }
 </style>

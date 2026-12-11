@@ -82,7 +82,7 @@ const itemFilter = computed({
 
 <template>
   <Table.Provider>
-    <div data-ui-tabular-scroll tabindex="0" role="region" aria-label="비용 승인 요청 표 스크롤 영역">
+    <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="비용 승인 요청 표 스크롤 영역">
       <Table.Root aria-label="비용 승인 요청">
         <Table.Header>
           <Table.HeaderRow>
@@ -106,7 +106,7 @@ const itemFilter = computed({
                 </div>
               </div>
             </Table.ColumnHeader>
-            <Table.ColumnHeader column="amount" data-ui-tabular-align="end">
+            <Table.ColumnHeader column="amount" data-opus-tabular-align="end">
               <div class="example-column-heading amount-heading">
                 <span class="example-column-heading__label">요청 금액</span>
                 <div class="example-column-heading__actions">
@@ -124,12 +124,12 @@ const itemFilter = computed({
                 {{ row.cells.status }}
               </UIBadge>
             </Table.Cell>
-            <Table.Cell column="amount" class="amount-cell" data-ui-tabular-align="end" data-ui-tabular-numeric>
+            <Table.Cell column="amount" class="amount-cell" data-opus-tabular-align="end" data-opus-tabular-numeric>
               {{ won.format(row.cells.amount) }}
             </Table.Cell>
           </template>
           <template #empty>
-            <tr v-if="rowCount === 0"><td class="ui-tabular-empty" colspan="3">조건에 맞는 요청이 없습니다.</td></tr>
+            <tr v-if="rowCount === 0"><td class="opus-tabular-empty" colspan="3">조건에 맞는 요청이 없습니다.</td></tr>
           </template>
         </Table.Body>
       </Table.Root>
@@ -151,7 +151,7 @@ const itemFilter = computed({
 .example-column-heading__actions {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 
 .example-column-heading__actions {

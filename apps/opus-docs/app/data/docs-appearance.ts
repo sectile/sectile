@@ -64,10 +64,10 @@ export function docsTheme({ theme, accent, corners: radius, density }: DocsAppea
   const color = accents[accent][theme]
   const accentColors: ThemeOverrides = isDark || accent !== 'default' ? {
     'color-accent': color,
-    'color-accent-hover': `color-mix(in srgb, var(--ui-color-accent) 88%, ${shade})`,
-    'color-accent-active': `color-mix(in srgb, var(--ui-color-accent) 76%, ${shade})`,
-    'color-accent-soft': 'color-mix(in srgb, var(--ui-color-accent) 13%, var(--ui-color-surface))',
-    'color-focus': 'color-mix(in srgb, var(--ui-color-accent) 75%, var(--ui-color-text))',
+    'color-accent-hover': `color-mix(in srgb, var(--opus-color-accent) 88%, ${shade})`,
+    'color-accent-active': `color-mix(in srgb, var(--opus-color-accent) 76%, ${shade})`,
+    'color-accent-soft': 'color-mix(in srgb, var(--opus-color-accent) 13%, var(--opus-color-surface))',
+    'color-focus': 'color-mix(in srgb, var(--opus-color-accent) 75%, var(--opus-color-text))',
   } : {}
   return defineTheme({
     colorScheme: theme,

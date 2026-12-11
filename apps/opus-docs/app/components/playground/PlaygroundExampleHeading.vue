@@ -18,7 +18,7 @@ h3 {
 
 p {
   margin: 0.625rem 0 0;
-  color: var(--ui-color-text-muted);
+  color: var(--opus-color-text-muted);
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

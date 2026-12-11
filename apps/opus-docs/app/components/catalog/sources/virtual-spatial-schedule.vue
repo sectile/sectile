@@ -23,8 +23,8 @@ const rect = computed(() => {
 
 <template>
   <UIVirtualSpatial :items="jobs" :get-i-d="job => job.id" :get-rect="rect" size-ownership="declared"
-    :item-attributes="job => ({ 'data-ui-virtual-current': job.lane === 1 || undefined })"
-    data-ui-virtual-layout-motion aria-label="작업 시작 시각과 지속 시간">
+    :item-attributes="job => ({ 'data-opus-virtual-current': job.lane === 1 || undefined })"
+    data-opus-virtual-layout-motion aria-label="작업 시작 시각과 지속 시간">
     <template #item="{ value }">
       <span class="example-label">
         <span class="example-label__icon" aria-hidden="true"><CalendarClock /></span>
@@ -38,7 +38,7 @@ const rect = computed(() => {
 .example-label {
   display: inline-flex;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
 }
 
@@ -48,9 +48,9 @@ const rect = computed(() => {
   place-items: center;
   inline-size: 1.75rem;
   aspect-ratio: 1;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-accent-soft);
+  color: var(--opus-color-accent);
 }
 
 .example-label__icon > svg {

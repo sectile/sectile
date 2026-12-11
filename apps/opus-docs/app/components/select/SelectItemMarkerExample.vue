@@ -2,8 +2,8 @@
 import { ref } from 'vue'
 
 const options = [
-  { value: 'review', label: '검토 중', color: 'var(--ui-color-warning)' },
-  { value: 'ready', label: '준비 완료', color: 'var(--ui-color-success)' },
+  { value: 'review', label: '검토 중', color: 'var(--opus-color-warning)' },
+  { value: 'ready', label: '준비 완료', color: 'var(--opus-color-success)' },
 ]
 
 const selected = ref<string | null>('review')

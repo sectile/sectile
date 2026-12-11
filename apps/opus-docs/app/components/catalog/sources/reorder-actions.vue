@@ -58,12 +58,12 @@ function move(offset: -1 | 1) {
 <style scoped>
 .reorder-actions {
   display: grid;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
 .reorder-actions__controls {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 </style>

@@ -116,7 +116,7 @@ function focusHighlightedCell(grid: ParentNode | null) {
         type="button"
         :data-scope="scope"
         data-part="year-view-trigger"
-        class="ui-opening-trigger"
+        class="opus-opening-trigger"
         :aria-label="`${display.yearMonth(highlighted)}, ${messages.chooseMonthYear}`"
         :disabled="disabled"
         @click="openPeriod"

@@ -5,22 +5,22 @@ const props = defineProps<{ tokenValues: Readonly<Record<string, string>> }>()
 const heading = useTemplateRef<HTMLElement>('heading')
 
 const roles = [
-  { label: '강조 색상', prefixes: ['--ui-color-accent', '--ui-color-on-accent'] },
+  { label: '강조 색상', prefixes: ['--opus-color-accent', '--opus-color-on-accent'] },
   {
     label: '텍스트와 상태',
-    prefixes: ['--ui-color-text', '--ui-color-placeholder', '--ui-color-disabled', '--ui-color-success', '--ui-color-warning', '--ui-color-danger'],
+    prefixes: ['--opus-color-text', '--opus-color-placeholder', '--opus-color-disabled', '--opus-color-success', '--opus-color-warning', '--opus-color-danger'],
   },
-  { label: '표면', prefixes: ['--ui-color-surface'] },
+  { label: '표면', prefixes: ['--opus-color-surface'] },
   {
     label: '테두리와 포커스',
-    prefixes: ['--ui-color-border', '--ui-color-divider', '--ui-color-focus', '--ui-focus-ring'],
+    prefixes: ['--opus-color-border', '--opus-color-divider', '--opus-color-focus', '--opus-focus-ring'],
   },
-  { label: '타이포그래피', prefixes: ['--ui-font', '--ui-line-height'] },
-  { label: '간격', prefixes: ['--ui-space'] },
-  { label: '모서리', prefixes: ['--ui-radius', '--ui-panel-radius', '--ui-control-radius'] },
-  { label: '컨트롤 크기', prefixes: ['--ui-control'] },
-  { label: '레이어와 그림자', prefixes: ['--ui-layer', '--ui-shadow'] },
-  { label: '모션', prefixes: ['--ui-motion', '--ui-ease'] },
+  { label: '타이포그래피', prefixes: ['--opus-font', '--opus-line-height'] },
+  { label: '간격', prefixes: ['--opus-space'] },
+  { label: '모서리', prefixes: ['--opus-radius', '--opus-panel-radius', '--opus-control-radius'] },
+  { label: '컨트롤 크기', prefixes: ['--opus-control'] },
+  { label: '레이어와 그림자', prefixes: ['--opus-layer', '--opus-shadow'] },
+  { label: '모션', prefixes: ['--opus-motion', '--opus-ease'] },
 ]
 
 type TokenEntry = [name: string, value: string]
@@ -76,34 +76,34 @@ function isColor(value: string) {
 
 <style scoped>
 .design-token-group + .design-token-group {
-  margin-block-start: clamp(calc(var(--ui-space-md) * 5), 6vw, calc(var(--ui-space-md) * 6));
+  margin-block-start: clamp(calc(var(--opus-space-md) * 5), 6vw, calc(var(--opus-space-md) * 6));
 }
 
 .design-token-group h3 {
-  margin: 0 0 var(--ui-space-sm);
-  font-size: var(--ui-font-size-body);
+  margin: 0 0 var(--opus-space-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .design-tokens {
   margin: 0;
-  border-block-start: 1px solid var(--ui-color-divider);
+  border-block-start: 1px solid var(--opus-color-divider);
 }
 
 .design-tokens > div {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: var(--ui-space-2xs) var(--ui-space-md);
-  padding-block: var(--ui-space-xs);
-  border-block-end: 1px solid var(--ui-color-divider);
+  gap: var(--opus-space-2xs) var(--opus-space-md);
+  padding-block: var(--opus-space-xs);
+  border-block-end: 1px solid var(--opus-color-divider);
   overflow-wrap: anywhere;
 }
 
 .design-tokens dd {
   display: flex;
   align-items: flex-start;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   margin: 0;
-  color: var(--ui-color-text-muted);
+  color: var(--opus-color-text-muted);
 }
 
 .design-tokens__swatch {
@@ -111,13 +111,13 @@ function isColor(value: string) {
   flex: none;
   inline-size: 0.875rem;
   block-size: 0.875rem;
-  margin-block-start: var(--ui-space-2xs);
-  border: 1px solid var(--ui-color-border-strong);
-  border-radius: var(--ui-radius-2xs);
+  margin-block-start: var(--opus-space-2xs);
+  border: 1px solid var(--opus-color-border-strong);
+  border-radius: var(--opus-radius-2xs);
 }
 
 .design-tokens code {
   min-inline-size: 0;
-  font: var(--ui-font-size-metadata)/var(--ui-line-height-body) var(--ui-font-mono);
+  font: var(--opus-font-size-metadata)/var(--opus-line-height-body) var(--opus-font-mono);
 }
 </style>

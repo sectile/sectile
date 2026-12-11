@@ -4,10 +4,10 @@ import { checkStyleSource } from '@sectile/opus/style-check'
 
 test('pointer hover rules require a hover-capable media query when enabled', () => {
   const source = `.item {
-    &:hover { color: var(--ui-color-accent); }
-    &:focus-visible { color: var(--ui-color-focus); }
+    &:hover { color: var(--opus-color-accent); }
+    &:focus-visible { color: var(--opus-color-focus); }
     @media (hover: hover) and (pointer: fine) {
-      &:hover { color: var(--ui-color-accent); }
+      &:hover { color: var(--opus-color-accent); }
     }
   }`
   assert.deepEqual(checkStyleSource(source, 'item.css'), [])
@@ -19,27 +19,27 @@ test('pointer hover rules require a hover-capable media query when enabled', () 
 test('style checks identify managed overrides even when the value is a valid token', () => {
   const issues = checkStyleSource(`<template><button>Save</button></template>
     <style scoped>
-    button { padding-inline: var(--ui-space-2xs); }
-    :deep(.ui-button__icon) { color: var(--app-ink); }
+    button { padding-inline: var(--opus-space-2xs); }
+    :deep(.opus-button__icon) { color: var(--app-ink); }
     </style>`, 'App.vue')
   assert.deepEqual(issues.filter(issue => issue.rule === 'owned-property').map(issue => issue.line), [3, 4])
   assert.equal(issues.some(issue => issue.rule === 'style-token'), true)
 })
 
 test('style checks reject unknown fallback tokens, wrong categories and unverifiable view bindings', () => {
-  const issues = checkStyleSource(`<template><div :style="dynamic" data-ui-style-slot="root" /></template>
-    <style>.own-layout { gap: var(--ui-color-accent, var(--ui-missing)); }</style>`, 'App.vue')
+  const issues = checkStyleSource(`<template><div :style="dynamic" data-opus-style-slot="root" /></template>
+    <style>.own-layout { gap: var(--opus-color-accent, var(--opus-missing)); }</style>`, 'App.vue')
   assert.deepEqual(issues.map(issue => issue.rule).sort(), ['dynamic-style', 'reserved-marker', 'token-kind', 'unknown-token'])
 })
 
 test('selection-dependent hover or press fills use the shared feedback state', () => {
   const issues = checkStyleSource(`@media (hover: hover) {
-    .row:hover:not([aria-selected="true"]) { background: var(--ui-color-surface-hover); }
-    .row:hover:not(:--ui-feedback-suppressed) { background: var(--ui-color-surface-hover); }
+    .row:hover:not([aria-selected="true"]) { background: var(--opus-color-surface-hover); }
+    .row:hover:not(:--opus-feedback-suppressed) { background: var(--opus-color-surface-hover); }
   }
-  .row[aria-selected="true"] { background: var(--ui-color-selected); }
-  .row[aria-selected="true"]:focus-visible { outline: 2px solid var(--ui-color-focus); }
-  .row[aria-selected="true"]:active { border-color: var(--ui-color-accent); }`, 'item.css', { requireSharedFeedbackState: true })
+  .row[aria-selected="true"] { background: var(--opus-color-selected); }
+  .row[aria-selected="true"]:focus-visible { outline: 2px solid var(--opus-color-focus); }
+  .row[aria-selected="true"]:active { border-color: var(--opus-color-accent); }`, 'item.css', { requireSharedFeedbackState: true })
   assert.deepEqual(issues.map(({ rule, line }) => [rule, line]), [['feedback-state', 2], ['feedback-state', 7]])
 })
 
@@ -47,18 +47,18 @@ test('component-local layout and semantic token expressions remain available', (
   const issues = checkStyleSource(`.picker-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: calc(var(--ui-space-xs) * 2);
-    color: var(--ui-color-text);
+    gap: calc(var(--opus-space-xs) * 2);
+    color: var(--opus-color-text);
   }`, 'picker.css')
   assert.deepEqual(issues, [])
 })
 
 test('CSS casing preserves managed-property and token checks', () => {
   const issues = checkStyleSource(`BUTTON { PADDING: 2px; }
-    .ui-button { MIN-BLOCK-SIZE: 3rem; }
-    .local { COLOR: VAR(/* token */ --ui-color-text); }
-    .local { GAP: VAR(--ui-color-text); }
-    .local { COLOR: VAR(--UI-color-text); }`, 'app.css')
+    .opus-button { MIN-BLOCK-SIZE: 3rem; }
+    .local { COLOR: VAR(/* token */ --opus-color-text); }
+    .local { GAP: VAR(--opus-color-text); }
+    .local { COLOR: VAR(--OPUS-color-text); }`, 'app.css')
   assert.deepEqual(issues.map(({ rule, line }) => [rule, line]), [
     ['owned-property', 1], ['owned-property', 2], ['token-kind', 4], ['style-token', 5],
   ])
@@ -66,21 +66,21 @@ test('CSS casing preserves managed-property and token checks', () => {
 
 test('documentation keeps library appearance and styles its own layout and content', () => {
   const issues = checkStyleSource(`<template>
-    <UIDashboardSidebar style="--ui-dashboard-sidebar-background: white">
+    <UIDashboardSidebar style="--opus-dashboard-sidebar-background: white">
       <h2 class="docs-heading">Navigation</h2>
     </UIDashboardSidebar>
   </template>
   <style>
-    .docs-shell { --ui-dashboard-sidebar-divider: transparent; }
-    .docs-shell :deep(.ui-dashboard-nav-item__media) {
-      &:hover { color: var(--ui-color-accent); }
+    .docs-shell { --opus-dashboard-sidebar-divider: transparent; }
+    .docs-shell :deep(.opus-dashboard-nav-item__media) {
+      &:hover { color: var(--opus-color-accent); }
     }
-    .ui-dashboard-sidebar > .docs-heading { color: var(--ui-color-text); }
-    .docs-shell .ui-dashboard-sidebar { position: sticky; }
-    .docs-shell:has(.ui-dashboard-sidebar) { background: var(--ui-color-surface); }
+    .opus-dashboard-sidebar > .docs-heading { color: var(--opus-color-text); }
+    .docs-shell .opus-dashboard-sidebar { position: sticky; }
+    .docs-shell:has(.opus-dashboard-sidebar) { background: var(--opus-color-surface); }
   </style>`, 'Docs.vue', {
     library: true,
-    componentAppearanceClasses: new Set(['ui-dashboard-sidebar', 'ui-dashboard-nav-item__media']),
+    componentAppearanceClasses: new Set(['opus-dashboard-sidebar', 'opus-dashboard-nav-item__media']),
   })
   assert.deepEqual(issues.map(({ rule, line }) => [rule, line]), [
     ['component-appearance', 7], ['component-appearance', 9], ['component-appearance', 2],
@@ -89,7 +89,7 @@ test('documentation keeps library appearance and styles its own layout and conte
 
 test('template style and role checks use attribute names and literal v-bind keys', () => {
   const issues = checkStyleSource(`<template>
-    <div STYLE="color: red" DATA-UI-STYLE-ROLE="button"></div>
+    <div STYLE="color: red" DATA-OPUS-STYLE-ROLE="button"></div>
     <div v-bind="{ 'style': runtimeStyle, 'data-part': 'button' }"></div>
     <div v-bind="{ ['style']: runtimeStyle }"></div>
     <div v-bind="{ title: 'style: example' }"></div>

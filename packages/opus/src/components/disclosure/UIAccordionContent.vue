@@ -16,9 +16,9 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
   <AccordionContent v-if="props.asChild" v-bind="definedProps(props)" :force-present="forcePresent" v-slot="state">
     <slot v-bind="state" />
   </AccordionContent>
-  <AccordionContent v-else ref="panel" v-bind="{ ...definedProps(props), ...motion }" :force-present="forcePresent && !unmountOnExit" v-slot="state" class="ui-expandable-content">
-    <div class="ui-expandable-clip">
-      <div v-if="!unmountOnExit || state.present" class="ui-expandable-body"><slot v-bind="state" /></div>
+  <AccordionContent v-else ref="panel" v-bind="{ ...definedProps(props), ...motion }" :force-present="forcePresent && !unmountOnExit" v-slot="state" class="opus-expandable-content">
+    <div class="opus-expandable-clip">
+      <div v-if="!unmountOnExit || state.present" class="opus-expandable-body"><slot v-bind="state" /></div>
     </div>
   </AccordionContent>
 </template>
@@ -26,21 +26,21 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
 <style>
 [data-scope="accordion"][data-part="root"] {
   display: grid;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   inline-size: 28rem;
   max-inline-size: 100%;
   min-inline-size: 0;
 }
 
 [data-scope="accordion"][data-part="item"] {
-  --ui-expandable-radius: var(--ui-radius-md);
+  --opus-expandable-radius: var(--opus-radius-md);
 
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-expandable-radius);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-expandable-radius);
 }
 
 :where([data-scope="accordion"][data-part="item"]) {
-  background-color: var(--ui-color-surface);
+  background-color: var(--opus-color-surface);
 }
 
 [data-scope="accordion"][data-part="header"] {
@@ -48,7 +48,7 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
   font-size: inherit;
 }
 
-[data-scope="accordion"] .ui-expandable-content {
+[data-scope="accordion"] .opus-expandable-content {
   padding: 0;
 }
 </style>

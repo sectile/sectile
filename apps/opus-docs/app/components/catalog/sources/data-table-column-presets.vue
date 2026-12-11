@@ -32,7 +32,7 @@ const data = computed(() => createTableData({
 <template>
   <div class="example-surface">
     <div class="example-surface__bar"><strong>오늘 출고할 주문</strong></div>
-    <div data-ui-tabular-scroll tabindex="0" role="region" aria-label="출고 목록 스크롤 영역">
+    <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="출고 목록 스크롤 영역">
       <UIDataTable :data="data" class="outbound-orders" label="출고 목록" />
     </div>
   </div>
@@ -46,17 +46,17 @@ const data = computed(() => createTableData({
 
 <style scoped>
 .example-surface {
-  --example-surface-padding: var(--ui-space-sm);
-  --example-surface-radius: var(--ui-radius-lg);
+  --example-surface-padding: var(--opus-space-sm);
+  --example-surface-radius: var(--opus-radius-lg);
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--example-surface-padding);
   min-inline-size: 0;
   padding: var(--example-surface-padding);
-  border: 1px solid var(--ui-color-divider);
+  border: 1px solid var(--opus-color-divider);
   border-radius: var(--example-surface-radius);
-  background: var(--ui-color-surface-readonly);
+  background: var(--opus-color-surface-readonly);
 }
 
 .example-surface__bar {
@@ -64,9 +64,9 @@ const data = computed(() => createTableData({
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm) var(--ui-space-md);
-  min-block-size: var(--ui-control-height-small);
-  padding-inline: var(--ui-space-xs);
-  font-size: var(--ui-font-size-body-sm);
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  min-block-size: var(--opus-control-height-small);
+  padding-inline: var(--opus-space-xs);
+  font-size: var(--opus-font-size-body-sm);
 }
 </style>

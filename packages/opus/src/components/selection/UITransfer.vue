@@ -22,7 +22,7 @@ import { selectionMessages } from './selection.messages'
 
 const transferRecipe = defineRecipe({
   slots: { root: {} },
-  variants: { composition: { default: { root: { class: 'ui-transfer' } } } },
+  variants: { composition: { default: { root: { class: 'opus-transfer' } } } },
 })
 
 defineOptions({ inheritAttrs: false, __sectileFormLabelMode: 'labelledby' })
@@ -97,9 +97,9 @@ defineExpose({
     @activate="(side, id) => emit('activate', side, id)"
   >
     <slot v-if="$slots['default']" v-bind="state" />
-    <div v-else class="ui-transfer__layout">
+    <div v-else class="opus-transfer__layout">
       <template v-for="side in sides" :key="side">
-        <div v-if="side === 'target'" class="ui-transfer__actions" role="group" :aria-label="messages.moveBetweenLists">
+        <div v-if="side === 'target'" class="opus-transfer__actions" role="group" :aria-label="messages.moveBetweenLists">
           <TransferMove
             v-for="action in actions"
             :key="action.from"
@@ -111,7 +111,7 @@ defineExpose({
               <template #leading><component :is="action.icon" /></template>
             </UIButton>
           </TransferMove>
-          <div class="ui-transfer__bulk">
+          <div class="opus-transfer__bulk">
             <TransferMove v-for="action in bulkActions" :key="action.from" :from="action.from" all as-child>
               <UIButton variant="outline" :size="size ?? 'sm'" :label="messages[action.message]" :title="messages[action.message]">
                 <template #leading><component :is="action.icon" /></template>
@@ -119,25 +119,25 @@ defineExpose({
             </TransferMove>
           </div>
         </div>
-        <div class="ui-transfer__pane">
-          <strong class="ui-transfer__title">{{ sideLabels[side] }}</strong>
+        <div class="opus-transfer__pane">
+          <strong class="opus-transfer__title">{{ sideLabels[side] }}</strong>
           <TransferList
             :side="side"
             :label="sideLabels[side]"
-            class="ui-transfer__list"
+            class="opus-transfer__list"
           >
             <TransferItem
               v-for="id in side === 'source' ? state.sourceItems : state.targetItems"
               :key="id"
               :value="id"
-              class="ui-transfer__item"
+              class="opus-transfer__item"
             >
               <slot name="item" :id="id" :side="side">
-                <span v-if="iconFor" class="ui-transfer__item-label"><UIItemIcon :icon="iconFor(id)" />{{ id }}</span>
+                <span v-if="iconFor" class="opus-transfer__item-label"><UIItemIcon :icon="iconFor(id)" />{{ id }}</span>
                 <template v-else>{{ id }}</template>
               </slot>
             </TransferItem>
-            <div v-if="!(side === 'source' ? state.sourceItems : state.targetItems).length" class="ui-transfer__empty">
+            <div v-if="!(side === 'source' ? state.sourceItems : state.targetItems).length" class="opus-transfer__empty">
               {{ messages.noItems }}
             </div>
           </TransferList>
@@ -148,99 +148,99 @@ defineExpose({
 </template>
 
 <style scoped>
-.ui-transfer {
+.opus-transfer {
   display: block;
   min-inline-size: 0;
   padding: 0;
   border: 0;
 }
 
-.ui-transfer__layout {
+.opus-transfer__layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
-.ui-transfer__pane {
-  --ui-transfer-pane-padding: var(--ui-space-xs);
-  --ui-transfer-pane-radius: var(--ui-radius-lg);
+.opus-transfer__pane {
+  --opus-transfer-pane-padding: var(--opus-space-xs);
+  --opus-transfer-pane-radius: var(--opus-radius-lg);
 
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
-  padding: var(--ui-transfer-pane-padding);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-transfer-pane-radius);
-  background: var(--ui-color-surface);
+  padding: var(--opus-transfer-pane-padding);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-transfer-pane-radius);
+  background: var(--opus-color-surface);
 }
 
-.ui-transfer__title {
-  padding: var(--ui-space-sm);
-  border-block-end: 1px solid var(--ui-color-divider);
-  font-size: var(--ui-font-size-body-sm);
+.opus-transfer__title {
+  padding: var(--opus-space-sm);
+  border-block-end: 1px solid var(--opus-color-divider);
+  font-size: var(--opus-font-size-body-sm);
   overflow-wrap: anywhere;
 }
 
-.ui-transfer__list {
+.opus-transfer__list {
   flex: 1;
-  min-block-size: calc(5 * var(--ui-control-size-height, var(--ui-control-height-small)));
-  max-block-size: calc(7 * var(--ui-control-size-height, var(--ui-control-height-small)));
+  min-block-size: calc(5 * var(--opus-control-size-height, var(--opus-control-height-small)));
+  max-block-size: calc(7 * var(--opus-control-size-height, var(--opus-control-height-small)));
   overflow: auto;
-  border-radius: max(0px, calc(var(--ui-transfer-pane-radius) - var(--ui-transfer-pane-padding) - 1px));
+  border-radius: max(0px, calc(var(--opus-transfer-pane-radius) - var(--opus-transfer-pane-padding) - 1px));
 }
 
-.ui-transfer__list:focus-visible {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
+.opus-transfer__list:focus-visible {
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: var(--opus-focus-ring-offset);
 }
 
-.ui-transfer__item {
+.opus-transfer__item {
   box-sizing: border-box;
-  min-block-size: var(--ui-control-size-height, var(--ui-control-height-small));
-  padding: var(--ui-space-sm);
+  min-block-size: var(--opus-control-size-height, var(--opus-control-height-small));
+  padding: var(--opus-space-sm);
   border-radius: inherit;
-  font-size: var(--ui-font-size-body-sm);
+  font-size: var(--opus-font-size-body-sm);
   overflow-wrap: anywhere;
-  cursor: var(--ui-input-state-cursor, pointer);
+  cursor: var(--opus-input-state-cursor, pointer);
 }
 
-.ui-transfer__item[data-highlighted]:not(:--ui-feedback-suppressed) {
-  background: var(--ui-color-surface-hover);
+.opus-transfer__item[data-highlighted]:not(:--opus-feedback-suppressed) {
+  background: var(--opus-color-surface-hover);
 }
 
-.ui-transfer__item-label {
+.opus-transfer__item-label {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
-.ui-transfer__item[aria-selected="true"] {
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
+.opus-transfer__item[aria-selected="true"] {
+  background: var(--opus-color-accent-soft);
+  color: var(--opus-color-accent);
 }
 
-.ui-transfer__item[aria-disabled="true"] {
-  color: var(--ui-color-disabled);
+.opus-transfer__item[aria-disabled="true"] {
+  color: var(--opus-color-disabled);
 }
 
-.ui-transfer__empty {
-  padding: var(--ui-space-sm);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+.opus-transfer__empty {
+  padding: var(--opus-space-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 
-.ui-transfer__actions,
-.ui-transfer__bulk {
+.opus-transfer__actions,
+.opus-transfer__bulk {
   display: grid;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 
-.ui-transfer__actions {
+.opus-transfer__actions {
   align-self: center;
 }
 
-.ui-transfer__bulk {
-  padding-block-start: var(--ui-space-xs);
-  border-block-start: 1px solid var(--ui-color-divider);
+.opus-transfer__bulk {
+  padding-block-start: var(--opus-space-xs);
+  border-block-start: 1px solid var(--opus-color-divider);
 }
 </style>

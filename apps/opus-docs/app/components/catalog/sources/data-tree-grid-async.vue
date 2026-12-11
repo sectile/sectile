@@ -71,7 +71,7 @@ const ReportResult = defineComponent(
           <Tree.Body manual v-slot="{ rows: visibleRows }">
             <UITabularRows>
               <Tree.Row v-for="row in visibleRows" :key="row.id" :row-i-d="row.id">
-                <Tree.Cell :row-i-d="row.id" column="name" data-ui-tree-column>
+                <Tree.Cell :row-i-d="row.id" column="name" data-opus-tree-column>
                   <Tree.RowDisclosure v-if="row.kind === 'group'" :row-i-d="row.id" :aria-label="`${row.cells.name} 프로젝트`">
                     <ChevronRight aria-hidden="true" />
                   </Tree.RowDisclosure>

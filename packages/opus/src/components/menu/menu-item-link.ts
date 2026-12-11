@@ -22,7 +22,7 @@ export const MenuItemLink = defineComponent({
       const part = { disabled, as, asChild, href }
       const renderItem = (attributes: Record<string, unknown>) => h(MenuItem, { ...attributes, value }, props.icon && !asChild ? {
         default: (state: MenuItemSlotProps) => [
-          h(UIItemIcon, { icon: props.icon!, class: 'ui-menu-item__leading' }), slots.default?.(state),
+          h(UIItemIcon, { icon: props.icon!, class: 'opus-menu-item__leading' }), slots.default?.(state),
         ],
       } : slots)
       if (asChild || (as && as !== 'a') || (to == null && href == null)) {

@@ -48,9 +48,9 @@ const sortOptions = [{ value: 'updated', label: '최근 수정순' }, { value: '
   flex-wrap: wrap;
   align-items: center;
   align-content: center;
-  gap: var(--ui-space-sm) clamp(var(--ui-space-sm), 2.2cqi, 1.5rem);
+  gap: var(--opus-space-sm) clamp(var(--opus-space-sm), 2.2cqi, 1.5rem);
   block-size: 100%;
-  padding: 0 var(--overview-feature-padding) var(--ui-space-md);
+  padding: 0 var(--overview-feature-padding) var(--opus-space-md);
 }
 
 .docs-overview-artwork__controls > .docs-overview-artwork__switch {
@@ -70,16 +70,16 @@ const sortOptions = [{ value: 'updated', label: '최근 수정순' }, { value: '
 
 .docs-overview-artwork__window {
   position: absolute;
-  inset-block-start: var(--ui-space-xs);
+  inset-block-start: var(--opus-space-xs);
   inset-inline-start: var(--overview-feature-padding);
   inline-size: 46rem;
   block-size: 26rem;
   container-type: size;
   overflow: clip;
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-color-surface);
-  box-shadow: var(--ui-shadow-elevated);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-lg);
+  background: var(--opus-color-surface);
+  box-shadow: var(--opus-shadow-elevated);
   transform: scale(var(--preview-scale));
   transform-origin: top left;
 }
@@ -93,7 +93,7 @@ const sortOptions = [{ value: 'updated', label: '최근 수정순' }, { value: '
 .docs-overview-artwork__window[data-preview="studio"] {
   --preview-scale: 0.32;
 
-  inset-block-start: var(--ui-space-md);
+  inset-block-start: var(--opus-space-md);
   inset-inline-start: 36%;
 }
 

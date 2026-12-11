@@ -6,11 +6,11 @@ provideFormControlOwner()
 </script>
 
 <template>
-  <div class="ui-field ui-field-layout ui-form-field-group__controls"><slot /></div>
+  <div class="opus-field opus-field-layout opus-form-field-group__controls"><slot /></div>
 </template>
 
 <style scoped>
-.ui-form-field-group__controls {
-  gap: var(--ui-space-md);
+.opus-form-field-group__controls {
+  gap: var(--opus-space-md);
 }
 </style>

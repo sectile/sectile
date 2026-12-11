@@ -6,10 +6,10 @@ import { publicComponents } from './src/public-registry.ts'
 import type { StyleManifest } from './src/styles/style-selection.ts'
 
 // Class names and data attributes as they appear in built code. A name that ends in "-" comes from a template such as
-// `ui-lightbox-${part}` and covers every name it starts.
-const classNames = /(?<![\w-])ui-[a-zA-Z0-9][\w-]*/g
+// `opus-lightbox-${part}` and covers every name it starts.
+const classNames = /(?<![\w-])opus-[a-zA-Z0-9][\w-]*/g
 const attributeNames = /(?<![\w-])data-[a-z0-9][a-z0-9-]*/g
-const barePrefix = /(?<![\w-])ui-(?:\$\{|["'`]\s*\+)/
+const barePrefix = /(?<![\w-])opus-(?:\$\{|["'`]\s*\+)/
 // Scope values reach data-scope through literals, shared part helpers and profile options, so any string literal that
 // equals a styled scope value counts.
 const stringLiterals = /["'`]([a-z][a-z0-9-]*)["'`]/g
@@ -126,7 +126,7 @@ export function createStyleManifest(bundle: Rollup.OutputBundle): StyleManifest 
     modules[specifier] ??= { hooks: sectileScopes(specifier, styled).map(scope => indexOf(`data-scope=${scope}`)), imports: [] }
   }
   for (const [file, chunk] of chunks) {
-    if (barePrefix.test(chunk.code)) throw new Error(`${file} builds class names from a bare "ui-" prefix, which style selection cannot follow.`)
+    if (barePrefix.test(chunk.code)) throw new Error(`${file} builds class names from a bare "opus-" prefix, which style selection cannot follow.`)
     const names = new Set([
       ...[...chunk.code.matchAll(classNames), ...chunk.code.matchAll(attributeNames)].map(([name]) => name),
       ...scopesIn(chunk.code, styled).map(scope => `data-scope=${scope}`),

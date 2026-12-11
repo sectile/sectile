@@ -43,7 +43,7 @@ async function renderInteractionStyles(filename: string) {
 :host > * { box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%; }
 :host([data-fill]) > * { inline-size: 100%; }
 :host > :is([role="progressbar"], [data-scope][data-part="content"]) { inline-size: min(100%, 20rem); }
-:host > [data-ui-chart-themed] > svg:has(> [data-chart-overlay]) { inline-size: 100% !important; block-size: auto !important; }`
+:host > [data-opus-chart-themed] > svg:has(> [data-chart-overlay]) { inline-size: 100% !important; block-size: auto !important; }`
 }
 
 export function interactionStyleAssets(filename = require.resolve('@sectile/opus/styles.css')) {

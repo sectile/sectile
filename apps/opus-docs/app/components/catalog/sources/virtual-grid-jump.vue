@@ -46,7 +46,7 @@ const showItemHandlers = defineComponentHandlers('Button', {
 <style scoped>
 .jump-to-item {
   display: grid;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   inline-size: 100%;
 }
 

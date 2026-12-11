@@ -100,22 +100,22 @@ watch(entries, (current, previous) => {
   container: component-event-paths / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
   inline-size: min(100%, 46rem);
   box-sizing: border-box;
   margin-inline: auto;
-  padding: var(--ui-space-md);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface-muted);
-  font-size: var(--ui-font-size-body-sm);
+  padding: var(--opus-space-md);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .component-event-flow__paths {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--ui-space-md) var(--ui-space-sm);
+  gap: var(--opus-space-md) var(--opus-space-sm);
   align-items: start;
 }
 
@@ -139,21 +139,21 @@ watch(entries, (current, previous) => {
   inset-block-start: 0;
   inset-inline: 0;
   inline-size: 1px;
-  block-size: var(--ui-space-xs);
+  block-size: var(--opus-space-xs);
   margin-inline: auto;
-  background: var(--ui-color-border-strong);
+  background: var(--opus-color-border-strong);
   content: "";
 }
 
-.component-event-flow__row[data-branch] .component-event-flow__node { margin-inline: var(--ui-space-2xs); }
+.component-event-flow__row[data-branch] .component-event-flow__node { margin-inline: var(--opus-space-2xs); }
 
 .component-event-flow__row[data-branch] .component-event-flow__step::before {
   position: absolute;
-  inset-block-start: var(--ui-space-xs);
+  inset-block-start: var(--opus-space-xs);
   inset-inline-start: 0;
   block-size: 1px;
   inline-size: 100%;
-  background: var(--ui-color-border-strong);
+  background: var(--opus-color-border-strong);
   content: "";
 }
 
@@ -168,15 +168,15 @@ watch(entries, (current, previous) => {
 
 .component-event-flow__row[data-branch] .component-event-flow__edge::before,
 .component-event-flow__row[data-branch] .component-event-flow__travel {
-  inset-block-start: var(--ui-space-xs);
+  inset-block-start: var(--opus-space-xs);
 }
 
 .component-event-flow__source,
 .component-event-flow__node {
-  padding: var(--ui-space-xs) var(--ui-space-sm);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-surface);
+  padding: var(--opus-space-xs) var(--opus-space-sm);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-surface);
 }
 
 .component-event-flow__source {
@@ -188,8 +188,8 @@ watch(entries, (current, previous) => {
 }
 
 .component-event-flow__node[aria-current] {
-  border-color: var(--ui-color-accent);
-  background: var(--ui-color-accent-soft);
+  border-color: var(--opus-color-accent);
+  background: var(--opus-color-accent-soft);
 }
 
 .component-event-flow__node-text {
@@ -200,8 +200,8 @@ watch(entries, (current, previous) => {
 
 .component-event-flow__node:has(.component-event-flow__node-text:focus-visible),
 .component-event-flow__entries:focus-visible {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: var(--opus-focus-ring-offset);
 }
 
 .component-event-flow__node-text:focus-visible { outline: none; }
@@ -209,13 +209,13 @@ watch(entries, (current, previous) => {
 .component-event-flow__detail {
   display: block;
   margin: 0;
-  color: var(--ui-color-text-muted);
+  color: var(--opus-color-text-muted);
 }
 
 .component-event-flow__edge {
   position: relative;
-  block-size: var(--ui-space-md);
-  color: var(--ui-color-border-strong);
+  block-size: var(--opus-space-md);
+  color: var(--opus-color-border-strong);
 }
 
 .component-event-flow__edge::before,
@@ -236,7 +236,7 @@ watch(entries, (current, previous) => {
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
-.component-event-flow__step:has([aria-current]) > .component-event-flow__edge { color: var(--ui-color-accent); }
+.component-event-flow__step:has([aria-current]) > .component-event-flow__edge { color: var(--opus-color-accent); }
 
 .component-event-flow__travel {
   position: absolute;
@@ -253,16 +253,16 @@ watch(entries, (current, previous) => {
   inline-size: 0.5rem;
   block-size: 0.5rem;
   margin-inline: auto;
-  border: 1px solid var(--ui-color-surface);
+  border: 1px solid var(--opus-color-surface);
   border-radius: 50%;
-  background: var(--ui-color-accent);
+  background: var(--opus-color-accent);
   translate: 0 -50%;
   content: "";
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .component-event-flow__travel {
-    animation: component-event-travel var(--ui-motion-fast) linear calc(var(--event-flow-step) * var(--ui-motion-fast));
+    animation: component-event-travel var(--opus-motion-fast) linear calc(var(--event-flow-step) * var(--opus-motion-fast));
   }
 }
 
@@ -272,19 +272,19 @@ watch(entries, (current, previous) => {
   to { opacity: 0; transform: translateY(100%); }
 }
 
-.component-event-flow__history { border-block-start: 1px solid var(--ui-color-divider); }
+.component-event-flow__history { border-block-start: 1px solid var(--opus-color-divider); }
 
 .component-event-flow__history-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
 .component-event-flow__entries {
   display: grid;
   grid-template-columns: minmax(100%, max-content);
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
   max-block-size: 10rem;
   margin: 0;
   padding-inline-start: 0;

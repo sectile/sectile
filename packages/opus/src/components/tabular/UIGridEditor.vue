@@ -25,7 +25,7 @@ const field = useNativeInputFormControl(input, {
 <template>
   <GridEditor as-child>
     <input
-      ref="input" v-model="value" class="ui-grid-editor" type="text" tabindex="-1"
+      ref="input" v-model="value" class="opus-grid-editor" type="text" tabindex="-1"
       v-bind="{ ...field.controlProps.value, ...$attrs, ...definedProps({ name, form, required }), ...attrs }"
       :readonly="readonly" :disabled="disabled" :placeholder="placeholder"
     >
@@ -33,11 +33,11 @@ const field = useNativeInputFormControl(input, {
 </template>
 
 <style scoped>
-.ui-grid-editor {
+.opus-grid-editor {
   border: 0;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-input-state-surface, var(--ui-color-surface));
-  color: var(--ui-input-state-ink, var(--ui-color-text));
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-input-state-surface, var(--opus-color-surface));
+  color: var(--opus-input-state-ink, var(--opus-color-text));
   font: inherit;
 }
 </style>

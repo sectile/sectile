@@ -136,9 +136,9 @@ const resetHandlers = defineComponentHandlers('Button', { click: reset })
 .gesture-preview {
   inline-size: min(100%, 34rem);
   overflow: hidden;
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-color-surface);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-lg);
+  background: var(--opus-color-surface);
 }
 
 .gesture-preview__header,
@@ -146,20 +146,20 @@ const resetHandlers = defineComponentHandlers('Button', { click: reset })
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 
 .gesture-preview__header {
   justify-content: space-between;
-  column-gap: var(--ui-space-md);
-  padding: var(--ui-space-sm) var(--ui-space-md);
+  column-gap: var(--opus-space-md);
+  padding: var(--opus-space-sm) var(--opus-space-md);
 }
 
 .gesture-preview__zoom {
   min-inline-size: 3.25rem;
   text-align: center;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -168,7 +168,7 @@ const resetHandlers = defineComponentHandlers('Button', { click: reset })
   display: grid;
   overflow: hidden;
   aspect-ratio: 4 / 3;
-  background: var(--ui-color-surface-muted);
+  background: var(--opus-color-surface-muted);
   touch-action: none;
 }
 
@@ -176,8 +176,8 @@ const resetHandlers = defineComponentHandlers('Button', { click: reset })
 .gesture-preview__viewport[data-dragging] { cursor: grabbing; }
 
 .gesture-preview__viewport:focus-visible {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: var(--opus-focus-ring-offset);
 }
 
 .gesture-preview__viewport img {
@@ -192,8 +192,8 @@ const resetHandlers = defineComponentHandlers('Button', { click: reset })
   position: absolute;
   inset: auto 0 0;
   margin: 0;
-  padding: var(--ui-space-sm) var(--ui-space-md);
-  background: var(--ui-color-surface);
-  font-size: var(--ui-font-size-body-sm);
+  padding: var(--opus-space-sm) var(--opus-space-md);
+  background: var(--opus-color-surface);
+  font-size: var(--opus-font-size-body-sm);
 }
 </style>

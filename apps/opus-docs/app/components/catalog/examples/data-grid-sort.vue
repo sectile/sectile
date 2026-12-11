@@ -57,7 +57,7 @@ const DataGrid = createDataGridComponents(grid)
 .example-column-heading__actions {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 
 .example-column-heading,

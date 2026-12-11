@@ -14,6 +14,12 @@ package and its identifiers:
 | `@connextable/ui`, `/nuxt`, `/vite`, `/vue`, `/styles.css`, `/base.css` | The same subpaths under `@sectile/opus` |
 | Nuxt config key `connextableUI` | `sectileOpus` |
 | `ConnextableUIOptions`, `ConnextableUIViteOptions`, `ConnextableUIVueOptions` | `SectileOpusOptions`, `SectileOpusViteOptions`, `SectileOpusVueOptions` |
+| Design tokens `--ui-*` | `--opus-*` |
+| CSS classes, keyframes, and view transition names `ui-*` | `opus-*` |
+| Data attributes `data-ui-*` | `data-opus-*` |
+| Cascade layers `ui.base`, `ui.controls`, `ui.sectile`, `ui.motion` | `opus.base`, `opus.controls`, `opus.sectile`, `opus.motion` |
+
+Components keep the `UI` prefix, such as `UIButton`.
 
 Behavior changes from the Sectile packages Opus now builds on:
 
@@ -43,9 +49,9 @@ Behavior changes from the Sectile packages Opus now builds on:
 - `UIReorderFeedback` no longer takes `focus`. `UITreeReorder` and `UISequenceReorder` return
   focus to an item that a move remounts, including across columns.
 - `UIRating` renders a horizontal radio group. Its parts carry `data-scope="radio-group"`,
-  and the `ui-rating` and `ui-rating__item` classes replace `data-scope="rating"` in custom styles.
+  and the `opus-rating` and `opus-rating__item` classes replace `data-scope="rating"` in custom styles.
 - `UIStepper` renders tabs with manual activation. Its parts carry `data-scope="tabs"`, and the
-  `ui-stepper`, `ui-stepper__list`, `ui-stepper__step`, and `ui-stepper__content` classes replace
+  `opus-stepper`, `opus-stepper__list`, `opus-stepper__step`, and `opus-stepper__content` classes replace
   `data-scope="stepper"` in custom styles.
 - Opus does not depend on `vue-router`. A link `to` value is passed unchanged to the link
   component your application provides (Nuxt's `NuxtLink` through `@sectile/opus/nuxt`), so

@@ -66,7 +66,7 @@ const messages = useMessages('hierarchical', hierarchicalMessages)
 const { required, editable } = useInputState(props)
 const treeSelectRecipe = defineRecipe({
   slots: { root: {} },
-  variants: { placement: { anchored: { root: { 'data-ui-tree-select-positioned': 'true' } } } },
+  variants: { placement: { anchored: { root: { 'data-opus-tree-select-positioned': 'true' } } } },
 })
 
 const rootProps = computed(() => {
@@ -152,7 +152,7 @@ function openFromInput(event: MouseEvent) {
     return
   }
 
-  if (event.detail > 0 && input.parentElement?.classList.contains('ui-tree-select-field')) {
+  if (event.detail > 0 && input.parentElement?.classList.contains('opus-tree-select-field')) {
     const { left, right, height } = input.getBoundingClientRect()
     const distanceFromEnd = input.matches(':dir(rtl)') ? event.clientX - left : right - event.clientX
     if (distanceFromEnd < height) updateOpen(false)
@@ -183,7 +183,7 @@ function Rows({ state }: { state: TreeSelectRootSlotProps<ID> }) {
     icon: id => byID.value.get(id)?.icon,
     children: state.getChildren,
     isBranch: state.isBranch,
-    afterLabel: id => h('span', { class: 'ui-inset-icon ui-option-indicator', 'aria-hidden': 'true' },
+    afterLabel: id => h('span', { class: 'opus-inset-icon opus-option-indicator', 'aria-hidden': 'true' },
       state.value.includes(id) ? [h(Check)] : []),
   })
 }

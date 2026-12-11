@@ -21,6 +21,6 @@ const block = defineModel<boolean>('block', { default: true })
 
 <style scoped>
 .width-sheet {
-  --ui-sheet-width: 30rem;
+  --opus-sheet-width: 30rem;
 }
 </style>

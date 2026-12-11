@@ -22,6 +22,6 @@ const sample = '디자인, 접근성, 성능'
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 </style>

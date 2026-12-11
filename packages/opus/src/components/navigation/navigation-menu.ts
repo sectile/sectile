@@ -100,7 +100,7 @@ export const UINavigationMenu: NavigationMenuComponent = defineComponent({
       }, () => [
         !topLevel && entry.description ? h('span', [entry.label, h('small', entry.description)]) : entry.label,
         branch ? h(topLevel ? ChevronDown : ChevronRight, {
-          'data-ui-navigation-chevron': topLevel ? 'down' : 'right',
+          'data-opus-navigation-chevron': topLevel ? 'down' : 'right',
           'aria-hidden': 'true',
         }) : undefined,
       ])

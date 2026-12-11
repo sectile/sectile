@@ -70,7 +70,7 @@ function copySpecimen(root: Element, target: Element | undefined, state: VisualV
     if (original instanceof HTMLCanvasElement && original.width && original.height) {
       const bitmap = clonedNodes[index] as HTMLCanvasElement
       bitmap.getContext('2d')?.drawImage(original, 0, 0)
-      const stage = bitmap.closest<HTMLElement>('.ui-chart-plot__stage')
+      const stage = bitmap.closest<HTMLElement>('.opus-chart-plot__stage')
       if (stage) {
         stage.style.blockSize = 'auto'
         stage.style.aspectRatio = `${original.width} / ${original.height}`
@@ -199,20 +199,20 @@ watch([board, styles, specimen], ([container, library, sample]) => {
 }
 
 .playground-visual-states h3 {
-  margin: 0 0 var(--ui-space-md);
+  margin: 0 0 var(--opus-space-md);
   font-size: var(--playground-example-title-size);
   font-weight: 680;
   letter-spacing: var(--playground-section-title-tracking);
 }
 
 .playground-visual-states__grid {
-  --sample-padding: var(--ui-space-md);
-  --card-width: calc(var(--sample-width, 0px) + 2 * (var(--sample-padding) + var(--ui-frame-border-width)));
+  --sample-padding: var(--opus-space-md);
+  --card-width: calc(var(--sample-width, 0px) + 2 * (var(--sample-padding) + var(--opus-frame-border-width)));
 
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(17rem, 40%, var(--card-width))), 1fr));
   grid-auto-rows: 1fr;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
 .playground-visual-states__grid:where([data-roomy], [data-count="1"]) {
@@ -224,8 +224,8 @@ watch([board, styles, specimen], ([container, library, sample]) => {
   grid-template-rows: minmax(0, 1fr) auto;
   min-inline-size: 0;
   margin: 0;
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
   background: var(--playground-demo-surface);
 }
 
@@ -243,19 +243,19 @@ watch([board, styles, specimen], ([container, library, sample]) => {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--ui-space-xs);
-  padding: var(--ui-space-xs) var(--ui-space-sm);
+  gap: var(--opus-space-xs);
+  padding: var(--opus-space-xs) var(--opus-space-sm);
   border-end-start-radius: inherit;
   border-end-end-radius: inherit;
   background: var(--playground-document-surface);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
   text-align: center;
 }
 
 .playground-visual-states p {
-  margin: var(--ui-space-sm) 0 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  margin: var(--opus-space-sm) 0 0;
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 </style>

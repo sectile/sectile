@@ -6,7 +6,7 @@ const compact = ref(false)
 </script>
 
 <template>
-  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :preview-inline-size="`calc(${compact ? '14rem' : '29rem'} + 2 * var(--ui-space-md))`" wide>
+  <PlaygroundExample v-bind="$attrs as { id: string; title: string }" :preview-inline-size="`calc(${compact ? '14rem' : '29rem'} + 2 * var(--opus-space-md))`" wide>
     <template #header>
       <UISwitch v-model="compact" variant="outline" size="sm" label="좁은 너비" />
     </template>

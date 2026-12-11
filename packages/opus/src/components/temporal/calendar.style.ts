@@ -2,8 +2,8 @@ import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 
 const calendarRecipe = defineRecipe({
   slots: {
-    surface: { class: 'ui-calendar-surface' },
-    grid: { class: 'ui-calendar-grid' },
+    surface: { class: 'opus-calendar-surface' },
+    grid: { class: 'opus-calendar-grid' },
   },
   variants: {
     interaction: {
@@ -13,9 +13,9 @@ const calendarRecipe = defineRecipe({
     },
     layout: {
       date: {},
-      inlineTime: { surface: { class: 'ui-calendar-with-time' } },
-      pickerTime: { surface: { class: 'ui-temporal-picker__with-time', 'data-time-layout': 'single' } },
-      pickerRangeTime: { surface: { class: 'ui-temporal-picker__with-time', 'data-time-layout': 'range' } },
+      inlineTime: { surface: { class: 'opus-calendar-with-time' } },
+      pickerTime: { surface: { class: 'opus-temporal-picker__with-time', 'data-time-layout': 'single' } },
+      pickerRangeTime: { surface: { class: 'opus-temporal-picker__with-time', 'data-time-layout': 'range' } },
     },
     view: attributeVariants('grid', ['data-view'], ['week', 'month', 'year']),
   },
@@ -29,7 +29,7 @@ export function calendarStyles(state: { disabled: boolean; readonly: boolean }, 
 }
 
 export const calendarPeriodRecipe = defineRecipe({
-  slots: { root: { class: 'ui-calendar-period' } },
+  slots: { root: { class: 'opus-calendar-period' } },
   variants: {
     navigation: { yearFirst: { root: { 'data-year-first': 'true' } } },
     yearList: { open: { root: { 'data-year-open': 'true' } } },
@@ -38,11 +38,11 @@ export const calendarPeriodRecipe = defineRecipe({
 })
 
 export const timeColumnRecipe = defineRecipe({
-  slots: { root: { class: 'ui-time-picker-column ui-inset-frame' } },
+  slots: { root: { class: 'opus-time-picker-column opus-inset-frame' } },
   variants: { part: attributeVariants('root', ['data-time-part'], ['hour', 'minute', 'second', 'millisecond', 'dayPeriod']) },
 })
 
 export const calendarTimeRecipe = defineRecipe({
-  slots: { root: { class: 'ui-temporal-picker__time' } },
+  slots: { root: { class: 'opus-temporal-picker__time' } },
   variants: { endpoint: attributeVariants('root', ['data-endpoint'], ['start', 'end']) },
 })

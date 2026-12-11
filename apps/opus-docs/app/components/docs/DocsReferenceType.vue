@@ -67,7 +67,7 @@ const typeDisclosureHandlers = defineComponentHandlers('Disclosure', {
 
 <style scoped>
 .docs-reference-type {
-  --docs-reference-type-content-padding: var(--ui-space-md);
+  --docs-reference-type-content-padding: var(--opus-space-md);
 
   min-inline-size: 0;
 }
@@ -79,7 +79,7 @@ const typeDisclosureHandlers = defineComponentHandlers('Disclosure', {
 .docs-reference-type[data-state="open"] > .docs-reference-type__header {
   border-start-start-radius: inherit;
   border-start-end-radius: inherit;
-  background: var(--ui-color-surface-muted);
+  background: var(--opus-color-surface-muted);
 }
 
 .docs-reference-type__trigger {
@@ -93,21 +93,21 @@ const typeDisclosureHandlers = defineComponentHandlers('Disclosure', {
   display: flex;
   flex: none;
   align-items: center;
-  padding-inline: var(--ui-space-sm) var(--ui-space-md);
-  font-size: var(--ui-font-size-metadata);
+  padding-inline: var(--opus-space-sm) var(--opus-space-md);
+  font-size: var(--opus-font-size-metadata);
 }
 
 .docs-reference-type__preview {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   padding: var(--docs-reference-type-content-padding);
 }
 
 .docs-reference-type__preview p,
 .docs-reference-type__error {
   margin: 0;
-  color: var(--ui-color-text-muted);
+  color: var(--opus-color-text-muted);
   overflow-wrap: anywhere;
 }
 
@@ -118,11 +118,11 @@ const typeDisclosureHandlers = defineComponentHandlers('Disclosure', {
 }
 
 .docs-reference-type__nested {
-  gap: var(--ui-space-xs);
-  padding-block-start: var(--ui-space-2xs);
+  gap: var(--opus-space-xs);
+  padding-block-start: var(--opus-space-2xs);
 }
 
 .docs-reference-type__nested > .docs-reference-type {
-  --docs-reference-type-content-padding: var(--ui-space-xs);
+  --docs-reference-type-content-padding: var(--opus-space-xs);
 }
 </style>

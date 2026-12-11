@@ -28,19 +28,19 @@ const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 <style scoped>
 .host-dialog {
   max-inline-size: calc(100% - 2rem);
-  padding: var(--ui-space-md);
+  padding: var(--opus-space-md);
   overflow: visible;
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-panel-radius);
-  background: var(--ui-color-surface);
-  color: var(--ui-color-text);
-  box-shadow: var(--ui-shadow-elevated);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-panel-radius);
+  background: var(--opus-color-surface);
+  color: var(--opus-color-text);
+  box-shadow: var(--opus-shadow-elevated);
 }
 
 .host-dialog__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 </style>

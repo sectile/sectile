@@ -51,18 +51,18 @@ const progressExamples = [
 .guide-spinner-examples {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr));
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 
 .guide-spinner-examples > div {
   display: grid;
   justify-items: center;
-  gap: var(--ui-space-sm);
-  padding: var(--ui-space-md) var(--ui-space-xs);
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  gap: var(--opus-space-sm);
+  padding: var(--opus-space-md) var(--opus-space-xs);
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 </style>

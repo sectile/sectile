@@ -42,8 +42,8 @@ const cards = Array.from({ length: cardCount }, (_, index) => ({ id: index + 1, 
 
 <style scoped>
 .note-text {
-  margin: var(--ui-space-sm) 0 0;
-  color: var(--ui-color-text-muted);
+  margin: var(--opus-space-sm) 0 0;
+  color: var(--opus-color-text-muted);
 }
 </style>
 
@@ -51,7 +51,7 @@ const cards = Array.from({ length: cardCount }, (_, index) => ({ id: index + 1, 
 .example-label {
   display: inline-flex;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
 }
 
@@ -66,24 +66,24 @@ const cards = Array.from({ length: cardCount }, (_, index) => ({ id: index + 1, 
 }
 
 .example-label__detail {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 </style>
 
 <style scoped>
 .example-surface {
-  --example-surface-padding: var(--ui-space-sm);
-  --example-surface-radius: var(--ui-radius-lg);
+  --example-surface-padding: var(--opus-space-sm);
+  --example-surface-radius: var(--opus-radius-lg);
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--example-surface-padding);
   min-inline-size: 0;
   padding: var(--example-surface-padding);
-  border: 1px solid var(--ui-color-divider);
+  border: 1px solid var(--opus-color-divider);
   border-radius: var(--example-surface-radius);
-  background: var(--ui-color-surface-readonly);
+  background: var(--opus-color-surface-readonly);
 }
 
 </style>

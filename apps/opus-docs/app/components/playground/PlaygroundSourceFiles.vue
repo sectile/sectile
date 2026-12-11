@@ -75,12 +75,12 @@ const fileSelectionHandlers = defineComponentHandlers('TreeView', {
   min-inline-size: 0;
   max-block-size: 16rem;
   overflow: auto;
-  border-block-end: 1px solid var(--ui-color-divider);
+  border-block-end: 1px solid var(--opus-color-divider);
 }
 
 .playground-source-files__label {
-  font-family: var(--ui-font-mono);
-  font-size: var(--ui-font-size-metadata);
+  font-family: var(--opus-font-mono);
+  font-size: var(--opus-font-size-metadata);
   user-select: none;
 }
 
@@ -92,7 +92,7 @@ const fileSelectionHandlers = defineComponentHandlers('TreeView', {
     max-block-size: none;
     contain: size;
     border-block-end: 0;
-    border-inline-end: 1px solid var(--ui-color-divider);
+    border-inline-end: 1px solid var(--opus-color-divider);
   }
 }
 </style>

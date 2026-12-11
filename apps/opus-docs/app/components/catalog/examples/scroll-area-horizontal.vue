@@ -34,20 +34,20 @@ const reservations = [
 
 <style scoped>
 .reservation-scroll { inline-size: 100%; }
-.reservation-scroll__list { display: flex; gap: var(--ui-space-md); margin: 0; padding: var(--ui-space-md); list-style: none; }
+.reservation-scroll__list { display: flex; gap: var(--opus-space-md); margin: 0; padding: var(--opus-space-md); list-style: none; }
 .reservation-scroll__list li {
   display: grid;
   justify-items: start;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   box-sizing: border-box;
   flex: none;
   align-content: space-between;
   inline-size: 14rem;
   min-block-size: 9rem;
-  padding: var(--ui-space-lg);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  padding: var(--opus-space-lg);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
 }
-.reservation-scroll__list li div { display: flex; gap: var(--ui-space-sm); color: var(--ui-color-text-muted); font-size: var(--ui-font-size-metadata); }
-.reservation-scroll__actions { display: flex; justify-content: end; gap: var(--ui-space-sm); margin-block-start: var(--ui-space-sm); }
+.reservation-scroll__list li div { display: flex; gap: var(--opus-space-sm); color: var(--opus-color-text-muted); font-size: var(--opus-font-size-metadata); }
+.reservation-scroll__actions { display: flex; justify-content: end; gap: var(--opus-space-sm); margin-block-start: var(--opus-space-sm); }
 </style>

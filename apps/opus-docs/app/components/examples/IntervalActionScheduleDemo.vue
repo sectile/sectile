@@ -37,16 +37,16 @@ function lookup(trigger: IntervalActionTrigger) {
 .shipment-action {
   display: grid;
   justify-items: start;
-  gap: var(--ui-space-sm);
-  padding-block: var(--ui-space-xs);
+  gap: var(--opus-space-sm);
+  padding-block: var(--opus-space-xs);
   text-align: start;
 }
 
 .shipment-countdown {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-space-xs) var(--ui-space-md);
-  font-size: var(--ui-font-size-xs);
+  gap: var(--opus-space-xs) var(--opus-space-md);
+  font-size: var(--opus-font-size-xs);
   font-variant-numeric: tabular-nums;
 }
 </style>

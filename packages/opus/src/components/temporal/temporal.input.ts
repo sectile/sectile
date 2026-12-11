@@ -122,8 +122,8 @@ export function withTemporalEditing<T extends Component>(
         const width = editorTextWidth(kind, precision, formatter, format)
         const hint = typeof attrs['placeholder'] === 'string' ? attrs['placeholder'] : undefined
         return {
-          class: 'ui-temporal-input--fit',
-          style: { '--ui-temporal-text-width': hint ? `max(${width}, ${literalWidth(hint)}em)` : width },
+          class: 'opus-temporal-input--fit',
+          style: { '--opus-temporal-text-width': hint ? `max(${width}, ${literalWidth(hint)}em)` : width },
         }
       })
       const control = shallowRef<{ element?: HTMLInputElement; $el?: unknown }>()

@@ -24,8 +24,8 @@ const track = useTemplateRef<HTMLElement>('track')
 const revealing = ref(false)
 const offset = ref(0)
 const motionStyle = computed(() => offset.value ? {
-  '--ui-overflow-text-offset': `${offset.value}px`,
-  '--ui-overflow-text-duration': `${Math.max(180, Math.abs(offset.value) * 20)}ms`,
+  '--opus-overflow-text-offset': `${offset.value}px`,
+  '--opus-overflow-text-duration': `${Math.max(180, Math.abs(offset.value) * 20)}ms`,
 } : undefined)
 
 watch([root, viewport, track, () => props.trigger, () => props.disabled], ([element, clip, line, configuredTrigger, disabled], _, onCleanup) => {
@@ -129,15 +129,15 @@ watch([root, viewport, track, () => props.trigger, () => props.disabled], ([elem
 </script>
 
 <template>
-  <span ref="root" class="ui-overflow-text" :data-revealing="revealing || undefined" :data-revealed="offset !== 0 || undefined">
-    <span ref="viewport" class="ui-overflow-text__viewport">
-      <span ref="track" class="ui-overflow-text__track" :style="motionStyle"><slot>{{ label.text }}</slot></span>
-    </span><span v-if="label.suffix" class="ui-overflow-text__suffix">{{ label.suffix }}</span>
+  <span ref="root" class="opus-overflow-text" :data-revealing="revealing || undefined" :data-revealed="offset !== 0 || undefined">
+    <span ref="viewport" class="opus-overflow-text__viewport">
+      <span ref="track" class="opus-overflow-text__track" :style="motionStyle"><slot>{{ label.text }}</slot></span>
+    </span><span v-if="label.suffix" class="opus-overflow-text__suffix">{{ label.suffix }}</span>
   </span>
 </template>
 
 <style scoped>
-.ui-overflow-text {
+.opus-overflow-text {
   display: inline-flex;
   min-inline-size: 0;
   max-inline-size: 100%;
@@ -145,33 +145,33 @@ watch([root, viewport, track, () => props.trigger, () => props.disabled], ([elem
   white-space: nowrap;
 }
 
-.ui-overflow-text__viewport {
+.opus-overflow-text__viewport {
   min-inline-size: 0;
   overflow: hidden;
 }
 
-.ui-overflow-text__track {
+.opus-overflow-text__track {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.ui-overflow-text__suffix {
+.opus-overflow-text__suffix {
   flex: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .ui-overflow-text[data-revealing] .ui-overflow-text__track {
+  .opus-overflow-text[data-revealing] .opus-overflow-text__track {
     text-overflow: clip;
   }
 
-  .ui-overflow-text[data-revealed] .ui-overflow-text__track {
+  .opus-overflow-text[data-revealed] .opus-overflow-text__track {
     inline-size: max-content;
-    animation: ui-overflow-text-reveal var(--ui-overflow-text-duration) linear both;
+    animation: opus-overflow-text-reveal var(--opus-overflow-text-duration) linear both;
   }
 }
 
-@keyframes ui-overflow-text-reveal {
-  to { transform: translateX(var(--ui-overflow-text-offset)); }
+@keyframes opus-overflow-text-reveal {
+  to { transform: translateX(var(--opus-overflow-text-offset)); }
 }
 </style>

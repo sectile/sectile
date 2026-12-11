@@ -13,7 +13,7 @@ const messages = useMessages('clear', clearMessages)
 <template>
   <UIButton
     v-bind="clearRecipe({ button: text ? undefined : 'icon' }).button"
-    :class="{ 'ui-clear-button--hidden': !visible }"
+    :class="{ 'opus-clear-button--hidden': !visible }"
     :inert="!visible || undefined"
     type="button"
     size="sm"
@@ -31,7 +31,7 @@ const messages = useMessages('clear', clearMessages)
 </template>
 
 <style scoped>
-.ui-clear-button--hidden {
+.opus-clear-button--hidden {
   visibility: hidden;
 }
 </style>

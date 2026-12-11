@@ -1,91 +1,91 @@
-.ui-choice {
+.opus-choice {
   display: flex;
   box-sizing: border-box;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   inline-size: fit-content;
   max-inline-size: 100%;
-  min-inline-size: var(--ui-control-size-height, var(--ui-control-height));
-  min-block-size: var(--ui-control-size-height, var(--ui-control-height));
+  min-inline-size: var(--opus-control-size-height, var(--opus-control-height));
+  min-block-size: var(--opus-control-size-height, var(--opus-control-height));
   border: 1px solid transparent;
-  border-radius: var(--ui-control-radius);
+  border-radius: var(--opus-control-radius);
   background: transparent;
-  color: var(--ui-color-text);
+  color: var(--opus-color-text);
   font: inherit;
   text-align: start;
-  cursor: var(--ui-input-state-cursor, pointer);
+  cursor: var(--opus-input-state-cursor, pointer);
   transition:
-    background-color var(--ui-motion-fast) var(--ui-ease-out),
-    border-color var(--ui-motion-fast) var(--ui-ease-out);
+    background-color var(--opus-motion-fast) var(--opus-ease-out),
+    border-color var(--opus-motion-fast) var(--opus-ease-out);
 }
 
-.ui-choice[data-variant="card"]:where([role="radio"], [role="switch"]) {
+.opus-choice[data-variant="card"]:where([role="radio"], [role="switch"]) {
   inline-size: 100%;
-  border-color: var(--ui-color-divider);
-  background: var(--ui-color-surface);
+  border-color: var(--opus-color-divider);
+  background: var(--opus-color-surface);
 }
 
 @media (hover: hover) {
-  .ui-choice:enabled:hover:not(:--ui-feedback-suppressed, [aria-readonly="true"] *) {
-    background: var(--ui-color-surface-hover);
+  .opus-choice:enabled:hover:not(:--opus-feedback-suppressed, [aria-readonly="true"] *) {
+    background: var(--opus-color-surface-hover);
   }
 }
 
-.ui-choice[data-variant="card"]:where([role="radio"], [role="switch"])[aria-checked="true"]:not(:where(
+.opus-choice[data-variant="card"]:where([role="radio"], [role="switch"])[aria-checked="true"]:not(:where(
   :disabled, [aria-disabled="true"], [aria-disabled="true"] *, [aria-readonly="true"], [aria-readonly="true"] *
 )) {
-  border-color: var(--ui-color-accent);
-  background: var(--ui-color-accent-soft);
+  border-color: var(--opus-color-accent);
+  background: var(--opus-color-accent-soft);
 }
 
-.ui-choice:focus-visible {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
+.opus-choice:focus-visible {
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: var(--opus-focus-ring-offset);
 }
 
-.ui-choice__mark {
+.opus-choice__mark {
   opacity: 0;
   scale: 0.65;
   transform-origin: center;
   transition:
-    opacity var(--ui-motion-fast) var(--ui-ease-out),
-    scale var(--ui-motion-standard) var(--ui-ease-out);
+    opacity var(--opus-motion-fast) var(--opus-ease-out),
+    scale var(--opus-motion-standard) var(--opus-ease-out);
 }
 
-.ui-choice__copy {
+.opus-choice__copy {
   display: grid;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
   min-inline-size: 0;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
-.ui-choice__label {
+.opus-choice__label {
   font-weight: 600;
 }
 
-.ui-choice__description {
-  color: var(--ui-color-text-muted);
+.opus-choice__description {
+  color: var(--opus-color-text-muted);
   font-size: 0.875em;
 }
 
 :where([data-scope="checkbox-group"][data-part="root"]) {
   box-sizing: border-box;
   display: grid;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
   inline-size: 14rem;
   max-inline-size: 100%;
   min-inline-size: 0;
   margin: 0;
-  padding: var(--ui-space-xs);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
-  background-color: var(--ui-color-surface);
+  padding: var(--opus-space-xs);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
+  background-color: var(--opus-color-surface);
 
   > legend {
-    margin-inline-start: var(--ui-space-xs);
-    padding-inline: var(--ui-space-xs);
-    font-size: var(--ui-font-size-body-sm);
+    margin-inline-start: var(--opus-space-xs);
+    padding-inline: var(--opus-space-xs);
+    font-size: var(--opus-font-size-body-sm);
     font-weight: 600;
   }
 }
@@ -95,29 +95,29 @@
   display: flex;
   align-items: center;
   justify-content: start;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
-  min-block-size: var(--ui-control-size-height, var(--ui-control-height-small));
-  padding: var(--ui-space-xs) var(--ui-space-sm);
+  min-block-size: var(--opus-control-size-height, var(--opus-control-height-small));
+  padding: var(--opus-space-xs) var(--opus-space-sm);
   border: 0;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--opus-radius-sm);
   background: transparent;
-  color: var(--ui-color-text);
+  color: var(--opus-color-text);
   text-align: start;
-  cursor: var(--ui-input-state-cursor, pointer);
+  cursor: var(--opus-input-state-cursor, pointer);
 
   @media (hover: hover) {
-    &:hover:not(:--ui-feedback-suppressed) {
-      background: var(--ui-color-surface-hover);
+    &:hover:not(:--opus-feedback-suppressed) {
+      background: var(--opus-color-surface-hover);
     }
   }
 
-  &:active:not(:--ui-feedback-suppressed) {
-    background: var(--ui-color-surface-active);
+  &:active:not(:--opus-feedback-suppressed) {
+    background: var(--opus-color-surface-active);
   }
 
   &:is(:disabled, [aria-disabled="true"]) {
-    color: var(--ui-color-disabled);
+    color: var(--opus-color-disabled);
   }
 
   > :where([data-part="indicator"]:not([hidden])) {
@@ -126,12 +126,12 @@
   }
 }
 
-:is(.ui-choice, [data-scope="checkbox-group"][data-part="item"], [data-scope="checkbox-tree"][data-part="item"]):where(
+:is(.opus-choice, [data-scope="checkbox-group"][data-part="item"], [data-scope="checkbox-tree"][data-part="item"]):where(
   :disabled, [aria-disabled="true"], [aria-disabled="true"] *, [aria-readonly="true"], [aria-readonly="true"] *
 ) {
-  background: var(--ui-input-state-surface);
-  color: var(--ui-input-state-ink, var(--ui-color-text));
-  cursor: var(--ui-input-state-cursor);
+  background: var(--opus-input-state-surface);
+  color: var(--opus-input-state-ink, var(--opus-color-text));
+  cursor: var(--opus-input-state-cursor);
 }
 
 :where([data-scope="checkbox-tree"][data-part="disclosure"]:enabled:not([aria-disabled="true"])) {

@@ -32,5 +32,5 @@ const menuHandlers = defineComponentHandlers('MenuButton', {
 </template>
 
 <style scoped>
-.template-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-xs); }
+.template-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--opus-space-xs); }
 </style>

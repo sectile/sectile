@@ -51,29 +51,29 @@ function toggleFromRow(event: MouseEvent) {
 .docs-reference-row > :is(dt, dd) { margin: 0; }
 
 .docs-reference-row:focus-visible {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: calc(-1 * var(--ui-space-sm));
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: calc(-1 * var(--opus-space-sm));
 }
 
 .docs-reference-row--expandable {
   position: relative;
   box-sizing: border-box;
-  min-block-size: calc(var(--ui-control-height-small) + 2 * var(--ui-space-sm));
+  min-block-size: calc(var(--opus-control-height-small) + 2 * var(--opus-space-sm));
   cursor: pointer;
 }
 
 .docs-reference-row--expandable:hover:not(:target, :has(.docs-reference-row__type:hover)) {
-  background: var(--ui-color-surface-hover);
+  background: var(--opus-color-surface-hover);
 }
 
 .docs-reference-row--expandable > :is(dt, dd:not(.docs-reference-row__type)) {
-  padding-inline-end: calc(var(--ui-control-height-small) + var(--ui-space-xs));
+  padding-inline-end: calc(var(--opus-control-height-small) + var(--opus-space-xs));
 }
 
 .docs-reference-row__trigger {
   position: absolute;
-  inset-block-start: var(--ui-space-sm);
-  inset-inline-end: var(--docs-reference-row-inset, var(--ui-space-md));
+  inset-block-start: var(--opus-space-sm);
+  inset-inline-end: var(--docs-reference-row-inset, var(--opus-space-md));
 }
 
 .docs-reference-row__type {
@@ -83,8 +83,8 @@ function toggleFromRow(event: MouseEvent) {
 }
 
 .docs-reference-row__code {
-  margin-block-start: var(--ui-space-sm);
+  margin-block-start: var(--opus-space-sm);
 }
 
-.docs-reference-row__related { margin-block-start: var(--ui-space-sm); }
+.docs-reference-row__related { margin-block-start: var(--opus-space-sm); }
 </style>

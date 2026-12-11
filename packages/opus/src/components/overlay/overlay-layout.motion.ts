@@ -115,7 +115,7 @@ function ancestorOffset(element: HTMLElement, window: View, containingBlock: Ele
   let belowContainingBlock = true
   for (let parent = element.parentElement; parent; parent = parent.parentElement) {
     if (parent === containingBlock) belowContainingBlock = false
-    if (!parent.hasAttribute('data-ui-layout-moving')) continue
+    if (!parent.hasAttribute('data-opus-layout-moving')) continue
     const css = window.getComputedStyle(parent)
     if (css.scale && !['none', '1', '1 1'].includes(css.scale)) return
     if (!belowContainingBlock) continue
@@ -131,7 +131,7 @@ function ancestorOffset(element: HTMLElement, window: View, containingBlock: Ele
 function entering(element: HTMLElement, hold: Animation | undefined, motion: Animation | undefined) {
   return element.getAnimations?.().some(animation => animation !== hold && animation !== motion
     && (animation.playState === 'running' || animation.pending) && 'transitionProperty' in animation
-    && ['opacity', 'translate', 'transform', '--ui-overlay-offset'].includes(String(animation.transitionProperty)))
+    && ['opacity', 'translate', 'transform', '--opus-overlay-offset'].includes(String(animation.transitionProperty)))
 }
 
 export function useOverlayLayoutMotion(
@@ -161,7 +161,7 @@ export function useOverlayLayoutMotion(
     function clear() {
       animation?.cancel()
       hold?.cancel()
-      inner?.removeAttribute('data-ui-layout-moving')
+      inner?.removeAttribute('data-opus-layout-moving')
       animation = hold = undefined
     }
 
@@ -198,7 +198,7 @@ export function useOverlayLayoutMotion(
       // Refresh the baseline after the CSS entrance scale has settled.
       // Otherwise the next resize can start from the smaller opening frame.
       const direct = immediate || prefersReducedMotion(document) || options.enabled?.() === false || options.continuous?.()
-        || outer!.dataset['swipe'] === 'move' || outer!.hasAttribute('data-ui-overlay-dragging')
+        || outer!.dataset['swipe'] === 'move' || outer!.hasAttribute('data-opus-overlay-dragging')
         || nextBlock !== containingBlock || !offset || isEntering || wasEntering
       wasEntering = Boolean(isEntering)
       immediate = false
@@ -225,8 +225,8 @@ export function useOverlayLayoutMotion(
       const height = css.height
       const outerWidth = base.width
       const outerHeight = base.height
-      const duration = readCssDuration(css, '--ui-motion-standard')
-      const easing = css.getPropertyValue('--ui-ease-out').trim() || 'ease-out'
+      const duration = readCssDuration(css, '--opus-motion-standard')
+      const easing = css.getPropertyValue('--opus-ease-out').trim() || 'ease-out'
       const scale = from && seenOpen && !direct && duration > 0 && typeof inner!.animate === 'function'
         ? localScale(inner!, window!, to) : undefined
       const wasOpen = seenOpen
@@ -271,7 +271,7 @@ export function useOverlayLayoutMotion(
         if (start != null) moving.startTime = start
         animation = moving
         painted = from
-        inner!.setAttribute('data-ui-layout-moving', '')
+        inner!.setAttribute('data-opus-layout-moving', '')
         updateTracking()
         moving.onfinish = () => {
           if (animation !== moving) return

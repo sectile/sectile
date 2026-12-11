@@ -66,16 +66,16 @@ const cancel = useActionBinding({
       <template v-else-if="editable && (status === 'failed' || status === 'canceled')" #actions>
         <UIButton size="sm" variant="ghost" :label="messages.retryFile(props.item.file.name)" :action="start">{{ messages.retry }}</UIButton>
       </template>
-      <UIProgress v-if="status === 'uploading'" class="ui-file-upload-queue__progress" :value="progress" :label="messages.fileUploadProgress(props.item.file.name)" />
+      <UIProgress v-if="status === 'uploading'" class="opus-file-upload-queue__progress" :value="progress" :label="messages.fileUploadProgress(props.item.file.name)" />
     </UIFileRow>
   </li>
 </template>
 
 <style scoped>
-.ui-file-upload-queue__progress {
-  --ui-progress-height: 2px;
+.opus-file-upload-queue__progress {
+  --opus-progress-height: 2px;
   position: absolute;
-  inset-inline: var(--ui-space-sm);
+  inset-inline: var(--opus-space-sm);
   inset-block-end: 2px;
   pointer-events: none;
 }

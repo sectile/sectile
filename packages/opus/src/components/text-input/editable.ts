@@ -87,7 +87,7 @@ const EditableComposition = defineComponent({
             ]),
             invalidMessage ? h('small', {
               id: messageId,
-              class: 'ui-editable__message',
+              class: 'opus-editable__message',
               'aria-live': 'polite',
             }, invalid ? invalidMessage : '') : null,
           ]

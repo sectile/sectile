@@ -1,31 +1,31 @@
 :where(
-  .ui-dashboard-navbar,
-  .ui-dashboard-navbar__leading,
-  .ui-dashboard-navbar__trailing,
-  .ui-dashboard-toolbar,
-  .ui-dashboard-toolbar__controls
+  .opus-dashboard-navbar,
+  .opus-dashboard-navbar__leading,
+  .opus-dashboard-navbar__trailing,
+  .opus-dashboard-toolbar,
+  .opus-dashboard-toolbar__controls
 ) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
-:where(.ui-dashboard-navbar, .ui-dashboard-toolbar) {
-  column-gap: var(--ui-space-md);
+:where(.opus-dashboard-navbar, .opus-dashboard-toolbar) {
+  column-gap: var(--opus-space-md);
 }
 
-:where(.ui-control-text[data-ui-control-size]) {
+:where(.opus-control-text[data-opus-control-size]) {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   min-inline-size: 0;
   max-inline-size: 100%;
-  min-block-size: var(--ui-control-size-height);
-  border: var(--ui-frame-border-width) solid transparent;
-  border-radius: var(--ui-control-size-radius);
+  min-block-size: var(--opus-control-size-height);
+  border: var(--opus-frame-border-width) solid transparent;
+  border-radius: var(--opus-control-size-radius);
   background: transparent;
-  font-size: var(--ui-control-size-font);
+  font-size: var(--opus-control-size-font);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }

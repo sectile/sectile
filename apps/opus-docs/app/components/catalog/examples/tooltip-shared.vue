@@ -20,6 +20,6 @@ const tools = [
 .document-tools {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 </style>

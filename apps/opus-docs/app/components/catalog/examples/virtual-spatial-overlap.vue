@@ -13,7 +13,7 @@ const nodes = [
     :get-rect="node => node"
     size-ownership="declared"
     aria-label="겹쳐 배치된 지점"
-    style="--ui-virtual-height: 7rem"
+    style="--opus-virtual-height: 7rem"
   >
     <template #item="{ value: node }">
       <span class="spatial-layer-label">{{ node.id }} <code>z={{ node.z }}</code></span>

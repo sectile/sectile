@@ -54,7 +54,7 @@ function toggleNote() {
       <UIButton size="sm" variant="ghost" @click="toggleNote">{{ visible ? "메모 제거" : "메모 복원" }}</UIButton>
     </div>
     <section v-show="open" :id="panelId" ref="panel" class="lifecycle-example__panel" tabindex="-1" aria-label="검토 메모">
-      <div class="ui-field">
+      <div class="opus-field">
         <strong>검토 메모</strong>
         <WireframePlaceholder block size="sm" />
         <UIButton size="sm" variant="ghost" @click="closePanel">메모 패널 닫기</UIButton>
@@ -66,25 +66,25 @@ function toggleNote() {
 <style scoped>
 .lifecycle-example {
   display: grid;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   inline-size: min(100%, 26rem);
 }
 
 .lifecycle-example__buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 
 .lifecycle-example__panel {
-  padding: var(--ui-space-md);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface);
+  padding: var(--opus-space-md);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface);
 }
 
 .lifecycle-example__panel:focus-visible {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: var(--opus-focus-ring-offset);
 }
 </style>

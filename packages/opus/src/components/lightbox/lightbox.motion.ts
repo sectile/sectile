@@ -21,7 +21,7 @@ function nameSnapshots(elements: LightboxSnapshots) {
   for (const [part, element] of Object.entries(elements)) {
     if (!element) continue
     const previousName = element.style.viewTransitionName
-    element.style.viewTransitionName = `ui-lightbox-${part}`
+    element.style.viewTransitionName = `opus-lightbox-${part}`
     restore.push(() => { element.style.viewTransitionName = previousName })
   }
   return () => restore.forEach(restoreName => restoreName())
@@ -64,7 +64,7 @@ export function useLightboxTransition(enabled: () => boolean) {
     let restore: (() => void) | undefined = nameSnapshots(before)
     const root = scope ?? owner.documentElement
     const cancel = () => stop()
-    root.dataset['uiLightboxTransition'] = direction
+    root.dataset['opusLightboxTransition'] = direction
     const commit = () => {
       if (committed) return
       committed = true
@@ -86,7 +86,7 @@ export function useLightboxTransition(enabled: () => boolean) {
     const cleanup = () => {
       stopObservingMotion?.()
       restore?.()
-      delete root.dataset['uiLightboxTransition']
+      delete root.dataset['opusLightboxTransition']
       activeLightboxes.delete(owner)
     }
     const run: TransitionRun = { direction, transition, commit, cleanup }

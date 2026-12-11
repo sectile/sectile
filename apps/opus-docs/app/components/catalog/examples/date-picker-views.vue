@@ -15,7 +15,7 @@ const display = useTemporalDisplay()
       <UIDateFieldTrigger label="날짜 선택 열기" />
     </UIDateFieldAnchor>
     <UIDateFieldContent>
-      <div class="ui-field">
+      <div class="opus-field">
         <div>
           <UIDateFieldPreviousWeek v-if="viewMode === 'week'" aria-label="이전 주"><ChevronLeft aria-hidden="true" /></UIDateFieldPreviousWeek>
           <UIDateFieldPreviousMonth v-else-if="viewMode === 'month'" aria-label="이전 달"><ChevronLeft aria-hidden="true" /></UIDateFieldPreviousMonth>

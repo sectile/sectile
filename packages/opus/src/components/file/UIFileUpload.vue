@@ -67,7 +67,7 @@ defineSlots<{
 </script>
 
 <template>
-  <UIFileRow class="ui-file-upload" v-bind="stateAttrs" :file="file" :size="size" preview
+  <UIFileRow class="opus-file-upload" v-bind="stateAttrs" :file="file" :size="size" preview
     :placeholder="readonly || (props.file !== undefined && !$slots['picker']) ? messages.noFileSelected : messages.chooseFile"
     role="group" :aria-label="messages.fileUpload" :aria-disabled="disabled || undefined"
     :aria-description="readonly ? messages.readOnly : undefined" :tabindex="readonly ? 0 : undefined">
@@ -95,13 +95,13 @@ defineSlots<{
       </UIButton>
     </template>
     <template #metadata>
-      <small class="ui-file-upload__status">
+      <small class="opus-file-upload__status">
         <slot name="status" :status="state?.status">
           <span v-if="(file && attempt?.error) || state?.status === 'failed'" role="alert">{{ messages.uploadFailed }}</span>
         </slot>
       </small>
     </template>
-    <UIProgress v-if="state?.status === 'uploading'" class="ui-file-upload__progress" :value="progress" :label="messages.uploadProgress" />
+    <UIProgress v-if="state?.status === 'uploading'" class="opus-file-upload__progress" :value="progress" :label="messages.uploadProgress" />
     <template v-if="!readonly && file && state?.status !== 'succeeded'" #actions>
       <UIButton
         v-if="state?.status === 'uploading'"
@@ -130,30 +130,30 @@ defineSlots<{
 </template>
 
 <style scoped>
-.ui-file-upload {
+.opus-file-upload {
   inline-size: 22rem;
   max-inline-size: 100%;
 }
 
-.ui-file-upload__progress {
-  --ui-progress-height: 2px;
+.opus-file-upload__progress {
+  --opus-progress-height: 2px;
   position: absolute;
-  inset-inline: var(--ui-space-sm);
+  inset-inline: var(--opus-space-sm);
   inset-block-end: 2px;
   pointer-events: none;
 }
 
-.ui-file-upload__status:empty {
+.opus-file-upload__status:empty {
   display: none;
 }
 
-.ui-file-upload__status {
+.opus-file-upload__status {
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.ui-file-upload__status :deep([role="alert"]) {
-  color: var(--ui-color-danger);
+.opus-file-upload__status :deep([role="alert"]) {
+  color: var(--opus-color-danger);
 }
 </style>

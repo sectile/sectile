@@ -8,7 +8,7 @@ defineOptions({ inheritAttrs: false })
 
 type PreviewItem = { id: ID; level: number }
 const reorderGroupRecipe = defineRecipe({
-  slots: { shell: { class: 'ui-reorder-group-shell' }, group: { class: 'ui-reorder-group' } },
+  slots: { shell: { class: 'opus-reorder-group-shell' }, group: { class: 'opus-reorder-group' } },
   variants: {
     layout: attributeVariants(['shell', 'group'], ['data-layout'], ['list', 'grid', 'horizontal', 'wrap']),
     frame: { outlined: { group: { 'data-framed': 'true' } } },
@@ -50,7 +50,7 @@ const ghostIds = computed<ReadonlySet<ID>>((previous) => {
 })
 const projectionClass = computed(() => normalizeClass(attrs.class))
 const projectionStyle = computed<Record<string, string | number>>((previous) => {
-  const style = normalizeStyle([attrs.style, { '--ui-reorder-min-rows': props.minRows }]) as Record<string, string | number>
+  const style = normalizeStyle([attrs.style, { '--opus-reorder-min-rows': props.minRows }]) as Record<string, string | number>
   const properties = Object.keys(style)
   if (previous && properties.length === Object.keys(previous).length &&
     properties.every((property) => Object.is(style[property], previous[property]))) return previous
@@ -70,8 +70,8 @@ watch(() => sourceId.value !== null, async (active, _, onCleanup) => {
 
   while (!interrupted) {
     const items = Array.from(projection.value?.$el.children ?? [])
-      .filter((item) => !item.classList.contains('ui-reorder-leave-active'))
-    if (items.some((item) => item.classList.contains('ui-reorder-enter-from'))) {
+      .filter((item) => !item.classList.contains('opus-reorder-leave-active'))
+    if (items.some((item) => item.classList.contains('opus-reorder-enter-from'))) {
       // Vue applies the enter target style on a later frame.
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
       continue
@@ -130,11 +130,11 @@ const previewItems = computed<PreviewItem[]>((previous) => {
     <TransitionGroup
       v-bind="mergeProps({ role: groupRole }, $attrs, styles.group)"
       :tag="as"
-      name="ui-reorder"
-      class="ui-reorder-group--registered"
-      :style="{ '--ui-reorder-min-rows': minRows }"
-      :data-ui-reorder-parent="parentId === null ? '' : parentId"
-      :data-ui-reorder-hierarchy="treeNodes ? '' : undefined"
+      name="opus-reorder"
+      class="opus-reorder-group--registered"
+      :style="{ '--opus-reorder-min-rows': minRows }"
+      :data-opus-reorder-parent="parentId === null ? '' : parentId"
+      :data-opus-reorder-hierarchy="treeNodes ? '' : undefined"
     >
       <slot :items="treeItems" />
     </TransitionGroup>
@@ -144,12 +144,12 @@ const previewItems = computed<PreviewItem[]>((previous) => {
       v-memo="[previewItems, ghostIds, as, layout, framed, !!treeNodes, previewItemClass, projectionClass, projectionStyle, !!$slots['preview'], !!$slots['preview-handle']]"
       ref="projection"
       :tag="as"
-      name="ui-reorder"
+      name="opus-reorder"
       v-bind="styles.group"
-      class="ui-reorder-group--projection"
+      class="opus-reorder-group--projection"
       :class="projectionClass"
       :style="projectionStyle"
-      :data-ui-reorder-hierarchy="treeNodes ? '' : undefined"
+      :data-opus-reorder-hierarchy="treeNodes ? '' : undefined"
       aria-hidden="true"
       inert
     >
@@ -157,12 +157,12 @@ const previewItems = computed<PreviewItem[]>((previous) => {
         :is="as === 'ol' || as === 'ul' ? 'li' : 'div'"
         v-for="item in previewItems"
         :key="item.id"
-        class="ui-reorder-projected-item"
+        class="opus-reorder-projected-item"
         :class="previewItemClass"
-        :data-ui-reorder-ghost="ghostIds.has(item.id) || undefined"
-        :data-ui-reorder-level="treeNodes ? item.level : undefined"
+        :data-opus-reorder-ghost="ghostIds.has(item.id) || undefined"
+        :data-opus-reorder-level="treeNodes ? item.level : undefined"
       >
-        <span v-if="$slots['preview-handle']" class="ui-reorder-handle-visual">
+        <span v-if="$slots['preview-handle']" class="opus-reorder-handle-visual">
           <slot name="preview-handle" v-bind="item" />
         </span>
         <slot name="preview" v-bind="item">{{ item.id }}</slot>
@@ -173,10 +173,10 @@ const previewItems = computed<PreviewItem[]>((previous) => {
     v-else
     v-bind="mergeProps({ role: groupRole }, $attrs, styles.group)"
     :tag="as"
-    name="ui-reorder"
-    :style="{ '--ui-reorder-min-rows': minRows }"
-    :data-ui-reorder-parent="parentId === null ? '' : parentId"
-    :data-ui-reorder-hierarchy="treeNodes ? '' : undefined"
+    name="opus-reorder"
+    :style="{ '--opus-reorder-min-rows': minRows }"
+    :data-opus-reorder-parent="parentId === null ? '' : parentId"
+    :data-opus-reorder-hierarchy="treeNodes ? '' : undefined"
   >
     <slot :items="treeItems" />
   </TransitionGroup>

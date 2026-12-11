@@ -49,11 +49,11 @@ const TabPreview = defineComponent({
       const item = props.item
       if (!item) return null
       return [
-        h('span', { class: 'ui-document-tabs__trigger ui-document-tabs__visual', 'data-active': props.active || undefined }, [
+        h('span', { class: 'opus-document-tabs__trigger opus-document-tabs__visual', 'data-active': props.active || undefined }, [
           item.icon && h(UIItemIcon, { icon: item.icon }),
-          h(UIOverflowText, { class: 'ui-document-tabs__label', text: item.label, disabled: true }),
+          h(UIOverflowText, { class: 'opus-document-tabs__label', text: item.label, disabled: true }),
         ]),
-        props.closable && item.closeLabel && h('span', { class: 'ui-document-tabs__control' }, [h(X)]),
+        props.closable && item.closeLabel && h('span', { class: 'opus-document-tabs__control' }, [h(X)]),
       ]
     }
   },
@@ -181,38 +181,38 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
   if (active === previousActive && focusStatus === 'retained') return
   const value = active === previousActive && focusedId && ids.includes(focusedId) ? focusedId : active
   const tab = findTab(value)?.querySelector<HTMLElement>('[role="tab"]')
-  ;(tab ?? bar.querySelector<HTMLElement>('.ui-document-tabs__actions button:enabled'))?.focus()
+  ;(tab ?? bar.querySelector<HTMLElement>('.opus-document-tabs__actions button:enabled'))?.focus()
 })
 </script>
 
 <template>
-  <div ref="header" class="ui-document-tabs__bar" :dir="direction" v-bind="size && controlRecipe({ size }).root">
-    <div ref="navigation" class="ui-document-tabs__navigation">
-      <button v-if="overflowing" type="button" class="ui-document-tabs__control ui-document-tabs__navigator"
+  <div ref="header" class="opus-document-tabs__bar" :dir="direction" v-bind="size && controlRecipe({ size }).root">
+    <div ref="navigation" class="opus-document-tabs__navigation">
+      <button v-if="overflowing" type="button" class="opus-document-tabs__control opus-document-tabs__navigator"
         :aria-label="messages.previousTab" :aria-disabled="!canGoBack"
         @click="showNextTab(-1)"><ChevronLeft aria-hidden="true" /></button>
-      <div ref="viewport" class="ui-document-tabs__viewport" @scroll.passive="measureNavigation">
+      <div ref="viewport" class="opus-document-tabs__viewport" @scroll.passive="measureNavigation">
         <!-- Tabs owns the roles; the reorder adds only movement and keeps focus on the tab handles. -->
         <UISequenceReorder semantics="none" :items="values" :direction="direction" :disabled="!canReorder" controlled handle-only
-          :activation-distance="5" orientation="horizontal" class="ui-document-tabs__reorder" v-bind="reorderHandlers"
+          :activation-distance="5" orientation="horizontal" class="opus-document-tabs__reorder" v-bind="reorderHandlers"
           v-slot="{ interaction, getPreviewState, refreshDropTarget }">
           <TabsList v-if="items.length" v-bind="label === undefined ? {} : { label }" as-child>
-            <UIReorderGroup layout="horizontal" class="ui-document-tabs__list" preview-item-class="ui-document-tabs__item"
+            <UIReorderGroup layout="horizontal" class="opus-document-tabs__list" preview-item-class="opus-document-tabs__item"
               :interaction="interaction" :get-preview-state="getPreviewState">
               <UISequenceReorderItem v-for="item in items" :key="item.value" :value="item.value"
-                :disabled="disabledItems.has(item.value)" class="ui-document-tabs__item" :data-document-tab="item.value"
+                :disabled="disabledItems.has(item.value)" class="opus-document-tabs__item" :data-document-tab="item.value"
                 :data-active="item.value === active || undefined">
                 <component :is="canReorder ? UISequenceReorderHandle : DirectTrigger" as-child :label="item.label" :disabled="disabledItems.has(item.value)">
-                  <TabsTrigger :value="item.value" class="ui-document-tabs__trigger"
+                  <TabsTrigger :value="item.value" class="opus-document-tabs__trigger"
                     :data-reorderable="canReorder && !disabledItems.has(item.value) || undefined"
                     :aria-keyshortcuts="item.closeLabel && onClose && !locked ? 'Delete' : undefined"
                     @keydown="closeWithKeyboard($event, item)">
                     <UIItemIcon v-if="item.icon" :icon="item.icon" />
-                    <UIOverflowText class="ui-document-tabs__label" :text="item.label" trigger="parent"
+                    <UIOverflowText class="opus-document-tabs__label" :text="item.label" trigger="parent"
                       :disabled="disabled || disabledItems.has(item.value) || interaction.sourceID !== null" />
                   </TabsTrigger>
                 </component>
-                <button v-if="item.closeLabel && onClose" type="button" class="ui-document-tabs__control ui-document-tabs__close"
+                <button v-if="item.closeLabel && onClose" type="button" class="opus-document-tabs__control opus-document-tabs__close"
                   :aria-label="item.closeLabel" :disabled="locked || disabledItems.has(item.value)" tabindex="-1" @click="onClose(item.value)">
                   <X aria-hidden="true" />
                 </button>
@@ -223,18 +223,18 @@ watch([() => props.active, values, viewport], async ([active, ids, area], [previ
             </UIReorderGroup>
           </TabsList>
           <UIReorderFeedback v-if="canReorder" :interaction="interaction" :pointer-origin="pointerOrigin"
-            lift-class="ui-document-tabs__lift">
+            lift-class="opus-document-tabs__lift">
             <template #lift="{ id }"><TabPreview :item="tabsById.get(id)" :closable="!!onClose" /></template>
           </UIReorderFeedback>
           <ReorderEdgeScroll v-if="interaction.input === 'pointer'":viewport="viewport" :x="interaction.clientPoint?.x" :y="interaction.clientPoint?.y"
             :refresh-drop-target="refreshDropTarget" />
         </UISequenceReorder>
       </div>
-      <button v-if="overflowing" type="button" class="ui-document-tabs__control ui-document-tabs__navigator"
+      <button v-if="overflowing" type="button" class="opus-document-tabs__control opus-document-tabs__navigator"
         :aria-label="messages.nextTab" :aria-disabled="!canGoForward"
         @click="showNextTab(1)"><ChevronRight aria-hidden="true" /></button>
     </div>
-    <div v-if="$slots['actions']" class="ui-document-tabs__actions">
+    <div v-if="$slots['actions']" class="opus-document-tabs__actions">
       <slot name="actions" :disabled="disabled" :readonly="readonly" />
     </div>
   </div>

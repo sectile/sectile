@@ -27,7 +27,7 @@ defineSlots<ChartTooltipSlots>()
 const messages = useMessages('chart', chartMessages)
 const legendItems = computed(() => {
   const labels = [messages.value.increase, messages.value.decrease, messages.value.total]
-  const colors = ['--ui-chart-rise', '--ui-chart-fall', '--ui-chart-total']
+  const colors = ['--opus-chart-rise', '--opus-chart-fall', '--opus-chart-total']
   return labels.map((label, index) => ({ label, color: `var(${colors[index]})` }))
 })
 const { rows, datumLabel } = useChartRows(props, (row): { category: ChartID; role: ChartWaterfallRole; delta: number } | undefined => {

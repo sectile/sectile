@@ -12,7 +12,7 @@ const sourceValue = defineModel<readonly string[]>('sourceValue', { default: () 
 </script>
 
 <template>
-  <div class="ui-field">
+  <div class="opus-field">
     <UITransfer
       v-model:source-value="sourceValue"
       :nodes="nodes"

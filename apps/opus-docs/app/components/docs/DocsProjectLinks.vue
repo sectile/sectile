@@ -24,7 +24,7 @@ const projectLinks = [
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
 }
 
 .docs-project-links__logo {

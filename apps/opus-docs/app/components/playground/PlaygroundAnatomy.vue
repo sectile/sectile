@@ -21,9 +21,9 @@ const indicator = shallowRef<{
 
 function selectTarget(event: Event) {
   const target = event.target instanceof Element
-    ? event.target.closest<HTMLElement>('[data-ui-anatomy-part]')
+    ? event.target.closest<HTMLElement>('[data-opus-anatomy-part]')
     : null
-  const part = target?.dataset.uiAnatomyPart
+  const part = target?.dataset.opusAnatomyPart
   if (target && part && Object.hasOwn(props.parts, part) && diagram.value?.contains(target)) {
     preferredTarget.value = target
     selected.value = part
@@ -46,9 +46,9 @@ function previewPart(event: PointerEvent, name: string) {
 function measure() {
   const canvas = diagram.value
   const preferred = preferredTarget.value
-  const target = preferred?.dataset.uiAnatomyPart === selected.value && canvas?.contains(preferred)
+  const target = preferred?.dataset.opusAnatomyPart === selected.value && canvas?.contains(preferred)
     ? preferred
-    : canvas?.querySelector(`[data-ui-anatomy-part="${CSS.escape(selected.value)}"]`)
+    : canvas?.querySelector(`[data-opus-anatomy-part="${CSS.escape(selected.value)}"]`)
   if (!canvas || !target?.getClientRects().length) {
     indicator.value = undefined
     return
@@ -75,7 +75,7 @@ watch(diagram, (canvas, _previous, onCleanup) => {
   const observeTargets = () => {
     resizeObserver.disconnect()
     resizeObserver.observe(canvas)
-    for (const target of canvas.querySelectorAll('[data-ui-anatomy-part]')) {
+    for (const target of canvas.querySelectorAll('[data-opus-anatomy-part]')) {
       resizeObserver.observe(target)
     }
     measure()
@@ -85,7 +85,7 @@ watch(diagram, (canvas, _previous, onCleanup) => {
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ['data-ui-anatomy-part'],
+    attributeFilter: ['data-opus-anatomy-part'],
   })
   observeTargets()
   onCleanup(() => {
@@ -96,11 +96,11 @@ watch(diagram, (canvas, _previous, onCleanup) => {
 </script>
 
 <template>
-  <figure class="ui-anatomy">
-    <div class="ui-anatomy__stage">
+  <figure class="opus-anatomy">
+    <div class="opus-anatomy__stage">
       <div
         ref="diagram"
-        class="ui-anatomy__diagram"
+        class="opus-anatomy__diagram"
         @pointerover="onPointerOver"
         @focusin="selectTarget"
         @click="selectTarget"
@@ -108,7 +108,7 @@ watch(diagram, (canvas, _previous, onCleanup) => {
         <slot />
       </div>
       <div
-        class="ui-anatomy__indicator"
+        class="opus-anatomy__indicator"
         aria-hidden="true"
         :data-visible="Boolean(indicator)"
         :style="indicator && {
@@ -118,14 +118,14 @@ watch(diagram, (canvas, _previous, onCleanup) => {
         }"
       >
         <span
-          class="ui-anatomy__label"
+          class="opus-anatomy__label"
           :data-align-end="indicator?.alignEnd"
           :style="indicator && { maxWidth: `${indicator.labelWidth}px` }"
         >{{ selected }}</span>
       </div>
     </div>
     <figcaption>
-      <div class="ui-anatomy__parts" role="group" :aria-label="label">
+      <div class="opus-anatomy__parts" role="group" :aria-label="label">
         <template v-for="(description, name, index) in parts" :key="name">
           <UIToggleButton
             size="sm"
@@ -139,86 +139,86 @@ watch(diagram, (canvas, _previous, onCleanup) => {
           <span :id="`${descriptionId}-${index}`" hidden>{{ description }}</span>
         </template>
       </div>
-      <p class="ui-anatomy__description">{{ parts[selected] }}</p>
+      <p class="opus-anatomy__description">{{ parts[selected] }}</p>
     </figcaption>
   </figure>
 </template>
 
 <style scoped>
-.ui-anatomy {
+.opus-anatomy {
   min-inline-size: 0;
   margin: 0;
 }
 
-.ui-anatomy__stage {
+.opus-anatomy__stage {
   position: relative;
   isolation: isolate;
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-panel-radius);
-  background: var(--ui-color-surface-muted);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-panel-radius);
+  background: var(--opus-color-surface-muted);
 }
 
-.ui-anatomy__diagram {
-  padding: var(--ui-space-lg);
+.opus-anatomy__diagram {
+  padding: var(--opus-space-lg);
 }
 
-.ui-anatomy__indicator {
+.opus-anatomy__indicator {
   position: absolute;
   inset: 0 auto auto 0;
   z-index: 1;
   box-sizing: border-box;
-  border: 2px dashed var(--ui-color-accent);
-  border-radius: var(--ui-control-radius);
+  border: 2px dashed var(--opus-color-accent);
+  border-radius: var(--opus-control-radius);
   opacity: 0;
   pointer-events: none;
   transition:
-    transform var(--ui-motion-standard) var(--ui-ease-out),
-    width var(--ui-motion-standard) var(--ui-ease-out),
-    height var(--ui-motion-standard) var(--ui-ease-out),
-    opacity var(--ui-motion-fast) var(--ui-ease-out);
+    transform var(--opus-motion-standard) var(--opus-ease-out),
+    width var(--opus-motion-standard) var(--opus-ease-out),
+    height var(--opus-motion-standard) var(--opus-ease-out),
+    opacity var(--opus-motion-fast) var(--opus-ease-out);
 }
 
-.ui-anatomy__indicator[data-visible="true"] {
+.opus-anatomy__indicator[data-visible="true"] {
   opacity: 1;
 }
 
-.ui-anatomy__label {
+.opus-anatomy__label {
   position: absolute;
   inset-block-start: -2px;
   left: -2px;
   width: max-content;
   box-sizing: border-box;
-  padding: var(--ui-space-2xs) var(--ui-space-sm);
-  border-radius: var(--ui-control-radius);
-  background: var(--ui-color-accent);
-  color: var(--ui-color-on-accent);
-  font-size: var(--ui-font-size-caption);
+  padding: var(--opus-space-2xs) var(--opus-space-sm);
+  border-radius: var(--opus-control-radius);
+  background: var(--opus-color-accent);
+  color: var(--opus-color-on-accent);
+  font-size: var(--opus-font-size-caption);
   font-weight: 650;
   line-height: 1.25;
   overflow-wrap: anywhere;
   transform: translateY(-50%);
   transition:
-    left var(--ui-motion-standard) var(--ui-ease-out),
-    transform var(--ui-motion-standard) var(--ui-ease-out);
+    left var(--opus-motion-standard) var(--opus-ease-out),
+    transform var(--opus-motion-standard) var(--opus-ease-out);
 }
 
-.ui-anatomy__label[data-align-end="true"] {
+.opus-anatomy__label[data-align-end="true"] {
   left: calc(100% + 2px);
   transform: translate(-100%, -50%);
 }
 
-.ui-anatomy__parts {
+.opus-anatomy__parts {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-space-xs);
-  margin-block-start: var(--ui-space-md);
+  gap: var(--opus-space-xs);
+  margin-block-start: var(--opus-space-md);
 }
 
-.ui-anatomy__description {
+.opus-anatomy__description {
   min-block-size: 2lh;
-  margin: var(--ui-space-sm) 0 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body);
+  margin: var(--opus-space-sm) 0 0;
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body);
   overflow-wrap: anywhere;
 }
 </style>

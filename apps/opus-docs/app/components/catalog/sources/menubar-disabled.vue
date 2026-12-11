@@ -29,6 +29,6 @@ const handlers = defineComponentHandlers('Menubar', {
 </template>
 
 <style scoped>
-.read-only-document { display: grid; gap: var(--ui-space-sm); inline-size: min(100%, 24rem); }
+.read-only-document { display: grid; gap: var(--opus-space-sm); inline-size: min(100%, 24rem); }
 .read-only-document p { margin: 0; }
 </style>

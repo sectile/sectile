@@ -182,44 +182,44 @@ function readChartPaintStyle(canvas: HTMLCanvasElement, projection: ChartPaintFr
   const css = getComputedStyle(canvas)
   const read = (name: string) => css.getPropertyValue(name).trim()
   const heatmap = projection.batches.some(batch => batch.type === 'cell')
-  const low = heatmap ? read('--ui-chart-heatmap-low') : ''
-  const middle = heatmap ? read('--ui-chart-heatmap-mid') : ''
-  const high = heatmap ? read('--ui-chart-heatmap-high') : ''
+  const low = heatmap ? read('--opus-chart-heatmap-low') : ''
+  const middle = heatmap ? read('--opus-chart-heatmap-mid') : ''
+  const high = heatmap ? read('--opus-chart-heatmap-high') : ''
   const palette = Array.from({ length: configuration?.count ?? chartSeriesCount }, (_, index) => read(chartSeriesColor(index, configuration?.count)))
   const inks = new Map(Array.from(configuration?.colorVariables ?? [], ([value, name]) => [value, read(name)] as const))
   const ink = (value: string | undefined, fallback: string) => (value && inks.get(value)) || fallback
   const options = configuration?.options
   const textHeight = chartStyleNumber(options?.axis?.fontSize, Number.parseFloat(css.fontSize))
   return {
-    kind: canvas.closest('[data-scope="chart"][data-part="root"]')?.getAttribute('data-ui-chart-kind'),
+    kind: canvas.closest('[data-scope="chart"][data-part="root"]')?.getAttribute('data-opus-chart-kind'),
     palette,
     options,
     ink,
     datumKinds: configuration?.datumKinds,
     pointPaths: new Map<string, Path2D>(),
     customPalette: configuration?.customPalette,
-    grid: ink(options?.grid?.stroke, read('--ui-chart-grid')),
+    grid: ink(options?.grid?.stroke, read('--opus-chart-grid')),
     gridWidth: chartStyleNumber(options?.grid?.width, 1),
     gridDash: chartDash(options?.grid?.dash, [3, 4]),
     gridOpacity: chartStyleNumber(options?.grid?.opacity, 1, 1),
     gridCap: options?.grid?.cap ?? 'butt',
     gridJoin: options?.grid?.join ?? 'miter',
-    label: read('--ui-chart-label'),
+    label: read('--opus-chart-label'),
     font: `500 ${textHeight}px ${css.fontFamily}`,
     direction: css.direction === 'rtl' ? 'rtl' as const : 'ltr' as const,
     textHeight,
-    colors: { surface: read('--ui-color-surface'), focus: read('--ui-color-focus') },
-    waterfall: [read('--ui-chart-rise'), read('--ui-chart-fall'), read('--ui-chart-total')],
+    colors: { surface: read('--opus-color-surface'), focus: read('--opus-color-focus') },
+    waterfall: [read('--opus-chart-rise'), read('--opus-chart-fall'), read('--opus-chart-total')],
     ramp: heatmap ? Array.from({ length: 17 }, (_, index) => index <= 8
       ? `color-mix(in oklab, ${middle} ${index * 12.5}%, ${low})`
       : `color-mix(in oklab, ${high} ${(index - 8) * 12.5}%, ${middle})`) : [],
-    histogram: read('--ui-chart-adjoining-bars') === '1',
-    rise: read('--ui-chart-rise'),
-    fall: read('--ui-chart-fall'),
+    histogram: read('--opus-chart-adjoining-bars') === '1',
+    rise: read('--opus-chart-rise'),
+    fall: read('--opus-chart-fall'),
     duration: {
-      '--ui-motion-fast': readCssDuration(css, '--ui-motion-fast'),
-      '--ui-motion-standard': readCssDuration(css, '--ui-motion-standard'),
-      '--ui-chart-category-duration': readCssDuration(css, '--ui-chart-category-duration'),
+      '--opus-motion-fast': readCssDuration(css, '--opus-motion-fast'),
+      '--opus-motion-standard': readCssDuration(css, '--opus-motion-standard'),
+      '--opus-chart-category-duration': readCssDuration(css, '--opus-chart-category-duration'),
     },
   }
 }
@@ -1202,7 +1202,7 @@ export function createUIChartRenderer(
     if (recedeFrame !== undefined) canvas?.ownerDocument.defaultView?.cancelAnimationFrame(recedeFrame)
     recedeFrame = undefined
     canvas = element
-    root = canvas?.closest<HTMLElement>('[data-ui-chart-themed]') ?? null
+    root = canvas?.closest<HTMLElement>('[data-opus-chart-themed]') ?? null
     context = canvas?.getContext('2d') ?? null
     canvas?.addEventListener('pointerdown', settle, true)
     canvas?.addEventListener('pointermove', settleEnter, true)
@@ -1229,14 +1229,14 @@ export function createUIChartRenderer(
     if (!canvas || !context) return
     needsPaint = false
     markProgress = progress
-    canvas.toggleAttribute('data-ui-chart-marks-hidden', progress === 0 && !inRange)
+    canvas.toggleAttribute('data-opus-chart-marks-hidden', progress === 0 && !inRange)
     shown = projection
     shownGrid = visibility
     const controller = getController()
     const state = controller?.getSnapshot().state
     const selection = state?.selection
     const selected = selection?.type === 'points' && selection.ids.length ? new Set(selection.ids) : undefined
-    const sharedTooltip = root?.hasAttribute('data-ui-chart-shared-tooltip') === true
+    const sharedTooltip = root?.hasAttribute('data-opus-chart-shared-tooltip') === true
     const inspected = emphasis?.inspected?.()
     const active = isHoverSuspended() || sharedTooltip ? undefined
       : (inspected !== undefined ? inspected : state?.activeDatum) ?? undefined
@@ -1260,7 +1260,7 @@ export function createUIChartRenderer(
       if (id === cursor) return 'hover'
       return undefined
     }
-    root?.toggleAttribute('data-ui-chart-region', progress > 0 && !!selection && selection.type !== 'points')
+    root?.toggleAttribute('data-opus-chart-region', progress > 0 && !!selection && selection.type !== 'points')
     const appearance = style ??= readChartPaintStyle(canvas, projection, getStyles?.())
     const { palette, colors, histogram, kind, customPalette, options, ink } = appearance
     const treemap = chartTreemapMarks(projection)
@@ -1486,7 +1486,7 @@ export function createUIChartRenderer(
         paintFont = { requested: appearance.font, applied: axes.font }
       }
       const formats = axisFormats()
-      if (layout) paintAxes(axes, layout, appearance, canvas.parentElement?.classList.contains('ui-chart-plot__stage') === true, formats, getTickFormatter())
+      if (layout) paintAxes(axes, layout, appearance, canvas.parentElement?.classList.contains('opus-chart-plot__stage') === true, formats, getTickFormatter())
       if (radialGuides) paintRadialAxes(axes, radialGuides, appearance, width, formats)
       if (axisLayer) context.drawImage(axisLayer.canvas, 0, 0, width, height)
     }
@@ -1555,7 +1555,7 @@ export function createUIChartRenderer(
       return true
     }
     const from = previous ? progressAt(previous, now) : markProgress
-    const durationToken = to === 1 ? '--ui-motion-standard' : '--ui-motion-fast'
+    const durationToken = to === 1 ? '--opus-motion-standard' : '--opus-motion-fast'
     const duration = (style ??= readChartPaintStyle(canvas, projection, getStyles?.())).duration[durationToken] * Math.abs(to - from)
     const current = animation?.kind === 'update' ? animation.at(now) : previous
     stopAnimation()

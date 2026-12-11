@@ -50,14 +50,14 @@ watch(() => updateRequest, update)
       <Table.Header>
         <Table.HeaderRow>
           <Table.ColumnHeader column="service">기능</Table.ColumnHeader>
-          <Table.ColumnHeader column="calls" data-ui-tabular-align="end">요청 수</Table.ColumnHeader>
+          <Table.ColumnHeader column="calls" data-opus-tabular-align="end">요청 수</Table.ColumnHeader>
         </Table.HeaderRow>
       </Table.Header>
       <Table.Body manual v-slot="{ rows: ranked }">
         <UITabularRows>
           <Table.Row v-for="row in ranked" :key="row.id" :row-i-d="row.id">
-            <Table.Cell :row-i-d="row.id" column="service" data-ui-tabular-primary>{{ row.cells.service }}</Table.Cell>
-            <Table.Cell :row-i-d="row.id" column="calls" data-ui-tabular-numeric data-ui-tabular-align="end">{{ row.cells.calls }}건</Table.Cell>
+            <Table.Cell :row-i-d="row.id" column="service" data-opus-tabular-primary>{{ row.cells.service }}</Table.Cell>
+            <Table.Cell :row-i-d="row.id" column="calls" data-opus-tabular-numeric data-opus-tabular-align="end">{{ row.cells.calls }}건</Table.Cell>
           </Table.Row>
         </UITabularRows>
       </Table.Body>

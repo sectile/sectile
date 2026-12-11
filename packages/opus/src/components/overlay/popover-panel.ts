@@ -12,7 +12,7 @@ export const PopoverPanel = defineComponent({
   props: { closeButton: Boolean, closeLabel: String, panelWidth: String },
   setup(props, { attrs, slots }) {
     return () => {
-      const width = props.panelWidth ? { 'data-panel-width': '', style: { '--ui-popover-width': props.panelWidth } } : {}
+      const width = props.panelWidth ? { 'data-panel-width': '', style: { '--opus-popover-width': props.panelWidth } } : {}
       return h(Surface, mergeProps(attrs, width), {
         ...slots,
         ...(props.closeButton ? { panelClose: () => h(OverlayPanelClose, { part: PopoverClose, label: props.closeLabel }) } : {}),

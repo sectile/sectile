@@ -21,12 +21,12 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: start;
-  gap: var(--ui-space-lg);
+  gap: var(--opus-space-lg);
 }
 
 .booking-calendar {
   display: grid;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
   max-inline-size: 100%;
 }

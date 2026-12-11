@@ -17,5 +17,5 @@ const amounts = [
 <template>
   <UIDescriptionList :items="amounts" :density="compact ? 'compact' : 'comfortable'" label-width="content" align="baseline"
     :value-align :dividers
-    :style="{ '--ui-description-item-gap': spaced ? 'var(--ui-space-sm)' : '0px' }" />
+    :style="{ '--opus-description-item-gap': spaced ? 'var(--opus-space-sm)' : '0px' }" />
 </template>

@@ -65,8 +65,8 @@ function captionText({ label, description }: LightboxItem) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-sm);
-  padding: var(--ui-space-2xs);
+  gap: var(--opus-space-sm);
+  padding: var(--opus-space-2xs);
 }
 
 .media-caption__description {
@@ -76,14 +76,14 @@ function captionText({ label, description }: LightboxItem) {
 
 .media-caption__description p {
   margin: 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .media-caption__actions {
   display: grid;
   justify-items: end;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
   margin-inline-start: auto;
 }
 </style>

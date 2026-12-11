@@ -17,8 +17,8 @@ const status = ref('')
 <style scoped>
 .feed-demo__status {
   margin: 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 
 .feed-demo__status:empty {

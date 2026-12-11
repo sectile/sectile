@@ -22,6 +22,6 @@ const status = defineModel<AsyncActionState<string>['status']>('status', { defau
 .export-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 </style>

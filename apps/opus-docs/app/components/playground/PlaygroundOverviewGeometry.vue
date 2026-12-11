@@ -2,24 +2,24 @@
 defineProps<{ tokenValues: Readonly<Record<string, string>> }>()
 
 const spacing = [
-  { label: '2xs', token: '--ui-space-2xs' },
-  { label: 'xs', token: '--ui-space-xs' },
-  { label: 'sm', token: '--ui-space-sm' },
-  { label: 'md', token: '--ui-space-md' },
-  { label: 'lg', token: '--ui-space-lg' },
-  { label: 'xl', token: '--ui-space-xl' },
-  { label: '2xl', token: '--ui-space-2xl' },
-  { label: '3xl', token: '--ui-space-3xl' },
+  { label: '2xs', token: '--opus-space-2xs' },
+  { label: 'xs', token: '--opus-space-xs' },
+  { label: 'sm', token: '--opus-space-sm' },
+  { label: 'md', token: '--opus-space-md' },
+  { label: 'lg', token: '--opus-space-lg' },
+  { label: 'xl', token: '--opus-space-xl' },
+  { label: '2xl', token: '--opus-space-2xl' },
+  { label: '3xl', token: '--opus-space-3xl' },
 ]
 
 const corners = [
-  { label: '2xs', token: '--ui-radius-2xs' },
-  { label: 'xs', token: '--ui-radius-xs' },
-  { label: 'sm', token: '--ui-radius-sm' },
-  { label: 'md', token: '--ui-radius-md' },
-  { label: 'lg', token: '--ui-radius-lg' },
-  { label: '패널', token: '--ui-panel-radius' },
-  { label: '캡슐', token: '--ui-radius-full' },
+  { label: '2xs', token: '--opus-radius-2xs' },
+  { label: 'xs', token: '--opus-radius-xs' },
+  { label: 'sm', token: '--opus-radius-sm' },
+  { label: 'md', token: '--opus-radius-md' },
+  { label: 'lg', token: '--opus-radius-lg' },
+  { label: '패널', token: '--opus-panel-radius' },
+  { label: '캡슐', token: '--opus-radius-full' },
 ]
 </script>
 
@@ -60,35 +60,35 @@ const corners = [
 .design-geometry {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: var(--ui-space-xl) var(--ui-space-3xl);
+  gap: var(--opus-space-xl) var(--opus-space-3xl);
 }
 
 .design-geometry h3 {
-  margin: 0 0 var(--ui-space-sm);
-  font-size: var(--ui-font-size-body);
+  margin: 0 0 var(--opus-space-sm);
+  font-size: var(--opus-font-size-body);
 }
 
 .design-geometry__scale {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 4rem), 1fr));
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   margin: 0;
 }
 
 .design-geometry__scale dt {
-  font-size: var(--ui-font-size-body-sm);
+  font-size: var(--opus-font-size-body-sm);
   font-weight: 650;
 }
 
 .design-geometry__scale dd {
   display: grid;
-  gap: var(--ui-space-xs);
-  margin: var(--ui-space-xs) 0 0;
+  gap: var(--opus-space-xs);
+  margin: var(--opus-space-xs) 0 0;
 }
 
 .design-geometry__scale code {
-  color: var(--ui-color-text-muted);
-  font: var(--ui-font-size-metadata)/var(--ui-line-height-body) var(--ui-font-mono);
+  color: var(--opus-color-text-muted);
+  font: var(--opus-font-size-metadata)/var(--opus-line-height-body) var(--opus-font-mono);
   overflow-wrap: anywhere;
 }
 
@@ -96,13 +96,13 @@ const corners = [
   display: flex;
   inline-size: fit-content;
   block-size: 2.5rem;
-  background: var(--ui-color-accent-soft);
+  background: var(--opus-color-accent-soft);
 }
 
 .design-geometry__gap::before,
 .design-geometry__gap::after {
-  inline-size: var(--ui-space-md);
-  background: var(--ui-color-accent);
+  inline-size: var(--opus-space-md);
+  background: var(--opus-color-accent);
   content: "";
 }
 
@@ -111,7 +111,7 @@ const corners = [
   inline-size: 3.25rem;
   max-inline-size: 100%;
   block-size: 2.5rem;
-  border: 1px solid var(--ui-color-border-strong);
-  background: var(--ui-color-surface-muted);
+  border: 1px solid var(--opus-color-border-strong);
+  background: var(--opus-color-surface-muted);
 }
 </style>

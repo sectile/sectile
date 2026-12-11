@@ -56,10 +56,10 @@ const monthHandlers = defineComponentHandlers('MenuButton', {
 
 <style scoped>
 .inspection-history {
-  --ui-scroll-area-max-height: 15rem;
+  --opus-scroll-area-max-height: 15rem;
 
   display: grid;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   inline-size: min(100%, 36rem);
 }
 
@@ -68,25 +68,25 @@ const monthHandlers = defineComponentHandlers('MenuButton', {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
 .inspection-history__list {
   margin: 0;
-  padding: var(--ui-space-xs);
+  padding: var(--opus-space-xs);
   list-style: none;
 }
 
 .inspection-history__list li {
   display: grid;
   grid-template-columns: 3rem minmax(0, 1fr);
-  gap: var(--ui-space-sm);
-  padding: var(--ui-space-sm) var(--ui-space-md);
-  border-radius: var(--ui-radius-sm);
+  gap: var(--opus-space-sm);
+  padding: var(--opus-space-sm) var(--opus-space-md);
+  border-radius: var(--opus-radius-sm);
 }
 
 .inspection-history__list li[aria-current="true"] {
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
+  background: var(--opus-color-accent-soft);
+  color: var(--opus-color-accent);
 }
 </style>

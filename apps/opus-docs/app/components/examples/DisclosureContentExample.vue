@@ -6,7 +6,7 @@ const body = useTemplateRef<HTMLElement>('body')
 </script>
 
 <template>
-  <div class="ui-field">
+  <div class="opus-field">
     <UIDisclosure variant="outline" :unmount-on-exit="unmountOnExit">
       <UIDisclosureTrigger variant="ghost">본문 펼치기</UIDisclosureTrigger>
       <UIDisclosureContent lazy-mount>

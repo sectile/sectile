@@ -20,7 +20,7 @@ const source = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAACACAMAAABqWp
 .image-previews {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
 }
 
 .image-previews figure {

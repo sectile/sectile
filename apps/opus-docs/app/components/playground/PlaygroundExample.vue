@@ -82,13 +82,13 @@ onMounted(() => watch(() => route.query.code, id => {
       v-bind="sourceDisclosureHandlers"
     >
       <!-- Preview settings belong here. Controls that users operate in the example stay in its default slot. -->
-      <div v-if="$slots.header" class="playground-example__header ui-field-layout" role="group" aria-label="미리보기 설정">
+      <div v-if="$slots.header" class="playground-example__header opus-field-layout" role="group" aria-label="미리보기 설정">
         <slot name="header" />
       </div>
       <div
         v-if="$slots.default"
         ref="preview"
-        class="playground-example__preview ui-field-layout"
+        class="playground-example__preview opus-field-layout"
         :data-visual-state-source="(primaryExample?.visualStates && isPrimaryExample) || undefined"
         :class="{ 'playground-example__preview--wide': wide, 'playground-example__preview--inline': inline }"
         :style="previewInlineSize ? { '--playground-preview-inline-size': previewInlineSize } : undefined"
@@ -128,20 +128,20 @@ onMounted(() => watch(() => route.query.code, id => {
 }
 
 .playground-example__frame {
-  margin-block-start: var(--ui-space-lg);
+  margin-block-start: var(--opus-space-lg);
 }
 
 .playground-example__preview {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  row-gap: var(--ui-space-md);
+  row-gap: var(--opus-space-md);
   justify-items: center;
   box-sizing: border-box;
   inline-size: 100%;
   min-inline-size: 0;
   max-inline-size: min(100%, var(--playground-preview-inline-size, 100%));
   margin-inline: auto;
-  padding: calc(var(--ui-space-md) + var(--ui-space-sm)) var(--ui-space-md);
+  padding: calc(var(--opus-space-md) + var(--opus-space-sm)) var(--opus-space-md);
 }
 
 :where(.playground-example__preview--wide) > :deep(*) {
@@ -154,7 +154,7 @@ onMounted(() => watch(() => route.query.code, id => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
 .playground-example__header,
@@ -162,25 +162,25 @@ onMounted(() => watch(() => route.query.code, id => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-sm) var(--ui-space-md);
+  gap: var(--opus-space-sm) var(--opus-space-md);
   min-inline-size: 0;
-  padding: var(--ui-space-sm) var(--ui-space-md);
+  padding: var(--opus-space-sm) var(--opus-space-md);
 }
 
 .playground-example__header {
-  border-start-start-radius: calc(var(--ui-expandable-radius) - var(--ui-frame-border-width));
-  border-start-end-radius: calc(var(--ui-expandable-radius) - var(--ui-frame-border-width));
+  border-start-start-radius: calc(var(--opus-expandable-radius) - var(--opus-frame-border-width));
+  border-start-end-radius: calc(var(--opus-expandable-radius) - var(--opus-frame-border-width));
   background: var(--playground-demo-surface);
 }
 
 .playground-example__header:has(+ :is(.playground-example__preview, .playground-example__footer:not(:empty))) {
-  border-block-end: var(--ui-frame-border-width) solid var(--ui-color-divider);
+  border-block-end: var(--opus-frame-border-width) solid var(--opus-color-divider);
 }
 
 .playground-example__footer {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
-  line-height: var(--ui-line-height-body);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
+  line-height: var(--opus-line-height-body);
   overflow-wrap: anywhere;
 }
 
@@ -194,29 +194,29 @@ onMounted(() => watch(() => route.query.code, id => {
   align-content: center;
   align-items: baseline;
   box-sizing: border-box;
-  min-block-size: var(--ui-control-height);
-  background: var(--ui-color-accent-soft);
+  min-block-size: var(--opus-control-height);
+  background: var(--opus-color-accent-soft);
 }
 
 .playground-example__footer:has(> :deep(output))::before {
   content: "결과";
-  color: var(--ui-color-accent);
-  font-size: var(--ui-font-size-metadata);
+  color: var(--opus-color-accent);
+  font-size: var(--opus-font-size-metadata);
   font-weight: 650;
 }
 
 .playground-example__footer > :deep(output) {
   grid-column: 2;
   min-inline-size: 0;
-  color: var(--ui-color-text);
-  font-size: var(--ui-font-size-body);
+  color: var(--opus-color-text);
+  font-size: var(--opus-font-size-body);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .playground-example__footer > :deep(output:empty)::before {
   content: "아직 결과가 없습니다";
-  color: var(--ui-color-text-muted);
+  color: var(--opus-color-text-muted);
   font-weight: 400;
 }
 
@@ -230,12 +230,12 @@ onMounted(() => watch(() => route.query.code, id => {
 
 .playground-example__source {
   overflow: clip;
-  border-end-start-radius: calc(var(--ui-expandable-radius) - var(--ui-frame-border-width));
-  border-end-end-radius: calc(var(--ui-expandable-radius) - var(--ui-frame-border-width));
+  border-end-start-radius: calc(var(--opus-expandable-radius) - var(--opus-frame-border-width));
+  border-end-end-radius: calc(var(--opus-expandable-radius) - var(--opus-frame-border-width));
 }
 
 :is(.playground-example__header, .playground-example__preview, .playground-example__footer:not(:empty)) ~ .playground-example__code {
-  border-block-start: var(--ui-frame-border-width) solid var(--ui-color-divider);
+  border-block-start: var(--opus-frame-border-width) solid var(--opus-color-divider);
 }
 
 </style>

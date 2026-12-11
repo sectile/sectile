@@ -9,20 +9,20 @@ const part = defineModel<string>({ required: true })
 <template>
   <PlaygroundAnatomy v-model="part" label="대시보드 구성 영역" :parts="dashboardParts">
     <div class="dashboard-diagram">
-      <div class="dashboard-diagram__sidebar" data-ui-anatomy-part="DashboardSidebar">
+      <div class="dashboard-diagram__sidebar" data-opus-anatomy-part="DashboardSidebar">
         <WireframePlaceholder class="dashboard-diagram__title" />
-        <div class="dashboard-diagram__nav" data-ui-anatomy-part="DashboardNavGroup">
-          <div v-for="index in 2" :key="index" class="dashboard-diagram__nav-item" data-ui-anatomy-part="DashboardNavItem">
+        <div class="dashboard-diagram__nav" data-opus-anatomy-part="DashboardNavGroup">
+          <div v-for="index in 2" :key="index" class="dashboard-diagram__nav-item" data-opus-anatomy-part="DashboardNavItem">
             <WireframePlaceholder class="dashboard-diagram__short" />
           </div>
         </div>
       </div>
-      <div class="dashboard-diagram__panel" data-ui-anatomy-part="DashboardPanel">
-        <div class="dashboard-diagram__bar" data-ui-anatomy-part="DashboardNavbar">
+      <div class="dashboard-diagram__panel" data-opus-anatomy-part="DashboardPanel">
+        <div class="dashboard-diagram__bar" data-opus-anatomy-part="DashboardNavbar">
           <WireframePlaceholder class="dashboard-diagram__title" />
           <WireframePlaceholder class="dashboard-diagram__short" />
         </div>
-        <div class="dashboard-diagram__bar dashboard-diagram__toolbar" data-ui-anatomy-part="DashboardToolbar">
+        <div class="dashboard-diagram__bar dashboard-diagram__toolbar" data-opus-anatomy-part="DashboardToolbar">
           <WireframePlaceholder class="dashboard-diagram__short" />
           <WireframePlaceholder class="dashboard-diagram__short" />
         </div>
@@ -39,32 +39,32 @@ const part = defineModel<string>({ required: true })
   display: grid;
   grid-template-columns: minmax(5.5rem, 28%) minmax(0, 1fr);
   min-block-size: 14rem;
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-control-radius);
-  background: var(--ui-color-surface);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-control-radius);
+  background: var(--opus-color-surface);
 }
 
 .dashboard-diagram__sidebar {
   display: grid;
   align-content: start;
   gap: 0.625rem;
-  padding: var(--ui-space-md) clamp(0.375rem, 2vw, 0.875rem);
-  border-inline-end: 1px solid var(--ui-color-divider);
+  padding: var(--opus-space-md) clamp(0.375rem, 2vw, 0.875rem);
+  border-inline-end: 1px solid var(--opus-color-divider);
 }
 
 .dashboard-diagram__nav {
   display: grid;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
   padding: 0.375rem;
-  border-radius: var(--ui-control-radius);
-  background: var(--ui-color-surface-muted);
+  border-radius: var(--opus-control-radius);
+  background: var(--opus-color-surface-muted);
 }
 
 .dashboard-diagram__title { --wireframe-inline-size: 5rem; --wireframe-line-height: 0.625rem; }
 .dashboard-diagram__short { --wireframe-inline-size: 2.75rem; }
 
 .dashboard-diagram__nav-item {
-  padding: var(--ui-space-xs) 0.375rem;
+  padding: var(--opus-space-xs) 0.375rem;
 }
 
 .dashboard-diagram__panel {
@@ -77,20 +77,20 @@ const part = defineModel<string>({ required: true })
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-xs) var(--ui-space-sm);
-  padding: var(--ui-space-md);
-  border-block-end: 1px solid var(--ui-color-divider);
+  gap: var(--opus-space-xs) var(--opus-space-sm);
+  padding: var(--opus-space-md);
+  border-block-end: 1px solid var(--opus-color-divider);
 }
 
 .dashboard-diagram__toolbar {
-  background: var(--ui-color-surface-muted);
+  background: var(--opus-color-surface-muted);
 }
 
 .dashboard-diagram__body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 3rem), 1fr));
   align-content: start;
-  gap: var(--ui-space-sm);
-  padding: var(--ui-space-lg) var(--ui-space-md);
+  gap: var(--opus-space-sm);
+  padding: var(--opus-space-lg) var(--opus-space-md);
 }
 </style>

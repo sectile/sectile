@@ -41,7 +41,7 @@ const paletteHandlers = defineComponentHandlers('Select', {
 </template>
 
 <style scoped>
-.studio-properties { display: grid; gap: var(--ui-space-lg); }
-.studio-property { display: grid; gap: var(--ui-space-xs); }
-.studio-property label { font-size: var(--ui-font-size-body-sm); font-weight: 600; }
+.studio-properties { display: grid; gap: var(--opus-space-lg); }
+.studio-property { display: grid; gap: var(--opus-space-xs); }
+.studio-property label { font-size: var(--opus-font-size-body-sm); font-weight: 600; }
 </style>

@@ -1,5 +1,5 @@
 /* Sectile publishes state and part attributes. This layer supplies the visual treatment. */
-@layer ui.sectile {
+@layer opus.sectile {
   /* Panels closed with hidden="until-found" stay in the layout so find-in-page can reveal them. */
   :where([data-scope][data-part])[hidden]:not([hidden="until-found"]) {
     display: none;
@@ -10,71 +10,71 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--ui-space-xs);
-    min-block-size: var(--ui-control-height-small);
-    min-inline-size: var(--ui-control-height-small);
-    padding: var(--ui-space-xs) var(--ui-control-padding-inline);
-    border: 1px solid var(--ui-color-border);
-    border-radius: var(--ui-radius-md);
-    background: var(--ui-color-surface);
-    color: var(--ui-color-text);
-    font: 600 var(--ui-font-size-body-sm)/1.35 var(--ui-font-sans);
+    gap: var(--opus-space-xs);
+    min-block-size: var(--opus-control-height-small);
+    min-inline-size: var(--opus-control-height-small);
+    padding: var(--opus-space-xs) var(--opus-control-padding-inline);
+    border: 1px solid var(--opus-color-border);
+    border-radius: var(--opus-radius-md);
+    background: var(--opus-color-surface);
+    color: var(--opus-color-text);
+    font: 600 var(--opus-font-size-body-sm)/1.35 var(--opus-font-sans);
     cursor: pointer;
-    transition: background-color var(--ui-motion-fast) var(--ui-ease-out);
+    transition: background-color var(--opus-motion-fast) var(--opus-ease-out);
 
-    &:where([data-ui-control-size]) {
-      min-block-size: var(--ui-control-size-height);
-      min-inline-size: var(--ui-control-size-height);
+    &:where([data-opus-control-size]) {
+      min-block-size: var(--opus-control-size-height);
+      min-inline-size: var(--opus-control-size-height);
     }
   }
 
-  :where([data-scope][data-part]):not(:--ui-feedback-suppressed) {
+  :where([data-scope][data-part]):not(:--opus-feedback-suppressed) {
     &:where([data-highlighted], [data-state="highlighted"]) {
-      background: var(--ui-color-surface-hover);
+      background: var(--opus-color-surface-hover);
     }
 
     @media (hover: hover) {
       &:where(button:hover:not([data-scope$="-reorder"][data-part="item"])) {
-        background: var(--ui-color-surface-hover);
+        background: var(--opus-color-surface-hover);
       }
     }
   }
 
   :where([data-scope][data-part]):where(:focus-visible) {
-    outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-    outline-offset: var(--ui-focus-ring-offset);
+    outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+    outline-offset: var(--opus-focus-ring-offset);
   }
 
   :where([data-scope][data-part]):where(:disabled, [aria-disabled="true"]) {
-    color: var(--ui-color-disabled);
-    cursor: var(--ui-input-state-cursor, not-allowed);
+    color: var(--opus-color-disabled);
+    cursor: var(--opus-input-state-cursor, not-allowed);
   }
 
   :where([data-scope][data-part]):where([aria-selected="true"], [aria-checked="true"], [aria-pressed="true"],
     [aria-current]:not([aria-current="false"]), [data-state="selected"]) {
-    background: var(--ui-color-accent-soft);
-    color: var(--ui-color-accent);
+    background: var(--opus-color-accent-soft);
+    color: var(--opus-color-accent);
   }
 
   :where(input[data-scope][data-part]:not([type="file"], [type="hidden"], [type="range"]), textarea[data-scope][data-part]) {
     box-sizing: border-box;
-    min-block-size: var(--ui-control-height);
+    min-block-size: var(--opus-control-height);
     max-inline-size: 100%;
-    padding: var(--ui-space-xs) var(--ui-control-padding-inline);
-    border: 1px solid var(--ui-color-border);
-    border-radius: var(--ui-control-radius);
-    background: var(--ui-color-surface);
-    color: var(--ui-color-text);
+    padding: var(--opus-space-xs) var(--opus-control-padding-inline);
+    border: 1px solid var(--opus-color-border);
+    border-radius: var(--opus-control-radius);
+    background: var(--opus-color-surface);
+    color: var(--opus-color-text);
     font: inherit;
   }
 
   :where(input[data-scope][data-part], textarea[data-scope][data-part]):where([readonly], [aria-readonly="true"]) {
-    background: var(--ui-input-state-surface, var(--ui-color-surface-readonly));
+    background: var(--opus-input-state-surface, var(--opus-color-surface-readonly));
     caret-color: transparent;
   }
 
   :where(input[data-scope][data-part]:not([type="file"], [type="hidden"], [type="range"]), textarea[data-scope][data-part]):disabled {
-    background: var(--ui-input-state-surface, var(--ui-color-surface-muted));
+    background: var(--opus-input-state-surface, var(--opus-color-surface-muted));
   }
 
   :where([data-scope="pin-input"][data-part="root"],
@@ -82,31 +82,31 @@
     [data-scope="pagination"][data-part="root"],
     [data-scope="file-input"][data-part="root"],
     [data-scope="tags-input"][data-part="root"],
-    .ui-stepper,
+    .opus-stepper,
     [data-scope="carousel"][data-part="root"]
   ) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--ui-space-sm);
+    gap: var(--opus-space-sm);
     min-inline-size: 0;
   }
 
   :where([data-scope="pin-input"][data-part="input"]) {
-    inline-size: var(--ui-control-size-height, var(--ui-control-height));
+    inline-size: var(--opus-control-size-height, var(--opus-control-height));
     padding-inline: 0;
     text-align: center;
     font-variant-numeric: tabular-nums;
   }
 
-  :where(.ui-rating__item[aria-checked="true"], .ui-rating__item[data-active]) svg {
+  :where(.opus-rating__item[aria-checked="true"], .opus-rating__item[data-active]) svg {
     fill: currentColor;
   }
 
   :where([data-scope="meter"][data-part="root"], [data-scope="meter-group"][data-part="root"]) {
     display: flex;
     flex-direction: column;
-    gap: var(--ui-space-sm);
+    gap: var(--opus-space-sm);
     min-inline-size: 0;
     inline-size: 26rem;
     max-inline-size: 100%;
@@ -114,49 +114,49 @@
 
   :where([data-scope="meter"], [data-scope="meter-group"]):where([data-part="value-text"]) {
     order: -1;
-    font-size: var(--ui-font-size-lg);
+    font-size: var(--opus-font-size-lg);
     font-weight: 650;
     font-variant-numeric: tabular-nums;
   }
 
-  :where(.ui-meter__heading, .ui-meter__scale) {
+  :where(.opus-meter__heading, .opus-meter__scale) {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: var(--ui-space-sm);
+    gap: var(--opus-space-sm);
   }
 
-  :where(.ui-meter__heading) > [data-part="value-text"] {
+  :where(.opus-meter__heading) > [data-part="value-text"] {
     order: 0;
   }
 
-  :where(.ui-meter__scale) {
-    color: var(--ui-color-text-muted);
-    font-size: var(--ui-font-size-metadata);
+  :where(.opus-meter__scale) {
+    color: var(--opus-color-text-muted);
+    font-size: var(--opus-font-size-metadata);
   }
 
   :where([data-scope="meter"], [data-scope="meter-group"]):where([data-part="track"]) {
     position: relative;
     overflow: hidden;
     block-size: 0.625rem;
-    border-radius: var(--ui-radius-sm);
-    background: var(--ui-color-surface-muted);
+    border-radius: var(--opus-radius-sm);
+    background: var(--opus-color-surface-muted);
   }
 
   :where([data-scope="meter"][data-part="indicator"]) {
     display: block;
     block-size: 100%;
     inline-size: var(--sectile-meter-percentage, calc(attr(data-percentage type(<number>), 0) * 1%));
-    border-radius: var(--ui-radius-sm);
-    background: var(--ui-meter-fill, var(--ui-color-accent));
+    border-radius: var(--opus-radius-sm);
+    background: var(--opus-meter-fill, var(--opus-color-accent));
   }
 
   :where([data-scope="meter"][data-zone="suboptimal"]) {
-    --ui-meter-fill: var(--ui-color-warning);
+    --opus-meter-fill: var(--opus-color-warning);
   }
 
   :where([data-scope="meter"][data-zone="even-less-good"]) {
-    --ui-meter-fill: var(--ui-color-danger);
+    --opus-meter-fill: var(--opus-color-danger);
   }
 
   :where([data-scope="meter-group"][data-part="segment"]) {
@@ -164,7 +164,7 @@
     inset-block: 0;
     inset-inline-start: var(--sectile-meter-group-start-percentage, 0%);
     inset-inline-end: calc(100% - var(--sectile-meter-group-end-percentage, 0%));
-    background: var(--ui-meter-segment-color, var(--ui-color-accent));
+    background: var(--opus-meter-segment-color, var(--opus-color-accent));
   }
 
   :where([data-scope="meter-group"][data-part="segment"][data-percentage="0"]) {
@@ -172,24 +172,24 @@
   }
 
   :where([data-scope="meter-group"][data-part="segment"]):dir(rtl) {
-    --ui-meter-group-separator-offset: -1px;
+    --opus-meter-group-separator-offset: -1px;
   }
 
   :where([data-scope="meter-group"][data-part="segment"]:not([data-percentage="0"]) ~ [data-part="segment"]:not([data-percentage="0"])) {
-    box-shadow: inset var(--ui-meter-group-separator-offset, 1px) 0 var(--ui-color-surface);
+    box-shadow: inset var(--opus-meter-group-separator-offset, 1px) 0 var(--opus-color-surface);
   }
 
   :where([data-scope="meter-group"]):is([data-part="segment"], [data-part="item"]):where(:nth-child(3n + 2)) {
-    --ui-meter-segment-color: var(--ui-color-meter-secondary);
+    --opus-meter-segment-color: var(--opus-color-meter-secondary);
   }
 
   :where([data-scope="meter-group"]):is([data-part="segment"], [data-part="item"]):where(:nth-child(3n + 3)) {
-    --ui-meter-segment-color: var(--ui-color-meter-tertiary);
+    --opus-meter-segment-color: var(--opus-color-meter-tertiary);
   }
 
   :where([data-scope="meter-group"][data-part="list"]) {
     display: grid;
-    gap: var(--ui-space-xs);
+    gap: var(--opus-space-xs);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -199,15 +199,15 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--ui-space-sm);
-    font-size: var(--ui-font-size-body-sm);
+    gap: var(--opus-space-sm);
+    font-size: var(--opus-font-size-body-sm);
   }
 
   :where([data-scope="meter-group"][data-part="item-indicator"]) {
     inline-size: 0.625rem;
     block-size: 0.625rem;
     border-radius: 50%;
-    background: var(--ui-meter-segment-color, var(--ui-color-accent));
+    background: var(--opus-meter-segment-color, var(--opus-color-accent));
   }
 
   :where([data-scope="meter-group"][data-part="item-label"]) {
@@ -215,18 +215,18 @@
   }
 
   :where([data-scope="meter-group"][data-part="item-value"]) {
-    color: var(--ui-color-text-muted);
+    color: var(--opus-color-text-muted);
     font-variant-numeric: tabular-nums;
   }
 
   :where([data-scope="meter-group"][data-part="root"][data-zone="even-less-good"]) > [data-part="value-text"] {
-    color: var(--ui-color-danger);
+    color: var(--opus-color-danger);
   }
 
   :where([data-scope="timer"][data-part="root"]) {
     display: grid;
     justify-items: center;
-    gap: var(--ui-space-md);
+    gap: var(--opus-space-md);
     min-inline-size: 0;
   }
 
@@ -234,19 +234,19 @@
     display: inline-flex;
     align-items: baseline;
     justify-content: center;
-    gap: var(--ui-space-2xs);
+    gap: var(--opus-space-2xs);
     min-inline-size: 0;
-    color: var(--ui-color-text);
-    font: 650 2rem/1.15 var(--ui-font-sans);
+    color: var(--opus-color-text);
+    font: 650 2rem/1.15 var(--opus-font-sans);
     font-variant-numeric: tabular-nums;
   }
 
   :where([data-scope="timer"][data-part="root"][data-state="running"]) [data-part="area"] {
-    color: var(--ui-color-accent);
+    color: var(--opus-color-accent);
   }
 
   :where([data-scope="timer"][data-part="separator"]) {
-    color: var(--ui-color-text-muted);
+    color: var(--opus-color-text-muted);
   }
 
   :where([data-scope="timer"][data-part="control"]) {
@@ -254,32 +254,32 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: var(--ui-space-xs);
+    gap: var(--opus-space-xs);
   }
 
   :where(button[data-scope="timer"][data-part="action-trigger"]) {
     border-color: transparent;
-    border-radius: var(--ui-radius-sm);
-    background: var(--ui-color-accent-soft);
-    color: var(--ui-color-accent);
+    border-radius: var(--opus-radius-sm);
+    background: var(--opus-color-accent-soft);
+    color: var(--opus-color-accent);
   }
 
   :where(button[data-scope="timer"][data-action="reset"]) {
     background: transparent;
-    color: var(--ui-color-text-muted);
+    color: var(--opus-color-text-muted);
   }
 
   :where(button[data-scope="timer"][data-part="action-trigger"]):is(:disabled, [aria-disabled="true"]) {
-    color: var(--ui-color-disabled);
+    color: var(--opus-color-disabled);
   }
 
   @media (hover: hover) {
     :where(button[data-scope="timer"][data-part="action-trigger"]):hover:not(:disabled, [aria-disabled="true"]) {
-      background: var(--ui-color-surface-hover);
+      background: var(--opus-color-surface-hover);
     }
   }
 
   :where(button[data-scope="timer"][data-part="action-trigger"]):active:not(:disabled, [aria-disabled="true"]) {
-    background: var(--ui-color-surface-active);
+    background: var(--opus-color-surface-active);
   }
 }

@@ -1,17 +1,17 @@
-@layer ui.sectile {
+@layer opus.sectile {
   :where([data-scope="feed"][data-part="root"]) {
     display: grid;
-    gap: var(--ui-space-sm);
+    gap: var(--opus-space-sm);
     inline-size: 30rem;
     max-inline-size: 100%;
   }
 
-  :where([data-scope="tabs"][data-part="content"]:not(.ui-stepper__content)) {
-    padding: var(--ui-space-md);
-    color: var(--ui-color-text-muted);
+  :where([data-scope="tabs"][data-part="content"]:not(.opus-stepper__content)) {
+    padding: var(--opus-space-md);
+    color: var(--opus-color-text-muted);
   }
 
-  :where([data-scope="tabs"][data-part="trigger"]:not(.ui-stepper__step)) {
+  :where([data-scope="tabs"][data-part="trigger"]:not(.opus-stepper__step)) {
     border-color: transparent;
     background: transparent;
   }
@@ -19,11 +19,11 @@
   :where([data-scope="tree-view"][data-part="root"], [data-scope="checkbox-tree"][data-part="root"],
     [data-scope="transfer"][data-part="root"], [data-scope="cascade-list"][data-part="root"]) {
     display: grid;
-    gap: var(--ui-space-xs);
-    padding: var(--ui-space-xs);
-    border: 1px solid var(--ui-color-divider);
-    border-radius: var(--ui-control-radius);
-    background-color: var(--ui-color-surface);
+    gap: var(--opus-space-xs);
+    padding: var(--opus-space-xs);
+    border: 1px solid var(--opus-color-divider);
+    border-radius: var(--opus-control-radius);
+    background-color: var(--opus-color-surface);
   }
 
   :where([data-scope="transfer"]):where([data-part="root"], [data-part="content"]) {
@@ -35,9 +35,9 @@
     [data-scope="cascade-list"], [data-scope="transfer"], [data-scope="checkbox-tree"]
   ):where([data-part="item"], [data-part="branch"], [data-part="option"], [role="option"], [role="menuitem"], [role="treeitem"]) {
     box-sizing: border-box;
-    min-block-size: var(--ui-control-height-small);
-    padding: var(--ui-space-sm) var(--ui-control-padding-inline);
-    border-radius: var(--ui-control-radius);
+    min-block-size: var(--opus-control-height-small);
+    padding: var(--opus-space-sm) var(--opus-control-padding-inline);
+    border-radius: var(--opus-control-radius);
     overflow-wrap: anywhere;
   }
 
@@ -45,9 +45,9 @@
     display: block;
     /* Keep the popup width independent of the empty message. */
     contain: inline-size;
-    padding: var(--ui-space-sm) var(--ui-control-padding-inline);
-    color: var(--ui-color-text-muted);
-    font-size: var(--ui-font-size-body-sm);
+    padding: var(--opus-space-sm) var(--opus-control-padding-inline);
+    color: var(--opus-color-text-muted);
+    font-size: var(--opus-font-size-body-sm);
     overflow-wrap: anywhere;
   }
 
@@ -55,11 +55,11 @@
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--ui-space-2xs);
-    padding: var(--ui-space-xs);
-    border: 1px solid var(--ui-color-border);
-    border-radius: var(--ui-radius-md);
-    background-color: var(--ui-color-surface);
+    gap: var(--opus-space-2xs);
+    padding: var(--opus-space-xs);
+    border: 1px solid var(--opus-color-border);
+    border-radius: var(--opus-radius-md);
+    background-color: var(--opus-color-surface);
   }
 
   :where([data-scope="toolbar"][data-part="root"][data-orientation="vertical"]) {
@@ -68,54 +68,54 @@
   }
 
   :where([data-scope="toolbar"][data-part="item"]) {
-    padding-inline: var(--ui-space-sm);
+    padding-inline: var(--opus-space-sm);
     border-color: transparent;
-    border-radius: var(--ui-radius-sm);
+    border-radius: var(--opus-radius-sm);
     background: transparent;
   }
 
   :where([data-scope="toolbar"][data-part="item"][aria-pressed="true"]) {
-    background: var(--ui-color-accent-soft);
-    border-color: var(--ui-color-border);
+    background: var(--opus-color-accent-soft);
+    border-color: var(--opus-color-border);
   }
 
   @media (hover: hover) {
-    :where([data-scope="toolbar"][data-part="item"]):hover:not(:active, :--ui-feedback-suppressed) {
-      background-image: linear-gradient(var(--ui-color-hover-shade), var(--ui-color-hover-shade));
+    :where([data-scope="toolbar"][data-part="item"]):hover:not(:active, :--opus-feedback-suppressed) {
+      background-image: linear-gradient(var(--opus-color-hover-shade), var(--opus-color-hover-shade));
     }
   }
 
-  :where([data-scope="toolbar"][data-part="item"]):active:not(:--ui-feedback-suppressed) {
-    background: var(--ui-color-surface-active);
+  :where([data-scope="toolbar"][data-part="item"]):active:not(:--opus-feedback-suppressed) {
+    background: var(--opus-color-surface-active);
   }
 
   :where([data-scope="toolbar"][data-part="separator"]) {
     flex: none;
     block-size: 1.125rem;
-    margin: 0 var(--ui-space-xs);
+    margin: 0 var(--opus-space-xs);
     padding: 0;
     border: 0;
-    border-inline-start: 1px solid var(--ui-color-border-hover);
+    border-inline-start: 1px solid var(--opus-color-border-hover);
   }
 
   :where([data-scope="toolbar"][data-part="separator"][aria-orientation="horizontal"]) {
     block-size: 0;
-    margin: var(--ui-space-xs) 0;
+    margin: var(--opus-space-xs) 0;
     border-inline-start: 0;
-    border-block-start: 1px solid var(--ui-color-border-hover);
+    border-block-start: 1px solid var(--opus-color-border-hover);
   }
 
   :where([data-scope="tree-view"], [data-scope="checkbox-tree"]):where([data-part="group"]) {
-    margin-inline-start: var(--ui-space-md);
-    border-inline-start: 1px solid var(--ui-color-divider);
+    margin-inline-start: var(--opus-space-md);
+    border-inline-start: 1px solid var(--opus-color-divider);
   }
 
   :where([data-scope="feed"][data-part="item"]) {
     min-inline-size: 0;
-    padding: var(--ui-space-md);
-    border: 1px solid var(--ui-color-border);
-    border-radius: var(--ui-radius-md);
-    background: var(--ui-color-surface);
+    padding: var(--opus-space-md);
+    border: 1px solid var(--opus-color-border);
+    border-radius: var(--opus-radius-md);
+    background: var(--opus-color-surface);
     overflow-wrap: anywhere;
   }
 
@@ -123,54 +123,54 @@
     margin: 0;
   }
 
-  :where(.ui-feed-entry) {
+  :where(.opus-feed-entry) {
     display: grid;
-    gap: var(--ui-space-xs);
-    line-height: var(--ui-line-height-body);
+    gap: var(--opus-space-xs);
+    line-height: var(--opus-line-height-body);
   }
 
-  :where(.ui-feed-entry__header) {
+  :where(.opus-feed-entry__header) {
     display: flex;
     align-items: baseline;
-    gap: var(--ui-space-sm);
+    gap: var(--opus-space-sm);
   }
 
-  :where(.ui-feed-entry__title) {
+  :where(.opus-feed-entry__title) {
     display: flex;
     flex: 1;
     align-items: baseline;
-    gap: var(--ui-space-xs);
+    gap: var(--opus-space-xs);
     min-inline-size: 0;
-    color: var(--ui-color-text);
-    font-size: var(--ui-font-size-body);
+    color: var(--opus-color-text);
+    font-size: var(--opus-font-size-body);
     font-weight: 650;
     line-height: 1.4;
   }
 
-  :where(.ui-feed-entry__title > svg) {
+  :where(.opus-feed-entry__title > svg) {
     flex: none;
     align-self: start;
     inline-size: 1em;
     block-size: 1.4em;
   }
 
-  :where(.ui-feed-entry__header > time) {
+  :where(.opus-feed-entry__header > time) {
     max-inline-size: 50%;
-    font-size: var(--ui-font-size-caption);
+    font-size: var(--opus-font-size-caption);
     font-variant-numeric: tabular-nums;
     text-align: end;
   }
 
-  :where(.ui-feed-entry > p) {
-    font-size: var(--ui-font-size-body-sm);
+  :where(.opus-feed-entry > p) {
+    font-size: var(--opus-font-size-body-sm);
   }
 
-  :where(.ui-feed-entry > small) {
-    font-size: var(--ui-font-size-metadata);
+  :where(.opus-feed-entry > small) {
+    font-size: var(--opus-font-size-metadata);
   }
 
   :where([data-scope="feed"][data-part="item"]) :where(p, small, time) {
-    color: var(--ui-color-text-muted);
+    color: var(--opus-color-text-muted);
   }
 
   :where([data-scope="feed"]):where([data-part="load-earlier"], [data-part="load-newer"]) {
@@ -180,7 +180,7 @@
   :where([data-scope="chart"][data-part="view-controls"]) {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--ui-space-xs);
+    gap: var(--opus-space-xs);
   }
 
 }

@@ -142,22 +142,22 @@ function copyDetail(scale: number, { layout, viewport }: Projection) {
 .canvas-comparison {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: calc(2 * var(--ui-space-md));
+  gap: calc(2 * var(--opus-space-md));
 }
 
 .canvas-comparison__area {
   position: absolute;
   box-sizing: border-box;
-  border: 1px dashed var(--ui-color-accent);
+  border: 1px dashed var(--opus-color-accent);
   pointer-events: none;
 }
 
 .canvas-comparison__closeup {
   display: grid;
-  gap: var(--ui-space-xs);
-  margin: var(--ui-space-md) 0 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  gap: var(--opus-space-xs);
+  margin: var(--opus-space-md) 0 0;
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .canvas-comparison__detail {
@@ -165,8 +165,8 @@ function copyDetail(scale: number, { layout, viewport }: Projection) {
   box-sizing: border-box;
   inline-size: 100%;
   block-size: auto;
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-md);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-md);
   image-rendering: pixelated;
 }
 </style>

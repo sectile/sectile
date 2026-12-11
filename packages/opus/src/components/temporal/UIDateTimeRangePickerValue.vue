@@ -24,7 +24,7 @@ function endpoint(value: DateTimeValue) {
 
 <template>
   <PickerRangeValue
-    class="ui-date-time-range-value"
+    class="opus-date-time-range-value"
     :layout="layout"
     :start="value ? endpoint(value.start) : undefined"
     :end="value ? endpoint(value.end) : undefined"

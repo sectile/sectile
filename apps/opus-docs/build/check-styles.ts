@@ -5,7 +5,7 @@ import { checkStyleSource } from '@sectile/opus/style-check'
 
 // Documentation pages and examples may arrange components, but the library owns their default appearance.
 const stylesheet = readFileSync(fileURLToPath(import.meta.resolve('@sectile/opus/styles.css')), 'utf8')
-const componentAppearanceClasses = new Set([...stylesheet.matchAll(/\.(ui-[\w-]+)/g)].map(([, name]) => name!))
+const componentAppearanceClasses = new Set([...stylesheet.matchAll(/\.(opus-[\w-]+)/g)].map(([, name]) => name!))
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const files = globSync(['app/**/*.{css,vue}', 'examples/**/*.{css,vue}'], { cwd: root })

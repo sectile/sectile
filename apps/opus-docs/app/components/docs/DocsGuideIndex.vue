@@ -87,7 +87,7 @@ if (import.meta.hot) {
 .docs-guide-index__cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--ui-space-lg);
+  gap: var(--opus-space-lg);
   margin: 0;
   padding: 0;
   list-style: none;

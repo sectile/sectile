@@ -19,7 +19,7 @@ const notices = [
 <style scoped>
 .guide-toast-preview {
   display: grid;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   inline-size: min(100%, 24rem);
 }
 </style>

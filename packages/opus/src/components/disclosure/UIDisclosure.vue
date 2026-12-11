@@ -6,7 +6,7 @@ import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import { disclosureUnmountOnExit } from './disclosure-presence'
 
 const disclosureRecipe = defineRecipe({
-  slots: { root: { class: 'ui-disclosure' } },
+  slots: { root: { class: 'opus-disclosure' } },
   variants: { appearance: attributeVariants('root', ['data-variant'], ['plain', 'outline']) },
   defaults: { appearance: 'plain' },
 })
@@ -31,18 +31,18 @@ defineSlots<{ default?(state: DisclosureSlotProps): unknown }>()
 </template>
 
 <style scoped>
-.ui-disclosure[data-variant="outline"] {
-  --ui-expandable-radius: var(--ui-radius-md);
+.opus-disclosure[data-variant="outline"] {
+  --opus-expandable-radius: var(--opus-radius-md);
 
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-expandable-radius);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-expandable-radius);
 }
 
-:where(.ui-disclosure[data-variant="outline"]) {
-  background-color: var(--ui-color-surface);
+:where(.opus-disclosure[data-variant="outline"]) {
+  background-color: var(--opus-color-surface);
 }
 
-.ui-disclosure[data-variant="outline"]:has(> :deep(.ui-disclosure-trigger)) {
+.opus-disclosure[data-variant="outline"]:has(> :deep(.opus-disclosure-trigger)) {
   inline-size: 26rem;
   max-inline-size: 100%;
   min-inline-size: 0;

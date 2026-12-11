@@ -43,8 +43,8 @@ function triggerBindings(attrs: Record<string, unknown>) {
   <UIControlClearFrame indicator :size="size">
     <SelectTrigger
       v-bind="mergeProps(triggerBindings($attrs), fieldRecipe({ layout: 'popup', size, appearance: variant }).root)"
-      class="ui-select-trigger"
-      :data-ui-readonly="readonly || undefined"
+      class="opus-select-trigger"
+      :data-opus-readonly="readonly || undefined"
     >
       <span v-if="triggerLabel($attrs)" :id="labelId" hidden>{{ triggerLabel($attrs) }}</span>
       <UIPopupTriggerContent :hide-indicator="readonly">
@@ -59,7 +59,7 @@ function triggerBindings(attrs: Record<string, unknown>) {
 </template>
 
 <style scoped>
-.ui-select-trigger {
+.opus-select-trigger {
   inline-size: 100%;
   min-inline-size: 4.75rem;
 }

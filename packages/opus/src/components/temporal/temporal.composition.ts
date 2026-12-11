@@ -102,7 +102,7 @@ function selectedDate(value: Value | undefined): DateValue | undefined {
 async function retainTimePane(element: Element, done: () => void) {
   element.setAttribute('inert', '')
   await nextTick()
-  const popup = element.closest('[data-ui-overlay-positioner][data-state="closed"]:not([hidden])')
+  const popup = element.closest('[data-opus-overlay-positioner][data-state="closed"]:not([hidden])')
   const exitAnimations = popup?.getAnimations?.().filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity) ?? []
   await Promise.allSettled(exitAnimations.map(animation => animation.finished))
   done()
@@ -214,9 +214,9 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
 
         if (choosingYear) {
           const title = display.yearRange(state.years[0]?.[0], state.years.at(-1)?.at(-1))
-          return [h('header', { class: 'ui-calendar-navigation' }, [
+          return [h('header', { class: 'opus-calendar-navigation' }, [
             arrow(-1, previous),
-            h('strong', { class: 'ui-control-text', 'data-ui-control-size': 'sm' }, title),
+            h('strong', { class: 'opus-control-text', 'data-opus-control-size': 'sm' }, title),
             arrow(1, next),
           ]), cells()]
         }
@@ -231,20 +231,20 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
         }
         if (week || readonlyRange) {
           return h(UIInlineCalendarPeriod, {
-            class: 'ui-temporal-picker__calendar',
+            class: 'opus-temporal-picker__calendar',
             highlighted: state.highlightedValue, disabled: state.disabled, min, max, week, onNavigate: navigate,
             scope: inlineTime === 'range' ? 'range-calendar' : 'calendar',
           }, slots)
         }
         return h(UICalendarPeriodHeader, {
-          class: 'ui-temporal-picker__calendar',
+          class: 'opus-temporal-picker__calendar',
           view: state.view, choosingMonth, yearFirst: kind !== 'month', disabled: state.disabled, min, max,
           onSelectYear(year: number) {
             navigate({ year, month: state.view.month, day: 1 })
           },
         }, {
           ...slots,
-          default: () => h(DatePickerYearViewTrigger, { class: 'ui-opening-trigger', 'aria-label': `${display.yearMonth(state.view)}, ${labels.chooseMonthYear}` }, () => [
+          default: () => h(DatePickerYearViewTrigger, { class: 'opus-opening-trigger', 'aria-label': `${display.yearMonth(state.view)}, ${labels.chooseMonthYear}` }, () => [
             display.yearMonth(state.view), h(UIOpeningIcon),
           ]),
         })
@@ -253,7 +253,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
       function inlineClock(state: State, label: string, value: TimeValue | null, update: (value: TimeValue | null) => void, endpoint?: 'start' | 'end') {
         if (!timePicker) return
         return h('div', calendarTimeRecipe({ endpoint }).root, [
-          h('span', { class: 'ui-field-label', 'aria-hidden': true }, label),
+          h('span', { class: 'opus-field-label', 'aria-hidden': true }, label),
           h(CalendarTimeControl, {
             picker: timePicker, label, modelValue: value, disabled: state.disabled, readonly: state.readonly,
             precision: attrs['timePrecision'] ?? attrs['time-precision'] ?? 'minute',
@@ -289,9 +289,9 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
             'aria-label': label,
           })
           if (!periodPicker || summary) return control
-          return h('span', { class: 'ui-temporal-period-input' }, [
+          return h('span', { class: 'opus-temporal-period-input' }, [
             control,
-            date && h('span', { class: 'ui-temporal-period-input__value', 'aria-hidden': true },
+            date && h('span', { class: 'opus-temporal-period-input__value', 'aria-hidden': true },
               kind === 'year' ? display.year(date) : display.yearMonth(date)),
           ])
         }
@@ -326,7 +326,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           const hasTime = Boolean(clock || start || end)
           return h(content, calendarStyles(state, { layout: hasTime ? 'inlineTime' : 'date' }).surface, () => [
             ...renderInputs(), calendar(state, labels),
-            hasTime ? h('div', { class: 'ui-calendar-with-time__clocks' }, [clock, start, end]) : undefined,
+            hasTime ? h('div', { class: 'opus-calendar-with-time__clocks' }, [clock, start, end]) : undefined,
           ])
         }
         const dateTimeFormat = attrs['format'] as DateTimeFieldFormat | undefined
@@ -349,7 +349,7 @@ export function withCalendarDefaults<Root extends Component, Extra = object>(roo
           // The picker stops producing live time choices as soon as it closes.
           return h(Transition, { css: false, onLeave: retainTimePane }, () => state.open
             ? h('div', calendarTimeRecipe({ endpoint: endpoint ?? 'end' }).root, [
-              h('span', { class: 'ui-field-label', 'aria-hidden': true }, label),
+              h('span', { class: 'opus-field-label', 'aria-hidden': true }, label),
               h(timeChoices, {
                 label, endpoint, format: dateTimeFormat?.time, precision: dateTimeFormat?.time.precision ?? attrs['precision'] ?? 'minute',
                 hourOnly: props.timeChoices === 'hour',

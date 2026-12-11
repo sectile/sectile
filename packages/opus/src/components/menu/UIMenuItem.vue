@@ -10,7 +10,7 @@ import { actionElement, useCollectionActionItem } from '../collection/collection
 
 const menuItemRecipe = defineRecipe({
   slots: { root: {} },
-  variants: { tone: attributeVariants('root', ['data-ui-menu-tone'], ['danger']) },
+  variants: { tone: attributeVariants('root', ['data-opus-menu-tone'], ['danger']) },
 })
 
 defineOptions({ inheritAttrs: false })
@@ -53,14 +53,14 @@ defineSlots<{
     :no-prefetch="noPrefetch"
     v-slot="state"
   >
-    <span v-if="!asChild && (icon || $slots['leading'])" class="ui-menu-item__leading" aria-hidden="true">
+    <span v-if="!asChild && (icon || $slots['leading'])" class="opus-menu-item__leading" aria-hidden="true">
       <slot name="leading" v-bind="state"><component :is="icon" v-if="icon" /></slot>
     </span>
     <slot v-bind="state" />
     <template v-if="!asChild">
       <slot name="trailing" v-bind="state">
         <UISpinner v-if="action?.pending.value" aria-hidden="true" />
-        <span v-else-if="state.branch" class="ui-inset-icon ui-menu-item__chevron" aria-hidden="true">
+        <span v-else-if="state.branch" class="opus-inset-icon opus-menu-item__chevron" aria-hidden="true">
           <ChevronRight />
         </span>
       </slot>

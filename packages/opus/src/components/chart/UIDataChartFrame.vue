@@ -21,10 +21,10 @@ provide(chartTooltipDetailsKey, id => props.tooltipDetails?.(id))
 
 <template>
   <component :is="root ?? UIChart" :dom :styles :animate :grid :format-tick="formatTick" :tooltip :tooltip-group="tooltipGroup"
-    :data-ui-chart-kind="kind">
+    :data-opus-chart-kind="kind">
     <template #default="scope">
       <slot v-bind="scope" />
-      <UIChartPlot :data-ui-chart-adjoining-bars="adjoiningBars ? '' : undefined">
+      <UIChartPlot :data-opus-chart-adjoining-bars="adjoiningBars ? '' : undefined">
         <ChartRenderer />
         <slot name="overlay" v-bind="scope" />
       </UIChartPlot>

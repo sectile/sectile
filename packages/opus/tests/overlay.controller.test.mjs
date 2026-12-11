@@ -25,8 +25,8 @@ test('a nested Sheet owns its parts and renders its own layout', async () => {
   }
   const html = await render(SheetTrigger)
   const elements = renderedElements(html)
-  const outer = elements.find(({ attrs }) => attrs.get('class')?.split(' ').includes('ui-drawer-panel'))
-  const inner = elements.find(({ attrs }) => attrs.get('class')?.split(' ').includes('ui-sheet-panel'))
+  const outer = elements.find(({ attrs }) => attrs.get('class')?.split(' ').includes('opus-drawer-panel'))
+  const inner = elements.find(({ attrs }) => attrs.get('class')?.split(' ').includes('opus-sheet-panel'))
   assert.ok(outer && inner)
   assert.equal(inner.attrs.get('data-size'), 'sm')
   assert.equal(inner.attrs.get('data-block'), 'true')

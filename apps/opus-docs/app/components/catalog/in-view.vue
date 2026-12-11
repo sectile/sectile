@@ -7,7 +7,7 @@ const photos = [
 </script>
 
 <template>
-  <section class="photo-story ui-scrollbar" aria-label="봄꽃 사진 모음" tabindex="0">
+  <section class="photo-story opus-scrollbar" aria-label="봄꽃 사진 모음" tabindex="0">
     <header class="photo-story__intro">
       <strong>봄꽃 가까이 보기</strong>
     </header>
@@ -28,14 +28,14 @@ const photos = [
   inline-size: min(100%, 26rem);
   block-size: 16rem;
   overflow: auto;
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
-  background-color: var(--ui-color-surface);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
+  background-color: var(--opus-color-surface);
 }
 
 .photo-story:focus-visible {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: calc(-1 * var(--ui-focus-ring-width));
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: calc(-1 * var(--opus-focus-ring-width));
 }
 
 .photo-story__intro {
@@ -43,27 +43,27 @@ const photos = [
   display: grid;
   place-items: center;
   min-block-size: 9.5rem;
-  padding: var(--ui-space-md);
+  padding: var(--opus-space-md);
   text-align: center;
   font-size: 1.125rem;
 }
 
 .photo-story figure {
-  margin: var(--ui-space-md);
+  margin: var(--opus-space-md);
 }
 
 .photo-story figcaption {
-  margin-block-start: var(--ui-space-xs);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  margin-block-start: var(--opus-space-xs);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .photo-story__frame {
   aspect-ratio: 16 / 10;
   min-block-size: 10rem;
   overflow: hidden;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-surface);
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-surface);
 }
 
 .photo-story__frame img {
@@ -76,8 +76,8 @@ const photos = [
 @media (prefers-reduced-motion: no-preference) {
   .photo-story__frame img {
     transition:
-      opacity calc(var(--ui-motion-standard) * 3) var(--ui-ease-out),
-      transform calc(var(--ui-motion-standard) * 3) var(--ui-ease-out);
+      opacity calc(var(--opus-motion-standard) * 3) var(--opus-ease-out),
+      transform calc(var(--opus-motion-standard) * 3) var(--opus-ease-out);
   }
 
   .photo-story__frame:not([data-revealed]) img {

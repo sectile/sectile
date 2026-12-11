@@ -40,7 +40,7 @@ function getBooking(timeIndex: number, roomIndex: number) {
 </template>
 
 <style scoped>
-.room-board { --ui-scroll-area-max-height: clamp(23rem, 53dvh, 32rem); inline-size: 100%; }
+.room-board { --opus-scroll-area-max-height: clamp(23rem, 53dvh, 32rem); inline-size: 100%; }
 .room-board table {
   isolation: isolate;
   min-inline-size: 100%;
@@ -48,11 +48,11 @@ function getBooking(timeIndex: number, roomIndex: number) {
   border-spacing: 0;
   white-space: nowrap;
 }
-.room-board :is(th, td) { padding: clamp(0.65rem, 1.6vw, 0.95rem) clamp(0.625rem, 2vw, var(--ui-space-lg)); text-align: start; }
-.room-board tr > :not(:last-child) { border-inline-end: 1px solid var(--ui-color-divider); }
-.room-board :is(thead tr, tbody tr:not(:last-child)) > * { border-block-end: 1px solid var(--ui-color-divider); }
-.room-board td { min-inline-size: 8rem; color: var(--ui-color-text-muted); }
-.room-board th { background: var(--ui-color-surface-readonly); }
+.room-board :is(th, td) { padding: clamp(0.65rem, 1.6vw, 0.95rem) clamp(0.625rem, 2vw, var(--opus-space-lg)); text-align: start; }
+.room-board tr > :not(:last-child) { border-inline-end: 1px solid var(--opus-color-divider); }
+.room-board :is(thead tr, tbody tr:not(:last-child)) > * { border-block-end: 1px solid var(--opus-color-divider); }
+.room-board td { min-inline-size: 8rem; color: var(--opus-color-text-muted); }
+.room-board th { background: var(--opus-color-surface-readonly); }
 .room-board th:first-child {
   position: sticky;
   inset-inline-start: 0;
@@ -64,6 +64,6 @@ function getBooking(timeIndex: number, roomIndex: number) {
   z-index: 2;
 }
 .room-board thead th:first-child { z-index: 3; }
-.room-board [data-booked] { background: var(--ui-color-accent-soft); color: var(--ui-color-accent); }
-.room-board__actions { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--ui-space-sm); margin-block-start: var(--ui-space-sm); }
+.room-board [data-booked] { background: var(--opus-color-accent-soft); color: var(--opus-color-accent); }
+.room-board__actions { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--opus-space-sm); margin-block-start: var(--opus-space-sm); }
 </style>

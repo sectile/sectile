@@ -16,7 +16,7 @@ const mounted = ref(false)
 const image = ref('')
 const fileSize = useFileSizeFormat()
 const fileRowRecipe = defineRecipe({
-  slots: { root: { class: 'ui-field-control ui-inset-frame ui-file-row' } },
+  slots: { root: { class: 'opus-field-control opus-inset-frame opus-file-row' } },
   variants: {
     picker: { present: { root: { 'data-pickable': '' } } },
     value: { empty: { root: { 'data-empty': 'true' } } },
@@ -44,11 +44,11 @@ watchEffect((onCleanup) => {
       ...controlRecipe({ size }).root,
     }"
   >
-    <span class="ui-file-row__preview" aria-hidden="true">
+    <span class="opus-file-row__preview" aria-hidden="true">
       <img v-if="image" :src="image" alt="" @error="image = ''">
       <slot v-else name="icon"><FileText /></slot>
     </span>
-    <div class="ui-file-row__details">
+    <div class="opus-file-row__details">
       <strong :title="file?.name">
         <UIOverflowText :text="$slots['name'] ? undefined : name" :preserve-extension="!!file" :trigger="row">
           <template v-if="$slots['name']" #default><slot name="name">{{ name }}</slot></template>
@@ -57,118 +57,118 @@ watchEffect((onCleanup) => {
       <small v-if="file">{{ fileSize.format(file.size) }}</small>
       <slot name="metadata" />
     </div>
-    <div v-if="$slots['actions'] || $slots['picker']" class="ui-file-row__actions" data-ui-button-context="inset">
+    <div v-if="$slots['actions'] || $slots['picker']" class="opus-file-row__actions" data-opus-button-context="inset">
       <slot name="actions" />
-      <div v-if="$slots['picker']" class="ui-file-row__picker" data-ui-button-context="row-picker"><slot name="picker" /></div>
+      <div v-if="$slots['picker']" class="opus-file-row__picker" data-opus-button-context="row-picker"><slot name="picker" /></div>
     </div>
     <slot />
   </div>
 </template>
 
 <style scoped>
-.ui-file-row {
+.opus-file-row {
   position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: var(--ui-space-sm);
+  column-gap: var(--opus-space-sm);
   min-inline-size: 0;
-  block-size: var(--ui-control-size-height);
-  padding: var(--ui-frame-padding);
+  block-size: var(--opus-control-size-height);
+  padding: var(--opus-frame-padding);
 }
 
 @media (hover: hover) {
-  .ui-file-row:has(.ui-file-row__picker button:enabled:not([aria-disabled="true"]):hover) {
-    background: var(--ui-color-surface-hover);
+  .opus-file-row:has(.opus-file-row__picker button:enabled:not([aria-disabled="true"]):hover) {
+    background: var(--opus-color-surface-hover);
   }
 }
 
-.ui-file-row:has(.ui-file-row__picker button:enabled:not([aria-disabled="true"]):active) {
-  background: var(--ui-color-surface-active);
+.opus-file-row:has(.opus-file-row__picker button:enabled:not([aria-disabled="true"]):active) {
+  background: var(--opus-color-surface-active);
 }
 
-.ui-file-row:has(.ui-file-row__picker button:focus-visible) {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
+.opus-file-row:has(.opus-file-row__picker button:focus-visible) {
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: var(--opus-focus-ring-offset);
 }
 
-.ui-file-row[data-disabled] {
-  background: var(--ui-color-surface-muted);
+.opus-file-row[data-disabled] {
+  background: var(--opus-color-surface-muted);
 }
 
-.ui-file-row[data-disabled] .ui-file-row__details strong {
-  color: var(--ui-color-disabled);
+.opus-file-row[data-disabled] .opus-file-row__details strong {
+  color: var(--opus-color-disabled);
 }
 
-.ui-file-row__preview {
+.opus-file-row__preview {
   display: grid;
   place-items: center;
-  inline-size: var(--ui-inset-size);
+  inline-size: var(--opus-inset-size);
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: var(--ui-inset-radius);
-  color: var(--ui-color-text-muted);
+  border-radius: var(--opus-inset-radius);
+  color: var(--opus-color-text-muted);
 }
 
-.ui-file-row__preview img {
+.opus-file-row__preview img {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
 }
 
-.ui-file-row__preview :deep(svg) {
-  inline-size: var(--ui-control-size-icon);
-  block-size: var(--ui-control-size-icon);
+.opus-file-row__preview :deep(svg) {
+  inline-size: var(--opus-control-size-icon);
+  block-size: var(--opus-control-size-icon);
 }
 
-.ui-file-row__details {
+.opus-file-row__details {
   display: flex;
   align-items: baseline;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
 }
 
-.ui-file-row__details strong {
+.opus-file-row__details strong {
   min-inline-size: 0;
-  color: var(--ui-color-text);
+  color: var(--opus-color-text);
   font-weight: inherit;
 }
 
-.ui-file-row__details small,
-.ui-file-row__details :slotted(small) {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+.opus-file-row__details small,
+.opus-file-row__details :slotted(small) {
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.ui-file-row[data-empty] .ui-file-row__details strong {
-  color: var(--ui-color-placeholder);
+.opus-file-row[data-empty] .opus-file-row__details strong {
+  color: var(--opus-color-placeholder);
 }
 
-.ui-file-row__actions {
+.opus-file-row__actions {
   display: flex;
   flex-wrap: nowrap;
   justify-content: end;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 
-.ui-file-row__picker :deep(button) {
+.opus-file-row__picker :deep(button) {
   position: static;
 }
 
-.ui-file-row__picker :deep(button:focus-visible) {
+.opus-file-row__picker :deep(button:focus-visible) {
   outline: none;
 }
 
-.ui-file-row__picker :deep(button)::after {
+.opus-file-row__picker :deep(button)::after {
   position: absolute;
   inset: 0;
-  border-radius: var(--ui-control-size-radius);
+  border-radius: var(--opus-control-size-radius);
   content: "";
 }
 
-.ui-file-row[data-pickable] .ui-file-row__actions > :deep(button) {
+.opus-file-row[data-pickable] .opus-file-row__actions > :deep(button) {
   position: relative;
   z-index: 1;
 }

@@ -33,7 +33,7 @@ function styleSelectionControl<Part extends Component>(Control: Part, tag: 'inpu
 
         // Sectile retains the original control for keyboard interaction and form submission.
         return h(UICheckboxBox, null, {
-          control: () => h(Control, mergeProps(attrs, { class: 'ui-checkbox__control' }), slots),
+          control: () => h(Control, mergeProps(attrs, { class: 'opus-checkbox__control' }), slots),
         })
       }
     },

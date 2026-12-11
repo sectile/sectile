@@ -19,88 +19,88 @@ defineSlots<{
 </script>
 
 <template>
-  <component :is="as" class="ui-card">
-    <div v-if="titleText || descriptionText || $slots['actions']" class="ui-card__header">
-      <div v-if="titleText || descriptionText" class="ui-card__heading">
-        <component :is="`h${headingLevel}`" v-if="titleText" class="ui-card__title">{{ titleText }}</component>
-        <p v-if="descriptionText" class="ui-card__description">{{ descriptionText }}</p>
+  <component :is="as" class="opus-card">
+    <div v-if="titleText || descriptionText || $slots['actions']" class="opus-card__header">
+      <div v-if="titleText || descriptionText" class="opus-card__heading">
+        <component :is="`h${headingLevel}`" v-if="titleText" class="opus-card__title">{{ titleText }}</component>
+        <p v-if="descriptionText" class="opus-card__description">{{ descriptionText }}</p>
       </div>
-      <div v-if="$slots['actions']" class="ui-card__actions"><slot name="actions" /></div>
+      <div v-if="$slots['actions']" class="opus-card__actions"><slot name="actions" /></div>
     </div>
-    <div class="ui-card__body"><slot /></div>
-    <div v-if="$slots['footer']" class="ui-card__footer"><slot name="footer" /></div>
+    <div class="opus-card__body"><slot /></div>
+    <div v-if="$slots['footer']" class="opus-card__footer"><slot name="footer" /></div>
   </component>
 </template>
 
 <style scoped>
-.ui-card {
-  --_ui-card-padding-block: var(--ui-card-padding-block, var(--ui-space-md));
-  --_ui-card-padding-inline: var(--ui-card-padding-inline, var(--ui-space-md));
-  --_ui-card-outer-radius: var(--ui-card-outer-radius, var(--ui-panel-radius));
-  --ui-card-inner-radius:
-    max(0px, calc(var(--_ui-card-outer-radius) - var(--ui-frame-border-width) - var(--_ui-card-padding-inline))) /
-    max(0px, calc(var(--_ui-card-outer-radius) - var(--ui-frame-border-width) - var(--_ui-card-padding-block)));
+.opus-card {
+  --_ui-card-padding-block: var(--opus-card-padding-block, var(--opus-space-md));
+  --_ui-card-padding-inline: var(--opus-card-padding-inline, var(--opus-space-md));
+  --_ui-card-outer-radius: var(--opus-card-outer-radius, var(--opus-panel-radius));
+  --opus-card-inner-radius:
+    max(0px, calc(var(--_ui-card-outer-radius) - var(--opus-frame-border-width) - var(--_ui-card-padding-inline))) /
+    max(0px, calc(var(--_ui-card-outer-radius) - var(--opus-frame-border-width) - var(--_ui-card-padding-block)));
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: var(--ui-card-gap, var(--ui-space-md));
+  gap: var(--opus-card-gap, var(--opus-space-md));
   box-sizing: border-box;
   min-inline-size: 0;
   padding: var(--_ui-card-padding-block) var(--_ui-card-padding-inline);
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
   border-radius: var(--_ui-card-outer-radius);
-  background: var(--ui-color-surface);
+  background: var(--opus-color-surface);
 }
 
-.ui-card__header,
-.ui-card__actions {
+.opus-card__header,
+.opus-card__actions {
   display: flex;
   flex-wrap: wrap;
 }
 
-.ui-card__header {
+.opus-card__header {
   align-items: center;
-  gap: var(--ui-space-sm) var(--ui-space-md);
+  gap: var(--opus-space-sm) var(--opus-space-md);
 }
 
-.ui-card__heading {
+.opus-card__heading {
   display: flex;
   flex: 1 1 min(100%, 8rem);
   flex-direction: column;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
   min-inline-size: 0;
   line-height: 1.35;
   overflow-wrap: anywhere;
   word-break: keep-all;
 }
 
-.ui-card__title,
-.ui-card__description {
+.opus-card__title,
+.opus-card__description {
   margin: 0;
 }
 
-.ui-card__title {
-  font-size: var(--ui-font-size-body);
+.opus-card__title {
+  font-size: var(--opus-font-size-body);
   font-weight: 650;
 }
 
-.ui-card__description {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+.opus-card__description {
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
-.ui-card__actions {
+.opus-card__actions {
   align-items: center;
   justify-content: end;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   min-inline-size: 0;
   max-inline-size: 100%;
   margin-inline-start: auto;
 }
 
-.ui-card__body {
+.opus-card__body {
   min-inline-size: 0;
-  border-radius: var(--ui-card-inner-radius);
+  border-radius: var(--opus-card-inner-radius);
 }
 </style>

@@ -96,7 +96,7 @@ const ReportResult = defineComponent(
 
 <template>
   <Table.Provider v-slot="{ rows }">
-      <div ref="scrollport" class="event-scroll" data-ui-tabular-scroll role="region" tabindex="0" aria-label="처리 기록 스크롤">
+      <div ref="scrollport" class="event-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="처리 기록 스크롤">
           <Table.Root aria-label="처리 기록" :aria-busy="status === 'loading'">
             <Table.Header>
               <Table.HeaderRow>
@@ -105,7 +105,7 @@ const ReportResult = defineComponent(
               </Table.HeaderRow>
             </Table.Header>
             <Table.Body v-slot="{ row }">
-              <Table.Cell column="number" data-ui-tabular-numeric>#{{ row.cells.number }}</Table.Cell>
+              <Table.Cell column="number" data-opus-tabular-numeric>#{{ row.cells.number }}</Table.Cell>
               <Table.Cell column="name">{{ row.cells.name }}</Table.Cell>
             </Table.Body>
           </Table.Root>

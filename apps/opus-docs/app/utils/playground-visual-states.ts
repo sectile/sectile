@@ -27,27 +27,27 @@ export function visualStateStylesheet(baseURL: string) {
 const menuItem = '[role="menuitem"][data-scope="menu"][data-part="item"]'
 // Menu items acquire their roving tabindex when Sectile connects in the browser.
 const focusable = `button, input:not([type=hidden]), select, textarea, a[href], [tabindex], [contenteditable=true], ${menuItem}`
-const virtualScrollport = '[data-ui-virtual-scrollport], [data-scope="virtualizer"][data-part="root"]'
+const virtualScrollport = '[data-opus-virtual-scrollport], [data-scope="virtualizer"][data-part="root"]'
 const pickerAnchor = ':is([data-part="anchor"]:is([data-scope^="date"], [data-scope$="-picker"]), [data-scope="time-picker"][data-part="root"])'
 const calendarContent = ':is([data-scope="calendar"], [data-scope="range-calendar"])[data-part="content"]'
-const inlineFileInput = '.ui-file-input[data-inline-file]'
+const inlineFileInput = '.opus-file-input[data-inline-file]'
 const collection = '[role="listbox"], [role="tree"], [role="grid"], [role="treegrid"]'
 const collectionItem = ':is([role="option"], [role="treeitem"], [role="gridcell"]):not([aria-selected="true"], [aria-disabled="true"], [hidden])'
 const groupedControl = [
-  '.ui-number-control', '.ui-quantity-control', '.ui-input--with-slots',
-  '.ui-choice', '.ui-checkbox', '.ui-file-input__picker', '.ui-file-row', '.ui-navigation-rail', '[role=tablist]',
-  '.ui-clearable-control--trigger', '.ui-tree-select-field',
+  '.opus-number-control', '.opus-quantity-control', '.opus-input--with-slots',
+  '.opus-choice', '.opus-checkbox', '.opus-file-input__picker', '.opus-file-row', '.opus-navigation-rail', '[role=tablist]',
+  '.opus-clearable-control--trigger', '.opus-tree-select-field',
   pickerAnchor, calendarContent, '[data-scope="feed"][data-part="item"]',
-  '[data-scope][data-part=root]', '[data-ui-tabular-scroll]',
+  '[data-scope][data-part=root]', '[data-opus-tabular-scroll]',
 ].join(',')
 
 export const fillCard = ':is([data-scope="grid"], [data-scope="tree-grid"], [data-scope="tree-reorder"], [data-scope^="data-"], [data-scope="virtualizer"], [data-scope="window-splitter"])[data-part="root"]'
 export const roomyControl = [
-  fillCard, calendarContent, inlineFileInput, '.ui-file-row[data-pickable]', '.ui-navigation-rail', '.ui-switch:has(.ui-choice__description)',
+  fillCard, calendarContent, inlineFileInput, '.opus-file-row[data-pickable]', '.opus-navigation-rail', '.opus-switch:has(.opus-choice__description)',
   '[data-scope="toggle-group"][data-part="root"]',
   '[data-scope="multi-thumb-slider"][data-part="root"]',
   ':is([data-scope="checkbox-tree"], [data-scope="cascade-list"])[data-part="root"]',
-  '.ui-stepper',
+  '.opus-stepper',
   '[data-part="anchor"]:is([data-scope="date-range"], [data-scope^="date-time"], [data-scope*="-range-picker"])',
   '[data-scope$="-range-field"][data-part="root"]',
   ':is([data-scope="transfer"], [data-scope="tree-view"], [data-scope="carousel"], [data-scope="navigation-menu"], [data-scope="tree-reorder"], [data-scope="color-picker"])[data-part="root"]',
@@ -68,14 +68,14 @@ export function findVisualStateSpecimen(source: HTMLElement, browser: boolean): 
       && !element.matches(virtualScrollport)
       && (!browser || element.getBoundingClientRect().width > 1),
   )
-  const uploader = source.querySelector('.ui-file-row')
+  const uploader = source.querySelector('.opus-file-row')
   const canTab = (element: HTMLElement | SVGElement) => browser
     ? element.tabIndex >= 0
     : Number(element.getAttribute('tabindex') ?? '0') >= 0
   const target = (uploader && targets.find(element => uploader.contains(element)))
     || targets.find(element => canTab(element) && element.matches('[data-part="cell"]') && element.closest(calendarContent))
     || targets.find(element => element.matches('[data-part="trigger"]') && element.closest(pickerAnchor))
-    || targets.find(element => element.matches('.ui-navigation-rail button[aria-controls]'))
+    || targets.find(element => element.matches('.opus-navigation-rail button[aria-controls]'))
     || targets.find(element => element.matches('[data-scope="window-splitter"][data-part="handle"]'))
     || targets.find(canTab) || targets[0]
     || (!browser ? source.querySelector(collection) : undefined)

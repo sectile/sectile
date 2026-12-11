@@ -4,7 +4,7 @@
 
 <style scoped>
 .primitive-link {
-  color: var(--ui-color-accent);
+  color: var(--opus-color-accent);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }

@@ -13,7 +13,7 @@ import { useDashboardSidebar } from './dashboard-sidebar.context'
 import { dashboardMessages } from './dashboard.messages'
 
 const sidebarRecipe = defineRecipe({
-  slots: { content: { class: 'ui-dashboard-sidebar__content' } },
+  slots: { content: { class: 'opus-dashboard-sidebar__content' } },
   variants: {
     header: { present: { content: { 'data-has-header': 'true' } } },
   },
@@ -45,7 +45,7 @@ const basisProbe = useTemplateRef<HTMLSpanElement>('basis')
 // The probe renders directly inside the sidebar root, so its parent is the observed boundary.
 const basis = useLayoutBasis(() => {
   const probe = basisProbe.value, element = probe?.parentElement
-  return probe && element ? { element, marker: probe, property: '--ui-dashboard-sidebar-narrow' } : undefined
+  return probe && element ? { element, marker: probe, property: '--opus-dashboard-sidebar-narrow' } : undefined
 })
 const narrow = computed(() => basis.value.projection === undefined ? undefined : basis.value.projection === '1')
 
@@ -110,50 +110,50 @@ function onNavigationClick(event: MouseEvent) {
 </script>
 
 <template>
-  <DisclosureRoot ref="root" :model-value="!narrow || open" as="aside" class="ui-dashboard-sidebar"
+  <DisclosureRoot ref="root" :model-value="!narrow || open" as="aside" class="opus-dashboard-sidebar"
     :data-collapsed="collapsed || undefined" :data-collapsible="collapsible || undefined" :data-layout-pending="narrow === undefined || undefined"
     @update:model-value="open = $event" @keydown.esc="closeNavigation">
-    <span ref="basis" class="ui-dashboard-sidebar__basis" aria-hidden="true" />
-    <div class="ui-dashboard-sidebar__top" :class="{ 'ui-dashboard-sidebar__top--collapsible': collapsible }">
-      <div v-if="$slots['header'] || (collapsible && $slots['collapsed-header'])" class="ui-dashboard-sidebar__header"
+    <span ref="basis" class="opus-dashboard-sidebar__basis" aria-hidden="true" />
+    <div class="opus-dashboard-sidebar__top" :class="{ 'opus-dashboard-sidebar__top--collapsible': collapsible }">
+      <div v-if="$slots['header'] || (collapsible && $slots['collapsed-header'])" class="opus-dashboard-sidebar__header"
         :data-has-collapsed-header="Boolean($slots['collapsed-header']) || undefined">
-        <div v-if="$slots['header']" class="ui-dashboard-sidebar__slot" :data-folded="collapsed || undefined" :inert="collapsed || undefined">
-          <div class="ui-dashboard-sidebar__slot-clip"><slot name="header" /></div>
+        <div v-if="$slots['header']" class="opus-dashboard-sidebar__slot" :data-folded="collapsed || undefined" :inert="collapsed || undefined">
+          <div class="opus-dashboard-sidebar__slot-clip"><slot name="header" /></div>
         </div>
-        <div v-if="collapsible && $slots['collapsed-header']" class="ui-dashboard-sidebar__slot ui-dashboard-sidebar__compact-header"
+        <div v-if="collapsible && $slots['collapsed-header']" class="opus-dashboard-sidebar__slot opus-dashboard-sidebar__compact-header"
           :data-folded="!collapsed || undefined" :inert="!collapsed || undefined">
-          <div class="ui-dashboard-sidebar__slot-clip"><slot name="collapsed-header" /></div>
+          <div class="opus-dashboard-sidebar__slot-clip"><slot name="collapsed-header" /></div>
         </div>
       </div>
       <Teleport v-if="collapsible" :to="toggleTarget ?? 'body'" :disabled="!toggleTarget">
-        <UIButton ref="collapseToggle" class="ui-dashboard-sidebar__collapse"
+        <UIButton ref="collapseToggle" class="opus-dashboard-sidebar__collapse"
           :size="toggleButtonStyle?.size" :variant="toggleButtonStyle?.variant ?? 'ghost'" layout="neutral-icon"
           :icon="collapsed ? PanelLeftOpen : PanelLeftClose" :label="collapseLabel" :title="collapseLabel"
           :aria-expanded="!collapsed" :aria-controls="navigationId" @click="sidebar?.setCollapsed(!collapsed)" />
       </Teleport>
       <DisclosureTrigger as-child>
-        <UIButton ref="toggle" class="ui-dashboard-sidebar__toggle ui-opening-trigger" variant="outline" layout="sidebar-toggle">
+        <UIButton ref="toggle" class="opus-dashboard-sidebar__toggle opus-opening-trigger" variant="outline" layout="sidebar-toggle">
           {{ label }}
           <template #trailing><UIOpeningIcon /></template>
         </UIButton>
       </DisclosureTrigger>
     </div>
     <UIDisclosureContent v-bind="sidebarRecipe({ header: $slots['navigation-header'] ? 'present' : undefined }).content" flush>
-      <nav :id="navigationId" ref="navigation" class="ui-dashboard-sidebar__navigation" :aria-label="label" @click="onNavigationClick">
-        <UIScrollArea ref="navigationScroll" class="ui-dashboard-sidebar__navigation-scroll" :fade="fade" :tabindex="-1">
+      <nav :id="navigationId" ref="navigation" class="opus-dashboard-sidebar__navigation" :aria-label="label" @click="onNavigationClick">
+        <UIScrollArea ref="navigationScroll" class="opus-dashboard-sidebar__navigation-scroll" :fade="fade" :tabindex="-1">
           <template v-if="$slots['navigation-header']" #header>
-            <div class="ui-dashboard-sidebar__slot" :data-folded="collapsed || undefined" :inert="collapsed || undefined">
-              <div class="ui-dashboard-sidebar__slot-clip">
-                <div class="ui-dashboard-sidebar__navigation-header"><slot name="navigation-header" /></div>
+            <div class="opus-dashboard-sidebar__slot" :data-folded="collapsed || undefined" :inert="collapsed || undefined">
+              <div class="opus-dashboard-sidebar__slot-clip">
+                <div class="opus-dashboard-sidebar__navigation-header"><slot name="navigation-header" /></div>
               </div>
             </div>
           </template>
-          <div class="ui-dashboard-sidebar__navigation-items"><slot /></div>
+          <div class="opus-dashboard-sidebar__navigation-items"><slot /></div>
         </UIScrollArea>
       </nav>
-      <div v-if="$slots['footer']" class="ui-dashboard-sidebar__slot" :data-folded="collapsed || undefined" :inert="collapsed || undefined">
-        <div class="ui-dashboard-sidebar__slot-clip">
-          <div class="ui-dashboard-sidebar__footer"><slot name="footer" /></div>
+      <div v-if="$slots['footer']" class="opus-dashboard-sidebar__slot" :data-folded="collapsed || undefined" :inert="collapsed || undefined">
+        <div class="opus-dashboard-sidebar__slot-clip">
+          <div class="opus-dashboard-sidebar__footer"><slot name="footer" /></div>
         </div>
       </div>
     </UIDisclosureContent>
@@ -162,181 +162,181 @@ function onNavigationClick(event: MouseEvent) {
 
 <style scoped>
 /* Layout basis probe: its inline size follows the narrow projection, so a flip is observed. */
-.ui-dashboard-sidebar__basis {
+.opus-dashboard-sidebar__basis {
   position: absolute;
-  inline-size: calc(1px + var(--ui-dashboard-sidebar-narrow) * 1px);
+  inline-size: calc(1px + var(--opus-dashboard-sidebar-narrow) * 1px);
   block-size: 1px;
   overflow: hidden;
   clip-path: inset(50%);
   pointer-events: none;
 }
 
-.ui-dashboard-sidebar {
-  --ui-dashboard-sidebar-narrow: 0;
+.opus-dashboard-sidebar {
+  --opus-dashboard-sidebar-narrow: 0;
 
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   block-size: 100%;
-  border-inline-end: 1px solid var(--ui-dashboard-sidebar-divider, var(--ui-dashboard-sidebar-default-divider, var(--ui-color-divider)));
-  background: var(--ui-dashboard-sidebar-background, var(--ui-dashboard-sidebar-default-background, var(--ui-color-surface)));
+  border-inline-end: 1px solid var(--opus-dashboard-sidebar-divider, var(--opus-dashboard-sidebar-default-divider, var(--opus-color-divider)));
+  background: var(--opus-dashboard-sidebar-background, var(--opus-dashboard-sidebar-default-background, var(--opus-color-surface)));
 }
 
-.ui-dashboard-sidebar__header {
-  padding: var(--ui-space-xl) var(--ui-space-lg) var(--ui-space-lg);
+.opus-dashboard-sidebar__header {
+  padding: var(--opus-space-xl) var(--opus-space-lg) var(--opus-space-lg);
   overflow-wrap: anywhere;
 }
 
-.ui-dashboard-sidebar__top:has(+ .ui-dashboard-sidebar__content[data-has-header]) .ui-dashboard-sidebar__header {
+.opus-dashboard-sidebar__top:has(+ .opus-dashboard-sidebar__content[data-has-header]) .opus-dashboard-sidebar__header {
   padding-block-end: 0;
 }
 
-.ui-dashboard-sidebar .ui-dashboard-sidebar__toggle {
+.opus-dashboard-sidebar .opus-dashboard-sidebar__toggle {
   display: none;
 }
 
-.ui-dashboard-sidebar__navigation {
+.opus-dashboard-sidebar__navigation {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-block-size: 0;
 }
 
-.ui-dashboard-sidebar__navigation-header {
+.opus-dashboard-sidebar__navigation-header {
   flex: none;
-  padding: var(--ui-space-md);
+  padding: var(--opus-space-md);
 }
 
-.ui-dashboard-sidebar__navigation-scroll {
-  --ui-scroll-area-max-height: none;
-  --ui-scroll-area-border: 0;
-  --ui-scroll-area-radius: 0;
-  --ui-scroll-area-background: transparent;
-  --ui-scroll-area-overscroll: contain;
+.opus-dashboard-sidebar__navigation-scroll {
+  --opus-scroll-area-max-height: none;
+  --opus-scroll-area-border: 0;
+  --opus-scroll-area-radius: 0;
+  --opus-scroll-area-background: transparent;
+  --opus-scroll-area-overscroll: contain;
   flex: 1 1 auto;
   min-block-size: 0;
 }
 
-.ui-dashboard-sidebar__navigation-items {
+.opus-dashboard-sidebar__navigation-items {
   display: flex;
   flex-direction: column;
-  gap: var(--ui-space-2xl);
-  padding: var(--ui-space-md);
+  gap: var(--opus-space-2xl);
+  padding: var(--opus-space-md);
 }
 
-.ui-dashboard-sidebar__content[data-has-header] .ui-dashboard-sidebar__navigation-items {
+.opus-dashboard-sidebar__content[data-has-header] .opus-dashboard-sidebar__navigation-items {
   padding-block-start: 0;
 }
 
-.ui-dashboard-sidebar__footer {
-  padding: 0.875rem var(--ui-space-lg);
-  border-block-start: 1px solid var(--ui-color-divider);
+.opus-dashboard-sidebar__footer {
+  padding: 0.875rem var(--opus-space-lg);
+  border-block-start: 1px solid var(--opus-color-divider);
   overflow-wrap: anywhere;
 }
 
-.ui-dashboard-sidebar__slot,
-.ui-dashboard-sidebar__slot-clip {
+.opus-dashboard-sidebar__slot,
+.opus-dashboard-sidebar__slot-clip {
   display: contents;
 }
 
-.ui-dashboard-sidebar__compact-header {
+.opus-dashboard-sidebar__compact-header {
   display: none;
 }
 
-@container ui-dashboard (inline-size > 42rem) {
-  .ui-dashboard-sidebar > .ui-dashboard-sidebar__content,
-  .ui-dashboard-sidebar__content > :deep(.ui-expandable-clip) {
+@container opus-dashboard (inline-size > 42rem) {
+  .opus-dashboard-sidebar > .opus-dashboard-sidebar__content,
+  .opus-dashboard-sidebar__content > :deep(.opus-expandable-clip) {
     display: contents;
   }
 
-  .ui-dashboard-sidebar__top--collapsible {
+  .opus-dashboard-sidebar__top--collapsible {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--ui-space-sm) var(--ui-space-md) 0;
+    padding: var(--opus-space-sm) var(--opus-space-md) 0;
   }
 
-  .ui-dashboard-sidebar__top--collapsible .ui-dashboard-sidebar__header {
+  .opus-dashboard-sidebar__top--collapsible .opus-dashboard-sidebar__header {
     flex: 1;
     min-inline-size: 0;
     padding: 0;
     overflow: clip;
   }
 
-  .ui-dashboard-sidebar .ui-dashboard-sidebar__collapse {
+  .opus-dashboard-sidebar .opus-dashboard-sidebar__collapse {
     flex: none;
     margin-inline-start: auto;
   }
 
-  .ui-dashboard-sidebar[data-collapsible] .ui-dashboard-sidebar__slot {
+  .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__slot {
     display: grid;
     flex: none;
     grid-template-rows: 1fr;
-    transition: grid-template-rows var(--ui-motion-standard) var(--ui-ease-out),
-      opacity var(--ui-motion-standard) var(--ui-ease-out), visibility 0s;
+    transition: grid-template-rows var(--opus-motion-standard) var(--opus-ease-out),
+      opacity var(--opus-motion-standard) var(--opus-ease-out), visibility 0s;
   }
 
-  .ui-dashboard-sidebar[data-collapsible] .ui-dashboard-sidebar__slot[data-folded] {
+  .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__slot[data-folded] {
     grid-template-rows: 0fr;
     opacity: 0;
     visibility: hidden;
-    transition-delay: 0s, 0s, var(--ui-motion-standard);
+    transition-delay: 0s, 0s, var(--opus-motion-standard);
   }
 
-  .ui-dashboard-sidebar[data-collapsible] .ui-dashboard-sidebar__slot-clip {
+  .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__slot-clip {
     display: block;
     min-block-size: 0;
     overflow: clip;
   }
 
-  .ui-dashboard-sidebar[data-collapsible] .ui-dashboard-sidebar__compact-header > .ui-dashboard-sidebar__slot-clip {
+  .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__compact-header > .opus-dashboard-sidebar__slot-clip {
     display: grid;
     justify-items: center;
   }
 
-  .ui-dashboard-sidebar[data-collapsible] .ui-dashboard-sidebar__header:not([data-has-collapsed-header]) > .ui-dashboard-sidebar__slot {
+  .opus-dashboard-sidebar[data-collapsible] .opus-dashboard-sidebar__header:not([data-has-collapsed-header]) > .opus-dashboard-sidebar__slot {
     grid-template-rows: 1fr;
   }
 }
 
-@container ui-dashboard (inline-size <= 42rem) {
-  .ui-dashboard-sidebar {
-    --ui-dashboard-sidebar-narrow: 1;
+@container opus-dashboard (inline-size <= 42rem) {
+  .opus-dashboard-sidebar {
+    --opus-dashboard-sidebar-narrow: 1;
 
     block-size: auto;
     border-inline-end: 0;
-    border-block-end: 1px solid var(--ui-dashboard-sidebar-divider, var(--ui-dashboard-sidebar-default-divider, var(--ui-color-divider)));
+    border-block-end: 1px solid var(--opus-dashboard-sidebar-divider, var(--opus-dashboard-sidebar-default-divider, var(--opus-color-divider)));
   }
 
-  .ui-dashboard-sidebar__top {
+  .opus-dashboard-sidebar__top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--ui-space-sm);
-    padding: var(--ui-space-md) var(--ui-space-lg);
+    gap: var(--opus-space-sm);
+    padding: var(--opus-space-md) var(--opus-space-lg);
   }
 
-  .ui-dashboard-sidebar__header {
+  .opus-dashboard-sidebar__header {
     padding: 0;
   }
 
-  .ui-dashboard-sidebar .ui-dashboard-sidebar__collapse { display: none; }
+  .opus-dashboard-sidebar .opus-dashboard-sidebar__collapse { display: none; }
 
-  .ui-dashboard-sidebar[data-layout-pending] > .ui-dashboard-sidebar__content {
+  .opus-dashboard-sidebar[data-layout-pending] > .opus-dashboard-sidebar__content {
     display: none;
   }
 
-  .ui-dashboard-sidebar .ui-dashboard-sidebar__toggle {
+  .opus-dashboard-sidebar .opus-dashboard-sidebar__toggle {
     display: inline-flex;
     margin-inline-start: auto;
   }
 
-  .ui-dashboard-sidebar__navigation {
+  .opus-dashboard-sidebar__navigation {
     max-block-size: 55dvh;
   }
 
-  .ui-dashboard-sidebar__navigation-header {
+  .opus-dashboard-sidebar__navigation-header {
     padding-block-start: 0;
   }
 }

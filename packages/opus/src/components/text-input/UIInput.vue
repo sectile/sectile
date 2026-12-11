@@ -104,12 +104,12 @@ function focusFromFrame(event: MouseEvent) {
     :style="$attrs.style"
     @click="focusFromFrame"
   >
-    <div v-if="icon || $slots['leading']" class="ui-input__slot ui-input__slot--leading">
+    <div v-if="icon || $slots['leading']" class="opus-input__slot opus-input__slot--leading">
       <slot name="leading"><UIItemIcon :icon="icon" /></slot>
     </div>
-    <TextField ref="control" v-bind="inputBindings($attrs)" class="ui-input__control" @snapshot-change="syncText" />
+    <TextField ref="control" v-bind="inputBindings($attrs)" class="opus-input__control" @snapshot-change="syncText" />
     <UIClearButton v-if="clearable" :visible="canClear" :label="clearLabel" v-bind="clearHandlers" />
-    <div v-if="$slots['trailing']" class="ui-input__slot ui-input__slot--trailing"><slot name="trailing" /></div>
+    <div v-if="$slots['trailing']" class="opus-input__slot opus-input__slot--trailing"><slot name="trailing" /></div>
   </div>
   <TextField
     v-else
@@ -121,51 +121,51 @@ function focusFromFrame(event: MouseEvent) {
 </template>
 
 <style scoped>
-.ui-input {
+.opus-input {
   inline-size: 100%;
 }
 
-.ui-input--with-slots {
+.opus-input--with-slots {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-sm);
-  padding-block: var(--ui-frame-padding);
+  gap: var(--opus-space-sm);
+  padding-block: var(--opus-frame-padding);
 }
 
-.ui-input--with-slots:has(> textarea) {
+.opus-input--with-slots:has(> textarea) {
   align-items: flex-start;
 }
 
-.ui-input--with-slots[data-size="sm"] {
-  padding-inline: var(--ui-space-sm);
+.opus-input--with-slots[data-size="sm"] {
+  padding-inline: var(--opus-space-sm);
 }
 
-.ui-input--with-slots:has(> .ui-input__slot--leading > :is(button, .ui-button)) {
-  padding-inline-start: var(--ui-frame-padding);
+.opus-input--with-slots:has(> .opus-input__slot--leading > :is(button, .opus-button)) {
+  padding-inline-start: var(--opus-frame-padding);
 }
 
-.ui-input--with-slots:has(> .ui-input__slot--trailing > :is(button, .ui-button)) {
-  padding-inline-end: var(--ui-frame-padding);
+.opus-input--with-slots:has(> .opus-input__slot--trailing > :is(button, .opus-button)) {
+  padding-inline-end: var(--opus-frame-padding);
 }
 
-.ui-input--with-slots:has(> .ui-clear-button):not(:has(> .ui-input__slot--trailing)) {
-  padding-inline-end: var(--ui-frame-padding);
+.opus-input--with-slots:has(> .opus-clear-button):not(:has(> .opus-input__slot--trailing)) {
+  padding-inline-end: var(--opus-frame-padding);
 }
 
-.ui-input[data-clearable] input::-webkit-search-cancel-button {
+.opus-input[data-clearable] input::-webkit-search-cancel-button {
   display: none;
 }
 
-.ui-input:where(textarea),
-.ui-input__control:where(textarea) {
+.opus-input:where(textarea),
+.opus-input__control:where(textarea) {
   resize: vertical;
 }
 
-.ui-input__slot {
+.opus-input__slot {
   display: inline-flex;
   align-items: center;
   min-inline-size: 0;
-  color: var(--ui-color-text-muted);
+  color: var(--opus-color-text-muted);
   overflow-wrap: anywhere;
 }
 

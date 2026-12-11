@@ -25,8 +25,8 @@ const date = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: '
 </script>
 
 <template>
-  <div data-ui-tabular-scroll tabindex="0" role="region" aria-label="청구서 표 스크롤 영역">
-    <UIDataTable :data="invoices" class="invoices" label="청구서" data-ui-tabular-striped>
+  <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="청구서 표 스크롤 영역">
+    <UIDataTable :data="invoices" class="invoices" label="청구서" data-opus-tabular-striped>
       <template #cell="{ columnID, row, value }">
         <span v-if="columnID === 'customer'" class="example-label">
           <span class="example-label__text">
@@ -37,7 +37,7 @@ const date = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: '
         <UIBadge dot v-else-if="columnID === 'status'" :tone="status[value].tone">
           {{ status[value].label }}
         </UIBadge>
-        <span v-else-if="columnID === 'amount'" data-ui-tabular-numeric>
+        <span v-else-if="columnID === 'amount'" data-opus-tabular-numeric>
           {{ won.format(value) }}
         </span>
         <time v-else-if="value !== null" :datetime="value">
@@ -59,7 +59,7 @@ const date = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: '
 .example-label {
   display: inline-flex;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
 }
 
@@ -74,7 +74,7 @@ const date = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: '
 }
 
 .example-label__detail {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 </style>

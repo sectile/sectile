@@ -49,7 +49,7 @@ function move(direction: 'left' | 'right') {
         </Grid.HeaderRow>
       </Grid.Header>
       <Grid.Body v-slot="{ row }">
-        <Grid.Cell v-for="column in columns" :key="column" :column="column" data-ui-tabular-numeric
+        <Grid.Cell v-for="column in columns" :key="column" :column="column" data-opus-tabular-numeric
           :aria-current="cursor?.rowID === row.id && cursor.columnID === column ? 'true' : undefined">
           {{ row.cells[column] }}건
         </Grid.Cell>
@@ -67,7 +67,7 @@ function move(direction: 'left' | 'right') {
   display: flex;
   flex-wrap: wrap;
   justify-content: end;
-  gap: var(--ui-space-sm);
-  margin-block-start: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
+  margin-block-start: var(--opus-space-sm);
 }
 </style>

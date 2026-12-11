@@ -61,19 +61,19 @@ const editorTheme = defineTheme({ tokens: { 'color-accent': '#553390' } })
 
 <style scoped>
 .guide-provider-previews--wide {
-  --guide-preview-inline-size: min(29rem, calc(100cqw - 2 * var(--ui-space-lg)));
+  --guide-preview-inline-size: min(29rem, calc(100cqw - 2 * var(--opus-space-lg)));
 }
 
 .guide-provider-tile {
-  padding: var(--ui-space-sm);
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface);
+  padding: var(--opus-space-sm);
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface);
 }
 
 .guide-app-flow {
   display: grid;
-  gap: clamp(var(--ui-space-lg), 8cqh, var(--ui-space-2xl));
+  gap: clamp(var(--opus-space-lg), 8cqh, var(--opus-space-2xl));
   inline-size: min(100%, 25rem);
   justify-self: center;
 }
@@ -83,36 +83,36 @@ const editorTheme = defineTheme({ tokens: { 'color-accent': '#553390' } })
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--ui-space-lg);
-  padding-inline: clamp(var(--ui-space-lg), 6cqw, var(--ui-space-2xl));
+  gap: var(--opus-space-lg);
+  padding-inline: clamp(var(--opus-space-lg), 6cqw, var(--opus-space-2xl));
 }
 
-.guide-app-flow__step { padding-block: clamp(var(--ui-space-md), 6cqh, var(--ui-space-xl)); }
-.guide-app-flow svg { inline-size: 1.125rem; block-size: 1.125rem; color: var(--ui-color-text-muted); }
-.guide-app-flow__step > div { display: grid; gap: var(--ui-space-sm); }
-.guide-app-flow__label { color: var(--ui-color-text-muted); font-size: var(--ui-font-size-body-sm); }
-.guide-app-flow__step--success svg { color: var(--ui-color-success); }
+.guide-app-flow__step { padding-block: clamp(var(--opus-space-md), 6cqh, var(--opus-space-xl)); }
+.guide-app-flow svg { inline-size: 1.125rem; block-size: 1.125rem; color: var(--opus-color-text-muted); }
+.guide-app-flow__step > div { display: grid; gap: var(--opus-space-sm); }
+.guide-app-flow__label { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
+.guide-app-flow__step--success svg { color: var(--opus-color-success); }
 
 .guide-host-diagram {
   display: grid;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   align-items: center;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }
 
-.guide-host-arrow { inline-size: 1rem; color: var(--ui-color-text-muted); }
+.guide-host-arrow { inline-size: 1rem; color: var(--opus-color-text-muted); }
 
 .guide-theme-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
-  gap: clamp(var(--ui-space-lg), 7cqw, var(--ui-space-3xl));
+  gap: clamp(var(--opus-space-lg), 7cqw, var(--opus-space-3xl));
 }
 
 .guide-theme-sample {
   display: grid;
   align-content: start;
-  gap: var(--ui-space-xl);
-  padding: clamp(var(--ui-space-lg), 6cqw, var(--ui-space-2xl));
-  background: color-mix(in srgb, var(--ui-color-accent) 9%, var(--ui-color-surface));
+  gap: var(--opus-space-xl);
+  padding: clamp(var(--opus-space-lg), 6cqw, var(--opus-space-2xl));
+  background: color-mix(in srgb, var(--opus-color-accent) 9%, var(--opus-color-surface));
 }
 </style>

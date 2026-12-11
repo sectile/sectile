@@ -60,5 +60,5 @@ onUnmounted(clear)
 </script>
 
 <template>
-  <div ref="preview" class="ui-chart-selection-preview" aria-hidden="true" :hidden="!bounds" :style="bounds" />
+  <div ref="preview" class="opus-chart-selection-preview" aria-hidden="true" :hidden="!bounds" :style="bounds" />
 </template>

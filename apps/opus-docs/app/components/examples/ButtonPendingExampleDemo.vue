@@ -36,5 +36,5 @@ onScopeDispose(() => clearTimeout(timer))
 </template>
 
 <style scoped>
-.draft-editor { display: grid; justify-items: start; gap: var(--ui-space-sm); inline-size: min(100%, 22rem); }
+.draft-editor { display: grid; justify-items: start; gap: var(--opus-space-sm); inline-size: min(100%, 22rem); }
 </style>

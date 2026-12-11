@@ -63,9 +63,9 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
       </UICheckboxBox>
     </CheckboxIndicator>
     <UIItemIcon v-if="icon" :icon="icon" />
-    <span v-if="label || $slots['label'] || description" class="ui-choice__copy">
-      <span v-if="label || $slots['label']" :id="`${id}-label`" class="ui-choice__label"><slot name="label" v-bind="state">{{ label }}</slot></span>
-      <span v-if="description" :id="`${id}-description`" class="ui-choice__description">
+    <span v-if="label || $slots['label'] || description" class="opus-choice__copy">
+      <span v-if="label || $slots['label']" :id="`${id}-label`" class="opus-choice__label"><slot name="label" v-bind="state">{{ label }}</slot></span>
+      <span v-if="description" :id="`${id}-description`" class="opus-choice__description">
         {{ description }}
       </span>
     </span>

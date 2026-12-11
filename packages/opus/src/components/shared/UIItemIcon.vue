@@ -5,22 +5,22 @@ defineProps<{ icon?: Component | undefined }>()
 </script>
 
 <template>
-  <span v-if="icon" class="ui-item-icon" aria-hidden="true">
+  <span v-if="icon" class="opus-item-icon" aria-hidden="true">
     <component :is="icon" focusable="false" />
   </span>
 </template>
 
 <style scoped>
-.ui-item-icon {
+.opus-item-icon {
   display: inline-grid;
   flex: none;
   place-items: center;
-  inline-size: var(--ui-icon-size, 1rem);
-  block-size: var(--ui-icon-size, 1rem);
+  inline-size: var(--opus-icon-size, 1rem);
+  block-size: var(--opus-icon-size, 1rem);
   vertical-align: -0.125em;
 }
 
-.ui-item-icon :deep(svg) {
+.opus-item-icon :deep(svg) {
   display: block;
   inline-size: 100%;
   block-size: 100%;

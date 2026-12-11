@@ -26,7 +26,7 @@ export const UIColorPicker = defineComponent({
             h(ColorPickerArea, { 'aria-label': text.area }, () => h(ColorPickerAreaThumb)),
             h(ColorPickerHueSlider, { 'aria-label': text.hue }),
             controlFlag(attrs['allowAlpha'] ?? attrs['allow-alpha']) && h(ColorPickerAlphaSlider, { 'aria-label': text.alpha }),
-            h('div', { class: 'ui-color-sample' }, [
+            h('div', { class: 'opus-color-sample' }, [
               h(ColorPickerSwatch, { role: 'img' }),
               h(ColorPickerTextInput, { 'aria-label': text.value, placeholder: example.ok ? text.example(example.value) : undefined }),
             ]),

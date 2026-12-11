@@ -41,7 +41,7 @@ function describeRows(items: readonly Item[]) {
 }
 
 const listRecipe = defineRecipe({
-  slots: { root: { class: 'ui-description-list' } },
+  slots: { root: { class: 'opus-description-list' } },
   variants: { density: attributeVariants('root', ['data-density'], ['comfortable', 'compact']) },
 })
 </script>
@@ -52,13 +52,13 @@ const listRecipe = defineRecipe({
     :data-multiple-columns="layout === 'stacked' && columns > 1 || undefined"
     :data-dividers="dividers || undefined"
     :style="{
-      '--ui-description-prop-columns': labelWidth && labelWidth !== 'content'
+      '--opus-description-prop-columns': labelWidth && labelWidth !== 'content'
         ? `minmax(0, ${labelWidth}) minmax(4rem, 1fr)` : undefined,
-      '--ui-description-align': align,
-      '--ui-description-value-align': valueAlign,
-      '--ui-description-column-count': columns,
+      '--opus-description-align': align,
+      '--opus-description-value-align': valueAlign,
+      '--opus-description-column-count': columns,
     }">
-    <div v-for="{ item, labelSlot, valueSlot, inputId, labelFor } in describeRows(items)" :key="item.id" class="ui-description-list__row"
+    <div v-for="{ item, labelSlot, valueSlot, inputId, labelFor } in describeRows(items)" :key="item.id" class="opus-description-list__row"
       :data-full-width="item.fullWidth || undefined">
       <dt>
         <label v-if="labelFor" :for="labelFor">
@@ -69,8 +69,8 @@ const listRecipe = defineRecipe({
       <dd>
         <slot :name="valueSlot" :item="item" :id="inputId">
           <slot name="value" :item="item" :id="inputId">
-            <span class="ui-control-text ui-description-list__text" :class="{ 'ui-description-list__empty': item.value == null }"
-              :data-ui-control-size="density === 'compact' ? 'sm' : 'md'">{{ item.value ?? emptyValue }}</span>
+            <span class="opus-control-text opus-description-list__text" :class="{ 'opus-description-list__empty': item.value == null }"
+              :data-opus-control-size="density === 'compact' ? 'sm' : 'md'">{{ item.value ?? emptyValue }}</span>
           </slot>
         </slot>
       </dd>
@@ -79,117 +79,117 @@ const listRecipe = defineRecipe({
 </template>
 
 <style scoped>
-.ui-description-list {
-  --ui-description-density-height: var(--ui-control-height);
-  --ui-description-density-spacing: var(--ui-space-xs);
-  --ui-description-default-divider-width: 0px;
-  --ui-description-prop-columns: initial;
-  --ui-description-value-align: initial;
+.opus-description-list {
+  --opus-description-density-height: var(--opus-control-height);
+  --opus-description-density-spacing: var(--opus-space-xs);
+  --opus-description-default-divider-width: 0px;
+  --opus-description-prop-columns: initial;
+  --opus-description-value-align: initial;
 
-  container: ui-description-list / inline-size;
+  container: opus-description-list / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  row-gap: var(--ui-description-item-gap, 0px);
+  row-gap: var(--opus-description-item-gap, 0px);
   min-inline-size: 0;
   margin: 0;
-  color: var(--ui-color-text);
-  font-size: var(--ui-font-size-body-sm);
-  line-height: var(--ui-line-height-body);
+  color: var(--opus-color-text);
+  font-size: var(--opus-font-size-body-sm);
+  line-height: var(--opus-line-height-body);
 }
 
-.ui-description-list[data-density="compact"] {
-  --ui-description-density-height: 1lh;
-  --ui-description-density-spacing: var(--ui-space-2xs);
+.opus-description-list[data-density="compact"] {
+  --opus-description-density-height: 1lh;
+  --opus-description-density-spacing: var(--opus-space-2xs);
 }
 
-.ui-description-list[data-dividers] {
-  --ui-description-default-divider-width: var(--ui-frame-border-width);
+.opus-description-list[data-dividers] {
+  --opus-description-default-divider-width: var(--opus-frame-border-width);
 }
 
-.ui-description-list__row {
+.opus-description-list__row {
   display: grid;
-  grid-template-columns: var(--ui-description-prop-columns, var(--ui-description-label-width, minmax(0, 32%)) minmax(0, 1fr));
-  align-items: var(--ui-description-align);
-  gap: var(--ui-description-label-gap, var(--ui-description-density-spacing)) var(--ui-description-label-gap, var(--ui-space-md));
+  grid-template-columns: var(--opus-description-prop-columns, var(--opus-description-label-width, minmax(0, 32%)) minmax(0, 1fr));
+  align-items: var(--opus-description-align);
+  gap: var(--opus-description-label-gap, var(--opus-description-density-spacing)) var(--opus-description-label-gap, var(--opus-space-md));
   box-sizing: border-box;
   min-inline-size: 0;
-  min-block-size: var(--ui-description-row-height, var(--ui-description-density-height));
-  padding-block: var(--ui-description-row-padding, var(--ui-description-density-spacing));
+  min-block-size: var(--opus-description-row-height, var(--opus-description-density-height));
+  padding-block: var(--opus-description-row-padding, var(--opus-description-density-spacing));
   overflow-wrap: anywhere;
 }
 
-.ui-description-list:not([data-multiple-columns]) > .ui-description-list__row + .ui-description-list__row {
-  border-block-start: var(--ui-description-divider-width, var(--ui-description-default-divider-width)) solid var(--ui-color-divider);
+.opus-description-list:not([data-multiple-columns]) > .opus-description-list__row + .opus-description-list__row {
+  border-block-start: var(--opus-description-divider-width, var(--opus-description-default-divider-width)) solid var(--opus-color-divider);
 }
 
-.ui-description-list[data-layout="stacked"] > .ui-description-list__row {
+.opus-description-list[data-layout="stacked"] > .opus-description-list__row {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
 }
 
-.ui-description-list[data-multiple-columns] {
-  --ui-description-grid-gap: var(--ui-description-column-gap, var(--ui-space-md));
-  --ui-description-grid-column-width: calc(
-    (100% - (var(--ui-description-column-count) - 1) * var(--ui-description-grid-gap)) / var(--ui-description-column-count)
+.opus-description-list[data-multiple-columns] {
+  --opus-description-grid-gap: var(--opus-description-column-gap, var(--opus-space-md));
+  --opus-description-grid-column-width: calc(
+    (100% - (var(--opus-description-column-count) - 1) * var(--opus-description-grid-gap)) / var(--opus-description-column-count)
   );
 
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--ui-description-column-min-width, 10rem), var(--ui-description-grid-column-width))), 1fr));
-  column-gap: var(--ui-description-grid-gap);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--opus-description-column-min-width, 10rem), var(--opus-description-grid-column-width))), 1fr));
+  column-gap: var(--opus-description-grid-gap);
 }
 
-.ui-description-list[data-multiple-columns] > .ui-description-list__row {
-  border-block-end: var(--ui-description-divider-width, var(--ui-description-default-divider-width)) solid var(--ui-color-divider);
+.opus-description-list[data-multiple-columns] > .opus-description-list__row {
+  border-block-end: var(--opus-description-divider-width, var(--opus-description-default-divider-width)) solid var(--opus-color-divider);
 }
 
-.ui-description-list__row[data-full-width] {
+.opus-description-list__row[data-full-width] {
   grid-column: 1 / -1;
 }
 
-.ui-description-list[data-layout="inline"][data-content-label-width] > .ui-description-list__row {
+.opus-description-list[data-layout="inline"][data-content-label-width] > .opus-description-list__row {
   grid-template-columns: fit-content(45%) minmax(0, 1fr);
 }
 
 @supports (grid-template-columns: subgrid) {
-  .ui-description-list[data-layout="inline"][data-content-label-width] {
+  .opus-description-list[data-layout="inline"][data-content-label-width] {
     grid-template-columns: fit-content(45%) minmax(0, 1fr);
-    column-gap: var(--ui-description-label-gap, var(--ui-space-md));
+    column-gap: var(--opus-description-label-gap, var(--opus-space-md));
   }
 
-  .ui-description-list[data-layout="inline"][data-content-label-width] > .ui-description-list__row {
+  .opus-description-list[data-layout="inline"][data-content-label-width] > .opus-description-list__row {
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
   }
 }
 
-.ui-description-list dt,
-.ui-description-list__empty {
-  color: var(--ui-color-text-muted);
+.opus-description-list dt,
+.opus-description-list__empty {
+  color: var(--opus-color-text-muted);
 }
 
-.ui-description-list dt {
+.opus-description-list dt {
   min-inline-size: 0;
   word-break: keep-all;
 }
 
-.ui-description-list dd {
+.opus-description-list dd {
   min-inline-size: 0;
   margin: 0;
   font-variant-numeric: tabular-nums;
-  text-align: var(--ui-description-value-align, inherit);
+  text-align: var(--opus-description-value-align, inherit);
 }
 
-.ui-description-list__text {
-  min-block-size: var(--ui-description-row-height, var(--ui-control-size-height));
+.opus-description-list__text {
+  min-block-size: var(--opus-description-row-height, var(--opus-control-size-height));
   padding-inline: 0;
   border-inline: 0;
 }
 
-.ui-description-list[data-density="compact"] > .ui-description-list__row > dd > .ui-description-list__text {
-  min-block-size: var(--ui-description-row-height, 1lh);
+.opus-description-list[data-density="compact"] > .opus-description-list__row > dd > .opus-description-list__text {
+  min-block-size: var(--opus-description-row-height, 1lh);
   padding-block: 0;
 }
 
-.ui-description-list[data-layout="stacked"] > .ui-description-list__row > dd > .ui-description-list__text {
+.opus-description-list[data-layout="stacked"] > .opus-description-list__row > dd > .opus-description-list__text {
   display: block;
   min-block-size: 0;
   padding: 0;
@@ -197,13 +197,13 @@ const listRecipe = defineRecipe({
   word-break: keep-all;
 }
 
-@container ui-description-list (inline-size < 10rem) {
-  .ui-description-list[data-layout="inline"] > .ui-description-list__row {
+@container opus-description-list (inline-size < 10rem) {
+  .opus-description-list[data-layout="inline"] > .opus-description-list__row {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
   }
 
-  .ui-description-list[data-layout="inline"][data-content-label-width] > .ui-description-list__row {
+  .opus-description-list[data-layout="inline"][data-content-label-width] > .opus-description-list__row {
     grid-column: 1 / -1;
     grid-template-columns: minmax(0, 1fr);
   }

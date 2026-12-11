@@ -63,23 +63,23 @@ const undoArchiveHandlers = defineComponentHandlers('Button', {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   inline-size: min(100%, 25rem);
 }
 
 .toast-document__location {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .toast-action {
   display: grid;
   justify-items: start;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 
 .toast-action__undo {
-  margin-block-start: var(--ui-space-xs);
+  margin-block-start: var(--opus-space-xs);
 }
 
 .toast-action__close { align-self: start; }

@@ -1,76 +1,76 @@
-.ui-clear-button.ui-button {
-  --ui-control-size-height: var(--ui-clear-size, 2rem);
-  --ui-control-size-padding-block: 0;
-  --ui-button-icon-radius: var(--ui-clear-radius, var(--ui-radius-sm));
+.opus-clear-button.opus-button {
+  --opus-control-size-height: var(--opus-clear-size, 2rem);
+  --opus-control-size-padding-block: 0;
+  --opus-button-icon-radius: var(--opus-clear-radius, var(--opus-radius-sm));
 
   flex: none;
-  min-inline-size: var(--ui-control-size-height);
-  min-block-size: var(--ui-control-size-height);
-  color: var(--ui-color-text-muted);
+  min-inline-size: var(--opus-control-size-height);
+  min-block-size: var(--opus-control-size-height);
+  color: var(--opus-color-text-muted);
 }
 
 :where(
-  .ui-inset-frame,
-  .ui-file-row__actions,
-  .ui-number-control,
-  .ui-quantity-control,
-  .ui-tree-select-field
-) > .ui-clear-button {
-  --ui-clear-size: var(--ui-inset-size, 2rem);
-  --ui-clear-radius: var(--ui-inset-radius, var(--ui-radius-sm));
+  .opus-inset-frame,
+  .opus-file-row__actions,
+  .opus-number-control,
+  .opus-quantity-control,
+  .opus-tree-select-field
+) > .opus-clear-button {
+  --opus-clear-size: var(--opus-inset-size, 2rem);
+  --opus-clear-radius: var(--opus-inset-radius, var(--opus-radius-sm));
 }
 
-:where(.ui-clearable-control) {
-  --ui-clear-size: var(--ui-inset-size);
-  --ui-clear-radius: var(--ui-inset-radius);
-  --ui-clear-offset: var(--ui-inset-distance);
+:where(.opus-clearable-control) {
+  --opus-clear-size: var(--opus-inset-size);
+  --opus-clear-radius: var(--opus-inset-radius);
+  --opus-clear-offset: var(--opus-inset-distance);
 
   position: relative;
 }
 
-:where(.ui-clearable-control, .ui-tree-select-field) > .ui-clear-button.ui-button {
+:where(.opus-clearable-control, .opus-tree-select-field) > .opus-clear-button.opus-button {
   position: absolute;
   inset-block-start: 50%;
-  inset-inline-end: var(--ui-clear-offset);
+  inset-inline-end: var(--opus-clear-offset);
   translate: 0 -50%;
 }
 
-.ui-clearable-control {
+.opus-clearable-control {
   display: grid;
   min-inline-size: 0;
   max-inline-size: 100%;
   padding: 0;
 
-  &:has(> .ui-clear-button) > :is(input, [role="combobox"], .ui-popup-trigger, .ui-input--with-slots) {
-    padding-inline-end: calc(var(--ui-clear-offset) + var(--ui-clear-size) + var(--ui-space-xs));
+  &:has(> .opus-clear-button) > :is(input, [role="combobox"], .opus-popup-trigger, .opus-input--with-slots) {
+    padding-inline-end: calc(var(--opus-clear-offset) + var(--opus-clear-size) + var(--opus-space-xs));
   }
 }
 
-.ui-clearable-control:has(> .ui-clear-button) > input[data-scope="quantity-field"] {
+.opus-clearable-control:has(> .opus-clear-button) > input[data-scope="quantity-field"] {
   inline-size: 100%;
 }
 
-.ui-clearable-control--trigger:has(> .ui-popup-trigger > .ui-popup-trigger__indicator),
-.ui-tree-select-field {
-  --ui-clear-offset: var(--ui-field-secondary-icon-inset);
+.opus-clearable-control--trigger:has(> .opus-popup-trigger > .opus-popup-trigger__indicator),
+.opus-tree-select-field {
+  --opus-clear-offset: var(--opus-field-secondary-icon-inset);
 }
 
-.ui-clearable-control--trigger:has(> .ui-clear-button) > .ui-popup-trigger:has(> .ui-popup-trigger__indicator) {
-  padding-inline-end: var(--ui-frame-padding);
+.opus-clearable-control--trigger:has(> .opus-clear-button) > .opus-popup-trigger:has(> .opus-popup-trigger__indicator) {
+  padding-inline-end: var(--opus-frame-padding);
 
-  > .ui-popup-trigger__indicator {
-    padding-inline-start: calc(var(--ui-inset-size) + var(--ui-field-icon-gap));
+  > .opus-popup-trigger__indicator {
+    padding-inline-start: calc(var(--opus-inset-size) + var(--opus-field-icon-gap));
   }
 }
 
-:is(.ui-number-control, .ui-quantity-control):has(> .ui-clear-button) {
+:is(.opus-number-control, .opus-quantity-control):has(> .opus-clear-button) {
   align-items: center;
-  padding-inline-end: var(--ui-frame-padding);
+  padding-inline-end: var(--opus-frame-padding);
 
-  > .ui-numeric-unit { padding-inline-end: var(--ui-space-sm); }
+  > .opus-numeric-unit { padding-inline-end: var(--opus-space-sm); }
 }
 
-.ui-quantity-control > .ui-clearable-control {
+.opus-quantity-control > .opus-clearable-control {
   flex: 1 1 auto;
 }
 
@@ -79,21 +79,21 @@
   max-inline-size: 100%;
   box-sizing: border-box;
   flex-wrap: nowrap;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   padding: 0;
 
   > input[data-part="input"] {
-    flex: 0 1 var(--ui-control-size-height, var(--ui-control-height));
+    flex: 0 1 var(--opus-control-size-height, var(--opus-control-height));
     min-inline-size: 0;
-    min-block-size: var(--ui-control-size-height, var(--ui-control-height-small));
+    min-block-size: var(--opus-control-size-height, var(--opus-control-height-small));
     aspect-ratio: 1;
   }
 }
 
-.ui-clearable-footer {
+.opus-clearable-footer {
   display: flex;
   flex: 0 0 100%;
   justify-content: end;
   box-sizing: border-box;
-  padding: 0 var(--ui-space-xs) var(--ui-space-xs);
+  padding: 0 var(--opus-space-xs) var(--opus-space-xs);
 }

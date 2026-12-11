@@ -15,8 +15,8 @@
 <style scoped>
 .portal-boundary {
   contain: paint;
-  padding: var(--ui-space-md);
-  border: 1px dashed var(--ui-color-border);
-  border-radius: var(--ui-control-radius);
+  padding: var(--opus-space-md);
+  border: 1px dashed var(--opus-color-border);
+  border-radius: var(--opus-control-radius);
 }
 </style>

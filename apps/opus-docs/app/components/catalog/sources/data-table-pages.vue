@@ -68,13 +68,13 @@ const ReportPage = defineComponent(
           <Table.HeaderRow>
             <Table.ColumnHeader column="code">요청 번호</Table.ColumnHeader>
             <Table.ColumnHeader column="channel">채널</Table.ColumnHeader>
-            <Table.ColumnHeader column="count" data-ui-tabular-align="end">처리 건수</Table.ColumnHeader>
+            <Table.ColumnHeader column="count" data-opus-tabular-align="end">처리 건수</Table.ColumnHeader>
           </Table.HeaderRow>
         </Table.Header>
         <Table.Body v-slot="{ row }">
-          <Table.Cell column="code" data-ui-tabular-numeric>{{ row.cells.code }}</Table.Cell>
+          <Table.Cell column="code" data-opus-tabular-numeric>{{ row.cells.code }}</Table.Cell>
           <Table.Cell column="channel">{{ row.cells.channel }}</Table.Cell>
-          <Table.Cell column="count" data-ui-tabular-align="end" data-ui-tabular-numeric>{{ number.format(row.cells.count) }}</Table.Cell>
+          <Table.Cell column="count" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ number.format(row.cells.count) }}</Table.Cell>
         </Table.Body>
       </Table.Root>
       <nav class="page-controls" aria-label="요청 목록 페이지">
@@ -92,7 +92,7 @@ const ReportPage = defineComponent(
 .page-controls {
   display: flex;
   justify-content: end;
-  gap: var(--ui-space-sm);
-  margin-block-start: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
+  margin-block-start: var(--opus-space-sm);
 }
 </style>

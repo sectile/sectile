@@ -26,7 +26,7 @@ export function useMovableOverlay(
     const left = boundary?.offsetLeft ?? 0
     const top = boundary?.offsetTop ?? 0
     const style = win.getComputedStyle(box)
-    const inset = (edge: string) => Number.parseFloat(style.getPropertyValue(`--ui-overlay-safe-${edge}`)) || 0
+    const inset = (edge: string) => Number.parseFloat(style.getPropertyValue(`--opus-overlay-safe-${edge}`)) || 0
     const grip = (controls() ?? handle.value)?.getBoundingClientRect() ?? rect
     return {
       box, rect, grip, scale,
@@ -51,8 +51,8 @@ export function useMovableOverlay(
       x: point.x + clamp((wish.x - point.x) * scale.x, horizontal.left, horizontal.right, bounds.left, bounds.right) / scale.x,
       y: point.y + clamp((wish.y - point.y) * scale.y, vertical.top, vertical.bottom, bounds.top, bounds.bottom) / scale.y,
     }
-    box.style.setProperty('--ui-overlay-move-x', `${point.x}px`)
-    box.style.setProperty('--ui-overlay-move-y', `${point.y}px`)
+    box.style.setProperty('--opus-overlay-move-x', `${point.x}px`)
+    box.style.setProperty('--opus-overlay-move-y', `${point.y}px`)
   }
 
   function remember() {
@@ -67,7 +67,7 @@ export function useMovableOverlay(
     if (!current) return
     if (restore && current.started) move(current.saved)
     if (current.target.hasPointerCapture(current.id)) current.target.releasePointerCapture(current.id)
-    box?.removeAttribute('data-ui-overlay-dragging')
+    box?.removeAttribute('data-opus-overlay-dragging')
   }
 
   function down(event: PointerEvent) {
@@ -94,7 +94,7 @@ export function useMovableOverlay(
       if (Math.hypot(dx, dy) < 4) return
       current.started = true
       suppressClick = true
-      layout()?.setAttribute('data-ui-overlay-dragging', '')
+      layout()?.setAttribute('data-opus-overlay-dragging', '')
       const offset = takeOffset()
       current.start = { x: point.x + offset.x, y: point.y + offset.y }
     }
@@ -126,13 +126,13 @@ export function useMovableOverlay(
   watch(layout, (box, _, onCleanup) => {
     const win = box?.ownerDocument.defaultView
     if (!box || !win) return
-    box.setAttribute('data-ui-overlay-movable', '')
+    box.setAttribute('data-opus-overlay-movable', '')
     let closed = box.dataset['state'] === 'closed'
     function reset() {
       cleanup(false)
       point = origin()
-      box!.style.removeProperty('--ui-overlay-move-x')
-      box!.style.removeProperty('--ui-overlay-move-y')
+      box!.style.removeProperty('--opus-overlay-move-x')
+      box!.style.removeProperty('--opus-overlay-move-y')
     }
     const fit = () => {
       if (!box.isConnected || box.hidden) reset()
@@ -163,8 +163,8 @@ export function useMovableOverlay(
     fit()
     onCleanup(() => {
       reset()
-      box.removeAttribute('data-ui-overlay-movable')
-      box.removeAttribute('data-ui-overlay-dragging')
+      box.removeAttribute('data-opus-overlay-movable')
+      box.removeAttribute('data-opus-overlay-dragging')
       size?.disconnect()
       observer.disconnect()
       box.removeEventListener('transitionend', fitAfterTransition)

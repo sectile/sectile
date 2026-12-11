@@ -15,7 +15,7 @@ const { as, asChild, icon } = defineProps<AccordionPartProps & { icon?: Componen
     <slot v-bind="state" />
   </AccordionTrigger>
   <AccordionTrigger v-else as-child v-slot="state">
-    <UIButton v-bind="$attrs" class="ui-expandable-heading ui-opening-trigger" variant="ghost" :icon="icon">
+    <UIButton v-bind="$attrs" class="opus-expandable-heading opus-opening-trigger" variant="ghost" :icon="icon">
       <slot v-bind="state" />
       <template #trailing><UIOpeningIcon /></template>
     </UIButton>

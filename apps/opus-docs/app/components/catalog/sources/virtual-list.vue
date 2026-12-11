@@ -56,11 +56,11 @@ const listHandlers = defineComponentHandlers('VirtualList', {
   flex: 1;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
 .activity-row__number {
-  color: var(--ui-color-text-muted);
+  color: var(--opus-color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 </style>
@@ -74,17 +74,17 @@ const listHandlers = defineComponentHandlers('VirtualList', {
 
 <style scoped>
 .example-surface {
-  --example-surface-padding: var(--ui-space-sm);
-  --example-surface-radius: var(--ui-radius-lg);
+  --example-surface-padding: var(--opus-space-sm);
+  --example-surface-radius: var(--opus-radius-lg);
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--example-surface-padding);
   min-inline-size: 0;
   padding: var(--example-surface-padding);
-  border: 1px solid var(--ui-color-divider);
+  border: 1px solid var(--opus-color-divider);
   border-radius: var(--example-surface-radius);
-  background: var(--ui-color-surface-readonly);
+  background: var(--opus-color-surface-readonly);
 }
 
 </style>

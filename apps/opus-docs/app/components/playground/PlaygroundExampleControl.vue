@@ -17,15 +17,15 @@ const labelId = useId()
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   min-inline-size: 0;
   max-inline-size: 100%;
 }
 
 .playground-example-control > span {
   flex: none;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
   font-weight: 600;
 }
 

@@ -1,4 +1,4 @@
-@layer ui.sectile {
+@layer opus.sectile {
 
   :where([data-scope="calendar"], [data-scope="range-calendar"],
     [data-scope="date"], [data-scope="date-range"], [data-scope="date-time"], [data-scope="date-time-range"], [data-scope^="month-"][data-scope$="-picker"],
@@ -6,7 +6,7 @@
     &[data-part="content"]:not([hidden]) {
       display: grid;
       align-content: start;
-      gap: var(--ui-space-sm);
+      gap: var(--opus-space-sm);
       min-inline-size: 0;
       font-variant-numeric: tabular-nums;
     }
@@ -20,7 +20,7 @@
 
     &[data-part="content"] :where(header, div):has(> [data-part^="previous-"]):has(> [data-part^="next-"]):has(> strong) {
       display: grid;
-      gap: var(--ui-space-xs);
+      gap: var(--opus-space-xs);
     }
 
     &[data-part="content"] :where([data-part="grid"]) {
@@ -31,15 +31,15 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: var(--ui-space-2xs);
+      gap: var(--opus-space-2xs);
     }
 
     &[data-part="grid"] {
-      --ui-calendar-columns: 7;
+      --opus-calendar-columns: 7;
 
       display: grid;
-      grid-template-columns: repeat(var(--ui-calendar-columns), minmax(0, 1fr));
-      gap: var(--ui-space-2xs);
+      grid-template-columns: repeat(var(--opus-calendar-columns), minmax(0, 1fr));
+      gap: var(--opus-space-2xs);
       min-inline-size: 0;
 
       > :where([role="row"]) {
@@ -50,16 +50,16 @@
     }
 
     &[data-part="grid"]:is([data-view="year"], :has([data-sectile-picker-month])) {
-      --ui-calendar-columns: 3;
+      --opus-calendar-columns: 3;
     }
 
     &[data-part="grid"]:is([data-view="years"], :has([data-sectile-picker-year])) {
-      --ui-calendar-columns: 4;
+      --opus-calendar-columns: 4;
     }
 
     &:where([data-part^="previous-"], [data-part^="next-"], [data-part$="-view-trigger"]) {
-      min-inline-size: var(--ui-control-height-small);
-      padding-inline: var(--ui-space-sm);
+      min-inline-size: var(--opus-control-height-small);
+      padding-inline: var(--opus-space-sm);
       border-color: transparent;
     }
 
@@ -79,43 +79,43 @@
     }
 
     &:where([data-part="cell"], [data-part="month-cell"], [data-part="year-cell"])[data-current] {
-      box-shadow: inset 0 0 0 1px var(--ui-color-divider);
+      box-shadow: inset 0 0 0 1px var(--opus-color-divider);
     }
 
     &:where([data-part="cell"], [data-part="month-cell"], [data-part="year-cell"])[data-in-range] {
-      background: var(--ui-color-accent-soft);
-      color: var(--ui-color-accent);
+      background: var(--opus-color-accent-soft);
+      color: var(--opus-color-accent);
     }
 
     &:where([data-part="cell"], [data-part="month-cell"], [data-part="year-cell"])[data-selected] {
-      background: var(--ui-color-accent);
-      color: var(--ui-color-on-accent);
+      background: var(--opus-color-accent);
+      color: var(--opus-color-on-accent);
     }
 
     &:where([data-part="cell"], [data-part="month-cell"], [data-part="year-cell"])[data-selected]:focus-visible {
-      outline-color: var(--ui-color-on-accent);
+      outline-color: var(--opus-color-on-accent);
     }
 
     &:where([data-part="cell"], [data-part="month-cell"], [data-part="year-cell"])[aria-disabled="true"] {
       background: transparent;
-      color: var(--ui-color-disabled);
+      color: var(--opus-color-disabled);
       text-decoration: line-through;
     }
 
     &:where([data-part="cell"])[data-outside-month]:not([data-in-range], [data-selected], [aria-disabled="true"]) {
-      color: var(--ui-color-text-muted);
+      color: var(--opus-color-text-muted);
     }
   }
 
-  :where(.ui-calendar-surface) :where(.ui-calendar-grid) :where([role="gridcell"][data-part="cell"], [role="gridcell"][data-part="month-cell"], [role="gridcell"][data-part="year-cell"]):not(:where([data-in-range], [data-selected], [aria-selected="true"])) {
+  :where(.opus-calendar-surface) :where(.opus-calendar-grid) :where([role="gridcell"][data-part="cell"], [role="gridcell"][data-part="month-cell"], [role="gridcell"][data-part="year-cell"]):not(:where([data-in-range], [data-selected], [aria-selected="true"])) {
     background-color: transparent;
   }
 
   @media (hover: hover) {
-    :where(.ui-calendar-grid, :is([data-scope="calendar"], [data-scope="range-calendar"])[data-part="grid"]):not(:where(
+    :where(.opus-calendar-grid, :is([data-scope="calendar"], [data-scope="range-calendar"])[data-part="grid"]):not(:where(
       [data-readonly], [data-disabled], [data-readonly] *, [data-disabled] *
-    )) :where([role="gridcell"]:hover:not(:--ui-feedback-suppressed)) {
-      background-color: var(--ui-color-surface-hover);
+    )) :where([role="gridcell"]:hover:not(:--opus-feedback-suppressed)) {
+      background-color: var(--opus-color-surface-hover);
     }
   }
 
@@ -132,22 +132,22 @@
   }
 
   :where([data-scope="calendar"], [data-scope="range-calendar"])[data-part="content"] {
-    --ui-calendar-width: 20rem;
+    --opus-calendar-width: 20rem;
 
     box-sizing: border-box;
-    inline-size: var(--ui-calendar-width);
+    inline-size: var(--opus-calendar-width);
     max-inline-size: 100%;
-    padding: var(--ui-space-sm);
-    border: var(--ui-frame-border-width) solid var(--ui-color-border);
-    border-radius: var(--ui-radius-md);
-    background: var(--ui-color-surface);
+    padding: var(--opus-space-sm);
+    border: var(--opus-frame-border-width) solid var(--opus-color-border);
+    border-radius: var(--opus-radius-md);
+    background: var(--opus-color-surface);
   }
 
   :where([data-scope="date"], [data-scope="date-range"], [data-scope="date-time"], [data-scope="date-time-range"], [data-scope^="month-"][data-scope$="-picker"],
     [data-scope^="year-"][data-scope$="-picker"])[data-part="content"] {
     inline-size: min(20rem, var(--sectile-position-available-width, calc(100vw - 1rem)));
-    padding: var(--ui-space-sm);
-    border-radius: var(--ui-radius-md);
+    padding: var(--opus-space-sm);
+    border-radius: var(--opus-radius-md);
 
     &[data-state="closed"] {
       opacity: 0;
@@ -171,7 +171,7 @@
 
     &, & > :where([role="row"]) {
       > :where([data-in-range]:not([aria-disabled="true"])) {
-        border-radius: var(--ui-control-radius);
+        border-radius: var(--opus-control-radius);
       }
 
       > :where([data-in-range]:not([aria-disabled="true"]) + [data-in-range]:not([aria-disabled="true"], :nth-child(7n + 1), [data-sectile-picker-month], [data-sectile-picker-year])),
@@ -189,22 +189,22 @@
       }
 
       > [data-selected]:not([aria-disabled="true"]) {
-        background: var(--ui-color-accent);
-        color: var(--ui-color-on-accent);
+        background: var(--opus-color-accent);
+        color: var(--opus-color-on-accent);
 
-        &:focus-visible { outline-color: var(--ui-color-on-accent); }
+        &:focus-visible { outline-color: var(--opus-color-on-accent); }
       }
 
-      > [data-ui-range-anchor]:not([aria-disabled="true"]) {
-        border-radius: var(--ui-control-radius);
+      > [data-opus-range-anchor]:not([aria-disabled="true"]) {
+        border-radius: var(--opus-control-radius);
       }
     }
 
-    &[data-ui-range-draft] :where([data-in-range]):not([data-ui-range-anchor], [aria-disabled="true"]) {
-      background: var(--ui-color-surface-muted);
-      color: var(--ui-color-text-muted);
+    &[data-opus-range-draft] :where([data-in-range]):not([data-opus-range-anchor], [aria-disabled="true"]) {
+      background: var(--opus-color-surface-muted);
+      color: var(--opus-color-text-muted);
 
-      &:focus-visible { outline-color: var(--ui-color-focus); }
+      &:focus-visible { outline-color: var(--opus-color-focus); }
     }
   }
 }

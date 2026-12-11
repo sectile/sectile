@@ -28,5 +28,5 @@ const menuHandlers = defineComponentHandlers('MenuButton', {
 
 <style scoped>
 .entry-list { inline-size: min(100%, 18rem); }
-.entry-list ul { margin-block-start: var(--ui-space-sm); }
+.entry-list ul { margin-block-start: var(--opus-space-sm); }
 </style>

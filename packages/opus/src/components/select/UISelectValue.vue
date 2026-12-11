@@ -8,7 +8,7 @@ import { useSelectContext, type SelectOption } from './select.context'
 defineSlots<{ default?(state: { value: string | null; option: SelectOption | undefined }): unknown }>()
 
 const selectValueRecipe = defineRecipe({
-  slots: { root: { class: 'ui-select-value' } },
+  slots: { root: { class: 'opus-select-value' } },
   variants: { content: { icons: { root: { 'data-option-icons': 'true' } } } },
 })
 
@@ -33,18 +33,18 @@ const optionFor = (value: string | null) => options.value.find(option => option.
 </template>
 
 <style scoped>
-.ui-select-value {
+.opus-select-value {
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
-.ui-select-value[data-option-icons] {
+.opus-select-value[data-option-icons] {
   display: inline-flex;
   align-items: center;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 
-.ui-select-value[data-placeholder] {
-  color: var(--ui-color-placeholder);
+.opus-select-value[data-placeholder] {
+  color: var(--opus-color-placeholder);
 }
 </style>

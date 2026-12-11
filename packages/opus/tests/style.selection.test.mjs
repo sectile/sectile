@@ -40,9 +40,9 @@ test('selecting every component keeps the whole stylesheet', () => {
 test('a selection keeps its rules in stylesheet order and leaves out other component families', () => {
   const selected = createStyleSelection(manifest, ['Button']).select(css)
   assert.ok(selected.length < css.length / 2, `Button kept ${selected.length} of ${css.length} bytes`)
-  assert.match(selected, /\.ui-button\b/)
-  assert.doesNotMatch(selected, /\.ui-chart-plot\b/)
-  assert.doesNotMatch(selected, /\.ui-tabular-empty\b/)
+  assert.match(selected, /\.opus-button\b/)
+  assert.doesNotMatch(selected, /\.opus-chart-plot\b/)
+  assert.doesNotMatch(selected, /\.opus-tabular-empty\b/)
   let position = 0
   for (const rule of rules(selected)) {
     position = css.indexOf(rule, position)
@@ -92,7 +92,7 @@ test('rendered markup only uses class names and data attributes its own selectio
     const missing = new Set()
     for (const { attrs } of renderedElements(await render(component, props, content))) {
       for (const name of (attrs.get('class') ?? '').split(/\s+/)) {
-        if (name.startsWith('ui-') && !selection.allows(name)) missing.add(name)
+        if (name.startsWith('opus-') && !selection.allows(name)) missing.add(name)
       }
       for (const [name, value] of attrs) {
         if (!name.startsWith('data-')) continue
@@ -135,8 +135,8 @@ test('the Vite plugin serves only the selected rules for every request of the pa
     assert.equal(scripts.length, 1)
     for (const name of [...stylesheets, ...scripts]) {
       const output = await readFile(join(assets, name), 'utf8')
-      assert.match(output, /\.ui-button\b/, name)
-      assert.doesNotMatch(output, /\.ui-chart-plot\b/, name)
+      assert.match(output, /\.opus-button\b/, name)
+      assert.doesNotMatch(output, /\.opus-chart-plot\b/, name)
     }
   } finally {
     await rm(root, { recursive: true, force: true })

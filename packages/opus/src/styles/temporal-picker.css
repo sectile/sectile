@@ -1,31 +1,31 @@
-.ui-calendar-navigation {
+.opus-calendar-navigation {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   text-align: center;
 
-  > :where(strong, .ui-opening-trigger) { grid-area: 1 / 2; }
+  > :where(strong, .opus-opening-trigger) { grid-area: 1 / 2; }
   > [data-part^="previous-"] { grid-area: 1 / 1; }
   > [data-part^="next-"] { grid-area: 1 / 3; }
 }
 
-.ui-temporal-period-input {
+.opus-temporal-period-input {
   display: grid;
   min-inline-size: 0;
 
   > * { grid-area: 1 / 1; }
 
-  > input:has(+ .ui-temporal-period-input__value):not(:focus, :placeholder-shown, [aria-invalid="true"]) {
+  > input:has(+ .opus-temporal-period-input__value):not(:focus, :placeholder-shown, [aria-invalid="true"]) {
     opacity: 0;
   }
 }
 
-.ui-temporal-period-input__value {
+.opus-temporal-period-input__value {
   display: none;
   align-self: center;
   min-inline-size: 0;
-  padding-inline: var(--ui-temporal-text-padding);
+  padding-inline: var(--opus-temporal-text-padding);
   overflow: hidden;
   pointer-events: none;
   text-align: center;
@@ -33,112 +33,112 @@
   white-space: nowrap;
 
   input:not(:focus, :placeholder-shown, [aria-invalid="true"]) + & { display: block; }
-  input:disabled + & { color: var(--ui-color-disabled); }
+  input:disabled + & { color: var(--opus-color-disabled); }
 }
 
-.ui-temporal-field {
-  --ui-temporal-track: minmax(0, 1fr);
-  --ui-temporal-editors: var(--ui-temporal-track);
-  --ui-temporal-width: 12rem;
-  --ui-temporal-gap: var(--ui-space-2xs);
-  --ui-temporal-text-padding: var(--ui-space-xs);
-  --ui-temporal-icon-size: var(--ui-control-size-icon);
-  --ui-temporal-action-extent: calc(var(--ui-inset-size) + var(--ui-temporal-gap));
+.opus-temporal-field {
+  --opus-temporal-track: minmax(0, 1fr);
+  --opus-temporal-editors: var(--opus-temporal-track);
+  --opus-temporal-width: 12rem;
+  --opus-temporal-gap: var(--opus-space-2xs);
+  --opus-temporal-text-padding: var(--opus-space-xs);
+  --opus-temporal-icon-size: var(--opus-control-size-icon);
+  --opus-temporal-action-extent: calc(var(--opus-inset-size) + var(--opus-temporal-gap));
 
   display: grid;
-  grid-template-columns: var(--ui-temporal-editors) var(--ui-temporal-picker-track,) var(--ui-temporal-clear-track,);
+  grid-template-columns: var(--opus-temporal-editors) var(--opus-temporal-picker-track,) var(--opus-temporal-clear-track,);
   align-items: center;
-  gap: var(--ui-temporal-gap);
-  inline-size: calc(var(--ui-temporal-width) + var(--ui-temporal-clear-width, 0px));
+  gap: var(--opus-temporal-gap);
+  inline-size: calc(var(--opus-temporal-width) + var(--opus-temporal-clear-width, 0px));
   min-inline-size: 0;
   max-inline-size: 100%;
 
-  > :not([hidden], [data-ui-overlay-positioner], output) { grid-row: 1; }
+  > :not([hidden], [data-opus-overlay-positioner], output) { grid-row: 1; }
 
-  &:has(> .ui-temporal-trigger:not([hidden])) { --ui-temporal-picker-track: var(--ui-inset-size); }
-  &:has(> .ui-clear-button) { --ui-temporal-clear-width: var(--ui-temporal-action-extent); }
-  &:has(> .ui-clear-button:not(.ui-clear-button--hidden)) { --ui-temporal-clear-track: var(--ui-inset-size); }
-  > .ui-clear-button.ui-clear-button--hidden { display: none; }
+  &:has(> .opus-temporal-trigger:not([hidden])) { --opus-temporal-picker-track: var(--opus-inset-size); }
+  &:has(> .opus-clear-button) { --opus-temporal-clear-width: var(--opus-temporal-action-extent); }
+  &:has(> .opus-clear-button:not(.opus-clear-button--hidden)) { --opus-temporal-clear-track: var(--opus-inset-size); }
+  > .opus-clear-button.opus-clear-button--hidden { display: none; }
 
-  &:has(> .ui-temporal-input--fit, > :is(label, [role="group"]) > .ui-temporal-input--fit) {
-    --ui-temporal-track: minmax(0, max-content);
+  &:has(> .opus-temporal-input--fit, > :is(label, [role="group"]) > .opus-temporal-input--fit) {
+    --opus-temporal-track: minmax(0, max-content);
     inline-size: max-content;
   }
 
-  &:has(> .ui-clear-button--hidden) {
+  &:has(> .opus-clear-button--hidden) {
     /* Distribute the removed action track among the editors to keep the frame and anchor width. */
-    --ui-temporal-clear-share: calc(var(--ui-temporal-action-extent) / var(--ui-temporal-editor-count, 1));
+    --opus-temporal-clear-share: calc(var(--opus-temporal-action-extent) / var(--opus-temporal-editor-count, 1));
   }
 
-  & .ui-temporal-input {
+  & .opus-temporal-input {
     inline-size: 100%;
 
-    &.ui-temporal-input--fit {
-      inline-size: calc(var(--ui-temporal-text-width) + 2 * var(--ui-temporal-text-padding) + var(--ui-temporal-clear-share, 0px));
+    &.opus-temporal-input--fit {
+      inline-size: calc(var(--opus-temporal-text-width) + 2 * var(--opus-temporal-text-padding) + var(--opus-temporal-clear-share, 0px));
       max-inline-size: 100%;
     }
   }
 
-  > .ui-temporal-trigger:not([hidden]),
-  > .ui-clear-button {
-    --ui-field-action-icon-size: var(--ui-temporal-icon-size);
+  > .opus-temporal-trigger:not([hidden]),
+  > .opus-clear-button {
+    --opus-field-action-icon-size: var(--opus-temporal-icon-size);
     justify-self: end;
   }
 
   &:has(> [data-part="date-input"] + [data-part="time-input"]) {
-    --ui-temporal-editors: repeat(2, var(--ui-temporal-track));
-    --ui-temporal-editor-count: 2;
+    --opus-temporal-editors: repeat(2, var(--opus-temporal-track));
+    --opus-temporal-editor-count: 2;
   }
 
   &:has(
     > [data-part="start-input"]:not([hidden], [type="hidden"]) ~ [data-part="end-input"]:not([hidden], [type="hidden"]),
-    > .ui-temporal-period-input ~ .ui-temporal-period-input,
+    > .opus-temporal-period-input ~ .opus-temporal-period-input,
     > [data-part="start-date-time-input"]:not([hidden], [type="hidden"]) ~ [data-part="end-date-time-input"]:not([hidden], [type="hidden"]),
     > :is(label, [role="group"]) > input[data-part="end-date-input"]:not([hidden], [type="hidden"])
   ) {
-    --ui-temporal-editors: var(--ui-temporal-track) var(--ui-space-xs) var(--ui-temporal-track);
-    --ui-temporal-editor-count: 2;
+    --opus-temporal-editors: var(--opus-temporal-track) var(--opus-space-xs) var(--opus-temporal-track);
+    --opus-temporal-editor-count: 2;
 
     &::after {
       grid-area: 1 / 2;
-      inline-size: var(--ui-space-xs);
+      inline-size: var(--opus-space-xs);
       block-size: 1px;
-      background: var(--ui-color-text-muted);
+      background: var(--opus-color-text-muted);
       content: "";
     }
   }
 
   &:has(> :is(label, [role="group"]) > input[data-part="start-date-input"]) {
-    --ui-temporal-editor-count: 4;
+    --opus-temporal-editor-count: 4;
 
     > :is(label, [role="group"]) {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: var(--ui-temporal-gap);
+      gap: var(--opus-temporal-gap);
       min-inline-size: 0;
 
       > span { flex-basis: 100%; }
-      > .ui-temporal-input--fit { flex: 0 0 auto; }
+      > .opus-temporal-input--fit { flex: 0 0 auto; }
     }
   }
 }
 
-.ui-temporal-field--with-output:has(> output) {
+.opus-temporal-field--with-output:has(> output) {
   position: relative;
-  grid-template-rows: var(--ui-control-size-height);
-  row-gap: var(--ui-space-sm);
+  grid-template-rows: var(--opus-control-size-height);
+  row-gap: var(--opus-space-sm);
 
   &::before {
     position: absolute;
     inset-block-start: 0;
     inset-inline: 0;
-    block-size: var(--ui-control-size-height);
+    block-size: var(--opus-control-size-height);
     content: "";
     pointer-events: none;
   }
 
-  &::after, > .ui-temporal-input { position: relative; }
+  &::after, > .opus-temporal-input { position: relative; }
   > output {
     grid-column: 1 / -1;
     contain: inline-size;
@@ -146,13 +146,13 @@
   }
 }
 
-.ui-temporal-field:where([data-scope="year-picker"]) { --ui-temporal-width: 8rem; }
-.ui-temporal-field:where([data-scope="month-picker"]) { --ui-temporal-width: 10rem; }
-.ui-temporal-field:where([data-scope="year-range-picker"]) { --ui-temporal-width: 12rem; }
-.ui-temporal-field:where([data-scope="month-range-picker"]) { --ui-temporal-width: 16rem; }
-.ui-temporal-field:where([data-scope="date-range"]) { --ui-temporal-width: 22rem; }
-.ui-temporal-field:where([data-scope="date-time-range"]):has(> .ui-date-time-range-value[data-layout="inline"]) { --ui-temporal-width: 25rem; }
-.ui-temporal-field:where([data-scope="date-time-range"]):has(> .ui-date-time-range-value[data-layout="stacked"]) { --ui-temporal-width: 16rem; }
+.opus-temporal-field:where([data-scope="year-picker"]) { --opus-temporal-width: 8rem; }
+.opus-temporal-field:where([data-scope="month-picker"]) { --opus-temporal-width: 10rem; }
+.opus-temporal-field:where([data-scope="year-range-picker"]) { --opus-temporal-width: 12rem; }
+.opus-temporal-field:where([data-scope="month-range-picker"]) { --opus-temporal-width: 16rem; }
+.opus-temporal-field:where([data-scope="date-range"]) { --opus-temporal-width: 22rem; }
+.opus-temporal-field:where([data-scope="date-time-range"]):has(> .opus-date-time-range-value[data-layout="inline"]) { --opus-temporal-width: 25rem; }
+.opus-temporal-field:where([data-scope="date-time-range"]):has(> .opus-date-time-range-value[data-layout="stacked"]) { --opus-temporal-width: 16rem; }
 
 :where([data-scope="range-calendar"], [data-scope="date-range"], [data-scope="date-time-range"],
   [data-scope="month-range-picker"], [data-scope="year-range-picker"])[data-part="content"] {
@@ -161,109 +161,109 @@
   > :where(header, nav, p, output) { justify-self: stretch; }
 }
 
-.ui-temporal-picker__with-time:not([hidden]) {
-  --ui-temporal-time-areas: "start calendar end";
-  --ui-temporal-time-columns: max-content minmax(0, 20rem) max-content;
+.opus-temporal-picker__with-time:not([hidden]) {
+  --opus-temporal-time-areas: "start calendar end";
+  --opus-temporal-time-columns: max-content minmax(0, 20rem) max-content;
   inline-size: max-content;
   max-inline-size: min(calc(100dvw - 1rem), var(--sectile-position-available-width, 100dvw));
 
   &[data-time-layout="single"] {
-    --ui-temporal-time-areas: "calendar end";
-    --ui-temporal-time-columns: minmax(0, 20rem) max-content;
+    --opus-temporal-time-areas: "calendar end";
+    --opus-temporal-time-columns: minmax(0, 20rem) max-content;
   }
 }
 
-:is(.ui-temporal-picker__with-time:not([hidden], [data-ui-overlay-positioner]),
-  .ui-temporal-picker__with-time:not([hidden]) > .ui-overlay-part-frame) {
+:is(.opus-temporal-picker__with-time:not([hidden], [data-opus-overlay-positioner]),
+  .opus-temporal-picker__with-time:not([hidden]) > .opus-overlay-part-frame) {
   display: grid;
-  grid-template-areas: var(--ui-temporal-time-areas);
-  grid-template-columns: var(--ui-temporal-time-columns);
-  gap: var(--ui-space-md);
-  padding: var(--ui-space-md);
+  grid-template-areas: var(--opus-temporal-time-areas);
+  grid-template-columns: var(--opus-temporal-time-columns);
+  gap: var(--opus-space-md);
+  padding: var(--opus-space-md);
 }
 
-:is(.ui-temporal-picker__with-time, .ui-calendar-with-time, .ui-temporal-picker__with-time > .ui-overlay-part-frame) > .ui-temporal-picker__calendar {
+:is(.opus-temporal-picker__with-time, .opus-calendar-with-time, .opus-temporal-picker__with-time > .opus-overlay-part-frame) > .opus-temporal-picker__calendar {
   grid-area: calendar;
   align-self: start;
 }
 
-.ui-temporal-picker__time {
+.opus-temporal-picker__time {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   justify-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
 
   &[data-endpoint="start"] { grid-area: start; }
   &[data-endpoint="end"] { grid-area: end; }
 }
 
-.ui-time-picker__content:not([hidden]) {
+.opus-time-picker__content:not([hidden]) {
   inline-size: max-content;
   max-inline-size: min(calc(100dvw - 1rem), var(--sectile-position-available-width, 100dvw));
 
-  > .ui-overlay-part-frame {
+  > .opus-overlay-part-frame {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--ui-space-xs);
+    gap: var(--opus-space-xs);
   }
 }
 
-.ui-time-range-picker__choices {
+.opus-time-range-picker__choices {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
 }
 
-.ui-temporal-picker__with-time .ui-temporal-picker__time {
-  grid-template-rows: minmax(var(--ui-control-height-small), auto) minmax(0, 1fr);
+.opus-temporal-picker__with-time .opus-temporal-picker__time {
+  grid-template-rows: minmax(var(--opus-control-height-small), auto) minmax(0, 1fr);
 
-  > .ui-field-label { align-self: center; }
+  > .opus-field-label { align-self: center; }
 }
 
-.ui-calendar-with-time:not([hidden]) {
+.opus-calendar-with-time:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
   justify-content: center;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
   inline-size: max-content;
 
-  > .ui-temporal-picker__calendar {
-    inline-size: calc(var(--ui-calendar-width) - 2 * (var(--ui-space-sm) + var(--ui-frame-border-width)));
+  > .opus-temporal-picker__calendar {
+    inline-size: calc(var(--opus-calendar-width) - 2 * (var(--opus-space-sm) + var(--opus-frame-border-width)));
     max-inline-size: 100%;
   }
 }
 
-.ui-calendar-with-time__clocks {
+.opus-calendar-with-time__clocks {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
   min-inline-size: 0;
 }
 
 @media (width <= 42rem) {
-  .ui-temporal-picker__with-time:not([hidden]) {
-    --ui-temporal-time-areas: "calendar calendar" "start end";
-    --ui-temporal-time-columns: repeat(2, minmax(0, 1fr));
+  .opus-temporal-picker__with-time:not([hidden]) {
+    --opus-temporal-time-areas: "calendar calendar" "start end";
+    --opus-temporal-time-columns: repeat(2, minmax(0, 1fr));
     inline-size: min(22rem, calc(100dvw - 1rem));
     max-block-size: min(38rem, var(--sectile-position-available-height, 85dvh));
 
     &[data-time-layout="single"] {
-      --ui-temporal-time-areas: "calendar" "end";
-      --ui-temporal-time-columns: minmax(0, 1fr);
+      --opus-temporal-time-areas: "calendar" "end";
+      --opus-temporal-time-columns: minmax(0, 1fr);
     }
   }
 }
 
-.ui-temporal-time-choices {
+.opus-temporal-time-choices {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
   justify-content: center;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 
   > [role="status"] {
     flex-basis: 100%;
@@ -274,12 +274,12 @@
   }
 }
 
-[data-scope="time-picker"][data-part="root"]:has(> .ui-time-picker-column) {
+[data-scope="time-picker"][data-part="root"]:has(> .opus-time-picker-column) {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
   justify-content: center;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   inline-size: auto;
   min-block-size: 0;
   padding: 0;
@@ -287,9 +287,9 @@
   background: transparent;
 }
 
-.ui-time-picker-column {
-  --ui-frame-radius: var(--ui-radius-sm);
-  --ui-time-picker-list-height: min(10rem, 42dvh);
+.opus-time-picker-column {
+  --opus-frame-radius: var(--opus-radius-sm);
+  --opus-time-picker-list-height: min(10rem, 42dvh);
 
   display: grid;
   flex: 0 1 auto;
@@ -297,46 +297,46 @@
   box-sizing: border-box;
   inline-size: 3.875rem;
   min-inline-size: 0;
-  border: var(--ui-frame-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-frame-radius);
-  padding: var(--ui-frame-padding);
+  border: var(--opus-frame-border-width) solid var(--opus-color-border);
+  border-radius: var(--opus-frame-radius);
+  padding: var(--opus-frame-padding);
   font-variant-numeric: tabular-nums;
 
   &[data-time-part="millisecond"] { inline-size: 4.5rem; }
 
-  &:has(> .ui-time-picker-column__viewport > [role="listbox"]:focus-visible) {
-    outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-    outline-offset: calc(-1 * var(--ui-focus-ring-width));
+  &:has(> .opus-time-picker-column__viewport > [role="listbox"]:focus-visible) {
+    outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+    outline-offset: calc(-1 * var(--opus-focus-ring-width));
   }
 
-  > .ui-time-picker-column__viewport.ui-scroll-fade {
-    --ui-scroll-fade-size: var(--ui-space-md);
+  > .opus-time-picker-column__viewport.opus-scroll-fade {
+    --opus-scroll-fade-size: var(--opus-space-md);
 
     display: grid;
     grid-template-rows: minmax(0, 1fr);
     min-block-size: 0;
   }
 
-  > .ui-time-picker-column__viewport > [role="listbox"] {
+  > .opus-time-picker-column__viewport > [role="listbox"] {
     box-sizing: border-box;
     inline-size: 100%;
     min-inline-size: 0;
-    max-block-size: var(--ui-time-picker-list-height);
+    max-block-size: var(--opus-time-picker-list-height);
     align-content: start;
     overflow: hidden auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
     border: 0;
-    border-radius: var(--ui-inset-radius);
+    border-radius: var(--opus-inset-radius);
     padding-block: 0;
-    padding-inline: var(--ui-space-xs);
+    padding-inline: var(--opus-space-xs);
     outline: none;
 
     & [role="option"] {
       justify-content: center;
       min-block-size: 2rem;
-      border-radius: var(--ui-inset-radius);
-      padding: var(--ui-space-2xs);
+      border-radius: var(--opus-inset-radius);
+      padding: var(--opus-space-2xs);
     }
 
     &:not([aria-disabled="true"], [aria-readonly="true"]) > [role="option"][aria-disabled="true"] {
@@ -345,19 +345,19 @@
   }
 }
 
-:is(.ui-temporal-picker__with-time, .ui-calendar-with-time) .ui-temporal-picker__time .ui-time-picker-column__viewport > [role="listbox"] {
+:is(.opus-temporal-picker__with-time, .opus-calendar-with-time) .opus-temporal-picker__time .opus-time-picker-column__viewport > [role="listbox"] {
   /* Keep a usable scroll area when the time pane wraps below the calendar. */
   contain: size;
-  contain-intrinsic-block-size: var(--ui-time-picker-list-height);
+  contain-intrinsic-block-size: var(--opus-time-picker-list-height);
   max-block-size: none;
 }
 
-.ui-time-picker-column__label {
+.opus-time-picker-column__label {
   display: grid;
   min-block-size: 1.5rem;
   place-items: center;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
   line-height: 1.2;
   text-align: center;
 }

@@ -20,5 +20,5 @@ const violet = defineTheme({ tokens: { 'color-accent': '#553390', 'color-on-acce
 </template>
 
 <style scoped>
-.theme-example { display: flex; align-items: center; gap: var(--ui-space-md); }
+.theme-example { display: flex; align-items: center; gap: var(--opus-space-md); }
 </style>

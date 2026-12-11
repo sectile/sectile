@@ -68,16 +68,16 @@ defineExpose<{
 </script>
 
 <template>
-  <div class="ui-file-upload-queue" v-bind="stateAttrs" role="group" :aria-label="label ?? messages.queue"
+  <div class="opus-file-upload-queue" v-bind="stateAttrs" role="group" :aria-label="label ?? messages.queue"
     :aria-disabled="disabled || undefined" :aria-description="readonly ? messages.readOnly : undefined" :tabindex="readonly ? 0 : undefined">
-    <ul class="ui-file-upload-queue__items">
+    <ul class="opus-file-upload-queue__items">
       <FileUploadQueueRow v-for="item in items" :key="item.id" :item="item" :observe="useItem"
         :size="size"
         :disabled="disabled" :readonly="readonly" :can-start="canStart"
         :on-status-change="itemStatusChange"
         @start="start([item.id])" @cancel="cancel([item.id])" />
     </ul>
-    <div class="ui-file-upload-queue__footer">
+    <div class="opus-file-upload-queue__footer">
       <output aria-live="polite">{{ messages.queueCompleted(completed, items.length) }}</output>
       <span v-if="error" role="alert">{{ messages.queueError }}</span>
       <template v-if="!readonly || disabled">
@@ -90,31 +90,31 @@ defineExpose<{
 </template>
 
 <style scoped>
-.ui-file-upload-queue,
-.ui-file-upload-queue__items {
+.opus-file-upload-queue,
+.opus-file-upload-queue__items {
   display: grid;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
 }
 
-.ui-file-upload-queue {
+.opus-file-upload-queue {
   inline-size: min(100%, 24rem);
 }
 
-.ui-file-upload-queue__items {
-  gap: var(--ui-space-xs);
+.opus-file-upload-queue__items {
+  gap: var(--opus-space-xs);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.ui-file-upload-queue__footer {
+.opus-file-upload-queue__footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  gap: var(--opus-space-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 </style>

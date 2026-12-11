@@ -24,9 +24,9 @@ const usePortal = defineModel<boolean>('usePortal', { default: true })
   place-items: center;
   inline-size: min(100%, 22rem);
   min-block-size: 9rem;
-  padding: var(--ui-space-md);
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-control-radius);
-  background: var(--ui-color-surface-muted);
+  padding: var(--opus-space-md);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-control-radius);
+  background: var(--opus-color-surface-muted);
 }
 </style>

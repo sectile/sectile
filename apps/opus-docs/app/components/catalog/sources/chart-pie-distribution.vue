@@ -30,7 +30,7 @@ const rows = computed(() => channels.map((channel, index) => ({ ...channel, coun
   <UIPieChart label="월별 방문 경로 비중" :data="rows" category="label" value="count" :animate="{ update: true }">
     <template #tooltip="{ id, title, description }">
       <strong>{{ title }}</strong>
-      <div class="ui-chart-tooltip__value">
+      <div class="opus-chart-tooltip__value">
         <span>{{ count.format(rows.find(row => row.id === id)?.count ?? 0) }}건</span>
         <strong>{{ description }}</strong>
       </div>

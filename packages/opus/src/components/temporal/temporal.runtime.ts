@@ -168,7 +168,7 @@ function withStyledTimeChoices<Part extends Component>(part: Part): Part {
     setup(props, { attrs, slots }) {
       const messages = useMessages('temporal', temporalMessages)
       const formats = computed(() => props.format ? { time: timeChoiceFormats(props.format) } : undefined)
-      const renderChoices = () => h(part, mergeProps({ class: 'ui-temporal-time-choices' }, attrs), {
+      const renderChoices = () => h(part, mergeProps({ class: 'opus-temporal-time-choices' }, attrs), {
         default: (state: DateTimeTimeChoicesSlotProps) => slots['default']?.(state) ?? (state.empty
           ? h('p', { role: 'status' }, messages.value.noTimes)
           : state.columns
@@ -196,7 +196,7 @@ const TimePickerDefaultParts = defineComponent({
       const label = props.label ?? messages.value.time
       const popup = () => h(UITimePickerContent, {
         'aria-label': label, unmountOnExit: props.unmountOnExit, contentOpen: props.open,
-        class: 'ui-time-picker__content',
+        class: 'opus-time-picker__content',
       }, {
         default: (state: TimePickerContentSlotProps) => state.columns.map(column => renderTimeColumn(column.part)),
       })
@@ -320,10 +320,10 @@ const TimeRangeEndpointChoices = defineComponent({
       readonly: computed(() => false), composing: computed(() => false),
       selectChoice: (part, choice) => props.choose(part, choice),
     })
-    return () => h('div', { class: 'ui-temporal-picker__time', role: 'group', 'aria-label': props.label }, [
-      h('span', { class: 'ui-field-label', 'aria-hidden': true }, props.label),
+    return () => h('div', { class: 'opus-temporal-picker__time', role: 'group', 'aria-label': props.label }, [
+      h('span', { class: 'opus-field-label', 'aria-hidden': true }, props.label),
       state.value.columns.length
-        ? h('div', { class: 'ui-temporal-time-choices' }, state.value.columns.map(({ part }) => renderTimeColumn(part)))
+        ? h('div', { class: 'opus-temporal-time-choices' }, state.value.columns.map(({ part }) => renderTimeColumn(part)))
         : h('p', { role: 'status' }, messages.value.noTimes),
     ])
   },
@@ -379,7 +379,7 @@ const TimeRangePickerChoices = defineComponent({
       })
     }
 
-    return () => h('div', { class: 'ui-time-range-picker__choices' }, [
+    return () => h('div', { class: 'opus-time-range-picker__choices' }, [
       renderEndpoint('start', props.startLabel), renderEndpoint('end', props.endLabel),
     ])
   },
@@ -417,7 +417,7 @@ const TimeRangeFieldComposition = defineComponent({
       const element = editor.value?.$el
       const label = messages.value.chooseTimeRange
       const popup = (open: boolean) => h(TimeRangePickerContent, {
-        class: 'ui-time-picker__content',
+        class: 'opus-time-picker__content',
         contentOpen: open, unmountOnExit: props.unmountOnExit,
       }, () => h(TimeRangePickerChoices, {
         startText: state.startText, endText: state.endText, startLabel, endLabel,
@@ -446,7 +446,7 @@ const TimeRangeFieldComposition = defineComponent({
     }
 
     return () => h(TimeRangeEditor, mergeProps(temporalFrameStyle(props.size), {
-      class: 'ui-temporal-field--with-output',
+      class: 'opus-temporal-field--with-output',
     }, {
       ...omitComponentListeners(attrs, 'onCloseRequest', 'onAfterClose', 'onInteractOutside'),
       format: format.value, ref: editor,
@@ -622,9 +622,9 @@ const UITimePickerColumn = defineComponent({
       ? messages.value.dayPeriodColumn(label.value)
       : label.value)
     return () => h('div', timeColumnRecipe({ part: props.part }).root, [
-      heading.value ? h('span', { class: 'ui-time-picker-column__label', 'aria-hidden': 'true' }, heading.value) : null,
+      heading.value ? h('span', { class: 'opus-time-picker-column__label', 'aria-hidden': 'true' }, heading.value) : null,
       h(UIScrollFade, {
-        class: 'ui-time-picker-column__viewport',
+        class: 'opus-time-picker-column__viewport',
         state: scrollState.value,
         edges: ['top', 'bottom'],
       }, {

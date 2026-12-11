@@ -79,7 +79,7 @@ const statusFilter = computed({
         </template>
         <template #empty>
           <div role="row">
-            <div class="ui-tabular-empty" role="gridcell" aria-colspan="2">일치하는 작업이 없습니다.</div>
+            <div class="opus-tabular-empty" role="gridcell" aria-colspan="2">일치하는 작업이 없습니다.</div>
           </div>
         </template>
       </DataGrid.Body>
@@ -92,7 +92,7 @@ const statusFilter = computed({
 .example-column-heading__actions {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 
 .example-column-heading,

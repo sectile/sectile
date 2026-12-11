@@ -43,7 +43,7 @@ const label = computed(() => `${reductionLabels[reduction]} 응답 시간 (ms)`)
     :y="{ field: 'region', ticks: regions.length }" value="latency" :value-label="label" :reduction>
     <template #tooltip="{ title, value, aggregate }">
       <strong>{{ title }}</strong>
-      <div class="ui-chart-tooltip__value">
+      <div class="opus-chart-tooltip__value">
         <span>{{ reductionLabels[reduction] }}</span><strong>{{ value }}ms</strong>
       </div>
       <span v-if="aggregate">측정 {{ aggregate.count }}건</span>

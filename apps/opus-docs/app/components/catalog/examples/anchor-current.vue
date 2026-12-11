@@ -8,6 +8,6 @@
 <style scoped>
 nav {
   display: flex;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
 }
 </style>

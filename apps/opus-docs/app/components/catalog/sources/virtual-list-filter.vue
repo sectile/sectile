@@ -37,11 +37,11 @@ watch(matches, results => { matchCount.value = results.length })
 <style scoped>
 .virtual-filter {
   display: grid;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
 .virtual-filter__empty {
-  padding: var(--ui-space-md);
-  color: var(--ui-color-text-muted);
+  padding: var(--opus-space-md);
+  color: var(--opus-color-text-muted);
 }
 </style>

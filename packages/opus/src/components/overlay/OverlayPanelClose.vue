@@ -11,7 +11,7 @@ const messages = useMessages('overlay', overlayMessages)
 
 <template>
   <component :is="part" as-child>
-    <UIButton class="ui-dialog__close" size="sm" variant="ghost" layout="surface" :label="label ?? messages.close" :disabled="disabled">
+    <UIButton class="opus-dialog__close" size="sm" variant="ghost" layout="surface" :label="label ?? messages.close" :disabled="disabled">
       <template #leading><X /></template>
     </UIButton>
   </component>

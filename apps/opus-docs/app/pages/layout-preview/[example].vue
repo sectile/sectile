@@ -43,14 +43,14 @@ useSeoMeta({ title: `${example.title} | Sectile Opus`, description: example.summ
   display: grid;
   grid-template-columns: 1fr minmax(0, auto) 1fr;
   align-items: center;
-  gap: var(--ui-space-sm) var(--ui-space-md);
-  padding: var(--ui-space-sm) var(--ui-space-lg);
-  border-block-end: 1px solid var(--ui-color-divider);
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  padding: var(--opus-space-sm) var(--opus-space-lg);
+  border-block-end: 1px solid var(--opus-color-divider);
 }
 
 .layout-preview-page__header a { justify-self: start; }
 .layout-preview-page__header a:last-child { justify-self: end; }
-.layout-preview-page__header h1 { margin: 0; font-size: var(--ui-font-size-body); font-weight: 650; }
+.layout-preview-page__header h1 { margin: 0; font-size: var(--opus-font-size-body); font-weight: 650; }
 
 .layout-preview-page__example {
   --layout-preview-height: 100cqb;

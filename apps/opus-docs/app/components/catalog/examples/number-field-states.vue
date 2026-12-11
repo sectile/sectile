@@ -19,7 +19,7 @@ const aboveLimit = computed(() => Number(values.limited) > 10)
 
 <template>
   <div class="number-states">
-    <div v-for="state in states" :key="state.key" class="ui-field">
+    <div v-for="state in states" :key="state.key" class="opus-field">
       <label :for="`${id}-${state.key}`">{{ state.label }}</label>
       <UINumberField
         :id="`${id}-${state.key}`"
@@ -39,12 +39,12 @@ const aboveLimit = computed(() => Number(values.limited) > 10)
 .number-states {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
   inline-size: 30rem;
   max-inline-size: 100%;
 }
 
 .number-states small {
-  color: var(--ui-color-danger);
+  color: var(--opus-color-danger);
 }
 </style>

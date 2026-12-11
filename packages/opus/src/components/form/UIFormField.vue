@@ -19,37 +19,37 @@ const messages = useMessages('form', formMessages)
 </script>
 
 <template>
-  <FormField v-bind="definedProps(fieldProps)" v-slot="state" class="ui-field ui-form-field" @invalid.capture.prevent>
-    <FormLabel v-if="label || $slots['label']" class="ui-field-label ui-form-field__label">
+  <FormField v-bind="definedProps(fieldProps)" v-slot="state" class="opus-field opus-form-field" @invalid.capture.prevent>
+    <FormLabel v-if="label || $slots['label']" class="opus-field-label opus-form-field__label">
       <slot name="label" v-bind="state">{{ label }}</slot>
-      <span v-if="fieldProps.required && !fieldProps.disabled && !fieldProps.readonly" class="ui-form-field__required"> {{ messages.requiredMarker }}</span>
+      <span v-if="fieldProps.required && !fieldProps.disabled && !fieldProps.readonly" class="opus-form-field__required"> {{ messages.requiredMarker }}</span>
     </FormLabel>
     <slot v-bind="state" />
-    <FormDescription v-if="description || $slots['description']" class="ui-form-field__description">
+    <FormDescription v-if="description || $slots['description']" class="opus-form-field__description">
       <slot name="description" v-bind="state">{{ description }}</slot>
     </FormDescription>
-    <FormMessage class="ui-form-field__error">
+    <FormMessage class="opus-form-field__error">
       <template v-if="$slots['message']" #default="messageState"><slot name="message" v-bind="messageState" /></template>
     </FormMessage>
   </FormField>
 </template>
 
 <style scoped>
-.ui-form-field__description,
-.ui-form-field__error {
+.opus-form-field__description,
+.opus-form-field__error {
   margin: 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
   overflow-wrap: anywhere;
 }
 
-.ui-form-field__error {
-  color: var(--ui-color-danger);
+.opus-form-field__error {
+  color: var(--opus-color-danger);
 }
 
-.ui-form-field__required {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+.opus-form-field__required {
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
   font-weight: normal;
 }
 </style>

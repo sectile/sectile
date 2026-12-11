@@ -9,7 +9,7 @@ const hasEmailError = computed(
 </script>
 
 <template>
-  <div class="ui-field">
+  <div class="opus-field">
     <UIInput v-model="email" label="팀 이메일" :aria-invalid="hasEmailError" :aria-describedby="hintId" />
     <small :id="hintId">
       {{ hasEmailError ? "이메일 형식으로 입력하세요. 예시 team@example.com" : "예시 team@example.com" }}

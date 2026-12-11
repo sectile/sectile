@@ -71,7 +71,7 @@ const StepperRoot = defineComponent({
     })
     return () => h(TabsRoot as Component, mergeProps(attrs, {
       ref: root,
-      class: 'ui-stepper',
+      class: 'opus-stepper',
       items: props.items,
       modelValue: current.value,
       disabledItems: props.disabledItems,
@@ -116,7 +116,7 @@ const StepperAction = defineComponent({
     return () => {
       const target = targetValue.value
       return h(UIButton, mergeProps(attrs, {
-        class: 'ui-stepper__action',
+        class: 'opus-stepper__action',
         'aria-disabled': target === null ? 'true' : undefined,
         'data-disabled': target === null ? '' : undefined,
         'data-target-value': target ?? undefined,
@@ -201,7 +201,7 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
         delete bindings['disabled-items']
         return h(root as Component, {
           ...bindings,
-          ...(documentTabs ? { class: [bindings['class'], 'ui-document-tabs'], orientation: 'horizontal' } : {}),
+          ...(documentTabs ? { class: [bindings['class'], 'opus-document-tabs'], orientation: 'horizontal' } : {}),
           asChild: false,
           items: values,
           disabledItems,
@@ -214,15 +214,15 @@ function withTabbedComposition<Root extends TabbedRoot>(root: Root, parts: {
               onReorder: onReorder as ((values: readonly string[]) => void) | undefined,
             }, { actions: slots.actions }) : h(parts.list, { label, ...(props.size && controlRecipe({ size: props.size }).root) }, () => [
               ...items.map(item => h(parts.trigger, {
-                key: item.value, value: item.value, 'data-ui-segment': parts.thumb ? item.value : undefined,
+                key: item.value, value: item.value, 'data-opus-segment': parts.thumb ? item.value : undefined,
                 ...interactionStyleAttributes({ selected: state.value === item.value, readonly: state.readonly, disabled: state.disabled }),
               }, () => parts.thumb ? renderSegmentLabel(item) : item.icon
-                ? h('span', { class: 'ui-tabbed-item__label' }, [h(UIItemIcon, { icon: item.icon }), item.label]) : item.label)),
+                ? h('span', { class: 'opus-tabbed-item__label' }, [h(UIItemIcon, { icon: item.icon }), item.label]) : item.label)),
               parts.thumb && h(UISelectionThumb, { items, value: state.value }),
             ]),
-            ...(documentTabs && !items.length ? [h('div', { class: 'ui-document-tabs__empty' }, [slots.empty?.()])] : []),
+            ...(documentTabs && !items.length ? [h('div', { class: 'opus-document-tabs__empty' }, [slots.empty?.()])] : []),
             ...items.map(item => h(TabbedPanel, {
-              key: item.value, value: item.value, class: documentTabs ? 'ui-document-tabs__panel' : undefined,
+              key: item.value, value: item.value, class: documentTabs ? 'opus-document-tabs__panel' : undefined,
               part: parts.content, unmountOnExit: props.unmountOnExit,
             }, () => [
               slots.panel ? slots.panel({ item }) : item.description && h('p', item.description),
@@ -246,8 +246,8 @@ export const UITabs = withTabbedComposition(TabsRoot, {
 })
 
 export const UIStepper = withTabbedComposition(StepperRoot, {
-  list: stepperPart(TabsList, 'ui-stepper__list'),
-  trigger: stepperPart(TabsTrigger, 'ui-stepper__step'),
-  content: stepperPart(TabsContent, 'ui-stepper__content'),
+  list: stepperPart(TabsList, 'opus-stepper__list'),
+  trigger: stepperPart(TabsTrigger, 'opus-stepper__step'),
+  content: stepperPart(TabsContent, 'opus-stepper__content'),
   actions: true,
 })

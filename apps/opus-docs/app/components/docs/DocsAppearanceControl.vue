@@ -33,15 +33,15 @@ const appearanceGroups = ([
       <UIButton v-bind="docsHeaderButton" layout="neutral-icon" :icon="SlidersHorizontal" label="문서 스타일" title="문서 스타일" />
     </UIPopoverTrigger>
     <UIPopoverPortal>
-      <UIPopoverContent class="docs-appearance-panel ui-scrollbar">
+      <UIPopoverContent class="docs-appearance-panel opus-scrollbar">
         <header class="docs-appearance-panel__header">
-          <UIPopoverTitle class="ui-control-text" data-ui-control-size="sm">문서 스타일</UIPopoverTitle>
+          <UIPopoverTitle class="opus-control-text" data-opus-control-size="sm">문서 스타일</UIPopoverTitle>
           <UIButton size="sm" variant="ghost" @click="appearance = { ...defaultDocsAppearance }">초기화</UIButton>
         </header>
         <fieldset v-for="group in appearanceGroups" :key="group.title" class="docs-appearance-panel__group">
           <legend>{{ group.title }}</legend>
           <div v-for="field in group.fields" :key="field.key" class="docs-appearance-panel__field">
-            <span class="ui-control-text" data-ui-control-size="sm">{{ field.label }}</span>
+            <span class="opus-control-text" data-opus-control-size="sm">{{ field.label }}</span>
             <UIToggleGroup :label="field.label" :options="docsAppearanceOptions[field.key]"
               :model-value="[appearance[field.key]]" :multiple="false" :deselectable="false"
               v-bind="field.handlers" />
@@ -64,26 +64,26 @@ const appearanceGroups = ([
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 
 .docs-appearance-panel__group {
   min-inline-size: 0;
-  margin: var(--ui-space-md) 0 0;
+  margin: var(--opus-space-md) 0 0;
   padding: 0;
   border: 0;
-  font-size: var(--ui-font-size-body-sm);
+  font-size: var(--opus-font-size-body-sm);
 }
 
-.docs-appearance-panel__group + .docs-appearance-panel__group { border-block-start: 1px solid var(--ui-color-divider); }
-.docs-appearance-panel__group legend { padding-inline: 0 var(--ui-space-xs); color: var(--ui-color-text-muted); }
+.docs-appearance-panel__group + .docs-appearance-panel__group { border-block-start: 1px solid var(--opus-color-divider); }
+.docs-appearance-panel__group legend { padding-inline: 0 var(--opus-space-xs); color: var(--opus-color-text-muted); }
 
 .docs-appearance-panel__field {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-2xs) var(--ui-space-sm);
-  margin-block-start: var(--ui-space-sm);
+  gap: var(--opus-space-2xs) var(--opus-space-sm);
+  margin-block-start: var(--opus-space-sm);
 }
 </style>

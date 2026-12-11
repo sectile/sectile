@@ -46,9 +46,9 @@ function withStatusContent<Props, State, Slots, Context = undefined>(
 export const UIMeter = withStatusContent<MeterRootProps, MeterRootSlotProps, StatusSlots<MeterRootSlotProps, 'footer'>>(MeterRoot, (state, attrs, slots) => {
   const format = (attrs['formatValue'] ?? attrs['format-value']) as ((value: string) => string) | undefined
   return [
-    h('div', { class: 'ui-meter__heading' }, [attrs['label'] ? h('span', String(attrs['label'])) : null, h(MeterValueText)]),
+    h('div', { class: 'opus-meter__heading' }, [attrs['label'] ? h('span', String(attrs['label'])) : null, h(MeterValueText)]),
     h(MeterTrack, null, () => h(MeterIndicator)),
-    h('div', { class: 'ui-meter__scale', 'aria-hidden': 'true' }, [
+    h('div', { class: 'opus-meter__scale', 'aria-hidden': 'true' }, [
       h('span', format?.(state.min) ?? state.min),
       h('span', format?.(state.max) ?? state.max),
     ]),
@@ -57,7 +57,7 @@ export const UIMeter = withStatusContent<MeterRootProps, MeterRootSlotProps, Sta
 })
 
 export const UIMeterGroup = withStatusContent<MeterGroupRootProps, MeterGroupRootSlotProps, StatusSlots<MeterGroupRootSlotProps, 'legend' | 'footer'>>(MeterGroupRoot, (state, attrs, slots) => [
-  h('div', { class: 'ui-meter__heading' }, [attrs['label'] ? h('span', String(attrs['label'])) : null, h(MeterGroupValueText)]),
+  h('div', { class: 'opus-meter__heading' }, [attrs['label'] ? h('span', String(attrs['label'])) : null, h(MeterGroupValueText)]),
   h(MeterGroupTrack, null, () => state.segments.map(({ id }) =>
     h(MeterGroupSegment, { key: id, id }, () => h(MeterGroupIndicator)))),
   h(MeterGroupList, null, () => slots.legend?.(state) ?? state.segments.map(({ id }) =>

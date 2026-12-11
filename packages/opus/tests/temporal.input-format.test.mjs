@@ -175,9 +175,9 @@ test('temporal fields bind the same frame, editor and picker action roles', asyn
   ]
   for (const [component, props, editors] of fields) {
     const html = await renderToString(createSSRApp({ render: () => h(component, { ...props, picker: true, size: 'sm' }) }))
-    assert.match(html, /<[^>]+data-ui-field-layout="temporal"[^>]+data-ui-control-size="sm"[^>]+data-ui-style-role="field"[^>]+data-ui-style-slot="root"/)
-    assert.equal((html.match(/<input[^>]+data-ui-style-role="field"[^>]+data-ui-style-slot="editor"/g) ?? []).length, editors)
-    assert.match(html, /<button[^>]+data-ui-button-layout="field-action"[^>]+data-ui-style-role="button"[^>]+data-part="trigger"/)
+    assert.match(html, /<[^>]+data-opus-field-layout="temporal"[^>]+data-opus-control-size="sm"[^>]+data-opus-style-role="field"[^>]+data-opus-style-slot="root"/)
+    assert.equal((html.match(/<input[^>]+data-opus-style-role="field"[^>]+data-opus-style-slot="editor"/g) ?? []).length, editors)
+    assert.match(html, /<button[^>]+data-opus-button-layout="field-action"[^>]+data-opus-style-role="button"[^>]+data-part="trigger"/)
   }
 })
 
@@ -198,7 +198,7 @@ test('explicit date-time formats reach both date-time pickers even with a 24-hou
     ]),
   }))
   assert.equal((html.match(/<[^>]+(?=[^>]*role="listbox")(?=[^>]*aria-label="오전 \/ 오후")[^>]*>/g) ?? []).length, 3)
-  assert.equal((html.match(/<span[^>]+class="ui-time-picker-column__label"[^>]*>오전 \/ 오후<\/span>/g) ?? []).length, 3)
+  assert.equal((html.match(/<span[^>]+class="opus-time-picker-column__label"[^>]*>오전 \/ 오후<\/span>/g) ?? []).length, 3)
 })
 
 test('inline time columns expose the field and calendar interaction states', async () => {

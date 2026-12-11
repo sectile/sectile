@@ -21,14 +21,14 @@ const position = computed(() => {
 })
 
 function itemAttributes(station: typeof stations[number]) {
-  return { 'data-ui-virtual-current': station.id % 11 === 0 || undefined }
+  return { 'data-opus-virtual-current': station.id % 11 === 0 || undefined }
 }
 </script>
 
 <template>
   <UIVirtualSpatial :items="stations" :get-i-d="station => station.id" :get-rect="position"
     :item-attributes="itemAttributes"
-    size-ownership="declared" data-ui-virtual-layout-motion aria-label="점검 구역 배치도">
+    size-ownership="declared" data-opus-virtual-layout-motion aria-label="점검 구역 배치도">
     <template #item="{ value }">{{ value.name }}</template>
   </UIVirtualSpatial>
 </template>

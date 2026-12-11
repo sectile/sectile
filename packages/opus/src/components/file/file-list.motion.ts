@@ -16,8 +16,8 @@ export function useFileListMotion(
 
     const style = view.getComputedStyle(outer)
     const from = style.display === 'none' ? '0px' : style.blockSize
-    const duration = readCssDuration(style, '--ui-motion-standard')
-    const easing = style.getPropertyValue('--ui-ease-out').trim() || 'ease-out'
+    const duration = readCssDuration(style, '--opus-motion-standard')
+    const easing = style.getPropertyValue('--opus-ease-out').trim() || 'ease-out'
     const document = outer.ownerDocument
     resize?.cancel()
     resize = undefined

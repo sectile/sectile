@@ -28,7 +28,7 @@ const Table = createDataTableComponents(table)
 </script>
 
 <template>
-  <div data-ui-tabular-scroll tabindex="0" role="region" aria-label="공유 파일 표 스크롤 영역">
+  <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="공유 파일 표 스크롤 영역">
     <Table.Provider>
       <Table.Root class="files" aria-label="공유 파일">
         <Table.Header>

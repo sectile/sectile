@@ -76,7 +76,7 @@ const maskStyle = computed(() => {
 
   function fadeSize(edge: ScrollEdge) {
     if (!edges.includes(edge)) return
-    return `min(var(--ui-scroll-fade-${edge}, var(--ui-scroll-fade-size, var(--ui-space-lg))), 50%)`
+    return `min(var(--opus-scroll-fade-${edge}, var(--opus-scroll-fade-size, var(--opus-space-lg))), 50%)`
   }
 
   function axisMask(startEdge: ScrollEdge, endEdge: ScrollEdge) {
@@ -101,7 +101,7 @@ const maskStyle = computed(() => {
     ].filter(Boolean)
     const bounds = `${x + left}px ${y + top}px / ${Math.max(0, width - left - right)}px ${Math.max(0, height - top - bottom)}px`
     const layers = [...opaque, 'linear-gradient(black, black) subtract', ...fades.map(fade => `${fade} ${bounds} no-repeat add`)]
-    return { '--ui-scroll-fade-mask': layers.join(', ') }
+    return { '--opus-scroll-fade-mask': layers.join(', ') }
   }
 
   // Keep sticky elements and native scrollbar gutters opaque.
@@ -116,25 +116,25 @@ const maskStyle = computed(() => {
   const width = left || right ? `max(0px, 100% - ${left + right}px)` : '100%'
   const height = top || bottom ? `max(0px, 100% - ${top + bottom}px)` : '100%'
   const layers = [...opaque, ...fades.map(fade => `${fade} ${left}px ${top}px / ${width} ${height} no-repeat intersect`)]
-  return { '--ui-scroll-fade-mask': layers.join(', ') }
+  return { '--opus-scroll-fade-mask': layers.join(', ') }
 })
 </script>
 
 <template>
-  <div ref="element" class="ui-scroll-fade" :style="maskStyle">
+  <div ref="element" class="opus-scroll-fade" :style="maskStyle">
     <slot />
   </div>
 </template>
 
 <style scoped>
-.ui-scroll-fade {
-  --ui-scroll-fade-mask: none;
+.opus-scroll-fade {
+  --opus-scroll-fade-mask: none;
   display: flow-root;
 }
 
 @media (forced-colors: none) {
-  .ui-scroll-fade:not(:has(:focus-visible)) {
-    mask: var(--ui-scroll-fade-mask);
+  .opus-scroll-fade:not(:has(:focus-visible)) {
+    mask: var(--opus-scroll-fade-mask);
     mask-mode: alpha;
   }
 }

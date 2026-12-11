@@ -52,14 +52,14 @@ const source: DataSource<InfiniteScrollRequest, void> = {
 .activity-log { inline-size: min(100%, 25rem); }
 .activity-log ol {
   max-block-size: 10rem;
-  margin: 0 0 var(--ui-space-sm);
-  padding: var(--ui-space-xs) var(--ui-space-md);
+  margin: 0 0 var(--opus-space-sm);
+  padding: var(--opus-space-xs) var(--opus-space-md);
   padding-inline-start: 2.5rem;
   overflow: auto;
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface);
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface);
 }
-.activity-log li { padding-block: var(--ui-space-xs); }
+.activity-log li { padding-block: var(--opus-space-xs); }
 .activity-actions { display: flex; justify-content: flex-end; }
 </style>

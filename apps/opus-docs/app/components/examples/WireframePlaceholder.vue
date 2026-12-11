@@ -18,20 +18,20 @@ defineProps<{ block?: boolean; size?: 'sm' | 'lg' }>()
   inline-size: var(--wireframe-inline-size, 100%);
   block-size: var(--wireframe-line-height, 0.375rem);
   max-inline-size: 100%;
-  border-radius: var(--ui-radius-full);
-  background: var(--ui-color-divider);
+  border-radius: var(--opus-radius-full);
+  background: var(--opus-color-divider);
 }
 
 .wireframe-placeholder--block {
   block-size: auto;
   aspect-ratio: 16 / 9;
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-sm);
-  background-color: var(--ui-color-surface-muted);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-sm);
+  background-color: var(--opus-color-surface-muted);
   background-image: repeating-linear-gradient(
     135deg,
     transparent 0 10px,
-    color-mix(in srgb, var(--ui-color-divider) 70%, transparent) 10px 11px
+    color-mix(in srgb, var(--opus-color-divider) 70%, transparent) 10px 11px
   );
 }
 

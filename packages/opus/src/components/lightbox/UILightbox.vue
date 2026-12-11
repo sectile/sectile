@@ -20,7 +20,7 @@ import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import { useOverlayLayoutMotion } from '../overlay/overlay-layout.motion'
 
 const lightboxRecipe = defineRecipe({
-  slots: { overlay: { class: 'ui-lightbox__overlay' }, panel: { class: 'ui-lightbox__panel' } },
+  slots: { overlay: { class: 'opus-lightbox__overlay' }, panel: { class: 'opus-lightbox__panel' } },
   variants: { layout: attributeVariants('panel', ['data-layout'], ['fullscreen']) },
 })
 
@@ -322,7 +322,7 @@ function swipeInput(start: NonNullable<typeof swipe>) {
 function resetSwipe() {
   swipe = undefined
   visual.value?.removeAttribute('data-dragging')
-  visual.value?.style.removeProperty('--ui-lightbox-swipe-x')
+  visual.value?.style.removeProperty('--opus-lightbox-swipe-x')
 }
 
 const gesture = useMediaGesture({
@@ -355,7 +355,7 @@ const gesture = useMediaGesture({
       surface.setAttribute('data-dragging', '')
       layoutMotion.snap()
     }
-    surface.style.setProperty('--ui-lightbox-swipe-x', `${next.offset}px`)
+    surface.style.setProperty('--opus-lightbox-swipe-x', `${next.offset}px`)
   },
   onEnd: reason => {
     const start = swipe
@@ -388,11 +388,11 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
     :close-on-interact-outside="closeOnInteractOutside" :unmount-on-exit="unmountOnExit"
     v-bind="opener === undefined ? dialogHandlers : { ...dialogHandlers, restoreFocusTarget: opener }">
     <slot :items="items" :open-at="openAt">
-      <div ref="gallery" class="ui-lightbox__gallery">
-        <button v-for="(item, position) in items" :key="item.id" type="button" class="ui-lightbox__trigger"
+      <div ref="gallery" class="opus-lightbox__gallery">
+        <button v-for="(item, position) in items" :key="item.id" type="button" class="opus-lightbox__trigger"
           aria-haspopup="dialog" @click="openAt(position, $event)">
-          <LightboxThumbnail :item="item" class="ui-lightbox__cover" />
-          <span class="ui-lightbox__trigger-label">{{ item.label }}</span>
+          <LightboxThumbnail :item="item" class="opus-lightbox__cover" />
+          <span class="opus-lightbox__trigger-label">{{ item.label }}</span>
         </button>
       </div>
     </slot>
@@ -402,41 +402,41 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
       </DialogOverlay>
       <DialogContent as-child>
         <div ref="panel" v-bind="styles.panel" @keydown="onKeydown">
-          <header v-if="current && hasOpened" class="ui-lightbox__header">
-            <div class="ui-lightbox__heading ui-control-text" data-ui-control-size="sm">
+          <header v-if="current && hasOpened" class="opus-lightbox__header">
+            <div class="opus-lightbox__heading opus-control-text" data-opus-control-size="sm">
               <DialogTitle>{{ viewerLabel }}</DialogTitle>
-              <span v-if="items.length > 1" class="ui-lightbox__counter" aria-hidden="true">
+              <span v-if="items.length > 1" class="opus-lightbox__counter" aria-hidden="true">
                 {{ selectedIndex + 1 }} / {{ items.length }}
               </span>
             </div>
-            <div class="ui-lightbox__controls">
+            <div class="opus-lightbox__controls">
               <slot name="actions" :item="current" :index="selectedIndex" :total="items.length" />
-              <UIButton v-if="downloadHref" class="ui-lightbox__action" :href="downloadHref" download
+              <UIButton v-if="downloadHref" class="opus-lightbox__action" :href="downloadHref" download
                 :icon="Download" :label="labels?.download ?? messages.download" variant="ghost" size="sm" />
               <DialogClose as-child>
-                <UIButton ref="closeButton" class="ui-lightbox__action" :icon="X" :label="labels?.close ?? messages.close"
+                <UIButton ref="closeButton" class="opus-lightbox__action" :icon="X" :label="labels?.close ?? messages.close"
                   variant="ghost" size="sm" />
               </DialogClose>
             </div>
           </header>
-          <figure v-if="current && hasOpened" class="ui-lightbox__figure">
-            <div class="ui-lightbox__figure-content">
-              <UIScrollArea v-if="thumbnails && items.length > 1" ref="thumbnailScroll" class="ui-lightbox__strip"
+          <figure v-if="current && hasOpened" class="opus-lightbox__figure">
+            <div class="opus-lightbox__figure-content">
+              <UIScrollArea v-if="thumbnails && items.length > 1" ref="thumbnailScroll" class="opus-lightbox__strip"
                 scrollbar="hidden" :tabindex="-1" fade>
-                <div class="ui-lightbox__choices" role="group" :aria-label="labels?.thumbnails ?? messages.thumbnails">
-                  <button v-for="(item, position) in items" :key="item.id" class="ui-lightbox__choice" type="button"
+                <div class="opus-lightbox__choices" role="group" :aria-label="labels?.thumbnails ?? messages.thumbnails">
+                  <button v-for="(item, position) in items" :key="item.id" class="opus-lightbox__choice" type="button"
                     :aria-label="item.label" :aria-current="position === selectedIndex ? 'true' : undefined"
                     :tabindex="position === selectedIndex ? 0 : -1" @click="goTo(position)">
-                    <LightboxThumbnail :item="item" class="ui-lightbox__choice-preview" />
+                    <LightboxThumbnail :item="item" class="opus-lightbox__choice-preview" />
                   </button>
                 </div>
               </UIScrollArea>
-              <div class="ui-lightbox__stage">
-                <div ref="visual" class="ui-lightbox__visual" :data-swipe="current.kind === 'image' && items.length > 1 || undefined"
-                  :style="mediaAspectRatio ? { '--ui-lightbox-media-ratio': mediaAspectRatio } : undefined"
+              <div class="opus-lightbox__stage">
+                <div ref="visual" class="opus-lightbox__visual" :data-swipe="current.kind === 'image' && items.length > 1 || undefined"
+                  :style="mediaAspectRatio ? { '--opus-lightbox-media-ratio': mediaAspectRatio } : undefined"
                   @pointerdown.capture="onPointerDown">
                   <p v-if="mediaFailed || (current.kind === 'video' && !current.sources.length)"
-                    class="ui-lightbox__error" role="status">
+                    class="opus-lightbox__error" role="status">
                     {{ labels?.error ?? messages.error }}
                   </p>
                   <img v-else-if="current.kind === 'image'" :key="mediaKey" ref="photo" :src="current.src"
@@ -452,26 +452,26 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
                       :label="track.label" :kind="track.kind ?? 'captions'" :default="track.default" />
                   </video>
                 </div>
-                <div v-if="items.length > 1" class="ui-lightbox__navigation">
-                  <UIButton class="ui-lightbox__arrow" variant="ghost"
+                <div v-if="items.length > 1" class="opus-lightbox__navigation">
+                  <UIButton class="opus-lightbox__arrow" variant="ghost"
                     :label="labels?.previous ?? messages.previous" :aria-disabled="!canGoBack"
                     :tabindex="canGoBack ? 0 : -1" @click="move(-1)">
-                    <template #leading><ChevronLeft class="ui-lightbox__direction" /></template>
+                    <template #leading><ChevronLeft class="opus-lightbox__direction" /></template>
                   </UIButton>
-                  <UIButton class="ui-lightbox__arrow" variant="ghost"
+                  <UIButton class="opus-lightbox__arrow" variant="ghost"
                     :label="labels?.next ?? messages.next" :aria-disabled="!canGoForward"
                     :tabindex="canGoForward ? 0 : -1" @click="move(1)">
-                    <template #leading><ChevronRight class="ui-lightbox__direction" /></template>
+                    <template #leading><ChevronRight class="opus-lightbox__direction" /></template>
                   </UIButton>
                 </div>
               </div>
             </div>
-            <figcaption class="ui-lightbox__caption" aria-live="polite" aria-atomic="true">
+            <figcaption class="opus-lightbox__caption" aria-live="polite" aria-atomic="true">
               <slot name="caption" :item="current" :index="selectedIndex" :total="items.length">
                 <strong>{{ current.label }}</strong>
                 <p v-if="current.description">{{ current.description }}</p>
               </slot>
-              <span v-if="items.length > 1" class="ui-lightbox__sr-only">{{ selectedIndex + 1 }} / {{ items.length }}</span>
+              <span v-if="items.length > 1" class="opus-lightbox__sr-only">{{ selectedIndex + 1 }} / {{ items.length }}</span>
             </figcaption>
           </figure>
         </div>
@@ -481,79 +481,79 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
 </template>
 
 <style scoped>
-.ui-lightbox__gallery {
+.opus-lightbox__gallery {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
 }
 
-.ui-lightbox__trigger,
-.ui-lightbox__choice {
+.opus-lightbox__trigger,
+.opus-lightbox__choice {
   display: grid;
   min-inline-size: 0;
   padding: 0;
-  border-radius: var(--ui-control-radius);
-  color: var(--ui-color-text);
+  border-radius: var(--opus-control-radius);
+  color: var(--opus-color-text);
   font: inherit;
   text-align: start;
   cursor: pointer;
 }
 
-.ui-lightbox__trigger {
-  border: 1px solid var(--ui-color-border);
-  background: var(--ui-color-surface);
+.opus-lightbox__trigger {
+  border: 1px solid var(--opus-color-border);
+  background: var(--opus-color-surface);
 }
 
-.ui-lightbox__cover {
+.opus-lightbox__cover {
   block-size: auto;
   aspect-ratio: 4 / 3;
   border-end-start-radius: 0;
   border-end-end-radius: 0;
 }
 
-.ui-lightbox__trigger-label {
-  padding: var(--ui-space-sm) var(--ui-space-md);
+.opus-lightbox__trigger-label {
+  padding: var(--opus-space-sm) var(--opus-space-md);
   overflow-wrap: anywhere;
 }
 
 @media (hover: hover) {
-  .ui-lightbox__trigger:hover:not(:--ui-feedback-suppressed) {
-    border-color: var(--ui-color-border-hover);
-    background: var(--ui-color-surface-hover);
+  .opus-lightbox__trigger:hover:not(:--opus-feedback-suppressed) {
+    border-color: var(--opus-color-border-hover);
+    background: var(--opus-color-surface-hover);
   }
 }
 
-:is(.ui-lightbox__trigger, .ui-lightbox__choice):focus-visible {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
+:is(.opus-lightbox__trigger, .opus-lightbox__choice):focus-visible {
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
   outline-offset: 2px;
 }
 
-.ui-lightbox__overlay {
+.opus-lightbox__overlay {
   background: rgb(9 17 22 / 72%);
 }
 
-.ui-lightbox__panel {
-  --ui-lightbox-inset: clamp(1rem, 2vw, 2rem);
+.opus-lightbox__panel {
+  --opus-lightbox-inset: clamp(1rem, 2vw, 2rem);
 
   box-sizing: border-box;
-  inset: var(--ui-lightbox-inset);
+  inset: var(--opus-lightbox-inset);
   translate: none;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
   inline-size: auto;
-  block-size: calc(100dvh - 2 * var(--ui-lightbox-inset));
+  block-size: calc(100dvh - 2 * var(--opus-lightbox-inset));
   max-block-size: none;
-  padding: clamp(0.625rem, 2vw, var(--ui-space-xl));
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-panel-radius);
-  background: var(--ui-color-surface);
-  color: var(--ui-color-text);
-  box-shadow: var(--ui-shadow-elevated);
+  padding: clamp(0.625rem, 2vw, var(--opus-space-xl));
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-panel-radius);
+  background: var(--opus-color-surface);
+  color: var(--opus-color-text);
+  box-shadow: var(--opus-shadow-elevated);
 }
 
-.ui-lightbox__panel[data-layout="fullscreen"] {
-  --ui-lightbox-inset: 0px;
+.opus-lightbox__panel[data-layout="fullscreen"] {
+  --opus-lightbox-inset: 0px;
 
   transform: none;
   border: 0;
@@ -561,106 +561,106 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
   box-shadow: none;
 }
 
-.ui-lightbox__header,
-.ui-lightbox__heading,
-.ui-lightbox__controls {
+.opus-lightbox__header,
+.opus-lightbox__heading,
+.opus-lightbox__controls {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
 }
 
-.ui-lightbox__header {
+.opus-lightbox__header {
   flex-wrap: wrap;
   justify-content: space-between;
 }
 
-.ui-lightbox__heading {
+.opus-lightbox__heading {
   flex-wrap: wrap;
   font-size: inherit;
   overflow-wrap: anywhere;
 }
 
-.ui-lightbox__counter,
-.ui-lightbox__caption p {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+.opus-lightbox__counter,
+.opus-lightbox__caption p {
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
-.ui-lightbox__counter {
+.opus-lightbox__counter {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.ui-lightbox__controls {
+.opus-lightbox__controls {
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
   margin-inline-start: auto;
 }
 
-.ui-lightbox__direction:dir(rtl) {
+.opus-lightbox__direction:dir(rtl) {
   scale: -1 1;
 }
 
-.ui-lightbox__figure {
+.opus-lightbox__figure {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-block-size: 0;
   margin: 0;
 }
 
-.ui-lightbox__figure-content {
+.opus-lightbox__figure-content {
   display: flex;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
   min-block-size: 0;
 }
 
-.ui-lightbox__stage,
-.ui-lightbox__visual {
+.opus-lightbox__stage,
+.opus-lightbox__visual {
   overflow: hidden;
 }
 
-.ui-lightbox__stage:has(> .ui-lightbox__visual[data-ui-lightbox-transition="open"]),
-.ui-lightbox__visual[data-ui-lightbox-transition="open"] {
+.opus-lightbox__stage:has(> .opus-lightbox__visual[data-opus-lightbox-transition="open"]),
+.opus-lightbox__visual[data-opus-lightbox-transition="open"] {
   overflow: visible;
 }
 
-.ui-lightbox__stage {
+.opus-lightbox__stage {
   position: relative;
   container-type: size;
   flex: 1 1 0;
   min-inline-size: 0;
-  background: var(--ui-lightbox-stage-background, transparent);
+  background: var(--opus-lightbox-stage-background, transparent);
 }
 
-.ui-lightbox__visual {
+.opus-lightbox__visual {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
 }
 
-.ui-lightbox__visual[data-swipe] {
+.opus-lightbox__visual[data-swipe] {
   touch-action: pan-y pinch-zoom;
 }
 
-.ui-lightbox__visual :is(img, video) {
+.opus-lightbox__visual :is(img, video) {
   max-inline-size: 100%;
   max-block-size: 100%;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--opus-radius-sm);
   object-fit: contain;
 }
 
-.ui-lightbox__visual img {
+.opus-lightbox__visual img {
   position: absolute;
   inset: 0;
-  inline-size: min(100%, calc(100cqb * var(--ui-lightbox-media-ratio)));
+  inline-size: min(100%, calc(100cqb * var(--opus-lightbox-media-ratio)));
   margin: auto;
 }
 
-.ui-lightbox__visual img[data-projected] {
+.opus-lightbox__visual img[data-projected] {
   inset: auto;
   max-inline-size: none;
   max-block-size: none;
@@ -668,101 +668,101 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
   object-fit: cover;
 }
 
-.ui-lightbox__visual[data-swipe] img {
-  translate: var(--ui-lightbox-swipe-x, 0px) 0;
-  transition: translate var(--ui-motion-fast) var(--ui-ease-out);
+.opus-lightbox__visual[data-swipe] img {
+  translate: var(--opus-lightbox-swipe-x, 0px) 0;
+  transition: translate var(--opus-motion-fast) var(--opus-ease-out);
 }
 
-.ui-lightbox__visual[data-dragging] img {
+.opus-lightbox__visual[data-dragging] img {
   transition: none;
 }
 
-.ui-lightbox__visual video {
+.opus-lightbox__visual video {
   display: block;
-  inline-size: min(100%, calc(100cqb * var(--ui-lightbox-media-ratio, 16 / 9)));
-  aspect-ratio: var(--ui-lightbox-media-ratio, 16 / 9);
+  inline-size: min(100%, calc(100cqb * var(--opus-lightbox-media-ratio, 16 / 9)));
+  aspect-ratio: var(--opus-lightbox-media-ratio, 16 / 9);
 }
 
-.ui-lightbox__navigation {
+.opus-lightbox__navigation {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-inline: var(--ui-space-md);
+  padding-inline: var(--opus-space-md);
   pointer-events: none;
 }
 
-.ui-lightbox__navigation .ui-lightbox__arrow {
-  border-color: var(--ui-color-divider);
-  background-color: color-mix(in srgb, var(--ui-color-surface) 88%, transparent);
+.opus-lightbox__navigation .opus-lightbox__arrow {
+  border-color: var(--opus-color-divider);
+  background-color: color-mix(in srgb, var(--opus-color-surface) 88%, transparent);
   pointer-events: auto;
 }
 
 @media (hover: hover) {
-  .ui-lightbox__navigation .ui-lightbox__arrow:hover:not(:disabled, [aria-disabled="true"]) {
-    background-color: var(--ui-color-surface-hover);
+  .opus-lightbox__navigation .opus-lightbox__arrow:hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: var(--opus-color-surface-hover);
   }
 }
 
-.ui-lightbox__navigation .ui-lightbox__arrow:active:not([aria-disabled="true"]) {
-  background-color: var(--ui-color-surface-active);
+.opus-lightbox__navigation .opus-lightbox__arrow:active:not([aria-disabled="true"]) {
+  background-color: var(--opus-color-surface-active);
 }
 
-.ui-lightbox__arrow[aria-disabled="true"] {
+.opus-lightbox__arrow[aria-disabled="true"] {
   opacity: 0.5;
-  cursor: var(--ui-input-state-cursor, not-allowed);
+  cursor: var(--opus-input-state-cursor, not-allowed);
 }
 
-.ui-lightbox__error {
-  margin: var(--ui-space-md);
+.opus-lightbox__error {
+  margin: var(--opus-space-md);
   text-align: center;
 }
 
-.ui-lightbox__caption {
+.opus-lightbox__caption {
   max-block-size: 5rem;
   overflow: auto;
   overflow-wrap: anywhere;
 }
 
-.ui-lightbox__caption p {
+.opus-lightbox__caption p {
   margin: 0;
 }
 
-.ui-lightbox__strip {
-  --ui-scroll-area-max-height: none;
-  --ui-scroll-area-border: 0;
-  --ui-scroll-area-radius: 0;
-  --ui-scroll-area-background: transparent;
-  --ui-scroll-area-overscroll: contain;
-  --ui-scroll-fade-size: var(--ui-space-md);
+.opus-lightbox__strip {
+  --opus-scroll-area-max-height: none;
+  --opus-scroll-area-border: 0;
+  --opus-scroll-area-radius: 0;
+  --opus-scroll-area-background: transparent;
+  --opus-scroll-area-overscroll: contain;
+  --opus-scroll-fade-size: var(--opus-space-md);
 
   flex: none;
   align-self: center;
   max-block-size: 100%;
 }
 
-.ui-lightbox__choices {
+.opus-lightbox__choices {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--ui-space-sm);
-  padding: var(--ui-space-xs);
+  gap: var(--opus-space-sm);
+  padding: var(--opus-space-xs);
 }
 
-.ui-lightbox__choice {
+.opus-lightbox__choice {
   flex: 0 0 3.375rem;
   inline-size: 4.5rem;
-  scroll-margin-block: var(--ui-scroll-fade-size);
+  scroll-margin-block: var(--opus-scroll-fade-size);
   border: 0;
   background: transparent;
 }
 
-.ui-lightbox__choice:not([aria-current="true"]) > .ui-lightbox__choice-preview {
+.opus-lightbox__choice:not([aria-current="true"]) > .opus-lightbox__choice-preview {
   opacity: 0.55;
 }
 
-.ui-lightbox__sr-only {
+.opus-lightbox__sr-only {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -772,7 +772,7 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
 }
 
 @media (max-height: 27rem) {
-  .ui-lightbox__panel {
+  .opus-lightbox__panel {
     grid-template-rows: auto minmax(13rem, 1fr);
     overflow: auto;
     overscroll-behavior: contain;
@@ -780,10 +780,10 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
 }
 
 @media (max-width: 47.999rem), (max-height: 32rem) and (pointer: coarse) {
-  .ui-lightbox__panel[data-part="content"] {
-    --ui-lightbox-inset: 0px;
-    --ui-lightbox-edge-left: max(var(--ui-space-md), env(safe-area-inset-left));
-    --ui-lightbox-edge-right: max(var(--ui-space-md), env(safe-area-inset-right));
+  .opus-lightbox__panel[data-part="content"] {
+    --opus-lightbox-inset: 0px;
+    --opus-lightbox-edge-left: max(var(--opus-space-md), env(safe-area-inset-left));
+    --opus-lightbox-edge-right: max(var(--opus-space-md), env(safe-area-inset-right));
 
     grid-template-rows: auto minmax(0, 1fr);
     gap: 0;
@@ -795,43 +795,43 @@ const dialogHandlers = defineComponentHandlers(DialogRoot, { 'update:open': onDi
     transform: none;
   }
 
-  .ui-lightbox__header {
-    padding: max(var(--ui-space-xs), env(safe-area-inset-top)) var(--ui-lightbox-edge-right)
-      var(--ui-space-xs) var(--ui-lightbox-edge-left);
+  .opus-lightbox__header {
+    padding: max(var(--opus-space-xs), env(safe-area-inset-top)) var(--opus-lightbox-edge-right)
+      var(--opus-space-xs) var(--opus-lightbox-edge-left);
   }
 
-  .ui-lightbox__action {
+  .opus-lightbox__action {
     min-inline-size: 2.75rem;
     min-block-size: 2.75rem;
   }
 
-  .ui-lightbox__figure {
+  .opus-lightbox__figure {
     gap: 0;
   }
 
-  .ui-lightbox__visual video {
+  .opus-lightbox__visual video {
     max-inline-size: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
 
-  .ui-lightbox__caption {
+  .opus-lightbox__caption {
     box-sizing: border-box;
     max-block-size: min(7rem, 25dvh);
-    padding: var(--ui-space-sm) var(--ui-lightbox-edge-right)
-      max(var(--ui-space-sm), env(safe-area-inset-bottom)) var(--ui-lightbox-edge-left);
+    padding: var(--opus-space-sm) var(--opus-lightbox-edge-right)
+      max(var(--opus-space-sm), env(safe-area-inset-bottom)) var(--opus-lightbox-edge-left);
   }
 
-  .ui-lightbox__navigation {
-    padding-right: max(var(--ui-space-sm), env(safe-area-inset-right));
-    padding-left: max(var(--ui-space-sm), env(safe-area-inset-left));
+  .opus-lightbox__navigation {
+    padding-right: max(var(--opus-space-sm), env(safe-area-inset-right));
+    padding-left: max(var(--opus-space-sm), env(safe-area-inset-left));
   }
 
-  .ui-lightbox__strip {
+  .opus-lightbox__strip {
     display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-lightbox__visual[data-swipe] img {
+  .opus-lightbox__visual[data-swipe] img {
     translate: none;
     transition: none;
   }

@@ -30,8 +30,8 @@ watch([() => actionElement(viewport.value), () => props.active, () => props.anim
 </script>
 
 <template>
-  <CarouselViewport ref="viewport" :data-ui-carousel-fit="animateSize || undefined"
-    :style="blockSize ? { '--ui-carousel-block-size': blockSize } : undefined">
+  <CarouselViewport ref="viewport" :data-opus-carousel-fit="animateSize || undefined"
+    :style="blockSize ? { '--opus-carousel-block-size': blockSize } : undefined">
     <slot />
   </CarouselViewport>
 </template>

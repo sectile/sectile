@@ -4,9 +4,9 @@ import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 
 const panelRecipe = defineRecipe({
   slots: {
-    root: { class: 'ui-dashboard-panel' },
-    header: { class: 'ui-dashboard-panel__header' },
-    footer: { class: 'ui-dashboard-panel__footer' },
+    root: { class: 'opus-dashboard-panel' },
+    header: { class: 'opus-dashboard-panel__header' },
+    footer: { class: 'opus-dashboard-panel__footer' },
   },
   variants: {
     surface: attributeVariants('root', ['data-variant'], ['plain', 'outlined', 'subtle']),
@@ -47,10 +47,10 @@ const styles = computed(() => panelRecipe({
       <slot name="header" />
       <slot name="toolbar" />
     </header>
-    <div v-if="$slots['sidebar']" class="ui-dashboard-panel__sidebar">
+    <div v-if="$slots['sidebar']" class="opus-dashboard-panel__sidebar">
       <slot name="sidebar" />
     </div>
-    <div class="ui-dashboard-panel__body" :class="{ 'ui-scrollbar': scrollLabel }"
+    <div class="opus-dashboard-panel__body" :class="{ 'opus-scrollbar': scrollLabel }"
       :role="scrollLabel ? 'region' : undefined" :aria-label="scrollLabel" :tabindex="scrollLabel ? 0 : undefined">
       <slot />
     </div>
@@ -61,112 +61,112 @@ const styles = computed(() => panelRecipe({
 </template>
 
 <style scoped>
-.ui-dashboard-panel {
-  --ui-dashboard-panel-surface: var(--ui-color-surface);
+.opus-dashboard-panel {
+  --opus-dashboard-panel-surface: var(--opus-color-surface);
 
   min-inline-size: 0;
-  background: var(--ui-dashboard-panel-background, var(--ui-dashboard-panel-surface));
+  background: var(--opus-dashboard-panel-background, var(--opus-dashboard-panel-surface));
 }
 
-.ui-dashboard-panel[data-variant="outlined"] {
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-panel-radius);
+.opus-dashboard-panel[data-variant="outlined"] {
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-panel-radius);
 }
 
-.ui-dashboard-panel[data-variant="subtle"] {
-  --ui-dashboard-panel-surface: var(--ui-color-surface-muted);
+.opus-dashboard-panel[data-variant="subtle"] {
+  --opus-dashboard-panel-surface: var(--opus-color-surface-muted);
 
-  border-radius: var(--ui-panel-radius);
+  border-radius: var(--opus-panel-radius);
 }
 
-.ui-dashboard-panel[data-scroll="body"] {
+.opus-dashboard-panel[data-scroll="body"] {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  block-size: var(--ui-dashboard-panel-height, var(--ui-dashboard-available-height, 100dvh));
+  block-size: var(--opus-dashboard-panel-height, var(--opus-dashboard-available-height, 100dvh));
 
-  > :is(.ui-dashboard-panel__header, .ui-dashboard-panel__footer) { flex: none; }
+  > :is(.opus-dashboard-panel__header, .opus-dashboard-panel__footer) { flex: none; }
 
-  > .ui-dashboard-panel__body {
+  > .opus-dashboard-panel__body {
     flex: 1 1 auto;
     min-block-size: 0;
     overflow: auto;
     scrollbar-gutter: stable;
   }
 
-  > .ui-dashboard-panel__body:focus-visible {
-    outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-    outline-offset: calc(-1 * var(--ui-focus-ring-width));
+  > .opus-dashboard-panel__body:focus-visible {
+    outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+    outline-offset: calc(-1 * var(--opus-focus-ring-width));
   }
 }
 
-.ui-dashboard-panel:has(> .ui-dashboard-panel__sidebar) {
-  container: ui-dashboard-panel ui-dashboard / inline-size;
+.opus-dashboard-panel:has(> .opus-dashboard-panel__sidebar) {
+  container: opus-dashboard-panel opus-dashboard / inline-size;
   display: grid;
-  grid-template-columns: min(var(--ui-dashboard-panel-sidebar-width, 14rem), 34%) minmax(0, 1fr);
+  grid-template-columns: min(var(--opus-dashboard-panel-sidebar-width, 14rem), 34%) minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto;
 
-  > .ui-dashboard-panel__header { grid-area: 1 / 1 / 2 / -1; }
-  > .ui-dashboard-panel__body { grid-area: 3 / 2 / 4 / 3; min-inline-size: 0; }
-  > .ui-dashboard-panel__footer { grid-area: 4 / 1 / 5 / -1; }
+  > .opus-dashboard-panel__header { grid-area: 1 / 1 / 2 / -1; }
+  > .opus-dashboard-panel__body { grid-area: 3 / 2 / 4 / 3; min-inline-size: 0; }
+  > .opus-dashboard-panel__footer { grid-area: 4 / 1 / 5 / -1; }
 }
 
-.ui-dashboard-panel__sidebar {
-  --ui-dashboard-sidebar-default-background: var(--ui-color-surface-muted);
-  --ui-dashboard-sidebar-default-divider: var(--ui-color-divider);
-  --ui-dashboard-nav-hover-background: var(--ui-color-hover-shade);
-  --ui-dashboard-nav-press-background: var(--ui-color-press-shade);
+.opus-dashboard-panel__sidebar {
+  --opus-dashboard-sidebar-default-background: var(--opus-color-surface-muted);
+  --opus-dashboard-sidebar-default-divider: var(--opus-color-divider);
+  --opus-dashboard-nav-hover-background: var(--opus-color-hover-shade);
+  --opus-dashboard-nav-press-background: var(--opus-color-press-shade);
 
   grid-area: 3 / 1 / 4 / 2;
   min-inline-size: 0;
   min-block-size: 0;
-  background: var(--ui-dashboard-sidebar-background, var(--ui-dashboard-sidebar-default-background));
+  background: var(--opus-dashboard-sidebar-background, var(--opus-dashboard-sidebar-default-background));
 }
 
-@container ui-dashboard-panel (inline-size <= 42rem) {
-  .ui-dashboard-panel__sidebar { grid-area: 2 / 1 / 3 / -1; }
-  .ui-dashboard-panel:has(> .ui-dashboard-panel__sidebar) > .ui-dashboard-panel__body { grid-column: 1 / -1; }
+@container opus-dashboard-panel (inline-size <= 42rem) {
+  .opus-dashboard-panel__sidebar { grid-area: 2 / 1 / 3 / -1; }
+  .opus-dashboard-panel:has(> .opus-dashboard-panel__sidebar) > .opus-dashboard-panel__body { grid-column: 1 / -1; }
 }
 
-.ui-dashboard-panel__header,
-.ui-dashboard-panel__footer {
-  border-color: var(--ui-color-divider);
+.opus-dashboard-panel__header,
+.opus-dashboard-panel__footer {
+  border-color: var(--opus-color-divider);
   border-style: solid;
   border-width: 0;
 }
 
-.ui-dashboard-panel__header {
+.opus-dashboard-panel__header {
   border-block-end-width: 1px;
 }
 
-.ui-dashboard-panel__header[data-sticky] {
+.opus-dashboard-panel__header[data-sticky] {
   position: sticky;
   z-index: 2;
-  inset-block-start: var(--ui-dashboard-panel-sticky-offset, var(--ui-dashboard-frame-offset, 0px));
-  background: var(--ui-dashboard-panel-header-background, var(--ui-dashboard-panel-background, var(--ui-dashboard-panel-surface)));
+  inset-block-start: var(--opus-dashboard-panel-sticky-offset, var(--opus-dashboard-frame-offset, 0px));
+  background: var(--opus-dashboard-panel-header-background, var(--opus-dashboard-panel-background, var(--opus-dashboard-panel-surface)));
 }
 
-.ui-dashboard-panel__body,
-.ui-dashboard-panel__footer {
-  padding: var(--ui-dashboard-panel-padding, var(--ui-space-xl));
+.opus-dashboard-panel__body,
+.opus-dashboard-panel__footer {
+  padding: var(--opus-dashboard-panel-padding, var(--opus-space-xl));
 }
 
-.ui-dashboard-panel__footer {
+.opus-dashboard-panel__footer {
   border-block-start-width: 1px;
 }
 
-.ui-dashboard-panel__footer[data-floating] {
+.opus-dashboard-panel__footer[data-floating] {
   align-self: end;
   box-sizing: border-box;
   inline-size: fit-content;
-  max-inline-size: calc(100% - 2 * var(--ui-space-md));
-  margin: var(--ui-space-md);
+  max-inline-size: calc(100% - 2 * var(--opus-space-md));
+  margin: var(--opus-space-md);
   margin-inline-start: auto;
-  padding: var(--ui-space-sm) var(--ui-space-md);
-  border: var(--ui-frame-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface-floating);
-  backdrop-filter: var(--ui-floating-surface-filter);
-  box-shadow: var(--ui-shadow-elevated);
+  padding: var(--opus-space-sm) var(--opus-space-md);
+  border: var(--opus-frame-border-width) solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface-floating);
+  backdrop-filter: var(--opus-floating-surface-filter);
+  box-shadow: var(--opus-shadow-elevated);
 }
 </style>

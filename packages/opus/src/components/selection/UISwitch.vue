@@ -55,118 +55,118 @@ const state = useInputState({ get disabled() { return disabled }, get readonly()
     @update:model-value="emit('update:modelValue', $event)"
   >
     <UIItemIcon v-if="icon" :icon="icon" />
-    <span v-if="label || $slots['label'] || description" class="ui-choice__copy">
-      <span v-if="label || $slots['label']" :id="`${id}-label`" class="ui-choice__label"><slot name="label" v-bind="state">{{ label }}</slot></span>
-      <span v-if="description" :id="`${id}-description`" class="ui-choice__description">
+    <span v-if="label || $slots['label'] || description" class="opus-choice__copy">
+      <span v-if="label || $slots['label']" :id="`${id}-label`" class="opus-choice__label"><slot name="label" v-bind="state">{{ label }}</slot></span>
+      <span v-if="description" :id="`${id}-description`" class="opus-choice__description">
         {{ description }}
       </span>
     </span>
-    <span class="ui-switch__track" aria-hidden="true">
-      <SwitchThumb class="ui-switch__thumb"><slot name="thumb" v-bind="state" /></SwitchThumb>
+    <span class="opus-switch__track" aria-hidden="true">
+      <SwitchThumb class="opus-switch__thumb"><slot name="thumb" v-bind="state" /></SwitchThumb>
     </span>
   </SwitchRoot>
 </template>
 
 <style scoped>
-.ui-switch[data-ui-control-size] {
-  border-radius: var(--ui-control-size-radius);
-  font-size: var(--ui-control-size-font);
+.opus-switch[data-opus-control-size] {
+  border-radius: var(--opus-control-size-radius);
+  font-size: var(--opus-control-size-font);
 }
 
-.ui-switch[data-variant="card"][aria-checked="true"] {
-  border-color: var(--ui-color-divider);
+.opus-switch[data-variant="card"][aria-checked="true"] {
+  border-color: var(--opus-color-divider);
 }
 
-.ui-switch:is([data-variant="plain"], [data-variant="outline"]) {
-  gap: var(--ui-space-sm);
-  padding-inline: var(--ui-space-sm);
+.opus-switch:is([data-variant="plain"], [data-variant="outline"]) {
+  gap: var(--opus-space-sm);
+  padding-inline: var(--opus-space-sm);
   background: transparent;
 }
 
-.ui-switch__track {
-  --ui-switch-thumb-size: calc(var(--ui-control-size-icon) - var(--ui-space-2xs));
-  --ui-switch-track-padding: 0.1875rem;
-  --ui-switch-track-radius: var(--ui-radius-sm);
-  --ui-switch-travel: var(--ui-control-size-icon);
-  --ui-switch-checked-fill: var(--ui-color-accent);
-  --ui-switch-thumb-fill: var(--ui-color-surface);
-  --ui-switch-checked-thumb-fill: var(--ui-color-on-accent);
-  --ui-switch-checked-thumb-ink: var(--ui-color-accent);
+.opus-switch__track {
+  --opus-switch-thumb-size: calc(var(--opus-control-size-icon) - var(--opus-space-2xs));
+  --opus-switch-track-padding: 0.1875rem;
+  --opus-switch-track-radius: var(--opus-radius-sm);
+  --opus-switch-travel: var(--opus-control-size-icon);
+  --opus-switch-checked-fill: var(--opus-color-accent);
+  --opus-switch-thumb-fill: var(--opus-color-surface);
+  --opus-switch-checked-thumb-fill: var(--opus-color-on-accent);
+  --opus-switch-checked-thumb-ink: var(--opus-color-accent);
 
   display: flex;
   flex: none;
   align-items: center;
   box-sizing: content-box;
-  inline-size: calc(var(--ui-switch-thumb-size) + var(--ui-switch-travel));
-  block-size: var(--ui-switch-thumb-size);
+  inline-size: calc(var(--opus-switch-thumb-size) + var(--opus-switch-travel));
+  block-size: var(--opus-switch-thumb-size);
   margin-inline-start: auto;
-  padding: var(--ui-switch-track-padding);
-  border: 1px solid var(--ui-color-border-strong);
-  border-radius: var(--ui-switch-track-radius);
-  background: var(--ui-color-surface-muted);
+  padding: var(--opus-switch-track-padding);
+  border: 1px solid var(--opus-color-border-strong);
+  border-radius: var(--opus-switch-track-radius);
+  background: var(--opus-color-surface-muted);
   transition:
-    border-color var(--ui-motion-fast) var(--ui-ease-out),
-    background-color var(--ui-motion-fast) var(--ui-ease-out);
+    border-color var(--opus-motion-fast) var(--opus-ease-out),
+    background-color var(--opus-motion-fast) var(--opus-ease-out);
 }
 
-.ui-switch[data-variant="outline"] .ui-switch__track {
-  --ui-switch-checked-fill: var(--ui-color-surface);
-  --ui-switch-thumb-fill: var(--ui-color-text-muted);
-  --ui-switch-checked-thumb-fill: var(--ui-color-accent);
-  --ui-switch-checked-thumb-ink: var(--ui-color-on-accent);
+.opus-switch[data-variant="outline"] .opus-switch__track {
+  --opus-switch-checked-fill: var(--opus-color-surface);
+  --opus-switch-thumb-fill: var(--opus-color-text-muted);
+  --opus-switch-checked-thumb-fill: var(--opus-color-accent);
+  --opus-switch-checked-thumb-ink: var(--opus-color-on-accent);
 
-  background: var(--ui-color-surface);
+  background: var(--opus-color-surface);
 }
 
-.ui-switch[data-variant="outline"] .ui-switch__thumb {
+.opus-switch[data-variant="outline"] .opus-switch__thumb {
   box-shadow: none;
 }
 
-.ui-switch[aria-checked="true"] .ui-switch__track {
-  border-color: var(--ui-color-accent);
-  background: var(--ui-switch-checked-fill);
+.opus-switch[aria-checked="true"] .opus-switch__track {
+  border-color: var(--opus-color-accent);
+  background: var(--opus-switch-checked-fill);
 }
 
 @media (hover: hover) {
-  .ui-switch:enabled:not(:--ui-feedback-suppressed):hover .ui-switch__track {
-    background: var(--ui-color-surface-hover);
+  .opus-switch:enabled:not(:--opus-feedback-suppressed):hover .opus-switch__track {
+    background: var(--opus-color-surface-hover);
   }
 }
 
-.ui-switch:enabled:not(:--ui-feedback-suppressed):active .ui-switch__track {
-  background: var(--ui-color-surface-active);
+.opus-switch:enabled:not(:--opus-feedback-suppressed):active .opus-switch__track {
+  background: var(--opus-color-surface-active);
 }
 
-.ui-switch__thumb {
+.opus-switch__thumb {
   position: relative;
   inset-inline-start: 0;
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: var(--ui-switch-thumb-size);
-  block-size: var(--ui-switch-thumb-size);
-  border-radius: max(0px, calc(var(--ui-switch-track-radius) - var(--ui-switch-track-padding) - 1px));
-  background: var(--ui-switch-thumb-fill);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--ui-color-text) 24%, transparent);
+  inline-size: var(--opus-switch-thumb-size);
+  block-size: var(--opus-switch-thumb-size);
+  border-radius: max(0px, calc(var(--opus-switch-track-radius) - var(--opus-switch-track-padding) - 1px));
+  background: var(--opus-switch-thumb-fill);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--opus-color-text) 24%, transparent);
   transition:
-    inset-inline-start var(--ui-motion-standard) var(--ui-ease-out),
-    background-color var(--ui-motion-fast) var(--ui-ease-out);
+    inset-inline-start var(--opus-motion-standard) var(--opus-ease-out),
+    background-color var(--opus-motion-fast) var(--opus-ease-out);
 }
 
-.ui-switch[aria-checked="true"] .ui-switch__thumb {
-  background: var(--ui-switch-checked-thumb-fill);
-  color: var(--ui-switch-checked-thumb-ink);
-  inset-inline-start: var(--ui-switch-travel);
+.opus-switch[aria-checked="true"] .opus-switch__thumb {
+  background: var(--opus-switch-checked-thumb-fill);
+  color: var(--opus-switch-checked-thumb-ink);
+  inset-inline-start: var(--opus-switch-travel);
 }
 
-.ui-switch__thumb :deep(svg) {
+.opus-switch__thumb :deep(svg) {
   inline-size: 75%;
   block-size: 75%;
 }
 
 @media (forced-colors: active) {
-  .ui-switch__thumb,
-  .ui-switch[aria-checked="true"] .ui-switch__thumb {
+  .opus-switch__thumb,
+  .opus-switch[aria-checked="true"] .opus-switch__thumb {
     forced-color-adjust: none;
     background: CanvasText;
     color: Canvas;

@@ -52,8 +52,8 @@ function projectAxis(axis: RulerProps, length: number, origin: number, spacing: 
   return {
     axis: { ...axis, start, end, step, majorEvery },
     style: {
-      '--ui-canvas-viewport-axis-offset': `${offset}px`,
-      '--ui-canvas-viewport-axis-length': `${length - offset}px`,
+      '--opus-canvas-viewport-axis-offset': `${offset}px`,
+      '--opus-canvas-viewport-axis-length': `${length - offset}px`,
     },
   }
 }
@@ -69,10 +69,10 @@ const sheetStyle = computed(() => {
   if (!ready.value) return
   const { x, y } = origin.value
   const style = {
-    '--ui-canvas-viewport-sheet-x': `${x}px`,
-    '--ui-canvas-viewport-sheet-y': `${y}px`,
-    '--ui-canvas-viewport-sheet-width': `${sheet.value.width}px`,
-    '--ui-canvas-viewport-sheet-height': `${sheet.value.height}px`,
+    '--opus-canvas-viewport-sheet-x': `${x}px`,
+    '--opus-canvas-viewport-sheet-y': `${y}px`,
+    '--opus-canvas-viewport-sheet-width': `${sheet.value.width}px`,
+    '--opus-canvas-viewport-sheet-height': `${sheet.value.height}px`,
   }
   if (!props.grid) return style
 
@@ -80,40 +80,40 @@ const sheetStyle = computed(() => {
   const gapY = ySpacing.value.step * scale.value
   return {
     ...style,
-    '--ui-canvas-viewport-grid-size': `${gapX}px ${gapY}px`,
-    '--ui-canvas-viewport-grid-major-size': `${gapX * xSpacing.value.majorEvery}px ${gapY * ySpacing.value.majorEvery}px`,
+    '--opus-canvas-viewport-grid-size': `${gapX}px ${gapY}px`,
+    '--opus-canvas-viewport-grid-major-size': `${gapX * xSpacing.value.majorEvery}px ${gapY * ySpacing.value.majorEvery}px`,
   }
 })
 </script>
 
 <template>
-  <div class="ui-canvas-viewport" :data-fill="fill || undefined" :data-hide-rulers="!showRulers || undefined" :data-interactive="interactive || undefined"
+  <div class="opus-canvas-viewport" :data-fill="fill || undefined" :data-hide-rulers="!showRulers || undefined" :data-interactive="interactive || undefined"
     :data-projected="ready || undefined"
-    :style="{ '--ui-canvas-viewport-aspect-ratio': aspectRatio }">
+    :style="{ '--opus-canvas-viewport-aspect-ratio': aspectRatio }">
     <template v-if="showRulers">
-      <div :id="unit ? unitId : undefined" class="ui-canvas-viewport__corner" aria-hidden="true">{{ unit }}</div>
-      <div class="ui-canvas-viewport__rail ui-canvas-viewport__rail--horizontal">
-        <RulerAxis v-if="horizontal" v-bind="horizontal.axis" class="ui-canvas-viewport__axis"
+      <div :id="unit ? unitId : undefined" class="opus-canvas-viewport__corner" aria-hidden="true">{{ unit }}</div>
+      <div class="opus-canvas-viewport__rail opus-canvas-viewport__rail--horizontal">
+        <RulerAxis v-if="horizontal" v-bind="horizontal.axis" class="opus-canvas-viewport__axis"
           :aria-describedby="unit && horizontal.axis.label ? unitId : undefined"
           :style="horizontal.style" :clip-labels="ready" dir="ltr" />
       </div>
-      <div class="ui-canvas-viewport__rail ui-canvas-viewport__rail--vertical">
-        <RulerAxis v-if="vertical" v-bind="vertical.axis" class="ui-canvas-viewport__axis"
+      <div class="opus-canvas-viewport__rail opus-canvas-viewport__rail--vertical">
+        <RulerAxis v-if="vertical" v-bind="vertical.axis" class="opus-canvas-viewport__axis"
           :aria-describedby="unit && vertical.axis.label ? unitId : undefined"
           :style="vertical.style" :clip-labels="ready" orientation="vertical" />
       </div>
     </template>
-    <div ref="area" class="ui-canvas-viewport__area" :role="interactive || label ? 'region' : undefined"
+    <div ref="area" class="opus-canvas-viewport__area" :role="interactive || label ? 'region' : undefined"
       :aria-label="label ?? (interactive ? messages.workArea : undefined)" :tabindex="interactive ? 0 : undefined"
       :aria-describedby="(interactive || label) && showRulers && unit ? unitId : undefined"
       :aria-keyshortcuts="interactive ? 'ArrowLeft ArrowRight ArrowUp ArrowDown Home' : undefined"
       :data-panning="panning || undefined" @wheel="wheel">
-      <div class="ui-canvas-viewport__sheet" :data-grid="grid && ready || undefined" :style="sheetStyle"><slot /></div>
+      <div class="opus-canvas-viewport__sheet" :data-grid="grid && ready || undefined" :style="sheetStyle"><slot /></div>
     </div>
-    <div v-if="interactive && controls" class="ui-canvas-viewport__controls" role="group" :aria-label="messages.zoomControls">
+    <div v-if="interactive && controls" class="opus-canvas-viewport__controls" role="group" :aria-label="messages.zoomControls">
       <UIIconButton shape="circle" :icon="Minus" :label="messages.zoomOut" :title="messages.zoomOut" size="sm" variant="ghost"
         :disabled="zoom <= limits.min" @click="zoomBy(-25)" />
-      <span class="ui-canvas-viewport__zoom">{{ Math.round(zoom) }}%</span>
+      <span class="opus-canvas-viewport__zoom">{{ Math.round(zoom) }}%</span>
       <UIIconButton shape="circle" :icon="Plus" :label="messages.zoomIn" :title="messages.zoomIn" size="sm" variant="ghost"
         :disabled="zoom >= limits.max" @click="zoomBy(25)" />
       <UIIconButton shape="circle" :icon="Scan" :label="messages.fit" :title="messages.fit" size="sm" variant="ghost" @click="fit" />
@@ -122,105 +122,105 @@ const sheetStyle = computed(() => {
 </template>
 
 <style scoped>
-.ui-canvas-viewport {
-  --ui-canvas-viewport-gutter: var(--ui-ruler-size, 1.5rem);
+.opus-canvas-viewport {
+  --opus-canvas-viewport-gutter: var(--opus-ruler-size, 1.5rem);
 
   display: grid;
-  grid-template: var(--ui-canvas-viewport-gutter) minmax(0, 1fr) auto / var(--ui-canvas-viewport-gutter) minmax(0, 1fr);
+  grid-template: var(--opus-canvas-viewport-gutter) minmax(0, 1fr) auto / var(--opus-canvas-viewport-gutter) minmax(0, 1fr);
   box-sizing: border-box;
   inline-size: min(100%, 30rem);
   min-inline-size: 0;
   min-block-size: 0;
   overflow: clip;
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-md);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-md);
 }
 
-.ui-canvas-viewport[data-hide-rulers] { --ui-canvas-viewport-gutter: 0px; }
+.opus-canvas-viewport[data-hide-rulers] { --opus-canvas-viewport-gutter: 0px; }
 
-.ui-canvas-viewport[data-fill] {
+.opus-canvas-viewport[data-fill] {
   inline-size: 100%;
   block-size: 100%;
   border: 0;
   border-radius: 0;
 }
 
-.ui-canvas-viewport__corner,
-.ui-canvas-viewport__rail {
+.opus-canvas-viewport__corner,
+.opus-canvas-viewport__rail {
   position: relative;
   min-inline-size: 0;
   min-block-size: 0;
   overflow: clip;
-  background: var(--ui-color-surface-muted);
+  background: var(--opus-color-surface-muted);
 }
 
-.ui-canvas-viewport__corner {
+.opus-canvas-viewport__corner {
   display: grid;
   grid-area: 1 / 1;
   place-items: center;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-ruler-font-size, calc(var(--ui-font-size-caption) / 1.2));
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-ruler-font-size, calc(var(--opus-font-size-caption) / 1.2));
   line-height: 1;
 }
 
-.ui-canvas-viewport__rail--horizontal {
+.opus-canvas-viewport__rail--horizontal {
   grid-area: 1 / 2;
-  box-shadow: inset 0 -1px var(--ui-color-divider);
+  box-shadow: inset 0 -1px var(--opus-color-divider);
 }
 
-.ui-canvas-viewport__rail--vertical {
+.opus-canvas-viewport__rail--vertical {
   grid-area: 2 / 1;
-  box-shadow: inset -1px 0 var(--ui-color-divider);
+  box-shadow: inset -1px 0 var(--opus-color-divider);
 }
 
-.ui-canvas-viewport__rail--vertical:dir(rtl) { box-shadow: inset 1px 0 var(--ui-color-divider); }
+.opus-canvas-viewport__rail--vertical:dir(rtl) { box-shadow: inset 1px 0 var(--opus-color-divider); }
 
-.ui-canvas-viewport__axis { position: absolute; }
+.opus-canvas-viewport__axis { position: absolute; }
 
-.ui-canvas-viewport__rail--horizontal > .ui-canvas-viewport__axis {
+.opus-canvas-viewport__rail--horizontal > .opus-canvas-viewport__axis {
   inset-block-end: 0;
-  left: var(--ui-canvas-viewport-axis-offset, 0px);
-  inline-size: var(--ui-canvas-viewport-axis-length, 100%);
+  left: var(--opus-canvas-viewport-axis-offset, 0px);
+  inline-size: var(--opus-canvas-viewport-axis-length, 100%);
   block-size: 100%;
 }
 
-.ui-canvas-viewport__rail--vertical > .ui-canvas-viewport__axis {
-  inset-block-start: var(--ui-canvas-viewport-axis-offset, 0px);
+.opus-canvas-viewport__rail--vertical > .opus-canvas-viewport__axis {
+  inset-block-start: var(--opus-canvas-viewport-axis-offset, 0px);
   inset-inline: 0;
   inline-size: 100%;
-  block-size: var(--ui-canvas-viewport-axis-length, 100%);
+  block-size: var(--opus-canvas-viewport-axis-length, 100%);
 }
 
-.ui-canvas-viewport__area {
+.opus-canvas-viewport__area {
   position: relative;
   grid-area: 2 / 2;
   min-inline-size: 0;
   min-block-size: 0;
-  aspect-ratio: var(--ui-canvas-viewport-aspect-ratio);
+  aspect-ratio: var(--opus-canvas-viewport-aspect-ratio);
   overflow: clip;
-  background: var(--ui-color-surface);
+  background: var(--opus-color-surface);
 }
 
-.ui-canvas-viewport[data-fill] > .ui-canvas-viewport__area {
+.opus-canvas-viewport[data-fill] > .opus-canvas-viewport__area {
   aspect-ratio: auto;
   background: transparent;
 }
 
-.ui-canvas-viewport[data-interactive] > .ui-canvas-viewport__area {
+.opus-canvas-viewport[data-interactive] > .opus-canvas-viewport__area {
   touch-action: none;
   user-select: none;
   cursor: grab;
 }
 
-.ui-canvas-viewport[data-interactive]:not([data-fill]) > .ui-canvas-viewport__area { background: var(--ui-color-surface-muted); }
-.ui-canvas-viewport[data-interactive] > .ui-canvas-viewport__area[data-panning] { cursor: grabbing; }
+.opus-canvas-viewport[data-interactive]:not([data-fill]) > .opus-canvas-viewport__area { background: var(--opus-color-surface-muted); }
+.opus-canvas-viewport[data-interactive] > .opus-canvas-viewport__area[data-panning] { cursor: grabbing; }
 
-.ui-canvas-viewport__area:focus-visible {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: calc(-1 * var(--ui-focus-ring-width));
+.opus-canvas-viewport__area:focus-visible {
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: calc(-1 * var(--opus-focus-ring-width));
 }
 
-.ui-canvas-viewport__sheet {
+.opus-canvas-viewport__sheet {
   position: relative;
   display: grid;
   inline-size: 100%;
@@ -228,45 +228,45 @@ const sheetStyle = computed(() => {
   place-items: center;
 }
 
-.ui-canvas-viewport[data-projected] > .ui-canvas-viewport__area > .ui-canvas-viewport__sheet {
+.opus-canvas-viewport[data-projected] > .opus-canvas-viewport__area > .opus-canvas-viewport__sheet {
   position: absolute;
-  top: var(--ui-canvas-viewport-sheet-y, 0px);
-  left: var(--ui-canvas-viewport-sheet-x, 0px);
-  inline-size: var(--ui-canvas-viewport-sheet-width, 100%);
-  block-size: var(--ui-canvas-viewport-sheet-height, 100%);
-  border-radius: var(--ui-radius-2xs);
-  outline: 1px solid var(--ui-color-divider);
-  background-color: var(--ui-color-surface);
-  box-shadow: var(--ui-shadow-elevated);
+  top: var(--opus-canvas-viewport-sheet-y, 0px);
+  left: var(--opus-canvas-viewport-sheet-x, 0px);
+  inline-size: var(--opus-canvas-viewport-sheet-width, 100%);
+  block-size: var(--opus-canvas-viewport-sheet-height, 100%);
+  border-radius: var(--opus-radius-2xs);
+  outline: 1px solid var(--opus-color-divider);
+  background-color: var(--opus-color-surface);
+  box-shadow: var(--opus-shadow-elevated);
 }
 
-.ui-canvas-viewport__sheet[data-grid] {
-  --ui-canvas-viewport-grid-fine-color: color-mix(in srgb, var(--ui-color-divider) 55%, transparent);
+.opus-canvas-viewport__sheet[data-grid] {
+  --opus-canvas-viewport-grid-fine-color: color-mix(in srgb, var(--opus-color-divider) 55%, transparent);
 
-  background-image: linear-gradient(to right, var(--ui-color-divider) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--ui-color-divider) 1px, transparent 1px),
-    linear-gradient(to right, var(--ui-canvas-viewport-grid-fine-color) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--ui-canvas-viewport-grid-fine-color) 1px, transparent 1px);
-  background-size: var(--ui-canvas-viewport-grid-major-size), var(--ui-canvas-viewport-grid-major-size),
-    var(--ui-canvas-viewport-grid-size), var(--ui-canvas-viewport-grid-size);
+  background-image: linear-gradient(to right, var(--opus-color-divider) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--opus-color-divider) 1px, transparent 1px),
+    linear-gradient(to right, var(--opus-canvas-viewport-grid-fine-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--opus-canvas-viewport-grid-fine-color) 1px, transparent 1px);
+  background-size: var(--opus-canvas-viewport-grid-major-size), var(--opus-canvas-viewport-grid-major-size),
+    var(--opus-canvas-viewport-grid-size), var(--opus-canvas-viewport-grid-size);
 }
 
-.ui-canvas-viewport__controls {
+.opus-canvas-viewport__controls {
   display: flex;
   grid-area: 3 / 1 / 4 / -1;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--ui-space-2xs);
-  padding: var(--ui-space-2xs) var(--ui-space-xs);
-  border-block-start: 1px solid var(--ui-color-divider);
-  background: var(--ui-color-surface);
+  gap: var(--opus-space-2xs);
+  padding: var(--opus-space-2xs) var(--opus-space-xs);
+  border-block-start: 1px solid var(--opus-color-divider);
+  background: var(--opus-color-surface);
 }
 
-.ui-canvas-viewport__zoom {
+.opus-canvas-viewport__zoom {
   min-inline-size: 4ch;
   text-align: center;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-caption);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-caption);
   font-variant-numeric: tabular-nums;
 }
 </style>

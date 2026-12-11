@@ -1,111 +1,111 @@
 /* Decorative affordances use the same square and inset as a field action. */
-:is(.ui-inset-icon, .ui-select-item__indicator,
+:is(.opus-inset-icon, .opus-select-item__indicator,
     :where([data-scope="cascade-list"], [data-scope="cascade-select"], [data-scope="select"], [data-scope="listbox"])
       :is([data-part="item-indicator"], [data-part="item-chevron"])):not([hidden]) {
   display: inline-grid;
   flex: none;
   place-items: center;
-  min-inline-size: var(--ui-icon-frame-size, var(--ui-inset-size));
-  block-size: var(--ui-icon-frame-size, var(--ui-inset-size));
+  min-inline-size: var(--opus-icon-frame-size, var(--opus-inset-size));
+  block-size: var(--opus-icon-frame-size, var(--opus-inset-size));
   pointer-events: none;
 
   > svg {
-    inline-size: var(--ui-icon-frame-glyph, var(--ui-control-size-icon, 1rem));
-    block-size: var(--ui-icon-frame-glyph, var(--ui-control-size-icon, 1rem));
+    inline-size: var(--opus-icon-frame-glyph, var(--opus-control-size-icon, 1rem));
+    block-size: var(--opus-icon-frame-glyph, var(--opus-control-size-icon, 1rem));
   }
 }
 
-.ui-inset-icon {
-  inline-size: var(--ui-icon-frame-size, var(--ui-inset-size));
+.opus-inset-icon {
+  inline-size: var(--opus-icon-frame-size, var(--opus-inset-size));
 }
 
 /* Size inline SVGs in control parts and icon slots without touching illustration content. */
 :where(
-  .ui-anchor, .ui-button__content, .ui-checkbox__marks, .ui-choice, .ui-image__fallback,
-  .ui-input__slot, .ui-select-item__leading, .ui-reorder-handle-visual, .ui-reorder-blocked,
+  .opus-anchor, .opus-button__content, .opus-checkbox__marks, .opus-choice, .opus-image__fallback,
+  .opus-input__slot, .opus-select-item__leading, .opus-reorder-handle-visual, .opus-reorder-blocked,
   [data-scope="tags-input"][data-part="item"],
   :is([data-scope="menu"], [data-scope="menubar"], [data-scope="navigation-menu"],
     [data-scope="combobox"], [data-scope="listbox"], [data-scope="cascade-select"], [data-scope="cascade-list"],
     [data-scope="checkbox-group"], [data-scope="toggle-group"])[data-part="item"],
   [data-scope="context-menu"][data-part="trigger"],
   [data-scope="toolbar"][data-part="item"],
-  .ui-stepper__step,
+  .opus-stepper__step,
   [data-scope="timer"][data-part="action-trigger"],
   [data-scope="spin-button"]:is([data-part="increment"], [data-part="decrement"]),
   [data-scope="toast"]:is([data-part="root"], [data-part="close"]),
-  .ui-rating__item,
+  .opus-rating__item,
   :is([data-scope="tree-view"], [data-scope="checkbox-tree"], [data-scope="tree-select"]):is([data-part="item"], [data-part="disclosure"]),
   :is([data-scope="tree-grid"], [data-scope^="data-"]):is([data-part="disclosure"], [data-part="row-disclosure"], [data-part="sort-trigger"]),
   :is([data-scope="calendar"], [data-scope="range-calendar"], [data-scope^="date"], [data-scope$="-picker"]):is(
     [data-part^="previous-"], [data-part^="next-"], [data-part$="-view-trigger"]),
   [data-scope$="-reorder"][data-part="handle"]
 ) > svg,
-:where([data-scope$="-reorder"][data-part="item"], .ui-reorder-projected-item, .ui-reorder-lift) > svg[aria-hidden="true"],
+:where([data-scope$="-reorder"][data-part="item"], .opus-reorder-projected-item, .opus-reorder-lift) > svg[aria-hidden="true"],
 :where([data-scope="window-splitter"][data-part="handle"]) :where(svg) {
   flex: none;
-  inline-size: var(--ui-icon-size, var(--ui-control-size-icon, 1rem));
-  block-size: var(--ui-icon-size, var(--ui-control-size-icon, 1rem));
+  inline-size: var(--opus-icon-size, var(--opus-control-size-icon, 1rem));
+  block-size: var(--opus-icon-size, var(--opus-control-size-icon, 1rem));
 }
 
-:where(.ui-checkbox__marks, [data-scope="window-splitter"][data-part="handle"]) {
-  --ui-icon-size: 0.875rem;
+:where(.opus-checkbox__marks, [data-scope="window-splitter"][data-part="handle"]) {
+  --opus-icon-size: 0.875rem;
 }
 
-:where(.ui-button__content, .ui-input__slot) {
-  --ui-icon-size: var(--ui-control-size-icon);
+:where(.opus-button__content, .opus-input__slot) {
+  --opus-icon-size: var(--opus-control-size-icon);
 }
 
-:where(.ui-select-item__leading, [data-scope="toast"][data-part="close"]) {
-  --ui-icon-size: 1rem;
+:where(.opus-select-item__leading, [data-scope="toast"][data-part="close"]) {
+  --opus-icon-size: 1rem;
 }
 
-:where(.ui-image__fallback) {
-  --ui-icon-size: 1.5rem;
+:where(.opus-image__fallback) {
+  --opus-icon-size: 1.5rem;
 }
 
-:where(.ui-reorder-blocked, .ui-rating__item, [data-scope="toast"][data-part="root"]) {
-  --ui-icon-size: 1.125rem;
+:where(.opus-reorder-blocked, .opus-rating__item, [data-scope="toast"][data-part="root"]) {
+  --opus-icon-size: 1.125rem;
 }
 
-:where(.ui-select-item__indicator, :where([data-scope="select"], [data-scope="listbox"])[data-part="item-indicator"]) {
-  transition: opacity var(--ui-motion-fast) var(--ui-ease-out);
+:where(.opus-select-item__indicator, :where([data-scope="select"], [data-scope="listbox"])[data-part="item-indicator"]) {
+  transition: opacity var(--opus-motion-fast) var(--opus-ease-out);
 
-  &:is([data-state="unchecked"], .ui-select-item:is([aria-selected="false"], [aria-pressed="false"]) > .ui-select-item__indicator) {
+  &:is([data-state="unchecked"], .opus-select-item:is([aria-selected="false"], [aria-pressed="false"]) > .opus-select-item__indicator) {
     opacity: 0;
   }
 }
 
-.ui-opening-chevron {
-  transition: rotate var(--ui-motion-fast) var(--ui-ease-out);
+.opus-opening-chevron {
+  transition: rotate var(--opus-motion-fast) var(--opus-ease-out);
 }
 
-:is([aria-expanded="true"], [data-state="open"]) > .ui-inset-icon > .ui-opening-chevron,
-:is([aria-expanded="true"], [data-state="open"]) > .ui-popup-trigger__indicator > .ui-inset-icon > .ui-opening-chevron,
-.ui-opening-trigger[aria-expanded="true"] > .ui-button__content > .ui-button__icon > .ui-inset-icon > .ui-opening-chevron {
+:is([aria-expanded="true"], [data-state="open"]) > .opus-inset-icon > .opus-opening-chevron,
+:is([aria-expanded="true"], [data-state="open"]) > .opus-popup-trigger__indicator > .opus-inset-icon > .opus-opening-chevron,
+.opus-opening-trigger[aria-expanded="true"] > .opus-button__content > .opus-button__icon > .opus-inset-icon > .opus-opening-chevron {
   rotate: 180deg;
 }
 
-.ui-opening-trigger:has(.ui-inset-icon) {
-  --ui-icon-frame-size: calc(var(--ui-control-size-height, var(--ui-control-height-small)) -
-    2 * (var(--ui-frame-padding) + var(--ui-opening-trigger-border, var(--ui-frame-border-width))));
+.opus-opening-trigger:has(.opus-inset-icon) {
+  --opus-icon-frame-size: calc(var(--opus-control-size-height, var(--opus-control-height-small)) -
+    2 * (var(--opus-frame-padding) + var(--opus-opening-trigger-border, var(--opus-frame-border-width))));
 
-  padding-block: var(--ui-frame-padding);
-  padding-inline-end: var(--ui-frame-padding);
+  padding-block: var(--opus-frame-padding);
+  padding-inline-end: var(--opus-frame-padding);
 }
 
-.ui-opening-trigger .ui-button__icon:has(> .ui-inset-icon) {
+.opus-opening-trigger .opus-button__icon:has(> .opus-inset-icon) {
   inline-size: auto;
   block-size: auto;
 
-  > .ui-inset-icon > svg {
-    inline-size: var(--ui-control-size-icon);
-    block-size: var(--ui-control-size-icon);
+  > .opus-inset-icon > svg {
+    inline-size: var(--opus-control-size-icon);
+    block-size: var(--opus-control-size-icon);
   }
 }
 
-:where(.ui-popup-trigger, .ui-tree-select-field, .ui-clearable-control--trigger) {
-  --ui-icon-frame-glyph: var(--ui-control-size-icon, 1.125rem);
-  --ui-field-end-inset: var(--ui-inset-distance);
-  --ui-field-icon-gap: var(--ui-frame-padding);
-  --ui-field-secondary-icon-inset: calc(var(--ui-field-end-inset) + var(--ui-inset-size) + var(--ui-field-icon-gap));
+:where(.opus-popup-trigger, .opus-tree-select-field, .opus-clearable-control--trigger) {
+  --opus-icon-frame-glyph: var(--opus-control-size-icon, 1.125rem);
+  --opus-field-end-inset: var(--opus-inset-distance);
+  --opus-field-icon-gap: var(--opus-frame-padding);
+  --opus-field-secondary-icon-inset: calc(var(--opus-field-end-inset) + var(--opus-inset-size) + var(--opus-field-icon-gap));
 }

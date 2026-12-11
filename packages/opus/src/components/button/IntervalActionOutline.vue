@@ -35,9 +35,9 @@ const timing = computed(() => {
   const start = countdown.endsAt - countdown.duration
   const fillStart = Math.min(countdown.endsAt, Math.max(start, rewoundAt))
   return {
-    '--ui-interval-duration': `${countdown.endsAt - fillStart}ms`,
-    '--ui-interval-delay': `${fillStart - performance.now()}ms`,
-    '--ui-interval-steps': Math.ceil(countdown.duration / 1000),
+    '--opus-interval-duration': `${countdown.endsAt - fillStart}ms`,
+    '--opus-interval-delay': `${fillStart - performance.now()}ms`,
+    '--opus-interval-steps': Math.ceil(countdown.duration / 1000),
   }
 })
 
@@ -49,12 +49,12 @@ function rewind() {
   const document = path.ownerDocument
   if (!document.defaultView || prefersReducedMotion(document)) return
   const style = document.defaultView.getComputedStyle(stroke)
-  const duration = Math.min(countdown.duration, readCssDuration(style, '--ui-motion-fast'))
+  const duration = Math.min(countdown.duration, readCssDuration(style, '--opus-motion-fast'))
   if (!(duration > 0) || !(Number.parseFloat(style.strokeDasharray) > 0)) return
 
   const animation = path.animate([{ strokeDasharray: style.strokeDasharray }, { strokeDasharray: '0 100' }], {
     duration,
-    easing: style.getPropertyValue('--ui-ease-out').trim() || 'ease-out',
+    easing: style.getPropertyValue('--opus-ease-out').trim() || 'ease-out',
     fill: 'both',
   })
   rewinding.value = true
@@ -102,17 +102,17 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <svg ref="svg" class="ui-interval-ring" aria-hidden="true" focusable="false" :style="timing"
+  <svg ref="svg" class="opus-interval-ring" aria-hidden="true" focusable="false" :style="timing"
     :viewBox="geometry && `0 0 ${geometry.width} ${geometry.height}`">
     <path v-if="geometry" ref="outline" :d="geometry.path" :opacity="track ? 0.26 : 0" />
-    <path v-if="countdown && !rewinding" :key="countdown.id" ref="progress" class="ui-interval-ring__progress"
+    <path v-if="countdown && !rewinding" :key="countdown.id" ref="progress" class="opus-interval-ring__progress"
       :d="geometry?.path" pathLength="100" :stroke-dashoffset="offset" />
-    <path ref="rewindPath" class="ui-interval-ring__rewind" :d="geometry?.path" pathLength="100" :stroke-dashoffset="offset" />
+    <path ref="rewindPath" class="opus-interval-ring__rewind" :d="geometry?.path" pathLength="100" :stroke-dashoffset="offset" />
   </svg>
 </template>
 
 <style scoped>
-.ui-interval-ring {
+.opus-interval-ring {
   position: absolute;
   inset: 0;
   inline-size: 100%;
@@ -120,29 +120,29 @@ onScopeDispose(() => {
   overflow: visible;
   pointer-events: none;
   fill: none;
-  stroke: var(--ui-interval-ink, var(--ui-color-accent));
+  stroke: var(--opus-interval-ink, var(--opus-color-accent));
   stroke-width: 2;
 }
 
-.ui-interval-ring__progress,
-.ui-interval-ring__rewind {
+.opus-interval-ring__progress,
+.opus-interval-ring__rewind {
   stroke-dasharray: 0 100;
 }
 
-.ui-interval-ring__progress {
-  animation: ui-interval-fill var(--ui-interval-duration) linear var(--ui-interval-delay) both;
+.opus-interval-ring__progress {
+  animation: opus-interval-fill var(--opus-interval-duration) linear var(--opus-interval-delay) both;
 }
 
-@keyframes ui-interval-fill { from { stroke-dasharray: 0 100; } to { stroke-dasharray: 100 0; } }
+@keyframes opus-interval-fill { from { stroke-dasharray: 0 100; } to { stroke-dasharray: 100 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-interval-ring__progress {
-    animation-timing-function: steps(var(--ui-interval-steps));
+  .opus-interval-ring__progress {
+    animation-timing-function: steps(var(--opus-interval-steps));
   }
 }
 
 @media (forced-colors: active) {
-  .ui-interval-ring {
+  .opus-interval-ring {
     stroke: Highlight;
     forced-color-adjust: none;
   }

@@ -21,7 +21,7 @@ prerenderRoutes(showcaseApps.map(app => `/showcase/${app.id}`))
 .showcase-gallery {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  gap: var(--ui-space-lg);
+  gap: var(--opus-space-lg);
   margin: 0;
   padding: 0;
   list-style: none;

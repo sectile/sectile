@@ -11,18 +11,18 @@ const systemGuides = [
 ]
 
 const colors = [
-  { label: '강조', token: '--ui-color-accent' },
-  { label: '본문', token: '--ui-color-text' },
-  { label: '보조 텍스트', token: '--ui-color-text-muted' },
-  { label: '보조 표면', token: '--ui-color-surface-muted' },
-  { label: '테두리', token: '--ui-color-border' },
-  { label: '오류', token: '--ui-color-danger' },
+  { label: '강조', token: '--opus-color-accent' },
+  { label: '본문', token: '--opus-color-text' },
+  { label: '보조 텍스트', token: '--opus-color-text-muted' },
+  { label: '보조 표면', token: '--opus-color-surface-muted' },
+  { label: '테두리', token: '--opus-color-border' },
+  { label: '오류', token: '--opus-color-danger' },
 ]
 
 const typeScale = [
-  { label: '본문', token: '--ui-font-size-body' },
-  { label: '작은 본문', token: '--ui-font-size-body-sm' },
-  { label: '메타데이터', token: '--ui-font-size-metadata' },
+  { label: '본문', token: '--opus-font-size-body' },
+  { label: '작은 본문', token: '--opus-font-size-body-sm' },
+  { label: '메타데이터', token: '--opus-font-size-metadata' },
 ]
 
 const tokenValues = shallowRef<Record<string, string>>({})
@@ -43,7 +43,7 @@ onMounted(() => {
   readTokens()
   reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   reducedMotion.addEventListener('change', readTokens)
-  const scope = preview.value?.closest('[data-ui-theme]')
+  const scope = preview.value?.closest('[data-opus-theme]')
   if (scope) {
     observer = new MutationObserver(readTokens)
     observer.observe(scope, { attributes: true, attributeFilter: ['style'] })
@@ -89,8 +89,8 @@ onUnmounted(() => {
     <PlaygroundOverviewGeometry :token-values="tokenValues" />
     <section aria-labelledby="design-scrollbar">
       <h2 id="design-scrollbar" data-playground-heading tabindex="-1">스크롤바 스타일 적용하기</h2>
-      <p><code>ui-scrollbar</code>를 붙이고, 양쪽 여백이 같아야 하면 <code>data-ui-scrollbar="centered"</code>를 추가합니다. <UIAnchor to="/components/scroll-area">ScrollArea 예제</UIAnchor></p>
-      <div class="design-scrollbar-example ui-scrollbar" tabindex="0" role="region" aria-label="스크롤 예제">
+      <p><code>opus-scrollbar</code>를 붙이고, 양쪽 여백이 같아야 하면 <code>data-opus-scrollbar="centered"</code>를 추가합니다. <UIAnchor to="/components/scroll-area">ScrollArea 예제</UIAnchor></p>
+      <div class="design-scrollbar-example opus-scrollbar" tabindex="0" role="region" aria-label="스크롤 예제">
         <ul role="list">
           <li v-for="name in ['정산 보고서', '월간 주문 현황', '배송 지연 내역', '상품별 재고', '반품 처리 기록', '결제 승인 내역']" :key="name">{{ name }}</li>
         </ul>
@@ -109,32 +109,32 @@ onUnmounted(() => {
 <style scoped>
 .design-overview {
   display: grid;
-  gap: clamp(calc(var(--ui-space-md) * 6), 10vw, calc(var(--ui-space-md) * 8));
-  padding-block-end: var(--ui-space-3xl);
+  gap: clamp(calc(var(--opus-space-md) * 6), 10vw, calc(var(--opus-space-md) * 8));
+  padding-block-end: var(--opus-space-3xl);
 }
 
 .design-scrollbar-example {
   max-block-size: 9rem;
   max-inline-size: 22rem;
   overflow: auto;
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface);
 
-  > ul { list-style: none; padding: 0 var(--ui-space-md); margin: 0; }
-  li { padding-block: var(--ui-space-sm); }
-  li + li { border-block-start: 1px solid var(--ui-color-divider); }
+  > ul { list-style: none; padding: 0 var(--opus-space-md); margin: 0; }
+  li { padding-block: var(--opus-space-sm); }
+  li + li { border-block-start: 1px solid var(--opus-color-divider); }
 }
 
 .design-overview__comparison {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   row-gap: inherit;
-  column-gap: var(--ui-space-3xl);
+  column-gap: var(--opus-space-3xl);
 }
 
 .design-overview :deep(h2[data-playground-heading]) {
-  margin: 0 0 var(--ui-space-lg);
+  margin: 0 0 var(--opus-space-lg);
   font-size: 1.375rem;
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -144,7 +144,7 @@ onUnmounted(() => {
 .design-palette {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
-  gap: var(--ui-space-lg) var(--ui-space-sm);
+  gap: var(--opus-space-lg) var(--opus-space-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -153,8 +153,8 @@ onUnmounted(() => {
 .design-palette__swatch {
   display: block;
   block-size: clamp(3rem, 7vw, 5rem);
-  border-radius: var(--ui-radius-md);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-color-text) 8%, transparent);
+  border-radius: var(--opus-radius-md);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opus-color-text) 8%, transparent);
 }
 
 .design-palette__label,
@@ -164,15 +164,15 @@ onUnmounted(() => {
 }
 
 .design-palette__label {
-  margin-block-start: var(--ui-space-sm);
-  font-size: var(--ui-font-size-body-sm);
+  margin-block-start: var(--opus-space-sm);
+  font-size: var(--opus-font-size-body-sm);
   font-weight: 650;
 }
 
 .design-palette__value,
 .design-type-scale code {
-  color: var(--ui-color-text-muted);
-  font: var(--ui-font-size-metadata)/var(--ui-line-height-body) var(--ui-font-mono);
+  color: var(--opus-color-text-muted);
+  font: var(--opus-font-size-metadata)/var(--opus-line-height-body) var(--opus-font-mono);
 }
 
 .design-palette__value {
@@ -188,20 +188,20 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: var(--ui-space-md);
-  min-block-size: var(--ui-control-height);
-  border-block-start: 1px solid var(--ui-color-divider);
+  gap: var(--opus-space-md);
+  min-block-size: var(--opus-control-height);
+  border-block-start: 1px solid var(--opus-color-divider);
 }
 
 .design-type-scale__row:last-child {
-  border-block-end: 1px solid var(--ui-color-divider);
+  border-block-end: 1px solid var(--opus-color-divider);
 }
 
 .design-type-scale dt {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--ui-space-sm);
-  font-size: var(--ui-font-size-metadata);
+  gap: 0 var(--opus-space-sm);
+  font-size: var(--opus-font-size-metadata);
 }
 
 .design-type-scale dd {

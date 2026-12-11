@@ -33,7 +33,7 @@ const values = new Map(files.flatMap(file => [[file.id, file.name], [`${file.id}
               <strong>{{ file.name }}</strong>
             </span>
           </UITreeGridCell>
-          <UITreeGridCell :value="`${file.id}-date`" :column-index="2" data-ui-tabular-numeric>{{ file.date }}</UITreeGridCell>
+          <UITreeGridCell :value="`${file.id}-date`" :column-index="2" data-opus-tabular-numeric>{{ file.date }}</UITreeGridCell>
         </UITreeGridRow>
       </UITabularRows>
     </UITreeGrid>
@@ -44,7 +44,7 @@ const values = new Map(files.flatMap(file => [[file.id, file.name], [`${file.id}
 .example-label {
   display: inline-flex;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
 }
 
@@ -54,9 +54,9 @@ const values = new Map(files.flatMap(file => [[file.id, file.name], [`${file.id}
   place-items: center;
   inline-size: 1.75rem;
   aspect-ratio: 1;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-accent-soft);
+  color: var(--opus-color-accent);
 }
 
 .example-label__icon > svg {
@@ -72,17 +72,17 @@ const values = new Map(files.flatMap(file => [[file.id, file.name], [`${file.id}
 </style>
 <style scoped>
 .example-surface {
-  --example-surface-padding: var(--ui-space-sm);
-  --example-surface-radius: var(--ui-radius-lg);
+  --example-surface-padding: var(--opus-space-sm);
+  --example-surface-radius: var(--opus-radius-lg);
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--example-surface-padding);
   min-inline-size: 0;
   padding: var(--example-surface-padding);
-  border: 1px solid var(--ui-color-divider);
+  border: 1px solid var(--opus-color-divider);
   border-radius: var(--example-surface-radius);
-  background: var(--ui-color-surface-readonly);
+  background: var(--opus-color-surface-readonly);
 }
 
 </style>

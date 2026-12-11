@@ -56,18 +56,18 @@ const items: readonly NavigationMenuEntry[] = [
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-xs) var(--ui-space-lg);
-  padding: var(--ui-space-xs) var(--ui-space-md);
-  border: var(--ui-frame-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface);
+  gap: var(--opus-space-xs) var(--opus-space-lg);
+  padding: var(--opus-space-xs) var(--opus-space-md);
+  border: var(--opus-frame-border-width) solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface);
 }
 
 .example-site-header__brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--ui-space-sm);
-  padding-block: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
+  padding-block: var(--opus-space-sm);
   white-space: nowrap;
 }
 </style>

@@ -1,6 +1,6 @@
-@layer ui.base, ui.controls, ui.sectile;
+@layer opus.base, opus.controls, opus.sectile;
 
-@layer ui.base {
+@layer opus.base {
   :where(*), ::before, ::after {
     box-sizing: border-box;
   }

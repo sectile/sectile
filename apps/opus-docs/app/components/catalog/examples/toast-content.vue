@@ -51,15 +51,15 @@ function showExportSummary(toast: ToastProviderSlotProps['toast']) {
 .toast-report__file {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-sm);
-  margin-block-start: var(--ui-space-sm);
-  padding: var(--ui-space-sm);
-  border-radius: calc(var(--ui-radius-md) - var(--ui-space-xs) - var(--ui-space-2xs) - 1px);
-  background: var(--ui-color-surface-muted);
+  gap: var(--opus-space-sm);
+  margin-block-start: var(--opus-space-sm);
+  padding: var(--opus-space-sm);
+  border-radius: calc(var(--opus-radius-md) - var(--opus-space-xs) - var(--opus-space-2xs) - 1px);
+  background: var(--opus-color-surface-muted);
   overflow-wrap: anywhere;
 }
 
-.toast-report__file svg { flex: none; color: var(--ui-color-accent); }
-.toast-report__meta { font-size: var(--ui-font-size-metadata); color: var(--ui-color-text-muted); }
+.toast-report__file svg { flex: none; color: var(--opus-color-accent); }
+.toast-report__meta { font-size: var(--opus-font-size-metadata); color: var(--opus-color-text-muted); }
 .report-close { align-self: start; }
 </style>

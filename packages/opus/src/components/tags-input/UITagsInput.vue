@@ -104,7 +104,7 @@ function paste(added: readonly string[], skipped: readonly string[]) {
         :aria-describedby="$attrs['aria-describedby'] ?? bindings['aria-describedby']"
         :aria-invalid="$attrs['aria-invalid'] ?? bindings['aria-invalid']"
       />
-      <span v-if="splitPaste" class="ui-tags-input__announcement" role="status">{{ notice }}</span>
+      <span v-if="splitPaste" class="opus-tags-input__announcement" role="status">{{ notice }}</span>
     </TagsInputRoot>
   </FormValue>
 </template>

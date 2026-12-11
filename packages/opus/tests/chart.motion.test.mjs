@@ -317,7 +317,7 @@ function canvasRenderer(t, { observe = false, enterDelay, threshold, leave = fal
     },
     getComputedStyle: () => ({
       fontSize: '12px', fontFamily: 'sans-serif',
-      getPropertyValue: name => chartStyles?.().style[name] ?? (name === '--ui-motion-fast' ? '140ms' : '220ms'),
+      getPropertyValue: name => chartStyles?.().style[name] ?? (name === '--opus-motion-fast' ? '140ms' : '220ms'),
     }),
   }
   for (const [name, value] of Object.entries(globals)) {

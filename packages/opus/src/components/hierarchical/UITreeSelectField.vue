@@ -11,7 +11,7 @@ const props = defineProps<{ selected?: boolean; asChild?: boolean; size?: Contro
 const sizeAttrs = computed(() => controlRecipe({ size: props.size }).root)
 
 const treeSelectFieldRecipe = defineRecipe({
-  slots: { root: { class: 'ui-tree-select-field' } },
+  slots: { root: { class: 'opus-tree-select-field' } },
   variants: { selection: { hasValue: { root: { 'data-has-selection': 'true' } } } },
 })
 </script>
@@ -20,6 +20,6 @@ const treeSelectFieldRecipe = defineRecipe({
   <div v-bind="{ ...treeSelectFieldRecipe({ selection: selected ? 'hasValue' : undefined }).root, ...sizeAttrs }">
     <TreeSelectInput v-bind="{ ...$attrs, ...sizeAttrs }" :as-child="asChild"><slot /></TreeSelectInput>
     <UIFieldClear v-if="!asChild" />
-    <UIOpeningIcon class="ui-tree-select-field__indicator" />
+    <UIOpeningIcon class="opus-tree-select-field__indicator" />
   </div>
 </template>

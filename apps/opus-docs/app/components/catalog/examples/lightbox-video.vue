@@ -51,11 +51,11 @@ const bunnyExcerpt = {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(8.5rem, 1fr);
   align-items: center;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
   inline-size: min(100%, 34rem);
   margin-inline: auto;
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-lg);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-lg);
   overflow: hidden;
 }
 
@@ -68,12 +68,12 @@ const bunnyExcerpt = {
 }
 
 .lightbox-video-example > div {
-  padding: var(--ui-space-md) var(--ui-space-md) var(--ui-space-md) 0;
+  padding: var(--opus-space-md) var(--opus-space-md) var(--opus-space-md) 0;
 }
 
 .lightbox-video-example p {
-  margin: 0 0 var(--ui-space-md);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  margin: 0 0 var(--opus-space-md);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 </style>

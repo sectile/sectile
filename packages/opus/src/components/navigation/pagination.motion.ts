@@ -12,10 +12,10 @@ function snapshot(strip: HTMLElement, current: number) {
   if (!frame || !view) return
 
   const items = new Map<string, Item>()
-  for (const cell of strip.querySelectorAll<HTMLElement>(':scope > :is([data-ui-pagination-page], [data-ui-pagination-gap])')) {
-    const gap = cell.dataset['uiPaginationGap']
-    const key = cell.dataset['uiPaginationPage'] ?? gap
-    const label = cell.querySelector<HTMLElement | SVGElement>('.ui-pagination__number, svg')
+  for (const cell of strip.querySelectorAll<HTMLElement>(':scope > :is([data-opus-pagination-page], [data-opus-pagination-gap])')) {
+    const gap = cell.dataset['opusPaginationGap']
+    const key = cell.dataset['opusPaginationPage'] ?? gap
+    const label = cell.querySelector<HTMLElement | SVGElement>('.opus-pagination__number, svg')
     const rect = cell.getBoundingClientRect()
     if (key !== undefined && label && rect.width && rect.height) {
       const { font, color, opacity } = view.getComputedStyle(label)
@@ -27,7 +27,7 @@ function snapshot(strip: HTMLElement, current: number) {
   }
 
   const selected = items.get(String(current))
-  const thumb = strip.querySelector<HTMLElement>(':scope > .ui-pagination__thumb')
+  const thumb = strip.querySelector<HTMLElement>(':scope > .opus-pagination__thumb')
   if (!selected || !thumb) return
   const highlight = strip.hasAttribute('data-moving-selection')
     ? clientRectToLocal(frame, thumb.getBoundingClientRect()) : selected.box
@@ -74,10 +74,10 @@ export const vPaginationMotion: ObjectDirective<HTMLElement, number> = {
 
     const after = snapshot(strip, value)
     const style = view.getComputedStyle(strip)
-    const duration = readCssDuration(style, '--ui-motion-fast')
+    const duration = readCssDuration(style, '--opus-motion-fast')
     if (!after || !(duration > 0)) return
 
-    const options = { duration, easing: style.getPropertyValue('--ui-ease-out').trim() || 'ease-out' }
+    const options = { duration, easing: style.getPropertyValue('--opus-ease-out').trim() || 'ease-out' }
     const animations: Animation[] = []
     const departing: HTMLElement[] = []
     const sameRange = before.items.size === after.items.size && [...before.items].every(([key, previous]) => {
@@ -109,7 +109,7 @@ export const vPaginationMotion: ObjectDirective<HTMLElement, number> = {
       for (const [key, old] of before.items) {
         if (after.items.has(key)) continue
         const ghost = strip.ownerDocument.createElement('span')
-        ghost.className = 'ui-pagination__departing'
+        ghost.className = 'opus-pagination__departing'
         ghost.setAttribute('aria-hidden', 'true')
         ghost.append(old.label.cloneNode(true))
         Object.assign(ghost.style, {

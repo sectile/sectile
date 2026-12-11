@@ -33,20 +33,20 @@ const number = new Intl.NumberFormat('ko-KR')
 <template>
   <div class="example-surface">
     <div class="example-surface__bar"><strong>채널별 월간 요청</strong><span>1–8월 요청 건수</span></div>
-    <div data-ui-tabular-scroll tabindex="0" role="region" aria-label="월간 요청 가로 스크롤">
+    <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="월간 요청 가로 스크롤">
       <Table.Provider>
         <Table.Root class="monthly-table" aria-label="채널별 월간 요청">
           <Table.Header>
             <Table.HeaderRow>
-              <Table.ColumnHeader column="channel" data-ui-tabular-pin-start>채널</Table.ColumnHeader>
-              <Table.ColumnHeader v-for="period in periods" :key="period" :column="period" data-ui-tabular-align="end">
+              <Table.ColumnHeader column="channel" data-opus-tabular-pin-start>채널</Table.ColumnHeader>
+              <Table.ColumnHeader v-for="period in periods" :key="period" :column="period" data-opus-tabular-align="end">
                 {{ period }}
               </Table.ColumnHeader>
             </Table.HeaderRow>
           </Table.Header>
           <Table.Body v-slot="{ row }">
-            <Table.Cell column="channel" data-ui-tabular-pin-start data-ui-tabular-primary>{{ row.cells.channel }}</Table.Cell>
-            <Table.Cell v-for="period in periods" :key="period" :column="period" data-ui-tabular-numeric data-ui-tabular-align="end">
+            <Table.Cell column="channel" data-opus-tabular-pin-start data-opus-tabular-primary>{{ row.cells.channel }}</Table.Cell>
+            <Table.Cell v-for="period in periods" :key="period" :column="period" data-opus-tabular-numeric data-opus-tabular-align="end">
               {{ number.format(row.cells[period]) }}
             </Table.Cell>
           </Table.Body>
@@ -62,17 +62,17 @@ const number = new Intl.NumberFormat('ko-KR')
 
 <style scoped>
 .example-surface {
-  --example-surface-padding: var(--ui-space-sm);
-  --example-surface-radius: var(--ui-radius-lg);
+  --example-surface-padding: var(--opus-space-sm);
+  --example-surface-radius: var(--opus-radius-lg);
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--example-surface-padding);
   min-inline-size: 0;
   padding: var(--example-surface-padding);
-  border: 1px solid var(--ui-color-divider);
+  border: 1px solid var(--opus-color-divider);
   border-radius: var(--example-surface-radius);
-  background: var(--ui-color-surface-readonly);
+  background: var(--opus-color-surface-readonly);
 }
 
 .example-surface__bar {
@@ -80,9 +80,9 @@ const number = new Intl.NumberFormat('ko-KR')
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm) var(--ui-space-md);
-  min-block-size: var(--ui-control-height-small);
-  padding-inline: var(--ui-space-xs);
-  font-size: var(--ui-font-size-body-sm);
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  min-block-size: var(--opus-control-height-small);
+  padding-inline: var(--opus-space-xs);
+  font-size: var(--opus-font-size-body-sm);
 }
 </style>

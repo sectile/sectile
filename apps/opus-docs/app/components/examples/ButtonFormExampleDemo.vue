@@ -40,7 +40,7 @@ const { bindings: form } = defineFormHandlers({
   display: flex;
   flex-wrap: wrap;
   justify-content: end;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   inline-size: min(100%, 26rem);
 }
 </style>

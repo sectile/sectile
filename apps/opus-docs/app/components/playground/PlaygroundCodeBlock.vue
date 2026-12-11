@@ -195,7 +195,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
     <div
       :id="resizable ? contentId : undefined"
       ref="content"
-      class="playground-code-block__content ui-scrollbar"
+      class="playground-code-block__content opus-scrollbar"
       :class="{ 'playground-code-block__content--resizable': resizable }"
       :role="label || filename ? 'region' : undefined"
       :aria-label="label ?? filename"
@@ -221,7 +221,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 <style scoped>
 .playground-code-block {
   min-inline-size: 0;
-  min-block-size: calc(var(--ui-control-height-small) + 2 * var(--ui-space-xs));
+  min-block-size: calc(var(--opus-control-height-small) + 2 * var(--opus-space-xs));
   align-content: center;
   overflow: clip;
   background: var(--playground-code-surface);
@@ -230,20 +230,20 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 .playground-code-block__header {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-block-size: 2.75rem;
-  padding-inline: var(--ui-space-lg) var(--ui-space-xs);
-  border-block-end: 1px solid var(--ui-color-divider);
+  padding-inline: var(--opus-space-lg) var(--opus-space-xs);
+  border-block-end: 1px solid var(--opus-color-divider);
   background: var(--playground-code-header-surface);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 
 .playground-code-block__metadata,
 .playground-code-block__actions {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 
 .playground-code-block__metadata {
@@ -252,7 +252,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 
 .playground-code-block__filename {
   min-inline-size: 0;
-  font-family: var(--ui-font-mono);
+  font-family: var(--opus-font-mono);
   overflow-wrap: anywhere;
 }
 
@@ -284,12 +284,12 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 
 .playground-code-block--compact .playground-code-block__actions {
   grid-area: 1 / 2;
-  padding-inline-end: var(--ui-space-xs);
+  padding-inline-end: var(--opus-space-xs);
 }
 
 @media (hover: hover) {
   .playground-code-block__copy-button {
-    transition: opacity var(--ui-motion-fast) var(--ui-ease-out);
+    transition: opacity var(--opus-motion-fast) var(--opus-ease-out);
   }
 
   .playground-code-block:not(:hover) .playground-code-block__copy-button:not(:focus-visible) {
@@ -302,7 +302,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
   max-block-size: var(--playground-code-max-block-size, 20rem);
   isolation: isolate;
   overflow: auto;
-  scroll-padding-block: var(--ui-space-xs);
+  scroll-padding-block: var(--opus-space-xs);
 }
 
 .playground-code-block__content--resizable {
@@ -314,7 +314,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
   min-block-size: 24px;
   place-items: center;
   box-sizing: border-box;
-  border-block-start: 1px solid var(--ui-color-divider);
+  border-block-start: 1px solid var(--opus-color-divider);
   background: var(--playground-code-header-surface);
   cursor: ns-resize;
   touch-action: none;
@@ -322,15 +322,15 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 }
 
 .playground-code-block__resize::before {
-  inline-size: var(--ui-space-2xl);
-  block-size: var(--ui-space-xs);
-  border-radius: var(--ui-radius-full);
-  background: var(--ui-color-border-strong);
+  inline-size: var(--opus-space-2xl);
+  block-size: var(--opus-space-xs);
+  border-radius: var(--opus-radius-full);
+  background: var(--opus-color-border-strong);
   content: "";
 }
 
 .playground-code-block__resize:hover {
-  background: var(--ui-color-surface-hover);
+  background: var(--opus-color-surface-hover);
 }
 
 .playground-code-block__resize:focus-visible {
@@ -338,31 +338,31 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 }
 
 .playground-code-block__resize:focus-visible::before {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-space-2xs);
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: var(--opus-space-2xs);
 }
 
 .playground-code-block__error {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-sm);
-  padding: var(--ui-space-sm) var(--ui-space-lg);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  gap: var(--opus-space-sm);
+  padding: var(--opus-space-sm) var(--opus-space-lg);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .playground-code-block :deep(pre) {
   box-sizing: border-box;
   margin: 0;
-  padding: var(--ui-space-md) var(--ui-space-lg);
-  color: var(--ui-color-text);
-  font: var(--ui-font-size-metadata)/1.65 var(--ui-font-mono);
+  padding: var(--opus-space-md) var(--opus-space-lg);
+  color: var(--opus-color-text);
+  font: var(--opus-font-size-metadata)/1.65 var(--opus-font-mono);
 }
 
 .playground-code-block :deep(pre.shiki) {
   --playground-code-fold-width: 24px;
-  --playground-code-gutter-width: calc(var(--playground-code-line-width, 1ch) + var(--playground-code-fold-width) + var(--ui-space-sm) + var(--ui-space-xs));
+  --playground-code-gutter-width: calc(var(--playground-code-line-width, 1ch) + var(--playground-code-fold-width) + var(--opus-space-sm) + var(--opus-space-xs));
 
   display: grid;
   grid-template-columns: minmax(max-content, 1fr);
@@ -380,13 +380,13 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 .playground-code-block :deep(pre.shiki > code) {
   grid-area: 1 / 1;
   display: block;
-  padding-block: var(--ui-space-md);
-  padding-inline-end: var(--ui-space-lg);
+  padding-block: var(--opus-space-md);
+  padding-inline-end: var(--opus-space-lg);
   white-space: normal;
 }
 
 .playground-code-block :deep(pre.shiki:has(.playground-code-gutter) > code) {
-  padding-block: var(--ui-space-xs);
+  padding-block: var(--opus-space-xs);
 }
 
 .playground-code-block :deep(pre.shiki:has(.playground-code-gutter)::before) {
@@ -401,7 +401,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 }
 
 .playground-code-block :deep(pre.shiki:not(:has(.playground-code-gutter)) > code) {
-  padding-inline-start: var(--ui-space-lg);
+  padding-inline-start: var(--opus-space-lg);
 }
 
 .playground-code-block :deep(pre.shiki > code > .line) {
@@ -424,10 +424,10 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
   align-items: center;
   inline-size: var(--playground-code-gutter-width);
   block-size: 1lh;
-  margin-inline-end: var(--ui-space-sm);
-  padding-inline: var(--ui-space-sm) var(--ui-space-xs);
+  margin-inline-end: var(--opus-space-sm);
+  padding-inline: var(--opus-space-sm) var(--opus-space-xs);
   vertical-align: top;
-  color: var(--ui-color-text-muted);
+  color: var(--opus-color-text-muted);
   user-select: none;
 }
 
@@ -448,7 +448,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
   block-size: 100%;
   padding: 0;
   border: 0;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--opus-radius-sm);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -468,27 +468,27 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 }
 
 .playground-code-block :deep(.playground-code-fold:hover) {
-  background: var(--ui-color-surface-hover);
+  background: var(--opus-color-surface-hover);
 }
 
 .playground-code-block :deep(.playground-code-fold[aria-expanded="false"]),
 .playground-code-block :deep(.playground-code-fold-marker) {
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
+  background: var(--opus-color-accent-soft);
+  color: var(--opus-color-accent);
 }
 
 .playground-code-block :deep(.playground-code-fold:focus-visible),
 .playground-code-block :deep(.playground-code-fold-marker:focus-visible) {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: calc(-1 * var(--ui-focus-ring-width));
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: calc(-1 * var(--opus-focus-ring-width));
 }
 
 .playground-code-block :deep(.playground-code-fold-marker) {
   appearance: none;
-  margin-inline-start: var(--ui-space-sm);
-  padding: 0 var(--ui-space-sm);
+  margin-inline-start: var(--opus-space-sm);
+  padding: 0 var(--opus-space-sm);
   border: 0;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--opus-radius-sm);
   font: inherit;
   font-size: 0.875em;
   line-height: 1.4;
@@ -505,7 +505,7 @@ const compact = computed(() => !props.filename && !props.resizable && displayedC
 }
 
 .playground-code-block :deep(pre:focus-visible) {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: calc(-1 * var(--ui-focus-ring-width));
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: calc(-1 * var(--opus-focus-ring-width));
 }
 </style>

@@ -215,7 +215,7 @@ test('app messages supply built-in text in English by default, and narrower labe
 
 test('a sheet uses a width preset only when one is specified', async () => {
   const html = await render(Sheet, { open: true }, () => h(SheetContent, null, () => 'Sheet content'))
-  const panel = renderedElements(html).find(({ attrs }) => attrs.get('class')?.split(' ').includes('ui-sheet-panel'))
+  const panel = renderedElements(html).find(({ attrs }) => attrs.get('class')?.split(' ').includes('opus-sheet-panel'))
 
   assert.ok(panel)
   assert.equal(panel.attrs.get('data-side'), 'bottom')
@@ -346,7 +346,7 @@ test('a popover panel takes a requested width from the root or its content part'
   ]) {
     const { attrs } = panel(html)
     assert.equal(attrs.has('data-panel-width'), true)
-    assert.match(attrs.get('style') ?? '', new RegExp(`--ui-popover-width:\\s*${width}`))
+    assert.match(attrs.get('style') ?? '', new RegExp(`--opus-popover-width:\\s*${width}`))
   }
 })
 
@@ -537,7 +537,7 @@ test('select custom content keeps the built-in trigger and options in the config
   assert.match(popup, /role="option"/)
   assert.match(popup, /data-mark="review"/)
   const options = renderedElements(popup).filter(({ attrs }) => attrs.get('role') === 'option')
-  assert.deepEqual(options.map(({ attrs }) => [attrs.get('aria-selected'), attrs.get('aria-disabled'), attrs.get('data-ui-feedback')]), [
+  assert.deepEqual(options.map(({ attrs }) => [attrs.get('aria-selected'), attrs.get('aria-disabled'), attrs.get('data-opus-feedback')]), [
     ['true', undefined, 'suppressed'],
     ['false', undefined, undefined],
     ['false', 'true', 'suppressed'],
@@ -552,7 +552,7 @@ test('buttons infer the icon-only layout from one icon and no rendered label', a
   ]) {
     const html = await render(UIButton, { ...props, block: true, loading: true, label: 'Refresh' }, slots)
     assert.match(html, /aria-label="Refresh"/)
-    assert.match(html, /data-ui-control-shape="square"/)
+    assert.match(html, /data-opus-control-shape="square"/)
     assert.match(html, /aria-busy="true"/)
     assert.doesNotMatch(html, /data-block=/)
   }
@@ -560,8 +560,8 @@ test('buttons infer the icon-only layout from one icon and no rendered label', a
   const toggle = await render(UIToggleButton, { icon: Icon, defaultValue: true, label: 'Pin' })
   assert.match(toggle, /aria-label="Pin"/)
   assert.match(toggle, /aria-pressed="true"/)
-  assert.match(toggle, /data-ui-feedback="suppressed"/)
-  assert.match(toggle, /data-ui-control-shape="square"/)
+  assert.match(toggle, /data-opus-feedback="suppressed"/)
+  assert.match(toggle, /data-opus-control-shape="square"/)
 })
 
 test('labels and paired icons keep the regular button layout', async () => {
@@ -571,7 +571,7 @@ test('labels and paired icons keep the regular button layout', async () => {
   assert.match(labelled, /aria-busy="true"/)
 
   const paired = await render(UIButton, { icon: Icon, trailingIcon: Icon, 'aria-label': 'Compare' })
-  assert.doesNotMatch(labelled + paired, /data-ui-control-shape="square"/)
+  assert.doesNotMatch(labelled + paired, /data-opus-control-shape="square"/)
 })
 
 test('standalone inputs and selection controls expose their label', async () => {
@@ -587,17 +587,17 @@ test('standalone inputs and selection controls expose their label', async () => 
 test('composed fields size the visible input and its clear-button frame together', async () => {
   const combobox = renderedElements(await render(UICombobox, { id: 'environment', items: [], clearable: true, size: 'sm' }))
   const search = combobox.find(({ tag, attrs }) => tag === 'input' && attrs.get('id') === 'environment')
-  assert.equal(search?.attrs.get('data-ui-control-size'), 'sm')
-  assert.equal(search.parent?.attrs.get('data-ui-control-size'), 'sm')
+  assert.equal(search?.attrs.get('data-opus-control-size'), 'sm')
+  assert.equal(search.parent?.attrs.get('data-opus-control-size'), 'sm')
 
   const nativeDate = renderedElements(await render(UIDateField, { id: 'delivery', native: true, clearable: true, size: 'lg' }))
   const dateInput = nativeDate.find(({ tag, attrs }) => tag === 'input' && attrs.get('id') === 'delivery')
-  assert.equal(dateInput?.attrs.get('data-ui-control-size'), 'lg')
-  assert.equal(dateInput.parent?.attrs.get('data-ui-control-size'), 'lg')
+  assert.equal(dateInput?.attrs.get('data-opus-control-size'), 'lg')
+  assert.equal(dateInput.parent?.attrs.get('data-opus-control-size'), 'lg')
 
   const dateRange = renderedElements(await render(UIDateRangeField, { defaultValue: dates, picker: true, clearable: true, size: 'sm' }))
   const anchor = dateRange.find(({ attrs }) => attrs.get('data-part') === 'anchor')
-  assert.equal(anchor?.attrs.get('data-ui-control-size'), 'sm')
+  assert.equal(anchor?.attrs.get('data-opus-control-size'), 'sm')
 })
 
 test('composed calendar buttons supply localized names and respect custom controls', async () => {
@@ -779,7 +779,7 @@ test('the standalone inline time picker keeps a native submission value and vali
     name: 'arrival', label: 'Arrival', labelMode: 'labelledby', required: true,
   }, () => h(UITimeField, { ...props, inline: true })))
   assert.match(html, /<input[^>]+name="arrival"[^>]+value="09:30"/)
-  assert.match(html, /<select[^>]+class="ui-form-constraint"[^>]+required/)
+  assert.match(html, /<select[^>]+class="opus-form-constraint"[^>]+required/)
   assert.doesNotMatch(html, /aria-haspopup="dialog"|aria-label="시간 지우기"/)
   const popup = await render(UITimeField, { ...props, picker: true })
   assert.match(popup, /aria-label="시간 지우기"/)

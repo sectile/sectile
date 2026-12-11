@@ -47,8 +47,8 @@ definePageMeta({
 
 <style scoped>
 .button-page__intro {
-  margin: 0 0 calc(var(--ui-space-md) * 2);
-  color: var(--ui-color-text-muted);
+  margin: 0 0 calc(var(--opus-space-md) * 2);
+  color: var(--opus-color-text-muted);
   word-break: keep-all;
 }
 

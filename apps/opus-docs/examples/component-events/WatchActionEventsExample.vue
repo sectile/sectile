@@ -48,9 +48,9 @@ async function prepareReport(title: string, { signal }: { signal: AbortSignal })
 </script>
 
 <template>
-  <div class="ui-field action-events">
+  <div class="opus-field action-events">
     <UIRadioGroup :model-value="selected" :options="options" label="구독할 작업" orientation="horizontal" @update:model-value="selectTarget" />
-    <div class="ui-field">
+    <div class="opus-field">
       <UIAsyncAction :work="prepareReport" @status-change="change => observe('summary', change)" v-slot="{ state, run, cancel }">
         <div class="action-events__buttons">
           <UIButton size="sm" variant="outline" :loading="state.status === 'pending'" @click="run('요약 보고서')">요약 준비</UIButton>
@@ -73,6 +73,6 @@ async function prepareReport(title: string, { signal }: { signal: AbortSignal })
 .action-events__buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 </style>

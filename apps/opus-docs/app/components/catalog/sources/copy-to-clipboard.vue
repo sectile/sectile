@@ -39,6 +39,6 @@ const ReportResult = defineComponent(
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 </style>

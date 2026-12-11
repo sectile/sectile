@@ -21,5 +21,5 @@ const titles = ['편집 내용을 저장했습니다', '변경 내역을 동기�
 </template>
 
 <style scoped>
-.toast-stack-settings { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--ui-space-sm); }
+.toast-stack-settings { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--opus-space-sm); }
 </style>

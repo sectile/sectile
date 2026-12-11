@@ -20,31 +20,31 @@ const definitions = {
   'color-disabled': ['color', '#90969a', true],
   'color-surface': ['color', '#F9FAFB', true],
   'color-surface-muted': ['color', '#eef1f3', true],
-  'color-surface-floating': ['color', 'color-mix(in srgb, var(--ui-color-surface-muted) 80%, transparent)', false],
+  'color-surface-floating': ['color', 'color-mix(in srgb, var(--opus-color-surface-muted) 80%, transparent)', false],
   'floating-surface-filter': ['filter', 'blur(0.75rem)', false],
-  'color-surface-readonly': ['color', 'color-mix(in srgb, var(--ui-color-surface-muted) 45%, var(--ui-color-surface))', false],
+  'color-surface-readonly': ['color', 'color-mix(in srgb, var(--opus-color-surface-muted) 45%, var(--opus-color-surface))', false],
   'color-surface-hover': ['color', '#edf1f3', true],
   'color-surface-active': ['color', '#e8eef1', true],
-  'color-hover-shade': ['color', 'color-mix(in srgb, var(--ui-color-accent) 5%, transparent)', false],
-  'color-press-shade': ['color', 'color-mix(in srgb, var(--ui-color-accent) 8%, transparent)', false],
-  'color-selected': ['color', 'var(--ui-color-accent-soft)', false],
-  'color-selected-hover': ['color', 'color-mix(in srgb, var(--ui-color-accent) 12%, var(--ui-color-surface))', false],
-  'color-selected-active': ['color', 'color-mix(in srgb, var(--ui-color-accent) 15%, var(--ui-color-surface))', false],
+  'color-hover-shade': ['color', 'color-mix(in srgb, var(--opus-color-accent) 5%, transparent)', false],
+  'color-press-shade': ['color', 'color-mix(in srgb, var(--opus-color-accent) 8%, transparent)', false],
+  'color-selected': ['color', 'var(--opus-color-accent-soft)', false],
+  'color-selected-hover': ['color', 'color-mix(in srgb, var(--opus-color-accent) 12%, var(--opus-color-surface))', false],
+  'color-selected-active': ['color', 'color-mix(in srgb, var(--opus-color-accent) 15%, var(--opus-color-surface))', false],
   'color-border': ['color', '#d8dde1', true],
   'color-border-hover': ['color', '#a3abb0', true],
   'color-border-strong': ['color', '#7b8287', true],
-  'scrollbar-thumb': ['color', 'var(--ui-color-border-strong)', false],
+  'scrollbar-thumb': ['color', 'var(--opus-color-border-strong)', false],
   'scrollbar-track': ['color', 'transparent', false],
   'scrollbar-size': ['length', '0.375rem', false],
-  'color-divider': ['color', 'var(--ui-color-border)', false],
+  'color-divider': ['color', 'var(--opus-color-border)', false],
   'color-focus': ['color', '#688495', true],
   'color-success': ['color', '#20654d', true],
   'color-warning': ['color', '#845417', true],
   'color-danger': ['color', '#b53a3a', true],
   'focus-ring-width': ['length', '2px', false],
-  'focus-ring-offset': ['length', 'calc(-1 * var(--ui-focus-ring-width) - var(--ui-space-2xs))', false],
-  'focus-ring': ['shadow', 'inset 0 0 0 1px var(--ui-color-focus)', false],
-  'focus-ring-danger': ['shadow', 'inset 0 0 0 var(--ui-focus-ring-width) color-mix(in srgb, var(--ui-color-danger) 45%, transparent)', false],
+  'focus-ring-offset': ['length', 'calc(-1 * var(--opus-focus-ring-width) - var(--opus-space-2xs))', false],
+  'focus-ring': ['shadow', 'inset 0 0 0 1px var(--opus-color-focus)', false],
+  'focus-ring-danger': ['shadow', 'inset 0 0 0 var(--opus-focus-ring-width) color-mix(in srgb, var(--opus-color-danger) 45%, transparent)', false],
   'shadow-elevated': ['shadow', '0 0 0 1px rgb(32 32 31 / 2%), 0 0.125rem 0.375rem rgb(32 32 31 / 4%), 0 0.5rem 1.5rem rgb(32 32 31 / 12%)', true],
   'layer-floating': ['number', '200', false],
   'radius-2xs': ['length', '0.125rem', true],
@@ -57,8 +57,8 @@ const definitions = {
   'control-height': ['length', '3rem', true],
   'control-height-small': ['length', '2.25rem', true],
   'control-height-large': ['length', '3.5rem', true],
-  'control-radius': ['length', 'var(--ui-radius-sm)', false],
-  'control-padding-inline': ['length', 'var(--ui-space-md)', false],
+  'control-radius': ['length', 'var(--opus-radius-sm)', false],
+  'control-padding-inline': ['length', 'var(--opus-space-md)', false],
   'space-2xs': ['length', '0.125rem', true],
   'space-xs': ['length', '0.25rem', true],
   'space-sm': ['length', '0.5rem', true],
@@ -68,7 +68,7 @@ const definitions = {
   'space-2xl': ['length', '1.5rem', true],
   'space-3xl': ['length', '2rem', true],
   'frame-border-width': ['length', '1px', true],
-  'frame-padding': ['length', 'var(--ui-space-xs)', false],
+  'frame-padding': ['length', 'var(--opus-space-xs)', false],
   'tree-leaf-marker': ['image', 'radial-gradient(circle 1.5px, currentColor 95%, transparent)', false],
   'motion-fast': ['time', '140ms', false],
   'motion-standard': ['time', '220ms', false],
@@ -94,13 +94,13 @@ type StyleTokens = {
     kind: Definitions[Key][0]
     defaultValue: Definitions[Key][1]
     theme: Definitions[Key][2]
-    variable: `--ui-${Key}`
-    reference: `var(--ui-${Key})`
+    variable: `--opus-${Key}`
+    reference: `var(--opus-${Key})`
   }>;
 }
 
 export const styleTokens = Object.fromEntries(Object.entries(definitions).map(([name, [kind, defaultValue, theme]]) => {
-  const variable = `--ui-${name}`
+  const variable = `--opus-${name}`
   return [name, { kind, defaultValue, theme, variable, reference: `var(${variable})` }]
 })) as StyleTokens
 
@@ -112,5 +112,5 @@ export function styleTokenCss() {
   const tokens = Object.values(styleTokens)
   const declarations = (tokens: readonly StyleTokens[StyleTokenName][]) =>
     tokens.map(({ variable, defaultValue }) => `  ${variable}: ${defaultValue};`).join('\n')
-  return `:root {\n${declarations(tokens)}\n}\n[data-ui-theme] {\n${declarations(tokens.filter(token => token.defaultValue.includes('var(')))}\n}\n`
+  return `:root {\n${declarations(tokens)}\n}\n[data-opus-theme] {\n${declarations(tokens.filter(token => token.defaultValue.includes('var(')))}\n}\n`
 }

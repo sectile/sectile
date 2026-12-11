@@ -105,29 +105,29 @@ const applyRoleHandlers = defineComponentHandlers('Button', {
 
 .permission-review {
   display: grid;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
 }
 
 .permission-review__summary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
 .permission-review__summary > div {
-  padding: var(--ui-space-sm) var(--ui-space-md);
-  border-radius: var(--ui-control-radius);
-  background: var(--ui-color-surface-muted);
+  padding: var(--opus-space-sm) var(--opus-space-md);
+  border-radius: var(--opus-control-radius);
+  background: var(--opus-color-surface-muted);
 }
 
-.permission-review__summary > div:last-child { background: var(--ui-color-accent-soft); }
-.permission-review__summary strong { display: block; font-size: var(--ui-font-size-lg); }
-.permission-review small { display: block; color: var(--ui-color-text-muted); font-size: var(--ui-font-size-body-sm); }
+.permission-review__summary > div:last-child { background: var(--opus-color-accent-soft); }
+.permission-review__summary strong { display: block; font-size: var(--opus-font-size-lg); }
+.permission-review small { display: block; color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
 
 .permission-review__table { inline-size: 100%; border-collapse: collapse; text-align: start; }
 .permission-review__table :is(th, td) {
-  padding: var(--ui-space-sm) var(--ui-space-xs);
-  border-block-end: 1px solid var(--ui-color-divider);
+  padding: var(--opus-space-sm) var(--opus-space-xs);
+  border-block-end: 1px solid var(--opus-color-divider);
 }
 .permission-review__table th { text-align: start; }
 .permission-review__table :is(th, td):not(:first-child) { text-align: center; white-space: nowrap; }

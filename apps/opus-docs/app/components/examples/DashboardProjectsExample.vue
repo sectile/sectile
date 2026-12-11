@@ -109,21 +109,21 @@ const addProjectHandlers = defineComponentHandlers('Button', {
 
 <style scoped>
 .project-heading {
-  font-size: var(--ui-font-size-body-sm);
+  font-size: var(--opus-font-size-body-sm);
   font-weight: 650;
 }
 
-.project-detail { display: grid; gap: var(--ui-space-sm); }
+.project-detail { display: grid; gap: var(--opus-space-sm); }
 .project-detail-empty {
   margin: 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .project-collection {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -135,41 +135,41 @@ const addProjectHandlers = defineComponentHandlers('Button', {
   align-items: center;
   box-sizing: border-box;
   min-inline-size: 0;
-  gap: var(--ui-space-sm);
-  padding: var(--ui-space-sm);
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface);
+  gap: var(--opus-space-sm);
+  padding: var(--opus-space-sm);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface);
 }
 
 .project-thumbnail {
   grid-column: 1 / -1;
   aspect-ratio: 16 / 9;
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-surface-muted);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-surface-muted);
 }
 
 .project-select {
   min-inline-size: 0;
 }
 
-.project-card:hover { background: var(--ui-color-surface-hover); }
-.project-card:has(> .project-select[aria-pressed="true"]) { border-color: var(--ui-color-accent); }
+.project-card:hover { background: var(--opus-color-surface-hover); }
+.project-card:has(> .project-select[aria-pressed="true"]) { border-color: var(--opus-color-accent); }
 .project-actions {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
 }
-.project-collection[data-layout="list"] { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-sm); }
+.project-collection[data-layout="list"] { grid-template-columns: minmax(0, 1fr); gap: var(--opus-space-sm); }
 .project-collection[data-layout="list"] .project-card {
-  grid-template-columns: var(--ui-control-height-small) minmax(0, 1fr) auto;
-  min-block-size: var(--ui-control-height-large);
+  grid-template-columns: var(--opus-control-height-small) minmax(0, 1fr) auto;
+  min-block-size: var(--opus-control-height-large);
 }
 .project-collection[data-layout="list"] .project-thumbnail {
   grid-column: auto;
   aspect-ratio: 1;
 }
-.project-empty { display: grid; place-items: center; padding: var(--ui-space-lg); color: var(--ui-color-text-muted); }
+.project-empty { display: grid; place-items: center; padding: var(--opus-space-lg); color: var(--opus-color-text-muted); }
 .project-empty > span { position: absolute; clip-path: inset(50%); white-space: nowrap; }
 </style>

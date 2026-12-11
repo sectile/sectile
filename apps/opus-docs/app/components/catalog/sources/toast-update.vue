@@ -73,12 +73,12 @@ onBeforeUnmount(() => request?.abort())
 </template>
 
 <style scoped>
-.toast-job { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-md); }
-.toast-job__report { display: grid; grid-template-columns: auto auto; gap: var(--ui-space-2xs) var(--ui-space-sm); margin: 0; }
+.toast-job { display: flex; flex-wrap: wrap; align-items: center; gap: var(--opus-space-md); }
+.toast-job__report { display: grid; grid-template-columns: auto auto; gap: var(--opus-space-2xs) var(--opus-space-sm); margin: 0; }
 .toast-job__report dd { margin: 0; }
 .toast-job__body { display: grid; justify-items: start; }
-.toast-job__retry { margin-block-start: var(--ui-space-sm); }
+.toast-job__retry { margin-block-start: var(--opus-space-sm); }
 .toast-job__close { align-self: start; }
-.toast-job__error { color: var(--ui-color-danger); }
-.toast-job__success { color: var(--ui-color-accent); }
+.toast-job__error { color: var(--opus-color-danger); }
+.toast-job__success { color: var(--opus-color-accent); }
 </style>

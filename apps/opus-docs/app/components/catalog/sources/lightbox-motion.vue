@@ -30,7 +30,7 @@ const viewTransition = defineModel<boolean>('viewTransition', { default: false }
 .lightbox-motion-example {
   display: grid;
   justify-items: start;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
   inline-size: min(100%, 32rem);
   margin-inline: auto;
 }

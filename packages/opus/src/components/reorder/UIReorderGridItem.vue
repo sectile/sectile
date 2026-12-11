@@ -20,13 +20,13 @@ const beforeId = computed(() => {
 </script>
 
 <template>
-  <UITreeReorderItem :value="value" class="ui-reorder-grid-item" v-slot="state">
+  <UITreeReorderItem :value="value" class="opus-reorder-grid-item" v-slot="state">
     <slot v-bind="state" />
     <TreeReorderDropTarget
       as="span"
       :parentID="parentId"
       :beforeID="beforeId"
-      class="ui-reorder-grid-target"
+      class="opus-reorder-grid-target"
       :data-active="pointerSourceId != null || undefined"
       aria-hidden="true"
     />

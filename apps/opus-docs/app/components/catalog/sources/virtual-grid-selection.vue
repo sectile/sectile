@@ -15,7 +15,7 @@ const grid = useTemplateRef('grid')
     :get-i-d="id => id"
     :min-lane-size="100" :max-lanes="5" :lane-gap="8"
     :item-size="52"
-    :item-attributes="id => ({ 'data-ui-virtual-current': id === selected || undefined })"
+    :item-attributes="id => ({ 'data-opus-virtual-current': id === selected || undefined })"
     :row-gap="8"
     aria-label="부품 상자"
   >
@@ -32,6 +32,6 @@ const grid = useTemplateRef('grid')
 .selection-actions {
   display: flex;
   justify-content: end;
-  margin-block-start: var(--ui-space-sm);
+  margin-block-start: var(--opus-space-sm);
 }
 </style>

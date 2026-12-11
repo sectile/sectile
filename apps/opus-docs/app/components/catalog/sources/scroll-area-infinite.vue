@@ -77,7 +77,7 @@ const { state } = scroll
 <template>
   <div class="activity-scroll">
     <div class="activity-scroll__frame">
-      <div ref="viewport" class="activity-scroll__viewport ui-scrollbar" role="region"
+      <div ref="viewport" class="activity-scroll__viewport opus-scrollbar" role="region"
         aria-label="최근 활동" tabindex="0" :aria-busy="loading">
         <UIScrollFade :viewport="viewport" :state="state" :edges="['bottom']">
           <ul ref="content">
@@ -105,29 +105,29 @@ const { state } = scroll
 
 <style scoped>
 .activity-scroll { inline-size: 100%; }
-.activity-scroll__frame { position: relative; overflow: clip; border: 1px solid var(--ui-color-border); border-radius: var(--ui-radius-lg); }
-.activity-scroll__viewport { max-block-size: clamp(23rem, 53dvh, 34rem); overflow: auto; border-radius: calc(var(--ui-radius-lg) - 1px); }
+.activity-scroll__frame { position: relative; overflow: clip; border: 1px solid var(--opus-color-border); border-radius: var(--opus-radius-lg); }
+.activity-scroll__viewport { max-block-size: clamp(23rem, 53dvh, 34rem); overflow: auto; border-radius: calc(var(--opus-radius-lg) - 1px); }
 .activity-scroll__viewport:focus-visible { outline: none; }
 .activity-scroll__frame:has(> .activity-scroll__viewport:focus-visible) {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: var(--opus-focus-ring-offset);
 }
-.activity-scroll__viewport ul { margin: 0; padding: 0 var(--ui-space-md); list-style: none; }
-.activity-scroll__viewport li { padding: var(--ui-space-lg) var(--ui-space-sm); font-size: var(--ui-font-size-body); }
-.activity-scroll__viewport li + li { border-block-start: 1px solid var(--ui-color-divider); }
-.activity-scroll__viewport li div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--ui-space-xs) var(--ui-space-md); }
+.activity-scroll__viewport ul { margin: 0; padding: 0 var(--opus-space-md); list-style: none; }
+.activity-scroll__viewport li { padding: var(--opus-space-lg) var(--opus-space-sm); font-size: var(--opus-font-size-body); }
+.activity-scroll__viewport li + li { border-block-start: 1px solid var(--opus-color-divider); }
+.activity-scroll__viewport li div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--opus-space-xs) var(--opus-space-md); }
 .activity-scroll__viewport strong { font-weight: 650; }
 .activity-scroll__viewport small {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 var(--ui-space-xs);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  gap: 0 var(--opus-space-xs);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
-.activity-scroll__viewport time { font-size: var(--ui-font-size-caption); font-variant-numeric: tabular-nums; }
-.activity-scroll__viewport li p { margin: var(--ui-space-xs) 0 0; color: var(--ui-color-text-muted); font-size: var(--ui-font-size-body-sm); }
-.activity-scroll__actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--ui-space-sm); }
-.activity-scroll__actions { margin-block-start: var(--ui-space-sm); color: var(--ui-color-text-muted); font-size: var(--ui-font-size-metadata); }
-.activity-scroll__actions button[aria-disabled="true"]:not([data-loading]) { color: var(--ui-color-disabled); cursor: default; }
+.activity-scroll__viewport time { font-size: var(--opus-font-size-caption); font-variant-numeric: tabular-nums; }
+.activity-scroll__viewport li p { margin: var(--opus-space-xs) 0 0; color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
+.activity-scroll__actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--opus-space-sm); }
+.activity-scroll__actions { margin-block-start: var(--opus-space-sm); color: var(--opus-color-text-muted); font-size: var(--opus-font-size-metadata); }
+.activity-scroll__actions button[aria-disabled="true"]:not([data-loading]) { color: var(--opus-color-disabled); cursor: default; }
 </style>

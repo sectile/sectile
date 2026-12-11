@@ -96,9 +96,9 @@ const commandsByMenu: Readonly<Partial<Record<string, MenuItems>>> = {
 .guide-overlay-stage {
   display: grid;
   overflow: clip;
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-color-surface-readonly);
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-lg);
+  background: var(--opus-color-surface-readonly);
 }
 
 .guide-overlay-stage[data-side="right"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); }
@@ -106,15 +106,15 @@ const commandsByMenu: Readonly<Partial<Record<string, MenuItems>>> = {
 .guide-overlay-background {
   display: grid;
   align-content: start;
-  gap: var(--ui-space-xs);
-  padding: var(--ui-space-sm);
+  gap: var(--opus-space-xs);
+  padding: var(--opus-space-sm);
 }
 
 .guide-overlay-stage[data-side="bottom"] > .guide-overlay-background { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .guide-menu-preview {
   display: grid;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   inline-size: fit-content;
   max-inline-size: min(100%, 17rem);
   min-inline-size: 0;
@@ -123,9 +123,9 @@ const commandsByMenu: Readonly<Partial<Record<string, MenuItems>>> = {
 .guide-menu-preview__context {
   inline-size: 100%;
   box-sizing: border-box;
-  padding: var(--ui-space-xs) var(--ui-space-sm);
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface);
+  padding: var(--opus-space-xs) var(--opus-space-sm);
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface);
 }
 </style>

@@ -36,5 +36,5 @@ const handlers = defineComponentHandlers('Menubar', {
 
 <style scoped>
 .document-preview { inline-size: min(100%, 24rem); }
-.document-preview p { margin-block: var(--ui-space-sm) 0; }
+.document-preview p { margin-block: var(--opus-space-sm) 0; }
 </style>

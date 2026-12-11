@@ -41,7 +41,7 @@ export function useThemeScope() {
 }
 
 export function themeStyle(theme: ThemeDefinition): CSSProperties {
-  const vars: Record<`--ui-${string}`, string> = {}
+  const vars: Record<`--opus-${string}`, string> = {}
   for (const [name, value] of Object.entries(theme.tokens ?? {})) {
     if (typeof value === 'string' && Object.hasOwn(styleTokens, name) && styleTokens[name as ThemeTokenName].theme) {
       vars[styleTokens[name as ThemeTokenName].variable] = value

@@ -9,41 +9,41 @@ defineProps<{
 </script>
 
 <template>
-  <UIProgress class="ui-status-bar-progress" :label="label" :value="value" v-bind="max === undefined ? {} : { max }">
+  <UIProgress class="opus-status-bar-progress" :label="label" :value="value" v-bind="max === undefined ? {} : { max }">
     <template #value="{ percentage }">
-      <span class="ui-status-bar-progress__label">{{ label }}</span>
-      <span v-if="percentage !== null" class="ui-status-bar-progress__value">{{ Math.round(percentage) }}%</span>
+      <span class="opus-status-bar-progress__label">{{ label }}</span>
+      <span v-if="percentage !== null" class="opus-status-bar-progress__value">{{ Math.round(percentage) }}%</span>
     </template>
   </UIProgress>
 </template>
 
 <style scoped>
-.ui-status-bar-progress {
-  --ui-progress-height: 0.2rem;
+.opus-status-bar-progress {
+  --opus-progress-height: 0.2rem;
 
   display: grid;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
   inline-size: 10rem;
   min-inline-size: 0;
   max-inline-size: 100%;
   font-variant-numeric: tabular-nums;
 }
 
-.ui-status-bar-progress :deep(.ui-progress__value) {
+.opus-status-bar-progress :deep(.opus-progress__value) {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   min-inline-size: 0;
   margin: 0;
-  font-size: var(--ui-font-size-metadata);
+  font-size: var(--opus-font-size-metadata);
 }
 
-.ui-status-bar-progress__label {
+.opus-status-bar-progress__label {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.ui-status-bar-progress__value { flex: none; }
+.opus-status-bar-progress__value { flex: none; }
 </style>

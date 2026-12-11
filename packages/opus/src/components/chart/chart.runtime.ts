@@ -18,8 +18,8 @@ import { chartEmphasisKey, type ChartEmphasisState } from './chart-emphasis'
 const chartRecipe = defineRecipe({
   slots: { root: {} },
   variants: {
-    renderer: { themed: { root: { 'data-ui-chart-themed': '' } } },
-    tooltip: { shared: { root: { 'data-ui-chart-shared-tooltip': '' } } },
+    renderer: { themed: { root: { 'data-opus-chart-themed': '' } } },
+    tooltip: { shared: { root: { 'data-opus-chart-shared-tooltip': '' } } },
   },
 })
 
@@ -223,7 +223,7 @@ function themedRoot(
         return h(rootComponent as unknown as Component, mergeProps(attrs, {
           style: styles.value.style,
           ref: root,
-          'data-ui-chart-hover-suspended': hoverSuspended.value || undefined,
+          'data-opus-chart-hover-suspended': hoverSuspended.value || undefined,
           onPointermove: resumeHover,
           onWheel: suspendWheelHover,
           dom: {

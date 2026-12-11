@@ -138,10 +138,10 @@ watch(activeId, () => {
       <h2 id="playground-outline-title" class="playground-outline__title">이 페이지</h2>
       <div class="playground-outline__disclosure">
         <div class="playground-outline__toggle">
-          <UIButton class="ui-opening-trigger" size="sm" variant="ghost" block
+          <UIButton class="opus-opening-trigger" size="sm" variant="ghost" block
             :aria-expanded="expanded" :aria-controls="contentId" @click="expanded = !expanded">
             이 페이지
-            <template #trailing><span class="ui-inset-icon" aria-hidden="true"><ChevronDown class="ui-opening-chevron" /></span></template>
+            <template #trailing><span class="opus-inset-icon" aria-hidden="true"><ChevronDown class="opus-opening-chevron" /></span></template>
           </UIButton>
         </div>
         <div :id="contentId" class="playground-outline__content" :data-expanded="expanded || undefined">
@@ -176,8 +176,8 @@ watch(activeId, () => {
 }
 
 .playground-outline__title {
-  margin: 0 0 var(--ui-space-sm);
-  font-size: var(--ui-font-size-metadata);
+  margin: 0 0 var(--opus-space-sm);
+  font-size: var(--opus-font-size-metadata);
   font-weight: 700;
 }
 
@@ -188,7 +188,7 @@ watch(activeId, () => {
 .playground-outline__scroller {
   max-block-size: max(0px, calc(var(--playground-outline-height) - 2.25rem));
   overflow-y: auto;
-  padding: var(--ui-space-xs);
+  padding: var(--opus-space-xs);
 }
 
 .playground-outline__entries,
@@ -206,11 +206,11 @@ watch(activeId, () => {
 }
 
 .playground-outline__track {
-  stroke: var(--ui-color-divider);
+  stroke: var(--opus-color-divider);
 }
 
 .playground-outline__indicator {
-  stroke: var(--ui-color-accent);
+  stroke: var(--opus-color-accent);
   stroke-width: 2;
   stroke-linecap: round;
 }
@@ -222,33 +222,33 @@ watch(activeId, () => {
 }
 
 .playground-outline :deep(li) {
-  padding-inline-start: calc(var(--outline-depth) * var(--ui-space-md));
+  padding-inline-start: calc(var(--outline-depth) * var(--opus-space-md));
 }
 
 .playground-outline :deep(a) {
   display: block;
-  padding: 0.3125rem var(--ui-space-xs) 0.3125rem var(--ui-space-md);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  padding: 0.3125rem var(--opus-space-xs) 0.3125rem var(--opus-space-md);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
   text-decoration: none;
   word-break: keep-all;
   overflow-wrap: anywhere;
-  transition: color var(--ui-motion-fast) var(--ui-ease-out);
+  transition: color var(--opus-motion-fast) var(--opus-ease-out);
 }
 
 .playground-outline :deep(a:is(:hover, [aria-current])) {
-  color: var(--ui-color-accent);
+  color: var(--opus-color-accent);
 }
 
 .playground-outline :deep(a:focus-visible) {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: var(--opus-focus-ring-offset);
 }
 
 @container playground-document (inline-size < 65rem) {
   .playground-outline__disclosure {
-    border: 1px solid var(--ui-color-divider);
-    border-radius: var(--ui-radius-md);
+    border: 1px solid var(--opus-color-divider);
+    border-radius: var(--opus-radius-md);
   }
 
   .playground-outline__scroller {

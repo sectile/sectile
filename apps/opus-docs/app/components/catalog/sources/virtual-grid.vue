@@ -40,8 +40,8 @@ const items = Array.from({ length: itemCount }, (_, index) => ({
 
 <style scoped>
 .tile-stock {
-  margin-block-start: var(--ui-space-xs);
-  color: var(--ui-color-text-muted);
+  margin-block-start: var(--opus-space-xs);
+  color: var(--opus-color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 </style>
@@ -50,7 +50,7 @@ const items = Array.from({ length: itemCount }, (_, index) => ({
 .example-label {
   display: inline-flex;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
 }
 
@@ -65,24 +65,24 @@ const items = Array.from({ length: itemCount }, (_, index) => ({
 }
 
 .example-label__detail {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 </style>
 
 <style scoped>
 .example-surface {
-  --example-surface-padding: var(--ui-space-sm);
-  --example-surface-radius: var(--ui-radius-lg);
+  --example-surface-padding: var(--opus-space-sm);
+  --example-surface-radius: var(--opus-radius-lg);
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--example-surface-padding);
   min-inline-size: 0;
   padding: var(--example-surface-padding);
-  border: 1px solid var(--ui-color-divider);
+  border: 1px solid var(--opus-color-divider);
   border-radius: var(--example-surface-radius);
-  background: var(--ui-color-surface-readonly);
+  background: var(--opus-color-surface-readonly);
 }
 
 </style>

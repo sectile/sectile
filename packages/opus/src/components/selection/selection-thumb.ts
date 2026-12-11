@@ -5,7 +5,7 @@ import UIItemIcon from '../shared/UIItemIcon.vue'
 type Segment = { value: string; label: string; icon?: Component }
 
 export function renderSegmentLabel({ label, icon }: Segment) {
-  return h('span', { class: 'ui-segmented-label' }, [
+  return h('span', { class: 'opus-segmented-label' }, [
     icon && h(UIItemIcon, { icon }),
     h('span', label),
   ])
@@ -33,12 +33,12 @@ export const UISelectionThumb = defineComponent({
       }
       const { items, value } = props
 
-      const segments = [...root.querySelectorAll<HTMLElement>(':scope > [data-ui-segment]')]
-      const labels = segments.map(segment => segment.querySelector<HTMLElement>(':scope > .ui-segmented-label'))
+      const segments = [...root.querySelectorAll<HTMLElement>(':scope > [data-opus-segment]')]
+      const labels = segments.map(segment => segment.querySelector<HTMLElement>(':scope > .opus-segmented-label'))
       resize.setTargets([root, ...segments, ...labels])
 
       const bounds = element.getBoundingClientRect()
-      const selected = segments.find(segment => segment.dataset['uiSegment'] === value)
+      const selected = segments.find(segment => segment.dataset['opusSegment'] === value)
       if (!selected || !bounds.width || !bounds.height) {
         layout.value = undefined
         return
@@ -64,9 +64,9 @@ export const UISelectionThumb = defineComponent({
       const byValue = new Map(items.map(item => [item.value, item]))
       const insets = [active.top, width - active.left - active.width, height - active.top - active.height, active.left]
       layout.value = {
-        clip: `inset(${insets.map(inset => `${Math.max(0, inset)}px`).join(' ')} round var(--ui-inset-radius))`,
+        clip: `inset(${insets.map(inset => `${Math.max(0, inset)}px`).join(' ')} round var(--opus-inset-radius))`,
         labels: segments.flatMap((segment, index) => {
-          const item = byValue.get(segment.dataset['uiSegment'] ?? '')
+          const item = byValue.get(segment.dataset['opusSegment'] ?? '')
           const label = labels[index]
           return item && label ? [{ item, ...position(label) }] : []
         }),
@@ -78,14 +78,14 @@ export const UISelectionThumb = defineComponent({
 
     return () => h('span', {
       ref: layer,
-      class: 'ui-selection-thumb',
+      class: 'opus-selection-thumb',
       'aria-hidden': 'true',
       inert: true,
       'data-active': layout.value ? '' : undefined,
       style: { clipPath: layout.value?.clip },
     }, layout.value?.labels.map(({ item, left, top, width, height }) => h('span', {
       key: item.value,
-      class: 'ui-selection-thumb__label',
+      class: 'opus-selection-thumb__label',
       style: { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` },
     }, [renderSegmentLabel(item)])))
   },

@@ -11,13 +11,13 @@ defineSlots<{ value?(state: ProgressRootSlotProps): unknown }>()
 
 <template>
   <ProgressRoot v-bind="definedProps(rootProps)" v-slot="{ percentage }">
-    <ProgressValueText v-if="showValue || $slots['value']" v-slot="state" class="ui-progress__value">
+    <ProgressValueText v-if="showValue || $slots['value']" v-slot="state" class="opus-progress__value">
       <slot name="value" v-bind="state">{{ state.valueText }}</slot>
     </ProgressValueText>
-    <ProgressTrack class="ui-progress__track">
+    <ProgressTrack class="opus-progress__track">
       <ProgressIndicator
         :key="percentage === null ? 'indeterminate' : 'determinate'"
-        class="ui-progress__fill"
+        class="opus-progress__fill"
         :style="percentage === null ? undefined : { inlineSize: `${percentage}%` }"
       />
     </ProgressTrack>
@@ -25,58 +25,58 @@ defineSlots<{ value?(state: ProgressRootSlotProps): unknown }>()
 </template>
 
 <style scoped>
-.ui-progress__value {
+.opus-progress__value {
   display: block;
-  margin-block-end: var(--ui-space-xs);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  margin-block-end: var(--opus-space-xs);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
-.ui-progress__track {
+.opus-progress__track {
   overflow: hidden;
-  block-size: var(--ui-progress-height, 0.625rem);
-  border-radius: var(--ui-radius-full);
-  background: var(--ui-color-accent-soft);
+  block-size: var(--opus-progress-height, 0.625rem);
+  border-radius: var(--opus-radius-full);
+  background: var(--opus-color-accent-soft);
 }
 
-.ui-progress__fill {
+.opus-progress__fill {
   block-size: 100%;
   border-radius: inherit;
-  background: var(--ui-color-accent);
-  transition: inline-size var(--ui-motion-standard) var(--ui-ease-out);
+  background: var(--opus-color-accent);
+  transition: inline-size var(--opus-motion-standard) var(--opus-ease-out);
 }
 
-.ui-progress__fill[data-status="indeterminate"] {
-  --ui-progress-from: -100%;
-  --ui-progress-to: 300%;
+.opus-progress__fill[data-status="indeterminate"] {
+  --opus-progress-from: -100%;
+  --opus-progress-to: 300%;
 
   inline-size: 33.333%;
-  animation: ui-progress-sweep 1.4s var(--ui-ease-out) infinite;
+  animation: opus-progress-sweep 1.4s var(--opus-ease-out) infinite;
 }
 
-.ui-progress__fill[data-status="indeterminate"]:dir(rtl) {
-  --ui-progress-from: 100%;
-  --ui-progress-to: -300%;
+.opus-progress__fill[data-status="indeterminate"]:dir(rtl) {
+  --opus-progress-from: 100%;
+  --opus-progress-to: -300%;
 }
 
-@keyframes ui-progress-sweep {
-  from { transform: translateX(var(--ui-progress-from)); }
-  to { transform: translateX(var(--ui-progress-to)); }
+@keyframes opus-progress-sweep {
+  from { transform: translateX(var(--opus-progress-from)); }
+  to { transform: translateX(var(--opus-progress-to)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-progress__fill[data-status="indeterminate"] {
+  .opus-progress__fill[data-status="indeterminate"] {
     animation: none;
     margin-inline: auto;
   }
 }
 
 @media (forced-colors: active) {
-  .ui-progress__track {
+  .opus-progress__track {
     outline: 1px solid CanvasText;
   }
 
-  .ui-progress__fill {
+  .opus-progress__fill {
     forced-color-adjust: none;
     background: Highlight;
   }

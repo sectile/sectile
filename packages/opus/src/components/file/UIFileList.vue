@@ -116,14 +116,14 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
 
 <template>
   <div v-show="display.rows.length || emptyLabel || $slots['empty'] || keepVisible" ref="frame"
-    class="ui-file-list" :data-layout="layout">
-    <div class="ui-file-list__content">
+    class="opus-file-list" :data-layout="layout">
+    <div class="opus-file-list__content">
       <UILightbox v-model:open="previewOpen" v-model:index="previewIndex" :items="display.previews" :label="messages.previews">
         <template #default="{ openAt }">
-          <TransitionGroup tag="ul" name="ui-file-list-row" class="ui-file-list__items"
+          <TransitionGroup tag="ul" name="opus-file-list-row" class="opus-file-list__items"
             role="list" :aria-label="label ?? messages.list" :aria-hidden="!display.rows.length || undefined" @before-leave="pinLeavingRow">
-            <li v-for="row in display.rows" :key="row.item.id" class="ui-file-list__item ui-inset-frame">
-              <component :is="row.thumbnailTag" class="ui-file-list__thumbnail"
+            <li v-for="row in display.rows" :key="row.item.id" class="opus-file-list__item opus-inset-frame">
+              <component :is="row.thumbnailTag" class="opus-file-list__thumbnail"
                 :type="row.thumbnailTag === 'button' ? 'button' : undefined"
                 :aria-haspopup="row.thumbnailTag === 'button' ? 'dialog' : undefined"
                 :href="row.thumbnailTag === 'a' ? row.item.previewUrl : undefined"
@@ -132,16 +132,16 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
                 :aria-hidden="row.thumbnailTag === 'div' || undefined"
                 :aria-label="row.preview?.label" :title="row.preview?.title"
                 @click="row.position !== undefined ? openAt(row.position, $event) : row.textUrl && openTextPreview(row.item.id, $event)">
-                <UIImage v-if="row.item.thumbnailUrl" class="ui-file-list__image"
+                <UIImage v-if="row.item.thumbnailUrl" class="opus-file-list__image"
                   :src="row.item.thumbnailUrl" alt="" loading="lazy">
                   <template #fallback><FileIcon aria-hidden="true" /></template>
                 </UIImage>
                 <FileIcon v-else aria-hidden="true" />
               </component>
 
-              <div class="ui-file-list__details">
-                <UIOverflowText class="ui-file-list__name" :text="row.name" :title="row.name" preserve-extension />
-                <div v-if="row.kind || row.size || row.date || $slots['metadata']" class="ui-file-list__metadata">
+              <div class="opus-file-list__details">
+                <UIOverflowText class="opus-file-list__name" :text="row.name" :title="row.name" preserve-extension />
+                <div v-if="row.kind || row.size || row.date || $slots['metadata']" class="opus-file-list__metadata">
                   <span v-if="row.kind">{{ row.kind }}</span>
                   <span v-if="row.size">{{ row.size }}</span>
                   <time v-if="row.date" :datetime="row.date.value">{{ row.date.label }}</time>
@@ -149,7 +149,7 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
                 </div>
               </div>
 
-              <div v-if="row.item.downloadUrl || $slots['actions']" class="ui-file-list__actions">
+              <div v-if="row.item.downloadUrl || $slots['actions']" class="opus-file-list__actions">
                 <UIButton v-if="row.item.downloadUrl" variant="ghost" size="sm" layout="neutral-icon" :icon="Download"
                   :href="row.item.downloadUrl" :download="row.name" external
                   :label="messages.downloadFile(row.name)" :title="messages.download" />
@@ -163,9 +163,9 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
             :href="item.downloadSrc" :download="item.label" external :label="messages.downloadFile(item.label)" />
         </template>
       </UILightbox>
-      <Transition name="ui-file-list-empty" @before-leave="element => element.setAttribute('inert', '')">
+      <Transition name="opus-file-list-empty" @before-leave="element => element.setAttribute('inert', '')">
         <div v-if="!display.rows.length && (emptyLabel || $slots['empty'])">
-          <slot name="empty"><p class="ui-file-list__empty">{{ emptyLabel }}</p></slot>
+          <slot name="empty"><p class="opus-file-list__empty">{{ emptyLabel }}</p></slot>
         </div>
       </Transition>
     </div>
@@ -176,196 +176,196 @@ const { keepVisible, pinLeavingRow } = useFileListMotion(() => frame.value, () =
 </template>
 
 <style scoped>
-.ui-file-list {
-  container: ui-file-list / inline-size;
+.opus-file-list {
+  container: opus-file-list / inline-size;
   min-inline-size: 0;
 }
 
-.ui-file-list__content {
+.opus-file-list__content {
   position: relative;
   display: flow-root;
 }
 
-.ui-file-list__items {
+.opus-file-list__items {
   position: relative;
   display: grid;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.ui-file-list__item {
-  --ui-frame-padding: var(--ui-space-sm);
-  --ui-frame-radius: var(--ui-radius-lg);
+.opus-file-list__item {
+  --opus-frame-padding: var(--opus-space-sm);
+  --opus-frame-radius: var(--opus-radius-lg);
 
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
-  padding: var(--ui-frame-padding);
-  border: var(--ui-frame-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-frame-radius);
-  background: var(--ui-color-surface);
+  padding: var(--opus-frame-padding);
+  border: var(--opus-frame-border-width) solid var(--opus-color-border);
+  border-radius: var(--opus-frame-radius);
+  background: var(--opus-color-surface);
 }
 
-.ui-file-list__thumbnail {
+.opus-file-list__thumbnail {
   display: grid;
   align-self: start;
   place-items: center;
-  inline-size: var(--ui-control-height);
+  inline-size: var(--opus-control-height);
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: var(--ui-inset-radius);
-  background: var(--ui-color-surface-muted);
-  color: var(--ui-color-text-muted);
+  border-radius: var(--opus-inset-radius);
+  background: var(--opus-color-surface-muted);
+  color: var(--opus-color-text-muted);
 }
 
-.ui-file-list__thumbnail:is(button, a) {
+.opus-file-list__thumbnail:is(button, a) {
   padding: 0;
   border: 0;
   cursor: pointer;
 }
 
-.ui-file-list__thumbnail:focus-visible {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
+.opus-file-list__thumbnail:focus-visible {
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: var(--opus-focus-ring-offset);
 }
 
-.ui-file-list__image {
-  --ui-control-radius: 0px;
+.opus-file-list__image {
+  --opus-control-radius: 0px;
 
   inline-size: 100%;
   block-size: 100%;
 }
 
-.ui-file-list__image :deep(.ui-image__fallback) {
+.opus-file-list__image :deep(.opus-image__fallback) {
   padding: 0;
 }
 
-.ui-file-list__thumbnail :deep(svg) {
+.opus-file-list__thumbnail :deep(svg) {
   inline-size: 1.125rem;
   block-size: 1.125rem;
 }
 
-.ui-file-list__details {
+.opus-file-list__details {
   display: grid;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
   min-inline-size: 0;
 }
 
-.ui-file-list__name {
-  color: var(--ui-color-text);
+.opus-file-list__name {
+  color: var(--opus-color-text);
   font-weight: 600;
 }
 
-.ui-file-list__metadata,
-.ui-file-list__actions {
+.opus-file-list__metadata,
+.opus-file-list__actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--ui-space-2xs) var(--ui-space-sm);
+  gap: var(--opus-space-2xs) var(--opus-space-sm);
 }
 
-.ui-file-list__metadata,
-.ui-file-list__empty {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+.opus-file-list__metadata,
+.opus-file-list__empty {
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
   overflow-wrap: anywhere;
 }
 
-.ui-file-list__empty {
+.opus-file-list__empty {
   margin: 0;
-  padding-block: var(--ui-space-md);
+  padding-block: var(--opus-space-md);
 }
 
-.ui-file-list__actions {
+.opus-file-list__actions {
   grid-column: 3;
   justify-content: end;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
 }
 
-.ui-file-list__actions:empty {
+.opus-file-list__actions:empty {
   display: none;
 }
 
-.ui-file-list__actions > :deep(.ui-button) {
-  --ui-control-size-radius: var(--ui-inset-radius);
+.opus-file-list__actions > :deep(.opus-button) {
+  --opus-control-size-radius: var(--opus-inset-radius);
 }
 
-.ui-file-list[data-layout="grid"] .ui-file-list__items {
+.opus-file-list[data-layout="grid"] .opus-file-list__items {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
 }
 
-.ui-file-list[data-layout="grid"] .ui-file-list__item {
+.opus-file-list[data-layout="grid"] .opus-file-list__item {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   align-items: start;
 }
 
-.ui-file-list[data-layout="grid"] .ui-file-list__thumbnail {
+.opus-file-list[data-layout="grid"] .opus-file-list__thumbnail {
   inline-size: 100%;
   aspect-ratio: 4 / 3;
 }
 
-.ui-file-list[data-layout="grid"] .ui-file-list__actions {
+.opus-file-list[data-layout="grid"] .opus-file-list__actions {
   grid-column: 1;
 }
 
-@container ui-file-list (inline-size < 20rem) {
-  .ui-file-list[data-layout="list"] .ui-file-list__actions {
+@container opus-file-list (inline-size < 20rem) {
+  .opus-file-list[data-layout="list"] .opus-file-list__actions {
     grid-column: 2;
     justify-content: start;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .ui-file-list-row-move {
-    transition: transform var(--ui-motion-standard) var(--ui-ease-out);
+  .opus-file-list-row-move {
+    transition: transform var(--opus-motion-standard) var(--opus-ease-out);
   }
 
-  .ui-file-list-row-enter-active {
-    transition: opacity var(--ui-motion-fast) var(--ui-ease-out),
-      translate var(--ui-motion-standard) var(--ui-ease-out);
+  .opus-file-list-row-enter-active {
+    transition: opacity var(--opus-motion-fast) var(--opus-ease-out),
+      translate var(--opus-motion-standard) var(--opus-ease-out);
   }
 
-  .ui-file-list-row-enter-from {
-    translate: 0 var(--ui-space-xs);
+  .opus-file-list-row-enter-from {
+    translate: 0 var(--opus-space-xs);
   }
 
-  .ui-file-list-row-leave-active,
-  .ui-file-list-empty-leave-active {
+  .opus-file-list-row-leave-active,
+  .opus-file-list-empty-leave-active {
     position: absolute;
     pointer-events: none;
   }
 
-  .ui-file-list-row-leave-active {
+  .opus-file-list-row-leave-active {
     box-sizing: border-box;
     transform: none;
   }
 
-  .ui-file-list-empty-leave-active {
+  .opus-file-list-empty-leave-active {
     inset: 0 0 auto;
   }
 
-  .ui-file-list-row-leave-active,
-  .ui-file-list-empty-enter-active,
-  .ui-file-list-empty-leave-active {
-    transition: opacity var(--ui-motion-fast) var(--ui-ease-out);
+  .opus-file-list-row-leave-active,
+  .opus-file-list-empty-enter-active,
+  .opus-file-list-empty-leave-active {
+    transition: opacity var(--opus-motion-fast) var(--opus-ease-out);
   }
 
-  .ui-file-list-row-enter-from,
-  .ui-file-list-row-leave-to,
-  .ui-file-list-empty-enter-from,
-  .ui-file-list-empty-leave-to {
+  .opus-file-list-row-enter-from,
+  .opus-file-list-row-leave-to,
+  .opus-file-list-empty-enter-from,
+  .opus-file-list-empty-leave-to {
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-file-list-row-leave-active,
-  .ui-file-list-empty-leave-active {
+  .opus-file-list-row-leave-active,
+  .opus-file-list-empty-leave-active {
     display: none;
   }
 }

@@ -56,35 +56,35 @@ const selected = ref<keyof typeof sources>('App.vue')
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-xs) var(--ui-space-sm);
+  gap: var(--opus-space-xs) var(--opus-space-sm);
   min-block-size: 2.75rem;
-  padding: var(--ui-space-xs) var(--ui-space-md);
-  border-block-end: 1px solid var(--ui-color-divider);
-  font-size: var(--ui-font-size-body-sm);
+  padding: var(--opus-space-xs) var(--opus-space-md);
+  border-block-end: 1px solid var(--opus-color-divider);
+  font-size: var(--opus-font-size-body-sm);
   overflow-wrap: anywhere;
 }
 
 .split-example__header small,
 .split-example__folder {
-  color: var(--ui-color-text-muted);
+  color: var(--opus-color-text-muted);
 }
 
 .split-example__files {
   display: grid;
-  gap: var(--ui-space-2xs);
-  padding: var(--ui-space-sm);
+  gap: var(--opus-space-2xs);
+  padding: var(--opus-space-sm);
 }
 
 .split-example__folder {
-  padding: var(--ui-space-xs);
-  font-size: var(--ui-font-size-body-sm);
+  padding: var(--opus-space-xs);
+  font-size: var(--opus-font-size-body-sm);
   text-align: start;
   overflow-wrap: anywhere;
 }
 
 .split-example pre {
   margin: 0;
-  padding: var(--ui-space-md);
-  font: 400 var(--ui-font-size-metadata)/1.65 var(--ui-font-mono);
+  padding: var(--opus-space-md);
+  font: 400 var(--opus-font-size-metadata)/1.65 var(--opus-font-mono);
 }
 </style>

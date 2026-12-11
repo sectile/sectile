@@ -13,7 +13,7 @@ export function useAppearanceMotion(fromHidden: () => boolean) {
   onBeforeUnmount(() => cancelAnimationFrame(frame))
 
   return computed(() => ({
-    'data-ui-motion-ready': ready.value,
-    'data-ui-motion-from-hidden': fromHidden() || undefined,
+    'data-opus-motion-ready': ready.value,
+    'data-opus-motion-from-hidden': fromHidden() || undefined,
   }))
 }

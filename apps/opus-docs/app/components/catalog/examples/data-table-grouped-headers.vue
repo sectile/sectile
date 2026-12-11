@@ -52,7 +52,7 @@ const number = new Intl.NumberFormat('ko-KR')
     </Table.Header>
     <Table.Body v-slot="{ row }">
       <Table.Cell column="channel">{{ row.cells.channel }}</Table.Cell>
-      <Table.Cell v-for="month in columns.slice(1)" :key="month" :column="month" data-ui-tabular-numeric>
+      <Table.Cell v-for="month in columns.slice(1)" :key="month" :column="month" data-opus-tabular-numeric>
         {{ number.format(Number(row.cells[month])) }}
       </Table.Cell>
     </Table.Body>

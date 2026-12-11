@@ -34,22 +34,22 @@ const instant = Date.UTC(2026, 7, 22, 2)
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
 
 .reference-dates > div {
   display: grid;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   min-inline-size: 8rem;
-  padding: var(--ui-space-sm) var(--ui-space-md);
-  border-inline-start: 1px solid var(--ui-color-divider);
+  padding: var(--opus-space-sm) var(--opus-space-md);
+  border-inline-start: 1px solid var(--opus-color-divider);
 }
 
 .reference-dates dt {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 
 .reference-dates dd {

@@ -39,7 +39,7 @@ const DataTreeGrid = createDataTreeGridComponents(tree)
         </DataTreeGrid.HeaderRow>
       </DataTreeGrid.Header>
       <DataTreeGrid.Body v-slot="{ row }">
-        <DataTreeGrid.Cell column="service" data-ui-tree-column>
+        <DataTreeGrid.Cell column="service" data-opus-tree-column>
           <DataTreeGrid.RowDisclosure v-if="row.kind === 'group'" aria-label="하위 서비스">
             <ChevronRight aria-hidden="true" />
           </DataTreeGrid.RowDisclosure>

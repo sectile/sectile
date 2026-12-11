@@ -84,7 +84,7 @@ onScopeDispose(removeRouteHook)
 
 <style scoped>
 .dashboard-navigation-demo {
-  --ui-dashboard-panel-sticky-offset: var(--playground-sticky-height);
+  --opus-dashboard-panel-sticky-offset: var(--playground-sticky-height);
 }
 
 .dashboard-anatomy {
@@ -102,8 +102,8 @@ onScopeDispose(removeRouteHook)
 }
 
 .dashboard-anatomy p {
-  margin: 0.625rem 0 var(--ui-space-lg);
-  color: var(--ui-color-text-muted);
+  margin: 0.625rem 0 var(--opus-space-lg);
+  color: var(--opus-color-text-muted);
 }
 
 </style>

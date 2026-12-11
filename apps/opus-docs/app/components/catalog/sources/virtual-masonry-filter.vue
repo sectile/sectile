@@ -54,7 +54,7 @@ watch(shown, notes => { visibleCount.value = notes.length })
 .example-label {
   display: inline-flex;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
 }
 
@@ -64,9 +64,9 @@ watch(shown, notes => { visibleCount.value = notes.length })
   place-items: center;
   inline-size: 1.75rem;
   aspect-ratio: 1;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-accent-soft);
+  color: var(--opus-color-accent);
 }
 
 .example-label__icon > svg {
@@ -86,8 +86,8 @@ watch(shown, notes => { visibleCount.value = notes.length })
 }
 
 .example-label__detail {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 </style>
 
@@ -97,9 +97,9 @@ watch(shown, notes => { visibleCount.value = notes.length })
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm) var(--ui-space-md);
-  min-block-size: var(--ui-control-height-small);
-  padding-inline: var(--ui-space-xs);
-  font-size: var(--ui-font-size-body-sm);
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  min-block-size: var(--opus-control-height-small);
+  padding-inline: var(--opus-space-xs);
+  font-size: var(--opus-font-size-body-sm);
 }
 </style>

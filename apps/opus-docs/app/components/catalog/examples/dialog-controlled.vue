@@ -32,7 +32,7 @@ const openHandlers = defineComponentHandlers('Button', {
 .dialog-triggers {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
 </style>

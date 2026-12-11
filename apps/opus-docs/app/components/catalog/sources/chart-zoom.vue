@@ -58,12 +58,12 @@ const ReportResult = defineComponent(
           </UIChartYAxis>
           <UIChartScatter id="requests" :data="samples" x-axis="load" y-axis="latency" label="응답 시간" />
           <UIChartNavigation :axes="axisIds" drag="pan" wheel="zoom" wheel-modifier="control" pinch keyboard />
-        </UIChartCartesian><UIChartPlot data-ui-chart-pan>
+        </UIChartCartesian><UIChartPlot data-opus-chart-pan>
           <UIChartRenderer />
           <template #controls>
             <UIChartViewToolbar :axes="axes" label="축 조작" :labels="controlLabels" />
           </template>
-        </UIChartPlot><p :id="instructionsId" class="ui-chart-view-hint">
+        </UIChartPlot><p :id="instructionsId" class="opus-chart-view-hint">
           드래그로 이동하고 <kbd>Ctrl</kbd>을 누른 채 휠을 굴리거나 두 손가락을 오므리고 벌려 확대하거나 축소합니다.
           각 축 가까이에 있는 버튼으로 한 축씩 조절할 수 있습니다.
         </p>

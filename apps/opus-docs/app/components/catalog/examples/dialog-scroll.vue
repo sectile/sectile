@@ -25,7 +25,7 @@
 
 .dialog-sections {
   display: grid;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
   margin: 0;
   padding: 0;
   list-style: none;

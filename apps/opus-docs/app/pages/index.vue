@@ -80,19 +80,19 @@ const setupGuides = [
 .docs-architecture {
   display: grid;
   gap: clamp(2rem, 4cqi, 3rem);
-  margin: var(--ui-space-xl) 0 0;
+  margin: var(--opus-space-xl) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .docs-architecture__layer {
   display: grid;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
   min-inline-size: 0;
 }
 
 .docs-architecture__label {
-  font-size: var(--ui-font-size-lg);
+  font-size: var(--opus-font-size-lg);
 }
 
 .docs-overview .docs-overview__links {
@@ -100,7 +100,7 @@ const setupGuides = [
 
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(1rem, 2.7cqi, 1.75rem);
-  margin-block-start: var(--ui-space-xl);
+  margin-block-start: var(--opus-space-xl);
 }
 
 .docs-architecture__layer > .docs-overview__links { margin-block-start: 0; }
@@ -110,18 +110,18 @@ const setupGuides = [
 .docs-overview__links :deep(.docs-guide-card__copy) {
   display: grid;
   align-content: start;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   min-block-size: 8.5rem;
   padding: var(--overview-card-padding);
 }
 
 .docs-overview__links :deep(.docs-guide-card__copy p) {
   margin: 0;
-  font-size: var(--ui-font-size-body);
+  font-size: var(--opus-font-size-body);
 }
 
 .docs-overview__links :deep(.docs-guide-card__title) {
-  font-size: clamp(var(--ui-font-size-body), 2.4cqi, var(--ui-font-size-lg));
+  font-size: clamp(var(--opus-font-size-body), 2.4cqi, var(--opus-font-size-lg));
 }
 
 .docs-overview__links :deep(.docs-guide-card__icon) {
@@ -130,7 +130,7 @@ const setupGuides = [
 }
 
 .docs-overview__links :deep(.docs-guide-card__link:focus-visible::after) {
-  outline-offset: calc(-1 * var(--ui-focus-ring-width));
+  outline-offset: calc(-1 * var(--opus-focus-ring-width));
 }
 
 .docs-overview__links--featured > :deep(li:first-child) { grid-column: 1 / -1; }
@@ -143,18 +143,18 @@ const setupGuides = [
 .docs-overview__links--featured[data-scene="showcase"] { --overview-artwork-height: 9rem; }
 
 .docs-overview__links--featured > :deep(li:first-child .docs-guide-card) {
-  background: linear-gradient(155deg, var(--ui-color-surface) 40%,
-    color-mix(in srgb, var(--ui-color-surface) 93%, var(--ui-color-accent)));
+  background: linear-gradient(155deg, var(--opus-color-surface) 40%,
+    color-mix(in srgb, var(--opus-color-surface) 93%, var(--opus-color-accent)));
 }
 
 .docs-overview__links--featured > :deep(li:first-child .docs-guide-card__copy) {
   min-block-size: 0;
   padding: var(--overview-feature-padding);
-  padding-block-end: calc(var(--overview-artwork-height) + var(--ui-space-xs));
+  padding-block-end: calc(var(--overview-artwork-height) + var(--opus-space-xs));
 }
 
 .docs-overview__links--featured > :deep(li:first-child .docs-guide-card__title) {
-  padding-inline-end: calc(1rem + var(--ui-space-md));
+  padding-inline-end: calc(1rem + var(--opus-space-md));
   font-size: clamp(1.35rem, 3cqi, 1.875rem);
 }
 
@@ -170,6 +170,6 @@ const setupGuides = [
 
 .docs-overview__anchor {
   display: block;
-  scroll-margin-block-start: calc(var(--playground-sticky-height) + var(--ui-space-lg));
+  scroll-margin-block-start: calc(var(--playground-sticky-height) + var(--opus-space-lg));
 }
 </style>

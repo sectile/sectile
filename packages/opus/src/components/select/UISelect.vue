@@ -141,7 +141,7 @@ provide(selectKey, {
 </script>
 
 <template>
-  <div class="ui-select">
+  <div class="opus-select">
     <SelectRoot
       v-bind="{
         ...positioning,
@@ -177,9 +177,9 @@ provide(selectKey, {
 </template>
 
 <style scoped>
-.ui-select {
+.opus-select {
   display: inline-grid;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
   max-inline-size: 100%;
 }

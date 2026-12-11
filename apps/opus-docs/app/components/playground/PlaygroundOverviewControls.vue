@@ -20,12 +20,12 @@ function reset(size: ControlSize) {
 onMounted(() => {
   const nextMetrics: typeof metrics.value = {}
   for (const size of sizes) {
-    const control = samples.value?.querySelector(`[data-overview-size="${size}"] [data-ui-control-size="${size}"]`)
+    const control = samples.value?.querySelector(`[data-overview-size="${size}"] [data-opus-control-size="${size}"]`)
     if (!control) continue
     const style = getComputedStyle(control)
     nextMetrics[size] = {
-      height: style.getPropertyValue('--ui-control-size-height').trim(),
-      radius: style.getPropertyValue('--ui-control-size-radius').trim(),
+      height: style.getPropertyValue('--opus-control-size-height').trim(),
+      radius: style.getPropertyValue('--opus-control-size-radius').trim(),
     }
   }
   metrics.value = nextMetrics
@@ -71,39 +71,39 @@ onMounted(() => {
 <style scoped>
 .design-controls {
   display: grid;
-  border-block-start: 1px solid var(--ui-color-divider);
+  border-block-start: 1px solid var(--opus-color-divider);
 }
 
 .design-controls__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-sm) var(--ui-space-md);
-  padding-block: var(--ui-space-md);
-  border-block-end: 1px solid var(--ui-color-divider);
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  padding-block: var(--opus-space-md);
+  border-block-end: 1px solid var(--opus-color-divider);
 }
 
 .design-controls__size {
   display: grid;
   flex: 1 0 11.75rem;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
 }
 
 .design-controls__size strong {
-  font: 650 var(--ui-font-size-body)/var(--ui-line-height-body) var(--ui-font-mono);
+  font: 650 var(--opus-font-size-body)/var(--opus-line-height-body) var(--opus-font-mono);
 }
 
 .design-controls__metrics {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-space-xs) var(--ui-space-sm);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  gap: var(--opus-space-xs) var(--opus-space-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 
 .design-controls__metrics code {
   font: inherit;
-  font-family: var(--ui-font-mono);
+  font-family: var(--opus-font-mono);
 }
 
 .design-controls__sample {
@@ -111,7 +111,7 @@ onMounted(() => {
   flex: 3 1 22rem;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-2xs) var(--ui-space-sm);
+  gap: var(--opus-space-2xs) var(--opus-space-sm);
   min-inline-size: 0;
 }
 

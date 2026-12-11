@@ -8,10 +8,10 @@ const fill = computed(() => chartMarkStyle(styles?.value.options, 'cell', props.
 </script>
 
 <template>
-  <div class="ui-chart-scale-legend" role="group" :aria-label="label" :style="styles?.legend">
+  <div class="opus-chart-scale-legend" role="group" :aria-label="label" :style="styles?.legend">
     <span>{{ label }}</span>
     <span>{{ minimum }}</span>
-    <span class="ui-chart-scale-legend__ramp" :style="[styles?.legendSwatch, { background: fill }]" aria-hidden="true" />
+    <span class="opus-chart-scale-legend__ramp" :style="[styles?.legendSwatch, { background: fill }]" aria-hidden="true" />
     <span>{{ maximum }}</span>
   </div>
 </template>

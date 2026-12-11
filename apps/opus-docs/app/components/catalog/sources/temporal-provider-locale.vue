@@ -16,7 +16,7 @@ const time = ref({ hour: 17, minute: 30, second: 0, millisecond: 0 })
 </script>
 
 <template>
-  <div class="ui-field">
+  <div class="opus-field">
     <UITemporalProvider :formatting="{ locale: locale ?? locales[0].value }">
       <div class="locale-example__row">
         <UIDateField v-model="date" label="예약 날짜" />
@@ -30,6 +30,6 @@ const time = ref({ hour: 17, minute: 30, second: 0, millisecond: 0 })
 .locale-example__row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 </style>

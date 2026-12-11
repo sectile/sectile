@@ -22,7 +22,7 @@ const appointment = ref<DateTimeValue | null>({
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   inline-size: 100%;
 }
 </style>

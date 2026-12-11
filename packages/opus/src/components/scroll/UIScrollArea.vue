@@ -10,12 +10,12 @@ type ScrollAreaSlot = Pick<ScrollAreaController, 'scrollTo' | 'scrollBy' | 'scro
   isScrolling: boolean
 }
 const scrollAreaRecipe = defineRecipe({
-  slots: { root: { class: 'ui-scroll-area' }, viewport: { class: 'ui-scroll-area__viewport' } },
+  slots: { root: { class: 'opus-scroll-area' }, viewport: { class: 'opus-scroll-area__viewport' } },
   variants: {
     axis: attributeVariants('root', ['data-axis'], ['vertical', 'horizontal', 'both']),
     scrollbar: {
       ...attributeVariants('viewport', ['data-scrollbar'], ['native', 'hidden']),
-      thin: { viewport: { class: 'ui-scrollbar', 'data-scrollbar': 'thin' } },
+      thin: { viewport: { class: 'opus-scrollbar', 'data-scrollbar': 'thin' } },
     },
   },
   defaults: { axis: 'vertical', scrollbar: 'thin' },
@@ -59,7 +59,7 @@ const fadeEdges = computed(() => {
 })
 const fadePosition = computed(() => {
   const insets = content.value?.insets
-  return Object.fromEntries(scrollEdges.map(edge => [`--ui-scroll-inset-${edge}`, `${insets?.[edge] ?? 0}px`]))
+  return Object.fromEntries(scrollEdges.map(edge => [`--opus-scroll-inset-${edge}`, `${insets?.[edge] ?? 0}px`]))
 })
 
 defineExpose({ ...controller, controller })
@@ -67,28 +67,28 @@ defineExpose({ ...controller, controller })
 
 <template>
   <div v-bind="styles.root" :data-scrolling="isScrolling || undefined">
-    <div class="ui-scroll-area__frame">
-      <div v-if="$slots['header']" class="ui-scroll-area__header">
+    <div class="opus-scroll-area__frame">
+      <div v-if="$slots['header']" class="opus-scroll-area__header">
         <slot name="header" v-bind="slotState" />
       </div>
-      <div class="ui-scroll-area__scrollport" :style="$slots['fade'] ? fadePosition : undefined">
+      <div class="opus-scroll-area__scrollport" :style="$slots['fade'] ? fadePosition : undefined">
         <div
           :id="slotState.viewportId" ref="viewport" v-bind="styles.viewport"
           :role="label ? 'region' : undefined" :aria-label="label" :tabindex="tabindex"
         >
-          <UIScrollFade ref="content" class="ui-scroll-area__content" :viewport="viewport"
+          <UIScrollFade ref="content" class="opus-scroll-area__content" :viewport="viewport"
             :state="state" :edges="$slots['fade'] ? [] : fadeEdges" v-bind="fadeEdges.length && sticky ? { sticky } : {}">
             <slot v-bind="slotState" />
           </UIScrollFade>
         </div>
         <template v-if="$slots['fade']">
-          <div v-for="edge in fadeEdges" :key="edge" class="ui-scroll-area__edge" :data-edge="edge"
+          <div v-for="edge in fadeEdges" :key="edge" class="opus-scroll-area__edge" :data-edge="edge"
             :data-visible="!state.atEdge[edge] || undefined" aria-hidden="true">
             <slot name="fade" v-bind="slotState" :edge="edge" :visible="!state.atEdge[edge]" />
           </div>
         </template>
       </div>
-      <div v-if="$slots['footer']" class="ui-scroll-area__footer">
+      <div v-if="$slots['footer']" class="opus-scroll-area__footer">
         <slot name="footer" v-bind="slotState" />
       </div>
     </div>
@@ -97,111 +97,111 @@ defineExpose({ ...controller, controller })
 </template>
 
 <style scoped>
-:is(.ui-scroll-area, .ui-scroll-area__frame, .ui-scroll-area__scrollport) {
+:is(.opus-scroll-area, .opus-scroll-area__frame, .opus-scroll-area__scrollport) {
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
   min-block-size: 0;
 }
 
-.ui-scroll-area__frame {
+.opus-scroll-area__frame {
   flex: 1 1 auto;
   box-sizing: border-box;
-  max-block-size: var(--ui-scroll-area-max-height, 20rem);
-  border: var(--ui-scroll-area-border, 1px solid var(--ui-color-border));
-  border-radius: var(--ui-scroll-area-radius, var(--ui-radius-lg));
+  max-block-size: var(--opus-scroll-area-max-height, 20rem);
+  border: var(--opus-scroll-area-border, 1px solid var(--opus-color-border));
+  border-radius: var(--opus-scroll-area-radius, var(--opus-radius-lg));
   overflow: clip;
-  background: var(--ui-scroll-area-background, var(--ui-color-surface));
+  background: var(--opus-scroll-area-background, var(--opus-color-surface));
 }
 
-.ui-scroll-area__header,
-.ui-scroll-area__footer {
+.opus-scroll-area__header,
+.opus-scroll-area__footer {
   flex: none;
 }
 
-.ui-scroll-area__scrollport {
+.opus-scroll-area__scrollport {
   position: relative;
   flex: 1 1 auto;
 }
 
-.ui-scroll-area__viewport {
+.opus-scroll-area__viewport {
   flex: 1 1 auto;
   min-block-size: 0;
   overflow: auto;
-  overscroll-behavior: var(--ui-scroll-area-overscroll, auto);
+  overscroll-behavior: var(--opus-scroll-area-overscroll, auto);
 }
 
-.ui-scroll-area__viewport:focus-visible { outline: none; }
+.opus-scroll-area__viewport:focus-visible { outline: none; }
 
-.ui-scroll-area__scrollport:has(> .ui-scroll-area__viewport:focus-visible)::after {
+.opus-scroll-area__scrollport:has(> .opus-scroll-area__viewport:focus-visible)::after {
   position: absolute;
   z-index: 2;
-  inset: var(--ui-space-2xs);
-  border: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  border-radius: max(0px, calc(var(--ui-scroll-area-radius, var(--ui-radius-lg)) - 1px - var(--ui-space-2xs)));
+  inset: var(--opus-space-2xs);
+  border: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  border-radius: max(0px, calc(var(--opus-scroll-area-radius, var(--opus-radius-lg)) - 1px - var(--opus-space-2xs)));
   pointer-events: none;
   content: "";
 
   @media (forced-colors: active) { border-color: Highlight; }
 }
 
-.ui-scroll-area[data-axis="vertical"] .ui-scroll-area__viewport {
+.opus-scroll-area[data-axis="vertical"] .opus-scroll-area__viewport {
   overflow-x: hidden;
 }
 
-.ui-scroll-area[data-axis="horizontal"] .ui-scroll-area__viewport {
+.opus-scroll-area[data-axis="horizontal"] .opus-scroll-area__viewport {
   overflow-y: hidden;
 }
 
-.ui-scroll-area__viewport[data-scrollbar="hidden"] {
+.opus-scroll-area__viewport[data-scrollbar="hidden"] {
   scrollbar-width: none;
 }
 
-.ui-scroll-area__content {
+.opus-scroll-area__content {
   display: flow-root;
   min-inline-size: 100%;
 }
 
-.ui-scroll-area:not([data-axis="vertical"]) .ui-scroll-area__content {
+.opus-scroll-area:not([data-axis="vertical"]) .opus-scroll-area__content {
   inline-size: max-content;
 }
 
-.ui-scroll-area__edge {
-  --ui-scroll-edge-fade-default: var(--ui-scroll-fade-size, var(--ui-space-lg));
+.opus-scroll-area__edge {
+  --opus-scroll-edge-fade-default: var(--opus-scroll-fade-size, var(--opus-space-lg));
 
   position: absolute;
   z-index: 1;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transition: opacity var(--ui-motion-fast) var(--ui-ease-out), visibility var(--ui-motion-fast);
+  transition: opacity var(--opus-motion-fast) var(--opus-ease-out), visibility var(--opus-motion-fast);
 }
 
-.ui-scroll-area__edge[data-visible] { opacity: 1; visibility: visible; }
-.ui-scroll-area__edge:is([data-edge="top"], [data-edge="bottom"]) {
-  left: var(--ui-scroll-inset-left, 0px);
-  right: var(--ui-scroll-inset-right, 0px);
-  block-size: var(--ui-scroll-edge-fade-size);
+.opus-scroll-area__edge[data-visible] { opacity: 1; visibility: visible; }
+.opus-scroll-area__edge:is([data-edge="top"], [data-edge="bottom"]) {
+  left: var(--opus-scroll-inset-left, 0px);
+  right: var(--opus-scroll-inset-right, 0px);
+  block-size: var(--opus-scroll-edge-fade-size);
 }
-.ui-scroll-area__edge:is([data-edge="left"], [data-edge="right"]) {
-  top: var(--ui-scroll-inset-top, 0px);
-  bottom: var(--ui-scroll-inset-bottom, 0px);
-  inline-size: var(--ui-scroll-edge-fade-size);
+.opus-scroll-area__edge:is([data-edge="left"], [data-edge="right"]) {
+  top: var(--opus-scroll-inset-top, 0px);
+  bottom: var(--opus-scroll-inset-bottom, 0px);
+  inline-size: var(--opus-scroll-edge-fade-size);
 }
-.ui-scroll-area__edge[data-edge="top"] {
-  --ui-scroll-edge-fade-size: var(--ui-scroll-fade-top, var(--ui-scroll-edge-fade-default));
-  top: var(--ui-scroll-inset-top, 0px);
+.opus-scroll-area__edge[data-edge="top"] {
+  --opus-scroll-edge-fade-size: var(--opus-scroll-fade-top, var(--opus-scroll-edge-fade-default));
+  top: var(--opus-scroll-inset-top, 0px);
 }
-.ui-scroll-area__edge[data-edge="bottom"] {
-  --ui-scroll-edge-fade-size: var(--ui-scroll-fade-bottom, var(--ui-scroll-edge-fade-default));
-  bottom: var(--ui-scroll-inset-bottom, 0px);
+.opus-scroll-area__edge[data-edge="bottom"] {
+  --opus-scroll-edge-fade-size: var(--opus-scroll-fade-bottom, var(--opus-scroll-edge-fade-default));
+  bottom: var(--opus-scroll-inset-bottom, 0px);
 }
-.ui-scroll-area__edge[data-edge="left"] {
-  --ui-scroll-edge-fade-size: var(--ui-scroll-fade-left, var(--ui-scroll-edge-fade-default));
-  left: var(--ui-scroll-inset-left, 0px);
+.opus-scroll-area__edge[data-edge="left"] {
+  --opus-scroll-edge-fade-size: var(--opus-scroll-fade-left, var(--opus-scroll-edge-fade-default));
+  left: var(--opus-scroll-inset-left, 0px);
 }
-.ui-scroll-area__edge[data-edge="right"] {
-  --ui-scroll-edge-fade-size: var(--ui-scroll-fade-right, var(--ui-scroll-edge-fade-default));
-  right: var(--ui-scroll-inset-right, 0px);
+.opus-scroll-area__edge[data-edge="right"] {
+  --opus-scroll-edge-fade-size: var(--opus-scroll-fade-right, var(--opus-scroll-edge-fade-default));
+  right: var(--opus-scroll-inset-right, 0px);
 }
 </style>

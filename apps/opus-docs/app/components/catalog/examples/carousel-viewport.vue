@@ -25,6 +25,6 @@ const activeSlide = ref<string | null>('frame')
 </template>
 
 <style scoped>
-.slide-preview { display: grid; gap: var(--ui-space-sm); margin: 0; }
-.slide-preview figcaption { display: grid; gap: var(--ui-space-2xs); }
+.slide-preview { display: grid; gap: var(--opus-space-sm); margin: 0; }
+.slide-preview figcaption { display: grid; gap: var(--opus-space-2xs); }
 </style>

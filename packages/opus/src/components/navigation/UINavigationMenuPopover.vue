@@ -18,7 +18,7 @@ import UIOpeningIcon from '../shared/UIOpeningIcon.vue'
 import { defineRecipe } from '../shared/recipe-variants'
 
 const navigationPopoverRecipe = defineRecipe({
-  slots: { root: { class: 'ui-navigation-popover' } },
+  slots: { root: { class: 'opus-navigation-popover' } },
   variants: { width: { wide: { root: { 'data-wide': 'true' } } } },
 })
 
@@ -149,13 +149,13 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
     close-on-interact-outside
     v-bind="popoverHandlers"
   >
-    <nav ref="rail" class="ui-navigation-rail" :aria-label="label">
-      <ul class="ui-navigation-rail__items ui-scrollbar" @scroll="scrollRail">
+    <nav ref="rail" class="opus-navigation-rail" :aria-label="label">
+      <ul class="opus-navigation-rail__items opus-scrollbar" @scroll="scrollRail">
         <li v-for="entry in items" :key="entry.id">
           <button
             v-if="entry.children?.length"
             v-bind="triggers.trigger(entry.id)"
-            class="ui-navigation-popover__row ui-opening-trigger"
+            class="opus-navigation-popover__row opus-opening-trigger"
             type="button"
             :disabled="disabled(entry)"
           >
@@ -166,7 +166,7 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
           </button>
           <UIAnchor
             v-else
-            class="ui-navigation-popover__row"
+            class="opus-navigation-popover__row"
             :href="entry.href"
             :to="entry.to"
             :external="entry.external"
@@ -187,13 +187,13 @@ const popoverHandlers = defineComponentHandlers(PopoverRoot, {
         tabindex="-1"
         @focusout="leaveFocus"
       >
-        <div :id="panelID" class="ui-navigation-popover__groups">
+        <div :id="panelID" class="opus-navigation-popover__groups">
           <div v-for="group in groups" :key="group.id">
-            <b v-if="group.label" class="ui-navigation-popover__group-label">{{ group.label }}</b>
-            <ul class="ui-navigation-popover__links">
+            <b v-if="group.label" class="opus-navigation-popover__group-label">{{ group.label }}</b>
+            <ul class="opus-navigation-popover__links">
               <li v-for="entry in group.links" :key="entry.id">
                 <UIAnchor
-                  class="ui-navigation-popover__row"
+                  class="opus-navigation-popover__row"
                   :href="entry.href"
                   :to="entry.to"
                   :external="entry.external"

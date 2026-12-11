@@ -16,7 +16,7 @@ const waitForPosition = Boolean(route.hash || route.query.code || restoringHisto
 
 <style scoped>
 .playground-additional-sections__status {
-  margin-block: var(--ui-space-lg);
-  color: var(--ui-color-text-muted);
+  margin-block: var(--opus-space-lg);
+  color: var(--opus-color-text-muted);
 }
 </style>

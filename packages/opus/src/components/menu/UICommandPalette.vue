@@ -140,7 +140,7 @@ function optionBindings(group: string, item: Item): HTMLAttributes {
   const id = optionId(group, item)
   return {
     id,
-    class: 'ui-command-palette__option',
+    class: 'opus-command-palette__option',
     role: 'option',
     tabindex: -1,
     'aria-selected': id === selected.value?.id,
@@ -160,50 +160,50 @@ function retrySearch(retry?: () => unknown) {
 <template>
   <CommandPaletteFrame :dialog :open :title="title ?? searchLabel" :input-element="dialog ? inputElement : undefined" @update:open="setOpen">
     <template v-if="$slots['trigger']" #trigger><slot name="trigger" :open /></template>
-    <div ref="palette" v-bind="$attrs" class="ui-command-palette" :class="{ 'ui-command-palette--dialog': dialog }" :data-size="size">
-      <UIInput :id="`${prefix}-input`" ref="search" v-model="query" class="ui-command-palette__input" :label="searchLabel" :placeholder="placeholder"
+    <div ref="palette" v-bind="$attrs" class="opus-command-palette" :class="{ 'opus-command-palette--dialog': dialog }" :data-size="size">
+      <UIInput :id="`${prefix}-input`" ref="search" v-model="query" class="opus-command-palette__input" :label="searchLabel" :placeholder="placeholder"
         :icon="Search" variant="soft" :size="size" :clearable="clearable" :clear-label="clearLabel"
         role="combobox" aria-autocomplete="list"
         :aria-controls="list" :aria-expanded="active" :aria-activedescendant="selected?.id"
         autocomplete="off" @keydown.down="move($event, 1)" @keydown.up="move($event, -1)" @keydown.enter="choose" />
-      <div ref="viewport" class="ui-command-palette__viewport ui-scrollbar">
-        <div class="ui-command-palette__viewport-content" :data-empty="!options.length || undefined">
-          <div :id="list" role="listbox" :aria-label="searchLabel" :aria-busy="pending" class="ui-command-palette__results">
-            <div v-for="group in results" :key="group.id" v-show="group.items.length" class="ui-command-palette__group"
+      <div ref="viewport" class="opus-command-palette__viewport opus-scrollbar">
+        <div class="opus-command-palette__viewport-content" :data-empty="!options.length || undefined">
+          <div :id="list" role="listbox" :aria-label="searchLabel" :aria-busy="pending" class="opus-command-palette__results">
+            <div v-for="group in results" :key="group.id" v-show="group.items.length" class="opus-command-palette__group"
               role="group" :aria-label="group.label">
-              <div class="ui-command-palette__label" aria-hidden="true">{{ group.label }}</div>
+              <div class="opus-command-palette__label" aria-hidden="true">{{ group.label }}</div>
               <template v-for="item in group.items" :key="item.id">
                 <slot name="option" :item :bindings="optionBindings(group.id, item)" :select="() => selectItem(item)">
                   <component :is="item.href ? CommandPaletteLink : 'div'" v-bind="optionBindings(group.id, item)" :href="item.href || undefined"
                     @click="onOptionClick($event, item)">
                     <slot name="item" :item :highlighted="optionId(group.id, item) === selected?.id">
-                      <UIItemIcon v-if="item.icon" :icon="item.icon" class="ui-command-palette__icon" />
-                      <span class="ui-command-palette__item-text">
+                      <UIItemIcon v-if="item.icon" :icon="item.icon" class="opus-command-palette__icon" />
+                      <span class="opus-command-palette__item-text">
                         <span>{{ item.label }}</span>
-                        <small v-if="item.description" class="ui-command-palette__item-description">{{ item.description }}</small>
+                        <small v-if="item.description" class="opus-command-palette__item-description">{{ item.description }}</small>
                       </span>
-                      <small v-if="item.detail" class="ui-command-palette__detail">{{ item.detail }}</small>
+                      <small v-if="item.detail" class="opus-command-palette__detail">{{ item.detail }}</small>
                     </slot>
                   </component>
                 </slot>
               </template>
             </div>
           </div>
-          <div v-if="pending" class="ui-command-palette__status" role="status"><UISpinner /> {{ messages.searching }}</div>
-          <div v-else-if="!options.length && !failures.length" class="ui-command-palette__status" role="status">{{ messages.noResults }}</div>
-          <div v-for="group in failures" :key="group.id" class="ui-command-palette__status ui-command-palette__status--error">
+          <div v-if="pending" class="opus-command-palette__status" role="status"><UISpinner /> {{ messages.searching }}</div>
+          <div v-else-if="!options.length && !failures.length" class="opus-command-palette__status" role="status">{{ messages.noResults }}</div>
+          <div v-for="group in failures" :key="group.id" class="opus-command-palette__status opus-command-palette__status--error">
             <span role="status">{{ messages.searchFailed(group.label) }}</span>
             <UIButton size="sm" variant="outline" @click="retrySearch(group.retry)">{{ messages.retry }}</UIButton>
           </div>
         </div>
       </div>
       <slot name="footer" :selected="selected?.item" :select="selectActive" :close="dialog ? close : undefined">
-        <div v-if="dialog" class="ui-command-palette__footer">
-          <span class="ui-command-palette__hint" aria-hidden="true"><kbd data-symbol>↑</kbd><kbd data-symbol>↓</kbd> {{ messages.navigate }}</span>
-          <UIButton class="ui-command-palette__action" size="sm" variant="ghost" :disabled="!selected" @click="selectActive">
+        <div v-if="dialog" class="opus-command-palette__footer">
+          <span class="opus-command-palette__hint" aria-hidden="true"><kbd data-symbol>↑</kbd><kbd data-symbol>↓</kbd> {{ messages.navigate }}</span>
+          <UIButton class="opus-command-palette__action" size="sm" variant="ghost" :disabled="!selected" @click="selectActive">
             {{ messages.open }} <kbd data-symbol aria-hidden="true">↵</kbd>
           </UIButton>
-          <UIButton class="ui-command-palette__action" size="sm" variant="ghost" @click="close">
+          <UIButton class="opus-command-palette__action" size="sm" variant="ghost" @click="close">
             {{ messages.close }} <kbd aria-hidden="true">Esc</kbd>
           </UIButton>
         </div>
@@ -213,198 +213,198 @@ function retrySearch(retry?: () => unknown) {
 </template>
 
 <style scoped>
-.ui-command-palette {
-  --ui-command-palette-icon-size: 1.25rem;
-  --ui-command-palette-row-height: var(--ui-control-height);
+.opus-command-palette {
+  --opus-command-palette-icon-size: 1.25rem;
+  --opus-command-palette-row-height: var(--opus-control-height);
 
   display: grid;
-  gap: var(--ui-command-palette-gap, var(--ui-space-md));
-  inline-size: min(100%, var(--ui-command-palette-width, 44rem));
+  gap: var(--opus-command-palette-gap, var(--opus-space-md));
+  inline-size: min(100%, var(--opus-command-palette-width, 44rem));
   min-inline-size: 0;
 }
 
-.ui-command-palette--dialog {
+.opus-command-palette--dialog {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, auto);
-  gap: var(--ui-command-palette-gap, var(--ui-command-palette-dialog-gap, var(--ui-space-md)));
+  gap: var(--opus-command-palette-gap, var(--opus-command-palette-dialog-gap, var(--opus-space-md)));
   min-block-size: 0;
 }
 
-.ui-command-palette[data-size="sm"] {
-  --ui-command-palette-icon-size: 1rem;
-  --ui-command-palette-row-height: var(--ui-control-height-small);
+.opus-command-palette[data-size="sm"] {
+  --opus-command-palette-icon-size: 1rem;
+  --opus-command-palette-row-height: var(--opus-control-height-small);
 }
 
-.ui-command-palette__input {
-  --ui-control-size-padding-inline: var(--ui-command-palette-padding-inline, var(--ui-space-md));
-  --ui-control-size-icon: var(--ui-command-palette-icon-size);
+.opus-command-palette__input {
+  --opus-control-size-padding-inline: var(--opus-command-palette-padding-inline, var(--opus-space-md));
+  --opus-control-size-icon: var(--opus-command-palette-icon-size);
 
   box-sizing: border-box;
   inline-size: 100%;
 }
 
-.ui-command-palette__viewport {
-  min-block-size: var(--ui-command-palette-min-height, min(6rem, 20dvh));
-  max-block-size: var(--ui-command-palette-max-height, min(26rem, 52dvh));
+.opus-command-palette__viewport {
+  min-block-size: var(--opus-command-palette-min-height, min(6rem, 20dvh));
+  max-block-size: var(--opus-command-palette-max-height, min(26rem, 52dvh));
   overflow: auto;
   overscroll-behavior: contain;
 }
 
-.ui-command-palette--dialog > .ui-command-palette__viewport { min-block-size: 0; }
+.opus-command-palette--dialog > .opus-command-palette__viewport { min-block-size: 0; }
 
-.ui-command-palette__viewport-content {
-  min-block-size: var(--ui-command-palette-min-height, min(6rem, 20dvh));
+.opus-command-palette__viewport-content {
+  min-block-size: var(--opus-command-palette-min-height, min(6rem, 20dvh));
 }
 
-.ui-command-palette__viewport-content[data-empty] { display: grid; align-content: safe center; }
-.ui-command-palette__viewport-content[data-empty] > .ui-command-palette__status:not(.ui-command-palette__status--error) {
+.opus-command-palette__viewport-content[data-empty] { display: grid; align-content: safe center; }
+.opus-command-palette__viewport-content[data-empty] > .opus-command-palette__status:not(.opus-command-palette__status--error) {
   justify-content: center;
   text-align: center;
 }
 
-.ui-command-palette__results,
-.ui-command-palette__group {
+.opus-command-palette__results,
+.opus-command-palette__group {
   display: grid;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
 }
 
-.ui-command-palette__results { gap: var(--ui-space-md); }
+.opus-command-palette__results { gap: var(--opus-space-md); }
 
-.ui-command-palette__label {
-  padding: var(--ui-space-xs) var(--ui-command-palette-padding-inline, var(--ui-space-md));
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+.opus-command-palette__label {
+  padding: var(--opus-space-xs) var(--opus-command-palette-padding-inline, var(--opus-space-md));
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
   font-weight: 650;
 }
 
-.ui-command-palette__option,
-:slotted(.ui-command-palette__option) {
+.opus-command-palette__option,
+:slotted(.opus-command-palette__option) {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   box-sizing: border-box;
-  min-block-size: var(--ui-command-palette-row-height);
-  padding: var(--ui-space-sm) var(--ui-command-palette-padding-inline, var(--ui-space-md));
-  border: var(--ui-frame-border-width) solid transparent;
-  border-radius: var(--ui-control-radius);
-  color: var(--ui-color-text);
+  min-block-size: var(--opus-command-palette-row-height);
+  padding: var(--opus-space-sm) var(--opus-command-palette-padding-inline, var(--opus-space-md));
+  border: var(--opus-frame-border-width) solid transparent;
+  border-radius: var(--opus-control-radius);
+  color: var(--opus-color-text);
   cursor: pointer;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 
-.ui-command-palette__option[aria-selected="true"],
-:slotted(.ui-command-palette__option[aria-selected="true"]) { background: var(--ui-color-selected); }
+.opus-command-palette__option[aria-selected="true"],
+:slotted(.opus-command-palette__option[aria-selected="true"]) { background: var(--opus-color-selected); }
 
-.ui-command-palette__icon {
-  --ui-icon-size: var(--ui-command-palette-icon-size);
+.opus-command-palette__icon {
+  --opus-icon-size: var(--opus-command-palette-icon-size);
 
-  color: var(--ui-color-accent);
+  color: var(--opus-color-accent);
 }
 
-.ui-command-palette__item-text {
+.opus-command-palette__item-text {
   display: grid;
   flex: 1 1 auto;
   min-inline-size: 0;
 }
 
-.ui-command-palette__detail {
+.opus-command-palette__detail {
   max-inline-size: min(13ch, 40%);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
   text-align: end;
 }
 
-.ui-command-palette__item-description,
-.ui-command-palette__status {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+.opus-command-palette__item-description,
+.opus-command-palette__status {
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
-.ui-command-palette__status {
+.opus-command-palette__status {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-xs);
-  padding: var(--ui-space-sm);
+  gap: var(--opus-space-xs);
+  padding: var(--opus-space-sm);
 }
 
-.ui-command-palette__status--error {
+.opus-command-palette__status--error {
   justify-content: space-between;
-  margin-block-start: var(--ui-space-xs);
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-sm);
+  margin-block-start: var(--opus-space-xs);
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-sm);
 }
 
-.ui-command-palette__footer {
-  --ui-command-palette-key-size: calc(var(--ui-space-lg) + var(--ui-space-xs));
+.opus-command-palette__footer {
+  --opus-command-palette-key-size: calc(var(--opus-space-lg) + var(--opus-space-xs));
 
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
   justify-self: end;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
   box-sizing: border-box;
   max-inline-size: 100%;
-  padding: var(--ui-space-2xs) var(--ui-space-xs);
-  border: var(--ui-frame-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-full);
-  background: var(--ui-color-surface-floating);
-  backdrop-filter: var(--ui-floating-surface-filter);
-  box-shadow: var(--ui-shadow-elevated);
+  padding: var(--opus-space-2xs) var(--opus-space-xs);
+  border: var(--opus-frame-border-width) solid var(--opus-color-border);
+  border-radius: var(--opus-radius-full);
+  background: var(--opus-color-surface-floating);
+  backdrop-filter: var(--opus-floating-surface-filter);
+  box-shadow: var(--opus-shadow-elevated);
 }
 
-.ui-command-palette__action {
-  --ui-control-size-height: calc(var(--ui-control-height-small) - 3 * var(--ui-space-2xs));
-  --ui-control-size-radius: var(--ui-radius-full);
-  --ui-control-size-padding-block: 0;
-  --ui-control-size-padding-inline: var(--ui-space-sm);
+.opus-command-palette__action {
+  --opus-control-size-height: calc(var(--opus-control-height-small) - 3 * var(--opus-space-2xs));
+  --opus-control-size-radius: var(--opus-radius-full);
+  --opus-control-size-padding-block: 0;
+  --opus-control-size-padding-inline: var(--opus-space-sm);
 
   font-weight: 500;
 }
 
-.ui-command-palette__hint {
+.opus-command-palette__hint {
   display: inline-flex;
   align-items: center;
-  gap: var(--ui-space-xs);
-  padding-inline: var(--ui-space-sm);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  gap: var(--opus-space-xs);
+  padding-inline: var(--opus-space-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 
 @media (width <= 36rem), (height <= 36rem) and (pointer: coarse) {
-  .ui-command-palette--dialog {
+  .opus-command-palette--dialog {
     flex: 1 1 auto;
     grid-template-rows: auto minmax(0, 1fr);
-    inline-size: min(100%, var(--ui-command-palette-width, 100%));
+    inline-size: min(100%, var(--opus-command-palette-width, 100%));
   }
 
-  .ui-command-palette--dialog > .ui-command-palette__viewport {
-    max-block-size: var(--ui-command-palette-max-height, none);
+  .opus-command-palette--dialog > .opus-command-palette__viewport {
+    max-block-size: var(--opus-command-palette-max-height, none);
   }
 
-  .ui-command-palette__hint { display: none; }
+  .opus-command-palette__hint { display: none; }
 }
 
-.ui-command-palette__footer kbd {
+.opus-command-palette__footer kbd {
   display: inline-grid;
   flex: none;
   place-items: center;
   box-sizing: border-box;
-  min-inline-size: calc(var(--ui-command-palette-key-size) + var(--ui-space-sm));
-  block-size: var(--ui-command-palette-key-size);
-  padding-inline: var(--ui-space-2xs);
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-xs);
-  color: var(--ui-color-text-muted);
-  font: var(--ui-font-size-caption) / 1 var(--ui-font-mono);
+  min-inline-size: calc(var(--opus-command-palette-key-size) + var(--opus-space-sm));
+  block-size: var(--opus-command-palette-key-size);
+  padding-inline: var(--opus-space-2xs);
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-xs);
+  color: var(--opus-color-text-muted);
+  font: var(--opus-font-size-caption) / 1 var(--opus-font-mono);
 }
 
-.ui-command-palette__footer kbd[data-symbol] {
+.opus-command-palette__footer kbd[data-symbol] {
   min-inline-size: 0;
-  inline-size: var(--ui-command-palette-key-size);
+  inline-size: var(--opus-command-palette-key-size);
   padding-inline: 0;
-  font: 400 var(--ui-font-size-body) / 1 var(--ui-font-sans);
+  font: 400 var(--opus-font-size-body) / 1 var(--opus-font-sans);
 }
 </style>

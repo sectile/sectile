@@ -66,7 +66,7 @@ const index = defineModel<number>('index', { default: 1 })
 .lightbox-controlled-example {
   display: grid;
   justify-items: center;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
 }
 
 </style>

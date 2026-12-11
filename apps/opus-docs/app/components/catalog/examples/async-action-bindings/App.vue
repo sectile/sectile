@@ -56,9 +56,9 @@ onBeforeUnmount(() => editorApp?.unmount())
 <style scoped>
 .notice-draft {
   inline-size: min(100%, 28rem);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface);
 }
 
 .notice-draft__toolbar {
@@ -66,19 +66,19 @@ onBeforeUnmount(() => editorApp?.unmount())
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm);
-  padding: var(--ui-space-sm) var(--ui-space-md);
-  border-block-end: 1px solid var(--ui-color-divider);
+  gap: var(--opus-space-sm);
+  padding: var(--opus-space-sm) var(--opus-space-md);
+  border-block-end: 1px solid var(--opus-color-divider);
 }
 
 .notice-draft__editor {
-  padding: var(--ui-space-md);
+  padding: var(--opus-space-md);
 }
 
 .notice-draft__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 </style>

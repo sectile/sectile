@@ -35,23 +35,23 @@ const viewport = useTemplateRef<HTMLElement>('viewport')
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   inline-size: min(100%, 30rem);
   overflow: clip;
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-color-surface);
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-lg);
+  background: var(--opus-color-surface);
 }
 
 .review-guide__outline {
   display: grid;
   align-content: start;
-  gap: var(--ui-space-2xs);
-  padding: var(--ui-space-sm);
-  border-inline-end: var(--ui-frame-border-width) solid var(--ui-color-divider);
+  gap: var(--opus-space-2xs);
+  padding: var(--opus-space-sm);
+  border-inline-end: var(--opus-frame-border-width) solid var(--opus-color-divider);
 }
 
 .review-guide__outline > span {
-  margin-block-end: var(--ui-space-xs);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  margin-block-end: var(--opus-space-xs);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .review-guide__outline > * { min-inline-size: 0; }
@@ -64,10 +64,10 @@ const viewport = useTemplateRef<HTMLElement>('viewport')
 
 .review-guide__content section {
   min-block-size: 7.5rem;
-  padding: var(--ui-space-sm);
-  border-block-end: var(--ui-frame-border-width) solid var(--ui-color-divider);
+  padding: var(--opus-space-sm);
+  border-block-end: var(--opus-frame-border-width) solid var(--opus-color-divider);
 }
 .review-guide__content h4,
 .review-guide__content p { margin: 0; }
-.review-guide__content p { margin-block-start: var(--ui-space-xs); }
+.review-guide__content p { margin-block-start: var(--opus-space-xs); }
 </style>

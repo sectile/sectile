@@ -87,11 +87,11 @@ const end = computed(() => start.value + rows.value.length)
     <strong>배송 기록</strong>
     <UIButton size="sm" variant="outline" @click="scrollTo(14_999, 'center')">15,000번째 기록으로 이동</UIButton>
   </div>
-  <div ref="scrollport" class="records-scroll" data-ui-tabular-scroll role="region" tabindex="0" aria-label="배송 기록 스크롤">
-    <div ref="surface" data-ui-tabular-scroll-content>
+  <div ref="scrollport" class="records-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="배송 기록 스크롤">
+    <div ref="surface" data-opus-tabular-scroll-content>
       <Table.Provider>
         <Table.Root aria-label="가상화된 배송 기록" :aria-rowcount="total + 1"
-          :style="{ '--ui-tabular-cell-height': rowHeight + 'px', '--ui-tabular-header-height': headerHeight + 'px' }">
+          :style="{ '--opus-tabular-cell-height': rowHeight + 'px', '--opus-tabular-header-height': headerHeight + 'px' }">
           <Table.Header>
             <Table.HeaderRow>
               <Table.ColumnHeader column="name">기록</Table.ColumnHeader>
@@ -124,9 +124,9 @@ const end = computed(() => start.value + rows.value.length)
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm) var(--ui-space-md);
-  min-block-size: var(--ui-control-height-small);
-  padding-inline: var(--ui-space-xs);
-  font-size: var(--ui-font-size-body-sm);
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  min-block-size: var(--opus-control-height-small);
+  padding-inline: var(--opus-space-xs);
+  font-size: var(--opus-font-size-body-sm);
 }
 </style>

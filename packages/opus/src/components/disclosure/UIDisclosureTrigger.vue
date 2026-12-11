@@ -15,7 +15,7 @@ defineProps<{
 
 <template>
   <DisclosureTrigger as-child v-slot="state">
-    <UIButton class="ui-disclosure-trigger ui-opening-trigger" :size="size" :variant="variant" :icon="icon" :loading="loading">
+    <UIButton class="opus-disclosure-trigger opus-opening-trigger" :size="size" :variant="variant" :icon="icon" :loading="loading">
       <slot v-bind="state" />
       <template #trailing><UIOpeningIcon /></template>
     </UIButton>

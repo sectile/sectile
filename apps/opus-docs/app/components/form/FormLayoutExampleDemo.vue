@@ -91,7 +91,7 @@ const { bindings: textForm } = defineFormHandlers({
       v-bind="group === 'text' ? textForm : undefined"
       :key="group"
       layout="horizontal"
-      :style="{ '--ui-form-max-inline-size': availableWidth ? width + 'px' : '100%' }"
+      :style="{ '--opus-form-max-inline-size': availableWidth ? width + 'px' : '100%' }"
     >
       <template v-if="group === 'text'">
         <UIFormField name="displayName" label="표시 이름" description="다른 사용자에게 공개할 이름을 입력하세요." required>
@@ -233,12 +233,12 @@ const { bindings: textForm } = defineFormHandlers({
         <UIFormField name="package" label="첨부 파일 묶음" description="여러 파일을 선택하거나 끌어다 놓으세요.">
           <UIFileInput :size="fieldSize" variant="card" multiple />
         </UIFormField>
-        <div class="ui-field ui-form-field">
-          <span :id="uploadLabelId" class="ui-field-label ui-form-field__label">파일 전송</span>
+        <div class="opus-field opus-form-field">
+          <span :id="uploadLabelId" class="opus-field-label opus-form-field__label">파일 전송</span>
           <UIFileUpload :size="fieldSize" :file="sampleFile" :adapter="upload" :aria-labelledby="uploadLabelId" />
         </div>
-        <div class="ui-field ui-form-field">
-          <span :id="queueLabelId" class="ui-field-label ui-form-field__label">전송 대기열</span>
+        <div class="opus-field opus-form-field">
+          <span :id="queueLabelId" class="opus-field-label opus-form-field__label">전송 대기열</span>
           <UIFileUploadQueue :size="fieldSize" :items="uploadItems" :adapter="upload" :aria-labelledby="queueLabelId" />
         </div>
       </template>
@@ -256,6 +256,6 @@ const { bindings: textForm } = defineFormHandlers({
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 </style>

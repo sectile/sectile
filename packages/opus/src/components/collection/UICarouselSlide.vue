@@ -18,7 +18,7 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   inline-size: min(100%, 26rem);
   min-inline-size: 0;
 }
@@ -32,9 +32,9 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
   overflow: clip;
 }
 
-[data-ui-carousel-fit] {
-  block-size: var(--ui-carousel-block-size, auto);
-  transition: block-size var(--ui-motion-standard) var(--ui-ease-out);
+[data-opus-carousel-fit] {
+  block-size: var(--opus-carousel-block-size, auto);
+  transition: block-size var(--opus-motion-standard) var(--opus-ease-out);
 
   > [data-part="track"] > [data-part="slide"] {
     align-self: start;
@@ -51,13 +51,13 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
   min-block-size: 8rem;
   display: grid;
   align-content: center;
-  gap: var(--ui-space-xs);
-  padding: var(--ui-space-md);
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface-readonly);
+  gap: var(--opus-space-xs);
+  padding: var(--opus-space-md);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface-readonly);
   overflow-wrap: anywhere;
-  transition: opacity var(--ui-motion-standard) var(--ui-ease-out);
+  transition: opacity var(--opus-motion-standard) var(--opus-ease-out);
 }
 
 [data-scope="carousel"][data-part="slide"][data-state="inactive"] {
@@ -71,7 +71,7 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
 }
 
 @starting-style {
-  [data-scope="carousel"][data-part="slide"][data-state="active"][data-ui-motion-from-hidden][data-ui-motion-ready] {
+  [data-scope="carousel"][data-part="slide"][data-state="active"][data-opus-motion-from-hidden][data-opus-motion-ready] {
     opacity: 0;
   }
 }
@@ -92,30 +92,30 @@ const motion = useAppearanceMotion(() => unmountOnExit || !forcePresent)
 [data-scope="carousel"][data-part="indicator"]:empty {
   display: grid;
   place-items: center;
-  inline-size: var(--ui-control-height-small);
-  block-size: var(--ui-control-height-small);
+  inline-size: var(--opus-control-height-small);
+  block-size: var(--opus-control-height-small);
   min-inline-size: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--ui-control-radius);
+  border-radius: var(--opus-control-radius);
   background: transparent;
 }
 
 [data-scope="carousel"][data-part="indicator"]:empty::before {
   content: "";
-  inline-size: var(--ui-space-sm);
-  block-size: var(--ui-space-sm);
+  inline-size: var(--opus-space-sm);
+  block-size: var(--opus-space-sm);
   border-radius: 50%;
-  background: var(--ui-color-border-hover);
+  background: var(--opus-color-border-hover);
 }
 
 @media (hover: hover) {
-  [data-scope="carousel"][data-part="indicator"]:empty:hover:not(:--ui-feedback-suppressed) {
-    background: var(--ui-color-surface-hover);
+  [data-scope="carousel"][data-part="indicator"]:empty:hover:not(:--opus-feedback-suppressed) {
+    background: var(--opus-color-surface-hover);
   }
 }
 
 [data-scope="carousel"][data-part="indicator"][data-state="active"]:empty::before {
-  background: var(--ui-color-accent);
+  background: var(--opus-color-accent);
 }
 </style>

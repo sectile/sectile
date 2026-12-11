@@ -33,9 +33,9 @@ if (fit) useGuideThumbnailFit(thumbnail)
   min-block-size: 11rem;
   aspect-ratio: 1.7 / 1;
   overflow: clip;
-  border-block-end: 1px solid var(--ui-color-divider);
-  background: var(--ui-color-surface-muted);
-  color: var(--ui-color-text);
+  border-block-end: 1px solid var(--opus-color-divider);
+  background: var(--opus-color-surface-muted);
+  color: var(--opus-color-text);
 }
 
 .docs-guide-thumbnail:is([data-framing="layout"], [data-framing="showcase"]) {
@@ -45,7 +45,7 @@ if (fit) useGuideThumbnailFit(thumbnail)
 
 .docs-guide-thumbnail__frame {
   position: absolute;
-  inset: var(--ui-space-md);
+  inset: var(--opus-space-md);
   container-type: size;
   display: flex;
   align-items: center;
@@ -61,7 +61,7 @@ if (fit) useGuideThumbnailFit(thumbnail)
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   inline-size: calc(100% / 0.9);
   min-inline-size: 0;
   transform: translate(-50%, -50%) scale(var(--scene-scale, var(--initial-scene-scale, 0.9)));
@@ -81,9 +81,9 @@ if (fit) useGuideThumbnailFit(thumbnail)
   block-size: var(--layout-preview-height);
   justify-items: stretch;
   overflow: clip;
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-color-surface);
-  box-shadow: var(--ui-shadow-elevated);
+  border-radius: var(--opus-radius-lg);
+  background: var(--opus-color-surface);
+  box-shadow: var(--opus-shadow-elevated);
 }
 
 @supports (scale: calc(1px / 1px)) {

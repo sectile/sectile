@@ -39,19 +39,19 @@ const Tree = createDataTreeGridComponents(tree)
         <Tree.Header>
           <Tree.HeaderRow>
             <Tree.ColumnHeader column="name">지역과 지점</Tree.ColumnHeader>
-            <Tree.ColumnHeader column="alerts" data-ui-tabular-align="end">미처리 경보</Tree.ColumnHeader>
+            <Tree.ColumnHeader column="alerts" data-opus-tabular-align="end">미처리 경보</Tree.ColumnHeader>
           </Tree.HeaderRow>
         </Tree.Header>
         <Tree.Body manual v-slot="{ rows }">
           <UITabularRows>
             <Tree.Row v-for="row in rows" :key="row.id" :row-i-d="row.id">
-              <Tree.Cell :row-i-d="row.id" column="name" data-ui-tree-column>
+              <Tree.Cell :row-i-d="row.id" column="name" data-opus-tree-column>
                 <Tree.RowDisclosure v-if="row.kind === 'group'" :row-i-d="row.id" :aria-label="`${row.cells.name} 지점`">
                   <ChevronRight aria-hidden="true" />
                 </Tree.RowDisclosure>
                 {{ row.cells.name }}
               </Tree.Cell>
-              <Tree.Cell :row-i-d="row.id" column="alerts" data-ui-tabular-align="end" data-ui-tabular-numeric>
+              <Tree.Cell :row-i-d="row.id" column="alerts" data-opus-tabular-align="end" data-opus-tabular-numeric>
                 <UIBadge :tone="row.cells.alerts ? 'warning' : 'success'" :icon="row.cells.alerts ? TriangleAlert : CircleCheck">
                   {{ row.cells.alerts ? `${row.cells.alerts}건` : "정상" }}
                 </UIBadge>
@@ -66,17 +66,17 @@ const Tree = createDataTreeGridComponents(tree)
 
 <style scoped>
 .example-surface {
-  --example-surface-padding: var(--ui-space-sm);
-  --example-surface-radius: var(--ui-radius-lg);
+  --example-surface-padding: var(--opus-space-sm);
+  --example-surface-radius: var(--opus-radius-lg);
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--example-surface-padding);
   min-inline-size: 0;
   padding: var(--example-surface-padding);
-  border: 1px solid var(--ui-color-divider);
+  border: 1px solid var(--opus-color-divider);
   border-radius: var(--example-surface-radius);
-  background: var(--ui-color-surface-readonly);
+  background: var(--opus-color-surface-readonly);
 }
 
 .example-surface__bar {
@@ -84,9 +84,9 @@ const Tree = createDataTreeGridComponents(tree)
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm) var(--ui-space-md);
-  min-block-size: var(--ui-control-height-small);
-  padding-inline: var(--ui-space-xs);
-  font-size: var(--ui-font-size-body-sm);
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  min-block-size: var(--opus-control-height-small);
+  padding-inline: var(--opus-space-xs);
+  font-size: var(--opus-font-size-body-sm);
 }
 </style>

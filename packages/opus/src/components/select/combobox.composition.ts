@@ -100,7 +100,7 @@ export const ComboboxComposition = defineComponent({
                   return h(ComboboxItem, { key: id, value: id }, {
                     default: ({ selected }: ComboboxItemSlotProps) => [
                       icon && h(UIItemIcon, { icon }), label,
-                      h('span', { class: 'ui-inset-icon ui-option-indicator', 'aria-hidden': 'true' },
+                      h('span', { class: 'opus-inset-icon opus-option-indicator', 'aria-hidden': 'true' },
                         selected ? [h(Check)] : []),
                     ],
                   })

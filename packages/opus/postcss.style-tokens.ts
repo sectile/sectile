@@ -6,7 +6,7 @@ export function styleTokenPlugin(): Plugin {
   return {
     postcssPlugin: 'opus-style-tokens',
     Rule(rule) {
-      rule.selector = rule.selector.replace(/:--ui-[\w-]+/g, selector => {
+      rule.selector = rule.selector.replace(/:--opus-[\w-]+/g, selector => {
         if (!Object.hasOwn(interactionStateSelectors, selector)) {
           throw rule.error(`Unknown UI state selector ${selector}`)
         }

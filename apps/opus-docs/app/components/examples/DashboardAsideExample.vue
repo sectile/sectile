@@ -11,7 +11,7 @@ const selection = ref('file')
     <UIDashboardPanel>
       <template #header>
         <UIDashboardNavbar>
-          <span class="ui-control-text" data-ui-control-size="sm"><slot name="title">항목 목록</slot></span>
+          <span class="opus-control-text" data-opus-control-size="sm"><slot name="title">항목 목록</slot></span>
         </UIDashboardNavbar>
       </template>
       <ul class="dashboard-aside__items" role="list" aria-label="항목 목록">
@@ -28,7 +28,7 @@ const selection = ref('file')
       <UIDashboardPanel as="aside" aria-label="선택한 항목">
         <template #header>
           <UIDashboardNavbar>
-            <span class="ui-control-text" data-ui-control-size="sm"><slot name="detail-title">항목 상세</slot></span>
+            <span class="opus-control-text" data-opus-control-size="sm"><slot name="detail-title">항목 상세</slot></span>
           </UIDashboardNavbar>
         </template>
         <slot name="detail" :selection="selection">
@@ -42,7 +42,7 @@ const selection = ref('file')
 <style scoped>
 .dashboard-aside__items {
   display: grid;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   margin: 0;
   padding: 0;
   list-style: none;

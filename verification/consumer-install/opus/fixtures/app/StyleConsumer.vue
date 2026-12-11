@@ -24,6 +24,6 @@ const roles = recipe()
 </template>
 
 <style scoped>
-.style-consumer { display: grid; gap: var(--ui-space-lg); }
-.style-consumer__comparison { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ui-space-md); }
+.style-consumer { display: grid; gap: var(--opus-space-lg); }
+.style-consumer__comparison { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--opus-space-md); }
 </style>

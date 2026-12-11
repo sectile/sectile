@@ -21,7 +21,7 @@ const firstVisible = computed(() => plan.value?.placements.find(item => item.vis
 <template>
   <div>
     <p>보이는 항목 {{ visibleCount }}개, 첫 셀 {{ firstVisible ?? "준비 중" }}</p>
-    <section ref="scrollport" data-ui-virtual-scrollport aria-label="렌더 범위를 관찰하는 가상 배치" tabindex="0">
+    <section ref="scrollport" data-opus-virtual-scrollport aria-label="렌더 범위를 관찰하는 가상 배치" tabindex="0">
       <div ref="surface" class="surface" :style="{
         width: `${plan?.contentSize.width ?? 0}px`,
         height: `${plan?.contentSize.height ?? 0}px`,
@@ -45,8 +45,8 @@ const firstVisible = computed(() => plan.value?.placements.find(item => item.vis
 .cell {
   position: absolute;
   box-sizing: border-box;
-  padding: var(--ui-space-xs);
-  border: 1px solid var(--ui-color-divider);
-  background: var(--ui-color-surface-muted);
+  padding: var(--opus-space-xs);
+  border: 1px solid var(--opus-color-divider);
+  background: var(--opus-color-surface-muted);
 }
 </style>

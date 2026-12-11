@@ -44,5 +44,5 @@ const confirmHandlers = defineComponentHandlers('Button', {
 </template>
 
 <style scoped>
-.review-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-sm); }
+.review-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--opus-space-sm); }
 </style>

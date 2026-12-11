@@ -12,8 +12,8 @@ const places = Array.from({ length: 240 }, (_, index) => ({
 </script>
 
 <template>
-  <section ref="scrollport" data-ui-virtual-scrollport aria-label="좌석 배치도" tabindex="0">
-    <p class="caption" data-ui-virtual-scrollport-title>좌석 배치도</p>
+  <section ref="scrollport" data-opus-virtual-scrollport aria-label="좌석 배치도" tabindex="0">
+    <p class="caption" data-opus-virtual-scrollport-title>좌석 배치도</p>
     <UIVirtualSpatial
       v-if="scrollport"
       :scrollport="scrollport"

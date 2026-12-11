@@ -247,24 +247,24 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 .file-input-events__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 
 .file-input-events__diagram {
-  --file-input-event-edge: var(--ui-color-border-strong);
-  --file-input-event-accent: var(--ui-color-accent);
+  --file-input-event-edge: var(--opus-color-border-strong);
+  --file-input-event-accent: var(--opus-color-accent);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   min-inline-size: 0;
   inline-size: min(100%, 46rem);
   box-sizing: border-box;
   margin-inline: auto;
-  padding: var(--ui-space-md);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface-muted);
-  font-size: var(--ui-font-size-body-sm);
+  padding: var(--opus-space-md);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .file-input-events__graph {
@@ -274,10 +274,10 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 
 .file-input-events__drag-flow {
   display: grid;
-  gap: var(--ui-space-xs);
-  padding: var(--ui-space-xs);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-sm);
+  gap: var(--opus-space-xs);
+  padding: var(--opus-space-xs);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-sm);
 }
 
 .file-input-events__states {
@@ -288,32 +288,32 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 .file-input-events__routes {
   display: grid;
   align-content: center;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
 }
 
 .file-input-events__state,
 .file-input-events__node,
 .file-input-events__source {
   min-inline-size: 0;
-  padding: var(--ui-space-xs) var(--ui-space-sm);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-surface);
+  padding: var(--opus-space-xs) var(--opus-space-sm);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-surface);
 }
 
 .file-input-events__state {
   display: grid;
   place-content: center;
   min-block-size: 4rem;
-  padding-inline: var(--ui-space-2xs);
+  padding-inline: var(--opus-space-2xs);
   text-align: center;
   white-space: nowrap;
 }
 
 .file-input-events__state[aria-current],
-.file-input-events__node[data-active] { border-color: var(--ui-color-accent); }
+.file-input-events__node[data-active] { border-color: var(--opus-color-accent); }
 
-.file-input-events__state[aria-current] { background: var(--ui-color-accent-soft); }
+.file-input-events__state[aria-current] { background: var(--opus-color-accent-soft); }
 
 .file-input-events__node { position: relative; }
 
@@ -325,8 +325,8 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 
 .file-input-events__node:has(.file-input-events__node-text:focus-visible),
 .file-input-events__entries:focus-visible {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: var(--opus-focus-ring-offset);
 }
 
 .file-input-events__node-text:focus-visible { outline: none; }
@@ -335,9 +335,9 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
   position: relative;
   display: grid;
   align-items: center;
-  min-block-size: var(--ui-space-md);
+  min-block-size: var(--opus-space-md);
   color: var(--file-input-event-edge);
-  font-size: var(--ui-font-size-metadata);
+  font-size: var(--opus-font-size-metadata);
 }
 
 .file-input-events__edge::before,
@@ -363,8 +363,8 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 
 .file-input-events__edge-label {
   justify-self: start;
-  margin-inline-start: calc(50% + var(--ui-space-xs));
-  color: var(--ui-color-text-muted);
+  margin-inline-start: calc(50% + var(--opus-space-xs));
+  color: var(--opus-color-text-muted);
   white-space: nowrap;
 }
 
@@ -407,9 +407,9 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--ui-space-xs);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  gap: var(--opus-space-xs);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 
 .file-input-events__source {
@@ -437,21 +437,21 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 }
 .file-input-events__junction > span[data-active] { background: var(--file-input-event-accent); }
 
-.file-input-events__graph [data-outcome="reject"] { --file-input-event-accent: var(--ui-color-danger); }
+.file-input-events__graph [data-outcome="reject"] { --file-input-event-accent: var(--opus-color-danger); }
 
 .file-input-events__path .file-input-events__node[data-active] {
   border-color: var(--file-input-event-accent);
-  background: color-mix(in srgb, var(--file-input-event-accent) 8%, var(--ui-color-surface));
+  background: color-mix(in srgb, var(--file-input-event-accent) 8%, var(--opus-color-surface));
 }
 
-.file-input-events__nodes { list-style: none; margin: 0 var(--ui-space-2xs); padding: 0; }
+.file-input-events__nodes { list-style: none; margin: 0 var(--opus-space-2xs); padding: 0; }
 
 .file-input-events__node-label,
 .file-input-events__history-header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--ui-space-2xs) var(--ui-space-xs);
+  gap: var(--opus-space-2xs) var(--opus-space-xs);
 }
 
 .file-input-events__node-label { min-inline-size: max-content; }
@@ -462,14 +462,14 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 
 .file-input-events__node p,
 .file-input-events__empty {
-  margin: var(--ui-space-2xs) 0 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  margin: var(--opus-space-2xs) 0 0;
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 
 .file-input-events__travel,
 .file-input-events__arrival {
-  --file-input-event-delay: calc(var(--ui-motion-fast) * var(--file-input-event-step));
+  --file-input-event-delay: calc(var(--opus-motion-fast) * var(--file-input-event-step));
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -485,7 +485,7 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
   margin-inline: auto;
   inline-size: 0.5rem;
   block-size: 0.5rem;
-  border: 1px solid var(--ui-color-surface);
+  border: 1px solid var(--opus-color-surface);
   border-radius: 50%;
   background: var(--file-input-event-accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--file-input-event-accent) 22%, transparent);
@@ -529,11 +529,11 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 
 @media (prefers-reduced-motion: no-preference) {
   .file-input-events__travel {
-    animation: file-input-event-travel calc(var(--ui-motion-fast) * var(--file-input-event-length)) linear var(--file-input-event-delay);
+    animation: file-input-event-travel calc(var(--opus-motion-fast) * var(--file-input-event-length)) linear var(--file-input-event-delay);
   }
 
   .file-input-events__arrival {
-    animation: file-input-event-arrive var(--ui-motion-standard) var(--ui-ease-out) var(--file-input-event-delay);
+    animation: file-input-event-arrive var(--opus-motion-standard) var(--opus-ease-out) var(--file-input-event-delay);
   }
 }
 
@@ -548,12 +548,12 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
   to { opacity: 0; }
 }
 
-.file-input-events__history { border-block-start: 1px solid var(--ui-color-divider); }
+.file-input-events__history { border-block-start: 1px solid var(--opus-color-divider); }
 
 .file-input-events__entries {
   display: grid;
   grid-template-columns: minmax(100%, max-content);
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
   max-block-size: 11rem;
   margin: 0;
   padding-inline-start: 0;
@@ -565,6 +565,6 @@ function finishSampleDrag(type: Exclude<SampleDragEvent, 'dragenter'>) {
 .file-input-events__entries li > span {
   display: block;
   padding-inline-start: 3ch;
-  color: var(--ui-color-text-muted);
+  color: var(--opus-color-text-muted);
 }
 </style>

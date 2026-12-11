@@ -4,7 +4,7 @@ import { createDenseTrackGridLayout, createUniformExtentIndex, trackGridLayoutSt
 defineProps<{ slug: string }>()
 
 const viewport = { x: 0, y: 0, width: 400, height: 148 }
-const viewportStyle = { '--ui-virtual-height': `${viewport.height + 2}px` }
+const viewportStyle = { '--opus-virtual-height': `${viewport.height + 2}px` }
 const rowHeight = 37
 const activities = [
   { name: '정산 보고서 검토 완료', time: '14:32' },
@@ -91,7 +91,7 @@ const visibleCells = (visibleRows - 1) * (viewport.width / columnWidth - 1)
 .guide-virtual-preview {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
   inline-size: min(100%, var(--preview-viewport-width));
   min-inline-size: 0;
 }
@@ -108,16 +108,16 @@ const visibleCells = (visibleRows - 1) * (viewport.width / columnWidth - 1)
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: var(--ui-space-xs) var(--ui-space-sm);
+  gap: var(--opus-space-xs) var(--opus-space-sm);
 }
 
-.guide-virtual-preview small { color: var(--ui-color-text-muted); }
+.guide-virtual-preview small { color: var(--opus-color-text-muted); }
 
 .guide-virtual-preview__log-entry {
   display: flex;
   flex: 1;
   justify-content: space-between;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
 }
 
 .guide-virtual-preview__log-entry small { font-variant-numeric: tabular-nums; }

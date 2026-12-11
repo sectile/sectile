@@ -57,7 +57,7 @@ const ReportResult = defineComponent(
           <UIChartYAxis id="count" scale="linear" field="count" :domain="countDomain" :ticks="5" label="분당 요청 수 (건)" />
           <UIChartLine id="requests" :data="samples" x-axis="time" y-axis="count" label="분당 요청 수 (건)" />
           <UIChartNavigation :axes="timeAxis" drag="pan" wheel="zoom" wheel-modifier="control" pinch keyboard />
-        </UIChartCartesian><UIChartPlot data-ui-chart-pan>
+        </UIChartCartesian><UIChartPlot data-opus-chart-pan>
           <UIChartRenderer />
           <template #controls>
             <UIChartViewToolbar :axes="axes" label="시간축 조작" :labels="controlLabels" />

@@ -10,8 +10,8 @@ export type WithControlSize<Control> = Control extends abstract new (...args: ne
     : Control
   : Control
 export const controlSizeProp = String as PropType<ControlSize>
-const controlSize = attributeVariants('root', ['data-ui-control-size'], sizes)
-const fieldSize = attributeVariants('root', ['data-ui-control-size', 'data-size'], sizes)
+const controlSize = attributeVariants('root', ['data-opus-control-size'], sizes)
+const fieldSize = attributeVariants('root', ['data-opus-control-size', 'data-size'], sizes)
 
 export const controlRecipe = defineRecipe({
   slots: { root: {} }, variants: { size: controlSize }, defaults: { size: 'md' },
@@ -19,7 +19,7 @@ export const controlRecipe = defineRecipe({
 
 export const inputStateRecipe = defineRecipe({
   slots: { root: {} },
-  variants: { interaction: attributeVariants('root', ['data-ui-input-state'], ['disabled', 'readonly']) },
+  variants: { interaction: attributeVariants('root', ['data-opus-input-state'], ['disabled', 'readonly']) },
 })
 
 export const buttonRecipe = defineRecipe({
@@ -32,8 +32,8 @@ export const buttonRecipe = defineRecipe({
   variants: {
     size: fieldSize,
     appearance: attributeVariants('root', ['data-variant'], ['solid', 'soft', 'outline', 'ghost']),
-    shape: attributeVariants('root', ['data-ui-control-shape'], ['square']),
-    layout: attributeVariants('root', ['data-ui-button-layout'], ['navigation', 'inline', 'neutral-icon', 'field-action', 'sidebar-toggle', 'status-bar', 'surface']),
+    shape: attributeVariants('root', ['data-opus-control-shape'], ['square']),
+    layout: attributeVariants('root', ['data-opus-button-layout'], ['navigation', 'inline', 'neutral-icon', 'field-action', 'sidebar-toggle', 'status-bar', 'surface']),
     width: { block: { root: { 'data-block': 'true' } } },
     activity: { loading: { root: { 'data-loading': 'true' } } },
     interaction: { disabled: { root: { 'data-disabled': 'true' } } },
@@ -58,13 +58,13 @@ export const fieldRecipe = defineRecipe({
 })
 
 export const choiceRecipe = defineRecipe({
-  slots: { root: { class: 'ui-choice' }, mark: { class: 'ui-choice__mark' } },
+  slots: { root: { class: 'opus-choice' }, mark: { class: 'opus-choice__mark' } },
   variants: {
     size: controlSize,
     appearance: attributeVariants('root', ['data-variant'], ['plain', 'outline', 'card']),
     control: {
-      checkbox: { root: { class: 'ui-checkbox' } },
-      switch: { root: { class: 'ui-switch' } },
+      checkbox: { root: { class: 'opus-checkbox' } },
+      switch: { root: { class: 'opus-switch' } },
     },
   },
   defaults: { size: 'md' },

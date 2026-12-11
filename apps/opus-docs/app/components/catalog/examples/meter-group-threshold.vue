@@ -24,7 +24,7 @@ const items = computed(() => [
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
   inline-size: 26rem;
   max-inline-size: 100%;
 }

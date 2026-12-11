@@ -4,8 +4,8 @@ import { ref } from 'vue'
 defineProps<{ tokenValues: Readonly<Record<string, string>> }>()
 
 const examples = [
-  { label: '빠른 전환', token: '--ui-motion-fast' },
-  { label: '기본 전환', token: '--ui-motion-standard' },
+  { label: '빠른 전환', token: '--opus-motion-fast' },
+  { label: '기본 전환', token: '--opus-motion-standard' },
 ]
 const atEnd = ref(false)
 </script>
@@ -28,21 +28,21 @@ const atEnd = ref(false)
 
 <style scoped>
 .design-motion {
-  margin: 0 0 var(--ui-space-md);
+  margin: 0 0 var(--opus-space-md);
 }
 
 .design-motion__row {
   display: grid;
   grid-template-columns: minmax(0, max-content) minmax(1rem, 1fr) 3.5rem;
   align-items: center;
-  gap: var(--ui-space-sm);
-  min-block-size: var(--ui-control-height);
-  border-block-start: 1px solid var(--ui-color-divider);
-  font-size: var(--ui-font-size-metadata);
+  gap: var(--opus-space-sm);
+  min-block-size: var(--opus-control-height);
+  border-block-start: 1px solid var(--opus-color-divider);
+  font-size: var(--opus-font-size-metadata);
 }
 
 .design-motion__row:last-child {
-  border-block-end: 1px solid var(--ui-color-divider);
+  border-block-end: 1px solid var(--opus-color-divider);
 }
 
 .design-motion dd {
@@ -50,18 +50,18 @@ const atEnd = ref(false)
 }
 
 .design-motion__value {
-  color: var(--ui-color-text-muted);
-  font-family: var(--ui-font-mono);
+  color: var(--opus-color-text-muted);
+  font-family: var(--opus-font-mono);
   text-align: end;
 }
 
 .design-motion__track {
-  --track-height: var(--ui-space-md);
+  --track-height: var(--opus-space-md);
   --travel-direction: 1;
 
   block-size: var(--track-height);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface-muted);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface-muted);
 }
 
 .design-motion__track:dir(rtl) {
@@ -71,7 +71,7 @@ const atEnd = ref(false)
 .design-motion__travel {
   display: block;
   inline-size: calc(100% - var(--track-height));
-  transition: transform var(--duration) var(--ui-ease-out);
+  transition: transform var(--duration) var(--opus-ease-out);
 }
 
 .design-motion__travel::before {
@@ -79,7 +79,7 @@ const atEnd = ref(false)
   inline-size: var(--track-height);
   block-size: var(--track-height);
   border-radius: 50%;
-  background: var(--ui-color-accent);
+  background: var(--opus-color-accent);
   content: "";
 }
 

@@ -25,7 +25,7 @@ const position = ref('40')
 }
 
 .split-pane {
-  padding: var(--ui-space-md) calc(var(--ui-space-md) + var(--ui-space-sm));
+  padding: var(--opus-space-md) calc(var(--opus-space-md) + var(--opus-space-sm));
 }
 
 .split-handle {
@@ -33,9 +33,9 @@ const position = ref('40')
   place-items: center;
   inline-size: 1rem;
   block-size: 1.5rem;
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-surface);
-  color: var(--ui-color-text-muted);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-surface);
+  color: var(--opus-color-text-muted);
 }
 </style>

@@ -171,7 +171,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
       ...attrs, onCommand: listeners.onCommand, onError: listeners.onError, 'aria-label': props.label,
     }, () => [
       h(parts.Header as Component, null, () => h(parts.HeaderRow as Component, null, () => props.data.columns.map(column =>
-        h(parts.ColumnHeader as Component, { key: column.id, column: column.id, 'data-ui-tabular-align': column.align }, () => column.label)))),
+        h(parts.ColumnHeader as Component, { key: column.id, column: column.id, 'data-opus-tabular-align': column.align }, () => column.label)))),
       h(parts.Body as Component, null, {
         default: ({ row: projected }: { row: TableRow }) => {
           const row = rowsByID.value.get(projected.id)
@@ -179,7 +179,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
           return props.data.columns.map(column => h(parts.Cell as Component, {
             key: column.id,
             column: column.id,
-            'data-ui-tabular-align': column.align,
+            'data-opus-tabular-align': column.align,
           }, () => h(CellContent, { column, row, renderCell: slots.cell })))
         },
       }),

@@ -51,7 +51,7 @@ test('a loading icon link releases its spinner when the router link replaces the
   t.after(() => app.unmount())
 
   function hasSpinner(node) {
-    return node.props['data-ui-style-slot'] === 'spinner' || node.children.some(hasSpinner)
+    return node.props['data-opus-style-slot'] === 'spinner' || node.children.some(hasSpinner)
   }
   assert.equal(hasSpinner(root), true)
   loading.value = false

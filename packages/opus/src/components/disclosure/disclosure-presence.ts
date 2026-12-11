@@ -11,12 +11,12 @@ export function trackExpandableSize(panel: () => HTMLElement | undefined) {
     const observer = new Observer(entries => {
       const entry = entries[0]!
       const blockSize = entry.contentBoxSize?.[0]?.blockSize ?? entry.contentRect.height
-      element.toggleAttribute('data-ui-expandable-sized', blockSize > 0)
+      element.toggleAttribute('data-opus-expandable-sized', blockSize > 0)
     })
     observer.observe(element)
     onCleanup(() => {
       observer.disconnect()
-      element.removeAttribute('data-ui-expandable-sized')
+      element.removeAttribute('data-opus-expandable-sized')
     })
   }, { flush: 'post' })
 }

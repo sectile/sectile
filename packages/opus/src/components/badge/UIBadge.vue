@@ -11,7 +11,7 @@ withDefaults(defineProps<{
 }>(), { tone: 'neutral' })
 
 const badgeRecipe = defineRecipe({
-  slots: { root: { class: 'ui-badge' } },
+  slots: { root: { class: 'opus-badge' } },
   variants: { tone: attributeVariants('root', ['data-tone'], ['neutral', 'accent', 'success', 'warning', 'danger']) },
   defaults: { tone: 'neutral' },
 })
@@ -19,62 +19,62 @@ const badgeRecipe = defineRecipe({
 
 <template>
   <span v-bind="badgeRecipe({ tone }).root">
-    <UIItemIcon v-if="icon" class="ui-badge__icon" :icon="icon" />
-    <span v-else-if="dot" class="ui-badge__dot" aria-hidden="true" />
-    <UIOverflowText v-if="$slots['default']" class="ui-badge__label" trigger="parent"><slot /></UIOverflowText>
+    <UIItemIcon v-if="icon" class="opus-badge__icon" :icon="icon" />
+    <span v-else-if="dot" class="opus-badge__dot" aria-hidden="true" />
+    <UIOverflowText v-if="$slots['default']" class="opus-badge__label" trigger="parent"><slot /></UIOverflowText>
   </span>
 </template>
 
 <style scoped>
-.ui-badge {
-  --ui-badge-color: var(--ui-color-text-muted);
+.opus-badge {
+  --opus-badge-color: var(--opus-color-text-muted);
 
   display: inline-flex;
   box-sizing: border-box;
-  block-size: calc(1lh + 2 * var(--ui-space-2xs));
+  block-size: calc(1lh + 2 * var(--opus-space-2xs));
   min-inline-size: 0;
   max-inline-size: 100%;
   align-items: center;
-  gap: var(--ui-space-xs);
-  padding: var(--ui-space-2xs) var(--ui-space-sm);
-  border-radius: var(--ui-radius-sm);
-  background: color-mix(in srgb, var(--ui-badge-color) 10%, var(--ui-color-surface));
-  color: var(--ui-badge-color);
-  font-size: var(--ui-font-size-metadata);
+  gap: var(--opus-space-xs);
+  padding: var(--opus-space-2xs) var(--opus-space-sm);
+  border-radius: var(--opus-radius-sm);
+  background: color-mix(in srgb, var(--opus-badge-color) 10%, var(--opus-color-surface));
+  color: var(--opus-badge-color);
+  font-size: var(--opus-font-size-metadata);
   font-weight: 600;
-  line-height: var(--ui-line-height-body);
-  transition: background-color var(--ui-motion-fast) var(--ui-ease-out),
-    color var(--ui-motion-fast) var(--ui-ease-out);
+  line-height: var(--opus-line-height-body);
+  transition: background-color var(--opus-motion-fast) var(--opus-ease-out),
+    color var(--opus-motion-fast) var(--opus-ease-out);
 }
 
-.ui-badge__icon {
-  --ui-icon-size: min(1rem, 1lh);
+.opus-badge__icon {
+  --opus-icon-size: min(1rem, 1lh);
 
   overflow: hidden;
 }
 
-.ui-badge__icon :deep(svg) {
-  max-inline-size: var(--ui-icon-size);
-  max-block-size: var(--ui-icon-size);
+.opus-badge__icon :deep(svg) {
+  max-inline-size: var(--opus-icon-size);
+  max-block-size: var(--opus-icon-size);
 }
 
-.ui-badge__label {
+.opus-badge__label {
   max-block-size: 1lh;
 }
 
-.ui-badge__label:has(.ui-overflow-text__track:empty) {
+.opus-badge__label:has(.opus-overflow-text__track:empty) {
   display: none;
 }
 
-.ui-badge__dot {
+.opus-badge__dot {
   flex: 0 0 0.375rem;
   block-size: 0.375rem;
   border-radius: 50%;
   background: currentColor;
 }
 
-.ui-badge[data-tone="accent"] { --ui-badge-color: var(--ui-color-accent); }
-.ui-badge[data-tone="success"] { --ui-badge-color: var(--ui-color-success); }
-.ui-badge[data-tone="warning"] { --ui-badge-color: var(--ui-color-warning); }
-.ui-badge[data-tone="danger"] { --ui-badge-color: var(--ui-color-danger); }
+.opus-badge[data-tone="accent"] { --opus-badge-color: var(--opus-color-accent); }
+.opus-badge[data-tone="success"] { --opus-badge-color: var(--opus-color-success); }
+.opus-badge[data-tone="warning"] { --opus-badge-color: var(--opus-color-warning); }
+.opus-badge[data-tone="danger"] { --opus-badge-color: var(--opus-color-danger); }
 </style>

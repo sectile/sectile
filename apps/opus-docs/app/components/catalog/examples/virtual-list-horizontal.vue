@@ -7,7 +7,7 @@ const rows = Array.from({ length: 1000 }, (_, index) => ({
 </script>
 
 <template>
-  <UIVirtualList axis="horizontal" style="--ui-virtual-height: 5rem"
+  <UIVirtualList axis="horizontal" style="--opus-virtual-height: 5rem"
     :items="rows"
     :get-i-d="(row: typeof rows[number]) => row.id"
     :item-size="140"

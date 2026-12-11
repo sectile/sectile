@@ -452,6 +452,12 @@ primitive, semantic, and component tiers and emitting DTCG token JSON are left
 for after `0.1.0`: both add to the token surface without renaming it, so D14
 does not need them before the first release.
 
+Done on `main`: the rename also covers the names that share the prefix, so a
+consumer meets one name everywhere: `data-ui-*` attributes become `data-opus-*`,
+the cascade layers `ui.*` become `opus.*`, and keyframes, view transition names,
+and counters move with the classes. CSS generic font families such as
+`ui-sans-serif` keep their names. The migration guide lists the renames.
+
 ## Validation at close (per phase as applicable)
 
 - Phase S, per package: production build and package tests pass; the public

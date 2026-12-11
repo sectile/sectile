@@ -8,7 +8,7 @@ import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 import { chartMessages, type ChartMessages } from './chart.messages'
 
 const chartToolbarRecipe = defineRecipe({
-  slots: { axes: { class: 'ui-chart-view-toolbar__axes' } },
+  slots: { axes: { class: 'opus-chart-view-toolbar__axes' } },
   variants: { orientation: attributeVariants('axes', ['data-orientation'], ['x', 'y']) },
 })
 
@@ -45,7 +45,7 @@ const groups = computed(() => [
 ].filter(group => group.axes.length))
 
 const { top, right, bottom, left } = DEFAULT_CHART_PLOT_INSETS
-const insets = { '--ui-chart-view-insets': `${top}px ${right}px ${bottom}px ${left}px` }
+const insets = { '--opus-chart-view-insets': `${top}px ${right}px ${bottom}px ${left}px` }
 
 // A provided action label keeps naming the button after its axis label.
 function actionLabel(axis: string, action: ViewAction) {
@@ -55,7 +55,7 @@ function actionLabel(axis: string, action: ViewAction) {
 </script>
 
 <template>
-  <div v-if="groups.length" class="ui-chart-view-toolbar" role="group" :aria-label="label ?? messages.viewControls" :style="insets">
+  <div v-if="groups.length" class="opus-chart-view-toolbar" role="group" :aria-label="label ?? messages.viewControls" :style="insets">
     <div v-for="group in groups" :key="group.orientation" v-bind="chartToolbarRecipe({ orientation: group.orientation }).axes">
       <!-- The chart controls disable and ignore an axis that pointer navigation owns. -->
       <ChartViewControls v-for="axis in group.axes" :key="axis.id" :axis="axis.id" :aria-label="axis.label">

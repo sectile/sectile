@@ -1,7 +1,7 @@
 # Shared component styles
 
-- Use `--ui-color-surface` (`#F9FAFB`) for the base surface. Unselected items
-  use `--ui-color-surface-hover` and `--ui-color-surface-active` for hover and
+- Use `--opus-color-surface` (`#F9FAFB`) for the base surface. Unselected items
+  use `--opus-color-surface-hover` and `--opus-color-surface-active` for hover and
   press. A selected item keeps its background and radius while it is hovered or
   pressed, and keyboard focus shows as an outline. Set the background and radius
   together on the element that draws the surface.
@@ -13,10 +13,10 @@
   check on the right. TreeSelect shows expansion by the direction of the branch
   arrow. The row background marks hover, press, and keyboard highlight on
   unselected items.
-- A frame defines its border and padding in one place. `--ui-inset-distance` is
-  the border plus the padding. A square action uses `--ui-inset-size` on both
-  axes and `--ui-inset-radius` for its corners, which is the frame radius minus
-  `--ui-inset-distance`. Nested frames and selection lists follow the same
+- A frame defines its border and padding in one place. `--opus-inset-distance` is
+  the border plus the padding. A square action uses `--opus-inset-size` on both
+  axes and `--opus-inset-radius` for its corners, which is the frame radius minus
+  `--opus-inset-distance`. Nested frames and selection lists follow the same
   relation.
 - A control whose content changes lays out against the width its parent gives
   it. Compare the box dimensions before and after editing and before and after a
@@ -57,13 +57,13 @@ The component that decides a state passes the same value to the recipe, the
 native attribute, and the ARIA attribute. Overlay behavior owns visibility and
 focus.
 
-Library hover and press styles use `:not(:--ui-feedback-suppressed)` to treat
+Library hover and press styles use `:not(:--opus-feedback-suppressed)` to treat
 selected, disabled, read-only, and pending states alike. The build turns this
 selector into standard CSS that covers the native attributes and Sectile's state
 attributes. For a new control, check selected with hover, selected with keyboard
 focus, and selected with disabled.
 
-The `ui.base` layer of `@sectile/opus/styles.css` sets the application-wide box
+The `opus.base` layer of `@sectile/opus/styles.css` sets the application-wide box
 model, form font inheritance, document margins, and the native disabled cursor.
 Component styles normalize the native defaults of their own controls. Declare
 pointer-only hover inside `@media (hover: hover)` and style keyboard focus

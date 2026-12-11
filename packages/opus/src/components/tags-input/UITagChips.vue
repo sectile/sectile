@@ -35,7 +35,7 @@ function isolateReorderArrows(event: KeyboardEvent) {
   const target = event.target
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
   // The tags input also owns horizontal arrows for navigating its delete buttons.
-  if (target instanceof Element && (target.matches('.ui-tags-input__chip') || target.closest('.ui-tags-input__handle'))) {
+  if (target instanceof Element && (target.matches('.opus-tags-input__chip') || target.closest('.opus-tags-input__handle'))) {
     event.stopPropagation()
   }
 }
@@ -46,12 +46,12 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
     if (!next.every(tag => tag !== undefined)) return
 
     const activeElement = document.activeElement
-    const handle = activeElement?.matches('.ui-tags-input__chip')
-      ? activeElement.querySelector('.ui-tags-input__handle')
+    const handle = activeElement?.matches('.opus-tags-input__chip')
+      ? activeElement.querySelector('.opus-tags-input__handle')
       : activeElement
-    const sorter = handle?.closest('.ui-tags-input__sorter')
+    const sorter = handle?.closest('.opus-tags-input__sorter')
     emit('reorder', next)
-    if (!(handle instanceof HTMLElement) || !sorter || !handle.matches('.ui-tags-input__handle')) return
+    if (!(handle instanceof HTMLElement) || !sorter || !handle.matches('.opus-tags-input__handle')) return
 
     // Updating the tag indexes also refreshes Sectile's delete-button focus.
     await nextTick()
@@ -73,7 +73,7 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
     keyboard-mode="preview"
     orientation="horizontal"
     :label="messages.order"
-    class="ui-tags-input__sorter"
+    class="opus-tags-input__sorter"
     @keydown="isolateReorderArrows"
     v-bind="reorderHandlers"
   >
@@ -81,47 +81,47 @@ const reorderHandlers = defineComponentHandlers(UISequenceReorder, {
       layout="wrap"
       :interaction="interaction"
       :get-preview-state="getPreviewState"
-      preview-item-class="ui-tags-input__chip"
-      class="ui-tags-input__chips"
+      preview-item-class="opus-tags-input__chip"
+      class="opus-tags-input__chips"
     >
-      <UISequenceReorderItem v-for="tag in tags" :key="tag.id" :value="tag.id" class="ui-tags-input__chip">
-        <UITagChip :index="tag.index" :readonly="readonly" class="ui-tags-input__chip-content">
+      <UISequenceReorderItem v-for="tag in tags" :key="tag.id" :value="tag.id" class="opus-tags-input__chip">
+        <UITagChip :index="tag.index" :readonly="readonly" class="opus-tags-input__chip-content">
           <template #leading>
-            <UISequenceReorderHandle :label="messages.move(tag.text)" class="ui-tags-input__handle">
+            <UISequenceReorderHandle :label="messages.move(tag.text)" class="opus-tags-input__handle">
               <GripVertical aria-hidden="true" />
             </UISequenceReorderHandle>
           </template>
           <template v-if="$slots['icon']" #icon><slot name="icon" :tag="tag.text" /></template>
         </UITagChip>
       </UISequenceReorderItem>
-      <template #preview-handle><GripVertical class="ui-tags-input__icon" /></template>
+      <template #preview-handle><GripVertical class="opus-tags-input__icon" /></template>
       <template #preview="{ id }">
-        <span v-if="$slots['icon'] && textById.has(id)" class="ui-tags-input__tag-icon" aria-hidden="true">
+        <span v-if="$slots['icon'] && textById.has(id)" class="opus-tags-input__tag-icon" aria-hidden="true">
           <slot name="icon" :tag="textById.get(id) ?? ''" />
         </span>
-        <span class="ui-tags-input__text">{{ textById.get(id) }}</span>
-        <span class="ui-tags-input__delete-visual"><X class="ui-tags-input__icon" /></span>
+        <span class="opus-tags-input__text">{{ textById.get(id) }}</span>
+        <span class="opus-tags-input__delete-visual"><X class="opus-tags-input__icon" /></span>
       </template>
     </UIReorderGroup>
-    <UIReorderFeedback :interaction="interaction" lift-class="ui-tags-input__chip">
-      <template #lift-handle><GripVertical class="ui-tags-input__icon" /></template>
+    <UIReorderFeedback :interaction="interaction" lift-class="opus-tags-input__chip">
+      <template #lift-handle><GripVertical class="opus-tags-input__icon" /></template>
       <template #lift="{ id }">
-        <span v-if="$slots['icon'] && textById.has(id)" class="ui-tags-input__tag-icon" aria-hidden="true">
+        <span v-if="$slots['icon'] && textById.has(id)" class="opus-tags-input__tag-icon" aria-hidden="true">
           <slot name="icon" :tag="textById.get(id) ?? ''" />
         </span>
-        <span class="ui-tags-input__text">{{ textById.get(id) }}</span>
-        <span class="ui-tags-input__delete-visual"><X class="ui-tags-input__icon" /></span>
+        <span class="opus-tags-input__text">{{ textById.get(id) }}</span>
+        <span class="opus-tags-input__delete-visual"><X class="opus-tags-input__icon" /></span>
       </template>
     </UIReorderFeedback>
   </UISequenceReorder>
-  <TransitionGroup v-else tag="div" name="ui-tag" class="ui-tags-input__chips"
+  <TransitionGroup v-else tag="div" name="opus-tag" class="opus-tags-input__chips"
     @before-leave="element => element.setAttribute('inert', '')">
     <UITagChip
       v-for="tag in tags"
       :key="tag.id"
       :index="tag.index"
       :readonly="readonly"
-      class="ui-tags-input__chip"
+      class="opus-tags-input__chip"
     >
       <template v-if="$slots['icon']" #icon><slot name="icon" :tag="tag.text" /></template>
     </UITagChip>

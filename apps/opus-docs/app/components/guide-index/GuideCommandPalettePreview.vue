@@ -28,30 +28,30 @@ const groups: readonly CommandPaletteGroup<CommandPaletteItem>[] = [{
   box-sizing: border-box;
   inline-size: min(100%, 24rem);
   min-inline-size: 0;
-  padding: var(--ui-space-xs);
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-color-surface);
-  box-shadow: var(--ui-shadow-elevated);
+  padding: var(--opus-space-xs);
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-lg);
+  background: var(--opus-color-surface);
+  box-shadow: var(--opus-shadow-elevated);
 }
 
 .guide-command-palette__keys {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--ui-space-xs) var(--ui-space-md);
-  margin-block-start: var(--ui-space-xs);
-  padding: var(--ui-space-2xs) var(--ui-space-xs) 0;
-  border-block-start: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  gap: var(--opus-space-xs) var(--opus-space-md);
+  margin-block-start: var(--opus-space-xs);
+  padding: var(--opus-space-2xs) var(--opus-space-xs) 0;
+  border-block-start: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 
 .guide-command-palette__keys kbd {
-  padding-inline: var(--ui-space-2xs);
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-color-surface-muted);
+  padding-inline: var(--opus-space-2xs);
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-xs);
+  background: var(--opus-color-surface-muted);
   font: inherit;
 }
 </style>

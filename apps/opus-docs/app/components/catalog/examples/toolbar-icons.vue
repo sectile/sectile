@@ -27,5 +27,5 @@ const toolbarHandlers = defineComponentHandlers('Toolbar', {
 </template>
 
 <style scoped>
-.formatted-note p { margin: var(--ui-space-sm) 0 0; }
+.formatted-note p { margin: var(--opus-space-sm) 0 0; }
 </style>

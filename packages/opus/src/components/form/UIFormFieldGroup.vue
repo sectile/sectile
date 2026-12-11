@@ -56,7 +56,7 @@ function bindModel<Part extends Key>(key: Part): ModelBindings<Value[Part]> {
     label-mode="legend"
     :label="label"
     :description="description"
-    class="ui-form-field-group"
+    class="opus-form-field-group"
   >
     <template v-if="$slots['label']" #label="state"><slot name="label" v-bind="state" /></template>
     <template v-if="$slots['description']" #description="state"><slot name="description" v-bind="state" /></template>
@@ -68,15 +68,15 @@ function bindModel<Part extends Key>(key: Part): ModelBindings<Value[Part]> {
 </template>
 
 <style scoped>
-.ui-form-field-group {
+.opus-form-field-group {
   min-inline-size: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.ui-form-field-group :deep(legend) {
-  margin-block-end: var(--ui-space-md);
+.opus-form-field-group :deep(legend) {
+  margin-block-end: var(--opus-space-md);
   padding: 0;
 }
 </style>

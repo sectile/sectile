@@ -26,16 +26,16 @@ const Table = createDataTableComponents(table)
       <strong>시간대별 상담</strong>
     </div>
     <Table.Provider>
-      <Table.Root aria-label="시간대별 상담" data-ui-tabular-striped :data-ui-tabular-density="compact ? 'compact' : undefined">
+      <Table.Root aria-label="시간대별 상담" data-opus-tabular-striped :data-opus-tabular-density="compact ? 'compact' : undefined">
         <Table.Header>
           <Table.HeaderRow>
             <Table.ColumnHeader column="hour">시간</Table.ColumnHeader>
-            <Table.ColumnHeader column="count" data-ui-tabular-align="end">상담 건수</Table.ColumnHeader>
+            <Table.ColumnHeader column="count" data-opus-tabular-align="end">상담 건수</Table.ColumnHeader>
           </Table.HeaderRow>
         </Table.Header>
         <Table.Body v-slot="{ row }">
-          <Table.Cell column="hour" data-ui-tabular-primary>{{ row.cells.hour }}</Table.Cell>
-          <Table.Cell column="count" data-ui-tabular-numeric data-ui-tabular-align="end">{{ row.cells.count }}건</Table.Cell>
+          <Table.Cell column="hour" data-opus-tabular-primary>{{ row.cells.hour }}</Table.Cell>
+          <Table.Cell column="count" data-opus-tabular-numeric data-opus-tabular-align="end">{{ row.cells.count }}건</Table.Cell>
         </Table.Body>
       </Table.Root>
     </Table.Provider>
@@ -44,17 +44,17 @@ const Table = createDataTableComponents(table)
 
 <style scoped>
 .example-surface {
-  --example-surface-padding: var(--ui-space-sm);
-  --example-surface-radius: var(--ui-radius-lg);
+  --example-surface-padding: var(--opus-space-sm);
+  --example-surface-radius: var(--opus-radius-lg);
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--example-surface-padding);
   min-inline-size: 0;
   padding: var(--example-surface-padding);
-  border: 1px solid var(--ui-color-divider);
+  border: 1px solid var(--opus-color-divider);
   border-radius: var(--example-surface-radius);
-  background: var(--ui-color-surface-readonly);
+  background: var(--opus-color-surface-readonly);
 }
 
 .example-surface__bar {
@@ -62,9 +62,9 @@ const Table = createDataTableComponents(table)
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm) var(--ui-space-md);
-  min-block-size: var(--ui-control-height-small);
-  padding-inline: var(--ui-space-xs);
-  font-size: var(--ui-font-size-body-sm);
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  min-block-size: var(--opus-control-height-small);
+  padding-inline: var(--opus-space-xs);
+  font-size: var(--opus-font-size-body-sm);
 }
 </style>

@@ -21,7 +21,7 @@ function locate(id: number) {
 
 <template>
   <UIVirtualSpatial ref="map" :items="bins" :get-i-d="bin => bin.id" :get-rect="bin => bin"
-    :item-attributes="bin => ({ 'data-ui-virtual-current': bin.id === current || undefined })"
+    :item-attributes="bin => ({ 'data-opus-virtual-current': bin.id === current || undefined })"
     size-ownership="declared" aria-label="창고 선반 좌표">
     <template #item="{ id }">선반 {{ id }}</template>
   </UIVirtualSpatial>
@@ -36,7 +36,7 @@ function locate(id: number) {
   display: flex;
   flex-wrap: wrap;
   justify-content: end;
-  gap: var(--ui-space-sm);
-  margin-block-start: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
+  margin-block-start: var(--opus-space-sm);
 }
 </style>

@@ -38,11 +38,11 @@ useSeoMeta({ title: `${app.title} | Sectile Opus`, description: app.description 
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--ui-space-sm);
-  padding: var(--ui-space-xs) var(--ui-space-lg);
-  border-block-end: 1px solid var(--ui-color-divider);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  gap: var(--opus-space-sm);
+  padding: var(--opus-space-xs) var(--opus-space-lg);
+  border-block-end: 1px solid var(--opus-color-divider);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 </style>

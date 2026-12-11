@@ -140,7 +140,7 @@ export default defineComponent({
         hasTrailing ? h('span', { ...roleAttributes('button', 'icon'), 'aria-hidden': true }, [trailing]) : null,
       ])
       const spinner = h(Transition, {
-        name: 'ui-button-loading',
+        name: 'opus-button-loading',
         persisted: true,
         onAfterLeave: () => { if (!pending.value) retainSpinner.value = false },
       }, () => retainSpinner.value

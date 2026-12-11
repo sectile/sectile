@@ -21,17 +21,17 @@ watch(() => open ? panel.value : null, (element, _, onCleanup) => {
   if (!element || !view || !viewport) return
 
   const reset = () => {
-    element.style.removeProperty('--ui-command-palette-visible-height')
-    element.style.removeProperty('--ui-command-palette-visible-top')
-    element.style.removeProperty('--ui-command-palette-preferred-top')
+    element.style.removeProperty('--opus-command-palette-visible-height')
+    element.style.removeProperty('--opus-command-palette-visible-top')
+    element.style.removeProperty('--opus-command-palette-preferred-top')
   }
 
   const fit = () => {
     // An on-screen keyboard can shrink the visible viewport without changing dvh.
     if (viewport.scale !== 1 || viewport.height >= view.innerHeight - 1) return reset()
-    element.style.setProperty('--ui-command-palette-visible-height', `${viewport.height}px`)
-    element.style.setProperty('--ui-command-palette-visible-top', `${viewport.offsetTop}px`)
-    element.style.setProperty('--ui-command-palette-preferred-top', '0px')
+    element.style.setProperty('--opus-command-palette-visible-height', `${viewport.height}px`)
+    element.style.setProperty('--opus-command-palette-visible-top', `${viewport.offsetTop}px`)
+    element.style.setProperty('--opus-command-palette-preferred-top', '0px')
   }
 
   fit()
@@ -51,8 +51,8 @@ watch(() => open ? panel.value : null, (element, _, onCleanup) => {
     <UIDialogPortal>
       <UIDialogOverlay />
       <UIDialogContent as-child>
-        <div ref="panel" class="ui-command-palette-dialog">
-          <UIDialogTitle class="ui-command-palette-dialog__title">{{ title }}</UIDialogTitle>
+        <div ref="panel" class="opus-command-palette-dialog">
+          <UIDialogTitle class="opus-command-palette-dialog__title">{{ title }}</UIDialogTitle>
           <slot />
         </div>
       </UIDialogContent>
@@ -62,51 +62,51 @@ watch(() => open ? panel.value : null, (element, _, onCleanup) => {
 </template>
 
 <style scoped>
-.ui-command-palette-dialog:not([hidden]) {
-  --ui-command-palette-preferred-top: min(16dvh, 176px);
-  --ui-command-palette-top: max(20px, env(safe-area-inset-top, 0px), var(--ui-command-palette-preferred-top));
-  --ui-command-palette-bottom: max(var(--ui-space-lg), env(safe-area-inset-bottom, 0px));
+.opus-command-palette-dialog:not([hidden]) {
+  --opus-command-palette-preferred-top: min(16dvh, 176px);
+  --opus-command-palette-top: max(20px, env(safe-area-inset-top, 0px), var(--opus-command-palette-preferred-top));
+  --opus-command-palette-bottom: max(var(--opus-space-lg), env(safe-area-inset-bottom, 0px));
 
   display: flex;
   flex-direction: column;
-  gap: var(--ui-command-palette-dialog-gap, var(--ui-space-md));
-  inset: calc(var(--ui-command-palette-top) + var(--ui-command-palette-visible-top, 0px))
-    max(var(--ui-space-lg), env(safe-area-inset-right, 0px)) auto
-    max(var(--ui-space-lg), env(safe-area-inset-left, 0px));
+  gap: var(--opus-command-palette-dialog-gap, var(--opus-space-md));
+  inset: calc(var(--opus-command-palette-top) + var(--opus-command-palette-visible-top, 0px))
+    max(var(--opus-space-lg), env(safe-area-inset-right, 0px)) auto
+    max(var(--opus-space-lg), env(safe-area-inset-left, 0px));
   translate: none;
   inline-size: auto;
   max-inline-size: 44rem;
-  max-block-size: calc(var(--ui-command-palette-visible-height, 100dvh) - var(--ui-command-palette-top) - var(--ui-command-palette-bottom));
+  max-block-size: calc(var(--opus-command-palette-visible-height, 100dvh) - var(--opus-command-palette-top) - var(--opus-command-palette-bottom));
   margin-inline: auto;
-  padding: var(--ui-command-palette-dialog-padding, var(--ui-space-lg));
+  padding: var(--opus-command-palette-dialog-padding, var(--opus-space-lg));
   overflow: clip;
   transform-origin: center top;
 }
 
-.ui-command-palette-dialog__title {
+.opus-command-palette-dialog__title {
   flex: none;
   overflow-wrap: anywhere;
 }
 
 @media (width <= 36rem), (height <= 36rem) {
-  .ui-command-palette-dialog:not([hidden]) {
-    --ui-command-palette-preferred-top: 0px;
-    --ui-command-palette-dialog-gap: var(--ui-space-sm);
-    --ui-command-palette-dialog-padding: var(--ui-space-md);
+  .opus-command-palette-dialog:not([hidden]) {
+    --opus-command-palette-preferred-top: 0px;
+    --opus-command-palette-dialog-gap: var(--opus-space-sm);
+    --opus-command-palette-dialog-padding: var(--opus-space-md);
   }
 }
 
 @media (width <= 36rem), (height <= 36rem) and (pointer: coarse) {
-  .ui-command-palette-dialog:not([hidden]) {
-    inset: var(--ui-command-palette-visible-top, 0px) 0 auto;
-    block-size: var(--ui-command-palette-visible-height, 100dvh);
+  .opus-command-palette-dialog:not([hidden]) {
+    inset: var(--opus-command-palette-visible-top, 0px) 0 auto;
+    block-size: var(--opus-command-palette-visible-height, 100dvh);
     max-block-size: none;
     max-inline-size: none;
     margin: 0;
-    padding: max(var(--ui-space-md), env(safe-area-inset-top, 0px))
-      max(var(--ui-space-md), env(safe-area-inset-right, 0px))
-      max(var(--ui-space-md), env(safe-area-inset-bottom, 0px))
-      max(var(--ui-space-md), env(safe-area-inset-left, 0px));
+    padding: max(var(--opus-space-md), env(safe-area-inset-top, 0px))
+      max(var(--opus-space-md), env(safe-area-inset-right, 0px))
+      max(var(--opus-space-md), env(safe-area-inset-bottom, 0px))
+      max(var(--opus-space-md), env(safe-area-inset-left, 0px));
     border: 0;
     border-radius: 0;
     box-shadow: none;

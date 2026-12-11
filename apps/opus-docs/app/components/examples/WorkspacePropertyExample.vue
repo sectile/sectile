@@ -61,16 +61,16 @@ const widthHandlers = defineComponentHandlers('NumberField', {
 
 <style scoped>
 .poster-workspace {
-  --ui-workspace-height: auto;
-  --ui-workspace-mobile-stage-height: 21rem;
+  --opus-workspace-height: auto;
+  --opus-workspace-mobile-stage-height: 21rem;
 }
 
 .poster-stage {
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  min-block-size: clamp(var(--ui-workspace-mobile-stage-height), 50cqi, 24rem);
-  padding: var(--ui-space-md);
+  min-block-size: clamp(var(--opus-workspace-mobile-stage-height), 50cqi, 24rem);
+  padding: var(--opus-space-md);
 }
 
 .poster {
@@ -83,11 +83,11 @@ const widthHandlers = defineComponentHandlers('NumberField', {
   align-content: center;
   inline-size: min(100%, var(--poster-max-width, 30rem));
   aspect-ratio: 360 / 220;
-  padding-block: var(--ui-space-md);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
+  padding-block: var(--opus-space-md);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-accent-soft);
+  color: var(--opus-color-accent);
 }
 
 .poster::before {
@@ -105,7 +105,7 @@ const widthHandlers = defineComponentHandlers('NumberField', {
 
 .poster__content {
   display: grid;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   margin-inline: var(--poster-inline-inset);
 }
 
@@ -115,7 +115,7 @@ const widthHandlers = defineComponentHandlers('NumberField', {
 }
 
 .poster__date {
-  font-size: var(--ui-font-size-metadata);
+  font-size: var(--opus-font-size-metadata);
 }
 
 .poster__title {

@@ -34,12 +34,12 @@ function percent(state: ScrollState) {
 </template>
 
 <style scoped>
-.scroll-guide { --ui-scroll-area-max-height: clamp(15rem, 50dvh, 20rem); inline-size: 100%; }
-.scroll-guide__header, .scroll-guide__footer { padding: var(--ui-space-lg) clamp(var(--ui-space-lg), 3vw, 1.75rem); }
-.scroll-guide__header { border-block-end: 1px solid var(--ui-color-divider); }
-.scroll-guide__body { padding: var(--ui-space-xl) clamp(var(--ui-space-lg), 3vw, 1.75rem); }
-.scroll-guide__body section + section { margin-block-start: var(--ui-space-xl); }
+.scroll-guide { --opus-scroll-area-max-height: clamp(15rem, 50dvh, 20rem); inline-size: 100%; }
+.scroll-guide__header, .scroll-guide__footer { padding: var(--opus-space-lg) clamp(var(--opus-space-lg), 3vw, 1.75rem); }
+.scroll-guide__header { border-block-end: 1px solid var(--opus-color-divider); }
+.scroll-guide__body { padding: var(--opus-space-xl) clamp(var(--opus-space-lg), 3vw, 1.75rem); }
+.scroll-guide__body section + section { margin-block-start: var(--opus-space-xl); }
 .scroll-guide__body h4 { margin: 0; }
-.scroll-guide__body p { margin: var(--ui-space-xs) 0 0; color: var(--ui-color-text-muted); }
-.scroll-guide__footer { border-block-start: 1px solid var(--ui-color-divider); }
+.scroll-guide__body p { margin: var(--opus-space-xs) 0 0; color: var(--opus-color-text-muted); }
+.scroll-guide__footer { border-block-start: 1px solid var(--opus-color-divider); }
 </style>

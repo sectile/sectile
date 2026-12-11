@@ -30,25 +30,25 @@ defineProps<{ preview?: GuidePreview; path: string; title: string; description?:
   position: relative;
   block-size: 100%;
   overflow: clip;
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-color-surface);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-lg);
+  background: var(--opus-color-surface);
 }
 
-.docs-guide-card:hover { border-color: var(--ui-color-border-hover); }
+.docs-guide-card:hover { border-color: var(--opus-color-border-hover); }
 
-.docs-guide-card__copy { padding: var(--ui-space-md) var(--ui-space-lg) var(--ui-space-lg); }
+.docs-guide-card__copy { padding: var(--opus-space-md) var(--opus-space-lg) var(--opus-space-lg); }
 
 .docs-guide-card__title {
   margin: 0;
-  font-size: var(--ui-font-size-body);
+  font-size: var(--opus-font-size-body);
   line-height: 1.4;
 }
 
 .docs-guide-card__copy p {
-  margin: var(--ui-space-2xs) 0 0;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  margin: var(--opus-space-2xs) 0 0;
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
   overflow-wrap: anywhere;
   word-break: keep-all;
 }
@@ -57,8 +57,8 @@ defineProps<{ preview?: GuidePreview; path: string; title: string; description?:
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm);
-  color: var(--ui-color-text);
+  gap: var(--opus-space-sm);
+  color: var(--opus-color-text);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
@@ -73,9 +73,9 @@ defineProps<{ preview?: GuidePreview; path: string; title: string; description?:
 .docs-guide-card__link:focus-visible { outline: none; }
 
 .docs-guide-card__link:focus-visible::after {
-  border-radius: var(--ui-radius-lg);
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
+  border-radius: var(--opus-radius-lg);
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: var(--opus-focus-ring-offset);
 }
 
 .docs-guide-card__label {
@@ -94,7 +94,7 @@ defineProps<{ preview?: GuidePreview; path: string; title: string; description?:
 .docs-guide-card__icon {
   display: grid;
   place-items: center;
-  color: var(--ui-color-accent);
+  color: var(--opus-color-accent);
 }
 
 .docs-guide-card__icon :deep(:is(img, svg)) {
@@ -103,13 +103,13 @@ defineProps<{ preview?: GuidePreview; path: string; title: string; description?:
 }
 
 .docs-guide-card__arrow {
-  color: var(--ui-color-text-muted);
+  color: var(--opus-color-text-muted);
 }
 
 .docs-guide-card:hover .docs-guide-card__link,
 .docs-guide-card:hover .docs-guide-card__arrow,
 .docs-guide-card__link:focus-visible,
 .docs-guide-card__link:focus-visible .docs-guide-card__arrow {
-  color: var(--ui-color-accent);
+  color: var(--opus-color-accent);
 }
 </style>

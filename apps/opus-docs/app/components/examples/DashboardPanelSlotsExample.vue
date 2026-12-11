@@ -16,7 +16,7 @@ const visible = computed(() => active.value ? tasks.filter(task => !task.reviewe
     <UIDashboardPanel floating-footer>
       <template #header>
         <UIDashboardNavbar>
-          <span class="ui-control-text" data-ui-control-size="sm">문서 검토</span>
+          <span class="opus-control-text" data-opus-control-size="sm">문서 검토</span>
           <template #trailing><UIButton :icon="RotateCcw" label="필터 초기화" size="sm" variant="ghost" :disabled="!active" @click="active = false" /></template>
         </UIDashboardNavbar>
       </template>
@@ -36,6 +36,6 @@ const visible = computed(() => active.value ? tasks.filter(task => !task.reviewe
 </template>
 
 <style scoped>
-.review-list { display: grid; gap: var(--ui-space-sm); margin: 0; padding: 0; list-style: none; }
-.review-list li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ui-space-xs); }
+.review-list { display: grid; gap: var(--opus-space-sm); margin: 0; padding: 0; list-style: none; }
+.review-list li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--opus-space-xs); }
 </style>

@@ -9,8 +9,8 @@ const rows = Array.from({ length: 500 }, (_, index) => ({
 </script>
 
 <template>
-  <section ref="scrollport" data-ui-virtual-scrollport aria-label="변경 기록" tabindex="0">
-    <p data-ui-virtual-scrollport-title>최근 변경 기록</p>
+  <section ref="scrollport" data-opus-virtual-scrollport aria-label="변경 기록" tabindex="0">
+    <p data-opus-virtual-scrollport-title>최근 변경 기록</p>
     <UIVirtualList
       v-if="scrollport"
       :items="rows"

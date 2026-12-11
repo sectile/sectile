@@ -51,6 +51,6 @@ const { schema, bindings: formHandlers } = defineFormHandlers({
 .form-events__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 </style>

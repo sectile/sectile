@@ -9,7 +9,7 @@ const display = useTemporalDisplay()
 </script>
 
 <template>
-  <div class="ui-field">
+  <div class="opus-field">
     <UISwitch v-model="portal" label="포털 사용" />
     <div class="portal-boundary">
       <UIDateField picker v-model="date" v-slot="{ dates, view }">
@@ -40,10 +40,10 @@ const display = useTemporalDisplay()
 
 <style scoped>
 .portal-boundary {
-  clip-path: inset(0 round var(--ui-control-radius));
-  padding: var(--ui-space-md);
-  padding-block-end: calc(var(--ui-space-md) + 3rem);
-  border: 1px dashed var(--ui-color-border);
-  border-radius: var(--ui-control-radius);
+  clip-path: inset(0 round var(--opus-control-radius));
+  padding: var(--opus-space-md);
+  padding-block-end: calc(var(--opus-space-md) + 3rem);
+  border: 1px dashed var(--opus-color-border);
+  border-radius: var(--opus-control-radius);
 }
 </style>

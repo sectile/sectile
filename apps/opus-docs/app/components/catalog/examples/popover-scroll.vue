@@ -37,6 +37,6 @@ const selectedCount = computed(() => regions.filter(region => checkedRegions[reg
 
 .region-list {
   display: grid;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 </style>

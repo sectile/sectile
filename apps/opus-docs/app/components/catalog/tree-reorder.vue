@@ -26,14 +26,14 @@ const canMove = ({ parentID }: { parentID: string | null }) => parentID === null
     <UIReorderGroup framed :tree-nodes="currentNodes" :interaction="interaction" :get-preview-state="getPreviewState">
       <template #default="{ items }">
         <UITreeReorderItem v-for="{ id, level } in items" :key="id" :value="id">
-          <span class="asset-tree__entry" data-ui-reorder-indent :style="{ '--ui-reorder-depth': level - 1 }">
+          <span class="asset-tree__entry" data-opus-reorder-indent :style="{ '--opus-reorder-depth': level - 1 }">
             <component :is="folders.includes(id) ? Folder : FileText" aria-hidden="true" />
             {{ id }}
           </span>
         </UITreeReorderItem>
       </template>
       <template #preview="{ id, level }">
-        <span class="asset-tree__entry" data-ui-reorder-indent :style="{ '--ui-reorder-depth': level - 1 }">
+        <span class="asset-tree__entry" data-opus-reorder-indent :style="{ '--opus-reorder-depth': level - 1 }">
           <component :is="folders.includes(id) ? Folder : FileText" aria-hidden="true" />
           {{ id }}
         </span>
@@ -59,13 +59,13 @@ const canMove = ({ parentID }: { parentID: string | null }) => parentID === null
 .asset-tree__entry {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
 .asset-tree__entry > svg {
   inline-size: 1rem;
   block-size: 1rem;
   flex: none;
-  color: var(--ui-color-text-muted);
+  color: var(--opus-color-text-muted);
 }
 </style>

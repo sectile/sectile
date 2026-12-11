@@ -28,7 +28,7 @@ defineSlots<{
 
 <template>
   <FormRoot v-bind="{ ...$attrs, ...definedProps(formProps), ...(submit ? { onSubmit: submit } : {}), onSubmitCapture: forwardSubmit }"
-    ref="root" v-slot="state" class="ui-form" :data-layout="layout"
+    ref="root" v-slot="state" class="opus-form" :data-layout="layout"
     @reset="emit('reset')" @state-change="emit('stateChange', $event)"
     @diagnostics-change="emit('diagnosticsChange', $event)">
     <slot v-bind="state" />
@@ -36,20 +36,20 @@ defineSlots<{
 </template>
 
 <style scoped>
-.ui-form {
+.opus-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: var(--ui-space-md);
-  inline-size: var(--ui-form-max-inline-size, 100%);
+  gap: var(--opus-space-md);
+  inline-size: var(--opus-form-max-inline-size, 100%);
   max-inline-size: 100%;
   min-inline-size: 0;
   margin: 0;
 }
 
-.ui-form > :deep([data-scope="form"][data-part="configuration-message"]) {
-  color: var(--ui-color-danger);
-  font-size: var(--ui-font-size-body-sm);
+.opus-form > :deep([data-scope="form"][data-part="configuration-message"]) {
+  color: var(--opus-color-danger);
+  font-size: var(--opus-font-size-body-sm);
   overflow-wrap: anywhere;
 }
 </style>

@@ -25,6 +25,6 @@ const toolbarHandlers = defineComponentHandlers('Toolbar', {
 </template>
 
 <style scoped>
-.formatted-note { display: flex; align-items: center; gap: var(--ui-space-sm); inline-size: min(100%, 24rem); }
+.formatted-note { display: flex; align-items: center; gap: var(--opus-space-sm); inline-size: min(100%, 24rem); }
 .formatted-note p { flex: 1; min-inline-size: 0; margin: 0; }
 </style>

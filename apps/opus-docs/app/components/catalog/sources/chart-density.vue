@@ -71,11 +71,11 @@ const domain = { kind: 'numeric', minimum: 0, maximum: 100 } as const
 .density-comparison {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: calc(2 * var(--ui-space-md));
+  gap: calc(2 * var(--opus-space-md));
 }
 
 .density-comparison h4 {
   margin: 0;
-  font-size: var(--ui-font-size-body-sm);
+  font-size: var(--opus-font-size-body-sm);
 }
 </style>

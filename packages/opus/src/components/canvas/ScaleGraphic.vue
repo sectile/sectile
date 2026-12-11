@@ -63,19 +63,19 @@ const hiddenLabels = useRulerLabels(root, labels)
 </script>
 
 <template>
-  <div class="ui-scale">
-    <span v-if="geometry.unit" :id="unitId" class="ui-scale__unit" :aria-hidden="!!geometry.label || undefined">{{ geometry.unit }}</span>
-    <svg ref="root" class="ui-scale-graphic" :viewBox="`0 0 ${viewport.width} ${viewport.height}`"
+  <div class="opus-scale">
+    <span v-if="geometry.unit" :id="unitId" class="opus-scale__unit" :aria-hidden="!!geometry.label || undefined">{{ geometry.unit }}</span>
+    <svg ref="root" class="opus-scale-graphic" :viewBox="`0 0 ${viewport.width} ${viewport.height}`"
       :role="geometry.label ? 'img' : undefined" :aria-label="geometry.label" :aria-hidden="!geometry.label || undefined"
       :aria-describedby="geometry.unit && geometry.label ? unitId : undefined">
-      <path v-if="layout.guides" class="ui-scale-graphic__guide" :d="layout.guides" />
-      <path v-if="geometry.type === 'path'" ref="path" class="ui-scale-graphic__outline"
+      <path v-if="layout.guides" class="opus-scale-graphic__guide" :d="layout.guides" />
+      <path v-if="geometry.type === 'path'" ref="path" class="opus-scale-graphic__outline"
         :d="geometry.d" :transform="layout.pathTransform" />
-      <path v-if="layout.outline" class="ui-scale-graphic__outline" :d="layout.outline" />
-      <line v-for="mark in marks" :key="mark.key" class="ui-scale-graphic__mark" :data-major="mark.major || undefined"
+      <path v-if="layout.outline" class="opus-scale-graphic__outline" :d="layout.outline" />
+      <line v-for="mark in marks" :key="mark.key" class="opus-scale-graphic__mark" :data-major="mark.major || undefined"
         :x1="svgNumber(mark.point.x)" :y1="svgNumber(mark.point.y)" :x2="svgNumber(mark.end.x)" :y2="svgNumber(mark.end.y)" />
-      <circle v-if="layout.origin" class="ui-scale-graphic__origin" :cx="svgNumber(layout.origin.x)" :cy="svgNumber(layout.origin.y)" r="2.5" />
-      <text v-for="item in labels" :key="item.key" class="ui-scale-graphic__label" text-anchor="middle" dominant-baseline="central"
+      <circle v-if="layout.origin" class="opus-scale-graphic__origin" :cx="svgNumber(layout.origin.x)" :cy="svgNumber(layout.origin.y)" r="2.5" />
+      <text v-for="item in labels" :key="item.key" class="opus-scale-graphic__label" text-anchor="middle" dominant-baseline="central"
         :x="svgNumber(item.x)" :y="svgNumber(item.y)" :transform="`rotate(${svgNumber(rulerLabelAngle(item.normal))} ${svgNumber(item.x)} ${svgNumber(item.y)})`"
         :data-ruler-label="item.key" :data-priority="item.priority"
         :data-axis-name="item.axisName || undefined" :data-hidden="hiddenLabels.has(item.key) || undefined">{{ item.text }}</text>
@@ -84,46 +84,46 @@ const hiddenLabels = useRulerLabels(root, labels)
 </template>
 
 <style scoped>
-.ui-scale {
+.opus-scale {
   inline-size: min(100%, 30rem);
   min-inline-size: 0;
   pointer-events: none;
   user-select: none;
 }
 
-.ui-scale__unit {
+.opus-scale__unit {
   display: block;
-  margin-block-end: var(--ui-space-2xs);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-ruler-font-size, calc(var(--ui-font-size-caption) / 1.2));
+  margin-block-end: var(--opus-space-2xs);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-ruler-font-size, calc(var(--opus-font-size-caption) / 1.2));
   line-height: 1;
   overflow-wrap: anywhere;
 }
 
-.ui-scale-graphic {
+.opus-scale-graphic {
   display: block;
   inline-size: 100%;
   min-inline-size: 0;
   block-size: auto;
   aspect-ratio: 3 / 2;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-ruler-font-size, calc(var(--ui-font-size-caption) / 1.2));
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-ruler-font-size, calc(var(--opus-font-size-caption) / 1.2));
   font-variant-numeric: tabular-nums;
 }
 
-.ui-scale-graphic__guide,
-.ui-scale-graphic__outline,
-.ui-scale-graphic__mark {
+.opus-scale-graphic__guide,
+.opus-scale-graphic__outline,
+.opus-scale-graphic__mark {
   fill: none;
-  stroke: var(--ui-color-border-strong);
+  stroke: var(--opus-color-border-strong);
   vector-effect: non-scaling-stroke;
 }
 
-.ui-scale-graphic__guide { stroke: var(--ui-color-divider); }
-.ui-scale-graphic__outline { stroke: currentColor; }
-.ui-scale-graphic__mark[data-major] { stroke: currentColor; }
-.ui-scale-graphic__origin,
-.ui-scale-graphic__label { fill: currentColor; }
-.ui-scale-graphic__label[data-axis-name] { font-weight: 600; }
-.ui-scale-graphic__label[data-hidden] { visibility: hidden; }
+.opus-scale-graphic__guide { stroke: var(--opus-color-divider); }
+.opus-scale-graphic__outline { stroke: currentColor; }
+.opus-scale-graphic__mark[data-major] { stroke: currentColor; }
+.opus-scale-graphic__origin,
+.opus-scale-graphic__label { fill: currentColor; }
+.opus-scale-graphic__label[data-axis-name] { font-weight: 600; }
+.opus-scale-graphic__label[data-hidden] { visibility: hidden; }
 </style>

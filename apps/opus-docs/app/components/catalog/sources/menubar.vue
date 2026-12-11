@@ -33,7 +33,7 @@ const menuHandlers = defineComponentHandlers('Menubar', {
 <style scoped>
 .draft-editor {
   display: grid;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   inline-size: min(100%, 24rem);
 }
 </style>

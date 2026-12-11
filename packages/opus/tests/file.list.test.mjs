@@ -32,7 +32,7 @@ test('FileList opens previews from thumbnails and keeps downloads and custom act
   const hasClass = (element, name) => element.attrs.get('class')?.split(/\s+/).includes(name)
   const previewActions = elements.filter(({ attrs }) => attrs.get('aria-label')?.startsWith('Preview '))
   assert.equal(previewActions.length, 6)
-  assert.ok(previewActions.every(element => hasClass(element, 'ui-file-list__thumbnail')))
+  assert.ok(previewActions.every(element => hasClass(element, 'opus-file-list__thumbnail')))
   for (const name of ['상품.jpg', '영상.ts', '출처.MD', '기록', '데이터']) {
     const preview = action(`Preview ${name}`)
     assert.equal(preview?.tag, 'button')
@@ -50,11 +50,11 @@ test('FileList opens previews from thumbnails and keeps downloads and custom act
 
   const archiveDownload = action('Download 원본.dat')
   assert.equal(archiveDownload?.tag, 'a')
-  assert.ok(hasClass(archiveDownload.parent, 'ui-file-list__actions'))
+  assert.ok(hasClass(archiveDownload.parent, 'opus-file-list__actions'))
   assert.equal(archiveDownload.attrs.get('href'), '/download/archive')
   assert.equal(archiveDownload.attrs.get('download'), '원본.dat')
   const archiveThumbnail = elements.find(element => element.parent === archiveDownload.parent.parent
-    && hasClass(element, 'ui-file-list__thumbnail'))
+    && hasClass(element, 'opus-file-list__thumbnail'))
   assert.equal(archiveThumbnail?.tag, 'div')
   assert.equal(archiveThumbnail.attrs.get('aria-hidden'), 'true')
   assert.ok(elements.some(({ text }) => text === '0 B'))

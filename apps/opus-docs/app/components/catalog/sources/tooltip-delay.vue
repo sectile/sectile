@@ -27,6 +27,6 @@ const grouped = defineModel<boolean>('grouped', { default: true })
 <style scoped>
 .tool-row {
   display: flex;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 </style>

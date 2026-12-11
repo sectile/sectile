@@ -92,7 +92,7 @@ const closeHandlers = defineComponentHandlers('Button', { click: closePanel })
 <style scoped>
 .inspector {
   display: grid;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   inline-size: min(100%, 36rem);
 }
 
@@ -100,7 +100,7 @@ const closeHandlers = defineComponentHandlers('Button', { click: closePanel })
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 
 .inspector__stage {
@@ -108,10 +108,10 @@ const closeHandlers = defineComponentHandlers('Button', { click: closePanel })
   display: grid;
   place-items: center;
   min-block-size: 13rem;
-  padding: var(--ui-space-md);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface-muted);
+  padding: var(--opus-space-md);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface-muted);
 }
 
 .inspector__artboard {
@@ -119,9 +119,9 @@ const closeHandlers = defineComponentHandlers('Button', { click: closePanel })
   place-items: center;
   inline-size: min(100%, 11rem);
   aspect-ratio: 4 / 5;
-  padding: var(--ui-space-md);
-  color: var(--ui-color-accent);
-  background: var(--ui-color-accent-soft);
+  padding: var(--opus-space-md);
+  color: var(--opus-color-accent);
+  background: var(--opus-color-accent-soft);
   text-align: center;
 }
 
@@ -134,12 +134,12 @@ const closeHandlers = defineComponentHandlers('Button', { click: closePanel })
   box-sizing: border-box;
   block-size: 100%;
   min-block-size: 0;
-  padding: var(--ui-space-sm) var(--ui-space-md);
+  padding: var(--opus-space-sm) var(--opus-space-md);
   overflow: auto;
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface);
-  box-shadow: var(--ui-shadow-elevated);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface);
+  box-shadow: var(--opus-shadow-elevated);
 }
 
 .inspector__heading,
@@ -147,17 +147,17 @@ const closeHandlers = defineComponentHandlers('Button', { click: closePanel })
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
 .inspector__properties {
   display: grid;
-  gap: var(--ui-space-2xs);
-  margin: var(--ui-space-xs) 0;
-  font-size: var(--ui-font-size-body-sm);
+  gap: var(--opus-space-2xs);
+  margin: var(--opus-space-xs) 0;
+  font-size: var(--opus-font-size-body-sm);
   overflow-wrap: anywhere;
 
-  dt { color: var(--ui-color-text-muted); }
+  dt { color: var(--opus-color-text-muted); }
   dd { margin: 0; text-align: end; }
 }
 </style>

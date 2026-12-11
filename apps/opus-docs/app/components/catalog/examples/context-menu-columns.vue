@@ -90,27 +90,27 @@ function columnMenuHandlers(key: Column) {
 .inventory-example {
   display: grid;
   justify-items: start;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   inline-size: min(100%, 24rem);
 }
 
 .inventory-example table {
   inline-size: 100%;
   border-collapse: collapse;
-  font-size: var(--ui-font-size-body-sm);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .inventory-example :is(th, td) {
-  padding: var(--ui-space-xs) var(--ui-space-sm);
-  border-block-end: 1px solid var(--ui-color-divider);
+  padding: var(--opus-space-xs) var(--opus-space-sm);
+  border-block-end: 1px solid var(--opus-color-divider);
   text-align: start;
 }
 
 .inventory-example__header {
-  padding: var(--ui-space-2xs) var(--ui-space-xs);
+  padding: var(--opus-space-2xs) var(--opus-space-xs);
   border: 0;
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-color-surface-muted);
+  border-radius: var(--opus-radius-xs);
+  background: var(--opus-color-surface-muted);
   color: inherit;
   font: inherit;
   cursor: context-menu;

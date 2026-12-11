@@ -36,8 +36,8 @@ const Table = createDataTableComponents(table)
       <Table.Header>
         <Table.HeaderRow>
           <Table.ColumnHeader column="name">항목</Table.ColumnHeader>
-          <Table.ColumnHeader column="amount" data-ui-tabular-align="end">금액</Table.ColumnHeader>
-          <Table.ColumnHeader column="note" data-ui-tabular-align="end">상세</Table.ColumnHeader>
+          <Table.ColumnHeader column="amount" data-opus-tabular-align="end">금액</Table.ColumnHeader>
+          <Table.ColumnHeader column="note" data-opus-tabular-align="end">상세</Table.ColumnHeader>
         </Table.HeaderRow>
       </Table.Header>
       <Table.Body v-slot="{ row }">
@@ -50,8 +50,8 @@ const Table = createDataTableComponents(table)
             </span>
           </span>
         </Table.Cell>
-        <Table.Cell column="amount" data-ui-tabular-align="end" data-ui-tabular-numeric>{{ won.format(row.cells.amount) }}원</Table.Cell>
-        <Table.Cell column="note" data-ui-tabular-align="end">
+        <Table.Cell column="amount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(row.cells.amount) }}원</Table.Cell>
+        <Table.Cell column="note" data-opus-tabular-align="end">
           <UIToggleButton size="sm" variant="ghost" :icon="ArrowUpRight" :label="`${row.cells.name} 상세`"
             :model-value="opened?.id === row.id" @update:model-value="opened = rows.find(item => item.id === row.id)" />
         </Table.Cell>
@@ -64,7 +64,7 @@ const Table = createDataTableComponents(table)
 .example-label {
   display: inline-flex;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
 }
 
@@ -74,9 +74,9 @@ const Table = createDataTableComponents(table)
   place-items: center;
   inline-size: 1.75rem;
   aspect-ratio: 1;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-accent-soft);
+  color: var(--opus-color-accent);
 }
 
 .example-label__icon > svg {
@@ -96,7 +96,7 @@ const Table = createDataTableComponents(table)
 }
 
 .example-label__detail {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 </style>

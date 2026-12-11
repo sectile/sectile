@@ -6,9 +6,9 @@ defineSlots<{ toolbar?(): VNodeChild; default(): VNodeChild }>()
 </script>
 
 <template>
-  <div class="ui-workspace-stage">
-    <div v-if="$slots['toolbar']" class="ui-workspace-stage__toolbar"><slot name="toolbar" /></div>
-    <div class="ui-workspace-stage__body ui-scrollbar" :role="label ? 'region' : undefined"
+  <div class="opus-workspace-stage">
+    <div v-if="$slots['toolbar']" class="opus-workspace-stage__toolbar"><slot name="toolbar" /></div>
+    <div class="opus-workspace-stage__body opus-scrollbar" :role="label ? 'region' : undefined"
       :aria-label="label" :tabindex="label ? 0 : undefined">
       <slot />
     </div>
@@ -16,7 +16,7 @@ defineSlots<{ toolbar?(): VNodeChild; default(): VNodeChild }>()
 </template>
 
 <style scoped>
-.ui-workspace-stage {
+.opus-workspace-stage {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   block-size: 100%;
@@ -24,25 +24,25 @@ defineSlots<{ toolbar?(): VNodeChild; default(): VNodeChild }>()
   min-block-size: 0;
 }
 
-.ui-workspace-stage__toolbar {
+.opus-workspace-stage__toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-xs) var(--ui-space-sm);
-  padding: var(--ui-space-xs) var(--ui-space-sm);
-  border-block-end: 1px solid var(--ui-color-divider);
-  background: var(--ui-color-surface);
+  gap: var(--opus-space-xs) var(--opus-space-sm);
+  padding: var(--opus-space-xs) var(--opus-space-sm);
+  border-block-end: 1px solid var(--opus-color-divider);
+  background: var(--opus-color-surface);
 }
 
-.ui-workspace-stage__body {
+.opus-workspace-stage__body {
   grid-row: 2;
   min-inline-size: 0;
   min-block-size: 0;
   overflow: auto;
 }
 
-.ui-workspace-stage__body:focus-visible {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: calc(-1 * var(--ui-focus-ring-width));
+.opus-workspace-stage__body:focus-visible {
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: calc(-1 * var(--opus-focus-ring-width));
 }
 </style>

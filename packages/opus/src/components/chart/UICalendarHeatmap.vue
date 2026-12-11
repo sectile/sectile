@@ -79,8 +79,8 @@ const ticks: ChartTickFormatter = (value, axis) => {
     <template #tooltip="datum">
       <slot v-if="$slots['tooltip']" name="tooltip" v-bind="{ ...datum, title: dateById.get(Number(datum.id)) ?? datum.title }" />
       <template v-else>
-        <strong class="ui-chart-tooltip__title">{{ dateById.get(Number(datum.id)) ?? datum.title }}</strong>
-        <div class="ui-chart-tooltip__value"><span>{{ datum.series }}</span><strong>{{ datum.description }}</strong></div>
+        <strong class="opus-chart-tooltip__title">{{ dateById.get(Number(datum.id)) ?? datum.title }}</strong>
+        <div class="opus-chart-tooltip__value"><span>{{ datum.series }}</span><strong>{{ datum.description }}</strong></div>
       </template>
     </template>
   </UIHeatmapChart>

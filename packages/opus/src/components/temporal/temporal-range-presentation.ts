@@ -32,7 +32,7 @@ export function withRangeGridPresentation<T extends Component>(grid: T): T {
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
       const anchor = inject(rangeAnchorKey, undefined)
-      return () => h(grid, { ...attrs, 'data-ui-range-draft': anchor?.value ? '' : undefined }, slots)
+      return () => h(grid, { ...attrs, 'data-opus-range-draft': anchor?.value ? '' : undefined }, slots)
     },
   }) as unknown as T
 }
@@ -52,7 +52,7 @@ export function withRangeCellPresentation<T extends Component>(cell: T): T {
       return () => h(cell, {
         ...attrs,
         value: props.value,
-        'data-ui-range-anchor': isSamePeriod(props.value, anchor?.value) ? '' : undefined,
+        'data-opus-range-anchor': isSamePeriod(props.value, anchor?.value) ? '' : undefined,
       }, slots)
     },
   }) as unknown as T

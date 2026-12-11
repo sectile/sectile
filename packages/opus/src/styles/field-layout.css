@@ -1,4 +1,4 @@
-.ui-form-constraint {
+.opus-form-constraint {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -7,44 +7,44 @@
   pointer-events: none;
 }
 
-.ui-field,
-:where(.ui-field-layout) :where(label:has(> :is(input, textarea, select, .ui-field-control))) {
+.opus-field,
+:where(.opus-field-layout) :where(label:has(> :is(input, textarea, select, .opus-field-control))) {
   display: grid;
   align-content: start;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
 }
 
-:where(.ui-field-layout, .ui-field) :where(label, legend),
-:where(.ui-field-label, label.ui-field) {
-  color: var(--ui-color-text);
-  font-size: var(--ui-font-size-body-sm);
+:where(.opus-field-layout, .opus-field) :where(label, legend),
+:where(.opus-field-label, label.opus-field) {
+  color: var(--opus-color-text);
+  font-size: var(--opus-font-size-body-sm);
   font-weight: 600;
-  line-height: var(--ui-line-height-body);
+  line-height: var(--opus-line-height-body);
   overflow-wrap: anywhere;
 }
 
-:where(label.ui-field, .ui-field-layout label) > :is(input, textarea, select):not(.ui-field-control) {
-  font: 500 var(--ui-font-size-body)/1.35 var(--ui-font-sans);
+:where(label.opus-field, .opus-field-layout label) > :is(input, textarea, select):not(.opus-field-control) {
+  font: 500 var(--opus-font-size-body)/1.35 var(--opus-font-sans);
 }
 
-.ui-form[data-layout="horizontal"] {
-  container: ui-form / inline-size;
+.opus-form[data-layout="horizontal"] {
+  container: opus-form / inline-size;
 }
 
 /* The container hides its fields from content sizing, so a content-sized popover would shrink to its padding.
    Request the width where the label column appears; the popover's maximum width still limits it. */
-:where([data-scope="popover"][data-part="content"]:not([data-panel-width])) .ui-form[data-layout="horizontal"] {
+:where([data-scope="popover"][data-part="content"]:not([data-panel-width])) .opus-form[data-layout="horizontal"] {
   contain-intrinsic-inline-size: 36rem;
 }
 
-@container ui-form (inline-size >= 36rem) {
-  .ui-form-field:has(> .ui-form-field__label:not(legend)) {
-    grid-template-columns: var(--ui-form-label-width, 14rem) minmax(0, 1fr);
+@container opus-form (inline-size >= 36rem) {
+  .opus-form-field:has(> .opus-form-field__label:not(legend)) {
+    grid-template-columns: var(--opus-form-label-width, 14rem) minmax(0, 1fr);
     align-items: start;
-    column-gap: var(--ui-space-md);
+    column-gap: var(--opus-space-md);
 
-    > .ui-form-field__label {
+    > .opus-form-field__label {
       grid-column: 1;
       grid-row: 1;
       align-self: center;
@@ -53,7 +53,7 @@
       white-space: nowrap;
     }
 
-    > :not(.ui-form-field__label) {
+    > :not(.opus-form-field__label) {
       grid-column: 2;
     }
   }
@@ -62,11 +62,11 @@
 :where([data-scope$="-range-field"][data-part="root"]:has(> label + label)) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
 
   > label {
     display: grid;
-    gap: var(--ui-space-xs);
+    gap: var(--opus-space-xs);
     min-inline-size: 0;
   }
 
@@ -79,22 +79,22 @@
   }
 }
 
-:where(.ui-field-layout) :where(output:not(p > output), p:has(> output)) {
+:where(.opus-field-layout) :where(output:not(p > output), p:has(> output)) {
   display: block;
   box-sizing: border-box;
   flex: 0 0 100%;
   justify-self: stretch;
   min-inline-size: 0;
   margin: 0;
-  margin-block-start: var(--ui-space-md);
-  padding-block-start: var(--ui-space-sm);
-  border-block-start: 1px solid var(--ui-color-divider);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
-  line-height: var(--ui-line-height-body);
+  margin-block-start: var(--opus-space-md);
+  padding-block-start: var(--opus-space-sm);
+  border-block-start: 1px solid var(--opus-color-divider);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
+  line-height: var(--opus-line-height-body);
   overflow-wrap: anywhere;
 }
 
-:where(.ui-field-layout output):empty {
+:where(.opus-field-layout output):empty {
   border-block-start-color: transparent;
 }

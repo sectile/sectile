@@ -64,9 +64,9 @@ const ratings = ['1', '2', '3', '4', '5']
 
 <style scoped>
 .guide-checkbox-options {
-  margin-inline-start: var(--ui-space-sm);
-  padding-inline-start: var(--ui-space-xs);
-  border-inline-start: var(--ui-frame-border-width) solid var(--ui-color-divider);
+  margin-inline-start: var(--opus-space-sm);
+  padding-inline-start: var(--opus-space-xs);
+  border-inline-start: var(--opus-frame-border-width) solid var(--opus-color-divider);
 }
 
 .guide-search-preview { --guide-preview-inline-size: 18rem; }

@@ -177,8 +177,8 @@ function moveHistory(from: 'undo' | 'redo', to: 'undo' | 'redo') {
 
 <style scoped>
 .poster-studio {
-  --ui-workspace-height: 100%;
-  --ui-workspace-mobile-stage-height: max(19rem, 56dvh);
+  --opus-workspace-height: 100%;
+  --opus-workspace-mobile-stage-height: max(19rem, 56dvh);
 
   block-size: 100%;
   min-inline-size: 0;
@@ -188,12 +188,12 @@ function moveHistory(from: 'undo' | 'redo', to: 'undo' | 'redo') {
 .studio-history {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
 }
 
 .studio-mobile-properties { display: none; }
 .studio-tabs { block-size: 100%; }
-.studio-preview { inline-size: min(100%, 20rem, 43dvh); margin-inline: auto; box-shadow: var(--ui-shadow-elevated); }
+.studio-preview { inline-size: min(100%, 20rem, 43dvh); margin-inline: auto; box-shadow: var(--opus-shadow-elevated); }
 .studio-zoom {
   display: grid;
   grid-template-columns: auto 5ch auto;
@@ -201,10 +201,10 @@ function moveHistory(from: 'undo' | 'redo', to: 'undo' | 'redo') {
   justify-items: center;
 }
 
-@container ui-workspace (inline-size <= 39rem) {
-  .poster-studio :deep(.ui-workspace__body) { grid-template-rows: auto minmax(var(--ui-workspace-mobile-stage-height), 1fr); }
-  .poster-studio :deep(.ui-workspace__stage) { block-size: 100%; }
-  .poster-studio :deep(.ui-workspace__inspector) { display: none; }
+@container opus-workspace (inline-size <= 39rem) {
+  .poster-studio :deep(.opus-workspace__body) { grid-template-rows: auto minmax(var(--opus-workspace-mobile-stage-height), 1fr); }
+  .poster-studio :deep(.opus-workspace__stage) { block-size: 100%; }
+  .poster-studio :deep(.opus-workspace__inspector) { display: none; }
   .studio-mobile-properties { display: block; }
 }
 </style>

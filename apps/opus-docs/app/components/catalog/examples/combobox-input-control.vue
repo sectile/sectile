@@ -10,7 +10,7 @@ const environments = [
 </script>
 
 <template>
-  <div class="ui-field">
+  <div class="opus-field">
     <UICombobox
       v-model:input-value="query"
       :items="environments"

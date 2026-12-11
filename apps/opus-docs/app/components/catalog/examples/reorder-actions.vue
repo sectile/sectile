@@ -17,7 +17,7 @@ const status = ref('')
 <style scoped>
 .reorder-actions__status {
   min-block-size: 1.5em;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 </style>

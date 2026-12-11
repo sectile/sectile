@@ -84,21 +84,21 @@ export type StyleBinding = { class?: string; style?: CSSProperties } & Partial<R
 function settingsFor(role: StyleRole, settings: { [Key in keyof Settings]?: Settings[Key] | undefined }) {
   const { size, appearance, layout, width, shape, presentation, buttonLayout } = settings
   return {
-    'data-ui-field-layout': role === 'field' ? layout : undefined,
-    'data-ui-control-size': size,
+    'data-opus-field-layout': role === 'field' ? layout : undefined,
+    'data-opus-control-size': size,
     'data-size': size,
     'data-variant': appearance,
     'data-width': width,
     'data-block': role === 'button' && width ? String(width === 'block') : undefined,
-    'data-ui-control-shape': shape,
-    'data-ui-surface-presentation': presentation,
-    'data-ui-button-layout': buttonLayout,
+    'data-opus-control-shape': shape,
+    'data-opus-surface-presentation': presentation,
+    'data-opus-button-layout': buttonLayout,
   }
 }
 
 const stateAttributes = {
   pending: 'data-loading', disabled: 'data-disabled', readonly: 'data-readonly', invalid: 'data-invalid',
-  selected: 'data-ui-selected', highlighted: 'data-highlighted', open: 'data-ui-open',
+  selected: 'data-opus-selected', highlighted: 'data-highlighted', open: 'data-opus-open',
 } as const
 
 export function defineStyleRecipe<
@@ -113,7 +113,7 @@ export function defineStyleRecipe<
   const initial: Record<string, StyleBinding> = {}
   const definition = recipe.slots as Targets
   for (const [name, slot] of Object.entries(definition)) {
-    if (slot.local) initial[name] = { 'data-ui-style-local': name }
+    if (slot.local) initial[name] = { 'data-opus-style-local': name }
     else {
       const marked = roleAttributes(slot.role, slot.slot as never)
       const defaults = slot.slot === 'root' ? settingsFor(slot.role, {
@@ -153,7 +153,7 @@ export function defineStyleRecipe<
     const choices = { ...recipe.defaults, ...selection } as Record<string, string | undefined>
     const result: Record<string, StyleBinding> = resolve(choices)
     for (const [name, slot] of Object.entries(result)) {
-      const layout = slot['data-ui-field-layout'] as Settings['layout']
+      const layout = slot['data-opus-field-layout'] as Settings['layout']
       if (layout) result[name] = { ...slot, class: `${slot.class} ${fieldLayoutClasses[layout]}` }
     }
     for (const [axis, value] of Object.entries(choices)) {

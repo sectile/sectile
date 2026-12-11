@@ -100,7 +100,7 @@ const treeHandlers = defineComponentHandlers(DataTreeGrid.Root, {
           />
           <DataTreeGrid.RowSelectionControl v-else name="service" :value="row.id" :aria-label="`${row.cells.service} 선택`" />
         </DataTreeGrid.Cell>
-        <DataTreeGrid.Cell column="service" data-ui-tree-column>
+        <DataTreeGrid.Cell column="service" data-opus-tree-column>
           <DataTreeGrid.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells.service} 하위 서비스 펼치기`">
             <ChevronRight aria-hidden="true" />
           </DataTreeGrid.RowDisclosure>

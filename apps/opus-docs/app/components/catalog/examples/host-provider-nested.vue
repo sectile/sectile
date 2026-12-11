@@ -23,7 +23,7 @@ const inner = useId()
 <style scoped>
 .example {
   display: grid;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
 }
 </style>

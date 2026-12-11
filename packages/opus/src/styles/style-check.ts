@@ -31,7 +31,7 @@ const roleSlots = (Object.keys(styleRoles) as StyleRole[]).flatMap(role => {
 const protectedProperties = new Set<string>(roleSlots.flatMap(slot => [...slot.manages]))
 const roleClass = new Map(roleSlots.flatMap(slot => slot.class.split(' ').filter(Boolean).map((name: string) => [name, slot] as const)))
 const appearanceProperty = /^(?:background|border|box-shadow|color|fill|filter|font|letter-spacing|line-height|opacity|outline|stroke|text-decoration)(?:-|$)/
-const appearanceVariable = /^--ui-(?:color-|radius-|shadow-|font-|control-size-|[\w-]+-(?:background|border|divider|ink|radius|shadow|color|font)(?:-|$))/
+const appearanceVariable = /^--opus-(?:color-|radius-|shadow-|font-|control-size-|[\w-]+-(?:background|border|divider|ink|radius|shadow|color|font)(?:-|$))/
 
 function selectorSubject(selector: string) {
   const source = selector.replace(/:deep\(([^()]*)\)/g, ' $1').trim()
@@ -71,7 +71,7 @@ function groupOf(property: string): StyleTokenKind | undefined {
 
 function ownership(selector: string) {
   const targets = selector.replace(/:(?:has|not)\((?:[^()]|\([^()]*\))*\)/gi, '')
-  const attrs = [...targets.matchAll(/\[data-ui-style-role\s*=\s*["']?([\w-]+)/gi)].map(match => match[1])
+  const attrs = [...targets.matchAll(/\[data-opus-style-role\s*=\s*["']?([\w-]+)/gi)].map(match => match[1])
   const classes = [...targets.matchAll(/\.([\w-]+)/g)].map(match => roleClass.get(match[1])).filter(candidate => candidate !== undefined)
   return new Set([...roleSlots.filter(slot => attrs.includes(slot.role)), ...classes])
 }
@@ -111,7 +111,7 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
           if (!inspectSubject) continue
           const subjects = rule.selectors.map(selectorSubject)
           appearanceOverride = subjects.some(subject =>
-            /\[data-(?:ui-style-role|scope|part)\b/i.test(subject) ||
+            /\[data-(?:opus-style-role|scope|part)\b/i.test(subject) ||
             [...subject.matchAll(/\.([\w-]+)/g)].some(([, name]) => appearanceClasses?.has(name!)))
           inspectSubject = !appearanceOverride && subjects.some(subject => subject.startsWith('&'))
         }
@@ -120,15 +120,15 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
         }
         const selector = rules.join(' ')
         if (options.requireSharedFeedbackState && /:(?:hover|active)\b/.test(selector)
-          && /\[(?:aria-(?:checked|current|pressed|selected)|data-(?:ui-)?selected)\b/.test(selector)
+          && /\[(?:aria-(?:checked|current|pressed|selected)|data-(?:opus-)?selected)\b/.test(selector)
           && /^(?:background(?:-|$)|border(?:-|$)|box-shadow$|color$)/.test(prop)) {
-          at('feedback-state', 'Use :--ui-feedback-suppressed for selection state in hover and active surface styles.')
+          at('feedback-state', 'Use :--opus-feedback-suppressed for selection state in hover and active surface styles.')
         }
         const slots = ownership(selector)
         const owner = typeof options.roleOwner === 'function'
           ? options.roleOwner(selector, prop, [...new Set([...slots].map(slot => slot.role))])
           : options.roleOwner
-        if (!owner && prop.startsWith('--ui-') && (!options.library || prop.startsWith('--ui-button-'))) {
+        if (!owner && prop.startsWith('--opus-') && (!options.library || prop.startsWith('--opus-button-'))) {
           at('reserved-variable', `${prop} is owned by Sectile Opus. Set theme tokens with defineTheme.`)
         }
         const owned = [...slots].some(slot => matchesProperty(prop, slot.manages))
@@ -147,7 +147,7 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
           }
           if (node.value.toLowerCase() !== 'var') return
           const token = node.nodes.find(term => term.type !== 'space' && term.type !== 'comment')
-          if (token?.type !== 'word' || !token.value.startsWith('--ui-')) return
+          if (token?.type !== 'word' || !token.value.startsWith('--opus-')) return
           usesPublicToken = true
           const name = token.value
           const kind = tokens.get(name)
@@ -207,7 +207,7 @@ export function checkStyleSource(source: string, file: string, options: StyleChe
           }
           const attributes = new Set(names.flatMap(name => name?.toLowerCase() ?? []))
           for (const name of attributes) {
-            if (/^data-(?:ui-style-(?:role|slot|local)|scope|part)$/.test(name)) {
+            if (/^data-(?:opus-style-(?:role|slot|local)|scope|part)$/.test(name)) {
               report('reserved-marker', `Bind a style recipe to supply ${name}.`, line, column)
             }
           }

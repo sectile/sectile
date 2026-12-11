@@ -121,45 +121,45 @@ const togglePrintingHandlers = defineComponentHandlers('Button', {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   block-size: 100%;
-  background: var(--ui-color-surface-muted);
+  background: var(--opus-color-surface-muted);
 }
 
 .print-header, .print-header h1, .print-current__heading, .print-log__row {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
 .print-header {
   justify-content: space-between;
   flex-wrap: wrap;
-  padding: var(--ui-space-sm) var(--ui-space-lg);
-  border-block-end: 1px solid var(--ui-color-divider);
-  background: var(--ui-color-surface);
+  padding: var(--opus-space-sm) var(--opus-space-lg);
+  border-block-end: 1px solid var(--opus-color-divider);
+  background: var(--opus-color-surface);
 }
 
 .print-header h1, .print-body h2, .print-body h3 { margin: 0; }
-.print-header h1 { font-size: var(--ui-font-size-lg); }
-.print-header svg { inline-size: 1em; block-size: 1em; color: var(--ui-color-accent); }
-.print-header span, .print-job > span, .print-log h2 span, .print-log__row > span, .print-empty { font-size: var(--ui-font-size-body-sm); color: var(--ui-color-text-muted); }
-.print-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.92fr); align-content: start; gap: var(--ui-space-lg); padding: var(--ui-space-lg); overflow: auto; }
-.print-current { display: grid; align-content: start; gap: var(--ui-space-lg); min-inline-size: 0; padding: var(--ui-space-lg); border: 1px solid var(--ui-color-divider); border-radius: var(--ui-panel-radius); background: var(--ui-color-surface); }
+.print-header h1 { font-size: var(--opus-font-size-lg); }
+.print-header svg { inline-size: 1em; block-size: 1em; color: var(--opus-color-accent); }
+.print-header span, .print-job > span, .print-log h2 span, .print-log__row > span, .print-empty { font-size: var(--opus-font-size-body-sm); color: var(--opus-color-text-muted); }
+.print-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.92fr); align-content: start; gap: var(--opus-space-lg); padding: var(--opus-space-lg); overflow: auto; }
+.print-current { display: grid; align-content: start; gap: var(--opus-space-lg); min-inline-size: 0; padding: var(--opus-space-lg); border: 1px solid var(--opus-color-divider); border-radius: var(--opus-panel-radius); background: var(--opus-color-surface); }
 .print-current__heading { justify-content: space-between; }
-.print-body h2 { font-size: var(--ui-font-size-body); }
-.print-job h3 { margin-block: var(--ui-space-xs) var(--ui-space-md); font-size: var(--ui-font-size-lg); overflow-wrap: anywhere; }
-.print-output { display: grid; grid-template-columns: 1fr auto; gap: var(--ui-space-xs) var(--ui-space-sm); font-variant-numeric: tabular-nums; }
+.print-body h2 { font-size: var(--opus-font-size-body); }
+.print-job h3 { margin-block: var(--opus-space-xs) var(--opus-space-md); font-size: var(--opus-font-size-lg); overflow-wrap: anywhere; }
+.print-output { display: grid; grid-template-columns: 1fr auto; gap: var(--opus-space-xs) var(--opus-space-sm); font-variant-numeric: tabular-nums; }
 .print-progress { grid-column: 1 / -1; }
 .print-actions { display: flex; }
-.print-log { display: grid; align-content: start; min-inline-size: 0; gap: var(--ui-space-lg); }
-.print-log h2 { display: flex; align-items: baseline; gap: var(--ui-space-sm); margin-block-end: var(--ui-space-xs); }
+.print-log { display: grid; align-content: start; min-inline-size: 0; gap: var(--opus-space-lg); }
+.print-log h2 { display: flex; align-items: baseline; gap: var(--opus-space-sm); margin-block-end: var(--opus-space-xs); }
 .print-log h2 span { font-weight: 450; }
 .print-log__row { inline-size: 100%; min-inline-size: 0; justify-content: space-between; }
 .print-log__row > span { white-space: nowrap; }
 .print-done { margin: 0; padding: 0; list-style: none; }
-.print-done li { padding: var(--ui-space-sm); border-block-end: 1px solid var(--ui-color-divider); }
+.print-done li { padding: var(--opus-space-sm); border-block-end: 1px solid var(--opus-color-divider); }
 .print-empty { margin: 0; }
 
 @container print-queue (inline-size <= 42rem) {
-  .print-body { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-md); padding: var(--ui-space-md); }
+  .print-body { grid-template-columns: minmax(0, 1fr); gap: var(--opus-space-md); padding: var(--opus-space-md); }
 }
 </style>

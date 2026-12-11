@@ -32,6 +32,6 @@ const refresh = useActionBinding({
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 </style>

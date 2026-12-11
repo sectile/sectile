@@ -24,7 +24,7 @@ const showWeekday = defineModel<boolean>('showWeekday', { default: false })
 .formatting-example {
   display: grid;
   justify-items: start;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
   inline-size: min(100%, 22rem);
 }
 </style>

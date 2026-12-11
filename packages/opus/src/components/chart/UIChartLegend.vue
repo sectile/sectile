@@ -6,7 +6,7 @@ import type { ChartID } from './chart-data'
 import { attributeVariants, defineRecipe } from '../shared/recipe-variants'
 
 const legendRecipe = defineRecipe({
-  slots: { root: { class: 'ui-chart-legend' } },
+  slots: { root: { class: 'opus-chart-legend' } },
   variants: { align: attributeVariants('root', ['data-align'], ['start', 'center']) },
 })
 
@@ -40,7 +40,7 @@ onBeforeUnmount(() => {
       @pointerleave="leave(item.series)"
     >
       <span
-        class="ui-chart-legend__swatch"
+        class="opus-chart-legend__swatch"
         :style="[styles?.legendSwatch, { backgroundColor: item.color ?? chartSwatch(item.colorIndex ?? index, styles, item.id, item.series, item.mark) }]"
         aria-hidden="true"
       />

@@ -35,6 +35,6 @@ const handlers = defineComponentHandlers('Menu', {
 </template>
 
 <style scoped>
-.document-format { display: grid; gap: var(--ui-space-sm); }
+.document-format { display: grid; gap: var(--opus-space-sm); }
 .document-format p { margin: 0; }
 </style>

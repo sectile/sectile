@@ -17,7 +17,7 @@ export const UIToast = defineComponent({
       ? slots
       : { default: ({ toast }: ToastRootSlotProps) => [
         (props.icon || toast?.kind === 'success') &&
-          h(UIItemIcon, { icon: props.icon ?? CircleCheck, class: 'ui-toast__status-icon' }),
+          h(UIItemIcon, { icon: props.icon ?? CircleCheck, class: 'opus-toast__status-icon' }),
         h(ToastTitle),
         toast?.description && h(ToastDescription),
         h(ToastClose as Component, { asChild: true }, () => h(UIButton, { size: 'sm', variant: 'ghost', icon: X })),

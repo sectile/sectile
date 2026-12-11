@@ -23,8 +23,8 @@ useOverlayLayoutMotion(() => surface.value?.parentElement, () => surface.value, 
 </script>
 
 <template>
-  <SelectContent v-bind="selectContentRecipe({ width }).root" :style="ownerStyle" data-ui-overlay-positioner>
-    <div ref="surface" v-bind="roleAttributes('overlay-surface', 'root')" class="ui-overlay-part-frame">
+  <SelectContent v-bind="selectContentRecipe({ width }).root" :style="ownerStyle" data-opus-overlay-positioner>
+    <div ref="surface" v-bind="roleAttributes('overlay-surface', 'root')" class="opus-overlay-part-frame">
       <SelectViewport v-bind="roleAttributes('selection-panel', 'viewport')">
         <UISelectItem v-for="option in options" :key="option.value" v-bind="option">
           <template v-if="$slots['option-leading']" #leading>

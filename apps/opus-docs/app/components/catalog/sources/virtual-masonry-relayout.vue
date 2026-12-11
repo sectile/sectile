@@ -7,7 +7,7 @@ const cards = Array.from({ length: 200 }, (_, index) => ({
 
 <template>
   <UIVirtualMasonry
-    data-ui-virtual-layout-motion
+    data-opus-virtual-layout-motion
     :items="cards"
     :get-i-d="card => card.id"
     :initial-viewport="{ x: 0, y: 0, width: 360, height: 272 }"

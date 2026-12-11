@@ -13,8 +13,8 @@ import { paginationControlMessages, UIPaginationFirst, UIPaginationLast, UIPagin
 import { vPaginationMotion } from './pagination.motion'
 
 const paginationRecipe = defineRecipe({
-  slots: { root: { class: 'ui-pagination' } },
-  variants: { composition: { default: { root: { class: 'ui-pagination--default' } } } },
+  slots: { root: { class: 'opus-pagination' } },
+  variants: { composition: { default: { root: { class: 'opus-pagination--default' } } } },
 })
 
 const props = withDefaults(defineProps<PaginationRootProps & { size?: ControlSize }>(), {
@@ -46,130 +46,130 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
     @update:items-per-page="$emit('update:itemsPerPage', $event)"
     v-slot="state">
     <slot v-bind="state">
-      <div v-if="state.pageCount" v-pagination-motion="state.page" class="ui-pagination__strip">
-        <span class="ui-pagination__thumb" aria-hidden="true" />
-        <UIPaginationFirst v-if="showControls" :size="size" :aria-label="rootProps.getControlLabel('first-page')" class="ui-pagination__edge" />
+      <div v-if="state.pageCount" v-pagination-motion="state.page" class="opus-pagination__strip">
+        <span class="opus-pagination__thumb" aria-hidden="true" />
+        <UIPaginationFirst v-if="showControls" :size="size" :aria-label="rootProps.getControlLabel('first-page')" class="opus-pagination__edge" />
         <UIPaginationPrevious v-if="showControls" :size="size" :aria-label="rootProps.getControlLabel('previous-page')" />
         <template v-for="item in state.items" :key="item.type === 'page' ? item.page : item.type === 'ellipsis' ? item.side : item.control">
           <PaginationItem v-if="item.type === 'page'" as-child :item="item" v-slot="{ selected }">
             <UIButton v-bind="interactionStyleAttributes({ selected })" :size="size"
               :variant="selected ? 'soft' : 'ghost'" :label="rootProps.getPageLabel(item.page)"
-              :data-ui-pagination-page="item.page" class="ui-pagination__page">
-              <span class="ui-pagination__number">{{ item.page }}</span>
+              :data-opus-pagination-page="item.page" class="opus-pagination__page">
+              <span class="opus-pagination__number">{{ item.page }}</span>
             </UIButton>
           </PaginationItem>
-          <span v-else-if="item.type === 'ellipsis'" v-bind="controlRecipe({ size }).root" :data-ui-pagination-gap="item.side"
-            class="ui-pagination__ellipsis" aria-hidden="true">
+          <span v-else-if="item.type === 'ellipsis'" v-bind="controlRecipe({ size }).root" :data-opus-pagination-gap="item.side"
+            class="opus-pagination__ellipsis" aria-hidden="true">
             <Ellipsis focusable="false" />
           </span>
         </template>
         <UIPaginationNext v-if="showControls" :size="size" :aria-label="rootProps.getControlLabel('next-page')" />
-        <UIPaginationLast v-if="showControls" :size="size" :aria-label="rootProps.getControlLabel('last-page')" class="ui-pagination__edge" />
+        <UIPaginationLast v-if="showControls" :size="size" :aria-label="rootProps.getControlLabel('last-page')" class="opus-pagination__edge" />
       </div>
     </slot>
   </PaginationRoot>
 </template>
 
 <style>
-.ui-pagination--default {
-  container: ui-pagination / inline-size;
+.opus-pagination--default {
+  container: opus-pagination / inline-size;
   inline-size: 30rem;
 }
 
-.ui-pagination,
-.ui-pagination__strip {
+.opus-pagination,
+.opus-pagination__strip {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
   max-inline-size: 100%;
   overflow-x: auto;
 }
 
-.ui-pagination__strip {
+.opus-pagination__strip {
   position: relative;
   isolation: isolate;
   inline-size: 100%;
   justify-content: safe center;
 }
 
-.ui-pagination__thumb,
-.ui-pagination__departing {
+.opus-pagination__thumb,
+.opus-pagination__departing {
   position: absolute;
   pointer-events: none;
 }
 
-.ui-pagination__thumb {
+.opus-pagination__thumb {
   display: none;
   z-index: -1;
   transform-origin: left center;
 }
 
-.ui-pagination__strip[data-moving-selection] > .ui-pagination__thumb {
+.opus-pagination__strip[data-moving-selection] > .opus-pagination__thumb {
   display: block;
 }
 
-.ui-pagination__strip[data-moving-selection] > .ui-pagination__page[aria-current="page"] {
+.opus-pagination__strip[data-moving-selection] > .opus-pagination__page[aria-current="page"] {
   background-color: transparent;
 }
 
-.ui-pagination__number {
+.opus-pagination__number {
   display: block;
 }
 
-.ui-pagination__departing {
+.opus-pagination__departing {
   font-variant-numeric: tabular-nums;
 }
 
-.ui-pagination__departing > svg {
+.opus-pagination__departing > svg {
   display: block;
   inline-size: 100%;
   block-size: 100%;
 }
 
-.ui-pagination > :is(button, [data-part="item"]),
-.ui-pagination__strip > * {
+.opus-pagination > :is(button, [data-part="item"]),
+.opus-pagination__strip > * {
   flex: none;
 }
 
-.ui-pagination :where([data-scope="pagination"][data-part="control"][data-ui-button-layout="neutral-icon"][data-variant="ghost"]) {
-  --ui-input-state-surface: transparent;
+.opus-pagination :where([data-scope="pagination"][data-part="control"][data-opus-button-layout="neutral-icon"][data-variant="ghost"]) {
+  --opus-input-state-surface: transparent;
 }
 
-.ui-pagination .ui-pagination__page {
-  min-inline-size: var(--ui-control-size-height);
-  padding-inline: var(--ui-control-size-padding-block);
+.opus-pagination .opus-pagination__page {
+  min-inline-size: var(--opus-control-size-height);
+  padding-inline: var(--opus-control-size-padding-block);
   font-variant-numeric: tabular-nums;
   transition-property: none;
 }
 
-.ui-pagination__ellipsis {
+.opus-pagination__ellipsis {
   display: grid;
   place-items: center;
-  inline-size: var(--ui-control-size-height);
-  block-size: var(--ui-control-size-height);
+  inline-size: var(--opus-control-size-height);
+  block-size: var(--opus-control-size-height);
   padding: 0;
-  color: var(--ui-color-text-muted);
+  color: var(--opus-color-text-muted);
 }
 
-.ui-pagination__ellipsis > svg {
-  inline-size: var(--ui-control-size-icon);
-  block-size: var(--ui-control-size-icon);
+.opus-pagination__ellipsis > svg {
+  inline-size: var(--opus-control-size-icon);
+  block-size: var(--opus-control-size-icon);
 }
 
-@container ui-pagination (inline-size < 26rem) {
-  .ui-pagination__strip {
+@container opus-pagination (inline-size < 26rem) {
+  .opus-pagination__strip {
     gap: 0;
   }
 
-  .ui-pagination__strip > .ui-pagination__edge.ui-button {
+  .opus-pagination__strip > .opus-pagination__edge.opus-button {
     display: none;
   }
 }
 
-@container ui-pagination (inline-size < 17rem) {
-  .ui-pagination__strip > .ui-pagination__page:not([aria-current="page"]),
-  .ui-pagination__ellipsis {
+@container opus-pagination (inline-size < 17rem) {
+  .opus-pagination__strip > .opus-pagination__page:not([aria-current="page"]),
+  .opus-pagination__ellipsis {
     display: none;
   }
 }

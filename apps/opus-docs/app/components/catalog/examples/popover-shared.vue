@@ -36,12 +36,12 @@ const columns = [
 .view-controls {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
 .view-controls__done {
   display: flex;
-  margin-block-start: var(--ui-space-sm);
+  margin-block-start: var(--opus-space-sm);
   margin-inline-start: auto;
 }
 </style>

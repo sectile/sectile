@@ -13,7 +13,7 @@ export const OverlayLayerScope = defineComponent({
 
 function layerStyle(order: number | null | undefined) {
   // Each generation reserves paint positions for its backdrop, panel and anchored popups.
-  return order == null ? undefined : { '--ui-overlay-layer-offset': 3 * order }
+  return order == null ? undefined : { '--opus-overlay-layer-offset': 3 * order }
 }
 
 export function useOverlayLayerStyle() {

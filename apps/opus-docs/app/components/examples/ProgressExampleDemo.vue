@@ -14,7 +14,7 @@ const progress = ref(25)
 <style scoped>
 .progress-example {
   display: grid;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
 }
 
 .progress-example > button { justify-self: start; }

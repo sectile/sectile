@@ -158,7 +158,7 @@ export function withClearableControl<Part extends Component>(part: Part, placeme
           ? h(part, attrs, appendClear(slots))
           : h('span', {
             ...clearRecipe({ placement: 'input' }).frame,
-            'data-ui-control-size': attrs['data-ui-control-size'],
+            'data-opus-control-size': attrs['data-opus-control-size'],
           }, [h(part, attrs, slots), h(UIFieldClear)])
       }
     },

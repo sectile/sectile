@@ -64,14 +64,14 @@ function searchKey(event: KeyboardEvent) {
 </script>
 
 <template>
-  <UIDialog v-model:open="open" :title="name" v-bind="opener === undefined ? {} : { restoreFocusTarget: opener }" panel-class="ui-file-list-text-preview">
+  <UIDialog v-model:open="open" :title="name" v-bind="opener === undefined ? {} : { restoreFocusTarget: opener }" panel-class="opus-file-list-text-preview">
     <template #body>
       <OverlayPanelToolbar>
-        <div class="ui-file-list-text-preview__search" role="search" :aria-label="messages.textSearchRegion">
+        <div class="opus-file-list-text-preview__search" role="search" :aria-label="messages.textSearchRegion">
           <UIInput v-model="query" size="sm" :icon="Search" :label="messages.textSearch" :placeholder="messages.textSearch"
             :disabled="!text" clearable autocomplete="off" @keydown.enter="searchKey">
             <template v-if="query" #trailing>
-              <output class="ui-file-list-text-preview__match-count" :aria-label="messages.searchResults">
+              <output class="opus-file-list-text-preview__match-count" :aria-label="messages.searchResults">
                 {{ matches.length ? `${matchIndex + 1} / ${matches.length}` : messages.noMatches }}
               </output>
               <UIButton :label="messages.previousResult" :title="messages.previousResult" :icon="ChevronUp" variant="ghost" size="sm"
@@ -82,19 +82,19 @@ function searchKey(event: KeyboardEvent) {
           </UIInput>
         </div>
       </OverlayPanelToolbar>
-      <p v-if="state.status === 'pending'" class="ui-file-list-text-preview__status" role="status">{{ messages.textLoading }}</p>
+      <p v-if="state.status === 'pending'" class="opus-file-list-text-preview__status" role="status">{{ messages.textLoading }}</p>
       <div v-else-if="state.status === 'failed'">
-        <p class="ui-file-list-text-preview__status" role="alert">{{ messages.textLoadFailed }}</p>
+        <p class="opus-file-list-text-preview__status" role="alert">{{ messages.textLoadFailed }}</p>
         <UIButton variant="outline" size="sm" @click="run(url)">{{ messages.retry }}</UIButton>
       </div>
       <template v-else-if="state.status === 'succeeded'">
-        <p v-if="state.result.truncated" class="ui-file-list-text-preview__status" role="status">
+        <p v-if="state.result.truncated" class="opus-file-list-text-preview__status" role="status">
           {{ messages.textTruncated(fileListTextPreviewBytes / 1024) }}
         </p>
-        <pre v-if="text" class="ui-file-list-text-preview__text" :data-wrap="wrap || undefined">{{ segments.before }}<mark
-          v-if="activeMatch" ref="highlight" class="ui-file-list-text-preview__highlight"
+        <pre v-if="text" class="opus-file-list-text-preview__text" :data-wrap="wrap || undefined">{{ segments.before }}<mark
+          v-if="activeMatch" ref="highlight" class="opus-file-list-text-preview__highlight"
         >{{ segments.current }}</mark>{{ segments.after }}</pre>
-        <p v-else class="ui-file-list-text-preview__status">{{ messages.emptyFile }}</p>
+        <p v-else class="opus-file-list-text-preview__status">{{ messages.emptyFile }}</p>
       </template>
     </template>
     <template #footer-leading>
@@ -113,68 +113,68 @@ function searchKey(event: KeyboardEvent) {
 </template>
 
 <style scoped>
-:global(.ui-file-list-text-preview[data-part="content"]) {
-  inline-size: min(48rem, calc(100dvw - 2 * var(--ui-space-md)));
+:global(.opus-file-list-text-preview[data-part="content"]) {
+  inline-size: min(48rem, calc(100dvw - 2 * var(--opus-space-md)));
   block-size: min(28rem, 82dvh);
 }
 
-:global(.ui-file-list-text-preview > .ui-dialog__surface) {
+:global(.opus-file-list-text-preview > .opus-dialog__surface) {
   flex: 1 1 auto;
 }
 
-:global(.ui-file-list-text-preview .ui-overlay-panel-sections__scroll) {
-  margin-block-start: var(--ui-space-md);
-  margin-inline: var(--ui-dialog-padding);
+:global(.opus-file-list-text-preview .opus-overlay-panel-sections__scroll) {
+  margin-block-start: var(--opus-space-md);
+  margin-inline: var(--opus-dialog-padding);
 }
 
-:global(.ui-file-list-text-preview[data-part="content"] .ui-overlay-panel-sections__scroll > .ui-scroll-area__frame) {
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-surface-muted);
+:global(.opus-file-list-text-preview[data-part="content"] .opus-overlay-panel-sections__scroll > .opus-scroll-area__frame) {
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-surface-muted);
 }
 
-:global(.ui-file-list-text-preview .ui-scroll-area__content:has(.ui-file-list-text-preview__text:not([data-wrap]))) {
+:global(.opus-file-list-text-preview .opus-scroll-area__content:has(.opus-file-list-text-preview__text:not([data-wrap]))) {
   inline-size: max-content;
 }
 
-:global(.ui-file-list-text-preview[data-part="content"] .ui-dialog__surface .ui-overlay-panel-sections__scroll .ui-scroll-area__content > .ui-overlay-panel-sections__body) {
-  padding: var(--ui-space-md);
+:global(.opus-file-list-text-preview[data-part="content"] .opus-dialog__surface .opus-overlay-panel-sections__scroll .opus-scroll-area__content > .opus-overlay-panel-sections__body) {
+  padding: var(--opus-space-md);
 }
 
-.ui-file-list-text-preview__search {
-  margin-block-start: var(--ui-space-md);
+.opus-file-list-text-preview__search {
+  margin-block-start: var(--opus-space-md);
 }
 
-.ui-file-list-text-preview__match-count {
+.opus-file-list-text-preview__match-count {
   min-inline-size: 4ch;
-  padding-inline-end: var(--ui-space-xs);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  padding-inline-end: var(--opus-space-xs);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
   text-align: end;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.ui-file-list-text-preview__text {
+.opus-file-list-text-preview__text {
   margin: 0;
-  font-family: var(--ui-font-mono);
-  font-size: var(--ui-font-size-body-sm);
+  font-family: var(--opus-font-mono);
+  font-size: var(--opus-font-size-body-sm);
   white-space: pre;
 }
 
-.ui-file-list-text-preview__text[data-wrap] {
+.opus-file-list-text-preview__text[data-wrap] {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.ui-file-list-text-preview__highlight {
-  border-radius: var(--ui-radius-2xs);
-  background: var(--ui-color-accent);
-  color: var(--ui-color-on-accent);
+.opus-file-list-text-preview__highlight {
+  border-radius: var(--opus-radius-2xs);
+  background: var(--opus-color-accent);
+  color: var(--opus-color-on-accent);
 }
 
-.ui-file-list-text-preview__status {
-  margin-block: 0 var(--ui-space-sm);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+.opus-file-list-text-preview__status {
+  margin-block: 0 var(--opus-space-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 </style>

@@ -31,7 +31,7 @@ const rows = computed(() => reports.map(report => ({ ...report, action: dialog.b
   </ul>
   <UIDialog :controller="dialog" title="11월 정산 보고서">
     <template #body="{ data }">
-      <div class="ui-field">
+      <div class="opus-field">
         <strong>{{ data.name }}</strong>
         <UIDescriptionList :items="data.details" density="compact" />
       </div>
@@ -44,10 +44,10 @@ const rows = computed(() => reports.map(report => ({ ...report, action: dialog.b
   box-sizing: border-box;
   inline-size: min(100%, 32rem);
   min-inline-size: 0;
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-control-radius);
-  background: var(--ui-color-surface);
-  color: var(--ui-color-text);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-control-radius);
+  background: var(--opus-color-surface);
+  color: var(--opus-color-text);
 }
 
 .example-surface--dialog-list {
@@ -61,12 +61,12 @@ const rows = computed(() => reports.map(report => ({ ...report, action: dialog.b
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm) var(--ui-space-md);
-  padding: var(--ui-space-md);
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  padding: var(--opus-space-md);
 }
 
 .example-surface__row + .example-surface__row {
-  border-block-start: 1px solid var(--ui-color-divider);
+  border-block-start: 1px solid var(--opus-color-divider);
 }
 
 .example-surface__context {
@@ -80,8 +80,8 @@ const rows = computed(() => reports.map(report => ({ ...report, action: dialog.b
 }
 
 .example-surface__context :is(small, output) {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .example-surface__context output {

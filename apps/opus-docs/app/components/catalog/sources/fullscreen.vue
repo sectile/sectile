@@ -43,9 +43,9 @@ async function toggle(active: boolean, enter: () => Promise<{ ok: boolean }>, ex
   grid-template-rows: auto minmax(0, 1fr) auto;
   inline-size: min(100%, 38rem);
   overflow: hidden;
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-color-surface);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-lg);
+  background: var(--opus-color-surface);
 }
 
 .fullscreen-preview__header {
@@ -53,22 +53,22 @@ async function toggle(active: boolean, enter: () => Promise<{ ok: boolean }>, ex
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm);
-  padding: var(--ui-space-md);
+  gap: var(--opus-space-sm);
+  padding: var(--opus-space-md);
 }
 
 .fullscreen-preview__stage {
   display: grid;
   min-block-size: min(14rem, 45dvh);
-  padding: var(--ui-space-md);
+  padding: var(--opus-space-md);
   overflow: hidden;
 }
 
 .fullscreen-preview__feedback {
   margin: 0;
-  padding: var(--ui-space-md);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  padding: var(--opus-space-md);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .fullscreen-preview:fullscreen {

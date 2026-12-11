@@ -106,20 +106,20 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
   <component v-if="label"
     :is="$slots['children'] ? UIDisclosure : 'li'"
     v-bind="$slots['children'] ? { as: 'li', modelValue: !collapsed && expanded, contentId } : {}"
-    class="ui-dashboard-nav-item"
+    class="opus-dashboard-nav-item"
     :data-collapsed="collapsed || undefined"
     :data-active="isCurrent || undefined"
   >
     <div ref="entry" v-bind="interactionStyleAttributes({ selected: isCurrent })"
-      class="ui-dashboard-nav-item__entry" data-ui-button-context="navigation-row">
+      class="opus-dashboard-nav-item__entry" data-opus-button-context="navigation-row">
       <UITooltip ref="tooltip" :open="collapsed && tooltipOpen" :group="sidebar?.tooltipGroup" :suspended="!collapsed"
         side="right" v-bind="tooltipHandlers">
         <TooltipTrigger as-child>
           <!-- A row without a destination is the disclosure trigger of its children. -->
           <component :is="!isLink && $slots['children'] ? DisclosureTrigger : Primitive" as-child>
-          <UIButton class="ui-dashboard-nav-item__action" variant="ghost" layout="navigation"
+          <UIButton class="opus-dashboard-nav-item__action" variant="ghost" layout="navigation"
             :href="href" :to="to" :label="label" :aria-current="current || undefined"
-            :data-ui-button-active="isCurrent ? '' : undefined"
+            :data-opus-button-active="isCurrent ? '' : undefined"
             :aria-describedby="!collapsed && description ? descriptionId : undefined"
             :data-dashboard-destination="isLink || !$slots['children'] ? '' : undefined"
             @pointerdown="onPointerDown"
@@ -127,18 +127,18 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
             @blur="allowTooltip"
             v-bind="actionHandlers"
           >
-            <span class="ui-dashboard-nav-item__media" aria-hidden="true">
+            <span class="opus-dashboard-nav-item__media" aria-hidden="true">
               <slot name="media">
                 <component :is="icon" v-if="icon" />
-                <span v-else class="ui-dashboard-nav-item__initials">{{ compactText }}</span>
+                <span v-else class="opus-dashboard-nav-item__initials">{{ compactText }}</span>
               </slot>
             </span>
-            <span class="ui-dashboard-nav-item__label" :data-described="Boolean(description) || undefined">
-              <UIOverflowText class="ui-dashboard-nav-item__name" :text="label" :trigger="entry" :disabled="collapsed" />
-              <UIOverflowText v-if="description" :id="descriptionId" class="ui-dashboard-nav-item__description"
+            <span class="opus-dashboard-nav-item__label" :data-described="Boolean(description) || undefined">
+              <UIOverflowText class="opus-dashboard-nav-item__name" :text="label" :trigger="entry" :disabled="collapsed" />
+              <UIOverflowText v-if="description" :id="descriptionId" class="opus-dashboard-nav-item__description"
                 :text="description" :trigger="entry" :disabled="collapsed" />
             </span>
-            <ChevronRight v-if="!isLink && $slots['children']" class="ui-dashboard-nav-item__chevron" aria-hidden="true" />
+            <ChevronRight v-if="!isLink && $slots['children']" class="opus-dashboard-nav-item__chevron" aria-hidden="true" />
           </UIButton>
           </component>
         </TooltipTrigger>
@@ -151,27 +151,27 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
         </TooltipPortal>
       </UITooltip>
       <DisclosureTrigger v-if="isLink && $slots['children']" as-child>
-        <UIButton class="ui-dashboard-nav-item__expander" variant="ghost" size="sm" layout="neutral-icon"
-          :data-ui-button-active="isCurrent ? '' : undefined"
+        <UIButton class="opus-dashboard-nav-item__expander" variant="ghost" size="sm" layout="neutral-icon"
+          :data-opus-button-active="isCurrent ? '' : undefined"
           :icon="ChevronRight" :label="disclosureLabel ?? messages.submenu(label ?? '')" v-bind="toggleHandlers" />
       </DisclosureTrigger>
     </div>
-    <UIDisclosureContent v-if="$slots['children']" class="ui-dashboard-nav-item__child-content">
-      <ul class="ui-dashboard-nav-item__children" role="list"><slot name="children" /></ul>
+    <UIDisclosureContent v-if="$slots['children']" class="opus-dashboard-nav-item__child-content">
+      <ul class="opus-dashboard-nav-item__children" role="list"><slot name="children" /></ul>
     </UIDisclosureContent>
   </component>
   <UIDisclosure
     v-else-if="disclosureLabel && $slots['children']"
     as="li"
-    class="ui-dashboard-nav-item"
+    class="opus-dashboard-nav-item"
     :data-collapsed="collapsed || undefined"
     :model-value="!collapsed && expanded"
     @update:model-value="expanded = $event"
   >
-    <div class="ui-dashboard-nav-item__row" data-ui-button-context="navigation-row">
+    <div class="opus-dashboard-nav-item__row" data-opus-button-context="navigation-row">
       <DisclosureTrigger as-child>
         <UIButton
-          class="ui-dashboard-nav-item__toggle"
+          class="opus-dashboard-nav-item__toggle"
           variant="ghost"
           size="sm"
           :label="disclosureLabel"
@@ -181,194 +181,194 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
       </DisclosureTrigger>
       <slot />
     </div>
-    <UIDisclosureContent class="ui-dashboard-nav-item__child-content">
-      <ul class="ui-dashboard-nav-item__children" role="list">
+    <UIDisclosureContent class="opus-dashboard-nav-item__child-content">
+      <ul class="opus-dashboard-nav-item__children" role="list">
         <slot name="children" />
       </ul>
     </UIDisclosureContent>
   </UIDisclosure>
-  <li v-else class="ui-dashboard-nav-item" :data-collapsed="collapsed || undefined">
+  <li v-else class="opus-dashboard-nav-item" :data-collapsed="collapsed || undefined">
     <slot />
-    <ul v-if="$slots['children']" class="ui-dashboard-nav-item__children" role="list"><slot name="children" /></ul>
+    <ul v-if="$slots['children']" class="opus-dashboard-nav-item__children" role="list"><slot name="children" /></ul>
   </li>
 </template>
 
 <style scoped>
-.ui-dashboard-nav-item {
+.opus-dashboard-nav-item {
   min-inline-size: 0;
 }
 
-.ui-dashboard-nav-item__entry {
-  --ui-dashboard-nav-media-size: calc(var(--ui-control-height-small) * 2 / 3);
+.opus-dashboard-nav-item__entry {
+  --opus-dashboard-nav-media-size: calc(var(--opus-control-height-small) * 2 / 3);
 
   display: flex;
   align-items: center;
-  gap: var(--ui-space-2xs);
+  gap: var(--opus-space-2xs);
 }
 
-.ui-dashboard-nav-item__entry,
-.ui-dashboard-nav-item__row {
-  border-radius: var(--ui-control-radius);
+.opus-dashboard-nav-item__entry,
+.opus-dashboard-nav-item__row {
+  border-radius: var(--opus-control-radius);
   background-color: transparent;
-  transition: background-color var(--ui-motion-fast) var(--ui-ease-out);
+  transition: background-color var(--opus-motion-fast) var(--opus-ease-out);
 }
 
 @media (hover: hover) {
-  :is(.ui-dashboard-nav-item__entry, .ui-dashboard-nav-item__row):hover:not(:--ui-feedback-suppressed) {
-    background-color: var(--ui-dashboard-nav-hover-background, var(--ui-color-surface-hover));
+  :is(.opus-dashboard-nav-item__entry, .opus-dashboard-nav-item__row):hover:not(:--opus-feedback-suppressed) {
+    background-color: var(--opus-dashboard-nav-hover-background, var(--opus-color-surface-hover));
   }
 }
 
-.ui-dashboard-nav-item__entry:not(:--ui-feedback-suppressed):has(> :is(.ui-dashboard-nav-item__action, .ui-dashboard-nav-item__expander):active),
-.ui-dashboard-nav-item__row:has(> :is(a, button):active:not(:--ui-feedback-suppressed)) {
-  background-color: var(--ui-dashboard-nav-press-background, var(--ui-color-surface-active));
+.opus-dashboard-nav-item__entry:not(:--opus-feedback-suppressed):has(> :is(.opus-dashboard-nav-item__action, .opus-dashboard-nav-item__expander):active),
+.opus-dashboard-nav-item__row:has(> :is(a, button):active:not(:--opus-feedback-suppressed)) {
+  background-color: var(--opus-dashboard-nav-press-background, var(--opus-color-surface-active));
 }
 
-.ui-dashboard-nav-item[data-active] > .ui-dashboard-nav-item__entry,
-.ui-dashboard-nav-item__row:has(> [aria-current]:not([aria-current="false"])) {
-  --ui-dashboard-nav-chevron-color: var(--ui-color-accent);
+.opus-dashboard-nav-item[data-active] > .opus-dashboard-nav-item__entry,
+.opus-dashboard-nav-item__row:has(> [aria-current]:not([aria-current="false"])) {
+  --opus-dashboard-nav-chevron-color: var(--opus-color-accent);
 
-  background-color: var(--ui-color-accent-soft);
+  background-color: var(--opus-color-accent-soft);
 }
 
-.ui-dashboard-nav-item__entry .ui-dashboard-nav-item__action {
+.opus-dashboard-nav-item__entry .opus-dashboard-nav-item__action {
   flex: 1 1 auto;
   min-inline-size: 0;
   overflow: clip;
 }
 
-.ui-dashboard-nav-item__media {
+.opus-dashboard-nav-item__media {
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: var(--ui-dashboard-nav-media-size);
+  inline-size: var(--opus-dashboard-nav-media-size);
   aspect-ratio: 1;
-  color: var(--ui-color-text-muted);
-  transition: color var(--ui-motion-fast) var(--ui-ease-out);
+  color: var(--opus-color-text-muted);
+  transition: color var(--opus-motion-fast) var(--opus-ease-out);
 }
 
-.ui-dashboard-nav-item__action:is([data-ui-button-active], :focus-visible, :active) .ui-dashboard-nav-item__media {
+.opus-dashboard-nav-item__action:is([data-opus-button-active], :focus-visible, :active) .opus-dashboard-nav-item__media {
   color: inherit;
 }
 
 @media (hover: hover) {
-  .ui-dashboard-nav-item__action:hover .ui-dashboard-nav-item__media { color: inherit; }
+  .opus-dashboard-nav-item__action:hover .opus-dashboard-nav-item__media { color: inherit; }
 }
 
-.ui-dashboard-nav-item__media :deep(:is(img, video)) {
+.opus-dashboard-nav-item__media :deep(:is(img, video)) {
   display: block;
   inline-size: 100%;
   block-size: 100%;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--opus-radius-sm);
   object-fit: cover;
 }
 
-.ui-dashboard-nav-item__media :deep(svg) {
+.opus-dashboard-nav-item__media :deep(svg) {
   max-inline-size: 100%;
   max-block-size: 100%;
 }
 
-.ui-dashboard-nav-item__initials {
-  font-size: var(--ui-font-size-metadata);
+.opus-dashboard-nav-item__initials {
+  font-size: var(--opus-font-size-metadata);
   font-weight: 650;
   white-space: nowrap;
 }
 
-.ui-dashboard-nav-item__label {
+.opus-dashboard-nav-item__label {
   display: grid;
   flex: 1 1 auto;
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
-.ui-dashboard-nav-item__label[data-described] {
-  row-gap: var(--ui-space-2xs);
+.opus-dashboard-nav-item__label[data-described] {
+  row-gap: var(--opus-space-2xs);
   line-height: 1.2;
 }
 
-.ui-dashboard-nav-item__label:not([data-described]) > .ui-dashboard-nav-item__name {
+.opus-dashboard-nav-item__label:not([data-described]) > .opus-dashboard-nav-item__name {
   white-space: normal;
 }
 
-.ui-dashboard-nav-item__description {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+.opus-dashboard-nav-item__description {
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
   font-weight: 400;
-  visibility: var(--ui-dashboard-nav-detail, hidden);
+  visibility: var(--opus-dashboard-nav-detail, hidden);
 }
 
-.ui-dashboard-nav-item__action:focus-visible,
-.ui-dashboard-nav-item[data-active] > .ui-dashboard-nav-item__entry {
-  --ui-dashboard-nav-detail: visible;
+.opus-dashboard-nav-item__action:focus-visible,
+.opus-dashboard-nav-item[data-active] > .opus-dashboard-nav-item__entry {
+  --opus-dashboard-nav-detail: visible;
 }
 
 @media (hover: hover) {
-  .ui-dashboard-nav-item:not([data-active]) > .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__action:hover {
-    --ui-dashboard-nav-detail: visible;
+  .opus-dashboard-nav-item:not([data-active]) > .opus-dashboard-nav-item__entry .opus-dashboard-nav-item__action:hover {
+    --opus-dashboard-nav-detail: visible;
   }
 }
 
-.ui-dashboard-nav-item__entry .ui-dashboard-nav-item__expander { flex: none; }
+.opus-dashboard-nav-item__entry .opus-dashboard-nav-item__expander { flex: none; }
 
-.ui-dashboard-nav-item__chevron,
-.ui-dashboard-nav-item__expander :deep(svg) {
+.opus-dashboard-nav-item__chevron,
+.opus-dashboard-nav-item__expander :deep(svg) {
   flex: none;
-  inline-size: var(--ui-control-size-icon);
-  block-size: var(--ui-control-size-icon);
+  inline-size: var(--opus-control-size-icon);
+  block-size: var(--opus-control-size-icon);
 }
 
-.ui-dashboard-nav-item__chevron,
-.ui-dashboard-nav-item__expander :deep(svg),
-.ui-dashboard-nav-item__toggle :deep(svg) {
-  transition: rotate var(--ui-motion-fast) var(--ui-ease-out);
+.opus-dashboard-nav-item__chevron,
+.opus-dashboard-nav-item__expander :deep(svg),
+.opus-dashboard-nav-item__toggle :deep(svg) {
+  transition: rotate var(--opus-motion-fast) var(--opus-ease-out);
 }
 
-.ui-dashboard-nav-item__action[aria-expanded="true"] .ui-dashboard-nav-item__chevron,
-.ui-dashboard-nav-item__expander[aria-expanded="true"] :deep(svg),
-.ui-dashboard-nav-item__toggle[aria-expanded="true"] :deep(svg) {
+.opus-dashboard-nav-item__action[aria-expanded="true"] .opus-dashboard-nav-item__chevron,
+.opus-dashboard-nav-item__expander[aria-expanded="true"] :deep(svg),
+.opus-dashboard-nav-item__toggle[aria-expanded="true"] :deep(svg) {
   rotate: 90deg;
 }
 
-@container ui-dashboard (inline-size > 42rem) {
-  .ui-dashboard-nav-item > .ui-dashboard-nav-item__entry > .ui-dashboard-nav-item__action {
-    padding-inline-start: var(--ui-space-lg);
-    transition: padding-inline-start var(--ui-motion-standard) var(--ui-ease-out);
+@container opus-dashboard (inline-size > 42rem) {
+  .opus-dashboard-nav-item > .opus-dashboard-nav-item__entry > .opus-dashboard-nav-item__action {
+    padding-inline-start: var(--opus-space-lg);
+    transition: padding-inline-start var(--opus-motion-standard) var(--opus-ease-out);
   }
 
-  .ui-dashboard-nav-item__label {
+  .opus-dashboard-nav-item__label {
     overflow: clip;
   }
 
-  .ui-dashboard-nav-item__label:not([data-described]) > .ui-dashboard-nav-item__name {
+  .opus-dashboard-nav-item__label:not([data-described]) > .opus-dashboard-nav-item__name {
     white-space: nowrap;
   }
 
-  .ui-dashboard-nav-item[data-collapsed] > .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__action {
-    padding-inline-start: max(0px, calc((var(--ui-dashboard-sidebar-rail-width) - 2 * var(--ui-space-md)
-      - var(--ui-frame-border-width) - var(--ui-dashboard-nav-media-size)) / 2));
+  .opus-dashboard-nav-item[data-collapsed] > .opus-dashboard-nav-item__entry .opus-dashboard-nav-item__action {
+    padding-inline-start: max(0px, calc((var(--opus-dashboard-sidebar-rail-width) - 2 * var(--opus-space-md)
+      - var(--opus-frame-border-width) - var(--opus-dashboard-nav-media-size)) / 2));
     padding-inline-end: 0;
   }
 
-  .ui-dashboard-nav-item[data-collapsed] > .ui-dashboard-nav-item__entry .ui-dashboard-nav-item__label {
+  .opus-dashboard-nav-item[data-collapsed] > .opus-dashboard-nav-item__entry .opus-dashboard-nav-item__label {
     visibility: hidden;
   }
 
-  .ui-dashboard-nav-item[data-collapsed] > .ui-dashboard-nav-item__entry :is(.ui-dashboard-nav-item__chevron, .ui-dashboard-nav-item__expander),
-  .ui-dashboard-nav-item[data-collapsed] > .ui-dashboard-nav-item__children,
-  .ui-dashboard-nav-item[data-collapsed] > .ui-dashboard-nav-item__row > .ui-dashboard-nav-item__toggle {
+  .opus-dashboard-nav-item[data-collapsed] > .opus-dashboard-nav-item__entry :is(.opus-dashboard-nav-item__chevron, .opus-dashboard-nav-item__expander),
+  .opus-dashboard-nav-item[data-collapsed] > .opus-dashboard-nav-item__children,
+  .opus-dashboard-nav-item[data-collapsed] > .opus-dashboard-nav-item__row > .opus-dashboard-nav-item__toggle {
     display: none;
   }
 }
 
-.ui-dashboard-nav-item__row {
+.opus-dashboard-nav-item__row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  padding-inline-start: var(--ui-space-xs);
+  padding-inline-start: var(--opus-space-xs);
 }
 
-.ui-dashboard-nav-item__toggle {
-  color: var(--ui-dashboard-nav-chevron-color, var(--ui-color-text));
+.opus-dashboard-nav-item__toggle {
+  color: var(--opus-dashboard-nav-chevron-color, var(--opus-color-text));
 }
 
 :slotted(:is(a, button)) {
@@ -376,15 +376,15 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
   box-sizing: border-box;
   align-items: center;
   gap: 0.625rem;
-  min-block-size: var(--ui-dashboard-nav-item-height, var(--ui-control-height));
+  min-block-size: var(--opus-dashboard-nav-item-height, var(--opus-control-height));
   inline-size: 100%;
-  padding: var(--ui-dashboard-nav-item-padding-block, var(--ui-space-sm)) var(--ui-control-padding-inline);
+  padding: var(--opus-dashboard-nav-item-padding-block, var(--opus-space-sm)) var(--opus-control-padding-inline);
   border: 0;
-  border-radius: var(--ui-control-radius);
+  border-radius: var(--opus-control-radius);
   background: transparent;
-  color: var(--ui-color-text);
+  color: var(--opus-color-text);
   font: inherit;
-  font-size: var(--ui-dashboard-nav-item-font-size, var(--ui-font-size-body));
+  font-size: var(--opus-dashboard-nav-item-font-size, var(--opus-font-size-body));
   text-align: start;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -392,48 +392,48 @@ const tooltipHandlers = defineComponentHandlers(UITooltip, {
 }
 
 @media (hover: hover) {
-  :slotted(:is(a, button):where(:hover:not(:--ui-feedback-suppressed))) {
-    background: var(--ui-dashboard-nav-hover-background, var(--ui-color-surface-hover));
+  :slotted(:is(a, button):where(:hover:not(:--opus-feedback-suppressed))) {
+    background: var(--opus-dashboard-nav-hover-background, var(--opus-color-surface-hover));
   }
 }
 
-:slotted(:is(a, button):where(:active:not(:--ui-feedback-suppressed))) {
-  background: var(--ui-dashboard-nav-press-background, var(--ui-color-surface-active));
+:slotted(:is(a, button):where(:active:not(:--opus-feedback-suppressed))) {
+  background: var(--opus-dashboard-nav-press-background, var(--opus-color-surface-active));
 }
 
 :slotted(:is(a, button):where([aria-current]:not([aria-current="false"]))) {
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
+  background: var(--opus-color-accent-soft);
+  color: var(--opus-color-accent);
   font-weight: 650;
 }
 
-.ui-dashboard-nav-item__row :slotted(:is(a, button)) {
-  padding-inline-start: var(--ui-space-xs);
+.opus-dashboard-nav-item__row :slotted(:is(a, button)) {
+  padding-inline-start: var(--opus-space-xs);
   background: transparent;
 }
 
 :slotted(:is(a, button):is(:disabled, [aria-disabled="true"])) {
-  color: var(--ui-color-disabled);
-  cursor: var(--ui-input-state-cursor, not-allowed);
+  color: var(--opus-color-disabled);
+  cursor: var(--opus-input-state-cursor, not-allowed);
 }
 
 :slotted(:is(a, button):focus-visible) {
-  outline: var(--ui-focus-ring-width) solid var(--ui-color-focus);
-  outline-offset: var(--ui-focus-ring-offset);
+  outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+  outline-offset: var(--opus-focus-ring-offset);
 }
 
-.ui-dashboard-nav-item__children {
-  --ui-dashboard-nav-item-height: var(--ui-control-height-small);
-  --ui-dashboard-nav-item-padding-block: var(--ui-space-xs);
-  --ui-dashboard-nav-item-font-size: var(--ui-font-size-body-sm);
+.opus-dashboard-nav-item__children {
+  --opus-dashboard-nav-item-height: var(--opus-control-height-small);
+  --opus-dashboard-nav-item-padding-block: var(--opus-space-xs);
+  --opus-dashboard-nav-item-font-size: var(--opus-font-size-body-sm);
 
   display: grid;
-  gap: var(--ui-space-2xs);
-  margin-block: var(--ui-space-2xs) 0.375rem;
-  margin-inline: var(--ui-control-padding-inline) 0;
+  gap: var(--opus-space-2xs);
+  margin-block: var(--opus-space-2xs) 0.375rem;
+  margin-inline: var(--opus-control-padding-inline) 0;
   padding: 0;
-  padding-inline-start: var(--ui-space-xs);
-  border-inline-start: 1px solid var(--ui-color-divider);
+  padding-inline-start: var(--opus-space-xs);
+  border-inline-start: 1px solid var(--opus-color-divider);
   list-style: none;
 }
 </style>

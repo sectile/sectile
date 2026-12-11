@@ -30,7 +30,7 @@ Input APIs, including required values and submission, are described in the
 
 `useInputState` in `src/components/shared/control.attributes.ts` lets a new
 input inherit the form's state and provides whether it is editable together with
-`data-ui-input-state`. `src/styles/input-state.css` maps native input attributes
+`data-opus-input-state`. `src/styles/input-state.css` maps native input attributes
 and Sectile's state attributes to the same surface, text, and cursor tokens. A
 selected value keeps its check mark or selection highlight apart from the state
 surface.

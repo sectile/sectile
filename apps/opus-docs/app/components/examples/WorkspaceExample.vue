@@ -177,27 +177,27 @@ function editDimension(field: Dimension, text: string) {
 
 .workspace-empty {
   margin: 0;
-  padding: var(--ui-space-lg);
-  color: var(--ui-color-text-muted);
+  padding: var(--opus-space-lg);
+  color: var(--opus-color-text-muted);
 }
 
 .workspace-title,
 .workspace-inspector-heading {
-  font-size: var(--ui-font-size-body-sm);
+  font-size: var(--opus-font-size-body-sm);
   font-weight: 650;
 }
 
 .workspace-inspector-heading {
   display: block;
-  margin-block-end: var(--ui-space-sm);
+  margin-block-end: var(--opus-space-sm);
 }
 
-.workspace-error { margin: var(--ui-space-xs) 0 0; color: var(--ui-color-danger); font-size: var(--ui-font-size-caption); }
+.workspace-error { margin: var(--opus-space-xs) 0 0; color: var(--opus-color-danger); font-size: var(--opus-font-size-caption); }
 
 .workspace-zoom {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -205,13 +205,13 @@ function editDimension(field: Dimension, text: string) {
   position: absolute;
   box-sizing: border-box;
   padding: 0;
-  border: 1px solid var(--ui-color-border-strong);
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-color-surface-muted);
+  border: 1px solid var(--opus-color-border-strong);
+  border-radius: var(--opus-radius-xs);
+  background: var(--opus-color-surface-muted);
   cursor: pointer;
 }
 
-.sheet-object[data-object="circle"] { border-radius: var(--ui-radius-full); }
-.sheet-object[aria-pressed="true"] { outline: 2px solid var(--ui-color-accent); outline-offset: 3px; }
-.sheet-object:focus-visible { box-shadow: 0 0 0 4px var(--ui-color-focus); }
+.sheet-object[data-object="circle"] { border-radius: var(--opus-radius-full); }
+.sheet-object[aria-pressed="true"] { outline: 2px solid var(--opus-color-accent); outline-offset: 3px; }
+.sheet-object:focus-visible { box-shadow: 0 0 0 4px var(--opus-color-focus); }
 </style>

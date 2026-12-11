@@ -4,10 +4,10 @@ export const clearRecipe = defineRecipe({
   slots: { frame: {}, button: {} },
   variants: {
     placement: {
-      input: { frame: { class: 'ui-clearable-control' } },
-      trigger: { frame: { class: 'ui-clearable-control ui-clearable-control--trigger' } },
-      inset: { frame: { class: 'ui-clearable-control ui-clearable-control--temporal' } },
+      input: { frame: { class: 'opus-clearable-control' } },
+      trigger: { frame: { class: 'opus-clearable-control opus-clearable-control--trigger' } },
+      inset: { frame: { class: 'opus-clearable-control opus-clearable-control--temporal' } },
     },
-    button: { icon: { button: { class: 'ui-clear-button' } } },
+    button: { icon: { button: { class: 'opus-clear-button' } } },
   },
 })

@@ -42,14 +42,14 @@ export default defineComponent({
 
       const state = scroll.value?.state
       const scrollable = state && Object.values(state.atEdge).some(edge => !edge)
-      return h('div', { class: 'ui-overlay-panel-sections' }, [
+      return h('div', { class: 'opus-overlay-panel-sections' }, [
         ...decorations,
-        h('div', { class: ['ui-overlay-panel-sections__header', slots['close'] && 'ui-overlay-panel-sections__header--with-close'] },
-          slots['close'] ? [h('div', { class: 'ui-overlay-panel-sections__heading' }, heading), slots['close']()] : heading),
-        h(UIScrollArea, { ref: scroll, class: 'ui-overlay-panel-sections__scroll', fade: true, tabindex: scrollable ? 0 : -1 }, {
-          default: () => h('div', { class: 'ui-overlay-panel-sections__body' }, body),
+        h('div', { class: ['opus-overlay-panel-sections__header', slots['close'] && 'opus-overlay-panel-sections__header--with-close'] },
+          slots['close'] ? [h('div', { class: 'opus-overlay-panel-sections__heading' }, heading), slots['close']()] : heading),
+        h(UIScrollArea, { ref: scroll, class: 'opus-overlay-panel-sections__scroll', fade: true, tabindex: scrollable ? 0 : -1 }, {
+          default: () => h('div', { class: 'opus-overlay-panel-sections__body' }, body),
         }),
-        h('div', { class: 'ui-overlay-panel-sections__footer' }, slots['footer']?.()),
+        h('div', { class: 'opus-overlay-panel-sections__footer' }, slots['footer']?.()),
       ])
     }
   },
@@ -57,8 +57,8 @@ export default defineComponent({
 </script>
 
 <style>
-.ui-overlay-panel-sections,
-.ui-overlay-panel-sections__scroll {
+.opus-overlay-panel-sections,
+.opus-overlay-panel-sections__scroll {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -66,44 +66,44 @@ export default defineComponent({
   min-block-size: 0;
 }
 
-.ui-overlay-panel-sections > .ui-overlay-panel-sections__scroll > .ui-scroll-area__frame {
+.opus-overlay-panel-sections > .opus-overlay-panel-sections__scroll > .opus-scroll-area__frame {
   max-block-size: none;
   border: 0;
   border-radius: 0;
   background: transparent;
 }
 
-.ui-overlay-panel-sections__scroll > .ui-scroll-area__frame > .ui-scroll-area__scrollport > .ui-scroll-area__viewport {
+.opus-overlay-panel-sections__scroll > .opus-scroll-area__frame > .opus-scroll-area__scrollport > .opus-scroll-area__viewport {
   overflow-x: auto;
   overscroll-behavior: contain;
 }
 
-.ui-overlay-panel-sections__header,
-.ui-overlay-panel-sections__heading,
-.ui-overlay-panel-sections__body {
+.opus-overlay-panel-sections__header,
+.opus-overlay-panel-sections__heading,
+.opus-overlay-panel-sections__body {
   display: flow-root;
   overflow-wrap: anywhere;
 }
 
-.ui-overlay-panel-sections__header--with-close {
+.opus-overlay-panel-sections__header--with-close {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
-.ui-overlay-panel-sections__heading > :first-child {
-  min-block-size: var(--ui-control-height-small);
+.opus-overlay-panel-sections__heading > :first-child {
+  min-block-size: var(--opus-control-height-small);
   align-content: center;
 }
 
-.ui-overlay-panel-sections__header,
-.ui-overlay-panel-sections__footer {
+.opus-overlay-panel-sections__header,
+.opus-overlay-panel-sections__footer {
   flex: none;
 }
 
-:is(.ui-overlay-panel-sections__header, .ui-overlay-panel-sections__footer):empty { display: none; }
+:is(.opus-overlay-panel-sections__header, .opus-overlay-panel-sections__footer):empty { display: none; }
 
-:is(.ui-overlay-panel-sections__header, .ui-overlay-panel-sections__heading, .ui-overlay-panel-sections__body) > :first-child { margin-block-start: 0; }
-:is(.ui-overlay-panel-sections__header, .ui-overlay-panel-sections__heading, .ui-overlay-panel-sections__body) > :last-child { margin-block-end: 0; }
+:is(.opus-overlay-panel-sections__header, .opus-overlay-panel-sections__heading, .opus-overlay-panel-sections__body) > :first-child { margin-block-start: 0; }
+:is(.opus-overlay-panel-sections__header, .opus-overlay-panel-sections__heading, .opus-overlay-panel-sections__body) > :last-child { margin-block-end: 0; }
 </style>

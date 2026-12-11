@@ -17,15 +17,15 @@ test('icon buttons render a named native button with icon sizing for both shapes
     assert.equal(button.tag, 'button')
     assert.equal(button.attrs.get('type'), 'button')
     assert.equal(button.attrs.get('aria-label'), 'Refresh')
-    assert.equal(button.attrs.get('data-ui-control-shape'), 'square')
-    assert.equal(button.attrs.get('data-ui-icon-button-shape'), shape ?? 'square')
+    assert.equal(button.attrs.get('data-opus-control-shape'), 'square')
+    assert.equal(button.attrs.get('data-opus-icon-button-shape'), shape ?? 'square')
     const glyph = children.find(({ tag }) => tag === 'svg')
     assert.equal(glyph?.parent.attrs.get('aria-hidden'), 'true')
   }
 
   const [legacy] = await render(Button)
-  assert.equal(legacy.attrs.get('data-ui-control-shape'), 'square')
-  assert.equal(legacy.attrs.has('data-ui-icon-button-shape'), false)
+  assert.equal(legacy.attrs.get('data-opus-control-shape'), 'square')
+  assert.equal(legacy.attrs.has('data-opus-icon-button-shape'), false)
 })
 
 test('icon buttons render loading feedback and keep native link attributes', async () => {

@@ -10,7 +10,7 @@ const notes = Array.from({ length: 120 }, (_, index) => ({
 <template>
   <div>
     <UIVirtualMasonry
-      data-ui-virtual-layout-motion
+      data-opus-virtual-layout-motion
       :items="notes"
       :get-i-d="note => note.id"
       :initial-viewport="{ x: 0, y: 0, width: 360, height: 272 }"

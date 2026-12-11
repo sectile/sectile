@@ -44,11 +44,11 @@ function sectionLink() {
     <UIDashboardPanel sticky-header>
       <template #header>
         <UIDashboardNavbar>
-          <span class="ui-control-text" data-ui-control-size="sm">주간 작업 계획</span>
+          <span class="opus-control-text" data-opus-control-size="sm">주간 작업 계획</span>
           <template #trailing>
             <UICopyToClipboard :value="sectionLink" v-slot="{ action, copied, status }">
               <span role="status">
-                <span v-if="copied || status === 'failed'" class="ui-control-text" data-ui-control-size="sm">
+                <span v-if="copied || status === 'failed'" class="opus-control-text" data-opus-control-size="sm">
                   {{ copied ? "링크 복사됨" : "링크 복사 실패" }}
                 </span>
               </span>
@@ -70,8 +70,8 @@ function sectionLink() {
 
 <style scoped>
 .team-dashboard__sections section {
-  scroll-margin-block-start: calc(var(--ui-dashboard-navbar-height, 3.5rem) + 1px);
+  scroll-margin-block-start: calc(var(--opus-dashboard-navbar-height, 3.5rem) + 1px);
 }
-.team-dashboard__sections section + section { margin-block-start: var(--ui-space-xl); }
-.team-dashboard__sections h4 { margin: 0 0 var(--ui-space-sm); }
+.team-dashboard__sections section + section { margin-block-start: var(--opus-space-xl); }
+.team-dashboard__sections h4 { margin: 0 0 var(--opus-space-sm); }
 </style>

@@ -34,8 +34,8 @@ defineSlots<{ thumbnail?(props: { index: number }): unknown }>()
 .docs-guide-links {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(13rem, 30%)), 1fr));
-  gap: var(--ui-space-sm);
-  margin: var(--ui-space-md) 0 0;
+  gap: var(--opus-space-sm);
+  margin: var(--opus-space-md) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -44,6 +44,6 @@ defineSlots<{ thumbnail?(props: { index: number }): unknown }>()
 
 .docs-guide-links__anchor {
   display: block;
-  scroll-margin-block-start: calc(var(--playground-sticky-height) + var(--ui-space-lg));
+  scroll-margin-block-start: calc(var(--playground-sticky-height) + var(--opus-space-lg));
 }
 </style>

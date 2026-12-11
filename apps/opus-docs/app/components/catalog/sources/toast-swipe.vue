@@ -34,7 +34,7 @@ function showSwipeNotice(toast: ToastProviderSlotProps['toast']) {
     v-slot="{ toasts, toast }"
   >
     <UIButton @click="showSwipeNotice(toast)">스와이프 알림 표시</UIButton>
-    <UIToastViewport position="bottom-center" style="--ui-toast-block-offset: 5rem" label="스와이프 알림">
+    <UIToastViewport position="bottom-center" style="--opus-toast-block-offset: 5rem" label="스와이프 알림">
       <UIToast v-for="item in toasts" :key="item.id" :value="item.id">
         <div>
           <UIToastTitle />

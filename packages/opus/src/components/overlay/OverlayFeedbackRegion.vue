@@ -5,7 +5,7 @@ function acquire(parent: HTMLElement, nested: boolean) {
   let stack = stacks.get(parent)
   if (!stack) {
     const element = parent.ownerDocument.createElement('div')
-    element.className = 'ui-overlay-feedback-stack'
+    element.className = 'opus-overlay-feedback-stack'
     if (nested) element.dataset['nested'] = ''
     parent.append(element)
     stack = { element, count: 0 }
@@ -159,9 +159,9 @@ const feedback = computed<OverlayFeedbackState | undefined>(() => {
 
 <template>
   <HostPortal v-if="stack" :to="stack">
-    <span class="ui-overlay-feedback-announcement" role="status" aria-atomic="true">{{ announce }}</span>
+    <span class="opus-overlay-feedback-announcement" role="status" aria-atomic="true">{{ announce }}</span>
     <slot v-if="feedback && $slots['default']" v-bind="feedback" />
-    <div v-else-if="feedback" class="ui-overlay-feedback">
+    <div v-else-if="feedback" class="opus-overlay-feedback">
       <UISpinner v-if="feedback.status === 'pending'" aria-hidden="true" />
       <span aria-hidden="true">{{ feedback.message }}</span>
       <UIButton v-if="feedback.cancel" variant="ghost" size="sm" @click="feedback.cancel">
@@ -175,41 +175,41 @@ const feedback = computed<OverlayFeedbackState | undefined>(() => {
 </template>
 
 <style>
-.ui-overlay-feedback-stack {
+.opus-overlay-feedback-stack {
   position: fixed;
-  inset-block-end: max(var(--ui-space-md), env(safe-area-inset-bottom));
-  inset-inline-end: max(var(--ui-space-md), env(safe-area-inset-right));
-  z-index: calc(var(--ui-layer-floating) + 3);
+  inset-block-end: max(var(--opus-space-md), env(safe-area-inset-bottom));
+  inset-inline-end: max(var(--opus-space-md), env(safe-area-inset-right));
+  z-index: calc(var(--opus-layer-floating) + 3);
   display: grid;
   justify-items: end;
-  gap: var(--ui-space-xs);
-  max-inline-size: calc(100% - 2 * var(--ui-space-md));
+  gap: var(--opus-space-xs);
+  max-inline-size: calc(100% - 2 * var(--opus-space-md));
   pointer-events: none;
 }
 
-.ui-overlay-feedback-stack:dir(rtl) {
-  inset-inline-end: max(var(--ui-space-md), env(safe-area-inset-left));
+.opus-overlay-feedback-stack:dir(rtl) {
+  inset-inline-end: max(var(--opus-space-md), env(safe-area-inset-left));
 }
 
-.ui-overlay-feedback-stack[data-nested] {
+.opus-overlay-feedback-stack[data-nested] {
   position: absolute;
 }
 
-.ui-overlay-feedback-stack > :not(.ui-overlay-feedback-announcement) { pointer-events: auto; }
+.opus-overlay-feedback-stack > :not(.opus-overlay-feedback-announcement) { pointer-events: auto; }
 
-.ui-overlay-feedback {
+.opus-overlay-feedback {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-sm);
-  padding: var(--ui-space-xs) var(--ui-space-sm);
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface);
-  color: var(--ui-color-text);
-  box-shadow: var(--ui-shadow-elevated);
+  gap: var(--opus-space-sm);
+  padding: var(--opus-space-xs) var(--opus-space-sm);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface);
+  color: var(--opus-color-text);
+  box-shadow: var(--opus-shadow-elevated);
 }
 
-.ui-overlay-feedback-announcement {
+.opus-overlay-feedback-announcement {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;

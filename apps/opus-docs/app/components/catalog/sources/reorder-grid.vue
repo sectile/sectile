@@ -61,7 +61,7 @@ const nodes = defineModel<typeof initialNodes>('nodes', { default: () => [...ini
 .reorder-photo {
   display: grid;
   align-self: start;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
   inline-size: 100%;
   min-inline-size: 0;
   margin: 0;
@@ -71,11 +71,11 @@ const nodes = defineModel<typeof initialNodes>('nodes', { default: () => [...ini
   display: block;
   inline-size: 100%;
   aspect-ratio: 4 / 3;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--opus-radius-sm);
   object-fit: cover;
 }
 
 .reorder-photo figcaption {
-  font-size: var(--ui-font-size-body-sm);
+  font-size: var(--opus-font-size-body-sm);
 }
 </style>

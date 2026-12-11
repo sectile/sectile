@@ -34,10 +34,10 @@ const { bindings: form } = defineFormHandlers({
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 
 .example-actions--column-gap-md {
-  column-gap: var(--ui-space-md);
+  column-gap: var(--opus-space-md);
 }
 </style>

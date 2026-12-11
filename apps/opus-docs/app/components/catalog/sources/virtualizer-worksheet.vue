@@ -44,7 +44,7 @@ const goToTargetHandlers = defineComponentHandlers('Button', {
     aria-label="정산 워크시트" v-slot="{ placements }">
     <UIVirtualizerSurface>
       <UIVirtualizerItem v-for="item in placements" :key="item.id" :placement="item" size="both"
-        :data-ui-virtual-current="item.id === current || undefined">
+        :data-opus-virtual-current="item.id === current || undefined">
         {{ item.id }}
       </UIVirtualizerItem>
     </UIVirtualizerSurface>
@@ -57,9 +57,9 @@ const goToTargetHandlers = defineComponentHandlers('Button', {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm) var(--ui-space-md);
-  min-block-size: var(--ui-control-height-small);
-  padding-inline: var(--ui-space-xs);
-  font-size: var(--ui-font-size-body-sm);
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  min-block-size: var(--opus-control-height-small);
+  padding-inline: var(--opus-space-xs);
+  font-size: var(--opus-font-size-body-sm);
 }
 </style>

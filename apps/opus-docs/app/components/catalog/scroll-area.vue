@@ -39,19 +39,19 @@ const changes = [
 </template>
 
 <style scoped>
-.review-log { --ui-scroll-area-max-height: clamp(23rem, 53dvh, 34rem); inline-size: 100%; }
-.review-log__header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ui-space-sm); padding: var(--ui-space-lg) var(--ui-space-xl); border-block-end: 1px solid var(--ui-color-divider); }
-.review-log__header span { color: var(--ui-color-text-muted); font-size: var(--ui-font-size-body-sm); }
-.review-log__list { margin: 0; padding: 0 var(--ui-space-md); list-style: none; }
+.review-log { --opus-scroll-area-max-height: clamp(23rem, 53dvh, 34rem); inline-size: 100%; }
+.review-log__header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--opus-space-sm); padding: var(--opus-space-lg) var(--opus-space-xl); border-block-end: 1px solid var(--opus-color-divider); }
+.review-log__header span { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
+.review-log__list { margin: 0; padding: 0 var(--opus-space-md); list-style: none; }
 .review-log__list li {
   display: grid;
   grid-template-columns: 3.5rem minmax(0, 1fr);
-  gap: var(--ui-space-sm);
-  padding: var(--ui-space-lg) var(--ui-space-sm);
-  font-size: var(--ui-font-size-body);
+  gap: var(--opus-space-sm);
+  padding: var(--opus-space-lg) var(--opus-space-sm);
+  font-size: var(--opus-font-size-body);
 }
-.review-log__list li + li { border-block-start: 1px solid var(--ui-color-divider); }
-.review-log__list time { color: var(--ui-color-accent); font-variant-numeric: tabular-nums; }
-.review-log__list p { margin: var(--ui-space-xs) 0 0; color: var(--ui-color-text-muted); }
-.review-log__controls { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--ui-space-sm); margin-block-start: var(--ui-space-sm); }
+.review-log__list li + li { border-block-start: 1px solid var(--opus-color-divider); }
+.review-log__list time { color: var(--opus-color-accent); font-variant-numeric: tabular-nums; }
+.review-log__list p { margin: var(--opus-space-xs) 0 0; color: var(--opus-color-text-muted); }
+.review-log__controls { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--opus-space-sm); margin-block-start: var(--opus-space-sm); }
 </style>

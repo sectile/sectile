@@ -22,19 +22,19 @@ const selected = ref<string | null>('active')
       <div>
         <h3>입력 상태</h3>
         <div class="design-states__samples">
-          <div class="ui-field design-states__field">
+          <div class="opus-field design-states__field">
             <label for="design-state-focus">기본과 포커스 (<kbd>Tab</kbd>)</label>
             <UIInput id="design-state-focus" v-model="normal" size="sm" />
           </div>
-          <div class="ui-field design-states__field">
+          <div class="opus-field design-states__field">
             <label for="design-state-readonly">읽기 전용</label>
             <UIInput id="design-state-readonly" v-model="readonlyText" size="sm" readonly />
           </div>
-          <div class="ui-field design-states__field">
+          <div class="opus-field design-states__field">
             <label for="design-state-disabled">비활성</label>
             <UIInput id="design-state-disabled" v-model="disabledText" size="sm" disabled />
           </div>
-          <div class="ui-field design-states__field">
+          <div class="opus-field design-states__field">
             <label for="design-state-invalid">오류</label>
             <UIInput
               id="design-state-invalid"
@@ -62,38 +62,38 @@ const selected = ref<string | null>('active')
 .design-states {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: var(--ui-space-xl) var(--ui-space-3xl);
+  gap: var(--opus-space-xl) var(--opus-space-3xl);
 }
 
 .design-states > div {
-  padding-block-start: var(--ui-space-md);
-  border-block-start: 1px solid var(--ui-color-divider);
+  padding-block-start: var(--opus-space-md);
+  border-block-start: 1px solid var(--opus-color-divider);
 }
 
 .design-states h3 {
-  margin: 0 0 var(--ui-space-md);
-  font-size: var(--ui-font-size-body);
+  margin: 0 0 var(--opus-space-md);
+  font-size: var(--opus-font-size-body);
 }
 
 .design-states__samples {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
-  gap: var(--ui-space-md) var(--ui-space-sm);
+  gap: var(--opus-space-md) var(--opus-space-sm);
 }
 
 .design-states__field p,
 .design-states__note {
   margin: 0;
-  font-size: var(--ui-font-size-metadata);
+  font-size: var(--opus-font-size-metadata);
   overflow-wrap: anywhere;
 }
 
 .design-states__field p {
-  color: var(--ui-color-danger);
+  color: var(--opus-color-danger);
 }
 
 .design-states__note {
-  margin-block-end: var(--ui-space-md);
-  color: var(--ui-color-text-muted);
+  margin-block-end: var(--opus-space-md);
+  color: var(--opus-color-text-muted);
 }
 </style>

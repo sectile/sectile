@@ -19,13 +19,13 @@ const motion = useAppearanceMotion(() => unmount() || !forcePresent)
 </script>
 
 <template>
-  <DisclosureContent ref="panel" v-bind="{ ...definedProps(contentProps), ...motion }" v-slot="state" class="ui-expandable-content" :force-present="forcePresent && !unmount()">
-    <div class="ui-expandable-clip">
+  <DisclosureContent ref="panel" v-bind="{ ...definedProps(contentProps), ...motion }" v-slot="state" class="opus-expandable-content" :force-present="forcePresent && !unmount()">
+    <div class="opus-expandable-clip">
       <MountOnce :ready="!lazyMount || state.open">
         <template v-if="!unmount() || state.present">
-          <div v-if="divided" class="ui-disclosure-content__divider" aria-hidden="true"></div>
+          <div v-if="divided" class="opus-disclosure-content__divider" aria-hidden="true"></div>
           <slot v-if="flush" v-bind="state" />
-          <div v-else class="ui-expandable-body"><slot v-bind="state" /></div>
+          <div v-else class="opus-expandable-body"><slot v-bind="state" /></div>
         </template>
       </MountOnce>
     </div>
@@ -33,7 +33,7 @@ const motion = useAppearanceMotion(() => unmount() || !forcePresent)
 </template>
 
 <style>
-.ui-disclosure-content__divider {
-  border-block-start: 1px solid var(--ui-color-divider);
+.opus-disclosure-content__divider {
+  border-block-start: 1px solid var(--opus-color-divider);
 }
 </style>

@@ -57,7 +57,7 @@ onMounted(() => {
     </template>
     <template #tooltip="{ id, title, description }">
       <strong>{{ title }}</strong>
-      <div class="ui-chart-tooltip__value">
+      <div class="opus-chart-tooltip__value">
         <span>{{ states.find(row => row.id === id)?.count }}건</span>
         <strong>{{ description }}</strong>
       </div>

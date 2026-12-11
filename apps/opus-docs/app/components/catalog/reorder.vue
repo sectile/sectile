@@ -51,18 +51,18 @@ const items = ref<readonly string[]>(Object.keys(durations))
   place-items: center;
   inline-size: 1.75rem;
   block-size: 1.75rem;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-accent-soft);
-  color: var(--ui-color-accent);
-  font-size: var(--ui-font-size-body-sm);
+  border-radius: var(--opus-radius-sm);
+  background: var(--opus-color-accent-soft);
+  color: var(--opus-color-accent);
+  font-size: var(--opus-font-size-body-sm);
   font-variant-numeric: tabular-nums;
 }
 
 .session-order__duration {
   flex: none;
   margin-inline-start: auto;
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-body-sm);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-body-sm);
   font-variant-numeric: tabular-nums;
 }
 </style>

@@ -15,6 +15,6 @@ const emit = defineEmits<{ activate: [label: string] }>()
 .icon-button-shapes {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 </style>

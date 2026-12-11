@@ -29,14 +29,14 @@ function createTreeGroup(name: string, Group: typeof TreeViewGroup) {
 
         return h(Group, {
           ...bindings,
-          class: [attrs.class, 'ui-expandable-content'],
+          class: [attrs.class, 'opus-expandable-content'],
           ...motion.value,
         }, {
           default: (state: TreeViewGroupSlotProps) => h(
             'div',
-            { class: 'ui-expandable-clip' },
+            { class: 'opus-expandable-clip' },
             !unmountOnExit || state.present
-              ? [h('div', { class: 'ui-tree-group__rows' }, slots.default?.(state) ?? [])] : undefined,
+              ? [h('div', { class: 'opus-tree-group__rows' }, slots.default?.(state) ?? [])] : undefined,
           ),
         })
       }

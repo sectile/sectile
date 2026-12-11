@@ -84,7 +84,7 @@ const clearHandlers = defineComponentHandlers(UIClearButton, {
 
 <template>
   <span
-    class="ui-number-control"
+    class="opus-number-control"
     v-bind="{ ...state.attrs.value, ...(size && controlRecipe({ size }).root) }"
     :class="$attrs.class"
     :style="$attrs.style"
@@ -101,7 +101,7 @@ const clearHandlers = defineComponentHandlers(UIClearButton, {
       @input="syncText"
       @change="syncText"
     />
-    <span v-if="unit" :id="unitId" class="ui-numeric-unit">{{ unit }}</span>
+    <span v-if="unit" :id="unitId" class="opus-numeric-unit">{{ unit }}</span>
     <UIClearButton v-if="clearable" :visible="canClear" :label="clearLabel ?? clearText.quantity" v-bind="clearHandlers" />
   </span>
 </template>

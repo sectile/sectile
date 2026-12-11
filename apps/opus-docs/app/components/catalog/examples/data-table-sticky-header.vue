@@ -20,7 +20,7 @@ const Table = createDataTableComponents(table)
 </script>
 
 <template>
-  <div class="document-scroll" data-ui-tabular-scroll tabindex="0" role="region" aria-label="문서 목록 스크롤">
+  <div class="document-scroll" data-opus-tabular-scroll tabindex="0" role="region" aria-label="문서 목록 스크롤">
     <Table.Provider>
       <Table.Root aria-label="문서 목록">
         <Table.Header>

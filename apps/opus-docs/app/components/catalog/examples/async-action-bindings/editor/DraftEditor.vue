@@ -25,12 +25,12 @@ useShortcuts({ 'Mod+Code:KeyS': { allowInEditable: true, handler: () => save.inv
 .draft-editor,
 .draft-editor__field {
   display: grid;
-  gap: var(--ui-space-xs);
-  font-size: var(--ui-font-size-body-sm);
+  gap: var(--opus-space-xs);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .draft-editor__hint {
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 </style>

@@ -8,7 +8,7 @@ const projects = ['봄 캠페인', '제품 안내서']
   <UIDisclosure v-model="expanded">
     <UIDisclosureTrigger size="sm">프로젝트 선택</UIDisclosureTrigger>
     <UIDisclosureContent>
-      <div class="ui-field">
+      <div class="opus-field">
         <UIButton v-for="project in projects" :key="project" size="sm" @click="emit('select', { value: project })">
           {{ project }}
         </UIButton>

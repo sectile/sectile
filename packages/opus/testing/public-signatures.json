@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "f1fe2e634a9e45d6d2324ed2c01708be6f5641db89261b3202d49fb53d7c1c66",
+  "fingerprint": "d626625e50a9dae83c885d3ae05f45937669f515aa14ddb7a6e8221a6c385ee4",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -379,7 +379,7 @@
     },
     {
       "path": "dist/components/chart/chart.motion.d.ts",
-      "sha256": "a95264c39e0ffcd810d60d31a2feb02f29e3739ef9943ee16b015396a415787f"
+      "sha256": "159d0fd35203ad2f8ac166ddfccf5167aeaed24c46cc9fdaaac7b453bd98da75"
     },
     {
       "path": "dist/components/chart/chart.runtime.d.ts",
@@ -387,7 +387,7 @@
     },
     {
       "path": "dist/components/chart/chart.style.d.ts",
-      "sha256": "61c56344e61bce13d0710b11d0ca890d246959c329376c1b34375d9807912b57"
+      "sha256": "e38c04ee2bf4982e1b3dedeba443e087ac53dfcac360ca8c7aa363ad1a02daec"
     },
     {
       "path": "dist/components/clear/UIFieldClear.vue.d.ts",
@@ -1359,7 +1359,7 @@
     },
     {
       "path": "dist/styles/style-metadata.d.ts",
-      "sha256": "8d59429480b3c023eabd05a85cb7bb61365fbb5144f7752a30dfd6c9ce3f749e"
+      "sha256": "c067885d2aeaf6ff1f1913cceb24d97596cce14fabb5a2ecbe09c4884ac07769"
     },
     {
       "path": "dist/styles/style-recipe.d.ts",
@@ -1367,7 +1367,7 @@
     },
     {
       "path": "dist/styles/style-roles.d.ts",
-      "sha256": "1f21bb2ed74a13ed360a7c61d3cf973f65a656958bd057a24df0546675a32c7d"
+      "sha256": "1ea3be3fdba2a928e97b22b6990b56cd7c6e2f6a8382145ae168d64d8490bc45"
     },
     {
       "path": "dist/styles/theme.runtime.d.ts",

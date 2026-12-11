@@ -49,9 +49,9 @@ const SpinButtonComposition = defineComponent({
       const label = typeof attrs['label'] === 'string' ? attrs['label'] : undefined
       return h(root, bindings, {
         default: () => {
-          const input = h('span', { class: 'ui-numeric-value' }, [
+          const input = h('span', { class: 'opus-numeric-value' }, [
             h(SpinButtonInput, definedProps({ id, name, form, required, placeholder })),
-            unit ? h('span', { class: 'ui-numeric-unit', 'aria-hidden': 'true' }, unit) : null,
+            unit ? h('span', { class: 'opus-numeric-unit', 'aria-hidden': 'true' }, unit) : null,
           ])
           const increase = h(SpinButtonIncrement, { label: messages.value.increase(label) },
             () => h(field ? ChevronUp : Plus, { 'aria-hidden': 'true' }))

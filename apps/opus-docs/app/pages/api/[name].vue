@@ -118,12 +118,12 @@ const relatedTypes = computed(() => resolveApiTypes(types, [
   min-inline-size: 0;
 }
 
-.docs-api__members > div { padding: var(--ui-space-md); }
-.docs-api__members > div + div { border-block-start: 1px solid var(--ui-color-divider); }
+.docs-api__members > div { padding: var(--opus-space-md); }
+.docs-api__members > div + div { border-block-start: 1px solid var(--opus-color-divider); }
 .docs-api__members :deep(.docs-reference-row > :is(dt, dd)) { overflow-wrap: anywhere; }
 .docs-api__members :deep(.docs-reference-row > dt) { font-weight: 650; }
 .docs-api__members dt > span,
-.docs-api__default { color: var(--ui-color-text-muted); font-size: var(--ui-font-size-metadata); }
-.docs-api__members dt > span { margin-inline-start: var(--ui-space-sm); }
-.docs-api__members dd p { margin-block: var(--ui-space-xs); }
+.docs-api__default { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-metadata); }
+.docs-api__members dt > span { margin-inline-start: var(--opus-space-sm); }
+.docs-api__members dd p { margin-block: var(--opus-space-xs); }
 </style>

@@ -6,34 +6,34 @@ defineSlots<{ leading?(): VNodeChild; trailing?(): VNodeChild }>()
 </script>
 
 <template>
-  <div class="ui-workspace-header">
-    <div class="ui-workspace-header__leading">
-      <strong class="ui-workspace-header__title">{{ title }}</strong>
+  <div class="opus-workspace-header">
+    <div class="opus-workspace-header__leading">
+      <strong class="opus-workspace-header__title">{{ title }}</strong>
       <slot name="leading" />
     </div>
-    <div v-if="$slots['trailing']" class="ui-workspace-header__trailing"><slot name="trailing" /></div>
+    <div v-if="$slots['trailing']" class="opus-workspace-header__trailing"><slot name="trailing" /></div>
   </div>
 </template>
 
 <style scoped>
-.ui-workspace-header,
-.ui-workspace-header__leading,
-.ui-workspace-header__trailing {
+.opus-workspace-header,
+.opus-workspace-header__leading,
+.opus-workspace-header__trailing {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-xs) var(--ui-space-sm);
+  gap: var(--opus-space-xs) var(--opus-space-sm);
   min-inline-size: 0;
 }
 
-.ui-workspace-header {
+.opus-workspace-header {
   flex: 1 1 auto;
   justify-content: space-between;
-  padding: var(--ui-space-sm) var(--ui-space-md);
+  padding: var(--opus-space-sm) var(--opus-space-md);
 }
 
-.ui-workspace-header__title {
-  font-size: var(--ui-font-size-body);
+.opus-workspace-header__title {
+  font-size: var(--opus-font-size-body);
   overflow-wrap: anywhere;
 }
 </style>

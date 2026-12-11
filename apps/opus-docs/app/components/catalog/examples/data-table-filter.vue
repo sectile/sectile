@@ -50,8 +50,8 @@ const DataTable = createDataTableComponents(table)
                     predicate="contains"
                     aria-label="이름 검색"
                     placeholder="이름 입력"
-                    class="ui-field-control"
-                    data-ui-control-size="sm"
+                    class="opus-field-control"
+                    data-opus-control-size="sm"
                     :value="value"
                   />
                 </UITabularFilterPopover>
@@ -67,7 +67,7 @@ const DataTable = createDataTableComponents(table)
           <DataTable.Cell column="team">{{ row.cells.team }}</DataTable.Cell>
         </template>
         <template #empty>
-          <tr><td class="ui-tabular-empty" colspan="2">일치하는 사용자가 없습니다.</td></tr>
+          <tr><td class="opus-tabular-empty" colspan="2">일치하는 사용자가 없습니다.</td></tr>
         </template>
       </DataTable.Body>
     </DataTable.Root>
@@ -79,7 +79,7 @@ const DataTable = createDataTableComponents(table)
 .example-column-heading__actions {
   display: flex;
   align-items: center;
-  gap: var(--ui-space-xs);
+  gap: var(--opus-space-xs);
 }
 
 .example-column-heading,

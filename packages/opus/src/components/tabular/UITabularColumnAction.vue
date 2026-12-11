@@ -11,19 +11,19 @@ defineProps<{
 
 <template>
   <UIButton
-    class="ui-tabular-column-action"
+    class="opus-tabular-column-action"
     size="sm"
     variant="ghost"
-    data-ui-button-context="column-action"
+    data-opus-button-context="column-action"
     :label="label"
     :title="label"
     :data-active="active || undefined"
   >
     <template #leading>
       <template v-if="kind === 'sort'">
-        <ArrowUpDown class="ui-tabular-column-action__unsorted" />
-        <ArrowUp class="ui-tabular-column-action__ascending" />
-        <ArrowDown class="ui-tabular-column-action__descending" />
+        <ArrowUpDown class="opus-tabular-column-action__unsorted" />
+        <ArrowUp class="opus-tabular-column-action__ascending" />
+        <ArrowDown class="opus-tabular-column-action__descending" />
       </template>
       <ListFilter v-else />
     </template>
@@ -31,13 +31,13 @@ defineProps<{
 </template>
 
 <style>
-.ui-tabular-column-action {
-  --ui-control-size-height: var(--ui-tabular-action-size, var(--ui-control-height-small));
-  --ui-control-size-padding-block: 0px;
-  --ui-control-size-radius: var(--ui-radius-sm);
+.opus-tabular-column-action {
+  --opus-control-size-height: var(--opus-tabular-action-size, var(--opus-control-height-small));
+  --opus-control-size-padding-block: 0px;
+  --opus-control-size-radius: var(--opus-radius-sm);
 
   flex: none;
-  min-inline-size: var(--ui-control-size-height);
-  color: var(--ui-color-text-muted);
+  min-inline-size: var(--opus-control-size-height);
+  color: var(--opus-color-text-muted);
 }
 </style>

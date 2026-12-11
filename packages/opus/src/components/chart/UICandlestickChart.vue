@@ -44,8 +44,8 @@ const timeDomain = computed(() => {
   return { kind: 'temporal' as const, minimum: first.date - left, maximum: last.date + right }
 })
 const legendItems = computed(() => [
-  { label: messages.value.rise, color: props.styles?.candle?.fill ?? 'var(--ui-chart-rise)' },
-  { label: messages.value.fall, color: props.styles?.candle?.fill ?? 'var(--ui-chart-fall)' },
+  { label: messages.value.rise, color: props.styles?.candle?.fill ?? 'var(--opus-chart-rise)' },
+  { label: messages.value.fall, color: props.styles?.candle?.fill ?? 'var(--opus-chart-fall)' },
 ])
 // The owner sizes candle bodies, so the candle style's width options become the layer's body.
 const body = computed(() => {
@@ -80,7 +80,7 @@ function candleLabel(id: ChartID) {
       <slot v-if="$slots['tooltip']" name="tooltip" v-bind="datum" />
       <template v-else-if="typeof datum.x === 'number' && candles.has(datum.x)">
         <strong>{{ dateFormat.format(datum.x) }}</strong>
-        <div v-for="field in fields" :key="field" class="ui-chart-tooltip__value">
+        <div v-for="field in fields" :key="field" class="opus-chart-tooltip__value">
           <span>{{ messages[field] }}</span><strong>{{ format.format(candles.get(datum.x)![field]) }}</strong>
         </div>
       </template>

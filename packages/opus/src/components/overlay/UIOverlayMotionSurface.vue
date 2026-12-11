@@ -28,8 +28,8 @@ defineExpose({
 </script>
 
 <template>
-  <div ref="layout" class="ui-overlay-motion-layout">
-    <div ref="surface" class="ui-overlay-motion-frame">
+  <div ref="layout" class="opus-overlay-motion-layout">
+    <div ref="surface" class="opus-overlay-motion-frame">
       <OverlayMoveControls v-if="movable && !trackAnchor && open !== false" :layout="layout" :label="moveLabel" :take-offset="motion.takeOffset" />
       <slot />
     </div>
@@ -37,11 +37,11 @@ defineExpose({
 </template>
 
 <style>
-.ui-overlay-motion-layout {
+.opus-overlay-motion-layout {
   box-sizing: border-box;
 }
 
-.ui-overlay-motion-frame {
+.opus-overlay-motion-frame {
   box-sizing: border-box;
   min-inline-size: 0;
   min-block-size: 0;

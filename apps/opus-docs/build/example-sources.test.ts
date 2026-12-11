@@ -90,7 +90,7 @@ function copyableVueProblems(source: string, filename: string, bundledStyles?: R
     if (/\.example-actions--footer\b|\.playground-example(?:__|--|\b)/.test(style.content)) {
       problems.push('Use the preview frame for header and footer styling.')
     }
-    if (/\[\s*data-(?:part|scope|ui-tabular-scroll)(?![\w-])/.test(style.content)) {
+    if (/\[\s*data-(?:part|scope|opus-tabular-scroll)(?![\w-])/.test(style.content)) {
       problems.push('Use authored classes or public style tokens for example styling.')
     }
     if (!style.scoped) continue

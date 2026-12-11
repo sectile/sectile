@@ -27,7 +27,7 @@ export const UIRating = defineComponent({
       return h(RadioGroupRoot, {
         ...rootAttrs,
         ...(props.size && controlRecipe({ size: props.size }).root),
-        class: [rootAttrs.class, 'ui-rating'],
+        class: [rootAttrs.class, 'opus-rating'],
         asChild: false,
         items,
         orientation: 'horizontal',
@@ -36,7 +36,7 @@ export const UIRating = defineComponent({
         ...(props.label !== undefined ? { 'aria-label': props.label } : {}),
       }, {
         default: () => items.map(value =>
-          h(RadioGroupItem, { key: value, value, class: 'ui-rating__item', 'aria-label': value }, () =>
+          h(RadioGroupItem, { key: value, value, class: 'opus-rating__item', 'aria-label': value }, () =>
             h(props.icon ?? Star, { 'aria-hidden': 'true', focusable: 'false' }))),
       })
     }

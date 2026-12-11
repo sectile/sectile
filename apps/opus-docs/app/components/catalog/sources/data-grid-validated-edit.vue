@@ -54,7 +54,7 @@ function editQuantity(rowID: string) {
     </Grid.Header>
     <Grid.Body v-slot="{ row }">
       <Grid.Cell column="name">{{ row.cells.name }}</Grid.Cell>
-      <Grid.Cell column="quantity" data-ui-tabular-numeric>
+      <Grid.Cell column="quantity" data-opus-tabular-numeric>
         <Grid.Editor column="quantity" inputmode="numeric" :value="row.cells.quantity" :parse-value="parseQuantity" :aria-label="`${row.cells.name} 수량`" />
         <UITabularEditTrigger
           :aria-label="`${row.cells.name} 수량 편집, 현재 ${row.cells.quantity}개`"

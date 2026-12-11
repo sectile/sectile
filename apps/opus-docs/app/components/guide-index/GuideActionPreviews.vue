@@ -89,12 +89,12 @@ const orderNumber = 'ORD-2026-0148'
 .guide-action-card,
 .guide-primitive-card {
   display: grid;
-  gap: var(--ui-space-xl);
+  gap: var(--opus-space-xl);
   box-sizing: border-box;
-  padding: clamp(var(--ui-space-lg), 6cqw, var(--ui-space-2xl));
-  border: var(--ui-frame-border-width) solid var(--ui-color-divider);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-color-surface);
+  padding: clamp(var(--opus-space-lg), 6cqw, var(--opus-space-2xl));
+  border: var(--opus-frame-border-width) solid var(--opus-color-divider);
+  border-radius: var(--opus-radius-lg);
+  background: var(--opus-color-surface);
 }
 
 .guide-action-card__row {
@@ -102,14 +102,14 @@ const orderNumber = 'ORD-2026-0148'
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-md) var(--ui-space-xl);
-  padding: var(--ui-space-md);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface-muted);
+  gap: var(--opus-space-md) var(--opus-space-xl);
+  padding: var(--opus-space-md);
+  border-radius: var(--opus-radius-md);
+  background: var(--opus-color-surface-muted);
 }
 
 .guide-action-card__title,
-.guide-pending { display: flex; align-items: center; gap: var(--ui-space-sm); }
+.guide-pending { display: flex; align-items: center; gap: var(--opus-space-sm); }
 .guide-action-card__title svg { inline-size: 1rem; block-size: 1rem; }
 
 .guide-interval-summary {
@@ -117,24 +117,24 @@ const orderNumber = 'ORD-2026-0148'
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--ui-space-sm) var(--ui-space-xl);
+  gap: var(--opus-space-sm) var(--opus-space-xl);
 }
 
 .guide-interval-summary > strong:last-child {
-  font-size: var(--ui-font-size-lg);
+  font-size: var(--opus-font-size-lg);
   font-variant-numeric: tabular-nums;
 }
 
 .guide-interval-cadence {
   display: grid;
-  gap: var(--ui-space-xs);
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-font-size-metadata);
+  gap: var(--opus-space-xs);
+  color: var(--opus-color-text-muted);
+  font-size: var(--opus-font-size-metadata);
 }
 
 .guide-interval-cadence > strong {
-  color: var(--ui-color-text);
-  font-size: var(--ui-font-size-body-sm);
+  color: var(--opus-color-text);
+  font-size: var(--opus-font-size-body-sm);
 }
 
 .guide-primitive-card {
@@ -145,8 +145,8 @@ const orderNumber = 'ORD-2026-0148'
   display: grid;
   align-content: start;
   justify-items: start;
-  gap: var(--ui-space-md);
+  gap: var(--opus-space-md);
 }
 
-.guide-primitive-card span { color: var(--ui-color-text-muted); font-size: var(--ui-font-size-body-sm); }
+.guide-primitive-card span { color: var(--opus-color-text-muted); font-size: var(--opus-font-size-body-sm); }
 </style>

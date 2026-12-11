@@ -18,6 +18,6 @@ import { Check } from '@lucide/vue'
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--ui-space-sm);
+  gap: var(--opus-space-sm);
 }
 </style>

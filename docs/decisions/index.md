@@ -20,4 +20,5 @@ Accepted decisions are derived from Sectile ownership, invariants, and cost cont
 - [Vue consumer-install baseline ratchet](vue-install-baseline-ratchet.md) records the install-footprint reference advanced to the already-published `@sectile/vue@0.17.0` artifact after the approved Presence work.
 - [Vue Virtual Grid consumer-bundle baseline ratchet](vue-virtual-grid-bundle-baseline-ratchet.md) accepts the focused bundle cost of bounded sparse-region overlap validation.
 - [Vue virtualization measurement bundle reference](virtual-measurement-bundle-baseline.md) records the measured size cost of stable measurement and scroll correction.
+- [Opus style prefix consumer cost](opus-prefix-bundle-cost.md) records the bundle cost of renaming the Opus style prefix from `ui` to `opus` before its first release.
 - [Public migration](public-migration.md) records the completed replacement of the previous broad structure names and boundaries.

@@ -88,7 +88,7 @@ export function useCompositeValueForm(props: Props, options: {
         constraint.value = element instanceof HTMLSelectElement ? element : undefined
         syncNativeConstraint()
       },
-      class: 'ui-form-constraint',
+      class: 'opus-form-constraint',
       form: formId,
       tabindex: -1,
       'aria-hidden': 'true',

@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(3rem, 5vw, 4.5rem);
-  padding-block-end: var(--ui-space-3xl);
+  padding-block-end: var(--opus-space-3xl);
 }
 
 .docs-guide h2[data-playground-heading] {
@@ -14,50 +14,50 @@
 }
 
 .docs-guide h3 {
-  margin: var(--ui-space-xl) 0 0;
+  margin: var(--opus-space-xl) 0 0;
   font-size: 1.0625rem;
 }
 
 .docs-guide p {
-  margin: var(--ui-space-sm) 0;
+  margin: var(--opus-space-sm) 0;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
 .docs-guide > section > .playground-example {
-  margin-block: var(--ui-space-2xl) 0;
+  margin-block: var(--opus-space-2xl) 0;
 }
 
 .docs-guide > section > h2 + .playground-example {
-  margin-block-start: var(--ui-space-md);
+  margin-block-start: var(--opus-space-md);
 }
 
 .docs-guide__code {
   min-inline-size: 0;
-  border: 1px solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border: 1px solid var(--opus-color-border);
+  border-radius: var(--opus-radius-md);
 }
 
 .docs-guide__code + .docs-guide__code {
-  margin-block-start: var(--ui-space-sm);
+  margin-block-start: var(--opus-space-sm);
 }
 
 .docs-guide-facts {
-  margin: var(--ui-space-md) 0 0;
+  margin: var(--opus-space-md) 0 0;
 }
 
 .docs-guide-facts > div {
   display: grid;
   grid-template-columns: minmax(10rem, 23%) minmax(0, 1fr);
-  gap: var(--ui-space-2xs) var(--ui-space-lg);
-  padding-block: var(--ui-space-md);
+  gap: var(--opus-space-2xs) var(--opus-space-lg);
+  padding-block: var(--opus-space-md);
 }
 
 .docs-guide-facts dt { font-weight: 700; }
 
 .docs-guide-facts dd {
   margin: 0;
-  color: var(--ui-color-text-muted);
+  color: var(--opus-color-text-muted);
   overflow-wrap: anywhere;
   word-break: keep-all;
 }
@@ -68,9 +68,9 @@
 
 .docs-guide-list {
   display: grid;
-  gap: var(--ui-space-xs);
-  margin: var(--ui-space-md) 0;
-  padding-inline-start: var(--ui-space-xl);
+  gap: var(--opus-space-xs);
+  margin: var(--opus-space-md) 0;
+  padding-inline-start: var(--opus-space-xl);
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

@@ -9,8 +9,8 @@ const tiles = Array.from({ length: 500 }, (_, index) => ({
 </script>
 
 <template>
-  <section ref="scrollport" data-ui-virtual-scrollport aria-label="샘플 갤러리" tabindex="0">
-    <p data-ui-virtual-scrollport-title>전체 샘플</p>
+  <section ref="scrollport" data-opus-virtual-scrollport aria-label="샘플 갤러리" tabindex="0">
+    <p data-opus-virtual-scrollport-title>전체 샘플</p>
     <UIVirtualGrid
       v-if="scrollport"
       :items="tiles"

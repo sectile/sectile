@@ -51,12 +51,12 @@ watch(() => props.code, () => {
 }
 
 .docs-declaration__summary {
-  margin: 0 0 var(--ui-space-xs);
+  margin: 0 0 var(--opus-space-xs);
   overflow-wrap: anywhere;
 }
 
 .docs-declaration__error {
-  margin-block: var(--ui-space-xs);
-  color: var(--ui-color-text-muted);
+  margin-block: var(--opus-space-xs);
+  color: var(--opus-color-text-muted);
 }
 </style>

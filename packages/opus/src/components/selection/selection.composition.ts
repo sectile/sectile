@@ -109,7 +109,7 @@ export const CheckboxGroupComposition = withOptions(CheckboxGroupRoot, ({ value,
 export const ToggleGroupComposition = withOptions(ToggleGroupRoot, option =>
   h(ToggleGroupItem, {
     key: option.value, value: option.value,
-    ...(option.disabled === undefined ? {} : { disabled: option.disabled }), 'data-ui-segment': option.value,
+    ...(option.disabled === undefined ? {} : { disabled: option.disabled }), 'data-opus-segment': option.value,
   },
     () => renderSegmentLabel(option)))
 

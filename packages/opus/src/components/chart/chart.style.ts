@@ -78,7 +78,7 @@ const markKinds = ['bar', 'line', 'point', 'area', 'cell', 'slice', 'box', 'inte
 export const chartSeriesCount = 6
 
 export function chartSeriesColor(index: number, count = chartSeriesCount) {
-  return `--ui-chart-series-${index % count + 1}` as const
+  return `--opus-chart-series-${index % count + 1}` as const
 }
 
 export function chartStylePresentation(options?: ChartStyles) {
@@ -90,15 +90,15 @@ export function chartStylePresentation(options?: ChartStyles) {
   palette?.forEach((color, index) => { style[chartSeriesColor(index, count)] = color })
   for (const role of ['rise', 'fall', 'total'] as const) {
     const color = options?.[role]
-    if (color) style[`--ui-chart-${role}`] = color
+    if (color) style[`--opus-chart-${role}`] = color
   }
   for (const stop of ['low', 'mid', 'high'] as const) {
     const color = options?.scale?.[stop]
-    if (color) style[`--ui-chart-heatmap-${stop}`] = color
+    if (color) style[`--opus-chart-heatmap-${stop}`] = color
   }
   function registerColor(color: string | undefined) {
     if (!color || colorVariables.has(color)) return
-    const variable = `--ui-chart-ink-${colorVariables.size}` as const
+    const variable = `--opus-chart-ink-${colorVariables.size}` as const
     style[variable] = color
     colorVariables.set(color, variable)
   }
@@ -115,9 +115,9 @@ export function chartStylePresentation(options?: ChartStyles) {
   if (options) registerMarks(options)
   options?.bySeries?.forEach(marks => registerMarks(marks))
   options?.byId?.forEach(marks => registerMarks(marks, true))
-  if (options?.axis?.color) style['--ui-chart-label'] = options.axis.color
+  if (options?.axis?.color) style['--opus-chart-label'] = options.axis.color
   const axisSize = pixels(options?.axis?.fontSize)
-  if (axisSize) style['--ui-chart-tick-size'] = axisSize
+  if (axisSize) style['--opus-chart-tick-size'] = axisSize
   registerColor(options?.grid?.stroke)
   const legend = options?.legend
   const tooltip = options?.tooltip
@@ -126,11 +126,11 @@ export function chartStylePresentation(options?: ChartStyles) {
     legend: { color: legend?.color, fontSize: pixels(legend?.fontSize) },
     legendSwatch: { borderRadius: pixels(legend?.swatchRadius) },
     tooltip: {
-      '--ui-chart-tooltip-color': tooltip?.color,
-      '--ui-chart-tooltip-font-size': pixels(tooltip?.fontSize),
-      '--ui-chart-tooltip-background': tooltip?.background,
-      '--ui-chart-tooltip-border': tooltip?.borderColor,
-      '--ui-chart-tooltip-radius': pixels(tooltip?.cornerRadius),
+      '--opus-chart-tooltip-color': tooltip?.color,
+      '--opus-chart-tooltip-font-size': pixels(tooltip?.fontSize),
+      '--opus-chart-tooltip-background': tooltip?.background,
+      '--opus-chart-tooltip-border': tooltip?.borderColor,
+      '--opus-chart-tooltip-radius': pixels(tooltip?.cornerRadius),
     } satisfies CSSProperties,
   }
 }

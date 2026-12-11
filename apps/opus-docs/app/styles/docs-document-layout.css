@@ -10,7 +10,7 @@
     "content outline" 1fr
     / minmax(0, 1fr) 11rem;
   align-items: start;
-  gap: var(--ui-space-3xl) clamp(var(--ui-space-2xl), 4vw, 3rem);
+  gap: var(--opus-space-3xl) clamp(var(--opus-space-2xl), 4vw, 3rem);
   max-inline-size: 76rem;
   margin-inline: auto;
 }
@@ -25,8 +25,8 @@
 }
 
 .playground-document__outline {
-  --playground-outline-top: calc(var(--playground-sticky-height) + var(--ui-space-xl));
-  --playground-outline-height: calc(100dvh - var(--playground-outline-top) - var(--ui-space-xl));
+  --playground-outline-top: calc(var(--playground-sticky-height) + var(--opus-space-xl));
+  --playground-outline-height: calc(100dvh - var(--playground-outline-top) - var(--opus-space-xl));
   position: sticky;
   grid-area: outline;
   inset-block-start: var(--playground-outline-top);
@@ -48,7 +48,7 @@
       "outline"
       "content"
       / minmax(0, 1fr);
-    gap: var(--ui-space-xl);
+    gap: var(--opus-space-xl);
   }
 
   .playground-document__outline {
@@ -67,7 +67,7 @@
   .playground-outline__content {
     display: grid;
     grid-template-rows: 1fr;
-    transition: grid-template-rows var(--ui-motion-standard) var(--ui-ease-out);
+    transition: grid-template-rows var(--opus-motion-standard) var(--opus-ease-out);
   }
 
   .playground-outline__content:not([data-expanded]) {

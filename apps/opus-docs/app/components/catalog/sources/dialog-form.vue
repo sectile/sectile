@@ -67,10 +67,10 @@ const { bindings: form } = defineFormHandlers({
   box-sizing: border-box;
   inline-size: min(100%, 32rem);
   min-inline-size: 0;
-  border: 1px solid var(--ui-color-divider);
-  border-radius: var(--ui-control-radius);
-  background: var(--ui-color-surface);
-  color: var(--ui-color-text);
+  border: 1px solid var(--opus-color-divider);
+  border-radius: var(--opus-control-radius);
+  background: var(--opus-color-surface);
+  color: var(--opus-color-text);
 }
 
 .example-surface--dialog-list {
@@ -84,16 +84,16 @@ const { bindings: form } = defineFormHandlers({
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-space-sm) var(--ui-space-md);
-  padding: var(--ui-space-md);
+  gap: var(--opus-space-sm) var(--opus-space-md);
+  padding: var(--opus-space-md);
 }
 
 .example-surface__row + .example-surface__row {
-  border-block-start: 1px solid var(--ui-color-divider);
+  border-block-start: 1px solid var(--opus-color-divider);
 }
 
 </style>
 
 <style scoped>
-.task-row:first-child { border-block-start: 1px solid var(--ui-color-divider); }
+.task-row:first-child { border-block-start: 1px solid var(--opus-color-divider); }
 </style>

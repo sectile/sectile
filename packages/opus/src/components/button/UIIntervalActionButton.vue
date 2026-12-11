@@ -173,14 +173,14 @@ onBeforeUnmount(() => {
 <template>
   <UIButton
     v-bind="{ 'aria-label': countdownLabel, 'aria-description': description, ...$attrs, ...buttonProps }"
-    class="ui-interval-action-button"
+    class="opus-interval-action-button"
     :action="timedButton ? action : props.action"
     :data-interval-cooling="status.cooldownIn > 0 || undefined"
     @click="emit('click', $event)"
   >
     <template v-if="!countdownOnly && $slots['default']" #default><slot v-bind="status" /></template>
     <template v-if="countdownOnly || $slots['leading']" #leading>
-      <span v-if="countdownOnly" ref="countFrame" class="ui-interval-count" aria-hidden="true">
+      <span v-if="countdownOnly" ref="countFrame" class="opus-interval-count" aria-hidden="true">
         <span ref="countValue" :style="{ transform: `scale(${countScale})` }">{{ countdownText }}</span>
       </span>
       <slot v-else name="leading" />
@@ -194,25 +194,25 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.ui-interval-action-button[data-variant="solid"]:not([data-interval-cooling]) {
-  --ui-interval-ink: var(--ui-color-on-accent);
+.opus-interval-action-button[data-variant="solid"]:not([data-interval-cooling]) {
+  --opus-interval-ink: var(--opus-color-on-accent);
 }
 
-.ui-interval-count {
+.opus-interval-count {
   position: absolute;
   inset-block: 0;
-  inset-inline: var(--ui-space-xs);
+  inset-inline: var(--opus-space-xs);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
-  font-size: var(--ui-control-size-font);
+  font-size: var(--opus-control-size-font);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
   direction: ltr;
 }
 
-.ui-interval-count > span {
+.opus-interval-count > span {
   inline-size: max-content;
 }
 </style>

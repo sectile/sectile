@@ -153,9 +153,9 @@ export function chartTransitionDurationToken(previous: ChartProjection | undefin
     const domain = axis.domain
     return old?.kind === 'categorical' && domain.kind === 'categorical'
       && (old.values.length !== domain.values.length || domain.values.some((value, index) => value !== old.values[index]))
-  })) return '--ui-chart-category-duration'
+  })) return '--opus-chart-category-duration'
 
-  return '--ui-motion-standard'
+  return '--opus-motion-standard'
 }
 
 function batchGeometry(batch: ChartProjectionBatch) {
