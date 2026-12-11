@@ -1,12 +1,12 @@
 # @sectile/tabular
 
-Renderer-neutral queries, row selection, cell editing and grid hierarchy.
+Renderer-neutral table and grid queries, row selection, cell editing, and hierarchy.
 
 ```sh
-pnpm add @sectile/tabular
+npm install @sectile/tabular
 ```
 
-Choose `@sectile/tabular/data-table`, `@sectile/tabular/data-grid` or
-`@sectile/tabular/data-tree-grid`. DOM and Vue provide the corresponding host
-integrations; the application owns transport and persistence. Virtualization
-uses the optional `@sectile/virtual` peer.
+- [Documentation](https://github.com/sectile/sectile/blob/main/docs/packages/tabular.md)
+- [Changelog](https://github.com/sectile/sectile/blob/main/packages/tabular/CHANGELOG.md)
+- [Sectile repository](https://github.com/sectile/sectile)
+- [MIT License](https://github.com/sectile/sectile/blob/main/packages/tabular/LICENSE)

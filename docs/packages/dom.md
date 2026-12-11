@@ -211,6 +211,7 @@ if (!result.ok) {
 ## Continue by task
 
 - Browse [Components](/dom/components) for interaction previews and DOM usage code for individual controls.
+- Use [DOM capabilities](dom/capabilities.md) for native links, scroll spy, layer hosting, find-in-page panels, fullscreen, media gestures, and reorder interaction.
 - Use [State ownership](../guides/state-ownership.md) when application state owns a component value.
 - Use [Styling](../guides/styling.md) and [Motion](../guides/motion.md) for public state hooks and transitions.
 - Check the `exports` map in `@sectile/dom`'s `package.json` when you need the exact public package path for a DOM capability.

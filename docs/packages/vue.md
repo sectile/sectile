@@ -309,6 +309,7 @@ Use `@sectile/vue` when Vue owns the tree. Reach for lower-level `@sectile/dom` 
 ## Continue by task
 
 - Browse [Components](/vue/components) for interactive examples and Vue usage code for individual controls.
+- Use [Vue capabilities](vue/capabilities.md) for scroll spy, form labels, links, fullscreen, media gestures, drawers, reorder, editing fields, tooltips, and navigation menus.
 - Use [State ownership](../guides/state-ownership.md) for the shared controlled/uncontrolled model.
 - Use [Styling](../guides/styling.md) and [Motion](../guides/motion.md) for public state hooks and transitions.
 - Check the `exports` map in `@sectile/vue`'s `package.json` for exact public package paths.

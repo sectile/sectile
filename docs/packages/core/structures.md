@@ -24,6 +24,10 @@ const tabs = createSequence(['overview', 'activity', 'settings'])
 const volume = createRange({ origin: '0', step: '5', count: 20 })
 ```
 
+## Snapshot plain JSON data
+
+`@sectile/core/json` snapshots plain JSON data under explicit byte, value, depth and string limits. `tryMeasureJSON` performs the same validation and accounting without copying a data tree.
+
 ## Ownership boundary
 
 Core structures own logical identity and validity. They do not own loaded records, pixel coordinates, labels, or DOM nodes. Use `@sectile/core/collection-window` for asynchronous loaded ranges and `@sectile/virtual` for rendered geometry.

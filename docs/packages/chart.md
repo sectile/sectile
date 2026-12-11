@@ -146,5 +146,6 @@ Use [Large datasets](./chart/performance.md) when the chart actually needs a det
 - [Vue charts](./chart/vue.md) covers compound components, reactive data, accessible labels, lifecycle, and SSR.
 - [DOM rendering](./chart/dom.md) covers existing elements, Canvas rendering, navigation input, and cleanup.
 - [Drawing and hit testing](./chart/projection.md) covers custom rendering, exported projections, and pointer queries.
+- [Series types](./chart/series.md) covers candlestick, treemap and sunburst, Sankey, and radar series.
 - [Large datasets](./chart/performance.md) covers representative limits and supported reduction strategies.
 - The `exports` map in `@sectile/chart`'s `package.json` lists the supported public import paths.

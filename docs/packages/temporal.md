@@ -160,7 +160,7 @@ Use the same `referenceDate` for server and client initialization when hydration
 ## Continue by task
 
 - [Values and fields](temporal/values.md) covers canonical values, parsing, date/time fields, and ranges.
-- [Calendars and pickers](temporal/calendars.md) covers calendar projection, navigation, availability, and picker composition.
+- [Calendars and pickers](temporal/calendars.md) covers calendar projection, navigation, period browsing, availability, and picker composition.
 - [Deterministic rendering](temporal/determinism.md) covers `referenceDate`, SSR, hydration, and host defaults.
 - [`@sectile/vue`](vue.md), [`@sectile/dom`](dom.md), and [`@sectile/terminal`](terminal.md) cover rendering and platform integration.
 - The `exports` map in `@sectile/temporal`'s `package.json` is the canonical list of supported package subpaths.

@@ -1,11 +1,12 @@
 # @sectile/terminal
 
-Terminal input, Unicode projection and TTY integration for Sectile semantics.
+Terminal input, Unicode layout, and TTY integration for Sectile semantics.
 
 ```sh
-pnpm add @sectile/terminal
+npm install @sectile/terminal
 ```
 
-Import focused connections such as `@sectile/terminal/listbox`.
-`@sectile/terminal/node` provides Node TTY integration. Destroy connections and
-close keyboard sessions when their owner ends; rendering and data remain yours.
+- [Documentation](https://github.com/sectile/sectile/blob/main/docs/packages/terminal.md)
+- [Changelog](https://github.com/sectile/sectile/blob/main/packages/terminal/CHANGELOG.md)
+- [Sectile repository](https://github.com/sectile/sectile)
+- [MIT License](https://github.com/sectile/sectile/blob/main/packages/terminal/LICENSE)

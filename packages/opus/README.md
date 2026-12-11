@@ -1,17 +1,12 @@
-# Sectile Opus
+# @sectile/opus
 
-Styled Vue components for any kind of service, from dashboards and forms to canvas editors.
-Opus builds on the headless `@sectile/vue` parts and adds layout, tokens, and themes.
+Styled Vue components for any kind of service, built on `@sectile/vue`.
 
 ```sh
-npm install @sectile/opus
+npm install @sectile/opus vue
 ```
 
-- [Documentation site source](https://github.com/sectile/sectile/tree/main/apps/docs)
-- [MIT License](LICENSE)
-
-Built-in labels, dates, and numbers default to English (`en-US`), and dates to the UTC time zone.
-Set `locale` on `UIAppProvider` for localized dates, times, and numbers,
-`temporal.formatting.timeZone` for another time zone, and `messages` for built-in text in another
-language: `koMessages` from `@sectile/opus/locale` supplies Korean, and any object of the
-`OpusMessageOverrides` shape replaces individual messages.
+- [Documentation](https://github.com/sectile/sectile/tree/main/apps/docs)
+- [Changelog](https://github.com/sectile/sectile/blob/main/packages/opus/CHANGELOG.md)
+- [Sectile repository](https://github.com/sectile/sectile)
+- [MIT License](https://github.com/sectile/sectile/blob/main/packages/opus/LICENSE)
