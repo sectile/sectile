@@ -15,6 +15,13 @@ range = [14700, 14749]
 port = 14750
 range = [14750, 14799]
 
+# A stable local route for the docs server; `devtools expose start docs --provider tailscale`
+# shares it over HTTPS inside the tailnet. The default rewrite policy sends a loopback Host, so the
+# dev server's host check needs no tailnet names.
+[proxies.docs]
+host = "docs.sectile.localhost"
+port = "docs"
+
 [commands."install:workspace"]
 exec = ["pnpm", "install", "--frozen-lockfile"]
 
