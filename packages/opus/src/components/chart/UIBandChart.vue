@@ -25,7 +25,8 @@ const { rows, datumLabel } = useChartRows(props, row => {
 </script>
 
 <template>
-  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip kind="band">
+  <!-- The tooltip describes the observation nearest the pointer, marked by a guide through its bounds. -->
+  <UIDataChartFrame :label :datum-label="datumLabel" :styles :animate :tooltip="tooltip ? 'shared' : false" kind="band">
     <ChartCartesian>
       <ChartXAxis scale="linear" v-bind="x" id="x" field="x" />
       <ChartYAxis scale="linear" v-bind="y" id="y" />

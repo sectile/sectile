@@ -60,11 +60,75 @@ test('stacked tooltips show the signed contribution instead of the projected sta
   const { plot } = result.value.layout
   const first = shared.byId.get('extra-a')
   const second = shared.byId.get('extra-b')
-  assert.equal(first.band.x, plot.x)
-  assert.equal(first.band.x + first.band.width, second.band.x)
+  const midpoint = (first.group.position + second.group.position) / 2
   assert.equal(shared.at({ x: plot.x + 1, y: plot.y + 1 }), first)
+  assert.equal(shared.at({ x: midpoint - 1, y: plot.y + 1 }), first)
+  assert.equal(shared.at({ x: midpoint + 1, y: plot.y + 1 }), second)
   assert.equal(shared.at({ x: plot.x + plot.width - 1, y: plot.y + 1 }), second)
   assert.equal(shared.at({ x: plot.x - 1, y: plot.y + 1 }), undefined)
+  // The renderer marks the group's bars in place, without a guide or a covering band.
+  assert.deepEqual([...first.group.ids], ['base-a', 'extra-a'])
+  assert.equal(first.group.guide, false)
+  assert.equal(first.group.horizontal, false)
+  assert.equal(first.anchor.x, first.group.position)
+  assert.ok(first.reach > 0)
+})
+
+test('a shared line tooltip draws a guide through the vertices of its column', t => {
+  const controller = createChartController({ definition: {
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'categorical', field: 'day' },
+      { id: 'y', orientation: 'y', scale: 'linear', field: 'value' },
+    ] },
+    layers: ['web', 'app'].map((series, offset) => ({ id: series, kind: 'line', label: series, xAxis: 'x', yAxis: 'y',
+      data: ['mon', 'tue', 'wed'].map((day, index) => ({ id: `${series}-${day}`, day, value: 10 + index * 5 + offset * 3 })) })),
+  } })
+  t.after(() => controller.dispose())
+  const result = controller.project({ viewport: { width: 400, height: 260 } })
+  assert.ok(result.ok)
+  const shared = createSharedChartTooltip({ projection: result.value, definition: controller.getDefinition() })
+  const target = shared.byId.get('app-tue')
+  assert.deepEqual([...target.group.ids].sort(), ['app-tue', 'web-tue'])
+  assert.equal(target.group.guide, true)
+  assert.equal(target.reach, undefined)
+  assert.deepEqual(target.datum.items.map(({ series }) => series), ['web', 'app'])
+})
+
+test('a box plot tooltip resolves a whisker or median hit to the box it belongs to', t => {
+  const controller = createChartController({ definition: {
+    coordinate: { kind: 'cartesian', axes: [
+      { id: 'x', orientation: 'x', scale: 'categorical', field: 'category' },
+      { id: 'y', orientation: 'y', scale: 'linear' },
+    ] },
+    layers: [{ id: 'spread', kind: 'box', label: 'Latency', xAxis: 'x', yAxis: 'y', data: [
+      { id: 'store', category: 'Store', summary: [80, 115, 142, 201, 300] },
+      { id: 'search', category: 'Search', summary: [46, 89, 131, 164, 236] },
+    ] }],
+  } })
+  t.after(() => controller.dispose())
+  const result = controller.project({ viewport: { width: 400, height: 260 } })
+  assert.ok(result.ok)
+  const projection = result.value
+  const scope = { controller, projection, definition: controller.getDefinition() }
+  const strokes = projection.batches.findIndex(batch => batch.type === 'polyline')
+  const body = projection.batches.findIndex(batch => batch.type === 'rectangle')
+  assert.ok(strokes >= 0 && body >= 0)
+  // The last box's upper cap is a late segment, past the number of box vertices.
+  const segment = projection.batches[strokes].draw.endpoints.length / 2 - 1
+  const hit = { kind: 'datum', id: 'search', identityIndex: projection.identities.indexOf('search'),
+    layerIndex: 0, batchIndex: strokes, primitiveIndex: segment, distanceSquared: 0 }
+  const fromHit = resolveChartTooltip(scope, hit)
+  const fromID = resolveChartTooltip(scope, 'search')
+  assert.ok(Number.isFinite(fromHit.anchor.x) && Number.isFinite(fromHit.anchor.y))
+  assert.deepEqual(fromHit.anchor, fromID.anchor)
+  assert.equal(fromHit.datum.markKind, 'box')
+  const rectangles = projection.batches[body].rectangles
+  assert.equal(fromHit.reach, rectangles[6] / 2)
+})
+
+test('a chart tooltip beside a wide mark keeps the mark uncovered where it fits', () => {
+  assert.deepEqual(placeChartTooltipHorizontally(200, 80, { ...bounds, reach: 40 }, 'right'), { side: 'right', x: 248 })
+  assert.deepEqual(placeChartTooltipHorizontally(340, 80, { ...bounds, reach: 40 }, 'right'), { side: 'left', x: 212 })
 })
 
 test('a chart tooltip keeps its side as its content changes near the canvas edge', () => {

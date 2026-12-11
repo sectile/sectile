@@ -1,6 +1,6 @@
 import type { ChartAggregateRepresentative } from '@sectile/chart/contract'
 import { clampRect } from '@sectile/core/geometry'
-import type { ChartAxisLayout, ChartPlotRect } from '@sectile/chart/layout'
+import type { ChartAxisLayout } from '@sectile/chart/layout'
 import { getChartDatumInfo, type ChartDatumInfo } from '@sectile/chart/model'
 import {
   CHART_ARC_STRIDE,
@@ -15,6 +15,7 @@ import { createChartAxisBands, type ChartHit } from '@sectile/chart/query'
 import type { ChartRootProps, ChartRootSlotProps } from '@sectile/vue/chart'
 import { onScopeDispose, shallowRef, watch, type InjectionKey, type Ref } from 'vue'
 import type { ChartTickFormatter } from './chart-renderer'
+import type { ChartEmphasisGroup, ChartEmphasisMarker } from './chart-emphasis'
 import { chartMessages, type ChartMessages } from './chart.messages'
 import type { ChartMarkStyles } from './chart.style'
 
@@ -60,12 +61,15 @@ export interface ChartTooltipTarget {
   readonly datum: ChartTooltipDatum
   readonly anchor: { x: number; y: number }
   readonly viewport: ChartProjection['viewport']
-  readonly band?: ChartPlotRect
+  /** Half the mark's width around the anchor, which a tooltip beside the mark keeps clear. */
+  readonly reach?: number
+  /** The marks a shared tooltip describes. */
+  readonly group?: ChartEmphasisGroup
 }
 
 interface SharedTooltipTarget extends ChartTooltipTarget {
   readonly key: string
-  readonly band: ChartPlotRect
+  readonly group: ChartEmphasisGroup
 }
 
 interface SharedChartTooltip {
@@ -97,11 +101,13 @@ export function useChartTooltipHoverKey(key: Readonly<Ref<string | undefined>>, 
   return presented
 }
 
+/** Places a tooltip beside a mark that spans `reach` on each side of the anchor, keeping the mark uncovered where it fits. */
 export function placeChartTooltipHorizontally(
-  anchor: number, width: number, { start, end, gap }: { start: number; end: number; gap: number }, preferred: ChartTooltipSide,
+  anchor: number, width: number, { start, end, gap, reach = 0 }: { start: number; end: number; gap: number; reach?: number },
+  preferred: ChartTooltipSide,
 ) {
-  const left = anchor - gap - width
-  const right = anchor + gap
+  const left = anchor - reach - gap - width
+  const right = anchor + reach + gap
   const fitsLeft = left >= start
   const fitsRight = right + width <= end
   let side = preferred
@@ -275,7 +281,7 @@ function tooltipLayer(
     : batch.type === 'polyline' ? 'line'
     : batch.type === 'arc' ? 'slice'
     : batch.type === 'cell' ? 'cell'
-    : batch.type === 'polygon' ? 'link'
+    : batch.type === 'polygon' ? (layer?.kind === 'band' ? 'area' : 'link')
     : layer?.kind === 'interval' ? 'interval'
     : layer?.kind === 'box' ? 'box'
     : layer?.kind === 'bar' || layer?.kind === 'waterfall' || batch.hit !== 'exact' ? 'bar' : 'node'
@@ -359,7 +365,18 @@ function tooltipMark(
     value: value ?? (horizontalBar ? x : y),
     aggregate, ...(info && { info }),
   }
-  return { datum, anchor, viewport: projection.viewport }
+  const reach = markReach(batch, index)
+  return { datum, anchor, viewport: projection.viewport, ...(reach > 0 ? { reach } : {}) }
+}
+
+function clampToPlot(value: number, top: number, height: number) {
+  return Math.max(top, Math.min(top + height, value))
+}
+
+function markReach(batch: ChartProjectionBatch, index: number) {
+  if (batch.type === 'rectangle') return batch.rectangles[index * CHART_RECTANGLE_STRIDE + 2]! / 2
+  if (batch.type === 'cell') return batch.cells[index * CHART_CELL_STRIDE + 2]! / 2
+  return 0
 }
 
 export function resolveChartTooltip(
@@ -372,7 +389,11 @@ export function resolveChartTooltip(
 ): ChartTooltipTarget | undefined {
   const { controller, projection } = scope
   if (!projection) return
-  const hit = typeof candidate === 'object' ? candidate : undefined
+  const hitBatch = typeof candidate === 'object' ? projection.batches[candidate.batchIndex] : undefined
+  // A line hit names a segment rather than a vertex, and a part such as a box whisker
+  // describes the same datum as its body, so both resolve through the datum's own mark.
+  const hit = typeof candidate === 'object' && (candidate.kind === 'aggregate'
+    || (hitBatch?.type !== 'polyline' && hitBatch?.part === undefined)) ? candidate : undefined
   const id = typeof candidate === 'object' ? candidate.id ?? null : candidate
   const identityIndex = id === null ? -1 : (hit?.identityIndex ?? controller?.getModel().indexOf(id) ?? projection.identities.indexOf(id))
   if (id !== null && identityIndex < 0) return
@@ -399,8 +420,11 @@ export function createSharedChartTooltip(
   const plot = projection?.layout?.plot
   if (!projection || !plot) return
 
+  // A candle's wick is a part of the candle body, which describes the same datum.
+  // A band joins neighboring observations, and each triangle knows the x of both.
   const layers = projection.batches
-    .filter(batch => batch.type === 'rectangle' || batch.type === 'polyline' || batch.type === 'point')
+    .filter(batch => batch.type === 'rectangle' || batch.type === 'point' || (batch.type === 'polyline' && batch.part === undefined)
+      || (batch.type === 'polygon' && batch.knotX !== undefined && batch.otherIdentityIndices !== undefined))
     .map(batch => ({ batch, layer: tooltipLayer(scope, batch) }))
   const firstLayer = layers[0]?.layer
   const horizontal = firstLayer?.horizontalBar === true
@@ -411,40 +435,77 @@ export function createSharedChartTooltip(
     first: ChartTooltipTarget
     minimum: number
     maximum: number
-    ids: ChartTooltipID[]
+    ids: Set<ChartTooltipID>
+    guide: boolean
+    markers: ChartEmphasisMarker[]
     items: Map<number, ChartTooltipItem>
   }>()
+  function add(batch: ChartProjectionBatch, mark: ChartTooltipTarget | undefined, id: ChartTooltipID, markers?: readonly ChartEmphasisMarker[]) {
+    if (!mark || mark.datum.description === null) return
+    const value = horizontal ? mark.datum.y : mark.datum.x
+    if (value === null) return
+
+    const key = groupValue?.(value) ?? value
+    const position = horizontal ? mark.anchor.y : mark.anchor.x
+    let group = groups.get(key)
+    if (!group) {
+      group = { first: mark, minimum: position, maximum: position, ids: new Set(), guide: false, markers: [], items: new Map() }
+      groups.set(key, group)
+    }
+    group.minimum = Math.min(group.minimum, position)
+    group.maximum = Math.max(group.maximum, position)
+    group.ids.add(id)
+    // Bars and candles stand out on their own; a column of line vertices or band bounds needs a guide.
+    if (batch.type !== 'rectangle') group.guide = true
+    if (markers) group.markers.push(...markers)
+    if (!group.items.has(batch.layerIndex)) {
+      group.items.set(batch.layerIndex, {
+        colorIndex: batch.layerIndex,
+        colorMark: mark.datum.colorMark,
+        colorSeries: mark.datum.colorSeries,
+        markKind: mark.datum.markKind,
+        series: mark.datum.series,
+        value: mark.datum.value,
+        description: mark.datum.description,
+      })
+    }
+  }
   for (const { batch, layer } of layers) {
     const axis = horizontal ? layer.yAxis : layer.xAxis
     if (axis?.axis.id !== groupAxis.axis.id) continue
+    if (batch.type === 'polygon') {
+      addBandBounds(batch, layer)
+      continue
+    }
     for (const [index, identityIndex] of batch.identityIndices.entries()) {
       const id = projection.identities[identityIndex]
-      if (id === undefined) continue
-      const mark = tooltipMark(projection, batch, layer, messages, index, id, String(id))
-      if (!mark || mark.datum.description === null) continue
-      const value = horizontal ? mark.datum.y : mark.datum.x
-      if (value === null) continue
+      if (id !== undefined) add(batch, tooltipMark(projection, batch, layer, messages, index, id, String(id)), id)
+    }
+  }
 
-      const key = groupValue?.(value) ?? value
-      const position = horizontal ? mark.anchor.y : mark.anchor.x
-      let group = groups.get(key)
-      if (!group) {
-        group = { first: mark, minimum: position, maximum: position, ids: [], items: new Map() }
-        groups.set(key, group)
-      }
-      group.minimum = Math.min(group.minimum, position)
-      group.maximum = Math.max(group.maximum, position)
-      group.ids.push(id)
-      if (!group.items.has(batch.layerIndex)) {
-        group.items.set(batch.layerIndex, {
-          colorIndex: batch.layerIndex,
-          colorMark: mark.datum.colorMark,
-          colorSeries: mark.datum.colorSeries,
-          markKind: mark.datum.markKind,
-          series: mark.datum.series,
-          value: mark.datum.value,
-          description: mark.datum.description,
-        })
+  /** Each observation of a band sits at its knot, with markers at its lower and upper bounds. */
+  function addBandBounds(batch: Extract<ChartProjectionBatch, { type: 'polygon' }>, layer: ReturnType<typeof tooltipLayer>) {
+    const { knotX, otherIdentityIndices } = batch
+    const yAxis = layer.yAxis
+    if (!projection || !plot || !knotX || !otherIdentityIndices || !layer.model || !yAxis) return
+    const seen = new Set<number>()
+    for (let triangle = 0; triangle < batch.identityIndices.length; triangle++) {
+      for (const side of [0, 1] as const) {
+        const identityIndex = (side === 0 ? batch.identityIndices : otherIdentityIndices)[triangle]!
+        if (seen.has(identityIndex)) continue
+        seen.add(identityIndex)
+        const id = projection.identities[identityIndex]
+        const info = id === undefined ? undefined : getChartDatumInfo(layer.model, id)
+        if (id === undefined || info?.lower === undefined || info.upper === undefined) continue
+        const x = knotX[triangle * 2 + side]!
+        const lower = yAxis.geometryScale.normalize(info.lower)
+        const upper = yAxis.geometryScale.normalize(info.upper)
+        if (lower === null || upper === null || x < plot.x - 0.5 || x > plot.x + plot.width + 0.5) continue
+        const mark = tooltipMark(projection, batch, layer, messages, triangle, id, String(id))
+        add(batch, mark && { ...mark, anchor: { x, y: (lower + upper) / 2 } }, id, [
+          { x, y: clampToPlot(upper, plot.y, plot.height), layerIndex: batch.layerIndex },
+          { x, y: clampToPlot(lower, plot.y, plot.height), layerIndex: batch.layerIndex },
+        ])
       }
     }
   }
@@ -458,16 +519,15 @@ export function createSharedChartTooltip(
     }
   }(), { start, end: start + (horizontal ? plot.height : plot.width) })
   const targets = new Map<NonNullable<AxisValue>, SharedTooltipTarget>()
-  for (const { key: value, position, start: low, end: high } of axisBands.bands) {
+  for (const { key: value, position } of axisBands.bands) {
     const group = groups.get(value)!
-    const band = horizontal
-      ? { ...plot, y: low, height: high - low }
-      : { ...plot, x: low, width: high - low }
+    const reach = (group.first.reach ?? 0) + (horizontal ? 0 : (group.maximum - group.minimum) / 2)
     const target: SharedTooltipTarget = {
       ...group.first,
       key: `group:${typeof value}:${value}`,
       anchor: horizontal ? { x: group.first.anchor.x, y: position } : { x: position, y: group.first.anchor.y },
-      band,
+      ...(reach > 0 ? { reach } : {}),
+      group: { ids: group.ids, position, horizontal, guide: group.guide, ...(group.markers.length ? { markers: group.markers } : {}) },
       datum: {
         ...group.first.datum,
         title: displayValue(value, groupAxis) ?? String(value),

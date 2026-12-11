@@ -26,6 +26,8 @@ export interface ChartMessages {
   readonly resetView: (axis: string) => string
   /** Tooltip description of a box plot datum. */
   readonly median: (value: string) => string
+  /** Box plot tooltip rows, in summary order: lower whisker, first quartile, median, third quartile, upper whisker. */
+  readonly boxSummary: readonly [string, string, string, string, string]
   /** Tooltip description of a waterfall change: the signed change and the balance after it. */
   readonly runningTotal: (change: string, total: string) => string
 }
@@ -49,6 +51,7 @@ export const chartMessages: ChartMessages = {
   zoomOut: axis => `${axis} Zoom out`,
   resetView: axis => `${axis} Reset view`,
   median: value => `Median ${value}`,
+  boxSummary: ['Lower whisker', 'First quartile', 'Median', 'Third quartile', 'Upper whisker'],
   runningTotal: (change, total) => `${change}, running total ${total}`,
 }
 
@@ -71,5 +74,6 @@ export const chartMessagesKo: ChartMessages = {
   zoomOut: axis => `${axis} 축소`,
   resetView: axis => `${axis} 보기 초기화`,
   median: value => `중앙값 ${value}`,
+  boxSummary: ['하단 수염', '1사분위수', '중앙값', '3사분위수', '상단 수염'],
   runningTotal: (change, total) => `${change}, 누계 ${total}`,
 }

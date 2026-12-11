@@ -48,7 +48,6 @@ const focus = shallowRef<HTMLElement>()
 const pointer = shallowRef<{ x: number; y: number }>()
 const { active, open, activate, close } = useSharedOverlay<ChartTooltipTarget>()
 const geometry = ref<{ translate: string; width: string; height: string; transformOrigin: string }>()
-const bandGeometry = ref<{ translate: string; width: string; height: string }>()
 let placementSide: ChartTooltipSide = 'right'
 let placementVertical: ChartTooltipVerticalSide = 'below'
 let placedPoint: { x: number; y: number } | undefined
@@ -147,6 +146,10 @@ const target = computed(() => {
   return candidate == null ? undefined : resolveChartTooltip(props.scope, candidate, props.getLabel, getDetails, props.formatTick, messages.value)
 })
 const shown = computed(() => target.value ?? active.value?.value)
+// The renderer marks the described group in the plot, so the marks themselves stay uncovered.
+watch(() => target.value?.group, group => {
+  if (emphasis) emphasis.group.value = group
+}, { immediate: true, flush: 'sync' })
 
 function setMode(next?: TooltipMode) {
   // Sectile can focus its option before the new cursor reaches the Vue slot.
@@ -228,8 +231,9 @@ function positionTooltip() {
     placementVertical = placed.vertical
     origin = `${placed.side === 'right' ? 'left' : 'right'} ${placed.vertical === 'below' ? 'top' : 'bottom'}`
   } else {
+    const reach = (point.reach ?? 0) * canvasWidth / point.viewport.width
     const placed = placeChartTooltipHorizontally(anchorX, width,
-      { start: padding, end: right, gap: padding }, continuing ? placementSide : 'right')
+      { start: padding, end: right, gap: padding, reach }, continuing ? placementSide : 'right')
     x = placed.x
     y = Math.max(padding, Math.min(anchorY - height / 2, bottom - height))
     placementSide = placed.side
@@ -240,12 +244,6 @@ function positionTooltip() {
     return
   }
   placedPoint = { x, y }
-  const band = point.band
-  bandGeometry.value = band && {
-    translate: `${left + band.x * canvasWidth / point.viewport.width}px ${top + band.y * canvasHeight / point.viewport.height}px`,
-    width: `${band.width * canvasWidth / point.viewport.width}px`,
-    height: `${band.height * canvasHeight / point.viewport.height}px`,
-  }
   // Keep the scale pivot steady through an interrupted entrance or exit.
   if (!continuing) transformOrigin = origin
   const next = { x: left + x, y: top + y, width, height }
@@ -392,22 +390,14 @@ onUnmounted(() => {
   resize.disconnect()
   listeners?.abort()
   stopFollow()
-  if (emphasis) emphasis.inspected.value = undefined
+  if (emphasis) {
+    emphasis.inspected.value = undefined
+    emphasis.group.value = undefined
+  }
 })
 </script>
 
 <template>
-  <UIOverlayMotionSurface
-    v-if="shared"
-    class="opus-chart-tooltip__band"
-    aria-hidden="true"
-    :open="open && !!bandGeometry"
-    :data-open="open && !!bandGeometry"
-    :data-navigating="hideForNavigation"
-    :style="bandGeometry"
-  >
-    <template #default />
-  </UIOverlayMotionSurface>
   <UIOverlayMotionSurface
     :id="id"
     ref="surface"

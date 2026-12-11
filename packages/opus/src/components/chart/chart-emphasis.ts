@@ -7,9 +7,34 @@ export const chartRecededOpacity = 0.2
 export const chartFocusedLineWidth = 0.5
 const recedeDuration = 160
 
+/** Opacity of filled marks outside the inspected group. */
+export const chartGroupRecededOpacity = 0.4
+
+/** A point the renderer marks for an inspected group, such as a band's bound, in projection coordinates. */
+export interface ChartEmphasisMarker {
+  readonly x: number
+  readonly y: number
+  readonly layerIndex: number
+}
+
+/** The marks a shared tooltip describes, all at one position along the category axis. */
+export interface ChartEmphasisGroup {
+  readonly ids: ReadonlySet<ChartID>
+  /** Projection coordinate of the group along the category axis. */
+  readonly position: number
+  /** The category axis runs vertically, as in a horizontal bar chart. */
+  readonly horizontal: boolean
+  /** Draw a guide line through the group, which has line or point marks. */
+  readonly guide: boolean
+  /** Points of the group that have no mark of their own, such as the bounds of a band. */
+  readonly markers?: readonly ChartEmphasisMarker[]
+}
+
 export interface ChartEmphasisSource {
   /** The datum the pointer inspects. `undefined` defers to the chart's active datum. */
   readonly inspected?: () => ChartID | null | undefined
+  /** The group a shared tooltip describes. */
+  readonly group?: () => ChartEmphasisGroup | undefined
   /** A series pointed at outside the plot, such as a legend item. */
   readonly series?: () => ChartID | undefined
   readonly onFocusChange?: (series: ChartID | undefined) => void
@@ -18,6 +43,8 @@ export interface ChartEmphasisSource {
 export interface ChartEmphasisState {
   /** Written by the tooltip while the pointer inspects a datum it picked itself. */
   readonly inspected: ShallowRef<ChartID | null | undefined>
+  /** Written by a shared tooltip while it describes a group. */
+  readonly group: ShallowRef<ChartEmphasisGroup | undefined>
   /** Written by the legend while the pointer is over a series item. */
   readonly series: ShallowRef<ChartID | undefined>
   /** The series currently in focus, as painted. */

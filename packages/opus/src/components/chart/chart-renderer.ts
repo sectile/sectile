@@ -31,7 +31,8 @@ import {
 import { chartTreemapMarks } from './chart-treemap'
 import type { ChartID } from './chart-data'
 import { defaultTemporalFormatting } from '../temporal/temporal-display'
-import { chartFocusedLineWidth, createChartSeriesRecede, type ChartEmphasisSource } from './chart-emphasis'
+import { chartFocusedLineWidth, chartGroupRecededOpacity, createChartSeriesRecede,
+  type ChartEmphasisGroup, type ChartEmphasisSource } from './chart-emphasis'
 import {
   barBaseline,
   chartScrollingAxis,
@@ -170,7 +171,8 @@ function createAxisFormats({ locale, timeZone }: ChartAxisFormatting): AxisForma
   }
 }
 
-type MarkEmphasis = 'hover' | 'active' | 'selected' | undefined
+/** `inspect` marks a member of the group a shared tooltip describes. */
+type MarkEmphasis = 'hover' | 'active' | 'selected' | 'inspect' | undefined
 type MarkHighlighter = (index: number) => MarkEmphasis
 type PaintMarkStyles = (index: number) => ChartMarkStyles | undefined
 interface MarkColors {
@@ -270,8 +272,12 @@ function pointPath(path: CanvasRenderingContext2D, x: number, y: number, radius:
   return undefined
 }
 
+/** Extra radius of a point in the inspected group, in CSS pixels. */
+const inspectedPointGrowth = 1.5
+
 function emphasizeMark(context: CanvasRenderingContext2D, emphasis: MarkEmphasis, colors: MarkColors, path?: Path2D) {
-  if (!emphasis) return
+  // Inspected points grow where they are painted; other inspected marks keep their look.
+  if (!emphasis || emphasis === 'inspect') return
   const opacity = context.globalAlpha
   context.save()
   if (path) context.clip(path)
@@ -354,6 +360,27 @@ function gridOpacity(layout: ChartPaintLayout | undefined, grid: ChartGrid): Gri
     return { x: hasY ? 0 : 1, y: hasY ? 1 : 0, categorical: 0 }
   }
   return { x: grid === 'both' || grid === 'x' ? 1 : 0, y: grid === 'both' || grid === 'y' ? 1 : 0, categorical: 1 }
+}
+
+/** A hairline across the plot through the group a shared tooltip describes, painted beneath the marks. */
+function paintGroupGuide(context: CanvasRenderingContext2D, plot: ChartPlotRect, group: ChartEmphasisGroup, style: ChartPaintStyle) {
+  const { position, horizontal } = group
+  if (horizontal ? position < plot.y || position > plot.y + plot.height : position < plot.x || position > plot.x + plot.width) return
+  context.save()
+  context.strokeStyle = style.label
+  context.globalAlpha = 0.45
+  context.lineWidth = 1
+  context.setLineDash([])
+  context.beginPath()
+  if (horizontal) {
+    context.moveTo(plot.x, position)
+    context.lineTo(plot.x + plot.width, position)
+  } else {
+    context.moveTo(position, plot.y)
+    context.lineTo(position, plot.y + plot.height)
+  }
+  context.stroke()
+  context.restore()
 }
 
 function paintGrid(
@@ -725,7 +752,10 @@ function paintPolygon(
   }
   if (highlight) {
     context.beginPath()
-    for (let index = 0; index < count; index++) if (highlight(index) && (batch.markOpacity?.[index] ?? 1) > 0) appendTriangle(index)
+    for (let index = 0; index < count; index++) {
+      const emphasis = highlight(index)
+      if (emphasis && emphasis !== 'inspect' && (batch.markOpacity?.[index] ?? 1) > 0) appendTriangle(index)
+    }
     context.globalAlpha = progress * 0.25
     context.fillStyle = colors.focus
     context.fill()
@@ -766,13 +796,14 @@ function paintLineMarkers(
     if (!radius || x < left || x > right || y < top || y > bottom) continue
     const alpha = chartStyleNumber(options?.opacity, 1, 1)
     if (!alpha) continue
+    const inspected = emphasis === 'inspect'
     context.globalAlpha = opacity * alpha
     context.fillStyle = appearance.ink(options?.fill, seriesColor)
     context.beginPath()
-    const path = pointPath(context, x, y, radius, options?.shape, appearance)
+    const path = pointPath(context, x, y, inspected ? radius + inspectedPointGrowth : radius, options?.shape, appearance)
     if (path) context.fill(path)
     else context.fill()
-    outlineMark(context, appearance, options?.stroke, options?.strokeWidth, 1.5, undefined, path)
+    outlineMark(context, appearance, options?.stroke, options?.strokeWidth, inspected ? 2 : 1.5, undefined, path)
     emphasizeMark(context, emphasis, appearance.colors, path)
   }
   context.restore()
@@ -797,7 +828,7 @@ function paintPoints(
   const palette = base?.fill || appearance.customPalette ? undefined : batch.colors
   const opacity = context.globalAlpha
   const baseColor = appearance.ink(base?.fill, color)
-  const emphasized: { x: number; y: number; radius: number; shape: ChartPointStyle['shape']; alpha: number; emphasis: NonNullable<MarkEmphasis> }[] = []
+  const emphasized: { x: number; y: number; radius: number; shape: ChartPointStyle['shape']; alpha: number; fill: string; emphasis: NonNullable<MarkEmphasis> }[] = []
   let bufferedFill: string | undefined
   let bufferedOpacity = 0
   function flush() {
@@ -833,12 +864,20 @@ function paintPoints(
       outlineMark(context, appearance, options?.stroke, options?.strokeWidth, options?.stroke ? 1 : 0, undefined, path)
     }
     const emphasis = highlight?.(mark)
-    if (emphasis) emphasized.push({ x, y, radius, shape: options?.shape, alpha, emphasis })
+    if (emphasis) emphasized.push({ x, y, radius, shape: options?.shape, alpha, fill, emphasis })
   }
   flush()
-  for (const { x, y, radius, shape, alpha, emphasis } of emphasized) {
+  for (const { x, y, radius, shape, alpha, fill, emphasis } of emphasized) {
     context.globalAlpha = opacity * alpha
     context.beginPath()
+    if (emphasis === 'inspect') {
+      context.fillStyle = fill
+      const path = pointPath(context, x, y, radius + inspectedPointGrowth, shape, appearance)
+      if (path) context.fill(path)
+      else context.fill()
+      outlineMark(context, appearance, undefined, undefined, 2, undefined, path)
+      continue
+    }
     const path = pointPath(context, x, y, radius, shape, appearance)
     emphasizeMark(context, emphasis, appearance.colors, path)
   }
@@ -960,6 +999,7 @@ function paintCandles(
   opacity: number,
   plot: ChartPlotRect | undefined,
   highlight: ((index: number) => MarkEmphasis) | undefined,
+  group: ChartEmphasisGroup | undefined,
 ) {
   const { rise, fall, colors, options, ink } = appearance
   const base = chartMarkStyle(options, 'candle', 'candles')
@@ -967,6 +1007,7 @@ function paintCandles(
     const id = identities[batch.identityIndices[mark]!]!
     const candle = mergeChartMarkStyle(base, options?.byId?.get(id)?.candle)
     const strength = opacity * (batch.markOpacity?.[mark] ?? 1) * chartStyleNumber(candle?.opacity, 1, 1)
+      * (group && !group.ids.has(id) ? chartGroupRecededOpacity : 1)
     return { candle, strength, color: ink(candle?.fill, candleRises(model, id) ? rise : fall) }
   }
   if (batch.type === 'polyline') {
@@ -1237,6 +1278,7 @@ export function createUIChartRenderer(
     const selection = state?.selection
     const selected = selection?.type === 'points' && selection.ids.length ? new Set(selection.ids) : undefined
     const sharedTooltip = root?.hasAttribute('data-opus-chart-shared-tooltip') === true
+    const group = sharedTooltip && !isHoverSuspended() ? emphasis?.group?.() : undefined
     const inspected = emphasis?.inspected?.()
     const active = isHoverSuspended() || sharedTooltip ? undefined
       : (inspected !== undefined ? inspected : state?.activeDatum) ?? undefined
@@ -1252,12 +1294,13 @@ export function createUIChartRenderer(
       emphasis?.onFocusChange?.(focusSeries)
       scheduleRecede()
     }
-    const hasEmphasis = selected !== undefined || active !== undefined || cursor !== undefined
+    const hasEmphasis = selected !== undefined || active !== undefined || cursor !== undefined || group !== undefined
     const emphasisFor = (id: ChartProjectionBatchID | undefined): MarkEmphasis => {
       if (id === undefined) return
       if (selected?.has(id)) return 'selected'
       if (id === active) return 'active'
       if (id === cursor) return 'hover'
+      if (group?.ids.has(id)) return 'inspect'
       return undefined
     }
     root?.toggleAttribute('data-opus-chart-region', progress > 0 && !!selection && selection.type !== 'points')
@@ -1275,6 +1318,7 @@ export function createUIChartRenderer(
       plotClip.rect(plot.x, plot.y, plot.width, plot.height)
     }
     if (radialGuides && overlay.grid === 'renderer' && getGrid() !== 'none') paintRadialGrid(context, radialGuides, appearance)
+    if (plot && group?.guide && progress > 0) paintGroupGuide(context, plot, group, appearance)
     const lineReveal = progress > 0 && progress < 1 ? new Path2D() : undefined
     lineReveal?.rect(plot?.x ?? 0, plot?.y ?? 0, (plot?.width ?? width) * progress, plot?.height ?? height)
 
@@ -1307,14 +1351,15 @@ export function createUIChartRenderer(
       context.globalAlpha = batchOpacity
       if (layer?.kind === 'candlestick') {
         if (lineReveal) context.clip(lineReveal)
-        paintCandles(context, batch, identities, definition?.model, appearance, batchOpacity, plot, highlight)
+        paintCandles(context, batch, identities, definition?.model, appearance, batchOpacity, plot, highlight, group)
         context.restore()
         continue
       }
       const line = batch.type === 'polyline' || layer?.kind === 'waterfall' ? chartMarkStyle(options, 'line', series) : undefined
       if (batch.type === 'polyline') {
         if (lineReveal) context.clip(lineReveal)
-        const baseWidth = chartStyleNumber(line?.width, 2.5)
+        const boxStrokes = layer?.kind === 'box'
+        const baseWidth = chartStyleNumber(line?.width, boxStrokes ? 2 : 2.5)
         const lineWidth = baseWidth > 0 && focusSeries !== undefined && series === focusSeries
           ? baseWidth + chartFocusedLineWidth : baseWidth
         if (plot) {
@@ -1327,7 +1372,8 @@ export function createUIChartRenderer(
         const dash = chartDash(line?.dash, batch.draw || batch.layerIndex === 0 ? [] : [5, 4])
         context.lineWidth = lineWidth || 2.5
         context.lineJoin = line?.join ?? 'round'
-        context.lineCap = line?.cap ?? 'round'
+        // Square ends keep the median inside the box outline.
+        context.lineCap = line?.cap ?? (boxStrokes ? 'butt' : 'round')
         context.strokeStyle = ink(line?.stroke, color)
         context.setLineDash(dash)
         const lineOpacity = chartStyleNumber(line?.opacity, 1, 1)
@@ -1359,7 +1405,8 @@ export function createUIChartRenderer(
         const markKind = hierarchy ? 'tile' : interval ? 'interval' : bar || waterfall ? 'bar' : kind === 'sankey' ? 'node' : 'box'
         const base = chartMarkStyle(options, markKind, series)
         const stacked = typeof layer?.barPlacement === 'object'
-        const opacity = batchOpacity * (bar ? 1 : progress * (layer?.kind === 'box' && !batch.colors ? 0.25 : 1))
+        const box = layer?.kind === 'box'
+        const opacity = batchOpacity * (bar ? 1 : progress)
         context.globalAlpha = opacity
         const barZero = bar && progress < 1 ? barValueZero(projection, batch, layer, horizontalBars) : undefined
         const joins = stackJoins?.get(batch)
@@ -1371,6 +1418,7 @@ export function createUIChartRenderer(
           const mark = index / CHART_RECTANGLE_STRIDE
           const rectangle = mergeChartMarkStyle(base, datumStyle?.(mark)?.[markKind])
           const strength = (batch.markOpacity?.[mark] ?? 1) * chartStyleNumber(rectangle?.opacity, 1, 1)
+            * (group && !group.ids.has(identities[batch.identityIndices[mark]!]!) ? chartGroupRecededOpacity : 1)
           if (strength <= 0) continue
           context.globalAlpha = opacity * strength
           const node = treemap?.get(identities[batch.identityIndices[mark]!]!)
@@ -1423,12 +1471,22 @@ export function createUIChartRenderer(
           }
           if (!barWidth || !barHeight || !intersectsChartPlot(plot, x, y, barWidth, barHeight)) continue
           context.beginPath()
-          const radius = chartStyleNumber(rectangle?.cornerRadius, hierarchy ? 8 : interval ? 6 : bar ? (histogram ? 2 : 4) : waterfall ? 4 : 0)
+          const radius = chartStyleNumber(rectangle?.cornerRadius, hierarchy ? 8 : interval ? 6 : bar ? (histogram ? 2 : 4) : waterfall ? 4 : box ? 2 : 0)
           const joined = joins?.[mark]
           context.roundRect(x, y, barWidth, barHeight, joined ? joinedBarRadii(radius, joined, horizontalBars) : radius)
           if (hierarchy) fill = ink(node && options?.byId?.get(node.branch)?.tile?.fill, palette[(node?.colorIndex ?? batch.identityIndices[mark]!) % palette.length]!)
           fill = ink(rectangle?.fill, fill)
-          if (hierarchy || interval) {
+          const emphasis = highlight?.(mark)
+          if (box) {
+            // A tinted body keeps the median stroke, drawn in the series color, readable inside the box.
+            // The pointed box deepens its tint instead of taking a focus ring, which stays for the keyboard cursor.
+            const pointed = emphasis === 'active'
+            context.fillStyle = rectangle?.fill ? fill : `color-mix(in oklab, ${fill} ${pointed ? 38 : 20}%, ${colors.surface})`
+            context.fill()
+            outlineMark(context, appearance, rectangle?.stroke, rectangle?.strokeWidth, pointed ? 2 : 1.5, fill)
+            if (!pointed) emphasizeMark(context, emphasis, colors)
+            continue
+          } else if (hierarchy || interval) {
             context.fillStyle = rectangle?.fill ? fill : `color-mix(in oklab, ${fill} ${node?.group ? 11 : hierarchy ? 24 : 29}%, ${colors.surface})`
             context.fill()
             const borderTone = node?.group ? 58 : hierarchy ? 42 : 48
@@ -1439,7 +1497,7 @@ export function createUIChartRenderer(
             context.fill()
             outlineMark(context, appearance, rectangle?.stroke, rectangle?.strokeWidth, rectangle?.stroke ? 1 : 0)
           }
-          emphasizeMark(context, highlight?.(mark), colors)
+          emphasizeMark(context, emphasis, colors)
         }
       } else if (batch.type === 'cell') {
         context.globalAlpha = progress * batchOpacity
@@ -1462,6 +1520,19 @@ export function createUIChartRenderer(
           ink(line?.stroke, color), highlight, layout?.plot, pointDatumStyle)
         context.restore()
       }
+    }
+    if (group?.markers && progress > 0) {
+      context.save()
+      context.setLineDash([])
+      for (const { x, y, layerIndex } of group.markers) {
+        const series = projection.definition?.layers[layerIndex]?.id ?? projection.layerRevisions?.[layerIndex]?.layerID
+        context.fillStyle = ink(chartMarkStyle(options, 'area', series)?.fill, palette[layerIndex % palette.length]!)
+        context.beginPath()
+        context.arc(x, y, 3.3 + inspectedPointGrowth, 0, Math.PI * 2)
+        context.fill()
+        outlineMark(context, appearance, undefined, undefined, 2)
+      }
+      context.restore()
     }
     if ((layout || radialGuides) && overlay.axes === 'renderer') {
       // Measuring text on the display canvas can force document layout whenever
