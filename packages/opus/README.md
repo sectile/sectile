@@ -29,5 +29,5 @@ npm install @sectile/opus vue
 
 ## Learn more
 
-- [Documentation](https://github.com/sectile/sectile/tree/main/apps/docs)
+- [Documentation](https://sectile.github.io)
 - [Changelog](https://github.com/sectile/sectile/blob/main/packages/opus/CHANGELOG.md)
