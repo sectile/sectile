@@ -50,8 +50,8 @@ function dateTextWidth(format?: DateFieldFormat) {
 function timeTextWidth(precision: TimeFieldPrecision, format: TimeFieldFormat | undefined) {
   const digits = { minute: 4, second: 6, millisecond: 9 }[(format?.precision ?? precision)]
   const separators = format?.literals.join('') ?? { minute: ':', second: '::', millisecond: '::.' }[precision]
-  const periods = format?.dayPeriods
-  const periodWidth = periods ? literalWidth(periods.join('/')) : 0
+  // A value shows one day period, so the field fits the widest one.
+  const periodWidth = Math.max(0, ...(format?.dayPeriods ?? []).map(literalWidth))
   const digitWidth = `max(${digits}ch, ${1.12 + digits * 0.54}em)`
   return `calc(${digitWidth} + ${literalWidth(separators) + periodWidth}em)`
 }
