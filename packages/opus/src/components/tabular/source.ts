@@ -24,8 +24,11 @@ export interface TabularSourceOptions<Row extends TabularRow = TabularRow> {
 
 type SourceColumns = Pick<TabularSourceOptions, 'columns' | 'headers'>
 
+/** What a view shows: a page or a window. A `rows` request is an export's and never builds a view. */
+type ViewAccess = Exclude<TabularRequest['access'], { readonly kind: 'rows' }>
+
 export interface InitialTabularViewOptions<Row extends TabularRow = TabularRow> {
-  readonly access: TabularRequest['access']
+  readonly access: ViewAccess
   readonly schema: SourceColumns
   readonly result: TabularSourceResult<Row>
 }
@@ -69,7 +72,7 @@ export function createClientTabularResolver<Record>(options: TabularClientSource
 }
 
 export interface TabularClientInitialViewInput {
-  readonly access: TabularRequest['access']
+  readonly access: ViewAccess
   /** The controller's `defaultQuery`; omit it for an unsorted, ungrouped start. */
   readonly query?: TabularRequest['query']
   /** The controller's `defaultExpansion`. */

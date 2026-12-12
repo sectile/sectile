@@ -35,14 +35,24 @@ export type { TabularGroupSelectionAggregate, TabularRowSelection } from '@secti
 export {
   useDataTable,
   useDataTableContext,
+  exportDataTable,
+  type DataTableExportOptions,
 } from '@sectile/vue/data-table'
 export {
   useDataGrid,
   useDataGridContext,
+  exportDataGrid,
+  type DataGridCellRange,
+  type DataGridClipboardOptions,
+  type DataGridExportOptions,
 } from '@sectile/vue/data-grid'
 export {
   useDataTreeGrid,
   useDataTreeGridContext,
+  exportDataTreeGrid,
+  type DataTreeGridCellRange,
+  type DataTreeGridClipboardOptions,
+  type DataTreeGridExportOptions,
   type DataTreeGridCommand,
 } from '@sectile/vue/data-tree-grid'
 export {
