@@ -137,6 +137,7 @@ const directPorts = {
   Switch: { form: model },
   Tabs: { collection: ['prop:items', 'prop:modelValue', 'prop:onActivate', 'prop:variant', 'prop:onCloseRequest', 'prop:onReorderRequest', 'slot:panel', 'slot:actions', 'slot:empty'], presence },
   TabularColumnMenu: { presence },
+  TabularColumnVisibility: { presence },
   TabularExportMenu: { presence },
   TabularFilterPopover: { presence },
   TagsInput: { form: model },

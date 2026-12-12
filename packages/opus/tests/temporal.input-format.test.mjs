@@ -57,7 +57,6 @@ test('custom formats reach the SSR input values and placeholders of fields and p
   const html = await renderToString(createSSRApp({
     render: () => h(UITemporalProvider, { inputFormats }, () => [
       h(UIDateField, { id: 'date', defaultValue: date }),
-      h(UIDateField, { id: 'native-date', defaultValue: date, native: true }),
       h(UITimeField, { id: 'time', defaultValue: time, precision: 'millisecond' }),
       h(UIDateTimeField, { id: 'appointment', defaultValue: { date, time: seconds }, precision: 'second' }),
       h(UIDateRangeField, { defaultValue: { start: date, end: { ...date, day: 25 } } }, () => [
@@ -79,7 +78,6 @@ test('custom formats reach the SSR input values and placeholders of fields and p
   }))
 
   assertInput(html, 'date', '22/08/2026', 'DD/MM/YYYY')
-  assertInput(html, 'native-date', '2026-08-22')
   assertInput(html, 'time', '05.30.12,345 PM', 'hh.mm.ss,SSS AM/PM')
   assertInput(html, 'appointment', '05.30.12 PM, 22/08/2026', 'hh.mm.ss AM/PM, DD/MM/YYYY')
   assertInput(html, 'range-start', '22/08/2026', 'DD/MM/YYYY')

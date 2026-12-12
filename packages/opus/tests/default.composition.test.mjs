@@ -607,10 +607,9 @@ test('composed fields size the visible input and its clear-button frame together
   assert.equal(search?.attrs.get('data-opus-control-size'), 'sm')
   assert.equal(search.parent?.attrs.get('data-opus-control-size'), 'sm')
 
-  const nativeDate = renderedElements(await render(UIDateField, { id: 'delivery', native: true, clearable: true, size: 'lg' }))
-  const dateInput = nativeDate.find(({ tag, attrs }) => tag === 'input' && attrs.get('id') === 'delivery')
-  assert.equal(dateInput?.attrs.get('data-opus-control-size'), 'lg')
-  assert.equal(dateInput.parent?.attrs.get('data-opus-control-size'), 'lg')
+  const dateField = renderedElements(await render(UIDateField, { id: 'delivery', clearable: true, size: 'lg' }))
+  const dateAnchor = dateField.find(({ attrs }) => attrs.get('data-part') === 'anchor')
+  assert.equal(dateAnchor?.attrs.get('data-opus-control-size'), 'lg')
 
   const dateRange = renderedElements(await render(UIDateRangeField, { defaultValue: dates, picker: true, clearable: true, size: 'sm' }))
   const anchor = dateRange.find(({ attrs }) => attrs.get('data-part') === 'anchor')

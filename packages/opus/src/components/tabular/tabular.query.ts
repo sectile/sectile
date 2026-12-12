@@ -50,6 +50,59 @@ export function readSort(snapshot: unknown): readonly SortRule[] {
   return state?.query?.sort ?? []
 }
 
+/** A Table, Grid or TreeGrid controller as the column and expansion controls read it. */
+export interface TabularProjectionController {
+  readonly snapshot?: { readonly value: unknown }
+  getProjection?(): unknown
+  dispatch(event: never): unknown
+}
+
+export interface ProjectionFacts {
+  /** The visible columns in display order. */
+  readonly columns: readonly string[]
+  /** The group rows and leaf rows that are loaded now. */
+  readonly groups: readonly string[]
+  readonly leaves: readonly string[]
+  /** The groups and the leaf details that are open. */
+  readonly expansion: readonly string[]
+  readonly detailExpansion: readonly string[]
+}
+
+const NO_FACTS: ProjectionFacts = Object.freeze({ columns: [], groups: [], leaves: [], expansion: [], detailExpansion: [] })
+
+/**
+ * Reads the projection of a controller, which is the same shape for every profile. Calling it inside a computed
+ * tracks the snapshot, so the result follows the controller.
+ */
+export function readProjection(controller: TabularProjectionController): ProjectionFacts {
+  void controller.snapshot?.value
+  type Row = { readonly kind: string; readonly id?: string }
+  const projection = controller.getProjection?.() as {
+    // A Table projects its rows as they are; a Grid or TreeGrid wraps each one with its place in the grid.
+    readonly rows?: readonly (Row | { readonly row: Row })[]
+    readonly columns?: { readonly start: readonly string[]; readonly center: readonly string[]; readonly end: readonly string[] }
+    // A TreeGrid names the open groups in an object.
+    readonly expansion?: readonly string[] | { readonly expandedRowIDs: readonly string[] }
+    readonly detailExpansion?: readonly string[]
+  } | undefined
+  if (projection === undefined) return NO_FACTS
+  const groups: string[] = []
+  const leaves: string[] = []
+  for (const entry of projection.rows ?? []) {
+    const row = 'row' in entry ? entry.row : entry
+    if (row.id === undefined) continue
+    if (row.kind === 'group') groups.push(row.id)
+    else if (row.kind === 'leaf') leaves.push(row.id)
+  }
+  const { start = [], center = [], end = [] } = projection.columns ?? {}
+  const expansion = projection.expansion
+  return {
+    columns: [...start, ...center, ...end], groups, leaves,
+    expansion: expansion === undefined ? [] : Array.isArray(expansion) ? expansion : (expansion as { readonly expandedRowIDs: readonly string[] }).expandedRowIDs,
+    detailExpansion: projection.detailExpansion ?? [],
+  }
+}
+
 /**
  * One trailing write for a value that changes with every key. The pending value is written once, after `delay`
  * ms without a newer one, when `flush` is called, or when the owner scope is disposed, so a closed popover never

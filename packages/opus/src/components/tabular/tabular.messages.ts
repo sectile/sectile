@@ -37,6 +37,11 @@ export interface TabularMessages {
   readonly selectionColumn: string
   /** Name of the region that scrolls a table wider than its frame, from the table's own label. */
   readonly scrollRegion: (label: string) => string
+  /** Button and group name of the control that shows and hides columns. */
+  readonly columnVisibility: string
+  /** The button that opens every loaded group or detail row, and the one that closes them. */
+  readonly expandAll: string
+  readonly collapseAll: string
   /** Announcement of a range or page selected, or deselected, by one gesture. */
   readonly rowsSelected: (details: { readonly count: number }) => string
   readonly rowsDeselected: (details: { readonly count: number }) => string
@@ -142,6 +147,9 @@ export const tabularMessages: TabularMessages = {
   selectRow: ({ name }) => `Select ${name}`,
   selectionColumn: 'Selection',
   scrollRegion: label => `${label}, scrollable`,
+  columnVisibility: 'Columns',
+  expandAll: 'Expand all',
+  collapseAll: 'Collapse all',
   results: ({ count }) => `${rowCount(count)} found.`,
   loadedRows: ({ count }) => `${rowCount(count)} loaded.`,
   columnMoved: ({ label, position, count }) => `${label}, column ${position} of ${count}.`,
@@ -217,6 +225,9 @@ export const tabularMessagesKo: TabularMessages = {
   selectRow: ({ name }) => `${name} 선택`,
   selectionColumn: '선택',
   scrollRegion: label => `${label} 스크롤 영역`,
+  columnVisibility: '열 표시',
+  expandAll: '모두 펼치기',
+  collapseAll: '모두 접기',
   results: ({ count }) => `${count}개 행을 찾았습니다.`,
   loadedRows: ({ count }) => `${count}개 행을 불러왔습니다.`,
   columnMoved: ({ label, position, count }) => `${label}, ${count}개 열 중 ${position}번째입니다.`,

@@ -7,6 +7,8 @@ export {
   UITabularRows as TabularRows,
   UITabularCopyButton as TabularCopyButton,
   UITabularExportMenu as TabularExportMenu,
+  UITabularColumnVisibility as TabularColumnVisibility,
+  UITabularExpandAll as TabularExpandAll,
   UITabularFilterControl as TabularFilterControl,
   UITabularFilterPopover as TabularFilterPopover,
   UITabularFilterSummary as TabularFilterSummary,

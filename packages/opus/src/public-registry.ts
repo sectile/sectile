@@ -283,6 +283,8 @@ export const publicComponents = {
   TabularSelectEditor: { kind: 'part', owner: 'DataGrid', style: 'local' },
   TabularTextEditor: { kind: 'part', owner: 'DataGrid', style: 'local' },
   TabularCopyButton: { kind: 'part', owner: 'DataGrid', style: 'local' },
+  TabularColumnVisibility: { kind: 'part', owner: 'DataTable', style: 'local', features: ['presence'] },
+  TabularExpandAll: { kind: 'part', owner: 'DataTable', style: 'local' },
   TabularExportMenu: { kind: 'part', owner: 'DataTable', style: 'local', features: ['presence'] },
   TabularFilterControl: { kind: 'part', owner: 'DataTable', style: 'local' },
   TabularFilterPopover: { kind: 'part', owner: 'DataTable', style: 'local', features: ['presence'] },
