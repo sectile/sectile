@@ -1,8 +1,10 @@
 import { unwrap } from '@sectile/core/result'
 import { fail, ok, validateID } from '../foundation.js'
-import { canonicalizeTabularAccessState } from './access.js'
+import { canonicalizeTabularAccessState, EMPTY_PAGE_CURSORS } from './access.js'
 import { canonicalizeTabularColumnState } from './columns.js'
-export { projectTabularHeaders } from './columns.js'
+export { getTabularHeaderRowCount, projectTabularHeaders } from './columns.js'
+export { getTabularPageNavigation, type TabularPageNavigation } from './access.js'
+export { getTabularRowOffset, getTabularRowTotal, projectTabularRows } from './window.js'
 import { canonicalizeTabularExpansion } from './expansion.js'
 import { canonicalizeRowSelection } from './selection.js'
 import { tryCreateTabularQuery } from '../source/query.js'
@@ -48,7 +50,11 @@ const DEFAULT_TABULAR_LIMITS: TabularLimits = Object.freeze({
   maxQueryValueDepth: 32,
   maxQueryValueCodeUnits: 1_048_576,
   maxQueryValueNodes: 100_000,
+  maxRetainedCursors: 64,
+  maxRetainedWindowRows: 100_000,
 })
+
+const DEFAULT_WINDOW_BLOCK_SIZE = 100
 
 const EMPTY_QUERY: TabularQuery = Object.freeze({
   sort: Object.freeze([]),
@@ -101,11 +107,19 @@ export function tryCreateTabularModel(options: TabularOptions): TabularResult<Ta
       ceiling: limits.maxSortRules,
     })
   }
+  const windowBlockSize = options.windowBlockSize ?? Math.min(DEFAULT_WINDOW_BLOCK_SIZE, limits.maxRetainedWindowRows)
+  if (!Number.isSafeInteger(windowBlockSize) || windowBlockSize < 1 || windowBlockSize > limits.maxRetainedWindowRows) {
+    return fail('construction', 'invalid-limit', 'windowBlockSize must be a positive integer within the retained window row ceiling.', {
+      value: windowBlockSize,
+      ceiling: limits.maxRetainedWindowRows,
+    })
+  }
   const preliminary: TabularModel = Object.freeze({
     columns: columnsResult.value,
     headers: headersResult.value,
     limits,
     sortRuleLimit,
+    windowBlockSize,
     controlled: controlledResult.value,
     initialValues: Object.freeze({ ...(options.initialValues ?? {}) }),
   })
@@ -162,6 +176,7 @@ export function tryCreateTabularState(
     rowSelectionRevision: 0,
     groupSelection: EMPTY_GROUP_SELECTION,
     queryRevision: 0,
+    matchRevision: 0,
     expansionRevision: 0,
     sourceGeneration: 0,
     requestRevision: 0,
@@ -169,10 +184,10 @@ export function tryCreateTabularState(
     projectionGeneration: 0,
     requestState: Object.freeze({ kind: 'idle', pendingRequest: null }),
     acceptedViewState: Object.freeze({ kind: 'none' }),
+    pageCursors: EMPTY_PAGE_CURSORS,
     announcedLoad: null,
   }))
 }
-
 const EMPTY_GROUP_SELECTION = Object.freeze({ membershipRevision: null, requestRevision: 0, pending: null, error: null })
 
 /** A search filter whose text is blank filters nothing, so it does not explain an empty view. */
@@ -192,7 +207,8 @@ function isBlankSearch(filter: TabularFilter): boolean {
 export function getTabularLoadStatus(snapshot: Pick<TabularSnapshot, 'state'>): TabularLoadStatus {
   const { requestState, acceptedViewState } = snapshot.state
   const kept = acceptedViewState.kind !== 'none'
-  if (requestState.kind === 'pending') return kept ? 'refetching' : 'loading-initial'
+  // A pending request over a current view only appends a window block; the rows shown stay valid.
+  if (requestState.kind === 'pending' && acceptedViewState.kind !== 'current') return kept ? 'refetching' : 'loading-initial'
   if (requestState.kind === 'failed') return kept ? 'error-refetch' : 'error-initial'
   if (!kept) return 'not-loaded'
   if (acceptedViewState.kind === 'stale') return 'stale'
@@ -362,10 +378,17 @@ export function tryDecodeTabularCellID(
   return ok(Object.freeze({ rowID, columnID }))
 }
 
+/** The limits a partial override resolves to, validated; the controller and the wire helpers share them. */
+export function tryResolveTabularLimits(input: Partial<TabularLimits> | undefined): TabularResult<TabularLimits> {
+  return normalizeLimits(input)
+}
+
 function normalizeLimits(input: Partial<TabularLimits> | undefined): TabularResult<TabularLimits> {
   let result: TabularLimits
   try {
     result = { ...DEFAULT_TABULAR_LIMITS, ...input }
+    // Without its own ceiling, the retained window follows the row ceiling.
+    if (input?.maxRetainedWindowRows === undefined) result = { ...result, maxRetainedWindowRows: result.maxRows }
   } catch {
     return fail('construction', 'invalid-limit', 'Tabular limits must be readable.')
   }
@@ -618,7 +641,10 @@ export type {
   TabularLoadStatus,
   TabularModel,
   TabularOptions,
+  TabularPageCursors,
+  TabularPageInfo,
   TabularPinRegion,
+  TabularProjectedRow,
   TabularProjectionGeneration,
   TabularRequestFailure,
   TabularRequestState,
@@ -626,11 +652,13 @@ export type {
   TabularRow,
   TabularLeafRow,
   TabularGroupRow,
+  TabularRowGap,
   TabularRowID,
   TabularRowSelection,
   TabularSnapshot,
   TabularState,
   TabularUpdate,
+  TabularWindowBlock,
   TabularWireValue,
   TabularWireCells,
 } from '../tabular.contracts.js'

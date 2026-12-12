@@ -22,7 +22,7 @@ test('controlled selection updates preserve an equivalent query and reject obsol
   const filter = { id: 'name', scope: 'column', columnID: 'name', predicate: 'contains', value: { a: ['x'], b: 1 } }
   const query = { sort: [], filters: [filter], groups: [], aggregates: [], pivots: [] }
   const empty = { kind: 'explicit-rows', rowIDs: [] }
-  const selected = { kind: 'all-matching', sourceGeneration: 0, queryRevision: 0, excludedRowIDs: [] }
+  const selected = { kind: 'all-matching', sourceGeneration: 0, matchRevision: 0, excludedRowIDs: [] }
   const table = createDataTable({ columns, controlled: { query: true, rowSelection: true }, initialValues: { query, rowSelection: empty } })
   try {
     const before = table.getSnapshot().state
@@ -84,9 +84,9 @@ test('remote response builders answer a new controller first request and later r
 function groupSelectionFixture(table) {
   const state = () => table.getSnapshot().state
   const membership = membershipRevision => table.dispatch({ type: 'sync-group-membership-revision', membershipRevision,
-    sourceGeneration: state().sourceGeneration, queryRevision: state().queryRevision })
+    sourceGeneration: state().sourceGeneration, matchRevision: state().matchRevision })
   const aggregate = (selectedLeafCount, totalLeafCount = 2) => ({ totalLeafCount, selectedLeafCount, scope: {
-    groupID: 'g', sourceGeneration: state().sourceGeneration, queryRevision: state().queryRevision,
+    groupID: 'g', sourceGeneration: state().sourceGeneration, matchRevision: state().matchRevision,
     membershipRevision: state().groupSelection.membershipRevision, rowSelectionRevision: state().rowSelectionRevision,
   } })
   const request = (selected, total) => {
@@ -102,7 +102,7 @@ function groupSelectionFixture(table) {
 test('remote group deltas keep outside selection and reject obsolete responses', () => {
   for (const allMatching of [false, true]) {
     const rowSelection = allMatching
-      ? { kind: 'all-matching', sourceGeneration: 0, queryRevision: 0, excludedRowIDs: ['b', 'z'] }
+      ? { kind: 'all-matching', sourceGeneration: 0, matchRevision: 0, excludedRowIDs: ['b', 'z'] }
       : { kind: 'explicit-rows', rowIDs: ['a', 'z'] }
     const table = createDataTable({ columns, initialValues: { rowSelection } })
     try {

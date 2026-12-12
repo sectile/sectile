@@ -48,6 +48,11 @@ export function sameTabularQuery(left: TabularQuery, right: TabularQuery): boole
   return sameQueryValue(left, right)
 }
 
+/** Whether two queries match the same rows: sorting, aggregates and pivots do not change membership. */
+export function sameTabularMatch(left: TabularQuery, right: TabularQuery): boolean {
+  return sameQueryValue(left.filters, right.filters) && sameQueryValue(left.groups, right.groups)
+}
+
 function sameQueryValue(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true
   if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object'

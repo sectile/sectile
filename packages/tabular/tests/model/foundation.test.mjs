@@ -34,7 +34,10 @@ test('TAB-MOD-01: canonical limits, immutable columns, and deterministic initial
     maxQueryValueDepth: 32,
     maxQueryValueCodeUnits: 1_048_576,
     maxQueryValueNodes: 100_000,
+    maxRetainedCursors: 64,
+    maxRetainedWindowRows: 100_000,
   })
+  assert.equal(model.windowBlockSize, 100)
   assert.equal(Object.isFrozen(model), true)
   assert.equal(Object.isFrozen(model.columns), true)
   const state = tryCreateTabularState(model)

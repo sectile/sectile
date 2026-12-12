@@ -35,7 +35,7 @@ export function canonicalizeRowSelection(
   limits: TabularLimits,
 ): TabularResult<TabularRowSelection> {
   if (selection.kind === 'all-matching'
-    && (!validGeneration(selection.sourceGeneration) || !validGeneration(selection.queryRevision))) {
+    && (!validGeneration(selection.sourceGeneration) || !validGeneration(selection.matchRevision))) {
     return fail('construction', 'invalid-controlled-shape', 'Selection bindings must be non-negative safe integers.')
   }
   const current = rowSelectionExpressions.get(selection)
@@ -54,18 +54,18 @@ export function rowSelectionContains(selection: TabularRowSelection, rowID: Tabu
 export function rowSelectionScopeError(
   selection: TabularRowSelection,
   sourceGeneration: number,
-  queryRevision: number,
+  matchRevision: number,
 ): 'stale-source-generation' | 'stale-query-revision' | null {
   if (selection.kind !== 'all-matching') return null
   if (selection.sourceGeneration !== sourceGeneration) return 'stale-source-generation'
-  return selection.queryRevision === queryRevision ? null : 'stale-query-revision'
+  return selection.matchRevision === matchRevision ? null : 'stale-query-revision'
 }
 
 export function sameRowSelection(left: TabularRowSelection, right: TabularRowSelection): boolean {
   if (left === right) return true
   if (left.kind !== right.kind) return false
   if (left.kind === 'all-matching' && right.kind === 'all-matching') {
-    if (rowSelectionScopeError(left, right.sourceGeneration, right.queryRevision) !== null) return false
+    if (rowSelectionScopeError(left, right.sourceGeneration, right.matchRevision) !== null) return false
   }
   const a = left.kind === 'all-matching' ? left.excludedRowIDs : left.rowIDs
   const b = right.kind === 'all-matching' ? right.excludedRowIDs : right.rowIDs
@@ -78,7 +78,7 @@ export function sameRowSelection(left: TabularRowSelection, right: TabularRowSel
  * known matching result. All-matching selections use query-wide exclusions.
  */
 export function getAllMatchingSelectionState(snapshot: TabularSnapshot): TabularBulkSelectionState {
-  const { acceptedViewState, rowSelection: selection, sourceGeneration, queryRevision } = snapshot.state
+  const { acceptedViewState, rowSelection: selection, sourceGeneration, queryRevision, matchRevision } = snapshot.state
   const view = acceptedViewState.kind !== 'none'
     && acceptedViewState.view.sourceGeneration === sourceGeneration
     && acceptedViewState.view.queryRevision === queryRevision ? acceptedViewState.view : null
@@ -86,7 +86,7 @@ export function getAllMatchingSelectionState(snapshot: TabularSnapshot): Tabular
   const total = count?.kind === 'known' ? count.value : null
   if (total === 0) return 'unchecked'
   if (selection.kind === 'all-matching') {
-    if (rowSelectionScopeError(selection, sourceGeneration, queryRevision) !== null) return 'unchecked'
+    if (rowSelectionScopeError(selection, sourceGeneration, matchRevision) !== null) return 'unchecked'
     if (selection.excludedRowIDs.length === 0) return 'checked'
     return total !== null && selection.excludedRowIDs.length >= total ? 'unchecked' : 'indeterminate'
   }
@@ -206,25 +206,25 @@ export function applyRowSelectionIDs(
 
 export function selectAllMatchingRows(
   sourceGeneration: number,
-  queryRevision: number,
+  matchRevision: number,
   limits: TabularLimits,
 ): TabularResult<TabularRowSelection> {
-  if (!validGeneration(sourceGeneration) || !validGeneration(queryRevision)) {
+  if (!validGeneration(sourceGeneration) || !validGeneration(matchRevision)) {
     return fail('transition-rejection', 'invalid-controlled-shape', 'Selection bindings must be non-negative safe integers.')
   }
-  return ok(wrapExpression(createSelectionExpression('complement', [], expressionOptions(limits)), { sourceGeneration, queryRevision }))
+  return ok(wrapExpression(createSelectionExpression('complement', [], expressionOptions(limits)), { sourceGeneration, matchRevision }))
 }
 
 export function reconcileRowSelectionBinding(
   selection: TabularRowSelection,
   sourceGeneration: number,
-  queryRevision: number,
+  matchRevision: number,
   sourceReplaced: boolean,
 ): TabularRowSelection {
   const current = expressionOf(selection)
   if (sourceReplaced) return wrapExpression(createSelectionExpression('explicit', [], current))
   if (selection.kind === 'all-matching'
-    && (selection.sourceGeneration !== sourceGeneration || selection.queryRevision !== queryRevision)) {
+    && (selection.sourceGeneration !== sourceGeneration || selection.matchRevision !== matchRevision)) {
     return wrapExpression(createSelectionExpression('explicit', [], current))
   }
   return selection
@@ -249,20 +249,20 @@ export function createGroupLeafSelectionTarget(
   selection: TabularRowSelection,
   groupID: TabularGroupID,
   sourceGeneration: number,
-  queryRevision: number,
+  matchRevision: number,
   limits: TabularLimits,
 ): TabularResult<Extract<TabularSelectionTarget, { kind: 'group-leaves' }>> {
   const error = validateID(groupID, 'groupID', limits)
   if (error !== null) return { ok: false, error }
-  if (!validGeneration(sourceGeneration) || !validGeneration(queryRevision)) {
+  if (!validGeneration(sourceGeneration) || !validGeneration(matchRevision)) {
     return fail('transition-rejection', 'invalid-controlled-shape', 'Group selection bindings must be non-negative safe integers.')
   }
   const exclusions = selection.kind === 'all-matching'
     && selection.sourceGeneration === sourceGeneration
-    && selection.queryRevision === queryRevision
+    && selection.matchRevision === matchRevision
     ? expressionOf(selection).exceptions
     : Object.freeze([])
-  return ok(Object.freeze({ kind: 'group-leaves', sourceGeneration, queryRevision, groupID, excludedRowIDs: exclusions }))
+  return ok(Object.freeze({ kind: 'group-leaves', sourceGeneration, matchRevision, groupID, excludedRowIDs: exclusions }))
 }
 
 function canonicalizeIfNeeded(selection: TabularRowSelection, limits: TabularLimits): TabularResult<TabularRowSelection> {
@@ -306,14 +306,14 @@ function expressionOptions(limits: TabularLimits): { readonly maxExceptions: num
 
 function wrapExpression(
   expression: SelectionExpression<TabularRowID>,
-  binding: Pick<Extract<TabularRowSelection, { kind: 'all-matching' }>, 'sourceGeneration' | 'queryRevision'> | TabularRowSelection | undefined = undefined,
+  binding: Pick<Extract<TabularRowSelection, { kind: 'all-matching' }>, 'sourceGeneration' | 'matchRevision'> | TabularRowSelection | undefined = undefined,
 ): TabularRowSelection {
   const output: Record<PropertyKey, unknown> = expression.kind === 'explicit'
     ? { kind: 'explicit-rows', rowIDs: expression.exceptions }
     : {
         kind: 'all-matching',
         sourceGeneration: binding !== undefined && 'sourceGeneration' in binding ? binding.sourceGeneration : 0,
-        queryRevision: binding !== undefined && 'queryRevision' in binding ? binding.queryRevision : 0,
+        matchRevision: binding !== undefined && 'matchRevision' in binding ? binding.matchRevision : 0,
         excludedRowIDs: expression.exceptions,
       }
   const selection = Object.freeze(output) as unknown as TabularRowSelection

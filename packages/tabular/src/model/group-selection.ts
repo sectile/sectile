@@ -7,13 +7,13 @@ import { fail, nextRevision, ok, validateID } from '../foundation.js'
 import { applyRowSelectionIDs, createGroupLeafSelectionTarget, rowSelectionContains } from './selection.js'
 
 export type GroupSelectionEvent =
-  | { readonly type: 'sync-group-membership-revision'; readonly sourceGeneration: number; readonly queryRevision: number; readonly membershipRevision: number }
+  | { readonly type: 'sync-group-membership-revision'; readonly sourceGeneration: number; readonly matchRevision: number; readonly membershipRevision: number }
   | { readonly type: 'resolve-group-leaf-selection'; readonly requestID: number; readonly scope: TabularGroupSelectionScope; readonly changedRowIDs: readonly TabularRowID[] }
   | { readonly type: 'fail-group-leaf-selection'; readonly requestID: number; readonly scope: TabularGroupSelectionScope }
 
 function isCurrentScope(state: TabularState, groupID: TabularGroupID, scope: TabularGroupSelectionScope): boolean {
   return scope?.groupID === groupID && scope.sourceGeneration === state.sourceGeneration
-    && scope.queryRevision === state.queryRevision && scope.rowSelectionRevision === state.rowSelectionRevision
+    && scope.matchRevision === state.matchRevision && scope.rowSelectionRevision === state.rowSelectionRevision
     && state.groupSelection.membershipRevision !== null && scope.membershipRevision === state.groupSelection.membershipRevision
 }
 
@@ -40,14 +40,14 @@ export function requestGroupSelection(
   if (!validAggregate(state, groupID, aggregate) || aggregate.totalLeafCount === 0) {
     return fail('transition-rejection', 'group-selection-unavailable', 'Group selection requires a current nonempty aggregate.')
   }
-  const target = createGroupLeafSelectionTarget(state.rowSelection, groupID, state.sourceGeneration, state.queryRevision, limits)
+  const target = createGroupLeafSelectionTarget(state.rowSelection, groupID, state.sourceGeneration, state.matchRevision, limits)
   if (!target.ok) return target
   const selected = aggregate.selectedLeafCount !== aggregate.totalLeafCount
   const changedRowCount = selected ? aggregate.totalLeafCount - aggregate.selectedLeafCount : aggregate.selectedLeafCount
   if (changedRowCount > limits.maxSelectionIDs) return selectionCeiling()
   const revision = nextRevision(state.groupSelection.requestRevision)
   if (!revision.ok) return revision
-  const scope = Object.freeze({ groupID, sourceGeneration: state.sourceGeneration, queryRevision: state.queryRevision,
+  const scope = Object.freeze({ groupID, sourceGeneration: state.sourceGeneration, matchRevision: state.matchRevision,
     rowSelectionRevision: state.rowSelectionRevision, membershipRevision: aggregate.scope.membershipRevision })
   const intent = Object.freeze({ requestID: revision.value, scope, selected, rowSelection: state.rowSelection, changedRowCount })
   const groupSelection = Object.freeze({ ...state.groupSelection, requestRevision: revision.value, pending: intent, error: null })
@@ -59,7 +59,7 @@ export function requestGroupSelection(
 export function updateGroupSelection(state: TabularState, event: GroupSelectionEvent, limits: TabularLimits): TabularState {
   const current = state.groupSelection
   if (event.type === 'sync-group-membership-revision') {
-    if (event.sourceGeneration !== state.sourceGeneration || event.queryRevision !== state.queryRevision
+    if (event.sourceGeneration !== state.sourceGeneration || event.matchRevision !== state.matchRevision
       || !Number.isSafeInteger(event.membershipRevision) || event.membershipRevision < (current.membershipRevision ?? 0)
       || event.membershipRevision === current.membershipRevision) return state
     return Object.freeze({ ...state, groupSelection: Object.freeze({ ...current,
@@ -105,7 +105,7 @@ function applyGroupDelta(
 /** Reconcile only accepted selection changes, independently of paging and view revisions. */
 export function reconcileGroupSelection(previous: TabularState, next: TabularState, reset = false): TabularResult<TabularState> {
   const changedSelection = reset || previous.rowSelection !== next.rowSelection
-  const changedSource = reset || previous.sourceGeneration !== next.sourceGeneration || previous.queryRevision !== next.queryRevision
+  const changedSource = reset || previous.sourceGeneration !== next.sourceGeneration || previous.matchRevision !== next.matchRevision
   const revision = changedSelection ? nextRevision(previous.rowSelectionRevision) : ok(previous.rowSelectionRevision)
   if (!revision.ok) return revision
   const group = next.groupSelection

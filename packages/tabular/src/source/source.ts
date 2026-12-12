@@ -2,7 +2,7 @@ import { unwrap } from '@sectile/core/result'
 import { deriveSafeTabularPageStart } from '../model/access.js'
 import { fail, ok, validateID } from '../foundation.js'
 import { checkResponseRowBudget, createClientWindowReader, createContextParentIndexes, nextClientViewRevision, preparedViewOf, retainRemovedRowIDs } from './source.view.js'
-import { tryCreateTabularModel } from '../model/model.js'
+import { canonicalizeTabularStateQuery, tryCreateTabularModel, tryResolveTabularLimits } from '../model/model.js'
 import { tryCreateTabularQuery } from './query.js'
 import type {
   TabularAccessRange,
@@ -14,6 +14,7 @@ import type {
   TabularCount,
   TabularGroupID,
   TabularLimits,
+  TabularPageInfo,
   TabularRequest,
   TabularResolvedRow,
   TabularResult,
@@ -232,6 +233,62 @@ export function resolveClientTabularRequest(
   }
 }
 
+/** A request as plain JSON data: nothing frozen, shared or inherited, so any transport can carry it. */
+export type TabularWireRequest = TabularRequest
+
+/**
+ * The wire form of a request. Equal requests serialize to equal text, because the keys have a fixed
+ * order and every value is a fresh copy. Feed the result to `JSON.stringify` or any structured codec.
+ */
+export function toTabularWireRequest(request: TabularRequest): TabularWireRequest {
+  const access = request.access
+  return {
+    protocolVersion: 1,
+    requestID: request.requestID,
+    sourceGeneration: request.sourceGeneration,
+    queryRevision: request.queryRevision,
+    expansionRevision: request.expansionRevision,
+    columnSchemaRevision: request.columnSchemaRevision,
+    query: JSON.parse(JSON.stringify(request.query)) as TabularQuery,
+    expansion: [...request.expansion],
+    access: access.kind === 'page'
+      ? { kind: 'page', page: access.page, itemsPerPage: access.itemsPerPage, cursor: access.cursor }
+      : {
+          kind: 'window',
+          start: access.start,
+          count: access.count,
+          ...(access.direction === undefined ? {} : { direction: access.direction }),
+          ...(access.anchorRowID === undefined ? {} : { anchorRowID: access.anchorRowID }),
+        },
+  }
+}
+
+/**
+ * Admits a request that arrived over the wire (the parsed body of a call, never trusted) with the
+ * same shape, identity and size checks the client source applies. `limits` are the server's own
+ * ceilings. The result is a request a server can pass to `validateTabularQuery` and to
+ * `resolveClientTabularRequest`.
+ */
+export function parseTabularWireRequest(input: unknown, limits?: Partial<TabularLimits>): TabularResult<TabularRequest> {
+  const resolved = tryResolveTabularLimits(limits)
+  return resolved.ok ? normalizeRequest(input as TabularRequest, resolved.value) : resolved
+}
+
+/**
+ * Checks a query against the columns it targets with the checks the controller applies: shape,
+ * identity and size limits, then that every sort, column filter, group, aggregate and pivot column
+ * exists and declares the capability. A server that runs it rejects the queries a client table
+ * would never send.
+ */
+export function validateTabularQuery(
+  query: TabularQuery,
+  columnSchema: Pick<TabularColumnSchema, 'columns'>,
+  limits?: Partial<TabularLimits>,
+): TabularResult<TabularQuery> {
+  const resolved = tryResolveTabularLimits(limits)
+  return resolved.ok ? canonicalizeTabularStateQuery({ columns: columnSchema.columns, limits: resolved.value }, query) : resolved
+}
+
 /** Rows and counts a remote source resolved for one request, with the column schema they belong to. */
 export interface TabularResponseInput<Row extends TabularRow = TabularRow> {
   readonly columns: TabularColumnSchema['columns']
@@ -242,6 +299,8 @@ export interface TabularResponseInput<Row extends TabularRow = TabularRow> {
   /** Defaults to the number of rows in `rows`. */
   readonly visibleRowCount?: number | 'unknown'
   readonly removedRowIDs?: readonly TabularRowID[]
+  /** Required when `visibleRowCount` is 'unknown' on a page response; says whether a next page exists. */
+  readonly pageInfo?: TabularPageInfo
 }
 
 /** The request fields a response echoes so the controller can match it to its request. */
@@ -254,7 +313,7 @@ const tabularCount = (value: number | 'unknown'): TabularCount =>
 /** Answers a request with rows a remote source resolved, echoing the request's identity and revisions. */
 export function createTabularViewResponse<Row extends TabularRow>(
   request: TabularResponseIdentity,
-  { columns, headers = [], rows, matchingLeafCount, visibleRowCount = rows.length, removedRowIDs = [] }: TabularResponseInput<Row>,
+  { columns, headers = [], rows, matchingLeafCount, visibleRowCount = rows.length, removedRowIDs = [], pageInfo }: TabularResponseInput<Row>,
 ): TabularViewResponse<Row> {
   let leaves = 0
   if (matchingLeafCount === undefined) for (const row of rows) if (row.kind === 'leaf') leaves++
@@ -271,6 +330,7 @@ export function createTabularViewResponse<Row extends TabularRow>(
     visibleRowCount: tabularCount(visibleRowCount),
     columnSchema: { revision: request.columnSchemaRevision, columns, headers },
     removedRowIDs,
+    ...(pageInfo === undefined ? {} : { pageInfo }),
   }
 }
 
@@ -311,6 +371,7 @@ export function synchronizeTabularView(
   let rowCount: number
   let removedRowIDsInput: unknown
   let columnSchemaInput: unknown
+  let pageInfoInput: unknown
   try {
     protocolVersion = response.protocolVersion
     requestID = response.requestID
@@ -328,6 +389,7 @@ export function synchronizeTabularView(
     } else rowCount = Infinity
     removedRowIDsInput = response.removedRowIDs
     columnSchemaInput = response.columnSchema
+    pageInfoInput = response.pageInfo
   } catch {
     return fail('transition-rejection', 'response-envelope-mismatch', 'Tabular response properties must be readable.')
   }
@@ -337,7 +399,7 @@ export function synchronizeTabularView(
   const requestInput = normalizeRequest(request, limits)
   if (!requestInput.ok) return transitionFailure(requestInput)
   request = requestInput.value
-  const access = normalizeAccess(accessInput)
+  const access = normalizeAccess(accessInput, limits)
   if (!access.ok) return access
   if (protocolVersion !== 1
     || requestID !== request.requestID
@@ -363,8 +425,10 @@ export function synchronizeTabularView(
   if (!matchingLeafCount.ok) return matchingLeafCount
   const visibleRowCount = validateCount(visibleRowCountInput, 'visibleRowCount')
   if (!visibleRowCount.ok) return visibleRowCount
-  if (request.access.kind === 'page' && visibleRowCount.value.kind !== 'known') {
-    return fail('transition-rejection', 'response-envelope-mismatch', 'Page responses require a known visible row count.')
+  const pageInfo = normalizePageInfo(pageInfoInput, request.access.kind, limits)
+  if (!pageInfo.ok) return pageInfo
+  if (request.access.kind === 'page' && visibleRowCount.value.kind !== 'known' && pageInfo.value === null) {
+    return fail('transition-rejection', 'response-envelope-mismatch', 'Page responses with an unknown visible row count require pageInfo.hasNextPage.')
   }
   const exceeded = checkResponseRowBudget(rowCount, schema.value.schema.columns.length, limits)
   if (exceeded !== null) return exceeded
@@ -396,8 +460,44 @@ export function synchronizeTabularView(
     visibleRowCount: visibleRowCount.value,
     rows: rows.value.rows,
     columnSchema: schema.value.schema,
+    pageInfo: pageInfo.value,
+    windowBlocks: null,
   })
   return ok(retainRemovedRowIDs(view, removed.value, rows.value.indexes))
+}
+
+/** Neighbour information of a page response; windows may only say where the data ends. */
+function normalizePageInfo(
+  input: unknown,
+  kind: TabularAccessRange['kind'],
+  limits: Pick<TabularLimits, 'maxIDCodeUnits'>,
+): TabularResult<TabularPageInfo | null> {
+  if (input === undefined) return ok(null)
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
+    return fail('transition-rejection', 'response-envelope-mismatch', 'pageInfo must be an object.')
+  }
+  try {
+    const { hasNextPage, nextCursor, previousCursor } = input as TabularPageInfo
+    if (typeof hasNextPage !== 'boolean') return fail('transition-rejection', 'response-envelope-mismatch', 'pageInfo.hasNextPage must be a boolean.')
+    for (const cursor of [nextCursor, previousCursor]) {
+      if (cursor !== undefined && cursor !== null && (typeof cursor !== 'string' || validateID(cursor, 'cursor', limits) !== null)) {
+        return fail('transition-rejection', 'response-envelope-mismatch', 'pageInfo cursors must be null or bounded well-formed strings.')
+      }
+    }
+    if (kind === 'window' && (nextCursor !== undefined || previousCursor !== undefined)) {
+      return fail('transition-rejection', 'response-envelope-mismatch', 'Window responses cannot carry cursors.')
+    }
+    if (typeof nextCursor === 'string' && !hasNextPage) {
+      return fail('transition-rejection', 'response-envelope-mismatch', 'A next cursor requires hasNextPage.')
+    }
+    return ok(Object.freeze({
+      hasNextPage,
+      ...(nextCursor === undefined ? {} : { nextCursor }),
+      ...(previousCursor === undefined ? {} : { previousCursor }),
+    }))
+  } catch {
+    return fail('transition-rejection', 'response-envelope-mismatch', 'pageInfo properties must be readable.')
+  }
 }
 
 function resolveClient<RecordValue>(
@@ -955,7 +1055,7 @@ function normalizeRequest(request: TabularRequest, limits: TabularLimits): Tabul
       expansion: request.expansion,
       access: request.access,
     }
-    const access = normalizeAccess(captured.access)
+    const access = normalizeAccess(captured.access, limits)
     if (!access.ok) return access
     if (captured.protocolVersion !== 1) {
       return fail('transition-rejection', 'response-envelope-mismatch', 'Tabular request protocolVersion must be 1.')
@@ -1204,7 +1304,7 @@ function normalizeIDs(
   return ok(Object.freeze(output))
 }
 
-function normalizeAccess(access: unknown): TabularResult<TabularAccessRange> {
+function normalizeAccess(access: unknown, limits: Pick<TabularLimits, 'maxIDCodeUnits' | 'maxRows'>): TabularResult<TabularAccessRange> {
   if (access === null || typeof access !== 'object' || Array.isArray(access)) {
     return fail('transition-rejection', 'response-envelope-mismatch', 'Tabular access kind is invalid.')
   }
@@ -1214,19 +1314,42 @@ function normalizeAccess(access: unknown): TabularResult<TabularAccessRange> {
     if (kind === 'page') {
       const page = value.page
       const itemsPerPage = value.itemsPerPage
+      const cursor = value.cursor ?? null
       if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(itemsPerPage) || itemsPerPage < 1) {
         return fail('transition-rejection', 'response-envelope-mismatch', 'Page access requires positive safe page and itemsPerPage values.')
       }
+      if (itemsPerPage > limits.maxRows) {
+        return fail('resource-rejection', 'row-ceiling-exceeded', 'Page access itemsPerPage exceeds the row ceiling.', { actual: itemsPerPage, ceiling: limits.maxRows })
+      }
+      if (cursor !== null && (typeof cursor !== 'string' || validateID(cursor, 'cursor', limits) !== null)) {
+        return fail('transition-rejection', 'response-envelope-mismatch', 'Page access cursor must be null or a bounded well-formed string.')
+      }
       return deriveSafeTabularPageStart(page, itemsPerPage) === null
         ? fail('transition-rejection', 'response-envelope-mismatch', 'Page access requires a safe derived start.')
-        : ok(Object.freeze({ kind, page, itemsPerPage }))
+        : ok(Object.freeze({ kind, page, itemsPerPage, cursor }))
     }
     if (kind === 'window') {
       const start = value.start
       const count = value.count
-      return isNonNegativeSafeInteger(start) && isNonNegativeSafeInteger(count) && start <= Number.MAX_SAFE_INTEGER - count
-        ? ok(Object.freeze({ kind, start, count }))
-        : fail('transition-rejection', 'response-envelope-mismatch', 'Window access requires a safe non-negative range.')
+      const direction = value.direction
+      const anchorRowID = value.anchorRowID
+      if (!isNonNegativeSafeInteger(start) || !isNonNegativeSafeInteger(count) || start > Number.MAX_SAFE_INTEGER - count) {
+        return fail('transition-rejection', 'response-envelope-mismatch', 'Window access requires a safe non-negative range.')
+      }
+      if (count > limits.maxRows) {
+        return fail('resource-rejection', 'row-ceiling-exceeded', 'Window access count exceeds the row ceiling.', { actual: count, ceiling: limits.maxRows })
+      }
+      if ((direction !== undefined && direction !== 'before' && direction !== 'after')
+        || (anchorRowID !== undefined && validateID(anchorRowID, 'anchorRowID', limits) !== null)) {
+        return fail('transition-rejection', 'response-envelope-mismatch', 'Window access direction must be before or after and its anchor a valid row ID.')
+      }
+      return ok(Object.freeze({
+        kind,
+        start,
+        count,
+        ...(direction === undefined ? {} : { direction }),
+        ...(anchorRowID === undefined ? {} : { anchorRowID }),
+      }))
     }
   } catch {
     return fail('transition-rejection', 'response-envelope-mismatch', 'Tabular access properties must be readable.')
@@ -1326,8 +1449,9 @@ function validateResponseCrossInvariants(
 
 function sameAccess(left: TabularAccessRange, right: TabularAccessRange): boolean {
   return left.kind === 'page'
-    ? right.kind === 'page' && left.page === right.page && left.itemsPerPage === right.itemsPerPage
+    ? right.kind === 'page' && left.page === right.page && left.itemsPerPage === right.itemsPerPage && left.cursor === right.cursor
     : right.kind === 'window' && left.start === right.start && left.count === right.count
+      && left.direction === right.direction && left.anchorRowID === right.anchorRowID
 }
 
 function isNonNegativeSafeInteger(value: number): boolean {
@@ -1362,6 +1486,7 @@ export type {
   TabularCount,
   TabularGroupingPolicy,
   TabularGroupingValue,
+  TabularPageInfo,
   TabularPivotPolicy,
   TabularPivotValue,
   TabularPredicatePolicy,

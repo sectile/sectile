@@ -3,8 +3,10 @@ import { writeFile } from 'node:fs/promises'
 import { performance } from 'node:perf_hooks'
 import {
   createClientTabularSource,
+  createTabularViewResponse,
   resolveClientTabularRequest,
 } from '../dist/source/source.js'
+import { createDataTable } from '../dist/profiles/data-table.js'
 import {
   createDataTableVirtualAdapter,
   reconcileDataTableVirtualAdapter,
@@ -125,6 +127,7 @@ for (const recordCount of [1_000, 10_000, 100_000]) {
 const descriptorAxes = measureDescriptorAxes()
 const generationChurn = measureGenerationChurn()
 const virtualReconciliation = measureVirtualReconciliation()
+const windowBlocks = measureWindowBlocks()
 
 const evidence = {
   schemaVersion: 1,
@@ -137,6 +140,7 @@ const evidence = {
   descriptorAxes,
   generationChurn,
   virtualReconciliation,
+  windowBlocks,
 }
 await writeFile('verification/benchmark.json', `${JSON.stringify(evidence, null, 2)}\n`)
 console.log(JSON.stringify(evidence, null, 2))
@@ -253,6 +257,64 @@ function measureGenerationChurn() {
     heapUsedBytes: { before, middle, after },
     tailGrowthBytes,
     ceilingBytes: 8 * 1024 * 1024,
+    status: 'passed',
+  }
+}
+
+/**
+ * A viewport scrolls through a 1,000,000-row source one block at a time. Every accepted block merges
+ * into the retained blocks, which stay under the retained row ceiling; the work of one merge is
+ * bounded by that ceiling, not by the source.
+ */
+function measureWindowBlocks() {
+  const blockSize = 100
+  const ceilingRows = 2_000
+  const total = 1_000_000
+  const columns = [{ id: 'value' }]
+  const table = createDataTable({
+    columns,
+    windowBlockSize: blockSize,
+    limits: { maxRetainedWindowRows: ceilingRows },
+    initialValues: { accessState: { kind: 'window', window: { revision: 0, requestGeneration: 0, start: 0, size: blockSize, total, pending: null } } },
+  })
+  const serve = () => {
+    const request = table.getSnapshot().state.requestState.pendingRequest
+    if (request === null) return false
+    const { start, count } = request.access
+    const rows = Array.from({ length: Math.min(count, total - start) }, (_, index) => ({ kind: 'leaf', id: `r${start + index}`, cells: { value: start + index } }))
+    const result = table.synchronizeView(createTabularViewResponse(request, { columns, rows, visibleRowCount: total }))
+    assert.equal(result.ok, true, JSON.stringify(result))
+    return true
+  }
+  const move = (start) => {
+    const window = table.getSnapshot().state.accessState.window
+    const moved = table.dispatch({ type: 'set-access', accessState: { kind: 'window', window: { ...window, start, size: blockSize } } })
+    assert.equal(moved.ok, true)
+  }
+  while (serve());
+  const blocks = 5_000
+  let maxRetainedRows = 0
+  let maxProjectedEntries = 0
+  const started = performance.now()
+  for (let block = 1; block <= blocks; block += 1) {
+    move(block * blockSize)
+    while (serve());
+    const state = table.getSnapshot().state.acceptedViewState
+    assert.equal(state.kind, 'current')
+    maxRetainedRows = Math.max(maxRetainedRows, state.view.rows.length)
+    maxProjectedEntries = Math.max(maxProjectedEntries, table.getProjection().rows.length)
+  }
+  const elapsed = performance.now() - started
+  assert.ok(maxRetainedRows <= ceilingRows, `Retained ${maxRetainedRows} rows over the ${ceilingRows} row ceiling.`)
+  table.dispose()
+  return {
+    sourceRows: total,
+    blockSize,
+    acceptedBlocks: blocks,
+    retainedRowCeiling: ceilingRows,
+    maxRetainedRows,
+    maxProjectedEntries,
+    timingsMs: { total: round(elapsed), perBlock: round(elapsed / blocks) },
     status: 'passed',
   }
 }

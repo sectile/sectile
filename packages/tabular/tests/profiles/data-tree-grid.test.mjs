@@ -47,8 +47,8 @@ test('ISSUE-182: context-only changes invalidate the addressable cell projection
   const address = { rowID: 'group:a', columnID: 'name' }
   assert.equal(controller.dispatch({ type: 'focus-cell', cell: address }).ok, true)
   controller.requestView()
-  const contextRows = [{ ...acceptedRows[0], contextOnly: true }, acceptedRows[1]]
-  assert.equal(controller.synchronizeView(response(controller, contextRows, { viewRevision: 2 })).ok, true)
+  const contextRows = [{ ...acceptedRows[0], contextOnly: true }, rows[1], rows[2]]
+  assert.equal(controller.synchronizeView(response(controller, contextRows, { viewRevision: 2, visibleRowCount: { kind: 'known', value: 3 } })).ok, true)
   assert.notEqual(controller.getProjection().generation, generation)
   assert.equal(controller.getProjection().rows[0].cells.length, 0)
   assert.equal(controller.dispatch({ type: 'focus-cell', cell: address }).ok, false)
@@ -200,7 +200,7 @@ test('ISSUE-122: accepted context leaves unrelated explicit and all-matching sel
   }
   for (const rowSelection of [
     { kind: 'explicit-rows', rowIDs: ['off-window'] },
-    { kind: 'all-matching', sourceGeneration: 0, queryRevision: 0, excludedRowIDs: ['excluded'] },
+    { kind: 'all-matching', sourceGeneration: 0, matchRevision: 0, excludedRowIDs: ['excluded'] },
   ]) {
     const controller = createDataTreeGrid({ columns, initialValues: { query, accessState, rowSelection } })
     const before = controller.getSnapshot().tabular.state.rowSelection

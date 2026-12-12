@@ -1,27 +1,30 @@
-import { canonicalizeTabularAccessState } from '../model/access.js'
+import { canonicalizeTabularAccessState, cursorForPage } from '../model/access.js'
 import { canonicalizeTabularColumnState, projectTabularColumnPartitions, type TabularColumnPartitions } from '../model/columns.js'
 import { canonicalizeTabularExpansion } from '../model/expansion.js'
 import { fail, nextRevision, ok } from '../foundation.js'
 import { canonicalizeRowSelection, reconcileRowSelectionBinding, rowSelectionScopeError, sameRowSelection } from '../model/selection.js'
 import { canonicalizeTabularStateQuery, getTabularLoadStatus } from '../model/model.js'
-import { sameTabularQuery } from '../source/query.js'
+import { sameTabularMatch, sameTabularQuery } from '../source/query.js'
+import { getTabularRowOffset, planTabularWindowRequest, projectTabularRows } from '../model/window.js'
 import type {
+  TabularAccessRange,
   TabularAccessState,
   TabularCommand,
+  TabularQuery,
   TabularColumnDefinition,
   TabularControlledValues,
   TabularCount,
   TabularGroupID,
   TabularModel,
+  TabularProjectedRow,
   TabularResult,
-  TabularRow,
   TabularRowSelection,
   TabularSort,
   TabularState,
 } from '../tabular.contracts.js'
 
 const models = new WeakMap<object, TabularModel>()
-const EMPTY_PROJECTED_ROWS = Object.freeze([]) as readonly TabularRow[]
+const EMPTY_PROJECTED_ROWS = Object.freeze([]) as readonly TabularProjectedRow[]
 
 export function retainDataTableModel(controller: object, model: TabularModel): void {
   models.set(controller, model)
@@ -125,13 +128,13 @@ export function prepareControlledDataTableState(
     const query = canonicalizeTabularStateQuery(model, values.query, current)
     if (!query.ok) return query
     if (!sameTabularQuery(current.query, query.value)) {
-      const queryRevision = nextRevision(next.queryRevision)
-      if (!queryRevision.ok) return queryRevision
+      const revisions = nextQueryRevisions(next, query.value)
+      if (!revisions.ok) return revisions
       next = Object.freeze({
         ...next,
         query: query.value,
-        queryRevision: queryRevision.value,
-        rowSelection: reconcileRowSelectionBinding(next.rowSelection, next.sourceGeneration, queryRevision.value, false),
+        ...revisions.value,
+        rowSelection: reconcileRowSelectionBinding(next.rowSelection, next.sourceGeneration, revisions.value.matchRevision, false),
         ...(!model.controlled.accessState ? { accessState: resetAccessForQuery(next.accessState) } : {}),
       })
       requestNeeded = true
@@ -140,7 +143,7 @@ export function prepareControlledDataTableState(
   if (values.rowSelection !== undefined) {
     const selection = canonicalizeRowSelection(values.rowSelection, model.limits)
     if (!selection.ok) return selection
-    if (rowSelectionScopeError(selection.value, next.sourceGeneration, next.queryRevision) === null
+    if (rowSelectionScopeError(selection.value, next.sourceGeneration, next.matchRevision) === null
       && !sameRowSelection(next.rowSelection, selection.value)) {
       next = Object.freeze({ ...next, rowSelection: selection.value })
     }
@@ -177,12 +180,25 @@ export function prepareControlledDataTableState(
     next = Object.freeze({ ...next, expansion: expansion.value, expansionRevision: expansionRevision.value })
     requestNeeded = true
   }
-  return requestNeeded ? issueDataTableRequest(next) : ok(Object.freeze({ state: next, commands: Object.freeze([]) }))
+  return requestNeeded ? issueDataTableRequest(model, next) : ok(Object.freeze({ state: next, commands: Object.freeze([]) }))
+}
+
+/** The revisions a query change advances: always the query's, and the match's only when membership changed. */
+export function nextQueryRevisions(
+  state: Pick<TabularState, 'query' | 'queryRevision' | 'matchRevision'>,
+  query: TabularQuery,
+): TabularResult<{ readonly queryRevision: number; readonly matchRevision: number }> {
+  const queryRevision = nextRevision(state.queryRevision)
+  if (!queryRevision.ok) return queryRevision
+  const matchRevision = sameTabularMatch(state.query, query) ? ok(state.matchRevision) : nextRevision(state.matchRevision)
+  return matchRevision.ok ? ok({ queryRevision: queryRevision.value, matchRevision: matchRevision.value }) : matchRevision
 }
 
 export interface DataTableStateProjection {
   readonly generation: number
-  readonly rows: readonly TabularRow[]
+  readonly rows: readonly TabularProjectedRow[]
+  /** Absolute position of the first projected row: what `aria-rowindex` adds to a row's local index. */
+  readonly rowOffset: number
   readonly columns: TabularColumnPartitions
   readonly rowSelection: TabularRowSelection
   readonly expansion: readonly TabularGroupID[]
@@ -191,7 +207,8 @@ export interface DataTableStateProjection {
 export function projectDataTableState(state: TabularState): DataTableStateProjection {
   return Object.freeze({
     generation: state.projectionGeneration,
-    rows: state.acceptedViewState.kind === 'none' ? EMPTY_PROJECTED_ROWS : state.acceptedViewState.view.rows,
+    rows: state.acceptedViewState.kind === 'none' ? EMPTY_PROJECTED_ROWS : projectTabularRows(state.acceptedViewState.view),
+    rowOffset: state.acceptedViewState.kind === 'none' ? 0 : getTabularRowOffset(state.acceptedViewState.view),
     columns: projectTabularColumnPartitions(state.columnState),
     rowSelection: state.rowSelection,
     expansion: state.expansion,
@@ -202,9 +219,33 @@ function sameIDs(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((id, index) => id === right[index])
 }
 
-export function issueDataTableRequest(state: TabularState): TabularResult<{ readonly state: TabularState; readonly commands: readonly TabularCommand[] }> {
+/**
+ * Plans and issues the request the access state calls for. A page asks for its cursor, and fails
+ * with `cursor-unavailable` when its source pages by cursor and none is known. A window asks for the
+ * next missing block, and for nothing when its viewport is retained; a request that only appends a
+ * block keeps the accepted view current. `refresh` ignores retained blocks.
+ */
+export function issueDataTableRequest(
+  model: Pick<TabularModel, 'limits' | 'windowBlockSize'>,
+  state: TabularState,
+  details: { readonly refresh?: boolean } = {},
+): TabularResult<{ readonly state: TabularState; readonly commands: readonly TabularCommand[] }> {
   const requestRevision = nextRevision(state.requestRevision)
   if (!requestRevision.ok) return requestRevision
+  let access: TabularAccessRange
+  let append = false
+  if (state.accessState.kind === 'page') {
+    const { page, itemsPerPage } = state.accessState
+    const cursor = cursorForPage(state.pageCursors, state, state.accessState)
+    if (cursor === undefined) return fail('transition-rejection', 'cursor-unavailable', 'No cursor is known for the requested page.', { page })
+    access = Object.freeze({ kind: 'page' as const, page, itemsPerPage, cursor })
+  } else {
+    const plan = planTabularWindowRequest(state, { blockSize: model.windowBlockSize, refresh: details.refresh === true, limits: model.limits })
+    if (!plan.ok) return plan
+    if (plan.value === null) return ok(Object.freeze({ state, commands: Object.freeze([]) }))
+    access = plan.value.access
+    append = plan.value.append
+  }
   const request = Object.freeze({
     protocolVersion: 1 as const,
     requestID: requestRevision.value,
@@ -213,16 +254,14 @@ export function issueDataTableRequest(state: TabularState): TabularResult<{ read
     expansionRevision: state.expansionRevision,
     query: state.query,
     expansion: state.expansion,
-    access: state.accessState.kind === 'page'
-      ? Object.freeze({ kind: 'page' as const, page: state.accessState.page, itemsPerPage: state.accessState.itemsPerPage })
-      : Object.freeze({ kind: 'window' as const, start: state.accessState.window.start, count: state.accessState.window.size }),
+    access,
     columnSchemaRevision: state.columnSchemaRevision,
   })
   const next = Object.freeze({
     ...state,
     requestRevision: request.requestID,
     requestState: Object.freeze({ kind: 'pending' as const, pendingRequest: request }),
-    acceptedViewState: state.acceptedViewState.kind === 'current'
+    acceptedViewState: state.acceptedViewState.kind === 'current' && !append
       ? Object.freeze({ kind: 'stale' as const, view: state.acceptedViewState.view })
       : state.acceptedViewState,
   })

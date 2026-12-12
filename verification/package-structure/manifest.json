@@ -1429,6 +1429,10 @@
           "role": "model-slices",
           "kind": "owner"
         },
+        "src/model/window.ts": {
+          "role": "model-slices",
+          "kind": "owner"
+        },
         "src/policies.ts": {
           "role": "policies",
           "kind": "owner"

@@ -1,4 +1,4 @@
-import type { CollectionWindowState } from '@sectile/core/collection-window'
+import type { CollectionWindowDirection, CollectionWindowState } from '@sectile/core/collection-window'
 import type { PaginationState } from '@sectile/core/pagination'
 import type { ErrorClass, Result, SectileError } from '@sectile/core/result'
 
@@ -108,6 +108,10 @@ export interface TabularLimits {
   readonly maxQueryValueDepth: number
   readonly maxQueryValueCodeUnits: number
   readonly maxQueryValueNodes: number
+  /** Page-to-cursor entries kept for cursor pagination. Farthest from the current page are evicted. */
+  readonly maxRetainedCursors: number
+  /** Rows kept across window blocks. Blocks farthest from the viewport are evicted. Defaults to `maxRows`. */
+  readonly maxRetainedWindowRows: number
 }
 
 export type TabularSortDirection = 'ascending' | 'descending'
@@ -187,7 +191,8 @@ export type TabularRowSelection =
   | {
       readonly kind: 'all-matching'
       readonly sourceGeneration: number
-      readonly queryRevision: number
+      /** Changes only when the matching set changes: a filter, a group or the source. Sorting keeps it. */
+      readonly matchRevision: number
       readonly excludedRowIDs: readonly TabularRowID[]
     }
 
@@ -196,7 +201,7 @@ export type TabularBulkSelectionState = 'unchecked' | 'indeterminate' | 'checked
 export interface TabularGroupSelectionScope {
   readonly groupID: TabularGroupID
   readonly sourceGeneration: number
-  readonly queryRevision: number
+  readonly matchRevision: number
   readonly rowSelectionRevision: number
   readonly membershipRevision: number
 }
@@ -291,9 +296,63 @@ export interface TabularLoadAnnouncementKey {
   readonly loadedRowCount: number
 }
 
+/**
+ * What one request asks for. A page names the cursor that reaches it (null for the first page and
+ * for offset sources). A window names one block of rows; `direction` and `anchorRowID` forward the
+ * pending Core window request that caused it.
+ */
 export type TabularAccessRange =
-  | { readonly kind: 'page'; readonly page: number; readonly itemsPerPage: number }
-  | { readonly kind: 'window'; readonly start: number; readonly count: number }
+  | {
+      readonly kind: 'page'
+      readonly page: number
+      readonly itemsPerPage: number
+      readonly cursor: string | null
+    }
+  | {
+      readonly kind: 'window'
+      readonly start: number
+      readonly count: number
+      readonly direction?: CollectionWindowDirection
+      readonly anchorRowID?: TabularRowID
+    }
+
+/**
+ * What a page response says about its neighbours. `hasNextPage` is required, because it is how a
+ * page with an unknown total tells whether to offer next. A source that pages by cursor names the
+ * cursor that reaches each neighbour, or null when there is none.
+ */
+export interface TabularPageInfo {
+  readonly hasNextPage: boolean
+  readonly nextCursor?: string | null
+  readonly previousCursor?: string | null
+}
+
+/** One retained run of window rows: positions `start` to `start + count - 1`, in `TabularView.rows` order. */
+export interface TabularWindowBlock {
+  readonly start: number
+  readonly count: number
+}
+
+/** A run of window positions that is not loaded. `count` is null for the open end of an unknown total. */
+export interface TabularRowGap {
+  readonly kind: 'gap'
+  readonly start: number
+  readonly count: number | null
+}
+
+/** A projected row sequence entry: a row, or one gap for each unloaded range of a window. */
+export type TabularProjectedRow<Row extends TabularRow = TabularRow> = Row | TabularRowGap
+
+/** The cursors that reach pages of one source, query and page size. Cleared when any of them changes. */
+export interface TabularPageCursors {
+  readonly sourceGeneration: number
+  readonly queryRevision: number
+  readonly itemsPerPage: number
+  /** True once a response of this source carried cursors; from then on a page needs its cursor. */
+  readonly active: boolean
+  /** Ascending by page. Page 1 never needs an entry. */
+  readonly entries: readonly { readonly page: number; readonly cursor: string }[]
+}
 
 export interface TabularRequest {
   readonly protocolVersion: 1
@@ -333,6 +392,10 @@ export interface TabularView<Row extends TabularRow = TabularRow> {
   readonly visibleRowCount: TabularCount
   readonly rows: readonly Row[]
   readonly columnSchema: TabularColumnSchema
+  /** The accepted page response's neighbours; null for windows and for sources that send none. */
+  readonly pageInfo: TabularPageInfo | null
+  /** The retained window runs that make up `rows`; null for page access. */
+  readonly windowBlocks: readonly TabularWindowBlock[] | null
 }
 
 export type TabularResolvedRow<
@@ -353,6 +416,8 @@ export interface TabularViewResponse<Row extends TabularRow = TabularRow> {
   readonly rows: readonly Row[]
   readonly columnSchema: TabularColumnSchema
   readonly removedRowIDs: readonly TabularRowID[]
+  /** Required when a page response's `visibleRowCount` is unknown. */
+  readonly pageInfo?: TabularPageInfo
 }
 
 export type TabularAccessorPolicy<RecordValue> = (
@@ -465,6 +530,8 @@ export interface TabularState {
   readonly accessState: TabularAccessState
   readonly expansion: readonly TabularGroupID[]
   readonly queryRevision: number
+  /** Advances only when a filter or group change alters which rows match; sorting leaves it. */
+  readonly matchRevision: number
   readonly expansionRevision: number
   readonly sourceGeneration: number
   readonly requestRevision: number
@@ -472,6 +539,7 @@ export interface TabularState {
   readonly projectionGeneration: TabularProjectionGeneration
   readonly requestState: TabularRequestState
   readonly acceptedViewState: TabularAcceptedViewState
+  readonly pageCursors: TabularPageCursors
   /** Cleared by a source replacement; compared when a request settles. */
   readonly announcedLoad: TabularLoadAnnouncementKey | null
 }
@@ -503,6 +571,8 @@ export interface TabularOptions {
   readonly limits?: Partial<TabularLimits>
   /** Rules a sort gesture may append before the lowest-priority rule is evicted. Defaults to `limits.maxSortRules`. */
   readonly sortRuleLimit?: number
+  /** Rows per window block. Window access loads and retains aligned blocks of this size. Defaults to 100. */
+  readonly windowBlockSize?: number
   readonly controlled?: TabularControlledOwnership
   readonly initialValues?: TabularControlledValues
 }
@@ -512,6 +582,7 @@ export interface TabularModel {
   readonly headers: readonly TabularHeaderNode[]
   readonly limits: TabularLimits
   readonly sortRuleLimit: number
+  readonly windowBlockSize: number
   readonly controlled: Required<TabularControlledOwnership>
   readonly initialValues: TabularControlledValues
 }
@@ -525,7 +596,7 @@ export type TabularSelectionTarget =
   | {
       readonly kind: 'group-leaves'
       readonly sourceGeneration: number
-      readonly queryRevision: number
+      readonly matchRevision: number
       readonly groupID: TabularGroupID
       readonly excludedRowIDs: readonly TabularRowID[]
       readonly intent?: TabularGroupSelectionIntent
@@ -600,6 +671,7 @@ export type TabularErrorCode =
   | 'group-selection-failed'
   | 'invalid-edit-target'
   | 'duplicate-source-executor'
+  | 'cursor-unavailable'
 
 export type TabularResult<T> = Result<T, TabularErrorCode>
 export type TabularError = SectileError<TabularErrorCode>

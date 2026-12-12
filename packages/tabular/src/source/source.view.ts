@@ -156,6 +156,7 @@ export function createPreparedViewResponse(
     rows: view.rows,
     columnSchema: view.columnSchema,
     removedRowIDs: removedRowsByView.get(view) ?? [],
+    ...(view.pageInfo === null ? {} : { pageInfo: view.pageInfo }),
   })
   preparedViews.set(response, { request, currentView, view })
   return response

@@ -13,6 +13,7 @@ import type {
   TabularControlledOwnership,
   TabularGroupID,
   TabularResult,
+  TabularProjectedRow,
   TabularRow,
   TabularRowID,
   TabularRequestFailure,
@@ -42,7 +43,8 @@ export interface GridProfileState {
 }
 
 export interface GridProfileRow {
-  readonly row: TabularRow
+  /** A row, or one gap for each unloaded range of a window; a gap has no cells and no cursor stop. */
+  readonly row: TabularProjectedRow
   readonly rowID: TabularRowID | TabularGroupID
   readonly parentRowID: TabularGroupID | null
   readonly depth: number
@@ -56,6 +58,8 @@ export interface GridExpansionState {
 export interface GridProfileProjection {
   readonly generation: number
   readonly rows: readonly GridProfileRow[]
+  /** Absolute position of the first projected row; window views with retained blocks carry positions in their gaps. */
+  readonly rowOffset: number
   readonly columns: {
     readonly start: readonly TabularColumnID[]
     readonly center: readonly TabularColumnID[]
@@ -183,7 +187,7 @@ class GridProfileRuntime implements GridProfileController {
   readonly #unsubscribeBase: () => void
   #snapshot: GridProfileState
   #domain: GridProfileDomain | null = null
-  #domainRows: readonly TabularRow[] | null = null
+  #domainRows: readonly TabularProjectedRow[] | null = null
   #domainColumnState: TabularSnapshot['state']['columnState'] | null = null
   #domainSchema: TabularColumnSchema | null = null
   #pendingDefaultCursor: GridCursorState | undefined
@@ -595,6 +599,7 @@ function projectDomain(
   return Object.freeze({
     generation: domain.generation,
     rows: domain.rows,
+    rowOffset: base.rowOffset,
     columns: domain.columns,
     cursor: state.cursor,
     edit: state.edit,
@@ -614,7 +619,8 @@ function createProfileDomain(
   const cellsByRow = new Map<TabularRowID | TabularGroupID, ReadonlyMap<TabularColumnID, TabularCellAddress>>()
   const rowByID = new Map<TabularRowID | TabularGroupID, GridProfileRow>()
   const acceptedView = state.tabular.state.acceptedViewState.kind === 'none' ? null : state.tabular.state.acceptedViewState.view
-  const retainedRowIndexes = kind === 'data-grid' && acceptedView !== null
+  // The retained index counts data rows only, so it fits a projection without gaps.
+  const retainedRowIndexes = kind === 'data-grid' && acceptedView !== null && base.rows.length === acceptedView.rows.length
     ? visibleRowIndexOf(acceptedView).indexes
     : null
   const mutableRowIndexes = retainedRowIndexes === null
@@ -642,7 +648,7 @@ function createProfileDomain(
 
 function profileRows(
   kind: GridProfileKind,
-  rows: readonly TabularRow[],
+  rows: readonly TabularProjectedRow[],
   columns: readonly TabularColumnID[],
   cells: TabularCellAddress[],
   cellsByRow: Map<TabularRowID | TabularGroupID, ReadonlyMap<TabularColumnID, TabularCellAddress>>,
@@ -652,6 +658,11 @@ function profileRows(
   const output: GridProfileRow[] = []
   const ancestors: TabularGroupID[] = []
   for (const row of rows) {
+    if (row.kind === 'gap') {
+      // Not registered by ID: the key only identifies the entry, and a row may carry the same text.
+      output.push(Object.freeze({ row, rowID: `gap:${row.start}`, parentRowID: null, depth: 0, cells: Object.freeze([]) }))
+      continue
+    }
     let parentRowID: TabularGroupID | null = null
     let depth = 0
     if (row.kind === 'group') {

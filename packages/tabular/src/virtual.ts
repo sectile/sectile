@@ -127,6 +127,11 @@ const gridPrivate = new WeakMap<DataGridVirtualAdapter, GridPrivate>()
 const DEFAULT_LIMITS: TabularVirtualLimits = Object.freeze({ maxPartitions: 9, maxProjectedCells: 1_000_000 })
 const SPARSE_PATCH_BUDGET = 32
 
+/** A gap is one layout row, keyed like the grid projection keys it. */
+function projectedRowKey(row: DataTableProjection['rows'][number]): TabularRowID {
+  return row.kind === 'gap' ? `gap:${row.start}` : row.id
+}
+
 export function createDataTableVirtualAdapter(options: DataTableVirtualAdapterOptions): DataTableVirtualAdapter {
   return unwrap(tryCreateDataTableVirtualAdapter(options))
 }
@@ -137,7 +142,7 @@ export function tryCreateDataTableVirtualAdapter(options: DataTableVirtualAdapte
   const projectedRows = options.projection.rows
   const bounded = preflightTableRows(projectedRows.length, limits.value.maxProjectedCells)
   if (!bounded.ok) return bounded
-  const ids = projectedRows.map((row) => row.id)
+  const ids = projectedRows.map(projectedRowKey)
   const sequence = tryCreateSequence(ids, { maxItems: limits.value.maxProjectedCells })
   if (!sequence.ok) return sequence
   const extents = createExtentDomain(ids, options.rowExtents, limits.value.maxProjectedCells, 'row')
@@ -160,7 +165,7 @@ export function reconcileDataTableVirtualAdapter(
   const projectedRows = nextProjection.rows
   const bounded = preflightTableRows(projectedRows.length, privateState.limits.maxProjectedCells)
   if (!bounded.ok) return bounded
-  const target = projectedRows.map((row) => row.id)
+  const target = projectedRows.map(projectedRowKey)
   const reconciled = reconcileLinear(currentState, target, privateState.rowExtents)
   if (!reconciled.ok) return reconciled
   const next = createTableAdapter(nextProjection.generation, reconciled.value.state, privateState.rowExtents, privateState.limits)

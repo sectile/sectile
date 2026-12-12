@@ -63,6 +63,24 @@ function headerNodeDepth(node: TabularHeaderNode): number {
   return node.kind === 'column' ? 0 : 1 + Math.max(0, ...node.children.map(headerNodeDepth))
 }
 
+const headerRowCounts = new WeakMap<object, number>()
+
+/**
+ * Rows the header occupies: one more than the deepest header node, zero without columns. It depends
+ * on the accepted schema alone, so it is computed once per immutable schema and does not change when
+ * columns are reordered, hidden or resized.
+ */
+export function getTabularHeaderRowCount(schema: Pick<TabularColumnSchema, 'columns' | 'headers'>): number {
+  let count = headerRowCounts.get(schema)
+  if (count === undefined) {
+    count = schema.headers.length === 0
+      ? (schema.columns.length === 0 ? 0 : 1)
+      : 1 + Math.max(0, ...schema.headers.map(headerNodeDepth))
+    headerRowCounts.set(schema, count)
+  }
+  return count
+}
+
 const columnDomains = new WeakMap<object, {
   readonly columns: readonly TabularColumnDefinition[]
   readonly headers: readonly TabularHeaderNode[]

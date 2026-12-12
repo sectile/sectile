@@ -36,7 +36,7 @@ function bulkSnapshot(selection, total, rows = [{ kind: 'leaf', id: 'a', cells: 
 
 test('TAB-SEL-09: all-matching state distinguishes matching totals, visibility and exclusions', () => {
   const explicit = rowIDs => ({ kind: 'explicit-rows', rowIDs })
-  const all = excludedRowIDs => ({ kind: 'all-matching', sourceGeneration: 0, queryRevision: 0, excludedRowIDs })
+  const all = excludedRowIDs => ({ kind: 'all-matching', sourceGeneration: 0, matchRevision: 0, excludedRowIDs })
   const cases = [
     ['no selection', explicit([]), 2, 'unchecked'],
     ['partial visible selection', explicit(['a']), 2, 'indeterminate'],
@@ -120,7 +120,7 @@ test('TAB-SEL-04: authoritative deletion reconciles selected IDs and exclusions 
   assert.equal(explicit.ok && all.ok && excluded.ok, true)
   assert.deepEqual(reconcileAuthoritativeRowRemoval(explicit.value, ['b']), { kind: 'explicit-rows', rowIDs: ['a', 'c'] })
   assert.deepEqual(reconcileAuthoritativeRowRemoval(excluded.value, ['b']), {
-    kind: 'all-matching', sourceGeneration: 1, queryRevision: 2, excludedRowIDs: [],
+    kind: 'all-matching', sourceGeneration: 1, matchRevision: 2, excludedRowIDs: [],
   })
   assert.equal(reconcileAuthoritativeRowRemoval(explicit.value, ['not-present']), explicit.value)
 })
@@ -131,7 +131,7 @@ test('TAB-SEL-05: group bulk intent carries leaf binding and never stores a synt
   const target = createGroupLeafSelectionTarget(excluded.value, 'group:team-a', 2, 5, limits)
   assert.equal(target.ok, true)
   assert.deepEqual(target.value, {
-    kind: 'group-leaves', sourceGeneration: 2, queryRevision: 5,
+    kind: 'group-leaves', sourceGeneration: 2, matchRevision: 5,
     groupID: 'group:team-a', excludedRowIDs: ['leaf-7'],
   })
   assert.equal('rowIDs' in target.value, false)
@@ -163,7 +163,7 @@ test('TAB-SEL-08: all-matching ranges update exclusions and reject hidden endpoi
   const excluded = setVisibleRowSelectionRange(all.value, ['a', 'b', 'c'], 'a', 'c', false, limits)
   assert.equal(excluded.ok, true)
   assert.deepEqual(excluded.value, {
-    kind: 'all-matching', sourceGeneration: 2, queryRevision: 4, excludedRowIDs: ['a', 'b', 'c'],
+    kind: 'all-matching', sourceGeneration: 2, matchRevision: 4, excludedRowIDs: ['a', 'b', 'c'],
   })
   const selected = setVisibleRowSelectionRange(excluded.value, ['a', 'b', 'c'], 'b', 'c', true, limits)
   assert.equal(selected.ok, true)
