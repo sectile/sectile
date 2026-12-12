@@ -37,7 +37,7 @@ const length = (seconds: number) => `${Math.floor(seconds / 60)}:${String(second
             <DataGrid.ColumnHeader column="artist">아티스트</DataGrid.ColumnHeader>
             <DataGrid.ColumnHeader column="genre">장르</DataGrid.ColumnHeader>
             <DataGrid.ColumnHeader column="bpm" data-opus-tabular-align="end">템포</DataGrid.ColumnHeader>
-            <DataGrid.ColumnHeader column="durationSeconds">길이</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="durationSeconds" data-opus-tabular-align="end">길이</DataGrid.ColumnHeader>
             <DataGrid.ColumnHeader column="plays" data-opus-tabular-align="end">
               재생 수
               <DataGrid.SortTrigger column="plays" aria-label="재생 수 정렬" />
@@ -49,7 +49,7 @@ const length = (seconds: number) => `${Math.floor(seconds / 60)}:${String(second
           <DataGrid.Cell column="artist">{{ row.cells.artist }}</DataGrid.Cell>
           <DataGrid.Cell column="genre">{{ row.cells.genre }}</DataGrid.Cell>
           <DataGrid.Cell column="bpm" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.bpm }}</DataGrid.Cell>
-          <DataGrid.Cell column="durationSeconds" data-opus-tabular-numeric>{{ length(Number(row.cells.durationSeconds)) }}</DataGrid.Cell>
+          <DataGrid.Cell column="durationSeconds" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ length(Number(row.cells.durationSeconds)) }}</DataGrid.Cell>
           <DataGrid.Cell column="plays" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ number.format(Number(row.cells.plays)) }}</DataGrid.Cell>
         </DataGrid.Body>
       </DataGrid.Root>
