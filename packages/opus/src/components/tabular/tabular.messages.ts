@@ -1,7 +1,7 @@
 export interface TabularMessages {
   /** Sort button of a column header without its own label, named by the column. */
   readonly sort: (column: string) => string
-  /** Body text while nothing is loaded and a request is pending; also the loading announcement. */
+  /** Body text while nothing is loaded and a request is pending; loading itself is conveyed by aria-busy, not announced. */
   readonly loading: string
   /** Body text before any request has been issued. */
   readonly notLoaded: string

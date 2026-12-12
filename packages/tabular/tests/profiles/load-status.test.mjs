@@ -151,6 +151,19 @@ test('LOAD-10: a table whose columns come from the source recovers after a repla
   table.dispose()
 })
 
+test('LOAD-11: a replaced source keeps the user column state of the columns it still has', () => {
+  const sourceColumns = [{ id: 'name' }, { id: 'team' }, { id: 'score' }]
+  const table = createDataTable({ columns: [] })
+  const respond = () => table.synchronizeView(createTabularViewResponse(pendingOf(table), { columns: sourceColumns, rows: [] }))
+  assert.equal(respond().ok, true)
+  const state = { order: ['score', 'name', 'team'], hidden: ['team'], pinnedStart: ['score'], pinnedEnd: [] }
+  assert.equal(table.dispatch({ type: 'set-column-state', columnState: state }).ok, true)
+  assert.equal(table.dispatch({ type: 'replace-source' }).ok, true)
+  assert.equal(respond().ok, true)
+  assert.deepEqual(table.getSnapshot().state.columnState, state)
+  table.dispose()
+})
+
 test('LOAD-08: a disposed controller refuses to fail a request', () => {
   const table = createDataTable({ columns })
   const requestID = pendingOf(table).requestID

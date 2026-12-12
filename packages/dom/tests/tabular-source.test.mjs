@@ -101,6 +101,49 @@ for (const create of [createDataTable, createDataGrid]) {
     } finally { source.dispose(); connection.disconnect(); await window.happyDOM.close() }
   })
 
+  test(`DOM source ${name}: a rejection marked retryable false, or a malformed response, is not retryable`, async (t) => {
+    instrument(t)
+    const { window, connection } = setup(create)
+    const errors = []
+    let mode = 'fatal'
+    const source = connectTabularSource(connection, (request) => {
+      if (mode === 'fatal') throw Object.assign(new Error('gone'), { retryable: false })
+      return { ...respond(request), requestID: request.requestID + 100 }
+    }, { onError: (error) => errors.push(error) })
+    const failure = () => {
+      const snapshot = connection.getSnapshot()
+      return (snapshot.tabular ?? snapshot).state.requestState
+    }
+    try {
+      connection.requestView()
+      await tick()
+      assert.equal(failure().kind, 'failed')
+      assert.equal(failure().retryable, false)
+      mode = 'malformed'
+      source.reload()
+      await tick()
+      assert.equal(failure().kind, 'failed')
+      assert.equal(failure().retryable, false, 'a response Tabular rejects would fail the same way again')
+      assert.equal(errors.length, 2)
+    } finally { source.dispose(); connection.disconnect(); await window.happyDOM.close() }
+  })
+
+  test(`DOM source ${name}: a request the table ended itself neither reports an error nor times out later`, async (t) => {
+    const stats = instrument(t)
+    const { window, connection } = setup(create)
+    const errors = []
+    const source = connectTabularSource(connection, () => new Promise(() => {}), { timeoutMs: 30, onError: (error) => errors.push(error) })
+    try {
+      connection.requestView()
+      await tick()
+      const snapshot = connection.getSnapshot()
+      assert.equal(connection.abandonRequest((snapshot.tabular ?? snapshot).state.requestState.pendingRequest.requestID).ok, true)
+      await sleep(80)
+      assert.deepEqual(errors, [], 'nothing failed after the table abandoned the request')
+      assert.equal(stats.liveTimers, 0)
+    } finally { source.dispose(); connection.disconnect(); await window.happyDOM.close() }
+  })
+
   test(`DOM source ${name}: a request past timeoutMs aborts and fails with a retryable TimeoutError`, async (t) => {
     const stats = instrument(t)
     const { window, connection, status } = setup(create)

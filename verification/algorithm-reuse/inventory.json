@@ -5250,32 +5250,10 @@
       "rationale": "Remaining Tabular work validates explicit external input or materializes requested result rows."
     },
     {
-      "detector": "derived-index-construction",
-      "category": "discarded-canonical-index",
-      "path": "packages/tabular/src/profiles/data-table.ts",
-      "line": 274,
-      "evidence": "new Set(previousColumns.map(",
-      "rule": "tabular-residual-reviewed",
-      "classification": "result-proportional",
-      "owner": null,
-      "rationale": "Remaining Tabular work validates explicit external input or materializes requested result rows."
-    },
-    {
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
       "path": "packages/tabular/src/profiles/data-table.ts",
-      "line": 275,
-      "evidence": ".some(",
-      "rule": "tabular-residual-reviewed",
-      "classification": "result-proportional",
-      "owner": null,
-      "rationale": "Remaining Tabular work validates explicit external input or materializes requested result rows."
-    },
-    {
-      "detector": "raw-identity-lookup",
-      "category": "raw-full-domain-scan",
-      "path": "packages/tabular/src/profiles/data-table.ts",
-      "line": 526,
+      "line": 521,
       "evidence": ".find(",
       "rule": "tabular-residual-reviewed",
       "classification": "result-proportional",
@@ -5286,7 +5264,7 @@
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
       "path": "packages/tabular/src/profiles/data-table.ts",
-      "line": 584,
+      "line": 579,
       "evidence": ".some(",
       "rule": "tabular-residual-reviewed",
       "classification": "result-proportional",

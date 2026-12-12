@@ -14,6 +14,7 @@ export interface TabularLoadAnnouncer {
  */
 export function createLoadAnnouncer(root: HTMLElement, options: TabularDOMLiveRegionOptions): TabularLoadAnnouncer {
   const throttle = options.throttleMs ?? DEFAULT_THROTTLE_MS
+  if (!(Number.isFinite(throttle) && throttle >= 0)) throw new TypeError('Tabular liveRegion throttleMs must be a non-negative finite number.')
   let region: HTMLElement | null = null
   let pending: string | null = null
   let timer: ReturnType<typeof setTimeout> | null = null

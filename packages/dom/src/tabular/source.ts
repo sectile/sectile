@@ -89,9 +89,12 @@ export function connectTabularSource(
     stop()
     const current: ActiveRequest = { requestID: request.requestID, controller: new AbortController(), timer: null }
     active = current
-    const fail = (error: unknown): void => {
-      target.failRequest(request.requestID, { error })
-      onError?.(error)
+    // A rejection says whether asking again can help through `retryable: false` on the error; a
+    // response Tabular rejects as malformed would fail the same way again, so it never retries.
+    const fail = (error: unknown, retryable = !(typeof error === 'object' && error !== null && (error as { retryable?: unknown }).retryable === false)): void => {
+      const failed = target.failRequest(request.requestID, retryable ? { error } : { error, retryable: false })
+      // The table may have ended this request itself (abandoned or disposed); nothing failed then.
+      if (failed.ok) onError?.(error)
     }
     if (timeoutMs !== undefined) {
       current.timer = setTimeout(() => {
@@ -109,7 +112,7 @@ export function connectTabularSource(
       if (active !== current) return
       release(current)
       const synchronized = target.synchronizeView(response as TabularViewResponse)
-      if (!synchronized.ok) fail(synchronized.error)
+      if (!synchronized.ok) fail(synchronized.error, false)
     }, (error: unknown) => {
       if (active !== current) return
       release(current)

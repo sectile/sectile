@@ -84,13 +84,26 @@ function styleRoot<Part extends Component>(Root: Part): Part {
 
 type StatusScope = { readonly status: string, readonly error?: unknown, readonly retryable?: boolean, retry?: () => void }
 
-/** The columns of the table's last header row, so a status cell spans exactly them; null while there is no header. */
+/**
+ * The columns the header occupies, so a status cell spans exactly them; null while there is no header.
+ * A cell with a row span still occupies its columns in the rows it reaches, so the widest row counts
+ * its own cells plus those carried down from above.
+ */
 function headerColumnCount(row: Element): number | null {
-  const header = row.closest('table')?.tHead?.rows.item(row.closest('table')!.tHead!.rows.length - 1)
+  const header = row.closest('table')?.tHead
   if (!header) return null
-  let count = 0
-  for (const cell of Array.from(header.cells)) count += cell.colSpan
-  return count > 0 ? count : null
+  const carried: Array<{ readonly end: number, readonly span: number }> = []
+  let widest = 0
+  for (let index = 0; index < header.rows.length; index += 1) {
+    let width = 0
+    for (const entry of carried) if (entry.end > index) width += entry.span
+    for (const cell of Array.from(header.rows.item(index)!.cells)) {
+      width += cell.colSpan
+      if (cell.rowSpan > 1) carried.push({ end: index + cell.rowSpan, span: cell.colSpan })
+    }
+    if (width > widest) widest = width
+  }
+  return widest > 0 ? widest : null
 }
 
 /**
