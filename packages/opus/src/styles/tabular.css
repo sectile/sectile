@@ -17,6 +17,10 @@
     --opus-tabular-row-line: 1px solid var(--opus-tabular-line);
     --opus-tabular-column-line: none;
     --opus-tabular-header-line: 1px solid var(--opus-color-divider);
+    /* A cell and a header keep one line and cut long text with an ellipsis; `overflow="wrap"` lets them use more. */
+    --opus-tabular-white-space: nowrap;
+    --opus-tabular-text-overflow: ellipsis;
+    --opus-tabular-cell-max: 0;
 
     box-sizing: border-box;
     inline-size: 100%;
@@ -31,6 +35,19 @@
 
   :where([data-part="root"]:dir(rtl)) {
     --opus-tabular-direction: -1;
+  }
+
+  /* One rule states wrapping for a root, a column header or a cell; the nearest one wins. */
+  :where([data-part="root"], [data-part="cell"], [data-part="column-header"])[data-opus-tabular-overflow="wrap"] {
+    --opus-tabular-white-space: normal;
+    --opus-tabular-text-overflow: clip;
+    --opus-tabular-cell-max: none;
+  }
+
+  :where([data-part="cell"], [data-part="column-header"])[data-opus-tabular-overflow="ellipsis"] {
+    --opus-tabular-white-space: nowrap;
+    --opus-tabular-text-overflow: ellipsis;
+    --opus-tabular-cell-max: 0;
   }
 
   :where([data-opus-tabular-density="compact"][data-part="root"]) {
@@ -71,6 +88,11 @@
     border-radius: var(--opus-tabular-radius, var(--opus-radius-md));
     background: var(--opus-color-surface);
     overscroll-behavior-inline: contain;
+  }
+
+  :where([data-opus-tabular-scroll]):has(> [data-opus-tabular-framed="false"]) {
+    border: 0;
+    border-radius: 0;
   }
 
   :where([data-opus-tabular-scroll], [data-opus-tabular-scroll-content]) > :where([data-part="root"]) {
@@ -372,22 +394,45 @@
   .opus-tabular-heading {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    justify-content: space-between;
     gap: var(--opus-space-xs);
     inline-size: 100%;
     min-inline-size: 0;
   }
 
+  /* The title takes what the buttons leave and is cut off there, so a header is one line of one height. */
   .opus-tabular-heading__label {
+    flex: 1 1 auto;
     min-inline-size: 0;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: var(--opus-tabular-text-overflow, ellipsis);
+    white-space: var(--opus-tabular-white-space, nowrap);
   }
 
   .opus-tabular-heading__actions {
     display: inline-flex;
     flex: none;
     align-items: center;
+  }
+
+  /*
+   * Header content follows the column's alignment: an end-aligned title sits at the end edge of its column over
+   * its values, with the buttons before it, and a centred title stays centred between the cell's edges.
+   */
+  :where([data-opus-tabular-align="end"]) > .opus-tabular-heading {
+    flex-direction: row-reverse;
+  }
+
+  :where([data-opus-tabular-align="end"]) > .opus-tabular-heading > .opus-tabular-heading__label {
+    text-align: end;
+  }
+
+  :where([data-opus-tabular-align="center"]) > .opus-tabular-heading > .opus-tabular-heading__label {
+    text-align: center;
+  }
+
+  /* A header with buttons keeps room for them and a little of the title, however narrow its column is sized. */
+  :where([data-part="column-header"]):has(> .opus-tabular-heading > .opus-tabular-heading__actions) {
+    min-inline-size: calc(var(--opus-tabular-actions, 1) * var(--opus-tabular-action-size) + 2 * var(--opus-tabular-cell-padding) + 4rem);
   }
 
   /* The filter summary and the copy and export buttons above a local table. */
@@ -420,20 +465,32 @@
     white-space: nowrap;
   }
 
-  /* A column that keeps its values on one line cuts them off; the cell's title carries the whole value. */
-  :where([data-scope="data-table"])[data-opus-tabular-overflow="ellipsis"] {
-    max-inline-size: 0;
+  /*
+   * Cut-off text is the cell's own, so a large table holds no element, observer or listener for it; the table root
+   * reveals the one cell under the pointer or focus (`bindTabularOverflowReveal`). A table cell may shrink below
+   * its text only with `max-inline-size: 0`, which lets the table's width, not the longest value, size a column.
+   */
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"], [data-part="column-header"]) {
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    text-overflow: var(--opus-tabular-text-overflow);
+    white-space: var(--opus-tabular-white-space);
   }
 
-  :where([data-scope="data-grid"], [data-scope="data-tree-grid"])[data-opus-tabular-overflow="ellipsis"] {
+  :where([data-scope="data-table"]):where([data-part="cell"], [data-part="column-header"]) {
+    max-inline-size: var(--opus-tabular-cell-max);
+  }
+
+  /* A grid cell is a block of text, so the ellipsis applies to it; a cell of controls stays a line of boxes. */
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="cell"]:where(
+    :not([data-opus-tree-column], :has(> :is([data-part$="selection-control"], .opus-checkbox__box, [data-part="row-disclosure"], [data-part="detail-disclosure"], [data-part="group-trigger"])))
+  ) {
     display: block;
     align-content: center;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  }
+
+  /* The line that is scrolled to show cut-off text shows no ellipsis while it moves. */
+  :where([data-part="root"]) :where([data-revealing]) {
+    text-overflow: clip;
   }
 
   /* The editors Opus renders in a cell: one box that fills the cell, red while its value is refused. */
@@ -664,9 +721,15 @@
     min-block-size: var(--opus-tabular-header-height);
   }
 
+  /* A header and the cells under it share one alignment: the text and the line of boxes both follow it. */
   :where([data-opus-tabular-align="end"]) {
     text-align: end;
     justify-content: flex-end;
+  }
+
+  :where([data-opus-tabular-align="center"]) {
+    text-align: center;
+    justify-content: center;
   }
 
   :where([data-scope="grid"][data-part="root"], [data-scope="tree-grid"][data-part="root"])

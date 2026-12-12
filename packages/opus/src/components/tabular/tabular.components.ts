@@ -1,7 +1,8 @@
 import { createDataGridComponents } from '@sectile/vue/data-grid'
 import { createDataTableComponents } from '@sectile/vue/data-table'
 import { createDataTreeGridComponents } from '@sectile/vue/data-tree-grid'
-import { defineComponent, getCurrentInstance, h, mergeProps, onMounted, onUpdated, provide, useId, type Component, type PropType, type VNode } from 'vue'
+import { bindTabularOverflowReveal } from './tabular.overflow'
+import { defineComponent, getCurrentInstance, h, mergeProps, onBeforeUnmount, onMounted, onUpdated, provide, useId, type Component, type PropType, type VNode } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { hasCustomControlContent, usesAsChild } from '../shared/control.attributes'
 import { useMessages } from '../shared/opus.messages'
@@ -120,7 +121,8 @@ function warnAboutSpanHeights(root: unknown) {
  * The root keeps a polite live region unless the author supplies their own `announce`. It also projects the
  * presentation props to attributes, so a table built from parts sets the same attributes by hand:
  * `data-opus-tabular-lines` (`columns`, `grid` or `none`; `rows` is the default), `-framed="false"`,
- * `-density="compact"` and `-striped`.
+ * `-density="compact"`, `-striped` and `-overflow="wrap"` (cells and headers keep one line and cut off long
+ * text with an ellipsis unless a table or a column asks to wrap).
  */
 function styleRoot<Part extends Component>(Root: Part): Part {
   return defineComponent({
@@ -130,11 +132,18 @@ function styleRoot<Part extends Component>(Root: Part): Part {
       framed: { type: Boolean, default: undefined },
       density: String as PropType<'comfortable' | 'compact'>,
       striped: { type: Boolean, default: undefined },
+      overflow: String as PropType<'ellipsis' | 'wrap'>,
     },
     setup(props, { attrs, slots }) {
       const messages = useMessages('tabular', tabularMessages)
       const instance = getCurrentInstance()
-      onMounted(() => warnAboutSpanHeights(instance?.vnode.el))
+      let unbindReveal: (() => void) | undefined
+      onMounted(() => {
+        const element = instance?.vnode.el
+        warnAboutSpanHeights(element)
+        if (element instanceof Element) unbindReveal = bindTabularOverflowReveal(element)
+      })
+      onBeforeUnmount(() => unbindReveal?.())
       onUpdated(() => warnAboutSpanHeights(instance?.vnode.el))
       const announce = (announcement: Parameters<typeof announceLoad>[1]) => announceLoad(messages.value, announcement)
       const announceColumnMove = (announcement: { readonly label: string; readonly position: number; readonly count: number }) => messages.value.columnMoved(announcement)
@@ -155,6 +164,7 @@ function styleRoot<Part extends Component>(Root: Part): Part {
         ...props.framed === false ? { 'data-opus-tabular-framed': 'false' } : {},
         ...props.density === 'compact' ? { 'data-opus-tabular-density': 'compact' } : {},
         ...props.striped ? { 'data-opus-tabular-striped': '' } : {},
+        ...props.overflow === 'wrap' ? { 'data-opus-tabular-overflow': 'wrap' } : {},
         ...attrs,
       }, slots)
     },

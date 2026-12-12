@@ -35,6 +35,8 @@ export interface TabularMessages {
   readonly selectRow: (details: { readonly name: string }) => string
   /** Name of the selection column's header while it holds no bulk control. */
   readonly selectionColumn: string
+  /** Name of the region that scrolls a table wider than its frame, from the table's own label. */
+  readonly scrollRegion: (label: string) => string
   /** Announcement of a range or page selected, or deselected, by one gesture. */
   readonly rowsSelected: (details: { readonly count: number }) => string
   readonly rowsDeselected: (details: { readonly count: number }) => string
@@ -137,6 +139,7 @@ export const tabularMessages: TabularMessages = {
   selectPage: 'Select all rows on this page',
   selectRow: ({ name }) => `Select ${name}`,
   selectionColumn: 'Selection',
+  scrollRegion: label => `${label}, scrollable`,
   results: ({ count }) => `${rowCount(count)} found.`,
   loadedRows: ({ count }) => `${rowCount(count)} loaded.`,
   columnMoved: ({ label, position, count }) => `${label}, column ${position} of ${count}.`,
@@ -210,6 +213,7 @@ export const tabularMessagesKo: TabularMessages = {
   selectPage: '이 페이지의 행 모두 선택',
   selectRow: ({ name }) => `${name} 선택`,
   selectionColumn: '선택',
+  scrollRegion: label => `${label} 스크롤 영역`,
   results: ({ count }) => `${count}개 행을 찾았습니다.`,
   loadedRows: ({ count }) => `${count}개 행을 불러왔습니다.`,
   columnMoved: ({ label, position, count }) => `${label}, ${count}개 열 중 ${position}번째입니다.`,

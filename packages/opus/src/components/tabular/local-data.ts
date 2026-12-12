@@ -34,10 +34,20 @@ export interface TableColumn<ID extends string = string> {
   filterOptions?: readonly TabularFilterOption[]
   /** With `filterOptions`, lets the filter keep several values at once. */
   filterMultiple?: boolean
-  /** `ellipsis` keeps a long value on one line and cuts it off; `wrap` (the default) lets it use more lines. */
+  /**
+   * `ellipsis` (the default) keeps a value and the header on one line and cuts off what does not fit, showing
+   * the whole text when the pointer or keyboard focus rests on the cell; `wrap` lets this column use more lines.
+   */
   overflow?: 'ellipsis' | 'wrap'
   /** Pins the column to the start or end edge until a person unpins it. */
   pin?: 'start' | 'end'
+  /** The column's width in pixels; without one the columns share the width of the table. */
+  size?: number
+  /** The narrowest and widest the column becomes, in pixels. */
+  minSize?: number
+  maxSize?: number
+  /** A weight for sharing the free width; a column with a `size` and a weight starts at its size and grows. */
+  grow?: number
   /**
    * Merges the cells of vertically adjacent rows whose values are equal into one cell; pass a function
    * to decide equality. A run never crosses a page, and a merged cell is read-only.
@@ -110,6 +120,8 @@ export interface LocalDataProps<Cells extends WireCells<Cells>, ID extends Colum
   density?: 'comfortable' | 'compact' | undefined
   /** Tints every other row, which helps the eye follow a wide row. */
   striped?: boolean | undefined
+  /** The default for every column: `ellipsis` (the default) cuts off text that does not fit; `wrap` lets it use more lines. */
+  overflow?: 'ellipsis' | 'wrap' | undefined
 }
 
 // The Vue root rethrows an error when no error listener is attached.
@@ -187,6 +199,23 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   const rowsByID = computed(() => new Map(props.data.rows.map(row => [row.id, row])))
   const selectionMode = props.selectionMode ?? 'none'
   const selectable = selectionMode !== 'none'
+  /** The buttons a header holds beside its title, which its minimum width has to leave room for. */
+  const actionCount = (column: TableColumn<ID>) =>
+    (column.sortable !== false ? 1 : 0) + (props.filters && column.filterable !== false ? 1 : 0) + (props.columnMenu ? 1 : 0)
+  /**
+   * A grid lays every row out by the same column sizes, so a column without a size shares the free width
+   * equally and never gets narrower than its title and buttons: 72 pixels for the title plus 28 for each button.
+   */
+  const gridSizing = (column: TableColumn<ID>) => mode === 'grid'
+    ? { minSize: 72 + 28 * actionCount(column) + 24, ...column.size === undefined ? { grow: 1 } : {} }
+    : {}
+  /**
+   * A table lays its columns out by one fixed layout, so without a floor a narrow frame squeezes every column
+   * to nothing; the table keeps the width its columns need and its scroll region scrolls instead.
+   */
+  const tableFloor = computed(() => mode === 'table'
+    ? (selectable ? 48 : 0) + props.data.columns.reduce((sum, column) => sum + Math.max(column.size ?? 0, 72 + 28 * actionCount(column) + 24), 0)
+    : 0)
   const columns = computed<readonly TabularColumnDefinition[]>(() => [
     // The selection column leads the table, and it is pinned with any column that is pinned to the start so it stays first.
     ...selectable ? [{ id: SELECTION_COLUMN, size: 48, minSize: 48, ...props.data.columns.some(column => column.pin === 'start') ? { initialPin: 'start' as const } : {} }] : [],
@@ -194,11 +223,16 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     id: column.id,
     // The label names the column in an export's header row.
     label: column.label,
+    ...gridSizing(column),
     capabilities: capabilitiesOf(column),
     // Numbers and dates read best from the largest or latest value down, so their first sort goes that way.
     ...(column.type === undefined || column.type === 'text' ? {} : { sortComparator: column.type }),
     ...(column.type === 'number' || column.type === 'date' ? { sortFirstDirection: 'descending' as const } : {}),
     ...(column.pin === undefined ? {} : { initialPin: column.pin }),
+    ...(column.size === undefined ? {} : { size: column.size }),
+    ...(column.minSize === undefined ? {} : { minSize: column.minSize }),
+    ...(column.maxSize === undefined ? {} : { maxSize: column.maxSize }),
+    ...(column.grow === undefined ? {} : { grow: column.grow }),
     ...(column.rowSpan ? { rowSpan: { kind: 'equal-adjacent' as const, ...(typeof column.rowSpan === 'function' ? { equality: column.id } : {}) } } : {}),
     ...(column.colSpan ? { colSpan: { kind: 'policy' as const, policy: column.id } } : {}),
   }))])
@@ -381,14 +415,18 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
           ? h(UITabularExportMenu, { exporter, fileName: props.exportFileName ?? 'export', selectionEmpty: selectable ? selectionEmpty() : true, scopes: selectable ? ['view', 'selection', 'all-matching'] : ['view', 'all-matching'] }) : null,
       ]),
     ]),
-    h(parts.Root as Component, {
+    // The table scrolls inside its own region, so a table wider than its frame never carries the toolbar or the pagination away.
+    h('div', { 'data-opus-tabular-scroll': '', 'tabindex': 0, 'role': 'region', 'aria-label': messages.value.scrollRegion(props.label) }, h(parts.Root as Component, {
       ...attrs, onCommand: listeners.onCommand, onError: listeners.onError, 'aria-label': props.label,
-      lines: props.lines, framed: props.framed, density: props.density, striped: props.striped,
+      ...tableFloor.value ? { style: [attrs['style'], { minInlineSize: `${tableFloor.value}px` }] } : {},
+      lines: props.lines, framed: props.framed, density: props.density, striped: props.striped, overflow: props.overflow,
     }, () => [
       h(parts.Header as Component, null, () => h(parts.HeaderRow as Component, null, () => [
-        selectable ? h(parts.ColumnHeader as Component, { key: SELECTION_COLUMN, column: SELECTION_COLUMN }, selectionHeader) : null,
+        // The selection control is a box, not text, so its column is never cut off at the cell's edge.
+        selectable ? h(parts.ColumnHeader as Component, { key: SELECTION_COLUMN, column: SELECTION_COLUMN, 'data-opus-tabular-overflow': 'wrap' }, selectionHeader) : null,
         ...props.data.columns.map(column => h(parts.ColumnHeader as Component, {
           key: column.id, column: column.id, 'data-opus-tabular-align': alignOf(column),
+          'data-opus-tabular-overflow': column.overflow, style: { '--opus-tabular-actions': actionCount(column) },
         }, (scope?: { columnState?: unknown }) => heading(column, scope?.columnState))),
       ])),
       h(parts.Body as Component, null, {
@@ -396,7 +434,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
           const row = rowsByID.value.get(projected.id)
           if (!row) return []
           return [
-            selectable ? h(parts.Cell as Component, { key: SELECTION_COLUMN, column: SELECTION_COLUMN }, () => h(rowControl, {
+            selectable ? h(parts.Cell as Component, { key: SELECTION_COLUMN, column: SELECTION_COLUMN, 'data-opus-tabular-overflow': 'wrap' }, () => h(rowControl, {
               rowID: row.id, name: 'row', value: row.id, 'aria-label': messages.value.selectRow({ name: rowName(row) }),
             })) : null,
             ...props.data.columns.map(column => h(parts.Cell as Component, {
@@ -405,12 +443,11 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
               'data-opus-tabular-align': alignOf(column),
               'data-opus-tabular-numeric': column.type === 'number' ? '' : undefined,
               'data-opus-tabular-overflow': column.overflow,
-              title: column.overflow === 'ellipsis' ? formatValue(readCell(row.cells, column.id)) : undefined,
             },() => h(CellContent, { column, row, renderCell: slots.cell }))),
           ]
         },
       }),
-    ]),
+    ])),
     pageCount.value > 1 && h(UIPagination, {
       total: total.value,
       itemsPerPage: pageSize.value,

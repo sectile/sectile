@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { observeReducedMotion, prefersReducedMotion } from '../../utils/reduced-motion'
+import { OVERFLOW_REVEAL_DELAY, overflowRevealDuration } from './overflow-reveal'
 
 const props = defineProps<{
   text?: string | undefined
@@ -25,7 +26,7 @@ const revealing = ref(false)
 const offset = ref(0)
 const motionStyle = computed(() => offset.value ? {
   '--opus-overflow-text-offset': `${offset.value}px`,
-  '--opus-overflow-text-duration': `${Math.max(180, Math.abs(offset.value) * 20)}ms`,
+  '--opus-overflow-text-duration': `${overflowRevealDuration(offset.value)}ms`,
 } : undefined)
 
 watch([root, viewport, track, () => props.trigger, () => props.disabled], ([element, clip, line, configuredTrigger, disabled], _, onCleanup) => {
@@ -59,7 +60,7 @@ watch([root, viewport, track, () => props.trigger, () => props.disabled], ([elem
       if (!available || hidden <= 0 || !revealing.value) return
       const rtl = view.getComputedStyle(clip).direction === 'rtl'
       offset.value = rtl ? hidden : -hidden
-    }, 300)
+    }, OVERFLOW_REVEAL_DELAY)
   }
 
   const sync = () => {
