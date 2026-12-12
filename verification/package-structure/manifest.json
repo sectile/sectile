@@ -2384,6 +2384,14 @@
           "reason": "Tabular connection-local event binding and disposer lifetime.",
           "allows": ["tabular-scope"]
         },
+        "tabular-announcer": {
+          "reason": "Polite live region that writes host-supplied load announcements, with one throttle timer released at disposal.",
+          "allows": ["tabular-contracts", "tabular-announcer"]
+        },
+        "tabular-source": {
+          "reason": "Request executor that owns one abort controller and one timeout for the pending request and reports how it ended.",
+          "allows": ["tabular-source"]
+        },
         "tabular-columns": {
           "reason": "Host-owned column sizes and resize-control bindings.",
           "allows": ["tabular-contracts", "tabular-result", "tabular-scope", "tabular-columns"]
@@ -2402,11 +2410,11 @@
         },
         "tabular-grid-connection": {
           "reason": "Single shared Grid and TreeGrid browser connection with retained registration and projection indexes.",
-          "allows": ["tabular-contracts", "tabular-grid-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-editor", "tabular-selection", "tabular-grid-attributes", "tabular-grid-connection"]
+          "allows": ["tabular-contracts", "tabular-grid-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-editor", "tabular-selection", "tabular-announcer", "tabular-grid-attributes", "tabular-grid-connection"]
         },
         "tabular-table": {
           "reason": "Native table connection and creation over lower Tabular host support.",
-          "allows": ["tabular-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-editor", "tabular-selection", "tabular-table"]
+          "allows": ["tabular-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-editor", "tabular-selection", "tabular-announcer", "tabular-table"]
         },
         "tabular-grid": {
           "reason": "Grid and TreeGrid creation adapting the shared connection to each domain profile.",
@@ -2418,7 +2426,7 @@
         },
         "tabular-api": {
           "reason": "Existing optional Tabular aggregate exposing its three host profiles.",
-          "allows": ["tabular-api", "tabular-table", "tabular-grid"]
+          "allows": ["tabular-api", "tabular-table", "tabular-grid", "tabular-source"]
         },
         "chart-contracts": {
           "reason": "dom chart-contracts owns its named contracts and implementation; permitted imports are explicit.",
@@ -3094,6 +3102,10 @@
           "role": "tabular-api",
           "kind": "facade"
         },
+        "src/tabular/bindings/announcer.ts": {
+          "role": "tabular-announcer",
+          "kind": "owner"
+        },
         "src/tabular/bindings/columns.ts": {
           "role": "tabular-columns",
           "kind": "owner"
@@ -3136,6 +3148,10 @@
         },
         "src/tabular/projection.ts": {
           "role": "tabular-projection",
+          "kind": "owner"
+        },
+        "src/tabular/source.ts": {
+          "role": "tabular-source",
           "kind": "owner"
         },
         "src/tabular/tabular.result.ts": {

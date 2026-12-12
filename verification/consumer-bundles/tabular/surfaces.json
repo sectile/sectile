@@ -75,6 +75,7 @@
         "canonicalizeTabularStateQuery",
         "createTabularModel",
         "encodeTabularCellID",
+        "getTabularLoadStatus",
         "projectTabularHeaders",
         "reconcileTabularState",
         "tryCreateTabularModel",

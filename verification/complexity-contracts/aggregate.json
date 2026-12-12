@@ -6987,6 +6987,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./tabular:connectTabularSource",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "connectTabularSource",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./tabular:createDataGrid",
       "package": "dom",
       "subpath": "./tabular",
@@ -7036,6 +7045,15 @@
       "package": "dom",
       "subpath": "./tabular",
       "exportName": "getDataTableHeaderCellAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getDataTableRootAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getDataTableRootAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -10249,6 +10267,15 @@
       "package": "tabular",
       "subpath": "./model",
       "exportName": "encodeTabularCellID",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:getTabularLoadStatus",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "getTabularLoadStatus",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"

@@ -46,3 +46,20 @@ Alternatives considered:
 Consumer impact: root and other subpath closures grow only by the event handling in the profiles; the policies subpath is imported on demand. The ceiling keeps about 830 bytes of headroom.
 
 The consumer install baseline (`verification/consumer-install/baseline.json`) was re-recorded after this unit, because its relative 5% payload allowance for `@sectile/tabular` (packed JavaScript 319,957 B to 335,304 B across the install categories) no longer held. The alternative of tightening the unit to fit the old allowance would have meant dropping the policies subpath or the read-once sort, both rejected above. The same recording also carries the Core text matcher recorded by the previous unit.
+
+## Load status, failed requests and announcements (A1–A4)
+
+| Package and category | Previous ceiling | Before | Measured | Delta | New ceiling |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tabular package JavaScript | 188,000 B | 187,171 B | 190,192 B | +3,021 B | 191,000 B |
+
+Contributors: `getTabularLoadStatus` with its blank-search rule in `model/model.js`; the `failed` request state, `failRequest` and the settle path with `announceSettledLoad` and the stored dedupe key in `profiles/data-table.js` and `profiles/table-state.js`; the shared request-outcome path in `profiles/grid.js`, which serves DataGrid and DataTreeGrid.
+
+Alternatives considered:
+
+- Storing the status in `TabularState` would save the derivation function but add a field every transition must keep consistent with the request state and the accepted view; deriving it costs about 700 bytes and cannot disagree with the data.
+- Leaving the announcement dedupe to each host would save about 500 bytes here and duplicate the rule in DOM, Vue and Terminal; the stored key keeps it portable and survives a retry after failure.
+- Keeping failures out of Tabular, as the previous Vue-only `error` ref did, would drop the `failed` state and `failRequest`, but then the initial-versus-refetch distinction, the retryable flag and the announcement could not be portable, which the record requires (A2, A4).
+- Sharing one outcome path between the table and grid profiles instead of two copies is already applied.
+
+Consumer impact: the root closure grows by the status derivation and the failure path; subpath closures are unchanged. The ceiling keeps about 800 bytes of headroom. The consumer install baseline was re-recorded after this unit.
