@@ -633,7 +633,15 @@ function reduceSelectionEvent(model: TabularModel, state: TabularState, event: S
   }
   if (!ids.ok) return ids
   const applied = applyRowSelectionIDs(state.rowSelection, ids.value, selected, limits)
-  return applied.ok ? settle(applied.value, anchor, announceRows(selected, ids.value.length)) : applied
+  // A group is never selected itself, so a range that starts on one must not leave it as the anchor: the
+  // next extend would read the group as unselected and take the whole range back.
+  return applied.ok ? settle(applied.value, isLeafRow(view, anchor) ? anchor : null, announceRows(selected, ids.value.length)) : applied
+}
+
+function isLeafRow(view: TabularView | null, rowID: TabularRowID | null): boolean {
+  if (view === null || rowID === null) return false
+  const index = visibleRowIndexOf(view).indexes.get(rowID)
+  return index !== undefined && view.rows[index]?.kind === 'leaf'
 }
 
 function reduceDataTableEvent(

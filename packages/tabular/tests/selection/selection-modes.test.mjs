@@ -199,6 +199,23 @@ test('SEL-12: a keyboard range may end on a group row and only selects leaves be
   controller.dispose()
 })
 
+test('SEL-12b: a group row never becomes the anchor, so the next extend keeps the range', () => {
+  const controller = createDataTreeGrid({ columns })
+  load(controller, [
+    { kind: 'group', id: 'group:a', parentGroupID: null, depth: 0, expanded: true, cells: { name: 'A' } },
+    { kind: 'leaf', id: 'r1', cells: { name: 'One' } },
+    { kind: 'leaf', id: 'r2', cells: { name: 'Two' } },
+    { kind: 'leaf', id: 'r3', cells: { name: 'Three' } },
+  ])
+  assert.equal(dispatch(controller, { type: 'extend-row-selection', rowID: 'r1', from: 'group:a' }).ok, true)
+  assert.equal(controller.getSnapshot().tabular.state.selectionAnchor, null)
+  assert.deepEqual([...controller.getSnapshot().tabular.state.rowSelection.rowIDs].sort(), ['r1'])
+  assert.equal(dispatch(controller, { type: 'extend-row-selection', rowID: 'r2', from: 'r1' }).ok, true)
+  assert.equal(dispatch(controller, { type: 'extend-row-selection', rowID: 'r3' }).ok, true)
+  assert.deepEqual([...controller.getSnapshot().tabular.state.rowSelection.rowIDs].sort(), ['r1', 'r2', 'r3'])
+  controller.dispose()
+})
+
 test('SEL-13: selection cost does not grow with the rows kept by earlier gestures', () => {
   const controller = createDataTable({ columns })
   let calls = 0
