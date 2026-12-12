@@ -57,7 +57,7 @@ import {
 } from '@sectile/dom/tabular'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { provideProfile, useProfile, type ProfileContext } from './tabular.context.js'
-import { refreshVueProfileController, snapshotOf, stateOf, type VueProfileController } from './tabular.controller.js'
+import { refreshVueProfileController, snapshotOf, stateOf, type TabularVirtualBody, type VueProfileController } from './tabular.controller.js'
 import { getTabularCellCommit, getTabularCellDisplayState, getTabularCellSpan, getTabularCellStatus, getTabularGroupStatuses, getTabularLoadStatus, isTabularCellCovered, projectTabularRows } from '@sectile/tabular/model'
 
 /** Set on a cell's slot state when the cell is covered by a merged cell and the profile leaves it out. */
@@ -307,37 +307,6 @@ type TabularAutomaticBodySlotProps = Readonly<Record<string, unknown>> & {
   readonly row: TabularRow
   readonly rowIndex: number
   readonly isGroup: boolean
-}
-
-/** One entry of a window: the position of a projected entry, its layout key and where it sits in the content. */
-export interface TabularVirtualBodySlot {
-  readonly index: number
-  readonly key: string
-  readonly offset: number
-  readonly extent: number
-}
-
-/**
- * What a virtualizing host gives the body: the entries to render now, and a way to measure them. The
- * `useTabularVirtual` composable returns one; a body without it renders every loaded row.
- */
-export interface TabularVirtualBody {
-  /** Read while rendering, so a new window renders the body again. */
-  readonly window: {
-    readonly rows: readonly TabularVirtualBodySlot[]
-    /** The block size of the content past the last rendered row. */
-    readonly tail: number
-  }
-  /** The ids of the columns a body row renders: the start pins, the center columns of the window and the end pins. */
-  readonly columns: readonly string[] | null
-  /** The layout key of a projected entry; a slot whose key differs is stale and is not rendered. */
-  keyOf(entry: object): string
-  /** Measures a rendered row or detail under its layout key; the returned function ends it. */
-  registerRow(element: HTMLElement, key: string): () => void
-  /** The room a body cell leaves for the center columns that are not rendered before it, in pixels; 0 when there is none. */
-  leadOf(columnID: string): number
-  /** The block size of a merged cell that starts at the row and covers `rows` rows, and what the row takes of it; null when the row is not laid out. */
-  spanOf(rowID: string, rows: number): { readonly size: number; readonly own: number } | null
 }
 
 const virtualBodyKey: InjectionKey<TabularVirtualBody> = Symbol('SectileTabularVirtualBody')

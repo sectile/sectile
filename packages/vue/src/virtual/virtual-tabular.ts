@@ -20,7 +20,7 @@ import type { DataTableProjection } from '@sectile/tabular/data-table'
 import type { DataTreeGridProjection } from '@sectile/tabular/data-tree-grid'
 import type { LinearMeasurement, LinearPatch } from '@sectile/virtual/linear-layout'
 import { stateOf } from '../tabular/tabular.controller.js'
-import type { TabularVirtualBody } from '../tabular/tabular.parts.js'
+import type { TabularVirtualBody } from '../tabular/tabular.controller.js'
 import { createAxisMeasurementResolver, useVirtualizer, type VirtualScrollAlignment } from './virtual-core.runtime.js'
 
 type Projection = DataTableProjection | DataGridProjection | DataTreeGridProjection

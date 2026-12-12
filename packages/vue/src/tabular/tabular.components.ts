@@ -10,8 +10,7 @@ import {
   type VNodeProps,
 } from 'vue'
 import type { TabularLoadStatus } from '@sectile/tabular'
-import type { VueProfileController } from './tabular.controller.js'
-import type { TabularVirtualBody } from './tabular.parts.js'
+import type { TabularVirtualBody, VueProfileController } from './tabular.controller.js'
 
 export interface TabularAutomaticBodyProps {
   readonly manual?: boolean
