@@ -78,7 +78,16 @@ function styleRoot<Part extends Component>(Root: Part): Part {
       const messages = useMessages('tabular', tabularMessages)
       const announce = (announcement: Parameters<typeof announceLoad>[1]) => announceLoad(messages.value, announcement)
       const announceColumnMove = (announcement: { readonly label: string; readonly position: number; readonly count: number }) => messages.value.columnMoved(announcement)
-      return () => h(Root, { announce, announceColumnMove, ...attrs }, slots)
+      const announceSelection = ({ change, count }: { readonly change: 'select' | 'deselect' | 'all-matching' | 'clear', readonly count: { readonly kind: string, readonly value?: number } }) => {
+        const known = count.kind === 'known' ? count.value ?? 0 : null
+        switch (change) {
+          case 'select': return messages.value.rowsSelected({ count: known ?? 0 })
+          case 'deselect': return messages.value.rowsDeselected({ count: known ?? 0 })
+          case 'all-matching': return messages.value.allMatchingSelected({ count: known })
+          default: return messages.value.selectionCleared
+        }
+      }
+      return () => h(Root, { announce, announceColumnMove, announceSelection, ...attrs }, slots)
     },
   }) as unknown as Part
 }

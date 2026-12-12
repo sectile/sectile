@@ -193,8 +193,14 @@
     }
   }
 
-  :where([data-scope="data-grid"][data-part="cell"][aria-current="true"]) {
+  /* The cursor cell; the host marks it with `data-current`, never `aria-current`. */
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="cell"][data-current] {
     background: var(--opus-color-accent-soft);
+  }
+
+  /* A disabled row keeps its place in the reading order but reads as unavailable. */
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="row"][aria-disabled="true"] {
+    color: var(--opus-color-text-muted);
   }
 
 

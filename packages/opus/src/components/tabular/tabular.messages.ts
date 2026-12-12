@@ -19,6 +19,12 @@ export interface TabularMessages {
   readonly loadedRows: (details: { readonly count: number }) => string
   /** Announcement of a column move: the column's name and its new place among the visible columns. */
   readonly columnMoved: (details: { readonly label: string; readonly position: number; readonly count: number }) => string
+  /** Announcement of a range or page selected, or deselected, by one gesture. */
+  readonly rowsSelected: (details: { readonly count: number }) => string
+  readonly rowsDeselected: (details: { readonly count: number }) => string
+  /** Announcement of a select-all over every matching row; the count is absent while the total is unknown. */
+  readonly allMatchingSelected: (details: { readonly count: number | null }) => string
+  readonly selectionCleared: string
   /** Label of the button that opens a column's menu, named by the column. */
   readonly columnMenu: (column: string) => string
   readonly moveToStart: string
@@ -44,6 +50,10 @@ export const tabularMessages: TabularMessages = {
   results: ({ count }) => `${rowCount(count)} found.`,
   loadedRows: ({ count }) => `${rowCount(count)} loaded.`,
   columnMoved: ({ label, position, count }) => `${label}, column ${position} of ${count}.`,
+  rowsSelected: ({ count }) => `${rowCount(count)} selected.`,
+  rowsDeselected: ({ count }) => `${rowCount(count)} deselected.`,
+  allMatchingSelected: ({ count }) => count === null ? 'All matching rows selected.' : `All ${rowCount(count)} selected.`,
+  selectionCleared: 'Selection cleared.',
   columnMenu: column => `${column} column options`,
   moveToStart: 'Move to start',
   moveEarlier: 'Move earlier',
@@ -66,6 +76,10 @@ export const tabularMessagesKo: TabularMessages = {
   results: ({ count }) => `${count}개 행을 찾았습니다.`,
   loadedRows: ({ count }) => `${count}개 행을 불러왔습니다.`,
   columnMoved: ({ label, position, count }) => `${label}, ${count}개 열 중 ${position}번째입니다.`,
+  rowsSelected: ({ count }) => `${count}개 행을 선택했습니다.`,
+  rowsDeselected: ({ count }) => `${count}개 행의 선택을 해제했습니다.`,
+  allMatchingSelected: ({ count }) => count === null ? '일치하는 모든 행을 선택했습니다.' : `일치하는 ${count}개 행을 모두 선택했습니다.`,
+  selectionCleared: '선택을 모두 해제했습니다.',
   columnMenu: column => `${column} 열 옵션`,
   moveToStart: '맨 앞으로 이동',
   moveEarlier: '앞으로 이동',
