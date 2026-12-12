@@ -244,3 +244,30 @@ Measured bounds (Node 24, `packages/tabular/benchmarks/tabular.mjs` `interchange
 Tests: `tests/interchange/text.test.mjs`, `range.test.mjs` and `export-import.test.mjs` (29 tests), `packages/dom/tests/tabular-clipboard.test.mjs` and `packages/vue/tests/tabular-interchange.test.mjs`.
 
 Consumer impact: the root, `./source`, `./policies` and `./virtual` do not import `./interchange`; DOM gains the clipboard binding (`src/tabular/bindings/clipboard.ts`, loaded only by the grid connection) and the range attributes, Vue gains the `clipboard` root prop, `cellSelection` and the three `export*` functions, and Opus re-exports them. The consumer install and bundle baselines were re-recorded, and the absolute declaration ceiling in `scripts/consumer-install/check.mjs` (with its test in `scripts/consumer-install.test.mjs`) moves from 126,000 B to 150,200 B.
+
+## Opus tabular presentation (Q7, Q8, C3 to C5, A10)
+
+No package ceiling moves in this unit: it changes only `@sectile/opus`, whose install payload stays inside the 5 % allowance of its baseline, and Core, Tabular, DOM, Vue and Virtual are untouched. The recorded baselines move instead, and the reason for each is below.
+
+| Measure (Opus) | Before | Measured | Delta |
+| --- | ---: | ---: | ---: |
+| Packed tarball | 768,287 B | 792,318 B | +24,031 B (+3.1 %) |
+| Unpacked payload | 3,364,084 B | 3,453,055 B | +88,971 B (+2.6 %) |
+| Runtime JavaScript | 1,247,256 B | 1,282,057 B | +34,801 B |
+| Declarations | 593,103 B | 610,208 B | +17,105 B |
+| Source maps | 831,765 B | 858,371 B | +26,606 B |
+| Whole package, namespace import (esbuild raw, gzip) | 2,703,241 B, 787,050 B | 2,724,211 B, 793,688 B | +20,970 B, +6,638 B |
+| Stylesheet (esbuild raw) | 427,006 B | 432,355 B | +5,349 B |
+| `./tabular` `DataGrid` and `DataTable` (esbuild raw, gzip, brotli) | 416,113 B, 117,664 B, 98,805 B | 735,294 B, 213,988 B, 175,234 B | +319,181 B, +96,324 B, +76,429 B |
+
+Contributors: the five new components and two helpers (`UITabularFilterControl`, `UITabularFilterSummary`, `UITabularExportMenu`, `UITabularCopyButton`, `tabular.query.ts` and `tabular.download.ts`), the rewritten filter popover and column menu, the status and layout wiring in `tabular.components.ts`, the local data options, the messages, and 5 KB of CSS. The `./tabular` `DataGrid` and `DataTable` fixtures grow because local data now renders the column menu, the filter popover and the export menu, which stand on the menu and popover stacks of `@sectile/dom` and `@sectile/vue` (153 more modules: 72 Opus, 40 DOM, 21 Vue, 18 Core, 2 Tabular). The package dependency closure did not expand, and the stacks already ship in `./menu` and `./select` (about 230 KB each), so the whole-package import grows by 21 KB, not by 319 KB.
+
+Tree-shaking evidence (esbuild, one export each, Opus `./tabular`): `TabularFilterSummary` 18.5 KB, `TabularCopyButton` 20.7 KB and `TabularTextEditor` 4.4 KB, so the new parts that do not use the overlay stacks do not pull them in; the `side-effect` fixture of the subpath still erases to 0 B. `TabularExportMenu` (226 KB) and `TabularFilterPopover` (404 KB) are the overlay-stack consumers.
+
+Alternatives considered:
+
+- Loading the column menu, filter popover and export menu with `defineAsyncComponent` in local data (each shows only when its prop is set). Built and measured with esbuild code splitting: the lazy chunks held 63 to 146 bytes and the entry still imported 739 KB statically, because the stacks are shared with what the entry reaches anyway; marking the calls pure kept the other exports small but changed no first-load number. Rejected, and reverted; a bundler that cannot split would also have inlined them.
+- Native inputs, radios and a checkbox in the filter control instead of the Opus controls would remove `UIInput`, `UIRadioGroup`, `UICheckboxGroup` and `UISwitch`, but those were already inside the closure through the popover and menu stacks (the lazy-chunk measurement above), so it would have saved little and broken the Opus control styling.
+- Making filters, the column menu and export separate opt-in entries (`@sectile/opus/tabular-filters`) would keep `DataGrid` at its old size for a consumer that only sorts, but it splits one component's props across two import paths; a consumer that wants that cost back composes the parts by hand (`DataTable` with its own header) as before.
+
+Consumer impact: only importers of `@sectile/opus/tabular` (and the whole package) pay it; no other package's closure, ceiling or baseline changed. The consumer bundle baseline (`verification/consumer-bundles/baseline.json`, Opus entries) and the consumer install baseline were re-recorded after this unit, and `scripts/consumer-install/run.mjs check` passes against the new record. Absolute ceilings in `scripts/consumer-install/check.mjs` are unchanged.
