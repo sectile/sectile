@@ -39,7 +39,7 @@ const table = useDataTable({
   initialView,
   defaultAccessState: { kind: 'page', page: 1, itemsPerPage: 50, visibleRowCount: null, pagination: null },
 })
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 
 const text = ref(sampleCSV)
 const running = ref(false)
@@ -104,24 +104,24 @@ async function run() {
       <li v-for="issue in issues" :key="issue">{{ issue }}</li>
     </ul>
     <div class="catalog" data-opus-tabular-scroll role="region" aria-label="소장 도서 스크롤 영역" tabindex="0">
-      <Table.Provider>
-        <Table.Root aria-label="소장 도서">
-          <Table.Header>
-            <Table.HeaderRow>
-              <Table.ColumnHeader column="callNumber">청구기호</Table.ColumnHeader>
-              <Table.ColumnHeader column="title">도서명</Table.ColumnHeader>
-              <Table.ColumnHeader column="author">저자</Table.ColumnHeader>
-              <Table.ColumnHeader column="publishedYear" data-opus-tabular-align="end">출판연도</Table.ColumnHeader>
-            </Table.HeaderRow>
-          </Table.Header>
-          <Table.Body v-slot="{ row }">
-            <Table.Cell column="callNumber" data-opus-tabular-numeric>{{ row.cells.callNumber }}</Table.Cell>
-            <Table.Cell column="title">{{ row.cells.title }}</Table.Cell>
-            <Table.Cell column="author">{{ row.cells.author }}</Table.Cell>
-            <Table.Cell column="publishedYear" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.publishedYear }}</Table.Cell>
-          </Table.Body>
-        </Table.Root>
-      </Table.Provider>
+      <DataTable.Provider>
+        <DataTable.Root aria-label="소장 도서">
+          <DataTable.Header>
+            <DataTable.HeaderRow>
+              <DataTable.ColumnHeader column="callNumber">청구기호</DataTable.ColumnHeader>
+              <DataTable.ColumnHeader column="title">도서명</DataTable.ColumnHeader>
+              <DataTable.ColumnHeader column="author">저자</DataTable.ColumnHeader>
+              <DataTable.ColumnHeader column="publishedYear" data-opus-tabular-align="end">출판연도</DataTable.ColumnHeader>
+            </DataTable.HeaderRow>
+          </DataTable.Header>
+          <DataTable.Body v-slot="{ row }">
+            <DataTable.Cell column="callNumber" data-opus-tabular-numeric>{{ row.cells.callNumber }}</DataTable.Cell>
+            <DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell>
+            <DataTable.Cell column="author">{{ row.cells.author }}</DataTable.Cell>
+            <DataTable.Cell column="publishedYear" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.publishedYear }}</DataTable.Cell>
+          </DataTable.Body>
+        </DataTable.Root>
+      </DataTable.Provider>
     </div>
   </div>
 </template>

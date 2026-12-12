@@ -32,7 +32,7 @@ const grid = useDataGrid({
     grid.reload()
   },
 })
-const Grid = createDataGridComponents(grid)
+const DataGrid = createDataGridComponents(grid)
 
 const clipboard = {
   onPaste: ({ changed, skipped, clipped }: { changed: number; skipped: number; clipped: number }) => {
@@ -44,22 +44,22 @@ const clipboard = {
 
 <template>
   <div class="tracks" role="region" aria-label="곡 목록 스크롤 영역" tabindex="0">
-    <Grid.Provider>
-      <Grid.Root aria-label="붙여 넣을 수 있는 곡 목록" :clipboard>
-        <Grid.Header>
-          <Grid.HeaderRow>
-            <Grid.ColumnHeader column="title">곡명</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="bpm" data-opus-tabular-align="end">템포</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="durationSeconds" data-opus-tabular-align="end">길이(초)</Grid.ColumnHeader>
-          </Grid.HeaderRow>
-        </Grid.Header>
-        <Grid.Body v-slot="{ row }">
-          <Grid.Cell column="title">{{ row.cells.title }}</Grid.Cell>
-          <Grid.Cell column="bpm" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.bpm }}</Grid.Cell>
-          <Grid.Cell column="durationSeconds" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.durationSeconds }}</Grid.Cell>
-        </Grid.Body>
-      </Grid.Root>
-    </Grid.Provider>
+    <DataGrid.Provider>
+      <DataGrid.Root aria-label="붙여 넣을 수 있는 곡 목록" :clipboard>
+        <DataGrid.Header>
+          <DataGrid.HeaderRow>
+            <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="bpm" data-opus-tabular-align="end">템포</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="durationSeconds" data-opus-tabular-align="end">길이(초)</DataGrid.ColumnHeader>
+          </DataGrid.HeaderRow>
+        </DataGrid.Header>
+        <DataGrid.Body v-slot="{ row }">
+          <DataGrid.Cell column="title">{{ row.cells.title }}</DataGrid.Cell>
+          <DataGrid.Cell column="bpm" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.bpm }}</DataGrid.Cell>
+          <DataGrid.Cell column="durationSeconds" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.durationSeconds }}</DataGrid.Cell>
+        </DataGrid.Body>
+      </DataGrid.Root>
+    </DataGrid.Provider>
   </div>
 </template>
 

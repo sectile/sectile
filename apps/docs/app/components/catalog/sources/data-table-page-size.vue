@@ -35,7 +35,7 @@ const source = createTabularSource({
 
 const table = useDataTable({ source, defaultAccessState: pageAccess(3, sizes[0]!) })
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 
 function setSize(size: number, page: number, previousSize: number) {
   const first = (page - 1) * previousSize
@@ -56,7 +56,7 @@ const ReportResult = defineComponent(
 </script>
 
 <template>
-  <Table.Provider v-slot="{ accessState, rows }">
+  <DataTable.Provider v-slot="{ accessState, rows }">
       <template v-if="accessState.kind === 'page'">
           <div class="example-surface__bar">
             <strong>페이지당 행</strong>
@@ -67,15 +67,15 @@ const ReportResult = defineComponent(
               </UIToggleButton>
             </div>
           </div>
-          <Table.Root aria-label="신착 도서">
-            <Table.Header>
-              <Table.HeaderRow><Table.ColumnHeader column="title">도서</Table.ColumnHeader></Table.HeaderRow>
-            </Table.Header>
-            <Table.Body v-slot="{ row }"><Table.Cell column="title">{{ row.cells.title }}</Table.Cell></Table.Body>
-          </Table.Root>
+          <DataTable.Root aria-label="신착 도서">
+            <DataTable.Header>
+              <DataTable.HeaderRow><DataTable.ColumnHeader column="title">도서</DataTable.ColumnHeader></DataTable.HeaderRow>
+            </DataTable.Header>
+            <DataTable.Body v-slot="{ row }"><DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell></DataTable.Body>
+          </DataTable.Root>
         </template>
         <ReportResult :access-state="accessState.kind === 'page' ? accessState : undefined" :rows="rows" />
-    </Table.Provider>
+    </DataTable.Provider>
 </template>
 
 <style scoped>

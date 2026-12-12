@@ -54,7 +54,7 @@ const finished = computed(() => viewport.value !== null && viewport.value.total 
 
 const scrollport = useTemplateRef<HTMLElement>('scrollport')
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 
 function loadMore() {
   const current = viewport.value
@@ -96,25 +96,25 @@ const ReportResult = defineComponent(
 </script>
 
 <template>
-  <Table.Provider v-slot="{ rows }">
+  <DataTable.Provider v-slot="{ rows }">
     <div ref="scrollport" class="event-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="소장 도서 스크롤">
-      <Table.Root aria-label="소장 도서">
-        <Table.Header>
-          <Table.HeaderRow>
-            <Table.ColumnHeader column="callNumber">청구기호</Table.ColumnHeader>
-            <Table.ColumnHeader column="title">도서명</Table.ColumnHeader>
-          </Table.HeaderRow>
-        </Table.Header>
-        <Table.Body>
+      <DataTable.Root aria-label="소장 도서">
+        <DataTable.Header>
+          <DataTable.HeaderRow>
+            <DataTable.ColumnHeader column="callNumber">청구기호</DataTable.ColumnHeader>
+            <DataTable.ColumnHeader column="title">도서명</DataTable.ColumnHeader>
+          </DataTable.HeaderRow>
+        </DataTable.Header>
+        <DataTable.Body>
           <template #default="{ row }">
-            <Table.Cell column="callNumber" data-opus-tabular-numeric>{{ row.cells.callNumber }}</Table.Cell>
-            <Table.Cell column="title">{{ row.cells.title }}</Table.Cell>
+            <DataTable.Cell column="callNumber" data-opus-tabular-numeric>{{ row.cells.callNumber }}</DataTable.Cell>
+            <DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell>
           </template>
           <template #gap="{ count }">
             <span class="event-gap">{{ count === null ? '아직 불러오지 않은 도서가 있습니다' : `앞서 본 도서 ${count}권은 메모리에서 비웠습니다` }}</span>
           </template>
-        </Table.Body>
-      </Table.Root>
+        </DataTable.Body>
+      </DataTable.Root>
       <UIInView v-if="scrollport && !finished" :root="scrollport" root-margin="0px 0px 384px 0px"
         aria-hidden="true" class="event-end" v-bind="sentinelHandlers" />
     </div>
@@ -122,7 +122,7 @@ const ReportResult = defineComponent(
       다음 도서 불러오기
     </UIButton>
     <ReportResult :rows="rows" />
-  </Table.Provider>
+  </DataTable.Provider>
 </template>
 
 <style scoped>

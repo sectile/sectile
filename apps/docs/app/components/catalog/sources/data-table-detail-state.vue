@@ -29,32 +29,32 @@ const table = useDataTable({
   onDetailExpansionChange: ids => { opened.value = ids },
 })
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 </script>
 
 <template>
-  <Table.Provider>
-    <Table.Root aria-label="도서 관리 메모">
-      <Table.Header>
-        <Table.HeaderRow>
-          <Table.ColumnHeader column="title">도서명</Table.ColumnHeader>
-          <Table.ColumnHeader column="owner">저자</Table.ColumnHeader>
-        </Table.HeaderRow>
-      </Table.Header>
-      <Table.Body>
+  <DataTable.Provider>
+    <DataTable.Root aria-label="도서 관리 메모">
+      <DataTable.Header>
+        <DataTable.HeaderRow>
+          <DataTable.ColumnHeader column="title">도서명</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="owner">저자</DataTable.ColumnHeader>
+        </DataTable.HeaderRow>
+      </DataTable.Header>
+      <DataTable.Body>
         <template #default="{ row }">
-          <Table.Cell column="title">
-            <Table.DetailDisclosure :aria-label="`${row.cells.title} 메모`">
+          <DataTable.Cell column="title">
+            <DataTable.DetailDisclosure :aria-label="`${row.cells.title} 메모`">
               <ChevronRight aria-hidden="true" />
-            </Table.DetailDisclosure>
+            </DataTable.DetailDisclosure>
             {{ row.cells.title }}
-          </Table.Cell>
-          <Table.Cell column="owner">{{ row.cells.owner }}</Table.Cell>
+          </DataTable.Cell>
+          <DataTable.Cell column="owner">{{ row.cells.owner }}</DataTable.Cell>
         </template>
         <template #detail="{ row }">
           <p>{{ comments[row.id] }}</p>
         </template>
-      </Table.Body>
-    </Table.Root>
-  </Table.Provider>
+      </DataTable.Body>
+    </DataTable.Root>
+  </DataTable.Provider>
 </template>

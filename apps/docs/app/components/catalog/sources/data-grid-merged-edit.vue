@@ -36,38 +36,38 @@ const grid = useDataGrid({
   },
 })
 
-const Grid = createDataGridComponents(grid)
+const DataGrid = createDataGridComponents(grid)
 
 const labels = { day: '요일', title: '일정', place: '장소' } as const
 </script>
 
 <template>
-  <Grid.Provider>
-    <Grid.Root aria-label="주간 일정">
-      <Grid.Header>
-        <Grid.HeaderRow>
-          <Grid.ColumnHeader column="day">{{ labels.day }}</Grid.ColumnHeader>
-          <Grid.ColumnHeader column="title">{{ labels.title }}</Grid.ColumnHeader>
-          <Grid.ColumnHeader column="place">{{ labels.place }}</Grid.ColumnHeader>
-        </Grid.HeaderRow>
-      </Grid.Header>
-      <Grid.Body v-slot="{ row }">
+  <DataGrid.Provider>
+    <DataGrid.Root aria-label="주간 일정">
+      <DataGrid.Header>
+        <DataGrid.HeaderRow>
+          <DataGrid.ColumnHeader column="day">{{ labels.day }}</DataGrid.ColumnHeader>
+          <DataGrid.ColumnHeader column="title">{{ labels.title }}</DataGrid.ColumnHeader>
+          <DataGrid.ColumnHeader column="place">{{ labels.place }}</DataGrid.ColumnHeader>
+        </DataGrid.HeaderRow>
+      </DataGrid.Header>
+      <DataGrid.Body v-slot="{ row }">
         <!-- 위아래로 합친 요일 셀은 읽기 전용이라 편집이 시작되지 않습니다. -->
-        <Grid.Cell column="day">{{ row.cells.day }}</Grid.Cell>
+        <DataGrid.Cell column="day">{{ row.cells.day }}</DataGrid.Cell>
         <!-- 두 열에 걸친 일정 셀을 편집하면 일정 열의 값이 바뀝니다. -->
-        <Grid.Cell column="title">
+        <DataGrid.Cell column="title">
           <UITabularTextEditor column="title" required :aria-label="`${row.cells.title} 일정`" />
           <UITabularEditTrigger :aria-label="`${row.cells.title} 일정 편집`" @click="grid.dispatch({ type: 'begin-edit', cell: { rowID: row.id, columnID: 'title' } })">
             {{ row.cells.title }}
           </UITabularEditTrigger>
-        </Grid.Cell>
-        <Grid.Cell column="place">
+        </DataGrid.Cell>
+        <DataGrid.Cell column="place">
           <UITabularTextEditor column="place" :aria-label="`${row.cells.title} 장소`" />
           <UITabularEditTrigger :aria-label="`${row.cells.title} 장소 편집`" @click="grid.dispatch({ type: 'begin-edit', cell: { rowID: row.id, columnID: 'place' } })">
             {{ row.cells.place ?? '' }}
           </UITabularEditTrigger>
-        </Grid.Cell>
-      </Grid.Body>
-    </Grid.Root>
-  </Grid.Provider>
+        </DataGrid.Cell>
+      </DataGrid.Body>
+    </DataGrid.Root>
+  </DataGrid.Provider>
 </template>

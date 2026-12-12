@@ -30,32 +30,32 @@ const table = useDataTable({
     removedRowIDs: [],
   }),
 })
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 const number = new Intl.NumberFormat('ko-KR')
 </script>
 
 <template>
-  <Table.Provider>
-  <Table.Root aria-label="독서의 달 행사 전후 도서관별 대출 건수">
-    <Table.Header>
-      <Table.HeaderRow>
-        <Table.ColumnHeader column="branch">도서관</Table.ColumnHeader>
-        <Table.ColumnHeader header="baseline">행사 전</Table.ColumnHeader>
-        <Table.ColumnHeader header="experiment">행사 후</Table.ColumnHeader>
-      </Table.HeaderRow>
-      <Table.HeaderRow>
-        <Table.ColumnHeader column="march">3월</Table.ColumnHeader>
-        <Table.ColumnHeader column="april">4월</Table.ColumnHeader>
-        <Table.ColumnHeader column="may">5월</Table.ColumnHeader>
-        <Table.ColumnHeader column="june">6월</Table.ColumnHeader>
-      </Table.HeaderRow>
-    </Table.Header>
-    <Table.Body v-slot="{ row }">
-      <Table.Cell column="branch">{{ row.cells.branch }}</Table.Cell>
-      <Table.Cell v-for="month in columns.slice(1)" :key="month" :column="month" data-opus-tabular-numeric>
+  <DataTable.Provider>
+  <DataTable.Root aria-label="독서의 달 행사 전후 도서관별 대출 건수">
+    <DataTable.Header>
+      <DataTable.HeaderRow>
+        <DataTable.ColumnHeader column="branch">도서관</DataTable.ColumnHeader>
+        <DataTable.ColumnHeader header="baseline">행사 전</DataTable.ColumnHeader>
+        <DataTable.ColumnHeader header="experiment">행사 후</DataTable.ColumnHeader>
+      </DataTable.HeaderRow>
+      <DataTable.HeaderRow>
+        <DataTable.ColumnHeader column="march">3월</DataTable.ColumnHeader>
+        <DataTable.ColumnHeader column="april">4월</DataTable.ColumnHeader>
+        <DataTable.ColumnHeader column="may">5월</DataTable.ColumnHeader>
+        <DataTable.ColumnHeader column="june">6월</DataTable.ColumnHeader>
+      </DataTable.HeaderRow>
+    </DataTable.Header>
+    <DataTable.Body v-slot="{ row }">
+      <DataTable.Cell column="branch">{{ row.cells.branch }}</DataTable.Cell>
+      <DataTable.Cell v-for="month in columns.slice(1)" :key="month" :column="month" data-opus-tabular-numeric>
         {{ number.format(Number(row.cells[month])) }}
-      </Table.Cell>
-    </Table.Body>
-  </Table.Root>
-  </Table.Provider>
+      </DataTable.Cell>
+    </DataTable.Body>
+  </DataTable.Root>
+  </DataTable.Provider>
 </template>

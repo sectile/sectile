@@ -36,7 +36,7 @@ const table = useDataTable({
   },
 })
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 
 const scrollport = useTemplateRef<HTMLElement>('scrollport')
 
@@ -63,20 +63,20 @@ function jump(ratio: number) {
     </span>
   </div>
   <div ref="scrollport" class="records-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="소장 자료 스크롤">
-    <Table.Provider>
-      <Table.Root aria-label="가상화된 소장 자료" :style="{ '--opus-tabular-cell-height': rowHeight + 'px' }">
-        <Table.Header>
-          <Table.HeaderRow>
-            <Table.ColumnHeader column="name">자료</Table.ColumnHeader>
-            <Table.ColumnHeader column="destination">소장 도서관</Table.ColumnHeader>
-          </Table.HeaderRow>
-        </Table.Header>
-        <Table.Body :virtual="virtual" v-slot="{ row }">
-          <Table.Cell column="name">{{ row.cells.name }}</Table.Cell>
-          <Table.Cell column="destination">{{ row.cells.destination }}</Table.Cell>
-        </Table.Body>
-      </Table.Root>
-    </Table.Provider>
+    <DataTable.Provider>
+      <DataTable.Root aria-label="가상화된 소장 자료" :style="{ '--opus-tabular-cell-height': rowHeight + 'px' }">
+        <DataTable.Header>
+          <DataTable.HeaderRow>
+            <DataTable.ColumnHeader column="name">자료</DataTable.ColumnHeader>
+            <DataTable.ColumnHeader column="destination">소장 도서관</DataTable.ColumnHeader>
+          </DataTable.HeaderRow>
+        </DataTable.Header>
+        <DataTable.Body :virtual="virtual" v-slot="{ row }">
+          <DataTable.Cell column="name">{{ row.cells.name }}</DataTable.Cell>
+          <DataTable.Cell column="destination">{{ row.cells.destination }}</DataTable.Cell>
+        </DataTable.Body>
+      </DataTable.Root>
+    </DataTable.Provider>
   </div>
 </template>
 

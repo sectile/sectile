@@ -53,7 +53,7 @@ function loadFromScratch() {
 
 watch(table.status, value => { status.value = value }, { immediate: true })
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 </script>
 
 <template>
@@ -64,22 +64,22 @@ const Table = createDataTableComponents(table)
     <UIButton size="sm" variant="outline" :disabled="!loading" @click="table.cancel()">취소</UIButton>
     <UIButton size="sm" variant="outline" @click="loadFromScratch">처음부터 불러오기</UIButton>
   </div>
-  <Table.Provider>
-    <Table.Root aria-label="도서 검색">
-      <Table.Header>
-        <Table.HeaderRow>
-          <Table.ColumnHeader column="title">도서명</Table.ColumnHeader>
-          <Table.ColumnHeader column="author">저자</Table.ColumnHeader>
-          <Table.ColumnHeader column="status">대출 상태</Table.ColumnHeader>
-        </Table.HeaderRow>
-      </Table.Header>
-      <Table.Body v-slot="{ row }">
-        <Table.Cell column="title">{{ row.cells.title }}</Table.Cell>
-        <Table.Cell column="author">{{ row.cells.author }}</Table.Cell>
-        <Table.Cell column="status">{{ row.cells.status }}</Table.Cell>
-      </Table.Body>
-    </Table.Root>
-  </Table.Provider>
+  <DataTable.Provider>
+    <DataTable.Root aria-label="도서 검색">
+      <DataTable.Header>
+        <DataTable.HeaderRow>
+          <DataTable.ColumnHeader column="title">도서명</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="author">저자</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="status">대출 상태</DataTable.ColumnHeader>
+        </DataTable.HeaderRow>
+      </DataTable.Header>
+      <DataTable.Body v-slot="{ row }">
+        <DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell>
+        <DataTable.Cell column="author">{{ row.cells.author }}</DataTable.Cell>
+        <DataTable.Cell column="status">{{ row.cells.status }}</DataTable.Cell>
+      </DataTable.Body>
+    </DataTable.Root>
+  </DataTable.Provider>
 </template>
 
 <style scoped>

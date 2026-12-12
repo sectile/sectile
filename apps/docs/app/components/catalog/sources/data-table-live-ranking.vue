@@ -23,7 +23,7 @@ const table = useDataTable({
   }),
 })
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 
 function update() {
   updateCount.value++
@@ -45,22 +45,22 @@ watch(() => updateRequest, update)
 </script>
 
 <template>
-  <Table.Provider>
-    <Table.Root aria-label="이번 주 인기 도서 순위">
-      <Table.Header>
-        <Table.HeaderRow>
-          <Table.ColumnHeader column="service">도서명</Table.ColumnHeader>
-          <Table.ColumnHeader column="calls" data-opus-tabular-align="end">대출 건수</Table.ColumnHeader>
-        </Table.HeaderRow>
-      </Table.Header>
-      <Table.Body manual v-slot="{ rows: ranked }">
+  <DataTable.Provider>
+    <DataTable.Root aria-label="이번 주 인기 도서 순위">
+      <DataTable.Header>
+        <DataTable.HeaderRow>
+          <DataTable.ColumnHeader column="service">도서명</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="calls" data-opus-tabular-align="end">대출 건수</DataTable.ColumnHeader>
+        </DataTable.HeaderRow>
+      </DataTable.Header>
+      <DataTable.Body manual v-slot="{ rows: ranked }">
         <UITabularRows>
-          <Table.Row v-for="row in ranked" :key="row.id" :row-i-d="row.id">
-            <Table.Cell :row-i-d="row.id" column="service" data-opus-tabular-primary>{{ row.cells.service }}</Table.Cell>
-            <Table.Cell :row-i-d="row.id" column="calls" data-opus-tabular-numeric data-opus-tabular-align="end">{{ row.cells.calls }}회</Table.Cell>
-          </Table.Row>
+          <DataTable.Row v-for="row in ranked" :key="row.id" :row-i-d="row.id">
+            <DataTable.Cell :row-i-d="row.id" column="service" data-opus-tabular-primary>{{ row.cells.service }}</DataTable.Cell>
+            <DataTable.Cell :row-i-d="row.id" column="calls" data-opus-tabular-numeric data-opus-tabular-align="end">{{ row.cells.calls }}회</DataTable.Cell>
+          </DataTable.Row>
         </UITabularRows>
-      </Table.Body>
-    </Table.Root>
-  </Table.Provider>
+      </DataTable.Body>
+    </DataTable.Root>
+  </DataTable.Provider>
 </template>

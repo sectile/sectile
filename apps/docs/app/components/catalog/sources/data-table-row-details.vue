@@ -27,21 +27,21 @@ const table = useDataTable({
   }),
 })
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 </script>
 
 <template>
-  <Table.Provider>
-    <Table.Root aria-label="인기 도서">
-      <Table.Header>
-        <Table.HeaderRow>
-          <Table.ColumnHeader column="name">도서명</Table.ColumnHeader>
-          <Table.ColumnHeader column="amount" data-opus-tabular-align="end">누적 대출</Table.ColumnHeader>
-          <Table.ColumnHeader column="note" data-opus-tabular-align="end">상세</Table.ColumnHeader>
-        </Table.HeaderRow>
-      </Table.Header>
-      <Table.Body v-slot="{ row }">
-        <Table.Cell column="name">
+  <DataTable.Provider>
+    <DataTable.Root aria-label="인기 도서">
+      <DataTable.Header>
+        <DataTable.HeaderRow>
+          <DataTable.ColumnHeader column="name">도서명</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="amount" data-opus-tabular-align="end">누적 대출</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="note" data-opus-tabular-align="end">상세</DataTable.ColumnHeader>
+        </DataTable.HeaderRow>
+      </DataTable.Header>
+      <DataTable.Body v-slot="{ row }">
+        <DataTable.Cell column="name">
           <span class="example-label">
             <span class="example-label__icon" aria-hidden="true"><BookOpen /></span>
             <span class="example-label__text">
@@ -49,15 +49,15 @@ const Table = createDataTableComponents(table)
               <span class="example-label__detail">{{ String(row.id) }}</span>
             </span>
           </span>
-        </Table.Cell>
-        <Table.Cell column="amount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(row.cells.amount) }}회</Table.Cell>
-        <Table.Cell column="note" data-opus-tabular-align="end">
+        </DataTable.Cell>
+        <DataTable.Cell column="amount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(row.cells.amount) }}회</DataTable.Cell>
+        <DataTable.Cell column="note" data-opus-tabular-align="end">
           <UIToggleButton size="sm" variant="ghost" :icon="ArrowUpRight" :label="`${row.cells.name} 상세`"
             :model-value="opened?.id === row.id" @update:model-value="opened = rows.find(item => item.id === row.id)" />
-        </Table.Cell>
-      </Table.Body>
-    </Table.Root>
-  </Table.Provider>
+        </DataTable.Cell>
+      </DataTable.Body>
+    </DataTable.Root>
+  </DataTable.Provider>
 </template>
 
 <style scoped>

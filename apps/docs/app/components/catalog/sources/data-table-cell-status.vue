@@ -45,29 +45,29 @@ async function measure(libraryID: string) {
 
 onMounted(() => { libraries.forEach(({ id }) => { void measure(id) }) })
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 </script>
 
 <template>
-  <Table.Provider>
-    <Table.Root aria-label="도서관별 대출 가능 권수">
-      <Table.Header>
-        <Table.HeaderRow>
-          <Table.ColumnHeader column="name">도서관</Table.ColumnHeader>
-          <Table.ColumnHeader column="latency">대출 가능 권수</Table.ColumnHeader>
-        </Table.HeaderRow>
-      </Table.Header>
-      <Table.Body v-slot="{ row }">
-        <Table.Cell column="name">{{ row.cells.name }}</Table.Cell>
-        <Table.Cell v-slot="{ cellState, errorID, reload }" column="latency">
+  <DataTable.Provider>
+    <DataTable.Root aria-label="도서관별 대출 가능 권수">
+      <DataTable.Header>
+        <DataTable.HeaderRow>
+          <DataTable.ColumnHeader column="name">도서관</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="latency">대출 가능 권수</DataTable.ColumnHeader>
+        </DataTable.HeaderRow>
+      </DataTable.Header>
+      <DataTable.Body v-slot="{ row }">
+        <DataTable.Cell column="name">{{ row.cells.name }}</DataTable.Cell>
+        <DataTable.Cell v-slot="{ cellState, errorID, reload }" column="latency">
           <template v-if="cellState === 'loading'">집계 중…</template>
           <template v-else-if="cellState === 'error'">
             <span :id="errorID">집계하지 못했습니다.</span>
             <UIButton size="sm" variant="soft" @click="reload">다시 집계</UIButton>
           </template>
           <template v-else>{{ latencies[row.id] }}권</template>
-        </Table.Cell>
-      </Table.Body>
-    </Table.Root>
-  </Table.Provider>
+        </DataTable.Cell>
+      </DataTable.Body>
+    </DataTable.Root>
+  </DataTable.Provider>
 </template>

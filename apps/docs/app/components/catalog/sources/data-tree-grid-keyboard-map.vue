@@ -21,7 +21,7 @@ const tree = useDataTreeGrid({
   defaultQuery: query,
   defaultExpansion,
 })
-const Tree = createDataTreeGridComponents(tree)
+const DataTreeGrid = createDataTreeGridComponents(tree)
 
 // Reads the cursor and the open groups from the grid's context, outside the grid itself.
 const Where = defineComponent({
@@ -41,28 +41,28 @@ const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 
 <template>
   <div class="keys" role="region" aria-label="숙소 재고 스크롤 영역" tabindex="0">
-    <Tree.Provider>
-      <Tree.Root aria-label="지역별 숙소와 객실">
-        <Tree.Header>
-          <Tree.HeaderRow>
-            <Tree.ColumnHeader column="roomType">지역, 숙소, 객실</Tree.ColumnHeader>
-            <Tree.ColumnHeader column="nightlyRate" data-opus-tabular-align="end">1박 요금</Tree.ColumnHeader>
-            <Tree.ColumnHeader column="availableRooms" data-opus-tabular-align="end">잔여 객실</Tree.ColumnHeader>
-          </Tree.HeaderRow>
-        </Tree.Header>
-        <Tree.Body v-slot="{ row }">
-          <Tree.Cell column="roomType" data-opus-tree-column>
-            <Tree.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells.region ?? row.cells.property} 펼치기 또는 접기`">
+    <DataTreeGrid.Provider>
+      <DataTreeGrid.Root aria-label="지역별 숙소와 객실">
+        <DataTreeGrid.Header>
+          <DataTreeGrid.HeaderRow>
+            <DataTreeGrid.ColumnHeader column="roomType">지역, 숙소, 객실</DataTreeGrid.ColumnHeader>
+            <DataTreeGrid.ColumnHeader column="nightlyRate" data-opus-tabular-align="end">1박 요금</DataTreeGrid.ColumnHeader>
+            <DataTreeGrid.ColumnHeader column="availableRooms" data-opus-tabular-align="end">잔여 객실</DataTreeGrid.ColumnHeader>
+          </DataTreeGrid.HeaderRow>
+        </DataTreeGrid.Header>
+        <DataTreeGrid.Body v-slot="{ row }">
+          <DataTreeGrid.Cell column="roomType" data-opus-tree-column>
+            <DataTreeGrid.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells.region ?? row.cells.property} 펼치기 또는 접기`">
               <ChevronRight aria-hidden="true" />
-            </Tree.RowDisclosure>
+            </DataTreeGrid.RowDisclosure>
             {{ row.kind === 'group' ? row.cells.region ?? row.cells.property : row.cells.roomType }}
-          </Tree.Cell>
-          <Tree.Cell column="nightlyRate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(Number(row.cells.nightlyRate)) }}원</Tree.Cell>
-          <Tree.Cell column="availableRooms" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.availableRooms }}실</Tree.Cell>
-        </Tree.Body>
-      </Tree.Root>
+          </DataTreeGrid.Cell>
+          <DataTreeGrid.Cell column="nightlyRate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(Number(row.cells.nightlyRate)) }}원</DataTreeGrid.Cell>
+          <DataTreeGrid.Cell column="availableRooms" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.availableRooms }}실</DataTreeGrid.Cell>
+        </DataTreeGrid.Body>
+      </DataTreeGrid.Root>
       <Where />
-    </Tree.Provider>
+    </DataTreeGrid.Provider>
   </div>
   <dl class="key-map">
     <div><dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>셀 이동</dd></div>

@@ -41,7 +41,7 @@ const tree = useDataTreeGrid({
   defaultExpansion,
 })
 
-const Tree = createDataTreeGridComponents(tree)
+const DataTreeGrid = createDataTreeGridComponents(tree)
 
 const scrollport = useTemplateRef<HTMLElement>('scrollport')
 
@@ -64,25 +64,25 @@ function jump(ratio: number) {
     </span>
   </div>
   <div ref="scrollport" class="virtual-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="숙소와 객실 스크롤">
-    <Tree.Provider>
-      <Tree.Root aria-label="숙소와 객실" :on-command="virtual.onCommand">
-        <Tree.Header>
-          <Tree.HeaderRow>
-            <Tree.ColumnHeader column="name">숙소와 객실</Tree.ColumnHeader>
-            <Tree.ColumnHeader column="summary">요약</Tree.ColumnHeader>
-          </Tree.HeaderRow>
-        </Tree.Header>
-        <Tree.Body :virtual="virtual" v-slot="{ row }">
-          <Tree.Cell column="name" data-opus-tree-column>
-            <Tree.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells['name']} 펼치기 또는 접기`">
+    <DataTreeGrid.Provider>
+      <DataTreeGrid.Root aria-label="숙소와 객실" :on-command="virtual.onCommand">
+        <DataTreeGrid.Header>
+          <DataTreeGrid.HeaderRow>
+            <DataTreeGrid.ColumnHeader column="name">숙소와 객실</DataTreeGrid.ColumnHeader>
+            <DataTreeGrid.ColumnHeader column="summary">요약</DataTreeGrid.ColumnHeader>
+          </DataTreeGrid.HeaderRow>
+        </DataTreeGrid.Header>
+        <DataTreeGrid.Body :virtual="virtual" v-slot="{ row }">
+          <DataTreeGrid.Cell column="name" data-opus-tree-column>
+            <DataTreeGrid.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells['name']} 펼치기 또는 접기`">
               <ChevronRight aria-hidden="true" />
-            </Tree.RowDisclosure>
+            </DataTreeGrid.RowDisclosure>
             {{ row.cells['name'] }}
-          </Tree.Cell>
-          <Tree.Cell column="summary">{{ row.cells['summary'] }}</Tree.Cell>
-        </Tree.Body>
-      </Tree.Root>
-    </Tree.Provider>
+          </DataTreeGrid.Cell>
+          <DataTreeGrid.Cell column="summary">{{ row.cells['summary'] }}</DataTreeGrid.Cell>
+        </DataTreeGrid.Body>
+      </DataTreeGrid.Root>
+    </DataTreeGrid.Provider>
   </div>
 </template>
 

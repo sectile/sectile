@@ -33,21 +33,21 @@ const grid = useDataGrid({
 
 watch(() => reloadRequest, () => grid.reload())
 
-const Grid = createDataGridComponents(grid)
+const DataGrid = createDataGridComponents(grid)
 </script>
 
 <template>
   <div class="tracks" role="region" aria-label="곡명 편집 스크롤 영역" tabindex="0">
-    <Grid.Provider>
-      <Grid.Root aria-label="곡 목록">
-        <Grid.Header>
-          <Grid.HeaderRow>
-            <Grid.ColumnHeader column="title">곡명</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="artist">아티스트</Grid.ColumnHeader>
-          </Grid.HeaderRow>
-        </Grid.Header>
-        <Grid.Body v-slot="{ row }">
-          <Grid.Cell column="title">
+    <DataGrid.Provider>
+      <DataGrid.Root aria-label="곡 목록">
+        <DataGrid.Header>
+          <DataGrid.HeaderRow>
+            <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="artist">아티스트</DataGrid.ColumnHeader>
+          </DataGrid.HeaderRow>
+        </DataGrid.Header>
+        <DataGrid.Body v-slot="{ row }">
+          <DataGrid.Cell column="title">
             <!-- When the source's value changes while the editor is open, editConflict carries the new value and the person chooses. -->
             <UITabularTextEditor v-slot="{ editConflict, commit: save, cancel }" column="title" :aria-label="`${row.cells.title} 새 곡명`">
               <span v-if="editConflict" class="conflict-editor">
@@ -59,11 +59,11 @@ const Grid = createDataGridComponents(grid)
             <UITabularEditTrigger :aria-label="`${row.cells.title} 곡명 편집`" @click="grid.dispatch({ type: 'begin-edit', cell: { rowID: row.id, columnID: 'title' } })">
               {{ row.cells.title }}
             </UITabularEditTrigger>
-          </Grid.Cell>
-          <Grid.Cell column="artist">{{ row.cells.artist }}</Grid.Cell>
-        </Grid.Body>
-      </Grid.Root>
-    </Grid.Provider>
+          </DataGrid.Cell>
+          <DataGrid.Cell column="artist">{{ row.cells.artist }}</DataGrid.Cell>
+        </DataGrid.Body>
+      </DataGrid.Root>
+    </DataGrid.Provider>
   </div>
 </template>
 

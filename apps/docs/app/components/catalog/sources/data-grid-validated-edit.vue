@@ -30,7 +30,7 @@ const grid = useDataGrid({
   },
 })
 
-const Grid = createDataGridComponents(grid)
+const DataGrid = createDataGridComponents(grid)
 
 function editTempo(rowID: string) {
   grid.dispatch({ type: 'begin-edit', cell: { rowID, columnID: 'bpm' } })
@@ -39,26 +39,26 @@ function editTempo(rowID: string) {
 
 <template>
   <div class="tracks" role="region" aria-label="템포 편집 스크롤 영역" tabindex="0">
-    <Grid.Provider>
-      <Grid.Root aria-label="곡 템포">
-        <Grid.Header>
-          <Grid.HeaderRow>
-            <Grid.ColumnHeader column="title">곡명</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="bpm" data-opus-tabular-align="end">템포</Grid.ColumnHeader>
-          </Grid.HeaderRow>
-        </Grid.Header>
-        <Grid.Body v-slot="{ row }">
-          <Grid.Cell column="title">{{ row.cells.title }}</Grid.Cell>
-          <Grid.Cell column="bpm" data-opus-tabular-align="end" data-opus-tabular-numeric>
+    <DataGrid.Provider>
+      <DataGrid.Root aria-label="곡 템포">
+        <DataGrid.Header>
+          <DataGrid.HeaderRow>
+            <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="bpm" data-opus-tabular-align="end">템포</DataGrid.ColumnHeader>
+          </DataGrid.HeaderRow>
+        </DataGrid.Header>
+        <DataGrid.Body v-slot="{ row }">
+          <DataGrid.Cell column="title">{{ row.cells.title }}</DataGrid.Cell>
+          <DataGrid.Cell column="bpm" data-opus-tabular-align="end" data-opus-tabular-numeric>
             <!-- A value that is not a whole number from 40 to 220 is not committed; the reason shows under the input. -->
             <UITabularNumberEditor column="bpm" integer :min="40" :max="220" :step="1" :blur :aria-label="`${row.cells.title} 템포`" />
             <UITabularEditTrigger :aria-label="`${row.cells.title} 템포 편집, 현재 ${row.cells.bpm}bpm`" @click="editTempo(row.id)">
               {{ row.cells.bpm }}bpm
             </UITabularEditTrigger>
-          </Grid.Cell>
-        </Grid.Body>
-      </Grid.Root>
-    </Grid.Provider>
+          </DataGrid.Cell>
+        </DataGrid.Body>
+      </DataGrid.Root>
+    </DataGrid.Provider>
   </div>
 </template>
 

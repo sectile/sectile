@@ -29,30 +29,30 @@ const grid = useDataGrid({
   }),
 })
 
-const Grid = createDataGridComponents(grid)
+const DataGrid = createDataGridComponents(grid)
 </script>
 
 <template>
-  <Grid.Provider>
-    <Grid.Root aria-label="청구서">
-      <Grid.Header>
-        <Grid.HeaderRow>
-          <Grid.ColumnHeader column="customer">고객</Grid.ColumnHeader>
-          <Grid.ColumnHeader column="amount" data-opus-tabular-align="end">금액</Grid.ColumnHeader>
-          <Grid.ColumnHeader column="actions" data-opus-tabular-align="end">작업</Grid.ColumnHeader>
-        </Grid.HeaderRow>
-      </Grid.Header>
-      <Grid.Body v-slot="{ row }">
-        <Grid.Cell column="customer">{{ row.cells.customer }}</Grid.Cell>
-        <Grid.Cell column="amount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(row.cells.amount) }}원</Grid.Cell>
-        <Grid.Cell column="actions" data-opus-tabular-align="end">
+  <DataGrid.Provider>
+    <DataGrid.Root aria-label="청구서">
+      <DataGrid.Header>
+        <DataGrid.HeaderRow>
+          <DataGrid.ColumnHeader column="customer">고객</DataGrid.ColumnHeader>
+          <DataGrid.ColumnHeader column="amount" data-opus-tabular-align="end">금액</DataGrid.ColumnHeader>
+          <DataGrid.ColumnHeader column="actions" data-opus-tabular-align="end">작업</DataGrid.ColumnHeader>
+        </DataGrid.HeaderRow>
+      </DataGrid.Header>
+      <DataGrid.Body v-slot="{ row }">
+        <DataGrid.Cell column="customer">{{ row.cells.customer }}</DataGrid.Cell>
+        <DataGrid.Cell column="amount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(row.cells.amount) }}원</DataGrid.Cell>
+        <DataGrid.Cell column="actions" data-opus-tabular-align="end">
           <UIMenuButton :items="actions" @invoke="id => emit('action', row.id, id)">
             <template #trigger>
               <UIButton size="sm" variant="ghost" :icon="Ellipsis" :label="`${row.cells.customer} 청구서 작업`" />
             </template>
           </UIMenuButton>
-        </Grid.Cell>
-      </Grid.Body>
-    </Grid.Root>
-  </Grid.Provider>
+        </DataGrid.Cell>
+      </DataGrid.Body>
+    </DataGrid.Root>
+  </DataGrid.Provider>
 </template>

@@ -32,7 +32,7 @@ const table = useDataTable({
     removedRowIDs: [],
   }),
 })
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 const number = new Intl.NumberFormat('ko-KR')
 </script>
 
@@ -40,28 +40,28 @@ const number = new Intl.NumberFormat('ko-KR')
   <div class="example-surface">
     <div class="example-surface__bar"><strong>도서관별 월간 대출</strong><span>1–8월 대출 건수와 합계</span></div>
     <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="월간 대출 가로 스크롤">
-      <Table.Provider>
-        <Table.Root aria-label="도서관별 월간 대출">
-          <Table.Header>
-            <Table.HeaderRow>
-              <Table.ColumnHeader column="channel">도서관</Table.ColumnHeader>
-              <Table.ColumnHeader v-for="period in periods" :key="period" :column="period" data-opus-tabular-align="end">
+      <DataTable.Provider>
+        <DataTable.Root aria-label="도서관별 월간 대출">
+          <DataTable.Header>
+            <DataTable.HeaderRow>
+              <DataTable.ColumnHeader column="channel">도서관</DataTable.ColumnHeader>
+              <DataTable.ColumnHeader v-for="period in periods" :key="period" :column="period" data-opus-tabular-align="end">
                 {{ period }}
-              </Table.ColumnHeader>
-              <Table.ColumnHeader column="total" data-opus-tabular-align="end">합계</Table.ColumnHeader>
-            </Table.HeaderRow>
-          </Table.Header>
-          <Table.Body v-slot="{ row }">
-            <Table.Cell column="channel" data-opus-tabular-primary>{{ row.cells.channel }}</Table.Cell>
-            <Table.Cell v-for="period in periods" :key="period" :column="period" data-opus-tabular-numeric data-opus-tabular-align="end">
+              </DataTable.ColumnHeader>
+              <DataTable.ColumnHeader column="total" data-opus-tabular-align="end">합계</DataTable.ColumnHeader>
+            </DataTable.HeaderRow>
+          </DataTable.Header>
+          <DataTable.Body v-slot="{ row }">
+            <DataTable.Cell column="channel" data-opus-tabular-primary>{{ row.cells.channel }}</DataTable.Cell>
+            <DataTable.Cell v-for="period in periods" :key="period" :column="period" data-opus-tabular-numeric data-opus-tabular-align="end">
               {{ number.format(row.cells[period]) }}
-            </Table.Cell>
-            <Table.Cell column="total" data-opus-tabular-numeric data-opus-tabular-primary data-opus-tabular-align="end">
+            </DataTable.Cell>
+            <DataTable.Cell column="total" data-opus-tabular-numeric data-opus-tabular-primary data-opus-tabular-align="end">
               {{ number.format(row.cells.total) }}
-            </Table.Cell>
-          </Table.Body>
-        </Table.Root>
-      </Table.Provider>
+            </DataTable.Cell>
+          </DataTable.Body>
+        </DataTable.Root>
+      </DataTable.Provider>
     </div>
   </div>
 </template>

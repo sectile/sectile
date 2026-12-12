@@ -29,7 +29,7 @@ const grid = useDataGrid({
   },
 })
 
-const Grid = createDataGridComponents(grid)
+const DataGrid = createDataGridComponents(grid)
 
 function editTitle(rowID: string) {
   grid.dispatch({ type: 'begin-edit', cell: { rowID, columnID: 'title' } })
@@ -38,25 +38,25 @@ function editTitle(rowID: string) {
 
 <template>
   <div class="tracks" role="region" aria-label="곡명 편집 스크롤 영역" tabindex="0">
-    <Grid.Provider>
-      <Grid.Root aria-label="곡 목록">
-        <Grid.Header>
-          <Grid.HeaderRow>
-            <Grid.ColumnHeader column="title">곡명</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="artist">아티스트</Grid.ColumnHeader>
-          </Grid.HeaderRow>
-        </Grid.Header>
-        <Grid.Body v-slot="{ row }">
-          <Grid.Cell column="title">
+    <DataGrid.Provider>
+      <DataGrid.Root aria-label="곡 목록">
+        <DataGrid.Header>
+          <DataGrid.HeaderRow>
+            <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="artist">아티스트</DataGrid.ColumnHeader>
+          </DataGrid.HeaderRow>
+        </DataGrid.Header>
+        <DataGrid.Body v-slot="{ row }">
+          <DataGrid.Cell column="title">
             <UITabularTextEditor column="title" required aria-label="새 곡명" />
             <UITabularEditTrigger :aria-label="`${row.cells.title} 곡명 편집`" @click="editTitle(row.id)">
               {{ row.cells.title }}
             </UITabularEditTrigger>
-          </Grid.Cell>
-          <Grid.Cell column="artist">{{ row.cells.artist }}</Grid.Cell>
-        </Grid.Body>
-      </Grid.Root>
-    </Grid.Provider>
+          </DataGrid.Cell>
+          <DataGrid.Cell column="artist">{{ row.cells.artist }}</DataGrid.Cell>
+        </DataGrid.Body>
+      </DataGrid.Root>
+    </DataGrid.Provider>
   </div>
 </template>
 

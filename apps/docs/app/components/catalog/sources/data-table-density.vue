@@ -25,7 +25,7 @@ const table = useDataTable({
   }),
 })
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 </script>
 
 <template>
@@ -33,23 +33,23 @@ const Table = createDataTableComponents(table)
     <div class="example-surface__bar">
       <strong>시간대별 방문자</strong>
     </div>
-    <Table.Provider>
-      <Table.Root aria-label="시간대별 방문자" :data-opus-tabular-striped="striped ? '' : undefined"
+    <DataTable.Provider>
+      <DataTable.Root aria-label="시간대별 방문자" :data-opus-tabular-striped="striped ? '' : undefined"
         :data-opus-tabular-density="compact ? 'compact' : undefined"
         :data-opus-tabular-lines="lines === 'rows' ? undefined : lines"
         :data-opus-tabular-framed="framed ? undefined : 'false'">
-        <Table.Header>
-          <Table.HeaderRow>
-            <Table.ColumnHeader column="hour">시간</Table.ColumnHeader>
-            <Table.ColumnHeader column="count" data-opus-tabular-align="end">방문자 수</Table.ColumnHeader>
-          </Table.HeaderRow>
-        </Table.Header>
-        <Table.Body v-slot="{ row }">
-          <Table.Cell column="hour" data-opus-tabular-primary>{{ row.cells.hour }}</Table.Cell>
-          <Table.Cell column="count" data-opus-tabular-numeric data-opus-tabular-align="end">{{ row.cells.count }}명</Table.Cell>
-        </Table.Body>
-      </Table.Root>
-    </Table.Provider>
+        <DataTable.Header>
+          <DataTable.HeaderRow>
+            <DataTable.ColumnHeader column="hour">시간</DataTable.ColumnHeader>
+            <DataTable.ColumnHeader column="count" data-opus-tabular-align="end">방문자 수</DataTable.ColumnHeader>
+          </DataTable.HeaderRow>
+        </DataTable.Header>
+        <DataTable.Body v-slot="{ row }">
+          <DataTable.Cell column="hour" data-opus-tabular-primary>{{ row.cells.hour }}</DataTable.Cell>
+          <DataTable.Cell column="count" data-opus-tabular-numeric data-opus-tabular-align="end">{{ row.cells.count }}명</DataTable.Cell>
+        </DataTable.Body>
+      </DataTable.Root>
+    </DataTable.Provider>
   </div>
 </template>
 

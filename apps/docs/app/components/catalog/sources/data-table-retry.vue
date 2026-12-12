@@ -48,7 +48,7 @@ watch(table.status, status => { requestStatus.value = status }, { immediate: tru
 
 watch(() => reloadRequest, reload)
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 
 const requestAgain = useActionBinding({
   pending: () => requestedByButton.value && isLoading(table.status.value),
@@ -58,20 +58,20 @@ const requestAgain = useActionBinding({
 </script>
 
 <template>
-  <Table.Provider>
-    <Table.Root aria-label="도서관 운영 현황">
-      <Table.Header>
-        <Table.HeaderRow>
-          <Table.ColumnHeader column="branch">도서관</Table.ColumnHeader>
-          <Table.ColumnHeader column="status">운영 상태</Table.ColumnHeader>
-        </Table.HeaderRow>
-      </Table.Header>
-      <Table.Body v-slot="{ row }">
-        <Table.Cell column="branch">{{ row.cells.branch }}</Table.Cell>
-        <Table.Cell column="status">{{ row.cells.status }}</Table.Cell>
-      </Table.Body>
-    </Table.Root>
-  </Table.Provider>
+  <DataTable.Provider>
+    <DataTable.Root aria-label="도서관 운영 현황">
+      <DataTable.Header>
+        <DataTable.HeaderRow>
+          <DataTable.ColumnHeader column="branch">도서관</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="status">운영 상태</DataTable.ColumnHeader>
+        </DataTable.HeaderRow>
+      </DataTable.Header>
+      <DataTable.Body v-slot="{ row }">
+        <DataTable.Cell column="branch">{{ row.cells.branch }}</DataTable.Cell>
+        <DataTable.Cell column="status">{{ row.cells.status }}</DataTable.Cell>
+      </DataTable.Body>
+    </DataTable.Root>
+  </DataTable.Provider>
   <div class="table-actions">
     <!-- A failed request already shows its own retry in the table's notice row; this button reloads at any time. -->
     <UIButton size="sm" variant="outline" :action="requestAgain">다시 불러오기</UIButton>

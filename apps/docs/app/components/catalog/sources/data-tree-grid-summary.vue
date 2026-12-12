@@ -21,7 +21,7 @@ const tree = useDataTreeGrid({
   defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
   defaultQuery: query,
 })
-const Tree = createDataTreeGridComponents(tree)
+const DataTreeGrid = createDataTreeGridComponents(tree)
 
 // Changing the policy of one aggregate asks the source for the same groups with the new summary.
 watch(() => rate, policy => {
@@ -37,31 +37,31 @@ const decimal = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maxim
 
 <template>
   <div class="summary" role="region" aria-label="지역별 요약 스크롤 영역" tabindex="0">
-    <Tree.Provider>
-      <Tree.Root aria-label="지역별 객실 요약">
-        <Tree.Header>
-          <Tree.HeaderRow>
-            <Tree.ColumnHeader column="roomType">지역과 객실</Tree.ColumnHeader>
-            <Tree.ColumnHeader column="nightlyRate" data-opus-tabular-align="end">1박 요금</Tree.ColumnHeader>
-            <Tree.ColumnHeader column="availableRooms" data-opus-tabular-align="end">잔여 객실</Tree.ColumnHeader>
-            <Tree.ColumnHeader column="occupancy" data-opus-tabular-align="end">예약률</Tree.ColumnHeader>
-            <Tree.ColumnHeader column="rating" data-opus-tabular-align="end">평점</Tree.ColumnHeader>
-          </Tree.HeaderRow>
-        </Tree.Header>
-        <Tree.Body v-slot="{ row }">
-          <Tree.Cell column="roomType" data-opus-tree-column>
-            <Tree.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells.region} 객실 펼치기 또는 접기`">
+    <DataTreeGrid.Provider>
+      <DataTreeGrid.Root aria-label="지역별 객실 요약">
+        <DataTreeGrid.Header>
+          <DataTreeGrid.HeaderRow>
+            <DataTreeGrid.ColumnHeader column="roomType">지역과 객실</DataTreeGrid.ColumnHeader>
+            <DataTreeGrid.ColumnHeader column="nightlyRate" data-opus-tabular-align="end">1박 요금</DataTreeGrid.ColumnHeader>
+            <DataTreeGrid.ColumnHeader column="availableRooms" data-opus-tabular-align="end">잔여 객실</DataTreeGrid.ColumnHeader>
+            <DataTreeGrid.ColumnHeader column="occupancy" data-opus-tabular-align="end">예약률</DataTreeGrid.ColumnHeader>
+            <DataTreeGrid.ColumnHeader column="rating" data-opus-tabular-align="end">평점</DataTreeGrid.ColumnHeader>
+          </DataTreeGrid.HeaderRow>
+        </DataTreeGrid.Header>
+        <DataTreeGrid.Body v-slot="{ row }">
+          <DataTreeGrid.Cell column="roomType" data-opus-tree-column>
+            <DataTreeGrid.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells.region} 객실 펼치기 또는 접기`">
               <ChevronRight aria-hidden="true" />
-            </Tree.RowDisclosure>
+            </DataTreeGrid.RowDisclosure>
             {{ row.kind === 'group' ? row.cells.region : `${row.cells.property} ${row.cells.roomType}` }}
-          </Tree.Cell>
-          <Tree.Cell column="nightlyRate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(Number(row.cells.nightlyRate)) }}원</Tree.Cell>
-          <Tree.Cell column="availableRooms" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.availableRooms }}실</Tree.Cell>
-          <Tree.Cell column="occupancy" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ decimal.format(Number(row.cells.occupancy)) }}%</Tree.Cell>
-          <Tree.Cell column="rating" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ decimal.format(Number(row.cells.rating)) }}</Tree.Cell>
-        </Tree.Body>
-      </Tree.Root>
-    </Tree.Provider>
+          </DataTreeGrid.Cell>
+          <DataTreeGrid.Cell column="nightlyRate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(Number(row.cells.nightlyRate)) }}원</DataTreeGrid.Cell>
+          <DataTreeGrid.Cell column="availableRooms" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.availableRooms }}실</DataTreeGrid.Cell>
+          <DataTreeGrid.Cell column="occupancy" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ decimal.format(Number(row.cells.occupancy)) }}%</DataTreeGrid.Cell>
+          <DataTreeGrid.Cell column="rating" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ decimal.format(Number(row.cells.rating)) }}</DataTreeGrid.Cell>
+        </DataTreeGrid.Body>
+      </DataTreeGrid.Root>
+    </DataTreeGrid.Provider>
   </div>
 </template>
 

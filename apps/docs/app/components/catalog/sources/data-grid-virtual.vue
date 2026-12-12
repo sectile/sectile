@@ -81,7 +81,7 @@ const grid = useDataGrid({
   },
 })
 
-const Grid = createDataGridComponents(grid)
+const DataGrid = createDataGridComponents(grid)
 
 const scrollport = useTemplateRef<HTMLElement>('scrollport')
 
@@ -106,30 +106,30 @@ function jump(ratio: number) {
     </span>
   </div>
   <div ref="scrollport" class="virtual-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="거래처 실적 스크롤">
-    <Grid.Provider>
-      <Grid.Root aria-label="거래처 월별 실적" :on-command="virtual.onCommand">
-        <Grid.Header>
-          <Grid.HeaderRow>
-            <Grid.ColumnHeader header="identity">식별</Grid.ColumnHeader>
-            <Grid.ColumnHeader header="place">분류</Grid.ColumnHeader>
-            <Grid.ColumnHeader v-for="quarter in quarters" :key="quarter.id" :header="quarter.id">{{ quarter.label }}</Grid.ColumnHeader>
-            <Grid.ColumnHeader header="totals">합계</Grid.ColumnHeader>
-          </Grid.HeaderRow>
-          <Grid.HeaderRow>
-            <Grid.ColumnHeader column="code">코드</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="region">권역</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="name">거래처</Grid.ColumnHeader>
-            <Grid.ColumnHeader v-for="(month, index) in months" :key="month" :column="month">{{ index + 1 }}월</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="sum">합계</Grid.ColumnHeader>
-          </Grid.HeaderRow>
-        </Grid.Header>
-        <Grid.Body :virtual="virtual">
+    <DataGrid.Provider>
+      <DataGrid.Root aria-label="거래처 월별 실적" :on-command="virtual.onCommand">
+        <DataGrid.Header>
+          <DataGrid.HeaderRow>
+            <DataGrid.ColumnHeader header="identity">식별</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader header="place">분류</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader v-for="quarter in quarters" :key="quarter.id" :header="quarter.id">{{ quarter.label }}</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader header="totals">합계</DataGrid.ColumnHeader>
+          </DataGrid.HeaderRow>
+          <DataGrid.HeaderRow>
+            <DataGrid.ColumnHeader column="code">코드</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="region">권역</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="name">거래처</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader v-for="(month, index) in months" :key="month" :column="month">{{ index + 1 }}월</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="sum">합계</DataGrid.ColumnHeader>
+          </DataGrid.HeaderRow>
+        </DataGrid.Header>
+        <DataGrid.Body :virtual="virtual">
           <template #default="{ row, columns: shown }">
-            <Grid.Cell v-for="column in shown" :key="column" :column="column" :data-opus-tabular-numeric="column === 'code' || column === 'region' || column === 'name' ? undefined : ''">
-              <Grid.RowSelectionControl v-if="column === 'code'" name="partner" :value="row.id" :aria-label="`${row.cells['code']} 선택`" />
-              <Grid.DetailDisclosure v-if="column === 'code'" :aria-label="`${row.cells['code']} 상세`">
+            <DataGrid.Cell v-for="column in shown" :key="column" :column="column" :data-opus-tabular-numeric="column === 'code' || column === 'region' || column === 'name' ? undefined : ''">
+              <DataGrid.RowSelectionControl v-if="column === 'code'" name="partner" :value="row.id" :aria-label="`${row.cells['code']} 선택`" />
+              <DataGrid.DetailDisclosure v-if="column === 'code'" :aria-label="`${row.cells['code']} 상세`">
                 <ChevronRight aria-hidden="true" />
-              </Grid.DetailDisclosure>
+              </DataGrid.DetailDisclosure>
               <template v-if="column === 'name'">
                 <UITabularTextEditor column="name" required :aria-label="`${row.cells['code']} 거래처 이름`" />
                 <UITabularEditTrigger :aria-label="`${row.cells['code']} 거래처 이름 편집`" @click="grid.dispatch({ type: 'begin-edit', cell: { rowID: row.id, columnID: 'name' } })">
@@ -137,16 +137,16 @@ function jump(ratio: number) {
                 </UITabularEditTrigger>
               </template>
               <template v-else>{{ row.cells[column] }}</template>
-            </Grid.Cell>
+            </DataGrid.Cell>
           </template>
           <template #detail="{ row }">
             <div class="virtual-detail" :style="{ '--lines': (Number(row.id) % 3) + 1 }">
               <p v-for="line in (Number(row.id) % 3) + 1" :key="line">{{ row.cells['name'] }} 월별 실적 메모 {{ line }}</p>
             </div>
           </template>
-        </Grid.Body>
-      </Grid.Root>
-    </Grid.Provider>
+        </DataGrid.Body>
+      </DataGrid.Root>
+    </DataGrid.Provider>
   </div>
 </template>
 

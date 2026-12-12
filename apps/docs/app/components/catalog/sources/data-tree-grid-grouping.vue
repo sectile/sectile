@@ -27,17 +27,17 @@ const tree = useDataTreeGrid({
   defaultExpansion,
 })
 
-const Tree = createDataTreeGridComponents(tree)
+const DataTreeGrid = createDataTreeGridComponents(tree)
 </script>
 
 <template>
   <div class="grouping" role="region" aria-label="숙소 묶기 스크롤 영역" tabindex="0">
-    <Tree.Provider v-slot="{ query: current }">
+    <DataTreeGrid.Provider v-slot="{ query: current }">
       <UITabularGroupPath :groups="current.groups" :controller="tree" :labels="labels" />
-      <Tree.Root aria-label="숙소 재고">
-        <Tree.Header>
-          <Tree.HeaderRow>
-            <Tree.ColumnHeader
+      <DataTreeGrid.Root aria-label="숙소 재고">
+        <DataTreeGrid.Header>
+          <DataTreeGrid.HeaderRow>
+            <DataTreeGrid.ColumnHeader
               v-for="id in (['property', 'roomType', 'region', 'propertyType', 'availableRooms'] as const)" :key="id" v-slot="{ columnState }" :column="id"
               :data-opus-tabular-align="id === 'availableRooms' ? 'end' : undefined"
             >
@@ -48,23 +48,23 @@ const Tree = createDataTreeGridComponents(tree)
                   :groupable="groupable.includes(id)" :grouped="current.groups.some(group => group.columnID === id)"
                 />
               </span>
-            </Tree.ColumnHeader>
-          </Tree.HeaderRow>
-        </Tree.Header>
-        <Tree.Body v-slot="{ row }">
-          <Tree.Cell column="property" data-opus-tree-column>
-            <Tree.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells[current.groups[row.depth]?.columnID ?? 'property']} 펼치기 또는 접기`">
+            </DataTreeGrid.ColumnHeader>
+          </DataTreeGrid.HeaderRow>
+        </DataTreeGrid.Header>
+        <DataTreeGrid.Body v-slot="{ row }">
+          <DataTreeGrid.Cell column="property" data-opus-tree-column>
+            <DataTreeGrid.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells[current.groups[row.depth]?.columnID ?? 'property']} 펼치기 또는 접기`">
               <ChevronRight aria-hidden="true" />
-            </Tree.RowDisclosure>
+            </DataTreeGrid.RowDisclosure>
             {{ row.kind === 'group' ? row.cells[current.groups[row.depth]?.columnID ?? 'property'] : row.cells.property }}
-          </Tree.Cell>
-          <Tree.Cell column="roomType">{{ row.kind === 'group' ? '' : row.cells.roomType }}</Tree.Cell>
-          <Tree.Cell column="region">{{ row.kind === 'group' ? '' : row.cells.region }}</Tree.Cell>
-          <Tree.Cell column="propertyType">{{ row.kind === 'group' ? '' : row.cells.propertyType }}</Tree.Cell>
-          <Tree.Cell column="availableRooms" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.availableRooms }}실</Tree.Cell>
-        </Tree.Body>
-      </Tree.Root>
-    </Tree.Provider>
+          </DataTreeGrid.Cell>
+          <DataTreeGrid.Cell column="roomType">{{ row.kind === 'group' ? '' : row.cells.roomType }}</DataTreeGrid.Cell>
+          <DataTreeGrid.Cell column="region">{{ row.kind === 'group' ? '' : row.cells.region }}</DataTreeGrid.Cell>
+          <DataTreeGrid.Cell column="propertyType">{{ row.kind === 'group' ? '' : row.cells.propertyType }}</DataTreeGrid.Cell>
+          <DataTreeGrid.Cell column="availableRooms" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.availableRooms }}실</DataTreeGrid.Cell>
+        </DataTreeGrid.Body>
+      </DataTreeGrid.Root>
+    </DataTreeGrid.Provider>
   </div>
 </template>
 

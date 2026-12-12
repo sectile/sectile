@@ -21,7 +21,7 @@ const tree = useDataTreeGrid({
   defaultQuery: query,
   defaultExpansion,
 })
-const Tree = createDataTreeGridComponents(tree)
+const DataTreeGrid = createDataTreeGridComponents(tree)
 
 const labels: Readonly<Record<string, string>> = {
   region: '지역', propertyType: '숙소 유형', property: '숙소', roomType: '숙소와 객실', nightlyRate: '1박 요금',
@@ -33,34 +33,34 @@ const decimal = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maxim
 
 <template>
   <div class="columns" role="region" aria-label="열 구성 스크롤 영역" tabindex="0">
-    <Tree.Provider v-slot="{ columnState }">
-      <Tree.Root aria-label="숙소 재고 열 구성" v-slot="{ columns }">
-        <Tree.Header>
-          <Tree.HeaderRow>
-            <Tree.ColumnHeader v-for="id in columns" :key="id" :column="id" reorderable>
+    <DataTreeGrid.Provider v-slot="{ columnState }">
+      <DataTreeGrid.Root aria-label="숙소 재고 열 구성" v-slot="{ columns }">
+        <DataTreeGrid.Header>
+          <DataTreeGrid.HeaderRow>
+            <DataTreeGrid.ColumnHeader v-for="id in columns" :key="id" :column="id" reorderable>
               <span class="columns__heading">
                 {{ labels[id] }}
                 <UITabularColumnMenu :column="id" :label="labels[id]!" :column-state="columnState" :controller="tree" />
               </span>
-              <Tree.ColumnResizeHandle :column="id" :aria-label="`${labels[id]} 열 너비 조절`" />
-            </Tree.ColumnHeader>
-          </Tree.HeaderRow>
-        </Tree.Header>
-        <Tree.Body v-slot="{ row }">
-          <Tree.Cell v-for="id in columns" :key="id" :column="id" :data-opus-tree-column="id === 'roomType' || undefined">
+              <DataTreeGrid.ColumnResizeHandle :column="id" :aria-label="`${labels[id]} 열 너비 조절`" />
+            </DataTreeGrid.ColumnHeader>
+          </DataTreeGrid.HeaderRow>
+        </DataTreeGrid.Header>
+        <DataTreeGrid.Body v-slot="{ row }">
+          <DataTreeGrid.Cell v-for="id in columns" :key="id" :column="id" :data-opus-tree-column="id === 'roomType' || undefined">
             <template v-if="id === 'roomType'">
-              <Tree.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells.region ?? row.cells.property} 펼치기 또는 접기`">
+              <DataTreeGrid.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells.region ?? row.cells.property} 펼치기 또는 접기`">
                 <ChevronRight aria-hidden="true" />
-              </Tree.RowDisclosure>
+              </DataTreeGrid.RowDisclosure>
               {{ row.kind === 'group' ? row.cells.region ?? row.cells.property : row.cells.roomType }}
             </template>
             <template v-else-if="id === 'nightlyRate'">{{ won.format(Number(row.cells.nightlyRate)) }}원</template>
             <template v-else-if="id === 'rating'">{{ decimal.format(Number(row.cells.rating)) }}</template>
             <template v-else>{{ row.cells[id] }}</template>
-          </Tree.Cell>
-        </Tree.Body>
-      </Tree.Root>
-    </Tree.Provider>
+          </DataTreeGrid.Cell>
+        </DataTreeGrid.Body>
+      </DataTreeGrid.Root>
+    </DataTreeGrid.Provider>
   </div>
 </template>
 

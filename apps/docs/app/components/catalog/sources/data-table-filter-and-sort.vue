@@ -49,18 +49,18 @@ const itemOptions = expenseRequests.map(row => ({ value: row.id, label: row.cell
 
 const number = new Intl.NumberFormat('ko-KR')
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 
 const asStrings = (value: unknown): string[] => Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []
 </script>
 
 <template>
-  <Table.Provider>
+  <DataTable.Provider>
     <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="도서 대출 표 스크롤 영역">
-      <Table.Root aria-label="도서 대출 현황">
-        <Table.Header>
-          <Table.HeaderRow>
-            <Table.ColumnHeader column="title">
+      <DataTable.Root aria-label="도서 대출 현황">
+        <DataTable.Header>
+          <DataTable.HeaderRow>
+            <DataTable.ColumnHeader column="title">
               <div class="example-column-heading">
                 <span class="example-column-heading__label">도서명</span>
                 <div class="example-column-heading__actions">
@@ -74,8 +74,8 @@ const asStrings = (value: unknown): string[] => Array.isArray(value) ? value.fil
                   </UITabularFilterPopover>
                 </div>
               </div>
-            </Table.ColumnHeader>
-            <Table.ColumnHeader column="status">
+            </DataTable.ColumnHeader>
+            <DataTable.ColumnHeader column="status">
               <div class="example-column-heading">
                 <span class="example-column-heading__label">대출 상태</span>
                 <div class="example-column-heading__actions">
@@ -89,36 +89,36 @@ const asStrings = (value: unknown): string[] => Array.isArray(value) ? value.fil
                   </UITabularFilterPopover>
                 </div>
               </div>
-            </Table.ColumnHeader>
-            <Table.ColumnHeader column="amount" data-opus-tabular-align="end">
+            </DataTable.ColumnHeader>
+            <DataTable.ColumnHeader column="amount" data-opus-tabular-align="end">
               <div class="example-column-heading amount-heading">
                 <span class="example-column-heading__label">누적 대출</span>
                 <div class="example-column-heading__actions">
-                  <Table.SortTrigger column="amount" aria-label="누적 대출 정렬" />
+                  <DataTable.SortTrigger column="amount" aria-label="누적 대출 정렬" />
                 </div>
               </div>
-            </Table.ColumnHeader>
-          </Table.HeaderRow>
-        </Table.Header>
-        <Table.Body>
+            </DataTable.ColumnHeader>
+          </DataTable.HeaderRow>
+        </DataTable.Header>
+        <DataTable.Body>
           <template #default="{ row }">
-            <Table.Cell column="title">{{ row.cells.title }}</Table.Cell>
-            <Table.Cell column="status">
+            <DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell>
+            <DataTable.Cell column="status">
               <UIBadge dot :tone="row.cells.status === '대출 가능' ? 'success' : 'warning'">
                 {{ row.cells.status }}
               </UIBadge>
-            </Table.Cell>
-            <Table.Cell column="amount" class="amount-cell" data-opus-tabular-align="end" data-opus-tabular-numeric>
+            </DataTable.Cell>
+            <DataTable.Cell column="amount" class="amount-cell" data-opus-tabular-align="end" data-opus-tabular-numeric>
               {{ number.format(row.cells.amount) }}회
-            </Table.Cell>
+            </DataTable.Cell>
           </template>
           <template #empty>
             <tr v-if="rowCount === 0"><td class="opus-tabular-empty" colspan="3">조건에 맞는 도서가 없습니다.</td></tr>
           </template>
-        </Table.Body>
-      </Table.Root>
+        </DataTable.Body>
+      </DataTable.Root>
     </div>
-  </Table.Provider>
+  </DataTable.Provider>
 </template>
 
 <style scoped>

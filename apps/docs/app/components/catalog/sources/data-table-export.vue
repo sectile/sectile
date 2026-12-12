@@ -26,7 +26,7 @@ const table = useDataTable({
   initialView,
   defaultAccessState: { kind: 'page', page: 1, itemsPerPage: 6, visibleRowCount: null, pagination: null },
 })
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 
 // The menu offers the selection only while a row is selected.
 const selectionEmpty = computed(() => {
@@ -46,34 +46,34 @@ const selectionEmpty = computed(() => {
       />
     </div>
     <div class="catalog" data-opus-tabular-scroll role="region" aria-label="내보낼 도서 스크롤 영역" tabindex="0">
-      <Table.Provider>
-        <Table.Root aria-label="내보낼 도서">
-          <Table.Header>
-            <Table.HeaderRow>
-              <Table.ColumnHeader column="title">
+      <DataTable.Provider>
+        <DataTable.Root aria-label="내보낼 도서">
+          <DataTable.Header>
+            <DataTable.HeaderRow>
+              <DataTable.ColumnHeader column="title">
                 <span class="heading">
-                  <Table.BulkSelectionControl :target="{ kind: 'visible-rows' }" aria-label="이 페이지의 도서 모두 선택" />
+                  <DataTable.BulkSelectionControl :target="{ kind: 'visible-rows' }" aria-label="이 페이지의 도서 모두 선택" />
                   도서명
                 </span>
-              </Table.ColumnHeader>
-              <Table.ColumnHeader column="author">저자</Table.ColumnHeader>
-              <Table.ColumnHeader column="category">분류</Table.ColumnHeader>
-              <Table.ColumnHeader column="publishedYear" data-opus-tabular-align="end">출판연도</Table.ColumnHeader>
-            </Table.HeaderRow>
-          </Table.Header>
-          <Table.Body v-slot="{ row }">
-            <Table.Cell column="title">
+              </DataTable.ColumnHeader>
+              <DataTable.ColumnHeader column="author">저자</DataTable.ColumnHeader>
+              <DataTable.ColumnHeader column="category">분류</DataTable.ColumnHeader>
+              <DataTable.ColumnHeader column="publishedYear" data-opus-tabular-align="end">출판연도</DataTable.ColumnHeader>
+            </DataTable.HeaderRow>
+          </DataTable.Header>
+          <DataTable.Body v-slot="{ row }">
+            <DataTable.Cell column="title">
               <span class="heading">
-                <Table.SelectionControl name="book" :value="row.id" :aria-label="`${row.cells.title} 선택`" />
+                <DataTable.SelectionControl name="book" :value="row.id" :aria-label="`${row.cells.title} 선택`" />
                 {{ row.cells.title }}
               </span>
-            </Table.Cell>
-            <Table.Cell column="author">{{ row.cells.author }}</Table.Cell>
-            <Table.Cell column="category">{{ row.cells.category }}</Table.Cell>
-            <Table.Cell column="publishedYear" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.publishedYear }}</Table.Cell>
-          </Table.Body>
-        </Table.Root>
-      </Table.Provider>
+            </DataTable.Cell>
+            <DataTable.Cell column="author">{{ row.cells.author }}</DataTable.Cell>
+            <DataTable.Cell column="category">{{ row.cells.category }}</DataTable.Cell>
+            <DataTable.Cell column="publishedYear" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.publishedYear }}</DataTable.Cell>
+          </DataTable.Body>
+        </DataTable.Root>
+      </DataTable.Provider>
     </div>
   </div>
 </template>

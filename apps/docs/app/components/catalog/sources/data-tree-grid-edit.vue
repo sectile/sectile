@@ -34,7 +34,7 @@ const tree = useDataTreeGrid({
   },
 })
 
-const Tree = createDataTreeGridComponents(tree)
+const DataTreeGrid = createDataTreeGridComponents(tree)
 
 function rename(rowID: string) {
   tree.dispatch({ type: 'begin-edit', cell: { rowID, columnID: 'roomType' } })
@@ -45,34 +45,34 @@ const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 
 <template>
   <div class="rename" role="region" aria-label="객실 이름 편집 스크롤 영역" tabindex="0">
-    <Tree.Provider v-slot="{ query: current }">
-      <Tree.Root aria-label="숙소별 객실">
-        <Tree.Header>
-          <Tree.HeaderRow>
-            <Tree.ColumnHeader column="property">지역과 숙소</Tree.ColumnHeader>
-            <Tree.ColumnHeader column="roomType">객실 이름</Tree.ColumnHeader>
-            <Tree.ColumnHeader column="nightlyRate" data-opus-tabular-align="end">1박 요금</Tree.ColumnHeader>
-          </Tree.HeaderRow>
-        </Tree.Header>
-        <Tree.Body v-slot="{ row }">
-          <Tree.Cell column="property" data-opus-tree-column>
-            <Tree.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells[current.groups[row.depth]!.columnID]} 펼치기 또는 접기`">
+    <DataTreeGrid.Provider v-slot="{ query: current }">
+      <DataTreeGrid.Root aria-label="숙소별 객실">
+        <DataTreeGrid.Header>
+          <DataTreeGrid.HeaderRow>
+            <DataTreeGrid.ColumnHeader column="property">지역과 숙소</DataTreeGrid.ColumnHeader>
+            <DataTreeGrid.ColumnHeader column="roomType">객실 이름</DataTreeGrid.ColumnHeader>
+            <DataTreeGrid.ColumnHeader column="nightlyRate" data-opus-tabular-align="end">1박 요금</DataTreeGrid.ColumnHeader>
+          </DataTreeGrid.HeaderRow>
+        </DataTreeGrid.Header>
+        <DataTreeGrid.Body v-slot="{ row }">
+          <DataTreeGrid.Cell column="property" data-opus-tree-column>
+            <DataTreeGrid.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells[current.groups[row.depth]!.columnID]} 펼치기 또는 접기`">
               <ChevronRight aria-hidden="true" />
-            </Tree.RowDisclosure>
+            </DataTreeGrid.RowDisclosure>
             {{ row.kind === 'group' ? row.cells[current.groups[row.depth]!.columnID] : row.cells.property }}
-          </Tree.Cell>
-          <Tree.Cell column="roomType">
+          </DataTreeGrid.Cell>
+          <DataTreeGrid.Cell column="roomType">
             <template v-if="row.kind === 'leaf'">
               <UITabularTextEditor column="roomType" required aria-label="새 객실 이름" />
               <UITabularEditTrigger :aria-label="`${row.cells.roomType} 이름 편집`" @click="rename(row.id)">
                 {{ row.cells.roomType }}
               </UITabularEditTrigger>
             </template>
-          </Tree.Cell>
-          <Tree.Cell column="nightlyRate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(Number(row.cells.nightlyRate)) }}원</Tree.Cell>
-        </Tree.Body>
-      </Tree.Root>
-    </Tree.Provider>
+          </DataTreeGrid.Cell>
+          <DataTreeGrid.Cell column="nightlyRate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(Number(row.cells.nightlyRate)) }}원</DataTreeGrid.Cell>
+        </DataTreeGrid.Body>
+      </DataTreeGrid.Root>
+    </DataTreeGrid.Provider>
   </div>
 </template>
 

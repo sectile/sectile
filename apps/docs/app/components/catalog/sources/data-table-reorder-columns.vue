@@ -22,28 +22,28 @@ const table = useDataTable({
   }),
 })
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 </script>
 
 <template>
   <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="도서 표 스크롤 영역">
-    <Table.Provider>
-      <Table.Root aria-label="도서" v-slot="{ columns }">
-        <Table.Header>
-          <Table.HeaderRow>
-            <Table.ColumnHeader v-for="id in columns" :key="id" v-slot="{ columnState }" :column="id" reorderable>
+    <DataTable.Provider>
+      <DataTable.Root aria-label="도서" v-slot="{ columns }">
+        <DataTable.Header>
+          <DataTable.HeaderRow>
+            <DataTable.ColumnHeader v-for="id in columns" :key="id" v-slot="{ columnState }" :column="id" reorderable>
               <span class="member-heading">
                 {{ labels[id] }}
                 <UITabularColumnMenu :column="id" :label="labels[id]" :column-state="columnState" :controller="table" />
               </span>
-            </Table.ColumnHeader>
-          </Table.HeaderRow>
-        </Table.Header>
-        <Table.Body v-slot="{ row }">
-          <Table.Cell v-for="id in columns" :key="id" :column="id">{{ row.cells[id] }}</Table.Cell>
-        </Table.Body>
-      </Table.Root>
-    </Table.Provider>
+            </DataTable.ColumnHeader>
+          </DataTable.HeaderRow>
+        </DataTable.Header>
+        <DataTable.Body v-slot="{ row }">
+          <DataTable.Cell v-for="id in columns" :key="id" :column="id">{{ row.cells[id] }}</DataTable.Cell>
+        </DataTable.Body>
+      </DataTable.Root>
+    </DataTable.Provider>
   </div>
 </template>
 

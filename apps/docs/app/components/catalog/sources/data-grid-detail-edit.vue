@@ -31,42 +31,42 @@ const grid = useDataGrid({
   },
 })
 
-const Grid = createDataGridComponents(grid)
+const DataGrid = createDataGridComponents(grid)
 </script>
 
 <template>
   <div class="tracks" role="region" aria-label="곡 템포 상세 스크롤 영역" tabindex="0">
-    <Grid.Provider>
-      <Grid.Root aria-label="곡 템포">
-        <Grid.Header>
-          <Grid.HeaderRow>
-            <Grid.ColumnHeader column="title">곡명</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="bpm" data-opus-tabular-align="end">템포</Grid.ColumnHeader>
-          </Grid.HeaderRow>
-        </Grid.Header>
-        <Grid.Body>
+    <DataGrid.Provider>
+      <DataGrid.Root aria-label="곡 템포">
+        <DataGrid.Header>
+          <DataGrid.HeaderRow>
+            <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="bpm" data-opus-tabular-align="end">템포</DataGrid.ColumnHeader>
+          </DataGrid.HeaderRow>
+        </DataGrid.Header>
+        <DataGrid.Body>
           <template #default="{ row }">
-            <Grid.Cell column="title">
-              <Grid.DetailDisclosure :aria-label="`${row.cells.title} 상세`">
+            <DataGrid.Cell column="title">
+              <DataGrid.DetailDisclosure :aria-label="`${row.cells.title} 상세`">
                 <ChevronRight aria-hidden="true" />
-              </Grid.DetailDisclosure>
+              </DataGrid.DetailDisclosure>
               {{ row.cells.title }}
-            </Grid.Cell>
-            <Grid.Cell column="bpm" data-opus-tabular-align="end" data-opus-tabular-numeric>
+            </DataGrid.Cell>
+            <DataGrid.Cell column="bpm" data-opus-tabular-align="end" data-opus-tabular-numeric>
               <UITabularNumberEditor column="bpm" integer :min="40" :max="220" :aria-label="`${row.cells.title} 템포`" />
               <UITabularEditTrigger
                 :aria-label="`${row.cells.title} 템포 편집, 현재 ${row.cells.bpm}bpm`"
                 @click="grid.dispatch({ type: 'begin-edit', cell: { rowID: row.id, columnID: 'bpm' } })">
                 {{ row.cells.bpm }}bpm
               </UITabularEditTrigger>
-            </Grid.Cell>
+            </DataGrid.Cell>
           </template>
           <template #detail="{ row }">
             <span>{{ row.cells.artist }}, {{ row.cells.genre }}, 템포 {{ row.cells.bpm }}bpm</span>
           </template>
-        </Grid.Body>
-      </Grid.Root>
-    </Grid.Provider>
+        </DataGrid.Body>
+      </DataGrid.Root>
+    </DataGrid.Provider>
   </div>
 </template>
 

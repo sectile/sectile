@@ -26,7 +26,7 @@ const tree = useDataTreeGrid({
   defaultQuery: query,
   defaultExpansion,
 })
-const Tree = createDataTreeGridComponents(tree)
+const DataTreeGrid = createDataTreeGridComponents(tree)
 const state = computed(() => tree.snapshot.value.tabular.state)
 
 watch([() => state.value.sourceGeneration, () => state.value.matchRevision], ([sourceGeneration, matchRevision]) => {
@@ -50,7 +50,7 @@ const aggregates = computed(() => {
   ]))
 })
 
-const handlers = defineComponentHandlers(Tree.Root, {
+const handlers = defineComponentHandlers(DataTreeGrid.Root, {
   async 'command'(command) {
     if (command.type !== 'request-bulk-selection' || command.target.kind !== 'group-leaves' || !command.target.intent) return
     const { scope, requestID, rowSelection, selected: selectGroup } = command.target.intent
@@ -70,37 +70,37 @@ const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 
 <template>
   <div class="group-selection" role="region" aria-label="지역별 객실 선택 스크롤 영역" tabindex="0">
-    <Tree.Provider v-slot="{ query: current }">
-      <Tree.Root aria-label="지역별 객실" v-bind="handlers">
-        <Tree.Header>
-          <Tree.HeaderRow>
-            <Tree.ColumnHeader column="selected">
-              <Tree.BulkSelectionControl :target="{ kind: 'all-matching' }" aria-label="검색 결과 모두 선택" />
-            </Tree.ColumnHeader>
-            <Tree.ColumnHeader column="roomType">지역, 숙소, 객실</Tree.ColumnHeader>
-            <Tree.ColumnHeader column="nightlyRate" data-opus-tabular-align="end">1박 요금</Tree.ColumnHeader>
-          </Tree.HeaderRow>
-        </Tree.Header>
-        <Tree.Body v-slot="{ row }">
-          <Tree.Cell column="selected">
-            <Tree.BulkSelectionControl
+    <DataTreeGrid.Provider v-slot="{ query: current }">
+      <DataTreeGrid.Root aria-label="지역별 객실" v-bind="handlers">
+        <DataTreeGrid.Header>
+          <DataTreeGrid.HeaderRow>
+            <DataTreeGrid.ColumnHeader column="selected">
+              <DataTreeGrid.BulkSelectionControl :target="{ kind: 'all-matching' }" aria-label="검색 결과 모두 선택" />
+            </DataTreeGrid.ColumnHeader>
+            <DataTreeGrid.ColumnHeader column="roomType">지역, 숙소, 객실</DataTreeGrid.ColumnHeader>
+            <DataTreeGrid.ColumnHeader column="nightlyRate" data-opus-tabular-align="end">1박 요금</DataTreeGrid.ColumnHeader>
+          </DataTreeGrid.HeaderRow>
+        </DataTreeGrid.Header>
+        <DataTreeGrid.Body v-slot="{ row }">
+          <DataTreeGrid.Cell column="selected">
+            <DataTreeGrid.BulkSelectionControl
               v-if="row.kind === 'group'"
               :target="{ kind: 'group-leaves', groupID: row.id }"
               :group-selection="aggregates.get(row.id) ?? null"
               :aria-label="`${row.cells[current.groups[row.depth]!.columnID]} 하위 객실 선택`"
             />
-            <Tree.RowSelectionControl v-else name="room" :value="row.id" :aria-label="`${row.cells.property} ${row.cells.roomType} 선택`" />
-          </Tree.Cell>
-          <Tree.Cell column="roomType" data-opus-tree-column>
-            <Tree.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells[current.groups[row.depth]!.columnID]} 하위 객실 펼치기`">
+            <DataTreeGrid.RowSelectionControl v-else name="room" :value="row.id" :aria-label="`${row.cells.property} ${row.cells.roomType} 선택`" />
+          </DataTreeGrid.Cell>
+          <DataTreeGrid.Cell column="roomType" data-opus-tree-column>
+            <DataTreeGrid.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells[current.groups[row.depth]!.columnID]} 하위 객실 펼치기`">
               <ChevronRight aria-hidden="true" />
-            </Tree.RowDisclosure>
+            </DataTreeGrid.RowDisclosure>
             {{ row.kind === 'group' ? row.cells[current.groups[row.depth]!.columnID] : `${row.cells.property} ${row.cells.roomType}` }}
-          </Tree.Cell>
-          <Tree.Cell column="nightlyRate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(Number(row.cells.nightlyRate)) }}원</Tree.Cell>
-        </Tree.Body>
-      </Tree.Root>
-    </Tree.Provider>
+          </DataTreeGrid.Cell>
+          <DataTreeGrid.Cell column="nightlyRate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(Number(row.cells.nightlyRate)) }}원</DataTreeGrid.Cell>
+        </DataTreeGrid.Body>
+      </DataTreeGrid.Root>
+    </DataTreeGrid.Provider>
     <p v-if="state.groupSelection.error" role="status">그룹 선택을 처리하지 못했습니다. 다시 시도해 주세요.</p>
   </div>
 </template>

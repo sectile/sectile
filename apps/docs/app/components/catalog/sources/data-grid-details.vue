@@ -27,33 +27,33 @@ const grid = useDataGrid({
   defaultDetailExpansion: ['ORD-3102'],
 })
 
-const Grid = createDataGridComponents(grid)
+const DataGrid = createDataGridComponents(grid)
 </script>
 
 <template>
-  <Grid.Provider>
-    <Grid.Root aria-label="주문 목록">
-      <Grid.Header>
-        <Grid.HeaderRow>
-          <Grid.ColumnHeader column="customer">고객</Grid.ColumnHeader>
-          <Grid.ColumnHeader column="status">상태</Grid.ColumnHeader>
-        </Grid.HeaderRow>
-      </Grid.Header>
-      <Grid.Body>
+  <DataGrid.Provider>
+    <DataGrid.Root aria-label="주문 목록">
+      <DataGrid.Header>
+        <DataGrid.HeaderRow>
+          <DataGrid.ColumnHeader column="customer">고객</DataGrid.ColumnHeader>
+          <DataGrid.ColumnHeader column="status">상태</DataGrid.ColumnHeader>
+        </DataGrid.HeaderRow>
+      </DataGrid.Header>
+      <DataGrid.Body>
         <template #default="{ row }">
-          <Grid.Cell column="customer">
-            <Grid.DetailDisclosure :aria-label="`${row.cells.customer} 배송지`">
+          <DataGrid.Cell column="customer">
+            <DataGrid.DetailDisclosure :aria-label="`${row.cells.customer} 배송지`">
               <ChevronRight aria-hidden="true" />
-            </Grid.DetailDisclosure>
+            </DataGrid.DetailDisclosure>
             {{ row.cells.customer }}
-          </Grid.Cell>
-          <Grid.Cell column="status">{{ row.cells.status }}</Grid.Cell>
+          </DataGrid.Cell>
+          <DataGrid.Cell column="status">{{ row.cells.status }}</DataGrid.Cell>
         </template>
         <template #detail="{ row }">
           <span>배송지 {{ addresses[row.id] }}</span>
           <UIButton size="sm" variant="outline" @click="emit('confirm', row.id)">배송지 확인</UIButton>
         </template>
-      </Grid.Body>
-    </Grid.Root>
-  </Grid.Provider>
+      </DataGrid.Body>
+    </DataGrid.Root>
+  </DataGrid.Provider>
 </template>

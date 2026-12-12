@@ -24,7 +24,7 @@ const table = useDataTable({
 
 watch(rows, () => table.reload())
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 
 const selected = computed(() => {
   const selection = table.snapshot.value.state.rowSelection
@@ -48,28 +48,28 @@ const archiveHandlers = defineComponentHandlers('Button', {
     <UIButton :icon="Archive" size="sm" :disabled="!selected.length" v-bind="archiveHandlers">선택 도서 서고로 이관
     </UIButton>
   </div>
-  <Table.Provider>
-    <Table.Root aria-label="서고로 이관할 도서">
-      <Table.Header>
-        <Table.HeaderRow>
-          <Table.ColumnHeader column="select">
-            <Table.BulkSelectionControl :target="{ kind: 'all-matching' }" aria-label="도서 모두 선택" />
-          </Table.ColumnHeader>
-          <Table.ColumnHeader column="name">도서명</Table.ColumnHeader>
-        </Table.HeaderRow>
-      </Table.Header>
-      <Table.Body manual v-slot="{ rows: currentRows }">
+  <DataTable.Provider>
+    <DataTable.Root aria-label="서고로 이관할 도서">
+      <DataTable.Header>
+        <DataTable.HeaderRow>
+          <DataTable.ColumnHeader column="select">
+            <DataTable.BulkSelectionControl :target="{ kind: 'all-matching' }" aria-label="도서 모두 선택" />
+          </DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="name">도서명</DataTable.ColumnHeader>
+        </DataTable.HeaderRow>
+      </DataTable.Header>
+      <DataTable.Body manual v-slot="{ rows: currentRows }">
         <UITabularRows>
-          <Table.Row v-for="row in currentRows" :key="row.id" :row-i-d="row.id">
-            <Table.Cell :row-i-d="row.id" column="select">
-              <Table.SelectionControl :row-i-d="row.id" name="projects" :value="row.id" :aria-label="`${row.cells.name} 선택`" />
-            </Table.Cell>
-            <Table.Cell :row-i-d="row.id" column="name" data-opus-tabular-primary>{{ row.cells.name }}</Table.Cell>
-          </Table.Row>
+          <DataTable.Row v-for="row in currentRows" :key="row.id" :row-i-d="row.id">
+            <DataTable.Cell :row-i-d="row.id" column="select">
+              <DataTable.SelectionControl :row-i-d="row.id" name="projects" :value="row.id" :aria-label="`${row.cells.name} 선택`" />
+            </DataTable.Cell>
+            <DataTable.Cell :row-i-d="row.id" column="name" data-opus-tabular-primary>{{ row.cells.name }}</DataTable.Cell>
+          </DataTable.Row>
         </UITabularRows>
-      </Table.Body>
-    </Table.Root>
-  </Table.Provider>
+      </DataTable.Body>
+    </DataTable.Root>
+  </DataTable.Provider>
 </template>
 
 <style scoped>

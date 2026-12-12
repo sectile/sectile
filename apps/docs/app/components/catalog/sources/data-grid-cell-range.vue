@@ -25,29 +25,29 @@ const grid = useDataGrid({
     range.value = value === null ? '' : `${value.anchor.rowID}의 ${labels[value.anchor.columnID]} 칸에서 ${value.focus.rowID}의 ${labels[value.focus.columnID]} 칸까지`
   },
 })
-const Grid = createDataGridComponents(grid)
+const DataGrid = createDataGridComponents(grid)
 </script>
 
 <template>
   <div class="tracks" role="region" aria-label="곡 목록 스크롤 영역" tabindex="0">
-    <Grid.Provider>
-      <Grid.Root aria-label="곡 셀 범위">
-        <Grid.Header>
-          <Grid.HeaderRow>
-            <Grid.ColumnHeader column="title">곡명</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="artist">아티스트</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="bpm" data-opus-tabular-align="end">템포</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="plays" data-opus-tabular-align="end">재생 수</Grid.ColumnHeader>
-          </Grid.HeaderRow>
-        </Grid.Header>
-        <Grid.Body v-slot="{ row }">
-          <Grid.Cell column="title">{{ row.cells.title }}</Grid.Cell>
-          <Grid.Cell column="artist">{{ row.cells.artist }}</Grid.Cell>
-          <Grid.Cell column="bpm" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.bpm }}</Grid.Cell>
-          <Grid.Cell column="plays" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.plays }}</Grid.Cell>
-        </Grid.Body>
-      </Grid.Root>
-    </Grid.Provider>
+    <DataGrid.Provider>
+      <DataGrid.Root aria-label="곡 셀 범위">
+        <DataGrid.Header>
+          <DataGrid.HeaderRow>
+            <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="artist">아티스트</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="bpm" data-opus-tabular-align="end">템포</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="plays" data-opus-tabular-align="end">재생 수</DataGrid.ColumnHeader>
+          </DataGrid.HeaderRow>
+        </DataGrid.Header>
+        <DataGrid.Body v-slot="{ row }">
+          <DataGrid.Cell column="title">{{ row.cells.title }}</DataGrid.Cell>
+          <DataGrid.Cell column="artist">{{ row.cells.artist }}</DataGrid.Cell>
+          <DataGrid.Cell column="bpm" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.bpm }}</DataGrid.Cell>
+          <DataGrid.Cell column="plays" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.plays }}</DataGrid.Cell>
+        </DataGrid.Body>
+      </DataGrid.Root>
+    </DataGrid.Provider>
   </div>
 </template>
 

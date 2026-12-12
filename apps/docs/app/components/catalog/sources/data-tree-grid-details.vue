@@ -25,43 +25,43 @@ const tree = useDataTreeGrid({
   defaultExpansion,
   defaultDetailExpansion: defaultDetails,
 })
-const Tree = createDataTreeGridComponents(tree)
+const DataTreeGrid = createDataTreeGridComponents(tree)
 
 const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 </script>
 
 <template>
   <div class="details" role="region" aria-label="객실 상세 스크롤 영역" tabindex="0">
-    <Tree.Provider v-slot="{ query: current }">
-      <Tree.Root aria-label="숙소별 객실">
-        <Tree.Header>
-          <Tree.HeaderRow>
-            <Tree.ColumnHeader column="roomType">숙소와 객실</Tree.ColumnHeader>
-            <Tree.ColumnHeader column="nightlyRate" data-opus-tabular-align="end">1박 요금</Tree.ColumnHeader>
-            <Tree.ColumnHeader column="availableRooms" data-opus-tabular-align="end">잔여 객실</Tree.ColumnHeader>
-          </Tree.HeaderRow>
-        </Tree.Header>
-        <Tree.Body>
+    <DataTreeGrid.Provider v-slot="{ query: current }">
+      <DataTreeGrid.Root aria-label="숙소별 객실">
+        <DataTreeGrid.Header>
+          <DataTreeGrid.HeaderRow>
+            <DataTreeGrid.ColumnHeader column="roomType">숙소와 객실</DataTreeGrid.ColumnHeader>
+            <DataTreeGrid.ColumnHeader column="nightlyRate" data-opus-tabular-align="end">1박 요금</DataTreeGrid.ColumnHeader>
+            <DataTreeGrid.ColumnHeader column="availableRooms" data-opus-tabular-align="end">잔여 객실</DataTreeGrid.ColumnHeader>
+          </DataTreeGrid.HeaderRow>
+        </DataTreeGrid.Header>
+        <DataTreeGrid.Body>
           <template #default="{ row }">
-            <Tree.Cell column="roomType" data-opus-tree-column>
-              <Tree.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells[current.groups[row.depth]!.columnID]} 펼치기 또는 접기`">
+            <DataTreeGrid.Cell column="roomType" data-opus-tree-column>
+              <DataTreeGrid.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells[current.groups[row.depth]!.columnID]} 펼치기 또는 접기`">
                 <ChevronRight aria-hidden="true" />
-              </Tree.RowDisclosure>
-              <Tree.DetailDisclosure v-else :aria-label="`${row.cells.roomType} 상세`">
+              </DataTreeGrid.RowDisclosure>
+              <DataTreeGrid.DetailDisclosure v-else :aria-label="`${row.cells.roomType} 상세`">
                 <ChevronRight aria-hidden="true" />
-              </Tree.DetailDisclosure>
+              </DataTreeGrid.DetailDisclosure>
               {{ row.kind === 'group' ? row.cells[current.groups[row.depth]!.columnID] : row.cells.roomType }}
-            </Tree.Cell>
-            <Tree.Cell column="nightlyRate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(Number(row.cells.nightlyRate)) }}원</Tree.Cell>
-            <Tree.Cell column="availableRooms" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.availableRooms }}실</Tree.Cell>
+            </DataTreeGrid.Cell>
+            <DataTreeGrid.Cell column="nightlyRate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(Number(row.cells.nightlyRate)) }}원</DataTreeGrid.Cell>
+            <DataTreeGrid.Cell column="availableRooms" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.availableRooms }}실</DataTreeGrid.Cell>
           </template>
           <template #detail="{ row }">
             <span>최대 {{ row.cells.capacity }}명, 앞으로 30일 예약률 {{ row.cells.occupancy }}%, 평점 {{ row.cells.rating }}</span>
             <UIButton size="sm" variant="outline" @click="emit('reserve', row.id)">예약 문의</UIButton>
           </template>
-        </Tree.Body>
-      </Tree.Root>
-    </Tree.Provider>
+        </DataTreeGrid.Body>
+      </DataTreeGrid.Root>
+    </DataTreeGrid.Provider>
   </div>
 </template>
 

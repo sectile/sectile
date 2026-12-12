@@ -30,30 +30,30 @@ const titleWidth = defineModel<number>('titleWidth', { default: initialTitleWidt
 
 watch(() => table.columnSizes.value.title, width => { titleWidth.value = width ?? initialTitleWidth })
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 </script>
 
 <template>
   <div :dir="dir" data-opus-tabular-scroll tabindex="0" role="region" aria-label="신착 도서 표 스크롤 영역">
-    <Table.Provider>
-      <Table.Root class="books" aria-label="신착 도서">
-        <Table.Header>
-          <Table.HeaderRow>
-            <Table.ColumnHeader column="title">
+    <DataTable.Provider>
+      <DataTable.Root class="books" aria-label="신착 도서">
+        <DataTable.Header>
+          <DataTable.HeaderRow>
+            <DataTable.ColumnHeader column="title">
               도서명
-              <Table.ColumnResizeHandle column="title" :step="12" aria-label="도서명 열 너비 조절" />
-            </Table.ColumnHeader>
-            <Table.ColumnHeader column="category">분류</Table.ColumnHeader>
-            <Table.ColumnHeader column="branch">소장 도서관</Table.ColumnHeader>
-          </Table.HeaderRow>
-        </Table.Header>
-        <Table.Body v-slot="{ row }">
-          <Table.Cell column="title">{{ row.cells.title }}</Table.Cell>
-          <Table.Cell column="category">{{ row.cells.category }}</Table.Cell>
-          <Table.Cell column="branch">{{ row.cells.branch }}</Table.Cell>
-        </Table.Body>
-      </Table.Root>
-    </Table.Provider>
+              <DataTable.ColumnResizeHandle column="title" :step="12" aria-label="도서명 열 너비 조절" />
+            </DataTable.ColumnHeader>
+            <DataTable.ColumnHeader column="category">분류</DataTable.ColumnHeader>
+            <DataTable.ColumnHeader column="branch">소장 도서관</DataTable.ColumnHeader>
+          </DataTable.HeaderRow>
+        </DataTable.Header>
+        <DataTable.Body v-slot="{ row }">
+          <DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell>
+          <DataTable.Cell column="category">{{ row.cells.category }}</DataTable.Cell>
+          <DataTable.Cell column="branch">{{ row.cells.branch }}</DataTable.Cell>
+        </DataTable.Body>
+      </DataTable.Root>
+    </DataTable.Provider>
   </div>
 </template>
 

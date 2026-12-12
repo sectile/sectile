@@ -25,26 +25,26 @@ const table = useDataTable({
   onCommitError: (error: unknown) => { message.value = error instanceof Error ? error.message : '저장하지 못했습니다.' },
 })
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 </script>
 
 <template>
-  <Table.Provider>
-    <Table.Root aria-label="도서 예약 허용 여부">
-      <Table.Header>
-        <Table.HeaderRow>
-          <Table.ColumnHeader column="title">도서명</Table.ColumnHeader>
-          <Table.ColumnHeader column="reservable">예약 허용</Table.ColumnHeader>
-        </Table.HeaderRow>
-      </Table.Header>
-      <Table.Body v-slot="{ row }">
-        <Table.Cell column="title">{{ row.cells.title }}</Table.Cell>
-        <Table.Cell v-slot="{ cellState }" column="reservable">
-          <Table.Editor column="reservable" type="checkbox" commit-on="change" :checked="Boolean(row.cells.reservable)" :aria-label="`${row.cells.title} 예약 허용`" />
+  <DataTable.Provider>
+    <DataTable.Root aria-label="도서 예약 허용 여부">
+      <DataTable.Header>
+        <DataTable.HeaderRow>
+          <DataTable.ColumnHeader column="title">도서명</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="reservable">예약 허용</DataTable.ColumnHeader>
+        </DataTable.HeaderRow>
+      </DataTable.Header>
+      <DataTable.Body v-slot="{ row }">
+        <DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell>
+        <DataTable.Cell v-slot="{ cellState }" column="reservable">
+          <DataTable.Editor column="reservable" type="checkbox" commit-on="change" :checked="Boolean(row.cells.reservable)" :aria-label="`${row.cells.title} 예약 허용`" />
           <span v-if="cellState === 'saving'"> 저장 중</span>
           <span v-else-if="cellState === 'save-failed'"> 저장하지 못했습니다</span>
-        </Table.Cell>
-      </Table.Body>
-    </Table.Root>
-  </Table.Provider>
+        </DataTable.Cell>
+      </DataTable.Body>
+    </DataTable.Root>
+  </DataTable.Provider>
 </template>

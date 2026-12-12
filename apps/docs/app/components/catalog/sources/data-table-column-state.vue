@@ -49,7 +49,7 @@ function restore() {
   summary.value = `복원함: ${next.state.order.join(' > ')}, 도서명 ${next.sizes.title}px`
 }
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 </script>
 
 <template>
@@ -59,21 +59,21 @@ const Table = createDataTableComponents(table)
       <UIButton size="sm" variant="outline" :disabled="saved === null" @click="restore">저장한 상태로 복원</UIButton>
     </div>
     <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="열 상태 표 스크롤 영역">
-      <Table.Provider>
-        <Table.Root aria-label="열 상태" v-slot="{ columns }">
-          <Table.Header>
-            <Table.HeaderRow>
-              <Table.ColumnHeader v-for="id in columns" :key="id" :column="id" reorderable>
+      <DataTable.Provider>
+        <DataTable.Root aria-label="열 상태" v-slot="{ columns }">
+          <DataTable.Header>
+            <DataTable.HeaderRow>
+              <DataTable.ColumnHeader v-for="id in columns" :key="id" :column="id" reorderable>
                 {{ labels[id] }}
-                <Table.ColumnResizeHandle v-if="id === 'title'" :column="id" aria-label="도서명 열 너비 조절" />
-              </Table.ColumnHeader>
-            </Table.HeaderRow>
-          </Table.Header>
-          <Table.Body v-slot="{ row }">
-            <Table.Cell v-for="id in columns" :key="id" :column="id">{{ row.cells[id] }}</Table.Cell>
-          </Table.Body>
-        </Table.Root>
-      </Table.Provider>
+                <DataTable.ColumnResizeHandle v-if="id === 'title'" :column="id" aria-label="도서명 열 너비 조절" />
+              </DataTable.ColumnHeader>
+            </DataTable.HeaderRow>
+          </DataTable.Header>
+          <DataTable.Body v-slot="{ row }">
+            <DataTable.Cell v-for="id in columns" :key="id" :column="id">{{ row.cells[id] }}</DataTable.Cell>
+          </DataTable.Body>
+        </DataTable.Root>
+      </DataTable.Provider>
     </div>
   </div>
 </template>

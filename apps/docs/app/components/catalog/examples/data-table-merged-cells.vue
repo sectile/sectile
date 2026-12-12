@@ -31,28 +31,28 @@ const table = useDataTable({
     removedRowIDs: [],
   }),
 })
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 </script>
 
 <template>
   <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="이번 주 도서관 행사 스크롤 영역">
-    <Table.Provider>
-      <Table.Root aria-label="이번 주 도서관 행사">
-        <Table.Header>
-          <Table.HeaderRow>
-            <Table.ColumnHeader column="day">요일</Table.ColumnHeader>
-            <Table.ColumnHeader column="time">시간</Table.ColumnHeader>
-            <Table.ColumnHeader column="title">일정</Table.ColumnHeader>
-            <Table.ColumnHeader column="place">장소</Table.ColumnHeader>
-          </Table.HeaderRow>
-        </Table.Header>
-        <Table.Body v-slot="{ row }">
-          <Table.Cell column="day" data-opus-tabular-primary>{{ row.cells.day }}</Table.Cell>
-          <Table.Cell column="time" data-opus-tabular-numeric>{{ row.cells.time }}</Table.Cell>
-          <Table.Cell column="title">{{ row.cells.title }}</Table.Cell>
-          <Table.Cell column="place">{{ row.cells.place }}</Table.Cell>
-        </Table.Body>
-      </Table.Root>
-    </Table.Provider>
+    <DataTable.Provider>
+      <DataTable.Root aria-label="이번 주 도서관 행사">
+        <DataTable.Header>
+          <DataTable.HeaderRow>
+            <DataTable.ColumnHeader column="day">요일</DataTable.ColumnHeader>
+            <DataTable.ColumnHeader column="time">시간</DataTable.ColumnHeader>
+            <DataTable.ColumnHeader column="title">일정</DataTable.ColumnHeader>
+            <DataTable.ColumnHeader column="place">장소</DataTable.ColumnHeader>
+          </DataTable.HeaderRow>
+        </DataTable.Header>
+        <DataTable.Body v-slot="{ row }">
+          <DataTable.Cell column="day" data-opus-tabular-primary>{{ row.cells.day }}</DataTable.Cell>
+          <DataTable.Cell column="time" data-opus-tabular-numeric>{{ row.cells.time }}</DataTable.Cell>
+          <DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell>
+          <DataTable.Cell column="place">{{ row.cells.place }}</DataTable.Cell>
+        </DataTable.Body>
+      </DataTable.Root>
+    </DataTable.Provider>
   </div>
 </template>

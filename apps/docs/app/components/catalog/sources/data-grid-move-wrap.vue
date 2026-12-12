@@ -36,7 +36,7 @@ watchEffect(() => {
   columnLabel.value = id === undefined ? undefined : labels[id as keyof typeof labels]
 })
 
-const Grid = createDataGridComponents(grid)
+const DataGrid = createDataGridComponents(grid)
 
 function move(direction: 'left' | 'right') {
   grid.dispatch({ type: 'move-cell', direction, boundary: 'wrap-axis' })
@@ -44,21 +44,21 @@ function move(direction: 'left' | 'right') {
 </script>
 
 <template>
-  <Grid.Provider>
-    <Grid.Root aria-label="채널별 처리 건수">
-      <Grid.Header>
-        <Grid.HeaderRow>
-          <Grid.ColumnHeader v-for="column in columns" :key="column" :column="column">{{ labels[column] }}</Grid.ColumnHeader>
-        </Grid.HeaderRow>
-      </Grid.Header>
-      <Grid.Body v-slot="{ row }">
-        <Grid.Cell v-for="column in columns" :key="column" :column="column" data-opus-tabular-numeric
+  <DataGrid.Provider>
+    <DataGrid.Root aria-label="채널별 처리 건수">
+      <DataGrid.Header>
+        <DataGrid.HeaderRow>
+          <DataGrid.ColumnHeader v-for="column in columns" :key="column" :column="column">{{ labels[column] }}</DataGrid.ColumnHeader>
+        </DataGrid.HeaderRow>
+      </DataGrid.Header>
+      <DataGrid.Body v-slot="{ row }">
+        <DataGrid.Cell v-for="column in columns" :key="column" :column="column" data-opus-tabular-numeric
           :aria-current="cursor?.rowID === row.id && cursor.columnID === column ? 'true' : undefined">
           {{ row.cells[column] }}건
-        </Grid.Cell>
-      </Grid.Body>
-    </Grid.Root>
-  </Grid.Provider>
+        </DataGrid.Cell>
+      </DataGrid.Body>
+    </DataGrid.Root>
+  </DataGrid.Provider>
   <div class="column-navigation" role="group" aria-label="열 탐색">
     <UIButton size="sm" variant="outline" :icon="ArrowLeft" label="이전 열" @click="move('left')" />
     <UIButton size="sm" variant="outline" :icon="ArrowRight" label="다음 열" @click="move('right')" />

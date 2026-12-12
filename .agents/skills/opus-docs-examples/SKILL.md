@@ -58,6 +58,12 @@ an option changes the value.
   basic-usage settings, and is the example a reader copies first. The guide
   index thumbnail and the initially open code block use it, so it stays small
   enough to read in one screen and shows the default state, not a rare one.
+- A representative example is an overview: it demonstrates the minimal set of
+  features that explains the component, and nothing the basic usage does not
+  need. No feature repeats on every column or row. A table puts a sort trigger on
+  the one or two columns a reader would reorder, not on all of them; the full
+  feature demonstrations belong to the dedicated examples. The data stays
+  realistic.
 - Other examples add one capability each and never repeat the representative
   example's result. Link to it instead.
 - A state or case the component accepts (loading, empty, failed, stale, cursor
@@ -235,6 +241,14 @@ only the range, count, or loading state the footer shows.
   the headless Sectile packages or Opus source files.
 - Use components under their auto-registered names, such as `<UIFileList>` and
   `<UIButton>`, and import types with `import type`.
+- Name the local constant that holds the components made by a factory after the
+  component itself: `const DataTable = createDataTableComponents(table)`,
+  `const DataGrid = createDataGridComponents(grid)` and
+  `const DataTreeGrid = createDataTreeGridComponents(tree)`, and write
+  `<DataTable.Root>`, `<DataGrid.Cell>` and so on. Never shorten it to `Table`,
+  `Grid` or `Tree` in examples or copyable sources. Do not also import the Opus
+  component of the same name in that file; when an example needs both, use the
+  one the example demonstrates and say so in a comment.
 - Reusable behavior such as selection, keyboard navigation, focus management, and
   accessibility state comes from the public Opus API. The documentation app
   connects real data, navigation, business flows, and preview controls. When a
@@ -324,8 +338,8 @@ picks up the rebuilt package and refreshes the API reference.
 - One harness, not a mechanism per example. Earlier examples each wrote a
   `setTimeout` and a fail switch, and `data-table-states` put its reply-mode buttons
   in the copyable file. The harness replaces both, so the copyable file keeps a
-  plain request prop. `data-table-retry` is the first example on it; the others
-  move when they are rebuilt, and the ad hoc timer check lists them until then.
+  plain request prop. Every tabular example now uses it, and the ad hoc timer
+  check in `pnpm test:examples` has no allow-list.
 - The harness lives in `app/utils` and takes the Tabular request shape from
   `@sectile/opus` types, so it needs no headless package. Its controls use Opus
   selects, a switch and buttons to match the frame and stay keyboard operable.
@@ -337,5 +351,12 @@ picks up the rebuilt package and refreshes the API reference.
   rather than five business screens, and each subject fits its component: rows to
   page and filter, typed editable cells, groups with aggregates, a two-axis grid
   with empty cells, and a nested tree.
+- Naming and representative restraint (user decision): factory components keep
+  their full component name as the local constant, and a representative example
+  stays an overview with the minimal feature set.
+- An editable preview keeps its records in a copy the preview edits like a
+  service would, and the in-memory resolver snapshots its records. The preview
+  therefore rebuilds the resolver after an accepted save (the editable view's
+  `publish`); without it a saved value does not show in the next read.
 - The checks extend `pnpm test:examples` instead of adding a script: the harness
   and subject tests run beside the existing example source tests.

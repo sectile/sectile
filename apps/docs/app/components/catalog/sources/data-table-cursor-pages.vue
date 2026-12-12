@@ -25,7 +25,7 @@ const table = useDataTable({ source, defaultAccessState: pageAccess(1) })
 
 const pagination = table.pagination
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 
 const goTo = (next: number) => { table.dispatch({ type: 'set-access', accessState: pageAccess(next) }) }
 
@@ -33,26 +33,26 @@ watch(() => pagination.value?.page, current => { page.value = current }, { immed
 </script>
 
 <template>
-  <Table.Provider>
-    <Table.Root aria-label="소장 도서">
-      <Table.Header>
-        <Table.HeaderRow>
-          <Table.ColumnHeader column="callNumber">청구기호</Table.ColumnHeader>
-          <Table.ColumnHeader column="title">도서명</Table.ColumnHeader>
-        </Table.HeaderRow>
-      </Table.Header>
-      <Table.Body v-slot="{ row }">
-        <Table.Cell column="callNumber" data-opus-tabular-numeric>{{ row.cells.callNumber }}</Table.Cell>
-        <Table.Cell column="title">{{ row.cells.title }}</Table.Cell>
-      </Table.Body>
-    </Table.Root>
+  <DataTable.Provider>
+    <DataTable.Root aria-label="소장 도서">
+      <DataTable.Header>
+        <DataTable.HeaderRow>
+          <DataTable.ColumnHeader column="callNumber">청구기호</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="title">도서명</DataTable.ColumnHeader>
+        </DataTable.HeaderRow>
+      </DataTable.Header>
+      <DataTable.Body v-slot="{ row }">
+        <DataTable.Cell column="callNumber" data-opus-tabular-numeric>{{ row.cells.callNumber }}</DataTable.Cell>
+        <DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell>
+      </DataTable.Body>
+    </DataTable.Root>
     <nav class="page-controls" aria-label="소장 도서 페이지">
       <UIButton size="sm" variant="outline" :icon="ChevronLeft" label="이전 페이지" :disabled="!pagination?.hasPrevious"
         @click="pagination && goTo(pagination.page - 1)" />
       <UIButton size="sm" variant="outline" :icon="ChevronRight" label="다음 페이지" :disabled="!pagination?.hasNext"
         @click="pagination && goTo(pagination.page + 1)" />
     </nav>
-  </Table.Provider>
+  </DataTable.Provider>
 </template>
 
 <style scoped>

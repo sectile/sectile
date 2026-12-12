@@ -503,6 +503,19 @@ test('tabular examples simulate latency with the preview harness, not with ad ho
     'Give the preview a createInternalPreviewHarness instead of a timer (see the opus-docs-examples rules).')
 })
 
+test('tabular examples name the factory components after the component', async () => {
+  const catalog = new URL('../app/components/catalog/', import.meta.url)
+  const short: string[] = []
+  for (const folder of ['examples', 'sources']) {
+    for (const file of await readdir(new URL(`${folder}/`, catalog))) {
+      if (!file.endsWith('.vue')) continue
+      const source = await readFile(new URL(`${folder}/${file}`, catalog), 'utf8')
+      if (/\bconst (?:Table|Grid|Tree) = createData(?:Table|Grid|TreeGrid)Components\(/.test(source)) short.push(`${folder}/${file}`)
+    }
+  }
+  assert.deepEqual(short, [], 'Name the constant DataTable, DataGrid or DataTreeGrid (see the opus-docs-examples rules).')
+})
+
 test('the preview harness stays out of copyable sources', async () => {
   const harness = /internal-preview-harness|InternalPreviewControls|createInternalPreviewHarness/
   const sources = new URL('../app/components/catalog/sources/', import.meta.url)

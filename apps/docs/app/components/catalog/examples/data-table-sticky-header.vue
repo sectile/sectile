@@ -16,27 +16,27 @@ const table = useDataTable({
     removedRowIDs: [],
   }),
 })
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 </script>
 
 <template>
   <div class="book-scroll" data-opus-tabular-scroll tabindex="0" role="region" aria-label="도서 목록 스크롤">
-    <Table.Provider>
-      <Table.Root aria-label="도서 목록">
-        <Table.Header>
-          <Table.HeaderRow>
-            <Table.ColumnHeader column="title">도서명</Table.ColumnHeader>
-            <Table.ColumnHeader column="author">저자</Table.ColumnHeader>
-            <Table.ColumnHeader column="status">대출 상태</Table.ColumnHeader>
-          </Table.HeaderRow>
-        </Table.Header>
-        <Table.Body v-slot="{ row }">
-          <Table.Cell column="title">{{ row.cells.title }}</Table.Cell>
-          <Table.Cell column="author">{{ row.cells.author }}</Table.Cell>
-          <Table.Cell column="status">{{ row.cells.status }}</Table.Cell>
-        </Table.Body>
-      </Table.Root>
-    </Table.Provider>
+    <DataTable.Provider>
+      <DataTable.Root aria-label="도서 목록">
+        <DataTable.Header>
+          <DataTable.HeaderRow>
+            <DataTable.ColumnHeader column="title">도서명</DataTable.ColumnHeader>
+            <DataTable.ColumnHeader column="author">저자</DataTable.ColumnHeader>
+            <DataTable.ColumnHeader column="status">대출 상태</DataTable.ColumnHeader>
+          </DataTable.HeaderRow>
+        </DataTable.Header>
+        <DataTable.Body v-slot="{ row }">
+          <DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell>
+          <DataTable.Cell column="author">{{ row.cells.author }}</DataTable.Cell>
+          <DataTable.Cell column="status">{{ row.cells.status }}</DataTable.Cell>
+        </DataTable.Body>
+      </DataTable.Root>
+    </DataTable.Provider>
   </div>
 </template>
 

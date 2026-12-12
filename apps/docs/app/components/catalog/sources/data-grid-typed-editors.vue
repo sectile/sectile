@@ -31,7 +31,7 @@ const grid = useDataGrid({
   },
 })
 
-const Grid = createDataGridComponents(grid)
+const DataGrid = createDataGridComponents(grid)
 
 const options = genres.map(genre => ({ value: genre, label: genre }))
 
@@ -42,34 +42,34 @@ function edit(rowID: string, columnID: string) {
 
 <template>
   <div class="tracks" role="region" aria-label="곡 정보 편집 스크롤 영역" tabindex="0">
-    <Grid.Provider>
-      <Grid.Root aria-label="곡 정보">
-        <Grid.Header>
-          <Grid.HeaderRow>
-            <Grid.ColumnHeader column="title">곡명</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="genre">장르</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="releasedOn">발매일</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="featured">홈 노출</Grid.ColumnHeader>
-          </Grid.HeaderRow>
-        </Grid.Header>
-        <Grid.Body v-slot="{ row }">
-          <Grid.Cell column="title">{{ row.cells.title }}</Grid.Cell>
-          <Grid.Cell column="genre">
+    <DataGrid.Provider>
+      <DataGrid.Root aria-label="곡 정보">
+        <DataGrid.Header>
+          <DataGrid.HeaderRow>
+            <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="genre">장르</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="releasedOn">발매일</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="featured">홈 노출</DataGrid.ColumnHeader>
+          </DataGrid.HeaderRow>
+        </DataGrid.Header>
+        <DataGrid.Body v-slot="{ row }">
+          <DataGrid.Cell column="title">{{ row.cells.title }}</DataGrid.Cell>
+          <DataGrid.Cell column="genre">
             <!-- Picking an option commits at once. -->
             <UITabularSelectEditor column="genre" :options :aria-label="`${row.cells.title} 장르`" />
             <UITabularEditTrigger :aria-label="`${row.cells.title} 장르 편집`" @click="edit(row.id, 'genre')">{{ row.cells.genre }}</UITabularEditTrigger>
-          </Grid.Cell>
-          <Grid.Cell column="releasedOn">
+          </DataGrid.Cell>
+          <DataGrid.Cell column="releasedOn">
             <UITabularDateEditor column="releasedOn" :aria-label="`${row.cells.title} 발매일`" />
             <UITabularEditTrigger :aria-label="`${row.cells.title} 발매일 편집`" @click="edit(row.id, 'releasedOn')">{{ row.cells.releasedOn }}</UITabularEditTrigger>
-          </Grid.Cell>
-          <Grid.Cell column="featured">
+          </DataGrid.Cell>
+          <DataGrid.Cell column="featured">
             <UITabularCheckboxEditor column="featured" :aria-label="`${row.cells.title} 홈 노출`" />
             <UITabularEditTrigger :aria-label="`${row.cells.title} 홈 노출 편집`" @click="edit(row.id, 'featured')">{{ row.cells.featured ? '노출 중' : '노출 안 함' }}</UITabularEditTrigger>
-          </Grid.Cell>
-        </Grid.Body>
-      </Grid.Root>
-    </Grid.Provider>
+          </DataGrid.Cell>
+        </DataGrid.Body>
+      </DataGrid.Root>
+    </DataGrid.Provider>
   </div>
 </template>
 

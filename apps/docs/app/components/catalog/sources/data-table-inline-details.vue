@@ -30,32 +30,32 @@ const table = useDataTable({
   onDetailExpansionChange: ids => { opened.value = ids },
 })
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 </script>
 
 <template>
-  <Table.Provider>
-    <Table.Root aria-label="인기 도서">
-      <Table.Header>
-        <Table.HeaderRow>
-          <Table.ColumnHeader column="name">도서명</Table.ColumnHeader>
-          <Table.ColumnHeader column="amount" data-opus-tabular-align="end">누적 대출</Table.ColumnHeader>
-        </Table.HeaderRow>
-      </Table.Header>
-      <Table.Body>
+  <DataTable.Provider>
+    <DataTable.Root aria-label="인기 도서">
+      <DataTable.Header>
+        <DataTable.HeaderRow>
+          <DataTable.ColumnHeader column="name">도서명</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="amount" data-opus-tabular-align="end">누적 대출</DataTable.ColumnHeader>
+        </DataTable.HeaderRow>
+      </DataTable.Header>
+      <DataTable.Body>
         <template #default="{ row }">
-          <Table.Cell column="name">
-            <Table.DetailDisclosure :aria-label="`${row.cells.name} 상세`">
+          <DataTable.Cell column="name">
+            <DataTable.DetailDisclosure :aria-label="`${row.cells.name} 상세`">
               <ChevronRight aria-hidden="true" />
-            </Table.DetailDisclosure>
+            </DataTable.DetailDisclosure>
             {{ row.cells.name }}
-          </Table.Cell>
-          <Table.Cell column="amount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(row.cells.amount) }}회</Table.Cell>
+          </DataTable.Cell>
+          <DataTable.Cell column="amount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(row.cells.amount) }}회</DataTable.Cell>
         </template>
         <template #detail="{ row }">
           <p>{{ notes[row.id] }}</p>
         </template>
-      </Table.Body>
-    </Table.Root>
-  </Table.Provider>
+      </DataTable.Body>
+    </DataTable.Root>
+  </DataTable.Provider>
 </template>

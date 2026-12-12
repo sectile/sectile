@@ -34,7 +34,7 @@ const visibleCount = defineModel<number>('visibleCount', { default: columns.leng
 
 watch(() => visible.value.length, count => { visibleCount.value = count })
 
-const Table = createDataTableComponents(table)
+const DataTable = createDataTableComponents(table)
 
 function toggleColumn(id: string) {
   const state = columnState.value
@@ -50,18 +50,18 @@ function toggleColumn(id: string) {
       {{ column.label }}
     </UIToggleButton>
   </div>
-  <Table.Provider>
-    <Table.Root aria-label="문서 버전 목록">
-      <Table.Header>
-        <Table.HeaderRow>
-          <Table.ColumnHeader v-for="column in visible" :key="column.id" :column="column.id">{{ column.label }}</Table.ColumnHeader>
-        </Table.HeaderRow>
-      </Table.Header>
-      <Table.Body v-slot="{ row }">
-        <Table.Cell v-for="column in visible" :key="column.id" :column="column.id">{{ row.cells[column.id] }}</Table.Cell>
-      </Table.Body>
-    </Table.Root>
-  </Table.Provider>
+  <DataTable.Provider>
+    <DataTable.Root aria-label="문서 버전 목록">
+      <DataTable.Header>
+        <DataTable.HeaderRow>
+          <DataTable.ColumnHeader v-for="column in visible" :key="column.id" :column="column.id">{{ column.label }}</DataTable.ColumnHeader>
+        </DataTable.HeaderRow>
+      </DataTable.Header>
+      <DataTable.Body v-slot="{ row }">
+        <DataTable.Cell v-for="column in visible" :key="column.id" :column="column.id">{{ row.cells[column.id] }}</DataTable.Cell>
+      </DataTable.Body>
+    </DataTable.Root>
+  </DataTable.Provider>
 </template>
 
 <style scoped>
