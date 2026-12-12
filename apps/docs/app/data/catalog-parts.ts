@@ -231,6 +231,7 @@ const tabularParts: Readonly<Record<string, string>> = {
   DetailCell: '상세 행에서 모든 열에 걸친 셀입니다. 상세 내용은 이 셀 안에 둡니다.',
   GroupTrigger: '열 머리글에서 이 열로 행을 묶거나 묶음을 풉니다.',
   Editor:'셀 값을 편집하고 입력한 값을 확정합니다.',
+  EditorError: '편집한 값을 확정하지 못한 이유나 소스 값이 바뀐 사실을 표시합니다. 이유가 없으면 숨고, 있으면 편집기가 이 요소를 가리킵니다.',
 }
 
 const suffixes = Object.keys(roles).sort((a, b) => b.length - a.length)
@@ -242,6 +243,11 @@ export function describeCatalogPart(part: string): string | undefined {
   if (tabularPart) return tabularParts[tabularPart]
   if (part === 'TabularRows') return '키가 유지되는 행을 정렬하거나 펼칠 때 위치 전환을 적용합니다.'
   if (part === 'TabularEditTrigger') return '편집할 값과 셀 끝의 연필 아이콘을 표시합니다. 텍스트 편집기를 열면 현재 값 전체를 선택합니다.'
+  if (part === 'TabularTextEditor') return '셀 안에서 텍스트를 편집합니다. 입력 아래에 확정하지 못한 이유를 표시하고, 이유를 보여 줄 내용을 슬롯으로 바꿀 수 있습니다.'
+  if (part === 'TabularNumberEditor') return '셀 안에서 숫자를 편집합니다. 정수 여부와 범위를 검사하고, 맞지 않으면 이유를 표시한 채 편집을 닫지 않습니다.'
+  if (part === 'TabularSelectEditor') return '셀 안에서 정해진 값 중 하나를 고릅니다. 고르는 즉시 확정하며, 선택지의 값은 문자열이 아니어도 됩니다.'
+  if (part === 'TabularDateEditor') return '셀 안에서 날짜를 `YYYY-MM-DD`로 편집합니다. 날짜를 끝까지 입력하지 않으면 확정하지 않습니다.'
+  if (part === 'TabularCheckboxEditor') return '셀 안에서 켜고 끄는 값을 바꿉니다. 바꾸는 즉시 확정합니다.'
   const suffix = suffixes.find((key) => part.endsWith(key))
   return suffix ? roles[suffix] : undefined
 }

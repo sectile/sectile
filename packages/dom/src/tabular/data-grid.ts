@@ -24,7 +24,7 @@ import type {
   GridDOMDetailCellOptions,
   GridDOMDetailDisclosureOptions,
 } from './grid/data-grid.contracts.js'
-import type { TabularCommitCommand } from './source.js'
+import type { TabularCommitCommand } from './tabular.contracts.js'
 import type {
   TabularDOMColumnSizeState,
   TabularDOMColumnResizeHandleOptions,

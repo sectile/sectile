@@ -1,5 +1,5 @@
 import { getCurrentScope, onScopeDispose, toValue, watch, type Component, type ComputedRef, type InjectionKey, type ShallowRef } from 'vue'
-import { connectDataGrid, type DataGridColumnSizeState as DOMDataGridColumnSizeState, type DataGridConnection, type DataGridDOMCommand, type TabularDOMColumnMoveAnnouncement, type TabularDOMLoadAnnouncement, type TabularDOMSelectionAnnouncement } from '@sectile/dom/tabular'
+import { connectDataGrid, type DataGridColumnSizeState as DOMDataGridColumnSizeState, type DataGridConnection, type DataGridDOMCommand, type TabularDOMColumnMoveAnnouncement, type TabularDOMLoadAnnouncement, type TabularDOMCommitFailureAnnouncement, type TabularDOMEditRevertAnnouncement, type TabularDOMSelectionAnnouncement } from '@sectile/dom/tabular'
 import {
   createDataGrid,
   type DataGridCommand as SemanticDataGridCommand,
@@ -50,6 +50,8 @@ export type DataGridLoadAnnouncer = (announcement: TabularDOMLoadAnnouncement) =
 export type DataGridColumnMoveAnnouncer = (announcement: TabularDOMColumnMoveAnnouncement) => string | null
 /** The words for a range, page, all-matching or clear selection gesture, or null to stay silent. */
 export type DataGridSelectionAnnouncer = (announcement: TabularDOMSelectionAnnouncement) => string | null
+export type DataGridCommitFailureAnnouncer = (announcement: TabularDOMCommitFailureAnnouncement) => string | null
+export type DataGridEditRevertAnnouncer = (announcement: TabularDOMEditRevertAnnouncement) => string | null
 export type DataGridSemanticCommand = SemanticDataGridCommand
 export type DataGridCommand = DataGridDOMCommand
 export type DataGridError = TabularError
@@ -189,7 +191,7 @@ function gridControlledValues(options: UseDataGridOptions): DataGridControlledVa
 }
 
 export interface DataGridProviderProps {}
-export interface DataGridRootProps { readonly onCommand?: DataGridCommandHandler; readonly onError?: DataGridErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataGridLoadAnnouncer; /** Words for each column move, such as "Name, column 2 of 5"; given, the root keeps the same polite live region, and null stays silent. */ readonly announceColumnMove?: DataGridColumnMoveAnnouncer; /** Words for a range, page, all-matching or clear selection gesture; given, the root keeps the same polite live region, and null stays silent. */ readonly announceSelection?: DataGridSelectionAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
+export interface DataGridRootProps { readonly onCommand?: DataGridCommandHandler; readonly onError?: DataGridErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataGridLoadAnnouncer; /** Words for each column move, such as "Name, column 2 of 5"; given, the root keeps the same polite live region, and null stays silent. */ readonly announceColumnMove?: DataGridColumnMoveAnnouncer; /** Words for a range, page, all-matching or clear selection gesture; given, the root keeps the same polite live region, and null stays silent. */ readonly announceSelection?: DataGridSelectionAnnouncer; /** Words for edits the source refused while the person was in another cell; given, the root keeps the same polite live region, and null stays silent. */ readonly announceCommitFailure?: DataGridCommitFailureAnnouncer; /** Words for an edit given up because leaving its editor could not commit an invalid value; given, the root keeps the same polite live region, and null stays silent. */ readonly announceEditReverted?: DataGridEditRevertAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface DataGridRootSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly acceptedViewState: DataGridAcceptedViewState<LeafCells, GroupCells>; readonly requestState: DataGridRequestState; readonly query: DataGridQuery; readonly rowSelection: DataGridRowSelection; readonly columnState: DataGridColumnState; /** The visible columns in display order: start pins, then the rest, then end pins. */ readonly columns: readonly DataTableColumnID<LeafCells, GroupCells>[]; readonly accessState: DataGridAccessState; /** The leaf rows whose detail row is open. */ readonly detailExpansion: readonly DataGridRowID[]; readonly cursor: DataGridCursorState; readonly editState: DataGridEditState; readonly rows: readonly DataGridViewRow<LeafCells, GroupCells>[] }
 export interface DataGridRootExpose<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> {
   readonly controller: DataGridController<LeafCells, GroupCells>
@@ -227,7 +229,7 @@ export interface DataGridEditorProps<Column extends string = string> extends Dat
 }
 /** The message that explains why an edit cannot commit; the editor's `aria-errormessage` names it. */
 export interface DataGridEditorErrorProps<Column extends string = string> extends DataGridCellProps<Column> {}
-export type DataGridEditorErrorSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridPartSlotProps<LeafCells, GroupCells> & { readonly editError: unknown }
+export type DataGridEditorErrorSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridPartSlotProps<LeafCells, GroupCells> & TabularEditorSlotState
 /** The button that opens and closes a leaf row's detail; it carries `aria-expanded` and, while open, `aria-controls`. Inside an automatic row `rowID` is the row's. */
 export interface DataGridDetailDisclosureProps extends DataGridPartProps { readonly rowID?: DataGridRowID; readonly disabled?: boolean }
 /** The detail row of an open leaf row; inside the automatic body's `detail` slot `rowID` is the parent's. */
@@ -256,7 +258,7 @@ export interface DataGridComponents<LeafCells extends object, GroupCells extends
   readonly DetailCell: TabularComponent<DataGridDetailCellProps, DataGridPartSlotProps<LeafCells, GroupCells>>
   readonly Cell: TabularComponent<DataGridCellProps<DataTableColumnID<LeafCells, GroupCells>>, DataGridCellSlotProps<LeafCells, GroupCells>>
   readonly Editor: TabularComponent<DataGridEditorProps<DataTableColumnID<LeafCells, GroupCells>>, DataGridEditorSlotProps<LeafCells, GroupCells>>
-  /** Explains why the edit of its cell cannot commit; hidden while the edit has no error, and named by the editor's `aria-errormessage`. */
+  /** Explains why the edit of its cell cannot commit or that the source changed under it; hidden while the edit has neither, and named by the editor's `aria-errormessage`. */
   readonly EditorError: TabularComponent<DataGridEditorErrorProps<DataTableColumnID<LeafCells, GroupCells>>, DataGridEditorErrorSlotProps<LeafCells, GroupCells>>
 }
 

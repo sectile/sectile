@@ -20,7 +20,7 @@ const connection = createDataTable({
   columns,
   onCommand(command) {
     if (command.type === 'request-view') resolveView(command.request)
-    if (command.type === 'request-value-commit') saveCell(command.cell, command.value)
+    if (command.type === 'request-value-commit') saveCells(command.requestID, command.changes)
   },
   onSnapshotChange() {
     render(connection.getProjection())
@@ -31,6 +31,8 @@ const connection = createDataTable({
 ## Run the source
 
 `connectTabularSource(connection, resolver, { timeoutMs, onError })` answers every `request-view` for a connection and reports how each request ended. It owns at most one `AbortController` and one timer for the single pending request, so none remain after `dispose()`. It exposes `reload()` (also the retry), `cancel()`, `replaceResolver()`, and `dispose()`. A request that stays pending past `timeoutMs` is aborted and fails with a retryable `TimeoutError`; a late answer is dropped.
+
+With `commitValue(request, { signal })` the same source also writes edits. Each `request-value-commit` command runs the handler once: returning saves every cell, and rejecting fails the request, or only the cells listed in the rejection's `cells`. Each pending commit owns one `AbortController`, and `commitTimeoutMs` adds one timer that aborts the request and fails it with a `TimeoutError`. Replacing the source, `cancel-value-commits` and `dispose()` abort pending commits, and a late answer is dropped. `onCommitError` hears each failure once. Without `commitValue` a commit stays pending until you call `connection.resolveValueCommit(requestID)` or `connection.failValueCommit(requestID, { error, cells })`.
 
 The root projects `data-state` (the load status) and `aria-busy="true"` while loading or refetching. Pass `liveRegion: { message(announcement), throttleMs }` to keep a polite `role="status"` region after the root; you supply the text, and a 500 ms trailing throttle coalesces bursts. Without the option there is no region.
 
@@ -84,11 +86,18 @@ DataTable uses `bindDisclosure`; DataTreeGrid uses `bindRowDisclosure`. Grid pro
 const releaseEditor = connection.bindEditor(input, {
   cell: { rowID: 'user-42', columnID: 'quota' },
   parseValue: parseQuota,
-  commitOnChange: false,
+  blur: 'commit',
+  commitOn: 'settle',
 })
 ```
 
-The DataTable editor emits commit intent. Grid profiles additionally connect Enter/Escape, composition, navigation/edit modes, focus transfer, and recovery after removal. Persistence, server validation, and optimistic updates remain in `onCommand`.
+- `parseValue(text)` turns the text into the value to commit. A failure keeps the edit open, sets `aria-invalid`, and is reported through `set-edit-error` as the edit's error.
+- `readValue(element)` reads the value from the element instead, as a select or a custom control needs. A checkbox reads `checked` without it.
+- `blur` is what leaving the editor does: `commit` (default; an invalid value is reverted and announced through `liveRegion`'s `editReverted`), `cancel` or `keep`. `ownsFocus(node)` names a popup node that still counts as inside the editor.
+- `commitOn: 'change'` also commits when the control reports a change, as a select or a checkbox does.
+- `connection.bindEditorError(element, { cell })` marks the element that explains a failed edit and links the editor to it with `aria-errormessage`. `connection.commitEditor(cell)` and `connection.cancelEditor(cell)` settle the edit of a cell from your own buttons.
+
+Grid profiles start an edit with Enter, F2, a double click, a printable key (which replaces the value) or Backspace and Delete (which start from nothing), and they connect Escape, composition, focus transfer and recovery after removal. When the source changes the edited cell's value while the edit is open, the edit carries a `conflict` with the source's value; nothing is overwritten. A DataTable editor commits a value as soon as the control reports it. Where the value is written is the source's: a column's `commit` is `pessimistic` (default; the new value shows after the save) or `optimistic` (it shows at once and returns to the accepted value if the save fails). Cells report `saving`, `save-failed`, `loading`, `error` and `saved` through `data-state`, most urgent first. `liveRegion` also takes `commitFailed({ cell, count })`, which speaks when a save fails while the person is elsewhere.
 
 ## Column size and controlled state
 

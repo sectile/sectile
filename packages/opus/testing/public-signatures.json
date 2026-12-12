@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "8498437f584e539a370fd133847788bc658f72e96db6a2cceac18c49f4c0e8a5",
+  "fingerprint": "c98cae8e2e0c80f097965636080762599db74e02b833b8d380686b05ab926821",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1022,8 +1022,16 @@
       "sha256": "a32e6a813606518381792546bf58f0cb20f4c3db264285584b36a180e59fa327"
     },
     {
+      "path": "dist/components/tabular/UITabularCheckboxEditor.vue.d.ts",
+      "sha256": "466feff2f908fb3eb633fe20736986c663eb66724ab573f9f6212902198642ac"
+    },
+    {
       "path": "dist/components/tabular/UITabularColumnMenu.vue.d.ts",
       "sha256": "b97727b5d8c69ac1dc949d4f8e66326f37cc3a58f811cedc1daab7c20d608fc9"
+    },
+    {
+      "path": "dist/components/tabular/UITabularDateEditor.vue.d.ts",
+      "sha256": "06cfb6b73b0a3002d420eb973343953c32fa8c82b02ed2cf80a15d6f3e6e4282"
     },
     {
       "path": "dist/components/tabular/UITabularEditTrigger.vue.d.ts",
@@ -1038,8 +1046,20 @@
       "sha256": "2df8a5da19ed5c3516885ff370d353456671d6846049cce605433352cd337aa6"
     },
     {
+      "path": "dist/components/tabular/UITabularNumberEditor.vue.d.ts",
+      "sha256": "19b96c2ffa3f6c664f0059116f9f91814c187c1f7fe9c1a211f86b3b7ab5ab95"
+    },
+    {
       "path": "dist/components/tabular/UITabularRows.vue.d.ts",
       "sha256": "90e3ae358d7bc9d8bdc32ed623ac7b51197a94ccf9a8c3c33310d20368db8049"
+    },
+    {
+      "path": "dist/components/tabular/UITabularSelectEditor.vue.d.ts",
+      "sha256": "03470901d0c8eece0d74c0d9acfca243ed383eb0e9e8470bf34a3ae3831bcaa9"
+    },
+    {
+      "path": "dist/components/tabular/UITabularTextEditor.vue.d.ts",
+      "sha256": "b8c219689c5149bd531989b1e37881643108442dc744311c30d02bb82d9e0fa9"
     },
     {
       "path": "dist/components/tabular/local-data.d.ts",
@@ -1054,12 +1074,16 @@
       "sha256": "1f83b3c47ce5705a09141eacb24fec17e39b26c63a9ca33d3b4055674348f5b7"
     },
     {
+      "path": "dist/components/tabular/tabular.editing.d.ts",
+      "sha256": "89846b97d161e2934e2cbf986366cf1de1899b5596f2f4160177c5b8700958bd"
+    },
+    {
       "path": "dist/components/tabular/tabular.messages.d.ts",
-      "sha256": "70c26e6de087f5d3c3a68d4ad0eb390d3af61e308ff99732375858f41ab3fdf4"
+      "sha256": "00a5cce942f499c74e6f79d23e5052d026d716594112e4c75d114c4a8b4b153c"
     },
     {
       "path": "dist/components/tabular/tabular.runtime.d.ts",
-      "sha256": "86f963f4a67d310bfb906d0956d6a27748cef6095ad061c39f85265237326178"
+      "sha256": "35e8186a2551ce2b4f2558f5368b743cf24d78c039c6d487916788b0727117f4"
     },
     {
       "path": "dist/components/tags-input/UITagsInput.vue.d.ts",
@@ -1311,7 +1335,7 @@
     },
     {
       "path": "dist/exports/tabular.d.ts",
-      "sha256": "07823b103b0ff9638add36a2e99814dd4138ed42be694c53bd9c2753ecbe7ecd"
+      "sha256": "282906b5b8bb0046f8e50a83f2076a4fb52e471e5255c8e7ace2995ff755bcf1"
     },
     {
       "path": "dist/exports/tags-input.d.ts",
@@ -1359,7 +1383,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "ed7cab039d779b4fd53242f037af1c80f639dd4d2d35ae94e28d130dc2c7c759"
+      "sha256": "0c6a2cea3be26c72529e65d5be19d5bba827920f0578696d72b7e1103358891e"
     },
     {
       "path": "dist/styles/style-check.d.ts",

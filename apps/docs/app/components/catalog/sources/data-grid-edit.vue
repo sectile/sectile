@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { createDataGridComponents, createTabularSource, useDataGrid } from '@sectile/opus'
-import { onScopeDispose } from 'vue'
 
 const message = defineModel<string>('message', { default: '' })
 
@@ -14,17 +13,17 @@ const grid = useDataGrid({
     columns: [{ id: 'task' }, { id: 'status', capabilities: ['edit'] }],
     source: { read: () => ({ rows: tasks }) },
   }),
+  // 저장이 끝날 때까지 셀은 이전 값을 유지하고 저장 중으로 표시됩니다.
+  commitValue: async ({ changes }) => {
+    message.value = '저장하는 중입니다.'
+    await new Promise(resolve => setTimeout(resolve, 700))
+    for (const { cell, value } of changes) {
+      tasks = tasks.map(row => row.id === cell.rowID ? { ...row, cells: { ...row.cells, status: String(value) } } : row)
+    }
+    message.value = `${changes.map(({ value }) => value).join(', ')} 상태로 저장했습니다.`
+    grid.reload()
+  },
 })
-
-const unsubscribe = grid.subscribeCommands((command) => {
-  if (command.type !== 'commit-edit' || command.cell.columnID !== 'status') return
-  const value = String(command.value ?? '')
-  tasks = tasks.map((row) => row.id === command.cell.rowID ? { ...row, cells: { ...row.cells, status: value } } : row)
-  message.value = `${value} 상태로 저장했습니다.`
-  grid.reload()
-})
-
-onScopeDispose(unsubscribe)
 
 const DataGrid = createDataGridComponents(grid)
 
@@ -45,7 +44,7 @@ function editStatus(rowID: string) {
       <DataGrid.Body v-slot="{ row }">
         <DataGrid.Cell column="task">{{ row.cells.task }}</DataGrid.Cell>
         <DataGrid.Cell column="status">
-          <DataGrid.Editor column="status" :value="row.cells.status" aria-label="새 상태" />
+          <UITabularTextEditor column="status" aria-label="새 상태" />
           <UITabularEditTrigger
             :aria-label="`${row.cells.task} 상태 편집, 현재 ${row.cells.status}`"
             @click="editStatus(row.id)">

@@ -100,8 +100,12 @@ const tabular: Readonly<Record<string, string>> = {
   target: '전체 검색 결과 또는 특정 그룹의 리프 행을 일괄 선택 범위로 지정합니다.',
   'group-selection': '특정 그룹의 선택 상태를 표시하는 데 사용할 집계값을 전달합니다.',
   'parse-value': '편집한 문자열을 셀에 저장할 값으로 변환하고 변환 결과를 반환합니다.',
-  'commit-on-change': '편집 입력의 변경 시점에 셀 값을 확정합니다.',
-  'cancel-on-blur': '포커스가 다른 셀이 아닌 곳으로 옮겨 가면 편집을 취소합니다. Opus 편집 입력은 기본으로 켜져 있으며 false로 끌 수 있습니다.',
+  'read-value': '편집 입력 요소에서 확정할 값을 직접 읽습니다. 지정하면 `parse-value` 대신 쓰입니다.',
+  'owns-focus': '편집 입력이 포털에 연 팝업처럼 입력 밖에 있지만 입력에 속한 노드를 알려 줍니다.',
+  blur: '편집 입력에서 포커스가 나갈 때의 동작을 `commit`, `cancel`, `keep` 중에서 고릅니다. 기본값은 `commit`입니다.',
+  'commit-on': '`settle`은 Enter나 포커스 이동에서, `change`는 입력이 값을 바꿀 때도 셀 값을 확정합니다.',
+  'announce-commit-failure': '사용자가 다른 셀에 있는 동안 저장이 거절됐을 때 안내할 문구를 반환합니다.',
+  'announce-edit-reverted': '포커스를 옮기면서 잘못된 값 때문에 편집을 취소했을 때 안내할 문구를 반환합니다.',
 }
 
 export const virtualOverscanDescription = '뷰포트 바깥에서 미리 렌더링할 기본 범위를 지정합니다. 빠르게 스크롤하면 이를 지원하는 배치 전략이 스크롤 방향으로 범위를 일시적으로 넓힐 수 있습니다.'

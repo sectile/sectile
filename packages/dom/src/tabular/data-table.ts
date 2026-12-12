@@ -60,7 +60,7 @@ import {
   clearAttributes,
 } from './bindings/scope.js'
 import { createLoadAnnouncer, type TabularLoadAnnouncer } from './bindings/announcer.js'
-import type { TabularCommitCommand } from './source.js'
+import type { TabularCommitCommand } from './tabular.contracts.js'
 import {
   columnDefinitions,
   currentView,

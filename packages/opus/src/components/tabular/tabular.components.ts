@@ -1,20 +1,25 @@
 import { createDataGridComponents } from '@sectile/vue/data-grid'
 import { createDataTableComponents } from '@sectile/vue/data-table'
 import { createDataTreeGridComponents } from '@sectile/vue/data-tree-grid'
-import { defineComponent, h, mergeProps, type Component, type VNode } from 'vue'
+import { defineComponent, h, mergeProps, provide, type Component, type VNode } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { hasCustomControlContent, usesAsChild } from '../shared/control.attributes'
 import { useMessages } from '../shared/opus.messages'
 import UICheckboxBox from '../selection/UICheckboxBox.vue'
 import UITabularColumnAction from './UITabularColumnAction.vue'
+import { tabularEditorPartsKey, type TabularEditorParts } from './tabular.editing'
 import { tabularMessages, type TabularMessages } from './tabular.messages'
 
-/** Opus grid editors cancel their edit when focus leaves them, unless the author opts out. */
-function cancelEditorOnBlur<Part extends Component>(Editor: Part): Part {
+/**
+ * The Provider also hands the grid's editing parts to the Opus editors rendered under it, so an editor needs
+ * no suite of its own: `UITabularTextEditor` and the others read them from here.
+ */
+function provideEditorParts<Part extends Component>(Provider: Part, editing: TabularEditorParts): Part {
   return defineComponent({
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
-      return () => h(Editor, { cancelOnBlur: true, ...attrs }, slots)
+      provide(tabularEditorPartsKey, editing)
+      return () => h(Provider, attrs, slots)
     },
   }) as unknown as Part
 }
@@ -87,7 +92,9 @@ function styleRoot<Part extends Component>(Root: Part): Part {
           default: return messages.value.selectionCleared
         }
       }
-      return () => h(Root, { announce, announceColumnMove, announceSelection, ...attrs }, slots)
+      const announceCommitFailure = ({ count }: { readonly count: number }) => messages.value.commitFailed({ count })
+      const announceEditReverted = () => messages.value.editReverted
+      return () => h(Root, { announce, announceColumnMove, announceSelection, announceCommitFailure, announceEditReverted, ...attrs }, slots)
     },
   }) as unknown as Part
 }
@@ -184,9 +191,9 @@ export function createUIDataGridComponents<Leaf extends object, Group extends ob
   const parts = createDataGridComponents(controller)
   return styled(parts, () => ({
     ...parts,
+    Provider: provideEditorParts(parts.Provider, parts),
     Root: styleRoot(parts.Root),
     Body: styleBody(parts.Body, false),
-    Editor: cancelEditorOnBlur(parts.Editor),
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, 'input'),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, 'button'),
@@ -199,9 +206,9 @@ export function createUIDataTreeGridComponents<Leaf extends object, Group extend
   const parts = createDataTreeGridComponents(controller)
   return styled(parts, () => ({
     ...parts,
+    Provider: provideEditorParts(parts.Provider, parts),
     Root: styleRoot(parts.Root),
     Body: styleBody(parts.Body, false),
-    Editor: cancelEditorOnBlur(parts.Editor),
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, 'input'),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, 'button'),

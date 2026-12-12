@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { createDataTreeGridComponents, useDataTreeGrid } from '@sectile/opus'
 import { ChevronRight } from '@lucide/vue'
-import { onScopeDispose } from 'vue'
 
 let owner = '민지'
 
@@ -31,14 +30,15 @@ const tree = useDataTreeGrid({
       removedRowIDs: [],
     }
   },
+  commitValue: ({ changes }) => {
+    for (const { cell, value } of changes) {
+      if (cell.rowID !== 'site' || cell.columnID !== 'owner') continue
+      owner = String(value ?? '')
+      saved.value = owner
+    }
+    tree.reload()
+  },
 })
-
-onScopeDispose(tree.subscribeCommands(command => {
-  if (command.type !== 'commit-edit' || command.cell.rowID !== 'site' || command.cell.columnID !== 'owner') return
-  owner = String(command.value ?? '')
-  saved.value = owner
-  tree.reload()
-}))
 
 const DataTreeGrid = createDataTreeGridComponents(tree)
 
@@ -65,7 +65,7 @@ function editOwner(rowID: string) {
             {{ row.cells.service }}
           </DataTreeGrid.Cell>
           <DataTreeGrid.Cell column="owner">
-            <DataTreeGrid.Editor v-if="row.kind === 'leaf'" column="owner" :value="row.cells.owner" aria-label="새 담당자" />
+            <UITabularTextEditor v-if="row.kind === 'leaf'" column="owner" required aria-label="새 담당자" />
             <UITabularEditTrigger v-if="row.kind === 'leaf'"
               :aria-label="`${row.cells.service} 담당자 편집, 현재 ${row.cells.owner}`"
               @click="editOwner(row.id)">

@@ -12,6 +12,22 @@ import type {
   TabularHeaderLayout,
 } from '@sectile/tabular'
 
+/** What a source is asked to write: one request, with the changes the person made and the value each began from. */
+export type TabularValueCommitRequest = Extract<TabularCommand, { readonly type: 'request-value-commit' }>
+
+/**
+ * Writes the changes of one request to the source. Returning, or resolving, saves every cell; rejecting
+ * fails the request. A rejection that carries `cells`, a list of cell addresses, fails only those cells and
+ * saves the others. The signal aborts when the request is replaced by a source change, times out or the
+ * connection is disposed.
+ */
+export type TabularValueCommitHandler = (request: TabularValueCommitRequest, context: { readonly signal: AbortSignal }) => void | Promise<void>
+
+/** What the commit executor listens to: a request to write, and the cancellation of requests a source change made stale. */
+export type TabularCommitCommand =
+  | TabularValueCommitRequest
+  | Extract<TabularCommand, { readonly type: 'cancel-value-commits' }>
+
 export interface TabularDOMColumnSizeState {
   readonly revision: number
   readonly values: Readonly<Record<TabularColumnID, number>>

@@ -17,6 +17,7 @@ import {
   type DataTableConnection,
   type TabularDOMColumnMoveAnnouncement,
   type TabularDOMLoadAnnouncement,
+  type TabularDOMCommitFailureAnnouncement,
   type TabularDOMSelectionAnnouncement,
 } from '@sectile/dom/tabular'
 import {
@@ -87,6 +88,7 @@ export type DataTableLoadAnnouncer = (announcement: TabularDOMLoadAnnouncement) 
 export type DataTableColumnMoveAnnouncer = (announcement: TabularDOMColumnMoveAnnouncement) => string | null
 /** The words for a range, page, all-matching or clear selection gesture, or null to stay silent. */
 export type DataTableSelectionAnnouncer = (announcement: TabularDOMSelectionAnnouncement) => string | null
+export type DataTableCommitFailureAnnouncer = (announcement: TabularDOMCommitFailureAnnouncement) => string | null
 export type DataTableSemanticCommand = SemanticDataTableCommand
 export type DataTableCommand = DOMDataTableCommand
 export type DataTableError = TabularError
@@ -276,7 +278,7 @@ const parts = createTabularParts({
 })
 
 export interface DataTableProviderProps {}
-export interface DataTableRootProps { readonly onCommand?: DataTableCommandHandler; readonly onError?: DataTableErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataTableLoadAnnouncer; /** Words for each column move, such as "Name, column 2 of 5"; given, the root keeps the same polite live region, and null stays silent. */ readonly announceColumnMove?: DataTableColumnMoveAnnouncer; /** Words for a range, page, all-matching or clear selection gesture; given, the root keeps the same polite live region, and null stays silent. */ readonly announceSelection?: DataTableSelectionAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
+export interface DataTableRootProps { readonly onCommand?: DataTableCommandHandler; readonly onError?: DataTableErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataTableLoadAnnouncer; /** Words for each column move, such as "Name, column 2 of 5"; given, the root keeps the same polite live region, and null stays silent. */ readonly announceColumnMove?: DataTableColumnMoveAnnouncer; /** Words for a range, page, all-matching or clear selection gesture; given, the root keeps the same polite live region, and null stays silent. */ readonly announceSelection?: DataTableSelectionAnnouncer; /** Words for edits the source refused; given, the root keeps the same polite live region, and null stays silent. */ readonly announceCommitFailure?: DataTableCommitFailureAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface DataTableRootSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly acceptedViewState: DataTableAcceptedViewState<LeafCells, GroupCells>; readonly requestState: DataTableRequestState; readonly query: DataTableQuery; readonly rowSelection: DataTableRowSelection; readonly columnState: DataTableColumnState; /** The visible columns in display order: start pins, then the rest, then end pins. */ readonly columns: readonly DataTableColumnID<LeafCells, GroupCells>[]; readonly accessState: DataTableAccessState; readonly expansion: readonly DataTableGroupID[]; /** The leaf rows whose detail row is open. */ readonly detailExpansion: readonly DataTableRowID[]; readonly rows: readonly DataTableViewRow<LeafCells, GroupCells>[] }
 export interface DataTableRootExpose<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly controller: DataTableController<LeafCells, GroupCells>; refresh(): void }
 export interface DataTablePartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }

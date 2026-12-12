@@ -45,6 +45,21 @@ export interface TabularMessages {
   readonly removeGroup: (column: string) => string
   /** Button of the group path that stops grouping altogether. */
   readonly clearGroups: string
+  /** Announcement of edits the source refused while the person was elsewhere. */
+  readonly commitFailed: (details: { readonly count: number }) => string
+  /** Announcement of an edit given up because leaving the editor could not commit its invalid value. */
+  readonly editReverted: string
+  /** Editor error of an empty value in a column that needs one. */
+  readonly valueRequired: string
+  /** Editor error of text that is not a number. */
+  readonly notANumber: string
+  /** Editor error of a fractional number where a whole number is needed. */
+  readonly notAnInteger: string
+  /** Editor error of a date field that holds no complete date. */
+  readonly notADate: string
+  /** Editor errors of a number outside the allowed range. */
+  readonly atLeast: (minimum: number) => string
+  readonly atMost: (maximum: number) => string
 }
 
 const rowCount = (count: number) => `${count} ${count === 1 ? 'row' : 'rows'}`
@@ -78,6 +93,14 @@ export const tabularMessages: TabularMessages = {
   groupedBy: 'Grouped by',
   removeGroup: column => `Stop grouping by ${column}`,
   clearGroups: 'Clear grouping',
+  commitFailed: ({ count }) => count === 1 ? 'A change could not be saved.' : `${count} changes could not be saved.`,
+  editReverted: 'The edit was discarded because the value was not valid.',
+  valueRequired: 'Enter a value.',
+  notANumber: 'Enter a number.',
+  notAnInteger: 'Enter a whole number.',
+  notADate: 'Enter a complete date.',
+  atLeast: minimum => `Enter ${minimum} or more.`,
+  atMost: maximum => `Enter ${maximum} or less.`,
 }
 
 export const tabularMessagesKo: TabularMessages = {
@@ -109,4 +132,12 @@ export const tabularMessagesKo: TabularMessages = {
   groupedBy: '묶음 기준',
   removeGroup: column => `${column}(으)로 묶지 않기`,
   clearGroups: '묶기 모두 해제',
+  commitFailed: ({ count }) => `${count}개 변경을 저장하지 못했습니다.`,
+  editReverted: '값이 올바르지 않아 편집을 취소했습니다.',
+  valueRequired: '값을 입력하세요.',
+  notANumber: '숫자를 입력하세요.',
+  notAnInteger: '정수를 입력하세요.',
+  notADate: '날짜를 끝까지 입력하세요.',
+  atLeast: minimum => `${minimum} 이상을 입력하세요.`,
+  atMost: maximum => `${maximum} 이하를 입력하세요.`,
 }

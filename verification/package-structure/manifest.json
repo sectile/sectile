@@ -1354,10 +1354,11 @@
           ]
         },
         "grid": {
-          "reason": "Shared grid interaction and projection compose the table controller.",
+          "reason": "Shared grid interaction and projection compose the table controller and read its commit records.",
           "allows": [
             "contracts",
             "foundation",
+            "model-slices",
             "source",
             "source-view",
             "table-state",
@@ -1414,6 +1415,10 @@
           "kind": "owner"
         },
         "src/model/columns.ts": {
+          "role": "model-slices",
+          "kind": "owner"
+        },
+        "src/model/commits.ts": {
           "role": "model-slices",
           "kind": "owner"
         },
@@ -2402,7 +2407,7 @@
         },
         "tabular-source": {
           "reason": "Request executor that owns one abort controller and one timeout for the pending request and reports how it ended.",
-          "allows": ["tabular-source"]
+          "allows": ["tabular-contracts", "tabular-source"]
         },
         "tabular-columns": {
           "reason": "Host-owned column sizes, resize-control bindings and the column surface that composes layout and reordering.",
@@ -6101,11 +6106,19 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/tabular/UITabularCheckboxEditor.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/tabular/UITabularColumnAction.vue": {
           "role": "components",
           "kind": "owner"
         },
         "src/components/tabular/UITabularColumnMenu.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/UITabularDateEditor.vue": {
           "role": "components",
           "kind": "owner"
         },
@@ -6121,7 +6134,19 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/tabular/UITabularNumberEditor.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/tabular/UITabularRows.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/UITabularSelectEditor.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/UITabularTextEditor.vue": {
           "role": "components",
           "kind": "owner"
         },
@@ -6134,6 +6159,10 @@
           "kind": "owner"
         },
         "src/components/tabular/tabular.components.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/tabular.editing.ts": {
           "role": "components",
           "kind": "owner"
         },

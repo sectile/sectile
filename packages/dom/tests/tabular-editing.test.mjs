@@ -301,6 +301,46 @@ test('DOM edit: a conflict is projected on the editor and the draft is kept', as
   connection.disconnect()
 })
 
+test('DOM edit: the error element shows for a conflict too, and an edit begun through the controller focuses the editor', async () => {
+  const { window, connection, cells, editors } = grid()
+  const message = window.document.createElement('div')
+  window.document.body.append(message)
+  connection.bindEditor(editors.get('r1'), { cell: cell('r1') })
+  connection.bindEditorError(message, { cell: cell('r1') })
+  assert.equal(message.hidden, true)
+  cells.get('r1').focus()
+  // A host dispatches through the controller it holds, so the connection learns of the edit when it refreshes.
+  assert.equal(connection.controller.dispatch({ type: 'begin-edit', cell: cell('r1') }).ok, true)
+  connection.refresh(false)
+  await Promise.resolve()
+  await Promise.resolve()
+  assert.equal(window.document.activeElement, editors.get('r1'))
+  assert.equal(message.hidden, true)
+  connection.requestView()
+  const changed = records()
+  changed[0] = { ...changed[0], cells: { ...changed[0].cells, name: 'Theirs' } }
+  connection.synchronizeView(createTabularViewResponse(stateOf(connection).requestState.pendingRequest, { columns, rows: changed }))
+  assert.equal(message.hidden, false)
+  assert.equal(editors.get('r1').getAttribute('aria-errormessage'), message.id)
+  connection.disconnect()
+})
+
+test('DOM edit: a plain edit starts an empty editor from the accepted value and keeps host-rendered text', async () => {
+  const { connection, cells, editors } = grid()
+  connection.bindEditor(editors.get('r1'), { cell: cell('r1') })
+  connection.bindEditor(editors.get('r2'), { cell: cell('r2') })
+  editors.get('r2').value = 'Beta (formatted)'
+  cells.get('r1').focus()
+  connection.handleEvent({ type: 'begin-edit' })
+  assert.equal(editors.get('r1').value, 'Alpha')
+  cells.get('r1').focus()
+  connection.handleEvent({ type: 'cancel-edit', reason: 'user' })
+  cells.get('r2').focus()
+  connection.handleEvent({ type: 'begin-edit', cell: cell('r2') })
+  assert.equal(editors.get('r2').value, 'Beta (formatted)')
+  connection.disconnect()
+})
+
 test('DOM edit: the cell state follows the commit through saving, failed and saved', () => {
   const { connection, cells } = grid()
   connection.handleEvent({ type: 'commit-values', changes: [{ cell: cell('r1'), value: 'A' }, { cell: cell('r2'), value: 'B' }] })

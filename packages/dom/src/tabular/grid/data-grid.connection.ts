@@ -9,7 +9,7 @@ import type {
   TabularDOMColumnReorderOptions,
 } from '../tabular.contracts.js'
 import { createLoadAnnouncer, type TabularLoadAnnouncer } from '../bindings/announcer.js'
-import type { TabularCommitCommand, TabularValueCommitRequest } from '../source.js'
+import type { TabularCommitCommand, TabularValueCommitRequest } from '../tabular.contracts.js'
 import { getTabularGroupStatuses, getTabularLoadStatus } from '@sectile/tabular/model'
 import type {
   GridDOMEditorOptions,
@@ -603,8 +603,10 @@ export class DOMTabularGrid<
       const active = attributes['hidden'] === undefined && edit.kind === 'editing'
       if (active && registration.draft === null) {
         registration.draft = { value: readEditorDraft(element), invalid: element.getAttribute('aria-invalid') }
-        // A replace entry or a failed commit starts from what the person typed; a plain edit keeps what the host rendered.
-        if (edit.draft !== edit.baseValue) writeEditorDraft(element, edit.draft)
+        // A replace entry or a failed commit starts from what the person typed. A plain edit keeps text the host
+        // rendered (a formatted value), and otherwise starts from the accepted value: a checkbox and a select have
+        // no text to keep, and an empty control has nothing the host chose.
+        if (edit.draft !== edit.baseValue || registration.draft.value === '' || element.tagName === 'SELECT' || (element as HTMLInputElement).type === 'checkbox') writeEditorDraft(element, edit.draft)
       } else if (!active) registration.draft = null
       element.hidden = attributes['hidden'] !== undefined
       element.tabIndex = Number(attributes['tabindex'])
@@ -702,7 +704,7 @@ export class DOMTabularGrid<
 
   /**
    * Makes an element the place a failed edit is explained. It shows only while the edit of `cell` has an
-   * error, carries a stable id, and links the cell's editor to itself through `aria-describedby` and
+   * error or a conflict, carries a stable id, and links the cell's editor to itself through `aria-describedby` and
    * `aria-errormessage`; the host renders the text.
    */
   public bindEditorError(element: HTMLElement, options: TabularDOMEditorErrorOptions): () => void {
@@ -721,7 +723,8 @@ export class DOMTabularGrid<
     }
     const update = (): void => {
       const edit = this.getSnapshot().edit
-      const failed = edit.kind === 'editing' && cellKey(edit.cell) === key && edit.error !== null
+      // A source value that changed under the draft is explained here as well as a failed commit.
+      const failed = edit.kind === 'editing' && cellKey(edit.cell) === key && (edit.error !== null || edit.conflict !== null)
       element.hidden = !failed
       const editor = this.#editors.get(key)?.element ?? null
       if (linked !== null && (!failed || linked !== editor)) { link(linked, false); linked = null }
@@ -848,6 +851,7 @@ export class DOMTabularGrid<
 
   public refresh(force = true): void {
     if (!this.#scope.active) return
+    const focusedBefore = this.#options.root.ownerDocument.activeElement
     const projection = this.getProjection()
     const snapshot = this.#semanticSnapshot()
     const previous = this.#appliedProjection ?? projection
@@ -909,6 +913,17 @@ export class DOMTabularGrid<
     this.#appliedColumnSizes = sizes
     this.#appliedView = view
     for (const refresh of this.#refreshers) refresh()
+    // An edit begun through the host's controller, such as a button inside a cell dispatching `begin-edit`, never
+    // reaches `#updated`, so its focus move happens here once the editor is rendered.
+    const edit = this.getSnapshot().edit
+    const editing = edit.kind === 'editing' ? cellKey(edit.cell) : null
+    if (editing !== this.#editingCell) {
+      this.#editingCell = editing
+      if (editing !== null && (this.#ownsFocusTarget(focusedBefore) || this.#findCell(focusedBefore) !== null)) {
+        this.focusCurrent()
+        return
+      }
+    }
     this.#restoreFocus()
   }
 

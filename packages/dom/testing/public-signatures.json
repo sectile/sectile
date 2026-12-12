@@ -363,7 +363,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "07a23d5c6b08d1b2602c8b30b5ac7a20662298ae28a8688a9498962382bea302",
+  "fingerprint": "2e07da43c5e287caad33075957888b55090288467cedd6f914da4009c51c0953",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -723,15 +723,15 @@
     },
     {
       "path": "dist/tabular/data-grid.d.ts",
-      "sha256": "1dc9e4092676f19063607ad5b1e08497fcb4b93c76f5f551ffba39a2deeb6c29"
+      "sha256": "01777849331b4760b710ab08dd9589d135e08e47a907b9d868be8564836bdfb1"
     },
     {
       "path": "dist/tabular/data-table.d.ts",
-      "sha256": "f468e62a676f3d3562269efd4966e10a0618f7e8ccdff31cf945031df9dfbabe"
+      "sha256": "0bd0e2a23d91ed6d3554d86117876ff205aa559d21439e21aea3a89eab8ce4b5"
     },
     {
       "path": "dist/tabular/data-tree-grid.d.ts",
-      "sha256": "e4b19ae1dd748084d5ef213f5083fe57d7af13f5bb1ed43f706c716d7945d04a"
+      "sha256": "5ad860dc1ff7eebaab0b5024509d5094cf041077ff3bf896acf21c3967297b0b"
     },
     {
       "path": "dist/tabular/grid/data-grid.attributes.d.ts",
@@ -739,19 +739,19 @@
     },
     {
       "path": "dist/tabular/grid/data-grid.contracts.d.ts",
-      "sha256": "9a98a299ed4c452c287df215efbfd6c9eb0bad1d82cdcc31b40ade24904038d7"
+      "sha256": "c4b161396ce5210f49bf73eded60306e2a5c0f605d5103e0848f580e8a8c0d25"
     },
     {
       "path": "dist/tabular/projection.d.ts",
-      "sha256": "7c67e3d52981f7e279d1ac8b20d51c6c3cd27f9134477120fbc822a740fea210"
+      "sha256": "7735777d922becf13dbadb9ee6a2e3b7f51345dcbb6dccc39d2d632782416b54"
     },
     {
       "path": "dist/tabular/source.d.ts",
-      "sha256": "082d5a9955cc91989f0c5ebfc3a40e054f1ab89cfc93781f574f788746a1632b"
+      "sha256": "fd135cc272b11ef1350d43b52441f415c75fc6b47cb9c5f0be9b4385fdeab0f3"
     },
     {
       "path": "dist/tabular/tabular.contracts.d.ts",
-      "sha256": "f5fb1e9dd07a1382301b7287bc7cd44201b6b84beec13105ec854315d517a1ac"
+      "sha256": "be625e6b5087127a1ca30f1da82cabc5be0c8a7e99674b55cc0c945b22f59024"
     },
     {
       "path": "dist/tags-input.d.ts",

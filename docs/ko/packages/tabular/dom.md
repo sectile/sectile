@@ -20,7 +20,7 @@ const connection = createDataTable({
   columns,
   onCommand(command) {
     if (command.type === 'request-view') resolveView(command.request)
-    if (command.type === 'request-value-commit') saveCell(command.cell, command.value)
+    if (command.type === 'request-value-commit') saveCells(command.requestID, command.changes)
   },
   onSnapshotChange() {
     render(connection.getProjection())
@@ -31,6 +31,8 @@ const connection = createDataTable({
 ## source 실행
 
 `connectTabularSource(connection, resolver, { timeoutMs, onError })`는 connection의 모든 `request-view`에 응답하고 각 request가 어떻게 끝났는지 보고합니다. pending request 하나에 속한 `AbortController` 하나와 timer 하나만 가지므로 `dispose()` 뒤에는 남지 않습니다. `reload()`(재시도도 같음), `cancel()`, `replaceResolver()`, `dispose()`를 제공합니다. `timeoutMs`를 넘겨 pending인 request는 중단되고 다시 시도할 수 있는 `TimeoutError`로 실패하며 늦게 온 응답은 버립니다.
+
+`commitValue(request, { signal })`를 주면 같은 source가 편집한 값도 저장합니다. `request-value-commit` command마다 handler를 한 번 실행하며, 반환하면 모든 cell을 저장한 것이고 거절하면 request가 실패합니다. 거절한 오류의 `cells`에 cell을 담으면 그 cell만 실패합니다. 진행 중인 commit마다 `AbortController` 하나를 두고, `commitTimeoutMs`를 주면 timer 하나가 request를 중단시키고 `TimeoutError`로 실패시킵니다. source 교체, `cancel-value-commits`, `dispose()`는 진행 중인 commit을 중단하고 늦게 온 응답은 버립니다. `onCommitError`는 실패마다 한 번 호출됩니다. `commitValue`가 없으면 commit은 `connection.resolveValueCommit(requestID)`나 `connection.failValueCommit(requestID, { error, cells })`를 호출할 때까지 pending으로 남습니다.
 
 root는 `data-state`(load status)를 투영하고 loading이나 refetching일 때 `aria-busy="true"`를 설정합니다. `liveRegion: { message(announcement), throttleMs }`를 주면 root 뒤에 polite `role="status"` region을 둡니다. 문구는 직접 제공하며 500 ms trailing throttle이 연속 안내를 합칩니다. 옵션이 없으면 region도 없습니다.
 
@@ -89,11 +91,18 @@ const releaseEditor = connection.bindEditor(input, {
       ? { ok: true, value: quota }
       : { ok: false, error: invalidQuotaError }
   },
-  commitOnChange: false,
+  blur: 'commit',
+  commitOn: 'settle',
 })
 ```
 
-DataTable editor는 commit intent만 보냅니다. DataGrid와 DataTreeGrid는 Enter/Escape, composition, navigation/edit mode, focus transfer와 제거 복구까지 연결합니다. 저장, server validation, optimistic update는 `onCommand`에서 처리합니다.
+- `parseValue(text)`는 입력 문자열을 확정할 값으로 바꿉니다. 실패하면 편집이 열린 채로 남고 `aria-invalid`가 설정되며, 실패는 `set-edit-error`로 편집의 오류가 됩니다.
+- `readValue(element)`는 select나 직접 만든 control처럼 element에서 값을 직접 읽을 때 씁니다. checkbox는 지정하지 않아도 `checked`를 읽습니다.
+- `blur`는 editor에서 포커스가 나갈 때의 동작입니다. `commit`(기본값)은 값을 확정하되 잘못된 값이면 되돌리고 `liveRegion`의 `editReverted`로 알립니다. `cancel`과 `keep`도 있습니다. `ownsFocus(node)`는 editor 안으로 보아야 하는 팝업 node를 알려 줍니다.
+- `commitOn: 'change'`는 select나 checkbox처럼 control이 값이 바뀌었다고 알릴 때도 확정합니다.
+- `connection.bindEditorError(element, { cell })`은 편집 실패를 설명하는 element를 지정하고 `aria-errormessage`로 editor와 연결합니다. `connection.commitEditor(cell)`과 `connection.cancelEditor(cell)`은 직접 만든 버튼에서 편집을 마칩니다.
+
+DataGrid와 DataTreeGrid는 Enter, F2, 더블 클릭, 문자 키(값을 대체), Backspace와 Delete(빈 값에서 시작)로 편집을 시작하고, Escape, composition, focus transfer, 제거 복구까지 연결합니다. 편집이 열려 있는 동안 source가 그 cell의 값을 바꾸면 편집에 source 값을 담은 `conflict`가 생기며 입력한 값은 덮어쓰지 않습니다. DataTable editor는 control이 값을 알리는 즉시 확정합니다. 값을 어디에 쓰는지는 source의 몫입니다. 열의 `commit`이 `pessimistic`(기본값)이면 저장이 끝난 뒤에 새 값이 보이고, `optimistic`이면 즉시 보이다가 저장이 실패하면 확정된 값으로 돌아갑니다. cell은 `saving`, `save-failed`, `loading`, `error`, `saved`를 긴급한 순서로 `data-state`에 보여 줍니다. `liveRegion`은 `commitFailed({ cell, count })`도 받으며, 사용자가 다른 곳에 있는 동안 저장이 실패하면 이 문구를 읽어 줍니다.
 
 ## column size와 controlled 값
 

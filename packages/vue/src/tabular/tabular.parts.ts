@@ -297,7 +297,7 @@ export function tabularGridPartAttributes(profile: 'data-grid' | 'data-tree-grid
     editor: (grid, cell) => getTabularGridEditorAttributes(grid, { cell }),
     editorError: (grid, { cell, idPrefix }) => {
       const edit = grid.snapshot.edit
-      const failed = edit.kind === 'editing' && edit.cell.rowID === cell.rowID && edit.cell.columnID === cell.columnID && edit.error != null
+      const failed = edit.kind === 'editing' && edit.cell.rowID === cell.rowID && edit.cell.columnID === cell.columnID && (edit.error != null || edit.conflict != null)
       return { id: getTabularEditorErrorElementID(cell, idPrefix), ...(failed ? {} : { hidden: true }) }
     },
   }
@@ -815,6 +815,30 @@ export function createTabularParts<State, Event, Command, Source extends object>
   }, (connection, element, props) => treeGrid ? connection.bindRowDisclosure?.(element, { rowID: String(props['rowID']), disabled: props['disabled'] === true }) : connection.bindDisclosure?.(element, { rowID: String(props['rowID']), disabled: props['disabled'] === true }), true,
   undefined, projection.disclosure === undefined ? undefined
     : (source, props) => projection.disclosure?.(source, { rowID: String(props['rowID']), disabled: props['disabled'] === true }))
+  // What an editor and its error part tell a slot: the error and conflict of this cell's edit, and the ways to settle it.
+  const editorSlotState = (values: () => Readonly<Record<string, unknown>>, context: ReturnType<typeof usePrivate>): () => Readonly<Record<string, unknown>> => {
+    const address = (): TabularCellAddress => ({ rowID: String(values()['rowID']), columnID: String(values()['column']) })
+    type EditView = { readonly kind: string; readonly cell?: TabularCellAddress; readonly error?: unknown; readonly conflict?: { readonly sourceValue: unknown } | null }
+    const editing = (): EditView | null => {
+      const edit = (context.controller.snapshot.value as { readonly edit?: EditView }).edit
+      const cell = address()
+      return edit?.kind === 'editing' && edit.cell?.rowID === cell.rowID && edit.cell.columnID === cell.columnID ? edit : null
+    }
+    // The edit's own error while this cell is being edited, otherwise the failure of its last commit.
+    const error = computed(() => {
+      const edit = editing()
+      if (edit !== null) return edit.error ?? null
+      const commit = getTabularCellCommit(snapshotOf(context.controller.snapshot.value), address())
+      return commit?.status === 'failed' ? commit.error ?? null : null
+    })
+    const conflict = computed(() => editing()?.conflict ?? null)
+    return () => Object.defineProperties({}, {
+      editError: { enumerable: true, get: () => error.value },
+      editConflict: { enumerable: true, get: () => conflict.value },
+      commit: { enumerable: true, value: (): boolean => context.connection.value?.commitEditor?.(address()) === true },
+      cancel: { enumerable: true, value: (): boolean => context.connection.value?.cancelEditor?.(address()) === true },
+    })
+  }
   const Editor = boundPart('Editor', 'editor', 'input', {
     ...identityProps,
     parseValue: { type: Function as PropType<(value: string) => unknown>, default: undefined },
@@ -832,44 +856,15 @@ export function createTabularParts<State, Event, Command, Source extends object>
   }) : undefined, true,
   undefined, projection.editor === undefined ? undefined
     : (source, props) => projection.editor?.(source, { rowID: String(props['rowID']), columnID: String(props['column']) }),
-  (values, context) => {
-    const address = (): TabularCellAddress => ({ rowID: String(values()['rowID']), columnID: String(values()['column']) })
-    // The edit's own error while this cell is being edited, otherwise the failure of its last commit.
-    const error = computed(() => {
-      const snapshot = context.controller.snapshot.value
-      const edit = (snapshot as { readonly edit?: { readonly kind: string; readonly cell?: TabularCellAddress; readonly error?: unknown } }).edit
-      const cell = address()
-      if (edit?.kind === 'editing' && edit.cell?.rowID === cell.rowID && edit.cell.columnID === cell.columnID) return edit.error ?? null
-      const commit = getTabularCellCommit(snapshotOf(snapshot), cell)
-      return commit?.status === 'failed' ? commit.error ?? null : null
-    })
-    const conflict = computed(() => {
-      const edit = (context.controller.snapshot.value as { readonly edit?: { readonly kind: string; readonly cell?: TabularCellAddress; readonly conflict?: { readonly sourceValue: unknown } | null } }).edit
-      const cell = address()
-      return edit?.kind === 'editing' && edit.cell?.rowID === cell.rowID && edit.cell.columnID === cell.columnID ? edit.conflict ?? null : null
-    })
-    return () => Object.defineProperties({}, {
-      editError: { enumerable: true, get: () => error.value },
-      editConflict: { enumerable: true, get: () => conflict.value },
-      commit: { enumerable: true, value: (): boolean => context.connection.value?.commitEditor?.(address()) === true },
-      cancel: { enumerable: true, value: (): boolean => context.connection.value?.cancelEditor?.(address()) === true },
-    })
-  })
-  // The message that explains why an edit cannot commit. It shows only while the edit has an error and the
-  // editor points at it, so the page needs no wiring beyond rendering the text.
+  editorSlotState)
+  // The message that explains why an edit cannot commit, or that the source changed under it. It shows only
+  // while the edit has an error or a conflict and the editor points at it, so the page needs no wiring
+  // beyond rendering the text; its slot has the same state as the editor's.
   const EditorError = table ? undefined : boundPart('EditorError', 'editor-error', 'div', identityProps,
     (connection, element, props) => connection.bindEditorError?.(element, { cell: { rowID: String(props['rowID']), columnID: String(props['column']) } }), true,
     undefined,
     (source, props, idPrefix) => projection.editorError?.(source, { cell: { rowID: String(props['rowID']), columnID: String(props['column']) }, idPrefix }),
-    (values, context) => {
-      const address = (): TabularCellAddress => ({ rowID: String(values()['rowID']), columnID: String(values()['column']) })
-      const error = computed(() => {
-        const edit = (context.controller.snapshot.value as { readonly edit?: { readonly kind: string; readonly cell?: TabularCellAddress; readonly error?: unknown } }).edit
-        const cell = address()
-        return edit?.kind === 'editing' && edit.cell?.rowID === cell.rowID && edit.cell.columnID === cell.columnID ? edit.error ?? null : null
-      })
-      return () => Object.defineProperties({}, { editError: { enumerable: true, get: () => error.value } })
-    })
+    editorSlotState)
 
   return Object.freeze({ Provider, Root, Caption, Header, HeaderRow, ColumnHeader, SortTrigger, GroupTrigger, FilterControl, ColumnResizeHandle, Body, Row, SelectionControl, BulkSelectionControl, Disclosure, DetailDisclosure, DetailRow, DetailCell, Cell, Editor, ...(EditorError === undefined ? {} : { EditorError }) })
 }
