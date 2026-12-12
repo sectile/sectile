@@ -6384,6 +6384,42 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./password-field:connectPasswordField",
+      "package": "dom",
+      "subpath": "./password-field",
+      "exportName": "connectPasswordField",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./password-field:getPasswordFieldInputAttributes",
+      "package": "dom",
+      "subpath": "./password-field",
+      "exportName": "getPasswordFieldInputAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./password-field:getPasswordFieldToggleAttributes",
+      "package": "dom",
+      "subpath": "./password-field",
+      "exportName": "getPasswordFieldToggleAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./password-field:holdPasswordFieldFocus",
+      "package": "dom",
+      "subpath": "./password-field",
+      "exportName": "holdPasswordFieldFocus",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./pin-input:createPinInput",
       "package": "dom",
       "subpath": "./pin-input",
@@ -6685,6 +6721,15 @@
       "package": "dom",
       "subpath": "./scroll-spy",
       "exportName": "getScrollSpyActiveProgress",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./search-field:connectSearchField",
+      "package": "dom",
+      "subpath": "./search-field",
+      "exportName": "connectSearchField",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -7302,6 +7347,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./tel-field:connectTelField",
+      "package": "dom",
+      "subpath": "./tel-field",
+      "exportName": "connectTelField",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./temporal/calendar:createCalendar",
       "package": "dom",
       "subpath": "./temporal/calendar",
@@ -7801,6 +7855,15 @@
       "package": "dom",
       "subpath": "./text",
       "exportName": "connectText",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./text:connectTextValidity",
+      "package": "dom",
+      "subpath": "./text",
+      "exportName": "connectTextValidity",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -17904,6 +17967,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./email-field:EmailField",
+      "package": "vue",
+      "subpath": "./email-field",
+      "exportName": "EmailField",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./feed:FeedItem",
       "package": "vue",
       "subpath": "./feed",
@@ -18975,6 +19047,33 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./password-field:PasswordFieldInput",
+      "package": "vue",
+      "subpath": "./password-field",
+      "exportName": "PasswordFieldInput",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./password-field:PasswordFieldRoot",
+      "package": "vue",
+      "subpath": "./password-field",
+      "exportName": "PasswordFieldRoot",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./password-field:PasswordFieldToggle",
+      "package": "vue",
+      "subpath": "./password-field",
+      "exportName": "PasswordFieldToggle",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./pin-input:PinInputInput",
       "package": "vue",
       "subpath": "./pin-input",
@@ -19299,6 +19398,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./search-field:SearchField",
+      "package": "vue",
+      "subpath": "./search-field",
+      "exportName": "SearchField",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./select:SelectContent",
       "package": "vue",
       "subpath": "./select",
@@ -19564,6 +19672,15 @@
       "package": "vue",
       "subpath": "./tags-input",
       "exportName": "TagsInputRoot",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./tel-field:TelField",
+      "package": "vue",
+      "subpath": "./tel-field",
+      "exportName": "TelField",
       "kind": "object",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -21675,6 +21792,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./url-field:UrlField",
+      "package": "vue",
+      "subpath": "./url-field",
+      "exportName": "UrlField",
+      "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./virtual/core:VirtualizerFooter",
       "package": "vue",
       "subpath": "./virtual/core",
@@ -22665,6 +22791,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:.:EmailField",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "EmailField",
+      "kind": "object",
+      "aliasOf": "vue:./email-field:EmailField",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:.:FeedItem",
       "package": "vue",
       "subpath": ".",
@@ -23151,6 +23286,33 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:.:PasswordFieldInput",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "PasswordFieldInput",
+      "kind": "object",
+      "aliasOf": "vue:./password-field:PasswordFieldInput",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:PasswordFieldRoot",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "PasswordFieldRoot",
+      "kind": "object",
+      "aliasOf": "vue:./password-field:PasswordFieldRoot",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:PasswordFieldToggle",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "PasswordFieldToggle",
+      "kind": "object",
+      "aliasOf": "vue:./password-field:PasswordFieldToggle",
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:.:PinInputInput",
       "package": "vue",
       "subpath": ".",
@@ -23355,6 +23517,15 @@
       "exportName": "RadioGroupRoot",
       "kind": "object",
       "aliasOf": "vue:./radio-group:RadioGroupRoot",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:SearchField",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "SearchField",
+      "kind": "object",
+      "aliasOf": "vue:./search-field:SearchField",
       "inherits": "public-callable-v1"
     },
     {
@@ -23625,6 +23796,15 @@
       "exportName": "TagsInputRoot",
       "kind": "object",
       "aliasOf": "vue:./tags-input:TagsInputRoot",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:TelField",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "TelField",
+      "kind": "object",
+      "aliasOf": "vue:./tel-field:TelField",
       "inherits": "public-callable-v1"
     },
     {
@@ -23976,6 +24156,15 @@
       "exportName": "TreeViewRoot",
       "kind": "object",
       "aliasOf": "vue:./tree-view:TreeViewRoot",
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:.:UrlField",
+      "package": "vue",
+      "subpath": ".",
+      "exportName": "UrlField",
+      "kind": "object",
+      "aliasOf": "vue:./url-field:UrlField",
       "inherits": "public-callable-v1"
     },
     {

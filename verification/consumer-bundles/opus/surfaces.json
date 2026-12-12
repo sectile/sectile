@@ -157,6 +157,7 @@
         "DrawerTitle",
         "DrawerTrigger",
         "Editable",
+        "EmailField",
         "Feed",
         "FeedItem",
         "FeedLoadEarlier",
@@ -216,6 +217,7 @@
         "Pagination",
         "PaginationFirst",
         "PaginationLast",
+        "PasswordField",
         "PathScale",
         "PieChart",
         "PinInput",
@@ -244,6 +246,7 @@
         "ScrollArea",
         "ScrollFade",
         "ScrollSpy",
+        "SearchField",
         "Select",
         "SequenceReorder",
         "SequenceReorderHandle",
@@ -287,6 +290,7 @@
         "TabularSelectEditor",
         "TabularTextEditor",
         "TagsInput",
+        "TelField",
         "TemporalProvider",
         "ThemeProvider",
         "TimeField",
@@ -327,6 +331,7 @@
         "TreeReorderItem",
         "TreeSelect",
         "TreeView",
+        "UrlField",
         "VirtualGrid",
         "VirtualList",
         "VirtualMasonry",
@@ -1381,17 +1386,31 @@
       "platform": "browser",
       "runtimeExports": [
         "Editable",
+        "EmailField",
         "Input",
         "NumberField",
+        "PasswordField",
         "PinInput",
         "QuantityField",
-        "SpinButton"
+        "SearchField",
+        "SpinButton",
+        "TelField",
+        "UrlField"
       ],
       "typeBearing": true,
       "optionalPeer": null,
       "rootEquivalentExport": "Editable",
+      "namedExports": [
+        "EmailField",
+        "Input",
+        "PasswordField",
+        "SearchField",
+        "TelField",
+        "UrlField"
+      ],
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named"
       ]
     },
     {

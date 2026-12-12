@@ -68,6 +68,10 @@ export async function deriveSurfaceFragment(repoRoot, packageName) {
     if (rootEquivalentExport !== null && shouldMeasureRootEquivalent(packageName, subpath, classification)) {
       fixtureModes.push('root-named')
     }
+    const namedExports = fixtureModes.includes('named') ? perExportNamed.get(`${packageName}:${subpath}`) : undefined
+    if (namedExports !== undefined) {
+      for (const name of namedExports) assert.ok(exports.includes(name), `${packageName}:${subpath}: per-export named fixture ${name} is not exported`)
+    }
     surfaces.push(Object.freeze({
       subpath,
       classification,
@@ -76,6 +80,7 @@ export async function deriveSurfaceFragment(repoRoot, packageName) {
       typeBearing,
       optionalPeer: peer,
       rootEquivalentExport,
+      ...(namedExports === undefined ? {} : { namedExports: Object.freeze([...namedExports]) }),
       fixtureModes: Object.freeze(fixtureModes),
     }))
   }
@@ -141,6 +146,12 @@ function optionalPeer(packageName, subpath) {
   ])
   return optional.get(`${packageName}:${subpath}`) ?? null
 }
+
+// Subpaths whose exports are separate components of one family. Each listed export also gets its own named fixture
+// (`<package>:<subpath>:named:<export>`), so a component's cost over its siblings stays measured.
+const perExportNamed = new Map([
+  ['opus:./text-input', ['EmailField', 'Input', 'PasswordField', 'SearchField', 'TelField', 'UrlField']],
+])
 
 function shouldMeasureNamed(packageName, subpath, classification) {
   if (classification === 'optional-domain' || classification === 'platform') return true
@@ -217,6 +228,7 @@ function shouldMeasureNamed(packageName, subpath, classification) {
     'opus:./select',
     'opus:./tabular',
     'opus:./temporal',
+    'opus:./text-input',
     'opus:./theme',
     'opus:./vue',
   ])
@@ -224,5 +236,7 @@ function shouldMeasureNamed(packageName, subpath, classification) {
 }
 
 function shouldMeasureRootEquivalent(packageName, subpath, classification) {
+  // A family subpath is measured per export; its root-equivalent export is only one member and would pair with the wrong one.
+  if (perExportNamed.has(`${packageName}:${subpath}`)) return false
   return classification === 'named-subpath' && shouldMeasureNamed(packageName, subpath, classification)
 }

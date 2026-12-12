@@ -55,6 +55,18 @@ export function deriveFixtures(fragments) {
           pair: mode === 'root-named' ? `${fragment.package}:${surface.subpath}:named` : null,
         }))
       }
+      for (const exportName of surface.namedExports ?? []) {
+        fixtures.push(Object.freeze({
+          id: `${fragment.package}:${surface.subpath}:named:${exportName}`,
+          package: fragment.package,
+          subpath: surface.subpath,
+          source,
+          exportName,
+          mode: 'named',
+          platform: surface.platform,
+          pair: null,
+        }))
+      }
     }
   }
   return Object.freeze(fixtures.sort((left, right) => left.id.localeCompare(right.id)))
@@ -75,6 +87,7 @@ function representativeNamedExport(packageName, subpath, surface) {
     ['chart:./projection', 'cloneChartProjection'],
     ['dom:./identity', 'stableIDElementToken'],
     ['dom:./checkbox-tree', 'createCheckboxTree'],
+    ['opus:./text-input', 'Input'],
     ['dom:./text', 'connectText'],
     ['dom:./password-field', 'connectPasswordField'],
     ['dom:./search-field', 'connectSearchField'],
