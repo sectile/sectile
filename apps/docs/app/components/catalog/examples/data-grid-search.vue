@@ -15,7 +15,7 @@ const matching = ref<number>()
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <template #header>
-      <UIInput v-model="search" type="search" label="곡 검색" size="sm" placeholder="곡명이나 아티스트" />
+      <UISearchField v-model="search" label="곡 검색" size="sm" placeholder="곡명이나 아티스트" />
       <UISwitch v-model="enabled" label="검색 적용" size="sm" variant="outline" />
     </template>
     <Example v-model:matching="matching" :resolve :initial-view :query :search :enabled />

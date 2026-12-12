@@ -13,7 +13,7 @@ Object.assign(globalThis, {
   HTMLInputElement: window.HTMLInputElement, SVGElement: window.SVGElement, Event: window.Event, KeyboardEvent: window.KeyboardEvent,
   MutationObserver: window.MutationObserver,
 })
-const { createApp, h } = await import('vue')
+const { createApp, h, nextTick } = await import('vue')
 const { TabularFilterControl, useDataTable } = await import('@sectile/opus')
 
 const columns = [{ id: 'score', capabilities: ['sort', 'filter'] }, { id: 'due', capabilities: ['sort', 'filter'] }]
@@ -46,6 +46,13 @@ function type(input, text) {
   input.blur()
 }
 
+test('the filter control reaches the date range statically, so a bundler that cannot split keeps the root closure equal to its subpaths', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const built = await readFile(new URL('../dist/components/tabular/UITabularFilterControl.vue.js', import.meta.url), 'utf8')
+  assert.equal(/\bimport\s*\(/u.test(built), false, 'esbuild wraps the closure of a dynamic import before it tree-shakes the importer')
+  assert.match(built, /UITabularFilterDateRange/u)
+})
+
 test('the number range controls write the same between values the native inputs did', async t => {
   const { controller, container } = mount(t, { column: 'score', kind: 'number' })
   const [minimum, maximum] = container.querySelectorAll('input')
@@ -64,14 +71,37 @@ test('the bounds of a number range and a date range are named by their column, n
   const number = mount(t, { column: 'score', kind: 'number', label: 'Score' })
   assert.deepEqual(Array.from(number.container.querySelectorAll('input')).map(input => input.getAttribute('aria-label')), ['Score minimum', 'Score maximum'])
   const date = mount(t, { column: 'due', kind: 'date', label: 'Due date' })
-  await settle()
   assert.deepEqual(Array.from(date.container.querySelectorAll('input')).map(input => input.getAttribute('aria-label')), ['Due date start date', 'Due date end date'])
+})
+
+test('the text filter is a search field that keeps the controller debounce, flushes on Enter and clears through its button', async t => {
+  const { controller, container } = mount(t, { column: 'score', kind: 'text', label: 'Score text', debounce: 40 })
+  const input = container.querySelector('input')
+  assert.equal(input.type, 'search')
+  assert.equal(input.getAttribute('aria-label'), 'Score text')
+  const drain = async () => { for (let turn = 0; turn < 6; turn++) await nextTick(); await new Promise(resolve => setTimeout(resolve, 0)) }
+  input.focus()
+  input.value = 'abc'
+  input.dispatchEvent(new window.Event('input', { bubbles: true }))
+  await drain()
+  assert.deepEqual(filters(controller), [], 'the query waits for the pause')
+  await new Promise(resolve => setTimeout(resolve, 80))
+  assert.deepEqual(filters(controller), [{ id: 'score', predicate: 'contains', value: 'abc' }])
+  input.value = 'abcd'
+  input.dispatchEvent(new window.Event('input', { bubbles: true }))
+  await drain()
+  assert.equal(filters(controller)[0].value, 'abc')
+  input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+  await drain()
+  assert.equal(filters(controller)[0].value, 'abcd', 'Enter filters at once')
+  container.querySelector('.opus-clear-button').click()
+  await drain()
+  assert.equal(input.value, '')
+  assert.deepEqual(filters(controller), [], 'clearing a settled search removes the filter at once')
 })
 
 test('a typed date writes the ISO day the native date input did, and emptying it removes the bound', async t => {
   const { controller, container } = mount(t, { column: 'due', kind: 'date' })
-  // The date fields load with their own chunk, the first time a date filter opens.
-  await settle()
   const [from] = container.querySelectorAll('input')
   type(from, '2026-02-03')
   await settle()

@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import type { TabularQueryValue } from '@sectile/tabular'
 import { useColumnFilter } from '@sectile/vue/data-table'
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import UIInput from '../text-input/UIInput.vue'
+import { computed, ref, watch } from 'vue'
 import UINumberField from '../text-input/UINumberField.vue'
+import UISearchField from '../text-input/UISearchField.vue'
 import { UICheckboxGroup } from '../selection/selection.components'
 import UIRadioGroup from '../selection/UIRadioGroup.vue'
 import UISwitch from '../selection/UISwitch.vue'
 import { useMessages } from '../shared/opus.messages'
 import { defaultFilterPredicate, useDebouncedWrite, type TabularFilterController, type TabularFilterKind, type TabularFilterOption } from './tabular.query'
 import { tabularMessages } from './tabular.messages'
+import UITabularFilterDateRange from './UITabularFilterDateRange.vue'
 
 const props = defineProps<{
   /** The Table, Grid or TreeGrid controller whose query holds the filter. */
@@ -78,9 +79,6 @@ function setBound(end: 'min' | 'max', text: string | null) {
   rangeWrite.push(range.value)
   rangeWrite.flush()
 }
-// The date fields stand on the whole temporal stack, which a text, choice, toggle or number filter never needs,
-// so the date range is its own component and loads only when a date column's filter opens.
-const DateRange = defineAsyncComponent(() => import('./UITabularFilterDateRange.vue'))
 
 const choice = computed({
   get: () => asText(filter.value),
@@ -99,15 +97,14 @@ const choiceOptions = computed(() => [{ value: '', label: messages.value.filterA
 
 <template>
   <div class="opus-tabular-filter-control" :data-kind="kind" role="group" :aria-label="label">
-    <UIInput
+    <UISearchField
       v-if="kind === 'text'"
-      type="search"
       size="sm"
       :model-value="draft"
-      :aria-label="label"
+      :label="label"
       :placeholder="messages.filterText"
       @update:model-value="typeText"
-      @keydown.enter="textWrite.flush()"
+      @search="textWrite.flush()"
       @blur="textWrite.flush()"
     />
     <UIRadioGroup v-else-if="kind === 'choice'" v-model="choice" :options="choiceOptions" :aria-label="label" />
@@ -127,7 +124,7 @@ const choiceOptions = computed(() => [{ value: '', label: messages.value.filterA
         @update:model-value="setBound('max', $event)"
       />
     </div>
-    <DateRange v-else :label="label" :min="range.min" :max="range.max" @bound="setBound" />
+    <UITabularFilterDateRange v-else :label="label" :min="range.min" :max="range.max" @bound="setBound" />
   </div>
 </template>
 
