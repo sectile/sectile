@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createDataGrid } from '../../.verification-dist/profiles/data-grid.js'
 import { createDataTable } from '../../.verification-dist/profiles/data-table.js'
 import { getTabularCellSpan, isTabularCellCovered } from '../../.verification-dist/model/spans.js'
-import { createDataGridVirtualAdapter } from '../../.verification-dist/virtual.js'
+import { createDataGridVirtualAdapter, planTabularVirtualWindow } from '../../.verification-dist/virtual.js'
 import { createClientTabularSource, resolveClientTabularRequest } from '../../.verification-dist/source/source.js'
 
 const records = [
@@ -185,28 +185,28 @@ test('TAB-SPN-10: a row-spanned cell is read-only and a column-spanned cell edit
   assert.deepEqual(grid.getSnapshot().edit, { kind: 'editing', cell: cell('r3', 'name'), entry: 'preserve', baseValue: 'b1', draft: 'b1', error: null, conflict: null })
 })
 
-test('TAB-SPN-13: the virtual grid gives a merged cell one region over its tracks and covered cells none', () => {
+test('TAB-SPN-13: the virtual grid locates a covered cell at its owner and renders the owner of a covered row', () => {
   const grid = loaded(createDataGrid, { spanPolicies })
+  const projection = grid.getProjection()
   const created = createDataGridVirtualAdapter({
-    projection: grid.getProjection(),
+    projection,
     rowExtents: { kind: 'uniform', extent: { kind: 'exact', value: 20 } },
     columnExtents: { kind: 'uniform', extent: { kind: 'exact', value: 80 } },
   })
-  const regions = created.state.regions
-  // 5 rows x 3 columns, minus the cells covered by (r1,group) 2x1, (r3,group) 3x1 and (r3,name) 1x2.
-  assert.equal(regions.length, 15 - 1 - 2 - 1)
-  const byOwner = (rowID, columnID) => regions.find((region) => region.row === rowID && region.column === columnID)
-  assert.equal(byOwner('r1', 'group').rowSpan, 2)
-  assert.equal(byOwner('r3', 'name').columnSpan, 2)
-  assert.equal(byOwner('r2', 'group'), undefined)
-  assert.equal(byOwner('r3', 'score'), undefined)
+  // The layouts hold one entry for each row and column and never one for each cell, merged or not.
+  assert.equal(created.state.rows.domain.size, 5)
+  assert.equal(created.state.columns.domain.size, 3)
   const located = (rowID, columnID) => created.locateCell(cell(rowID, columnID))
-  assert.equal(located('r2', 'group').id, located('r1', 'group').id, 'a covered cell is located at its owner')
-  assert.equal(located('r3', 'score').id, located('r3', 'name').id)
-  const index = (rowID, columnID) => regions.findIndex((region) => region.row === rowID && region.column === columnID)
+  assert.deepEqual(located('r2', 'group').cell, cell('r1', 'group'), 'a covered cell is located at its owner')
+  assert.deepEqual(located('r3', 'score').cell, located('r3', 'name').cell)
   for (const [rowID, columnID] of [['r1', 'name'], ['r2', 'score'], ['r4', 'name'], ['r5', 'score']]) {
-    assert.equal(located(rowID, columnID).index, index(rowID, columnID))
+    assert.deepEqual(located(rowID, columnID).cell, cell(rowID, columnID))
   }
+  // Rows 4 and 5 are in view; the merged cell of (r3,group) covers r3 to r5, so its owner row is added.
+  const plan = created.rowStrategy.tryQuery(created.state.rows, { viewport: { x: 0, y: 60, width: 1, height: 40 } })
+  assert.equal(plan.ok, true)
+  const window = planTabularVirtualWindow(created, projection, { rows: plan.value })
+  assert.deepEqual(window.rows.map(({ key }) => key), ['r3', 'r4', 'r5'])
 
   const plain = loaded(createDataGrid, { columns: [{ id: 'group' }, { id: 'name' }] })
   const flat = createDataGridVirtualAdapter({
@@ -214,8 +214,8 @@ test('TAB-SPN-13: the virtual grid gives a merged cell one region over its track
     rowExtents: { kind: 'uniform', extent: { kind: 'exact', value: 20 } },
     columnExtents: { kind: 'uniform', extent: { kind: 'exact', value: 80 } },
   })
-  assert.equal(flat.state.regions.length, 10)
-  assert.equal(flat.state.regions.every((region) => region.rowSpan === undefined && region.columnSpan === undefined), true)
+  assert.equal(flat.state.rows.domain.size, 5)
+  assert.equal(flat.state.columns.domain.size, 2)
 })
 
 test('TAB-SPN-11: the spanSemantics option reaches the projection and defaults to visual', () => {

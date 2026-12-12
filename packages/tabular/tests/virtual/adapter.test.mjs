@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createDataTreeGrid } from '../../.verification-dist/profiles/data-tree-grid.js'
-import { encodeTabularCellID } from '../../.verification-dist/model/model.js'
 import {
   createDataGridVirtualAdapter,
   createDataTableVirtualAdapter,
   createDataTreeGridVirtualAdapter,
+  measureTabularVirtualSpan,
+  planTabularVirtualAccess,
+  planTabularVirtualWindow,
   reconcileDataGridVirtualAdapter,
   reconcileDataTableVirtualAdapter,
   reconcileDataTreeGridVirtualAdapter,
@@ -17,17 +18,26 @@ import {
 const exact = (value) => ({ kind: 'exact', value })
 const estimated = (value) => ({ kind: 'estimated', value })
 const row = (id) => ({ kind: 'leaf', id, cells: { name: id, score: id.length } })
+const gap = (start, count) => ({ kind: 'gap', start, count })
+const detail = (parentRowID) => ({ kind: 'detail', parentRowID })
+const noSpans = { count: 0, cells: new Map(), diagnostics: [], diagnosticCount: 0 }
 
 function tableProjection(ids, generation = 1) {
-  return { generation, rows: ids.map(row), columns: { start: [], center: ['name', 'score'], end: [] }, rowSelection: { kind: 'explicit-rows', rowIDs: [] }, expansion: [] }
+  return { generation, rows: ids.map(row), columns: { start: [], center: ['name', 'score'], end: [] }, spans: noSpans, rowSelection: { kind: 'explicit-rows', rowIDs: [] }, expansion: [] }
 }
 
-function gridProjection(ids, columns = { start: [], center: ['name', 'score'], end: [] }, generation = 1) {
+function profileRow(entry) {
+  const id = entry.kind === 'leaf' ? entry.id : entry.kind === 'gap' ? `gap:${entry.start}` : `detail:${entry.parentRowID}`
+  return { row: entry, rowID: id, parentRowID: null, depth: 0, cells: [] }
+}
+
+function gridProjection(ids, columns = { start: [], center: ['name', 'score'], end: [] }, generation = 1, spans = noSpans) {
+  const all = [...columns.start, ...columns.center, ...columns.end]
   return {
     generation,
-    rows: ids.map((id) => ({ row: row(id), rowID: id, parentRowID: null, depth: 0, cells: [...columns.start, ...columns.center, ...columns.end].map((columnID) => ({ rowID: id, columnID })) })),
+    rows: ids.map((id) => ({ row: row(id), rowID: id, parentRowID: null, depth: 0, cells: all.map((columnID) => ({ rowID: id, columnID })) })),
     columns,
-    spans: { count: 0, cells: new Map(), diagnostics: [], diagnosticCount: 0 },
+    spans,
     spanSemantics: 'visual',
     cursor: { current: null, preferredColumnID: null },
     edit: { kind: 'navigation' },
@@ -36,37 +46,34 @@ function gridProjection(ids, columns = { start: [], center: ['name', 'score'], e
   }
 }
 
-const treeColumns = [
-  { id: 'name', capabilities: ['group'] },
-  { id: 'score', capabilities: [] },
-]
-
-function treeResponse(controller, rows, viewRevision = 1) {
-  const request = controller.getSnapshot().tabular.state.requestState.pendingRequest
-  assert.notEqual(request, null)
-  return {
-    protocolVersion: 1,
-    requestID: request.requestID,
-    sourceGeneration: request.sourceGeneration,
-    queryRevision: request.queryRevision,
-    expansionRevision: request.expansionRevision,
-    viewRevision,
-    access: request.access,
-    matchingLeafCount: { kind: 'known', value: rows.filter((entry) => entry.kind === 'leaf').length },
-    visibleRowCount: { kind: 'known', value: rows.length },
-    rows,
-    columnSchema: { revision: 0, columns: treeColumns, headers: [] },
-    removedRowIDs: [],
+function spansOf(entries) {
+  const cells = new Map()
+  for (const [owner, rows, columns] of entries) {
+    for (let rowOffset = 0; rowOffset < rows; rowOffset += 1) {
+      for (let columnOffset = 0; columnOffset < columns; columnOffset += 1) {
+        const rowID = `r${Number(owner.rowID.slice(1)) + rowOffset}`
+        const columnID = owner.columns[Number(owner.columnIndex) + columnOffset]
+        const byColumn = cells.get(rowID) ?? new Map()
+        byColumn.set(columnID, { owner: { rowID: owner.rowID, columnID: owner.columns[owner.columnIndex] }, rows, columns })
+        cells.set(rowID, byColumn)
+      }
+    }
   }
+  return { count: entries.length, cells, diagnostics: [], diagnosticCount: 0 }
+}
+
+function plan(state, strategy, viewport, overscan = 0) {
+  const result = strategy.tryQuery(state, { viewport, overscan })
+  assert.equal(result.ok, true)
+  return result.value
 }
 
 test('TAB-VIR-01: DataTable reconciliation preserves measured stable identities across insert remove and reorder', () => {
   const adapter = createDataTableVirtualAdapter({ projection: tableProjection(['r1', 'r2']), rowExtents: { kind: 'uniform', extent: estimated(24) }, crossExtent: 320 })
-  const plan = adapter.strategy.tryQuery(adapter.state, { viewport: { x: 0, y: 0, width: 320, height: 24 } })
-  assert.equal(plan.ok, true)
-  assert.deepEqual(plan.value.placements.map(({ id }) => id), ['r1'])
-  assert.equal(plan.value.placements[0].rect.width, 320)
-  assert.equal(plan.value.contentSize.width, 320)
+  const queried = plan(adapter.state, adapter.strategy, { x: 0, y: 0, width: 320, height: 24 })
+  assert.deepEqual(queried.placements.map(({ id }) => id), ['r1'])
+  assert.equal(queried.placements[0].rect.width, 320)
+  assert.equal(queried.contentSize.width, 320)
   const measured = adapter.strategy.tryMeasure(adapter.state, { generation: adapter.state.generation, measurements: [{ index: 0, extent: exact(41) }], anchor: null })
   assert.equal(measured.ok, true)
   const reconciled = reconcileDataTableVirtualAdapter(adapter, measured.value.state, tableProjection(['r3', 'r1'], 9))
@@ -89,143 +96,113 @@ test('TAB-VIR-02: reconciliation rejects stale unrelated Virtual state without c
   assert.notEqual(first.value.expectedVirtualGeneration, first.value.projectionGeneration)
 })
 
-test('TAB-VIR-03: partitioned Grid adapter survives measurement and center to pinned mutation without strategy replacement', () => {
-  const adapter = createDataGridVirtualAdapter({
-    projection: gridProjection(['r1', 'r2']),
-    rowExtents: { kind: 'uniform', extent: estimated(28) },
-    columnExtents: { kind: 'by-id', getExtent: (id) => estimated(id === 'name' ? 120 : 80) },
+test('TAB-VIR-03: a gap is one entry of its rows, a detail is a measured row, and a gap that changes its count is replaced', () => {
+  const extents = { kind: 'entries', row: estimated(40), detail: estimated(120), gapRow: estimated(40), openGapRows: 10 }
+  const projection = (rows, generation = 1) => ({ ...tableProjection([]), generation, rows })
+  const adapter = createDataTableVirtualAdapter({
+    projection: projection([row('r0'), detail('r0'), row('r1'), gap(2, 998)]),
+    rowExtents: extents,
+    crossExtent: 320,
   })
-  const measured = adapter.strategy.tryMeasure(adapter.state, {
-    generation: adapter.state.generation,
-    measurements: [{ axis: 'row', id: 'r1', extent: exact(37) }, { axis: 'column', id: 'name', extent: exact(144) }],
-    anchor: null,
-  })
-  assert.equal(measured.ok, true)
-  const nextProjection = gridProjection(['r2', 'r1', 'r3'], { start: ['name'], center: [], end: ['score'] }, 7)
-  const reconciled = reconcileDataGridVirtualAdapter(adapter, measured.value.state, nextProjection)
-  assert.equal(reconciled.ok, true)
-  assert.equal(reconciled.value.adapter.strategy, adapter.strategy)
-  assert.equal(reconciled.value.state.rows.toArray().find((track) => track.id === 'r1').extent.value, 37)
-  assert.equal(reconciled.value.state.columns.toArray().find((track) => track.id === 'name').extent.value, 144)
-  assert.equal(reconciled.value.state.columns.toArray().find((track) => track.id === 'name').partition, 'start')
-  assert.deepEqual(reconciled.value.adapter.locateColumn('score'), { id: 'score', index: 1 })
-  assert.equal(reconciled.value.adapter.locateCell({ rowID: 'r3', columnID: 'score' }).index >= 0, true)
+  assert.deepEqual(adapter.state.domain.ids, ['r0', 'detail:r0', 'r1', 'gap:2:998'])
+  assert.equal(adapter.state.extents.extentAt(1).value, 120)
+  assert.equal(adapter.state.extents.extentAt(3).value, 998 * 40)
+  const open = createDataTableVirtualAdapter({ projection: projection([row('r0'), gap(1, null)]), rowExtents: extents, crossExtent: 320 })
+  assert.equal(open.state.extents.extentAt(1).value, 400)
 
-  const pivotProjection = gridProjection(['r1'], { start: [], center: ['name', 'pivot:sum'], end: [] }, 8)
-  const pivoted = reconcileDataGridVirtualAdapter(reconciled.value.adapter, reconciled.value.state, pivotProjection)
-  assert.equal(pivoted.ok, true)
-  assert.deepEqual(pivoted.value.state.rows.toArray().map((track) => track.id), ['r1'])
-  assert.deepEqual(pivoted.value.state.columns.toArray().map((track) => track.id), ['name', 'pivot:sum'])
-  assert.equal(pivoted.value.state.columns.toArray().find((track) => track.id === 'name').extent.value, 144)
-  assert.equal(pivoted.value.adapter.locateCell({ rowID: 'r3', columnID: 'score' }), null)
+  const measured = adapter.strategy.tryMeasure(adapter.state, { generation: adapter.state.generation, measurements: [{ index: 1, extent: exact(150) }], anchor: null })
+  assert.equal(measured.ok, true)
+  // A block of rows loads inside the gap: the gap's key and extent change, the measured detail stays.
+  const next = reconcileDataTableVirtualAdapter(adapter, measured.value.state, projection([row('r0'), detail('r0'), row('r1'), row('r2'), row('r3'), gap(4, 996)], 2))
+  assert.equal(next.ok, true)
+  assert.deepEqual(next.value.state.domain.ids, ['r0', 'detail:r0', 'r1', 'r2', 'r3', 'gap:4:996'])
+  assert.deepEqual(next.value.state.extents.extentAt(1), exact(150))
+  assert.equal(next.value.state.extents.extentAt(5).value, 996 * 40)
+  assert.equal(next.value.state.extents.totalExtent, 40 + 150 + 40 * 3 + 996 * 40)
+})
+
+test('TAB-VIR-04: a grid is a row layout and a column layout, and a covered cell is located at its owner', () => {
+  const columns = { start: ['name'], center: ['score', 'city', 'zip'], end: ['total'] }
+  const spans = spansOf([[{ rowID: 'r1', columns: ['name', 'score', 'city', 'zip', 'total'], columnIndex: 1 }, 2, 2]])
+  const adapter = createDataGridVirtualAdapter({
+    projection: gridProjection(['r0', 'r1', 'r2', 'r3'], columns, 1, spans),
+    rowExtents: { kind: 'uniform', extent: estimated(28) },
+    columnExtents: { kind: 'by-id', getExtent: (id) => exact(id === 'name' ? 160 : 100) },
+  })
+  assert.deepEqual(adapter.partitions, { start: 1, center: 3, end: 1 })
+  assert.deepEqual(adapter.state.columns.domain.ids, ['name', 'score', 'city', 'zip', 'total'])
+  assert.equal(adapter.state.columns.axis, 'horizontal')
+  assert.equal(adapter.state.columns.extents.totalExtent, 560)
+  assert.deepEqual(adapter.locateColumn('zip'), { id: 'zip', index: 3 })
+  assert.deepEqual(adapter.locateCell({ rowID: 'r2', columnID: 'city' }), { cell: { rowID: 'r1', columnID: 'score' }, rowIndex: 1, columnIndex: 1 })
+  assert.deepEqual(adapter.locateCell({ rowID: 'r3', columnID: 'zip' }), { cell: { rowID: 'r3', columnID: 'zip' }, rowIndex: 3, columnIndex: 3 })
+  assert.equal(adapter.locateCell({ rowID: 'r9', columnID: 'zip' }), null)
+
+  const measured = adapter.rowStrategy.tryMeasure(adapter.state.rows, { generation: adapter.state.rows.generation, measurements: [{ index: 1, extent: exact(37) }], anchor: null })
+  const resized = adapter.columnStrategy.tryMeasure(adapter.state.columns, { generation: adapter.state.columns.generation, measurements: [{ index: 1, extent: exact(144) }], anchor: null })
+  assert.equal(measured.ok && resized.ok, true)
+  // A center column becomes pinned and a row moves: both layouts keep what they measured.
+  const next = gridProjection(['r1', 'r0', 'r4'], { start: ['name', 'score'], center: ['city', 'zip'], end: ['total'] }, 7)
+  const reconciled = reconcileDataGridVirtualAdapter(adapter, { rows: measured.value.state, columns: resized.value.state }, next)
+  assert.equal(reconciled.ok, true)
+  assert.deepEqual(reconciled.value.state.rows.domain.ids, ['r1', 'r0', 'r4'])
+  assert.deepEqual(reconciled.value.state.rows.extents.extentAt(0), exact(37))
+  assert.deepEqual(reconciled.value.state.columns.extents.extentAt(1), exact(144))
+  assert.deepEqual(reconciled.value.adapter.partitions, { start: 2, center: 2, end: 1 })
+  assert.equal(reconciled.value.projectionGeneration, 7)
+  assert.equal(reconciled.value.adapter.rowStrategy, adapter.rowStrategy)
 
   const tree = createDataTreeGridVirtualAdapter({
     projection: gridProjection(['r1'], { start: [], center: ['name'], end: [] }, 9),
     rowExtents: { kind: 'uniform', extent: estimated(28) },
     columnExtents: { kind: 'uniform', extent: estimated(120) },
   })
-  assert.deepEqual(tree.locateCell({ rowID: 'r1', columnID: 'name' }), { id: 'c1:2:r14:name', index: 0 })
+  const moved = reconcileDataTreeGridVirtualAdapter(tree, tree.state, gridProjection(['r1', 'r2'], { start: [], center: ['name'], end: [] }, 10))
+  assert.deepEqual(moved.value.state.rows.domain.ids, ['r1', 'r2'])
 })
 
-test('ISSUE-156: DataTreeGrid Virtual preserves context-only cell membership and actual region ceilings', () => {
-  const controller = createDataTreeGrid({
-    columns: treeColumns,
-    initialValues: {
-      query: {
-        sort: [], filters: [],
-        groups: [{ id: 'by-name', columnID: 'name', policy: 'group' }],
-        aggregates: [], pivots: [],
-      },
-      columnState: {
-        order: ['name', 'score'], hidden: [], pinnedStart: ['name'], pinnedEnd: [],
-      },
-      accessState: {
-        kind: 'window',
-        window: { revision: 0, requestGeneration: 0, start: 1, size: 1, total: null, pending: null },
-      },
-    },
+test('TAB-VIR-05: ceilings reject on lengths before a row, a column or an extent is read', () => {
+  const count = 100_000
+  const reads = { rows: 0, extents: 0 }
+  const entries = Array.from({ length: count }, (_, index) => {
+    const entry = {}
+    Object.defineProperty(entry, 'row', { enumerable: true, get() { reads.rows += 1; return row(`r${index}`) } })
+    Object.defineProperty(entry, 'id', { enumerable: true, get() { reads.rows += 1; return `r${index}` } })
+    return entry
   })
-  const contextRows = [
-    { kind: 'group', id: 'group:a', parentGroupID: null, depth: 0, expanded: true, contextOnly: true, cells: { name: 'A', score: 3 } },
-    { kind: 'leaf', id: 'r1', cells: { name: 'Alpha', score: 1 } },
-  ]
-  assert.equal(controller.synchronizeView(treeResponse(controller, contextRows)).ok, true)
-  const projection = controller.getProjection()
-  assert.deepEqual(projection.columns, { start: ['name'], center: ['score'], end: [] })
-  assert.deepEqual(projection.rows.map(({ rowID, cells }) => [rowID, cells.length]), [
-    ['group:a', 0],
-    ['r1', 2],
-  ])
-  const canonicalCellIDs = projection.rows.flatMap(({ cells }) => cells.map(encodeTabularCellID))
+  const rowExtents = { kind: 'by-id', getExtent: () => { reads.extents += 1; return exact(20) } }
+  const columnExtents = { kind: 'by-id', getExtent: () => { reads.extents += 1; return exact(80) } }
+  const oneColumn = { start: [], center: ['name'], end: [] }
+  const limits = { maxRowEntries: 1, maxColumns: 1 }
 
-  const adapter = createDataTreeGridVirtualAdapter({
-    projection,
-    rowExtents: { kind: 'uniform', extent: exact(24) },
-    columnExtents: { kind: 'uniform', extent: exact(80) },
-    limits: { maxProjectedCells: 2 },
-  })
-  assert.deepEqual(adapter.state.rows.toArray().map(({ id }) => id), ['group:a', 'r1'])
-  assert.deepEqual(adapter.state.columns.toArray().map(({ id, partition }) => [id, partition]), [
-    ['name', 'start'],
-    ['score', 'center'],
-  ])
-  assert.deepEqual(adapter.state.regions.map(({ id }) => id), canonicalCellIDs)
-  assert.equal(adapter.locateCell({ rowID: 'group:a', columnID: 'name' }), null)
-  assert.equal(adapter.locateCell({ rowID: 'group:a', columnID: 'score' }), null)
-  assert.deepEqual(adapter.locateCell({ rowID: 'r1', columnID: 'name' }), { id: canonicalCellIDs[0], index: 0 })
-  assert.deepEqual(adapter.locateCell({ rowID: 'r1', columnID: 'score' }), { id: canonicalCellIDs[1], index: 1 })
+  const table = tryCreateDataTableVirtualAdapter({ projection: { generation: 2, rows: entries }, rowExtents, crossExtent: 320, limits })
+  assert.equal(table.ok, false)
+  assert.equal(table.error.code, 'item-ceiling-exceeded')
+  for (const create of [tryCreateDataGridVirtualAdapter, tryCreateDataTreeGridVirtualAdapter]) {
+    const result = create({ projection: { generation: 2, rows: entries, columns: oneColumn }, rowExtents, columnExtents, limits })
+    assert.equal(result.ok, false)
+    assert.equal(result.error.code, 'item-ceiling-exceeded')
+  }
+  assert.deepEqual(reads, { rows: 0, extents: 0 })
 
-  const queried = adapter.strategy.tryQuery(adapter.state, {
-    viewport: { x: 0, y: 0, width: 160, height: 48 },
-  })
-  assert.equal(queried.ok, true)
-  assert.deepEqual(
-    [...queried.value.placements.map(({ id }) => id)].sort(),
-    [...canonicalCellIDs].sort(),
-  )
+  let columnReads = 0
+  const wide = new Array(2)
+  for (let index = 0; index < wide.length; index += 1) {
+    Object.defineProperty(wide, index, { enumerable: true, get() { columnReads += 1; return `c${index}` } })
+  }
+  const columns = tryCreateDataGridVirtualAdapter({ projection: { ...gridProjection(['r0']), columns: { start: [], center: wide, end: [] } }, rowExtents, columnExtents, limits })
+  assert.equal(columns.ok, false)
+  assert.equal(columns.error.code, 'item-ceiling-exceeded')
+  assert.equal(columnReads, 0)
 
-  const measured = adapter.strategy.tryMeasure(adapter.state, {
-    generation: adapter.state.generation,
-    measurements: [
-      { axis: 'row', id: 'r1', extent: exact(37) },
-      { axis: 'column', id: 'name', extent: exact(144) },
-    ],
-    anchor: null,
-  })
-  assert.equal(measured.ok, true)
-  const reconciled = reconcileDataTreeGridVirtualAdapter(
-    adapter,
-    measured.value.state,
-    Object.freeze({ ...projection, generation: projection.generation + 1 }),
-  )
-  assert.equal(reconciled.ok, true)
-  assert.equal(reconciled.value.state.rows.toArray().find(({ id }) => id === 'r1').extent.value, 37)
-  assert.equal(reconciled.value.state.columns.toArray().find(({ id }) => id === 'name').extent.value, 144)
-  assert.equal(reconciled.value.adapter.locateCell({ rowID: 'group:a', columnID: 'name' }), null)
-  assert.deepEqual(reconciled.value.state.regions.map(({ id }) => id), canonicalCellIDs)
+  const current = tryCreateDataGridVirtualAdapter({ projection: gridProjection(['r0'], oneColumn), rowExtents, columnExtents, limits })
+  const rejected = reconcileDataGridVirtualAdapter(current.value, current.value.state, { generation: 3, rows: entries, columns: oneColumn })
+  assert.equal(rejected.ok, false)
+  assert.equal(rejected.error.code, 'item-ceiling-exceeded')
+  assert.equal(reads.rows, 0)
 })
 
-test('TAB-VIR-04: partition and projected-cell ceilings remain distinct', () => {
-  const projection = gridProjection(['r1'], { start: ['name'], center: ['score'], end: [] })
-  const partition = tryCreateDataGridVirtualAdapter({
-    projection,
-    rowExtents: { kind: 'uniform', extent: exact(20) },
-    columnExtents: { kind: 'uniform', extent: exact(80) },
-    limits: { maxPartitions: 1 },
-  })
-  assert.equal(partition.ok, false)
-  assert.equal(partition.error.code, 'partition-ceiling-exceeded')
-  const cells = tryCreateDataGridVirtualAdapter({
-    projection,
-    rowExtents: { kind: 'uniform', extent: exact(20) },
-    columnExtents: { kind: 'uniform', extent: exact(80) },
-    limits: { maxProjectedCells: 1 },
-  })
-  assert.equal(cells.ok, false)
-  assert.equal(cells.error.code, 'projected-cell-ceiling-exceeded')
-})
-
-test('TAB-VIR-05: by-id extent callbacks fail through a typed coordinate boundary', () => {
+test('TAB-VIR-06: by-id extent callbacks fail through a typed coordinate boundary', () => {
   const rows = tryCreateDataTableVirtualAdapter({
     projection: tableProjection(['r1']),
     rowExtents: { kind: 'by-id', getExtent: () => { throw new Error('row failed') } },
@@ -251,7 +228,7 @@ test('TAB-VIR-05: by-id extent callbacks fail through a typed coordinate boundar
 test('ISSUE-077: Virtual adapter limit accessors fail through typed construction Results', () => {
   const throwingLimits = () => {
     const limits = {}
-    Object.defineProperty(limits, 'maxProjectedCells', {
+    Object.defineProperty(limits, 'maxRowEntries', {
       enumerable: true,
       get() { throw new Error('virtual limit getter executed') },
     })
@@ -289,13 +266,13 @@ test('ISSUE-077: Virtual adapter limit accessors fail through typed construction
     projection: tableProjection(['r1']),
     rowExtents: { kind: 'uniform', extent: exact(20) },
     crossExtent: 320,
-    limits: { maxProjectedCells: 0 },
+    limits: { maxRowEntries: 0 },
   })
   assert.equal(invalidScalar.ok, false)
   assert.equal(invalidScalar.error.code, 'invalid-max-items')
 })
 
-test('TAB-VIR-06: sparse repair is bounded and bulk replacement reuses stable measurements', () => {
+test('TAB-VIR-07: sparse repair is bounded and bulk replacement reuses stable measurements', () => {
   const ids = Array.from({ length: 128 }, (_, index) => `r${index}`)
   let extentCalls = 0
   const adapter = createDataTableVirtualAdapter({
@@ -330,7 +307,7 @@ test('TAB-VIR-06: sparse repair is bounded and bulk replacement reuses stable me
   assert.deepEqual(bulk.value.state.extents.extentAt(target.indexOf('r64')), exact(77))
 })
 
-test('TAB-VIR-07: table and grid locators reuse production indexes without array scans or cell maps', () => {
+test('TAB-VIR-08: locators reuse production indexes without array scans', () => {
   const ids = Array.from({ length: 256 }, (_, index) => `r${index}`)
   const table = createDataTableVirtualAdapter({ projection: tableProjection(ids), rowExtents: { kind: 'uniform', extent: exact(20) }, crossExtent: 320 })
   const grid = createDataGridVirtualAdapter({
@@ -346,7 +323,7 @@ test('TAB-VIR-07: table and grid locators reuse production indexes without array
       assert.deepEqual(table.locateRow('r255'), { id: 'r255', index: 255 })
       assert.deepEqual(grid.locateRow('r255'), { id: 'r255', index: 255 })
       assert.deepEqual(grid.locateColumn('score'), { id: 'score', index: 1 })
-      assert.deepEqual(grid.locateCell({ rowID: 'r255', columnID: 'score' }), { id: 'c1:4:r2555:score', index: 511 })
+      assert.deepEqual(grid.locateCell({ rowID: 'r255', columnID: 'score' }), { cell: { rowID: 'r255', columnID: 'score' }, rowIndex: 255, columnIndex: 1 })
     }
   } finally {
     Array.prototype.indexOf = originalIndexOf
@@ -354,173 +331,98 @@ test('TAB-VIR-07: table and grid locators reuse production indexes without array
   assert.equal(scans, 0)
 })
 
-test('TAB-VIR-08: grid reconciliation stays within endpoint track ceilings', () => {
-  const limits = { maxProjectedCells: 2 }
-  const oneColumn = { start: [], center: ['name'], end: [] }
-  const options = {
-    rowExtents: { kind: 'uniform', extent: estimated(20) },
-    columnExtents: { kind: 'uniform', extent: estimated(80) },
-    limits,
-  }
-  const assertBounded = (result) => {
-    assert.equal(result.ok, true)
-    for (const mutation of result.value.mutations) {
-      if (mutation.type === 'replace-row-tracks' || mutation.type === 'replace-column-tracks') {
-        assert.ok(mutation.tracks.length <= limits.maxProjectedCells)
-      } else if (mutation.type === 'replace-regions') {
-        assert.ok(mutation.regions.length <= limits.maxProjectedCells)
-      }
-    }
-  }
-
-  const sharedCurrentProjection = gridProjection(['shared', 'old'], oneColumn, 10)
-  const sharedNextProjection = gridProjection(['shared', 'new'], oneColumn, 11)
-  const sharedCurrent = tryCreateDataGridVirtualAdapter({ ...options, projection: sharedCurrentProjection })
-  const sharedTarget = tryCreateDataGridVirtualAdapter({ ...options, projection: sharedNextProjection })
-  assert.equal(sharedCurrent.ok, true)
-  assert.equal(sharedTarget.ok, true)
-  const measured = sharedCurrent.value.strategy.tryMeasure(sharedCurrent.value.state, {
-    generation: sharedCurrent.value.state.generation,
-    measurements: [
-      { axis: 'row', id: 'shared', extent: exact(37) },
-      { axis: 'column', id: 'name', extent: exact(144) },
-    ],
-    anchor: null,
+test('TAB-VIR-09: the window renders the plan, the retained rows and the owners of merged cells, with the room around them', () => {
+  const ids = Array.from({ length: 200 }, (_, index) => `r${index}`)
+  const columns = { start: ['name'], center: Array.from({ length: 40 }, (_, index) => `c${index}`), end: ['total'] }
+  const all = [...columns.start, ...columns.center, ...columns.end]
+  // r50 owns a block of 3 rows by 2 columns at c10; c4 of r60 spans into c5.
+  const spans = spansOf([
+    [{ rowID: 'r50', columns: all, columnIndex: 11 }, 3, 2],
+    [{ rowID: 'r60', columns: all, columnIndex: 5 }, 1, 2],
+  ])
+  const adapter = createDataGridVirtualAdapter({
+    projection: gridProjection(ids, columns, 1, spans),
+    rowExtents: { kind: 'uniform', extent: exact(20) },
+    columnExtents: { kind: 'by-id', getExtent: (id) => exact(id === 'name' || id === 'total' ? 100 : 50) },
   })
-  assert.equal(measured.ok, true)
-  const shared = reconcileDataGridVirtualAdapter(sharedCurrent.value, measured.value.state, sharedNextProjection)
-  assertBounded(shared)
-  assert.deepEqual(shared.value.state.rows.toArray().map((track) => track.id), ['shared', 'new'])
-  assert.equal(shared.value.state.rows.toArray().find((track) => track.id === 'shared').extent.value, 37)
-  assert.equal(shared.value.state.columns.toArray().find((track) => track.id === 'name').extent.value, 144)
+  const rowPlan = plan(adapter.state.rows, adapter.rowStrategy, { x: 0, y: 52 * 20, width: 400, height: 100 })
+  const columnPlan = plan(adapter.state.columns, adapter.columnStrategy, { x: 100 + 10 * 50, width: 200, y: 0, height: 1 })
+  const window = planTabularVirtualWindow(adapter, { columns, spans }, { rows: rowPlan, columns: columnPlan, retain: ['r5', null, 'missing', 'r5'] })
+  // 5 rows at 52..56 plus the retained r5 and the owner of the merged block that covers r52, r53 and r54.
+  assert.deepEqual(window.rows.map(({ key }) => key), ['r5', 'r50', 'r52', 'r53', 'r54', 'r55', 'r56'].toSorted((left, right) => Number(left.slice(1)) - Number(right.slice(1))))
+  assert.deepEqual(window.rows[0], { index: 5, key: 'r5', offset: 100, extent: 20 })
+  const owner = window.rows.find(({ key }) => key === 'r50')
+  assert.deepEqual(owner, { index: 50, key: 'r50', offset: 1000, extent: 20 })
+  assert.equal(window.tail, 200 * 20 - 57 * 20)
+  // Columns 10 to 13 are visible; the merged block starts at c10, inside the range, and no owner sits further left.
+  assert.deepEqual(window.columns, { start: 10, end: 14, before: 500, after: (40 - 14) * 50 })
+  assert.equal(window.columns.before + window.columns.after + (window.columns.end - window.columns.start) * 50, 40 * 50)
 
-  const rowCurrentProjection = gridProjection(['r1', 'r2'], oneColumn, 12)
-  const rowNextProjection = gridProjection(['r3', 'r4'], oneColumn, 13)
-  const rowCurrent = tryCreateDataGridVirtualAdapter({ ...options, projection: rowCurrentProjection })
-  const rowTarget = tryCreateDataGridVirtualAdapter({ ...options, projection: rowNextProjection })
-  assert.equal(rowCurrent.ok, true)
-  assert.equal(rowTarget.ok, true)
-  const rowsReconciled = reconcileDataGridVirtualAdapter(rowCurrent.value, rowCurrent.value.state, rowNextProjection)
-  assertBounded(rowsReconciled)
-  assert.deepEqual(rowsReconciled.value.state.rows.toArray().map((track) => track.id), ['r3', 'r4'])
+  // Scrolled so that only c11 of the span is in the window: its owner at c10 is added.
+  const narrow = plan(adapter.state.columns, adapter.columnStrategy, { x: 100 + 11 * 50, width: 40, y: 0, height: 1 })
+  const closed = planTabularVirtualWindow(adapter, { columns, spans }, { rows: rowPlan, columns: narrow })
+  assert.equal(closed.columns.start, 10)
+  assert.equal(closed.columns.before, 500)
+  // A covered cell of an unrendered column asks nothing of its owner.
+  const away = plan(adapter.state.columns, adapter.columnStrategy, { x: 100 + 30 * 50, width: 100, y: 0, height: 1 })
+  const far = planTabularVirtualWindow(adapter, { columns, spans }, { rows: rowPlan, columns: away })
+  assert.equal(far.columns.start, 30)
+  assert.deepEqual(far.rows.map(({ key }) => key), ['r52', 'r53', 'r54', 'r55', 'r56'])
 
-  const currentColumns = { start: [], center: ['c1', 'c2'], end: [] }
-  const nextColumns = { start: [], center: ['c3', 'c4'], end: [] }
-  const columnCurrentProjection = gridProjection(['r1'], currentColumns, 14)
-  const columnNextProjection = gridProjection(['r1'], nextColumns, 15)
-  const columnCurrent = tryCreateDataGridVirtualAdapter({ ...options, projection: columnCurrentProjection })
-  const columnTarget = tryCreateDataGridVirtualAdapter({ ...options, projection: columnNextProjection })
-  assert.equal(columnCurrent.ok, true)
-  assert.equal(columnTarget.ok, true)
-  const columnsReconciled = reconcileDataGridVirtualAdapter(columnCurrent.value, columnCurrent.value.state, columnNextProjection)
-  assertBounded(columnsReconciled)
-  assert.deepEqual(columnsReconciled.value.state.columns.toArray().map((track) => track.id), ['c3', 'c4'])
-
-  const treeCurrent = tryCreateDataTreeGridVirtualAdapter({ ...options, projection: rowCurrentProjection })
-  const treeTarget = tryCreateDataTreeGridVirtualAdapter({ ...options, projection: rowNextProjection })
-  assert.equal(treeCurrent.ok, true)
-  assert.equal(treeTarget.ok, true)
-  const treeReconciled = reconcileDataTreeGridVirtualAdapter(treeCurrent.value, treeCurrent.value.state, rowNextProjection)
-  assertBounded(treeReconciled)
-  assert.deepEqual(treeReconciled.value.state.rows.toArray().map((track) => track.id), ['r3', 'r4'])
-
-  const overCeiling = reconcileDataGridVirtualAdapter(
-    rowCurrent.value,
-    rowCurrent.value.state,
-    gridProjection(['r3', 'r4', 'r5'], oneColumn, 16),
-  )
-  assert.equal(overCeiling.ok, false)
-  assert.equal(overCeiling.error.code, 'projected-cell-ceiling-exceeded')
+  const table = createDataTableVirtualAdapter({ projection: tableProjection(ids), rowExtents: { kind: 'uniform', extent: exact(20) }, crossExtent: 320 })
+  const tablePlan = plan(table.state, table.strategy, { x: 0, y: 52 * 20, width: 320, height: 40 })
+  const rowspan = planTabularVirtualWindow(table, { spans: spansOf([[{ rowID: 'r50', columns: ['name'], columnIndex: 0 }, 4, 1]]) }, { rows: tablePlan })
+  // A native table keeps the rows between the owner and the plan, so a rowspan never crosses omitted rows.
+  assert.deepEqual(rowspan.rows.map(({ key }) => key), ['r50', 'r51', 'r52', 'r53'])
+  assert.equal(rowspan.columns, null)
 })
 
-test('TAB-VIR-09: projection ceilings reject before identity and extent materialization', () => {
-  const count = 100_000
-  const tableReads = { value: 0 }
-  const gridReads = { value: 0 }
-  const tableRows = Array.from({ length: count }, (_, index) => {
-    const entry = {}
-    Object.defineProperty(entry, 'id', {
-      enumerable: true,
-      get() { tableReads.value += 1; return `r${index}` },
-    })
-    return entry
+test('TAB-VIR-10: a gap maps to the rows of its extent and the access is aligned to blocks', () => {
+  const entries = [gap(0, 200), row('r200'), row('r201'), detail('r201'), row('r202'), gap(203, 997)]
+  const extents = { kind: 'entries', row: exact(40), gapRow: estimated(40), detail: estimated(100), openGapRows: 8 }
+  const adapter = createDataTableVirtualAdapter({ projection: { generation: 1, rows: entries, columns: { start: [], center: [], end: [] }, spans: noSpans }, rowExtents: extents, crossExtent: 320 })
+  assert.equal(adapter.state.extents.totalExtent, 200 * 40 + 40 + 40 + 100 + 40 + 997 * 40)
+  // The viewport sits 50 rows into the first gap.
+  const inGap = plan(adapter.state, adapter.strategy, { x: 0, y: 50 * 40, width: 320, height: 10 * 40 })
+  assert.deepEqual(planTabularVirtualAccess(adapter, entries, inGap, { blockSize: 100, total: 1200 }), { start: 0, size: 100 })
+  const seam = plan(adapter.state, adapter.strategy, { x: 0, y: 190 * 40, width: 320, height: 20 * 40 })
+  // Rows 190 to 199 are in the gap and r200 and later are loaded: two blocks.
+  assert.deepEqual(planTabularVirtualAccess(adapter, entries, seam, { blockSize: 100, total: 1200 }), { start: 100, size: 200 })
+  // The second gap starts at 8,220; 500 rows into it is row 703.
+  const tailGap = plan(adapter.state, adapter.strategy, { x: 0, y: 8220 + 500 * 40 + 100, width: 320, height: 400 })
+  assert.deepEqual(planTabularVirtualAccess(adapter, entries, tailGap, { blockSize: 100, total: 1200 }), { start: 700, size: 100 })
+  // The known total bounds the last block.
+  const end = plan(adapter.state, adapter.strategy, { x: 0, y: adapter.state.extents.totalExtent - 200, width: 320, height: 200 })
+  const last = planTabularVirtualAccess(adapter, entries, end, { blockSize: 500, total: 1200 })
+  assert.equal(last.start + last.size, 1200)
+  assert.equal(planTabularVirtualAccess(adapter, [], inGap, { blockSize: 100 }), null)
+
+  const open = [row('r0'), row('r1'), gap(2, null)]
+  const openAdapter = createDataTableVirtualAdapter({ projection: { generation: 1, rows: open, columns: { start: [], center: [], end: [] }, spans: noSpans }, rowExtents: extents, crossExtent: 320 })
+  const openPlan = plan(openAdapter.state, openAdapter.strategy, { x: 0, y: 0, width: 320, height: 400 })
+  assert.deepEqual(planTabularVirtualAccess(openAdapter, open, openPlan, { blockSize: 4 }), { start: 0, size: 12 })
+})
+
+test('TAB-VIR-11: a merged cell takes the extents of the rows and details it covers, and the other axis never hides a plan', () => {
+  const entries = [row('r0'), row('r1'), detail('r1'), row('r2'), row('r3')]
+  const extents = { kind: 'entries', row: estimated(40), detail: estimated(60), gapRow: estimated(40) }
+  const adapter = createDataTableVirtualAdapter({ projection: { generation: 1, rows: entries, columns: { start: [], center: [], end: [] }, spans: noSpans }, rowExtents: extents })
+  // r1 covers 2 rows: itself, its own detail and r2.
+  assert.deepEqual(measureTabularVirtualSpan(adapter.state, entries, { rowID: 'r1', rows: 2 }), { size: 40 + 60 + 40, own: 40 })
+  assert.deepEqual(measureTabularVirtualSpan(adapter.state, entries, { rowID: 'r0', rows: 1 }), { size: 40, own: 40 })
+  // A span cannot run past the last entry, and an unknown row has no extent.
+  assert.deepEqual(measureTabularVirtualSpan(adapter.state, entries, { rowID: 'r3', rows: 5 }), { size: 40, own: 40 })
+  assert.equal(measureTabularVirtualSpan(adapter.state, entries, { rowID: 'missing', rows: 2 }), null)
+
+  // A table or grid scrolls on both axes, and each layout plans one of them: scrolling the other
+  // axis far past anything the layout holds still plans the rows in view.
+  const scrolledSideways = plan(adapter.state, adapter.strategy, { x: 5000, y: 0, width: 300, height: 100 })
+  assert.deepEqual(scrolledSideways.placements.map(({ id }) => id), ['r0', 'r1', 'detail:r1'])
+  const grid = createDataGridVirtualAdapter({
+    projection: gridProjection(['r0', 'r1', 'r2'], { start: [], center: ['name', 'score'], end: [] }),
+    rowExtents: { kind: 'uniform', extent: exact(20) },
+    columnExtents: { kind: 'by-id', getExtent: () => exact(50) },
   })
-  const gridRows = Array.from({ length: count }, (_, index) => {
-    const entry = {}
-    Object.defineProperty(entry, 'rowID', {
-      enumerable: true,
-      get() { gridReads.value += 1; return `r${index}` },
-    })
-    return entry
-  })
-  let extentCalls = 0
-  const rowExtents = { kind: 'by-id', getExtent: () => { extentCalls += 1; return exact(20) } }
-  const columnExtents = { kind: 'by-id', getExtent: () => { extentCalls += 1; return exact(80) } }
-  const oneColumn = { start: [], center: ['name'], end: [] }
-  const limits = { maxProjectedCells: 1 }
-
-  const oversizedTable = { generation: 2, rows: tableRows }
-  const tableCreate = tryCreateDataTableVirtualAdapter({ projection: oversizedTable, rowExtents, crossExtent: 320, limits })
-  assert.equal(tableCreate.ok, false)
-  assert.equal(tableCreate.error.code, 'item-ceiling-exceeded')
-  assert.equal(tableReads.value, 0)
-  assert.equal(extentCalls, 0)
-
-  const currentTable = tryCreateDataTableVirtualAdapter({
-    projection: tableProjection(['r0']), rowExtents, crossExtent: 320, limits,
-  })
-  assert.equal(currentTable.ok, true)
-  const tableCallsAfterCreate = extentCalls
-  const tableReconcile = reconcileDataTableVirtualAdapter(currentTable.value, currentTable.value.state, oversizedTable)
-  assert.equal(tableReconcile.ok, false)
-  assert.equal(tableReconcile.error.code, 'item-ceiling-exceeded')
-  assert.equal(tableReads.value, 0)
-  assert.equal(extentCalls, tableCallsAfterCreate)
-
-  const oversizedGrid = { generation: 2, rows: gridRows, columns: oneColumn }
-  for (const create of [tryCreateDataGridVirtualAdapter, tryCreateDataTreeGridVirtualAdapter]) {
-    const result = create({ projection: oversizedGrid, rowExtents, columnExtents, limits })
-    assert.equal(result.ok, false)
-    assert.equal(result.error.code, 'projected-cell-ceiling-exceeded')
-  }
-  assert.equal(gridReads.value, 0)
-  assert.equal(extentCalls, tableCallsAfterCreate)
-
-  const currentGridProjection = gridProjection(['r0'], oneColumn, 1)
-  const currentGrid = tryCreateDataGridVirtualAdapter({ projection: currentGridProjection, rowExtents, columnExtents, limits })
-  const currentTree = tryCreateDataTreeGridVirtualAdapter({ projection: currentGridProjection, rowExtents, columnExtents, limits })
-  assert.equal(currentGrid.ok, true)
-  assert.equal(currentTree.ok, true)
-  const gridCallsAfterCreate = extentCalls
-  for (const [adapter, reconcile] of [
-    [currentGrid.value, reconcileDataGridVirtualAdapter],
-    [currentTree.value, reconcileDataTreeGridVirtualAdapter],
-  ]) {
-    const result = reconcile(adapter, adapter.state, oversizedGrid)
-    assert.equal(result.ok, false)
-    assert.equal(result.error.code, 'projected-cell-ceiling-exceeded')
-  }
-  assert.equal(gridReads.value, 0)
-  assert.equal(extentCalls, gridCallsAfterCreate)
-
-  let columnReads = 0
-  const oversizedColumns = new Array(2)
-  for (let index = 0; index < oversizedColumns.length; index += 1) {
-    Object.defineProperty(oversizedColumns, index, {
-      enumerable: true,
-      get() { columnReads += 1; return index === 0 ? 'name' : 'score' },
-    })
-  }
-  const twoColumnProjection = gridProjection(['r0'], { start: [], center: [], end: [] }, 3)
-  twoColumnProjection.columns = { start: [], center: oversizedColumns, end: [] }
-  const columnRejected = tryCreateDataGridVirtualAdapter({ projection: twoColumnProjection, rowExtents, columnExtents, limits })
-  assert.equal(columnRejected.ok, false)
-  assert.equal(columnRejected.error.code, 'projected-cell-ceiling-exceeded')
-  assert.equal(columnReads, 0)
-
-  assert.equal(tryCreateDataTableVirtualAdapter({
-    projection: tableProjection(['r0']), rowExtents, crossExtent: 320, limits,
-  }).ok, true)
-  assert.equal(tryCreateDataGridVirtualAdapter({ projection: currentGridProjection, rowExtents, columnExtents, limits }).ok, true)
-  assert.equal(tryCreateDataTreeGridVirtualAdapter({ projection: currentGridProjection, rowExtents, columnExtents, limits }).ok, true)
+  assert.equal(plan(grid.state.rows, grid.rowStrategy, { x: 10_000, y: 0, width: 100, height: 30 }).placements.length, 2)
+  assert.equal(plan(grid.state.columns, grid.columnStrategy, { x: 0, y: 10_000_000, width: 60, height: 30 }).placements.length, 2)
 })
