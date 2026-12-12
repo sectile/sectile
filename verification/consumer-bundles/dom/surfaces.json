@@ -1205,6 +1205,7 @@
         "getDataTableRowAttributes",
         "getDataTableSortTriggerAttributes",
         "getTabularCellErrorElementID",
+        "getTabularEditorErrorElementID",
         "getTabularGridCellAttributes",
         "getTabularGridColumnHeaderAttributes",
         "getTabularGridDetailCellAttributes",

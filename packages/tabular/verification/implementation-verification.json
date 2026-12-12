@@ -7,7 +7,7 @@
     {
       "group": "model",
       "tests": 8,
-      "sha256": "4df6cadecef571142a7b1a0cb2cbf288fa3a9dec9d0f3c3d228d74000119ff9a"
+      "sha256": "78fbf03ebda51a8843928aab4c066c198a637c52fffa27dce5fc0bcf0db0456f"
     },
     {
       "group": "source",
@@ -32,7 +32,7 @@
     {
       "group": "profiles",
       "tests": 36,
-      "sha256": "0bcceba0c0eb8f13eb17a5e53cbf7a2d92c0f3e0b8d5df615489eb8dda2ded61"
+      "sha256": "0c8d82ba60a679e24424a0447237853534842ce433568c8f693df01f0c540ff3"
     },
     {
       "group": "virtual",
@@ -73,16 +73,16 @@
     "generationChurn": {
       "generations": 10000,
       "retainedStages": 1,
-      "tailGrowthBytes": 11800,
+      "tailGrowthBytes": 5128,
       "ceilingBytes": 8388608
     }
   },
   "footprint": {
-    "javascriptBytes": 255753,
-    "declarationBytes": 105839,
-    "sourceMapBytes": 185580,
-    "packedBytes": 127949,
-    "declarationFiles": 22,
+    "javascriptBytes": 274983,
+    "declarationBytes": 118450,
+    "sourceMapBytes": 200571,
+    "packedBytes": 139542,
+    "declarationFiles": 23,
     "publicSubpaths": 10
   },
   "consumerScenarios": [

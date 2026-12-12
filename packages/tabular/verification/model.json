@@ -8,49 +8,49 @@
       "id": "TAB-MOD-01",
       "title": "TAB-MOD-01: canonical limits, immutable columns, and deterministic initial state",
       "file": "tests/model/foundation.test.mjs",
-      "sha256": "5d6cff3bf4d65651f05d539cdb52c9da24447c36a9b6b505263e2cb882996eae"
+      "sha256": "0ca301c551a64c27cb0f962398e298932600650c63452f236083d1cce3c8cb7d"
     },
     {
       "id": "TAB-MOD-02",
       "title": "TAB-MOD-02: every resource limit is a positive safe integer",
       "file": "tests/model/foundation.test.mjs",
-      "sha256": "5d6cff3bf4d65651f05d539cdb52c9da24447c36a9b6b505263e2cb882996eae"
+      "sha256": "0ca301c551a64c27cb0f962398e298932600650c63452f236083d1cce3c8cb7d"
     },
     {
       "id": "TAB-MOD-03",
       "title": "TAB-MOD-03: column and header identities reject malformed, duplicate, and over-depth input",
       "file": "tests/model/foundation.test.mjs",
-      "sha256": "5d6cff3bf4d65651f05d539cdb52c9da24447c36a9b6b505263e2cb882996eae"
+      "sha256": "0ca301c551a64c27cb0f962398e298932600650c63452f236083d1cce3c8cb7d"
     },
     {
       "id": "TAB-MOD-04",
       "title": "TAB-MOD-04: cell IDs round-trip without collisions across delimiter and Unicode data",
       "file": "tests/model/foundation.test.mjs",
-      "sha256": "5d6cff3bf4d65651f05d539cdb52c9da24447c36a9b6b505263e2cb882996eae"
+      "sha256": "0ca301c551a64c27cb0f962398e298932600650c63452f236083d1cce3c8cb7d"
     },
     {
       "id": "TAB-MOD-05",
       "title": "TAB-MOD-05: controlled ownership is fixed and stale revisions reject atomically",
       "file": "tests/model/foundation.test.mjs",
-      "sha256": "5d6cff3bf4d65651f05d539cdb52c9da24447c36a9b6b505263e2cb882996eae"
+      "sha256": "0ca301c551a64c27cb0f962398e298932600650c63452f236083d1cce3c8cb7d"
     },
     {
       "id": "TAB-MOD-06",
       "title": "TAB-MOD-06: every state slice is canonical, bounded, and detached from caller containers",
       "file": "tests/model/foundation.test.mjs",
-      "sha256": "5d6cff3bf4d65651f05d539cdb52c9da24447c36a9b6b505263e2cb882996eae"
+      "sha256": "0ca301c551a64c27cb0f962398e298932600650c63452f236083d1cce3c8cb7d"
     },
     {
       "id": "TAB-MOD-07",
       "title": "TAB-MOD-07: fallback headers and explicit group topology are complete unique and contiguous",
       "file": "tests/model/foundation.test.mjs",
-      "sha256": "5d6cff3bf4d65651f05d539cdb52c9da24447c36a9b6b505263e2cb882996eae"
+      "sha256": "0ca301c551a64c27cb0f962398e298932600650c63452f236083d1cce3c8cb7d"
     },
     {
       "id": "TAB-MOD-08",
       "title": "TAB-MOD-08: cell ID decoding preflights the bounded raw representation",
       "file": "tests/model/foundation.test.mjs",
-      "sha256": "5d6cff3bf4d65651f05d539cdb52c9da24447c36a9b6b505263e2cb882996eae"
+      "sha256": "0ca301c551a64c27cb0f962398e298932600650c63452f236083d1cce3c8cb7d"
     }
   ],
   "expectedFailures": [

@@ -51,8 +51,10 @@ for (const path of await files('dist')) {
 // selection modes, the visible-rows target, the stored range anchor and the keyboard cursor moves
 // bring it to 244,310 bytes. The detail rows (state, events, projection with the expanded count,
 // cursor target and virtual keys) and the group-by gesture with the built-in grouping and
-// aggregation policies bring it to 255,753 bytes (docs/decisions/tabular-async-first-budgets.md).
-const javascriptByteCeiling = 256_500
+// aggregation policies bring it to 255,753 bytes. The value commit lifecycle (the commit index and
+// its overlay, the request, resolve and fail protocol, the edit session with settlement and
+// conflict, and the editable cell rules) brings it to 274,983 bytes (docs/decisions/tabular-async-first-budgets.md).
+const javascriptByteCeiling = 275_500
 assert.ok(javascriptBytes < javascriptByteCeiling, `JavaScript footprint ${javascriptBytes} exceeds the ${javascriptByteCeiling}-byte ceiling`)
 
 const evidence = {

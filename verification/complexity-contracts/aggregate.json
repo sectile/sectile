@@ -7104,6 +7104,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./tabular:getTabularEditorErrorElementID",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getTabularEditorErrorElementID",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./tabular:getTabularGridCellAttributes",
       "package": "dom",
       "subpath": "./tabular",
@@ -10389,6 +10398,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./model:getTabularCellCommit",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "getTabularCellCommit",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./model:getTabularCellDisplayState",
       "package": "tabular",
       "subpath": "./model",
@@ -10492,6 +10510,15 @@
       "package": "tabular",
       "subpath": "./model",
       "exportName": "moveTabularColumn",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:overlayCommittedRows",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "overlayCommittedRows",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"

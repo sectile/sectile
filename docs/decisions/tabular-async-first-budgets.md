@@ -180,3 +180,21 @@ Alternatives considered:
 Measured bounds (Node 24, 100,000 leaf rows with 5 columns, one flat page): with no detail open the projection costs nothing and `getProjection` takes 0.26 ms; opening one detail costs 0.43 ms to dispatch and 2.7 ms for the first projection, one pass over the rows; 1,000 open details cost 3.7 ms; 1,000 expanded IDs that match no loaded leaf cost 0.32 ms because the check is one index lookup per ID and the base projection is returned unchanged; a repeated read of the same expansion costs 0.007 ms from the cache. The projected array retains about 1.1 MB at 100,000 rows. The state is bounded by `maxSelectionIDs` (100,000; `selection-id-ceiling-exceeded` beyond it) and pruned on row removal, so retained state is O(open details). Client grouping and aggregation are O(records) per request, one visit per group and aggregate descriptor, as documented on the policies. Tests: `tests/profiles/detail-rows.test.mjs` (DET-01 to DET-17) and `tests/profiles/grouping-gesture.test.mjs` (GRP-01 to GRP-07).
 
 Consumer impact: the root and the table and grid profile closures grow, and `./virtual` importers grow by the detail keys; `./policies` and `./source` closures change only by the grouping and aggregation code. DOM and Vue gain the detail and group-trigger projections, and Opus gains `TabularGroupPath` and the column menu item (consumer install and bundle baselines were re-recorded). The ceiling keeps about 750 bytes of headroom.
+
+## Value commit lifecycle (E1 to E6)
+
+| Package and category | Previous ceiling | Before | Measured | Delta | New ceiling |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tabular package JavaScript | 256,500 B | 255,753 B | 274,983 B | +19,230 B | 275,500 B |
+
+Contributors: the commit index with its overlay, eviction and record queries in `model/commits.js` (8,820 B), the request, resolve, fail, cancel and clear protocol and the announcement command in `profiles/data-table.js`, and the grid edit session in `profiles/grid.js` (begin and settle rules, the base value and conflict check on each view synchronization, the editable cell rules for row spans and merged columns, and the unchanged value skip). The table profile closure holds the commit protocol, and the grid profiles import the table reducer, so each profile closure carries it once.
+
+Alternatives considered:
+
+- Keeping commit tracking in DOM and Vue would keep the code out of the root closure, but each host would repeat the request, rollback and overlay rules, DataTable would need a second copy, and Terminal could not reach them. The architecture rule puts the transition in the domain owner.
+- Splitting the commit index into a `./commits` subpath does not help: the table reducer reads it on every dispatch and the projection reads the overlay on every frame, so the root and every profile closure keep it.
+- Storing the optimistic value in the accepted rows would drop the overlay code, but a failure would then need an undo log; deriving the overlay at projection time makes rollback exact by construction.
+
+Measured bounds (Node 24, ceiling of 5,000 committed cells in 5,000 rows, `packages/tabular/benchmarks/tabular.mjs` valueCommits): a request near the ceiling costs 0.22 ms and an answer 0.57 ms because each copies the commit index (O(rows with commits)); filling to the ceiling takes 1,079 ms in total; a frame that reads 60 visible cells costs 66 microseconds against 17 with nothing committed; an optimistic overlay of 200 rows builds in 1.3 ms once per commits identity; the retained heap is 3.46 MB. `maxCommitCells` rejects further requests with `commit-ceiling-exceeded`. Tests: `tests/profiles/value-commit.test.mjs`.
+
+Consumer impact: the root and the table and grid profile closures grow; `./source`, `./policies` and `./virtual` are unchanged. DOM gains the commit executor in its source entry and the editor binding, Vue gains the editor slot state and Opus gains the five editors (consumer install and bundle baselines were re-recorded). The ceiling keeps about 520 bytes of headroom.
