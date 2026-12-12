@@ -91,6 +91,10 @@
       "types": "dist/editable.d.ts"
     },
     {
+      "subpath": "./email-field",
+      "types": "dist/email-field.d.ts"
+    },
+    {
       "subpath": "./feed",
       "types": "dist/feed.d.ts"
     },
@@ -175,6 +179,10 @@
       "types": "dist/pagination.d.ts"
     },
     {
+      "subpath": "./password-field",
+      "types": "dist/password-field.d.ts"
+    },
+    {
       "subpath": "./pin-input",
       "types": "dist/pin-input.d.ts"
     },
@@ -207,6 +215,10 @@
       "types": "dist/scroll-spy.d.ts"
     },
     {
+      "subpath": "./search-field",
+      "types": "dist/search-field.d.ts"
+    },
+    {
       "subpath": "./select",
       "types": "dist/select.d.ts"
     },
@@ -229,6 +241,10 @@
     {
       "subpath": "./tags-input",
       "types": "dist/tags-input.d.ts"
+    },
+    {
+      "subpath": "./tel-field",
+      "types": "dist/tel-field.d.ts"
     },
     {
       "subpath": "./temporal/calendar",
@@ -347,6 +363,10 @@
       "types": "dist/tree-view.d.ts"
     },
     {
+      "subpath": "./url-field",
+      "types": "dist/url-field.d.ts"
+    },
+    {
       "subpath": "./virtual/core",
       "types": "dist/virtual-core.d.ts"
     },
@@ -375,7 +395,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "2fdd522830ff9617c7684452b36f0bfbc98245132d4f225e4859b58cce8bdbb2",
+  "fingerprint": "1231137414e78b7cfcf924a4abdb28c53a730ec81ea656198b7d3f929134a076",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -436,6 +456,10 @@
     {
       "path": "dist/editable.d.ts",
       "sha256": "01ad94c0dffa11476b4bbc1dcd723e5bc6220fa3335b283eff90843abd1a3aff"
+    },
+    {
+      "path": "dist/email-field.d.ts",
+      "sha256": "a04ee1f39641403f77bcf255a3be9e777f99e3d213e86c0abe8b1210b639c442"
     },
     {
       "path": "dist/feed.d.ts",
@@ -511,11 +535,15 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "117e34de6666209792304fa039eacfb2169faf5325d5e036a9cf815a31577e74"
+      "sha256": "3e28d8165535a7d77a7b3248b566fefcec55910f324960e7f3d9d4b63d1155ab"
     },
     {
       "path": "dist/input/native-field.d.ts",
       "sha256": "90e52edf42bbe645b57ee17d9003610d57c75cb90f9f0b2547bcecd2b5f422e3"
+    },
+    {
+      "path": "dist/input/validated-text.d.ts",
+      "sha256": "c39b7c378b7e4444c991bf111a2cb997e29dc159ff44bfd92c999dfae78003cf"
     },
     {
       "path": "dist/internal/cascade-choice.d.ts",
@@ -598,6 +626,10 @@
       "sha256": "375c46971924e8bd29995cd77b7796b53edae1841b9e84c22487b655b589458a"
     },
     {
+      "path": "dist/password-field.d.ts",
+      "sha256": "c07a4fbbd192c87760e656b4d665e83e765c09951397d431bc199345aeb29b51"
+    },
+    {
       "path": "dist/pin-input.d.ts",
       "sha256": "d11a65c36b066d469fe501464b8e661366c1b5c800c1d62a2e62855fd213c416"
     },
@@ -628,6 +660,10 @@
     {
       "path": "dist/scroll-spy.d.ts",
       "sha256": "2ef9e125ae24bcc3eb67e37f072ae8312adf35bdf64524d65cc62e274cdd5f02"
+    },
+    {
+      "path": "dist/search-field.d.ts",
+      "sha256": "2544cdf80b88c4d425f3f0c0d8d0fd3afc5fdcf5a798f13a0b5eb6513fbddc9e"
     },
     {
       "path": "dist/select.d.ts",
@@ -688,6 +724,10 @@
     {
       "path": "dist/tags-input.d.ts",
       "sha256": "398fca985bf6d4aba45a929215c5847d0756610530126c9e3f1c872c50d9e67e"
+    },
+    {
+      "path": "dist/tel-field.d.ts",
+      "sha256": "2bb76e7cc9eca13559076c61f06a9bbb403ae949bbe4ab7cdb436392cb1f7725"
     },
     {
       "path": "dist/temporal/calendar.d.ts",
@@ -816,6 +856,10 @@
     {
       "path": "dist/tree-view.d.ts",
       "sha256": "cbe1b16276fd6dd08db6ef4279c00e567a260c98848345624310dc6d9e9bc229"
+    },
+    {
+      "path": "dist/url-field.d.ts",
+      "sha256": "37d1327ba1996a60028809e9b1218b714fce00cf36389b841570f132efbc9794"
     },
     {
       "path": "dist/virtual-core.d.ts",

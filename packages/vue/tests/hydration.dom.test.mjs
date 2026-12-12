@@ -238,3 +238,33 @@ test('[HYD-10] roving composites hydrate with the keyboard entry and accessibili
     }
   }
 })
+
+test('[HYD-TXT] the text field family hydrates without mismatches and the connections own the platform state afterwards', async () => {
+  const { PasswordFieldInput, PasswordFieldRoot, PasswordFieldToggle } = await import('../.verification-dist/password-field.js')
+  const { SearchField } = await import('../.verification-dist/search-field.js')
+  const { EmailField } = await import('../.verification-dist/email-field.js')
+  const { UrlField } = await import('../.verification-dist/url-field.js')
+  const { TelField } = await import('../.verification-dist/tel-field.js')
+  const fields = {
+    password: () => h(PasswordFieldRoot, { defaultRevealed: true }, { default: () => [h(PasswordFieldInput, { autocomplete: 'current-password', defaultValue: 'secret' }), h(PasswordFieldToggle, { label: 'Show' })] }),
+    search: () => h(SearchField, { defaultValue: 'seoul', name: 'q' }),
+    email: () => h(EmailField, { defaultValue: 'a@b.co', required: true }),
+    url: () => h(UrlField, { defaultValue: 'https://example.com' }),
+    tel: () => h(TelField, { defaultValue: '0212345678', name: 'phone' }),
+  }
+  for (const [name, field] of Object.entries(fields)) {
+    const { app, host, warnings } = await hydrate({ render: field })
+    try {
+      assert.deepEqual(warnings, [], `${name}: hydration warnings`)
+      const input = host.querySelector('input:not([type="hidden"])') ?? host.querySelector('input')
+      assert.ok(input instanceof HTMLInputElement, name)
+      if (name === 'password') {
+        assert.equal(input.type, 'text'); host.querySelector('button').click(); await nextTick()
+        assert.equal(input.type, 'password', 'password: the hydrated connection owns the type')
+      }
+    } finally {
+      app.unmount()
+      host.remove()
+    }
+  }
+})

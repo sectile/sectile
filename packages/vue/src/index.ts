@@ -176,6 +176,21 @@ export {
   type TextFieldEditRejection,
 } from './text.js'
 export {
+  PasswordFieldRoot,
+  PasswordFieldInput,
+  PasswordFieldToggle,
+  type PasswordFieldAutocomplete,
+  type PasswordFieldInputProps,
+  type PasswordFieldRevealChange,
+  type PasswordFieldRootProps,
+  type PasswordFieldRootSlotProps,
+  type PasswordFieldToggleProps,
+} from './password-field.js'
+export { SearchField, type SearchFieldExpose, type SearchFieldProps, type SearchFieldSearchDetails } from './search-field.js'
+export { EmailField, type EmailFieldMessages, type EmailFieldProps } from './email-field.js'
+export { UrlField, type UrlFieldMessages, type UrlFieldProps } from './url-field.js'
+export { TelField, type TelFieldPolicies, type TelFieldProps } from './tel-field.js'
+export {
   EditableArea,
   EditableCancelTrigger,
   EditableEditTrigger,
@@ -616,6 +631,14 @@ export type {
   TextFieldValueChangeHandler,
   TextFieldSnapshotChangeHandler,
 } from './text.js'
+export type {
+  PasswordFieldRevealedChangeHandler,
+  PasswordFieldValueChangeHandler,
+} from './password-field.js'
+export type { SearchFieldReason, SearchFieldSearchHandler, SearchFieldValueChangeHandler } from './search-field.js'
+export type { EmailFieldValueChangeHandler } from './email-field.js'
+export type { UrlFieldValueChangeHandler } from './url-field.js'
+export type { TelFieldIssueChangeHandler, TelFieldValueChangeHandler } from './tel-field.js'
 export type {
   TimerCompleteHandler,
   TimerRunningChangeCause,

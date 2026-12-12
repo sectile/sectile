@@ -1,0 +1,134 @@
+import {
+  computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, onMounted, onUpdated, shallowRef, watch,
+  type ComponentPublicInstance, type PropType, type VNodeChild,
+} from 'vue'
+import { connectTelField, type TelFieldConnection, type TelFieldPolicies } from '@sectile/dom/tel-field'
+import type { TextFieldIssue } from '@sectile/dom/text'
+import { visuallyHiddenInputStyle } from './input/native-input.js'
+import type { TextFieldMessages } from './input/validated-text.js'
+import { useControlledStateInvariant } from './internal/controlled-state.js'
+import {
+  hiddenValueSubmissionCapabilities, provideFormControlOwner, useCompositeFormControl, useFormControlFlags, useFormSubmissionProps,
+} from './form/control.js'
+import { TextField, type TextFieldExpose } from './text.js'
+
+export interface TelFieldProps {
+  /** The canonical value, or null when the field is empty or its draft is not a number. */
+  readonly modelValue?: string | null
+  readonly defaultValue?: string | null
+  readonly policies?: TelFieldPolicies
+  readonly messages?: TextFieldMessages
+  readonly disabled?: boolean
+  readonly?: boolean
+  readonly required?: boolean
+  readonly name?: string
+  readonly form?: string
+  readonly placeholder?: string
+  readonly autocomplete?: string
+}
+export type { TelFieldPolicies }
+export type TelFieldIssue = TextFieldIssue
+
+const identity = (value: string): string => value
+
+/**
+ * A `type="tel"` field holding a canonical value. The visible input carries the text, `required` and the validity;
+ * a hidden input carries the canonical value under `name`. A draft is committed on Enter, change and blur.
+ */
+export const TelField = defineComponent({
+  name: 'SectileTelField', inheritAttrs: false,
+  props: {
+    modelValue: { type: String as PropType<string | null>, default: undefined },
+    defaultValue: { type: String as PropType<string | null>, default: null },
+    policies: { type: Object as PropType<TelFieldPolicies>, default: undefined },
+    messages: { type: Function as PropType<TextFieldMessages>, default: undefined },
+    disabled: { type: Boolean, default: false }, readonly: { type: Boolean, default: false }, required: { type: Boolean, default: false },
+    name: { type: String, default: undefined }, form: { type: String, default: undefined },
+    placeholder: { type: String, default: undefined }, autocomplete: { type: String, default: 'tel' },
+  },
+  emits: {
+    'update:modelValue': (_value: string | null): boolean => true,
+    'issue-change': (_issue: TextFieldIssue | null): boolean => true,
+  },
+  setup(props, { attrs, emit }) {
+    const flags = useFormControlFlags(props)
+    const controlled = useControlledStateInvariant('TelField', 'modelValue', () => props.modelValue)
+    const field = shallowRef<(ComponentPublicInstance & TextFieldExpose) | null>(null)
+    const hidden = shallowRef<HTMLInputElement | null>(null)
+    const display = (value: string | null): string => value === null ? '' : (props.policies?.format ?? identity)(value)
+    const initial = controlled ? props.modelValue ?? null : props.defaultValue
+    const own = shallowRef<string | null>(initial)
+    const text = shallowRef(display(initial))
+    const canonical = computed(() => controlled ? props.modelValue ?? null : own.value)
+    let connection: TelFieldConnection | null = null
+    const connect = (): void => {
+      connection?.disconnect()
+      connection = null
+      const element = field.value?.$el
+      if (!(element instanceof HTMLInputElement)) return
+      connection = connectTelField({
+        element,
+        getText: () => field.value?.getTextSnapshot()?.text ?? null,
+        setText: (next) => { text.value = next },
+        ...(props.policies === undefined ? {} : { policies: props.policies }),
+        ...(props.messages === undefined ? {} : { message: (issue, details) => props.messages?.(issue, details) ?? '' }),
+        value: canonical.value,
+        onValueChange: (value) => {
+          own.value = value
+          emit('update:modelValue', value)
+          if (!controlled) return
+          // A parent that keeps its value refuses the proposal; the connection then returns to it.
+          void nextTick(() => {
+            const accepted = props.modelValue ?? null
+            if (connection !== null && connection.getValue() !== accepted) connection.syncControlledValues({ value: accepted })
+          })
+        },
+        onIssueChange: (issue) => emit('issue-change', issue),
+      })
+    }
+    const submissionProps = useFormSubmissionProps({ element: hidden, capabilities: hiddenValueSubmissionCapabilities }, props)
+    const participation = useCompositeFormControl({
+      root: () => field.value?.$el instanceof HTMLInputElement ? field.value.$el : null,
+      labelMode: 'for',
+      submissions: [{ element: hidden, capabilities: hiddenValueSubmissionCapabilities }],
+      reset: () => {
+        queueMicrotask(() => {
+          const value = controlled ? props.modelValue ?? null : props.defaultValue
+          own.value = value
+          connection?.syncControlledValues({ value, discardDraft: true })
+        })
+      },
+    })
+    provideFormControlOwner()
+    onMounted(connect)
+    // `required` and the text reach the element during this patch.
+    onUpdated(() => connection?.refresh())
+    watch(() => props.modelValue, (value) => { if (controlled && value !== undefined) connection?.syncControlledValues({ value }) })
+    watch([() => props.policies, () => props.messages], connect)
+    onBeforeUnmount(() => {
+      connection?.disconnect()
+      connection = null
+    })
+    return (): VNodeChild => {
+      const visible = h(TextField, mergeProps(attrs, participation.controlProps.value, {
+        ref: field,
+        type: 'tel',
+        modelValue: text.value,
+        disabled: flags.value.disabled,
+        readonly: flags.value.readonly,
+        required: flags.value.required,
+        placeholder: props.placeholder,
+        autocomplete: props.autocomplete,
+        'onUpdate:modelValue': (value: string | number) => { text.value = String(value) },
+      }))
+      if (!participation.participating && props.name === undefined && props.form === undefined) return visible
+      return [visible, h('input', {
+        ref: (element: unknown) => { hidden.value = element instanceof HTMLInputElement ? element : null },
+        type: 'hidden', ...submissionProps.value, value: canonical.value ?? '', style: visuallyHiddenInputStyle,
+      })]
+    }
+  },
+})
+
+export type TelFieldValueChangeHandler = (value: string | null) => void
+export type TelFieldIssueChangeHandler = (issue: TelFieldIssue | null) => void

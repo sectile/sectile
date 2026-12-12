@@ -1,0 +1,55 @@
+import { h } from 'vue'
+import { PasswordFieldInput, PasswordFieldRoot, PasswordFieldToggle, type PasswordFieldAutocomplete } from '@sectile/vue/password-field'
+import { SearchField, type SearchFieldExpose, type SearchFieldSearchDetails } from '@sectile/vue/search-field'
+import { EmailField } from '@sectile/vue/email-field'
+import { UrlField } from '@sectile/vue/url-field'
+import { TelField, type TelFieldPolicies } from '@sectile/vue/tel-field'
+import type { TelFieldPolicies as RootTelFieldPolicies } from '@sectile/vue'
+
+type Equal<Left, Right> = (<Value>() => Value extends Left ? 1 : 2) extends (<Value>() => Value extends Right ? 1 : 2) ? true : false
+type Assert<Condition extends true> = Condition
+type Props<Component extends abstract new (...arguments_: never) => { readonly $props: unknown }> = InstanceType<Component>['$props']
+
+// The password input requires an explicit autocomplete token.
+h(PasswordFieldInput, { autocomplete: 'new-password' })
+h(PasswordFieldInput, { autocomplete: 'current-password' })
+// @ts-expect-error autocomplete has no default.
+h(PasswordFieldInput, {})
+// @ts-expect-error only the two password tokens are accepted.
+h(PasswordFieldInput, { autocomplete: 'off' })
+// @ts-expect-error the toggle needs its fixed accessible name.
+h(PasswordFieldToggle, {})
+h(PasswordFieldToggle, { label: 'Show password' })
+h(PasswordFieldRoot, { revealed: false, concealOn: ['submit', 'blur'], 'onUpdate:revealed': (revealed: boolean) => { void revealed } })
+// @ts-expect-error unknown conceal triggers are rejected.
+h(PasswordFieldRoot, { concealOn: ['focus'] })
+type _autocomplete = Assert<Equal<PasswordFieldAutocomplete, 'current-password' | 'new-password'>>
+
+// The type of every field is fixed: none of them declares a `type` prop.
+type _noPasswordType = Assert<Equal<'type' extends keyof Props<typeof PasswordFieldInput> ? true : false, false>>
+type _noSearchType = Assert<Equal<'type' extends keyof Props<typeof SearchField> ? true : false, false>>
+type _noEmailType = Assert<Equal<'type' extends keyof Props<typeof EmailField> ? true : false, false>>
+type _noUrlType = Assert<Equal<'type' extends keyof Props<typeof UrlField> ? true : false, false>>
+type _noTelType = Assert<Equal<'type' extends keyof Props<typeof TelField> ? true : false, false>>
+
+// Search emits one details object per request.
+h(SearchField, { debounce: 200, onSearch: (details: SearchFieldSearchDetails) => { const reason: 'enter' | 'debounce' | 'clear' = details.reason; void reason } })
+declare const search: InstanceType<typeof SearchField>
+const searchExpose: SearchFieldExpose = search
+const cleared: boolean = searchExpose.clear()
+void cleared
+
+// The email and url fields take a message function and report the issue code.
+h(EmailField, { messages: (issue, details) => `${issue}:${details.minLength ?? 0}`, 'onIssue-change': (issue: string | null) => { void issue } })
+h(UrlField, { schemes: ['https'], 'onUpdate:modelValue': (value: string) => { void value } })
+// @ts-expect-error schemes are a list of strings.
+h(UrlField, { schemes: 'https' })
+
+// The tel value is a canonical string or null, and policies take one argument each.
+h(TelField, { modelValue: null, 'onUpdate:modelValue': (value: string | null) => { void value } })
+const policies: TelFieldPolicies = { parse: (text: string) => text.length > 0 ? text : null, format: (value: string) => value }
+const rootPolicies: RootTelFieldPolicies = policies
+h(TelField, { policies: rootPolicies })
+// @ts-expect-error a policy that takes two arguments is not a public policy.
+const widePolicy: TelFieldPolicies = { format: (value: string, extra: string) => value + extra }
+void widePolicy

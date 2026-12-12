@@ -1,0 +1,32 @@
+import { defineComponent, type PropType } from 'vue'
+import {
+  useValidatedTextField,
+  validatedTextFieldEmits,
+  validatedTextFieldProps,
+  type TextFieldMessages,
+  type ValidatedTextFieldProps,
+} from './input/validated-text.js'
+
+export type UrlFieldProps = ValidatedTextFieldProps
+export type UrlFieldMessages = TextFieldMessages
+export type { TextFieldIssue as UrlFieldIssue } from '@sectile/dom/text'
+
+/** A `type="url"` text field that accepts only the allow-listed schemes, `http` and `https` by default. */
+export const UrlField = defineComponent({
+  name: 'SectileUrlField',
+  inheritAttrs: false,
+  props: {
+    ...validatedTextFieldProps,
+    /** Lower-case URL schemes the field accepts. */
+    schemes: { type: Array as PropType<readonly string[]>, default: undefined },
+  },
+  emits: validatedTextFieldEmits,
+  setup(props, { attrs, emit }) {
+    return useValidatedTextField('url', undefined, props, attrs, {
+      value: (value) => emit('update:modelValue', value),
+      issue: (issue) => emit('issue-change', issue),
+    })
+  },
+})
+
+export type UrlFieldValueChangeHandler = (value: string) => void

@@ -310,3 +310,37 @@ test('Vue Form renders native semantics and stable compound part boundaries duri
   assert.doesNotMatch(html, /aria-live=/)
   assert.equal((html.match(/data-state="hidden"/g) ?? []).length, 2)
 })
+
+test('text field family controls inherit Form names and flags: the input carries them, a tel field submits through a hidden input', async () => {
+  const { PasswordFieldRoot, PasswordFieldInput } = await import('../.verification-dist/password-field.js')
+  const { SearchField } = await import('../.verification-dist/search-field.js')
+  const { EmailField } = await import('../.verification-dist/email-field.js')
+  const { UrlField } = await import('../.verification-dist/url-field.js')
+  const { TelField } = await import('../.verification-dist/tel-field.js')
+  const controls = {
+    password: () => h(PasswordFieldRoot, {}, () => h(PasswordFieldInput, { autocomplete: 'new-password', defaultValue: 'secret' })),
+    search: () => h(SearchField, { defaultValue: 'seoul' }),
+    email: () => h(EmailField, { defaultValue: 'a@b.co' }),
+    url: () => h(UrlField, { defaultValue: 'https://example.com' }),
+    tel: () => h(TelField, { defaultValue: '0212345678' }),
+  }
+  const browser = createTestWindow()
+  try {
+    for (const [kind, control] of Object.entries(controls)) {
+      browser.document.body.innerHTML = await renderToString(createSSRApp({ render: () => h(FormRoot, {}, () => h(FormField, {
+        name: ['profile', 'value'], form: 'external', required: true, disabled: kind === 'search',
+      }, () => [h(FormLabel, {}, () => 'Value'), control()])) }))
+      const inputs = [...browser.document.querySelectorAll('input')]
+      const visible = inputs.find(input => input.type !== 'hidden'), hidden = inputs.find(input => input.type === 'hidden') ?? null
+      assert.equal(browser.document.querySelector('label').control, visible, kind)
+      assert.equal(visible.required, true, kind); assert.equal(visible.disabled, kind === 'search', kind)
+      if (kind === 'tel') {
+        assert.equal(visible.getAttribute('name'), null, kind); assert.equal(hidden.getAttribute('name'), 'profile.value', kind)
+        assert.equal(hidden.getAttribute('form'), 'external', kind); assert.equal(hidden.value, '0212345678', kind)
+      } else {
+        assert.equal(visible.getAttribute('name'), 'profile.value', kind); assert.equal(visible.getAttribute('form'), 'external', kind)
+        assert.equal(hidden, null, kind)
+      }
+    }
+  } finally { await browser.happyDOM.close() }
+})
