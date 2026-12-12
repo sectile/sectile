@@ -13,19 +13,25 @@ const nativeViewport = Object.freeze({ x: 0, y: 0, width: 320, height: 104 })
 const columns = [{ id: 'id' }, { id: 'name', capabilities: ['edit'], minSize: 50, maxSize: 150 }, { id: 'score' }]
 const rows = Array.from({ length: 80 }, (_, index) => ({ kind: 'leaf', id: `r${index}`, cells: { id: index, name: `Row ${index}`, score: index * 2 } }))
 // The grid scenario: many rows and columns, a pinned start and a pinned end column, and an editable cell.
-const bigTotal = 5000
-const bigColumns = [
-  { id: 'id', size: 90, initialPin: 'start' },
-  { id: 'name', size: 120, capabilities: ['edit'] },
-  ...Array.from({ length: 40 }, (_, index) => ({ id: `c${index}`, size: 80 })),
-  { id: 'total', size: 90, initialPin: 'end' },
-]
+function gridShape(total, centerColumns) {
+  return Object.freeze({
+    total,
+    columns: [
+      { id: 'id', size: 90, initialPin: 'start' },
+      { id: 'name', size: 120, capabilities: ['edit'] },
+      ...Array.from({ length: centerColumns }, (_, index) => ({ id: `c${index}`, size: 80 })),
+      { id: 'total', size: 90, initialPin: 'end' },
+    ],
+  })
+}
 
 export async function runTabularVirtualScenarios() {
   return Object.freeze({
     'tabular-virtual-flat': await flatScenario(),
     'tabular-virtual-native': await nativeScenario(),
-    'tabular-virtual-grid': await gridScenario(),
+    'tabular-virtual-grid': await gridScenario(gridShape(5000, 40)),
+    // The scale the contract names: 100,000 rows by several hundred columns, with the frame and heap cost of scrolling it.
+    'tabular-virtual-scale': await gridScenario(gridShape(100_000, 300), true),
     'tabular-controlled-contracts': await controlledContractScenario(),
   })
 }
@@ -82,7 +88,8 @@ async function nativeScenario() {
  * ends, a merged cell reaches across the window edge, the cursor reveals and keeps focus wherever it goes,
  * and an editor survives leaving the window.
  */
-async function gridScenario() {
+async function gridScenario(shape, measureScale = false) {
+  const bigTotal = shape.total; const bigColumns = shape.columns
   const host = fixtureHost('grid'); const scrollport = shallowRef(null); let controller; let virtual
   // The layout a stylesheet gives a grid: rows are flex lines of fixed-height cells, and pinned cells stick to their edge.
   const style = document.createElement('style')
@@ -100,7 +107,7 @@ async function gridScenario() {
         limits: { maxRetainedWindowRows: 400 },
         defaultAccessState: { kind: 'window', window: { start: 0, size: 100, total: bigTotal, revision: 0, requestGeneration: 0, pending: null } },
         defaultDetailExpansion: ['r3'],
-        source: async (request) => bigResponse(request),
+        source: async (request) => bigResponse(request, shape),
       })
       virtual = useTabularVirtual({ controller, scrollport, rowExtent: 28, detailExtent: 40, overscan: 4 })
       const DataGrid = createDataGridComponents(controller)
@@ -149,11 +156,14 @@ async function gridScenario() {
     const startBox = pinnedStart?.getBoundingClientRect(); const endBox = pinnedEnd?.getBoundingClientRect()
     const clientRight = portBox.left + port.clientLeft + port.clientWidth
     const pinsStayPut = startBox !== undefined && endBox !== undefined && right.scrollLeft > 1000 && Math.abs(startBox.left - portBox.left - port.clientLeft) <= 1 && Math.abs(clientRight - endBox.right) <= 1
-    // The cursor goes to the last row with the keyboard, and the reveal scrolls it into the window with focus.
+    // The cursor goes to the last loaded row with the keyboard, and the reveal scrolls it into the window with focus.
+    // Loading the last block first makes that row the last one of the data.
+    await scrollTo(bigTotal * 40, 0)
     await scrollTo(0, 0)
     const first = port.querySelector('[data-part="cell"][data-column-id="c0"]'); first?.focus({ preventScroll: true }); await settle()
     first?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', ctrlKey: true, bubbles: true }))
-    for (let frame = 0; frame < 90 && document.activeElement?.getAttribute('data-row-id') !== `r${bigTotal - 1}`; frame += 1) await settle()
+    const revealFrames = []
+    for (let frame = 0; frame < 400 && document.activeElement?.getAttribute('data-row-id') !== `r${bigTotal - 1}`; frame += 1) { await settle(); revealFrames.push(frame) }
     const active = document.activeElement
     const revealed = active?.getAttribute('data-row-id') === `r${bigTotal - 1}` && port.contains(active) && active?.getAttribute('aria-rowindex') !== null
     // An editor keeps its draft while its row is outside the window.
@@ -167,10 +177,40 @@ async function gridScenario() {
     const editorAway = port.querySelector('[data-part="editor"][data-row-id="r1"]')
     const editingSurvives = editor !== null && editorAway === editor && editorAway.value === 'draft'
     const bounded = start.nodes < 800 && far.nodes < 800 && right.nodes < 800 && far.rows < 60
+    // Scrolling a diagonal path one frame at a time: what a frame costs, how many nodes it keeps and what the heap holds.
+    let scale = null
+    if (measureScale) {
+      const heap = () => globalThis.performance.memory?.usedJSHeapSize ?? null
+      let maxNodes = 0; let maxRows = 0
+      // One frame per scroll step. `wheel` moves a few rows and columns a frame, as a wheel or a drag does;
+      // `jump` moves across the whole data every frame, so each frame loads a block and renders other cells.
+      const walk = async (from, stepTop, stepLeft, steps) => {
+        port.scrollTop = from.top; port.scrollLeft = from.left
+        for (let settled = 0; settled < 30; settled += 1) await settle()
+        const frames = []
+        let last = performance.now()
+        for (let step = 1; step <= steps; step += 1) {
+          port.scrollTop = from.top + step * stepTop; port.scrollLeft = from.left + step * stepLeft
+          await new Promise((resolve) => requestAnimationFrame(() => resolve()))
+          const now = performance.now(); frames.push(now - last); last = now
+          const seen = counts(); maxNodes = Math.max(maxNodes, seen.nodes); maxRows = Math.max(maxRows, seen.rows)
+        }
+        const sorted = frames.toSorted((left, right) => left - right)
+        const percentile = (ratio) => Math.round(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * ratio))] * 10) / 10
+        return { steps, p50: percentile(0.5), p95: percentile(0.95), max: Math.round(sorted.at(-1) * 10) / 10 }
+      }
+      const heapBefore = heap()
+      // The interval of frames that do nothing is the floor the others are read against.
+      const idle = await walk({ top: 0, left: 0 }, 0, 0, 120)
+      const wheel = await walk({ top: Math.floor(bigTotal / 2) * 28, left: 0 }, 56, 40, 240)
+      const jump = await walk({ top: 0, left: 0 }, Math.floor((bigTotal * 28 - port.clientHeight) / 240), Math.floor((bigColumns.length * 80 - port.clientWidth) / 240), 240)
+      scale = { rows: bigTotal, columns: bigColumns.length, maxNodes, maxRenderedRows: maxRows, frameMs: { idle, wheel, jump }, heapBytes: { before: heapBefore, after: heap() } }
+    }
     return Object.freeze({
-      ok: bounded && pinsStayPut && revealed && editingSurvives && totalRows >= bigTotal,
-      bounded, pinsStayPut, revealed, editingSurvives, totalRows,
+      ok: bounded && pinsStayPut && revealed && editingSurvives && totalRows >= bigTotal && (scale === null || scale.maxNodes < 900),
+      bounded, pinsStayPut, revealed, editingSurvives, totalRows, revealFrames: revealFrames.length,
       startNodes: start.nodes, farNodes: far.nodes, rightNodes: right.nodes, farRows: farRows.length, farFirstRow: Math.min(...farRows),
+      ...(scale === null ? {} : { scale }),
     })
   } finally { app.unmount(); host.remove(); style.remove() }
 }
@@ -240,7 +280,7 @@ async function controlledContractScenario() {
 function readyTable() { const controller = useDataTable({ source: async (request) => response(request) }); const request = controller.requestState.value.pendingRequest; if (request === null) throw new Error('missing request'); const result = controller.synchronizeView(response(request)); if (!result.ok) throw new Error(result.error.message); return controller }
 function readyGrid() { const controller = useDataGrid({ source: async (request) => response(request) }); const request = controller.requestState.value.pendingRequest; if (request === null) throw new Error('missing request'); const result = controller.synchronizeView(response(request)); if (!result.ok) throw new Error(result.error.message); return controller }
 function response(request) { const start = request.access.kind === 'page' ? (request.access.page - 1) * request.access.itemsPerPage : request.access.start; const count = request.access.kind === 'page' ? request.access.itemsPerPage : request.access.count; return { protocolVersion: 1, requestID: request.requestID, sourceGeneration: request.sourceGeneration, queryRevision: request.queryRevision, expansionRevision: request.expansionRevision, viewRevision: 1, access: request.access, matchingLeafCount: { kind: 'known', value: rows.length }, visibleRowCount: { kind: 'known', value: rows.length }, rows: rows.slice(start, start + count), columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] }, removedRowIDs: [] } }
-function bigResponse(request) {
+function bigResponse(request, { total: bigTotal, columns: bigColumns }) {
   const start = request.access.start; const count = Math.min(request.access.count, bigTotal - start)
   const bigRows = Array.from({ length: Math.max(0, count) }, (_, offset) => ({ kind: 'leaf', id: `r${start + offset}`, cells: Object.fromEntries(bigColumns.map((column) => [column.id, `${column.id}:${start + offset}`])) }))
   return { protocolVersion: 1, requestID: request.requestID, sourceGeneration: request.sourceGeneration, queryRevision: request.queryRevision, expansionRevision: request.expansionRevision, viewRevision: request.requestID, access: request.access, matchingLeafCount: { kind: 'known', value: bigTotal }, visibleRowCount: { kind: 'known', value: bigTotal }, rows: bigRows, columnSchema: { revision: request.columnSchemaRevision, columns: bigColumns, headers: [] }, removedRowIDs: [] }

@@ -7,7 +7,7 @@ import { runTreeGridEditorPresenceScenario } from './tree-grid-editor-presence-f
 import { runDocumentVirtualScenarios } from './document-virtual-fixture.mjs?wi=110'
 import { runHighLevelDocumentVirtualScenarios, runLiveVirtualSizePolicyScenarios } from './high-level-document-virtual-fixture.mjs?wi=112'
 import { runPopupPresenceFocusScenarios } from './popup-presence-focus-fixture.mjs'
-import { runTabularVirtualScenarios } from './tabular-virtual-fixture.mjs?wi=15k'
+import { runTabularVirtualScenarios } from './tabular-virtual-fixture.mjs?wi=15p'
 import { runChartHierarchyScenario, runChartIntervalScenario, runChartRadarScenario, runChartRefreshScenario } from './chart-refresh-fixture.mjs'
 
 const warnings = []

@@ -36,6 +36,26 @@
       "pinsStayPut": true,
       "revealed": true,
       "editorSurvivesLeavingWindow": true
+    },
+    "tabular-virtual-scale": {
+      "ok": true,
+      "renderer": "useTabularVirtual",
+      "rows": 100000,
+      "columns": 303,
+      "pinnedColumns": { "start": 1, "end": 1 },
+      "openDetailRows": 1,
+      "maxNodesWhileScrolling": 548,
+      "maxRenderedRows": 21,
+      "frameIntervalMs": {
+        "idle": { "frames": 120, "p50": 16.7, "p95": 17.3, "max": 17.6 },
+        "wheel": { "frames": 240, "p50": 17.8, "p95": 22.4, "max": 63.1 },
+        "jump": { "frames": 240, "p50": 38.6, "p95": 64.8, "max": 100.7 }
+      },
+      "heapBytes": { "before": 52304098, "after": 119874934, "collected": false },
+      "pinsStayPut": true,
+      "revealed": true,
+      "editorSurvivesLeavingWindow": true,
+      "notes": "Frame intervals are requestAnimationFrame deltas in headless Chromium with software rendering, so 16.7 ms is the floor. A wheel step moves 56 px and 40 px a frame. A jump step crosses 1/240 of the data and loads a block of 100 rows by 305 cells from the fixture source each frame. The heap is read without a collection, so the growth is garbage the run had not collected."
     }
   },
   "warnings": [],

@@ -11,11 +11,17 @@ import {
 } from 'vue'
 import type { TabularLoadStatus } from '@sectile/tabular'
 import type { VueProfileController } from './tabular.controller.js'
+import type { TabularVirtualBody } from './tabular.parts.js'
 
 export interface TabularAutomaticBodyProps {
   readonly manual?: boolean
   /** Attributes for each automatic row; canonical identity and semantics remain owned. */
   readonly rowAttributes?: Readonly<Record<string, unknown>>
+  /**
+   * From `useTabularVirtual` (`@sectile/vue/virtual/tabular`): the body renders only the entries of its
+   * window, with room for the rest, and the `columns` of a grid row are the columns of the window.
+   */
+  readonly virtual?: TabularVirtualBody
 }
 
 export type TabularPublicProps<Props> = Props & VNodeProps & AllowedComponentProps & ComponentCustomProps
