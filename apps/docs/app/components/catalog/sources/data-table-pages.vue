@@ -22,8 +22,8 @@ const pageAccess = (page: number) => ({
 const table = useDataTable({
   defaultAccessState: pageAccess(1),
   source: (request) => {
-    const first = request.access.kind === 'page' ? (request.access.page - 1) * request.access.itemsPerPage : request.access.start
-    const count = request.access.kind === 'page' ? request.access.itemsPerPage : request.access.count
+    const first = request.access.kind === 'page' ? (request.access.page - 1) * request.access.itemsPerPage : request.access.kind === 'window' ? request.access.start : 0
+    const count = request.access.kind === 'page' ? request.access.itemsPerPage : request.access.kind === 'window' ? request.access.count : request.access.rowIDs.length
     const rows = Array.from({ length: Math.min(count, total - first) }, (_, offset) => {
       const id = first + offset + 1
       return {

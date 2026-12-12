@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createDataTableComponents, createTabularSource, useDataTable } from '@sectile/opus'
-import { computed, watchEffect } from 'vue'
+import { watchEffect } from 'vue'
 
 const expenseRequests = [
   { kind: 'leaf', id: 'E-121', cells: { title: '촬영 장비 임대', status: '대기', amount: 320000 } },
@@ -51,29 +51,7 @@ const won = new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' 
 
 const Table = createDataTableComponents(table)
 
-function setColumnFilter(columnID: 'status' | 'title', predicate: 'equals' | 'one-of', value?: string | readonly string[]) {
-  if (value === undefined) table.dispatch({ type: 'remove-filter', id: columnID })
-  else table.dispatch({ type: 'set-filter', filter: { id: columnID, scope: 'column', columnID, predicate, value } })
-}
-
-const statusFilter = computed({
-  get() {
-    return String(table.snapshot.value.state.query.filters.find(filter => filter.id === 'status')?.value ?? 'all')
-  },
-  set(value: string) {
-    setColumnFilter('status', 'equals', value === 'all' ? undefined : value)
-  },
-})
-
-const itemFilter = computed({
-  get(): readonly string[] {
-    const value = table.snapshot.value.state.query.filters.find(filter => filter.id === 'title')?.value
-    return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []
-  },
-  set(value: readonly string[]) {
-    setColumnFilter('title', 'one-of', value.length ? value : undefined)
-  },
-})
+const asStrings = (value: unknown): string[] => Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []
 </script>
 
 <template>
@@ -86,8 +64,13 @@ const itemFilter = computed({
               <div class="example-column-heading">
                 <span class="example-column-heading__label">비용 항목</span>
                 <div class="example-column-heading__actions">
-                  <UITabularFilterPopover label="비용 항목 필터" :value="itemFilter.join(',')">
-                    <UICheckboxGroup v-model="itemFilter" :options="itemOptions" aria-label="비용 항목 선택" />
+                  <UITabularFilterPopover label="비용 항목 필터" :controller="table" column="title" predicate="one-of" v-slot="{ value, setValue }">
+                    <UICheckboxGroup
+                      :model-value="asStrings(value)"
+                      :options="itemOptions"
+                      aria-label="비용 항목 선택"
+                      @update:model-value="ids => setValue(ids.length ? ids : null)"
+                    />
                   </UITabularFilterPopover>
                 </div>
               </div>
@@ -96,8 +79,13 @@ const itemFilter = computed({
               <div class="example-column-heading">
                 <span class="example-column-heading__label">승인 상태</span>
                 <div class="example-column-heading__actions">
-                  <UITabularFilterPopover label="승인 상태 필터" :value="statusFilter === 'all' ? '' : statusFilter">
-                    <UIRadioGroup v-model="statusFilter" :options="statusOptions" aria-label="승인 상태 선택" />
+                  <UITabularFilterPopover label="승인 상태 필터" :controller="table" column="status" predicate="equals" v-slot="{ value, setValue }">
+                    <UIRadioGroup
+                      :model-value="typeof value === 'string' ? value : 'all'"
+                      :options="statusOptions"
+                      aria-label="승인 상태 선택"
+                      @update:model-value="status => setValue(status === 'all' ? null : status)"
+                    />
                   </UITabularFilterPopover>
                 </div>
               </div>

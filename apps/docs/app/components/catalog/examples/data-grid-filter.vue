@@ -56,7 +56,10 @@ const statusFilter = computed({
               <div class="example-column-heading__actions">
                 <UITabularFilterPopover
                   label="상태 필터"
-                  :value="statusFilter === 'all' ? '' : statusFilter"
+                  :controller="data"
+                  column="status"
+                  predicate="equals"
+                  :id="filterID"
                 >
                   <UISelect
                     label="상태 선택"

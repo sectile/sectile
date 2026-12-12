@@ -358,6 +358,8 @@ const componentNotes: Readonly<Record<string, Notes>> = {
   FormFieldSelector: { id: '상태를 구독할 폼 필드의 식별자를 지정합니다.' },
   GridCell: { value: '이 셀을 그리드 탐색에 연결할 식별자를 지정합니다.' },
   MenuItem: { value: '메뉴를 실행할 때 전달되는 명령 항목의 값을 지정합니다.' },
+  TabularCopyButton: { '@copied': '범위를 클립보드에 쓴 뒤 복사한 행 수와 열 수를 전달합니다.' },
+  TabularExportMenu: { '@done': '내보내기가 끝나고 파일을 브라우저에 넘긴 뒤 범위와 행 수를 전달합니다.' },
   MenuItemLink: { value: '이 링크를 메뉴의 항목으로 식별할 값을 지정합니다.' },
   MenuSubContent: { for: '이 하위 메뉴를 여는 상위 항목을 지정합니다.' },
   NavigationMenuTrigger: { value: '이 트리거에 연결할 탐색 메뉴의 식별자를 지정합니다.' },

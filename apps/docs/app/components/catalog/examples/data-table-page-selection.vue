@@ -11,7 +11,7 @@ const pageAccess = (page: number) => ({ kind: 'page' as const, page, itemsPerPag
 const table = useDataTable({
   defaultAccessState: pageAccess(1),
   source: (request) => {
-    const first = request.access.kind === 'page' ? (request.access.page - 1) * request.access.itemsPerPage : request.access.start
+    const first = request.access.kind === 'page' ? (request.access.page - 1) * request.access.itemsPerPage : request.access.kind === 'window' ? request.access.start : 0
     const rows = Array.from({ length: Math.max(0, Math.min(pageSize, total - first)) }, (_, offset) => {
       const id = first + offset + 1
       return { kind: 'leaf' as const, id: String(id), cells: { selected: null, name: `주문 ${String(id).padStart(3, '0')}`, channel: ['웹', '앱', '제휴'][id % 3]! } }

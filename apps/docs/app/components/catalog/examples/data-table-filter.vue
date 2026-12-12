@@ -6,10 +6,6 @@ const users = [
   { kind: 'leaf', id: '2', cells: { name: '서준', team: '개발' } },
 ] as const
 
-function readNameFilter(filters: readonly { id: string; value?: unknown }[]) {
-  return String(filters.find(filter => filter.id === 'name-search')?.value ?? '')
-}
-
 // The built-in text predicates also match Korean initials, so 'ㅅㅈ' finds 서준.
 const predicates = createTabularPredicates()
 
@@ -36,13 +32,16 @@ const DataTable = createDataTableComponents(table)
       <DataTable.Caption>사용자</DataTable.Caption>
       <DataTable.Header>
         <DataTable.HeaderRow>
-          <DataTable.ColumnHeader column="name" v-slot="{ query }">
+          <DataTable.ColumnHeader column="name">
             <div class="example-column-heading">
               <span class="example-column-heading__label">이름</span>
               <div class="example-column-heading__actions">
                 <UITabularFilterPopover
                   label="이름 필터"
-                  :value="readNameFilter(query.filters)"
+                  :controller="table"
+                  column="name"
+                  predicate="contains"
+                  id="name-search"
                 >
                   <DataTable.FilterControl
                     scope="column"
