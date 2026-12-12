@@ -39,13 +39,19 @@ export function rowSelectionDisabled(rules: TabularSelectionRules, rowID: Tabula
   return disabled === true || rules.mode === 'none' || !rules.isRowSelectable(rowID)
 }
 
+/** A row control of a mode that holds one row is a radio; every other mode holds many rows and uses checkboxes. */
+export function rowSelectionControlRole(rules: TabularSelectionRules): 'radio' | 'checkbox' {
+  return rules.mode === 'single' ? 'radio' : 'checkbox'
+}
+
 export function setRowSelectionControlAttributes(
   element: HTMLElement,
-  checked: boolean,
-  disabled: boolean,
+  state: { readonly checked: boolean; readonly disabled: boolean; readonly role: 'radio' | 'checkbox' },
 ): void {
+  const { checked, disabled, role } = state
   if (element.tagName === 'INPUT') {
     const input = element as HTMLInputElement
+    if (input.type !== role) input.type = role
     input.checked = checked
     input.indeterminate = false
     input.disabled = disabled
@@ -53,7 +59,7 @@ export function setRowSelectionControlAttributes(
   }
   if (element.tagName === 'BUTTON') (element as HTMLButtonElement).disabled = disabled
   else element.tabIndex = disabled ? -1 : 0
-  element.setAttribute('role', 'checkbox')
+  element.setAttribute('role', role)
   element.setAttribute('aria-checked', String(checked))
   element.setAttribute('aria-disabled', String(disabled))
   element.setAttribute('data-state', checked ? 'checked' : 'unchecked')

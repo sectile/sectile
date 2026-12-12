@@ -493,6 +493,22 @@ test('DOM Tabular checkbox controls select and clear visible leaf ranges from on
   tree.disconnect()
 })
 
+test('DOM DataTable row controls of a single-row selection are radios and those of a multiple selection are checkboxes', () => {
+  const window = new Window()
+  const roles = (selectionMode) => {
+    const table = createDataTable({ columns, table: window.document.createElement('table'), selectionMode })
+    assert.equal(table.synchronizeView(clientResponse(table.controller)).ok, true)
+    const input = window.document.createElement('input')
+    const generic = window.document.createElement('div')
+    table.bindSelectionControl(input, { rowID: 'r1' })
+    table.bindSelectionControl(generic, { rowID: 'r2' })
+    table.handleEvent({ type: 'toggle-row-selection', rowID: 'r1' })
+    return { type: input.type, checked: input.checked, role: generic.getAttribute('role'), aria: generic.getAttribute('aria-checked') }
+  }
+  assert.deepEqual(roles('single'), { type: 'radio', checked: true, role: 'radio', aria: 'false' })
+  assert.deepEqual(roles('multiple'), { type: 'checkbox', checked: true, role: 'checkbox', aria: 'false' })
+})
+
 test('DOM Tabular generic checkbox controls own Space while native controls keep one activation path', () => {
   const window = new Window()
   const table = createDataTable({ columns, table: window.document.createElement('table') })

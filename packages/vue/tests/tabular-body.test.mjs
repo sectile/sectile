@@ -380,6 +380,7 @@ test('single mode, unselectable rows, the page control and the exposed cursor me
     single.app.mount(host); await waitFor(() => single.controller().status.value, 'ready'); await nextTick()
     const checkboxes = [...host.querySelectorAll('[data-part="selection-control"]')]
     assert.equal(checkboxes.length, 3)
+    assert.deepEqual(checkboxes.map((box) => box.getAttribute('type')), ['radio', 'radio', 'radio'], 'a single selection renders radios')
     assert.deepEqual(checkboxes.map((box) => box.hasAttribute('disabled') || box.getAttribute('aria-disabled') === 'true'), [false, true, false], 'an unselectable row disables its control')
     const bulk = host.querySelector('[data-part="bulk-selection-control"]')
     assert.ok(bulk.hasAttribute('disabled') || bulk.getAttribute('aria-disabled') === 'true', 'single mode has no page gesture')

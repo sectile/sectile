@@ -58,6 +58,38 @@ const { mark } = choiceRecipe()
   cursor: pointer;
 }
 
+/* A control that holds one choice among several is a radio: a ring with a dot instead of a filled box with a mark. */
+.opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"])) {
+  border-radius: 50%;
+}
+
+.opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"])) > .opus-checkbox__marks {
+  display: none;
+}
+
+.opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"]))::after {
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: 50%;
+  background: var(--opus-color-accent);
+  content: "";
+  opacity: 0;
+  scale: 0.5;
+  transition:
+    opacity var(--opus-motion-fast) var(--opus-ease-out),
+    scale var(--opus-motion-fast) var(--opus-ease-out);
+}
+
+.opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"]):is(:checked, [aria-checked="true"])) {
+  border-color: var(--opus-color-accent);
+  background: var(--opus-color-surface);
+}
+
+.opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"]):is(:checked, [aria-checked="true"]))::after {
+  opacity: 1;
+  scale: 1;
+}
+
 .opus-checkbox__box:has(> .opus-checkbox__control:focus-visible) {
   outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
   outline-offset: var(--opus-focus-ring-offset);

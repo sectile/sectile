@@ -108,6 +108,7 @@ import {
 } from '../bindings/query-controls.js'
 import {
   setRowSelectionControlAttributes,
+  rowSelectionControlRole,
   rowSelected,
   rowSelectionActivationEvent,
   rowSelectionDisabled,
@@ -549,12 +550,15 @@ export class DOMTabularGrid<
   }
 
   public bindRowSelectionControl(element: HTMLElement, options: GridDOMSelectionControlOptions): () => void {
-    if (element.tagName === 'INPUT') (element as HTMLInputElement).type = 'checkbox'
     element.setAttribute('data-part', 'row-selection-control')
     element.setAttribute('data-row-id', options.rowID)
     const update = (): void => {
       const { rowSelection, selection } = this.getProjection()
-      setRowSelectionControlAttributes(element, rowSelected(rowSelection, options.rowID), rowSelectionDisabled(selection, options.rowID, options.disabled))
+      setRowSelectionControlAttributes(element, {
+        checked: rowSelected(rowSelection, options.rowID),
+        disabled: rowSelectionDisabled(selection, options.rowID, options.disabled),
+        role: rowSelectionControlRole(selection),
+      })
     }
     const activate = (shiftKey: boolean): void => {
       const { selection } = this.getProjection()

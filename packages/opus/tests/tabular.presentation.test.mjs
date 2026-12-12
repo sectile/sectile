@@ -65,6 +65,17 @@ test('the layout attributes stay off the root at their defaults', async () => {
   assert.doesNotMatch(html, /data-opus-tabular-(lines|density|striped|framed)/)
 })
 
+test('a single selection draws radios and a multiple selection draws checkboxes, in a table and in a grid', async () => {
+  const controls = async (component, selectionMode) => {
+    const html = await renderToString(createSSRApp({ render: () => h(component, { data, label: 'People', selectionMode }) }))
+    return Array.from(html.matchAll(/<input[^>]*data-part="(?:row-)?selection-control"[^>]*>/g), match => /type="(\w+)"/.exec(match[0])?.[1])
+  }
+  for (const component of [DataTable, DataGrid]) {
+    assert.deepEqual(await controls(component, 'single'), ['radio'])
+    assert.deepEqual(await controls(component, 'multiple'), ['checkbox'])
+  }
+})
+
 test('a grid of local data has a copy button only when it is given one', async () => {
   const plain = await renderToString(createSSRApp({ render: () => h(DataGrid, { data, label: 'People' }) }))
   assert.doesNotMatch(plain, /opus-tabular-copy/)

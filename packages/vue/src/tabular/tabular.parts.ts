@@ -933,7 +933,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
     const options = { rowID: String(props['rowID']), disabled: props['disabled'] === true }
     return table ? connection.bindSelectionControl?.(element, options) : connection.bindRowSelectionControl?.(element, options)
   }, true, (props, snapshot, _as, rules) => ({
-    type: 'checkbox', checked: rowSelectionContains(snapshot.state.rowSelection, String(props['rowID'])),
+    type: rules.mode === 'single' ? 'radio' : 'checkbox', checked: rowSelectionContains(snapshot.state.rowSelection, String(props['rowID'])),
     disabled: isTabularRowSelectionDisabled(rules, String(props['rowID']), props['disabled'] === true),
   }))
   const BulkSelectionControl = boundPart('BulkSelectionControl', 'bulk-selection-control', 'button', {
