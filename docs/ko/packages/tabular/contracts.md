@@ -12,7 +12,7 @@ DataTable, DataGrid, DataTreeGrid는 화면의 상호작용 밀도는 다르지�
 
 query에는 sort, filter, group, aggregate, pivot descriptor가 들어갑니다. descriptor는 함수가 아니라 직렬화 가능한 key와 값이므로 로컬 source와 서버 source가 같은 요청을 해석할 수 있습니다.
 
-- client source: 메모리 배열에 comparator와 predicate를 적용
+- client source: 메모리 배열에 comparator와 predicate를 적용합니다. `@sectile/tabular/policies`의 `createTabularComparators()`(`text`, `number`, `date`, `boolean`)와 `createTabularPredicates()`(`equals`, `not-equals`, `contains`, `starts-with`, `one-of`, `between`, `empty`, `not-empty`, `search`)가 기본 정책을 제공하며, 정렬에서 null은 `nulls: 'first'`를 지정하지 않는 한 양방향 모두 마지막에 놓입니다.
 - remote source: descriptor를 HTTP/RPC 규격으로 변환
 - controller: 둘을 구분하지 않고 새 view를 기다림
 

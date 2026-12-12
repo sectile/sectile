@@ -6,9 +6,9 @@ DataTable은 행을 읽고 비교하는 표입니다. 디렉터리, 검색 결�
 
 ## 검색하고 정렬하기
 
-열 제목을 반복해서 누르면 오름차순, 내림차순, 정렬 해제를 순환합니다. 검색어와 정렬 상태는 현재 DOM을 직접 바꾸는 대신 하나의 query를 만들고 source에 새 view를 요청합니다. 따라서 같은 UI를 메모리 배열과 서버 데이터에 모두 사용할 수 있습니다.
+정렬 버튼을 반복해서 누르면 오름차순, 내림차순, 정렬 해제를 순환합니다. 그냥 누르면 해당 열만 정렬 기준이 되고, Shift·Ctrl·Meta 키를 함께 누르면 정렬 기준을 추가합니다. 검색어와 정렬 상태는 현재 DOM을 직접 바꾸는 대신 하나의 query를 만들고 source에 새 view를 요청합니다. 따라서 같은 UI를 메모리 배열과 서버 데이터에 모두 사용할 수 있습니다.
 
-- `SortTrigger`는 `column`과 comparator를 query에 기록합니다.
+- `SortTrigger`는 `toggle-column-sort` 이벤트를 보냅니다. 비교 규칙은 열 정의의 `sortComparator`, 순환 순서는 `sortFirstDirection`과 `sortRemovable`이 정합니다. query가 받아들여지려면 열이 `sort`와 `filter` capability를 선언해야 합니다.
 - `FilterControl`은 전체 검색 또는 특정 열의 filter를 기록합니다.
 - 로컬 source는 query를 메모리에서 계산하고, 원격 source는 그대로 HTTP/RPC 요청으로 옮깁니다.
 

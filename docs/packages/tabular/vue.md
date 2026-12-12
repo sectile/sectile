@@ -162,7 +162,7 @@ Missing or stale counts disable the control. A request in progress sets `aria-bu
 `as` changes the default element. `asChild` merges a part's attributes, events, and ref into one valid child, so an existing design-system input or button can adopt Tabular behavior without recreating its styling.
 
 ```vue
-<DataTable.FilterControl as-child scope="global" id="search" predicate="contains">
+<DataTable.FilterControl as-child scope="column" column="name" id="name-search" predicate="contains">
   <TextField type="search" aria-label="Search users" />
 </DataTable.FilterControl>
 

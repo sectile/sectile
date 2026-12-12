@@ -168,7 +168,7 @@ Root/Provider/part slot은 source와 interaction state를 함께 제공합니다
 `as`는 기본 element를 바꾸고, `asChild`는 유효한 단일 child에 part의 속성·event·ref를 합칩니다. 기존 input, button, design-system component를 다시 만들지 않고 Tabular binding만 채택할 때 사용합니다.
 
 ```vue
-<DataTable.FilterControl as-child scope="global" id="search" predicate="contains">
+<DataTable.FilterControl as-child scope="column" column="name" id="name-search" predicate="contains">
   <TextField type="search" aria-label="사용자 검색" />
 </DataTable.FilterControl>
 

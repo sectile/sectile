@@ -20,7 +20,7 @@ const grid = useDataGrid({
     viewRevision: request.requestID,
     matchingLeafCount: { kind: 'known', value: tasks.length },
     visibleRowCount: { kind: 'known', value: tasks.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'task' }, { id: 'status' }], headers: [] },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'task', capabilities: ['sort'] }, { id: 'status' }], headers: [] },
     removedRowIDs: [],
     }
   },

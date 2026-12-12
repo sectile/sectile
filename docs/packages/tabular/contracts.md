@@ -12,7 +12,7 @@ Rows, columns, cells, groups, and headers need stable IDs. The same record keeps
 
 A query contains sort, filter, group, aggregate, and pivot descriptors. Descriptors use serializable keys and values rather than functions, allowing local and server sources to interpret the same request.
 
-- A client source applies comparators and predicates to an in-memory collection.
+- A client source applies comparators and predicates to an in-memory collection. `@sectile/tabular/policies` provides `createTabularComparators()` (`text`, `number`, `date`, `boolean`) and `createTabularPredicates()` (`equals`, `not-equals`, `contains`, `starts-with`, `one-of`, `between`, `empty`, `not-empty`, `search`); sort nulls stay last in both directions unless `nulls: 'first'` is set.
 - A remote source serializes descriptors for HTTP or RPC.
 - The controller does not distinguish them; it waits for a matching view.
 

@@ -1,3 +1,4 @@
+import { createTabularComparators, createTabularPredicates } from '@sectile/tabular/policies'
 import { createClientTabularSource } from '@sectile/tabular/source'
 import type { TabularAccessState, TabularCellRecord, TabularRequest, TabularWireValue } from '@sectile/tabular'
 import { useDataGrid, type DataGridCommand, type DataGridError } from '@sectile/vue/data-grid'
@@ -69,6 +70,10 @@ type LocalDataListeners<Mode extends LocalDataMode> = Mode extends 'table'
   ? { readonly onCommand: ((command: DataTableCommand) => void) | undefined; readonly onError: ((error: DataTableError) => void) | undefined }
   : { readonly onCommand: ((command: DataGridCommand) => void) | undefined; readonly onError: ((error: DataGridError) => void) | undefined }
 
+// The local client source executes every built-in comparator and predicate, so every column declares both.
+const LOCAL_CAPABILITIES = Object.freeze(['sort', 'filter'] as const)
+const LOCAL_POLICIES = Object.freeze({ comparators: createTabularComparators(), predicates: createTabularPredicates() })
+
 function formatValue(value: TabularWireValue) {
   if (value === null) return ''
   return typeof value === 'object' ? JSON.stringify(value) : String(value)
@@ -96,18 +101,19 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   const rowIDs = computed<string[]>(previous => stableIDs(props.data.rows.map(row => row.id), previous))
   const columnIDs = computed<string[]>(previous => stableIDs(props.data.columns.map(column => column.id), previous))
   const rowsByID = computed(() => new Map(props.data.rows.map(row => [row.id, row])))
-  const columns = computed(() => columnIDs.value.map(id => ({ id })))
+  const columns = computed(() => columnIDs.value.map(id => ({ id, capabilities: LOCAL_CAPABILITIES })))
   const queried = ref(false)
 
   // The client source slices, sorts, filters and rejects duplicate row IDs. Cells render from the
   // reactive rows, so the source is rebuilt per request from the current rows.
   function resolve(request: TabularRequest) {
-    const result = createClientTabularSource({
+    const result = createClientTabularSource<TableRow<Cells>>({
       records: props.data.rows,
       columnSchema: { revision: request.columnSchemaRevision, columns: columns.value, headers: [] },
       getRowID: row => row.id,
       getValue: (row, column) => readCell(row.cells, column),
       cellMaterialization: 'access-range',
+      policies: LOCAL_POLICIES,
     }).resolve(request)
     if (!result.ok) throw new Error(`Tabular source: ${result.error.code}`)
     return { ...result.value, viewRevision: request.requestID }

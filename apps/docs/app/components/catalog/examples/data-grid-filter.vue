@@ -35,12 +35,11 @@ const statusFilter = computed({
     return String(filter?.value ?? 'all')
   },
   set(status: string | null) {
-    const query = data.snapshot.value.tabular.state.query
-    const filters = query.filters.filter(filter => filter.id !== filterID)
     if (status && status !== 'all') {
-      filters.push({ id: filterID, scope: 'column', columnID: 'status', predicate: 'equals', value: status })
+      data.dispatch({ type: 'set-filter', filter: { id: filterID, scope: 'column', columnID: 'status', predicate: 'equals', value: status } })
+    } else {
+      data.dispatch({ type: 'remove-filter', id: filterID })
     }
-    data.dispatch({ type: 'set-query', query: { ...query, filters } })
   },
 })
 </script>

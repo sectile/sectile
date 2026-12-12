@@ -52,12 +52,8 @@ const won = new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' 
 const Table = createDataTableComponents(table)
 
 function setColumnFilter(columnID: 'status' | 'title', predicate: 'equals' | 'one-of', value?: string | readonly string[]) {
-  const query = table.snapshot.value.state.query
-  const filters = query.filters.filter(filter => filter.id !== columnID)
-  if (value !== undefined) {
-    filters.push({ id: columnID, scope: 'column', columnID, predicate, value })
-  }
-  table.dispatch({ type: 'set-query', query: { ...query, filters } })
+  if (value === undefined) table.dispatch({ type: 'remove-filter', id: columnID })
+  else table.dispatch({ type: 'set-filter', filter: { id: columnID, scope: 'column', columnID, predicate, value } })
 }
 
 const statusFilter = computed({

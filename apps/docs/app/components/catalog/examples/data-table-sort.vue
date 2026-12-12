@@ -22,7 +22,7 @@ const table = useDataTable({
     viewRevision: request.requestID,
     matchingLeafCount: { kind: 'known', value: users.length },
     visibleRowCount: { kind: 'known', value: users.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }, { id: 'team' }], headers: [] },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name', capabilities: ['sort'] }, { id: 'team' }], headers: [] },
     removedRowIDs: [],
     }
   },

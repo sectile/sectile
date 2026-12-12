@@ -20,7 +20,7 @@ const table = useDataTable({
       viewRevision: request.requestID,
       matchingLeafCount: { kind: 'known', value: rows.length },
       visibleRowCount: { kind: 'known', value: rows.length },
-      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }, { id: 'team' }], headers: [] },
+      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name', capabilities: ['filter'] }, { id: 'team' }], headers: [] },
       removedRowIDs: [],
     }
   },
@@ -41,7 +41,6 @@ const DataTable = createDataTableComponents(table)
                 <UITabularFilterPopover
                   label="이름 필터"
                   :value="readNameFilter(query.filters)"
-                  v-slot="{ value }"
                 >
                   <DataTable.FilterControl
                     scope="column"
@@ -52,7 +51,6 @@ const DataTable = createDataTableComponents(table)
                     placeholder="이름 입력"
                     class="opus-field-control"
                     data-opus-control-size="sm"
-                    :value="value"
                   />
                 </UITabularFilterPopover>
               </div>
