@@ -209,6 +209,12 @@ export interface TabularLimits {
    * Defaults to `maxProjectedCells`.
    */
   readonly maxCommitCells: number
+  /**
+   * Cells one cell range may cover: the rows and columns between its ends, in the projected order, whether or not
+   * each of them holds a cell. A range beyond it is refused with `range-cell-ceiling-exceeded`, which also bounds
+   * what one copy reads and one paste writes. Defaults to `maxProjectedCells`.
+   */
+  readonly maxRangeCells: number
 }
 
 export type TabularSortDirection = 'ascending' | 'descending'
@@ -599,6 +605,20 @@ export interface TabularPageCursors {
   readonly entries: readonly { readonly page: number; readonly cursor: string }[]
 }
 
+/**
+ * Rows by identity, which only an export asks for: the loaded rows a selection names are read from the
+ * view, and the rest from the source in one request bounded by `limits.maxSelectionIDs`. A controller never
+ * issues it, so it never reaches a view; a source answers with the rows it holds, in request order, and
+ * leaves out the identities it does not know.
+ */
+export interface TabularRowsAccess {
+  readonly kind: 'rows'
+  readonly rowIDs: readonly TabularRowID[]
+}
+
+/** What a request may ask for: what a view shows, or an export's rows by identity. */
+export type TabularRequestAccess = TabularAccessRange | TabularRowsAccess
+
 export interface TabularRequest {
   readonly protocolVersion: 1
   readonly requestID: number
@@ -607,7 +627,7 @@ export interface TabularRequest {
   readonly expansionRevision: number
   readonly query: TabularQuery
   readonly expansion: readonly TabularGroupID[]
-  readonly access: TabularAccessRange
+  readonly access: TabularRequestAccess
   readonly columnSchemaRevision: number
 }
 
@@ -655,7 +675,7 @@ export interface TabularViewResponse<Row extends TabularRow = TabularRow> {
   readonly queryRevision: number
   readonly expansionRevision: number
   readonly viewRevision: number
-  readonly access: TabularAccessRange
+  readonly access: TabularRequestAccess
   readonly matchingLeafCount: TabularCount
   readonly visibleRowCount: TabularCount
   readonly rows: readonly Row[]
@@ -946,6 +966,7 @@ export type TabularLimitErrorCode =
   | 'query-value-node-ceiling-exceeded'
   | 'cell-status-ceiling-exceeded'
   | 'commit-ceiling-exceeded'
+  | 'range-cell-ceiling-exceeded'
 
 export type TabularErrorCode =
   | TabularLimitErrorCode
@@ -992,6 +1013,10 @@ export type TabularErrorCode =
   | 'edit-conflict'
   | 'duplicate-source-executor'
   | 'cursor-unavailable'
+  | 'invalid-cell-range'
+  | 'invalid-interchange-options'
+  | 'interchange-aborted'
+  | 'interchange-failed'
 
 export type TabularResult<T> = Result<T, TabularErrorCode>
 export type TabularError = SectileError<TabularErrorCode>

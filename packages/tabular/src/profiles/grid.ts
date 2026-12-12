@@ -13,6 +13,7 @@ import type {
   TabularControlledValues,
   TabularControlledOwnership,
   TabularGroupID,
+  TabularLimits,
   TabularResult,
   TabularProjectedRow,
   TabularRow,
@@ -104,11 +105,36 @@ export type GridEditSettlement =
   | { readonly kind: 'cancel' }
   | { readonly kind: 'keep' }
 
+/**
+ * The cells from `anchor` to `focus`: the rectangle the two corners span in the projected row order and the
+ * visible column order. It is kept by IDs, separate from row selection, so it survives a render but not a
+ * query, a source or a column change. The cursor stays on the anchor while the focus end moves.
+ */
+export interface GridCellRange {
+  readonly anchor: TabularCellAddress
+  readonly focus: TabularCellAddress
+}
+
+/**
+ * A cell range resolved against the projection. The indexes are positions in `GridProfileProjection.rows` and
+ * in the visible columns (start, center, end), both ends included. `contains` is a constant-time lookup
+ * whatever the size of the range.
+ */
+export interface GridCellRangeProjection extends GridCellRange {
+  readonly firstRowIndex: number
+  readonly lastRowIndex: number
+  readonly firstColumnIndex: number
+  readonly lastColumnIndex: number
+  contains(cell: TabularCellAddress): boolean
+}
+
 export interface GridProfileState {
   readonly revision: number
   readonly tabular: TabularSnapshot
   readonly cursor: GridCursorState
   readonly edit: GridEditState
+  /** The cell range, or null; only grids with `cellSelection` ever hold one. */
+  readonly cellRange: GridCellRange | null
 }
 
 export interface GridProfileRow {
@@ -144,6 +170,10 @@ export interface GridProfileProjection {
   readonly spanSemantics: GridSpanSemantics
   readonly cursor: GridCursorState
   readonly edit: GridEditState
+  /** Whether Shift with an arrow extends a cell range, and Shift with Space selects the row instead. */
+  readonly cellSelection: boolean
+  /** The cell range with its resolved bounds, or null. */
+  readonly cellRange: GridCellRangeProjection | null
   readonly rowSelection: TabularRowSelection
   /** How many rows can be selected and which can; the bulk controls read it. */
   readonly selection: TabularSelectionRules
@@ -152,6 +182,8 @@ export interface GridProfileProjection {
   readonly detailExpansion: readonly TabularRowID[]
   /** How many of `rows` are details; `aria-rowcount` adds them to the total. */
   readonly detailRowCount: number
+  /** Whether a paste may write the cell: an enabled cell of a leaf row whose column can be edited and that no merge stands for. */
+  canEditCell(cell: TabularCellAddress): boolean
 }
 
 export type GridSpanSemantics = 'visual' | 'merged'
@@ -170,6 +202,7 @@ interface GridProfileDomain {
   readonly detailIndexByParent: ReadonlyMap<TabularRowID, number>
   readonly columnIndexByID: ReadonlyMap<TabularColumnID, number>
   readonly editableColumnIDs: ReadonlySet<TabularColumnID>
+  readonly canEditCell: (cell: TabularCellAddress) => boolean
 }
 
 /**
@@ -204,6 +237,16 @@ export type GridInteractionEvent =
   | { readonly type: 'set-row-expanded'; readonly rowID: TabularGroupID; readonly open: boolean }
   /** DataTreeGrid only: opens, closes (`open`) or toggles (omitted) the group row the cursor is on. */
   | { readonly type: 'set-cursor-row-expanded'; readonly open?: boolean }
+  /**
+   * Sets the cell range, or clears it with null. Both ends must be projected cells and the range at most
+   * `limits.maxRangeCells`. The cursor goes to the anchor. Needs `cellSelection`.
+   */
+  | { readonly type: 'set-cell-range'; readonly range: GridCellRange | null }
+  /**
+   * Moves the focus end of the cell range one step as `move-cell` moves the cursor, starting a range at the
+   * cursor's cell when there is none. A range that returns to one cell is cleared. Needs `cellSelection`.
+   */
+  | { readonly type: 'extend-cell-range'; readonly direction: GridDirection | GridEdgeDirection; readonly count?: number }
 
 type DispatchedInteraction = Exclude<GridInteractionEvent, { readonly type: 'set-row-expanded' | 'set-cursor-row-expanded' }>
 
@@ -213,6 +256,7 @@ type GridBaseEvent = Extract<DataTableEvent, { readonly type: 'commit-values' | 
 interface GridInteractionResult {
   readonly cursor: GridCursorState
   readonly edit: GridEditState
+  readonly cellRange: GridCellRange | null
   readonly commands: readonly GridEditCommand[]
   readonly baseEvents: readonly GridBaseEvent[]
 }
@@ -245,9 +289,13 @@ export interface GridProfileOptions extends Omit<DataTableOptions, 'controlled' 
   readonly initialValues?: GridProfileControlledValues
   /** How a merged cell is stated to assistive technology. Defaults to `visual`. */
   readonly spanSemantics?: GridSpanSemantics
+  /** Lets Shift with an arrow extend a cell range, and Shift with Space select the focused row. Defaults to false. */
+  readonly cellSelection?: boolean
   readonly isCellDisabled?: (cell: TabularCellAddress) => boolean
   readonly onCursorChange?: (state: GridCursorState) => void
   readonly onEditStateChange?: (state: GridEditState) => void
+  /** Called when the cell range changes, with the new range or null. */
+  readonly onCellRangeChange?: (range: GridCellRange | null) => void
 }
 
 export interface GridProfileController {
@@ -318,6 +366,7 @@ class GridProfileRuntime implements GridProfileController {
   #domainRows: readonly TabularProjectedRow[] | null = null
   #domainColumnState: TabularSnapshot['state']['columnState'] | null = null
   #domainSchema: TabularColumnSchema | null = null
+  #rangeResolved: { readonly range: GridCellRange; readonly domain: GridProfileDomain; readonly projection: GridCellRangeProjection } | null = null
   #pendingDefaultCursor: GridCursorState | undefined
   #pendingDefaultEdit: GridEditState | undefined
   #baseCommandSuppressionDepth = 0
@@ -333,7 +382,7 @@ class GridProfileRuntime implements GridProfileController {
     this.#pendingDefaultEdit = interaction.controlledEdit ? undefined : interaction.edit
     const initialCursor = interaction.controlledCursor ? interaction.cursor ?? freezeCursor(null) : freezeCursor(null)
     const initialEdit = interaction.controlledEdit ? interaction.edit ?? freezeNavigation() : freezeNavigation()
-    this.#snapshot = freezeState(0, base.getSnapshot(), initialCursor, initialEdit)
+    this.#snapshot = freezeState(0, base.getSnapshot(), initialCursor, initialEdit, null)
     this.#unsubscribeBase = base.subscribeCommands((command) => {
       if (this.#baseCommandSuppressionDepth === 0) this.#emit(command)
     })
@@ -343,7 +392,18 @@ class GridProfileRuntime implements GridProfileController {
 
   public getProjection(): GridProfileProjection {
     const base = this.#base.getProjection()
-    return projectDomain(this.#domainFor(this.#snapshot, base), this.#snapshot, base, this.#options.spanSemantics ?? 'visual')
+    const domain = this.#domainFor(this.#snapshot, base)
+    return projectDomain(domain, this.#snapshot, base, this.#options.spanSemantics ?? 'visual', this.#options.cellSelection === true, this.#rangeProjection(domain))
+  }
+
+  /** The range resolved against the domain, kept while neither the range nor the domain changes. */
+  #rangeProjection(domain: GridProfileDomain): GridCellRangeProjection | null {
+    const range = this.#snapshot.cellRange
+    if (range === null) return null
+    if (this.#rangeResolved !== null && this.#rangeResolved.range === range && this.#rangeResolved.domain === domain) return this.#rangeResolved.projection
+    const projection = resolveCellRange(domain, range)
+    this.#rangeResolved = projection === null ? null : { range, domain, projection }
+    return projection
   }
 
   public dispatch(event: GridProfileEvent, expectedRevision: number = this.#snapshot.revision): TabularResult<GridProfileUpdate> {
@@ -378,14 +438,16 @@ class GridProfileRuntime implements GridProfileController {
         }
       }
     }
-    const candidate = freezeState(this.#snapshot.revision, tabular, this.#snapshot.cursor, proposedEdit)
+    const candidate = freezeState(this.#snapshot.revision, tabular, this.#snapshot.cursor, proposedEdit, this.#snapshot.cellRange)
     const nextBase = this.#base.getProjection()
-    const reconciled = reconcileInteractionState(this.#kind, previous, this.#domainFor(candidate, nextBase), candidate, this.#options, event.type === 'replace-source' ? 'source-reset' : 'cell-removed')
+    const nextDomain = this.#domainFor(candidate, nextBase)
+    const reconciled = reconcileInteractionState(this.#kind, previous, nextDomain, candidate, this.#options, event.type === 'replace-source' ? 'source-reset' : 'cell-removed')
     const interaction = this.#resolveInteraction(reconciled.cursor, reconciled.edit, reconciled.commands)
     const commands = Object.freeze([...interaction.commands, ...changed.value.commands])
-    const operationSnapshot = freezeState(operationBase.revision + 1, tabular, interaction.cursor, interaction.edit)
+    const cellRange = retainCellRange(operationBase.cellRange, previous, nextDomain, operationBase.tabular.state, tabular.state)
+    const operationSnapshot = freezeState(operationBase.revision + 1, tabular, interaction.cursor, interaction.edit, cellRange)
     if (this.#snapshot === operationBase) this.#snapshot = operationSnapshot
-    this.#publishInteraction(operationBase, reconciled.cursor, reconciled.edit, commands)
+    this.#publishInteraction(operationBase, reconciled.cursor, reconciled.edit, cellRange, commands)
     return ok(Object.freeze({ snapshot: operationSnapshot, commands }))
   }
 
@@ -410,7 +472,7 @@ class GridProfileRuntime implements GridProfileController {
     let cursor = this.#snapshot.cursor
     let edit = this.#snapshot.edit
     const nextBase = this.#base.getProjection()
-    const provisional = freezeState(this.#snapshot.revision, synchronized.value, cursor, edit)
+    const provisional = freezeState(this.#snapshot.revision, synchronized.value, cursor, edit, this.#snapshot.cellRange)
     const nextDomain = this.#domainFor(provisional, nextBase)
     if (nextDomain.cells.length > 0 && this.#pendingDefaultCursor !== undefined) {
       cursor = this.#pendingDefaultCursor
@@ -420,13 +482,14 @@ class GridProfileRuntime implements GridProfileController {
       edit = this.#pendingDefaultEdit
       this.#pendingDefaultEdit = undefined
     }
-    const candidate = freezeState(this.#snapshot.revision, synchronized.value, cursor, edit)
-    const reconciled = reconcileInteractionState(this.#kind, previous, this.#domainFor(candidate, nextBase), candidate, this.#options, 'cell-removed')
+    const candidate = freezeState(this.#snapshot.revision, synchronized.value, cursor, edit, this.#snapshot.cellRange)
+    const reconciled = reconcileInteractionState(this.#kind, previous, nextDomain, candidate, this.#options, 'cell-removed')
     // The one edited cell is compared with the source's value now, which is a lookup in the accepted view.
     const conflicted = Object.freeze({ ...reconciled, edit: withEditConflict(reconciled.edit, synchronized.value.state) })
     const interaction = this.#resolveInteraction(conflicted.cursor, conflicted.edit, conflicted.commands)
-    this.#snapshot = freezeState(revision.value, synchronized.value, interaction.cursor, interaction.edit)
-    this.#publishInteraction(interactionBefore, conflicted.cursor, conflicted.edit, interaction.commands)
+    const cellRange = retainCellRange(interactionBefore.cellRange, previous, nextDomain, interactionBefore.tabular.state, synchronized.value.state)
+    this.#snapshot = freezeState(revision.value, synchronized.value, interaction.cursor, interaction.edit, cellRange)
+    this.#publishInteraction(interactionBefore, conflicted.cursor, conflicted.edit, cellRange, interaction.commands)
     return ok(this.#snapshot)
   }
 
@@ -460,6 +523,7 @@ class GridProfileRuntime implements GridProfileController {
       preparedSnapshot,
       cursor.value,
       edit.value,
+      this.#snapshot.cellRange,
     )
     const nextBase = projectDataTableState(model, prepared.value.state)
     const nextDomain = this.#domainFor(candidate, nextBase)
@@ -488,13 +552,18 @@ class GridProfileRuntime implements GridProfileController {
     if (!synchronized.ok) return synchronized
     const nextCursor = this.#controlledCursor ? cursor.value : reconciled.cursor
     const nextEdit = this.#controlledEdit ? edit.value : reconciled.edit
-    this.#snapshot = freezeState(revision.value, synchronized.value, nextCursor, nextEdit)
+    const cellRange = retainCellRange(this.#snapshot.cellRange, previous, nextDomain, this.#snapshot.tabular.state, synchronized.value.state)
+    this.#snapshot = freezeState(revision.value, synchronized.value, nextCursor, nextEdit, cellRange)
     const pending = synchronized.value.state.requestState.pendingRequest
     const baseCommands: readonly GridProfileCommand[] = pending !== null && pending.requestID !== previousRequestID
       ? Object.freeze([Object.freeze({ type: 'request-view' as const, request: pending })])
       : Object.freeze([])
     const interactionCommands = this.#controlledCursor || this.#controlledEdit ? Object.freeze([]) : reconciled.commands
     try { this.#emitAll(Object.freeze([...interactionCommands, ...baseCommands])) }
+    catch (error) {
+      if (!publicationFailed) { publicationFailed = true; publicationError = error }
+    }
+    try { if (!sameRange(candidate.cellRange, cellRange)) this.#options.onCellRangeChange?.(cellRange) }
     catch (error) {
       if (!publicationFailed) { publicationFailed = true; publicationError = error }
     }
@@ -528,6 +597,7 @@ class GridProfileRuntime implements GridProfileController {
       outcome.value,
       this.#snapshot.cursor,
       this.#snapshot.edit,
+      this.#snapshot.cellRange,
     )
     return ok(this.#snapshot)
   }
@@ -558,7 +628,7 @@ class GridProfileRuntime implements GridProfileController {
   #dispatchInteraction(event: DispatchedInteraction): TabularResult<GridProfileUpdate> {
     const interactionBefore = this.#snapshot
     const base = this.#base.getProjection()
-    const result = reduceInteraction(this.#kind, this.#snapshot, this.#domainFor(this.#snapshot, base), event, this.#options)
+    const result = reduceInteraction(this.#kind, this.#snapshot, this.#domainFor(this.#snapshot, base), event, this.#options, dataTableModelOf(this.#base).limits)
     if (!result.ok) return result
     // A commit or a cleared marker is a change of table state, which the base alone owns; the grid hands it over and
     // keeps whatever it answers. The commit goes through even when the edit is controlled: only the edit slice waits.
@@ -572,8 +642,10 @@ class GridProfileRuntime implements GridProfileController {
     }
     const interaction = this.#resolveInteraction(result.value.cursor, result.value.edit, result.value.commands)
     const commands = baseCommands.length === 0 ? interaction.commands : Object.freeze([...interaction.commands, ...baseCommands])
-    this.#snapshot = freezeState(this.#snapshot.revision + 1, tabular, interaction.cursor, interaction.edit)
-    this.#publishInteraction(interactionBefore, result.value.cursor, result.value.edit, commands)
+    // The range is not controlled, so it follows the event even while a controlled cursor waits for its host.
+    const cellRange = result.value.cellRange
+    this.#snapshot = freezeState(this.#snapshot.revision + 1, tabular, interaction.cursor, interaction.edit, cellRange)
+    this.#publishInteraction(interactionBefore, result.value.cursor, result.value.edit, cellRange, commands)
     return ok(Object.freeze({ snapshot: this.#snapshot, commands }))
   }
 
@@ -623,7 +695,7 @@ class GridProfileRuntime implements GridProfileController {
       && this.#domainRows === base.rows
       && this.#domainColumnState === state.tabular.state.columnState
       && this.#domainSchema === schema) return this.#domain
-    this.#domain = createProfileDomain(this.#kind, state, base)
+    this.#domain = createProfileDomain(this.#kind, state, base, this.#options)
     this.#domainRows = base.rows
     this.#domainColumnState = state.tabular.state.columnState
     this.#domainSchema = schema
@@ -666,7 +738,7 @@ class GridProfileRuntime implements GridProfileController {
       : Object.freeze({ cursor, edit, commands })
   }
 
-  #notifyInteraction(previous: GridProfileState, cursor: GridCursorState, edit: GridEditState): void {
+  #notifyInteraction(previous: GridProfileState, cursor: GridCursorState, edit: GridEditState, cellRange: GridCellRange | null): void {
     let firstError: unknown
     let failed = false
     if (!sameCursor(previous.cursor, cursor)) {
@@ -679,6 +751,12 @@ class GridProfileRuntime implements GridProfileController {
         if (!failed) { failed = true; firstError = error }
       }
     }
+    if (!sameRange(previous.cellRange, cellRange)) {
+      try { this.#options.onCellRangeChange?.(cellRange) }
+      catch (error) {
+        if (!failed) { failed = true; firstError = error }
+      }
+    }
     if (failed) throw firstError
   }
 
@@ -686,13 +764,14 @@ class GridProfileRuntime implements GridProfileController {
     previous: GridProfileState,
     cursor: GridCursorState,
     edit: GridEditState,
+    cellRange: GridCellRange | null,
     commands: readonly GridProfileCommand[],
   ): void {
     let firstError: unknown
     let failed = false
     try { this.#emitAll(commands) }
     catch (error) { failed = true; firstError = error }
-    try { this.#notifyInteraction(previous, cursor, edit) }
+    try { this.#notifyInteraction(previous, cursor, edit, cellRange) }
     catch (error) {
       if (!failed) { failed = true; firstError = error }
     }
@@ -706,10 +785,32 @@ function reduceInteraction(
   domain: GridProfileDomain,
   event: DispatchedInteraction,
   options: GridProfileOptions,
+  limits: Pick<TabularLimits, 'maxRangeCells'>,
 ): TabularResult<GridInteractionResult> {
-  const result = (cursor: GridCursorState, edit: GridEditState, commands: readonly GridEditCommand[] = NO_EDIT_COMMANDS, baseEvents: readonly GridBaseEvent[] = NO_BASE_EVENTS): TabularResult<GridInteractionResult> => (
-    ok(Object.freeze({ cursor, edit, commands, baseEvents }))
+  // A range survives only the events that state it: whatever else moves the cursor or starts an edit ends it.
+  const result = (cursor: GridCursorState, edit: GridEditState, commands: readonly GridEditCommand[] = NO_EDIT_COMMANDS, baseEvents: readonly GridBaseEvent[] = NO_BASE_EVENTS, cellRange: GridCellRange | null = null): TabularResult<GridInteractionResult> => (
+    ok(Object.freeze({ cursor, edit, cellRange, commands, baseEvents }))
   )
+  if (event.type === 'set-cell-range' || event.type === 'extend-cell-range') {
+    if (options.cellSelection !== true) return fail('transition-rejection', 'invalid-cell-range', 'Cell ranges need the cellSelection option.')
+    if (state.edit.kind === 'editing') return invalidEditTarget(state.edit.cell, 'Cell ranges are suspended while editing.')
+    const range = event.type === 'set-cell-range' ? setCellRange(domain, event.range) : extendCellRange(domain, state, event, options)
+    if (!range.ok) return range
+    if (range.value !== null) {
+      const area = cellRangeArea(domain, range.value)
+      if (area > limits.maxRangeCells) {
+        return fail('resource-rejection', 'range-cell-ceiling-exceeded', 'The cell range exceeds the configured ceiling.', { actual: area, ceiling: limits.maxRangeCells })
+      }
+    }
+    // The cursor stays on the anchor, so a plain move starts from where the range began.
+    return ok(Object.freeze({
+      cursor: range.value === null || sameTarget(state.cursor.current, range.value.anchor) ? state.cursor : freezeCursor(range.value.anchor),
+      edit: state.edit,
+      cellRange: range.value,
+      commands: NO_EDIT_COMMANDS,
+      baseEvents: NO_BASE_EVENTS,
+    }))
+  }
   if (event.type === 'focus-cell') {
     const target = findCell(domain, event.cell)
     // A covered cell hands the cursor to its owner and remembers the column that was asked for.
@@ -840,6 +941,8 @@ function projectDomain(
   state: GridProfileState,
   base: ReturnType<DataTableController['getProjection']>,
   spanSemantics: GridSpanSemantics,
+  cellSelection: boolean,
+  cellRange: GridCellRangeProjection | null,
 ): GridProfileProjection {
   return Object.freeze({
     generation: domain.generation,
@@ -850,11 +953,14 @@ function projectDomain(
     spanSemantics,
     cursor: state.cursor,
     edit: state.edit,
+    cellSelection,
+    cellRange,
     rowSelection: base.rowSelection,
     selection: base.selection,
     expansion: Object.freeze({ expandedRowIDs: base.expansion }),
     detailExpansion: base.detailExpansion,
     detailRowCount: base.detailRowCount,
+    canEditCell: domain.canEditCell,
   })
 }
 
@@ -862,6 +968,7 @@ function createProfileDomain(
   kind: GridProfileKind,
   state: GridProfileState,
   base: ReturnType<DataTableController['getProjection']>,
+  options: GridProfileOptions,
 ): GridProfileDomain {
   const columns = Object.freeze({ start: base.columns.start, center: base.columns.center, end: base.columns.end })
   const orderedColumns = Object.freeze([...columns.start, ...columns.center, ...columns.end])
@@ -883,7 +990,7 @@ function createProfileDomain(
   const rows = profileRows(kind, base.rows, orderedColumns, { cells, cellsByRow, rowByID, rowIndexByID: mutableRowIndexes, detailIndexByParent })
   const schema = acceptedView?.columnSchema.columns ?? Object.freeze([])
   const editableColumnIDs = new Set(schema.filter((column) => column.capabilities?.includes('edit') === true).map((column) => column.id))
-  return Object.freeze({
+  const domain: GridProfileDomain = Object.freeze({
     generation: base.generation,
     rows,
     columns,
@@ -896,7 +1003,9 @@ function createProfileDomain(
     detailIndexByParent,
     columnIndexByID,
     editableColumnIDs,
+    canEditCell: (cell: TabularCellAddress): boolean => editableCell(kind, domain, cell, options),
   })
+  return domain
 }
 
 function profileRows(
@@ -1266,7 +1375,113 @@ function findCell(domain: GridProfileDomain, cell: TabularCellAddress): TabularC
 
 const INTERACTION_EVENTS: ReadonlySet<string> = new Set([
   'focus-cell', 'focus-detail', 'move-cell', 'begin-edit', 'set-edit-draft', 'set-edit-error', 'commit-edit', 'cancel-edit',
+  'set-cell-range', 'extend-cell-range',
 ])
+
+/** A range end as the cell that stands for it: the projected cell, or the owner of the merged cell that covers it. */
+function rangeCorner(domain: GridProfileDomain, input: TabularCellAddress): TabularCellAddress | null {
+  if (input === null || typeof input !== 'object' || typeof input.rowID !== 'string' || typeof input.columnID !== 'string') return null
+  const found = findCell(domain, input)
+  return found === null ? null : spanOwner(domain, found)
+}
+
+function setCellRange(domain: GridProfileDomain, input: GridCellRange | null): TabularResult<GridCellRange | null> {
+  if (input === null) return ok(null)
+  if (input === undefined || typeof input !== 'object') return fail('transition-rejection', 'invalid-cell-range', 'A cell range is two cells or null.')
+  const anchor = rangeCorner(domain, input.anchor)
+  const focus = rangeCorner(domain, input.focus)
+  if (anchor === null || focus === null) return fail('transition-rejection', 'invalid-cell-range', 'Both ends of a cell range must be projected cells.')
+  return ok(sameCell(anchor, focus) ? null : Object.freeze({ anchor: freezeCell(anchor), focus: freezeCell(focus) }))
+}
+
+/**
+ * Moves the focus end of the range as the cursor would move from it, passing over a detail row, which holds no cell.
+ * Cost: one cursor move, at most two.
+ */
+function extendCellRange(
+  domain: GridProfileDomain,
+  state: GridProfileState,
+  event: Extract<GridInteractionEvent, { readonly type: 'extend-cell-range' }>,
+  options: GridProfileOptions,
+): TabularResult<GridCellRange | null> {
+  const range = state.cellRange
+  const origin = range?.anchor ?? state.cursor.current
+  if (origin === null || isGridDetailCursor(origin)) return fail('transition-rejection', 'invalid-cell-range', 'Extending a cell range needs a cursor on a cell.')
+  const invalid = invalidCellMove({ type: 'move-cell', direction: event.direction, ...(event.count === undefined ? {} : { count: event.count }) })
+  if (invalid !== null) return invalid
+  let cursor = freezeCursor(range?.focus ?? origin)
+  let focus: TabularCellAddress | null = null
+  for (let step = 0; step < 2 && focus === null; step += 1) {
+    const moved = moveCell(domain, cursor, event.direction, 'stop', options, event.count)
+    if (moved.current === null || sameTarget(moved.current, cursor.current)) break
+    cursor = moved
+    if (!isGridDetailCursor(moved.current)) focus = moved.current
+  }
+  if (focus === null) return ok(range)
+  if (range !== null && sameCell(range.focus, focus)) return ok(range)
+  return ok(sameCell(origin, focus) ? null : Object.freeze({ anchor: freezeCell(origin), focus: freezeCell(focus) }))
+}
+
+/** The rows by columns between the two ends, which the ceiling bounds. Cost: four map reads. */
+function cellRangeArea(domain: GridProfileDomain, range: GridCellRange): number {
+  const rows = [domain.rowIndexByID.get(range.anchor.rowID), domain.rowIndexByID.get(range.focus.rowID)]
+  const columns = [domain.columnIndexByID.get(range.anchor.columnID), domain.columnIndexByID.get(range.focus.columnID)]
+  if (rows[0] === undefined || rows[1] === undefined || columns[0] === undefined || columns[1] === undefined) return 0
+  return (Math.abs(rows[0] - rows[1]) + 1) * (Math.abs(columns[0] - columns[1]) + 1)
+}
+
+/** The range against the domain's row and column order, or null when an end is no longer projected. Cost: four map reads. */
+function resolveCellRange(domain: GridProfileDomain, range: GridCellRange): GridCellRangeProjection | null {
+  const rowA = domain.rowIndexByID.get(range.anchor.rowID)
+  const rowB = domain.rowIndexByID.get(range.focus.rowID)
+  const columnA = domain.columnIndexByID.get(range.anchor.columnID)
+  const columnB = domain.columnIndexByID.get(range.focus.columnID)
+  if (rowA === undefined || rowB === undefined || columnA === undefined || columnB === undefined) return null
+  const firstRowIndex = Math.min(rowA, rowB)
+  const lastRowIndex = Math.max(rowA, rowB)
+  const firstColumnIndex = Math.min(columnA, columnB)
+  const lastColumnIndex = Math.max(columnA, columnB)
+  return Object.freeze({
+    anchor: range.anchor,
+    focus: range.focus,
+    firstRowIndex,
+    lastRowIndex,
+    firstColumnIndex,
+    lastColumnIndex,
+    contains: (cell: TabularCellAddress): boolean => {
+      const row = domain.rowIndexByID.get(cell.rowID)
+      const column = domain.columnIndexByID.get(cell.columnID)
+      return row !== undefined && column !== undefined
+        && row >= firstRowIndex && row <= lastRowIndex && column >= firstColumnIndex && column <= lastColumnIndex
+    },
+  })
+}
+
+/**
+ * The range after a change: it ends with the query, the source or the column order, because rows and columns
+ * then stand where others stood, and when an end leaves the projection. Cost: O(1), plus the visible columns
+ * when the domain was rebuilt.
+ */
+function retainCellRange(
+  range: GridCellRange | null,
+  previous: GridProfileDomain,
+  next: GridProfileDomain,
+  before: TabularSnapshot['state'],
+  after: TabularSnapshot['state'],
+): GridCellRange | null {
+  if (range === null) return null
+  if (before.queryRevision !== after.queryRevision || before.sourceGeneration !== after.sourceGeneration) return null
+  if (previous !== next) {
+    const columns = previous.orderedColumns
+    if (columns.length !== next.orderedColumns.length || columns.some((id, index) => id !== next.orderedColumns[index])) return null
+  }
+  return findCell(next, range.anchor) !== null && findCell(next, range.focus) !== null ? range : null
+}
+
+function sameRange(left: GridCellRange | null, right: GridCellRange | null): boolean {
+  if (left === right) return true
+  return left !== null && right !== null && sameCell(left.anchor, right.anchor) && sameCell(left.focus, right.focus)
+}
 
 function isInteractionEvent(event: GridProfileEvent): event is DispatchedInteraction {
   return INTERACTION_EVENTS.has(event.type)
@@ -1277,8 +1492,9 @@ function freezeState(
   tabular: TabularSnapshot,
   cursor: GridCursorState,
   edit: GridEditState,
+  cellRange: GridCellRange | null,
 ): GridProfileState {
-  return Object.freeze({ revision, tabular, cursor: freezeCursor(cursor.current, cursor.preferredColumnID), edit })
+  return Object.freeze({ revision, tabular, cursor: freezeCursor(cursor.current, cursor.preferredColumnID), edit, cellRange })
 }
 
 function normalizeInteractionOptions(options: GridProfileOptions): TabularResult<NormalizedInteractionOptions> {
@@ -1286,6 +1502,9 @@ function normalizeInteractionOptions(options: GridProfileOptions): TabularResult
   const controlledEdit = options.controlled?.edit ?? false
   if (typeof controlledCursor !== 'boolean' || typeof controlledEdit !== 'boolean') {
     return fail('construction', 'invalid-controlled-shape', 'Grid cursor and edit controlled flags must be boolean.')
+  }
+  if (options.cellSelection !== undefined && typeof options.cellSelection !== 'boolean') {
+    return fail('construction', 'invalid-controlled-shape', 'The cellSelection option must be boolean.')
   }
   if (controlledCursor && options.initialValues?.cursor === undefined) {
     return fail('construction', 'controlled-value-required', 'Controlled grid cursor requires an initial value.')

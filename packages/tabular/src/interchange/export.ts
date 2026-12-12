@@ -1,0 +1,305 @@
+import { fail, ok } from '../foundation.js'
+import type {
+  TabularAbortSignal,
+  TabularAccessRange,
+  TabularCellAddress,
+  TabularColumnDefinition,
+  TabularColumnID,
+  TabularErrorCode,
+  TabularLeafRow,
+  TabularRequest,
+  TabularRequestAccess,
+  TabularResolver,
+  TabularResult,
+  TabularRowID,
+  TabularSnapshot,
+  TabularState,
+  TabularView,
+  TabularViewResponse,
+  TabularWireValue,
+} from '../tabular.contracts.js'
+
+export type TabularExportScope = 'view' | 'selection' | 'all-matching'
+
+export interface TabularExportColumn {
+  readonly id: TabularColumnID
+  readonly label: string
+}
+
+/** One exported row: its identity and its values, aligned with the columns `begin` received. */
+export interface TabularExportRow {
+  readonly rowID: TabularRowID
+  readonly values: readonly TabularWireValue[]
+}
+
+/**
+ * Where an export goes. `begin` comes once, then `write` once per chunk with at most `chunkSize` rows, then `end`,
+ * whose value is the export's result. `abort` runs instead of `end` when the export stops early, so an adapter
+ * can release what it opened. The export waits for each call, so a slow sink slows the export instead of
+ * filling memory.
+ */
+export interface TabularExportAdapter<Out> {
+  begin(columns: readonly TabularExportColumn[], scope: TabularExportScope): void | Promise<void>
+  write(rows: readonly TabularExportRow[]): void | Promise<void>
+  end(): Out | Promise<Out>
+  abort?(reason: unknown): void | Promise<void>
+}
+
+export interface TabularExportOptions {
+  /** `view` the rows the table shows, `selection` the selected rows, `all-matching` every row the query matches. Defaults to `view`. */
+  readonly scope?: TabularExportScope
+  /** Rows read and written at a time. Defaults to 500. */
+  readonly chunkSize?: number
+  readonly signal?: TabularAbortSignal
+  /**
+   * Answers the requests the export makes itself: windows of `chunkSize` rows for `all-matching`, and the
+   * selected rows that are not loaded by `rows` access. Needed by those two only.
+   */
+  readonly resolve?: TabularResolver
+  /** Turns a value into the one written, for dates, units and the like. Called once per cell, so it allocates one address per cell. */
+  readonly format?: (value: TabularWireValue, cell: TabularCellAddress) => TabularWireValue
+  /** The columns to write, in this order. Defaults to the visible columns in table order. */
+  readonly columns?: readonly TabularColumnID[]
+  /** The most rows to write; more fails with `row-ceiling-exceeded`. Defaults to 1,000,000. */
+  readonly maxRows?: number
+}
+
+/** What an export needs of a controller: its snapshot, bare or inside a profile snapshot. */
+export interface TabularExportController {
+  getSnapshot(): TabularSnapshot | { readonly tabular: TabularSnapshot }
+}
+
+export const TABULAR_EXPORT_DEFAULT_CHUNK_SIZE = 500
+export const TABULAR_EXPORT_DEFAULT_MAX_ROWS = 1_000_000
+const MAX_CHUNK_SIZE = 100_000
+
+/** Stops an export with an error the caller reads from the result. */
+class ExportStop {
+  public readonly code: TabularErrorCode
+  public readonly message: string
+  public readonly details: Readonly<Record<string, unknown>> | undefined
+  public constructor(code: TabularErrorCode, message: string, details?: Readonly<Record<string, unknown>>) {
+    this.code = code
+    this.message = message
+    this.details = details
+  }
+}
+
+const NEVER_ABORTED: TabularAbortSignal = Object.freeze({
+  aborted: false,
+  throwIfAborted(): void {},
+  addEventListener(): void {},
+  removeEventListener(): void {},
+})
+
+function invalidOptions(message: string, details?: Readonly<Record<string, unknown>>): TabularResult<never> {
+  return fail('transition-rejection', 'invalid-interchange-options', message, details)
+}
+
+function isLeaf(row: { readonly kind: string }): row is TabularLeafRow {
+  return row.kind === 'leaf'
+}
+
+function visibleColumnIDs(state: TabularState): readonly TabularColumnID[] {
+  const { order, hidden, pinnedStart, pinnedEnd } = state.columnState
+  const skipped = new Set(hidden)
+  const start = new Set(pinnedStart)
+  const end = new Set(pinnedEnd)
+  return [
+    ...order.filter((id) => !skipped.has(id) && start.has(id)),
+    ...order.filter((id) => !skipped.has(id) && !start.has(id) && !end.has(id)),
+    ...order.filter((id) => !skipped.has(id) && end.has(id)),
+  ]
+}
+
+function resolveColumns(state: TabularState, view: TabularView, requested: readonly TabularColumnID[] | undefined): TabularResult<readonly TabularExportColumn[]> {
+  const definitions = new Map<TabularColumnID, TabularColumnDefinition>()
+  for (const column of view.columnSchema.columns) definitions.set(column.id, column)
+  const ids = requested ?? visibleColumnIDs(state)
+  const columns: TabularExportColumn[] = []
+  const seen = new Set<TabularColumnID>()
+  for (const id of ids) {
+    const definition = definitions.get(id)
+    if (definition === undefined || seen.has(id)) return invalidOptions('An export column must be a column of the table, named once.', { columnID: id })
+    seen.add(id)
+    columns.push(Object.freeze({ id, label: definition.label ?? id }))
+  }
+  return ok(Object.freeze(columns))
+}
+
+interface ExportContext {
+  readonly state: TabularState
+  readonly view: TabularView
+  readonly chunkSize: number
+  readonly resolve: TabularResolver | undefined
+  readonly signal: TabularAbortSignal
+  requestID: number
+}
+
+async function answer(context: ExportContext, access: TabularRequestAccess): Promise<TabularViewResponse> {
+  const { state, resolve } = context
+  if (resolve === undefined) throw new ExportStop('invalid-interchange-options', 'This export reads rows the table has not loaded, so it needs a resolve option.')
+  context.requestID += 1
+  const request: TabularRequest = {
+    protocolVersion: 1,
+    requestID: context.requestID,
+    sourceGeneration: state.sourceGeneration,
+    queryRevision: state.queryRevision,
+    expansionRevision: state.expansionRevision,
+    query: state.query,
+    expansion: state.expansion,
+    access,
+    columnSchemaRevision: state.columnSchemaRevision,
+  }
+  const response = await resolve(request, { signal: context.signal })
+  if (context.signal.aborted) throw new ExportStop('interchange-aborted', 'The export was aborted.', { reason: context.signal.reason })
+  if (
+    response.requestID !== request.requestID
+    || response.sourceGeneration !== request.sourceGeneration
+    || response.queryRevision !== request.queryRevision
+    || response.access.kind !== access.kind
+  ) {
+    throw new ExportStop('interchange-failed', 'The resolver answered a different request than the export asked.')
+  }
+  return response
+}
+
+async function* viewChunks(context: ExportContext): AsyncGenerator<readonly TabularLeafRow[]> {
+  let chunk: TabularLeafRow[] = []
+  for (const row of context.view.rows) {
+    if (!isLeaf(row)) continue
+    chunk.push(row)
+    if (chunk.length === context.chunkSize) { yield chunk; chunk = [] }
+  }
+  if (chunk.length > 0) yield chunk
+}
+
+async function* selectedChunks(context: ExportContext, rowIDs: readonly TabularRowID[]): AsyncGenerator<readonly TabularLeafRow[]> {
+  if (rowIDs.length === 0) return
+  const loaded = new Map<TabularRowID, TabularLeafRow>()
+  for (const row of context.view.rows) if (isLeaf(row)) loaded.set(row.id, row)
+  for (let start = 0; start < rowIDs.length; start += context.chunkSize) {
+    const slice = rowIDs.slice(start, start + context.chunkSize)
+    const missing = slice.filter((id) => !loaded.has(id))
+    let fetched: Map<TabularRowID, TabularLeafRow> | null = null
+    if (missing.length > 0) {
+      const response = await answer(context, { kind: 'rows', rowIDs: missing })
+      fetched = new Map()
+      for (const row of response.rows) if (isLeaf(row)) fetched.set(row.id, row)
+    }
+    const chunk: TabularLeafRow[] = []
+    for (const id of slice) {
+      const row = loaded.get(id) ?? fetched?.get(id)
+      if (row !== undefined) chunk.push(row)
+    }
+    if (chunk.length > 0) yield chunk
+  }
+}
+
+async function* matchingChunks(context: ExportContext, excluded: ReadonlySet<TabularRowID> | null): AsyncGenerator<readonly TabularLeafRow[]> {
+  let start = 0
+  for (;;) {
+    const access: TabularAccessRange = { kind: 'window', start, count: context.chunkSize }
+    const response = await answer(context, access)
+    const got = response.rows.length
+    const leaves = response.rows.filter((row): row is TabularLeafRow => isLeaf(row) && (excluded === null || !excluded.has(row.id)))
+    if (leaves.length > 0) yield leaves
+    start += got
+    const total = response.visibleRowCount.kind === 'known' ? response.visibleRowCount.value : null
+    if (got === 0 || (total === null ? got < context.chunkSize : start >= total)) return
+  }
+}
+
+function toExportRows(
+  chunk: readonly TabularLeafRow[],
+  columns: readonly TabularExportColumn[],
+  format: TabularExportOptions['format'],
+): readonly TabularExportRow[] {
+  const rows = new Array<TabularExportRow>(chunk.length)
+  for (let index = 0; index < chunk.length; index += 1) {
+    const row = chunk[index]!
+    const cells = row.cells as Readonly<Record<string, TabularWireValue | undefined>>
+    const values = new Array<TabularWireValue>(columns.length)
+    for (let column = 0; column < columns.length; column += 1) {
+      const id = columns[column]!.id
+      const value = cells[id] ?? null
+      values[column] = format === undefined ? value : format(value, { rowID: row.id, columnID: id })
+    }
+    rows[index] = { rowID: row.id, values }
+  }
+  return rows
+}
+
+/**
+ * Writes the rows of a table to an adapter a chunk at a time.
+ *
+ * `view` writes the loaded rows, `selection` the selected rows (explicit IDs are read from the view where loaded
+ * and by `rows` access where not; an all-matching selection streams the matching rows without the excluded ones),
+ * and `all-matching` streams every matching row in windows. The last two need a `resolve` option, and refuse a
+ * grouped query, whose windows hold group rows and only the expanded groups' leaves. A group row is never written.
+ * The export never changes the controller or its query, and only one chunk is held at a time, so memory is the
+ * chunk, not the table. Cost: O(rows x columns) with one resolver call per `chunkSize` rows.
+ *
+ * It fails with `invalid-interchange-options` for bad options, `interchange-aborted` when the signal aborts,
+ * `row-ceiling-exceeded` past `maxRows`, and `interchange-failed` when the resolver or the adapter throws or the
+ * resolver answers another request. The adapter's `abort` runs for every failure after `begin`.
+ */
+export async function exportTabular<Out>(
+  controller: TabularExportController,
+  adapter: TabularExportAdapter<Out>,
+  options?: TabularExportOptions,
+): Promise<TabularResult<Out>> {
+  const scope = options?.scope ?? 'view'
+  const chunkSize = options?.chunkSize ?? TABULAR_EXPORT_DEFAULT_CHUNK_SIZE
+  const maxRows = options?.maxRows ?? TABULAR_EXPORT_DEFAULT_MAX_ROWS
+  if (scope !== 'view' && scope !== 'selection' && scope !== 'all-matching') return invalidOptions('The export scope must be view, selection or all-matching.')
+  if (!Number.isSafeInteger(chunkSize) || chunkSize < 1 || chunkSize > MAX_CHUNK_SIZE) return invalidOptions('chunkSize must be an integer from 1 to 100,000.', { chunkSize })
+  if (!Number.isSafeInteger(maxRows) || maxRows < 1) return invalidOptions('maxRows must be a positive integer.', { maxRows })
+  const signal = options?.signal ?? NEVER_ABORTED
+  const raw = controller.getSnapshot()
+  const state = ('tabular' in raw ? raw.tabular : raw).state
+  if (state.acceptedViewState.kind === 'none') return fail('transition-rejection', 'interchange-failed', 'There is no accepted view to export.')
+  const view = state.acceptedViewState.view
+  const selection = state.rowSelection
+  const streams = scope === 'all-matching' || (scope === 'selection' && selection.kind === 'all-matching')
+  if (streams && state.query.groups.length > 0) return invalidOptions('A grouped query cannot be exported by scope all-matching; export the view or ungroup the query.')
+  if (streams && options?.resolve === undefined) return invalidOptions('This export reads every matching row, so it needs a resolve option.')
+  if (scope === 'selection' && selection.kind === 'all-matching' && selection.sourceGeneration !== state.sourceGeneration) {
+    return fail('transition-rejection', 'interchange-failed', 'The selection belongs to another source generation.')
+  }
+  const columns = resolveColumns(state, view, options?.columns)
+  if (!columns.ok) return columns
+  if (signal.aborted) return fail('transition-rejection', 'interchange-aborted', 'The export was aborted.', { reason: signal.reason })
+
+  const context: ExportContext = { state, view, chunkSize, resolve: options?.resolve, signal, requestID: state.requestRevision }
+  let chunks: AsyncGenerator<readonly TabularLeafRow[]>
+  if (scope === 'view') chunks = viewChunks(context)
+  else if (scope === 'all-matching') chunks = matchingChunks(context, null)
+  else if (selection.kind === 'explicit-rows') chunks = selectedChunks(context, selection.rowIDs)
+  else chunks = matchingChunks(context, new Set(selection.excludedRowIDs))
+
+  let begun = false
+  try {
+    await adapter.begin(columns.value, scope)
+    begun = true
+    let written = 0
+    for await (const chunk of chunks) {
+      if (signal.aborted) throw new ExportStop('interchange-aborted', 'The export was aborted.', { reason: signal.reason })
+      written += chunk.length
+      if (written > maxRows) throw new ExportStop('row-ceiling-exceeded', 'The export holds more rows than maxRows allows.', { actual: written, ceiling: maxRows })
+      await adapter.write(toExportRows(chunk, columns.value, options?.format))
+    }
+    if (signal.aborted) throw new ExportStop('interchange-aborted', 'The export was aborted.', { reason: signal.reason })
+    return ok(await adapter.end())
+  } catch (error) {
+    if (begun) {
+      try { await adapter.abort?.(error) }
+      catch { /* the first failure is the one reported */ }
+    }
+    if (error instanceof ExportStop) {
+      const kind = error.code === 'row-ceiling-exceeded' ? 'resource-rejection' : 'transition-rejection'
+      return fail(kind, error.code, error.message, error.details)
+    }
+    return fail('transition-rejection', signal.aborted ? 'interchange-aborted' : 'interchange-failed', signal.aborted ? 'The export was aborted.' : 'The resolver or the adapter failed.', { cause: error })
+  }
+}

@@ -61,6 +61,11 @@
       "import": "./dist/profiles/data-tree-grid.js",
       "default": "./dist/profiles/data-tree-grid.js"
     },
+    "./interchange": {
+      "types": "./dist/interchange/interchange.d.ts",
+      "import": "./dist/interchange/interchange.js",
+      "default": "./dist/interchange/interchange.js"
+    },
     "./virtual": {
       "types": "./dist/virtual.d.ts",
       "import": "./dist/virtual.js",
@@ -73,7 +78,7 @@
     "build:verification": "sectile-build verification",
     "typecheck": "tsc --project tsconfig.json --pretty false",
     "test": "pnpm --silent run build:verification && pnpm --silent run test:prepared",
-    "test:prepared": "node --test --test-concurrency=1 tests/advanced/*.test.mjs tests/architecture/*.test.mjs tests/columns/*.test.mjs tests/model/*.test.mjs tests/profiles/*.test.mjs tests/selection/*.test.mjs tests/source/*.test.mjs tests/virtual/*.test.mjs",
+    "test:prepared": "node --test --test-concurrency=1 tests/advanced/*.test.mjs tests/architecture/*.test.mjs tests/columns/*.test.mjs tests/interchange/*.test.mjs tests/model/*.test.mjs tests/profiles/*.test.mjs tests/selection/*.test.mjs tests/source/*.test.mjs tests/virtual/*.test.mjs",
     "test:model": "node scripts/run-test-group.mjs model",
     "test:source": "node scripts/run-test-group.mjs source",
     "test:columns": "node scripts/run-test-group.mjs columns",
@@ -81,6 +86,7 @@
     "test:advanced": "node scripts/run-test-group.mjs advanced",
     "test:profiles": "node scripts/run-test-group.mjs profiles",
     "test:architecture": "node --test --test-concurrency=1 tests/architecture/*.test.mjs",
+    "test:interchange": "pnpm --silent run build:verification && node --test --test-concurrency=1 tests/interchange/*.test.mjs",
     "test:virtual": "node scripts/run-test-group.mjs virtual",
     "verify:model": "node scripts/verify-model.mjs",
     "check:package": "node scripts/check-package.mjs",

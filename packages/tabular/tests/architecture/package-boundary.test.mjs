@@ -33,7 +33,7 @@ test('the package root is type-only and runtime APIs require explicit subpaths',
     .map((line) => line.trim())
     .find((line) => line.startsWith('export ') && !line.startsWith('export type ') && line !== 'export {};')
   assert.equal(runtimeExport, undefined)
-  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './data-grid', './data-table', './data-tree-grid', './model', './package.json', './policies', './query', './source', './virtual'])
+  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './data-grid', './data-table', './data-tree-grid', './interchange', './model', './package.json', './policies', './query', './source', './virtual'])
 })
 
 async function sourceFiles(directory) {

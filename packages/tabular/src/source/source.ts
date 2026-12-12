@@ -16,6 +16,7 @@ import type {
   TabularLimits,
   TabularPageInfo,
   TabularRequest,
+  TabularRequestAccess,
   TabularResolvedRow,
   TabularResult,
   TabularRow,
@@ -37,6 +38,7 @@ interface ClientSource<RecordValue> extends TabularSource {
   readonly limits: TabularLimits
   readonly staticColumnIDs: ReadonlySet<string>
   resolveProjection(request: TabularRequest): TabularResult<ClientProjectionStage<RecordValue>>
+  resolveRows(request: TabularRequest, rowIDs: readonly TabularRowID[]): TabularResult<readonly TabularResolvedRow[]>
 }
 
 interface ClientSourceStage<RecordValue> {
@@ -67,6 +69,7 @@ class ClientSourceRuntime<RecordValue> implements ClientSource<RecordValue> {
   #s: ClientSourceStage<RecordValue> | null = null
   #q: ClientQueryStage<RecordValue> | null = null
   #p: ClientProjectionStage<RecordValue> | null = null
+  #byID: Map<TabularRowID, ClientRecordItem<RecordValue>> | null = null
   #g = -1
   #r = 0
   #b = false
@@ -100,16 +103,47 @@ class ClientSourceRuntime<RecordValue> implements ClientSource<RecordValue> {
     }
   }
 
-  public resolveProjection(request: TabularRequest): TabularResult<ClientProjectionStage<RecordValue>> {
-    let source = this.#s
-    if (source === null || source.sourceGeneration !== request.sourceGeneration) {
-      const normalized = normalizeClientRecords(this, request.sourceGeneration)
-      if (!normalized.ok) return normalized
-      source = normalized.value
-      this.#s = source
-      this.#q = null
-      this.#p = null
+  /** The records of one source generation, normalized once and kept until the generation moves. */
+  #stage(sourceGeneration: number): TabularResult<ClientSourceStage<RecordValue>> {
+    const source = this.#s
+    if (source !== null && source.sourceGeneration === sourceGeneration) return ok(source)
+    const normalized = normalizeClientRecords(this, sourceGeneration)
+    if (!normalized.ok) return normalized
+    this.#s = normalized.value
+    this.#q = null
+    this.#p = null
+    this.#byID = null
+    return normalized
+  }
+
+  /**
+   * Rows by identity, from an index built on the first request of a generation: O(n) once, then O(k) for k
+   * identities. An identity the source does not hold is left out.
+   */
+  public resolveRows(request: TabularRequest, rowIDs: readonly TabularRowID[]): TabularResult<readonly TabularResolvedRow[]> {
+    const stage = this.#stage(request.sourceGeneration)
+    if (!stage.ok) return stage
+    let byID = this.#byID
+    if (byID === null) {
+      byID = new Map()
+      for (const item of stage.value.records) byID.set(item.rowID, item)
+      this.#byID = byID
     }
+    const rows: TabularResolvedRow[] = []
+    for (const rowID of rowIDs) {
+      const item = byID.get(rowID)
+      if (item === undefined) continue
+      const row = createClientLeafRow(this, item, this.options.columnSchema.columns)
+      if (!row.ok) return row
+      rows.push(row.value)
+    }
+    return ok(Object.freeze(rows))
+  }
+
+  public resolveProjection(request: TabularRequest): TabularResult<ClientProjectionStage<RecordValue>> {
+    const staged = this.#stage(request.sourceGeneration)
+    if (!staged.ok) return staged
+    const source = staged.value
     let query = this.#q
     if (query === null
       || query.source !== source
@@ -253,13 +287,15 @@ export function toTabularWireRequest(request: TabularRequest): TabularWireReques
     expansion: [...request.expansion],
     access: access.kind === 'page'
       ? { kind: 'page', page: access.page, itemsPerPage: access.itemsPerPage, cursor: access.cursor }
-      : {
-          kind: 'window',
-          start: access.start,
-          count: access.count,
-          ...(access.direction === undefined ? {} : { direction: access.direction }),
-          ...(access.anchorRowID === undefined ? {} : { anchorRowID: access.anchorRowID }),
-        },
+      : access.kind === 'rows'
+        ? { kind: 'rows', rowIDs: [...access.rowIDs] }
+        : {
+            kind: 'window',
+            start: access.start,
+            count: access.count,
+            ...(access.direction === undefined ? {} : { direction: access.direction }),
+            ...(access.anchorRowID === undefined ? {} : { anchorRowID: access.anchorRowID }),
+          },
   }
 }
 
@@ -401,6 +437,10 @@ export function synchronizeTabularView(
   request = requestInput.value
   const access = normalizeAccess(accessInput, limits)
   if (!access.ok) return access
+  // Rows by identity answer an export, never a view, so no view is built from them.
+  if (access.value.kind === 'rows' || request.access.kind === 'rows') {
+    return fail('transition-rejection', 'response-envelope-mismatch', 'A rows request does not synchronize a view.')
+  }
   if (protocolVersion !== 1
     || requestID !== request.requestID
     || sourceGeneration !== request.sourceGeneration
@@ -442,7 +482,7 @@ export function synchronizeTabularView(
   }
   if (!removed.ok) return removed
   const crossInvariant = validateResponseCrossInvariants(
-    request,
+    request as TabularRequest & { readonly access: TabularAccessRange },
     rows.value.rows,
     removed.value,
     matchingLeafCount.value,
@@ -509,9 +549,28 @@ function resolveClient<RecordValue>(
     && request.columnSchemaRevision < source.options.columnSchema.revision) {
     return fail('transition-rejection', 'response-envelope-mismatch', 'Request column schema revision predates the client source.')
   }
+  const access = request.access
+  if (access.kind === 'rows') {
+    const found = source.resolveRows(request, access.rowIDs)
+    if (!found.ok) return found
+    const count = Object.freeze({ kind: 'known' as const, value: found.value.length })
+    return ok(Object.freeze({
+      protocolVersion: 1,
+      requestID: request.requestID,
+      sourceGeneration: request.sourceGeneration,
+      queryRevision: request.queryRevision,
+      expansionRevision: request.expansionRevision,
+      viewRevision,
+      access,
+      matchingLeafCount: count,
+      visibleRowCount: count,
+      rows: found.value,
+      columnSchema: source.options.columnSchema,
+      removedRowIDs: EMPTY_ROW_IDS,
+    }))
+  }
   const projected = source.resolveProjection(request)
   if (!projected.ok) return projected
-  const access = request.access
   const total = projected.value.rowCount
   const start = access.kind === 'page' ? deriveSafeTabularPageStart(access.page, access.itemsPerPage) : access.start
   const count = access.kind === 'page' ? access.itemsPerPage : access.count
@@ -1305,13 +1364,21 @@ function normalizeIDs(
   return ok(Object.freeze(output))
 }
 
-function normalizeAccess(access: unknown, limits: Pick<TabularLimits, 'maxIDCodeUnits' | 'maxRows'>): TabularResult<TabularAccessRange> {
+function normalizeAccess(access: unknown, limits: TabularLimits): TabularResult<TabularRequestAccess> {
   if (access === null || typeof access !== 'object' || Array.isArray(access)) {
     return fail('transition-rejection', 'response-envelope-mismatch', 'Tabular access kind is invalid.')
   }
   try {
-    const value = access as TabularAccessRange
+    const value = access as TabularRequestAccess
     const kind = value.kind
+    if (kind === 'rows') {
+      const rowIDs = value.rowIDs
+      if (Array.isArray(rowIDs) && rowIDs.length > limits.maxSelectionIDs) {
+        return fail('resource-rejection', 'selection-id-ceiling-exceeded', 'Rows access exceeds the selection identity ceiling.', { actual: rowIDs.length, ceiling: limits.maxSelectionIDs })
+      }
+      const ids = normalizeIDs(rowIDs, 'rowID', limits)
+      return ids.ok ? ok(Object.freeze({ kind, rowIDs: ids.value })) : ids
+    }
     if (kind === 'page') {
       const page = value.page
       const itemsPerPage = value.itemsPerPage
@@ -1377,7 +1444,7 @@ function validateCount(count: unknown, label: string): TabularResult<TabularCoun
 }
 
 function validateResponseCrossInvariants(
-  request: TabularRequest,
+  request: TabularRequest & { readonly access: TabularAccessRange },
   rows: readonly TabularResolvedRow[],
   removedRowIDs: readonly string[],
   matchingLeafCount: TabularCount,
@@ -1448,7 +1515,7 @@ function validateResponseCrossInvariants(
   return null
 }
 
-function sameAccess(left: TabularAccessRange, right: TabularAccessRange): boolean {
+function sameAccess(left: TabularAccessRange, right: TabularRequestAccess): boolean {
   return left.kind === 'page'
     ? right.kind === 'page' && left.page === right.page && left.itemsPerPage === right.itemsPerPage && left.cursor === right.cursor
     : right.kind === 'window' && left.start === right.start && left.count === right.count
@@ -1492,8 +1559,10 @@ export type {
   TabularPivotValue,
   TabularPredicatePolicy,
   TabularRequest,
+  TabularRequestAccess,
   TabularResolvedRow,
   TabularResolver,
+  TabularRowsAccess,
   TabularSelectionTarget,
   TabularSource,
   TabularView,

@@ -74,6 +74,7 @@ const DEFAULT_TABULAR_LIMITS: TabularLimits = Object.freeze({
   maxCellStatuses: 1_024,
   maxCellSpan: 64,
   maxCommitCells: 1_000_000,
+  maxRangeCells: 1_000_000,
 })
 
 const DEFAULT_WINDOW_BLOCK_SIZE = 100
@@ -433,6 +434,8 @@ function normalizeLimits(input: Partial<TabularLimits> | undefined): TabularResu
     if (input?.maxRetainedWindowRows === undefined) result = { ...result, maxRetainedWindowRows: result.maxRows }
     // A commit is rejected for the same reason a projection is: more cells than the table is allowed to hold.
     if (input?.maxCommitCells === undefined) result = { ...result, maxCommitCells: result.maxProjectedCells }
+    // A range is read and pasted whole, so it follows the projection ceiling unless it states its own.
+    if (input?.maxRangeCells === undefined) result = { ...result, maxRangeCells: result.maxProjectedCells }
   } catch {
     return fail('construction', 'invalid-limit', 'Tabular limits must be readable.')
   }
