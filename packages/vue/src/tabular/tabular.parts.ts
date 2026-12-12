@@ -17,7 +17,7 @@ import {
   type SlotsType,
   type VNodeChild,
 } from 'vue'
-import type { TabularCellAddress, TabularColumnID, TabularGroupID, TabularHeaderNodeID, TabularQueryValue, TabularRow, TabularRowID, TabularSnapshot } from '@sectile/tabular'
+import type { TabularCellAddress, TabularCellDisplayState, TabularColumnID, TabularGroupID, TabularGroupStatus, TabularHeaderNodeID, TabularQueryValue, TabularRow, TabularRowID, TabularSnapshot } from '@sectile/tabular'
 import { getAllMatchingSelectionState, getGroupSelectionState, rowSelectionContains, type TabularGroupSelectionAggregate } from '@sectile/tabular/data-table'
 import {
   getTabularGridCellAttributes,
@@ -33,6 +33,7 @@ import {
   getDataTableRootAttributes,
   getDataTableRowAttributes,
   getDataTableSortTriggerAttributes,
+  getTabularCellErrorElementID,
   type DataTableConnectionOptions,
   type DataTableColumnSizeState,
   type TabularDOMLiveRegionOptions,
@@ -42,9 +43,36 @@ import {
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { provideProfile, useProfile, type ProfileContext } from './tabular.context.js'
 import { refreshVueProfileController, snapshotOf, stateOf, type VueProfileController } from './tabular.controller.js'
-import { getTabularLoadStatus, projectTabularRows } from '@sectile/tabular/model'
+import { getTabularCellDisplayState, getTabularCellStatus, getTabularGroupStatuses, getTabularLoadStatus, projectTabularRows } from '@sectile/tabular/model'
 
-type BulkTarget = { readonly kind: 'all-matching' } | { readonly kind: 'group-leaves'; readonly groupID: string }
+/** What a cell's slot knows about its display state beyond its value. */
+export interface TabularCellSlotState {
+  /** `loading`, `error`, or null while the host reported nothing for this cell. */
+  readonly cellState: TabularCellDisplayState | null
+  /** The error the host attached to a failed cell. */
+  readonly cellError: unknown
+  /** The id a rendered failure description carries; the cell's `aria-describedby` points at it while the cell shows an error. */
+  readonly errorID: string
+  /** Asks the host to load this cell again: emits the `request-cell-reload` command. */
+  reload(): void
+}
+
+/** What an automatic body row's slot knows about a group whose children are loading or failed to arrive. */
+export interface TabularGroupSlotState {
+  readonly groupStatus: TabularGroupStatus | null
+  /** Requests the view again, which is how a failed group expansion is retried. */
+  retry(): void
+}
+
+/**
+ * A slot argument with further fields. The base fields stay lazy getters and so do the added ones that
+ * are given as getters, so a consumer subscribes only to the fields it reads.
+ */
+function extendSlotScope<Scope extends object>(scope: Scope, extra: object): Scope {
+  return Object.freeze(Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(scope), ...Object.getOwnPropertyDescriptors(extra) })) as Scope
+}
+
+type BulkTarget ={ readonly kind: 'all-matching' } | { readonly kind: 'group-leaves'; readonly groupID: string }
 
 /** How a filter control converts between its text and the filter value. */
 export interface TabularFilterControlConversion {
@@ -64,7 +92,7 @@ export interface HostConnection {
   setHeaderCellAttributes?(element: HTMLTableCellElement, options: HeaderReference): void
   setColumnHeaderAttributes?(element: HTMLElement, options: HeaderReference): void
   registerRow(element: HTMLElement, options: { readonly rowID: TabularRowID | TabularGroupID; readonly expectedProjectionGeneration?: number }): { readonly ok: boolean; readonly value?: () => void }
-  registerCell(element: HTMLElement, options: { readonly cell: TabularCellAddress; readonly expectedProjectionGeneration?: number }): { readonly ok: boolean; readonly value?: () => void }
+  registerCell(element: HTMLElement, options: { readonly cell: TabularCellAddress; readonly expectedProjectionGeneration?: number; readonly errorDescriptionID?: string }): { readonly ok: boolean; readonly value?: () => void }
   bindSortTrigger(element: HTMLElement, options: { readonly columnID: string }): () => void
   bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: unknown): () => void
   bindSelectionControl?(element: HTMLElement, options: unknown): () => void
@@ -151,7 +179,7 @@ export function dataTablePartAttributes(): TabularPartAttributes<TabularSnapshot
     // The connection projects table header semantics only on native header cells.
     header: (table, reference, nativeHeader, idPrefix) => nativeHeader ? getDataTableHeaderCellAttributes(table, { ...reference, idPrefix }) : undefined,
     row: (table, rowID) => getDataTableRowAttributes(table, { rowID }),
-    cell: (table, cell, idPrefix) => getDataTableCellAttributes(table, { cell, idPrefix }),
+    cell: (table, cell, idPrefix) => getDataTableCellAttributes(table, { cell, idPrefix, errorDescriptionID: getTabularCellErrorElementID(cell, idPrefix) }),
     sortTrigger: (table, columnID) => getDataTableSortTriggerAttributes(table, { columnID }),
     disclosure: (table, options) => getDataTableDisclosureAttributes(table, options),
   }
@@ -167,7 +195,7 @@ export function tabularGridPartAttributes(profile: 'data-grid' | 'data-tree-grid
     root: (grid) => getTabularGridRootAttributes(grid),
     header: (grid, reference, _nativeHeader, idPrefix) => getTabularGridColumnHeaderAttributes(grid, { ...reference, idPrefix }),
     row: (grid, rowID) => getTabularGridRowAttributes(grid, { rowID }),
-    cell: (grid, cell) => getTabularGridCellAttributes(grid, { cell }),
+    cell: (grid, cell, idPrefix) => getTabularGridCellAttributes(grid, { cell, errorDescriptionID: getTabularCellErrorElementID(cell, idPrefix) }),
     sortTrigger: (grid, columnID) => getTabularGridSortTriggerAttributes(grid, { columnID }),
     ...(profile === 'data-tree-grid' ? { disclosure: (grid: TabularGridAttributeContext, options: { readonly rowID: TabularRowID; readonly disabled: boolean }) => getTabularGridRowDisclosureAttributes(grid, options) } : {}),
     editor: (grid, cell) => getTabularGridEditorAttributes(grid, { cell }),
@@ -227,10 +255,11 @@ export function createTabularParts<State, Event, Command, Source extends object>
     part: string,
     tag: string,
     props: Record<string, unknown>,
-    bind: (connection: HostConnection, element: HTMLElement, values: Readonly<Record<string, unknown>>) => (() => void) | undefined,
+    bind: (connection: HostConnection, element: HTMLElement, values: Readonly<Record<string, unknown>>, idPrefix: string) => (() => void) | undefined,
     rowAware = false,
     seedAttributes?: (values: Readonly<Record<string, unknown>>, snapshot: TabularSnapshot, as: PrimitiveAs | undefined, profile: State) => Readonly<Record<string, unknown>>,
     projectedAttributes?: (source: Source, values: Readonly<Record<string, unknown>>, idPrefix: string) => Readonly<Record<string, unknown>> | undefined,
+    slotState?: (values: () => Readonly<Record<string, unknown>>, context: ReturnType<typeof usePrivate>) => () => Readonly<Record<string, unknown>>,
   ): Component => defineComponent({
     name: `Sectile${config.prefix}${suffix}`,
     inheritAttrs: false,
@@ -245,13 +274,14 @@ export function createTabularParts<State, Event, Command, Source extends object>
         if (row === undefined) throw new TypeError(`${config.prefix}${suffix} requires rowID outside automatic ${config.prefix}Body.`)
         return Object.freeze({ ...resolved, rowID: row.id })
       }
+      const readSlotState = slotState?.(values, context)
       let release: (() => void) | undefined
       let element: HTMLElement | null = null
       const rebind = (): void => {
         release?.()
         release = undefined
         if (element === null || context.connection.value === null) return
-        release = bind(context.connection.value, element, values())
+        release = bind(context.connection.value, element, values(), context.idPrefix)
       }
       const elementRef = (value: unknown): void => {
         const next = value instanceof HTMLElement ? value : null
@@ -288,6 +318,8 @@ export function createTabularParts<State, Event, Command, Source extends object>
         // A row-aware part without row identity reports its misuse when it binds.
         const projected = projectedAttributes === undefined || (rowAware && (runtimeProps as Readonly<Record<string, unknown>>)['rowID'] === undefined && inheritedRow === null)
           ? undefined : projectedAttributes(attributeSource(context.controller), values(), context.idPrefix)
+        // Read before the slot so a part re-renders when its own state changes and not on every snapshot.
+        const extra = readSlotState?.()
         return h(Primitive, mergeProps(attrs, {
           ...(seedAttributes && profile !== undefined
             ? seedAttributes(values(), snapshotOf(profile), runtimeProps.asChild ? undefined : runtimeProps.as, profile) : undefined),
@@ -300,9 +332,10 @@ export function createTabularParts<State, Event, Command, Source extends object>
           role: suffix === 'BulkSelectionControl' ? 'checkbox' : config.profile === 'data-table' ? undefined : part === 'row' ? 'row' : part === 'column-header' ? 'columnheader' : part === 'cell' ? 'gridcell' : undefined,
         }), { default: () => {
           if (slots['default'] === undefined) return undefined
-          if (inheritedRow === null) return slots['default'](context.slots.root())
+          if (inheritedRow === null) return slots['default'](extra === undefined ? context.slots.root() : extendSlotScope(context.slots.root(), extra))
           const row = inheritedRow.value
-          return slots['default'](context.slots.row({ row, isGroup: row.kind === 'group' }))
+          const scope = context.slots.row({ row, isGroup: row.kind === 'group' })
+          return slots['default'](extra === undefined ? scope : extendSlotScope(scope, extra))
         } })
       }
     },
@@ -427,9 +460,17 @@ export function createTabularParts<State, Event, Command, Source extends object>
     setup(props) {
       const context = usePrivate('Body')
       provide(rowKey, computed(() => props.row))
+      // A group row renders again when its own status changes, not on every snapshot.
+      const groupStatus = computed(() => props.row.kind === 'group'
+        ? getTabularGroupStatuses(snapshotOf(context.controller.snapshot.value))?.get(props.row.id) ?? null
+        : null)
+      const retry = (): void => { context.controller.requestView() }
       const render = () => {
         const row = props.row
-        return props.renderRow?.(context.slots.row({ row, rowIndex: props.rowIndex, isGroup: row.kind === 'group' }))
+        return props.renderRow?.(extendSlotScope(
+          context.slots.row({ row, rowIndex: props.rowIndex, isGroup: row.kind === 'group' }),
+          Object.defineProperties({}, { groupStatus: { enumerable: true, get: () => groupStatus.value }, retry: { enumerable: true, value: retry } }),
+        ))
       }
       return (): VNodeChild => h(Row, mergeProps(props.rowAttributes ?? {}, {
         as: table ? 'tr' : 'div',
@@ -503,10 +544,26 @@ export function createTabularParts<State, Event, Command, Source extends object>
       } })
     },
   })
-  const Cell = boundPart('Cell', 'cell', table ? 'td' : 'div', identityProps, (connection, element, props) => {
-    const result = connection.registerCell(element, { cell: { rowID: String(props['rowID']), columnID: String(props['column']) }, expectedProjectionGeneration: connection.getProjection().generation })
+  const Cell = boundPart('Cell', 'cell', table ? 'td' : 'div', identityProps, (connection, element, props, idPrefix) => {
+    const cell = { rowID: String(props['rowID']), columnID: String(props['column']) }
+    const result = connection.registerCell(element, { cell, expectedProjectionGeneration: connection.getProjection().generation, errorDescriptionID: getTabularCellErrorElementID(cell, idPrefix) })
     return result.ok ? result.value : undefined
-  }, true, undefined, (source, props, idPrefix) => projection.cell(source, { rowID: String(props['rowID']), columnID: String(props['column']) }, idPrefix))
+  }, true, undefined, (source, props, idPrefix) => projection.cell(source, { rowID: String(props['rowID']), columnID: String(props['column']) }, idPrefix),
+  (values, context) => {
+    const address = (): TabularCellAddress => ({ rowID: String(values()['rowID']), columnID: String(values()['column']) })
+    // One computed per cell: a snapshot change re-evaluates it, and only a change of this cell's own
+    // status re-renders the part. While no status exists each evaluation is a single comparison.
+    const entry = computed(() => getTabularCellStatus(snapshotOf(context.controller.snapshot.value), address()))
+    const state = computed(() => getTabularCellDisplayState(snapshotOf(context.controller.snapshot.value), address()))
+    const reload = (): void => { (context.controller.dispatch as (event: unknown) => unknown)({ type: 'request-cell-reload', cell: address() }) }
+    // Getters, so a slot that reads only the value subscribes to no status at all.
+    return () => Object.defineProperties({}, {
+      cellState: { enumerable: true, get: () => state.value },
+      cellError: { enumerable: true, get: () => entry.value?.error },
+      errorID: { enumerable: true, get: () => getTabularCellErrorElementID(address(), context.idPrefix) },
+      reload: { enumerable: true, value: reload },
+    })
+  })
   const SortTrigger = boundPart('SortTrigger', 'sort-trigger', 'button', {
     column: { type: String, required: true },
   }, (connection, element, props) => connection.bindSortTrigger(element, { columnID: String(props['column']) }),

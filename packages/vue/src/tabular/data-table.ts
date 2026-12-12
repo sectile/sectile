@@ -50,13 +50,13 @@ import type {
   TabularWireValue,
 } from '@sectile/tabular'
 import type { PrimitiveAs } from '../primitive.js'
-import { createTabularHost, createTabularParts, dataTablePartAttributes, type HostConnection, type TabularFilterControlConversion, type TabularHost } from './tabular.parts.js'
+import { createTabularHost, createTabularParts, dataTablePartAttributes, type HostConnection, type TabularCellSlotState, type TabularFilterControlConversion, type TabularGroupSlotState, type TabularHost } from './tabular.parts.js'
 import {
   createTabularComponentSuite,
   type TabularAutomaticBodyProps, type TabularBodyComponent,
   type TabularComponent,
 } from './tabular.components.js'
-import { controlledValues, aliasVueProfileController, createVueProfileController, semanticController, type VueProfileController } from './tabular.controller.js'
+import { controlledValues, aliasVueProfileController, createVueProfileController, semanticController, subscribeCellReload, type TabularCellReloadDetails, type VueProfileController } from './tabular.controller.js'
 import { useProfile, type ProfileContext } from './tabular.context.js'
 import { useProfileSource, type SourceResolver, type SourceReturn } from './source.js'
 
@@ -84,6 +84,9 @@ export type DataTableErrorHandler = (error: DataTableError) => void
 export type DataTableSourceErrorHandler = (error: unknown) => void
 export type DataTableStatusChangeHandler = (status: DataTableLoadStatus) => void
 export { useColumnFilter, type ColumnFilterController, type ColumnFilterOptions } from './tabular.controller.js'
+export type DataTableCellReloadDetails = TabularCellReloadDetails
+export type DataTableCellReloadHandler = (details: DataTableCellReloadDetails) => void
+export type { TabularCellSlotState as DataTableCellSlotState, TabularGroupSlotState as DataTableGroupSlotState } from './tabular.parts.js'
 export type DataTableQueryChangeDetails = TabularQueryChangeDetails
 export type DataTableQueryChangeHandler = (query: DataTableQuery, details: DataTableQueryChangeDetails) => void
 export type DataTableRowSelectionChangeHandler = (selection: DataTableRowSelection) => void
@@ -105,6 +108,8 @@ export interface UseDataTableOptions<Source extends SourceResolver = DataTableSo
   readonly timeoutMs?: number
   readonly onSourceError?: DataTableSourceErrorHandler
   readonly onSourceStatusChange?: DataTableStatusChangeHandler
+  /** Called when a cell asks to be loaded again, with the cell and the source generation it was shown under. */
+  readonly onCellReload?: DataTableCellReloadHandler
   readonly query?: DataTableWritableRef<DataTableQuery>
   readonly defaultQuery?: DataTableQuery
   readonly onQueryChange?: DataTableQueryChangeHandler
@@ -189,6 +194,7 @@ export function useDataTable<
     ...(options.onSourceStatusChange === undefined ? {} : { onStatusChange: options.onSourceStatusChange }),
   })
   const stops: Array<() => void> = []
+  if (options.onCellReload !== undefined) stops.push(subscribeCellReload(controller, options.onCellReload))
   const sync = (): void => { unwrapResult(controller.syncControlledValues(controlledValues(options))) }
   for (const source of [options.query, options.rowSelection, options.columnState, options.accessState, options.expansion]) if (source !== undefined) stops.push(watch(() => source.value, sync, { deep: false }))
   if (options.sourceKey !== undefined) stops.push(watch(() => toValue(options.sourceKey!), () => { unwrapResult(controller.dispatch({ type: 'replace-source' })) }))
@@ -251,12 +257,12 @@ export interface DataTableDisclosureProps extends DataTablePartProps { readonly 
 export interface DataTableCellProps<Column extends string = string> extends DataTablePartProps { readonly rowID?: DataTableRowID | DataTableGroupID; readonly column: Column }
 export interface DataTableEditorProps<Column extends string = string> extends DataTableCellProps<Column> { readonly parseValue?: (value: string) => TabularResult<TabularWireValue>; readonly commitOnChange?: boolean }
 export interface DataTablePartSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> extends DataTableRootSlotProps<LeafCells, GroupCells> { readonly row?: DataTableViewRow<LeafCells, GroupCells>; readonly isGroup?: boolean }
-export interface DataTableBodySlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> extends DataTableRootSlotProps<LeafCells, GroupCells> { readonly row: DataTableViewRow<LeafCells, GroupCells>; readonly rowIndex: number; readonly isGroup: boolean }
+export interface DataTableBodySlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> extends DataTableRootSlotProps<LeafCells, GroupCells>, TabularGroupSlotState { readonly row: DataTableViewRow<LeafCells, GroupCells>; readonly rowIndex: number; readonly isGroup: boolean }
 export type DataTableProviderSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>
 export type DataTableCaptionProps = DataTablePartProps
 export type DataTableHeaderProps = DataTablePartProps
 export interface DataTableBodyProps extends DataTablePartProps, TabularAutomaticBodyProps {}
-export type DataTableCaptionSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableHeaderSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableHeaderRowSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableColumnHeaderSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableSortTriggerSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableFilterControlSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableColumnResizeHandleSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableRowSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableSelectionControlSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTablePartSlotProps<LeafCells, GroupCells>; export type DataTableBulkSelectionControlSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableDisclosureSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTablePartSlotProps<LeafCells, GroupCells>; export type DataTableCellSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTablePartSlotProps<LeafCells, GroupCells>; export type DataTableEditorSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTablePartSlotProps<LeafCells, GroupCells>
+export type DataTableCaptionSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableHeaderSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableHeaderRowSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableColumnHeaderSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableSortTriggerSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableFilterControlSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableColumnResizeHandleSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableRowSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableSelectionControlSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTablePartSlotProps<LeafCells, GroupCells>; export type DataTableBulkSelectionControlSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>; export type DataTableDisclosureSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTablePartSlotProps<LeafCells, GroupCells>; export type DataTableCellSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTablePartSlotProps<LeafCells, GroupCells> & TabularCellSlotState; export type DataTableEditorSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTablePartSlotProps<LeafCells, GroupCells>
 
 export interface DataTableComponents<LeafCells extends object, GroupCells extends object = LeafCells> {
   readonly Provider: TabularComponent<DataTableProviderProps, DataTableProviderSlotProps<LeafCells, GroupCells>>

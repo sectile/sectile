@@ -1,5 +1,5 @@
 import { computed, shallowRef, type ComputedRef, type ShallowRef, type WritableComputedRef } from 'vue'
-import type { TabularAcceptedViewState, TabularAccessState, TabularColumnState, TabularControlledValues, TabularQuery, TabularQueryValue, TabularRequestFailure, TabularRequestState, TabularResult, TabularRowSelection, TabularSnapshot, TabularViewResponse } from '@sectile/tabular'
+import type { TabularAcceptedViewState, TabularAccessState, TabularCellAddress, TabularColumnState, TabularControlledValues, TabularQuery, TabularQueryValue, TabularRequestFailure, TabularRequestState, TabularResult, TabularRowSelection, TabularSnapshot, TabularViewResponse } from '@sectile/tabular'
 
 export interface SemanticController<State, Event, Command, ControlledValues extends TabularControlledValues = TabularControlledValues> {
   getSnapshot(): State
@@ -102,6 +102,28 @@ export function snapshotOf(value: unknown): TabularSnapshot {
 
 export function stateOf(value: unknown): TabularSnapshot['state'] {
   return snapshotOf(value).state
+}
+
+/** What the host receives when a cell asks to be loaded again: the cell and the source generation it was shown under. */
+export interface TabularCellReloadDetails {
+  readonly cell: TabularCellAddress
+  readonly sourceGeneration: number
+}
+
+/**
+ * Hands each `request-cell-reload` command to the host. The command works with or without a mounted
+ * root, so the subscription lives with the controller and ends when the returned function runs.
+ */
+export function subscribeCellReload<State, Event, Command>(
+  controller: VueProfileController<State, Event, Command>,
+  handler: (details: TabularCellReloadDetails) => void,
+): () => void {
+  return controller.subscribeCommands((command) => {
+    const candidate = command as { readonly type?: string; readonly cell?: TabularCellAddress; readonly sourceGeneration?: number }
+    if (candidate.type === 'request-cell-reload' && candidate.cell !== undefined && candidate.sourceGeneration !== undefined) {
+      handler({ cell: candidate.cell, sourceGeneration: candidate.sourceGeneration })
+    }
+  })
 }
 
 export function controlledValues(options: {
