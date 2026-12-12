@@ -26,11 +26,6 @@ const table = useDataTable({
 })
 
 const DataTable = createDataTableComponents(table)
-
-// The checkbox only asks for the change; the cell shows the new value once the service has saved it.
-function reserve(rowID: string, value: boolean) {
-  table.dispatch({ type: 'commit-values', changes: [{ cell: { rowID, columnID: 'reservable' }, value }] })
-}
 </script>
 
 <template>
@@ -45,7 +40,7 @@ function reserve(rowID: string, value: boolean) {
       <DataTable.Body v-slot="{ row }">
         <DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell>
         <DataTable.Cell v-slot="{ cellState }" column="reservable">
-          <UICheckbox size="sm" :model-value="Boolean(row.cells.reservable)" :disabled="cellState === 'saving'" :aria-label="`${row.cells.title} 예약 허용`" @update:model-value="reserve(row.id, $event === true)" />
+          <UITabularCheckboxEditor column="reservable" commit-on="change" :checked="Boolean(row.cells.reservable)" :aria-label="`${row.cells.title} 예약 허용`" />
           <span v-if="cellState === 'saving'"> 저장 중</span>
           <span v-else-if="cellState === 'save-failed'"> 저장하지 못했습니다</span>
         </DataTable.Cell>
