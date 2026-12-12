@@ -59,8 +59,11 @@ const { mark } = choiceRecipe()
 }
 
 /* A control that holds one choice among several is a radio: a ring with a dot instead of a filled box with a mark. */
+/* A radio group with nothing chosen is `:indeterminate`, which must not fill the ring like a mixed checkbox. */
 .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"])) {
+  border-color: var(--opus-color-border-strong);
   border-radius: 50%;
+  background: var(--opus-color-surface);
 }
 
 .opus-checkbox__box:has(> .opus-checkbox__control:is([type="radio"], [role="radio"])) > .opus-checkbox__marks {
