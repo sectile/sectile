@@ -4,17 +4,17 @@
     "data-table": {
       "tabular": { "root": false, "imports": ["@sectile/core/result"] },
       "dom": { "root": false, "imports": ["@sectile/tabular", "@sectile/tabular/data-table"] },
-      "vue": { "root": false, "imports": ["@sectile/dom/tabular", "@sectile/tabular", "@sectile/tabular/data-table", "vue"] }
+      "vue": { "root": false, "imports": ["@sectile/dom/tabular", "@sectile/tabular", "@sectile/tabular/data-table", "@sectile/tabular/interchange", "vue"] }
     },
     "data-grid": {
       "tabular": { "root": false, "imports": ["@sectile/core/result"] },
       "dom": { "root": false, "imports": ["@sectile/tabular", "@sectile/tabular/data-grid"] },
-      "vue": { "root": false, "imports": ["@sectile/dom/tabular", "@sectile/tabular", "@sectile/tabular/data-grid", "vue"] }
+      "vue": { "root": false, "imports": ["@sectile/dom/tabular", "@sectile/tabular", "@sectile/tabular/data-grid", "@sectile/tabular/interchange", "vue"] }
     },
     "data-tree-grid": {
       "tabular": { "root": false, "imports": ["@sectile/core/result"] },
       "dom": { "root": false, "imports": ["@sectile/tabular", "@sectile/tabular/data-tree-grid"] },
-      "vue": { "root": false, "imports": ["@sectile/dom/tabular", "@sectile/tabular", "@sectile/tabular/data-tree-grid", "vue"] }
+      "vue": { "root": false, "imports": ["@sectile/dom/tabular", "@sectile/tabular", "@sectile/tabular/data-tree-grid", "@sectile/tabular/interchange", "vue"] }
     }
   },
   "families": {
