@@ -60,5 +60,5 @@ test('the Opus editors render their native control and the error part inside a g
 })
 
 test('an Opus editor outside a grid Provider reports its misuse', async () => {
-  await assert.rejects(renderToString(createSSRApp({ render: () => h(TabularTextEditor, { column: 'name' }) })), /must be used inside a DataGrid or DataTreeGrid Provider/)
+  await assert.rejects(renderToString(createSSRApp({ render: () => h(TabularTextEditor, { column: 'name' }) })), /must be used inside a DataTable, DataGrid or DataTreeGrid Provider/)
 })

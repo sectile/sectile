@@ -39,7 +39,7 @@ const parse = (text: string): TabularEditorParseResult => {
   <component :is="Editor" v-bind="{ ...identity, ...policy }" :parse-value="parse" as-child>
     <input class="opus-tabular-editor" type="text" tabindex="-1" :placeholder="placeholder" v-bind="$attrs">
   </component>
-  <component :is="EditorError" v-bind="identity" class="opus-tabular-editor__error" v-slot="state">
+  <component :is="EditorError" v-if="EditorError" v-bind="identity" class="opus-tabular-editor__error" v-slot="state">
     <slot v-bind="state as TabularEditorFeedback">{{ editErrorMessage(state.editError) }}</slot>
   </component>
 </template>

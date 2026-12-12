@@ -271,6 +271,7 @@ export function createUIDataTableComponents<Leaf extends object, Group extends o
   const parts = createDataTableComponents(controller)
   return styled(parts, () => ({
     ...parts,
+    Provider: provideEditorParts(parts.Provider, parts),
     Root: styleRoot(parts.Root),
     Body: styleBody(parts.Body, true),
     SortTrigger: styleSortTrigger(parts.SortTrigger, controller),

@@ -107,7 +107,7 @@ function pick(value: unknown) {
       </CalendarSurface>
     </PopoverPortal>
   </PopoverRoot>
-  <component :is="EditorError" v-bind="identity" class="opus-tabular-editor__error" v-slot="state">
+  <component :is="EditorError" v-if="EditorError" v-bind="identity" class="opus-tabular-editor__error" v-slot="state">
     <slot v-bind="state as TabularEditorFeedback">{{ editErrorMessage(state.editError) }}</slot>
   </component>
 </template>

@@ -1,16 +1,19 @@
 import { inject, type Component, type InjectionKey } from 'vue'
 
-/** The editing parts of the grid whose Provider this editor sits in. */
+/**
+ * The editing parts of the table or grid whose Provider this editor sits in. A DataTable has no error part:
+ * its editor marks itself `aria-invalid` and the cell shows the save failure.
+ */
 export interface TabularEditorParts {
   readonly Editor: Component
-  readonly EditorError: Component
+  readonly EditorError?: Component | undefined
 }
 
 export const tabularEditorPartsKey: InjectionKey<TabularEditorParts> = Symbol('OpusTabularEditorParts')
 
 export function useTabularEditorParts(name: string): TabularEditorParts {
   const parts = inject(tabularEditorPartsKey, null)
-  if (parts === null) throw new TypeError(`${name} must be used inside a DataGrid or DataTreeGrid Provider.`)
+  if (parts === null) throw new TypeError(`${name} must be used inside a DataTable, DataGrid or DataTreeGrid Provider.`)
   return parts
 }
 
