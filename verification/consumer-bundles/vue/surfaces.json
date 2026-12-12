@@ -573,6 +573,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createDataTableComponents",
+        "useColumnFilter",
         "useDataTable",
         "useDataTableContext"
       ],

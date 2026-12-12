@@ -3414,6 +3414,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./text-match:createTextMatcher",
+      "package": "core",
+      "subpath": "./text-match",
+      "exportName": "createTextMatcher",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "core:./text-match:tryCreateTextMatcher",
+      "package": "core",
+      "subpath": "./text-match",
+      "exportName": "tryCreateTextMatcher",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./timer:applyTimerEvent",
       "package": "core",
       "subpath": "./timer",
@@ -10281,6 +10299,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./policies:createTabularComparators",
+      "package": "tabular",
+      "subpath": "./policies",
+      "exportName": "createTabularComparators",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./policies:createTabularPredicates",
+      "package": "tabular",
+      "subpath": "./policies",
+      "exportName": "createTabularPredicates",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./query:applyTabularQueryEvent",
       "package": "tabular",
       "subpath": "./query",
@@ -16882,6 +16918,15 @@
       "package": "vue",
       "subpath": "./data-table",
       "exportName": "createDataTableComponents",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./data-table:useColumnFilter",
+      "package": "vue",
+      "subpath": "./data-table",
+      "exportName": "useColumnFilter",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -36183,7 +36228,7 @@
           "packages/tabular/benchmarks/tabular.mjs descriptorAxes"
         ],
         "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
-        "proof": "Cold resolution first performs one O(1) reentrancy guard, then normalizes nRecord identities; each enabled filter can visit all records; every sort comparison can walk sSort comparators; pivot discovery materializes one frozen ordered record-value bridge for the current query evaluation and reuses it across pPivot callbacks; grouping can revisit all records at each group depth; each group-cell evaluation materializes at most one frozen full-group aggregate bridge reused across aAggregate callbacks, while pivot matcher subsets and callback counts remain descriptor-dependent. Access slicing then emits only kRow plus dContext rows.",
+        "proof": "Cold resolution first performs one O(1) reentrancy guard, then normalizes nRecord identities; each enabled filter can visit all records; sorting reads one value per record and sort descriptor before ordering an index array, decides null placement before any comparator runs, and every sort comparison can walk sSort comparators; pivot discovery materializes one frozen ordered record-value bridge for the current query evaluation and reuses it across pPivot callbacks; grouping can revisit all records at each group depth; each group-cell evaluation materializes at most one frozen full-group aggregate bridge reused across aAggregate callbacks, while pivot matcher subsets and callback counts remain descriptor-dependent. Access slicing then emits only kRow plus dContext rows.",
         "adversarialWitness": "ISSUE-052 holds nRecord=10 and independently varies filter/sort/group/aggregate/pivot descriptor counts to expose unavoidable callback axes. ISSUE-076 varies pivot and aggregate descriptor counts from 1 to 8 and observes exactly one frozen full-record callback-array identity per current query/group owner; source/query invalidation produces a fresh identity and attempted mutation cannot affect later callbacks. ISSUE-135 reenters from row-ID, value-accessor, and predicate callbacks; every nested resolve rejects before source/query/projection work and the outer owner remains usable. The package benchmark repeats each descriptor axis at counts 1 and 8 with nRecord=1000.",
         "evidence": [
           "scripts/complexity-contracts.test.mjs",

@@ -1024,7 +1024,7 @@ test('DOM Tabular contracts and bindings stay below profile connections', async 
     ['grid/data-grid.contracts', ['tabular-contracts', 'tabular-grid-contracts']],
     ['tabular.result', ['tabular-contracts', 'tabular-result']],
     ['projection', ['foundation', 'tabular-contracts', 'tabular-projection']],
-    ['tabular.query', ['tabular-query']],
+    ['bindings/query-controls', ['foundation', 'tabular-contracts', 'tabular-projection', 'tabular-scope', 'tabular-query']],
     ['bindings/scope', ['tabular-scope']],
     ['bindings/columns', ['tabular-contracts', 'tabular-result', 'tabular-scope', 'tabular-columns']],
     ['bindings/editor', ['tabular-contracts', 'tabular-result', 'tabular-editor']],

@@ -1301,6 +1301,13 @@
             "model"
           ]
         },
+        "policies": {
+          "reason": "Built-in comparator and predicate sets over the Core text matcher, independent of source execution.",
+          "allows": [
+            "contracts",
+            "policies"
+          ]
+        },
         "source-view": {
           "reason": "Prepared response provenance and visible-row indexes, independent of source resolution.",
           "allows": [
@@ -1420,6 +1427,10 @@
         },
         "src/model/selection.ts": {
           "role": "model-slices",
+          "kind": "owner"
+        },
+        "src/policies.ts": {
+          "role": "policies",
           "kind": "owner"
         },
         "src/source/query.ts": {
@@ -2366,8 +2377,8 @@
           "allows": ["foundation", "tabular-contracts", "tabular-projection"]
         },
         "tabular-query": {
-          "reason": "Sort and filter control input translated to Tabular query requests.",
-          "allows": ["tabular-query"]
+          "reason": "Sort trigger gestures and filter control text translated to Tabular query events, with capability and projection attributes.",
+          "allows": ["tabular-contracts", "tabular-projection", "tabular-scope", "tabular-query"]
         },
         "tabular-scope": {
           "reason": "Tabular connection-local event binding and disposer lifetime.",
@@ -3091,6 +3102,10 @@
           "role": "tabular-editor",
           "kind": "owner"
         },
+        "src/tabular/bindings/query-controls.ts": {
+          "role": "tabular-query",
+          "kind": "owner"
+        },
         "src/tabular/bindings/scope.ts": {
           "role": "tabular-scope",
           "kind": "owner"
@@ -3121,10 +3136,6 @@
         },
         "src/tabular/projection.ts": {
           "role": "tabular-projection",
-          "kind": "owner"
-        },
-        "src/tabular/tabular.query.ts": {
-          "role": "tabular-query",
           "kind": "owner"
         },
         "src/tabular/tabular.result.ts": {

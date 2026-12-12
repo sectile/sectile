@@ -120,6 +120,11 @@ export function columnHasCapability(snapshot: TabularSnapshot, columnID: Tabular
   return columnDefinition(snapshot, columnID)?.capabilities?.includes(capability) === true
 }
 
+/** Whether an accepted schema exists and withholds the capability; before any view the answer is unknown, not no. */
+export function columnLacksCapability(snapshot: TabularSnapshot, columnID: TabularColumnID, capability: TabularColumnCapability): boolean {
+  return currentView(snapshot) !== undefined && !columnHasCapability(snapshot, columnID, capability)
+}
+
 /** `aria-sort` belongs to the primary header only, as the APG sortable table does. */
 export function primarySortDirection(snapshot: TabularSnapshot, columnID: TabularColumnID): string | undefined {
   const primary = snapshot.state.query.sort[0]
@@ -136,7 +141,7 @@ export interface SortTriggerAttributes {
 export function sortTriggerAttributes(snapshot: TabularSnapshot, columnID: TabularColumnID): SortTriggerAttributes {
   const sort = snapshot.state.query.sort
   const index = sort.findIndex((entry) => entry.columnID === columnID)
-  const disabled = !columnHasCapability(snapshot, columnID, 'sort')
+  const disabled = columnLacksCapability(snapshot, columnID, 'sort')
   return {
     'data-sort-direction': sort[index]?.direction,
     // Priority only means something once two or more rules compete.

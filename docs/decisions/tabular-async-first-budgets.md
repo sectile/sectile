@@ -27,3 +27,22 @@ Alternatives considered:
 - Precomputed lookup strings instead of the arithmetic syllable decomposition would trade a few hundred bytes of code for larger tables and a per-call allocation, which the strict cost contract rules out.
 
 Consumer impact: the subpath is focused, side-effect free and imported only by consumers that match text; root and other subpath closures are unchanged. Opus loses its own helper (`isSearchMatch`, about 1 KB of source) and imports the Core subpath instead.
+
+## Built-in sort and filter policies (Q1–Q6)
+
+| Package and category | Previous ceiling | Before | Measured | Delta | New ceiling |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tabular package JavaScript | 178,000 B | 176,898 B | 187,171 B | +10,273 B | 188,000 B |
+
+Contributors: the `@sectile/tabular/policies` module (4.6 KB: four comparators, nine predicates, the compile step per frozen descriptor), the decorate-sort-undecorate client sort with null placement and comparator failure handling in `source/source.js`, the `toggle-column-sort` cycle and eviction rule in `profiles/table-state.js`, the `set-filter`, `remove-filter` and `clear-filters` events and the change-reason mapping in `profiles/data-table.js` and `source/query.js`, and capability enforcement in `model/model.js`.
+
+Alternatives considered:
+
+- Shipping the policies from the root or `./source` entry would raise no new subpath but would put them in every source consumer's closure; a separate subpath keeps the 4.6 KB out of consumers that supply their own policies, and the tree-shaking gate would not see the saving otherwise.
+- Dropping the date fast path and the per-kind compile step would save a few hundred bytes but measured 8 times slower for 100,000 dates (314 ms against 37.5 ms) and re-parsed filter values per record, both of which the strict rigor rules out.
+- Sorting with `getValue` inside the comparator, as before, is the smaller code but made 2,257,800 reads for 100,000 records; the read-once index sort is the contract in the record (Q5).
+- Leaving the toggle in DOM would have duplicated the cycle in Vue and Terminal, which the architecture rule forbids; the profile owns it.
+
+Consumer impact: root and other subpath closures grow only by the event handling in the profiles; the policies subpath is imported on demand. The ceiling keeps about 830 bytes of headroom.
+
+The consumer install baseline (`verification/consumer-install/baseline.json`) was re-recorded after this unit, because its relative 5% payload allowance for `@sectile/tabular` (packed JavaScript 319,957 B to 335,304 B across the install categories) no longer held. The alternative of tightening the unit to fit the old allowance would have meant dropping the policies subpath or the read-once sort, both rejected above. The same recording also carries the Core text matcher recorded by the previous unit.

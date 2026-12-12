@@ -1,7 +1,7 @@
 import type { TabularColumnID, TabularQueryValue, TabularSnapshot } from '@sectile/tabular'
 import type { DataTableEvent } from '@sectile/tabular/data-table'
 import type { TabularDOMFilterControlOptions } from '../tabular.contracts.js'
-import { columnHasCapability, sortTriggerAttributes } from '../projection.js'
+import { columnHasCapability, columnLacksCapability, sortTriggerAttributes } from '../projection.js'
 import { type BindingScope, bindEvent } from './scope.js'
 
 export type TabularDOMQueryEvent = Extract<
@@ -114,7 +114,7 @@ export function prepareFilterControlBinding(
   const update = (): void => {
     const snapshot = host.getSnapshot()
     // Global search is exempt from capabilities; a column filter needs its column's `filter` capability.
-    const capable = columnID === undefined || columnHasCapability(snapshot, columnID, 'filter')
+    const capable = columnID === undefined || !columnLacksCapability(snapshot, columnID, 'filter')
     if (!capable && !element.disabled) { element.disabled = true; projectedDisabled = true }
     else if (capable && projectedDisabled) { element.disabled = false; projectedDisabled = false }
     if (dirty || element.ownerDocument.activeElement === element) return

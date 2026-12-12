@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "d2541d055ae9b07faa7d4af458aabc9a53185298b336be5b0544bfb674fb1716",
+    "publicSignatureFingerprint": "c3dd6d208dce37021ab4e6cb32a2218d559783b1ff2cda20ff8560493a1f77b3",
     "subpaths": [
       ".",
       "./accordion",

@@ -97,6 +97,21 @@
       "fixtureModes": []
     },
     {
+      "subpath": "./policies",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "createTabularComparators",
+        "createTabularPredicates"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
       "subpath": "./query",
       "classification": "named-subpath",
       "platform": "browser",
