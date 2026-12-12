@@ -3,7 +3,8 @@ import { canonicalizeTabularColumnState, projectTabularColumnPartitions, type Ta
 import { canonicalizeTabularExpansion } from '../model/expansion.js'
 import { fail, nextRevision, ok } from '../foundation.js'
 import { canonicalizeRowSelection, reconcileRowSelectionBinding, rowSelectionScopeError, sameRowSelection } from '../model/selection.js'
-import { canonicalizeTabularStateQuery, getTabularLoadStatus } from '../model/model.js'
+import { canonicalizeTabularStateQuery, getTabularLoadStatus, projectTabularSpans } from '../model/model.js'
+export { getTabularCellSpan, isTabularCellCovered } from '../model/model.js'
 import { sameTabularMatch, sameTabularQuery } from '../source/query.js'
 import { getTabularRowOffset, planTabularWindowRequest, projectTabularRows } from '../model/window.js'
 import type {
@@ -20,6 +21,7 @@ import type {
   TabularResult,
   TabularRowSelection,
   TabularSort,
+  TabularSpanProjection,
   TabularState,
 } from '../tabular.contracts.js'
 
@@ -200,16 +202,21 @@ export interface DataTableStateProjection {
   /** Absolute position of the first projected row: what `aria-rowindex` adds to a row's local index. */
   readonly rowOffset: number
   readonly columns: TabularColumnPartitions
+  /** The merged body cells of the loaded rows; `count` is 0 when no column declares a span. */
+  readonly spans: TabularSpanProjection
   readonly rowSelection: TabularRowSelection
   readonly expansion: readonly TabularGroupID[]
 }
 
-export function projectDataTableState(state: TabularState): DataTableStateProjection {
+export function projectDataTableState(model: Pick<TabularModel, 'spanPolicies' | 'limits'>, state: TabularState): DataTableStateProjection {
+  const view = state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view
+  const columns = projectTabularColumnPartitions(state.columnState)
   return Object.freeze({
     generation: state.projectionGeneration,
-    rows: state.acceptedViewState.kind === 'none' ? EMPTY_PROJECTED_ROWS : projectTabularRows(state.acceptedViewState.view),
-    rowOffset: state.acceptedViewState.kind === 'none' ? 0 : getTabularRowOffset(state.acceptedViewState.view),
-    columns: projectTabularColumnPartitions(state.columnState),
+    rows: view === null ? EMPTY_PROJECTED_ROWS : projectTabularRows(view),
+    rowOffset: view === null ? 0 : getTabularRowOffset(view),
+    columns,
+    spans: projectTabularSpans(model, view, columns),
     rowSelection: state.rowSelection,
     expansion: state.expansion,
   })

@@ -1433,6 +1433,10 @@
           "role": "model-slices",
           "kind": "owner"
         },
+        "src/model/spans.ts": {
+          "role": "model-slices",
+          "kind": "owner"
+        },
         "src/model/window.ts": {
           "role": "model-slices",
           "kind": "owner"

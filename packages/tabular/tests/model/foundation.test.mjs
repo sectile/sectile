@@ -37,6 +37,7 @@ test('TAB-MOD-01: canonical limits, immutable columns, and deterministic initial
     maxRetainedCursors: 64,
     maxRetainedWindowRows: 100_000,
     maxCellStatuses: 1_024,
+    maxCellSpan: 64,
   })
   assert.equal(model.windowBlockSize, 100)
   assert.equal(Object.isFrozen(model), true)
@@ -58,7 +59,7 @@ test('TAB-MOD-02: every resource limit is a positive safe integer', () => {
     'maxIDCodeUnits', 'maxRows', 'maxColumns', 'maxProjectedCells', 'maxGroupDepth',
     'maxSortRules', 'maxFilterRules', 'maxGroupDescriptors', 'maxAggregateDescriptors',
     'maxPivotDescriptors', 'maxPivotColumns', 'maxSelectionIDs', 'maxScanRecords',
-    'maxQueryValueDepth', 'maxQueryValueCodeUnits', 'maxQueryValueNodes',
+    'maxQueryValueDepth', 'maxQueryValueCodeUnits', 'maxQueryValueNodes', 'maxCellSpan',
   ]
   for (const key of keys) {
     for (const value of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {

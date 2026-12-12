@@ -16,6 +16,7 @@ export {
 } from './columns.js'
 export { getTabularPageNavigation, type TabularPageNavigation } from './access.js'
 export { getTabularRowOffset, getTabularRowTotal, projectTabularRows } from './window.js'
+export { getTabularCellSpan, isTabularCellCovered, projectTabularSpans, TABULAR_SPAN_DIAGNOSTIC_LIMIT } from './spans.js'
 export { getTabularCellDisplayState, getTabularCellStatus, getTabularGroupStatuses } from './display-status.js'
 import { EMPTY_CELL_STATUSES } from './display-status.js'
 import { canonicalizeTabularExpansion } from './expansion.js'
@@ -40,8 +41,11 @@ import type {
   TabularOptions,
   TabularQuery,
   TabularResult,
+  TabularColumnSpanDefinition,
   TabularRowSelection,
+  TabularRowSpanDefinition,
   TabularSnapshot,
+  TabularSpanPolicies,
   TabularState,
   TabularUpdate,
 } from '../tabular.contracts.js'
@@ -66,6 +70,7 @@ const DEFAULT_TABULAR_LIMITS: TabularLimits = Object.freeze({
   maxRetainedCursors: 64,
   maxRetainedWindowRows: 100_000,
   maxCellStatuses: 1_024,
+  maxCellSpan: 64,
 })
 
 const DEFAULT_WINDOW_BLOCK_SIZE = 100
@@ -128,12 +133,15 @@ export function tryCreateTabularModel(options: TabularOptions): TabularResult<Ta
       ceiling: limits.maxRetainedWindowRows,
     })
   }
+  const spanPolicies = normalizeSpanPolicies(options.spanPolicies)
+  if (!spanPolicies.ok) return spanPolicies
   const preliminary: TabularModel = Object.freeze({
     columns: columnsResult.value,
     headers: headersResult.value,
     limits,
     sortRuleLimit,
     windowBlockSize,
+    spanPolicies: spanPolicies.value,
     controlled: controlledResult.value,
     initialValues: Object.freeze({ ...(options.initialValues ?? {}) }),
   })
@@ -436,7 +444,7 @@ function normalizeColumns(
       const sortFirstDirection = column.sortFirstDirection
       const sortRemovable = column.sortRemovable
       const sortComparator = column.sortComparator
-      const { size, minSize, maxSize, grow, autoSize } = column
+      const { size, minSize, maxSize, grow, autoSize, rowSpan, colSpan } = column
       const idError = validateID(id, 'columnID', limits)
       if (idError !== null) return { ok: false, error: idError }
       if (ids.has(id)) return fail('construction', 'duplicate-identity', 'Column identities must be unique.', { id })
@@ -486,6 +494,28 @@ function normalizeColumns(
       if (autoSize !== undefined && typeof autoSize !== 'boolean') {
         return fail('construction', 'invalid-column-definition', 'autoSize must be boolean.', { id })
       }
+      let rowSpanDefinition: TabularRowSpanDefinition | undefined
+      if (rowSpan !== undefined) {
+        const equality = rowSpan !== null && typeof rowSpan === 'object' ? rowSpan.equality : undefined
+        if (rowSpan === null || typeof rowSpan !== 'object' || rowSpan.kind !== 'equal-adjacent') {
+          return fail('construction', 'invalid-column-definition', 'rowSpan must be an equal-adjacent definition.', { id })
+        }
+        if (equality !== undefined) {
+          const equalityError = validateID(equality, 'rowSpan.equality', limits)
+          if (equalityError !== null) return { ok: false, error: equalityError }
+        }
+        rowSpanDefinition = Object.freeze({ kind: 'equal-adjacent' as const, ...(equality === undefined ? {} : { equality }) })
+      }
+      let colSpanDefinition: TabularColumnSpanDefinition | undefined
+      if (colSpan !== undefined) {
+        if (colSpan === null || typeof colSpan !== 'object' || colSpan.kind !== 'policy') {
+          return fail('construction', 'invalid-column-definition', 'colSpan must name a span policy.', { id })
+        }
+        const policy = colSpan.policy
+        const policyError = validateID(policy, 'colSpan.policy', limits)
+        if (policyError !== null) return { ok: false, error: policyError }
+        colSpanDefinition = Object.freeze({ kind: 'policy' as const, policy })
+      }
       result.push(Object.freeze({
         id,
         ...(label === undefined ? {} : { label }),
@@ -501,12 +531,49 @@ function normalizeColumns(
         ...(maxSize === undefined ? {} : { maxSize }),
         ...(grow === undefined ? {} : { grow }),
         ...(autoSize === undefined ? {} : { autoSize }),
+        ...(rowSpanDefinition === undefined ? {} : { rowSpan: rowSpanDefinition }),
+        ...(colSpanDefinition === undefined ? {} : { colSpan: colSpanDefinition }),
       }))
     } catch {
       return fail('construction', 'invalid-column-definition', 'Column properties must be readable.')
     }
   }
   return ok(Object.freeze(result))
+}
+
+const NO_SPAN_POLICIES: TabularSpanPolicies = Object.freeze({})
+
+/**
+ * Registered span policies must be functions. A column schema comes from the source and names policies
+ * the host registers, so a name with no policy is not a construction error: the projection reports it
+ * as an `unknown-span-policy` diagnostic and leaves the column unmerged.
+ */
+function normalizeSpanPolicies(input: TabularSpanPolicies | undefined): TabularResult<TabularSpanPolicies> {
+  let equality: TabularSpanPolicies['equality']
+  let colSpan: TabularSpanPolicies['colSpan']
+  try {
+    if (input !== undefined && (input === null || typeof input !== 'object')) {
+      return fail('construction', 'invalid-span-policy', 'spanPolicies must be an object.')
+    }
+    equality = input?.equality
+    colSpan = input?.colSpan
+    for (const [name, table] of [['equality', equality], ['colSpan', colSpan]] as const) {
+      if (table === undefined) continue
+      if (table === null || typeof table !== 'object') {
+        return fail('construction', 'invalid-span-policy', `spanPolicies.${name} must be a record of functions.`)
+      }
+      for (const key of Object.keys(table)) {
+        if (typeof table[key] !== 'function') return fail('construction', 'invalid-span-policy', `spanPolicies.${name}.${key} must be a function.`, { key })
+      }
+    }
+  } catch {
+    return fail('construction', 'invalid-span-policy', 'spanPolicies must be readable.')
+  }
+  if (equality === undefined && colSpan === undefined) return ok(NO_SPAN_POLICIES)
+  return ok(Object.freeze({
+    ...(equality === undefined ? {} : { equality: Object.freeze({ ...equality }) }),
+    ...(colSpan === undefined ? {} : { colSpan: Object.freeze({ ...colSpan }) }),
+  }))
 }
 
 function normalizeHeaders(
@@ -694,7 +761,15 @@ export type {
   TabularRowGap,
   TabularRowID,
   TabularRowSelection,
+  TabularRowSpanDefinition,
   TabularSnapshot,
+  TabularCellSpan,
+  TabularColumnSpanDefinition,
+  TabularColumnSpanPolicy,
+  TabularSpanDiagnostic,
+  TabularSpanEqualityPolicy,
+  TabularSpanPolicies,
+  TabularSpanProjection,
   TabularState,
   TabularUpdate,
   TabularWindowBlock,

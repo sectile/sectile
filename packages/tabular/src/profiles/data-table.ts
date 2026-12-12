@@ -73,6 +73,7 @@ import type {
   TabularRowID,
   TabularRowSelection,
   TabularSnapshot,
+  TabularSpanProjection,
   TabularState,
   TabularView,
   TabularViewResponse,
@@ -148,6 +149,8 @@ export interface DataTableProjection {
     readonly center: readonly string[]
     readonly end: readonly string[]
   }
+  /** The merged body cells of the loaded rows; `count` is 0 when no column declares a span. */
+  readonly spans: TabularSpanProjection
   readonly rowSelection: TabularRowSelection
   readonly expansion: readonly TabularGroupID[]
 }
@@ -236,7 +239,7 @@ class DataTableRuntime implements DataTableController {
 
   public getSnapshot(): TabularSnapshot { return this.#snapshot }
 
-  public getProjection(): DataTableProjection { return projectDataTableState(this.#snapshot.state) }
+  public getProjection(): DataTableProjection { return projectDataTableState(this.#model, this.#snapshot.state) }
 
   public dispatch(event: DataTableEvent, expectedRevision: number = this.#snapshot.revision): TabularResult<DataTableUpdate> {
     if (this.#disposed) return dataTableDisposed('dispatch events')

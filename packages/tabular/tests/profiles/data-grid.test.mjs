@@ -344,7 +344,7 @@ test('TAB-GRD-07: controlled cursor and edit proposals wait for owner sync inclu
   assert.equal(focused.ok, true)
   assert.deepEqual(focused.value.commands, [])
   assert.equal(controller.getSnapshot().cursor.current, null)
-  assert.deepEqual(cursorProposals.at(-1), { current: cell })
+  assert.deepEqual(cursorProposals.at(-1), { current: cell, preferredColumnID: null })
 
   assert.equal(controller.syncControlledValues({ cursor: { current: cell }, edit: { kind: 'navigation' } }).ok, true)
   assert.deepEqual(controller.getSnapshot().cursor.current, cell)

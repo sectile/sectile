@@ -1,6 +1,7 @@
 import { unwrap } from '@sectile/core/result'
 import {
   createGridProfileController,
+  type GridCursorInput,
   type GridCursorState,
   type GridEditState,
   type GridProfileCommand,
@@ -11,10 +12,13 @@ import {
   type GridProfileProjection,
   type GridProfileState,
   type GridProfileUpdate,
+  type GridSpanSemantics,
 } from './grid.js'
 import type { TabularResult } from '../tabular.contracts.js'
 
 export type DataGridCursorState = GridCursorState
+export type DataGridCursorInput = GridCursorInput
+export type DataGridSpanSemantics = GridSpanSemantics
 export type DataGridEditState = GridEditState
 export type DataGridState = GridProfileState
 export type DataGridProjection = GridProfileProjection

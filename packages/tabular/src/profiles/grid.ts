@@ -2,7 +2,7 @@ import { type DataTableController, type DataTableEvent, type DataTableOptions, t
 import { synchronizeTabularView } from '../source/source.js'
 import { scanGridAxis } from '@sectile/core/grid'
 import { fail, nextRevision, ok } from '../foundation.js'
-import { dataTableModelOf, prepareControlledDataTableState, projectDataTableState } from './table-state.js'
+import { dataTableModelOf, getTabularCellSpan, isTabularCellCovered, prepareControlledDataTableState, projectDataTableState } from './table-state.js'
 import { createPreparedViewResponse, visibleRowIndexOf } from '../source/source.view.js'
 import type {
   TabularCellAddress,
@@ -19,6 +19,7 @@ import type {
   TabularRequestFailure,
   TabularRowSelection,
   TabularSnapshot,
+  TabularSpanProjection,
   TabularViewResponse,
   TabularWireValue,
 } from '../tabular.contracts.js'
@@ -28,7 +29,20 @@ export type GridDirection = 'left' | 'right' | 'up' | 'down'
 export type GridEditCancelReason = 'escape' | 'focus-transfer' | 'cell-removed' | 'source-reset' | 'application'
 
 export interface GridCursorState {
+  /** The cursor cell. A merged cell is addressed by its owner, never by a cell it covers. */
   readonly current: TabularCellAddress | null
+  /**
+   * The column a vertical move keeps while the cursor passes through merged cells: a move up or down
+   * returns to it as soon as a cell is there, and a horizontal move or a focus resets it. Null while the
+   * cursor sits in the column it means.
+   */
+  readonly preferredColumnID: TabularColumnID | null
+}
+
+/** A cursor as a host supplies it; the preferred column is optional. */
+export interface GridCursorInput {
+  readonly current: TabularCellAddress | null
+  readonly preferredColumnID?: TabularColumnID | null
 }
 
 export type GridEditState =
@@ -65,16 +79,23 @@ export interface GridProfileProjection {
     readonly center: readonly TabularColumnID[]
     readonly end: readonly TabularColumnID[]
   }
+  /** The merged body cells of the loaded rows; `count` is 0 when no column declares a span. */
+  readonly spans: TabularSpanProjection
+  /** `visual` draws a merge and keeps every cell in the accessibility tree; `merged` also states it with ARIA and omits covered cells. */
+  readonly spanSemantics: GridSpanSemantics
   readonly cursor: GridCursorState
   readonly edit: GridEditState
   readonly rowSelection: TabularRowSelection
   readonly expansion: GridExpansionState
 }
 
+export type GridSpanSemantics = 'visual' | 'merged'
+
 interface GridProfileDomain {
   readonly generation: number
   readonly rows: readonly GridProfileRow[]
   readonly columns: GridProfileProjection['columns']
+  readonly spans: TabularSpanProjection
   readonly orderedColumns: readonly TabularColumnID[]
   readonly cells: readonly TabularCellAddress[]
   readonly cellsByRow: ReadonlyMap<TabularRowID | TabularGroupID, ReadonlyMap<TabularColumnID, TabularCellAddress>>
@@ -112,13 +133,15 @@ export interface GridProfileControlledOwnership extends TabularControlledOwnersh
 }
 
 export interface GridProfileControlledValues extends TabularControlledValues {
-  readonly cursor?: GridCursorState
+  readonly cursor?: GridCursorInput
   readonly edit?: GridEditState
 }
 
 export interface GridProfileOptions extends Omit<DataTableOptions, 'controlled' | 'initialValues'> {
   readonly controlled?: GridProfileControlledOwnership
   readonly initialValues?: GridProfileControlledValues
+  /** How a merged cell is stated to assistive technology. Defaults to `visual`. */
+  readonly spanSemantics?: GridSpanSemantics
   readonly isCellDisabled?: (cell: TabularCellAddress) => boolean
   readonly onCursorChange?: (state: GridCursorState) => void
   readonly onEditStateChange?: (state: GridEditState) => void
@@ -203,7 +226,7 @@ class GridProfileRuntime implements GridProfileController {
     this.#controlledEdit = interaction.controlledEdit
     this.#pendingDefaultCursor = interaction.controlledCursor ? undefined : interaction.cursor
     this.#pendingDefaultEdit = interaction.controlledEdit ? undefined : interaction.edit
-    const initialCursor = interaction.controlledCursor ? interaction.cursor?.current ?? null : null
+    const initialCursor = interaction.controlledCursor ? interaction.cursor ?? freezeCursor(null) : freezeCursor(null)
     const initialEdit = interaction.controlledEdit && interaction.edit?.kind === 'editing' ? interaction.edit.cell : null
     this.#snapshot = freezeState(0, base.getSnapshot(), initialCursor, initialEdit)
     this.#unsubscribeBase = base.subscribeCommands((command) => {
@@ -215,7 +238,7 @@ class GridProfileRuntime implements GridProfileController {
 
   public getProjection(): GridProfileProjection {
     const base = this.#base.getProjection()
-    return projectDomain(this.#domainFor(this.#snapshot, base), this.#snapshot, base)
+    return projectDomain(this.#domainFor(this.#snapshot, base), this.#snapshot, base, this.#options.spanSemantics ?? 'visual')
   }
 
   public dispatch(event: GridProfileEvent, expectedRevision: number = this.#snapshot.revision): TabularResult<GridProfileUpdate> {
@@ -234,7 +257,7 @@ class GridProfileRuntime implements GridProfileController {
     const candidate = freezeState(
       this.#snapshot.revision,
       changed.value.snapshot,
-      this.#snapshot.cursor.current,
+      this.#snapshot.cursor,
       this.#snapshot.edit.kind === 'editing' ? this.#snapshot.edit.cell : null,
     )
     const nextBase = this.#base.getProjection()
@@ -244,7 +267,7 @@ class GridProfileRuntime implements GridProfileController {
     const operationSnapshot = freezeState(
       operationBase.revision + 1,
       changed.value.snapshot,
-      interaction.cursor.current,
+      interaction.cursor,
       interaction.edit.kind === 'editing' ? interaction.edit.cell : null,
     )
     if (this.#snapshot === operationBase) this.#snapshot = operationSnapshot
@@ -273,7 +296,7 @@ class GridProfileRuntime implements GridProfileController {
     let cursor = this.#snapshot.cursor
     let edit = this.#snapshot.edit
     const nextBase = this.#base.getProjection()
-    const provisional = freezeState(this.#snapshot.revision, synchronized.value, cursor.current, edit.kind === 'editing' ? edit.cell : null)
+    const provisional = freezeState(this.#snapshot.revision, synchronized.value, cursor, edit.kind === 'editing' ? edit.cell : null)
     const nextDomain = this.#domainFor(provisional, nextBase)
     if (nextDomain.cells.length > 0 && this.#pendingDefaultCursor !== undefined) {
       cursor = this.#pendingDefaultCursor
@@ -286,12 +309,12 @@ class GridProfileRuntime implements GridProfileController {
     const candidate = freezeState(
       this.#snapshot.revision,
       synchronized.value,
-      cursor.current,
+      cursor,
       edit.kind === 'editing' ? edit.cell : null,
     )
     const reconciled = reconcileInteractionState(this.#kind, previous, this.#domainFor(candidate, nextBase), candidate, this.#options, 'cell-removed')
     const interaction = this.#resolveInteraction(reconciled.cursor, reconciled.edit, reconciled.commands)
-    this.#snapshot = freezeState(revision.value, synchronized.value, interaction.cursor.current, interaction.edit.kind === 'editing' ? interaction.edit.cell : null)
+    this.#snapshot = freezeState(revision.value, synchronized.value, interaction.cursor, interaction.edit.kind === 'editing' ? interaction.edit.cell : null)
     this.#publishInteraction(interactionBefore, reconciled.cursor, reconciled.edit, interaction.commands)
     return ok(this.#snapshot)
   }
@@ -324,10 +347,10 @@ class GridProfileRuntime implements GridProfileController {
     const candidate = freezeState(
       this.#snapshot.revision,
       preparedSnapshot,
-      cursor.value.current,
+      cursor.value,
       edit.value.kind === 'editing' ? edit.value.cell : null,
     )
-    const nextBase = projectDataTableState(prepared.value.state)
+    const nextBase = projectDataTableState(model, prepared.value.state)
     const nextDomain = this.#domainFor(candidate, nextBase)
     const valid = validateInteractionState(this.#kind, nextDomain, cursor.value, edit.value, this.#options)
     if (!valid.ok) return valid
@@ -353,7 +376,7 @@ class GridProfileRuntime implements GridProfileController {
     if (!synchronized.ok) return synchronized
     const nextCursor = this.#controlledCursor ? cursor.value : reconciled.cursor
     const nextEdit = this.#controlledEdit ? edit.value : reconciled.edit
-    this.#snapshot = freezeState(revision.value, synchronized.value, nextCursor.current, nextEdit.kind === 'editing' ? nextEdit.cell : null)
+    this.#snapshot = freezeState(revision.value, synchronized.value, nextCursor, nextEdit.kind === 'editing' ? nextEdit.cell : null)
     const pending = synchronized.value.state.requestState.pendingRequest
     const baseCommands: readonly GridProfileCommand[] = pending !== null && pending.requestID !== previousRequestID
       ? Object.freeze([Object.freeze({ type: 'request-view' as const, request: pending })])
@@ -391,7 +414,7 @@ class GridProfileRuntime implements GridProfileController {
     this.#snapshot = freezeState(
       revision.value,
       outcome.value,
-      this.#snapshot.cursor.current,
+      this.#snapshot.cursor,
       this.#snapshot.edit.kind === 'editing' ? this.#snapshot.edit.cell : null,
     )
     return ok(this.#snapshot)
@@ -429,7 +452,7 @@ class GridProfileRuntime implements GridProfileController {
     this.#snapshot = freezeState(
       this.#snapshot.revision + 1,
       this.#snapshot.tabular,
-      interaction.cursor.current,
+      interaction.cursor,
       interaction.edit.kind === 'editing' ? interaction.edit.cell : null,
     )
     this.#publishInteraction(interactionBefore, result.value.cursor, result.value.edit, interaction.commands)
@@ -554,22 +577,28 @@ function reduceInteraction(
 ): TabularResult<{ readonly cursor: GridCursorState; readonly edit: GridEditState; readonly commands: readonly GridEditCommand[] }> {
   if (event.type === 'focus-cell') {
     const target = findCell(domain, event.cell)
-    if (target === null || disabled(options, event.cell)) return invalidEditTarget(event.cell, 'Focus target must be an enabled projected cell.')
-    if (state.edit.kind === 'editing' && sameCell(state.edit.cell, event.cell)) {
-      return ok(Object.freeze({ cursor: freezeCursor(event.cell), edit: state.edit, commands: Object.freeze([]) }))
+    // A covered cell hands the cursor to its owner and remembers the column that was asked for.
+    const owner = target === null ? null : spanOwner(domain, target)
+    if (owner === null || disabled(options, owner)) return invalidEditTarget(event.cell, 'Focus target must be an enabled projected cell.')
+    const preferred = owner.columnID === event.cell.columnID ? null : event.cell.columnID
+    if (state.edit.kind === 'editing' && sameCell(state.edit.cell, owner)) {
+      return ok(Object.freeze({ cursor: freezeCursor(owner, preferred), edit: state.edit, commands: Object.freeze([]) }))
     }
-    const commands = state.edit.kind === 'editing' && !sameCell(state.edit.cell, event.cell)
+    const commands = state.edit.kind === 'editing' && !sameCell(state.edit.cell, owner)
       ? Object.freeze([freezeCancel(state.edit.cell, 'focus-transfer')])
       : Object.freeze([])
-    return ok(Object.freeze({ cursor: freezeCursor(event.cell), edit: freezeNavigation(), commands }))
+    return ok(Object.freeze({ cursor: freezeCursor(owner, preferred), edit: freezeNavigation(), commands }))
   }
   if (event.type === 'move-cell') {
     if (state.edit.kind === 'editing') return invalidEditTarget(state.edit.cell, 'Navigation is suspended while editing.')
-    const target = moveCell(domain, state.cursor.current, event.direction, event.boundary ?? 'stop', options)
-    return ok(Object.freeze({ cursor: freezeCursor(target), edit: state.edit, commands: Object.freeze([]) }))
+    const moved = moveCell(domain, state.cursor, event.direction, event.boundary ?? 'stop', options)
+    return ok(Object.freeze({ cursor: moved, edit: state.edit, commands: Object.freeze([]) }))
   }
   if (event.type === 'begin-edit') {
-    const cell = event.cell ?? state.cursor.current
+    const requested = event.cell ?? state.cursor.current
+    const found = requested === null ? null : findCell(domain, requested)
+    // A column-spanned cell edits its owner's column; a covered address means its owner.
+    const cell = found === null ? requested : spanOwner(domain, found)
     if (cell === null || !editableCell(kind, domain, cell, options)) return invalidEditTarget(cell, 'Editing requires an enabled editable leaf cell.')
     const commands: GridEditCommand[] = []
     if (state.edit.kind === 'editing' && !sameCell(state.edit.cell, cell)) commands.push(freezeCancel(state.edit.cell, 'focus-transfer'))
@@ -595,12 +624,15 @@ function projectDomain(
   domain: GridProfileDomain,
   state: GridProfileState,
   base: ReturnType<DataTableController['getProjection']>,
+  spanSemantics: GridSpanSemantics,
 ): GridProfileProjection {
   return Object.freeze({
     generation: domain.generation,
     rows: domain.rows,
     rowOffset: base.rowOffset,
     columns: domain.columns,
+    spans: domain.spans,
+    spanSemantics,
     cursor: state.cursor,
     edit: state.edit,
     rowSelection: base.rowSelection,
@@ -636,6 +668,7 @@ function createProfileDomain(
     generation: base.generation,
     rows,
     columns,
+    spans: base.spans,
     orderedColumns,
     cells: Object.freeze(cells),
     cellsByRow,
@@ -729,8 +762,12 @@ function reconcileInteractionState(
   reason: GridEditCancelReason,
 ): { readonly cursor: GridCursorState; readonly edit: GridEditState; readonly commands: readonly GridEditCommand[] } {
   const current = state.cursor.current
-  const retained = current !== null && findCell(next, current) !== null && !disabled(options, current)
-  const fallback = retained ? current : current === null ? null : fallbackCell(previous, next, current, options)
+  const found = current === null ? null : findCell(next, current)
+  // A span that grew over the cursor's cell hands the cursor to its owner.
+  const owner = found === null ? null : spanOwner(next, found)
+  const retained = owner !== null && !disabled(options, owner)
+  const fallback = retained ? owner : current === null ? null : fallbackCell(previous, next, current, options)
+  const preferred = retained && current !== null && !sameCell(owner, current) ? current.columnID : retained ? state.cursor.preferredColumnID : null
   const editRetained = state.edit.kind === 'editing'
     && fallback !== null
     && sameCell(state.edit.cell, fallback)
@@ -738,7 +775,7 @@ function reconcileInteractionState(
   const commands = state.edit.kind === 'editing' && !editRetained
     ? Object.freeze([freezeCancel(state.edit.cell, reason)])
     : Object.freeze([])
-  return Object.freeze({ cursor: freezeCursor(fallback), edit: editRetained ? state.edit : freezeNavigation(), commands })
+  return Object.freeze({ cursor: freezeCursor(fallback, preferred), edit: editRetained ? state.edit : freezeNavigation(), commands })
 }
 
 function fallbackCell(
@@ -751,55 +788,89 @@ function fallbackCell(
   const column = previous.columnIndexByID.get(current.columnID) ?? -1
   const index = row < 0 || column < 0 ? -1 : row * previous.orderedColumns.length + column
   for (let cursor = index + 1; cursor < previous.cells.length; cursor += 1) {
-    const before = previous.cells[cursor]!
-    const candidate = findCell(next, before)
-    if (candidate !== null && !disabled(options, candidate)) return candidate
+    const candidate = usableCell(next, previous.cells[cursor]!, options)
+    if (candidate !== null) return candidate
   }
   for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
-    const before = previous.cells[cursor]!
-    const candidate = findCell(next, before)
-    if (candidate !== null && !disabled(options, candidate)) return candidate
+    const candidate = usableCell(next, previous.cells[cursor]!, options)
+    if (candidate !== null) return candidate
   }
-  for (const candidate of next.cells) if (!disabled(options, candidate)) return candidate
+  for (const candidate of next.cells) {
+    const usable = usableCell(next, candidate, options)
+    if (usable !== null) return usable
+  }
   return null
 }
 
+/** The enabled cell that stands for this address in the domain: the cell itself, or the owner that covers it. */
+function usableCell(domain: GridProfileDomain, cell: TabularCellAddress, options: GridProfileOptions): TabularCellAddress | null {
+  const found = findCell(domain, cell)
+  if (found === null) return null
+  const owner = spanOwner(domain, found)
+  return disabled(options, owner) ? null : owner
+}
+
+/**
+ * Moves the cursor one step. A merged cell is left from its far edge in the direction of travel, so
+ * ArrowRight passes the whole span and ArrowDown the rows it covers, and every candidate resolves to
+ * its owner. A vertical move aims at the preferred column, which the cursor keeps while it passes
+ * through spans, and a horizontal move forgets it.
+ */
 function moveCell(
   domain: GridProfileDomain,
-  current: TabularCellAddress | null,
+  cursor: GridCursorState,
   direction: GridDirection,
   boundary: 'stop' | 'wrap-axis',
   options: GridProfileOptions,
-): TabularCellAddress | null {
-  if (boundary !== 'stop' && boundary !== 'wrap-axis') return current
+): GridCursorState {
+  const current = cursor.current
+  if (boundary !== 'stop' && boundary !== 'wrap-axis') return cursor
   const rows = domain.rows
   const columns = domain.orderedColumns
-  if (rows.length === 0 || columns.length === 0) return null
+  if (rows.length === 0 || columns.length === 0) return freezeCursor(null)
   if (current === null) {
     if (direction === 'left' || direction === 'up') {
-      for (let index = domain.cells.length - 1; index >= 0; index -= 1) if (!disabled(options, domain.cells[index]!)) return domain.cells[index]!
-      return null
+      for (let index = domain.cells.length - 1; index >= 0; index -= 1) {
+        const cell = usableCell(domain, domain.cells[index]!, options)
+        if (cell !== null) return freezeCursor(cell)
+      }
+      return freezeCursor(null)
     }
-    for (const cell of domain.cells) if (!disabled(options, cell)) return cell
-    return null
+    for (const candidate of domain.cells) {
+      const cell = usableCell(domain, candidate, options)
+      if (cell !== null) return freezeCursor(cell)
+    }
+    return freezeCursor(null)
   }
   const row = domain.rowIndexByID.get(current.rowID) ?? -1
   const column = domain.columnIndexByID.get(current.columnID) ?? -1
-  if (row < 0 || column < 0) return fallbackCell(domain, domain, current, options)
-  const movement = scanGridAxis(rows.length, columns.length, { row, column }, direction, {
+  if (row < 0 || column < 0) return freezeCursor(fallbackCell(domain, domain, current, options))
+  const span = getTabularCellSpan(domain.spans, current)
+  const owner = span?.owner ?? current
+  const vertical = direction === 'up' || direction === 'down'
+  const aimed = vertical ? cursor.preferredColumnID ?? current.columnID : null
+  const aimedColumn = aimed === null ? column : domain.columnIndexByID.get(aimed) ?? column
+  const movement = scanGridAxis(rows.length, columns.length, {
+    row: direction === 'down' ? row + (span?.rows ?? 1) - 1 : row,
+    column: direction === 'right' ? column + (span?.columns ?? 1) - 1 : vertical ? aimedColumn : column,
+  }, direction, {
     boundary,
     accepts: (candidateRow, candidateColumn) => {
       const candidate = domain.cellsByRow
         .get(rows[candidateRow]!.rowID)
         ?.get(columns[candidateColumn]!)
-      return candidate !== undefined && !disabled(options, candidate)
+      if (candidate === undefined) return false
+      const target = spanOwner(domain, candidate)
+      return !sameCell(target, owner) && !disabled(options, target)
     },
   })
-  if (movement.kind !== 'found') return current
-  return domain.cellsByRow
+  if (movement.kind !== 'found') return cursor
+  const found = domain.cellsByRow
     .get(rows[movement.position.row]!.rowID)
     ?.get(columns[movement.position.column]!)
-    ?? current
+  if (found === undefined) return cursor
+  const target = spanOwner(domain, found)
+  return freezeCursor(target, aimed !== null && aimed !== target.columnID ? aimed : null)
 }
 
 function editableCell(
@@ -810,7 +881,16 @@ function editableCell(
 ): boolean {
   const row = domain.rowByID.get(cell.rowID)?.row
   if (row === undefined || row.kind !== 'leaf' || disabled(options, cell)) return false
+  // A row-spanned cell stands for several records, so it is read-only; a column-spanned cell edits its own column.
+  const span = getTabularCellSpan(domain.spans, cell)
+  if (span !== null && (span.rows > 1 || isTabularCellCovered(span, cell))) return false
   return domain.editableColumnIDs.has(cell.columnID) && (kind === 'data-grid' || row.kind === 'leaf')
+}
+
+/** The cell that owns this one's place: itself unless a merged cell covers it. */
+function spanOwner(domain: GridProfileDomain, cell: TabularCellAddress): TabularCellAddress {
+  const span = getTabularCellSpan(domain.spans, cell)
+  return span === null ? cell : domain.cellsByRow.get(span.owner.rowID)?.get(span.owner.columnID) ?? cell
 }
 
 function findCell(domain: GridProfileDomain, cell: TabularCellAddress): TabularCellAddress | null {
@@ -828,10 +908,10 @@ function isInteractionEvent(event: GridProfileEvent): event is Exclude<GridInter
 function freezeState(
   revision: number,
   tabular: TabularSnapshot,
-  current: TabularCellAddress | null,
+  cursor: GridCursorState,
   editing: TabularCellAddress | null,
 ): GridProfileState {
-  return Object.freeze({ revision, tabular, cursor: freezeCursor(current), edit: editing === null ? freezeNavigation() : freezeEditing(editing) })
+  return Object.freeze({ revision, tabular, cursor: freezeCursor(cursor.current, cursor.preferredColumnID), edit: editing === null ? freezeNavigation() : freezeEditing(editing) })
 }
 
 function normalizeInteractionOptions(options: GridProfileOptions): TabularResult<NormalizedInteractionOptions> {
@@ -853,13 +933,17 @@ function normalizeInteractionOptions(options: GridProfileOptions): TabularResult
   return ok(Object.freeze({ controlledCursor, controlledEdit, cursor: cursor.value, edit: edit.value }))
 }
 
-function normalizeCursor(input: GridCursorState): TabularResult<GridCursorState> {
+function normalizeCursor(input: GridCursorInput): TabularResult<GridCursorState> {
   if (input === null || typeof input !== 'object' || !('current' in input)) {
     return fail('construction', 'invalid-controlled-shape', 'Grid cursor must contain a current cell or null.')
   }
+  const preferred = input.preferredColumnID ?? null
+  if (preferred !== null && (typeof preferred !== 'string' || preferred.length === 0)) {
+    return fail('construction', 'invalid-controlled-shape', 'Grid cursor preferredColumnID must be a non-empty column ID or null.')
+  }
   if (input.current === null) return ok(freezeCursor(null))
   const cell = normalizeCell(input.current)
-  return cell.ok ? ok(freezeCursor(cell.value)) : cell
+  return cell.ok ? ok(freezeCursor(cell.value, preferred)) : cell
 }
 
 function normalizeEdit(input: GridEditState): TabularResult<GridEditState> {
@@ -898,8 +982,8 @@ function validateInteractionState(
   return ok(true)
 }
 
-function freezeCursor(cell: TabularCellAddress | null): GridCursorState {
-  return Object.freeze({ current: cell === null ? null : freezeCell(cell) })
+function freezeCursor(cell: TabularCellAddress | null, preferredColumnID: TabularColumnID | null = null): GridCursorState {
+  return Object.freeze({ current: cell === null ? null : freezeCell(cell), preferredColumnID: cell === null ? null : preferredColumnID })
 }
 
 function freezeNavigation(): GridEditState { return Object.freeze({ kind: 'navigation' }) }
@@ -908,7 +992,8 @@ function freezeCell(cell: TabularCellAddress): TabularCellAddress { return Objec
 function freezeCancel(cell: TabularCellAddress, reason: GridEditCancelReason): GridEditCommand { return Object.freeze({ type: 'cancel-edit', cell: freezeCell(cell), reason }) }
 function sameCell(left: TabularCellAddress, right: TabularCellAddress): boolean { return left.rowID === right.rowID && left.columnID === right.columnID }
 function sameCursor(left: GridCursorState, right: GridCursorState): boolean {
-  return left.current === null ? right.current === null : right.current !== null && sameCell(left.current, right.current)
+  return left.preferredColumnID === right.preferredColumnID
+    && (left.current === null ? right.current === null : right.current !== null && sameCell(left.current, right.current))
 }
 function sameEdit(left: GridEditState, right: GridEditState): boolean {
   return left.kind === 'navigation' ? right.kind === 'navigation' : right.kind === 'editing' && sameCell(left.cell, right.cell)

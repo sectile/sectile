@@ -25,13 +25,14 @@ import type { VirtualIndexedView, VirtualLayoutStrategy } from '@sectile/virtual
 import type { DataGridProjection } from './profiles/data-grid.js'
 import type { DataTableProjection } from './profiles/data-table.js'
 import type { DataTreeGridProjection } from './profiles/data-tree-grid.js'
-import { encodeTabularCellID } from './model/model.js'
+import { encodeTabularCellID, getTabularCellSpan } from './model/model.js'
 import type {
   TabularCellAddress,
   TabularCellID,
   TabularColumnID,
   TabularErrorCode,
   TabularRowID,
+  TabularSpanProjection,
 } from './tabular.contracts.js'
 
 export type TabularVirtualErrorCode = TabularErrorCode | VirtualErrorCode | 'extent-policy-failed' | 'partition-ceiling-exceeded' | 'virtual-generation-mismatch'
@@ -111,6 +112,14 @@ export interface DataGridVirtualReconciliation {
 
 export interface DataTreeGridVirtualReconciliation extends Omit<DataGridVirtualReconciliation, 'adapter'> {
   readonly adapter: DataTreeGridVirtualAdapter
+}
+
+/** How a grid projection's cells map to its regions: the first row that has cells and, with spans, where each row's regions start. */
+interface GridRegionShape {
+  readonly firstCellRow: number
+  /** Region index at which each cell row starts, plus the total; null while no cell is merged. */
+  readonly rowStarts: Int32Array | null
+  readonly spans: TabularSpanProjection
 }
 
 interface TablePrivate {
@@ -226,6 +235,7 @@ function tryCreateGridAdapter(
   return success(createGridAdapter(
     options.projection.generation,
     state.value,
+    domain.value.shape,
     options.rowExtents,
     options.columnExtents,
     limits.value,
@@ -263,6 +273,7 @@ function reconcileGridAdapter(
   const next = createGridAdapter(
     nextProjection.generation,
     state,
+    target.value.shape,
     privateState.rowExtents,
     privateState.columnExtents,
     privateState.limits,
@@ -289,6 +300,7 @@ function createTableAdapter(
 function createGridAdapter(
   projectionGeneration: number,
   state: GridVirtualState,
+  shape: GridRegionShape,
   rowExtents: TabularVirtualExtentPolicy<TabularRowID>,
   columnExtents: TabularVirtualExtentPolicy<TabularColumnID>,
   limits: TabularVirtualLimits,
@@ -296,18 +308,28 @@ function createGridAdapter(
   const rowIndexes = trackIndexes(state.rows)
   const columnIndexes = trackIndexes(state.columns)
   const columnCount = state.columns.size
-  const firstCellRow = columnCount === 0 ? 0 : state.rows.size - state.regions.length / columnCount
+  const { firstCellRow, rowStarts, spans } = shape
   const adapter: DataGridVirtualAdapter = Object.freeze({
     projectionGeneration,
     state,
     strategy: partitionedTrackGridLayoutStrategy as DataGridVirtualAdapter['strategy'],
     locateRow: (rowID: TabularRowID) => indexedLocator(rowIndexes, rowID),
     locateColumn: (columnID: TabularColumnID) => indexedLocator(columnIndexes, columnID),
-    locateCell: (cell: TabularCellAddress) => {
+    // A covered cell has no region of its own: it is located at the merged cell that covers it.
+    locateCell: (requested: TabularCellAddress) => {
+      const cell = getTabularCellSpan(spans, requested)?.owner ?? requested
       const rowIndex = rowIndexes.get(cell.rowID)
       const columnIndex = columnIndexes.get(cell.columnID)
       if (rowIndex === undefined || rowIndex < firstCellRow || columnIndex === undefined) return null
-      return Object.freeze({ id: encodeTabularCellID(cell), index: (rowIndex - firstCellRow) * columnCount + columnIndex })
+      if (rowStarts === null) return Object.freeze({ id: encodeTabularCellID(cell), index: (rowIndex - firstCellRow) * columnCount + columnIndex })
+      // The regions before this cell in its row are the row's cells before it, minus the covered ones.
+      let covered = 0
+      for (const [columnID, span] of spans.cells.get(cell.rowID) ?? []) {
+        if (span.owner.rowID === cell.rowID && span.owner.columnID === columnID) continue
+        const coveredIndex = columnIndexes.get(columnID)
+        if (coveredIndex !== undefined && coveredIndex < columnIndex) covered += 1
+      }
+      return Object.freeze({ id: encodeTabularCellID(cell), index: rowStarts[rowIndex - firstCellRow]! + columnIndex - covered })
     },
   })
   gridPrivate.set(adapter, Object.freeze({ rowExtents, columnExtents, limits }))
@@ -323,6 +345,7 @@ function gridDomain(
   readonly rows: readonly PartitionedTrack<TabularRowID>[]
   readonly columns: readonly PartitionedTrack<TabularColumnID>[]
   readonly regions: readonly PartitionedTrackGridRegion<TabularCellID, TabularRowID, TabularColumnID>[]
+  readonly shape: GridRegionShape
 }> {
   const projectedRows = projection.rows
   const startColumns = projection.columns.start
@@ -359,14 +382,35 @@ function gridDomain(
     columns.push(Object.freeze({ id, partition, extent: extent.value }))
   }
   const regions: PartitionedTrackGridRegion<TabularCellID, TabularRowID, TabularColumnID>[] = []
+  // A merged cell is one region over the tracks it spans and the cells it covers have none, so the
+  // regions of a row start where the previous row's end. A span-free projection pays only this check.
+  const spans = projection.spans
+  const rowStarts = spans.count === 0 ? null : new Int32Array(rowCount - startRow + 1)
   for (let rowIndex = startRow; rowIndex < rowCount; rowIndex += 1) {
     const rowID = rowIDs[rowIndex]!
-    for (const columnID of columnIDs) regions.push(Object.freeze({ id: encodeTabularCellID({ rowID, columnID }), row: rowID, column: columnID }))
+    if (rowStarts !== null) rowStarts[rowIndex - startRow] = regions.length
+    const merged = rowStarts === null ? undefined : spans.cells.get(rowID)
+    for (const columnID of columnIDs) {
+      const span = merged?.get(columnID)
+      if (span === undefined) {
+        regions.push(Object.freeze({ id: encodeTabularCellID({ rowID, columnID }), row: rowID, column: columnID }))
+      } else if (span.owner.rowID === rowID && span.owner.columnID === columnID) {
+        regions.push(Object.freeze({
+          id: encodeTabularCellID({ rowID, columnID }),
+          row: rowID,
+          column: columnID,
+          ...(span.rows > 1 ? { rowSpan: span.rows } : {}),
+          ...(span.columns > 1 ? { columnSpan: span.columns } : {}),
+        }))
+      }
+    }
   }
+  if (rowStarts !== null) rowStarts[rowCount - startRow] = regions.length
   return success(Object.freeze({
     rows: Object.freeze(rows),
     columns: Object.freeze(columns),
     regions: Object.freeze(regions),
+    shape: Object.freeze({ firstCellRow: startRow, rowStarts, spans }),
   }))
 }
 
@@ -579,7 +623,11 @@ function iterateTracks<ID extends string>(tracks: TrackSource<ID>): IterableIter
 }
 
 function sameRegions(left: readonly PartitionedTrackGridRegion[], right: readonly PartitionedTrackGridRegion[]): boolean {
-  return left.length === right.length && left.every((region, index) => region.id === right[index]?.id && region.row === right[index]?.row && region.column === right[index]?.column)
+  return left.length === right.length && left.every((region, index) => {
+    const other = right[index]
+    return region.id === other?.id && region.row === other.row && region.column === other.column
+      && region.rowSpan === other.rowSpan && region.columnSpan === other.columnSpan
+  })
 }
 
 function sameIDs(left: readonly string[], right: readonly string[]): boolean {

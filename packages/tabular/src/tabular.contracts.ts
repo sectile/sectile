@@ -64,6 +64,74 @@ export interface TabularColumnDefinition {
   readonly grow?: number
   /** Whether a person may fit the column to its content, with Enter or a double click on its resize handle. */
   readonly autoSize?: boolean
+  /** Merges runs of adjacent equal values of this column's body cells into one cell that spans rows. */
+  readonly rowSpan?: TabularRowSpanDefinition
+  /** Lets a body cell of this column span the columns after it, as many as the registered policy says. */
+  readonly colSpan?: TabularColumnSpanDefinition
+}
+
+/**
+ * Row merging by value. Equality is the registered `spanPolicies.equality` entry named by `equality`;
+ * without one, adjacent primitive values merge when they are strictly equal and a null value never does.
+ */
+export interface TabularRowSpanDefinition {
+  readonly kind: 'equal-adjacent'
+  readonly equality?: TabularPolicyKey
+}
+
+/** Column merging by policy: the registered `spanPolicies.colSpan` entry returns the columns a cell spans. */
+export interface TabularColumnSpanDefinition {
+  readonly kind: 'policy'
+  readonly policy: TabularPolicyKey
+}
+
+/** Whether two adjacent values of the column belong to one merged cell. */
+export type TabularSpanEqualityPolicy = (
+  leftValue: TabularWireValue,
+  rightValue: TabularWireValue,
+  columnID: TabularColumnID,
+) => boolean
+
+/** The columns, one or more, the body cell of a leaf row in a column spans, itself included. */
+export type TabularColumnSpanPolicy = (row: TabularLeafRow, columnID: TabularColumnID) => number
+
+/** Span policies live in the profile options, so a local and a remote source share the same keys. */
+export interface TabularSpanPolicies {
+  readonly equality?: Readonly<Record<TabularPolicyKey, TabularSpanEqualityPolicy>>
+  readonly colSpan?: Readonly<Record<TabularPolicyKey, TabularColumnSpanPolicy>>
+}
+
+/**
+ * One merged body cell: the cell that owns it and the rows and columns it covers, itself included.
+ * The owner and every cell it covers share one object, so a cell is covered when its address is not the
+ * owner's.
+ */
+export interface TabularCellSpan {
+  readonly owner: TabularCellAddress
+  readonly rows: number
+  readonly columns: number
+}
+
+/** Why a span was cut shorter than a policy or a run of equal values asked for. */
+export type TabularSpanDiagnostic =
+  /** An earlier owner in row-major order already holds a cell the span would cover. */
+  | { readonly code: 'span-overlap'; readonly owner: TabularCellAddress; readonly blockedBy: TabularCellAddress }
+  /** A column span policy returned something other than a positive integer, or threw. */
+  | { readonly code: 'invalid-span'; readonly owner: TabularCellAddress }
+  /** A column names a span policy that the profile options do not register. */
+  | { readonly code: 'unknown-span-policy'; readonly columnID: TabularColumnID; readonly policy: TabularPolicyKey }
+
+/**
+ * Every merged cell of the loaded rows, computed once per projection generation. `count` is the number
+ * of merged cells; zero means no cell is merged, and `cells` is empty.
+ */
+export interface TabularSpanProjection {
+  readonly count: number
+  readonly cells: ReadonlyMap<TabularRowID, ReadonlyMap<TabularColumnID, TabularCellSpan>>
+  /** The first diagnostics in row-major order, at most `TABULAR_SPAN_DIAGNOSTIC_LIMIT`. */
+  readonly diagnostics: readonly TabularSpanDiagnostic[]
+  /** How many diagnostics arose, including those past the stored ones. */
+  readonly diagnosticCount: number
 }
 
 export type TabularHeaderNode =
@@ -124,6 +192,8 @@ export interface TabularLimits {
   readonly maxRetainedWindowRows: number
   /** Cells the host may mark loading or failed at once. A further `set-cell-status` fails. */
   readonly maxCellStatuses: number
+  /** Most rows or columns one merged body cell spans. */
+  readonly maxCellSpan: number
 }
 
 export type TabularSortDirection = 'ascending' | 'descending'
@@ -644,6 +714,8 @@ export interface TabularOptions {
   readonly sortRuleLimit?: number
   /** Rows per window block. Window access loads and retains aligned blocks of this size. Defaults to 100. */
   readonly windowBlockSize?: number
+  /** The policies the `rowSpan` and `colSpan` fields of columns name. */
+  readonly spanPolicies?: TabularSpanPolicies
   readonly controlled?: TabularControlledOwnership
   readonly initialValues?: TabularControlledValues
 }
@@ -654,6 +726,7 @@ export interface TabularModel {
   readonly limits: TabularLimits
   readonly sortRuleLimit: number
   readonly windowBlockSize: number
+  readonly spanPolicies: TabularSpanPolicies
   readonly controlled: Required<TabularControlledOwnership>
   readonly initialValues: TabularControlledValues
 }
@@ -731,6 +804,7 @@ export type TabularErrorCode =
   | 'invalid-cell-codec'
   | 'invalid-column-definition'
   | 'invalid-column-move'
+  | 'invalid-span-policy'
   | 'invalid-header-node'
   | 'invalid-query-value'
   | 'invalid-query-descriptor'
