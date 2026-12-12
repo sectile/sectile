@@ -151,16 +151,19 @@ export function connectTabularSource(
     request.timer = null
     if (commits.get(request.requestID) === request) commits.delete(request.requestID)
   }
-  const stopCommits = (): void => {
-    for (const request of [...commits.values()]) {
-      releaseCommit(request)
-      request.controller.abort()
-    }
-  }
   const failCommit = (requestID: number, error: unknown): void => {
     const cells = typeof error === 'object' && error !== null ? (error as { readonly cells?: unknown }).cells : undefined
     const failed = target.failValueCommit(requestID, Array.isArray(cells) ? { error, cells: cells as readonly TabularCellAddress[] } : { error })
     if (failed.ok) onCommitError?.(error)
+  }
+  // A commit nothing will settle any more would stay pending for good, so each one fails and can be committed again.
+  const stopCommits = (): void => {
+    for (const request of [...commits.values()]) {
+      releaseCommit(request)
+      const error = new DOMException('The tabular source was disposed before the commit settled.', 'AbortError')
+      request.controller.abort(error)
+      failCommit(request.requestID, error)
+    }
   }
   const executeCommit = (command: TabularCommitCommand): void => {
     if (disposed || commitValue === undefined) return

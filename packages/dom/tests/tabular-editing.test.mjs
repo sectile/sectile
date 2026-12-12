@@ -378,7 +378,7 @@ test('DOM DataTable editor: change commits a changed value once, Escape reverts 
   input.focus()
   input.value = 'Typing'
   input.dispatchEvent(key(window, { key: 'Escape' }))
-  assert.equal(input.value, 'Edited', 'Escape gives back what the control held when focus entered')
+  assert.equal(input.value, 'Alpha', 'Escape gives back the projected value, which the failed commit did not change')
   unbind()
   connection.disconnect()
 })
@@ -532,6 +532,7 @@ for (const create of [createDataTable, createDataGrid]) {
       source.dispose()
       assert.equal(signals.every((signal) => signal.aborted), true)
       assert.equal(stats.liveTimers, 0)
+      for (const requestID of [1, 2, 3]) assert.equal(stateOf(connection).commits.records.get(requestID).status, 'failed', 'a commit the disposed source can no longer settle fails, so it can be retried')
       connection.handleEvent({ type: 'commit-values', changes: [{ cell: cell('r1', 'score'), value: 7 }] })
       await tick()
       assert.equal(signals.length, 3, 'a disposed executor writes nothing')

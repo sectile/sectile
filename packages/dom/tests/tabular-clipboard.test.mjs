@@ -138,6 +138,25 @@ test('DOM copy: Ctrl+C serializes synchronously and writes one ClipboardItem in 
   connection.disconnect()
 })
 
+test('DOM copy: Ctrl+C leaves the key to the browser while text inside the grid is selected', () => {
+  const ctx = grid()
+  const { window, document, root, connection } = ctx
+  const writes = []
+  window.ClipboardItem = class { constructor(items) { this.items = items } }
+  Object.defineProperty(window.navigator, 'clipboard', { configurable: true, value: { write: (items) => { writes.push(items); return Promise.resolve() } } })
+  select(ctx, 'r1', 'r2')
+  const selected = { isCollapsed: false, anchorNode: root }
+  document.getSelection = () => selected
+  const copy = key(window, { key: 'c', ctrlKey: true })
+  root.dispatchEvent(copy)
+  assert.equal(writes.length, 0)
+  assert.equal(copy.defaultPrevented, false)
+  selected.isCollapsed = true
+  root.dispatchEvent(key(window, { key: 'c', ctrlKey: true }))
+  assert.equal(writes.length, 1, 'a collapsed selection copies the cells again')
+  connection.disconnect()
+})
+
 test('DOM copy: without the async clipboard API the key is left alone and the copy event carries both formats', () => {
   const ctx = grid()
   const { window, document, root, outside, connection, cells, log } = ctx

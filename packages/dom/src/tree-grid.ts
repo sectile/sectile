@@ -414,6 +414,7 @@ class DOMTreeGridConnection<RowID extends StableID, CellID extends StableID>
       rootEnabled: !this.#disabled,
     })
     setInteractionAttributes(this.#root, options, false, true)
+    this.#trackEditBaseline(this.#controller.getSnapshot().state)
     this.#handleKeydown = (event): void => {
       if (this.handleKeyboardEvent(event)) event.preventDefault()
     }
@@ -462,6 +463,7 @@ class DOMTreeGridConnection<RowID extends StableID, CellID extends StableID>
   ): Result<RevisionSnapshot<TreeGridState<RowID, CellID>>> {
     const result = this.#controller.syncControlledValues(values)
     if (result.ok) {
+      this.#trackEditBaseline(result.value.state)
       this.#focusEntry.setCurrent(result.value.state.cursor.current)
       this.#onUpdate?.()
       this.focusCurrent()
@@ -633,6 +635,17 @@ class DOMTreeGridConnection<RowID extends StableID, CellID extends StableID>
       this.focusCurrent()
     }
     return result.ok
+  }
+
+  /**
+   * Editing that a controlled value opens, or that the initial state starts in, produces no
+   * `begin-cell-edit` effect, so the baseline Escape restores is recorded here from the state, and
+   * dropped when the state is back in navigation. Cost: one cell value read when editing starts or moves.
+   */
+  #trackEditBaseline(state: TreeGridState<RowID, CellID>): void {
+    const id = state.editMode === 'editing' ? state.cursor.current : null
+    if (id === null) this.#editBaseline = null
+    else if (this.#editBaseline?.id !== id) this.#editBaseline = Object.freeze({ id, value: this.#getCellValue(id) })
   }
 
   #applyEffects(effects: readonly TreeGridEffect<CellID>[]): void {

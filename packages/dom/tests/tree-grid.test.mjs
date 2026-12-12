@@ -300,6 +300,37 @@ test('controlled DOM tree-grid emits proposals until every controlled field is s
   assert.deepEqual(editModes, [{ value: 'editing', previousValue: 'navigation' }])
 })
 
+test('DOM tree-grid: Escape restores the cell when a controlled edit mode or the initial state opened editing', () => {
+  for (const opened of ['initial', 'controlled']) {
+    const values = new Map([['root-name', 'Root']])
+    const connection = createTreeGrid({
+      rows: modelRows(),
+      root: new FakeElement(),
+      defaultHighlightedValue: 'root-name',
+      editMode: opened === 'initial' ? 'editing' : 'navigation',
+      getCellValue: (id) => values.get(id) ?? '',
+      setCellValue: (id, value) => values.set(id, value),
+    })
+    if (opened === 'controlled') {
+      assert.equal(connection.syncControlledValues({ editMode: 'editing' }).ok, true)
+    }
+    assert.equal(connection.getSnapshot().state.editMode, 'editing')
+    const input = new FakeInput()
+    connection.bindEditor(input, { id: 'root-name' })
+    input.value = 'typed'
+    input.emit('input')
+    assert.equal(values.get('root-name'), 'typed')
+    connection.handleKeyboardEvent(keyboardEvent('Escape'))
+    assert.equal(values.get('root-name'), 'Root', `${opened}: Escape gives the value back`)
+    // Back in navigation the baseline is gone, so a later Escape restores nothing.
+    assert.equal(connection.syncControlledValues({ editMode: 'navigation' }).ok, true)
+    values.set('root-name', 'kept')
+    connection.handleKeyboardEvent(keyboardEvent('Escape'))
+    assert.equal(values.get('root-name'), 'kept')
+    connection.disconnect()
+  }
+})
+
 function model() {
   const tree = createTree([
     { id: 'root', parentID: null },

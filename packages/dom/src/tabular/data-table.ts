@@ -83,7 +83,7 @@ import {
   NO_TABLE_SPAN,
   tableCellSpanAttributes,
 } from './projection.js'
-import { getTabularCellDisplayState, getTabularGroupStatuses, getTabularLoadStatus, getTabularRowOffset, projectTabularRows } from '@sectile/tabular/model'
+import { getTabularCellCommit, getTabularCellDisplayState, getTabularGroupStatuses, getTabularLoadStatus, getTabularRowOffset, projectTabularRows } from '@sectile/tabular/model'
 import {
   prepareSortTriggerBinding,
   prepareFilterControlBinding,
@@ -805,7 +805,7 @@ class DOMDataTable implements DataTableConnection {
   public bindEditor(element: DataTableEditorElement, options: DataTableEditorOptions): () => void {
     setEditorAttributes(element, options, 'editor')
     let composing = false
-    // What the control held when focus entered it, which Escape and a canceling blur give back.
+    // What the control held when focus entered it, which Escape gives back only when the table shows no value for the cell.
     let entered: TabularWireValue = readEditorDraft(element)
     let committed: TabularWireValue | undefined
     let rejected = false
@@ -826,8 +826,18 @@ class DOMDataTable implements DataTableConnection {
       update()
       return accepted
     }
+    // What the cell holds now: the value of its own pending change, which the control keeps showing,
+    // otherwise the projected value, so a failed or abandoned entry gives back what the table shows.
+    const projected = (): TabularWireValue | undefined => {
+      const pending = getTabularCellCommit(this.getSnapshot(), options.cell)
+      if (pending !== null && pending.status === 'pending') return pending.value
+      const projection = this.getProjection()
+      const row = projectedTableRows(projection.rows, projection.rowOffset).get(options.cell.rowID)?.[0]
+      return row?.kind === 'leaf' ? (row.cells as Readonly<Record<string, TabularWireValue>>)[options.cell.columnID] ?? null : undefined
+    }
     const revert = (): void => {
-      writeEditorDraft(element, entered)
+      const held = projected()
+      writeEditorDraft(element, held === undefined ? entered : held)
       rejected = false
       committed = undefined
       update()

@@ -69,7 +69,7 @@ export class GridClipboard {
    * to the browser, whose `copy` event follows.
    */
   public copyKey(event: KeyboardEvent): boolean {
-    if (!this.#copies || this.#host.editing()) return false
+    if (!this.#copies || this.#host.editing() || this.#selectingText()) return false
     const view = this.#host.root.ownerDocument.defaultView
     const clipboard = view?.navigator.clipboard as { write?: (items: unknown[]) => Promise<void> } | undefined
     const Item = (view as (Window & { ClipboardItem?: new (items: Record<string, Blob>) => unknown }) | null)?.ClipboardItem
@@ -114,8 +114,13 @@ export class GridClipboard {
     const document = this.#host.root.ownerDocument
     const focused = document.activeElement
     if (focused === null || !this.#host.root.contains(focused) || !this.#host.ownsFocus(focused) || this.#host.editing()) return false
-    const selection = document.getSelection()
-    return selection === null || selection.isCollapsed || !this.#host.root.contains(selection.anchorNode)
+    return !this.#selectingText()
+  }
+
+  /** Whether the person has selected text inside the grid, which a copy gesture must leave to the browser. */
+  #selectingText(): boolean {
+    const selection = this.#host.root.ownerDocument.getSelection()
+    return selection !== null && !selection.isCollapsed && this.#host.root.contains(selection.anchorNode)
   }
 
   #copyEvent(event: ClipboardEvent): void {
