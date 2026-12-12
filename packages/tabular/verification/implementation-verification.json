@@ -31,13 +31,13 @@
     },
     {
       "group": "profiles",
-      "tests": 36,
-      "sha256": "f939d896612ae5368f1d9384de303b0e0286005c737355ab1e16798ff62fa2ac"
+      "tests": 39,
+      "sha256": "acc5817188c2855ea37f9ae310bfd0568186ffa5db841ef75c730f610f78edba"
     },
     {
       "group": "virtual",
-      "tests": 11,
-      "sha256": "b4a1c00a21c6b43560a4501648dd7df9444f729fa83680c95263e9e62b3962e0"
+      "tests": 12,
+      "sha256": "75e834115a5ed9f93cc93adf789105286f8adeca6773c4c8520eacd032f49084"
     },
     {
       "group": "virtual-witnesses",

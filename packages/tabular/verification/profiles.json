@@ -59,6 +59,24 @@
       "sha256": "fdfe6fcbe90f0706a5ac42ac51431d55b49b3de0c42b33f0e513190350370396"
     },
     {
+      "id": "TAB-GWIN-01",
+      "title": "TAB-GWIN-01: an accepted grouped window asks again only for a viewport it does not cover",
+      "file": "tests/profiles/data-tree-grid.test.mjs",
+      "sha256": "08eb95991d70033b0db1c985117a6f1997fe3dd1ee1d40efaab4b9e5b3064537"
+    },
+    {
+      "id": "TAB-GWIN-02",
+      "title": "TAB-GWIN-02: a grouped window projects a leading and a trailing gap up to the known total",
+      "file": "tests/profiles/data-tree-grid.test.mjs",
+      "sha256": "08eb95991d70033b0db1c985117a6f1997fe3dd1ee1d40efaab4b9e5b3064537"
+    },
+    {
+      "id": "TAB-GWIN-03",
+      "title": "TAB-GWIN-03: an unknown total stays open until a short window or the last page settles it",
+      "file": "tests/profiles/data-tree-grid.test.mjs",
+      "sha256": "08eb95991d70033b0db1c985117a6f1997fe3dd1ee1d40efaab4b9e5b3064537"
+    },
+    {
       "id": "TAB-SPN-01",
       "title": "TAB-SPN-01: equal adjacent rows and policy column spans project once per view with their owners",
       "file": "tests/profiles/spans.test.mjs",
@@ -194,31 +212,31 @@
       "id": "TAB-TGR-01",
       "title": "TAB-TGR-01: tree projection derives ordered parentage and navigates visible cells",
       "file": "tests/profiles/data-tree-grid.test.mjs",
-      "sha256": "2cbaf8c8b0cf029f4c3eb7791afe99d8c8cebf4ee69d06d0fdf02e9a47d1c65b"
+      "sha256": "08eb95991d70033b0db1c985117a6f1997fe3dd1ee1d40efaab4b9e5b3064537"
     },
     {
       "id": "TAB-TGR-02",
       "title": "TAB-TGR-02: group cells are read-only while leaf edit commands keep exact payloads",
       "file": "tests/profiles/data-tree-grid.test.mjs",
-      "sha256": "2cbaf8c8b0cf029f4c3eb7791afe99d8c8cebf4ee69d06d0fdf02e9a47d1c65b"
+      "sha256": "08eb95991d70033b0db1c985117a6f1997fe3dd1ee1d40efaab4b9e5b3064537"
     },
     {
       "id": "TAB-TGR-03",
       "title": "TAB-TGR-03: row expansion is source intent and malformed ancestry rejects atomically",
       "file": "tests/profiles/data-tree-grid.test.mjs",
-      "sha256": "2cbaf8c8b0cf029f4c3eb7791afe99d8c8cebf4ee69d06d0fdf02e9a47d1c65b"
+      "sha256": "08eb95991d70033b0db1c985117a6f1997fe3dd1ee1d40efaab4b9e5b3064537"
     },
     {
       "id": "TAB-TGR-04",
       "title": "TAB-TGR-04: tree profile emits no renderer reveal commands",
       "file": "tests/profiles/data-tree-grid.test.mjs",
-      "sha256": "2cbaf8c8b0cf029f4c3eb7791afe99d8c8cebf4ee69d06d0fdf02e9a47d1c65b"
+      "sha256": "08eb95991d70033b0db1c985117a6f1997fe3dd1ee1d40efaab4b9e5b3064537"
     },
     {
       "id": "TAB-TGR-05",
       "title": "TAB-TGR-05: controlled tree-grid owner synchronizes null cursor and navigation edit state",
       "file": "tests/profiles/data-tree-grid.test.mjs",
-      "sha256": "2cbaf8c8b0cf029f4c3eb7791afe99d8c8cebf4ee69d06d0fdf02e9a47d1c65b"
+      "sha256": "08eb95991d70033b0db1c985117a6f1997fe3dd1ee1d40efaab4b9e5b3064537"
     }
   ],
   "expectedFailures": [

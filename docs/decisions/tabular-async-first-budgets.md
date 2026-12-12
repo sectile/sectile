@@ -245,6 +245,22 @@ Tests: `tests/interchange/text.test.mjs`, `range.test.mjs` and `export-import.te
 
 Consumer impact: the root, `./source`, `./policies` and `./virtual` do not import `./interchange`; DOM gains the clipboard binding (`src/tabular/bindings/clipboard.ts`, loaded only by the grid connection) and the range attributes, Vue gains the `clipboard` root prop, `cellSelection` and the three `export*` functions, and Opus re-exports them. The consumer install and bundle baselines were re-recorded, and the absolute declaration ceiling in `scripts/consumer-install/check.mjs` (with its test in `scripts/consumer-install.test.mjs`) moves from 126,000 B to 150,200 B.
 
+## Tabular review fixes (grouped window, commit comparison, formula guard)
+
+| Package and category | Previous ceiling | Before | Measured | Delta | New ceiling |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tabular package JavaScript | 311,900 B | 311,244 B | 313,800 B | +2,556 B | 314,400 B |
+| Tabular package declarations (consumer install absolute ceiling) | 150,200 B | 149,410 B | 150,091 B | +681 B | 150,200 B (unchanged) |
+
+Contributors, from the source diffs of the two commits that touch the package runtime in this unit: the grouped window projection with leading and trailing gap items, the held-window check and the total settlement (`model/window.ts` +78 lines, `profiles/data-table.ts` +39, `virtual.ts` +30, commit `3d9dadb9a`), which also makes a commit compare against the latest pending or saved commit, and the formula guard that also neutralizes a formula behind leading whitespace or control characters (`interchange/text.ts` +21, commit `304e35f9d`). The measured total is the sum of both; the split per commit was not measured separately.
+
+Alternatives considered:
+
+- Leaving the grouped window as it was kept the smaller bundle but re-requested a held viewport in a loop and showed no placeholder for rows outside the accepted block (the reviewed defect); the fix belongs to the window owner so that DOM, Vue and Terminal all inherit it, not to each host.
+- Moving the formula guard to the Vue or DOM export would keep it out of Tabular JavaScript but would leave `./interchange` callers that export without a host unguarded.
+
+The declaration total stays under its existing ceiling, so only the JavaScript ceiling moves, and it sits 600 B above the measurement like the earlier units. Importers of `./interchange` and the profiles that use the grouped window pay the growth; the root, `./source` and `./policies` closures are unchanged.
+
 ## Opus tabular presentation (Q7, Q8, C3 to C5, A10)
 
 No package ceiling moves in this unit: it changes only `@sectile/opus`, whose install payload stays inside the 5 % allowance of its baseline, and Core, Tabular, DOM, Vue and Virtual are untouched. The recorded baselines move instead, and the reason for each is below.
