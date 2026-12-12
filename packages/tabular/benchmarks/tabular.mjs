@@ -7,6 +7,7 @@ import {
   resolveClientTabularRequest,
 } from '../dist/source/source.js'
 import { createDataTable } from '../dist/profiles/data-table.js'
+import { getTabularCellDisplayState } from '../dist/model/model.js'
 import {
   createDataTableVirtualAdapter,
   reconcileDataTableVirtualAdapter,
@@ -128,6 +129,7 @@ const descriptorAxes = measureDescriptorAxes()
 const generationChurn = measureGenerationChurn()
 const virtualReconciliation = measureVirtualReconciliation()
 const windowBlocks = measureWindowBlocks()
+const cellStatuses = measureCellStatuses()
 
 const evidence = {
   schemaVersion: 1,
@@ -141,6 +143,7 @@ const evidence = {
   generationChurn,
   virtualReconciliation,
   windowBlocks,
+  cellStatuses,
 }
 await writeFile('verification/benchmark.json', `${JSON.stringify(evidence, null, 2)}\n`)
 console.log(JSON.stringify(evidence, null, 2))
@@ -315,6 +318,81 @@ function measureWindowBlocks() {
     maxRetainedRows,
     maxProjectedEntries,
     timingsMs: { total: round(elapsed), perBlock: round(elapsed / blocks) },
+    status: 'passed',
+  }
+}
+
+/**
+ * Host-driven cell statuses at their ceiling: one write copies the row index and one row's entry map,
+ * a projection frame reads each visible cell once (a row lookup, then a column lookup, and neither
+ * while the map is empty), and the retained heap is the map itself.
+ */
+function measureCellStatuses() {
+  const ceiling = 1_024
+  const visibleRows = 60
+  const visibleColumns = 30
+  const columns = Array.from({ length: visibleColumns }, (_, index) => ({ id: `c${index}` }))
+  const table = createDataTable({
+    columns,
+    limits: { maxCellStatuses: ceiling },
+    initialValues: { accessState: { kind: 'page', page: 1, itemsPerPage: 100, visibleRowCount: null, pagination: null } },
+  })
+  const rows = Array.from({ length: visibleRows }, (_, index) => ({ kind: 'leaf', id: `r${index}`, cells: Object.fromEntries(columns.map((column) => [column.id, index])) }))
+  const answered = table.synchronizeView(createTabularViewResponse(table.getSnapshot().state.requestState.pendingRequest, { columns, rows }))
+  assert.equal(answered.ok, true)
+  const frame = (state) => {
+    let shown = 0
+    for (let row = 0; row < visibleRows; row += 1) {
+      for (let column = 0; column < visibleColumns; column += 1) {
+        if (getTabularCellDisplayState({ state }, { rowID: `r${row}`, columnID: `c${column}` }) !== null) shown += 1
+      }
+    }
+    return shown
+  }
+  const frames = 2_000
+  const timeFrames = (state) => {
+    frame(state)
+    const started = performance.now()
+    let shown = 0
+    for (let index = 0; index < frames; index += 1) shown = frame(state)
+    return { shown, perFrameMicroseconds: round(((performance.now() - started) * 1_000) / frames) }
+  }
+  const emptyFrame = timeFrames(table.getSnapshot().state)
+  assert.equal(emptyFrame.shown, 0)
+  globalThis.gc()
+  const heapBefore = process.memoryUsage().heapUsed
+  // 1,024 statuses spread over 60 visible rows and 964 rows beyond the viewport.
+  const cells = []
+  for (let index = 0; index < ceiling; index += 1) {
+    cells.push(index < 120 ? { rowID: `r${index % visibleRows}`, columnID: `c${Math.floor(index / visibleRows)}` } : { rowID: `later-${index}`, columnID: 'c0' })
+  }
+  const fillStarted = performance.now()
+  for (const cell of cells) assert.equal(table.dispatch({ type: 'set-cell-status', cell, status: 'loading' }).ok, true)
+  const fillMs = performance.now() - fillStarted
+  globalThis.gc()
+  const heapAfter = process.memoryUsage().heapUsed
+  assert.equal(table.getSnapshot().state.cellStatuses.count, ceiling)
+  const rejected = table.dispatch({ type: 'set-cell-status', cell: { rowID: 'beyond', columnID: 'c0' }, status: 'loading' })
+  assert.equal(rejected.ok, false)
+  assert.equal(rejected.error.code, 'cell-status-ceiling-exceeded')
+  const populatedFrame = timeFrames(table.getSnapshot().state)
+  assert.equal(populatedFrame.shown, 120)
+  const writes = 2_000
+  const writeStarted = performance.now()
+  for (let index = 0; index < writes; index += 1) {
+    const toggled = table.dispatch({ type: 'set-cell-status', cell: cells[index % ceiling], status: index % 2 === 0 ? 'error' : 'loading', error: index % 2 === 0 ? 'x' : undefined })
+    assert.equal(toggled.ok, true)
+  }
+  const writeMs = performance.now() - writeStarted
+  table.dispose()
+  return {
+    ceiling,
+    visibleCells: visibleRows * visibleColumns,
+    populatedRows: 1 + (ceiling - 120),
+    emptyFrame,
+    populatedFrame,
+    retainedHeapBytes: Math.max(0, heapAfter - heapBefore),
+    timingsMs: { fillToCeiling: round(fillMs), perWriteAtCeiling: round(writeMs / writes) },
     status: 'passed',
   }
 }

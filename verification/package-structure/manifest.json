@@ -1417,6 +1417,10 @@
           "role": "model-slices",
           "kind": "owner"
         },
+        "src/model/display-status.ts": {
+          "role": "model-slices",
+          "kind": "owner"
+        },
         "src/model/expansion.ts": {
           "role": "model-slices",
           "kind": "owner"

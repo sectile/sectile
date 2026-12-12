@@ -5,6 +5,14 @@ import { canonicalizeTabularColumnState, projectTabularColumnPartitions, reconci
 import { canonicalizeTabularAccessState, EMPTY_PAGE_CURSORS, updatePageCursors } from '../model/access.js'
 import { mergeTabularWindowBlock, windowBlocksAreCurrent } from '../model/window.js'
 import { canonicalizeTabularExpansion } from '../model/expansion.js'
+import {
+  clearTabularCellStatus,
+  EMPTY_CELL_STATUSES,
+  groupsAwaitingChildren,
+  pruneTabularCellStatuses,
+  requestTabularCellReload,
+  setTabularCellStatus,
+} from '../model/display-status.js'
 import { reconcileGroupSelection, requestGroupSelection, updateGroupSelection, type GroupSelectionEvent } from '../model/group-selection.js'
 import { fail, nextRevision, ok } from '../foundation.js'
 import {
@@ -95,6 +103,11 @@ export type DataTableEvent =
   | { readonly type: 'set-access'; readonly accessState: TabularAccessState }
   | { readonly type: 'set-expansion'; readonly expansion: readonly TabularGroupID[] }
   | { readonly type: 'request-value-commit'; readonly cell: TabularCellAddress; readonly value: TabularWireValue }
+  /** The host reports a cell whose value loads or failed on its own; `error` is kept for `error` only. */
+  | { readonly type: 'set-cell-status'; readonly cell: TabularCellAddress; readonly status: 'loading' | 'error'; readonly error?: unknown; readonly sourceGeneration?: number }
+  | { readonly type: 'clear-cell-status'; readonly cell: TabularCellAddress; readonly sourceGeneration?: number }
+  /** Ask the host to load a cell again, through the command of the same name. */
+  | { readonly type: 'request-cell-reload'; readonly cell: TabularCellAddress }
   | { readonly type: 'request-view' }
   | { readonly type: 'replace-source' }
   | { readonly type: 'reset' }
@@ -296,12 +309,14 @@ class DataTableRuntime implements DataTableController {
       ? nextRevision(this.#snapshot.state.projectionGeneration)
       : ok(this.#snapshot.state.projectionGeneration)
     if (!projectionGeneration.ok) return projectionGeneration
+    const removedRowIDs = removedRowIDsOf(view.value)
     const settled = announceSettledLoad(Object.freeze({
       ...this.#snapshot.state,
       columnState: columnState.value,
       accessState: accessState.value,
       columnSchemaRevision: view.value.columnSchema.revision,
-      rowSelection: reconcileAuthoritativeRowRemoval(this.#snapshot.state.rowSelection, removedRowIDsOf(view.value)),
+      rowSelection: reconcileAuthoritativeRowRemoval(this.#snapshot.state.rowSelection, removedRowIDs),
+      cellStatuses: pruneTabularCellStatuses(this.#snapshot.state.cellStatuses, removedRowIDs),
       requestState: Object.freeze({ kind: 'ready' as const, pendingRequest: null }),
       acceptedViewState: Object.freeze({ kind: 'current' as const, view: view.value }),
       pageCursors: updatePageCursors(this.#snapshot.state.pageCursors, pending, view.value.pageInfo, this.#model.limits),
@@ -342,6 +357,7 @@ class DataTableRuntime implements DataTableController {
         failedRequest: pending,
         error: details.error,
         retryable: details.retryable !== false,
+        failedGroups: groupsAwaitingChildren(pending, state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view),
       }),
     }), true))
   }
@@ -484,6 +500,18 @@ function reduceDataTableEvent(
     return fail('transition-rejection', 'invalid-data-table-event', 'DataTable event must be a recognized event object.')
   }
   if (event.type === 'request-value-commit') return ok(Object.freeze({ state, commands: Object.freeze([event]) }))
+  if (event.type === 'set-cell-status') {
+    const next = setTabularCellStatus(state, event, model.limits)
+    return next.ok ? ok(Object.freeze({ state: next.value, commands: Object.freeze([]) })) : next
+  }
+  if (event.type === 'clear-cell-status') {
+    const next = clearTabularCellStatus(state, event, model.limits)
+    return next.ok ? ok(Object.freeze({ state: next.value, commands: Object.freeze([]) })) : next
+  }
+  if (event.type === 'request-cell-reload') {
+    const command = requestTabularCellReload(state, event.cell, model.limits)
+    return command.ok ? ok(Object.freeze({ state, commands: Object.freeze([command.value]) })) : command
+  }
   if (event.type === 'request-group-leaf-selection') {
     if (event.aggregate !== undefined) return requestGroupSelection(state, event.groupID, event.aggregate, model.limits)
     const target = createGroupLeafSelectionTarget(state.rowSelection, event.groupID, state.sourceGeneration, state.matchRevision, model.limits)
@@ -576,6 +604,7 @@ function reduceDataTableEvent(
       acceptedViewState: Object.freeze({ kind: 'none' }),
       pageCursors: EMPTY_PAGE_CURSORS,
       announcedLoad: null,
+      cellStatuses: EMPTY_CELL_STATUSES,
     }))
   }
   if (event.type === 'reset') {

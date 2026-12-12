@@ -112,6 +112,8 @@ export interface TabularLimits {
   readonly maxRetainedCursors: number
   /** Rows kept across window blocks. Blocks farthest from the viewport are evicted. Defaults to `maxRows`. */
   readonly maxRetainedWindowRows: number
+  /** Cells the host may mark loading or failed at once. A further `set-cell-status` fails. */
+  readonly maxCellStatuses: number
 }
 
 export type TabularSortDirection = 'ascending' | 'descending'
@@ -261,6 +263,11 @@ export type TabularRequestState =
       readonly failedRequest: TabularRequest
       readonly error: unknown
       readonly retryable: boolean
+      /**
+       * Groups the failed request expanded that the accepted view still shows collapsed, in request
+       * order. They stay expanded; bounded by the request's expansion.
+       */
+      readonly failedGroups: readonly TabularGroupID[]
     }
 
 export type TabularCount =
@@ -295,6 +302,34 @@ export interface TabularLoadAnnouncementKey {
   readonly matchingLeafCount: number | null
   readonly loadedRowCount: number
 }
+
+/** What the host reports about one cell whose value loads or fails independently of its row. */
+export interface TabularCellStatusEntry {
+  readonly status: 'loading' | 'error'
+  /** The host's account of the failure, kept for `error` only. */
+  readonly error?: unknown
+}
+
+/**
+ * Host-driven cell display state, indexed row then column so a projection finds a row's statuses with
+ * one lookup and skips rows without any. Entries belong to the source generation the state carries:
+ * a source replacement starts the map over, and authoritative row removal prunes it. `count` is the
+ * number of entries, which `limits.maxCellStatuses` bounds; zero means a projection need not look.
+ */
+export interface TabularCellStatuses {
+  readonly count: number
+  readonly rows: ReadonlyMap<TabularRowID, ReadonlyMap<TabularColumnID, TabularCellStatusEntry>>
+}
+
+/**
+ * What one cell shows, most urgent first: `saving`, `save-failed`, `loading`, `error`, `saved`. Only
+ * `loading` and `error` have a Tabular representation so far; the edit commit lifecycle supplies the
+ * rest ahead of them in `getTabularCellDisplayState`.
+ */
+export type TabularCellDisplayState = 'saving' | 'save-failed' | 'loading' | 'error' | 'saved'
+
+/** The state of a group row whose children are on their way or failed to arrive. */
+export type TabularGroupStatus = 'loading' | 'error'
 
 /**
  * What one request asks for. A page names the cursor that reaches it (null for the first page and
@@ -542,6 +577,8 @@ export interface TabularState {
   readonly pageCursors: TabularPageCursors
   /** Cleared by a source replacement; compared when a request settles. */
   readonly announcedLoad: TabularLoadAnnouncementKey | null
+  /** Host-driven loading and failure of single cells; cleared by a source replacement. */
+  readonly cellStatuses: TabularCellStatuses
 }
 
 export interface TabularSnapshot {
@@ -612,6 +649,15 @@ export type TabularCommand =
       readonly matchingLeafCount: TabularCount
       readonly loadedRowCount: number
     }
+  /**
+   * The host is asked to load one cell again. The cell keeps its status until the host sets or clears
+   * it; `sourceGeneration` is what an answer may echo to be refused after a source replacement.
+   */
+  | {
+      readonly type: 'request-cell-reload'
+      readonly cell: TabularCellAddress
+      readonly sourceGeneration: number
+    }
 
 export interface TabularUpdate {
   readonly snapshot: TabularSnapshot
@@ -635,6 +681,7 @@ export type TabularLimitErrorCode =
   | 'query-value-depth-ceiling-exceeded'
   | 'query-value-code-unit-ceiling-exceeded'
   | 'query-value-node-ceiling-exceeded'
+  | 'cell-status-ceiling-exceeded'
 
 export type TabularErrorCode =
   | TabularLimitErrorCode

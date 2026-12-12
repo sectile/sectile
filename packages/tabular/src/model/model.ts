@@ -5,6 +5,8 @@ import { canonicalizeTabularColumnState } from './columns.js'
 export { getTabularHeaderRowCount, projectTabularHeaders } from './columns.js'
 export { getTabularPageNavigation, type TabularPageNavigation } from './access.js'
 export { getTabularRowOffset, getTabularRowTotal, projectTabularRows } from './window.js'
+export { getTabularCellDisplayState, getTabularCellStatus, getTabularGroupStatuses } from './display-status.js'
+import { EMPTY_CELL_STATUSES } from './display-status.js'
 import { canonicalizeTabularExpansion } from './expansion.js'
 import { canonicalizeRowSelection } from './selection.js'
 import { tryCreateTabularQuery } from '../source/query.js'
@@ -52,6 +54,7 @@ const DEFAULT_TABULAR_LIMITS: TabularLimits = Object.freeze({
   maxQueryValueNodes: 100_000,
   maxRetainedCursors: 64,
   maxRetainedWindowRows: 100_000,
+  maxCellStatuses: 1_024,
 })
 
 const DEFAULT_WINDOW_BLOCK_SIZE = 100
@@ -186,6 +189,7 @@ export function tryCreateTabularState(
     acceptedViewState: Object.freeze({ kind: 'none' }),
     pageCursors: EMPTY_PAGE_CURSORS,
     announcedLoad: null,
+    cellStatuses: EMPTY_CELL_STATUSES,
   }))
 }
 const EMPTY_GROUP_SELECTION = Object.freeze({ membershipRevision: null, requestRevision: 0, pending: null, error: null })

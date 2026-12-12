@@ -36,6 +36,7 @@ test('TAB-MOD-01: canonical limits, immutable columns, and deterministic initial
     maxQueryValueNodes: 100_000,
     maxRetainedCursors: 64,
     maxRetainedWindowRows: 100_000,
+    maxCellStatuses: 1_024,
   })
   assert.equal(model.windowBlockSize, 100)
   assert.equal(Object.isFrozen(model), true)
