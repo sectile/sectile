@@ -187,7 +187,7 @@
     }
 
     @media (hover: hover) {
-      &:where(:hover:not([data-scope="grid"], :--opus-feedback-suppressed)) {
+      &:where(:hover:not([data-scope="grid"], :--opus-feedback-suppressed, :has(> :is([data-row-span], [rowspan]:not([rowspan="1"])):hover))) {
         background: var(--opus-color-surface-hover);
       }
     }
@@ -204,7 +204,7 @@
   }
 
   @media (hover: hover) {
-    :where([data-opus-tabular-striped]) :where([data-part="row"]:nth-child(even):hover:not([data-scope="grid"], :--opus-feedback-suppressed)) {
+    :where([data-opus-tabular-striped]) :where([data-part="row"]:nth-child(even):hover:not([data-scope="grid"], :--opus-feedback-suppressed, :has(> :is([data-row-span], [rowspan]:not([rowspan="1"])):hover))) {
       background: var(--opus-color-surface-hover);
     }
   }
@@ -991,6 +991,19 @@
   :where([data-scope="data-table"]):where([data-part="cell"])[rowspan] {
     vertical-align: middle;
     border-inline-start: 1px solid var(--opus-tabular-line);
+  }
+
+  /*
+   * One rule for the state of a merged cell, whichever way it is built. A row paints its hover, focus and
+   * selected state across its own cells only, and a cell that spans rows belongs to several rows at once,
+   * so it never takes the state of one of them: it keeps the plain surface and the rows beside it show
+   * theirs. That also keeps a native rowspan from being half highlighted when the pointer is on a row it
+   * covers, and the pointer on the merged cell itself highlights none of the rows (the cell is a child of
+   * the first row only, so without that the first row alone would light up). A cell that spans columns stays in one row and shows that row's state like any other cell. The
+   * cell's own focus ring and, in a cell grid, its own selected state still show on it.
+   */
+  :where([data-scope="data-table"]):where([data-part="cell"])[rowspan]:not([rowspan="1"]) {
+    background: var(--opus-color-surface);
   }
 
   :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span] {
