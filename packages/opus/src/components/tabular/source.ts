@@ -31,7 +31,12 @@ export function createInitialTabularView<Row extends TabularRow>({ access, schem
 export function createUITabularSource<Row extends TabularRow>({ columns, headers = [], source }: TabularSourceOptions<Row>) {
   return (request: TabularRequest, context: { readonly signal: AbortSignal }) => {
     const result = source.read(request, context)
-    return 'then' in result ? Promise.resolve(result).then(result => createTabularViewResponse(request, { columns, headers, ...result }))
+    return isThenable(result) ? Promise.resolve(result).then(result => createTabularViewResponse(request, { columns, headers, ...result }))
       : createTabularViewResponse(request, { columns, headers, ...result })
   }
+}
+
+/** Only a callable `then` makes a source result a promise; a result object that merely carries a `then` key is data. */
+function isThenable<Value>(result: Value | PromiseLike<Value>): result is PromiseLike<Value> {
+  return typeof (result as { readonly then?: unknown } | null)?.then === 'function'
 }

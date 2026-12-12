@@ -28,6 +28,12 @@ const connection = createDataTable({
 })
 ```
 
+## source 실행
+
+`connectTabularSource(connection, resolver, { timeoutMs, onError })`는 connection의 모든 `request-view`에 응답하고 각 request가 어떻게 끝났는지 보고합니다. pending request 하나에 속한 `AbortController` 하나와 timer 하나만 가지므로 `dispose()` 뒤에는 남지 않습니다. `reload()`(재시도도 같음), `cancel()`, `replaceResolver()`, `dispose()`를 제공합니다. `timeoutMs`를 넘겨 pending인 request는 중단되고 다시 시도할 수 있는 `TimeoutError`로 실패하며 늦게 온 응답은 버립니다.
+
+root는 `data-state`(load status)를 투영하고 loading이나 refetching일 때 `aria-busy="true"`를 설정합니다. `liveRegion: { message(announcement), throttleMs }`를 주면 root 뒤에 polite `role="status"` region을 둡니다. 문구는 직접 제공하며 500 ms trailing throttle이 연속 안내를 합칩니다. 옵션이 없으면 region도 없습니다.
+
 ## element 등록
 
 projection에 실제로 존재하는 row와 cell만 등록할 수 있습니다. render가 교체될 때 반환된 release 함수를 호출합니다.

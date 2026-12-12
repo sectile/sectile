@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { createDataTableComponents, createTabularSource, useActionBinding, useDataTable } from '@sectile/opus'
 
 const users = [
@@ -11,7 +11,7 @@ const requestedByButton = ref(false)
 
 const table = useDataTable({
   onSourceStatusChange(status) {
-    if (status !== 'loading') requestedByButton.value = false
+    if (status !== 'loading-initial' && status !== 'refetching') requestedByButton.value = false
   },
   source: createTabularSource({
     columns: [{ id: 'name' }, { id: 'team' }],
@@ -27,13 +27,15 @@ const table = useDataTable({
 
 const loaded = defineModel<boolean>('loaded', { default: false })
 
-watch(table.status, status => { loaded.value = status === 'success' }, { immediate: true })
+watch(table.status, status => { loaded.value = status === 'ready' }, { immediate: true })
 
 const DataTable = createDataTableComponents(table)
 
+const loading = computed(() => table.status.value === 'loading-initial' || table.status.value === 'refetching')
+
 const reload = useActionBinding({
-  pending: () => requestedByButton.value && table.status.value === 'loading',
-  canInvoke: () => table.status.value !== 'loading',
+  pending: () => requestedByButton.value && loading.value,
+  canInvoke: () => !loading.value,
   invoke() {
     table.reload()
     requestedByButton.value = true
@@ -43,7 +45,7 @@ const reload = useActionBinding({
 
 <template>
   <DataTable.Provider>
-    <DataTable.Root :aria-busy="table.status.value === 'loading'">
+    <DataTable.Root>
       <DataTable.Caption>사용자</DataTable.Caption>
       <DataTable.Header>
         <DataTable.HeaderRow>

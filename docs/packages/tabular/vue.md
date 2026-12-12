@@ -40,8 +40,7 @@ const DataGrid = createDataGridComponents(grid)
     </DataGrid.Root>
   </DataGrid.Provider>
 
-  <p v-if="grid.status.value === 'loading'">Loading…</p>
-  <button v-if="grid.status.value === 'error'" @click="grid.reload">Retry</button>
+  <button v-if="grid.status.value === 'error-initial'" @click="grid.reload">Retry</button>
 </template>
 ```
 
@@ -59,7 +58,7 @@ Every profile entry point exports its own parts, `Props`, `SlotProps`, controlle
 
 ## Source execution and UI states
 
-`useData*` owns exactly one source executor and starts it after mount. The returned controller exposes reactive `status` and `error`, cancels replaced work, and ignores stale completion. Its resolver owns transport only. The application owns loading, empty, stale, error, retry, cache, and suspense presentation.
+`useData*` owns exactly one source executor and starts it after mount. The returned controller exposes a reactive `status` (one of `not-loaded`, `loading-initial`, `refetching`, `ready`, `stale`, `empty-no-data`, `empty-no-matches`, `error-initial`, `error-refetch`) and `error`, cancels replaced work, and ignores stale completion. `timeoutMs` fails a request that stays pending with a retryable `TimeoutError`. Its resolver owns transport only. The automatic `Body` renders `#loading`, `#empty="{ status }"`, and `#error="{ error, retryable, retry, status }"` slots in place of rows; the Root sets `data-state` and `aria-busy`, and keeps a live region when given `announce`. The application owns cache and suspense presentation.
 
 SSR does not execute a source resolver. Hydration must begin from the same accepted view. `sourceKey` replaces a semantic source generation; `replaceResolver` changes transport logic without changing the controller.
 

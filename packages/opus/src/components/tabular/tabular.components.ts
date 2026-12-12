@@ -1,12 +1,13 @@
 import { createDataGridComponents } from '@sectile/vue/data-grid'
 import { createDataTableComponents } from '@sectile/vue/data-table'
 import { createDataTreeGridComponents } from '@sectile/vue/data-tree-grid'
-import { defineComponent, h, mergeProps, type Component } from 'vue'
+import { defineComponent, h, mergeProps, type Component, type VNode } from 'vue'
+import UIButton from '../button/UIButton.vue'
 import { hasCustomControlContent, usesAsChild } from '../shared/control.attributes'
 import { useMessages } from '../shared/opus.messages'
 import UICheckboxBox from '../selection/UICheckboxBox.vue'
 import UITabularColumnAction from './UITabularColumnAction.vue'
-import { tabularMessages } from './tabular.messages'
+import { tabularMessages, type TabularMessages } from './tabular.messages'
 
 /** Opus grid editors cancel their edit when focus leaves them, unless the author opts out. */
 function cancelEditorOnBlur<Part extends Component>(Editor: Part): Part {
@@ -56,6 +57,60 @@ function styleSortTrigger<Part extends Component>(Trigger: Part): Part {
   }) as unknown as Part
 }
 
+
+/** The words of one settled load; loading and ready-with-no-news statuses stay silent. */
+function announceLoad(messages: TabularMessages, announcement: { readonly status: string; readonly matchingLeafCount: { readonly kind: string; readonly value?: number }; readonly loadedRowCount: number }): string | null {
+  switch (announcement.status) {
+    case 'ready': return announcement.matchingLeafCount.kind === 'known'
+      ? messages.results({ count: announcement.matchingLeafCount.value ?? 0 }) : messages.loadedRows({ count: announcement.loadedRowCount })
+    case 'empty-no-data': return messages.noData
+    case 'empty-no-matches': return messages.noMatches
+    case 'error-initial': case 'error-refetch': return messages.loadFailed
+    default: return null
+  }
+}
+
+/** The root keeps a polite live region unless the author supplies their own `announce`. */
+function styleRoot<Part extends Component>(Root: Part): Part {
+  return defineComponent({
+    inheritAttrs: false,
+    setup(_, { attrs, slots }) {
+      const messages = useMessages('tabular', tabularMessages)
+      const announce = (announcement: Parameters<typeof announceLoad>[1]) => announceLoad(messages.value, announcement)
+      return () => h(Root, { announce, ...attrs }, slots)
+    },
+  }) as unknown as Part
+}
+
+type StatusScope = { readonly status: string, readonly error?: unknown, readonly retryable?: boolean, retry?: () => void }
+
+/**
+ * Loading, empty and failed bodies as one full-width row. A table row spans every column with a colspan
+ * larger than any table has; a grid row is a single cell.
+ */
+function styleBody<Part extends Component>(Body: Part, table: boolean): Part {
+  return defineComponent({
+    inheritAttrs: false,
+    setup(_, { attrs, slots }) {
+      const messages = useMessages('tabular', tabularMessages)
+      const row = (kind: string, content: string | (VNode | null)[]) => table
+        ? h('tr', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind }, h('td', { class: 'opus-tabular-status__cell', colspan: 1000 }, content))
+        : h('div', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, role: 'row' }, h('div', { class: 'opus-tabular-status__cell', role: 'gridcell' }, content))
+      const emptyText = (status: string) => status === 'empty-no-matches' ? messages.value.noMatches
+        : status === 'not-loaded' ? messages.value.notLoaded : messages.value.noData
+      return () => h(Body, attrs, {
+        loading: () => row('loading', messages.value.loading),
+        empty: ({ status }: StatusScope) => row(status, emptyText(status)),
+        error: ({ retryable, retry }: StatusScope) => row('error', [
+          h('span', messages.value.loadFailed),
+          retryable !== false && retry ? h(UIButton, { size: 'sm', variant: 'soft', onClick: retry }, () => messages.value.retry) : null,
+        ]),
+        ...slots,
+      })
+    },
+  }) as unknown as Part
+}
+
 // The Vue factory returns one suite per controller, and its parts reject another
 // controller's Provider. Styling each suite once keeps the same identity per controller.
 const styledSuites = new WeakMap<object, object>()
@@ -73,6 +128,8 @@ export function createUIDataTableComponents<Leaf extends object, Group extends o
   const parts = createDataTableComponents(controller)
   return styled(parts, () => ({
     ...parts,
+    Root: styleRoot(parts.Root),
+    Body: styleBody(parts.Body, true),
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     SelectionControl: styleSelectionControl(parts.SelectionControl, 'input'),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, 'button'),
@@ -85,6 +142,8 @@ export function createUIDataGridComponents<Leaf extends object, Group extends ob
   const parts = createDataGridComponents(controller)
   return styled(parts, () => ({
     ...parts,
+    Root: styleRoot(parts.Root),
+    Body: styleBody(parts.Body, false),
     Editor: cancelEditorOnBlur(parts.Editor),
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, 'input'),
@@ -98,6 +157,8 @@ export function createUIDataTreeGridComponents<Leaf extends object, Group extend
   const parts = createDataTreeGridComponents(controller)
   return styled(parts, () => ({
     ...parts,
+    Root: styleRoot(parts.Root),
+    Body: styleBody(parts.Body, false),
     Editor: cancelEditorOnBlur(parts.Editor),
     SortTrigger: styleSortTrigger(parts.SortTrigger),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, 'input'),

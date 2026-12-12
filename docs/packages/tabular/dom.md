@@ -28,6 +28,12 @@ const connection = createDataTable({
 })
 ```
 
+## Run the source
+
+`connectTabularSource(connection, resolver, { timeoutMs, onError })` answers every `request-view` for a connection and reports how each request ended. It owns at most one `AbortController` and one timer for the single pending request, so none remain after `dispose()`. It exposes `reload()` (also the retry), `cancel()`, `replaceResolver()`, and `dispose()`. A request that stays pending past `timeoutMs` is aborted and fails with a retryable `TimeoutError`; a late answer is dropped.
+
+The root projects `data-state` (the load status) and `aria-busy="true"` while loading or refetching. Pass `liveRegion: { message(announcement), throttleMs }` to keep a polite `role="status"` region after the root; you supply the text, and a 500 ms trailing throttle coalesces bursts. Without the option there is no region.
+
 ## Register elements
 
 Only rows and cells in the current projection can be registered. Call each returned release function when rendering removes an element.

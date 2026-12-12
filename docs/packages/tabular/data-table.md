@@ -38,10 +38,10 @@ Order, visibility, and start/end pinning are portable semantic state. Pixel widt
 
 | Situation | Read this state |
 | --- | --- |
-| Initial request | `status === 'loading'` with no accepted view |
-| Sorting request | Existing `rows` remain while a request is pending |
-| Empty result | Accepted view has `rows.length === 0` |
-| Failure and retry | `error`, `reload()` |
+| Initial request | `status === 'loading-initial'` with no accepted view |
+| Sorting request | `status === 'refetching'`; existing `rows` remain while a request is pending |
+| Empty result | `status === 'empty-no-data'`, or `'empty-no-matches'` while a filter is enabled |
+| Failure and retry | `'error-initial'` or `'error-refetch'`, `error`, `reload()` |
 
 See [async data sources](./data-source.md) for the complete flow.
 

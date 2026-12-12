@@ -42,7 +42,7 @@ const loading = defineModel<boolean>('loading', { default: false })
 
 const rowCount = defineModel<number>('rowCount', { default: 0 })
 
-watch(tree.status, status => { loading.value = status === 'loading' }, { immediate: true })
+watch(tree.status, status => { loading.value = status === 'loading-initial' || status === 'refetching' }, { immediate: true })
 
 const Tree = createDataTreeGridComponents(tree)
 
@@ -61,7 +61,7 @@ const ReportResult = defineComponent(
 
 <template>
   <Tree.Provider v-slot="{ rows }">
-      <Tree.Root aria-label="부서별 프로젝트" :aria-busy="tree.status.value === 'loading'">
+      <Tree.Root aria-label="부서별 프로젝트">
           <Tree.Header>
             <Tree.HeaderRow>
               <Tree.ColumnHeader column="name">부서와 프로젝트</Tree.ColumnHeader>

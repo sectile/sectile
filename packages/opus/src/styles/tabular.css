@@ -160,11 +160,33 @@
   }
 
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
-    :where(.opus-tabular-empty) {
+    :where(.opus-tabular-empty, .opus-tabular-status__cell) {
     padding: var(--opus-space-md) var(--opus-tabular-cell-padding);
     border-block-start: 1px solid var(--opus-color-divider);
     color: var(--opus-color-text-muted);
     text-align: center;
+  }
+
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+    :where([data-opus-tabular-status="error"] > .opus-tabular-status__cell) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--opus-space-sm);
+    color: var(--opus-color-danger);
+  }
+
+  /* Rows kept while a refetch runs stay readable but show that they may be out of date. */
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+    :where([data-part="root"][aria-busy="true"]) :where([data-part="body"]) {
+    opacity: 0.6;
+    transition: opacity var(--opus-motion-fast) var(--opus-ease-out);
+  }
+
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+    :where([data-part="root"][data-state="stale"]) :where([data-part="body"]) {
+    opacity: 0.75;
   }
 
   :where([data-scope="grid"], [data-scope="tree-grid"], [data-scope="data-table"],

@@ -44,7 +44,7 @@ Structured failures distinguish the cause.
 
 | Failure | Meaning |
 | --- | --- |
-| stale response | A newer request already exists |
+| stale response | A newer request already exists, or the request already settled or was abandoned |
 | duplicate ID | One view contains the same identity twice |
 | profile mismatch | A grid view answered a table request |
 | schema/revision mismatch | Response columns or state basis differ from the request |

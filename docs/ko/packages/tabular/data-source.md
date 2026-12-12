@@ -58,17 +58,35 @@ return {
 
 ## loading, empty, error, retry
 
-Tabular는 상태를 제공하지만 그 화면을 그리지 않습니다.
+Tabular는 request 상태, 승인된 view, 켜진 filter에서 load status 하나를 계산합니다. 저장하는 값이 아니므로 status가 데이터와 어긋날 수 없습니다. 화면은 host가 정합니다.
 
-| 상태 | 권장 표현 |
-| --- | --- |
-| 첫 loading | table 영역의 skeleton 또는 progress |
-| 기존 결과가 있는 loading | 결과를 유지하고 toolbar에 작은 progress |
-| empty | 현재 query를 설명하고 filter 초기화 동작 제공 |
-| error | 마지막 결과를 유지하고 오류 설명과 retry 제공 |
-| 취소 | 오류로 표시하지 않고 다음 request를 기다림 |
+| status | 의미 | 권장 표현 |
+| --- | --- | --- |
+| `not-loaded` | request도 승인된 view도 없음 | 불러오기 안내 또는 비움 |
+| `loading-initial` | request가 pending이고 승인된 view가 없음 | table 영역의 skeleton 또는 progress |
+| `refetching` | request가 pending이고 마지막 view가 stale로 남아 있음 | 행을 유지하고 작은 progress |
+| `ready` | request가 끝났고 view에 행이 있음 | 행 |
+| `stale` | request가 취소됐고 마지막 view가 남아 있음 | 오래됐을 수 있음을 표시한 행 |
+| `empty-no-data` | view에 행이 없고 켜진 filter도 없음 | source에 데이터가 없다고 안내 |
+| `empty-no-matches` | view에 행이 없고 filter가 켜져 있음 | 현재 query를 설명하고 filter 초기화 제공 |
+| `error-initial` | 첫 request가 실패했고 view가 없음 | 행 대신 오류와 retry |
+| `error-refetch` | 이후 request가 실패했고 마지막 view가 남아 있음 | 남은 행 위에 오류와 retry |
 
-Vue의 `useDataTable`, `useDataGrid`, `useDataTreeGrid`는 `source`를 직접 받고 반환된 controller가 `status`, `error`, `reload`, `cancel`, `replaceResolver`, `dispose`를 제공합니다. Core와 DOM에서는 응용 프로그램의 `AbortController`와 controller request state로 같은 정책을 구성합니다.
+비어 있는지는 `matchingLeafCount`가 알려져 있으면 그 값으로, 아니면 `rows`가 비었는지로 정합니다. 텍스트가 빈 전역 검색은 filter로 세지 않습니다. 실패와 취소는 승인된 view를 버리지 않습니다. 취소는 오류가 아니며 request가 idle이 되고 view는 다음 request까지 `stale`로 남습니다. 실패는 `requestState.kind === 'failed'`와 `error`, `retryable`(기본 `true`)을 기록하고, 재시도는 `requestView()`(Vue에서는 `reload()`)로 현재 revision에 새 request ID를 발급하는 것입니다.
+
+request가 끝날 때마다 Tabular는 status와 개수를 담은 `announce-load` command를 내보냅니다. 마지막 안내와 status나 개수가 다를 때만 내보내고 실패는 항상 안내합니다. 문구와 출력 위치는 host가 정합니다.
+
+### source executor
+
+Vue의 `useDataTable`, `useDataGrid`, `useDataTreeGrid`는 `source`를 직접 받고 반환된 controller가 `status`, `error`, `reload`, `cancel`, `replaceResolver`, `dispose`를 제공합니다. `timeoutMs`를 주면 그 시간 안에 끝나지 않은 request를 중단하고 다시 시도할 수 있는 `TimeoutError`로 실패시킵니다. DOM은 같은 정책을 `connectTabularSource(connection, resolver, { timeoutMs, onError })`로 제공합니다. executor는 pending request 하나에 속한 `AbortController` 하나와 timer 하나만 가집니다. 완료, 취소, 교체, dispose에서 둘 다 해제하고 그 뒤에 도착한 응답은 버립니다. Core에서는 `failRequest(requestID, { error, retryable })`와 `abandonRequest(requestID)`로 이 정책을 구성합니다.
+
+### busy 상태와 live region
+
+DOM과 Vue root는 status를 `data-state`로 투영하고 status가 `loading-initial`이나 `refetching`일 때만 `aria-busy="true"`를 설정합니다. 남아 있는 행을 inert로 만들지는 않습니다. connection은 `liveRegion: { message(announcement) => string | null }`(Vue Root에서는 `announce` prop)을 받을 때만 root 뒤에 polite `role="status"` live region을 둡니다. 안내는 500 ms trailing throttle로 합쳐지고 region은 connection과 함께 사라집니다.
+
+### Vue Body 상태
+
+자동 `Body`는 반복할 행이 없을 때 `loading`, `empty`, `error` slot을 렌더링합니다. `loading`은 request가 pending이고 불러온 행이 없을 때 행을 대신합니다. `empty`는 `{ status }`(`not-loaded`, `empty-no-data`, `empty-no-matches`, `stale`)를 받습니다. `error`는 `{ error, retryable, retry, status }`를 받아 첫 실패에서는 행을 대신하고, 이후 실패에서는 남은 행 위에 렌더링됩니다.
 
 ## page와 window
 

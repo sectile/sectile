@@ -4,7 +4,7 @@ import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import {
   DataGrid, DataTable, createTableData, createDataTableComponents, createDataGridComponents, createDataTreeGridComponents,
-  createTabularSource, useDataTable, useDataGrid, useDataTreeGrid,
+  createInitialTabularView, createTabularSource, useDataTable, useDataGrid, useDataTreeGrid,
 } from '@sectile/opus'
 
 const request = {
@@ -129,4 +129,42 @@ test("table and grid parts cannot operate on another controller's provider", asy
     assert.ok(warnings.length > 0)
     assert.ok(warnings.every(message => message.startsWith('Unhandled error during execution of setup function')))
   }
+})
+
+test('a source result is a promise only by a callable then', async () => {
+  const synchronous = createTabularSource({ columns, source: { read: () => ({ rows, then: 'not a function' }) } })(request, context)
+  assert.equal(typeof synchronous.then, 'undefined')
+  assert.equal(synchronous.rows, rows)
+  const promised = createTabularSource({ columns, source: { read: () => Promise.resolve({ rows }) } })(request, context)
+  assert.equal(typeof promised.then, 'function')
+  assert.equal((await promised).rows, rows)
+})
+
+test('the styled body shows loading and empty rows and the root projects the status on the server', async () => {
+  const render = async (view) => renderToString(createSSRApp({
+    setup() {
+      const table = useDataTable({
+        source: () => new Promise(() => {}),
+        defaultAccessState: { kind: 'page', page: 1, itemsPerPage: 4, visibleRowCount: null, pagination: null },
+        ...(view === undefined ? {} : { initialView: view }),
+      })
+      const Table = createDataTableComponents(table)
+      return () => h(Table.Provider, null, () => h(Table.Root, { 'aria-label': 'People' }, () => [
+        h(Table.Header, null, () => h(Table.HeaderRow, null, () => h(Table.ColumnHeader, { column: 'name' }, () => 'Name'))),
+        h(Table.Body, null, { default: ({ row }) => h(Table.Cell, { column: 'name' }, () => row.cells.name) }),
+      ]))
+    },
+  }))
+
+  const loading = await render()
+  assert.match(loading, /data-state="loading-initial"/)
+  assert.match(loading, /aria-busy="true"/)
+  assert.match(loading, /data-opus-tabular-status="loading"[^>]*><td[^>]*colspan="1000"[^>]*>Loading…/)
+
+  const empty = await render(createInitialTabularView({
+    access: request.access, schema: { columns }, result: { rows: [] },
+  }))
+  assert.match(empty, /data-state="empty-no-data"/)
+  assert.doesNotMatch(empty, /aria-busy/)
+  assert.match(empty, /data-opus-tabular-status="empty-no-data"[^>]*><td[^>]*>No data\./)
 })

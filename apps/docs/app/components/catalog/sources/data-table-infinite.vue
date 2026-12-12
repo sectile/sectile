@@ -4,6 +4,9 @@ type ExampleResult = { rows: readonly { id: string | number }[] }
 export const total = 192
 
 export type TableStatus = ReturnType<typeof import('@sectile/opus').useDataTable>['status']['value']
+
+export const isLoading = (status: TableStatus) => status === 'loading-initial' || status === 'refetching'
+export const isFailed = (status: TableStatus) => status === 'error-initial' || status === 'error-refetch'
 </script>
 
 <script setup lang="ts">
@@ -22,7 +25,7 @@ const requestedByButton = ref(false)
 const table = useDataTable({
   defaultAccessState: access(batch, 0),
   onSourceStatusChange(status) {
-    if (status !== 'loading') requestedByButton.value = false
+    if (!isLoading(status)) requestedByButton.value = false
   },
   source: async (request, { signal }) => {
     const count = request.access.kind === 'window' ? request.access.count : batch
@@ -45,7 +48,7 @@ const table = useDataTable({
 
 const status = table.status
 
-const requestStatus = defineModel<TableStatus>('status', { default: 'idle' })
+const requestStatus = defineModel<TableStatus>('status', { default: 'not-loaded' })
 
 watch(table.status, status => { requestStatus.value = status }, { immediate: true })
 
@@ -57,8 +60,8 @@ const Table = createDataTableComponents(table)
 
 function loadMore() {
   const current = table.snapshot.value.state.accessState
-  if (status.value === 'loading' || current.kind !== 'window') return false
-  if (status.value === 'error') {
+  if (isLoading(status.value) || current.kind !== 'window') return false
+  if (isFailed(status.value)) {
     table.reload()
     return true
   }
@@ -68,8 +71,8 @@ function loadMore() {
 }
 
 const loadNextPage = useActionBinding({
-  pending: () => requestedByButton.value && status.value === 'loading',
-  canInvoke: () => status.value !== 'loading',
+  pending: () => requestedByButton.value && isLoading(status.value),
+  canInvoke: () => !isLoading(status.value),
   invoke() {
     requestedByButton.value = loadMore()
   },
@@ -77,7 +80,7 @@ const loadNextPage = useActionBinding({
 
 const sentinelHandlers = defineComponentHandlers('InView', {
   'enter'() {
-    if (status.value !== 'error') loadMore()
+    if (!isFailed(status.value)) loadMore()
   },
 })
 
@@ -97,7 +100,7 @@ const ReportResult = defineComponent(
 <template>
   <Table.Provider v-slot="{ rows }">
       <div ref="scrollport" class="event-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="처리 기록 스크롤">
-          <Table.Root aria-label="처리 기록" :aria-busy="status === 'loading'">
+          <Table.Root aria-label="처리 기록">
             <Table.Header>
               <Table.HeaderRow>
                 <Table.ColumnHeader column="number">기록 번호</Table.ColumnHeader>
@@ -112,7 +115,7 @@ const ReportResult = defineComponent(
           <UIInView v-if="scrollport && rows.length < total" :root="scrollport" root-margin="0px 0px 384px 0px"
             aria-hidden="true" class="event-end" v-bind="sentinelHandlers" />
         </div><UIButton v-if="rows.length < total" size="sm" variant="outline" :action="loadNextPage">
-          {{ status === 'error' ? "다시 시도" : "다음 기록 불러오기" }}
+          {{ isFailed(status) ? "다시 시도" : "다음 기록 불러오기" }}
         </UIButton>
         <ReportResult :rows="rows" />
     </Table.Provider>

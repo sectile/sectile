@@ -40,8 +40,7 @@ const DataGrid = createDataGridComponents(grid)
     </DataGrid.Root>
   </DataGrid.Provider>
 
-  <p v-if="grid.status.value === 'loading'">불러오는 중…</p>
-  <button v-if="grid.status.value === 'error'" @click="grid.reload">다시 시도</button>
+  <button v-if="grid.status.value === 'error-initial'" @click="grid.reload">다시 시도</button>
 </template>
 ```
 
@@ -59,7 +58,7 @@ Provider를 중첩하면 각 part가 가장 가까운 matching Provider를 사�
 
 ## source 실행과 UI 상태
 
-`useData*`는 source executor 하나를 직접 소유하고 mount 뒤에 시작합니다. 반환된 controller가 reactive `status`와 `error`를 제공하고 교체된 작업을 취소하며 stale 완료를 무시합니다. resolver는 transport만 소유합니다. loading, empty, stale, error, retry, cache, suspense 화면은 응용 프로그램이 정합니다.
+`useData*`는 source executor 하나를 직접 소유하고 mount 뒤에 시작합니다. 반환된 controller가 reactive `status`(`not-loaded`, `loading-initial`, `refetching`, `ready`, `stale`, `empty-no-data`, `empty-no-matches`, `error-initial`, `error-refetch` 중 하나)와 `error`를 제공하고 교체된 작업을 취소하며 stale 완료를 무시합니다. `timeoutMs`를 주면 끝나지 않은 request를 다시 시도할 수 있는 `TimeoutError`로 실패시킵니다. resolver는 transport만 소유합니다. 자동 `Body`는 행 대신 `#loading`, `#empty="{ status }"`, `#error="{ error, retryable, retry, status }"` slot을 렌더링하고, Root는 `data-state`와 `aria-busy`를 설정하며 `announce`를 받으면 live region을 둡니다. cache와 suspense 화면은 응용 프로그램이 정합니다.
 
 SSR에서는 resolver를 실행하지 않습니다. hydration은 같은 accepted view에서 시작해야 합니다. `sourceKey`는 semantic source generation을 교체하고 `replaceResolver`는 controller를 바꾸지 않은 채 transport logic만 바꿉니다.
 

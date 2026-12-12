@@ -44,7 +44,7 @@ query, selection, column, access, expansion은 내부 기본값으로 사용할 
 
 | 실패 | 의미 |
 | --- | --- |
-| stale response | 더 최신 request가 이미 존재함 |
+| stale response | 더 최신 request가 이미 존재하거나 request가 이미 끝났거나 포기됨 |
 | duplicate ID | 하나의 view에 같은 정체성이 두 번 존재함 |
 | profile mismatch | table request에 grid view가 도착함 |
 | schema/revision mismatch | 요청한 열 또는 상태 기준과 응답이 다름 |

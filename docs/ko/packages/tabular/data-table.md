@@ -38,10 +38,10 @@ Header row에 `depth`를 직접 지정하지 않습니다. leaf header는 `colum
 
 | 상황 | 사용할 값 |
 | --- | --- |
-| 첫 요청 중 | `status === 'loading'`이고 accepted view가 없음 |
-| 새 정렬을 요청 중 | 이전 `rows`는 유지되고 request만 pending |
-| 결과 없음 | 승인된 view의 `rows.length === 0` |
-| 실패와 재시도 | `error`, `reload()` |
+| 첫 요청 중 | `status === 'loading-initial'`이고 accepted view가 없음 |
+| 새 정렬을 요청 중 | `status === 'refetching'`, 이전 `rows`는 유지되고 request만 pending |
+| 결과 없음 | `status === 'empty-no-data'`, filter가 켜져 있으면 `'empty-no-matches'` |
+| 실패와 재시도 | `'error-initial'` 또는 `'error-refetch'`, `error`, `reload()` |
 
 자세한 구현은 [비동기 source](./data-source.md)를 참고하세요.
 

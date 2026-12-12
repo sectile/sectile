@@ -3,21 +3,24 @@ export type ServiceStatus = { id: string; service: string; status: string }
 type ReadStatuses = (signal: AbortSignal) => Promise<readonly ServiceStatus[]>
 
 export type TableStatus = ReturnType<typeof import('@sectile/opus').useDataTable>['status']['value']
+
+export const isLoading = (status: TableStatus) => status === 'loading-initial' || status === 'refetching'
+export const isFailed = (status: TableStatus) => status === 'error-initial' || status === 'error-refetch'
 </script>
 
 <script setup lang="ts">
 import { createDataTableComponents, createTabularSource, useActionBinding, useDataTable } from '@sectile/opus'
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 
 const { readStatuses, reloadRequest = 0 } = defineProps<{ readStatuses: ReadStatuses; reloadRequest?: number }>()
 
-const requestStatus = defineModel<TableStatus>('status', { default: 'idle' })
+const requestStatus = defineModel<TableStatus>('status', { default: 'not-loaded' })
 
 const requestedByButton = ref(false)
 
 const table = useDataTable({
   onSourceStatusChange(status) {
-    if (status !== 'loading') requestedByButton.value = false
+    if (!isLoading(status)) requestedByButton.value = false
   },
   source: createTabularSource({
     columns: [{ id: 'service' }, { id: 'status' }],
@@ -36,8 +39,6 @@ const table = useDataTable({
   }),
 })
 
-const failed = computed(() => table.status.value === 'error')
-
 function reload() {
   requestedByButton.value = true
   table.reload()
@@ -50,15 +51,15 @@ watch(() => reloadRequest, reload)
 const Table = createDataTableComponents(table)
 
 const requestAgain = useActionBinding({
-  pending: () => requestedByButton.value && table.status.value === 'loading',
-  canInvoke: () => table.status.value !== 'loading',
+  pending: () => requestedByButton.value && isLoading(table.status.value),
+  canInvoke: () => !isLoading(table.status.value),
   invoke: reload,
 })
 </script>
 
 <template>
   <Table.Provider>
-    <Table.Root aria-label="서비스 상태" :aria-busy="table.status.value === 'loading'">
+    <Table.Root aria-label="서비스 상태">
       <Table.Header>
         <Table.HeaderRow>
           <Table.ColumnHeader column="service">서비스</Table.ColumnHeader>
@@ -72,8 +73,8 @@ const requestAgain = useActionBinding({
     </Table.Root>
   </Table.Provider>
   <div class="table-actions">
-    <UIButton size="sm" :variant="failed ? 'solid' : 'outline'" :action="requestAgain">
-      {{ failed ? '다시 시도' : '다시 불러오기' }}
+    <UIButton size="sm" :variant="isFailed(table.status.value) ? 'solid' : 'outline'" :action="requestAgain">
+      {{ isFailed(table.status.value) ? '다시 시도' : '다시 불러오기' }}
     </UIButton>
   </div>
 </template>

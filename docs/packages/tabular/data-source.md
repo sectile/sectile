@@ -58,17 +58,35 @@ This envelope prevents out-of-order responses or mismatched profile/schema data 
 
 ## Loading, empty, error, and retry
 
-Tabular exposes state without prescribing its presentation.
+Tabular derives one load status from the request state, the accepted view, and the enabled filters. It stores nothing for it, so the status cannot disagree with the data it describes. Presentation stays with the host.
 
-| State | Recommended presentation |
-| --- | --- |
-| Initial loading | Skeleton or progress inside the table region |
-| Loading with rows | Retain rows and show subtle toolbar progress |
-| Empty | Explain the active query and offer filter reset |
-| Error | Retain the last view and offer a described retry |
-| Cancellation | Do not present it as an error; await the next request |
+| Status | Meaning | Recommended presentation |
+| --- | --- | --- |
+| `not-loaded` | No request issued and no view accepted | A prompt to load, or nothing |
+| `loading-initial` | A request is pending and no view was accepted | Skeleton or progress inside the table region |
+| `refetching` | A request is pending and the last view is kept as stale | Keep the rows and show subtle progress |
+| `ready` | The request settled and the view has rows | The rows |
+| `stale` | The request was canceled and the last view is kept | The rows, marked as possibly out of date |
+| `empty-no-data` | The view has no rows and no filter is enabled | Say that the source has no data |
+| `empty-no-matches` | The view has no rows and a filter is enabled | Explain the query and offer filter reset |
+| `error-initial` | The first request failed and there is no view | An error in place of the rows, with a described retry |
+| `error-refetch` | A later request failed and the last view is kept | The rows with the error above them, with a described retry |
 
-Vue's `useDataTable`, `useDataGrid`, and `useDataTreeGrid` accept `source` directly. Their controllers expose `status`, `error`, `reload`, `cancel`, `replaceResolver`, and `dispose`. Core and DOM compose the same policy from an application-owned `AbortController` and controller request state.
+A known `matchingLeafCount` decides emptiness; otherwise an empty `rows` does. A global search with blank text is not a filter. Failure and cancellation never discard the accepted view. Cancellation is not an error: the request becomes idle and the view stays `stale` until the next request. A failure records `requestState.kind === 'failed'` with its `error` and `retryable` (default `true`), and retrying is `requestView()` (`reload()` in Vue), which issues the current revisions under a new request ID.
+
+Whenever a request settles, Tabular emits `announce-load` with the status and counts, but only when the status or count differs from the last announcement; a failure is always announced. The host decides the words and where they go.
+
+### Source executor
+
+Vue's `useDataTable`, `useDataGrid`, and `useDataTreeGrid` accept `source` directly. Their controllers expose `status`, `error`, `reload`, `cancel`, `replaceResolver`, and `dispose`; `timeoutMs` aborts a request that stays pending and fails it with a retryable `TimeoutError`. DOM exposes the same policy as `connectTabularSource(connection, resolver, { timeoutMs, onError })`. The executor owns at most one `AbortController` and one timer, both belonging to the one pending request. Settling, canceling, superseding, and disposing release them, and an answer that arrives after that is dropped. Core adopts this policy through `failRequest(requestID, { error, retryable })` and `abandonRequest(requestID)`.
+
+### Busy state and live region
+
+The DOM and Vue roots project `data-state` with the status and set `aria-busy="true"` only while the status is `loading-initial` or `refetching`. Kept rows are not made inert. A connection keeps a polite `role="status"` live region after the root only when given `liveRegion: { message(announcement) => string | null }` (the `announce` prop of the Vue Root); announcements are coalesced by a 500 ms trailing throttle and the region leaves with the connection.
+
+### Body states in Vue
+
+An automatic `Body` renders its `loading`, `empty`, and `error` slots when it has no rows to repeat. `loading` replaces the rows while a request is pending and nothing is loaded. `empty` receives `{ status }` (`not-loaded`, `empty-no-data`, `empty-no-matches`, or `stale`). `error` receives `{ error, retryable, retry, status }`; it replaces the rows after an initial failure and is rendered above the kept rows after a refetch failure.
 
 ## Page and window access
 
