@@ -1,5 +1,5 @@
 import { getCurrentScope, onScopeDispose, toValue, watch, type Component, type ComputedRef, type InjectionKey, type ShallowRef } from 'vue'
-import { connectDataTreeGrid, type DataTreeGridColumnSizeState as DOMDataTreeGridColumnSizeState, type DataTreeGridDOMCommand } from '@sectile/dom/tabular'
+import { connectDataTreeGrid, type DataTreeGridColumnSizeState as DOMDataTreeGridColumnSizeState, type DataTreeGridDOMCommand, type TabularDOMLoadAnnouncement } from '@sectile/dom/tabular'
 import {
   createDataTreeGrid,
   type DataTreeGridCommand as SemanticDataTreeGridCommand,
@@ -14,23 +14,25 @@ import {
   type DataTreeGridState,
   type DataTreeGridUpdate,
 } from '@sectile/tabular/data-tree-grid'
-import type { TabularAcceptedViewState, TabularAccessState, TabularCellRecord, TabularColumnState, TabularError, TabularGroupID, TabularHeaderNodeID, TabularLimits, TabularQuery, TabularQueryChangeDetails, TabularRequest, TabularRequestState, TabularResult, TabularRow, TabularRowID, TabularRowSelection, TabularView, TabularViewResponse, TabularWireValue } from '@sectile/tabular'
+import type { TabularAcceptedViewState, TabularAccessState, TabularCellRecord, TabularColumnState, TabularError, TabularGroupID, TabularHeaderNodeID, TabularLimits, TabularLoadStatus, TabularQuery, TabularQueryChangeDetails, TabularRequest, TabularRequestState, TabularResult, TabularRow, TabularRowID, TabularRowSelection, TabularView, TabularViewResponse, TabularWireValue } from '@sectile/tabular'
 import type { PrimitiveAs } from '../primitive.js'
 import type { DataTableColumnID, DataTableGroupCellsFromSource, DataTableLeafCellsFromSource, DataTableReactiveInput, DataTableWritableRef } from './schema.js'
 import { createTabularComponentSuite, type TabularAutomaticBodyProps, type TabularBodyComponent, type TabularComponent } from './tabular.components.js'
 import { createTabularHost, createTabularParts, tabularGridPartAttributes, type HostConnection, type TabularFilterControlConversion, type TabularHost } from './tabular.parts.js'
 import { aliasVueProfileController, controlledValues, createVueProfileController, type VueProfileController } from './tabular.controller.js'
 import { useProfile, type ProfileContext } from './tabular.context.js'
-import { useProfileSource, type SourceResolver, type SourceReturn, type SourceStatus } from './source.js'
+import { useProfileSource, type SourceResolver, type SourceReturn } from './source.js'
 
 export type DataTreeGridQuery = TabularQuery; export type DataTreeGridViewRow<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = TabularRow<LeafCells, GroupCells>; export type DataTreeGridView<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = TabularView<DataTreeGridViewRow<LeafCells, GroupCells>>; export type DataTreeGridViewResponse<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = TabularViewResponse<DataTreeGridViewRow<LeafCells, GroupCells>>
 export type DataTreeGridRowSelection = TabularRowSelection; export type DataTreeGridGroupID = TabularGroupID; export type DataTreeGridRowID = TabularRowID
 export type DataTreeGridColumnState = TabularColumnState; export type DataTreeGridAccessState = TabularAccessState
 export type DataTreeGridRequestState = TabularRequestState; export type DataTreeGridAcceptedViewState<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = TabularAcceptedViewState<DataTreeGridViewRow<LeafCells, GroupCells>>
-export type DataTreeGridColumnSizeState = DOMDataTreeGridColumnSizeState; export type DataTreeGridSourceStatus = SourceStatus
+export type DataTreeGridColumnSizeState = DOMDataTreeGridColumnSizeState; export type DataTreeGridLoadStatus = TabularLoadStatus
+/** The words for one settled load, or null to stay silent; the root keeps a polite live region only when given one. */
+export type DataTreeGridLoadAnnouncer = (announcement: TabularDOMLoadAnnouncement) => string | null
 export type DataTreeGridSemanticCommand = SemanticDataTreeGridCommand; export type DataTreeGridCommand = DataTreeGridDOMCommand; export type DataTreeGridError = TabularError
 export type DataTreeGridCommandHandler = (command: DataTreeGridCommand) => void; export type DataTreeGridErrorHandler = (error: DataTreeGridError) => void
-export type DataTreeGridSourceErrorHandler = (error: unknown) => void; export type DataTreeGridStatusChangeHandler = (status: DataTreeGridSourceStatus) => void
+export type DataTreeGridSourceErrorHandler = (error: unknown) => void; export type DataTreeGridStatusChangeHandler = (status: DataTreeGridLoadStatus) => void
 export type DataTreeGridQueryChangeDetails = TabularQueryChangeDetails; export type DataTreeGridQueryChangeHandler = (value: DataTreeGridQuery, details: DataTreeGridQueryChangeDetails) => void; export type DataTreeGridRowSelectionChangeHandler = (value: DataTreeGridRowSelection) => void
 export type DataTreeGridColumnStateChangeHandler = (value: DataTreeGridColumnState) => void; export type DataTreeGridAccessStateChangeHandler = (value: DataTreeGridAccessState) => void
 export type DataTreeGridExpansionChangeHandler = (value: readonly DataTreeGridGroupID[]) => void; export type DataTreeGridCursorChangeHandler = (value: DataTreeGridCursorState) => void
@@ -39,7 +41,7 @@ export type DataTreeGridEditStateChangeHandler = (value: DataTreeGridEditState) 
 export type DataTreeGridSourceResolver<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = (request: TabularRequest, context: { readonly signal: AbortSignal }) => DataTreeGridViewResponse<LeafCells, GroupCells> | Promise<DataTreeGridViewResponse<LeafCells, GroupCells>>
 type DataTreeGridSourceResponse<Source extends SourceResolver> = Awaited<ReturnType<Source>>
 export interface UseDataTreeGridOptions<Source extends SourceResolver = DataTreeGridSourceResolver> {
-  readonly source: Source; readonly sourceKey?: DataTableReactiveInput<string>; readonly limits?: Partial<TabularLimits>; readonly initialView?: DataTreeGridSourceResponse<Source>; readonly onSourceError?: DataTreeGridSourceErrorHandler; readonly onSourceStatusChange?: DataTreeGridStatusChangeHandler
+  readonly source: Source; readonly sourceKey?: DataTableReactiveInput<string>; readonly limits?: Partial<TabularLimits>; readonly initialView?: DataTreeGridSourceResponse<Source>; /** Milliseconds a request may stay pending before it fails with a retryable `TimeoutError`; unset, never. */ readonly timeoutMs?: number; readonly onSourceError?: DataTreeGridSourceErrorHandler; readonly onSourceStatusChange?: DataTreeGridStatusChangeHandler
   readonly query?: DataTableWritableRef<DataTreeGridQuery>; readonly defaultQuery?: DataTreeGridQuery; readonly onQueryChange?: DataTreeGridQueryChangeHandler
   readonly rowSelection?: DataTableWritableRef<DataTreeGridRowSelection>; readonly defaultRowSelection?: DataTreeGridRowSelection; readonly onRowSelectionChange?: DataTreeGridRowSelectionChangeHandler
   readonly columnState?: DataTableWritableRef<DataTreeGridColumnState>; readonly defaultColumnState?: DataTreeGridColumnState; readonly onColumnStateChange?: DataTreeGridColumnStateChangeHandler
@@ -77,7 +79,7 @@ export function useDataTreeGrid<const Source extends SourceResolver, LeafCells e
   }); aliasVueProfileController(controller, base)
   hosts.set(controller, host)
   if (options.initialView !== undefined) unwrap(controller.synchronizeView(options.initialView as DataTreeGridViewResponse<LeafCells, GroupCells>))
-  const source = useProfileSource(controller, options.source, { ...(options.onSourceError === undefined ? {} : { onError: options.onSourceError }), ...(options.onSourceStatusChange === undefined ? {} : { onStatusChange: options.onSourceStatusChange }) })
+  const source = useProfileSource(controller, options.source, { ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }), ...(options.onSourceError === undefined ? {} : { onError: options.onSourceError }), ...(options.onSourceStatusChange === undefined ? {} : { onStatusChange: options.onSourceStatusChange }) })
   const stops: Array<() => void> = []; const sync = () => unwrap(controller.syncControlledValues(treeGridControlledValues(options)))
   for (const source of [options.query, options.rowSelection, options.columnState, options.accessState, options.expansion, options.cursor, options.editState]) if (source !== undefined) stops.push(watch(() => source.value, sync))
   if (options.sourceKey !== undefined) stops.push(watch(() => toValue(options.sourceKey!), () => { unwrap(controller.dispatch({ type: 'replace-source' })) }))
@@ -87,12 +89,12 @@ export function useDataTreeGrid<const Source extends SourceResolver, LeafCells e
 export interface DataTreeGridContextValue extends Omit<ProfileContext<DataTreeGridState, DataTreeGridEvent, SemanticDataTreeGridCommand, HostConnection>, 'connection' | 'idPrefix'> {}
 const publicKey: InjectionKey<ProfileContext<DataTreeGridState, DataTreeGridEvent, SemanticDataTreeGridCommand, HostConnection>> = Symbol('SectileDataTreeGrid'); const privateKey: InjectionKey<ProfileContext<DataTreeGridState, DataTreeGridEvent, SemanticDataTreeGridCommand, HostConnection>> = Symbol('SectileDataTreeGridHost')
 export function useDataTreeGridContext(): DataTreeGridContextValue { return useProfile(publicKey, 'useDataTreeGridContext') }
-const parts = createTabularParts({ profile: 'data-tree-grid', prefix: 'DataTreeGrid', publicKey, privateKey, attributes: tabularGridPartAttributes('data-tree-grid'), connect: (element, controller, callbacks) => connectDataTreeGrid({ controller: controller as DataTreeGridController, root: element, idPrefix: callbacks.idPrefix, ...hosts.get(controller)?.getOptions(), ...(callbacks.onCommand === undefined ? {} : { onCommand: callbacks.onCommand as DataTreeGridCommandHandler }), onSnapshotChange: callbacks.onSnapshotChange }) as unknown as HostConnection, connectionChanged: (controller, connection) => hosts.get(controller)?.connectionChanged(connection) })
+const parts = createTabularParts({ profile: 'data-tree-grid', prefix: 'DataTreeGrid', publicKey, privateKey, attributes: tabularGridPartAttributes('data-tree-grid'), connect: (element, controller, callbacks) => connectDataTreeGrid({ controller: controller as DataTreeGridController, root: element, idPrefix: callbacks.idPrefix, ...hosts.get(controller)?.getOptions(), ...(callbacks.onCommand === undefined ? {} : { onCommand: callbacks.onCommand as DataTreeGridCommandHandler }), ...(callbacks.liveRegion === undefined ? {} : { liveRegion: callbacks.liveRegion }), onSnapshotChange: callbacks.onSnapshotChange }) as unknown as HostConnection, connectionChanged: (controller, connection) => hosts.get(controller)?.connectionChanged(connection) })
 
 function treeGridControlledValues(options: UseDataTreeGridOptions): DataTreeGridControlledValues { return Object.freeze({ ...controlledValues(options), ...(options.cursor === undefined ? {} : { cursor: options.cursor.value }), ...(options.editState === undefined ? {} : { edit: options.editState.value }) }) }
 
 export interface DataTreeGridProviderProps {}
-export interface DataTreeGridRootProps { readonly onCommand?: DataTreeGridCommandHandler; readonly onError?: DataTreeGridErrorHandler; readonly as?: PrimitiveAs; readonly asChild?: boolean }
+export interface DataTreeGridRootProps { readonly onCommand?: DataTreeGridCommandHandler; readonly onError?: DataTreeGridErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataTreeGridLoadAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface DataTreeGridRootSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly acceptedViewState: DataTreeGridAcceptedViewState<LeafCells, GroupCells>; readonly requestState: DataTreeGridRequestState; readonly query: DataTreeGridQuery; readonly rowSelection: DataTreeGridRowSelection; readonly columnState: DataTreeGridColumnState; readonly accessState: DataTreeGridAccessState; readonly expansion: readonly DataTreeGridGroupID[]; readonly cursor: DataTreeGridCursorState; readonly editState: DataTreeGridEditState; readonly rows: readonly DataTreeGridViewRow<LeafCells, GroupCells>[] }
 export interface DataTreeGridRootExpose<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly controller: DataTreeGridController<LeafCells, GroupCells>; refresh(): void }
 export interface DataTreeGridPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean } export type DataTreeGridHeaderRowProps = DataTreeGridPartProps; export type DataTreeGridColumnHeaderProps<Column extends string = string> = DataTreeGridPartProps & ({ readonly column: Column; readonly header?: never } | { readonly header: TabularHeaderNodeID; readonly column?: never })

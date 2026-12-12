@@ -1,5 +1,5 @@
 import { getCurrentScope, onScopeDispose, toValue, watch, type Component, type ComputedRef, type InjectionKey, type ShallowRef } from 'vue'
-import { connectDataGrid, type DataGridColumnSizeState as DOMDataGridColumnSizeState, type DataGridConnection, type DataGridDOMCommand } from '@sectile/dom/tabular'
+import { connectDataGrid, type DataGridColumnSizeState as DOMDataGridColumnSizeState, type DataGridConnection, type DataGridDOMCommand, type TabularDOMLoadAnnouncement } from '@sectile/dom/tabular'
 import {
   createDataGrid,
   type DataGridCommand as SemanticDataGridCommand,
@@ -13,14 +13,14 @@ import {
   type DataGridState,
   type DataGridUpdate,
 } from '@sectile/tabular/data-grid'
-import type { TabularAcceptedViewState, TabularAccessState, TabularCellRecord, TabularColumnState, TabularError, TabularGroupID, TabularHeaderNodeID, TabularLimits, TabularQuery, TabularQueryChangeDetails, TabularRequest, TabularRequestState, TabularResult, TabularRow, TabularRowID, TabularRowSelection, TabularView, TabularViewResponse, TabularWireValue } from '@sectile/tabular'
+import type { TabularAcceptedViewState, TabularAccessState, TabularCellRecord, TabularColumnState, TabularError, TabularGroupID, TabularHeaderNodeID, TabularLimits, TabularLoadStatus, TabularQuery, TabularQueryChangeDetails, TabularRequest, TabularRequestState, TabularResult, TabularRow, TabularRowID, TabularRowSelection, TabularView, TabularViewResponse, TabularWireValue } from '@sectile/tabular'
 import type { PrimitiveAs } from '../primitive.js'
 import type { DataTableColumnID, DataTableGroupCellsFromSource, DataTableLeafCellsFromSource, DataTableReactiveInput, DataTableWritableRef } from './schema.js'
 import { createTabularComponentSuite, type TabularAutomaticBodyProps, type TabularBodyComponent, type TabularComponent } from './tabular.components.js'
 import { createTabularHost, createTabularParts, tabularGridPartAttributes, type HostConnection, type TabularFilterControlConversion, type TabularHost } from './tabular.parts.js'
 import { aliasVueProfileController, controlledValues, createVueProfileController, type VueProfileController } from './tabular.controller.js'
 import { useProfile, type ProfileContext } from './tabular.context.js'
-import { useProfileSource, type SourceResolver, type SourceReturn, type SourceStatus } from './source.js'
+import { useProfileSource, type SourceResolver, type SourceReturn } from './source.js'
 
 export type DataGridQuery = TabularQuery
 export type DataGridViewRow<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = TabularRow<LeafCells, GroupCells>
@@ -34,14 +34,16 @@ export type DataGridAccessState = TabularAccessState
 export type DataGridRequestState = TabularRequestState
 export type DataGridAcceptedViewState<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = TabularAcceptedViewState<DataGridViewRow<LeafCells, GroupCells>>
 export type DataGridColumnSizeState = DOMDataGridColumnSizeState
-export type DataGridSourceStatus = SourceStatus
+export type DataGridLoadStatus = TabularLoadStatus
+/** The words for one settled load, or null to stay silent; the root keeps a polite live region only when given one. */
+export type DataGridLoadAnnouncer = (announcement: TabularDOMLoadAnnouncement) => string | null
 export type DataGridSemanticCommand = SemanticDataGridCommand
 export type DataGridCommand = DataGridDOMCommand
 export type DataGridError = TabularError
 export type DataGridCommandHandler = (command: DataGridCommand) => void
 export type DataGridErrorHandler = (error: DataGridError) => void
 export type DataGridSourceErrorHandler = (error: unknown) => void
-export type DataGridStatusChangeHandler = (status: DataGridSourceStatus) => void
+export type DataGridStatusChangeHandler = (status: DataGridLoadStatus) => void
 export type DataGridQueryChangeDetails = TabularQueryChangeDetails
 export type DataGridQueryChangeHandler = (value: DataGridQuery, details: DataGridQueryChangeDetails) => void
 export type DataGridRowSelectionChangeHandler = (value: DataGridRowSelection) => void
@@ -58,6 +60,8 @@ export interface UseDataGridOptions<Source extends SourceResolver = DataGridSour
   readonly sourceKey?: DataTableReactiveInput<string>
   readonly limits?: Partial<TabularLimits>
   readonly initialView?: DataGridSourceResponse<Source>
+  /** Milliseconds a request may stay pending before it fails with a retryable `TimeoutError`; unset, never. */
+  readonly timeoutMs?: number
   readonly onSourceError?: DataGridSourceErrorHandler
   readonly onSourceStatusChange?: DataGridStatusChangeHandler
   readonly query?: DataTableWritableRef<DataGridQuery>; readonly defaultQuery?: DataGridQuery; readonly onQueryChange?: DataGridQueryChangeHandler
@@ -107,6 +111,7 @@ export function useDataGrid<const Source extends SourceResolver, LeafCells exten
   hosts.set(controller, host)
   if (options.initialView !== undefined) unwrap(controller.synchronizeView(options.initialView as DataGridViewResponse<LeafCells, GroupCells>))
   const source = useProfileSource(controller, options.source, {
+    ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
     ...(options.onSourceError === undefined ? {} : { onError: options.onSourceError }),
     ...(options.onSourceStatusChange === undefined ? {} : { onStatusChange: options.onSourceStatusChange }),
   })
@@ -128,7 +133,7 @@ export interface DataGridContextValue extends Omit<ProfileContext<DataGridState,
 const publicKey: InjectionKey<ProfileContext<DataGridState, DataGridEvent, SemanticDataGridCommand, HostConnection>> = Symbol('SectileDataGrid')
 const privateKey: InjectionKey<ProfileContext<DataGridState, DataGridEvent, SemanticDataGridCommand, HostConnection>> = Symbol('SectileDataGridHost')
 export function useDataGridContext(): DataGridContextValue { return useProfile(publicKey, 'useDataGridContext') }
-const parts = createTabularParts({ profile: 'data-grid', prefix: 'DataGrid', publicKey, privateKey, attributes: tabularGridPartAttributes('data-grid'), connect: (element, controller, callbacks) => connectDataGrid({ controller: controller as DataGridController, root: element, idPrefix: callbacks.idPrefix, ...hosts.get(controller)?.getOptions(), ...(callbacks.onCommand === undefined ? {} : { onCommand: callbacks.onCommand as DataGridCommandHandler }), onSnapshotChange: callbacks.onSnapshotChange }) as unknown as HostConnection, connectionChanged: (controller, connection) => hosts.get(controller)?.connectionChanged(connection) })
+const parts = createTabularParts({ profile: 'data-grid', prefix: 'DataGrid', publicKey, privateKey, attributes: tabularGridPartAttributes('data-grid'), connect: (element, controller, callbacks) => connectDataGrid({ controller: controller as DataGridController, root: element, idPrefix: callbacks.idPrefix, ...hosts.get(controller)?.getOptions(), ...(callbacks.onCommand === undefined ? {} : { onCommand: callbacks.onCommand as DataGridCommandHandler }), ...(callbacks.liveRegion === undefined ? {} : { liveRegion: callbacks.liveRegion }), onSnapshotChange: callbacks.onSnapshotChange }) as unknown as HostConnection, connectionChanged: (controller, connection) => hosts.get(controller)?.connectionChanged(connection) })
 
 function gridControlledValues(options: UseDataGridOptions): DataGridControlledValues {
   return Object.freeze({
@@ -139,7 +144,7 @@ function gridControlledValues(options: UseDataGridOptions): DataGridControlledVa
 }
 
 export interface DataGridProviderProps {}
-export interface DataGridRootProps { readonly onCommand?: DataGridCommandHandler; readonly onError?: DataGridErrorHandler; readonly as?: PrimitiveAs; readonly asChild?: boolean }
+export interface DataGridRootProps { readonly onCommand?: DataGridCommandHandler; readonly onError?: DataGridErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataGridLoadAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface DataGridRootSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly acceptedViewState: DataGridAcceptedViewState<LeafCells, GroupCells>; readonly requestState: DataGridRequestState; readonly query: DataGridQuery; readonly rowSelection: DataGridRowSelection; readonly columnState: DataGridColumnState; readonly accessState: DataGridAccessState; readonly cursor: DataGridCursorState; readonly editState: DataGridEditState; readonly rows: readonly DataGridViewRow<LeafCells, GroupCells>[] }
 export interface DataGridRootExpose<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly controller: DataGridController<LeafCells, GroupCells>; refresh(): void }
 export interface DataGridPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }

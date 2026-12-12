@@ -1,5 +1,6 @@
 import type {
   TabularBulkSelectionState,
+  TabularCommand,
   TabularGroupID,
   TabularGroupSelectionAggregate,
   TabularColumnID,
@@ -30,6 +31,20 @@ export interface TabularDOMColumnSizeOptions {
  */
 export interface TabularDOMElementIDOptions {
   readonly idPrefix?: string
+}
+
+/** What Tabular reports when a request settles in a status or count the previous settlement did not report. */
+export type TabularDOMLoadAnnouncement = Extract<TabularCommand, { readonly type: 'announce-load' }>
+
+/**
+ * The polite live region a connection keeps after its root. Tabular says when a load settled; the host
+ * supplies the words, so a table without this option has no region and announces nothing.
+ */
+export interface TabularDOMLiveRegionOptions {
+  /** The announcement for one settled load, or null to stay silent. */
+  readonly message: (announcement: TabularDOMLoadAnnouncement) => string | null
+  /** Milliseconds a message waits for a later one before it is written. Defaults to 500. */
+  readonly throttleMs?: number
 }
 
 export interface TabularDOMRegistrationOptions {

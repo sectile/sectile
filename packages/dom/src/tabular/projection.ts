@@ -6,8 +6,9 @@ import type {
   TabularColumnID,
   TabularGroupID,
   TabularHeaderNodeID,
+  TabularLoadStatus,
 } from '@sectile/tabular'
-import { projectTabularHeaders } from '@sectile/tabular/model'
+import { getTabularLoadStatus, projectTabularHeaders } from '@sectile/tabular/model'
 import type {
   TabularHeaderMetrics,
   TabularDOMHeaderReference,
@@ -123,6 +124,23 @@ export function columnHasCapability(snapshot: TabularSnapshot, columnID: Tabular
 /** Whether an accepted schema exists and withholds the capability; before any view the answer is unknown, not no. */
 export function columnLacksCapability(snapshot: TabularSnapshot, columnID: TabularColumnID, capability: TabularColumnCapability): boolean {
   return currentView(snapshot) !== null && !columnHasCapability(snapshot, columnID, capability)
+}
+
+export interface LoadStateAttributes {
+  readonly 'data-state': TabularLoadStatus
+  readonly 'aria-busy': 'true' | undefined
+}
+
+/**
+ * The root's load status, and `aria-busy` while rows are on their way: either nothing is shown yet or
+ * the shown rows are about to be replaced. Stale rows stay operable, so nothing is made inert.
+ */
+export function loadStateAttributes(snapshot: TabularSnapshot): LoadStateAttributes {
+  const status = getTabularLoadStatus(snapshot)
+  return {
+    'data-state': status,
+    'aria-busy': status === 'loading-initial' || status === 'refetching' ? 'true' : undefined,
+  }
 }
 
 /** `aria-sort` belongs to the primary header only, as the APG sortable table does. */

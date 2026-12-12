@@ -15,6 +15,7 @@ import {
   type DataTableColumnSizeState as DOMDataTableColumnSizeState,
   type DataTableDOMCommand as DOMDataTableCommand,
   type DataTableConnection,
+  type TabularDOMLoadAnnouncement,
 } from '@sectile/dom/tabular'
 import {
   createDataTable,
@@ -34,6 +35,7 @@ import type {
   TabularGroupID,
   TabularHeaderNodeID,
   TabularLimits,
+  TabularLoadStatus,
   TabularQuery,
   TabularQueryChangeDetails,
   TabularRequest,
@@ -56,7 +58,7 @@ import {
 } from './tabular.components.js'
 import { controlledValues, aliasVueProfileController, createVueProfileController, semanticController, type VueProfileController } from './tabular.controller.js'
 import { useProfile, type ProfileContext } from './tabular.context.js'
-import { useProfileSource, type SourceResolver, type SourceReturn, type SourceStatus } from './source.js'
+import { useProfileSource, type SourceResolver, type SourceReturn } from './source.js'
 
 
 export type DataTableQuery = TabularQuery
@@ -71,14 +73,16 @@ export type DataTableAccessState = TabularAccessState
 export type DataTableRequestState = TabularRequestState
 export type DataTableAcceptedViewState<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = TabularAcceptedViewState<DataTableViewRow<LeafCells, GroupCells>>
 export type DataTableColumnSizeState = DOMDataTableColumnSizeState
-export type DataTableSourceStatus = SourceStatus
+export type DataTableLoadStatus = TabularLoadStatus
+/** The words for one settled load, or null to stay silent; the root keeps a polite live region only when given one. */
+export type DataTableLoadAnnouncer = (announcement: TabularDOMLoadAnnouncement) => string | null
 export type DataTableSemanticCommand = SemanticDataTableCommand
 export type DataTableCommand = DOMDataTableCommand
 export type DataTableError = TabularError
 export type DataTableCommandHandler = (command: DataTableCommand) => void
 export type DataTableErrorHandler = (error: DataTableError) => void
 export type DataTableSourceErrorHandler = (error: unknown) => void
-export type DataTableStatusChangeHandler = (status: DataTableSourceStatus) => void
+export type DataTableStatusChangeHandler = (status: DataTableLoadStatus) => void
 export { useColumnFilter, type ColumnFilterController, type ColumnFilterOptions } from './tabular.controller.js'
 export type DataTableQueryChangeDetails = TabularQueryChangeDetails
 export type DataTableQueryChangeHandler = (query: DataTableQuery, details: DataTableQueryChangeDetails) => void
@@ -95,6 +99,8 @@ export interface UseDataTableOptions<Source extends SourceResolver = DataTableSo
   readonly sourceKey?: DataTableReactiveInput<string>
   readonly limits?: Partial<TabularLimits>
   readonly initialView?: DataTableSourceResponse<Source>
+  /** Milliseconds a request may stay pending before it fails with a retryable `TimeoutError`; unset, never. */
+  readonly timeoutMs?: number
   readonly onSourceError?: DataTableSourceErrorHandler
   readonly onSourceStatusChange?: DataTableStatusChangeHandler
   readonly query?: DataTableWritableRef<DataTableQuery>
@@ -175,6 +181,7 @@ export function useDataTable<
   hosts.set(controller, host)
   if (options.initialView !== undefined) unwrapResult(controller.synchronizeView(options.initialView))
   const source = useProfileSource(controller, options.source, {
+    ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
     ...(options.onSourceError === undefined ? {} : { onError: options.onSourceError }),
     ...(options.onSourceStatusChange === undefined ? {} : { onStatusChange: options.onSourceStatusChange }),
   })
@@ -214,13 +221,14 @@ const parts = createTabularParts({
     idPrefix: callbacks.idPrefix,
     ...hosts.get(controller)?.getOptions(),
     ...(callbacks.onCommand === undefined ? {} : { onCommand: callbacks.onCommand as DataTableCommandHandler }),
+    ...(callbacks.liveRegion === undefined ? {} : { liveRegion: callbacks.liveRegion }),
     onSnapshotChange: callbacks.onSnapshotChange,
   }) as HostConnection,
   connectionChanged: (controller, connection) => hosts.get(controller)?.connectionChanged(connection),
 })
 
 export interface DataTableProviderProps {}
-export interface DataTableRootProps { readonly onCommand?: DataTableCommandHandler; readonly onError?: DataTableErrorHandler; readonly as?: PrimitiveAs; readonly asChild?: boolean }
+export interface DataTableRootProps { readonly onCommand?: DataTableCommandHandler; readonly onError?: DataTableErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataTableLoadAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface DataTableRootSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly acceptedViewState: DataTableAcceptedViewState<LeafCells, GroupCells>; readonly requestState: DataTableRequestState; readonly query: DataTableQuery; readonly rowSelection: DataTableRowSelection; readonly columnState: DataTableColumnState; readonly accessState: DataTableAccessState; readonly expansion: readonly DataTableGroupID[]; readonly rows: readonly DataTableViewRow<LeafCells, GroupCells>[] }
 export interface DataTableRootExpose<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly controller: DataTableController<LeafCells, GroupCells>; refresh(): void }
 export interface DataTablePartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }

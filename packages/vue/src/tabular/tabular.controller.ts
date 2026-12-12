@@ -1,5 +1,5 @@
 import { computed, shallowRef, type ComputedRef, type ShallowRef, type WritableComputedRef } from 'vue'
-import type { TabularAcceptedViewState, TabularAccessState, TabularColumnState, TabularControlledValues, TabularQuery, TabularQueryValue, TabularRequestState, TabularResult, TabularRowSelection, TabularSnapshot, TabularViewResponse } from '@sectile/tabular'
+import type { TabularAcceptedViewState, TabularAccessState, TabularColumnState, TabularControlledValues, TabularQuery, TabularQueryValue, TabularRequestFailure, TabularRequestState, TabularResult, TabularRowSelection, TabularSnapshot, TabularViewResponse } from '@sectile/tabular'
 
 export interface SemanticController<State, Event, Command, ControlledValues extends TabularControlledValues = TabularControlledValues> {
   getSnapshot(): State
@@ -7,6 +7,7 @@ export interface SemanticController<State, Event, Command, ControlledValues exte
   synchronizeView(response: TabularViewResponse): TabularResult<State>
   syncControlledValues(values: ControlledValues): TabularResult<State>
   requestView(): TabularResult<State>
+  failRequest(requestID: number, details: TabularRequestFailure): TabularResult<State>
   abandonRequest(requestID: number): TabularResult<State>
   subscribeCommands(listener: (command: Command) => void): () => void
   attachRequestExecutor(listener: (command: Extract<Command, { readonly type: 'request-view' }>) => void): TabularResult<() => void>
@@ -50,6 +51,11 @@ export function createVueProfileController<State, Event, Command, ControlledValu
     },
     requestView: () => {
       const result = semantic.requestView()
+      if (result.ok) refresh()
+      return result
+    },
+    failRequest: (requestID: number, details: TabularRequestFailure) => {
+      const result = semantic.failRequest(requestID, details)
       if (result.ok) refresh()
       return result
     },

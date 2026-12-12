@@ -9,6 +9,7 @@ import {
   type VNodeChild,
   type VNodeProps,
 } from 'vue'
+import type { TabularLoadStatus } from '@sectile/tabular'
 import type { VueProfileController } from './tabular.controller.js'
 
 export interface TabularAutomaticBodyProps {
@@ -26,12 +27,31 @@ export interface TabularComponent<Props, SlotProps> {
   }
 }
 
+/** What the automatic body knows when it renders a status instead of rows. */
+export interface TabularBodyStatusSlotProps {
+  readonly status: TabularLoadStatus
+}
+
+export interface TabularBodyErrorSlotProps extends TabularBodyStatusSlotProps {
+  /** The rejection or timeout the failed request reported. */
+  readonly error: unknown
+  /** False when the host said asking again cannot help. */
+  readonly retryable: boolean
+  /** Reissue the current revisions under a new request ID. */
+  retry(): void
+}
+
 export interface TabularBodyComponent<Props extends { readonly manual?: boolean }, RootSlotProps, BodySlotProps> {
   new <Manual extends boolean = false>(props: Omit<TabularPublicProps<Props>, 'manual'> & { readonly manual?: Manual }): {
     $props: Omit<TabularPublicProps<Props>, 'manual'> & { readonly manual?: Manual }
     $slots: {
       readonly default?: (props: Manual extends true ? RootSlotProps : BodySlotProps) => VNodeChild
-      readonly empty?: (props: RootSlotProps) => VNodeChild
+      /** Nothing to show yet and a request pending; stale rows stay on screen instead of this. */
+      readonly loading?: (props: RootSlotProps & TabularBodyStatusSlotProps) => VNodeChild
+      /** Not loaded, no data or no matches: no rows and no request pending or failed. */
+      readonly empty?: (props: RootSlotProps & TabularBodyStatusSlotProps) => VNodeChild
+      /** A failed request: in place of the rows when none are loaded, above the kept rows otherwise. */
+      readonly error?: (props: RootSlotProps & TabularBodyErrorSlotProps) => VNodeChild
     }
   }
 }

@@ -371,7 +371,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "abcf1d39f7a46d6884dc253b08464e47187fb2da87c9be7724747921dc701643",
+  "fingerprint": "95f9077dbe8f59227b24efac6165bf4667409ff1b46abd737881e2cd259a15e3",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -647,15 +647,15 @@
     },
     {
       "path": "dist/tabular/data-grid.d.ts",
-      "sha256": "b2b798e35e81e356734f5d20817bf914962c3bf2594525405e787f217bba5eb0"
+      "sha256": "eebdb91ea313cae3ecd69410b8fd52355ef7a9e7870b343ec43be96108d1776b"
     },
     {
       "path": "dist/tabular/data-table.d.ts",
-      "sha256": "ead17b016afc36b15395620050d2b26d62dd6a39f30c885024f14ade3591a661"
+      "sha256": "90a0301999dd083b809fe83ffe57712f231f42cad359303e95ee3b1465c1b435"
     },
     {
       "path": "dist/tabular/data-tree-grid.d.ts",
-      "sha256": "723707f79a69cf2f9efb2b8a8e6fb23175edbda0c58ed26562d1485afef7e057"
+      "sha256": "69788722d346d0a8f0bf256fecafe44ef19c9fcbca41ad0654ed9538ffebf560"
     },
     {
       "path": "dist/tabular/schema.d.ts",
@@ -663,11 +663,11 @@
     },
     {
       "path": "dist/tabular/source.d.ts",
-      "sha256": "285a8528748dd0b1cac73277f20cfacc7ab7e5c7fe34b17beddb1bc94bf8b924"
+      "sha256": "8652960fb8b606a9e5a88a052358c316f5c6b5df030a4e92cf6cc3252ebf640e"
     },
     {
       "path": "dist/tabular/tabular.components.d.ts",
-      "sha256": "271c7d4801c3374ac88641e2697671703096972b4508c2fe43dd6ac0c23d8f4f"
+      "sha256": "1339bb97571e88212f3f143f1525e3cde04847fc7f8bc6560f38f815a7fad8c8"
     },
     {
       "path": "dist/tabular/tabular.context.d.ts",
@@ -675,11 +675,11 @@
     },
     {
       "path": "dist/tabular/tabular.controller.d.ts",
-      "sha256": "89f5a119f5b9dc97f7a491a276e2d8d68ead28a33184c98265b3876a7c277b85"
+      "sha256": "ad4ec172f45d8ee9fb9535f3e8fae403553526bdb15111bb885ff86b9fa28577"
     },
     {
       "path": "dist/tabular/tabular.parts.d.ts",
-      "sha256": "626da913277d8191d193e6c827bb806f1c6e0830fbd831ca6a12a72457214e11"
+      "sha256": "717be82f5010b8ec20a570c7de97767010f80e43af03636e3910a5b3181e75ed"
     },
     {
       "path": "dist/tags-input.d.ts",

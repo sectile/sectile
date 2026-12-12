@@ -30,15 +30,19 @@ import {
   getDataTableCellAttributes,
   getDataTableDisclosureAttributes,
   getDataTableHeaderCellAttributes,
+  getDataTableRootAttributes,
   getDataTableRowAttributes,
   getDataTableSortTriggerAttributes,
   type DataTableConnectionOptions,
   type DataTableColumnSizeState,
+  type TabularDOMLiveRegionOptions,
+  type TabularDOMLoadAnnouncement,
   type TabularGridAttributeContext,
 } from '@sectile/dom/tabular'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { provideProfile, useProfile, type ProfileContext } from './tabular.context.js'
-import { refreshVueProfileController, snapshotOf, type VueProfileController } from './tabular.controller.js'
+import { refreshVueProfileController, snapshotOf, stateOf, type VueProfileController } from './tabular.controller.js'
+import { getTabularLoadStatus } from '@sectile/tabular/model'
 
 type BulkTarget = { readonly kind: 'all-matching' } | { readonly kind: 'group-leaves'; readonly groupID: string }
 
@@ -106,12 +110,20 @@ type HeaderReference =
   | { readonly columnID: TabularColumnID; readonly headerNodeID?: never }
   | { readonly headerNodeID: TabularHeaderNodeID; readonly columnID?: never }
 
+export interface TabularConnectCallbacks {
+  readonly onCommand?: (command: unknown) => void
+  readonly onSnapshotChange: () => void
+  readonly idPrefix: string
+  /** Present when the root was given `announce`; the connection then keeps a polite live region. */
+  readonly liveRegion?: TabularDOMLiveRegionOptions
+}
+
 interface PartConfig<State, Event, Command> {
   readonly profile: 'data-table' | 'data-grid' | 'data-tree-grid'
   readonly prefix: 'DataTable' | 'DataGrid' | 'DataTreeGrid'
   readonly publicKey: InjectionKey<ProfileContext<State, Event, Command, HostConnection>>
   readonly privateKey: InjectionKey<ProfileContext<State, Event, Command, HostConnection>>
-  connect(element: HTMLElement, controller: VueProfileController<State, Event, Command>, callbacks: { readonly onCommand?: (command: unknown) => void; readonly onSnapshotChange: () => void; readonly idPrefix: string }): HostConnection
+  connect(element: HTMLElement, controller: VueProfileController<State, Event, Command>, callbacks: TabularConnectCallbacks): HostConnection
   connectionChanged?(controller: VueProfileController<State, Event, Command>, connection: HostConnection | null): void
 }
 
@@ -135,6 +147,7 @@ export interface TabularPartAttributes<Source extends object> {
 export function dataTablePartAttributes(): TabularPartAttributes<TabularSnapshot> {
   return {
     source: (snapshot) => snapshotOf(snapshot as never),
+    root: (table) => getDataTableRootAttributes(table),
     // The connection projects table header semantics only on native header cells.
     header: (table, reference, nativeHeader, idPrefix) => nativeHeader ? getDataTableHeaderCellAttributes(table, { ...reference, idPrefix }) : undefined,
     row: (table, rowID) => getDataTableRowAttributes(table, { rowID }),
@@ -310,6 +323,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
     props: {
       onCommand: { type: Function as PropType<(command: unknown) => void>, default: undefined },
       onError: { type: Function as PropType<(error: unknown) => void>, default: undefined },
+      announce: { type: Function as PropType<(announcement: TabularDOMLoadAnnouncement) => string | null>, default: undefined },
       as: { ...asProp, default: rootTag },
       asChild: asChildProp,
     },
@@ -335,6 +349,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
         try {
           context.connection.value = config.connect(element, context.controller, {
             ...(props.onCommand === undefined ? {} : { onCommand: props.onCommand }),
+            ...(props.announce === undefined ? {} : { liveRegion: { message: (announcement: TabularDOMLoadAnnouncement) => props.announce?.(announcement) ?? null } }),
             idPrefix: context.idPrefix,
             onSnapshotChange: () => {
               const connection = context.connection.value
@@ -432,10 +447,14 @@ export function createTabularParts<State, Event, Command, Source extends object>
     props: { manual: { type: Boolean, default: false }, rowAttributes: { type: Object as PropType<Readonly<Record<string, unknown>>>, default: undefined }, as: { ...asProp, default: table ? 'tbody' : 'div' }, asChild: asChildProp },
     slots: Object as SlotsType<{
       default: (props: TabularAutomaticBodySlotProps) => VNodeChild
+      loading: (props: Readonly<Record<string, unknown>>) => VNodeChild
       empty: (props: Readonly<Record<string, unknown>>) => VNodeChild
+      error: (props: Readonly<Record<string, unknown>>) => VNodeChild
     }>,
     setup(props, { attrs, slots }) {
       const context = usePrivate('Body')
+      // Retrying is the same event as any reload: the current revisions under a new request.
+      const retry = (): void => { context.controller.requestView() }
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
         as: props.as,
         asChild: props.asChild,
@@ -445,13 +464,24 @@ export function createTabularParts<State, Event, Command, Source extends object>
       }), { default: () => {
         if (props.manual) return (slots['default'] as ((props: Readonly<Record<string, unknown>>) => VNodeChild) | undefined)?.(context.slots.root())
         const rows = context.slots.rows
-        if (rows.length === 0) return slots['empty']?.(context.slots.root())
+        const state = stateOf(context.controller.snapshot.value)
+        const status = getTabularLoadStatus({ state })
+        const scope = { ...context.slots.root(), status }
+        // A failure shows its notice in place of the rows when nothing is loaded and above the kept rows
+        // otherwise; Tabular keeps the last accepted view, so the rows stay operable.
+        const failed = state.requestState.kind === 'failed' ? state.requestState : null
+        const notice = failed === null ? undefined : slots['error']?.({ ...scope, error: failed.error, retryable: failed.retryable, retry })
+        if (rows.length === 0) {
+          if (failed !== null) return notice
+          return status === 'loading-initial' || status === 'refetching' ? slots['loading']?.(scope) : slots['empty']?.(scope)
+        }
         const renderRow = slots['default']
         const rowAttributes = props.rowAttributes
-        return rows.map((row, rowIndex) => h(AutomaticRow, {
+        const automatic = rows.map((row, rowIndex) => h(AutomaticRow, {
           key: row.id, row, rowIndex, renderRow,
           ...(rowAttributes === undefined ? {} : { rowAttributes }),
         }))
+        return notice === undefined ? automatic : [notice, ...automatic]
       } })
     },
   })

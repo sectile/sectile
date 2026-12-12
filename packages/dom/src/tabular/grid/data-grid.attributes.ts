@@ -22,6 +22,7 @@ import {
   currentView,
   expandedGroupIDs,
   headerElementID,
+  loadStateAttributes,
   primarySortDirection,
   resolveHeaderReference,
   sortTriggerAttributes,
@@ -113,6 +114,7 @@ export function gridRootAttributes(snapshot: TabularSnapshot, projection: GridDO
     // Without a current cell the root is the grid's single Tab stop; the
     // connection forwards that focus to the first available cell.
     tabindex: projection.cursor.current === null ? 0 : -1,
+    ...loadStateAttributes(snapshot),
   }
 }
 

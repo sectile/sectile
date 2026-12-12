@@ -1,9 +1,12 @@
 import type {
   TabularDOMEditorElement,
+  TabularDOMLoadAnnouncement,
   TabularDOMRowSelectionAnchor,
   TabularDOMColumnSizeState,
   TabularDOMColumnResizeHandleOptions,
 } from '../tabular.contracts.js'
+import { createLoadAnnouncer, type TabularLoadAnnouncer } from '../bindings/announcer.js'
+import { getTabularLoadStatus } from '@sectile/tabular/model'
 import type {
   GridDOMEditorOptions,
   GridDOMCellOptions,
@@ -30,6 +33,7 @@ import type {
   TabularGroupID,
   TabularSnapshot,
   TabularColumnID,
+  TabularRequestFailure,
   TabularResult,
   TabularViewResponse,
 } from '@sectile/tabular'
@@ -135,6 +139,8 @@ export class DOMTabularGrid<
   readonly #sparseProjectedCellColumns = new WeakMap<GridDOMRow, ReadonlySet<TabularColumnID>>()
   readonly #refreshers = new Set<() => void>()
   readonly #unsubscribeCommands: () => void
+  readonly #announcer: TabularLoadAnnouncer | null
+  #appliedLoadState: string | undefined
   #projectedRowsByID = NO_ROWS
   #projectedColumnIndexes = NO_COLUMNS
   #projectedRows: readonly GridDOMRow[] | null = null
@@ -165,8 +171,12 @@ export class DOMTabularGrid<
     this.#appliedColumnSizes = this.getColumnSizeState()
     this.#appliedView = currentView(this.#semanticSnapshot())
     this.#projectionGeneration = this.#appliedProjection.generation
+    this.setGridAttributes()
+    this.#announcer = options.liveRegion === undefined ? null : createLoadAnnouncer(options.root, options.liveRegion)
     this.#unsubscribeCommands = this.controller.subscribeCommands((command) => {
-      if ((command as { readonly type?: unknown }).type === 'cancel-edit') this.#restoreDraft((command as unknown as { readonly cell: TabularCellAddress }).cell)
+      const type = (command as { readonly type?: unknown }).type
+      if (type === 'cancel-edit') this.#restoreDraft((command as unknown as { readonly cell: TabularCellAddress }).cell)
+      else if (type === 'announce-load') this.#announcer?.announce(command as unknown as TabularDOMLoadAnnouncement)
       options.onCommand?.(command)
     })
     bindEvent(this.#scope, options.root, 'keydown', (event) => this.#keydown(event))
@@ -180,7 +190,6 @@ export class DOMTabularGrid<
       if (begun === null || this.#findCell(event.target)?.[0] !== begun) return
       if (options.root.ownerDocument.activeElement !== this.#editors.get(begun)?.element) this.focusCurrent()
     })
-    this.setGridAttributes()
   }
 
   public getSnapshot(): State { return this.controller.getSnapshot() }
@@ -208,10 +217,20 @@ export class DOMTabularGrid<
     return result
   }
 
+  public failRequest(requestID: number, details: TabularRequestFailure): TabularResult<State> {
+    const result = this.controller.failRequest(requestID, details)
+    if (result.ok) this.#updated()
+    return result
+  }
+
   public abandonRequest(requestID: number): TabularResult<State> {
     const result = this.controller.abandonRequest(requestID)
     if (result.ok) this.#updated()
     return result
+  }
+
+  public attachRequestExecutor(listener: (command: Extract<Command, { readonly type: 'request-view' }>) => void): TabularResult<() => void> {
+    return this.controller.attachRequestExecutor(listener)
   }
 
   public handleEvent(event: Event): boolean {
@@ -226,7 +245,8 @@ export class DOMTabularGrid<
     element.setAttribute('role', String(attributes['role']))
     element.setAttribute('data-scope', this.#tree ? 'data-tree-grid' : 'data-grid')
     element.setAttribute('data-part', 'root')
-    projectAttributes(element, attributes, ['aria-rowcount', 'aria-colcount', 'tabindex'])
+    projectAttributes(element, attributes, ['aria-rowcount', 'aria-colcount', 'tabindex', 'data-state', 'aria-busy'])
+    this.#appliedLoadState = String(attributes['data-state'])
   }
 
   public setColumnHeaderAttributes(element: HTMLElement, options: GridDOMColumnHeaderOptions): void {
@@ -513,7 +533,7 @@ export class DOMTabularGrid<
     }
     const rowsChanged = previous.rows !== projection.rows
     const columnsChanged = previous.columns !== projection.columns || this.#appliedView?.columnSchema !== view?.columnSchema
-    if (force || rowsChanged || columnsChanged || this.#appliedView !== view) this.setGridAttributes()
+    if (force || rowsChanged || columnsChanged || this.#appliedView !== view || this.#appliedLoadState !== getTabularLoadStatus(snapshot)) this.setGridAttributes()
     this.#ensureProjectedRows(projection.rows)
     this.#ensureProjectedColumns(projection, snapshot)
     if (force || rowsChanged) {
@@ -574,6 +594,7 @@ export class DOMTabularGrid<
     if (!this.#scope.active) return
     this.#scope.disconnect()
     this.#unsubscribeCommands()
+    this.#announcer?.dispose()
     this.#rows.clear()
     this.#cells.clear()
     this.#cellsByRow.clear()
@@ -590,7 +611,7 @@ export class DOMTabularGrid<
     this.#pendingCell = null
     this.#pendingRow = null
     this.#selectionAnchor = null
-    clearAttributes(this.#options.root, ['role', 'data-scope', 'data-part', 'aria-rowcount', 'aria-colcount', 'tabindex'])
+    clearAttributes(this.#options.root, ['role', 'data-scope', 'data-part', 'aria-rowcount', 'aria-colcount', 'tabindex', 'data-state', 'aria-busy'])
     if (this.#ownsController) this.controller.dispose()
   }
 

@@ -9,11 +9,13 @@ import type {
   TabularResult,
   TabularViewResponse,
   TabularControlledValues,
+  TabularRequestFailure,
 } from '@sectile/tabular'
 import type {
   TabularDOMColumnSizeOptions,
   TabularDOMElementIDOptions,
   TabularDOMHeaderReference,
+  TabularDOMLiveRegionOptions,
   TabularDOMRegistrationOptions,
   TabularDOMEditorOptions,
   TabularDOMFilterControlOptions,
@@ -60,8 +62,10 @@ export interface GridDOMController<Event, Command, State extends GridDOMState, P
   synchronizeView(response: TabularViewResponse): TabularResult<State>
   syncControlledValues(values: TabularControlledValues): TabularResult<State>
   requestView(): TabularResult<State>
+  failRequest(requestID: number, details: TabularRequestFailure): TabularResult<State>
   abandonRequest(requestID: number): TabularResult<State>
   subscribeCommands(listener: (command: Command) => void): () => void
+  attachRequestExecutor(listener: (command: Extract<Command, { readonly type: 'request-view' }>) => void): TabularResult<() => void>
   dispose(): void
 }
 
@@ -82,6 +86,8 @@ export interface GridDOMConnectionOptions<Controller, Command> extends TabularDO
   readonly root: HTMLElement
   readonly onCommand?: (command: Command | GridRevealCellCommand | GridRevealRowCommand) => void
   readonly onSnapshotChange?: (snapshot: GridDOMState) => void
+  /** Keep a polite live region that reads out settled loads; omitted, the grid announces nothing. */
+  readonly liveRegion?: TabularDOMLiveRegionOptions
 }
 
 export interface GridDOMControlledValues extends TabularControlledValues {

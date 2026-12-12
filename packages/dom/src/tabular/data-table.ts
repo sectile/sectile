@@ -18,6 +18,7 @@ import type {
   TabularViewResponse,
   TabularRow,
   TabularQuery,
+  TabularRequestFailure,
 } from '@sectile/tabular'
 import type {
   TabularDOMColumnSizeState,
@@ -30,6 +31,7 @@ import type {
   TabularDOMEditorValueParser,
   TabularDOMEditorOptions,
   TabularDOMFilterControlOptions,
+  TabularDOMLiveRegionOptions,
   TabularDOMSortTriggerOptions,
   TabularHeaderMetrics,
   TabularDOMRowSelectionAnchor,
@@ -53,15 +55,18 @@ import {
   bindEvent,
   clearAttributes,
 } from './bindings/scope.js'
+import { createLoadAnnouncer, type TabularLoadAnnouncer } from './bindings/announcer.js'
 import {
   currentView,
   expandedGroupIDs,
   headerElementID,
   headerMetricsFromColumnIndexes,
+  loadStateAttributes,
   primarySortDirection,
   resolveHeaderReference,
   sortTriggerAttributes,
 } from './projection.js'
+import { getTabularLoadStatus } from '@sectile/tabular/model'
 import {
   prepareSortTriggerBinding,
   prepareFilterControlBinding,
@@ -98,6 +103,8 @@ export interface DataTableConnectionOptions extends TabularDOMColumnSizeOptions,
   readonly table: HTMLTableElement
   readonly onCommand?: DataTableDOMCommandHandler
   readonly onSnapshotChange?: DataTableSnapshotChangeHandler
+  /** Keep a polite live region that reads out settled loads; omitted, the table announces nothing. */
+  readonly liveRegion?: TabularDOMLiveRegionOptions
 }
 
 export interface DataTableOptions extends SemanticDataTableOptions, Omit<DataTableConnectionOptions, 'controller'> {}
@@ -146,7 +153,9 @@ export interface DataTableConnection {
   syncControlledValues(values: DataTableControlledValues): TabularResult<TabularSnapshot>
   synchronizeView(response: TabularViewResponse): TabularResult<TabularSnapshot>
   requestView(): TabularResult<TabularSnapshot>
+  failRequest(requestID: number, details: TabularRequestFailure): TabularResult<TabularSnapshot>
   abandonRequest(requestID: number): TabularResult<TabularSnapshot>
+  attachRequestExecutor(listener: (command: Extract<DataTableDOMCommand, { readonly type: 'request-view' }>) => void): TabularResult<() => void>
   handleEvent(event: DataTableEvent): boolean
   setTableAttributes(element?: HTMLTableElement): void
   setHeaderCellAttributes(element: HTMLTableCellElement, options: DataTableHeaderCellOptions): void
@@ -212,6 +221,11 @@ function tableDisclosureAttributes(snapshot: TabularSnapshot, options: DataTable
     'aria-expanded': String(expandedGroupIDs(snapshot.state.expansion).has(options.rowID)),
     'aria-disabled': String(options.disabled === true),
   }
+}
+
+/** Root load-state attributes the connection projects, for server rendering and hydration. */
+export function getDataTableRootAttributes(snapshot: TabularSnapshot): DataTableAttributes {
+  return Object.freeze({ ...loadStateAttributes(snapshot) })
 }
 
 /** Column header cell attributes the connection projects, for server rendering and hydration. */
@@ -286,11 +300,13 @@ class DOMDataTable implements DataTableConnection {
   #projectedColumns: DataTableProjection['columns'] | null = null
   #projectedColumnSchemaRevision: number | null = null
   readonly #unsubscribeCommands: () => void
+  readonly #announcer: TabularLoadAnnouncer | null
   #projectionGeneration: number
   #selectionAnchor: TabularDOMRowSelectionAnchor | null = null
   #appliedProjection: DataTableProjection | null
   #appliedColumnSizes: TabularDOMColumnSizeState | null
   #appliedSchemaRevision: number
+  #appliedLoadState: string | undefined
 
   public constructor(options: DataTableConnectionOptions, ownsController: boolean) {
     this.#options = options
@@ -301,8 +317,12 @@ class DOMDataTable implements DataTableConnection {
     this.#appliedColumnSizes = this.getColumnSizeState()
     this.#appliedSchemaRevision = this.getSnapshot().state.columnSchemaRevision
     this.#projectionGeneration = this.#appliedProjection.generation
-    this.#unsubscribeCommands = this.controller.subscribeCommands((command) => options.onCommand?.(command))
     this.setTableAttributes()
+    this.#announcer = options.liveRegion === undefined ? null : createLoadAnnouncer(options.table, options.liveRegion)
+    this.#unsubscribeCommands = this.controller.subscribeCommands((command) => {
+      if (command.type === 'announce-load') this.#announcer?.announce(command)
+      options.onCommand?.(command)
+    })
   }
 
   public getSnapshot(): TabularSnapshot { return this.controller.getSnapshot() }
@@ -330,10 +350,20 @@ class DOMDataTable implements DataTableConnection {
     return result
   }
 
+  public failRequest(requestID: number, details: TabularRequestFailure): TabularResult<TabularSnapshot> {
+    const result = this.controller.failRequest(requestID, details)
+    if (result.ok) this.#updated()
+    return result
+  }
+
   public abandonRequest(requestID: number): TabularResult<TabularSnapshot> {
     const result = this.controller.abandonRequest(requestID)
     if (result.ok) this.#updated()
     return result
+  }
+
+  public attachRequestExecutor(listener: (command: Extract<DataTableDOMCommand, { readonly type: 'request-view' }>) => void): TabularResult<() => void> {
+    return this.controller.attachRequestExecutor(listener)
   }
 
   public handleEvent(event: DataTableEvent): boolean {
@@ -347,6 +377,11 @@ class DOMDataTable implements DataTableConnection {
     element.setAttribute('data-scope', 'data-table')
     element.setAttribute('data-part', 'root')
     element.removeAttribute('role')
+    const load = loadStateAttributes(this.getSnapshot())
+    element.setAttribute('data-state', load['data-state'])
+    if (load['aria-busy'] === undefined) element.removeAttribute('aria-busy')
+    else element.setAttribute('aria-busy', load['aria-busy'])
+    this.#appliedLoadState = load['data-state']
   }
 
   public setHeaderCellAttributes(element: HTMLTableCellElement, options: DataTableHeaderCellOptions): void {
@@ -521,7 +556,7 @@ class DOMDataTable implements DataTableConnection {
       this.#projectionGeneration = generation
       this.#selectionAnchor = null
     }
-    if (force) this.setTableAttributes()
+    if (force || this.#appliedLoadState !== getTabularLoadStatus(snapshot)) this.setTableAttributes()
     if (this.#rows.size > 0 && (force || previous.rows !== projection.rows)) {
       this.#ensureProjectedRows(projection.rows)
       for (const registration of this.#rows.values()) {
@@ -545,6 +580,7 @@ class DOMDataTable implements DataTableConnection {
     if (!this.#scope.active) return
     this.#scope.disconnect()
     this.#unsubscribeCommands()
+    this.#announcer?.dispose()
     this.#rows.clear()
     this.#cells.clear()
     this.#projectedRowsByID = NO_TABLE_ROWS
@@ -560,7 +596,7 @@ class DOMDataTable implements DataTableConnection {
     this.#appliedColumnSizes = null
     this.#refreshers.clear()
     this.#selectionAnchor = null
-    clearAttributes(this.#options.table, ['data-scope', 'data-part'])
+    clearAttributes(this.#options.table, ['data-scope', 'data-part', 'data-state', 'aria-busy'])
     if (this.#ownsController) this.controller.dispose()
   }
 
@@ -651,6 +687,8 @@ function sameProjectedColumns(left: DataTableProjection['columns'], right: DataT
 function sameIDs(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((id, index) => id === right[index])
 }
+
+export type { TabularDOMLiveRegionOptions, TabularDOMLoadAnnouncement } from './tabular.contracts.js'
 
 export type {
   DataTableController,

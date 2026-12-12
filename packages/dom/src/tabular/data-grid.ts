@@ -27,6 +27,7 @@ import type {
   TabularDOMEditorValueParser,
 } from './tabular.contracts.js'
 import type {
+  TabularRequestFailure,
   TabularResult,
   TabularViewResponse,
   TabularCellAddress,
@@ -103,7 +104,9 @@ export interface DataGridConnection {
   syncControlledValues(values: DataGridControlledValues): TabularResult<DataGridState>
   synchronizeView(response: TabularViewResponse): TabularResult<DataGridState>
   requestView(): TabularResult<DataGridState>
+  failRequest(requestID: number, details: TabularRequestFailure): TabularResult<DataGridState>
   abandonRequest(requestID: number): TabularResult<DataGridState>
+  attachRequestExecutor(listener: (command: Extract<SemanticDataGridCommand, { readonly type: 'request-view' }>) => void): TabularResult<() => void>
   handleEvent(event: DataGridEvent): boolean
   setGridAttributes(element?: HTMLElement): void
   setColumnHeaderAttributes(element: HTMLElement, options: DataGridColumnHeaderOptions): void
@@ -154,7 +157,9 @@ function createDataGridConnection(options: DataGridConnectionOptions, ownsContro
     syncControlledValues: (values: DataGridControlledValues) => base.syncControlledValues(values),
     synchronizeView: (response: TabularViewResponse) => base.synchronizeView(response),
     requestView: () => base.requestView(),
+    failRequest: (requestID: number, details: TabularRequestFailure) => base.failRequest(requestID, details),
     abandonRequest: (requestID: number) => base.abandonRequest(requestID),
+    attachRequestExecutor: (listener: (command: Extract<SemanticDataGridCommand, { readonly type: 'request-view' }>) => void) => base.attachRequestExecutor(listener),
     handleEvent: (event: DataGridEvent) => base.handleEvent(event),
     setGridAttributes: (element?: HTMLElement) => base.setGridAttributes(element),
     setColumnHeaderAttributes: (element: HTMLElement, value: DataGridColumnHeaderOptions) => base.setColumnHeaderAttributes(element, value),

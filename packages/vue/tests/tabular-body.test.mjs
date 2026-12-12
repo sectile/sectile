@@ -55,7 +55,7 @@ test('automatic Body renders accepted rows and supplies row identity to nested p
   const host = document.createElement('div')
   document.body.append(host)
   app.mount(host)
-  await waitFor(() => source.status.value, 'success')
+  await waitFor(() => source.status.value, 'ready')
   await nextTick()
 
   assert.equal(host.querySelector('caption')?.textContent, 'People')
@@ -138,7 +138,7 @@ test('Tabular selection parts adopt the reusable Checkbox component', async () =
   const host = document.createElement('div')
   document.body.append(host)
   app.mount(host)
-  await waitFor(() => source.status.value, 'success')
+  await waitFor(() => source.status.value, 'ready')
   await nextTick()
 
   const bulk = host.querySelector('.bulk-checkbox')
@@ -229,7 +229,7 @@ for (const profile of ['data-table', 'data-grid', 'data-tree-grid']) {
     const host = document.createElement('div'); document.body.append(host)
     try {
       app.mount(host)
-      await waitFor(() => controller.status.value, 'success')
+      await waitFor(() => controller.status.value, 'ready')
       await nextTick()
       assert.equal(host.querySelectorAll('[data-part="cell"]').length, 200)
       const initialCalls = sourceCalls
@@ -282,7 +282,7 @@ for (const profile of ['data-table', 'data-grid', 'data-tree-grid']) {
     } })
     const host = document.createElement('div'); document.body.append(host)
     try {
-      app.mount(host); await waitFor(() => controller.status.value, 'success'); await nextTick()
+      app.mount(host); await waitFor(() => controller.status.value, 'empty-no-data'); await nextTick()
       const handle = host.querySelector('[data-part="column-resize-handle"]')
       assert.ok(handle)
       const accepted = controller.columnSizes.value

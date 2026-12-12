@@ -1,132 +1,89 @@
-import { getCurrentInstance, onBeforeUnmount, onMounted, readonly, shallowRef, type ShallowRef } from 'vue'
-import type { TabularRequest, TabularViewResponse } from '@sectile/tabular'
-import type { VueProfileController } from './tabular.controller.js'
+import { computed, getCurrentInstance, onBeforeUnmount, onMounted, watch, type ComputedRef } from 'vue'
+import { connectTabularSource, type TabularSourceConnection, type TabularSourceResolver, type TabularSourceTarget } from '@sectile/dom/tabular'
+import type { TabularLoadStatus } from '@sectile/tabular'
+import { getTabularLoadStatus } from '@sectile/tabular/model'
+import { snapshotOf, stateOf, type VueProfileController } from './tabular.controller.js'
 
-export type SourceStatus = 'idle' | 'loading' | 'success' | 'error'
-
-export type SourceResolver = (request: TabularRequest, context: { readonly signal: AbortSignal }) => TabularViewResponse | Promise<TabularViewResponse>
+export type SourceResolver = TabularSourceResolver
 
 export interface SourceOptions {
+  /** Milliseconds a request may stay pending before it fails with a retryable `TimeoutError`; unset, never. */
+  readonly timeoutMs?: number
+  /** Called once for each failed request, with the resolver's rejection or the timeout. */
   readonly onError?: (error: unknown) => void
-  readonly onStatusChange?: (status: SourceStatus) => void
+  readonly onStatusChange?: (status: TabularLoadStatus) => void
 }
 
 export interface SourceReturn<Resolver extends SourceResolver = SourceResolver> {
-  readonly status: Readonly<ShallowRef<SourceStatus>>
-  readonly error: Readonly<ShallowRef<unknown | null>>
+  /** What the table is showing: not loaded, loading, refetching, ready, empty or failed. */
+  readonly status: ComputedRef<TabularLoadStatus>
+  /** The error of the failed request, or null. */
+  readonly error: ComputedRef<unknown | null>
+  /** Issue the current revisions again. After a failure this is the retry. */
   reload(): void
   cancel(): void
   replaceResolver(resolver: Resolver): void
   dispose(): void
 }
 
+/**
+ * Reactive state over the DOM request executor. The executor starts once the component is mounted, so
+ * server rendering issues no request; Tabular decides every status and the controller refreshes the
+ * snapshot these computed values read.
+ */
 export function useProfileSource<State, Event, Command>(
   controller: VueProfileController<State, Event, Command>,
   initialResolver: SourceResolver,
   options: SourceOptions = {},
 ): SourceReturn {
-  const status = shallowRef<SourceStatus>('idle')
-  const error = shallowRef<unknown | null>(null)
+  const status = computed(() => getTabularLoadStatus(snapshotOf(controller.snapshot.value)))
+  const error = computed(() => {
+    const requestState = stateOf(controller.snapshot.value).requestState
+    return requestState.kind === 'failed' ? requestState.error : null
+  })
+  const stopStatus = options.onStatusChange === undefined
+    ? undefined
+    : watch(status, (value) => options.onStatusChange?.(value), { flush: 'sync' })
   let resolver = initialResolver
-  let active: { readonly requestID: number; readonly abort: AbortController } | null = null
-  let mounted = false
+  let connection: TabularSourceConnection | null = null
   let disposed = false
-  let queued: TabularRequest | null = null
-  let sequence = 0
 
-  const setStatus = (next: SourceStatus): void => {
-    const publication = sequence
-    status.value = next
-    if (!disposed && sequence === publication) options.onStatusChange?.(next)
+  const connect = (): void => {
+    if (disposed || connection !== null) return
+    connection = connectTabularSource(controller as unknown as TabularSourceTarget, resolver, {
+      ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+      ...(options.onError === undefined ? {} : { onError: options.onError }),
+    })
   }
-  const abandon = (requestID: number): void => { controller.abandonRequest(requestID) }
   const cancel = (): void => {
-    const cancellation = ++sequence
-    const current = active
-    const pending = queued
-    active = null
-    queued = null
-    if (current !== null) {
-      current.abort.abort()
-      abandon(current.requestID)
-    }
-    if (pending !== null && pending.requestID !== current?.requestID) abandon(pending.requestID)
-    if (!disposed && sequence === cancellation) setStatus('idle')
+    if (connection !== null) { connection.cancel(); return }
+    const pending = controller.requestState.value.pendingRequest
+    if (pending !== null) controller.abandonRequest(pending.requestID)
   }
-  const execute = (request: TabularRequest): void => {
-    if (disposed) return
-    if (!mounted) { queued = request; return }
-    const execution = ++sequence
-    const previous = active
-    active = null
-    if (previous !== null) {
-      previous.abort.abort()
-      abandon(previous.requestID)
-    }
-    if (disposed || execution !== sequence) return
-    const abort = new AbortController()
-    const owner = { requestID: request.requestID, abort }
-    const executeResolver = resolver
-    const ownsRequest = (): boolean => !disposed && !abort.signal.aborted && active === owner
-    active = owner
-    error.value = null
-    if (!ownsRequest()) return
-    setStatus('loading')
-    const fail = (reason: unknown): void => {
-      if (!ownsRequest()) return
-      active = null
-      abandon(request.requestID)
-      if (disposed || sequence !== execution) return
-      error.value = reason
-      if (disposed || sequence !== execution) return
-      setStatus('error')
-      if (!disposed && sequence === execution) options.onError?.(reason)
-    }
-    Promise.resolve().then(() => {
-      if (!ownsRequest()) return undefined
-      return executeResolver(request, { signal: abort.signal })
-    }).then((response) => {
-      if (!ownsRequest()) return
-      const synchronized = controller.synchronizeView(response as TabularViewResponse)
-      if (!synchronized.ok) {
-        fail(synchronized.error)
-        return
-      }
-      if (!ownsRequest()) return
-      active = null
-      setStatus('success')
-    }, fail)
-  }
-  const attached = controller.attachRequestExecutor((command) => execute((command as unknown as { readonly request: TabularRequest }).request))
-  if (!attached.ok) throw new TypeError(attached.error.message)
-  const releaseExecutor = attached.value
   const reload = (): void => {
     const requested = controller.requestView()
     if (!requested.ok) throw new TypeError(requested.error.message)
   }
   const replaceResolver = (next: SourceResolver): void => {
     resolver = next
-    const replacement = sequence + 1
-    cancel()
-    if (disposed || replacement !== sequence) return
+    if (connection !== null) connection.replaceResolver(next)
+    else cancel()
+    if (disposed) return
     const replaced = controller.dispatch({ type: 'replace-source' } as Event)
     if (!replaced.ok) throw new TypeError(replaced.error.message)
   }
   const dispose = (): void => {
     if (disposed) return
     disposed = true
-    cancel()
-    releaseExecutor()
+    stopStatus?.()
+    if (connection !== null) connection.dispose()
+    else cancel()
+    connection = null
   }
 
   if (getCurrentInstance() !== null) {
-    onMounted(() => {
-      mounted = true
-      const pending = queued ?? controller.requestState.value.pendingRequest
-      queued = null
-      if (pending !== null) execute(pending)
-    })
+    onMounted(connect)
     onBeforeUnmount(dispose)
-  }
-  return Object.freeze({ status: readonly(status), error: readonly(error), reload, cancel, replaceResolver, dispose })
+  } else connect()
+  return Object.freeze({ status, error, reload, cancel, replaceResolver, dispose })
 }
