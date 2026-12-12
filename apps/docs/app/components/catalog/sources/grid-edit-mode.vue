@@ -1,58 +1,58 @@
+<script lang="ts">
+export interface StudioClass {
+  className: string
+  instructor: string
+}
+
+export interface StudioSlot {
+  id: string
+  time: string
+  classes: readonly (StudioClass | null)[]
+}
+</script>
+
 <script setup lang="ts">
 import { defineComponentHandlers } from '@sectile/opus'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
-const rows = [['title-1', 'status-1'], ['title-2', 'status-2']]
-
-const values = ref<Record<string, string>>({
-  'title-1': '일정 계획', 'status-1': '검토 중',
-  'title-2': '예약 화면', 'status-2': '대기',
-})
-
-const draft = ref('')
+const { slots } = defineProps<{ slots: readonly StudioSlot[] }>()
 
 const feedback = defineModel<string>('feedback', { default: '' })
+const days = ['월', '화', '수', '목']
+
+// Only the days with a class have cells to edit; the value of a cell is its instructor.
+const cells = computed(() => slots.map(slot => slot.classes.flatMap((item, index) => item ? [{ id: `${slot.id}:${index}`, index, slot, item }] : [])))
+const rows = computed(() => cells.value.map(row => row.map(cell => cell.id)))
+const instructors = ref(Object.fromEntries(slots.flatMap(slot => slot.classes.flatMap((item, index) => item ? [[`${slot.id}:${index}`, item.instructor]] : []))))
+const draft = ref('')
 
 const gridHandlers = defineComponentHandlers('Grid', {
-  'editStart'(id) {
-    draft.value = values.value[id] ?? ''
+  editStart(id) {
+    draft.value = instructors.value[id] ?? ''
     feedback.value = ''
   },
-  'editCommit'(id) {
-    values.value[id] = draft.value
-    feedback.value = '셀 값을 저장했습니다.'
+  editCommit(id) {
+    instructors.value[id] = draft.value
+    feedback.value = `담당 강사를 ${draft.value}님으로 바꿨습니다.`
   },
-  'editCancel'() {
+  editCancel() {
     feedback.value = '편집을 취소했습니다.'
   },
 })
 </script>
 
 <template>
-  <div class="example-surface__bar"><strong>작업 제목과 상태</strong></div>
-  <UIGrid :rows="rows" default-highlighted-value="title-1" label="작업 제목과 상태" v-bind="gridHandlers">
-    <UIGridRow v-for="(row, index) in rows" :key="row[0]">
-      <UIGridCell v-for="(id, column) in row" :key="id" :value="id" v-slot="cell">
-        <UIGridEditor v-if="cell.highlighted && cell.editMode === 'editing'" v-model="draft"
-          :aria-label="`${index + 1}행 ${column === 0 ? '제목' : '상태'}`"
-          :placeholder="column === 0 ? '예: 예약 화면' : '예: 검토 중'" />
-        <span :style="{ visibility: cell.highlighted && cell.editMode === 'editing' ? 'hidden' : undefined }">
-          {{ values[id] || '빈 셀' }}
+  <UIGrid :rows :default-highlighted-value="rows[0]?.[0]" label="수업 담당 강사" v-bind="gridHandlers">
+    <UIGridRow v-for="(row, rowIndex) in cells" :key="slots[rowIndex]!.id">
+      <UIGridCell v-for="cell in row" :key="cell.id" :value="cell.id" v-slot="state">
+        <UIGridEditor
+          v-if="state.highlighted && state.editMode === 'editing'" v-model="draft"
+          :aria-label="`${days[cell.index]}요일 ${cell.slot.time} ${cell.item.className} 담당 강사`" placeholder="강사 이름"
+        />
+        <span :style="{ visibility: state.highlighted && state.editMode === 'editing' ? 'hidden' : undefined }">
+          <strong>{{ cell.slot.time }}</strong> {{ cell.item.className }}, {{ instructors[cell.id] || '강사 미정' }}
         </span>
       </UIGridCell>
     </UIGridRow>
   </UIGrid>
 </template>
-
-<style scoped>
-.example-surface__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--opus-space-sm) var(--opus-space-md);
-  min-block-size: var(--opus-control-height-small);
-  padding-inline: var(--opus-space-xs);
-  font-size: var(--opus-font-size-body-sm);
-}
-</style>

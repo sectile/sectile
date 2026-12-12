@@ -2005,10 +2005,12 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
   grid: {
     sections: [{ section: 'usage-options' }],
     examples: [
-      { id: 'grid-disabled', section: 'usage-options', title: '특정 셀 건너뛰기', description: '비활성으로 설정한 셀은 방향키 탐색에서 건너뜁니다.' },
-      { id: 'grid-selection', sourceFile: 'grid-selection', section: 'usage-options', framed: true, title: '선택한 셀 알리기', description: '이동한 후 선택하면 외부 출력에 셀 값이 표시됩니다.' },
-      { id: 'grid-edit-mode', sourceFile: 'grid-edit-mode', framed: true, section: 'usage-options', title: '셀 편집 모드 전환', description: '셀에 포커스를 두고 <kbd>F2</kbd> 또는 <kbd>Enter</kbd>를 눌러 편집합니다. <kbd>Enter</kbd>로 확정하고 <kbd>Escape</kbd>로 취소합니다.', parts: ['GridEditor'] },
+      { id: 'grid-disabled', sourceFile: 'grid-disabled', framed: true, section: 'usage-options', title: '특정 셀 건너뛰기', description: '빈 칸, 마감, 휴강처럼 예약할 수 없는 수업은 `disabled-items`로 지정합니다. 방향키로 이동할 때 이 칸들을 건너뜁니다.' },
+      { id: 'grid-selection', sourceFile: 'grid-selection', section: 'usage-options', framed: true, title: '선택한 셀 알리기', description: '방향키로 이동한 뒤 <kbd>Space</kbd>를 누르거나 셀을 눌러 수업을 고르면 `v-model`로 받은 셀 ID에서 수업 정보를 읽어 아래에 표시합니다.' },
+      { id: 'grid-edit-mode', sourceFile: 'grid-edit-mode', framed: true, section: 'usage-options', title: '셀 편집 모드 전환', description: '셀에 포커스를 두고 <kbd>F2</kbd> 또는 <kbd>Enter</kbd>를 눌러 담당 강사를 편집합니다. <kbd>Enter</kbd>로 확정하고 <kbd>Escape</kbd>로 취소합니다.', parts: ['GridEditor'] },
     ],
+    framed: true,
+    sourceFile: 'grid',
     title: '그리드 셀 사이를 키보드로 이동',
     exampleLinks: {
       'GridRow': 'grid-disabled', 'GridCell': 'grid-disabled', 'GridEditor': 'grid-edit-mode',
@@ -2016,7 +2018,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       '@edit-commit': 'grid-edit-mode',
       '@edit-cancel': 'grid-edit-mode',
     },
-    description: '행별 셀 id를 `rows`에 전달합니다. 셀을 포커스한 뒤 <kbd>방향키</kbd>를 누르면 위치에 맞춰 다음 셀로 이동합니다.',
+    description: '요가와 필라테스 스튜디오의 주간 시간표처럼 비어 있는 칸이 있는 표입니다. 행별 셀 id를 `rows`에 전달하고, 셀을 포커스한 뒤 <kbd>방향키</kbd>를 누르면 다음 칸으로 이동합니다.',
     api: {
       rows: '행별로 셀 식별자를 묶은 배열입니다.',
       'Cell value': partApiNote('GridCell', 'value', '화면의 셀을 rows에 등록한 식별자와 연결합니다.'),
