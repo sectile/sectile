@@ -1,12 +1,12 @@
 import type { TabularColumnID, TabularQueryValue, TabularSnapshot } from '@sectile/tabular'
 import type { DataTableEvent } from '@sectile/tabular/data-table'
 import type { TabularDOMFilterControlOptions } from '../tabular.contracts.js'
-import { columnLacksCapability, sortTriggerAttributes } from '../projection.js'
+import { columnLacksCapability, groupTriggerAttributes, sortTriggerAttributes } from '../projection.js'
 import { type BindingScope, bindEvent } from './scope.js'
 
 export type TabularDOMQueryEvent = Extract<
   DataTableEvent,
-  { readonly type: 'toggle-column-sort' | 'set-filter' | 'remove-filter' }
+  { readonly type: 'toggle-column-sort' | 'toggle-column-group' | 'set-filter' | 'remove-filter' }
 >
 
 /** What a query binding needs from its connection: the current snapshot and event admission. */
@@ -68,6 +68,46 @@ export function prepareSortTriggerBinding(
     }),
     bindEvent(scope, element, 'blur', () => { spaceHandled = false }),
     bindEvent(scope, element, 'click', (event) => toggle(event.shiftKey || event.ctrlKey || event.metaKey)),
+  ]
+  update()
+  return { update, dispose: () => { for (const dispose of disposers) dispose() } }
+}
+
+/**
+ * The group-by gesture: a click, Enter or Space toggles whether the column groups the rows. The
+ * binding only translates input and reflects `aria-pressed`; Tabular builds the descriptor from the
+ * column's `groupPolicy` and enforces the `group` capability when it reduces the event.
+ */
+export function prepareGroupTriggerBinding(
+  scope: BindingScope,
+  element: HTMLElement,
+  columnID: TabularColumnID,
+  host: TabularDOMQueryHost,
+): { readonly update: () => void; readonly dispose: () => void } {
+  element.setAttribute('data-part', 'group-trigger')
+  element.setAttribute('data-column-id', columnID)
+  const update = (): void => {
+    for (const [name, value] of Object.entries(groupTriggerAttributes(host.getSnapshot(), columnID))) setOptional(element, name, value)
+  }
+  const toggle = (): void => {
+    if (columnLacksCapability(host.getSnapshot(), columnID, 'group')) return
+    host.handleEvent({ type: 'toggle-column-group', columnID })
+  }
+  let spaceHandled = false
+  const disposers = [
+    bindEvent(scope, element, 'keydown', (event) => {
+      if ((event.key !== 'Enter' && event.key !== ' ') || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return
+      event.preventDefault()
+      if (event.key === ' ') spaceHandled = true
+      if (!event.repeat) toggle()
+    }),
+    bindEvent(scope, element, 'keyup', (event) => {
+      if (event.key !== ' ' || !spaceHandled) return
+      spaceHandled = false
+      event.preventDefault()
+    }),
+    bindEvent(scope, element, 'blur', () => { spaceHandled = false }),
+    bindEvent(scope, element, 'click', toggle),
   ]
   update()
   return { update, dispose: () => { for (const dispose of disposers) dispose() } }

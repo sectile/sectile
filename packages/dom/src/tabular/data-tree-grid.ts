@@ -19,6 +19,7 @@ import type {
   GridDOMSelectionControlOptions,
   GridDOMBulkSelectionControlOptions,
   GridDOMDisclosureOptions,
+  GridDOMGroupTriggerOptions,
   GridDOMDetailRowOptions,
   GridDOMDetailCellOptions,
   GridDOMDetailDisclosureOptions,
@@ -85,6 +86,8 @@ export type DataTreeGridBulkSelectionControlOptions = GridDOMBulkSelectionContro
 
 export interface DataTreeGridRowDisclosureOptions extends GridDOMDisclosureOptions {}
 
+export interface DataTreeGridGroupTriggerOptions extends GridDOMGroupTriggerOptions {}
+
 export type DataTreeGridColumnResizeHandleOptions = TabularDOMColumnResizeHandleOptions
 
 export type DataTreeGridColumnReorderOptions = TabularDOMColumnReorderOptions
@@ -135,6 +138,8 @@ export interface DataTreeGridConnection {
   bindRowSelectionControl(element: HTMLElement, options: DataTreeGridRowSelectionControlOptions): () => void
   bindBulkSelectionControl(element: HTMLElement, options: DataTreeGridBulkSelectionControlOptions): () => void
   bindRowDisclosure(element: HTMLElement, options: DataTreeGridRowDisclosureOptions): () => void
+  /** Makes an element the toggle that groups the rows by a column or ungroups them; it reflects `aria-pressed`. */
+  bindGroupTrigger(element: HTMLElement, options: DataTreeGridGroupTriggerOptions): () => void
   bindEditor(element: DataTreeGridEditorElement, options: DataTreeGridEditorOptions): () => void
   bindColumnResizeHandle(element: HTMLElement, options: DataTreeGridColumnResizeHandleOptions): () => void
   /** Makes a header movable with Alt and the arrow, Home and End keys and by dragging it. */
@@ -198,6 +203,7 @@ function createDataTreeGridConnection(options: DataTreeGridConnectionOptions, ow
     bindRowSelectionControl: (element: HTMLElement, value: DataTreeGridRowSelectionControlOptions) => base.bindRowSelectionControl(element, value),
     bindBulkSelectionControl: (element: HTMLElement, value: DataTreeGridBulkSelectionControlOptions) => base.bindBulkSelectionControl(element, value),
     bindRowDisclosure: (element: HTMLElement, value: DataTreeGridRowDisclosureOptions) => base.bindRowDisclosure(element, value),
+    bindGroupTrigger: (element: HTMLElement, value: DataTreeGridGroupTriggerOptions) => base.bindGroupTrigger(element, value),
     bindEditor: (element: DataTreeGridEditorElement, value: DataTreeGridEditorOptions) => base.bindEditor(element, value),
     bindColumnResizeHandle: (element: HTMLElement, value: DataTreeGridColumnResizeHandleOptions) => base.bindColumnResizeHandle(element, value),
     bindColumnReorder: (element: HTMLElement, value: DataTreeGridColumnReorderOptions) => base.bindColumnReorder(element, value),

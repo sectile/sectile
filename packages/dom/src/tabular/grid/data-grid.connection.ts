@@ -29,6 +29,7 @@ import type {
   GridDOMDetailDisclosureOptions,
   GridDOMDetailRowOptions,
   GridDOMDisclosureOptions,
+  GridDOMGroupTriggerOptions,
 } from './data-grid.contracts.js'
 import type {
   TabularCellAddress,
@@ -88,6 +89,7 @@ import {
 } from '../bindings/editor.js'
 import {
   type TabularDOMQueryEvent,
+  prepareGroupTriggerBinding,
   prepareSortTriggerBinding,
   prepareFilterControlBinding,
 } from '../bindings/query-controls.js'
@@ -469,6 +471,12 @@ export class DOMTabularGrid<
 
   public bindSortTrigger(element: HTMLElement, options: GridDOMSortTriggerOptions): () => void {
     const { update, dispose } = prepareSortTriggerBinding(this.#scope, element, options.columnID, this.#queryHost)
+    this.#refreshers.add(update)
+    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
+  }
+
+  public bindGroupTrigger(element: HTMLElement, options: GridDOMGroupTriggerOptions): () => void {
+    const { update, dispose } = prepareGroupTriggerBinding(this.#scope, element, options.columnID, this.#queryHost)
     this.#refreshers.add(update)
     return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
   }
@@ -1079,6 +1087,15 @@ export class DOMTabularGrid<
         return
       }
     }
+    // Escape leaves a widget inside a cell for the cell, the way it leaves a detail's content.
+    if (!ownsFocus && event.key === 'Escape' && !modified) {
+      const registration = this.#findCell(event.target)
+      if (registration !== null && registration[1] !== event.target) {
+        registration[1].focus({ preventScroll: true })
+        event.preventDefault()
+      }
+      return
+    }
     // Cell actions retain native activation while arrow keys leave their action
     // and return to grid navigation. Other embedded inputs own their keys.
     if (!ownsFocus && (arrow === undefined || modified || (event.target as HTMLElement | null)?.tagName !== 'BUTTON')) return
@@ -1120,6 +1137,8 @@ export class DOMTabularGrid<
       // A row that cannot be edited opens or closes with Enter, when the grid has hierarchy.
       if (this.handleEvent({ type: 'begin-edit' } as Event)
         || (key === 'Enter' && this.#tree && this.handleEvent({ type: 'set-cursor-row-expanded' } as Event))) event.preventDefault()
+      // Otherwise the cell may hold a widget, such as a menu button; Enter or F2 moves focus into it.
+      else if (this.#focusCellWidget()) event.preventDefault()
       return
     }
     if (key === ' ') {
@@ -1148,6 +1167,16 @@ export class DOMTabularGrid<
     if ((key === 'PageUp' || key === 'PageDown') && !modified) {
       if (this.handleEvent({ type: 'move-cell', direction: key === 'PageUp' ? 'up' : 'down', count: this.#pageRows() } as Event)) event.preventDefault()
     }
+  }
+
+  /** Moves focus to the first focusable element inside the current cell, when the cell holds one. */
+  #focusCellWidget(): boolean {
+    const current = this.getProjection().cursor.current
+    if (current === null || 'kind' in current) return false
+    const widget = this.#cells.get(cellKey(current))?.[1].querySelector<HTMLElement>(FOCUSABLE)
+    if (widget === null || widget === undefined) return false
+    widget.focus()
+    return true
   }
 
   #rtl(): boolean {

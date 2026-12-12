@@ -14,6 +14,7 @@ import type {
   GridDOMDetailDisclosureOptions,
   GridDOMDetailRowOptions,
   GridDOMDisclosureOptions,
+  GridDOMGroupTriggerOptions,
   GridDOMEditState,
   GridDOMEditorOptions,
   GridDOMProjection,
@@ -29,6 +30,7 @@ import {
   currentView,
   detailDisclosureAttributes,
   detailElementID,
+  groupTriggerAttributes,
   expandedGroupIDs,
   groupStateAttributes,
   headerElementID,
@@ -364,6 +366,11 @@ export function getTabularGridCellAttributes(context: TabularGridAttributeContex
 /** Sort trigger attributes the connection projects, for server rendering and hydration. */
 export function getTabularGridSortTriggerAttributes(context: TabularGridAttributeContext, options: Pick<GridDOMSortTriggerOptions, 'columnID'>): TabularGridAttributes {
   return Object.freeze(sortTriggerAttributes(context.snapshot.tabular, options.columnID))
+}
+
+/** Group trigger attributes the connection projects, for server rendering and hydration. */
+export function getTabularGridGroupTriggerAttributes(context: TabularGridAttributeContext, options: Pick<GridDOMGroupTriggerOptions, 'columnID'>): TabularGridAttributes {
+  return Object.freeze(groupTriggerAttributes(context.snapshot.tabular, options.columnID))
 }
 
 /** Tree-grid row disclosure attributes the connection projects, for server rendering and hydration. */

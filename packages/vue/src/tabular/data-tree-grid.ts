@@ -133,6 +133,7 @@ export interface DataTreeGridColumnResizeHandleProps<Column extends string = str
 export interface DataTreeGridRowProps extends DataTreeGridPartProps { readonly rowID: DataTreeGridRowID | DataTreeGridGroupID; readonly disabled?: boolean }
 export interface DataTreeGridRowDisclosureProps extends DataTreeGridPartProps { readonly rowID?: DataTreeGridGroupID; readonly disabled?: boolean } export interface DataTreeGridRowSelectionControlProps extends DataTreeGridPartProps { readonly rowID?: DataTreeGridRowID; readonly disabled?: boolean }
 export interface DataTreeGridBulkSelectionControlProps extends DataTreeGridPartProps { /** `visible-rows` is the current page, or the loaded blocks of a window. */ readonly target: { readonly kind: 'all-matching' } | { readonly kind: 'visible-rows' } | { readonly kind: 'group-leaves'; readonly groupID: DataTreeGridGroupID }; readonly disabled?: boolean; readonly groupSelection?: import('@sectile/tabular').TabularGroupSelectionAggregate | null } export interface DataTreeGridCellProps<Column extends string = string> extends DataTreeGridPartProps { readonly rowID?: DataTreeGridRowID | DataTreeGridGroupID; readonly column: Column; /** Projects `aria-disabled` and keeps a click from making the cell current; arrow keys skip it only through `isCellDisabled`. */ readonly disabled?: boolean } export interface DataTreeGridEditorProps<Column extends string = string> extends DataTreeGridCellProps<Column> { readonly parseValue?: (value: string) => TabularResult<TabularWireValue>; readonly commitOnChange?: boolean; /** Cancel the edit when focus leaves the editor for anything other than another cell. */ readonly cancelOnBlur?: boolean }
+export interface DataTreeGridGroupTriggerProps<Column extends string = string> extends DataTreeGridPartProps { readonly column: Column }
 /** The button that opens and closes a leaf row's detail; it carries `aria-expanded` and, while open, `aria-controls`. Inside an automatic row `rowID` is the row's. */
 export interface DataTreeGridDetailDisclosureProps extends DataTreeGridPartProps { readonly rowID?: DataTreeGridRowID; readonly disabled?: boolean }
 /** The detail row of an open leaf row; inside the automatic body's `detail` slot `rowID` is the parent's. A detail is not a tree node and has no level. */
@@ -150,6 +151,8 @@ export interface DataTreeGridComponents<LeafCells extends object, GroupCells ext
   readonly HeaderRow: TabularComponent<DataTreeGridHeaderRowProps, DataTreeGridHeaderRowSlotProps<LeafCells, GroupCells>>
   readonly ColumnHeader: TabularComponent<DataTreeGridColumnHeaderProps<DataTableColumnID<LeafCells, GroupCells>>, DataTreeGridColumnHeaderSlotProps<LeafCells, GroupCells>>
   readonly SortTrigger: TabularComponent<DataTreeGridSortTriggerProps<DataTableColumnID<LeafCells, GroupCells>>, DataTreeGridSortTriggerSlotProps<LeafCells, GroupCells>>
+  /** The toggle that groups the rows by a column or ungroups them: a click, Enter or Space dispatches `toggle-column-group`, and `aria-pressed` reflects whether the column groups. */
+  readonly GroupTrigger: TabularComponent<DataTreeGridGroupTriggerProps<DataTableColumnID<LeafCells, GroupCells>>, DataTreeGridSortTriggerSlotProps<LeafCells, GroupCells>>
   readonly FilterControl: TabularComponent<DataTreeGridFilterControlProps<DataTableColumnID<LeafCells, GroupCells>>, DataTreeGridFilterControlSlotProps<LeafCells, GroupCells>>
   readonly ColumnResizeHandle: TabularComponent<DataTreeGridColumnResizeHandleProps<DataTableColumnID<LeafCells, GroupCells>>, DataTreeGridColumnResizeHandleSlotProps<LeafCells, GroupCells>>
   readonly Body: TabularBodyComponent<DataTreeGridBodyProps, DataTreeGridRootSlotProps<LeafCells, GroupCells>, DataTreeGridBodySlotProps<LeafCells, GroupCells>>
@@ -172,6 +175,7 @@ export function createDataTreeGridComponents<LeafCells extends object, GroupCell
     HeaderRow: 'HeaderRow',
     ColumnHeader: 'ColumnHeader',
     SortTrigger: 'SortTrigger',
+    GroupTrigger: 'GroupTrigger',
     FilterControl: 'FilterControl',
     ColumnResizeHandle: 'ColumnResizeHandle',
     Body: 'Body',

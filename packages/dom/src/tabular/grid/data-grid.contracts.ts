@@ -140,6 +140,9 @@ export interface GridDOMCellOptions extends TabularDOMRegistrationOptions {
 
 export type GridDOMSortTriggerOptions = TabularDOMSortTriggerOptions
 
+/** The control that groups the rows by one column, or ungroups them. */
+export interface GridDOMGroupTriggerOptions { readonly columnID: TabularColumnID }
+
 export type GridDOMFilterControlOptions = TabularDOMFilterControlOptions
 
 export interface GridDOMSelectionControlOptions { readonly rowID: TabularRowID; readonly disabled?: boolean }

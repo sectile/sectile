@@ -212,3 +212,45 @@ test('DOM details: the table detail row spans every column and counts as a row',
     assert.equal(getDataTableDetailDisclosureAttributes(snapshot, { rowID: 'r2' })['aria-expanded'], 'false')
   } finally { return env.cleanup() }
 })
+
+test('DOM cell widget: Enter or F2 moves focus into a cell action and Escape returns to the cell', () => {
+  const env = mountGrid()
+  try {
+    const cell = env.cells.get('r2:score')
+    const button = env.document.createElement('button')
+    cell.append(button)
+    env.connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r2', columnID: 'score' } })
+    cell.focus()
+    assert.equal(press(env.window, cell, 'Enter').defaultPrevented, true)
+    assert.equal(env.document.activeElement, button)
+    assert.equal(press(env.window, button, 'Escape').defaultPrevented, true)
+    assert.equal(env.document.activeElement, cell)
+    assert.equal(press(env.window, cell, 'F2').defaultPrevented, true)
+    assert.equal(env.document.activeElement, button)
+    // A cell without a widget leaves Enter to the page.
+    const plain = env.cells.get('r3:score')
+    env.connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r3', columnID: 'score' } })
+    assert.equal(press(env.window, plain, 'Enter').defaultPrevented, false)
+  } finally { return env.cleanup() }
+})
+
+test('DOM group trigger toggles the column group and reflects aria-pressed', () => {
+  const grouped = [{ id: 'name', label: 'Name', capabilities: ['group'] }, { id: 'score', label: 'Score' }]
+  const window = new Window()
+  const root = window.document.createElement('div')
+  window.document.body.append(root)
+  const connection = createDataTreeGrid({ columns: grouped, root })
+  try {
+    const button = window.document.createElement('button')
+    root.append(button)
+    connection.bindGroupTrigger(button, { columnID: 'name' })
+    assert.equal(button.getAttribute('aria-pressed'), 'false')
+    button.click()
+    assert.deepEqual(connection.getSnapshot().tabular.state.query.groups.map((group) => group.columnID), ['name'])
+    assert.equal(button.getAttribute('aria-pressed'), 'true')
+    assert.equal(button.hasAttribute('data-grouped'), true)
+    button.click()
+    assert.deepEqual(connection.getSnapshot().tabular.state.query.groups, [])
+    assert.equal(button.getAttribute('aria-pressed'), 'false')
+  } finally { connection.disconnect() }
+})

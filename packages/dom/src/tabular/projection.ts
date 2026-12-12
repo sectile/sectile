@@ -312,6 +312,25 @@ export function sortTriggerAttributes(snapshot: TabularSnapshot, columnID: Tabul
   }
 }
 
+export interface GroupTriggerAttributes {
+  readonly 'aria-pressed': 'true' | 'false'
+  readonly 'data-grouped': '' | undefined
+  readonly 'aria-disabled': string | undefined
+  readonly 'data-disabled': string | undefined
+}
+
+/** A toggle: pressed while the column is one of the query's groups. A column that cannot group says so. */
+export function groupTriggerAttributes(snapshot: TabularSnapshot, columnID: TabularColumnID): GroupTriggerAttributes {
+  const grouped = snapshot.state.query.groups.some((group) => group.columnID === columnID)
+  const disabled = columnLacksCapability(snapshot, columnID, 'group')
+  return {
+    'aria-pressed': grouped ? 'true' : 'false',
+    'data-grouped': grouped ? '' : undefined,
+    'aria-disabled': disabled ? 'true' : undefined,
+    'data-disabled': disabled ? '' : undefined,
+  }
+}
+
 /**
  * Header ids are document-wide, so a page with several tables gives each one
  * its own prefix; the default keeps the ids of a single unprefixed table.

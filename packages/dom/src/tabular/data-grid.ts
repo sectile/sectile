@@ -53,6 +53,7 @@ export {
   getTabularGridCellAttributes,
   getTabularGridSortTriggerAttributes,
   getTabularGridRowDisclosureAttributes,
+  getTabularGridGroupTriggerAttributes,
   getTabularGridDetailRowAttributes,
   getTabularGridDetailCellAttributes,
   getTabularGridDetailDisclosureAttributes,

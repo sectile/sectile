@@ -26,6 +26,7 @@ import {
   getTabularGridRootAttributes,
   getTabularGridRowAttributes,
   getTabularGridRowDisclosureAttributes,
+  getTabularGridGroupTriggerAttributes,
   getTabularGridDetailCellAttributes,
   getTabularGridDetailDisclosureAttributes,
   getTabularGridDetailRowAttributes,
@@ -124,6 +125,7 @@ export interface HostConnection {
   bindBulkSelectionControl(element: HTMLElement, options: unknown): () => void
   bindDisclosure?(element: HTMLElement, options: unknown): () => void
   bindRowDisclosure?(element: HTMLElement, options: unknown): () => void
+  bindGroupTrigger?(element: HTMLElement, options: { readonly columnID: TabularColumnID }): () => void
   bindDetailDisclosure?(element: HTMLElement, options: { readonly rowID: TabularRowID; readonly disabled?: boolean }): () => void
   registerDetailRow?(element: HTMLElement, options: { readonly rowID: TabularRowID; readonly expectedProjectionGeneration?: number }): { readonly ok: boolean; readonly value?: () => void }
   registerDetailCell?(element: HTMLElement, options: { readonly rowID: TabularRowID; readonly expectedProjectionGeneration?: number }): { readonly ok: boolean; readonly value?: () => void }
@@ -200,6 +202,8 @@ export interface TabularPartAttributes<Source extends object> {
   /** Whether a covered cell is left out: a table always omits it, a grid only when it states the merge with ARIA. */
   omitsCovered(source: Source): boolean
   sortTrigger(source: Source, columnID: TabularColumnID): PartAttributes
+  /** The group-by toggle of a column; only the tree grid has one. */
+  groupTrigger?(source: Source, columnID: TabularColumnID): PartAttributes
   disclosure?(source: Source, options: { readonly rowID: TabularRowID; readonly disabled: boolean }): PartAttributes | undefined
   /** The control that opens and closes a leaf row's detail: `aria-expanded`, and `aria-controls` while open. */
   detailDisclosure(source: Source, options: { readonly rowID: TabularRowID; readonly disabled: boolean; readonly idPrefix: string }): PartAttributes
@@ -260,7 +264,10 @@ export function tabularGridPartAttributes(profile: 'data-grid' | 'data-tree-grid
     cellSpan: (grid, cell) => getTabularCellSpan(grid.projection.spans, cell),
     omitsCovered: (grid) => grid.projection.spanSemantics === 'merged',
     sortTrigger: (grid, columnID) => getTabularGridSortTriggerAttributes(grid, { columnID }),
-    ...(profile === 'data-tree-grid' ? { disclosure: (grid: TabularGridAttributeContext, options: { readonly rowID: TabularRowID; readonly disabled: boolean }) => getTabularGridRowDisclosureAttributes(grid, options) } : {}),
+    ...(profile === 'data-tree-grid' ? {
+      disclosure: (grid: TabularGridAttributeContext, options: { readonly rowID: TabularRowID; readonly disabled: boolean }) => getTabularGridRowDisclosureAttributes(grid, options),
+      groupTrigger: (grid: TabularGridAttributeContext, columnID: TabularColumnID) => getTabularGridGroupTriggerAttributes(grid, { columnID }),
+    } : {}),
     editor: (grid, cell) => getTabularGridEditorAttributes(grid, { cell }),
   }
 }
@@ -713,6 +720,10 @@ export function createTabularParts<State, Event, Command, Source extends object>
     column: { type: String, required: true },
   }, (connection, element, props) => connection.bindSortTrigger(element, { columnID: String(props['column']) }),
   false, undefined, (source, props) => projection.sortTrigger(source, String(props['column'])))
+  const GroupTrigger = boundPart('GroupTrigger', 'group-trigger', 'button', {
+    column: { type: String, required: true },
+  }, (connection, element, props) => connection.bindGroupTrigger?.(element, { columnID: String(props['column']) }),
+  false, undefined, projection.groupTrigger === undefined ? undefined : (source, props) => projection.groupTrigger?.(source, String(props['column'])))
   const FilterControl = boundPart('FilterControl', 'filter-control', 'input', {
     scope: { type: String as PropType<'global' | 'column'>, required: true }, column: { type: String, default: undefined }, id: { type: String, required: true }, predicate: { type: String, required: true },
     parse: { type: Function as PropType<TabularFilterControlConversion['parse']>, default: undefined },
@@ -777,5 +788,5 @@ export function createTabularParts<State, Event, Command, Source extends object>
   undefined, projection.editor === undefined ? undefined
     : (source, props) => projection.editor?.(source, { rowID: String(props['rowID']), columnID: String(props['column']) }))
 
-  return Object.freeze({ Provider, Root, Caption, Header, HeaderRow, ColumnHeader, SortTrigger, FilterControl, ColumnResizeHandle, Body, Row, SelectionControl, BulkSelectionControl, Disclosure, DetailDisclosure, DetailRow, DetailCell, Cell, Editor })
+  return Object.freeze({ Provider, Root, Caption, Header, HeaderRow, ColumnHeader, SortTrigger, GroupTrigger, FilterControl, ColumnResizeHandle, Body, Row, SelectionControl, BulkSelectionControl, Disclosure, DetailDisclosure, DetailRow, DetailCell, Cell, Editor })
 }
