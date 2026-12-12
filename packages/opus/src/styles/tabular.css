@@ -732,6 +732,19 @@
     justify-content: center;
   }
 
+  /* The editor that replaces a cell's value keeps the value where it was: numbers stay at the end of their column. */
+  :where([data-opus-tabular-align="end"]) :where(.opus-tabular-editor) {
+    text-align: end;
+  }
+
+  :where([data-opus-tabular-align="center"]) :where(.opus-tabular-editor) {
+    text-align: center;
+  }
+
+  :where([data-opus-tabular-numeric]) :where(.opus-tabular-editor) {
+    font-variant-numeric: tabular-nums;
+  }
+
   :where([data-scope="grid"][data-part="root"], [data-scope="tree-grid"][data-part="root"])
     > :where([data-part="row"]:first-child)
     > :where([data-part="cell"]) {
