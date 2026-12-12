@@ -3,6 +3,8 @@ import type { TabularQueryValue } from '@sectile/tabular'
 import { useColumnFilter } from '@sectile/vue/data-table'
 import { computed, ref, watch } from 'vue'
 import UIInput from '../text-input/UIInput.vue'
+import UINumberField from '../text-input/UINumberField.vue'
+import { UIDateField, type DateValue } from '../temporal/temporal.runtime'
 import { UICheckboxGroup } from '../selection/selection.components'
 import UIRadioGroup from '../selection/UIRadioGroup.vue'
 import UISwitch from '../selection/UISwitch.vue'
@@ -70,10 +72,19 @@ function typeText(text: string | number) {
   draft.value = String(text)
   textWrite.push(draft.value)
 }
-function typeBound(end: 'min' | 'max', text: string | number) {
-  range.value = { ...range.value, [end]: String(text) }
+// A number field and a date field settle a value (on Enter, a blur, a step or a picked day), so the bound filters at once.
+function setBound(end: 'min' | 'max', text: string | null) {
+  const { [end]: _previous, ...rest } = range.value
+  range.value = text === null || text === '' ? rest : { ...rest, [end]: text }
   rangeWrite.push(range.value)
+  rangeWrite.flush()
 }
+const pad = (value: number, width: number) => String(value).padStart(width, '0')
+const toDateValue = (text: string | undefined): DateValue | null => {
+  const match = text === undefined ? null : /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)
+  return match === null ? null : { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) }
+}
+const fromDateValue = (value: DateValue | null) => value === null ? null : `${pad(value.year, 4)}-${pad(value.month, 2)}-${pad(value.day, 2)}`
 
 const choice = computed({
   get: () => asText(filter.value),
@@ -106,24 +117,32 @@ const choiceOptions = computed(() => [{ value: '', label: messages.value.filterA
     <UIRadioGroup v-else-if="kind === 'choice'" v-model="choice" :options="choiceOptions" :aria-label="label" />
     <UICheckboxGroup v-else-if="kind === 'multiple'" v-model="choices" :options="options" :aria-label="label" />
     <UISwitch v-else-if="kind === 'toggle'" v-model="toggled" :label="label" />
-    <div v-else class="opus-tabular-filter-control__range">
-      <UIInput
-        :type="kind === 'number' ? 'number' : 'date'"
-        size="sm"
-        :model-value="range.min ?? ''"
-        :aria-label="kind === 'number' ? messages.filterMinimum : messages.filterFrom"
-        @update:model-value="typeBound('min', $event)"
-        @keydown.enter="rangeWrite.flush()"
-        @blur="rangeWrite.flush()"
+    <div v-else-if="kind === 'number'" class="opus-tabular-filter-control__range">
+      <UINumberField
+        size="sm" clearable
+        :model-value="range.min ?? null"
+        :aria-label="messages.filterMinimum"
+        @update:model-value="setBound('min', $event)"
       />
-      <UIInput
-        :type="kind === 'number' ? 'number' : 'date'"
-        size="sm"
-        :model-value="range.max ?? ''"
-        :aria-label="kind === 'number' ? messages.filterMaximum : messages.filterTo"
-        @update:model-value="typeBound('max', $event)"
-        @keydown.enter="rangeWrite.flush()"
-        @blur="rangeWrite.flush()"
+      <UINumberField
+        size="sm" clearable
+        :model-value="range.max ?? null"
+        :aria-label="messages.filterMaximum"
+        @update:model-value="setBound('max', $event)"
+      />
+    </div>
+    <div v-else class="opus-tabular-filter-control__range" data-stacked>
+      <UIDateField
+        picker clearable size="sm"
+        :model-value="toDateValue(range.min)"
+        :aria-label="messages.filterFrom"
+        @update:model-value="setBound('min', fromDateValue($event as DateValue | null))"
+      />
+      <UIDateField
+        picker clearable size="sm"
+        :model-value="toDateValue(range.max)"
+        :aria-label="messages.filterTo"
+        @update:model-value="setBound('max', fromDateValue($event as DateValue | null))"
       />
     </div>
   </div>
@@ -141,6 +160,11 @@ const choiceOptions = computed(() => [{ value: '', label: messages.value.filterA
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--opus-space-xs);
+  }
+
+  /* A date bound is a field and a picker button, so the two bounds stack rather than share one row. */
+  .opus-tabular-filter-control__range[data-stacked] {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

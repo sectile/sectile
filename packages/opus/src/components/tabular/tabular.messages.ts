@@ -106,6 +106,11 @@ export interface TabularMessages {
   /** Editor errors of a number outside the allowed range. */
   readonly atLeast: (minimum: number) => string
   readonly atMost: (maximum: number) => string
+  /** Editor errors of a date outside the allowed range; the argument is the bound as `YYYY-MM-DD`. */
+  readonly onOrAfter: (date: string) => string
+  readonly onOrBefore: (date: string) => string
+  /** Name of the button that opens the calendar of a date editor. */
+  readonly openCalendar: string
 }
 
 const rowCount = (count: number) => `${count} ${count === 1 ? 'row' : 'rows'}`
@@ -184,6 +189,9 @@ export const tabularMessages: TabularMessages = {
   notADate: 'Enter a complete date.',
   atLeast: minimum => `Enter ${minimum} or more.`,
   atMost: maximum => `Enter ${maximum} or less.`,
+  onOrAfter: date => `Enter ${date} or later.`,
+  onOrBefore: date => `Enter ${date} or earlier.`,
+  openCalendar: 'Open calendar',
 }
 
 export const tabularMessagesKo: TabularMessages = {
@@ -254,4 +262,7 @@ export const tabularMessagesKo: TabularMessages = {
   notADate: '날짜를 끝까지 입력하세요.',
   atLeast: minimum => `${minimum} 이상을 입력하세요.`,
   atMost: maximum => `${maximum} 이하를 입력하세요.`,
+  onOrAfter: date => `${date} 이후 날짜를 입력하세요.`,
+  onOrBefore: date => `${date} 이전 날짜를 입력하세요.`,
+  openCalendar: '달력 열기',
 }

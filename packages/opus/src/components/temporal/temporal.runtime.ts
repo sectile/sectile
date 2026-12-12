@@ -4,7 +4,6 @@ import { omitComponentListeners } from '../../component.events'
 import type { OverlayListeners } from '../overlay/overlay.events'
 import { withCalendarDayLabel } from './calendar-day'
 import { TemporalProvider, useTemporalEditingFormatter } from '@sectile/vue/temporal/temporal-provider'
-import { DateField } from '@sectile/vue/temporal/date-field'
 import { provideFormBoundary } from '@sectile/vue/form-boundary'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger, type PopoverRootSlotProps } from '@sectile/vue/popover'
 import { CalendarContent, CalendarInput, CalendarRoot } from '@sectile/vue/temporal/calendar'
@@ -32,7 +31,7 @@ import {
 } from '@sectile/vue/temporal/time-picker'
 import { YearPickerRoot, YearPickerAnchor, YearPickerInput } from '@sectile/vue/temporal/year-picker'
 import { YearRangePickerRoot, YearRangePickerAnchor, YearRangePickerStartInput, YearRangePickerEndInput, YearRangePickerContent, YearRangePickerGrid, YearRangePickerCell } from '@sectile/vue/temporal/year-range-picker'
-import { withClearableControl, withClearableModel, withControlModel } from '../clear/clearable.composition'
+import { withClearableModel, withControlModel } from '../clear/clearable.composition'
 import { useFieldClear } from '../clear/clearable'
 import UIFieldClear from '../clear/UIFieldClear.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
@@ -46,7 +45,7 @@ import UIScrollFade from '../scroll/UIScrollFade.vue'
 import { useScrollArea } from '../scroll/scroll-area.controller'
 import { provideTemporalEditingFormat, useTemporalEditingFormat, withTemporalEditing, withTemporalEditingFormat, withTemporalInputAppearance } from './temporal.input'
 import { withTemporalPickerAnchor, withTimePickerTrigger } from './temporal.parts'
-import { nativeTemporalStyle, temporalFrameStyle } from './temporal-field.style'
+import { temporalFrameStyle } from './temporal-field.style'
 import {
   datePickerUnmountOnExit, withCalendarDefaults, type CalendarFormComponent, type CalendarPickerOptions, type CalendarTimeModels,
   type ComposedCalendarComponent, type RangeCalendarTimeModels, type TimeChoiceMode,
@@ -120,7 +119,7 @@ const UIYearRangePickerStartInput = withTemporalInputAppearance(YearRangePickerS
 const UIYearRangePickerEndInput = withTemporalInputAppearance(YearRangePickerEndInput, 'YYYY')
 
 export const UIDatePickerAnchor: typeof DatePickerAnchor = withTemporalPickerAnchor(DatePickerAnchor)
-type DateFieldOptions = CalendarPickerOptions & { granularity?: DateFieldGranularity; native?: boolean }
+type DateFieldOptions = CalendarPickerOptions & { granularity?: DateFieldGranularity }
 type DateRangeFieldOptions = CalendarPickerOptions & {
   granularity?: DateFieldGranularity; inputLayout?: 'summary'; startLabel?: string; endLabel?: string
 }
@@ -502,25 +501,20 @@ const YearRangeField = withCalendarDefaults(YearRangePickerRoot, {
   grid: UIYearRangePickerGrid, yearCell: UIYearRangePickerCell,
 })
 
-function withDateGranularity<Day extends Component>(
-  day: Day, month: Component, year: Component, native?: Component,
-): Day {
+function withDateGranularity<Day extends Component>(day: Day, month: Component, year: Component): Day {
   return defineComponent({
     inheritAttrs: false,
     __sectileFormLabelMode: 'labelledby',
-    props: { granularity: String as PropType<DateFieldGranularity>, native: Boolean, size: controlSizeProp },
+    props: { granularity: String as PropType<DateFieldGranularity>, size: controlSizeProp },
     setup(props, { attrs, slots }) {
       const fields = { day, month, year }
-      return () => props.native && native
-        ? h(native, mergeProps(nativeTemporalStyle(props.size), attrs, { native: true, granularity: props.granularity }), slots)
-        : h(fields[props.granularity ?? 'day'], { ...attrs, size: props.size }, slots)
+      return () => h(fields[props.granularity ?? 'day'], { ...attrs, size: props.size }, slots)
     },
   }) as unknown as Day
 }
 
-const NativeDateField = withClearableControl(withTemporalEditing(DateField, 'date'), 'input')
 export const UIDateField: ClearablePolicyComponent<typeof DayField, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(
-  withDateGranularity(DayField, MonthField, YearField, NativeDateField), calendarPolicyProps,
+  withDateGranularity(DayField, MonthField, YearField), calendarPolicyProps,
 ), null)
 export const UIDateRangeField: ClearablePolicyComponent<typeof DayRangeField, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(
   withDateGranularity(DayRangeField, MonthRangeField, YearRangeField), calendarPolicyProps,

@@ -42,10 +42,14 @@ test('the Opus editors render their native control and the error part inside a g
   assert.match(html, /data-part="editor-error"/)
 
   const number = await render(useDataGrid, createDataGridComponents, TabularNumberEditor, { column: 'score', min: 0, max: 10 })
-  assert.match(number, /<input[^>]*type="number"[^>]*min="0"[^>]*max="10"/)
+  // Numbers and dates are text-like inputs that Sectile parses, never the browser's spinner or calendar.
+  assert.match(number, /<input[^>]*class="opus-tabular-editor opus-tabular-editor--number"[^>]*type="text"[^>]*inputmode="decimal"/)
+  assert.doesNotMatch(number, /type="number"/)
 
   const date = await render(useDataGrid, createDataGridComponents, TabularDateEditor, { column: 'due' })
-  assert.match(date, /<input[^>]*type="date"/)
+  assert.match(date, /<input[^>]*class="opus-tabular-editor opus-tabular-editor--date"[^>]*type="text"/)
+  assert.match(date, /class="[^"]*opus-tabular-editor__picker/)
+  assert.doesNotMatch(date, /type="date"/)
 
   const select = await render(useDataGrid, createDataGridComponents, TabularSelectEditor, { column: 'status', options: [{ value: 'open', label: 'Open' }, { value: 'done', label: 'Done' }] })
   assert.match(select, /<select[^>]*class="opus-tabular-editor opus-tabular-editor--select"/)

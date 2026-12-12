@@ -1,13 +1,13 @@
 <script setup lang="ts" generic="Value extends string | number = string">
 import { TextField, type TextFieldProps } from '@sectile/vue/text'
-import { computed, ref, useTemplateRef, type Component } from 'vue'
+import { computed, ref, useTemplateRef, warn, watch, type Component } from 'vue'
 import { defineComponentHandlers } from '../../component-handlers'
 import UIClearButton from '../clear/UIClearButton.vue'
 import type { ClearableProps } from '../clear/clearable'
 import { definedProps, useInputState, type FormControlProps } from '../shared/control.attributes'
 import { fieldRecipe, type ControlSize } from '../shared/control.style'
 import UIItemIcon from '../shared/UIItemIcon.vue'
-import type { InputExpose } from './text-input.contracts'
+import { resolveInputType, type InputExpose, type InputType } from './text-input.contracts'
 
 defineOptions({ inheritAttrs: false })
 defineSlots<{
@@ -16,8 +16,13 @@ defineSlots<{
 }>()
 
 const { size = 'md', variant = 'outline', disabled = undefined, readonly = undefined, required = undefined, clearable, clearLabel, label, icon, rows, ...fieldProps } = defineProps<
-  Omit<TextFieldProps, 'modelValue' | 'name' | 'form' | 'required' | 'placeholder'> & FormControlProps & ClearableProps & {
+  Omit<TextFieldProps, 'modelValue' | 'name' | 'form' | 'required' | 'placeholder' | 'type'> & FormControlProps & ClearableProps & {
     id?: string
+    /**
+     * A text-like element type. Numbers use `NumberField` and dates and times the temporal fields; any other
+     * type warns in development and renders as `text`.
+     */
+    type?: InputType
     placeholder?: string | undefined
     label?: string
     icon?: Component
@@ -35,6 +40,11 @@ defineExpose<InputExpose>({
   get element() { return inputElement() },
   focus,
 })
+watch(() => fieldProps.type, type => {
+  if (resolveInputType(type) !== type) {
+    warn(`Input does not render type="${type}": it renders a text input instead. Use NumberField for numbers, a temporal field for dates and times, or build a native control with defineStyleRecipe.`)
+  }
+}, { immediate: true })
 const state = useInputState({ get disabled() { return disabled }, get readonly() { return readonly } })
 // The server render reads the initial value; the text field then reports each settled draft,
 // including controlled updates, form resets and accepted clears.
@@ -61,10 +71,11 @@ const textHandlers = defineComponentHandlers(TextField, {
 
 function inputBindings(attrs: Record<string, unknown>) {
   const { class: _class, style: _style, ...inputAttrs } = attrs
+  const type = resolveInputType(fieldProps.type)
   return {
     ...inputAttrs,
     ...(label !== undefined ? { 'aria-label': label } : {}),
-    ...definedProps({ ...fieldProps, disabled, readonly, required, rows: fieldProps.multiline ? rows : undefined }),
+    ...definedProps({ ...fieldProps, type, disabled, readonly, required, rows: fieldProps.multiline ? rows : undefined }),
     ...textHandlers,
   }
 }

@@ -11,7 +11,6 @@ const temporalFieldRecipe = defineStyleRecipe({
   variants: {
     layout: {
       framed: { frame: { layout: 'temporal' } },
-      native: { frame: { layout: 'input' } },
     },
     size: {
       sm: { frame: { size: 'sm' } },
@@ -29,8 +28,4 @@ export const temporalTriggerIconStyle = temporalFieldRecipe().icon
 
 export function temporalFrameStyle(size?: ControlSize) {
   return temporalFieldRecipe({ size: size ?? 'md' }).frame
-}
-
-export function nativeTemporalStyle(size?: ControlSize) {
-  return temporalFieldRecipe({ layout: 'native', size: size ?? 'md' }).frame
 }

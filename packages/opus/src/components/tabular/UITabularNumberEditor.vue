@@ -39,13 +39,30 @@ const parse = (text: string): TabularEditorParseResult => {
   if (props.min !== undefined && value < props.min) return parseFailure(messages.value.atLeast(props.min))
   return props.max !== undefined && value > props.max ? parseFailure(messages.value.atMost(props.max)) : parseSuccess(value)
 }
+
+// The cell holds a text input that Sectile parses, not the browser's number input with its spinner, so the
+// arrow keys step by `step` here. An empty or unparsable draft steps from zero or not at all.
+function stepByKey(event: KeyboardEvent) {
+  if (props.step === 'any' || event.defaultPrevented || event.isComposing) return
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+  const input = event.currentTarget as HTMLInputElement
+  const current = input.value.trim() === '' ? 0 : Number(input.value)
+  if (!Number.isFinite(current)) return
+  event.preventDefault()
+  event.stopPropagation()
+  const decimals = (String(props.step).split('.')[1] ?? '').length
+  const stepped = Number((current + (event.key === 'ArrowUp' ? props.step : -props.step)).toFixed(decimals))
+  const clamped = Math.min(props.max ?? Infinity, Math.max(props.min ?? -Infinity, stepped))
+  input.value = String(clamped)
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
 </script>
 
 <template>
   <component :is="Editor" v-bind="{ ...identity, ...policy }" :parse-value="parse" as-child>
     <input
-      class="opus-tabular-editor opus-tabular-editor--number" type="number" inputmode="decimal" tabindex="-1"
-      :min="min" :max="max" :step="step" v-bind="$attrs"
+      class="opus-tabular-editor opus-tabular-editor--number" type="text" inputmode="decimal" autocomplete="off" tabindex="-1"
+      v-bind="$attrs" @keydown="stepByKey"
     >
   </component>
   <component :is="EditorError" v-bind="identity" class="opus-tabular-editor__error" v-slot="state">
