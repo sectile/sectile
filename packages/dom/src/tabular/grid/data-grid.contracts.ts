@@ -6,6 +6,7 @@ import type {
   TabularGroupID,
   TabularColumnID,
   TabularRowSelection,
+  TabularSelectionRules,
   TabularSpanProjection,
   TabularResult,
   TabularViewResponse,
@@ -64,6 +65,8 @@ export interface GridDOMProjection {
   readonly cursor: GridDOMCursorState
   readonly edit: GridDOMEditState
   readonly rowSelection: TabularRowSelection
+  /** How many rows can be selected and which can. */
+  readonly selection: TabularSelectionRules
   readonly expansion: { readonly expandedRowIDs: readonly TabularGroupID[] }
 }
 

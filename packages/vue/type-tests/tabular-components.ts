@@ -10,6 +10,7 @@ import {
   createDataTableComponents,
   type DataTableBodyProps,
   type DataTableBodySlotProps,
+  type DataTableBulkSelectionControlProps,
   type DataTableCellProps,
   type DataTableColumnHeaderProps,
   type DataTableColumnState,
@@ -18,6 +19,7 @@ import {
   type DataTableQuery,
   type DataTableRootProps,
   type DataTableSelectionControlProps,
+  type UseDataTableOptions,
 } from '@sectile/vue/data-table'
 import {
   useDataGrid,
@@ -26,12 +28,15 @@ import {
   type DataGridBodySlotProps,
   type DataGridCellProps,
   type DataGridRootExpose,
+  type DataGridRowProps,
+  type UseDataGridOptions,
 } from '@sectile/vue/data-grid'
 import {
   useDataTreeGrid,
   createDataTreeGridComponents,
   type DataTreeGridBodySlotProps,
   type DataTreeGridCellProps,
+  type DataTreeGridRootExpose,
   type DataTreeGridRowDisclosureProps,
   type DataTreeGridSourceResolver,
 } from '@sectile/vue/data-tree-grid'
@@ -96,7 +101,18 @@ const tableProviderHasController: 'controller' extends keyof TableProviderProps 
 type InferredCells = typeof inferredTable extends DataTableController<infer Cells> ? Cells : never
 const inferredName: InferredCells['name'] = 'Ada'
 const rootProps: DataTableRootProps = { onCommand: () => {} }
-const expose: DataGridRootExpose<UserCells> = { controller: grid, refresh() {} }
+const expose: DataGridRootExpose<UserCells> = { controller: grid, refresh() {}, focusCurrent() {}, requestRevealCell: () => true }
+const treeExpose: DataTreeGridRootExpose<UserCells> = { controller: tree, refresh() {}, focusCurrent() {}, requestRevealCell: () => true, requestRevealRow: () => false }
+const selectionAnnouncer: DataTableRootProps = { announceSelection: ({ change, count }) => `${change} ${count.kind}` }
+const disabledRow: DataGridRowProps = { rowID: 'r1', disabled: true }
+const disabledTableCell: DataTableCellProps<keyof UserCells> = { column: 'name', disabled: true }
+const visibleRowsControl: DataTableBulkSelectionControlProps = { target: { kind: 'visible-rows' } }
+// @ts-expect-error a bulk target names one of the three kinds
+const unknownBulkTarget: DataTableBulkSelectionControlProps = { target: { kind: 'selected-rows' } }
+const selectionOptions: Pick<UseDataGridOptions, 'selectionMode' | 'isRowSelectable'> = { selectionMode: 'single', isRowSelectable: (rowID) => rowID !== 'r2' }
+// @ts-expect-error the selection mode is none, single or multiple
+const unknownSelectionMode: Pick<UseDataTableOptions, 'selectionMode'> = { selectionMode: 'several' }
+void treeExpose; void selectionAnnouncer; void disabledRow; void disabledTableCell; void visibleRowsControl; void unknownBulkTarget; void selectionOptions; void unknownSelectionMode
 const resolver: DataTreeGridSourceResolver<UserCells> = async (request) => ({ ...request, viewRevision: 1, matchingLeafCount: { kind: 'known', value: 0 }, visibleRowCount: { kind: 'known', value: 0 }, rows: [], columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }, { id: 'active' }], headers: [] }, removedRowIDs: [] })
 const flatHeader: DataTableHeaderRowProps = {}
 const automaticTableBody: DataTableBodyProps = { rowAttributes: { class: 'shipment-row' } }

@@ -353,3 +353,48 @@ test('a reorderable ColumnHeader moves with Alt and the arrow keys, keeps focus 
   } finally { app.unmount(); host.remove() }
   assert.equal(document.querySelector('[role="status"]'), null, 'unmount removes the live region')
 })
+
+test('single mode, unselectable rows, the page control and the exposed cursor methods reach the parts', async () => {
+  const people = [{ id: 'ada', cells: { name: 'Ada', role: 'Engineer' } }, { id: 'bob', cells: { name: 'Bob', role: 'Intern' } }, { id: 'cy', cells: { name: 'Cy', role: 'Lead' } }]
+  const view = (request) => ({
+    ...request, viewRevision: 1, matchingLeafCount: { kind: 'known', value: 3 }, visibleRowCount: { kind: 'known', value: 3 },
+    rows: people.map((row) => ({ kind: 'leaf', ...row })), columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] }, removedRowIDs: [],
+  })
+  const mount = (options, target) => {
+    let controller, root
+    const app = createApp({
+      setup() {
+        controller = options.grid ? gridAPI.useDataGrid({ ...options.use, source: async (request) => view(request) }) : useDataTable({ ...options.use, source: async (request) => view(request) })
+        const parts = options.grid ? gridAPI.createDataGridComponents(controller) : createDataTableComponents(controller)
+        return () => h(parts.Provider, null, { default: () => h(parts.Root, { ref: (value) => { root = value } }, { default: () => [
+          h(parts.BulkSelectionControl, { target, 'data-testid': 'bulk' }),
+          h(parts.Body, { manual: true }, { default: ({ rows }) => rows.map((row) => h(parts.Row, { key: row.id, rowID: row.id, disabled: row.id === 'cy' }, () => [h(options.grid ? parts.RowSelectionControl : parts.SelectionControl, { rowID: row.id }), h(parts.Cell, { rowID: row.id, column: 'name' }, () => row.cells.name)])) }),
+        ] }) })
+      },
+    })
+    return { app, controller: () => controller, root: () => root }
+  }
+  const host = document.createElement('div'); document.body.append(host)
+  const single = mount({ use: { selectionMode: 'single', isRowSelectable: (rowID) => rowID !== 'bob' } }, { kind: 'visible-rows' })
+  try {
+    single.app.mount(host); await waitFor(() => single.controller().status.value, 'ready'); await nextTick()
+    const checkboxes = [...host.querySelectorAll('[data-part="selection-control"]')]
+    assert.equal(checkboxes.length, 3)
+    assert.deepEqual(checkboxes.map((box) => box.hasAttribute('disabled') || box.getAttribute('aria-disabled') === 'true'), [false, true, false], 'an unselectable row disables its control')
+    const bulk = host.querySelector('[data-part="bulk-selection-control"]')
+    assert.ok(bulk.hasAttribute('disabled') || bulk.getAttribute('aria-disabled') === 'true', 'single mode has no page gesture')
+    const rows = [...host.querySelectorAll('[data-part="row"]')]
+    assert.equal(rows[2].getAttribute('aria-disabled'), 'true', 'a disabled row projects aria-disabled')
+    assert.equal(rows[0].hasAttribute('aria-disabled'), false)
+    assert.equal(single.root().focusCurrent, undefined, 'a table has no cursor to focus')
+  } finally { single.app.unmount(); host.replaceChildren() }
+  const grid = mount({ grid: true, use: {} }, { kind: 'visible-rows' })
+  try {
+    grid.app.mount(host); await waitFor(() => grid.controller().status.value, 'ready'); await nextTick()
+    assert.equal(typeof grid.root().focusCurrent, 'function')
+    assert.equal(typeof grid.root().requestRevealCell, 'function')
+    assert.equal(grid.root().requestRevealRow, undefined, 'only the tree grid reveals rows')
+    const bulk = host.querySelector('[data-part="bulk-selection-control"]')
+    assert.equal(bulk.hasAttribute('disabled') || bulk.getAttribute('aria-disabled') === 'true', false, 'multiple mode keeps the page gesture')
+  } finally { grid.app.unmount(); host.remove() }
+})

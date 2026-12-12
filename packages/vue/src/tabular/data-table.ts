@@ -17,6 +17,7 @@ import {
   type DataTableConnection,
   type TabularDOMColumnMoveAnnouncement,
   type TabularDOMLoadAnnouncement,
+  type TabularDOMSelectionAnnouncement,
 } from '@sectile/dom/tabular'
 import {
   createDataTable,
@@ -46,6 +47,7 @@ import type {
   TabularRow,
   TabularRowID,
   TabularRowSelection,
+  TabularSelectionMode,
   TabularSnapshot,
   TabularView,
   TabularViewResponse,
@@ -80,6 +82,8 @@ export type DataTableLoadStatus = TabularLoadStatus
 export type DataTableLoadAnnouncer = (announcement: TabularDOMLoadAnnouncement) => string | null
 
 export type DataTableColumnMoveAnnouncer = (announcement: TabularDOMColumnMoveAnnouncement) => string | null
+/** The words for a range, page, all-matching or clear selection gesture, or null to stay silent. */
+export type DataTableSelectionAnnouncer = (announcement: TabularDOMSelectionAnnouncement) => string | null
 export type DataTableSemanticCommand = SemanticDataTableCommand
 export type DataTableCommand = DOMDataTableCommand
 export type DataTableError = TabularError
@@ -107,6 +111,10 @@ export interface UseDataTableOptions<Source extends SourceResolver = DataTableSo
   readonly limits?: Partial<TabularLimits>
   /** The functions the columns' span fields name: equality for `rowSpan` and column spans for `colSpan`. */
   readonly spanPolicies?: TabularSpanPolicies
+  /** How many rows can be selected: `multiple` (default), `single`, which replaces the selection and rejects every bulk gesture, or `none`. */
+  readonly selectionMode?: TabularSelectionMode
+  /** Rows for which this is false cannot be toggled, and ranges, the page and all-matching selection leave them out. */
+  readonly isRowSelectable?: (rowID: TabularRowID) => boolean
   /** Rows per aligned block a window access loads and retains; defaults to 100. */
   readonly windowBlockSize?: number
   readonly initialView?: DataTableSourceResponse<Source>
@@ -169,6 +177,8 @@ export function useDataTable<
     headers: options.initialView?.columnSchema.headers ?? [],
     ...(options.limits === undefined ? {} : { limits: options.limits }),
     ...(options.spanPolicies === undefined ? {} : { spanPolicies: options.spanPolicies }),
+    ...(options.selectionMode === undefined ? {} : { selectionMode: options.selectionMode }),
+    ...(options.isRowSelectable === undefined ? {} : { isRowSelectable: options.isRowSelectable }),
     ...(options.windowBlockSize === undefined ? {} : { windowBlockSize: options.windowBlockSize }),
     controlled: {
       query: options.query !== undefined,
@@ -245,7 +255,7 @@ const parts = createTabularParts({
 })
 
 export interface DataTableProviderProps {}
-export interface DataTableRootProps { readonly onCommand?: DataTableCommandHandler; readonly onError?: DataTableErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataTableLoadAnnouncer; /** Words for each column move, such as "Name, column 2 of 5"; given, the root keeps the same polite live region, and null stays silent. */ readonly announceColumnMove?: DataTableColumnMoveAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
+export interface DataTableRootProps { readonly onCommand?: DataTableCommandHandler; readonly onError?: DataTableErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataTableLoadAnnouncer; /** Words for each column move, such as "Name, column 2 of 5"; given, the root keeps the same polite live region, and null stays silent. */ readonly announceColumnMove?: DataTableColumnMoveAnnouncer; /** Words for a range, page, all-matching or clear selection gesture; given, the root keeps the same polite live region, and null stays silent. */ readonly announceSelection?: DataTableSelectionAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface DataTableRootSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly acceptedViewState: DataTableAcceptedViewState<LeafCells, GroupCells>; readonly requestState: DataTableRequestState; readonly query: DataTableQuery; readonly rowSelection: DataTableRowSelection; readonly columnState: DataTableColumnState; /** The visible columns in display order: start pins, then the rest, then end pins. */ readonly columns: readonly DataTableColumnID<LeafCells, GroupCells>[]; readonly accessState: DataTableAccessState; readonly expansion: readonly DataTableGroupID[]; readonly rows: readonly DataTableViewRow<LeafCells, GroupCells>[] }
 export interface DataTableRootExpose<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly controller: DataTableController<LeafCells, GroupCells>; refresh(): void }
 export interface DataTablePartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
@@ -258,11 +268,12 @@ export type DataTableColumnHeaderProps<Column extends string = string> = DataTab
 export interface DataTableSortTriggerProps<Column extends string = string> extends DataTablePartProps { readonly column: Column }
 export type DataTableFilterControlProps<Column extends string = string> = DataTablePartProps & TabularFilterControlConversion & ({ readonly scope: 'global'; readonly id: string; readonly predicate: string } | { readonly scope: 'column'; readonly column: Column; readonly id: string; readonly predicate: string })
 export interface DataTableColumnResizeHandleProps<Column extends string = string> extends DataTablePartProps { readonly column: Column; /** Pixels one arrow key changes the column by; Shift changes it by four steps. */ readonly step?: number; /** Whether Enter or a double click fits the column to its content; defaults to the column's `autoSize`. */ readonly autoSize?: boolean }
-export interface DataTableRowProps extends DataTablePartProps { readonly rowID: DataTableRowID | DataTableGroupID }
+/** `disabled` projects `aria-disabled` and gates input on the row; whether a row can be selected comes only from `isRowSelectable`. */
+export interface DataTableRowProps extends DataTablePartProps { readonly rowID: DataTableRowID | DataTableGroupID; readonly disabled?: boolean }
 export interface DataTableSelectionControlProps extends DataTablePartProps { readonly rowID?: DataTableRowID; readonly disabled?: boolean }
-export interface DataTableBulkSelectionControlProps extends DataTablePartProps { readonly target: { readonly kind: 'all-matching' } | { readonly kind: 'group-leaves'; readonly groupID: DataTableGroupID }; readonly disabled?: boolean; readonly groupSelection?: import('@sectile/tabular/data-table').TabularGroupSelectionAggregate | null }
+export interface DataTableBulkSelectionControlProps extends DataTablePartProps { /** `visible-rows` is the current page, or the loaded blocks of a window. */ readonly target: { readonly kind: 'all-matching' } | { readonly kind: 'visible-rows' } | { readonly kind: 'group-leaves'; readonly groupID: DataTableGroupID }; readonly disabled?: boolean; readonly groupSelection?: import('@sectile/tabular/data-table').TabularGroupSelectionAggregate | null }
 export interface DataTableDisclosureProps extends DataTablePartProps { readonly rowID?: DataTableGroupID; readonly disabled?: boolean }
-export interface DataTableCellProps<Column extends string = string> extends DataTablePartProps { readonly rowID?: DataTableRowID | DataTableGroupID; readonly column: Column }
+export interface DataTableCellProps<Column extends string = string> extends DataTablePartProps { readonly rowID?: DataTableRowID | DataTableGroupID; readonly column: Column; /** Projects `aria-disabled`. */ readonly disabled?: boolean }
 export interface DataTableEditorProps<Column extends string = string> extends DataTableCellProps<Column> { readonly parseValue?: (value: string) => TabularResult<TabularWireValue>; readonly commitOnChange?: boolean }
 export interface DataTablePartSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> extends DataTableRootSlotProps<LeafCells, GroupCells> { readonly row?: DataTableViewRow<LeafCells, GroupCells>; readonly isGroup?: boolean }
 export interface DataTableBodySlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> extends DataTableRootSlotProps<LeafCells, GroupCells>, TabularGroupSlotState { readonly row: DataTableViewRow<LeafCells, GroupCells>; readonly rowIndex: number; readonly isGroup: boolean }

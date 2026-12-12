@@ -1,17 +1,17 @@
 import type {
   TabularRowSelection,
   TabularRowID,
+  TabularSelectionRules,
 } from '@sectile/tabular'
 import {
   getAllMatchingSelectionState,
   getGroupSelectionState,
+  getVisibleRowsSelectionState,
   rowSelectionContains,
   type DataTableEvent,
 } from '@sectile/tabular/data-table'
 import type { TabularSnapshot } from '@sectile/tabular'
 import type {
-  TabularDOMRowSelectionAnchor,
-  TabularDOMRowSelectionActivation,
   TabularDOMBulkSelectionState,
   BulkSelectionBindingOptions,
 } from '../tabular.contracts.js'
@@ -24,26 +24,19 @@ export function rowSelected(selection: TabularRowSelection, rowID: TabularRowID)
   return rowSelectionContains(selection, rowID)
 }
 
-export function rowSelectionActivation(
-  selection: TabularRowSelection,
-  projectionGeneration: number,
-  anchor: TabularDOMRowSelectionAnchor | null,
-  rowID: TabularRowID,
-  shiftKey: boolean,
-): TabularDOMRowSelectionActivation {
-  const current = Object.freeze({ rowID, projectionGeneration })
-  if (!shiftKey || anchor === null || anchor.projectionGeneration !== projectionGeneration) {
-    return Object.freeze({ event: Object.freeze({ type: 'toggle-row-selection' as const, rowID }), anchor: current })
-  }
-  return Object.freeze({
-    event: Object.freeze({
-      type: 'set-row-selection-range' as const,
-      anchorRowID: anchor.rowID,
-      rowID,
-      selected: !rowSelected(selection, rowID),
-    }),
-    anchor,
-  })
+/**
+ * The event one row activation sends: Shift extends the range from Tabular's anchor, which only a mode
+ * that holds many rows accepts, and any other activation toggles the row.
+ */
+export function rowSelectionActivationEvent(rules: TabularSelectionRules, rowID: TabularRowID, shiftKey: boolean): DataTableEvent {
+  return shiftKey && rules.mode === 'multiple'
+    ? { type: 'extend-row-selection', rowID }
+    : { type: 'toggle-row-selection', rowID }
+}
+
+/** Whether a row's selection control can act: the mode allows a selection and the host allows this row. */
+export function rowSelectionDisabled(rules: TabularSelectionRules, rowID: TabularRowID, disabled: boolean | undefined): boolean {
+  return disabled === true || rules.mode === 'none' || !rules.isRowSelectable(rowID)
 }
 
 export function setRowSelectionControlAttributes(
@@ -92,32 +85,44 @@ function setBulkSelectionControlAttributes(
   else element.removeAttribute('aria-busy')
 }
 
-type BulkSelectionEvent = Extract<DataTableEvent, { type: 'set-row-selection' | 'select-all-matching' | 'request-group-leaf-selection' }>
+type BulkSelectionEvent = Extract<DataTableEvent, { type: 'set-visible-rows-selected' | 'clear-row-selection' | 'select-all-matching' | 'request-group-leaf-selection' }>
+
+/** What a bulk control reads and does: the snapshot, the selection rules and the event dispatch of its connection. */
+export interface BulkSelectionHost {
+  readonly snapshot: () => TabularSnapshot
+  readonly rules: () => TabularSelectionRules
+  readonly dispatch: (event: BulkSelectionEvent) => boolean
+}
 
 export function prepareBulkSelectionBinding(
-  scope: BindingScope, element: HTMLElement, options: BulkSelectionBindingOptions,
-  snapshot: () => TabularSnapshot, dispatch: (event: BulkSelectionEvent) => boolean,
+  scope: BindingScope, element: HTMLElement, options: BulkSelectionBindingOptions, host: BulkSelectionHost,
 ): { readonly update: () => void; readonly dispose: () => void } {
   element.setAttribute('data-part', 'bulk-selection-control')
+  const { snapshot, dispatch } = host
   const target = options.target
   const read = 'groupSelection' in options ? options.groupSelection : undefined
-  const disabled = options.disabled === true
+  // Only a mode that holds many rows has a bulk gesture; the others leave the control inert.
+  const disabled = (): boolean => options.disabled === true || host.rules().mode !== 'multiple'
   const update = (): void => {
     if (target.kind === 'all-matching') {
-      setBulkSelectionControlAttributes(element, getAllMatchingSelectionState(snapshot()), disabled, false)
+      setBulkSelectionControlAttributes(element, getAllMatchingSelectionState(snapshot()), disabled(), false)
+    } else if (target.kind === 'visible-rows') {
+      setBulkSelectionControlAttributes(element, getVisibleRowsSelectionState(snapshot(), host.rules().isRowSelectable), disabled(), false)
     } else if (read === undefined) {
-      setBulkSelectionControlAttributes(element, 'unchecked', disabled, false)
+      setBulkSelectionControlAttributes(element, 'unchecked', disabled(), false)
     } else {
       const group = getGroupSelectionState(snapshot(), target.groupID, read())
-      setBulkSelectionControlAttributes(element, group.state, disabled || group.disabled, group.pending)
+      setBulkSelectionControlAttributes(element, group.state, disabled() || group.disabled, group.pending)
     }
   }
   const activate = (): void => {
-    if (disabled) { update(); return }
+    if (disabled()) { update(); return }
     if (target.kind === 'all-matching') {
-      if (!dispatch(getAllMatchingSelectionState(snapshot()) === 'checked'
-        ? { type: 'set-row-selection', selection: { kind: 'explicit-rows', rowIDs: [] } }
-        : { type: 'select-all-matching' })) update()
+      if (!dispatch(getAllMatchingSelectionState(snapshot()) === 'checked' ? { type: 'clear-row-selection' } : { type: 'select-all-matching' })) update()
+      return
+    }
+    if (target.kind === 'visible-rows') {
+      if (!dispatch({ type: 'set-visible-rows-selected', selected: getVisibleRowsSelectionState(snapshot(), host.rules().isRowSelectable) !== 'checked' })) update()
       return
     }
     const aggregate = read?.()

@@ -449,12 +449,16 @@ test('DOM Tabular checkbox controls select and clear visible leaf ranges from on
   assert.equal(table.requestView().ok, true)
   const reordered = clientResponse(table.controller, [...records].reverse())
   assert.equal(table.synchronizeView({ ...reordered, viewRevision: 2 }).ok, true)
+  // The anchor lives in Tabular state and survives the reload, because its row is still projected; r2 was cleared last.
+  assert.deepEqual(table.getSnapshot().state.selectionAnchor, { rowID: 'r2', sourceGeneration: 0, queryRevision: 0 })
   shiftClick(tableWindow, tableControls[2])
+  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1'] })
+  tableControls[2].click()
   assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1', 'r3'] })
   const shiftSpace = new tableWindow.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true, shiftKey: true })
   tableControls[1].dispatchEvent(shiftSpace)
   assert.equal(shiftSpace.defaultPrevented, true)
-  assert.deepEqual(table.getSnapshot().state.rowSelection, { kind: 'explicit-rows', rowIDs: ['r1', 'r3', 'r2'] })
+  assert.deepEqual([...table.getSnapshot().state.rowSelection.rowIDs].sort(), ['r1', 'r2', 'r3'])
   table.disconnect()
 
   const gridWindow = new Window()
@@ -616,7 +620,10 @@ test('DOM DataGrid projects ARIA, emits one reveal, restores focus, and tears do
   assert.equal(connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r1', columnID: 'name' } }), true)
   assert.equal(first.tabIndex, 0)
   assert.equal(second.tabIndex, -1)
-  assert.deepEqual(writes.filter(([, key]) => key !== 'tabindex'), [])
+  assert.deepEqual(writes.filter(([, key]) => key !== 'tabindex' && key !== 'data-current'), [])
+  // The marker moves with the tab stop and never needs focus.
+  assert.equal(first.hasAttribute('data-current'), true)
+  assert.equal(second.hasAttribute('data-current'), false)
   writes.length = 0
   assert.equal(connection.handleEvent({ type: 'toggle-row-selection', rowID: 'r1' }), true)
   assert.deepEqual(writes, [['r1', 'aria-selected']])

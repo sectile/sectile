@@ -17,8 +17,8 @@ import {
   type SlotsType,
   type VNodeChild,
 } from 'vue'
-import type { TabularCellAddress, TabularCellDisplayState, TabularCellSpan, TabularColumnID, TabularGroupID, TabularGroupStatus, TabularHeaderNodeID, TabularQueryValue, TabularRow, TabularRowID, TabularSnapshot, TabularSpanProjection } from '@sectile/tabular'
-import { getAllMatchingSelectionState, getGroupSelectionState, rowSelectionContains, type TabularGroupSelectionAggregate } from '@sectile/tabular/data-table'
+import type { TabularCellAddress, TabularCellDisplayState, TabularCellSpan, TabularColumnID, TabularGroupID, TabularGroupStatus, TabularHeaderNodeID, TabularQueryValue, TabularRow, TabularRowID, TabularSelectionRules, TabularSnapshot, TabularSpanProjection } from '@sectile/tabular'
+import { getAllMatchingSelectionState, getGroupSelectionState, getVisibleRowsSelectionState, rowSelectionContains, type TabularGroupSelectionAggregate } from '@sectile/tabular/data-table'
 import {
   getTabularGridCellAttributes,
   getTabularGridColumnHeaderAttributes,
@@ -34,11 +34,13 @@ import {
   getDataTableRowAttributes,
   getDataTableSortTriggerAttributes,
   getTabularCellErrorElementID,
+  isTabularRowSelectionDisabled,
   type DataTableConnectionOptions,
   type DataTableColumnSizeState,
   type TabularDOMColumnMoveAnnouncement,
   type TabularDOMLiveRegionOptions,
   type TabularDOMLoadAnnouncement,
+  type TabularDOMSelectionAnnouncement,
   type TabularGridAttributeContext,
 } from '@sectile/dom/tabular'
 import { Primitive, type PrimitiveAs } from '../primitive.js'
@@ -80,7 +82,12 @@ function extendSlotScope<Scope extends object>(scope: Scope, extra: object): Sco
   return Object.freeze(Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(scope), ...Object.getOwnPropertyDescriptors(extra) })) as Scope
 }
 
-type BulkTarget ={ readonly kind: 'all-matching' } | { readonly kind: 'group-leaves'; readonly groupID: string }
+type BulkTarget = { readonly kind: 'all-matching' } | { readonly kind: 'visible-rows' } | { readonly kind: 'group-leaves'; readonly groupID: string }
+
+/** The selection rules of a profile controller; every Vue profile controller exposes its projection. */
+function selectionRulesOf(controller: unknown): TabularSelectionRules {
+  return (controller as { getProjection(): { readonly selection: TabularSelectionRules } }).getProjection().selection
+}
 
 /** How a filter control converts between its text and the filter value. */
 export interface TabularFilterControlConversion {
@@ -97,10 +104,14 @@ export interface HostConnection {
   refresh(force?: boolean): void
   getProjection(): { readonly generation: number }
   getColumnSizeState(): DataTableColumnSizeState
+  /** Puts focus on the current cell, or on the root while there is none. */
+  focusCurrent?(): void
+  requestRevealCell?(cell: TabularCellAddress): boolean
+  requestRevealRow?(rowID: TabularRowID): boolean
   setHeaderCellAttributes?(element: HTMLTableCellElement, options: HeaderReference): void
   setColumnHeaderAttributes?(element: HTMLElement, options: HeaderReference): void
-  registerRow(element: HTMLElement, options: { readonly rowID: TabularRowID | TabularGroupID; readonly expectedProjectionGeneration?: number }): { readonly ok: boolean; readonly value?: () => void }
-  registerCell(element: HTMLElement, options: { readonly cell: TabularCellAddress; readonly expectedProjectionGeneration?: number; readonly errorDescriptionID?: string }): { readonly ok: boolean; readonly value?: () => void }
+  registerRow(element: HTMLElement, options: { readonly rowID: TabularRowID | TabularGroupID; readonly disabled?: boolean; readonly expectedProjectionGeneration?: number }): { readonly ok: boolean; readonly value?: () => void }
+  registerCell(element: HTMLElement, options: { readonly cell: TabularCellAddress; readonly disabled?: boolean; readonly expectedProjectionGeneration?: number; readonly errorDescriptionID?: string }): { readonly ok: boolean; readonly value?: () => void }
   bindSortTrigger(element: HTMLElement, options: { readonly columnID: string }): () => void
   bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: unknown): () => void
   bindSelectionControl?(element: HTMLElement, options: unknown): () => void
@@ -174,8 +185,8 @@ export interface TabularPartAttributes<Source extends object> {
   source(snapshot: object, controller: unknown): Source
   root?(source: Source): PartAttributes
   header(source: Source, reference: HeaderReference, nativeHeader: boolean, idPrefix: string): PartAttributes | undefined
-  row(source: Source, rowID: TabularRowID): PartAttributes
-  cell(source: Source, cell: TabularCellAddress, idPrefix: string): PartAttributes
+  row(source: Source, options: { readonly rowID: TabularRowID; readonly disabled: boolean }): PartAttributes
+  cell(source: Source, options: { readonly cell: TabularCellAddress; readonly disabled: boolean; readonly idPrefix: string }): PartAttributes
   /** The merged cell this cell owns or is covered by, or null; the same object for every cell it spans. */
   cellSpan(source: Source, cell: TabularCellAddress): TabularCellSpan | null
   /** Whether a covered cell is left out: a table always omits it, a grid only when it states the merge with ARIA. */
@@ -200,8 +211,8 @@ export function dataTablePartAttributes(): TabularPartAttributes<TabularTableAtt
     root: (table) => getDataTableRootAttributes(table.snapshot),
     // The connection projects table header semantics only on native header cells.
     header: (table, reference, nativeHeader, idPrefix) => nativeHeader ? getDataTableHeaderCellAttributes(table.snapshot, { ...reference, idPrefix }) : undefined,
-    row: (table, rowID) => getDataTableRowAttributes(table.snapshot, { rowID }),
-    cell: (table, cell, idPrefix) => getDataTableCellAttributes(table.snapshot, { cell, idPrefix, spans: table.spans, errorDescriptionID: getTabularCellErrorElementID(cell, idPrefix) }),
+    row: (table, options) => getDataTableRowAttributes(table.snapshot, options),
+    cell: (table, { cell, disabled, idPrefix }) => getDataTableCellAttributes(table.snapshot, { cell, disabled, idPrefix, spans: table.spans, errorDescriptionID: getTabularCellErrorElementID(cell, idPrefix) }),
     cellSpan: (table, cell) => getTabularCellSpan(table.spans, cell),
     omitsCovered: () => true,
     sortTrigger: (table, columnID) => getDataTableSortTriggerAttributes(table.snapshot, { columnID }),
@@ -218,8 +229,8 @@ export function tabularGridPartAttributes(profile: 'data-grid' | 'data-tree-grid
     }),
     root: (grid) => getTabularGridRootAttributes(grid),
     header: (grid, reference, _nativeHeader, idPrefix) => getTabularGridColumnHeaderAttributes(grid, { ...reference, idPrefix }),
-    row: (grid, rowID) => getTabularGridRowAttributes(grid, { rowID }),
-    cell: (grid, cell, idPrefix) => getTabularGridCellAttributes(grid, { cell, errorDescriptionID: getTabularCellErrorElementID(cell, idPrefix) }),
+    row: (grid, options) => getTabularGridRowAttributes(grid, options),
+    cell: (grid, { cell, disabled, idPrefix }) => getTabularGridCellAttributes(grid, { cell, disabled, errorDescriptionID: getTabularCellErrorElementID(cell, idPrefix) }),
     cellSpan: (grid, cell) => getTabularCellSpan(grid.projection.spans, cell),
     omitsCovered: (grid) => grid.projection.spanSemantics === 'merged',
     sortTrigger: (grid, columnID) => getTabularGridSortTriggerAttributes(grid, { columnID }),
@@ -283,7 +294,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
     props: Record<string, unknown>,
     bind: (connection: HostConnection, element: HTMLElement, values: Readonly<Record<string, unknown>>, idPrefix: string) => (() => void) | undefined,
     rowAware = false,
-    seedAttributes?: (values: Readonly<Record<string, unknown>>, snapshot: TabularSnapshot, as: PrimitiveAs | undefined, profile: State) => Readonly<Record<string, unknown>>,
+    seedAttributes?: (values: Readonly<Record<string, unknown>>, snapshot: TabularSnapshot, as: PrimitiveAs | undefined, rules: TabularSelectionRules) => Readonly<Record<string, unknown>>,
     projectedAttributes?: (source: Source, values: Readonly<Record<string, unknown>>, idPrefix: string) => Readonly<Record<string, unknown>> | undefined,
     slotState?: (values: () => Readonly<Record<string, unknown>>, context: ReturnType<typeof usePrivate>) => () => Readonly<Record<string, unknown>>,
   ): Component => defineComponent({
@@ -318,7 +329,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
       // Children mount before Root connects. Reconfigure only when the host,
       // identity or authored binding options change, not on every row snapshot.
       const reads = suffix === 'BulkSelectionControl'
-        ? [() => { const target = values()['target'] as BulkTarget; return target.kind === 'all-matching' ? null : target.groupID },
+        ? [() => { const target = values()['target'] as BulkTarget; return target.kind === 'group-leaves' ? target.groupID : target.kind },
           () => values()['disabled'], () => values()['groupSelection'] === undefined]
         : Object.keys(props).map(key => () => (runtimeProps as Readonly<Record<string, unknown>>)[key])
       watch([context.connection, ...reads,
@@ -350,7 +361,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
         if (extra !== undefined && (extra as Readonly<Record<symbol, boolean>>)[OMITTED_CELL] === true) return null
         return h(Primitive, mergeProps(attrs, {
           ...(seedAttributes && profile !== undefined
-            ? seedAttributes(values(), snapshotOf(profile), runtimeProps.asChild ? undefined : runtimeProps.as, profile) : undefined),
+            ? seedAttributes(values(), snapshotOf(profile), runtimeProps.asChild ? undefined : runtimeProps.as, selectionRulesOf(context.controller)) : undefined),
           ...projected,
           as: runtimeProps.as,
           asChild: runtimeProps.asChild,
@@ -386,6 +397,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
       onError: { type: Function as PropType<(error: unknown) => void>, default: undefined },
       announce: { type: Function as PropType<(announcement: TabularDOMLoadAnnouncement) => string | null>, default: undefined },
       announceColumnMove: { type: Function as PropType<(announcement: TabularDOMColumnMoveAnnouncement) => string | null>, default: undefined },
+      announceSelection: { type: Function as PropType<(announcement: TabularDOMSelectionAnnouncement) => string | null>, default: undefined },
       as: { ...asProp, default: rootTag },
       asChild: asChildProp,
     },
@@ -411,10 +423,11 @@ export function createTabularParts<State, Event, Command, Source extends object>
         try {
           context.connection.value = config.connect(element, context.controller, {
             ...(props.onCommand === undefined ? {} : { onCommand: props.onCommand }),
-            ...(props.announce === undefined && props.announceColumnMove === undefined ? {} : {
+            ...(props.announce === undefined && props.announceColumnMove === undefined && props.announceSelection === undefined ? {} : {
               liveRegion: {
                 message: (announcement: TabularDOMLoadAnnouncement) => props.announce?.(announcement) ?? null,
                 columnMoved: (announcement: TabularDOMColumnMoveAnnouncement) => props.announceColumnMove?.(announcement) ?? null,
+                selectionChanged: (announcement: TabularDOMSelectionAnnouncement) => props.announceSelection?.(announcement) ?? null,
               },
             }),
             idPrefix: context.idPrefix,
@@ -433,7 +446,17 @@ export function createTabularParts<State, Event, Command, Source extends object>
       }
       onMounted(connect)
       onBeforeUnmount(() => { applied = null; config.connectionChanged?.(context.controller, null); context.connection.value?.disconnect(); context.connection.value = null })
-      expose({ controller: context.controller, refresh: () => context.connection.value?.refresh() })
+      // The DOM names, so a host reaches focus and reveal through the Root the way it would through a connection.
+      expose({
+        controller: context.controller,
+        refresh: () => context.connection.value?.refresh(),
+        // A table has no cursor, so only the grids expose the cursor methods.
+        ...(config.profile === 'data-table' ? {} : {
+          focusCurrent: () => { context.connection.value?.focusCurrent?.() },
+          requestRevealCell: (cell: TabularCellAddress) => context.connection.value?.requestRevealCell?.(cell) ?? false,
+        }),
+        ...(config.profile === 'data-tree-grid' ? { requestRevealRow: (rowID: TabularRowID) => context.connection.value?.requestRevealRow?.(rowID) ?? false } : {}),
+      })
       return (): VNodeChild => {
         return h(Primitive, mergeProps(attrs, {
           ...projection.root?.(attributeSource(context.controller)),
@@ -481,10 +504,10 @@ export function createTabularParts<State, Event, Command, Source extends object>
     const reference: HeaderReference = column === undefined ? { headerNodeID: String(header) } : { columnID: String(column) }
     return projection.header(source, reference, props['asChild'] === true || props['as'] === 'th', idPrefix)
   })
-  const Row = boundPart('Row', 'row', table ? 'tr' : 'div', { rowID: { type: String, required: true } }, (connection, element, props) => {
-    const result = connection.registerRow(element, { rowID: String(props['rowID']), expectedProjectionGeneration: connection.getProjection().generation })
+  const Row = boundPart('Row', 'row', table ? 'tr' : 'div', { rowID: { type: String, required: true }, disabled: { type: Boolean, default: false } }, (connection, element, props) => {
+    const result = connection.registerRow(element, { rowID: String(props['rowID']), disabled: props['disabled'] === true, expectedProjectionGeneration: connection.getProjection().generation })
     return result.ok ? result.value : undefined
-  }, false, undefined, (source, props) => projection.row(source, String(props['rowID'])))
+  }, false, undefined, (source, props) => projection.row(source, { rowID: String(props['rowID']), disabled: props['disabled'] === true }))
   const AutomaticRow = defineComponent({
     name: `Sectile${config.prefix}AutomaticRow`,
     inheritAttrs: false,
@@ -581,11 +604,11 @@ export function createTabularParts<State, Event, Command, Source extends object>
       } })
     },
   })
-  const Cell = boundPart('Cell', 'cell', table ? 'td' : 'div', identityProps, (connection, element, props, idPrefix) => {
+  const Cell = boundPart('Cell', 'cell', table ? 'td' : 'div', { ...identityProps, disabled: { type: Boolean, default: false } }, (connection, element, props, idPrefix) => {
     const cell = { rowID: String(props['rowID']), columnID: String(props['column']) }
-    const result = connection.registerCell(element, { cell, expectedProjectionGeneration: connection.getProjection().generation, errorDescriptionID: getTabularCellErrorElementID(cell, idPrefix) })
+    const result = connection.registerCell(element, { cell, disabled: props['disabled'] === true, expectedProjectionGeneration: connection.getProjection().generation, errorDescriptionID: getTabularCellErrorElementID(cell, idPrefix) })
     return result.ok ? result.value : undefined
-  }, true, undefined, (source, props, idPrefix) => projection.cell(source, { rowID: String(props['rowID']), columnID: String(props['column']) }, idPrefix),
+  }, true, undefined, (source, props, idPrefix) => projection.cell(source, { cell: { rowID: String(props['rowID']), columnID: String(props['column']) }, disabled: props['disabled'] === true, idPrefix }),
   (values, context) => {
     const address = (): TabularCellAddress => ({ rowID: String(values()['rowID']), columnID: String(values()['column']) })
     // One computed per cell: a snapshot change re-evaluates it, and only a change of this cell's own
@@ -638,9 +661,9 @@ export function createTabularParts<State, Event, Command, Source extends object>
   }, (connection, element, props) => {
     const options = { rowID: String(props['rowID']), disabled: props['disabled'] === true }
     return table ? connection.bindSelectionControl?.(element, options) : connection.bindRowSelectionControl?.(element, options)
-  }, true, (props, snapshot) => ({
+  }, true, (props, snapshot, _as, rules) => ({
     type: 'checkbox', checked: rowSelectionContains(snapshot.state.rowSelection, String(props['rowID'])),
-    disabled: props['disabled'] === true,
+    disabled: isTabularRowSelectionDisabled(rules, String(props['rowID']), props['disabled'] === true),
   }))
   const BulkSelectionControl = boundPart('BulkSelectionControl', 'bulk-selection-control', 'button', {
     target: { type: Object as PropType<BulkTarget>, required: true },
@@ -650,12 +673,14 @@ export function createTabularParts<State, Event, Command, Source extends object>
     target: props['target'], disabled: props['disabled'] === true,
     ...(props['groupSelection'] === undefined ? {} : { groupSelection: () => (props['groupSelection'] ?? null) as TabularGroupSelectionAggregate | null }),
   }), false,
-  (props, snapshot, as) => {
+  (props, snapshot, as, rules) => {
     const target = props['target'] as BulkTarget
     const aggregate = props['groupSelection'] as TabularGroupSelectionAggregate | null | undefined
     const group = target.kind === 'group-leaves' && aggregate !== undefined ? getGroupSelectionState(snapshot, target.groupID, aggregate) : null
-    const state = target.kind === 'all-matching' ? getAllMatchingSelectionState(snapshot) : group?.state ?? 'unchecked'
-    const disabled = props['disabled'] === true || group?.disabled === true
+    const state = target.kind === 'all-matching' ? getAllMatchingSelectionState(snapshot)
+      : target.kind === 'visible-rows' ? getVisibleRowsSelectionState(snapshot, rules.isRowSelectable) : group?.state ?? 'unchecked'
+    // A mode that holds one row or none has no bulk gesture.
+    const disabled = props['disabled'] === true || group?.disabled === true || rules.mode !== 'multiple'
     return { role: 'checkbox', 'aria-checked': state === 'unavailable' ? undefined : state === 'indeterminate' ? 'mixed' : String(state === 'checked'),
       'aria-disabled': String(disabled), 'aria-busy': group?.pending ? 'true' : undefined, 'data-state': state,
       ...(as === 'input' ? { type: 'checkbox', checked: state === 'checked', indeterminate: state === 'indeterminate', disabled }

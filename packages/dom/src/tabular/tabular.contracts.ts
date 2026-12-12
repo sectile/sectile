@@ -10,7 +10,6 @@ import type {
   TabularCellAddress,
   TabularHeaderNodeID,
   TabularHeaderLayout,
-  TabularRowID,
 } from '@sectile/tabular'
 
 export interface TabularDOMColumnSizeState {
@@ -50,6 +49,9 @@ export interface TabularDOMElementIDOptions {
 /** What Tabular reports when a request settles in a status or count the previous settlement did not report. */
 export type TabularDOMLoadAnnouncement = Extract<TabularCommand, { readonly type: 'announce-load' }>
 
+/** What Tabular reports when one gesture changes many rows: the kind of change and the rows it covered. */
+export type TabularDOMSelectionAnnouncement = Extract<TabularCommand, { readonly type: 'announce-selection' }>
+
 /**
  * The polite live region a connection keeps after its root. Tabular says when a load settled; the host
  * supplies the words, so a table without this option has no region and announces nothing.
@@ -59,6 +61,8 @@ export interface TabularDOMLiveRegionOptions {
   readonly message: (announcement: TabularDOMLoadAnnouncement) => string | null
   /** The announcement for one column move, or null to stay silent. */
   readonly columnMoved?: (announcement: TabularDOMColumnMoveAnnouncement) => string | null
+  /** The announcement for a range, page, all-matching or clear selection gesture, or null to stay silent. */
+  readonly selectionChanged?: (announcement: TabularDOMSelectionAnnouncement) => string | null
   /** Milliseconds a message waits for a later one before it is written. Defaults to 500. */
   readonly throttleMs?: number
 }
@@ -136,19 +140,7 @@ export type TabularDOMBulkSelectionState = TabularBulkSelectionState
 
 export type BulkSelectionBindingOptions =
   | { readonly target: { readonly kind: 'all-matching' }; readonly disabled?: boolean }
+  /** The rows of the current page, or the loaded window; the control stays disabled unless the selection mode is `multiple`. */
+  | { readonly target: { readonly kind: 'visible-rows' }; readonly disabled?: boolean }
   | { readonly target: { readonly kind: 'group-leaves'; readonly groupID: TabularGroupID }; readonly disabled?: boolean
       readonly groupSelection?: () => TabularGroupSelectionAggregate | null }
-
-export interface TabularDOMRowSelectionAnchor {
-  readonly rowID: TabularRowID
-  readonly projectionGeneration: number
-}
-
-export type TabularDOMRowSelectionEvent =
-  | { readonly type: 'toggle-row-selection'; readonly rowID: TabularRowID }
-  | { readonly type: 'set-row-selection-range'; readonly anchorRowID: TabularRowID; readonly rowID: TabularRowID; readonly selected: boolean }
-
-export interface TabularDOMRowSelectionActivation {
-  readonly event: TabularDOMRowSelectionEvent
-  readonly anchor: TabularDOMRowSelectionAnchor
-}

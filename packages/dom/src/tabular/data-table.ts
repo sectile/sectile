@@ -39,7 +39,6 @@ import type {
   TabularDOMLiveRegionOptions,
   TabularDOMSortTriggerOptions,
   TabularHeaderMetrics,
-  TabularDOMRowSelectionAnchor,
 } from './tabular.contracts.js'
 import {
   unwrap,
@@ -85,7 +84,8 @@ import {
 import {
   setRowSelectionControlAttributes,
   rowSelected,
-  rowSelectionActivation,
+  rowSelectionActivationEvent,
+  rowSelectionDisabled,
   bindRowSelectionActivation,
   prepareBulkSelectionBinding,
 } from './bindings/selection.js'
@@ -124,10 +124,14 @@ export type DataTableHeaderCellOptions = TabularDOMHeaderReference
 
 export interface DataTableRowOptions extends TabularDOMRegistrationOptions {
   readonly rowID: TabularRowID | TabularGroupID
+  /** Projects `aria-disabled`; selection exclusion comes only from `isRowSelectable`. */
+  readonly disabled?: boolean
 }
 
 export interface DataTableCellOptions extends TabularDOMRegistrationOptions {
   readonly cell: TabularCellAddress
+  /** Projects `aria-disabled`. */
+  readonly disabled?: boolean
   /**
    * The id of the element the host renders to describe this cell's failure. While the cell shows an
    * error, `aria-describedby` points at it; without this option the cell never writes
@@ -248,10 +252,12 @@ function tableRowAttributes(
   lookup: TableRowLookup | undefined,
   headerRows: number,
   groupStatuses: ReadonlyMap<TabularGroupID, TabularGroupStatus> | null,
+  disabled: boolean | undefined,
 ): {
   'aria-level': string | undefined
   'aria-expanded': string | undefined
   'aria-rowindex': string | undefined
+  'aria-disabled': 'true' | undefined
   'data-state': string | undefined
   'aria-busy': 'true' | undefined
 } {
@@ -259,6 +265,7 @@ function tableRowAttributes(
   const group = row?.kind === 'group' ? groupStateAttributes(groupStatuses, row.id) : undefined
   return {
     'aria-rowindex': lookup === undefined ? undefined : String(headerRows + lookup[1] + 1),
+    'aria-disabled': disabled === true ? 'true' : undefined,
     'data-state': group?.['data-state'],
     'aria-busy': group?.['aria-busy'],
     ...(row?.kind === 'group'
@@ -292,16 +299,16 @@ export function getDataTableHeaderCellAttributes(
 }
 
 /** Row hierarchy attributes the connection projects, for server rendering and hydration. */
-export function getDataTableRowAttributes(snapshot: TabularSnapshot, options: Pick<DataTableRowOptions, 'rowID'>): DataTableAttributes {
+export function getDataTableRowAttributes(snapshot: TabularSnapshot, options: Pick<DataTableRowOptions, 'rowID' | 'disabled'>): DataTableAttributes {
   const view = currentView(snapshot)
   const lookup = view === null ? undefined : projectedTableRows(projectTabularRows(view), getTabularRowOffset(view)).get(options.rowID)
-  return Object.freeze(tableRowAttributes(lookup, headerRowCount(snapshot), getTabularGroupStatuses(snapshot)))
+  return Object.freeze(tableRowAttributes(lookup, headerRowCount(snapshot), getTabularGroupStatuses(snapshot), options.disabled))
 }
 
 /** Cell header association the connection projects, for server rendering and hydration. */
 export function getDataTableCellAttributes(
   snapshot: TabularSnapshot,
-  options: Pick<DataTableCellOptions, 'cell' | 'errorDescriptionID'> & TabularDOMElementIDOptions & {
+  options: Pick<DataTableCellOptions, 'cell' | 'disabled' | 'errorDescriptionID'> & TabularDOMElementIDOptions & {
     /** The projection's merged cells, so a merged cell gets its native `colspan` and `rowspan`. */
     readonly spans?: TabularSpanProjection
   },
@@ -313,6 +320,7 @@ export function getDataTableCellAttributes(
     colspan: span.colspan,
     rowspan: span.rowspan,
     hidden: span.covered ? '' : undefined,
+    'aria-disabled': options.disabled === true ? 'true' : undefined,
     ...cellStateAttributes(snapshot, options.cell, options.errorDescriptionID),
   })
 }
@@ -367,7 +375,6 @@ class DOMDataTable implements DataTableConnection {
   readonly #unsubscribeCommands: () => void
   readonly #announcer: TabularLoadAnnouncer | null
   #projectionGeneration: number
-  #selectionAnchor: TabularDOMRowSelectionAnchor | null = null
   #appliedProjection: DataTableProjection | null
   #appliedColumnSizes: TabularDOMColumnSizeState | null
   #appliedSchemaRevision: number
@@ -402,6 +409,7 @@ class DOMDataTable implements DataTableConnection {
     this.#announcer = options.liveRegion === undefined ? null : createLoadAnnouncer(options.table, options.liveRegion)
     this.#unsubscribeCommands = this.controller.subscribeCommands((command) => {
       if (command.type === 'announce-load') this.#announcer?.announce(command)
+      else if (command.type === 'announce-selection') this.#announcer?.announceSelection(command)
       else if (command.type === 'announce-column-move') {
         this.#announcer?.announceColumnMove({ columnID: command.columnID, label: this.#columns.moveLabel(command.columnID), position: command.index, count: command.count })
       }
@@ -577,24 +585,13 @@ class DOMDataTable implements DataTableConnection {
     element.setAttribute('data-part', 'selection-control')
     element.setAttribute('data-row-id', options.rowID)
     const update = (): void => {
-      const selection = this.getSnapshot().state.rowSelection
-      setRowSelectionControlAttributes(element, rowSelected(selection, options.rowID), options.disabled === true)
+      const { rowSelection, selection } = this.getProjection()
+      setRowSelectionControlAttributes(element, rowSelected(rowSelection, options.rowID), rowSelectionDisabled(selection, options.rowID, options.disabled))
     }
     const activate = (shiftKey: boolean): void => {
-      if (options.disabled === true) return
-      const projection = this.getProjection()
-      const activation = rowSelectionActivation(
-        projection.rowSelection,
-        projection.generation,
-        this.#selectionAnchor,
-        options.rowID,
-        shiftKey,
-      )
-      if (this.handleEvent(activation.event)) this.#selectionAnchor = activation.anchor
-      else if (activation.event.type === 'set-row-selection-range') {
-        const fallback = rowSelectionActivation(projection.rowSelection, projection.generation, null, options.rowID, false)
-        if (this.handleEvent(fallback.event)) this.#selectionAnchor = fallback.anchor
-      }
+      const { selection } = this.getProjection()
+      if (rowSelectionDisabled(selection, options.rowID, options.disabled)) return
+      this.handleEvent(rowSelectionActivationEvent(selection, options.rowID, shiftKey))
     }
     const disposers = bindRowSelectionActivation(this.#scope, element, activate)
     this.#refreshers.add(update)
@@ -603,7 +600,11 @@ class DOMDataTable implements DataTableConnection {
   }
 
   public bindBulkSelectionControl(element: HTMLElement, options: DataTableBulkSelectionControlOptions): () => void {
-    const { update, dispose } = prepareBulkSelectionBinding(this.#scope, element, options, () => this.getSnapshot(), event => this.handleEvent(event))
+    const { update, dispose } = prepareBulkSelectionBinding(this.#scope, element, options, {
+      snapshot: () => this.getSnapshot(),
+      rules: () => this.getProjection().selection,
+      dispatch: event => this.handleEvent(event),
+    })
     this.#refreshers.add(update)
     update()
     return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
@@ -673,10 +674,7 @@ class DOMDataTable implements DataTableConnection {
     const sizes = this.getColumnSizeState()
     const schemaRevision = snapshot.state.columnSchemaRevision
     const generation = projection.generation
-    if (generation !== this.#projectionGeneration) {
-      this.#projectionGeneration = generation
-      this.#selectionAnchor = null
-    }
+    this.#projectionGeneration = generation
     if (force || this.#appliedLoadState !== getTabularLoadStatus(snapshot)) this.setTableAttributes()
     else if (this.#appliedRowCount !== rowCountAttribute(snapshot)) this.#syncRowCount()
     if (this.#rows.size > 0 && (force || previous.rows !== projection.rows)) {
@@ -722,6 +720,7 @@ class DOMDataTable implements DataTableConnection {
 
   #setCellState(element: HTMLTableCellElement, options: DataTableCellOptions, snapshot: TabularSnapshot): void {
     const state = cellStateAttributes(snapshot, options.cell, options.errorDescriptionID)
+    setOptionalAttribute(element, 'aria-disabled', options.disabled === true ? 'true' : undefined)
     setOptionalAttribute(element, 'data-state', state['data-state'])
     setOptionalAttribute(element, 'aria-busy', state['aria-busy'])
     if (options.errorDescriptionID !== undefined) setOptionalAttribute(element, 'aria-describedby', state['aria-describedby'])
@@ -748,7 +747,6 @@ class DOMDataTable implements DataTableConnection {
     this.#appliedProjection = null
     this.#appliedColumnSizes = null
     this.#refreshers.clear()
-    this.#selectionAnchor = null
     clearAttributes(this.#options.table, ['data-scope', 'data-part', 'data-state', 'aria-busy'])
     if (this.#ownsController) this.controller.dispose()
   }
@@ -764,8 +762,9 @@ class DOMDataTable implements DataTableConnection {
       element.setAttribute('data-row-id', options.rowID)
     }
     const snapshot = this.getSnapshot()
-    const attributes = tableRowAttributes(row, headerRowCount(snapshot), getTabularGroupStatuses(snapshot))
+    const attributes = tableRowAttributes(row, headerRowCount(snapshot), getTabularGroupStatuses(snapshot), options.disabled)
     setOptionalAttribute(element, 'aria-rowindex', attributes['aria-rowindex'])
+    setOptionalAttribute(element, 'aria-disabled', attributes['aria-disabled'])
     setOptionalAttribute(element, 'data-state', attributes['data-state'])
     setOptionalAttribute(element, 'aria-busy', attributes['aria-busy'])
     if (attributes['aria-level'] === undefined || attributes['aria-expanded'] === undefined) clearAttributes(element, ['aria-level', 'aria-expanded'])
@@ -873,8 +872,10 @@ function sameIDs(left: readonly string[], right: readonly string[]): boolean {
 
 /** The id the host gives the element that describes a failed cell, which the cell's `errorDescriptionID` names. */
 export { cellErrorElementID as getTabularCellErrorElementID } from './projection.js'
+/** Whether a row's selection control is inert: its own `disabled`, a selection mode that holds no row, or a row the host excludes. */
+export { rowSelectionDisabled as isTabularRowSelectionDisabled } from './bindings/selection.js'
 
-export type { TabularDOMColumnMoveAnnouncement, TabularDOMLiveRegionOptions, TabularDOMLoadAnnouncement } from './tabular.contracts.js'
+export type { TabularDOMColumnMoveAnnouncement, TabularDOMLiveRegionOptions, TabularDOMLoadAnnouncement, TabularDOMSelectionAnnouncement } from './tabular.contracts.js'
 
 export type {
   DataTableController,

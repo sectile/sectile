@@ -156,6 +156,8 @@ export function gridRootAttributes(snapshot: TabularSnapshot, projection: GridDO
     // Without a current cell the root is the grid's single Tab stop; the
     // connection forwards that focus to the first available cell.
     tabindex: projection.cursor.current === null ? 0 : -1,
+    // Only a mode that holds several rows says so; `single` is the default of the role and `none` states nothing.
+    'aria-multiselectable': projection.selection.mode === 'multiple' ? 'true' : undefined,
     ...loadStateAttributes(snapshot),
   }
 }
@@ -200,7 +202,8 @@ export function gridRowAttributes(
     role: 'row',
     'aria-rowindex': lookup === undefined ? undefined : String(headerRows + lookup[4] + 1),
     'aria-disabled': String(disabled === true),
-    'aria-selected': row?.row.kind === 'leaf' ? String(rowSelected(projection.rowSelection, row.row.id)) : undefined,
+    // A grid that cannot select states no selection.
+    'aria-selected': row?.row.kind === 'leaf' && projection.selection.mode !== 'none' ? String(rowSelected(projection.rowSelection, row.row.id)) : undefined,
     'aria-level': hierarchy ? String(lookup[0].depth + 1) : undefined,
     'aria-expanded': hierarchy && lookup[0].row.kind === 'group' ? String(lookup[0].row.expanded) : undefined,
     'aria-posinset': hierarchy ? String(lookup[2]) : undefined,
@@ -223,6 +226,7 @@ export function gridCellAttributes(
   const row = lookup?.[0]
   const { columnIndex, disabled, headerRows } = details
   const current = projection.cursor.current
+  const isCurrent = current !== null && current.rowID === cell.rowID && current.columnID === cell.columnID
   // One comparison while no cell is merged.
   const span = getTabularCellSpan(projection.spans, cell)
   const covered = isTabularCellCovered(span, cell)
@@ -240,10 +244,12 @@ export function gridCellAttributes(
     'data-column-span': owned !== null && owned.columns > 1 ? String(owned.columns) : undefined,
     // A covered cell sits in the owner's row (`column`) or under it (`row`); a stylesheet draws it behind the owner.
     'data-covered': span !== null && covered ? span.owner.rowID === cell.rowID ? 'column' : 'row' : undefined,
-    'aria-selected': String(row?.row.kind === 'leaf' && rowSelected(projection.rowSelection, row.row.id)),
+    'aria-selected': projection.selection.mode === 'none' ? undefined : String(row?.row.kind === 'leaf' && rowSelected(projection.rowSelection, row.row.id)),
     'aria-disabled': String(disabled === true),
-    // The current cell is the grid's only Tab stop; without one, the root is.
-    tabindex: current !== null && current.rowID === cell.rowID && current.columnID === cell.columnID ? 0 : -1,
+    // The current cell is the grid's only Tab stop; without one, the root is. `data-current` marks it
+    // whether or not focus is in the grid; position is otherwise conveyed by DOM focus alone.
+    tabindex: isCurrent ? 0 : -1,
+    'data-current': isCurrent ? '' : undefined,
     // A row-spanned cell stands for several records and is read-only.
     'aria-readonly': String(row?.row.kind !== 'leaf' || columnIndex === undefined || columnIndex < 0 || covered || (owned !== null && owned.rows > 1)),
   }

@@ -1,9 +1,15 @@
-import type { TabularDOMColumnMoveAnnouncement, TabularDOMLiveRegionOptions, TabularDOMLoadAnnouncement } from '../tabular.contracts.js'
+import type {
+  TabularDOMColumnMoveAnnouncement,
+  TabularDOMLiveRegionOptions,
+  TabularDOMLoadAnnouncement,
+  TabularDOMSelectionAnnouncement,
+} from '../tabular.contracts.js'
 
 const DEFAULT_THROTTLE_MS = 500
 
 export interface TabularLoadAnnouncer {
   announce(announcement: TabularDOMLoadAnnouncement): void
+  announceSelection(announcement: TabularDOMSelectionAnnouncement): void
   announceColumnMove(announcement: TabularDOMColumnMoveAnnouncement): void
   dispose(): void
 }
@@ -65,6 +71,7 @@ export function createLoadAnnouncer(root: HTMLElement, options: TabularDOMLiveRe
   ensure()
   return {
     announce: (announcement) => queue(options.message(announcement)),
+    announceSelection: (announcement) => queue(options.selectionChanged?.(announcement)),
     announceColumnMove: (announcement) => queue(options.columnMoved?.(announcement)),
     dispose() {
       generation++

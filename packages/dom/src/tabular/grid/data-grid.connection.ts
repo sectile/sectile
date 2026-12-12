@@ -1,7 +1,7 @@
 import type {
   TabularDOMEditorElement,
   TabularDOMLoadAnnouncement,
-  TabularDOMRowSelectionAnchor,
+  TabularDOMSelectionAnnouncement,
   TabularDOMColumnSizeState,
   TabularDOMColumnResizeHandleOptions,
   TabularDOMColumnReorderOptions,
@@ -35,6 +35,7 @@ import type {
   TabularRowSelection,
   TabularGroupID,
   TabularSnapshot,
+  TabularSelectionRules,
   TabularColumnID,
   TabularRequestFailure,
   TabularResult,
@@ -85,7 +86,8 @@ import {
 import {
   setRowSelectionControlAttributes,
   rowSelected,
-  rowSelectionActivation,
+  rowSelectionActivationEvent,
+  rowSelectionDisabled,
   bindRowSelectionActivation,
   prepareBulkSelectionBinding,
 } from '../bindings/selection.js'
@@ -106,7 +108,7 @@ const NO_COLUMNS: ReadonlyMap<TabularColumnID, number> = new Map()
 const ROW_ATTRIBUTES = ['aria-rowindex', 'aria-disabled', 'aria-selected', 'aria-level', 'aria-expanded', 'aria-posinset', 'aria-setsize', 'data-state', 'aria-busy'] as const
 const CELL_STATE_ATTRIBUTES = ['data-state', 'aria-busy'] as const
 const CELL_STATE_ATTRIBUTES_WITH_ERROR = ['data-state', 'aria-busy', 'aria-describedby'] as const
-const CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-rowspan', 'aria-colspan', 'data-row-span', 'data-column-span', 'data-covered', 'aria-selected', 'aria-disabled', 'tabindex', 'aria-readonly'] as const
+const CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-rowspan', 'aria-colspan', 'data-row-span', 'data-column-span', 'data-covered', 'aria-selected', 'aria-disabled', 'tabindex', 'data-current', 'aria-readonly'] as const
 const HEADER_ATTRIBUTES = ['role', 'data-header-node-id', 'id', 'aria-rowindex', 'aria-colindex', 'aria-colspan', 'aria-rowspan', 'aria-sort'] as const
 
 function projectAttributes(element: HTMLElement, attributes: Readonly<Record<string, string | number | undefined>>, names: readonly string[]): void {
@@ -116,15 +118,6 @@ function projectAttributes(element: HTMLElement, attributes: Readonly<Record<str
     else element.setAttribute(name, String(value))
   }
 }
-
-type BaseGridEvent =
-  | { readonly type: 'focus-cell'; readonly cell: TabularCellAddress }
-  | { readonly type: 'move-cell'; readonly direction: 'left' | 'right' | 'up' | 'down'; readonly boundary?: 'stop' | 'wrap-axis' }
-  | { readonly type: 'toggle-row-selection'; readonly rowID: TabularRowID }
-  | { readonly type: 'set-row-selection-range'; readonly anchorRowID: TabularRowID; readonly rowID: TabularRowID; readonly selected: boolean }
-  | { readonly type: 'set-row-selection'; readonly selection: TabularRowSelection }
-  | { readonly type: 'select-all-matching' }
-  | { readonly type: 'set-query'; readonly query: TabularSnapshot['state']['query'] }
 
 export class DOMTabularGrid<
   Event,
@@ -163,7 +156,8 @@ export class DOMTabularGrid<
   #begunEdit: string | null = null
   #pendingRow: GridRevealRowCommand | null = null
   #projectionGeneration: number
-  #selectionAnchor: TabularDOMRowSelectionAnchor | null = null
+  /** Whether focus was on a cell, an editor or the root when it last moved, so a render that drops it can put it back. */
+  #focusInside = false
   #appliedProjection: Projection | null
   #appliedColumnSizes: TabularDOMColumnSizeState | null
   #appliedView: ReturnType<typeof currentView>
@@ -203,6 +197,7 @@ export class DOMTabularGrid<
       const type = (command as { readonly type?: unknown }).type
       if (type === 'cancel-edit') this.#restoreDraft((command as unknown as { readonly cell: TabularCellAddress }).cell)
       else if (type === 'announce-load') this.#announcer?.announce(command as unknown as TabularDOMLoadAnnouncement)
+      else if (type === 'announce-selection') this.#announcer?.announceSelection(command as unknown as TabularDOMSelectionAnnouncement)
       else if (type === 'announce-column-move') {
         const move = command as unknown as { readonly columnID: TabularColumnID; readonly index: number; readonly count: number }
         this.#announcer?.announceColumnMove({ columnID: move.columnID, label: this.#columns.moveLabel(move.columnID), position: move.index, count: move.count })
@@ -210,7 +205,11 @@ export class DOMTabularGrid<
       options.onCommand?.(command)
     })
     bindEvent(this.#scope, options.root, 'keydown', (event) => this.#keydown(event))
-    bindEvent(this.#scope, options.root, 'focusin', (event) => this.#focusTarget(event.target))
+    bindEvent(this.#scope, options.root, 'focusin', (event) => {
+      this.#focusInside = this.#ownsFocusTarget(event.target)
+      this.#focusTarget(event.target)
+    })
+    bindEvent(this.#scope, options.root, 'focusout', (event) => this.#focusLeft(event))
     bindEvent(this.#scope, options.root, 'click', (event) => this.#focusTarget(event.target))
     // A click does not focus a button in every browser, so an edit begun by a
     // click inside its cell, such as on an edit button, moves focus here.
@@ -275,7 +274,7 @@ export class DOMTabularGrid<
     element.setAttribute('role', String(attributes['role']))
     element.setAttribute('data-scope', this.#tree ? 'data-tree-grid' : 'data-grid')
     element.setAttribute('data-part', 'root')
-    projectAttributes(element, attributes, ['aria-rowcount', 'aria-colcount', 'tabindex', 'data-state', 'aria-busy'])
+    projectAttributes(element, attributes, ['aria-rowcount', 'aria-colcount', 'aria-multiselectable', 'tabindex', 'data-state', 'aria-busy'])
     this.#appliedLoadState = String(attributes['data-state'])
   }
 
@@ -357,6 +356,9 @@ export class DOMTabularGrid<
     if (pending !== null && cellKey(pending.cell) === key && pending.expectedProjectionGeneration === projection.generation) {
       this.#pendingCell = null
       queueMicrotask(() => { if (this.#scope.active) element.focus({ preventScroll: true }) })
+    } else if (this.#focusInside && projection.cursor.current !== null && cellKey(projection.cursor.current) === key) {
+      // The cell that held focus has been rendered again; focus follows it unless something else took it.
+      queueMicrotask(() => { if (this.#scope.active) this.#restoreFocus() })
     }
     return ok(this.#scope.retain(() => {
       this.#removeCell(registration)
@@ -395,24 +397,13 @@ export class DOMTabularGrid<
     element.setAttribute('data-part', 'row-selection-control')
     element.setAttribute('data-row-id', options.rowID)
     const update = (): void => {
-      const selection = this.getProjection().rowSelection
-      setRowSelectionControlAttributes(element, rowSelected(selection, options.rowID), options.disabled === true)
+      const { rowSelection, selection } = this.getProjection()
+      setRowSelectionControlAttributes(element, rowSelected(rowSelection, options.rowID), rowSelectionDisabled(selection, options.rowID, options.disabled))
     }
     const activate = (shiftKey: boolean): void => {
-      if (options.disabled === true) return
-      const projection = this.getProjection()
-      const activation = rowSelectionActivation(
-        projection.rowSelection,
-        projection.generation,
-        this.#selectionAnchor,
-        options.rowID,
-        shiftKey,
-      )
-      if (this.handleEvent(activation.event as Event)) this.#selectionAnchor = activation.anchor
-      else if (activation.event.type === 'set-row-selection-range') {
-        const fallback = rowSelectionActivation(projection.rowSelection, projection.generation, null, options.rowID, false)
-        if (this.handleEvent(fallback.event as Event)) this.#selectionAnchor = fallback.anchor
-      }
+      const { selection } = this.getProjection()
+      if (rowSelectionDisabled(selection, options.rowID, options.disabled)) return
+      this.handleEvent(rowSelectionActivationEvent(selection, options.rowID, shiftKey) as Event)
     }
     const disposers = bindRowSelectionActivation(this.#scope, element, activate)
     this.#refreshers.add(update)
@@ -421,7 +412,11 @@ export class DOMTabularGrid<
   }
 
   public bindBulkSelectionControl(element: HTMLElement, options: GridDOMBulkSelectionControlOptions): () => void {
-    const { update, dispose } = prepareBulkSelectionBinding(this.#scope, element, options, () => this.#semanticSnapshot(), event => this.handleEvent(event as Event))
+    const { update, dispose } = prepareBulkSelectionBinding(this.#scope, element, options, {
+      snapshot: () => this.#semanticSnapshot(),
+      rules: () => this.getProjection().selection,
+      dispatch: event => this.handleEvent(event as Event),
+    })
     this.#refreshers.add(update)
     update()
     return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
@@ -557,10 +552,16 @@ export class DOMTabularGrid<
       })
       return
     }
-    const element = this.#cells.get(cellKey(current))?.[1]
-    if (element !== undefined) {
+    if (this.#cells.has(cellKey(current))) {
       this.#pendingCell = null
-      queueMicrotask(() => { if (this.#scope.active) element.focus({ preventScroll: true }) })
+      // A render queued by the same change may replace the cell's element first, so the element is read when focus moves.
+      queueMicrotask(() => {
+        if (!this.#scope.active) return
+        const now = this.getProjection().cursor.current
+        const element = now === null ? undefined : this.#cells.get(cellKey(now))?.[1]
+        if (element !== undefined) element.focus({ preventScroll: true })
+        else if (now !== null) this.requestRevealCell(now)
+      })
     } else this.requestRevealCell(current)
   }
 
@@ -576,7 +577,6 @@ export class DOMTabularGrid<
       this.#projectionGeneration = generation
       this.#pendingCell = null
       this.#pendingRow = null
-      this.#selectionAnchor = null
     }
     const rowsChanged = previous.rows !== projection.rows
     const columnsChanged = previous.columns !== projection.columns || this.#appliedView?.columnSchema !== view?.columnSchema
@@ -618,6 +618,7 @@ export class DOMTabularGrid<
     this.#appliedColumnSizes = sizes
     this.#appliedView = view
     for (const refresh of this.#refreshers) refresh()
+    this.#restoreFocus()
   }
 
   #refreshCursor(previous: TabularCellAddress | null, next: TabularCellAddress | null): void {
@@ -625,8 +626,8 @@ export class DOMTabularGrid<
       && previous.rowID === next.rowID && previous.columnID === next.columnID)) return
     const before = previous === null ? undefined : this.#cells.get(cellKey(previous))
     const after = next === null ? undefined : this.#cells.get(cellKey(next))
-    if (before !== undefined) before[1].tabIndex = -1
-    if (after !== undefined) after[1].tabIndex = 0
+    if (before !== undefined) { before[1].tabIndex = -1; before[1].removeAttribute('data-current') }
+    if (after !== undefined) { after[1].tabIndex = 0; after[1].setAttribute('data-current', '') }
   }
 
   #refreshSelection(previous: TabularRowSelection, next: TabularRowSelection, updateCells: boolean): void {
@@ -673,8 +674,8 @@ export class DOMTabularGrid<
     this.#refreshers.clear()
     this.#pendingCell = null
     this.#pendingRow = null
-    this.#selectionAnchor = null
-    clearAttributes(this.#options.root, ['role', 'data-scope', 'data-part', 'aria-rowcount', 'aria-colcount', 'tabindex', 'data-state', 'aria-busy'])
+    this.#focusInside = false
+    clearAttributes(this.#options.root, ['role', 'data-scope', 'data-part', 'aria-rowcount', 'aria-colcount', 'aria-multiselectable', 'tabindex', 'data-state', 'aria-busy'])
     if (this.#ownsController) this.controller.dispose()
   }
 
@@ -701,6 +702,29 @@ export class DOMTabularGrid<
     this.refresh(false)
     this.#options.onSnapshotChange?.(this.getSnapshot())
     if (ownsFocus) this.focusCurrent()
+  }
+
+  /**
+   * Focus that left the grid for good stops counting as inside. A removed or moved element drops focus
+   * without a target, and a render can do that to the focused cell, so it keeps counting until the
+   * document or another element takes focus.
+   */
+  #focusLeft(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null
+    if (next !== null) {
+      if (!this.#options.root.contains(next)) this.#focusInside = false
+      return
+    }
+    const target = event.target as Node | null
+    if (target?.isConnected === true && this.#options.root.ownerDocument.hasFocus()) this.#focusInside = false
+  }
+
+  /** Puts focus back on the current cell when a render took it from the grid, as the grid last had it. */
+  #restoreFocus(): void {
+    if (!this.#focusInside) return
+    const document = this.#options.root.ownerDocument
+    const focused = document.activeElement
+    if (focused === null || focused === document.body || focused === document.documentElement) this.focusCurrent()
   }
 
   #setRowAttributes(
@@ -869,15 +893,22 @@ export class DOMTabularGrid<
     if (current !== null && cellKey(current) === cellKey(registration.cell)) return
     this.handleEvent({ type: 'focus-cell', cell: registration.cell } as Event)
   }
+  /**
+   * The grid's keyboard map. Keys act only while a cell, an editor or the root has focus, so the header keys
+   * (sort, Alt+Arrow column moves, resize separators) never reach it; a button inside a cell lends only the
+   * plain arrows. Left and Right follow the writing direction; every other move is logical.
+   */
   #keydown(event: KeyboardEvent): void {
-    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
-    const direction = event.key === 'ArrowLeft' ? 'left' : event.key === 'ArrowRight' ? 'right' : event.key === 'ArrowUp' ? 'up' : event.key === 'ArrowDown' ? 'down' : null
+    if (event.defaultPrevented || event.isComposing) return
+    const arrow = ARROW_DIRECTIONS[event.key]
+    const modified = event.ctrlKey || event.metaKey || event.altKey
     const ownsFocus = this.#ownsFocusTarget(event.target)
     // Cell actions retain native activation while arrow keys leave their action
     // and return to grid navigation. Other embedded inputs own their keys.
-    if (!ownsFocus && (direction === null || (event.target as HTMLElement | null)?.tagName !== 'BUTTON')) return
+    if (!ownsFocus && (arrow === undefined || modified || (event.target as HTMLElement | null)?.tagName !== 'BUTTON')) return
     const edit = this.getSnapshot().edit
     if (edit.kind === 'editing') {
+      if (modified) return
       if (event.key === 'Escape') {
         if (this.handleEvent({ type: 'cancel-edit', reason: 'escape' } as Event)) event.preventDefault()
       } else if (event.key === 'Enter') {
@@ -885,22 +916,92 @@ export class DOMTabularGrid<
       }
       return
     }
-    if (event.key === 'Enter' || event.key === 'F2') {
-      if (this.handleEvent({ type: 'begin-edit' } as Event)) event.preventDefault()
-      return
-    }
-    if (direction !== null) {
-      if (this.handleEvent({ type: 'move-cell', direction } as Event)) {
-        if (!ownsFocus) this.focusCurrent()
-        event.preventDefault()
-      }
-      return
-    }
-    if (event.key !== ' ') return
     const projection = this.getProjection()
-    const current = projection.cursor.current
-    this.#ensureProjectedRows(projection.rows)
-    const row = current === null ? undefined : this.#projectedRowsByID.get(current.rowID)?.[0].row
-    if (row?.kind === 'leaf' && this.handleEvent({ type: 'toggle-row-selection', rowID: row.id } as Event)) event.preventDefault()
+    const { mode } = projection.selection
+    if (arrow !== undefined) {
+      const direction = arrow === 'up' || arrow === 'down' || !this.#rtl() ? arrow : arrow === 'left' ? 'right' : 'left'
+      if (event.ctrlKey || event.metaKey) return
+      if (event.altKey) {
+        // Alt+Arrow opens or closes the group row under the cursor; in a DataGrid it is left to the page.
+        if (this.#tree && !event.shiftKey && (direction === 'left' || direction === 'right')
+          && this.handleEvent({ type: 'set-cursor-row-expanded', open: direction === 'right' } as Event)) event.preventDefault()
+        return
+      }
+      const before = projection.cursor.current?.rowID
+      if (!this.handleEvent({ type: 'move-cell', direction } as Event)) return
+      const after = this.getProjection().cursor.current?.rowID
+      // Shift extends the selection to the row the cursor reached, from Tabular's anchor or, with none, the row it left.
+      if (event.shiftKey && mode === 'multiple' && (direction === 'up' || direction === 'down') && before !== undefined && after !== undefined && before !== after) {
+        this.handleEvent({ type: 'extend-row-selection', rowID: after, from: before } as Event)
+      }
+      if (!ownsFocus) this.focusCurrent()
+      event.preventDefault()
+      return
+    }
+    const key = event.key
+    if (key === 'Enter' || key === 'F2') {
+      if (modified) return
+      // A row that cannot be edited opens or closes with Enter, when the grid has hierarchy.
+      if (this.handleEvent({ type: 'begin-edit' } as Event)
+        || (key === 'Enter' && this.#tree && this.handleEvent({ type: 'set-cursor-row-expanded' } as Event))) event.preventDefault()
+      return
+    }
+    if (key === ' ') {
+      if (modified || mode === 'none') return
+      const current = projection.cursor.current
+      this.#ensureProjectedRows(projection.rows)
+      const row = current === null ? undefined : this.#projectedRowsByID.get(current.rowID)?.[0].row
+      if (row?.kind !== 'leaf' || this.#rows.get(row.id)?.options.disabled === true) return
+      const extend = event.shiftKey && mode === 'multiple'
+      if (this.handleEvent((extend ? { type: 'extend-row-selection', rowID: row.id } : { type: 'toggle-row-selection', rowID: row.id }) as Event)) event.preventDefault()
+      return
+    }
+    if ((key === 'a' || key === 'A') && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+      if (mode === 'multiple' && this.handleEvent({ type: 'select-all-matching' } as Event)) event.preventDefault()
+      return
+    }
+    if (event.altKey || event.isComposing) return
+    if (key === 'Home' || key === 'End') {
+      const far = key === 'End'
+      const jump = event.ctrlKey || event.metaKey
+      if (this.handleEvent({ type: 'move-cell', direction: jump ? far ? 'last' : 'first' : far ? 'row-end' : 'row-start' } as Event)) event.preventDefault()
+      return
+    }
+    if ((key === 'PageUp' || key === 'PageDown') && !modified) {
+      if (this.handleEvent({ type: 'move-cell', direction: key === 'PageUp' ? 'up' : 'down', count: this.#pageRows() } as Event)) event.preventDefault()
+    }
   }
+
+  #rtl(): boolean {
+    const root = this.#options.root
+    return root.ownerDocument.defaultView?.getComputedStyle(root).direction === 'rtl'
+  }
+
+  /**
+   * How many rows a page key moves: the rows that fit fully in the scrolling ancestor, from the height of the
+   * cursor row. Two layout reads and a walk up the ancestors; without layout the move is a fixed page.
+   */
+  #pageRows(): number {
+    const root = this.#options.root
+    const view = root.ownerDocument.defaultView
+    const current = this.getProjection().cursor.current
+    const row = current === null ? undefined : (this.#rows.get(current.rowID)?.element ?? this.#cells.get(cellKey(current))?.[1])
+    if (view === null || row === undefined) return FALLBACK_PAGE_ROWS
+    let scroller: HTMLElement | null = root
+    while (scroller !== null && !scrollsVertically(view, scroller)) scroller = scroller.parentElement
+    const height = scroller === null ? view.innerHeight : scroller.clientHeight
+    const rowHeight = row.getBoundingClientRect().height
+    return rowHeight > 0 && height > 0 ? Math.max(1, Math.floor(height / rowHeight)) : FALLBACK_PAGE_ROWS
+  }
+}
+
+const ARROW_DIRECTIONS: Readonly<Record<string, 'left' | 'right' | 'up' | 'down' | undefined>> = Object.freeze({
+  ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
+})
+/** Rows a page key moves when the layout cannot say how many fit, as in a detached or unstyled tree. */
+const FALLBACK_PAGE_ROWS = 10
+
+function scrollsVertically(view: Window, element: HTMLElement): boolean {
+  const overflow = view.getComputedStyle(element).overflowY
+  return (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') && element.scrollHeight > element.clientHeight
 }
