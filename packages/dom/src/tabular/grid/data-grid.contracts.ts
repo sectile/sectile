@@ -104,7 +104,16 @@ export type GridDOMColumnHeaderAttributeOptions = GridDOMColumnHeaderOptions & T
 
 export interface GridDOMRowOptions extends TabularDOMRegistrationOptions { readonly rowID: TabularRowID | TabularGroupID; readonly disabled?: boolean }
 
-export interface GridDOMCellOptions extends TabularDOMRegistrationOptions { readonly cell: TabularCellAddress; readonly disabled?: boolean }
+export interface GridDOMCellOptions extends TabularDOMRegistrationOptions {
+  readonly cell: TabularCellAddress
+  readonly disabled?: boolean
+  /**
+   * The id of the element the host renders to describe this cell's failure. While the cell shows an
+   * error, `aria-describedby` points at it; without this option the cell never writes
+   * `aria-describedby`.
+   */
+  readonly errorDescriptionID?: string
+}
 
 export type GridDOMSortTriggerOptions = TabularDOMSortTriggerOptions
 

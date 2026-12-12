@@ -1,14 +1,18 @@
 import type {
+  TabularCellAddress,
+  TabularCellStatuses,
   TabularSnapshot,
   TabularView,
   TabularColumnCapability,
   TabularColumnDefinition,
   TabularColumnID,
   TabularGroupID,
+  TabularGroupStatus,
   TabularHeaderNodeID,
   TabularLoadStatus,
+  TabularRowID,
 } from '@sectile/tabular'
-import { getTabularHeaderRowCount, getTabularLoadStatus, getTabularRowTotal, projectTabularHeaders } from '@sectile/tabular/model'
+import { getTabularCellDisplayState, getTabularHeaderRowCount, getTabularLoadStatus, getTabularRowTotal, projectTabularHeaders } from '@sectile/tabular/model'
 import type {
   TabularHeaderMetrics,
   TabularDOMHeaderReference,
@@ -164,6 +168,55 @@ export function loadStateAttributes(snapshot: TabularSnapshot): LoadStateAttribu
     'aria-busy': status === 'loading-initial' || status === 'refetching' ? 'true' : undefined,
   }
 }
+
+export type CellStateAttributes = {
+  readonly 'data-state': string | undefined
+  readonly 'aria-busy': 'true' | undefined
+  readonly 'aria-describedby': string | undefined
+}
+
+const NO_CELL_STATE: CellStateAttributes = Object.freeze({ 'data-state': undefined, 'aria-busy': undefined, 'aria-describedby': undefined })
+
+/**
+ * What a cell shows beyond its value: one `data-state` from the display state, `aria-busy` while its
+ * value is on its way, and a link to the host's error description while it failed. Nothing is looked
+ * up while no cell has a status, so a table that never reports one pays one comparison per cell.
+ */
+export function cellStateAttributes(snapshot: TabularSnapshot, cell: TabularCellAddress, errorDescriptionID: string | undefined): CellStateAttributes {
+  const state = getTabularCellDisplayState(snapshot, cell)
+  if (state === null) return NO_CELL_STATE
+  return {
+    'data-state': state,
+    'aria-busy': state === 'loading' || state === 'saving' ? 'true' : undefined,
+    'aria-describedby': (state === 'error' || state === 'save-failed') ? errorDescriptionID : undefined,
+  }
+}
+
+/** The element id a cell's error description carries; the host renders the element, the cell links to it. */
+export function cellErrorElementID(cell: TabularCellAddress, idPrefix = 'sectile-tabular'): string {
+  return `${idPrefix}-cell-error-${stableIDElementToken(cell.rowID)}-${stableIDElementToken(cell.columnID)}`
+}
+
+/** A group row's `data-state` and `aria-busy` while its children are on their way or failed to arrive. */
+export function groupStateAttributes(statuses: ReadonlyMap<TabularGroupID, TabularGroupStatus> | null, rowID: TabularGroupID): Pick<CellStateAttributes, 'data-state' | 'aria-busy'> {
+  const status = statuses?.get(rowID)
+  return status === undefined ? NO_CELL_STATE : { 'data-state': status, 'aria-busy': status === 'loading' ? 'true' : undefined }
+}
+
+/**
+ * Rows whose status map differs between two states. Entry maps of untouched rows are shared, so the
+ * comparison is one identity check per row of either map: O(rows with a status), at most twice the
+ * ceiling, and nothing when both maps are empty.
+ */
+export function changedStatusRows(previous: TabularCellStatuses, next: TabularCellStatuses): readonly TabularRowID[] {
+  if (previous.count === 0 && next.count === 0) return NO_ROWS
+  const changed: TabularRowID[] = []
+  for (const [rowID, entries] of previous.rows) if (next.rows.get(rowID) !== entries) changed.push(rowID)
+  for (const rowID of next.rows.keys()) if (!previous.rows.has(rowID)) changed.push(rowID)
+  return changed
+}
+
+const NO_ROWS: readonly TabularRowID[] = Object.freeze([])
 
 /** `aria-sort` belongs to the primary header only, as the APG sortable table does. */
 export function primarySortDirection(snapshot: TabularSnapshot, columnID: TabularColumnID): string | undefined {

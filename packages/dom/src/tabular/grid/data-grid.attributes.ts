@@ -2,9 +2,11 @@ import type {
   TabularCellAddress,
   TabularColumnID,
   TabularGroupID,
+  TabularGroupStatus,
   TabularRowID,
   TabularSnapshot,
 } from '@sectile/tabular'
+import { getTabularGroupStatuses } from '@sectile/tabular/model'
 import type {
   GridDOMCellOptions,
   GridDOMColumnHeaderAttributeOptions,
@@ -19,8 +21,11 @@ import type {
 } from './data-grid.contracts.js'
 import type { ResolvedTabularHeaderReference } from '../tabular.contracts.js'
 import {
+  type CellStateAttributes,
+  cellStateAttributes,
   currentView,
   expandedGroupIDs,
+  groupStateAttributes,
   headerElementID,
   headerRowCount,
   loadStateAttributes,
@@ -151,12 +156,21 @@ export function gridColumnHeaderAttributes(
 export function gridRowAttributes(
   projection: GridDOMProjection,
   lookup: GridDOMRowLookup | undefined,
-  details: { readonly tree: boolean; readonly disabled: boolean | undefined; readonly headerRows: number },
+  details: {
+    readonly tree: boolean
+    readonly disabled: boolean | undefined
+    readonly headerRows: number
+    /** The snapshot's group statuses; only a group row reads them. */
+    readonly groupStatuses?: ReadonlyMap<TabularGroupID, TabularGroupStatus> | null
+  },
 ): GridDOMAttributeValues {
   const row = lookup?.[0]
   const { tree, disabled, headerRows } = details
   const hierarchy = tree && lookup !== undefined
+  const group = row?.row.kind === 'group' ? groupStateAttributes(details.groupStatuses ?? null, row.row.id) : undefined
   return {
+    'data-state': group?.['data-state'],
+    'aria-busy': group?.['aria-busy'],
     role: 'row',
     'aria-rowindex': lookup === undefined ? undefined : String(headerRows + lookup[4] + 1),
     'aria-disabled': String(disabled === true),
@@ -172,12 +186,19 @@ export function gridCellAttributes(
   projection: GridDOMProjection,
   cell: TabularCellAddress,
   lookup: GridDOMRowLookup | undefined,
-  details: { readonly columnIndex: number | undefined; readonly disabled: boolean | undefined; readonly headerRows: number },
+  details: {
+    readonly columnIndex: number | undefined
+    readonly disabled: boolean | undefined
+    readonly headerRows: number
+    /** The cell's state, from `cellStateAttributes`; omitted, the cell shows none. */
+    readonly state?: CellStateAttributes
+  },
 ): GridDOMAttributeValues {
   const row = lookup?.[0]
   const { columnIndex, disabled, headerRows } = details
   const current = projection.cursor.current
   return {
+    ...details.state,
     role: 'gridcell',
     'aria-rowindex': lookup === undefined ? undefined : String(headerRows + lookup[4] + 1),
     'aria-colindex': columnIndex === undefined ? undefined : String(Math.abs(columnIndex)),
@@ -217,11 +238,12 @@ export function getTabularGridRowAttributes(context: TabularGridAttributeContext
     tree,
     disabled: options.disabled,
     headerRows: headerRowCount(context.snapshot.tabular),
+    groupStatuses: getTabularGroupStatuses(context.snapshot.tabular),
   }))
 }
 
 /** Cell attributes, including the current-cell Tab stop, for server rendering and hydration. */
-export function getTabularGridCellAttributes(context: TabularGridAttributeContext, options: Pick<GridDOMCellOptions, 'cell' | 'disabled'>): TabularGridAttributes {
+export function getTabularGridCellAttributes(context: TabularGridAttributeContext, options: Pick<GridDOMCellOptions, 'cell' | 'disabled' | 'errorDescriptionID'>): TabularGridAttributes {
   const projection = context.projection
   const lookup = projectedGridRows(projection.rows, context.profile === 'data-tree-grid', projection.rowOffset).get(options.cell.rowID)
   const columnIndex = projectedGridColumns(projection, context.snapshot.tabular).get(options.cell.columnID)
@@ -229,6 +251,7 @@ export function getTabularGridCellAttributes(context: TabularGridAttributeContex
     columnIndex,
     disabled: options.disabled,
     headerRows: headerRowCount(context.snapshot.tabular),
+    state: cellStateAttributes(context.snapshot.tabular, options.cell, options.errorDescriptionID),
   }))
 }
 

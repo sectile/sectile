@@ -10,9 +10,11 @@ import {
 import type {
   TabularSnapshot,
   TabularControlledValues,
+  TabularCellStatuses,
   TabularColumnID,
   TabularRowID,
   TabularGroupID,
+  TabularGroupStatus,
   TabularCellAddress,
   TabularResult,
   TabularViewResponse,
@@ -68,8 +70,11 @@ import {
   resolveHeaderReference,
   rowCountAttribute,
   sortTriggerAttributes,
+  cellStateAttributes,
+  changedStatusRows,
+  groupStateAttributes,
 } from './projection.js'
-import { getTabularLoadStatus, getTabularRowOffset, projectTabularRows } from '@sectile/tabular/model'
+import { getTabularGroupStatuses, getTabularLoadStatus, getTabularRowOffset, projectTabularRows } from '@sectile/tabular/model'
 import {
   prepareSortTriggerBinding,
   prepareFilterControlBinding,
@@ -120,6 +125,12 @@ export interface DataTableRowOptions extends TabularDOMRegistrationOptions {
 
 export interface DataTableCellOptions extends TabularDOMRegistrationOptions {
   readonly cell: TabularCellAddress
+  /**
+   * The id of the element the host renders to describe this cell's failure. While the cell shows an
+   * error, `aria-describedby` points at it; without this option the cell never writes
+   * `aria-describedby`.
+   */
+  readonly errorDescriptionID?: string
 }
 
 export type DataTableSortTriggerOptions = TabularDOMSortTriggerOptions
@@ -181,6 +192,11 @@ export interface DataTableConnection {
 /** Accessibility attributes a DataTable connection projects on one part. */
 export type DataTableAttributes = Readonly<Record<string, string | undefined>>
 
+interface DataTableCellRegistration {
+  readonly element: HTMLTableCellElement
+  readonly options: DataTableCellOptions
+}
+
 /** A projected row and its absolute zero-based body position. */
 type TableRowLookup = readonly [row: TabularRow, position: number]
 
@@ -224,10 +240,20 @@ function tableHeaderCellAttributes(
 function tableRowAttributes(
   lookup: TableRowLookup | undefined,
   headerRows: number,
-): { 'aria-level': string | undefined; 'aria-expanded': string | undefined; 'aria-rowindex': string | undefined } {
+  groupStatuses: ReadonlyMap<TabularGroupID, TabularGroupStatus> | null,
+): {
+  'aria-level': string | undefined
+  'aria-expanded': string | undefined
+  'aria-rowindex': string | undefined
+  'data-state': string | undefined
+  'aria-busy': 'true' | undefined
+} {
   const row = lookup?.[0]
+  const group = row?.kind === 'group' ? groupStateAttributes(groupStatuses, row.id) : undefined
   return {
     'aria-rowindex': lookup === undefined ? undefined : String(headerRows + lookup[1] + 1),
+    'data-state': group?.['data-state'],
+    'aria-busy': group?.['aria-busy'],
     ...(row?.kind === 'group'
       ? { 'aria-level': String(row.depth + 1), 'aria-expanded': String(row.expanded) }
       : { 'aria-level': undefined, 'aria-expanded': undefined }),
@@ -262,16 +288,19 @@ export function getDataTableHeaderCellAttributes(
 export function getDataTableRowAttributes(snapshot: TabularSnapshot, options: Pick<DataTableRowOptions, 'rowID'>): DataTableAttributes {
   const view = currentView(snapshot)
   const lookup = view === null ? undefined : projectedTableRows(projectTabularRows(view), getTabularRowOffset(view)).get(options.rowID)
-  return Object.freeze(tableRowAttributes(lookup, headerRowCount(snapshot)))
+  return Object.freeze(tableRowAttributes(lookup, headerRowCount(snapshot), getTabularGroupStatuses(snapshot)))
 }
 
 /** Cell header association the connection projects, for server rendering and hydration. */
 export function getDataTableCellAttributes(
   snapshot: TabularSnapshot,
-  options: Pick<DataTableCellOptions, 'cell'> & TabularDOMElementIDOptions,
+  options: Pick<DataTableCellOptions, 'cell' | 'errorDescriptionID'> & TabularDOMElementIDOptions,
 ): DataTableAttributes {
   const metric = resolveHeaderReference(snapshot, { columnID: options.cell.columnID }).metric
-  return Object.freeze({ headers: metric === undefined ? undefined : headerElementID(metric.headerNodeID, options.idPrefix) })
+  return Object.freeze({
+    headers: metric === undefined ? undefined : headerElementID(metric.headerNodeID, options.idPrefix),
+    ...cellStateAttributes(snapshot, options.cell, options.errorDescriptionID),
+  })
 }
 
 /** Sort trigger attributes the connection projects, for server rendering and hydration. */
@@ -307,7 +336,10 @@ class DOMDataTable implements DataTableConnection {
   readonly #scope = new BindingScope()
   readonly #columnSizes: ColumnSizeStore
   readonly #rows = new Map<string, { readonly element: HTMLTableRowElement; readonly options: DataTableRowOptions }>()
-  readonly #cells = new Map<string, { readonly element: HTMLTableCellElement; readonly options: DataTableCellOptions }>()
+  readonly #cells = new Map<string, DataTableCellRegistration>()
+  readonly #cellsByRow = new Map<TabularRowID, Set<DataTableCellRegistration>>()
+  #appliedCellStatuses: TabularCellStatuses
+  #appliedGroupStatuses: ReadonlyMap<TabularGroupID, TabularGroupStatus> | null
   #projectedRowsByID: ReadonlyMap<string, TableRowLookup> = NO_TABLE_ROWS
   readonly #projectedColumnIndexes = new Map<TabularColumnID, number>()
   readonly #headerMetricsByNodeID = new Map<string, TabularHeaderMetrics>()
@@ -336,6 +368,8 @@ class DOMDataTable implements DataTableConnection {
     this.#appliedProjection = this.getProjection()
     this.#appliedColumnSizes = this.getColumnSizeState()
     this.#appliedSchemaRevision = this.getSnapshot().state.columnSchemaRevision
+    this.#appliedCellStatuses = this.getSnapshot().state.cellStatuses
+    this.#appliedGroupStatuses = getTabularGroupStatuses(this.getSnapshot())
     this.#projectionGeneration = this.#appliedProjection.generation
     this.setTableAttributes()
     this.#announcer = options.liveRegion === undefined ? null : createLoadAnnouncer(options.table, options.liveRegion)
@@ -466,9 +500,19 @@ class DOMDataTable implements DataTableConnection {
     const key = JSON.stringify([options.cell.rowID, options.cell.columnID])
     const current = this.#cells.get(key)
     if (current !== undefined && current.element !== element) return domFailure('profile-view-mismatch', 'DataTable cell is already registered.', { cell: options.cell })
-    this.#cells.set(key, { element, options })
+    const registration = { element, options }
+    this.#cells.set(key, registration)
+    let rowCells = this.#cellsByRow.get(options.cell.rowID)
+    if (rowCells === undefined) this.#cellsByRow.set(options.cell.rowID, rowCells = new Set())
+    rowCells.add(registration)
     this.#setCellAttributes(element, options, this.#leafHeaderIDsByColumnID.get(options.cell.columnID))
-    return ok(this.#scope.retain(() => { if (this.#cells.get(key)?.element === element) this.#cells.delete(key) }))
+    return ok(this.#scope.retain(() => {
+      if (this.#cells.get(key) !== registration) return
+      this.#cells.delete(key)
+      const cells = this.#cellsByRow.get(options.cell.rowID)
+      cells?.delete(registration)
+      if (cells?.size === 0) this.#cellsByRow.delete(options.cell.rowID)
+    }))
   }
 
   public bindSortTrigger(element: HTMLElement, options: DataTableSortTriggerOptions): () => void {
@@ -599,10 +643,39 @@ class DOMDataTable implements DataTableConnection {
         this.#setCellAttributes(registration.element, registration.options, this.#leafHeaderIDsByColumnID.get(registration.options.cell.columnID), force)
       }
     }
+    const cellStatuses = snapshot.state.cellStatuses
+    if (cellStatuses !== this.#appliedCellStatuses && !this.#cellsReprojected(force, previous, projection, schemaRevision, sizes)) {
+      for (const rowID of changedStatusRows(this.#appliedCellStatuses, cellStatuses)) {
+        for (const { element, options } of this.#cellsByRow.get(rowID) ?? []) this.#setCellState(element, options, snapshot)
+      }
+    }
+    this.#appliedCellStatuses = cellStatuses
+    const groupStatuses = getTabularGroupStatuses(snapshot)
+    if (groupStatuses !== this.#appliedGroupStatuses && !force && previous.rows === projection.rows) {
+      this.#ensureProjectedRows(projection)
+      for (const statuses of [this.#appliedGroupStatuses, groupStatuses]) {
+        for (const rowID of statuses?.keys() ?? []) {
+          const registration = this.#rows.get(rowID)
+          if (registration !== undefined) this.#setRowAttributes(registration.element, registration.options, this.#projectedRowsByID.get(rowID), false)
+        }
+      }
+    }
+    this.#appliedGroupStatuses = groupStatuses
     this.#appliedProjection = projection
     this.#appliedColumnSizes = sizes
     this.#appliedSchemaRevision = schemaRevision
     for (const refresh of this.#refreshers) refresh()
+  }
+
+  #cellsReprojected(force: boolean, previous: DataTableProjection, projection: DataTableProjection, schemaRevision: number, sizes: TabularDOMColumnSizeState): boolean {
+    return force || previous.columns !== projection.columns || schemaRevision !== this.#appliedSchemaRevision || sizes !== this.#appliedColumnSizes
+  }
+
+  #setCellState(element: HTMLTableCellElement, options: DataTableCellOptions, snapshot: TabularSnapshot): void {
+    const state = cellStateAttributes(snapshot, options.cell, options.errorDescriptionID)
+    setOptionalAttribute(element, 'data-state', state['data-state'])
+    setOptionalAttribute(element, 'aria-busy', state['aria-busy'])
+    if (options.errorDescriptionID !== undefined) setOptionalAttribute(element, 'aria-describedby', state['aria-describedby'])
   }
 
   public disconnect(): void {
@@ -612,6 +685,7 @@ class DOMDataTable implements DataTableConnection {
     this.#announcer?.dispose()
     this.#rows.clear()
     this.#cells.clear()
+    this.#cellsByRow.clear()
     this.#projectedRowsByID = NO_TABLE_ROWS
     this.#projectedColumnIndexes.clear()
     this.#headerMetricsByNodeID.clear()
@@ -639,9 +713,11 @@ class DOMDataTable implements DataTableConnection {
       element.setAttribute('data-part', 'row')
       element.setAttribute('data-row-id', options.rowID)
     }
-    const attributes = tableRowAttributes(row, headerRowCount(this.getSnapshot()))
-    if (attributes['aria-rowindex'] === undefined) element.removeAttribute('aria-rowindex')
-    else element.setAttribute('aria-rowindex', attributes['aria-rowindex'])
+    const snapshot = this.getSnapshot()
+    const attributes = tableRowAttributes(row, headerRowCount(snapshot), getTabularGroupStatuses(snapshot))
+    setOptionalAttribute(element, 'aria-rowindex', attributes['aria-rowindex'])
+    setOptionalAttribute(element, 'data-state', attributes['data-state'])
+    setOptionalAttribute(element, 'aria-busy', attributes['aria-busy'])
     if (attributes['aria-level'] === undefined || attributes['aria-expanded'] === undefined) clearAttributes(element, ['aria-level', 'aria-expanded'])
     else {
       element.setAttribute('aria-level', attributes['aria-level'])
@@ -657,6 +733,7 @@ class DOMDataTable implements DataTableConnection {
     }
     if (headerID === undefined) element.removeAttribute('headers')
     else element.setAttribute('headers', headerID)
+    this.#setCellState(element, options, this.getSnapshot())
     setColumnInlineSize(element, options.cell.columnID, this.#columnSizes.getState())
   }
 
@@ -711,6 +788,11 @@ class DOMDataTable implements DataTableConnection {
   }
 }
 
+function setOptionalAttribute(element: HTMLElement, name: string, value: string | undefined): void {
+  if (value === undefined) element.removeAttribute(name)
+  else element.setAttribute(name, value)
+}
+
 function sameProjectedColumns(left: DataTableProjection['columns'], right: DataTableProjection['columns']): boolean {
   return sameIDs(left.start, right.start) && sameIDs(left.center, right.center) && sameIDs(left.end, right.end)
 }
@@ -718,6 +800,9 @@ function sameProjectedColumns(left: DataTableProjection['columns'], right: DataT
 function sameIDs(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((id, index) => id === right[index])
 }
+
+/** The id the host gives the element that describes a failed cell, which the cell's `errorDescriptionID` names. */
+export { cellErrorElementID as getTabularCellErrorElementID } from './projection.js'
 
 export type { TabularDOMLiveRegionOptions, TabularDOMLoadAnnouncement } from './tabular.contracts.js'
 

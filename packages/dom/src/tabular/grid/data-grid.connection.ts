@@ -6,7 +6,7 @@ import type {
   TabularDOMColumnResizeHandleOptions,
 } from '../tabular.contracts.js'
 import { createLoadAnnouncer, type TabularLoadAnnouncer } from '../bindings/announcer.js'
-import { getTabularLoadStatus } from '@sectile/tabular/model'
+import { getTabularGroupStatuses, getTabularLoadStatus } from '@sectile/tabular/model'
 import type {
   GridDOMEditorOptions,
   GridDOMCellOptions,
@@ -28,6 +28,8 @@ import type {
 } from './data-grid.contracts.js'
 import type {
   TabularCellAddress,
+  TabularCellStatuses,
+  TabularGroupStatus,
   TabularRowID,
   TabularRowSelection,
   TabularGroupID,
@@ -48,6 +50,8 @@ import {
   bindColumnResizeHandle,
 } from '../bindings/columns.js'
 import {
+  cellStateAttributes,
+  changedStatusRows,
   currentView,
   headerRowCount,
   resolveHeaderReference,
@@ -99,7 +103,9 @@ type GridDOMCellRegistration = readonly [key: string, element: HTMLElement, opti
 
 const NO_ROWS: ReadonlyMap<TabularRowID | TabularGroupID, GridDOMRowLookup> = new Map()
 const NO_COLUMNS: ReadonlyMap<TabularColumnID, number> = new Map()
-const ROW_ATTRIBUTES = ['aria-rowindex', 'aria-disabled', 'aria-selected', 'aria-level', 'aria-expanded', 'aria-posinset', 'aria-setsize'] as const
+const ROW_ATTRIBUTES = ['aria-rowindex', 'aria-disabled', 'aria-selected', 'aria-level', 'aria-expanded', 'aria-posinset', 'aria-setsize', 'data-state', 'aria-busy'] as const
+const CELL_STATE_ATTRIBUTES = ['data-state', 'aria-busy'] as const
+const CELL_STATE_ATTRIBUTES_WITH_ERROR = ['data-state', 'aria-busy', 'aria-describedby'] as const
 const CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-selected', 'aria-disabled', 'tabindex', 'aria-readonly'] as const
 const HEADER_ATTRIBUTES = ['role', 'data-header-node-id', 'id', 'aria-rowindex', 'aria-colindex', 'aria-colspan', 'aria-rowspan', 'aria-sort'] as const
 
@@ -142,6 +148,8 @@ export class DOMTabularGrid<
   readonly #unsubscribeCommands: () => void
   readonly #announcer: TabularLoadAnnouncer | null
   #appliedLoadState: string | undefined
+  #appliedCellStatuses: TabularCellStatuses
+  #appliedGroupStatuses: ReadonlyMap<TabularGroupID, TabularGroupStatus> | null
   #projectedRowsByID = NO_ROWS
   #projectedColumnIndexes = NO_COLUMNS
   #projectedRows: readonly GridDOMRow[] | null = null
@@ -171,6 +179,8 @@ export class DOMTabularGrid<
     this.#appliedProjection = this.getProjection()
     this.#appliedColumnSizes = this.getColumnSizeState()
     this.#appliedView = currentView(this.#semanticSnapshot())
+    this.#appliedCellStatuses = this.#semanticSnapshot().state.cellStatuses
+    this.#appliedGroupStatuses = getTabularGroupStatuses(this.#semanticSnapshot())
     this.#projectionGeneration = this.#appliedProjection.generation
     this.setGridAttributes()
     this.#announcer = options.liveRegion === undefined ? null : createLoadAnnouncer(options.root, options.liveRegion)
@@ -546,6 +556,12 @@ export class DOMTabularGrid<
     } else {
       this.#refreshCursor(previous.cursor.current, projection.cursor.current)
     }
+    const cellStatuses = snapshot.state.cellStatuses
+    if (!projectCells && cellStatuses !== this.#appliedCellStatuses) this.#refreshCellStates(this.#appliedCellStatuses, cellStatuses, snapshot)
+    this.#appliedCellStatuses = cellStatuses
+    const groupStatuses = getTabularGroupStatuses(snapshot)
+    if (!force && !rowsChanged && groupStatuses !== this.#appliedGroupStatuses) this.#refreshGroupStates(this.#appliedGroupStatuses, groupStatuses, projection)
+    this.#appliedGroupStatuses = groupStatuses
     // The root entry follows whether a current cell exists.
     if ((previous.cursor.current === null) !== (projection.cursor.current === null)) {
       this.#options.root.tabIndex = projection.cursor.current === null ? 0 : -1
@@ -648,10 +664,12 @@ export class DOMTabularGrid<
     lookup: GridDOMRowLookup | undefined,
     identity = true,
   ): void {
+    const snapshot = this.#semanticSnapshot()
     const attributes = gridRowAttributes(projection, lookup, {
       tree: this.#tree,
       disabled: options.disabled,
-      headerRows: headerRowCount(this.#semanticSnapshot()),
+      headerRows: headerRowCount(snapshot),
+      groupStatuses: getTabularGroupStatuses(snapshot),
     })
     if (identity) {
       element.setAttribute('role', String(attributes['role']))
@@ -669,10 +687,12 @@ export class DOMTabularGrid<
     columnIndex: number | undefined,
     identity = true,
   ): void {
+    const snapshot = this.#semanticSnapshot()
     const attributes = gridCellAttributes(projection, options.cell, rowLookup, {
       columnIndex,
       disabled: options.disabled,
-      headerRows: headerRowCount(this.#semanticSnapshot()),
+      headerRows: headerRowCount(snapshot),
+      state: cellStateAttributes(snapshot, options.cell, options.errorDescriptionID),
     })
     if (identity) {
       element.setAttribute('role', String(attributes['role']))
@@ -681,7 +701,38 @@ export class DOMTabularGrid<
       element.setAttribute('data-column-id', options.cell.columnID)
     }
     projectAttributes(element, attributes, CELL_ATTRIBUTES)
+    projectAttributes(element, attributes, options.errorDescriptionID === undefined ? CELL_STATE_ATTRIBUTES : CELL_STATE_ATTRIBUTES_WITH_ERROR)
     setColumnInlineSize(element, options.cell.columnID, this.#columnSizes.getState())
+  }
+
+  /** Reprojects only the status attributes of the registered cells in rows whose statuses changed. */
+  #refreshCellStates(previous: TabularCellStatuses, next: TabularCellStatuses, snapshot: TabularSnapshot): void {
+    for (const rowID of changedStatusRows(previous, next)) {
+      const cells = this.#cellsByRow.get(rowID)
+      if (cells === undefined) continue
+      for (const [, element, options] of cells) {
+        projectAttributes(
+          element,
+          cellStateAttributes(snapshot, options.cell, options.errorDescriptionID),
+          options.errorDescriptionID === undefined ? CELL_STATE_ATTRIBUTES : CELL_STATE_ATTRIBUTES_WITH_ERROR,
+        )
+      }
+    }
+  }
+
+  /** Reprojects the group rows whose loading or failure began or ended. */
+  #refreshGroupStates(
+    previous: ReadonlyMap<TabularGroupID, TabularGroupStatus> | null,
+    next: ReadonlyMap<TabularGroupID, TabularGroupStatus> | null,
+    projection: Projection,
+  ): void {
+    for (const statuses of [previous, next]) {
+      if (statuses === null) continue
+      for (const rowID of statuses.keys()) {
+        const registration = this.#rows.get(rowID)
+        if (registration !== undefined) this.#setRowAttributes(registration.element, registration.options, projection, this.#projectedRowsByID.get(rowID), false)
+      }
+    }
   }
 
   #ensureProjectedRows(rows: readonly GridDOMRow[]): void {
