@@ -180,8 +180,8 @@ test('explicit DOM replacements reject native normalization before mutation or p
   } finally { window.close() }
 })
 
-test('explicit URL replacements admit exact interior spaces but reject resulting edge whitespace without constructing another value', () => {
-  const window = new Window(), element = window.document.createElement('input'); element.type = 'url'
+for (const kind of ['url', 'email']) test(`explicit ${kind} replacements admit exact interior spaces but reject resulting edge whitespace without constructing another value`, () => {
+  const window = new Window(), element = window.document.createElement('input'); element.type = kind
   const proposals = [], connection = createText({ element, defaultValue: createTextState('a b'), onValueChange: value => proposals.push(value.value.snapshot.text) })
   try {
     const before = connection.getSnapshot()

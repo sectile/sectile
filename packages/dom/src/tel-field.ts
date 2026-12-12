@@ -1,0 +1,168 @@
+import { normalizeTelText } from '@sectile/core/tel-text'
+import { connectTextValidity, type TextFieldIssue, type TextIssueDetails, type TextValidityConnection } from './text/validity.js'
+import { cancelDraftOnEscape } from './text/draft-settlement.js'
+
+export interface TelFieldPolicies {
+  /** The canonical value of typed text, or null when the text is not a number. Defaults to Core `normalizeTelText`. */
+  readonly parse?: (text: string) => string | null
+  /** The displayed text of a canonical value. Defaults to the value itself. */
+  readonly format?: (value: string) => string
+}
+
+export interface TelFieldOptions {
+  readonly element: HTMLInputElement
+  /** The settled draft of the text owner; null while it is composing or unsettled. */
+  readonly getText: () => string | null
+  /** Replace the displayed text through the text owner. */
+  readonly setText: (text: string) => void
+  readonly policies?: TelFieldPolicies
+  /** Controlled canonical value. */
+  readonly value?: string | null
+  readonly defaultValue?: string | null
+  readonly message?: (issue: TextFieldIssue, details: TextIssueDetails) => string
+  readonly onValueChange: (value: string | null) => void
+  readonly onIssueChange?: (issue: TextFieldIssue | null) => void
+}
+
+export type TelFieldValueChangeHandler = TelFieldOptions['onValueChange']
+
+export interface TelFieldControlledValues {
+  readonly value: string | null
+  /** Replace the text even when the value is unchanged, as a form reset does with a kept invalid draft. */
+  readonly discardDraft?: boolean
+}
+
+export interface TelFieldConnection {
+  getValue(): string | null
+  getIssue(): TextFieldIssue | null
+  /**
+   * Settle the draft: a number commits and shows its formatted text, an empty draft commits null, and a draft that
+   * is not a number is kept, commits null and reports `invalid-format`. False while the field is composing or
+   * when the draft is invalid.
+   */
+  commit(): boolean
+  /** Restore the text of the committed value. */
+  cancel(): void
+  /** Take a value from the owner: a controlled update or a form reset. A value already proposed is not rewritten. */
+  syncControlledValues(values: TelFieldControlledValues): void
+  /** Read the validity attributes again after `required` changed. */
+  refresh(): void
+  disconnect(): void
+}
+
+export function connectTelField(options: TelFieldOptions): TelFieldConnection {
+  return new DOMTelField(options)
+}
+
+const parseTelText = (text: string): string | null => {
+  const result = normalizeTelText(text)
+  return result.ok ? result.value : null
+}
+
+class DOMTelField implements TelFieldConnection, EventListenerObject {
+  readonly #options: TelFieldOptions
+  readonly #validity: TextValidityConnection
+  #value: string | null
+  #connected = true
+
+  public constructor(options: TelFieldOptions) {
+    this.#options = options
+    this.#value = options.value !== undefined ? options.value : options.defaultValue ?? null
+    this.#validity = connectTextValidity({
+      element: options.element,
+      ...(options.message === undefined ? {} : { message: options.message }),
+      ...(options.onIssueChange === undefined ? {} : { onIssueChange: options.onIssueChange }),
+    })
+    options.element.addEventListener('keydown', this)
+    options.element.addEventListener('change', this)
+    options.element.addEventListener('blur', this)
+  }
+
+  public getValue(): string | null {
+    return this.#value
+  }
+
+  public getIssue(): TextFieldIssue | null {
+    return this.#validity.getIssue()
+  }
+
+  public commit(): boolean {
+    const text = this.#options.getText()
+    if (text === null || !this.#connected) return false
+    if (text.trim().length === 0) {
+      this.#validity.refresh(null)
+      this.#propose(null)
+      if (text.length > 0) this.#options.setText('')
+      return true
+    }
+    const value = (this.#options.policies?.parse ?? parseTelText)(text)
+    if (value === null) {
+      this.#propose(null)
+      this.#validity.refresh('invalid-format')
+      return false
+    }
+    this.#validity.refresh(null)
+    this.#propose(value)
+    const display = this.#display(value)
+    if (display !== text) this.#options.setText(display)
+    return true
+  }
+
+  public cancel(): void {
+    if (!this.#connected) return
+    this.#validity.refresh(null)
+    this.#options.setText(this.#display(this.#value))
+  }
+
+  public syncControlledValues(values: TelFieldControlledValues): void {
+    if (!this.#connected || values.value === this.#value && values.discardDraft !== true) return
+    this.#value = values.value
+    this.#validity.refresh(null)
+    this.#options.setText(this.#display(values.value))
+  }
+
+  public refresh(): void {
+    if (this.#connected) this.#validity.refresh()
+  }
+
+  public disconnect(): void {
+    if (!this.#connected) return
+    this.#connected = false
+    this.#validity.disconnect()
+    this.#options.element.removeEventListener('keydown', this)
+    this.#options.element.removeEventListener('change', this)
+    this.#options.element.removeEventListener('blur', this)
+  }
+
+  public handleEvent(event: Event): void {
+    if (event.type !== 'keydown') {
+      // Focus loss and autofill settle the draft; an invalid draft stays for the user to correct.
+      this.commit()
+      return
+    }
+    const key = event as KeyboardEvent
+    if (key.defaultPrevented || key.isComposing) return
+    // Enter keeps its native submission of an enclosing form.
+    if (key.key === 'Enter') this.commit()
+    else if (key.key === 'Escape') cancelDraftOnEscape(key, this.#hasDraft(), () => this.cancel())
+  }
+
+  #hasDraft(): boolean {
+    const text = this.#options.getText()
+    return text !== null && text !== this.#display(this.#value)
+  }
+
+  #display(value: string | null): string {
+    return value === null ? '' : (this.#options.policies?.format ?? identity)(value)
+  }
+
+  #propose(value: string | null): void {
+    if (value === this.#value) return
+    this.#value = value
+    this.#options.onValueChange(value)
+  }
+}
+
+function identity(value: string): string {
+  return value
+}

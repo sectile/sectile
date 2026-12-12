@@ -20,6 +20,14 @@ import { setInteractionAttributes } from './interaction/interaction.attributes.j
 
 export type { TextElement, TextInput } from './text/text.contracts.js'
 export { observeTextInk, type TextInkMetrics, type TextInkConnection } from './text/metrics.js'
+export {
+  connectTextValidity,
+  type TextFieldIssue,
+  type TextIssueChangeHandler,
+  type TextIssueDetails,
+  type TextValidityConnection,
+  type TextValidityOptions,
+} from './text/validity.js'
 
 export interface TextValueChangeDetails {
   readonly value: TextEditingState

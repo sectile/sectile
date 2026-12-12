@@ -175,6 +175,10 @@
       "types": "dist/pagination.d.ts"
     },
     {
+      "subpath": "./password-field",
+      "types": "dist/password-field.d.ts"
+    },
+    {
       "subpath": "./pin-input",
       "types": "dist/pin-input.d.ts"
     },
@@ -211,6 +215,10 @@
       "types": "dist/scroll-spy.d.ts"
     },
     {
+      "subpath": "./search-field",
+      "types": "dist/search-field.d.ts"
+    },
+    {
       "subpath": "./select",
       "types": "dist/select.d.ts"
     },
@@ -241,6 +249,10 @@
     {
       "subpath": "./tags-input",
       "types": "dist/tags-input.d.ts"
+    },
+    {
+      "subpath": "./tel-field",
+      "types": "dist/tel-field.d.ts"
     },
     {
       "subpath": "./temporal/calendar",
@@ -363,7 +375,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "b77c713eb4fe887d325bd55e2db7b3225e2bb647ba45a927bacc02cdce4dbe37",
+  "fingerprint": "a54bef3835685815bf1a1b48e40f0782fa3680b8d8a50a945260a42da4df9f0b",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -646,6 +658,10 @@
       "sha256": "388e68764f4756bb6a9268dae3e17dc92703c8870b04ac41762d1c64b45fc024"
     },
     {
+      "path": "dist/password-field.d.ts",
+      "sha256": "e6da73536ab14a639b758ae637801e07c6e26bc98efed342f3bc92e334508465"
+    },
+    {
       "path": "dist/pin-input.d.ts",
       "sha256": "77f78a3653e947b58eef34c5bcc0b0227bbb66d6270873866fc17aa06f5dca9b"
     },
@@ -686,6 +702,10 @@
       "sha256": "bdc81187001eca67a6248b859fdd81b6b13b9f27d22c5b7f77938ca5c4e07068"
     },
     {
+      "path": "dist/search-field.d.ts",
+      "sha256": "9d4960f8d1c8f77b7b84759c5c69ac02e63eb0d04976a4d369ca2dad0285f5fc"
+    },
+    {
       "path": "dist/select.d.ts",
       "sha256": "7862ee4468fe7786be799cc0ef67d7231dfcb4b04a6d3924a4ce9c81bc2cad53"
     },
@@ -719,7 +739,7 @@
     },
     {
       "path": "dist/tabular/bindings/selection.d.ts",
-      "sha256": "4edf00dd41da62e397b78b8310922bb90974fd6a5c7f408aac54d3d9f4c442ca"
+      "sha256": "f0b0a5d2be49e6ce367742dbfab28a76841d35277ab0a48ced6fbcc1f27a5593"
     },
     {
       "path": "dist/tabular/data-grid.d.ts",
@@ -756,6 +776,10 @@
     {
       "path": "dist/tags-input.d.ts",
       "sha256": "b322f25d90ccbfe789d7b9801b3391698f7712568e1852555a0b5b7738e00be7"
+    },
+    {
+      "path": "dist/tel-field.d.ts",
+      "sha256": "0a3e5c4d5ca213b3884a3931a956910522ea55c67d07ef5e99fdcbe087ee956d"
     },
     {
       "path": "dist/temporal/calendar.d.ts",
@@ -839,7 +863,7 @@
     },
     {
       "path": "dist/text.d.ts",
-      "sha256": "7fc4bd7e89109aee381a731a29fba805d01590d6194e35c49b20569e158658c3"
+      "sha256": "d8d700dd65249ad240d35299b17a039fe5f52aaba7f845a5fc798ce1734419d3"
     },
     {
       "path": "dist/text/metrics.d.ts",
@@ -848,6 +872,10 @@
     {
       "path": "dist/text/text.contracts.d.ts",
       "sha256": "d6dcb1f5f755bd667c14828afe3d9facd4277fc9c36a31343ccae3cc76b646fc"
+    },
+    {
+      "path": "dist/text/validity.d.ts",
+      "sha256": "196e9f96d7cbe8c593588c68ce982617b9ded0797049d80ecb52cb7f599ad5aa"
     },
     {
       "path": "dist/timer.d.ts",

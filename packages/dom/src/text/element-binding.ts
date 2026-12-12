@@ -110,7 +110,9 @@ export class DOMTextElementBinding implements EventListenerObject {
     if (element.localName === 'textarea') return !text.includes('\r')
     if (element.localName !== 'input') return true
     if (text.includes('\r') || text.includes('\n')) return false
-    if ((element as HTMLInputElement).type !== 'url') return true
+    const type = (element as HTMLInputElement).type
+    // The url and email states strip leading and trailing ASCII whitespace from their value.
+    if (type !== 'url' && type !== 'email') return true
     const source = this.#getState().snapshot.text, start = input.startCodeUnitOffset, end = input.endCodeUnitOffset
     // Core owns invalid ranges; this admission only inspects representable boundaries.
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || end > source.length) return true

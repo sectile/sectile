@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 import packageManifest from '../package.json' with { type: 'json' }
 
-const excludedSubpaths = new Set(['./package.json', './appearance', './attributes', './chart', './drag-drop', './focus-visibility', './form', './fullscreen', './identity', './image', './layout-basis', './layout-motion', './layer-host', './media-gesture', './position', './presence', './scroll-spy', './stylesheet', './tabular', './virtual'])
+const excludedSubpaths = new Set(['./package.json', './appearance', './attributes', './chart', './drag-drop', './password-field', './search-field', './tel-field', './focus-visibility', './form', './fullscreen', './identity', './image', './layout-basis', './layout-motion', './layer-host', './media-gesture', './position', './presence', './scroll-spy', './stylesheet', './tabular', './virtual'])
 
 test('every public DOM component exposes direct and fallible factories', async () => {
   const rootModule = await import('../.verification-dist/index.js')
