@@ -3,6 +3,7 @@ import type { TabularColumnDefinition, TabularColumnID } from '@sectile/tabular'
 
 const SIZE_PROPERTY = '--sectile-column-size-'
 const OFFSET_PROPERTY = '--sectile-column-offset-'
+const TOTAL_PROPERTY = '--sectile-columns-size'
 /** The custom property a pinned cell reads its sticky offset from; the connection points it at the column's own offset. */
 export const PIN_OFFSET_PROPERTY = '--sectile-pin-offset'
 
@@ -196,16 +197,21 @@ export class ColumnLayout {
     const end = getTabularPinOffsets(resolveTabularColumnExtents(columns.end, sizes, 0).extents, 'end')
     const center = resolveTabularColumnExtents(columns.center, sizes, this.#available - start.total - end.total)
     let sized = false
+    let total = 0
+    let complete = !this.#growing
     const emit = (id: TabularColumnID, size: number | null, offset?: number): void => {
       const entry = this.#entry(id)
       const definite = size ?? (this.#intrinsic === 'default' ? TABULAR_PINNED_COLUMN_SIZE : null)
       entry.extent = definite ?? -1
-      if (definite !== null) { sized = true; next.set(`${SIZE_PROPERTY}${entry.slot}`, `${definite}px`) }
+      if (definite === null) complete = false
+      else { sized = true; total += definite; next.set(`${SIZE_PROPERTY}${entry.slot}`, `${definite}px`) }
       if (offset !== undefined) next.set(`${OFFSET_PROPERTY}${entry.slot}`, `${offset}px`)
     }
     partitions.start.forEach((id, index) => emit(id, start.sizes[index]!, start.offsets[index]!))
     partitions.center.forEach((id, index) => emit(id, center.extents[index]!))
     partitions.end.forEach((id, index) => emit(id, end.sizes[index]!, end.offsets[index]!))
+    // When every column has a definite size and none grows, the table is exactly as wide as their sum.
+    if (sized && complete) next.set(TOTAL_PROPERTY, `${total}px`)
     const style = this.#root.style
     for (const [property, value] of next) {
       if (this.#written.get(property) !== value) style.setProperty(property, value)

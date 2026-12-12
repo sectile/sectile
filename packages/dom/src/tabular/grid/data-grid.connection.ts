@@ -138,6 +138,8 @@ export class DOMTabularGrid<
   readonly #columns: TabularColumnSurface
   readonly #rows = new Map<string, { readonly element: HTMLElement; readonly options: GridDOMRowOptions }>()
   readonly #cells = new Map<string, GridDOMCellRegistration>()
+  /** What a mounted header was projected from, so a column change can project it again without a registry of elements. */
+  readonly #headerOptions = new WeakMap<HTMLElement, GridDOMColumnHeaderOptions>()
   readonly #cellsByRow = new Map<TabularRowID, Set<GridDOMCellRegistration>>()
   readonly #cellOwners = new WeakMap<HTMLElement, GridDOMCellRegistration>()
   readonly #editors = new Map<string, GridDOMEditorRegistration>()
@@ -276,6 +278,7 @@ export class DOMTabularGrid<
   }
 
   public setColumnHeaderAttributes(element: HTMLElement, options: GridDOMColumnHeaderOptions): void {
+    this.#headerOptions.set(element, options)
     const snapshot = this.#semanticSnapshot()
     const resolved = resolveHeaderReference(snapshot, options)
     element.setAttribute('data-part', 'column-header')
@@ -583,6 +586,13 @@ export class DOMTabularGrid<
     }
     // A resize changes only the layout's custom properties; cells are reprojected for a new column set or rows.
     if (force || columnsChanged || sizes !== this.#appliedColumnSizes) this.#columns.sync()
+    // A header is projected when it mounts, which can be before its column's pin is known.
+    if (force || columnsChanged) {
+      for (const header of this.#options.root.querySelectorAll<HTMLElement>('[data-part="column-header"]')) {
+        const options = this.#headerOptions.get(header)
+        if (options !== undefined) this.setColumnHeaderAttributes(header, options)
+      }
+    }
     const projectCells = force || rowsChanged || columnsChanged
     if (projectCells) {
       for (const registration of this.#cells.values()) this.#setCellAttributes(registration[1], registration[2], projection, this.#projectedRowsByID.get(registration[2].cell.rowID), this.#projectedColumnIndexes.get(registration[2].cell.columnID), force)

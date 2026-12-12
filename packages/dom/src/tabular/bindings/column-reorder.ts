@@ -20,7 +20,21 @@ interface ReorderItem {
 }
 
 const SHORTCUTS = String(getReorderItemAttributes({ columns: true, column: true })['aria-keyshortcuts'])
-const TEXT_ENTRY = 'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]'
+const CONTROLS = 'button,[role="button"],[role="menu"],[role="separator"],[popover],[hidden]'
+
+/** The header's own text, without the text of the buttons, menus and handles inside it. */
+function headingText(header: HTMLElement): string {
+  const walker = header.ownerDocument.createTreeWalker(header, 4)
+  let text = ''
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    const parent = node.parentElement
+    if (parent !== null && parent.closest(CONTROLS) !== null && header.contains(parent.closest(CONTROLS))) continue
+    text += node.textContent ?? ''
+  }
+  return text.replace(/\s+/g, ' ').trim()
+}
+
+const TEXT_ENTRY ='input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]'
 
 /**
  * Pointer and keyboard reordering of column headers. The pointer drag is the Sequence reorder
@@ -49,8 +63,8 @@ export class ColumnReorder {
   public labelOf(columnID: TabularColumnID): string | null {
     const item = this.#items.get(columnID)
     if (item === undefined) return null
-    const label = item.label ?? item.element.textContent?.trim()
-    return label === undefined || label === '' ? null : label
+    const label = item.label ?? headingText(item.element)
+    return label === '' ? null : label
   }
 
   public bind(element: HTMLElement, options: TabularDOMColumnReorderOptions): () => void {
@@ -59,11 +73,15 @@ export class ColumnReorder {
     const { columnID } = options
     this.#items.set(columnID, { element, label: options.label })
     element.setAttribute('aria-keyshortcuts', SHORTCUTS)
+    // The keyboard moves a column from its header, so the header takes focus unless the page already placed it in the tab order.
+    const focusable = element.hasAttribute('tabindex')
+    if (!focusable) element.tabIndex = 0
     this.#ensure()
     this.#connection?.setItemAttributes(element, columnID)
     const removeKey = bindEvent(scope, element, 'keydown', (event) => this.#keydown(event, element, columnID))
     return scope.retain(() => {
       removeKey()
+      if (!focusable) element.removeAttribute('tabindex')
       if (this.#items.get(columnID)?.element === element) this.#items.delete(columnID)
       this.#connection?.removeItem(element)
       element.removeAttribute('aria-keyshortcuts')

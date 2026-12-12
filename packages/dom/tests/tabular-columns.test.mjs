@@ -132,8 +132,28 @@ test('DOM DataGrid columns that declare neither a size nor a weight share the re
   const sizeOf = (columnID) => property(root, /var\((--sectile-column-size-\d+)\)/.exec(cells.get(columnID).style.getPropertyValue('inline-size'))[1])
   assert.deepEqual(['x', 'y', 'z'].map(sizeOf), ['300px', '300px', '300px'])
   assert.equal(root.hasAttribute('data-column-sizing'), true)
+  assert.equal(property(root, '--sectile-columns-size'), '', 'a growing layout fills its viewport, so it has no fixed total')
   connection.disconnect()
   assert.equal(root.hasAttribute('data-column-sizing'), false)
+})
+
+test('DOM DataGrid pins a header that mounted before its column schema arrived', () => {
+  const env = setup()
+  const { window } = env
+  const viewport = window.document.createElement('div')
+  const root = window.document.createElement('div')
+  viewport.append(root)
+  window.document.body.append(viewport)
+  Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 800 })
+  const pinnedSchema = schema.map((column) => (column.id === 'd' ? { ...column, initialPin: 'end' } : column))
+  const connection = createDataGrid({ columns: pinnedSchema, root, viewport })
+  const header = window.document.createElement('div')
+  root.append(header)
+  connection.setColumnHeaderAttributes(header, { columnID: 'd' })
+  assert.equal(connection.synchronizeView(response(connection.controller, pinnedSchema)).ok, true)
+  assert.equal(header.getAttribute('data-pinned'), 'end')
+  assert.equal(header.getAttribute('data-pin-edge'), 'end')
+  connection.disconnect()
 })
 
 test('DOM DataTable leaves a column without a size to its content', () => {
@@ -151,6 +171,22 @@ test('DOM DataTable leaves a column without a size to its content', () => {
   assert.equal(table.hasAttribute('data-column-sizing'), false, 'no size, no fixed layout')
   assert.equal(env.observers.size, 0)
   connection.disconnect()
+})
+
+test('DOM DataTable whose columns all have a size is exactly their sum wide', () => {
+  const env = setup()
+  const { window } = env
+  const table = window.document.createElement('table')
+  const viewport = window.document.createElement('div')
+  viewport.append(table)
+  window.document.body.append(viewport)
+  const sized = [{ id: 'x', label: 'X', capabilities: [], size: 100 }, { id: 'y', label: 'Y', capabilities: [], size: 60 }]
+  const connection = createDataTable({ columns: sized, table, viewport })
+  assert.equal(connection.synchronizeView(response(connection.controller, sized)).ok, true)
+  assert.equal(table.hasAttribute('data-column-sizing'), true)
+  assert.equal(property(table, '--sectile-columns-size'), '160px')
+  connection.disconnect()
+  assert.equal(property(table, '--sectile-columns-size'), '')
 })
 
 test('DOM column resize keys follow the ADR: arrows, Shift, Home, End and Escape', () => {
@@ -324,11 +360,14 @@ test('DOM column reorder moves a header with Alt and the arrow, Home and End key
     },
   })
   const release = []
+  const menu = env.window.document.createElement('button')
+  menu.textContent = 'Move earlier'
+  headers.get('a').append(menu)
   for (const [columnID, header] of headers) {
-    header.tabIndex = 0
     release.push(connection.bindColumnReorder(header, { columnID }))
   }
   assert.match(headers.get('a').getAttribute('aria-keyshortcuts'), /Alt\+ArrowLeft Alt\+ArrowRight Alt\+Home Alt\+End/)
+  assert.equal(headers.get('a').getAttribute('tabindex'), '0', 'a reorderable header takes the keyboard')
   const order = () => {
     const { start, center, end } = connection.getProjection().columns
     return [...start, ...center, ...end].join('')
@@ -357,6 +396,7 @@ test('DOM column reorder moves a header with Alt and the arrow, Home and End key
   assert.equal(status.textContent, 'Alpha 1/4', 'the last move is the one read out; a no-op move is silent')
   for (const dispose of release) dispose()
   assert.equal(headers.get('a').hasAttribute('aria-keyshortcuts'), false)
+  assert.equal(headers.get('a').hasAttribute('tabindex'), false, 'release removes the tab stop it added')
   connection.disconnect()
 })
 
