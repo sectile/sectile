@@ -22,7 +22,7 @@ Your server API can use any names, but transform query and access explicitly so 
 | --- | --- |
 | `query.sort` | `sort=name:asc,team:desc` |
 | `query.filters` | `filter[status]=active&q=mina` |
-| page access | `page=3&pageSize=25` |
+| page access | `page=3&pageSize=25`, plus `cursor=<token>` for cursor sources |
 | window access | `offset=200&limit=80` |
 | `expansion.expandedGroupIDs` | `expanded=commerce,platform` |
 | source/query revision | cache key or If-Match-style header |
@@ -90,7 +90,42 @@ An automatic `Body` renders its `loading`, `empty`, and `error` slots when it ha
 
 ## Page and window access
 
-Page access suits numbered navigation and total counts. Window access suits infinite scrolling or virtualization around an offset. A query change should reset either mode to a safe starting position and issue a new access revision.
+Page access suits numbered navigation. Window access suits infinite scrolling or virtualization around an offset. A query change should reset either mode to a safe starting position and issue a new access revision.
+
+### Unknown totals and cursor pages
+
+A source does not have to know how many rows exist. Answer `visibleRowCount: { kind: 'unknown' }` and add `pageInfo` to the response: `hasNextPage`, and the `nextCursor` and `previousCursor` the source wants to be called with. The controller then does not treat the missing total as a synchronization failure, `aria-rowcount` is `-1`, and `getTabularPageNavigation(snapshot)` (the `pagination` ref of the Vue controllers) reports `total` and `pageCount` as `null` and `hasNext` from the response.
+
+A page request carries `access.cursor`. It is `null` for page 1 and for sources that never return cursors. Once a response carried cursors, Tabular asks for a page only with a cursor it was given for that page; a jump to any other page fails with `cursor-unavailable` instead of guessing. At most `limits.maxRetainedCursors` (64) cursors are kept; the farthest pages are dropped first. Cursors are bound to the source generation, query revision and page size, so a new query starts again from page 1.
+
+### Appending windows
+
+A flat window is loaded as aligned blocks of `windowBlockSize` rows (100 by default). The controller asks for the first missing block of the viewport, merges the answer into the blocks it already holds and asks for the next missing block until the viewport is covered. The view stays current while a block is appended, so the load status does not fall back to `refetching`. At most `limits.maxRetainedWindowRows` rows stay in memory; blocks farthest from the viewport are released first, and a viewport that alone needs more rows fails with `row-ceiling-exceeded`. A query or source change drops every block, and so does a removed row that was retained, because the positions after it moved. Grouped windows are always the exact viewport and replace the view.
+
+Rows keep their position among the rows of the whole source. An automatic Vue `Body` renders one `aria-hidden` gap element (`data-part="gap"`, `data-start`, `data-count`) for each unloaded range between loaded blocks, with the `gap` slot as its content; gaps carry no cells, cannot take focus and are never registered. Hosts that render rows themselves read `projectTabularRows(view)` for the same sequence.
+
+A response may report the total (`known`), or leave it unknown. A block shorter than requested, an empty block, or `hasNextPage: false` fixes the total at the end of the rows received. A total that arrives with a response is written into `accessState.window.total`, and the viewport is clamped to it.
+
+### Row positions for assistive technology
+
+`aria-rowcount` is the header rows plus the total, or `-1` while the total is unknown. `aria-rowindex` of a row is the header rows plus its absolute position in the source, so a row stays at the same index whatever blocks are loaded or released. Column header cells carry their own header row index. `aria-colindex` stays absolute over the visible columns.
+
+### Server-side processing
+
+`TabularRequest` is plain JSON. `@sectile/tabular/source` gives a server the same checks the client applies:
+
+- `toTabularWireRequest(request)` returns a fresh copy with a fixed key order, so equal requests serialize to equal text.
+- `parseTabularWireRequest(input, limits)` admits a parsed body with the shape, identity and size checks of the client, using the server's own ceilings.
+- `validateTabularQuery(query, columnSchema, limits)` checks that every sorted, filtered, grouped, aggregated or pivoted column exists and declares the capability.
+- `resolveClientTabularRequest(source, request)` over `createClientTabularSource` with `createTabularPredicates()` and `createTabularComparators()` answers exactly as a client table would, which is how a server and a client stay in agreement. The collation locale is not part of a query: pass the same explicit `locale` to both factories on both sides.
+
+```ts
+const parsed = parseTabularWireRequest(JSON.parse(body), { maxRows: 1_000 })
+if (!parsed.ok) return reject(parsed.error)
+const valid = validateTabularQuery(parsed.value.query, columnSchema)
+if (!valid.ok) return reject(valid.error)
+return resolveClientTabularRequest(source, parsed.value)
+```
 
 Virtualization is not a source. When needed, consumer-installed `@sectile/virtual` only lays out the accepted visible rows. See [optional virtualization](./virtual.md).
 

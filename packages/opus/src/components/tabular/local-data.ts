@@ -123,7 +123,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     queried.value = Object.values(request.query).some(descriptors => descriptors.length > 0)
     return resolve(request)
   }
-  const access = { kind: 'page', page: 1, itemsPerPage: pageSize.value } as const
+  const access = { kind: 'page', page: 1, itemsPerPage: pageSize.value, cursor: null } as const
   const defaultAccessState = { ...access, visibleRowCount: null, pagination: null } satisfies TabularAccessState
   const initialView = rowsByID.value.size === rowIDs.value.length ? resolve({
     protocolVersion: 1, requestID: 1, sourceGeneration: 0, queryRevision: 0, expansionRevision: 0, columnSchemaRevision: 0,

@@ -34,12 +34,20 @@ const table = useDataTable({
   },
 })
 
-const rows = computed(() => {
-  const accepted = table.acceptedViewState.value
-  return accepted.kind === 'none' ? [] : accepted.view.rows
+const viewport = computed(() => {
+  const current = table.snapshot.value.state.accessState
+  return current.kind === 'window' ? { start: current.window.start, end: current.window.start + current.window.size } : { start: 0, end: 0 }
 })
 
-const start = computed(() => Number(rows.value[0]?.id ?? 0))
+// Tabular keeps whole aligned blocks around the viewport; only the rows inside the viewport are rendered.
+const rows = computed(() => {
+  const accepted = table.acceptedViewState.value
+  if (accepted.kind === 'none') return []
+  const { start, end } = viewport.value
+  return accepted.view.rows.filter(row => Number(row.id) >= start && Number(row.id) < end)
+})
+
+const start = computed(() => viewport.value.start)
 
 const rowCount = defineModel<number>('rowCount', { default: 0 })
 
@@ -90,7 +98,7 @@ const end = computed(() => start.value + rows.value.length)
   <div ref="scrollport" class="records-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="배송 기록 스크롤">
     <div ref="surface" data-opus-tabular-scroll-content>
       <Table.Provider>
-        <Table.Root aria-label="가상화된 배송 기록" :aria-rowcount="total + 1"
+        <Table.Root aria-label="가상화된 배송 기록"
           :style="{ '--opus-tabular-cell-height': rowHeight + 'px', '--opus-tabular-header-height': headerHeight + 'px' }">
           <Table.Header>
             <Table.HeaderRow>
@@ -98,9 +106,9 @@ const end = computed(() => start.value + rows.value.length)
               <Table.ColumnHeader column="destination">도착지</Table.ColumnHeader>
             </Table.HeaderRow>
           </Table.Header>
-          <Table.Body manual v-slot="{ rows: rendered }">
+          <Table.Body manual>
             <tr v-if="start > 0" aria-hidden="true"><td colspan="2" :style="{ height: start * rowHeight + 'px' }" /></tr>
-            <Table.Row v-for="row in rendered" :key="row.id" :row-i-d="row.id" :aria-rowindex="Number(row.id) + 2">
+            <Table.Row v-for="row in rows" :key="row.id" :row-i-d="row.id">
               <Table.Cell :row-i-d="row.id" column="name">{{ row.cells.name }}</Table.Cell>
               <Table.Cell :row-i-d="row.id" column="destination">{{ row.cells.destination }}</Table.Cell>
             </Table.Row>

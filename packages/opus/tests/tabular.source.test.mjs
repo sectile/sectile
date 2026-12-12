@@ -83,12 +83,12 @@ test('the styled tree grid projects a remote group aggregate through Sectile', a
     setup() {
       const tree = useDataTreeGrid({ defaultRowSelection: { kind: 'explicit-rows', rowIDs: ['outside', 'inside'] } })
       const Grid = createDataTreeGridComponents(tree)
-      const { sourceGeneration, queryRevision, rowSelectionRevision } = tree.getSnapshot().tabular.state
+      const { sourceGeneration, matchRevision, rowSelectionRevision } = tree.getSnapshot().tabular.state
       const membershipRevision = 1
-      tree.dispatch({ type: 'sync-group-membership-revision', sourceGeneration, queryRevision, membershipRevision })
+      tree.dispatch({ type: 'sync-group-membership-revision', sourceGeneration, matchRevision, membershipRevision })
       const target = { kind: 'group-leaves', groupID: 'team' }
       const groupSelection = {
-        scope: { groupID: target.groupID, sourceGeneration, queryRevision, rowSelectionRevision, membershipRevision },
+        scope: { groupID: target.groupID, sourceGeneration, matchRevision, rowSelectionRevision, membershipRevision },
         totalLeafCount: 2,
         selectedLeafCount: 1,
       }
