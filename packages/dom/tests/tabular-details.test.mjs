@@ -1,0 +1,214 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { Window } from 'happy-dom'
+import { createClientTabularSource, resolveClientTabularRequest } from '@sectile/tabular/source'
+import { createDataTable, getDataTableDetailDisclosureAttributes, getDataTableDetailRowAttributes } from '../.verification-dist/tabular/data-table.js'
+import { createDataGrid, getTabularGridDetailCellAttributes, getTabularGridDetailRowAttributes } from '../.verification-dist/tabular/data-grid.js'
+import { createDataTreeGrid } from '../.verification-dist/tabular/data-tree-grid.js'
+
+const columns = [{ id: 'name', label: 'Name' }, { id: 'score', label: 'Score' }, { id: 'rank', label: 'Rank' }]
+const records = Array.from({ length: 5 }, (_, index) => ({ id: `r${index + 1}`, name: `Name ${index + 1}`, score: index, rank: index }))
+
+function resolve(controller) {
+  const source = createClientTabularSource({
+    records,
+    columnSchema: { revision: 0, columns, headers: [] },
+    getRowID: (record) => record.id,
+    getValue: (record, columnID) => record[columnID],
+  })
+  const snapshot = controller.getSnapshot()
+  const request = (snapshot.tabular ?? snapshot).state.requestState.pendingRequest
+  const resolved = resolveClientTabularRequest(source, request)
+  assert.equal(resolved.ok, true)
+  return resolved.value
+}
+
+function mountGrid(create = createDataGrid, options = {}) {
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  const connection = create({ columns, root, ...options })
+  assert.equal(connection.synchronizeView(resolve(connection.controller)).ok, true)
+  const cells = new Map()
+  for (const row of records) for (const column of columns) {
+    const element = document.createElement('div')
+    root.append(element)
+    assert.equal(connection.registerCell(element, { cell: { rowID: row.id, columnID: column.id } }).ok, true)
+    cells.set(`${row.id}:${column.id}`, element)
+  }
+  return { window, document, root, connection, cells, cleanup: () => { connection.disconnect(); return window.happyDOM.close() } }
+}
+
+function mountDetail(env, rowID) {
+  const row = env.document.createElement('div')
+  const cell = env.document.createElement('div')
+  const button = env.document.createElement('button')
+  cell.append(button)
+  row.append(cell)
+  env.root.append(row)
+  assert.equal(env.connection.registerDetailRow(row, { rowID }).ok, true)
+  assert.equal(env.connection.registerDetailCell(cell, { rowID }).ok, true)
+  return { row, cell, button }
+}
+
+function press(window, target, key, init = {}) {
+  const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+  target.dispatchEvent(event)
+  return event
+}
+
+test('DOM details: the grid counts details in aria-rowindex and aria-rowcount', () => {
+  const env = mountGrid(createDataGrid, { initialValues: { detailExpansion: ['r2', 'r4'] } })
+  try {
+    // One header row, five rows and two details.
+    assert.equal(env.connection.getProjection().detailRowCount, 2)
+    env.connection.setGridAttributes(env.root)
+    assert.equal(env.root.getAttribute('aria-rowcount'), '8')
+    const detail = mountDetail(env, 'r2')
+    assert.equal(detail.row.getAttribute('aria-rowindex'), '4')
+    assert.equal(detail.row.getAttribute('role'), 'row')
+    assert.equal(detail.row.hasAttribute('aria-expanded'), false, 'only the disclosure states expansion')
+    assert.equal(detail.cell.getAttribute('role'), 'gridcell')
+    assert.equal(detail.cell.getAttribute('aria-colindex'), '1')
+    assert.equal(detail.cell.getAttribute('aria-colspan'), '3')
+    assert.equal(detail.cell.getAttribute('tabindex'), '-1')
+    // r3 follows r2's detail, and r5 follows both.
+    const third = env.document.createElement('div')
+    env.connection.setRowAttributes(third, { rowID: 'r3' })
+    assert.equal(third.getAttribute('aria-rowindex'), '5')
+    const fifth = env.document.createElement('div')
+    env.connection.setRowAttributes(fifth, { rowID: 'r5' })
+    assert.equal(fifth.getAttribute('aria-rowindex'), '8')
+  } finally { return env.cleanup() }
+})
+
+test('DOM details: a registration fails while the detail is not projected', () => {
+  const env = mountGrid()
+  try {
+    const row = env.document.createElement('div')
+    env.root.append(row)
+    assert.equal(env.connection.registerDetailRow(row, { rowID: 'r2' }).ok, false)
+    env.connection.handleEvent({ type: 'set-row-detail-expanded', rowID: 'r2', open: true })
+    assert.equal(env.connection.registerDetailRow(row, { rowID: 'r2' }).ok, true)
+  } finally { return env.cleanup() }
+})
+
+test('DOM details: the disclosure carries aria-expanded and aria-controls and toggles on click', () => {
+  const env = mountGrid()
+  try {
+    const button = env.document.createElement('button')
+    env.root.append(button)
+    env.connection.bindDetailDisclosure(button, { rowID: 'r2' })
+    assert.equal(button.getAttribute('aria-expanded'), 'false')
+    assert.equal(button.hasAttribute('aria-controls'), false, 'the controlled row exists only while open')
+    button.click()
+    assert.equal(button.getAttribute('aria-expanded'), 'true')
+    const controls = button.getAttribute('aria-controls')
+    assert.ok(controls)
+    const row = env.document.createElement('div')
+    env.root.append(row)
+    assert.equal(env.connection.registerDetailRow(row, { rowID: 'r2' }).ok, true)
+    assert.equal(row.id, controls)
+    button.click()
+    assert.equal(button.getAttribute('aria-expanded'), 'false')
+    assert.deepEqual(env.connection.getProjection().detailExpansion, [])
+  } finally { return env.cleanup() }
+})
+
+test('DOM details: arrows reach the detail and Enter and Escape move focus in and out of its content', () => {
+  const env = mountGrid(createDataGrid, { initialValues: { detailExpansion: ['r2'] } })
+  try {
+    const detail = mountDetail(env, 'r2')
+    env.connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'r2', columnID: 'name' } })
+    press(env.window, env.cells.get('r2:name'), 'ArrowDown')
+    assert.deepEqual(env.connection.getProjection().cursor.current, { kind: 'detail', rowID: 'r2' })
+    assert.equal(detail.cell.getAttribute('tabindex'), '0')
+    assert.equal(detail.cell.hasAttribute('data-current'), true)
+    assert.equal(env.cells.get('r2:name').getAttribute('tabindex'), '-1')
+    detail.cell.focus()
+    assert.equal(press(env.window, detail.cell, 'Enter').defaultPrevented, true)
+    assert.equal(env.document.activeElement, detail.button)
+    assert.equal(press(env.window, detail.button, 'Escape').defaultPrevented, true)
+    assert.equal(env.document.activeElement, detail.cell)
+    // Arrows leave the detail again, and Space does not select it.
+    assert.equal(press(env.window, detail.cell, ' ').defaultPrevented, false)
+    press(env.window, detail.cell, 'ArrowDown')
+    assert.deepEqual(env.connection.getProjection().cursor.current, { rowID: 'r3', columnID: 'name' })
+    assert.equal(detail.cell.getAttribute('tabindex'), '-1')
+  } finally { return env.cleanup() }
+})
+
+test('DOM details: focus inside the content puts the cursor on the detail', () => {
+  const env = mountGrid(createDataGrid, { initialValues: { detailExpansion: ['r4'] } })
+  try {
+    const detail = mountDetail(env, 'r4')
+    detail.button.focus()
+    assert.deepEqual(env.connection.getProjection().cursor.current, { kind: 'detail', rowID: 'r4' })
+    assert.equal(detail.cell.getAttribute('tabindex'), '0')
+  } finally { return env.cleanup() }
+})
+
+test('DOM details: the tree grid keeps details out of the sibling positions', () => {
+  const env = mountGrid(createDataTreeGrid, { initialValues: { detailExpansion: ['r1'] } })
+  try {
+    env.connection.setGridAttributes(env.root)
+    assert.equal(env.root.getAttribute('aria-rowcount'), '7')
+    const detail = mountDetail(env, 'r1')
+    assert.equal(detail.row.hasAttribute('aria-level'), false)
+    assert.equal(detail.row.hasAttribute('aria-posinset'), false)
+    const second = env.document.createElement('div')
+    env.connection.setRowAttributes(second, { rowID: 'r2' })
+    assert.equal(second.getAttribute('aria-posinset'), '2')
+    assert.equal(second.getAttribute('aria-setsize'), '5')
+    assert.equal(second.getAttribute('aria-rowindex'), '4')
+  } finally { return env.cleanup() }
+})
+
+test('DOM details: the grid helpers match what the connection projects', () => {
+  const env = mountGrid(createDataGrid, { initialValues: { detailExpansion: ['r2'] } })
+  try {
+    const context = { profile: 'data-grid', projection: env.connection.getProjection(), snapshot: env.connection.getSnapshot() }
+    const row = getTabularGridDetailRowAttributes(context, { rowID: 'r2' })
+    assert.equal(row['aria-rowindex'], '4')
+    assert.equal(row.role, 'row')
+    const cell = getTabularGridDetailCellAttributes(context, { rowID: 'r2' })
+    assert.equal(cell.role, 'gridcell')
+    assert.equal(cell['aria-colspan'], '3')
+    assert.equal(getTabularGridDetailRowAttributes(context, { rowID: 'r3' })['aria-rowindex'], undefined, 'a closed detail has no position')
+  } finally { return env.cleanup() }
+})
+
+function mountTable(options = {}) {
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('table')
+  document.body.append(root)
+  const connection = createDataTable({ columns, table: root, ...options })
+  assert.equal(connection.synchronizeView(resolve(connection.controller)).ok, true)
+  return { window, document, root, connection, cleanup: () => { connection.disconnect(); return window.happyDOM.close() } }
+}
+
+test('DOM details: the table detail row spans every column and counts as a row', () => {
+  const env = mountTable({ initialValues: { detailExpansion: ['r2'] } })
+  try {
+    env.connection.setTableAttributes(env.root)
+    assert.equal(env.root.getAttribute('aria-rowcount'), '7')
+    const row = env.document.createElement('tr')
+    const cell = env.document.createElement('td')
+    row.append(cell)
+    assert.equal(env.connection.registerDetailRow(row, { rowID: 'r2' }).ok, true)
+    assert.equal(env.connection.registerDetailCell(cell, { rowID: 'r2' }).ok, true)
+    assert.equal(row.getAttribute('aria-rowindex'), '4')
+    assert.equal(cell.colSpan, 3)
+    const button = env.document.createElement('button')
+    env.connection.bindDetailDisclosure(button, { rowID: 'r2' })
+    assert.equal(button.getAttribute('aria-expanded'), 'true')
+    assert.equal(button.getAttribute('aria-controls'), row.id)
+    button.click()
+    assert.equal(button.getAttribute('aria-expanded'), 'false')
+    const snapshot = env.connection.getSnapshot()
+    assert.equal(getDataTableDetailRowAttributes(snapshot, { rowID: 'r2' })['aria-rowindex'], undefined)
+    assert.equal(getDataTableDetailDisclosureAttributes(snapshot, { rowID: 'r2' })['aria-expanded'], 'false')
+  } finally { return env.cleanup() }
+})

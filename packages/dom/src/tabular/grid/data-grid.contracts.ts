@@ -24,8 +24,14 @@ import type {
   TabularDOMSortTriggerOptions,
 } from '../tabular.contracts.js'
 
+/** The cursor on the detail row of an open row, named by that row's ID. */
+export interface GridDOMDetailCursor {
+  readonly kind: 'detail'
+  readonly rowID: TabularRowID
+}
+
 export interface GridDOMCursorState {
-  readonly current: TabularCellAddress | null
+  readonly current: TabularCellAddress | GridDOMDetailCursor | null
   /** The column vertical moves keep while the cursor passes through merged cells, or null. */
   readonly preferredColumnID: TabularColumnID | null
 }
@@ -42,6 +48,7 @@ export interface GridDOMState {
 export interface GridDOMRow {
   /** A row, or one gap for each unloaded range of a window; a gap has no cells. */
   readonly row: TabularProjectedRow
+  /** A detail and a gap carry a key that identifies the entry only; neither is a row ID. */
   readonly rowID: TabularRowID | TabularGroupID
   readonly parentRowID: TabularGroupID | null
   readonly depth: number
@@ -68,6 +75,10 @@ export interface GridDOMProjection {
   /** How many rows can be selected and which can. */
   readonly selection: TabularSelectionRules
   readonly expansion: { readonly expandedRowIDs: readonly TabularGroupID[] }
+  /** The leaf rows whose detail is open, loaded or not. */
+  readonly detailExpansion: readonly TabularRowID[]
+  /** How many of `rows` are details; `aria-rowcount` adds them to the total. */
+  readonly detailRowCount: number
 }
 
 export interface GridDOMController<Event, Command, State extends GridDOMState, Projection extends GridDOMProjection> {
@@ -136,6 +147,15 @@ export interface GridDOMSelectionControlOptions { readonly rowID: TabularRowID; 
 export type { BulkSelectionBindingOptions as GridDOMBulkSelectionControlOptions } from '../tabular.contracts.js'
 
 export interface GridDOMDisclosureOptions { readonly rowID: TabularGroupID; readonly disabled?: boolean }
+
+/** The detail row of an open leaf row, named by the leaf row's ID. */
+export interface GridDOMDetailRowOptions extends TabularDOMRegistrationOptions { readonly rowID: TabularRowID }
+
+/** The one cell of a detail row: it spans every column and is the cursor's stop on the row. */
+export interface GridDOMDetailCellOptions extends TabularDOMRegistrationOptions { readonly rowID: TabularRowID }
+
+/** The control that opens and closes the detail of the leaf row `rowID`. */
+export interface GridDOMDetailDisclosureOptions { readonly rowID: TabularRowID; readonly disabled?: boolean }
 
 export interface GridDOMEditorOptions extends TabularDOMEditorOptions {
   /**

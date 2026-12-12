@@ -97,6 +97,7 @@ function createProfileSlots<State, Event, Command>(controller: VueProfileControl
       columns: visibleColumns(),
       accessState: state.accessState,
       expansion: state.expansion,
+      detailExpansion: state.detailExpansion,
       rows: state.acceptedViewState.kind === 'none' ? NO_ROWS : state.acceptedViewState.view.rows,
       ...(profile.cursor === undefined ? {} : { cursor: profile.cursor }),
       ...(profile.edit === undefined ? {} : { editState: profile.edit }),

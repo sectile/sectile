@@ -26,8 +26,13 @@ import {
   getTabularGridRootAttributes,
   getTabularGridRowAttributes,
   getTabularGridRowDisclosureAttributes,
+  getTabularGridDetailCellAttributes,
+  getTabularGridDetailDisclosureAttributes,
+  getTabularGridDetailRowAttributes,
   getTabularGridSortTriggerAttributes,
   getDataTableCellAttributes,
+  getDataTableDetailDisclosureAttributes,
+  getDataTableDetailRowAttributes,
   getDataTableDisclosureAttributes,
   getDataTableHeaderCellAttributes,
   getDataTableRootAttributes,
@@ -119,6 +124,9 @@ export interface HostConnection {
   bindBulkSelectionControl(element: HTMLElement, options: unknown): () => void
   bindDisclosure?(element: HTMLElement, options: unknown): () => void
   bindRowDisclosure?(element: HTMLElement, options: unknown): () => void
+  bindDetailDisclosure?(element: HTMLElement, options: { readonly rowID: TabularRowID; readonly disabled?: boolean }): () => void
+  registerDetailRow?(element: HTMLElement, options: { readonly rowID: TabularRowID; readonly expectedProjectionGeneration?: number }): { readonly ok: boolean; readonly value?: () => void }
+  registerDetailCell?(element: HTMLElement, options: { readonly rowID: TabularRowID; readonly expectedProjectionGeneration?: number }): { readonly ok: boolean; readonly value?: () => void }
   bindEditor(element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, options: unknown): () => void
   bindColumnResizeHandle(element: HTMLElement, options: unknown): () => void
   bindColumnReorder?(element: HTMLElement, options: { readonly columnID: string }): () => void
@@ -193,6 +201,12 @@ export interface TabularPartAttributes<Source extends object> {
   omitsCovered(source: Source): boolean
   sortTrigger(source: Source, columnID: TabularColumnID): PartAttributes
   disclosure?(source: Source, options: { readonly rowID: TabularRowID; readonly disabled: boolean }): PartAttributes | undefined
+  /** The control that opens and closes a leaf row's detail: `aria-expanded`, and `aria-controls` while open. */
+  detailDisclosure(source: Source, options: { readonly rowID: TabularRowID; readonly disabled: boolean; readonly idPrefix: string }): PartAttributes
+  /** The detail row: its id, which the disclosure's `aria-controls` names, and its row index counted with the details before it. */
+  detailRow(source: Source, options: { readonly rowID: TabularRowID; readonly idPrefix: string }): PartAttributes
+  /** The detail's one cell, as wide as every visible column. */
+  detailCell(source: Source, options: { readonly rowID: TabularRowID }): PartAttributes
   editor?(source: Source, cell: TabularCellAddress): PartAttributes
 }
 
@@ -200,14 +214,23 @@ export interface TabularPartAttributes<Source extends object> {
 interface TabularTableAttributeContext {
   readonly snapshot: TabularSnapshot
   readonly spans: TabularSpanProjection
+  /** How many columns are visible, which a detail cell spans. */
+  readonly columnCount: number
 }
 
 export function dataTablePartAttributes(): TabularPartAttributes<TabularTableAttributeContext> {
   return {
-    source: (snapshot, controller) => Object.freeze({
-      snapshot: snapshotOf(snapshot as never),
-      spans: (controller as { getProjection(): { readonly spans: TabularSpanProjection } }).getProjection().spans,
-    }),
+    source: (snapshot, controller) => {
+      const projection = (controller as { getProjection(): { readonly spans: TabularSpanProjection; readonly columns: { readonly start: readonly unknown[]; readonly center: readonly unknown[]; readonly end: readonly unknown[] } } }).getProjection()
+      return Object.freeze({
+        snapshot: snapshotOf(snapshot as never),
+        spans: projection.spans,
+        columnCount: projection.columns.start.length + projection.columns.center.length + projection.columns.end.length,
+      })
+    },
+    detailDisclosure: (table, options) => getDataTableDetailDisclosureAttributes(table.snapshot, options),
+    detailRow: (table, options) => getDataTableDetailRowAttributes(table.snapshot, options),
+    detailCell: (table) => ({ colspan: Math.max(1, table.columnCount) }),
     root: (table) => getDataTableRootAttributes(table.snapshot),
     // The connection projects table header semantics only on native header cells.
     header: (table, reference, nativeHeader, idPrefix) => nativeHeader ? getDataTableHeaderCellAttributes(table.snapshot, { ...reference, idPrefix }) : undefined,
@@ -228,6 +251,9 @@ export function tabularGridPartAttributes(profile: 'data-grid' | 'data-tree-grid
       projection: (controller as { getProjection(): TabularGridAttributeContext['projection'] }).getProjection(),
     }),
     root: (grid) => getTabularGridRootAttributes(grid),
+    detailDisclosure: (grid, options) => getTabularGridDetailDisclosureAttributes(grid, options),
+    detailRow: (grid, options) => getTabularGridDetailRowAttributes(grid, options),
+    detailCell: (grid, options) => getTabularGridDetailCellAttributes(grid, options),
     header: (grid, reference, _nativeHeader, idPrefix) => getTabularGridColumnHeaderAttributes(grid, { ...reference, idPrefix }),
     row: (grid, options) => getTabularGridRowAttributes(grid, options),
     cell: (grid, { cell, disabled, idPrefix }) => getTabularGridCellAttributes(grid, { cell, disabled, errorDescriptionID: getTabularCellErrorElementID(cell, idPrefix) }),
@@ -368,7 +394,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
           elementRef,
           'data-scope': config.profile,
           'data-part': part,
-          role: suffix === 'BulkSelectionControl' ? 'checkbox' : config.profile === 'data-table' ? undefined : part === 'row' ? 'row' : part === 'column-header' ? 'columnheader' : part === 'cell' ? 'gridcell' : undefined,
+          role: suffix === 'BulkSelectionControl' ? 'checkbox' : config.profile === 'data-table' ? undefined : part === 'row' || part === 'detail-row' ? 'row' : part === 'column-header' ? 'columnheader' : part === 'cell' || part === 'detail' ? 'gridcell' : undefined,
         }), { default: () => {
           if (slots['default'] === undefined) return undefined
           if (inheritedRow === null) return slots['default'](extra === undefined ? context.slots.root() : extendSlotScope(context.slots.root(), extra))
@@ -542,6 +568,42 @@ export function createTabularParts<State, Event, Command, Source extends object>
       }), { default: render })
     },
   })
+  const DetailDisclosure = boundPart('DetailDisclosure', 'detail-disclosure', 'button', {
+    rowID: { type: String, default: undefined }, disabled: { type: Boolean, default: false },
+  }, (connection, element, props) => connection.bindDetailDisclosure?.(element, { rowID: String(props['rowID']), disabled: props['disabled'] === true }), true,
+  undefined, (source, props, idPrefix) => projection.detailDisclosure(source, { rowID: String(props['rowID']), disabled: props['disabled'] === true, idPrefix }))
+  const DetailRow = boundPart('DetailRow', 'detail-row', table ? 'tr' : 'div', { rowID: { type: String, default: undefined } }, (connection, element, props) => {
+    const result = connection.registerDetailRow?.(element, { rowID: String(props['rowID']), expectedProjectionGeneration: connection.getProjection().generation })
+    return result?.ok === true ? result.value : undefined
+  }, true, undefined, (source, props, idPrefix) => projection.detailRow(source, { rowID: String(props['rowID']), idPrefix }))
+  const DetailCell = boundPart('DetailCell', 'detail', table ? 'td' : 'div', { rowID: { type: String, default: undefined } }, (connection, element, props) => {
+    const result = connection.registerDetailCell?.(element, { rowID: String(props['rowID']), expectedProjectionGeneration: connection.getProjection().generation })
+    return result?.ok === true ? result.value : undefined
+  }, true, undefined, (source, props) => projection.detailCell(source, { rowID: String(props['rowID']) }))
+  // The detail of an open leaf row: its row and its one cell around the consumer's content. The parent row
+  // is the slot's `row`, so the content reads the same row the leaf row rendered.
+  const AutomaticDetail = defineComponent({
+    name: `Sectile${config.prefix}AutomaticDetail`,
+    inheritAttrs: false,
+    props: {
+      row: { type: Object as PropType<TabularRow>, required: true },
+      rowIndex: { type: Number, required: true },
+      renderDetail: { type: Function as PropType<(props: TabularAutomaticBodySlotProps) => VNodeChild>, required: true },
+    },
+    setup(props) {
+      const context = usePrivate('Body')
+      provide(rowKey, computed(() => props.row))
+      const retry = (): void => { context.controller.requestView() }
+      return (): VNodeChild => h(DetailRow, { rowID: props.row.id }, {
+        default: () => h(DetailCell, { rowID: props.row.id }, {
+          default: () => props.renderDetail(extendSlotScope(
+            context.slots.row({ row: props.row, rowIndex: props.rowIndex, isGroup: false }),
+            Object.defineProperties({}, { groupStatus: { enumerable: true, value: null }, retry: { enumerable: true, value: retry } }),
+          )),
+        }),
+      })
+    },
+  })
   const Body = defineComponent({
     name: `Sectile${config.prefix}Body`,
     inheritAttrs: false,
@@ -552,6 +614,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
       empty: (props: Readonly<Record<string, unknown>>) => VNodeChild
       error: (props: Readonly<Record<string, unknown>>) => VNodeChild
       gap: (props: { readonly start: number; readonly count: number | null }) => VNodeChild
+      detail: (props: TabularAutomaticBodySlotProps) => VNodeChild
     }>,
     setup(props, { attrs, slots }) {
       const context = usePrivate('Body')
@@ -582,24 +645,36 @@ export function createTabularParts<State, Event, Command, Source extends object>
         // A window keeps the blocks it has loaded; each unloaded range between them is one gap entry
         // that stands for `count` rows (null while the total is unknown) and carries no cells.
         const view = state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view
-        const entries = view === null ? rows : projectTabularRows(view)
+        const entries = view === null ? rows : projectTabularRows(view, state.detailExpansion)
         const columnCount = Math.max(1, view?.columnSchema.columns.length ?? 1)
+        const renderDetail = slots['detail']
         let rowIndex = 0
-        const automatic = entries.map((entry) => entry.kind === 'gap'
-          ? h(table ? 'tr' : 'div', {
-            key: `gap:${entry.start}`,
-            'data-scope': config.profile,
-            'data-part': 'gap',
-            'data-start': String(entry.start),
-            ...(entry.count === null ? {} : { 'data-count': String(entry.count) }),
-            'aria-hidden': 'true',
-          }, table
-            ? [h('td', { colspan: columnCount }, slots['gap']?.({ start: entry.start, count: entry.count }) ?? undefined)]
-            : [slots['gap']?.({ start: entry.start, count: entry.count })])
-          : h(AutomaticRow, {
+        // A detail follows the row that owns it, so the row just rendered is its parent.
+        let parent: TabularRow | null = null
+        let parentIndex = 0
+        const automatic = entries.map((entry) => {
+          if (entry.kind === 'gap') {
+            return h(table ? 'tr' : 'div', {
+              key: `gap:${entry.start}`,
+              'data-scope': config.profile,
+              'data-part': 'gap',
+              'data-start': String(entry.start),
+              ...(entry.count === null ? {} : { 'data-count': String(entry.count) }),
+              'aria-hidden': 'true',
+            }, table
+              ? [h('td', { colspan: columnCount }, slots['gap']?.({ start: entry.start, count: entry.count }) ?? undefined)]
+              : [slots['gap']?.({ start: entry.start, count: entry.count })])
+          }
+          if (entry.kind === 'detail') {
+            return renderDetail === undefined || parent === null ? null : h(AutomaticDetail, { key: `detail:${entry.parentRowID}`, row: parent, rowIndex: parentIndex, renderDetail })
+          }
+          parent = entry
+          parentIndex = rowIndex
+          return h(AutomaticRow, {
             key: entry.id, row: entry, rowIndex: rowIndex++, renderRow,
             ...(rowAttributes === undefined ? {} : { rowAttributes }),
-          }))
+          })
+        })
         return notice === undefined ? automatic : [notice, ...automatic]
       } })
     },
@@ -702,5 +777,5 @@ export function createTabularParts<State, Event, Command, Source extends object>
   undefined, projection.editor === undefined ? undefined
     : (source, props) => projection.editor?.(source, { rowID: String(props['rowID']), columnID: String(props['column']) }))
 
-  return Object.freeze({ Provider, Root, Caption, Header, HeaderRow, ColumnHeader, SortTrigger, FilterControl, ColumnResizeHandle, Body, Row, SelectionControl, BulkSelectionControl, Disclosure, Cell, Editor })
+  return Object.freeze({ Provider, Root, Caption, Header, HeaderRow, ColumnHeader, SortTrigger, FilterControl, ColumnResizeHandle, Body, Row, SelectionControl, BulkSelectionControl, Disclosure, DetailDisclosure, DetailRow, DetailCell, Cell, Editor })
 }

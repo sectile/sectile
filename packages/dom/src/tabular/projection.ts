@@ -20,6 +20,7 @@ import {
   getTabularLoadStatus,
   getTabularRowTotal,
   isTabularCellCovered,
+  projectTabularDetails,
   projectTabularHeaders,
 } from '@sectile/tabular/model'
 import type {
@@ -95,14 +96,38 @@ export function headerRowCount(snapshot: TabularSnapshot): number {
 }
 
 /**
- * `aria-rowcount`: header rows plus the row total, or -1 while the source reports no total, which
- * WAI-ARIA requires. Absent before any view, because nothing is rendered yet.
+ * `aria-rowcount`: header rows, the row total and the open details of loaded rows, or -1 while the
+ * source reports no total, which WAI-ARIA requires. A detail counts as a row; one whose parent is
+ * not loaded is left out, so the count never grows for rows that are not there. Absent before any
+ * view, because nothing is rendered yet.
  */
 export function rowCountAttribute(snapshot: TabularSnapshot): string | undefined {
   const view = currentView(snapshot)
   if (view === null) return undefined
   const total = getTabularRowTotal(view)
-  return total < 0 ? '-1' : String(headerRowCount(snapshot) + total)
+  return total < 0 ? '-1' : String(headerRowCount(snapshot) + total + projectTabularDetails(view, snapshot.state.detailExpansion).count)
+}
+
+/** Whether the leaf row's detail is open. One lookup in a set built once per expansion array. */
+export function detailOpen(snapshot: TabularSnapshot, rowID: TabularRowID): boolean {
+  return expandedGroupIDs(snapshot.state.detailExpansion).has(rowID)
+}
+
+/**
+ * Attributes of the control that opens and closes a row's detail. It carries `aria-expanded` and
+ * `aria-controls`; the detail row itself never does, because only a row that controls child rows may.
+ */
+export function detailDisclosureAttributes(
+  snapshot: TabularSnapshot,
+  options: { readonly rowID: TabularRowID; readonly disabled?: boolean; readonly controls?: string },
+): { readonly 'aria-expanded': string; readonly 'aria-disabled': string; readonly 'aria-controls': string | undefined } {
+  const open = detailOpen(snapshot, options.rowID)
+  return {
+    'aria-expanded': String(open),
+    'aria-disabled': String(options.disabled === true),
+    // The controlled element exists only while the detail is open.
+    'aria-controls': open ? options.controls : undefined,
+  }
 }
 
 /** `aria-rowindex` of the row at an absolute zero-based body position. */
@@ -232,6 +257,11 @@ export function tableCellSpanAttributes(spans: TabularSpanProjection, cell: Tabu
 /** The element id a cell's error description carries; the host renders the element, the cell links to it. */
 export function cellErrorElementID(cell: TabularCellAddress, idPrefix = 'sectile-tabular'): string {
   return `${idPrefix}-cell-error-${stableIDElementToken(cell.rowID)}-${stableIDElementToken(cell.columnID)}`
+}
+
+/** The element id of a row's detail row, which its disclosure's `aria-controls` names. */
+export function detailElementID(rowID: TabularRowID, idPrefix = 'sectile-tabular'): string {
+  return `${idPrefix}-detail-${stableIDElementToken(rowID)}`
 }
 
 /** A group row's `data-state` and `aria-busy` while its children are on their way or failed to arrive. */

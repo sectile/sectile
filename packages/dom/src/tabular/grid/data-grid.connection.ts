@@ -25,6 +25,9 @@ import type {
   GridDOMFilterControlOptions,
   GridDOMSelectionControlOptions,
   GridDOMBulkSelectionControlOptions,
+  GridDOMDetailCellOptions,
+  GridDOMDetailDisclosureOptions,
+  GridDOMDetailRowOptions,
   GridDOMDisclosureOptions,
 } from './data-grid.contracts.js'
 import type {
@@ -52,17 +55,22 @@ import {
   changedStatusRows,
   columnDefinitions,
   currentView,
+  detailOpen,
   headerRowCount,
   resolveHeaderReference,
 } from '../projection.js'
 import {
   type GridDOMRowLookup,
+  projectedGridDetails,
   projectedGridRows,
   projectedGridColumns,
   gridRootAttributes,
   gridColumnHeaderAttributes,
   gridRowAttributes,
   gridCellAttributes,
+  gridDetailCellAttributes,
+  gridDetailDisclosureAttributes,
+  gridDetailRowAttributes,
   gridRowDisclosureAttributes,
   gridEditorAttributes,
   omittedColumnIDsBefore,
@@ -108,6 +116,10 @@ const NO_COLUMNS: ReadonlyMap<TabularColumnID, number> = new Map()
 const ROW_ATTRIBUTES = ['aria-rowindex', 'aria-disabled', 'aria-selected', 'aria-level', 'aria-expanded', 'aria-posinset', 'aria-setsize', 'data-state', 'aria-busy'] as const
 const CELL_STATE_ATTRIBUTES = ['data-state', 'aria-busy'] as const
 const CELL_STATE_ATTRIBUTES_WITH_ERROR = ['data-state', 'aria-busy', 'aria-describedby'] as const
+const DETAIL_ROW_ATTRIBUTES = ['id', 'aria-rowindex'] as const
+const DETAIL_CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-colspan', 'tabindex', 'data-current'] as const
+/** What a keyboard can focus inside a detail's content: the target of Enter or F2 on the detail row. */
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])'
 const CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-rowspan', 'aria-colspan', 'data-row-span', 'data-column-span', 'data-covered', 'aria-selected', 'aria-disabled', 'tabindex', 'data-current', 'aria-readonly'] as const
 const HEADER_ATTRIBUTES = ['role', 'data-header-node-id', 'id', 'aria-rowindex', 'aria-colindex', 'aria-colspan', 'aria-rowspan', 'aria-sort'] as const
 
@@ -138,6 +150,9 @@ export class DOMTabularGrid<
   readonly #cellsByRow = new Map<TabularRowID, Set<GridDOMCellRegistration>>()
   readonly #cellOwners = new WeakMap<HTMLElement, GridDOMCellRegistration>()
   readonly #editors = new Map<string, GridDOMEditorRegistration>()
+  readonly #detailRows = new Map<TabularRowID, { readonly element: HTMLElement; readonly options: GridDOMDetailRowOptions }>()
+  readonly #detailCells = new Map<TabularRowID, { readonly element: HTMLElement; readonly options: GridDOMDetailCellOptions }>()
+  readonly #detailOwners = new WeakMap<HTMLElement, TabularRowID>()
   readonly #sparseProjectedCellColumns = new WeakMap<GridDOMRow, ReadonlySet<TabularColumnID>>()
   readonly #refreshers = new Set<() => void>()
   readonly #unsubscribeCommands: () => void
@@ -356,7 +371,7 @@ export class DOMTabularGrid<
     if (pending !== null && cellKey(pending.cell) === key && pending.expectedProjectionGeneration === projection.generation) {
       this.#pendingCell = null
       queueMicrotask(() => { if (this.#scope.active) element.focus({ preventScroll: true }) })
-    } else if (this.#focusInside && projection.cursor.current !== null && cellKey(projection.cursor.current) === key) {
+    } else if (this.#focusInside && projection.cursor.current !== null && !('kind' in projection.cursor.current) && cellKey(projection.cursor.current) === key) {
       // The cell that held focus has been rendered again; focus follows it unless something else took it.
       queueMicrotask(() => { if (this.#scope.active) this.#restoreFocus() })
     }
@@ -373,6 +388,78 @@ export class DOMTabularGrid<
     const cells = this.#cellsByRow.get(options.cell.rowID)
     cells?.delete(registration)
     if (cells?.size === 0) this.#cellsByRow.delete(options.cell.rowID)
+  }
+
+  public setDetailRowAttributes(element: HTMLElement, options: GridDOMDetailRowOptions): void {
+    this.#setDetailRowAttributes(element, options)
+  }
+
+  public setDetailCellAttributes(element: HTMLElement, options: GridDOMDetailCellOptions): void {
+    this.#setDetailCellAttributes(element, options)
+  }
+
+  public registerDetailRow(element: HTMLElement, options: GridDOMDetailRowOptions): TabularResult<() => void> {
+    const projection = this.getProjection()
+    const valid = validateRegistrationGeneration(projection.generation, options)
+    if (!valid.ok) return valid
+    if (this.#detailLookup(projection, options.rowID) === undefined) return domFailure('profile-view-mismatch', 'Registered grid detail row is not projected.', { rowID: options.rowID })
+    const current = this.#detailRows.get(options.rowID)
+    if (current !== undefined && current.element !== element) return domFailure('profile-view-mismatch', 'Grid detail row is already registered.', { rowID: options.rowID })
+    this.#detailRows.set(options.rowID, { element, options })
+    this.#setDetailRowAttributes(element, options)
+    return ok(this.#scope.retain(() => { if (this.#detailRows.get(options.rowID)?.element === element) this.#detailRows.delete(options.rowID) }))
+  }
+
+  public registerDetailCell(element: HTMLElement, options: GridDOMDetailCellOptions): TabularResult<() => void> {
+    const projection = this.getProjection()
+    const valid = validateRegistrationGeneration(projection.generation, options)
+    if (!valid.ok) return valid
+    if (this.#detailLookup(projection, options.rowID) === undefined) return domFailure('profile-view-mismatch', 'Registered grid detail cell is not projected.', { rowID: options.rowID })
+    const current = this.#detailCells.get(options.rowID)
+    if (current !== undefined && current.element !== element) return domFailure('profile-view-mismatch', 'Grid detail cell is already registered.', { rowID: options.rowID })
+    this.#detailCells.set(options.rowID, { element, options })
+    this.#detailOwners.set(element, options.rowID)
+    this.#setDetailCellAttributes(element, options)
+    const now = projection.cursor.current
+    if (this.#focusInside && now !== null && 'kind' in now && now.rowID === options.rowID) {
+      // The detail that held focus has been rendered again; focus follows it unless something else took it.
+      queueMicrotask(() => { if (this.#scope.active) this.#restoreFocus() })
+    }
+    return ok(this.#scope.retain(() => {
+      if (this.#detailCells.get(options.rowID)?.element !== element) return
+      this.#detailCells.delete(options.rowID)
+      this.#detailOwners.delete(element)
+    }))
+  }
+
+  #detailLookup(projection: Projection, rowID: TabularRowID): GridDOMRowLookup | undefined {
+    return projectedGridDetails(projection.rows, this.#tree, projection.rowOffset).get(rowID)
+  }
+
+  #setDetailRowAttributes(element: HTMLElement, options: GridDOMDetailRowOptions, identity = true): void {
+    const projection = this.getProjection()
+    const attributes = gridDetailRowAttributes(this.#detailLookup(projection, options.rowID), {
+      rowID: options.rowID,
+      headerRows: headerRowCount(this.#semanticSnapshot()),
+      idPrefix: this.#options.idPrefix,
+    })
+    if (identity) {
+      element.setAttribute('role', String(attributes['role']))
+      element.setAttribute('data-part', 'detail-row')
+      element.setAttribute('data-row-id', options.rowID)
+    }
+    projectAttributes(element, attributes, DETAIL_ROW_ATTRIBUTES)
+  }
+
+  #setDetailCellAttributes(element: HTMLElement, options: GridDOMDetailCellOptions, identity = true): void {
+    const projection = this.getProjection()
+    const attributes = gridDetailCellAttributes(projection, options.rowID, this.#detailLookup(projection, options.rowID), headerRowCount(this.#semanticSnapshot()))
+    if (identity) {
+      element.setAttribute('role', String(attributes['role']))
+      element.setAttribute('data-part', 'detail')
+      element.setAttribute('data-row-id', options.rowID)
+    }
+    projectAttributes(element, attributes, DETAIL_CELL_ATTRIBUTES)
   }
 
   readonly #queryHost = {
@@ -432,6 +519,21 @@ export class DOMTabularGrid<
       if (!this.#tree || options.disabled === true) return
       const open = !this.getProjection().expansion.expandedRowIDs.includes(options.rowID)
       this.handleEvent({ type: 'set-row-expanded', rowID: options.rowID, open } as Event)
+    })
+    this.#refreshers.add(update)
+    update()
+    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
+  }
+
+  public bindDetailDisclosure(element: HTMLElement, options: GridDOMDetailDisclosureOptions): () => void {
+    element.setAttribute('data-part', 'detail-disclosure')
+    element.setAttribute('data-row-id', options.rowID)
+    const update = (): void => {
+      projectAttributes(element, gridDetailDisclosureAttributes(this.#semanticSnapshot(), { ...options, idPrefix: this.#options.idPrefix }), ['aria-expanded', 'aria-disabled', 'aria-controls'])
+    }
+    const dispose = bindEvent(this.#scope, element, 'click', () => {
+      if (options.disabled === true) return
+      this.handleEvent({ type: 'set-row-detail-expanded', rowID: options.rowID, open: !detailOpen(this.#semanticSnapshot(), options.rowID) } as Event)
     })
     this.#refreshers.add(update)
     update()
@@ -541,6 +643,19 @@ export class DOMTabularGrid<
       this.#options.root.focus({ preventScroll: true })
       return
     }
+    if ('kind' in current) {
+      // A render queued by the same change may replace the detail's element first, so it is read when focus moves.
+      this.#pendingCell = null
+      queueMicrotask(() => {
+        if (!this.#scope.active) return
+        const now = this.getProjection().cursor.current
+        const element = now !== null && 'kind' in now ? this.#detailCells.get(now.rowID)?.element : undefined
+        if (element === undefined) return
+        element.focus({ preventScroll: true })
+        this.#scrollIntoView(element)
+      })
+      return
+    }
     const edit = this.getSnapshot().edit
     const editorRegistration = edit.kind === 'editing' ? this.#editors.get(cellKey(edit.cell)) : undefined
     const editor = editorRegistration?.options.disabled === true ? undefined : editorRegistration?.element
@@ -558,6 +673,8 @@ export class DOMTabularGrid<
       queueMicrotask(() => {
         if (!this.#scope.active) return
         const now = this.getProjection().cursor.current
+        // The cursor may have moved onto a detail meanwhile; its own focus move follows.
+        if (now !== null && 'kind' in now) return
         const element = now === null ? undefined : this.#cells.get(cellKey(now))?.[1]
         if (element !== undefined) {
           // The cursor moved to a cell that may lie outside its scroll container; a host that
@@ -599,6 +716,12 @@ export class DOMTabularGrid<
         if (options !== undefined) this.setColumnHeaderAttributes(header, options)
       }
     }
+    if (this.#detailRows.size > 0 && (force || rowsChanged)) {
+      for (const { element, options } of this.#detailRows.values()) this.#setDetailRowAttributes(element, options, force)
+    }
+    if (this.#detailCells.size > 0 && (force || rowsChanged || columnsChanged)) {
+      for (const { element, options } of this.#detailCells.values()) this.#setDetailCellAttributes(element, options, force)
+    }
     const projectCells = force || rowsChanged || columnsChanged || previous.spans !== projection.spans
     if (projectCells) {
       for (const registration of this.#cells.values()) this.#setCellAttributes(registration[1], registration[2], projection, this.#projectedRowsByID.get(registration[2].cell.rowID), this.#projectedColumnIndexes.get(registration[2].cell.columnID), force)
@@ -625,13 +748,18 @@ export class DOMTabularGrid<
     this.#restoreFocus()
   }
 
-  #refreshCursor(previous: TabularCellAddress | null, next: TabularCellAddress | null): void {
-    if (previous === next || (previous !== null && next !== null
-      && previous.rowID === next.rowID && previous.columnID === next.columnID)) return
-    const before = previous === null ? undefined : this.#cells.get(cellKey(previous))
-    const after = next === null ? undefined : this.#cells.get(cellKey(next))
-    if (before !== undefined) { before[1].tabIndex = -1; before[1].removeAttribute('data-current') }
-    if (after !== undefined) { after[1].tabIndex = 0; after[1].setAttribute('data-current', '') }
+  #refreshCursor(previous: GridDOMProjection['cursor']['current'], next: GridDOMProjection['cursor']['current']): void {
+    if (previous === next || sameCursorTarget(previous, next)) return
+    const before = this.#cursorElement(previous)
+    const after = this.#cursorElement(next)
+    if (before !== undefined) { before.tabIndex = -1; before.removeAttribute('data-current') }
+    if (after !== undefined) { after.tabIndex = 0; after.setAttribute('data-current', '') }
+  }
+
+  /** The element that holds the cursor target: a cell, or the detail cell of an open row. */
+  #cursorElement(target: GridDOMProjection['cursor']['current']): HTMLElement | undefined {
+    if (target === null) return undefined
+    return 'kind' in target ? this.#detailCells.get(target.rowID)?.element : this.#cells.get(cellKey(target))?.[1]
   }
 
   #refreshSelection(previous: TabularRowSelection, next: TabularRowSelection, updateCells: boolean): void {
@@ -667,6 +795,8 @@ export class DOMTabularGrid<
     this.#cells.clear()
     this.#cellsByRow.clear()
     this.#editors.clear()
+    this.#detailRows.clear()
+    this.#detailCells.clear()
     this.#projectedRowsByID = NO_ROWS
     this.#projectedColumnIndexes = NO_COLUMNS
     this.#projectedRows = null
@@ -878,8 +1008,22 @@ export class DOMTabularGrid<
     }
     return null
   }
+  /** The row ID of the open detail whose cell or content holds the target, when the target is inside one. */
+  #findDetail(target: EventTarget | null): TabularRowID | null {
+    let node = target as Node | null
+    while (node !== null) {
+      const rowID = this.#detailOwners.get(node as HTMLElement)
+      if (rowID !== undefined && this.#detailCells.get(rowID)?.element === node) return rowID
+      if (node === this.#options.root) break
+      node = node.parentNode
+    }
+    return null
+  }
   #ownsFocusTarget(target: EventTarget | null): boolean {
     if (target === this.#options.root) return true
+    // The detail cell is a cursor stop; what it contains owns its own keys, like an input in a cell.
+    const detail = this.#findDetail(target)
+    if (detail !== null) return this.#detailCells.get(detail)?.element === target
     const registration = this.#findCell(target)
     return registration !== null && (registration[1] === target || this.#editors.get(registration[0])?.element === target)
   }
@@ -891,10 +1035,17 @@ export class DOMTabularGrid<
       else this.focusCurrent()
       return
     }
+    // A pointer or focus that lands anywhere inside a detail puts the cursor on that detail.
+    const detail = this.#findDetail(target)
+    if (detail !== null) {
+      const now = this.getProjection().cursor.current
+      if (now === null || !('kind' in now) || now.rowID !== detail) this.handleEvent({ type: 'focus-detail', rowID: detail } as Event)
+      return
+    }
     const registration = this.#findCell(target)?.[2] ?? null
     if (registration === null || registration.disabled === true) return
     const current = this.getProjection().cursor.current
-    if (current !== null && cellKey(current) === cellKey(registration.cell)) return
+    if (current !== null && !('kind' in current) && cellKey(current) === cellKey(registration.cell)) return
     this.handleEvent({ type: 'focus-cell', cell: registration.cell } as Event)
   }
   /**
@@ -907,6 +1058,27 @@ export class DOMTabularGrid<
     const arrow = ARROW_DIRECTIONS[event.key]
     const modified = event.ctrlKey || event.metaKey || event.altKey
     const ownsFocus = this.#ownsFocusTarget(event.target)
+    const detail = this.#findDetail(event.target)
+    if (detail !== null) {
+      const cell = this.#detailCells.get(detail)?.element
+      if (cell !== undefined && event.target !== cell) {
+        // Escape leaves a detail's content for its row; every other key belongs to the content.
+        if (event.key === 'Escape' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          cell.focus({ preventScroll: true })
+          event.preventDefault()
+        }
+        return
+      }
+      if ((event.key === 'Enter' || event.key === 'F2') && !(event.ctrlKey || event.metaKey || event.altKey)) {
+        // Enter or F2 moves focus into the detail's content, as it does into a cell's widget.
+        const inner = cell?.querySelector<HTMLElement>(FOCUSABLE)
+        if (inner !== null && inner !== undefined) {
+          inner.focus()
+          event.preventDefault()
+        }
+        return
+      }
+    }
     // Cell actions retain native activation while arrow keys leave their action
     // and return to grid navigation. Other embedded inputs own their keys.
     if (!ownsFocus && (arrow === undefined || modified || (event.target as HTMLElement | null)?.tagName !== 'BUTTON')) return
@@ -953,6 +1125,8 @@ export class DOMTabularGrid<
     if (key === ' ') {
       if (modified || mode === 'none') return
       const current = projection.cursor.current
+      // A detail is not a selectable row.
+      if (current !== null && 'kind' in current) return
       this.#ensureProjectedRows(projection.rows)
       const row = current === null ? undefined : this.#projectedRowsByID.get(current.rowID)?.[0].row
       if (row?.kind !== 'leaf' || this.#rows.get(row.id)?.options.disabled === true) return
@@ -1004,7 +1178,9 @@ export class DOMTabularGrid<
     const root = this.#options.root
     const view = root.ownerDocument.defaultView
     const current = this.getProjection().cursor.current
-    const row = current === null ? undefined : (this.#rows.get(current.rowID)?.element ?? this.#cells.get(cellKey(current))?.[1])
+    const row = current === null ? undefined : 'kind' in current
+      ? (this.#detailRows.get(current.rowID)?.element ?? this.#detailCells.get(current.rowID)?.element)
+      : (this.#rows.get(current.rowID)?.element ?? this.#cells.get(cellKey(current))?.[1])
     if (view === null || row === undefined) return FALLBACK_PAGE_ROWS
     let scroller: HTMLElement | null = root
     while (scroller !== null && !scrollsVertically(view, scroller)) scroller = scroller.parentElement
@@ -1012,6 +1188,12 @@ export class DOMTabularGrid<
     const rowHeight = row.getBoundingClientRect().height
     return rowHeight > 0 && height > 0 ? Math.max(1, Math.floor(height / rowHeight)) : FALLBACK_PAGE_ROWS
   }
+}
+
+function sameCursorTarget(a: GridDOMProjection['cursor']['current'], b: GridDOMProjection['cursor']['current']): boolean {
+  if (a === null || b === null) return a === b
+  if ('kind' in a || 'kind' in b) return 'kind' in a && 'kind' in b && a.rowID === b.rowID
+  return a.rowID === b.rowID && a.columnID === b.columnID
 }
 
 const ARROW_DIRECTIONS: Readonly<Record<string, 'left' | 'right' | 'up' | 'down' | undefined>> = Object.freeze({

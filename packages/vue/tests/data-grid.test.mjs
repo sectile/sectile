@@ -11,9 +11,36 @@ test('Vue DataGrid exposes only the bound grid component namespace', () => {
   const components = createDataGridComponents(useDataGrid({ source }))
   assert.deepEqual(Object.keys(components).sort(), [
     'Body', 'BulkSelectionControl', 'Cell', 'ColumnHeader', 'ColumnResizeHandle',
+    'DetailCell', 'DetailDisclosure', 'DetailRow',
     'Editor', 'FilterControl', 'Header', 'HeaderRow', 'Provider', 'Root', 'Row',
     'RowSelectionControl', 'SortTrigger',
   ])
+})
+
+test('Vue DataGrid renders an open detail row with ARIA indexes, a disclosure and a spanning cell', async () => {
+  const app = createSSRApp({ setup() {
+    const controller = useDataGrid({ source, defaultDetailExpansion: ['r1'] })
+    const DataGrid = createDataGridComponents(controller)
+    accept(controller, [{ kind: 'leaf', id: 'r1', cells: { name: 'Ada' } }, { kind: 'leaf', id: 'r2', cells: { name: 'Bo' } }])
+    return () => h(DataGrid.Provider, null, { default: () => h(DataGrid.Root, null, { default: () => h(DataGrid.Body, null, {
+      default: ({ row }) => [h(DataGrid.DetailDisclosure, null, () => 'Toggle'), h(DataGrid.Cell, { column: 'name' }, () => row.cells.name)],
+      detail: ({ row }) => h('p', null, `Detail of ${row.id}`),
+    }) }) })
+  } })
+  const html = await renderToString(app)
+  assert.match(html, /aria-rowcount="4"/)
+  assert.match(html, /data-part="detail-row"[^>]*>/)
+  assert.match(html, /Detail of r1/)
+  assert.doesNotMatch(html, /Detail of r2/)
+  // The disclosure of the open row is expanded and controls the detail row; the other is collapsed.
+  assert.match(html, /aria-expanded="true"/)
+  assert.match(html, /aria-expanded="false"/)
+  const detail = /<div[^>]*data-part="detail-row"[^>]*>/.exec(html)?.[0] ?? ''
+  const id = /id="([^"]+)"/.exec(detail)?.[1]
+  assert.ok(id)
+  assert.match(html, new RegExp(`aria-controls="${id}"`))
+  assert.match(detail, /aria-rowindex="3"/)
+  assert.doesNotMatch(detail, /aria-expanded/)
 })
 
 test('Vue DataGrid owns ARIA grid composition without a repeated controller prop', async () => {

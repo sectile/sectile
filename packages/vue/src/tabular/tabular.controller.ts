@@ -132,6 +132,7 @@ export function controlledValues(options: {
   readonly columnState?: { readonly value: TabularColumnState }
   readonly accessState?: { readonly value: TabularAccessState }
   readonly expansion?: { readonly value: readonly string[] }
+  readonly detailExpansion?: { readonly value: readonly string[] }
 }): TabularControlledValues {
   return Object.freeze({
     ...(options.query === undefined ? {} : { query: options.query.value }),
@@ -139,6 +140,7 @@ export function controlledValues(options: {
     ...(options.columnState === undefined ? {} : { columnState: options.columnState.value }),
     ...(options.accessState === undefined ? {} : { accessState: options.accessState.value }),
     ...(options.expansion === undefined ? {} : { expansion: options.expansion.value }),
+    ...(options.detailExpansion === undefined ? {} : { detailExpansion: options.detailExpansion.value }),
   })
 }
 

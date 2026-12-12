@@ -19,6 +19,9 @@ import type {
   GridDOMSelectionControlOptions,
   GridDOMBulkSelectionControlOptions,
   GridDOMDisclosureOptions,
+  GridDOMDetailRowOptions,
+  GridDOMDetailCellOptions,
+  GridDOMDetailDisclosureOptions,
   GridDOMEditorOptions,
   GridDOMConnectionOptions,
 } from './grid/data-grid.contracts.js'
@@ -65,6 +68,12 @@ export interface DataTreeGridRowOptions extends GridDOMRowOptions {}
 export interface DataTreeGridTreeRowOptions extends GridDOMRowOptions {}
 
 export interface DataTreeGridCellOptions extends GridDOMCellOptions {}
+
+export interface DataTreeGridDetailRowOptions extends GridDOMDetailRowOptions {}
+
+export interface DataTreeGridDetailCellOptions extends GridDOMDetailCellOptions {}
+
+export interface DataTreeGridDetailDisclosureOptions extends GridDOMDetailDisclosureOptions {}
 
 export interface DataTreeGridSortTriggerOptions extends GridDOMSortTriggerOptions {}
 
@@ -113,6 +122,14 @@ export interface DataTreeGridConnection {
   setCellAttributes(element: HTMLElement, options: DataTreeGridCellOptions): void
   registerRow(element: HTMLElement, options: DataTreeGridRowOptions): TabularResult<() => void>
   registerCell(element: HTMLElement, options: DataTreeGridCellOptions): TabularResult<() => void>
+  setDetailRowAttributes(element: HTMLElement, options: DataTreeGridDetailRowOptions): void
+  setDetailCellAttributes(element: HTMLElement, options: DataTreeGridDetailCellOptions): void
+  /** Registers the detail row of an open leaf row; it fails while the row's detail is not projected. */
+  registerDetailRow(element: HTMLElement, options: DataTreeGridDetailRowOptions): TabularResult<() => void>
+  /** Registers the detail's one cell, the cursor's stop on the row. Enter or F2 moves focus into its content and Escape returns. */
+  registerDetailCell(element: HTMLElement, options: DataTreeGridDetailCellOptions): TabularResult<() => void>
+  /** Makes an element the button that opens and closes a leaf row's detail; it carries `aria-expanded` and `aria-controls`. */
+  bindDetailDisclosure(element: HTMLElement, options: DataTreeGridDetailDisclosureOptions): () => void
   bindSortTrigger(element: HTMLElement, options: DataTreeGridSortTriggerOptions): () => void
   bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: DataTreeGridFilterControlOptions): () => void
   bindRowSelectionControl(element: HTMLElement, options: DataTreeGridRowSelectionControlOptions): () => void
@@ -171,6 +188,11 @@ function createDataTreeGridConnection(options: DataTreeGridConnectionOptions, ow
     setCellAttributes: (element: HTMLElement, value: DataTreeGridCellOptions) => base.setCellAttributes(element, value),
     registerRow: (element: HTMLElement, value: DataTreeGridRowOptions) => base.registerRow(element, value),
     registerCell: (element: HTMLElement, value: DataTreeGridCellOptions) => base.registerCell(element, value),
+    setDetailRowAttributes: (element: HTMLElement, value: DataTreeGridDetailRowOptions) => base.setDetailRowAttributes(element, value),
+    setDetailCellAttributes: (element: HTMLElement, value: DataTreeGridDetailCellOptions) => base.setDetailCellAttributes(element, value),
+    registerDetailRow: (element: HTMLElement, value: DataTreeGridDetailRowOptions) => base.registerDetailRow(element, value),
+    registerDetailCell: (element: HTMLElement, value: DataTreeGridDetailCellOptions) => base.registerDetailCell(element, value),
+    bindDetailDisclosure: (element: HTMLElement, value: DataTreeGridDetailDisclosureOptions) => base.bindDetailDisclosure(element, value),
     bindSortTrigger: (element: HTMLElement, value: DataTreeGridSortTriggerOptions) => base.bindSortTrigger(element, value),
     bindFilterControl: (element: HTMLInputElement | HTMLSelectElement, value: DataTreeGridFilterControlOptions) => base.bindFilterControl(element, value),
     bindRowSelectionControl: (element: HTMLElement, value: DataTreeGridRowSelectionControlOptions) => base.bindRowSelectionControl(element, value),

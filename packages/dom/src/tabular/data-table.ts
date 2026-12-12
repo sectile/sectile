@@ -61,6 +61,9 @@ import { createLoadAnnouncer, type TabularLoadAnnouncer } from './bindings/annou
 import {
   columnDefinitions,
   currentView,
+  detailDisclosureAttributes,
+  detailElementID,
+  detailOpen,
   expandedGroupIDs,
   headerElementID,
   headerMetricsFromColumnIndexes,
@@ -156,6 +159,22 @@ export interface DataTableDisclosureOptions {
   readonly disabled?: boolean
 }
 
+/** The detail row of an open leaf row, named by the leaf row's ID. */
+export interface DataTableDetailRowOptions extends TabularDOMRegistrationOptions {
+  readonly rowID: TabularRowID
+}
+
+/** The one cell of a detail row, which spans every visible column. */
+export interface DataTableDetailCellOptions extends TabularDOMRegistrationOptions {
+  readonly rowID: TabularRowID
+}
+
+/** The control that opens and closes the detail of the leaf row `rowID`. */
+export interface DataTableDetailDisclosureOptions {
+  readonly rowID: TabularRowID
+  readonly disabled?: boolean
+}
+
 export type DataTableColumnResizeHandleOptions = TabularDOMColumnResizeHandleOptions
 
 export type DataTableColumnReorderOptions = TabularDOMColumnReorderOptions
@@ -186,6 +205,13 @@ export interface DataTableConnection {
   setCellAttributes(element: HTMLTableCellElement, options: DataTableCellOptions): void
   registerRow(element: HTMLTableRowElement, options: DataTableRowOptions): TabularResult<() => void>
   registerCell(element: HTMLTableCellElement, options: DataTableCellOptions): TabularResult<() => void>
+  setDetailRowAttributes(element: HTMLTableRowElement, options: DataTableDetailRowOptions): void
+  setDetailCellAttributes(element: HTMLTableCellElement, options: DataTableDetailCellOptions): void
+  /** Registers the detail row of an open row; it fails while the row's detail is not projected. */
+  registerDetailRow(element: HTMLTableRowElement, options: DataTableDetailRowOptions): TabularResult<() => void>
+  registerDetailCell(element: HTMLTableCellElement, options: DataTableDetailCellOptions): TabularResult<() => void>
+  /** Makes an element the button that opens and closes a leaf row's detail; it carries `aria-expanded` and `aria-controls`. */
+  bindDetailDisclosure(element: HTMLElement, options: DataTableDetailDisclosureOptions): () => void
   bindSortTrigger(element: HTMLElement, options: DataTableSortTriggerOptions): () => void
   bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: DataTableFilterControlOptions): () => void
   bindSelectionControl(element: HTMLElement, options: DataTableSelectionControlOptions): () => void
@@ -212,24 +238,38 @@ interface DataTableCellRegistration {
 type TableRowLookup = readonly [row: TabularRow, position: number]
 
 const NO_TABLE_ROWS: ReadonlyMap<string, TableRowLookup> = new Map()
+const NO_TABLE_DETAILS: ReadonlyMap<TabularRowID, number> = new Map()
 // Accepted view rows are immutable; one ID index per rows array keeps row
 // projection O(1) for server rendering and the mounted connection alike.
 const tableRowIndexes = new WeakMap<readonly TabularProjectedRow[], ReadonlyMap<string, TableRowLookup>>()
+const tableDetailIndexes = new WeakMap<readonly TabularProjectedRow[], ReadonlyMap<TabularRowID, number>>()
 
-/** A gap advances the position by the rows it stands for and is never registered by ID. */
+/**
+ * A gap advances the position by the rows it stands for and is never registered by ID. A detail takes
+ * one position like any row and is found by its parent's ID, in `projectedTableDetails`.
+ */
 function projectedTableRows(rows: readonly TabularProjectedRow[], offset: number): ReadonlyMap<string, TableRowLookup> {
   let index = tableRowIndexes.get(rows)
   if (index === undefined) {
     const lookups = new Map<string, TableRowLookup>()
+    let details: Map<TabularRowID, number> | null = null
     let position = offset
     for (const row of rows) {
       if (row.kind === 'gap') position += row.count ?? 0
+      else if (row.kind === 'detail') (details ??= new Map()).set(row.parentRowID, position++)
       else lookups.set(row.id, [row, position++])
     }
     index = lookups
     tableRowIndexes.set(rows, index)
+    tableDetailIndexes.set(rows, details ?? NO_TABLE_DETAILS)
   }
   return index
+}
+
+/** The absolute zero-based body position of each open, loaded detail, by its parent row's ID. */
+function projectedTableDetails(rows: readonly TabularProjectedRow[], offset: number): ReadonlyMap<TabularRowID, number> {
+  projectedTableRows(rows, offset)
+  return tableDetailIndexes.get(rows) ?? NO_TABLE_DETAILS
 }
 
 function tableHeaderCellAttributes(
@@ -301,8 +341,40 @@ export function getDataTableHeaderCellAttributes(
 /** Row hierarchy attributes the connection projects, for server rendering and hydration. */
 export function getDataTableRowAttributes(snapshot: TabularSnapshot, options: Pick<DataTableRowOptions, 'rowID' | 'disabled'>): DataTableAttributes {
   const view = currentView(snapshot)
-  const lookup = view === null ? undefined : projectedTableRows(projectTabularRows(view), getTabularRowOffset(view)).get(options.rowID)
+  const lookup = view === null ? undefined : projectedTableRows(projectTabularRows(view, snapshot.state.detailExpansion), getTabularRowOffset(view)).get(options.rowID)
   return Object.freeze(tableRowAttributes(lookup, headerRowCount(snapshot), getTabularGroupStatuses(snapshot), options.disabled))
+}
+
+/**
+ * Detail row attributes the connection projects, for server rendering and hydration. The row is
+ * absent (`undefined` entries) while the parent's detail is closed or its row is not loaded.
+ */
+export function getDataTableDetailRowAttributes(
+  snapshot: TabularSnapshot,
+  options: DataTableDetailRowOptions & TabularDOMElementIDOptions,
+): DataTableAttributes {
+  const view = currentView(snapshot)
+  const position = view === null
+    ? undefined
+    : projectedTableDetails(projectTabularRows(view, snapshot.state.detailExpansion), getTabularRowOffset(view)).get(options.rowID)
+  return Object.freeze(tableDetailRowAttributes(options.rowID, position, headerRowCount(snapshot), options.idPrefix))
+}
+
+/** Detail disclosure attributes the connection projects, for server rendering and hydration. */
+export function getDataTableDetailDisclosureAttributes(
+  snapshot: TabularSnapshot,
+  options: DataTableDetailDisclosureOptions & TabularDOMElementIDOptions,
+): DataTableAttributes {
+  return Object.freeze(detailDisclosureAttributes(snapshot, { ...options, controls: detailElementID(options.rowID, options.idPrefix) }))
+}
+
+function tableDetailRowAttributes(
+  rowID: TabularRowID,
+  position: number | undefined,
+  headerRows: number,
+  idPrefix: string | undefined,
+): { id: string; 'aria-rowindex': string | undefined } {
+  return { id: detailElementID(rowID, idPrefix), 'aria-rowindex': position === undefined ? undefined : String(headerRows + position + 1) }
 }
 
 /** Cell header association the connection projects, for server rendering and hydration. */
@@ -360,6 +432,8 @@ class DOMDataTable implements DataTableConnection {
   readonly #rows = new Map<string, { readonly element: HTMLTableRowElement; readonly options: DataTableRowOptions }>()
   readonly #cells = new Map<string, DataTableCellRegistration>()
   readonly #cellsByRow = new Map<TabularRowID, Set<DataTableCellRegistration>>()
+  readonly #detailRows = new Map<TabularRowID, { readonly element: HTMLTableRowElement; readonly options: DataTableDetailRowOptions }>()
+  readonly #detailCells = new Map<TabularRowID, { readonly element: HTMLTableCellElement; readonly options: DataTableDetailCellOptions }>()
   #appliedCellStatuses: TabularCellStatuses
   #appliedGroupStatuses: ReadonlyMap<TabularGroupID, TabularGroupStatus> | null
   #projectedRowsByID: ReadonlyMap<string, TableRowLookup> = NO_TABLE_ROWS
@@ -568,6 +642,62 @@ class DOMDataTable implements DataTableConnection {
     }))
   }
 
+  public setDetailRowAttributes(element: HTMLTableRowElement, options: DataTableDetailRowOptions): void {
+    this.#setDetailRowAttributes(element, options)
+  }
+
+  public setDetailCellAttributes(element: HTMLTableCellElement, options: DataTableDetailCellOptions): void {
+    this.#setDetailCellAttributes(element, options)
+  }
+
+  public registerDetailRow(element: HTMLTableRowElement, options: DataTableDetailRowOptions): TabularResult<() => void> {
+    const projection = this.getProjection()
+    const valid = validateRegistrationGeneration(projection.generation, options)
+    if (!valid.ok) return valid
+    this.#ensureProjectedRows(projection)
+    if (!projectedTableDetails(projection.rows, projection.rowOffset).has(options.rowID)) {
+      return domFailure('profile-view-mismatch', 'Registered DataTable detail row is not projected.', { rowID: options.rowID })
+    }
+    const current = this.#detailRows.get(options.rowID)
+    if (current !== undefined && current.element !== element) return domFailure('profile-view-mismatch', 'DataTable detail row is already registered.', { rowID: options.rowID })
+    this.#detailRows.set(options.rowID, { element, options })
+    this.#setDetailRowAttributes(element, options)
+    return ok(this.#scope.retain(() => { if (this.#detailRows.get(options.rowID)?.element === element) this.#detailRows.delete(options.rowID) }))
+  }
+
+  public registerDetailCell(element: HTMLTableCellElement, options: DataTableDetailCellOptions): TabularResult<() => void> {
+    const projection = this.getProjection()
+    const valid = validateRegistrationGeneration(projection.generation, options)
+    if (!valid.ok) return valid
+    this.#ensureProjectedRows(projection)
+    if (!projectedTableDetails(projection.rows, projection.rowOffset).has(options.rowID)) {
+      return domFailure('profile-view-mismatch', 'Registered DataTable detail cell is not projected.', { rowID: options.rowID })
+    }
+    const current = this.#detailCells.get(options.rowID)
+    if (current !== undefined && current.element !== element) return domFailure('profile-view-mismatch', 'DataTable detail cell is already registered.', { rowID: options.rowID })
+    this.#detailCells.set(options.rowID, { element, options })
+    this.#setDetailCellAttributes(element, options)
+    return ok(this.#scope.retain(() => { if (this.#detailCells.get(options.rowID)?.element === element) this.#detailCells.delete(options.rowID) }))
+  }
+
+  public bindDetailDisclosure(element: HTMLElement, options: DataTableDetailDisclosureOptions): () => void {
+    element.setAttribute('data-part', 'detail-disclosure')
+    element.setAttribute('data-row-id', options.rowID)
+    const update = (): void => {
+      const attributes = detailDisclosureAttributes(this.getSnapshot(), { ...options, controls: detailElementID(options.rowID, this.#options.idPrefix) })
+      element.setAttribute('aria-expanded', attributes['aria-expanded'])
+      element.setAttribute('aria-disabled', attributes['aria-disabled'])
+      setOptionalAttribute(element, 'aria-controls', attributes['aria-controls'])
+    }
+    const dispose = bindEvent(this.#scope, element, 'click', () => {
+      if (options.disabled === true) return
+      this.handleEvent({ type: 'set-row-detail-expanded', rowID: options.rowID, open: !detailOpen(this.getSnapshot(), options.rowID) })
+    })
+    this.#refreshers.add(update)
+    update()
+    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
+  }
+
   public bindSortTrigger(element: HTMLElement, options: DataTableSortTriggerOptions): () => void {
     const { update, dispose } = prepareSortTriggerBinding(this.#scope, element, options.columnID, this)
     this.#refreshers.add(update)
@@ -683,8 +813,14 @@ class DOMDataTable implements DataTableConnection {
         this.#setRowAttributes(registration.element, registration.options, this.#projectedRowsByID.get(registration.options.rowID), force)
       }
     }
+    if (this.#detailRows.size > 0 && (force || previous.rows !== projection.rows)) {
+      for (const { element, options } of this.#detailRows.values()) this.#setDetailRowAttributes(element, options, force)
+    }
     // A resize changes only the layout's custom properties; cells are reprojected for a new column set.
     const columnsChanged = force || previous.columns !== projection.columns || schemaRevision !== this.#appliedSchemaRevision
+    if (this.#detailCells.size > 0 && columnsChanged) {
+      for (const { element, options } of this.#detailCells.values()) this.#setDetailCellAttributes(element, options, force)
+    }
     if (columnsChanged || sizes !== this.#appliedColumnSizes) this.#columns.sync()
     // Merged cells follow the projection generation, so a sort or a page reprojects them too.
     const cellsChanged = columnsChanged || previous.spans !== projection.spans
@@ -735,6 +871,8 @@ class DOMDataTable implements DataTableConnection {
     this.#rows.clear()
     this.#cells.clear()
     this.#cellsByRow.clear()
+    this.#detailRows.clear()
+    this.#detailCells.clear()
     this.#projectedRowsByID = NO_TABLE_ROWS
     this.#projectedColumnIndexes.clear()
     this.#headerMetricsByNodeID.clear()
@@ -797,6 +935,28 @@ class DOMDataTable implements DataTableConnection {
     this.#setCellState(element, options, this.getSnapshot())
     // A cell that spans columns is as wide as the columns it covers.
     this.#columns.layout.projectCell(element, options.cell.columnID, span.colspan === undefined ? undefined : this.#spannedColumnIDs(options.cell.columnID, Number(span.colspan)))
+  }
+
+  #setDetailRowAttributes(element: HTMLTableRowElement, options: DataTableDetailRowOptions, identity = true): void {
+    const projection = this.getProjection()
+    this.#ensureProjectedRows(projection)
+    const position = projectedTableDetails(projection.rows, projection.rowOffset).get(options.rowID)
+    const attributes = tableDetailRowAttributes(options.rowID, position, headerRowCount(this.getSnapshot()), this.#options.idPrefix)
+    if (identity) {
+      element.setAttribute('data-part', 'detail-row')
+      element.setAttribute('data-row-id', options.rowID)
+    }
+    element.id = attributes.id
+    setOptionalAttribute(element, 'aria-rowindex', attributes['aria-rowindex'])
+  }
+
+  /** The detail's one cell is as wide as every visible column together. */
+  #setDetailCellAttributes(element: HTMLTableCellElement, options: DataTableDetailCellOptions, identity = true): void {
+    if (identity) {
+      element.setAttribute('data-part', 'detail')
+      element.setAttribute('data-row-id', options.rowID)
+    }
+    element.colSpan = Math.max(1, this.#visibleColumnIDs().length)
   }
 
   #spannedColumnIDs(columnID: TabularColumnID, count: number): readonly TabularColumnID[] {

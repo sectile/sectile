@@ -54,6 +54,11 @@ export interface TabularBodyComponent<Props extends { readonly manual?: boolean 
       readonly error?: (props: RootSlotProps & TabularBodyErrorSlotProps) => VNodeChild
       /** One unloaded or evicted range of a window, standing for `count` rows (null while the total is unknown). */
       readonly gap?: (props: { readonly start: number; readonly count: number | null }) => VNodeChild
+      /**
+       * The content of the detail row of an open leaf row, with that row as the slot's `row`. The automatic body
+       * wraps it in the detail row and its one cell; without this slot no detail is rendered.
+       */
+      readonly detail?: (props: BodySlotProps) => VNodeChild
     }
   }
 }

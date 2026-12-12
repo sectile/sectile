@@ -101,6 +101,7 @@ export type DataTableRowSelectionChangeHandler = (selection: DataTableRowSelecti
 export type DataTableColumnStateChangeHandler = (state: DataTableColumnState) => void
 export type DataTableAccessStateChangeHandler = (state: DataTableAccessState) => void
 export type DataTableExpansionChangeHandler = (expansion: readonly DataTableGroupID[]) => void
+export type DataTableDetailExpansionChangeHandler = (detailExpansion: readonly DataTableRowID[]) => void
 export type DataTableColumnSizeChangeHandler = (state: DataTableColumnSizeState) => void
 
 export type DataTableSourceResolver<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = (request: TabularRequest, context: { readonly signal: AbortSignal }) => DataTableViewResponse<LeafCells, GroupCells> | Promise<DataTableViewResponse<LeafCells, GroupCells>>
@@ -139,6 +140,10 @@ export interface UseDataTableOptions<Source extends SourceResolver = DataTableSo
   readonly expansion?: DataTableWritableRef<readonly DataTableGroupID[]>
   readonly defaultExpansion?: readonly DataTableGroupID[]
   readonly onExpansionChange?: DataTableExpansionChangeHandler
+  /** The leaf rows whose detail row is open. Controlled with `detailExpansion`, or started with `defaultDetailExpansion`. */
+  readonly detailExpansion?: DataTableWritableRef<readonly DataTableRowID[]>
+  readonly defaultDetailExpansion?: readonly DataTableRowID[]
+  readonly onDetailExpansionChange?: DataTableDetailExpansionChangeHandler
   readonly columnSizeState?: DataTableWritableRef<Readonly<Record<string, number>>>
   readonly defaultColumnSizeState?: Readonly<Record<string, number>>
   readonly onColumnSizeStateChange?: DataTableColumnSizeChangeHandler
@@ -164,6 +169,7 @@ export function useDataTable<
   assertExclusive(options, 'columnState')
   assertExclusive(options, 'accessState')
   assertExclusive(options, 'expansion')
+  assertExclusive(options, 'detailExpansion')
   assertExclusive(options, 'columnSizeState')
   const initialValues = Object.freeze({
     ...(options.query === undefined && options.defaultQuery === undefined ? {} : { query: options.query?.value ?? options.defaultQuery }),
@@ -171,6 +177,7 @@ export function useDataTable<
     ...(options.columnState === undefined && options.defaultColumnState === undefined ? {} : { columnState: options.columnState?.value ?? options.defaultColumnState }),
     ...(options.accessState === undefined && options.defaultAccessState === undefined ? {} : { accessState: options.accessState?.value ?? options.defaultAccessState }),
     ...(options.expansion === undefined && options.defaultExpansion === undefined ? {} : { expansion: options.expansion?.value ?? options.defaultExpansion }),
+    ...(options.detailExpansion === undefined && options.defaultDetailExpansion === undefined ? {} : { detailExpansion: options.detailExpansion?.value ?? options.defaultDetailExpansion }),
   })
   const semanticOptions: SemanticDataTableOptions = {
     columns: options.initialView?.columnSchema.columns ?? [],
@@ -186,6 +193,7 @@ export function useDataTable<
       columnState: options.columnState !== undefined,
       accessState: options.accessState !== undefined,
       expansion: options.expansion !== undefined,
+      detailExpansion: options.detailExpansion !== undefined,
     },
     initialValues,
     ...(options.onQueryChange === undefined ? {} : { onQueryChange: options.onQueryChange }),
@@ -193,6 +201,7 @@ export function useDataTable<
     ...(options.onColumnStateChange === undefined ? {} : { onColumnStateChange: options.onColumnStateChange }),
     ...(options.onAccessStateChange === undefined ? {} : { onAccessStateChange: options.onAccessStateChange }),
     ...(options.onExpansionChange === undefined ? {} : { onExpansionChange: options.onExpansionChange }),
+    ...(options.onDetailExpansionChange === undefined ? {} : { onDetailExpansionChange: options.onDetailExpansionChange }),
   }
   const semantic = createDataTable(semanticOptions)
   const base = createVueProfileController(semantic)
@@ -213,7 +222,7 @@ export function useDataTable<
   const stops: Array<() => void> = []
   if (options.onCellReload !== undefined) stops.push(subscribeCellReload(controller, options.onCellReload))
   const sync = (): void => { unwrapResult(controller.syncControlledValues(controlledValues(options))) }
-  for (const source of [options.query, options.rowSelection, options.columnState, options.accessState, options.expansion]) if (source !== undefined) stops.push(watch(() => source.value, sync, { deep: false }))
+  for (const source of [options.query, options.rowSelection, options.columnState, options.accessState, options.expansion, options.detailExpansion]) if (source !== undefined) stops.push(watch(() => source.value, sync, { deep: false }))
   if (options.sourceKey !== undefined) stops.push(watch(() => toValue(options.sourceKey!), () => { unwrapResult(controller.dispatch({ type: 'replace-source' })) }))
   const dispose = controller.dispose
   const wrapped = Object.freeze({
@@ -256,7 +265,7 @@ const parts = createTabularParts({
 
 export interface DataTableProviderProps {}
 export interface DataTableRootProps { readonly onCommand?: DataTableCommandHandler; readonly onError?: DataTableErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataTableLoadAnnouncer; /** Words for each column move, such as "Name, column 2 of 5"; given, the root keeps the same polite live region, and null stays silent. */ readonly announceColumnMove?: DataTableColumnMoveAnnouncer; /** Words for a range, page, all-matching or clear selection gesture; given, the root keeps the same polite live region, and null stays silent. */ readonly announceSelection?: DataTableSelectionAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
-export interface DataTableRootSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly acceptedViewState: DataTableAcceptedViewState<LeafCells, GroupCells>; readonly requestState: DataTableRequestState; readonly query: DataTableQuery; readonly rowSelection: DataTableRowSelection; readonly columnState: DataTableColumnState; /** The visible columns in display order: start pins, then the rest, then end pins. */ readonly columns: readonly DataTableColumnID<LeafCells, GroupCells>[]; readonly accessState: DataTableAccessState; readonly expansion: readonly DataTableGroupID[]; readonly rows: readonly DataTableViewRow<LeafCells, GroupCells>[] }
+export interface DataTableRootSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly acceptedViewState: DataTableAcceptedViewState<LeafCells, GroupCells>; readonly requestState: DataTableRequestState; readonly query: DataTableQuery; readonly rowSelection: DataTableRowSelection; readonly columnState: DataTableColumnState; /** The visible columns in display order: start pins, then the rest, then end pins. */ readonly columns: readonly DataTableColumnID<LeafCells, GroupCells>[]; readonly accessState: DataTableAccessState; readonly expansion: readonly DataTableGroupID[]; /** The leaf rows whose detail row is open. */ readonly detailExpansion: readonly DataTableRowID[]; readonly rows: readonly DataTableViewRow<LeafCells, GroupCells>[] }
 export interface DataTableRootExpose<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly controller: DataTableController<LeafCells, GroupCells>; refresh(): void }
 export interface DataTablePartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export type DataTableHeaderRowProps = DataTablePartProps
@@ -273,11 +282,20 @@ export interface DataTableRowProps extends DataTablePartProps { readonly rowID: 
 export interface DataTableSelectionControlProps extends DataTablePartProps { readonly rowID?: DataTableRowID; readonly disabled?: boolean }
 export interface DataTableBulkSelectionControlProps extends DataTablePartProps { /** `visible-rows` is the current page, or the loaded blocks of a window. */ readonly target: { readonly kind: 'all-matching' } | { readonly kind: 'visible-rows' } | { readonly kind: 'group-leaves'; readonly groupID: DataTableGroupID }; readonly disabled?: boolean; readonly groupSelection?: import('@sectile/tabular/data-table').TabularGroupSelectionAggregate | null }
 export interface DataTableDisclosureProps extends DataTablePartProps { readonly rowID?: DataTableGroupID; readonly disabled?: boolean }
+/** The button that opens and closes a leaf row's detail; it carries `aria-expanded` and, while open, `aria-controls`. Inside an automatic row `rowID` is the row's. */
+export interface DataTableDetailDisclosureProps extends DataTablePartProps { readonly rowID?: DataTableRowID; readonly disabled?: boolean }
+/** The detail row of an open leaf row; inside the automatic body's `detail` slot `rowID` is the parent's. */
+export interface DataTableDetailRowProps extends DataTablePartProps { readonly rowID?: DataTableRowID }
+/** The one cell of a detail row, as wide as every visible column. */
+export interface DataTableDetailCellProps extends DataTablePartProps { readonly rowID?: DataTableRowID }
 export interface DataTableCellProps<Column extends string = string> extends DataTablePartProps { readonly rowID?: DataTableRowID | DataTableGroupID; readonly column: Column; /** Projects `aria-disabled`. */ readonly disabled?: boolean }
 export interface DataTableEditorProps<Column extends string = string> extends DataTableCellProps<Column> { readonly parseValue?: (value: string) => TabularResult<TabularWireValue>; readonly commitOnChange?: boolean }
 export interface DataTablePartSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> extends DataTableRootSlotProps<LeafCells, GroupCells> { readonly row?: DataTableViewRow<LeafCells, GroupCells>; readonly isGroup?: boolean }
 export interface DataTableBodySlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> extends DataTableRootSlotProps<LeafCells, GroupCells>, TabularGroupSlotState { readonly row: DataTableViewRow<LeafCells, GroupCells>; readonly rowIndex: number; readonly isGroup: boolean }
 export type DataTableProviderSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTableRootSlotProps<LeafCells, GroupCells>
+export type DataTableDetailDisclosureSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTablePartSlotProps<LeafCells, GroupCells>
+export type DataTableDetailRowSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTablePartSlotProps<LeafCells, GroupCells>
+export type DataTableDetailCellSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataTablePartSlotProps<LeafCells, GroupCells>
 export type DataTableCaptionProps = DataTablePartProps
 export type DataTableHeaderProps = DataTablePartProps
 export interface DataTableBodyProps extends DataTablePartProps, TabularAutomaticBodyProps {}
@@ -298,6 +316,9 @@ export interface DataTableComponents<LeafCells extends object, GroupCells extend
   readonly SelectionControl: TabularComponent<DataTableSelectionControlProps, DataTableSelectionControlSlotProps<LeafCells, GroupCells>>
   readonly BulkSelectionControl: TabularComponent<DataTableBulkSelectionControlProps, DataTableBulkSelectionControlSlotProps<LeafCells, GroupCells>>
   readonly Disclosure: TabularComponent<DataTableDisclosureProps, DataTableDisclosureSlotProps<LeafCells, GroupCells>>
+  readonly DetailDisclosure: TabularComponent<DataTableDetailDisclosureProps, DataTableDetailDisclosureSlotProps<LeafCells, GroupCells>>
+  readonly DetailRow: TabularComponent<DataTableDetailRowProps, DataTableDetailRowSlotProps<LeafCells, GroupCells>>
+  readonly DetailCell: TabularComponent<DataTableDetailCellProps, DataTableDetailCellSlotProps<LeafCells, GroupCells>>
   readonly Cell: TabularComponent<DataTableCellProps<DataTableColumnID<LeafCells, GroupCells>>, DataTableCellSlotProps<LeafCells, GroupCells>>
   readonly Editor: TabularComponent<DataTableEditorProps<DataTableColumnID<LeafCells, GroupCells>>, DataTableEditorSlotProps<LeafCells, GroupCells>>
 }
@@ -318,6 +339,9 @@ export function createDataTableComponents<LeafCells extends object, GroupCells e
     SelectionControl: 'SelectionControl',
     BulkSelectionControl: 'BulkSelectionControl',
     Disclosure: 'Disclosure',
+    DetailDisclosure: 'DetailDisclosure',
+    DetailRow: 'DetailRow',
+    DetailCell: 'DetailCell',
     Cell: 'Cell',
     Editor: 'Editor',
   }, publicKey) as unknown as DataTableComponents<LeafCells, GroupCells>

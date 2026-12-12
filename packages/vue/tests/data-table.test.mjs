@@ -19,9 +19,35 @@ test('Vue DataTable returns one stable, exact component namespace per controller
   assert.equal(first, second)
   assert.deepEqual(Object.keys(first).sort(), [
     'Body', 'BulkSelectionControl', 'Caption', 'Cell', 'ColumnHeader',
-    'ColumnResizeHandle', 'Disclosure', 'Editor', 'FilterControl', 'Header',
+    'ColumnResizeHandle', 'DetailCell', 'DetailDisclosure', 'DetailRow', 'Disclosure', 'Editor', 'FilterControl', 'Header',
     'HeaderRow', 'Provider', 'Root', 'Row', 'SelectionControl', 'SortTrigger',
   ])
+})
+
+test('Vue DataTable renders the detail row as a spanning table row and counts it in aria-rowcount', async () => {
+  const wide = [{ id: 'name', label: 'Name' }, { id: 'age', label: 'Age' }]
+  let controller
+  const app = createSSRApp({ setup() {
+    controller = useDataTable({ source, defaultDetailExpansion: ['r2'] })
+    const DataTable = createDataTableComponents(controller)
+    const request = controller.requestState.value.pendingRequest
+    assert.equal(controller.synchronizeView({ ...request, viewRevision: 1, matchingLeafCount: { kind: 'known', value: 2 }, visibleRowCount: { kind: 'known', value: 2 }, rows: [{ kind: 'leaf', id: 'r1', cells: { name: 'Ada', age: 1 } }, { kind: 'leaf', id: 'r2', cells: { name: 'Bo', age: 2 } }], columnSchema: { revision: request.columnSchemaRevision, columns: wide, headers: [] }, removedRowIDs: [] }).ok, true)
+    return () => h(DataTable.Provider, null, { default: () => h(DataTable.Root, null, { default: () => h(DataTable.Body, null, {
+      default: ({ row }) => [h(DataTable.DetailDisclosure, null, () => 'Toggle'), h(DataTable.Cell, { column: 'name' }, () => row.cells.name)],
+      detail: ({ row }) => `Detail of ${row.id}`,
+    }) }) })
+  } })
+  const html = await renderToString(app)
+  // One header row, two rows and the detail; the detail takes the position after its row.
+  assert.match(html, /<table[^>]*aria-rowcount="4"/)
+  assert.match(html, /<tr[^>]*aria-rowindex="4"[^>]*data-part="detail-row"[^>]*>/)
+  assert.match(html, /<td colspan="2"[^>]*data-part="detail"[^>]*>/)
+  assert.match(html, /Detail of r2/)
+  assert.doesNotMatch(html, /Detail of r1/)
+})
+
+test('Vue DataTable rejects controlled and default detail expansion together', () => {
+  assert.throws(() => useDataTable({ source, detailExpansion: { value: [] }, defaultDetailExpansion: [] }), /mutually exclusive/)
 })
 
 test('Vue DataTable renders one native table tree and propagates controller context', async () => {

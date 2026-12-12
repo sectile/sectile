@@ -10,6 +10,9 @@ import { getTabularCellSpan, getTabularGroupStatuses, isTabularCellCovered } fro
 import type {
   GridDOMCellOptions,
   GridDOMColumnHeaderAttributeOptions,
+  GridDOMDetailCellOptions,
+  GridDOMDetailDisclosureOptions,
+  GridDOMDetailRowOptions,
   GridDOMDisclosureOptions,
   GridDOMEditState,
   GridDOMEditorOptions,
@@ -19,11 +22,13 @@ import type {
   GridDOMSortTriggerOptions,
   GridDOMState,
 } from './data-grid.contracts.js'
-import type { ResolvedTabularHeaderReference } from '../tabular.contracts.js'
+import type { ResolvedTabularHeaderReference, TabularDOMElementIDOptions } from '../tabular.contracts.js'
 import {
   type CellStateAttributes,
   cellStateAttributes,
   currentView,
+  detailDisclosureAttributes,
+  detailElementID,
   expandedGroupIDs,
   groupStateAttributes,
   headerElementID,
@@ -56,6 +61,9 @@ export interface TabularGridAttributeContext {
 // rendering and the mounted connection share O(1) lookups per row or cell.
 const gridRowIndexes = new WeakMap<readonly GridDOMRow[], ReadonlyMap<TabularRowID | TabularGroupID, GridDOMRowLookup>>()
 const treeRowIndexes = new WeakMap<readonly GridDOMRow[], ReadonlyMap<TabularRowID | TabularGroupID, GridDOMRowLookup>>()
+// A detail is found by its parent's ID, apart from the rows, because it has no ID of its own.
+const detailIndexes = new WeakMap<readonly GridDOMRow[], ReadonlyMap<TabularRowID, GridDOMRowLookup>>()
+const NO_DETAILS: ReadonlyMap<TabularRowID, GridDOMRowLookup> = new Map()
 // Keyed by immutable column state and validated by schema revision and the
 // partition arrays derived from that state.
 const columnIndexes = new WeakMap<TabularSnapshot['state']['columnState'], {
@@ -78,27 +86,38 @@ export function projectedGridRows(
   const retained = cache.get(rows)
   if (retained !== undefined) return retained
   const lookups = new Map<TabularRowID | TabularGroupID, GridDOMRowLookup>()
+  let details: Map<TabularRowID, GridDOMRowLookup> | null = null
   let position = offset
   if (!tree) {
     for (let index = 0; index < rows.length; index += 1) {
       const row = rows[index]!
       if (row.row.kind === 'gap') { position += row.row.count ?? 0; continue }
+      if (row.row.kind === 'detail') { (details ??= new Map()).set(row.row.parentRowID, [row, index, 1, 1, position++]); continue }
       lookups.set(row.rowID, [row, index, 1, 1, position++])
     }
   } else {
     const siblingCounts = new Map<TabularGroupID | null, number>()
-    for (const row of rows) if (row.row.kind !== 'gap') siblingCounts.set(row.parentRowID, (siblingCounts.get(row.parentRowID) ?? 0) + 1)
+    // A detail is not a tree node, so it is neither a sibling nor counted among them.
+    for (const row of rows) if (row.row.kind !== 'gap' && row.row.kind !== 'detail') siblingCounts.set(row.parentRowID, (siblingCounts.get(row.parentRowID) ?? 0) + 1)
     const siblingPositions = new Map<TabularGroupID | null, number>()
     for (let index = 0; index < rows.length; index += 1) {
       const row = rows[index]!
       if (row.row.kind === 'gap') { position += row.row.count ?? 0; continue }
+      if (row.row.kind === 'detail') { (details ??= new Map()).set(row.row.parentRowID, [row, index, 1, 1, position++]); continue }
       const sibling = (siblingPositions.get(row.parentRowID) ?? 0) + 1
       siblingPositions.set(row.parentRowID, sibling)
       lookups.set(row.rowID, [row, index, sibling, siblingCounts.get(row.parentRowID) ?? 1, position++])
     }
   }
   cache.set(rows, lookups)
+  detailIndexes.set(rows, details ?? NO_DETAILS)
   return lookups
+}
+
+/** The lookup of each open, loaded detail by its parent row's ID; built with `projectedGridRows`. */
+export function projectedGridDetails(rows: readonly GridDOMRow[], tree: boolean, offset: number): ReadonlyMap<TabularRowID, GridDOMRowLookup> {
+  projectedGridRows(rows, tree, offset)
+  return detailIndexes.get(rows) ?? NO_DETAILS
 }
 
 /** One-based projected column indexes; a negative index marks a read-only column. */
@@ -226,7 +245,7 @@ export function gridCellAttributes(
   const row = lookup?.[0]
   const { columnIndex, disabled, headerRows } = details
   const current = projection.cursor.current
-  const isCurrent = current !== null && current.rowID === cell.rowID && current.columnID === cell.columnID
+  const isCurrent = current !== null && !('kind' in current) && current.rowID === cell.rowID && current.columnID === cell.columnID
   // One comparison while no cell is merged.
   const span = getTabularCellSpan(projection.spans, cell)
   const covered = isTabularCellCovered(span, cell)
@@ -253,6 +272,48 @@ export function gridCellAttributes(
     // A row-spanned cell stands for several records and is read-only.
     'aria-readonly': String(row?.row.kind !== 'leaf' || columnIndex === undefined || columnIndex < 0 || covered || (owned !== null && owned.rows > 1)),
   }
+}
+
+/**
+ * The detail row: a `row` that never carries `aria-expanded`, because the APG treegrid pattern keeps it
+ * for rows that control child rows; its disclosure button states that. Its position counts as a row's.
+ */
+export function gridDetailRowAttributes(
+  lookup: GridDOMRowLookup | undefined,
+  details: { readonly rowID: TabularRowID; readonly headerRows: number; readonly idPrefix: string | undefined },
+): GridDOMAttributeValues {
+  return {
+    id: detailElementID(details.rowID, details.idPrefix),
+    role: 'row',
+    'aria-rowindex': lookup === undefined ? undefined : String(details.headerRows + lookup[4] + 1),
+  }
+}
+
+/** The detail's one `gridcell`: it spans every column and is the cursor's stop on the row. */
+export function gridDetailCellAttributes(
+  projection: GridDOMProjection,
+  rowID: TabularRowID,
+  lookup: GridDOMRowLookup | undefined,
+  headerRows: number,
+): GridDOMAttributeValues {
+  const current = projection.cursor.current
+  const isCurrent = current !== null && 'kind' in current && current.rowID === rowID
+  const columns = projection.columns.start.length + projection.columns.center.length + projection.columns.end.length
+  return {
+    role: 'gridcell',
+    'aria-rowindex': lookup === undefined ? undefined : String(headerRows + lookup[4] + 1),
+    'aria-colindex': '1',
+    'aria-colspan': columns > 1 ? String(columns) : undefined,
+    tabindex: isCurrent ? 0 : -1,
+    'data-current': isCurrent ? '' : undefined,
+  }
+}
+
+export function gridDetailDisclosureAttributes(
+  snapshot: TabularSnapshot,
+  options: { readonly rowID: TabularRowID; readonly disabled?: boolean; readonly idPrefix?: string | undefined },
+): GridDOMAttributeValues {
+  return detailDisclosureAttributes(snapshot, { ...options, controls: detailElementID(options.rowID, options.idPrefix) })
 }
 
 export function gridRowDisclosureAttributes(projection: GridDOMProjection, rowID: TabularGroupID, disabled: boolean | undefined): GridDOMAttributeValues {
@@ -308,6 +369,25 @@ export function getTabularGridSortTriggerAttributes(context: TabularGridAttribut
 /** Tree-grid row disclosure attributes the connection projects, for server rendering and hydration. */
 export function getTabularGridRowDisclosureAttributes(context: TabularGridAttributeContext, options: GridDOMDisclosureOptions): TabularGridAttributes {
   return Object.freeze(gridRowDisclosureAttributes(context.projection, options.rowID, options.disabled))
+}
+
+/** Detail row attributes the connection projects, for server rendering and hydration. */
+export function getTabularGridDetailRowAttributes(context: TabularGridAttributeContext, options: Pick<GridDOMDetailRowOptions, 'rowID'> & TabularDOMElementIDOptions): TabularGridAttributes {
+  const projection = context.projection
+  const lookup = projectedGridDetails(projection.rows, context.profile === 'data-tree-grid', projection.rowOffset).get(options.rowID)
+  return Object.freeze(gridDetailRowAttributes(lookup, { rowID: options.rowID, headerRows: headerRowCount(context.snapshot.tabular), idPrefix: options.idPrefix }))
+}
+
+/** Detail cell attributes, including the cursor's Tab stop, for server rendering and hydration. */
+export function getTabularGridDetailCellAttributes(context: TabularGridAttributeContext, options: Pick<GridDOMDetailCellOptions, 'rowID'>): TabularGridAttributes {
+  const projection = context.projection
+  const lookup = projectedGridDetails(projection.rows, context.profile === 'data-tree-grid', projection.rowOffset).get(options.rowID)
+  return Object.freeze(gridDetailCellAttributes(projection, options.rowID, lookup, headerRowCount(context.snapshot.tabular)))
+}
+
+/** Detail disclosure attributes the connection projects, for server rendering and hydration. */
+export function getTabularGridDetailDisclosureAttributes(context: TabularGridAttributeContext, options: GridDOMDetailDisclosureOptions & TabularDOMElementIDOptions): TabularGridAttributes {
+  return Object.freeze(gridDetailDisclosureAttributes(context.snapshot.tabular, options))
 }
 
 /** Editor visibility and Tab stop the connection projects, for server rendering and hydration. */

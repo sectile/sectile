@@ -131,6 +131,13 @@ const inheritedSelection: DataTableSelectionControlProps = {}
 // @ts-expect-error row selection is not form data
 const namedSelection: DataTableSelectionControlProps = { name: 'users' }
 const inheritedDisclosure: DataTreeGridRowDisclosureProps = {}
+// A detail is opened per leaf row ID, controlled or started, and its parts inherit that ID inside an automatic row.
+const detailTable = useDataTable({ source: resolver, defaultDetailExpansion: ['u1'], onDetailExpansionChange: (rowIDs: readonly string[]) => void rowIDs })
+const detailControlled = useDataGrid({ source: resolver, detailExpansion: shallowRef<readonly string[]>([]) })
+const detailDisclosure: InstanceType<typeof Table.DetailDisclosure>['$props'] = {}
+const detailCell: InstanceType<typeof Table.DetailCell>['$props'] = { rowID: 'u1' }
+// @ts-expect-error The detail row is a leaf row's own, so it takes no column.
+const detailColumn: InstanceType<typeof Table.DetailRow>['$props'] = { column: 'name' }
 type IsAny<Value> = 0 extends (1 & Value) ? true : false
 type TableBodyRow = DataTableBodySlotProps<UserCells>['row']
 type GridBodyRow = DataGridBodySlotProps<UserCells>['row']
@@ -155,4 +162,4 @@ const reorderableGroupHeader: DataTableColumnHeaderProps<keyof UserCells> = { he
 const handleBounds: InstanceType<typeof Table.ColumnResizeHandle>['$props'] = { column: 'name', minSize: 50 }
 // @ts-expect-error Header depth is derived from the header schema, not a component prop.
 const legacyHeaderDepth: DataTableHeaderRowProps = { depth: 0 }
-void [Table, Grid, TreeGrid, groupedTable, tableProviderHasController, inferredName, rootProps, expose, resolver, flatHeader, automaticTableBody, manualGridBody, inheritedTableCell, leafColumnHeader, groupedColumnHeader, reorderableColumnHeader, columnMoveAnnouncer, resizeHandleProps, reorderableGroupHeader, handleBounds, explicitGridCell, inheritedTreeCell, nestedObjectCell, nestedArrayCell, invalidNestedCell, inheritedSelection, namedSelection, inheritedDisclosure, tableBodyRowIsTyped, gridBodyRowIsTyped, treeBodyRowIsTyped, bodyName, groupedValue, invalidCell, invalidColumnHeader, ambiguousColumnHeader, legacyHeaderDepth]
+void [Table, Grid, TreeGrid, groupedTable, tableProviderHasController, inferredName, rootProps, expose, resolver, flatHeader, automaticTableBody, manualGridBody, inheritedTableCell, leafColumnHeader, groupedColumnHeader, reorderableColumnHeader, columnMoveAnnouncer, resizeHandleProps, reorderableGroupHeader, handleBounds, explicitGridCell, inheritedTreeCell, nestedObjectCell, nestedArrayCell, invalidNestedCell, inheritedSelection, namedSelection, inheritedDisclosure, detailTable, detailControlled, detailDisclosure, detailCell, detailColumn, tableBodyRowIsTyped, gridBodyRowIsTyped, treeBodyRowIsTyped, bodyName, groupedValue, invalidCell, invalidColumnHeader, ambiguousColumnHeader, legacyHeaderDepth]

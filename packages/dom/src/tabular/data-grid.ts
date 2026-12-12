@@ -19,6 +19,9 @@ import type {
   GridDOMBulkSelectionControlOptions,
   GridDOMEditorOptions,
   GridDOMConnectionOptions,
+  GridDOMDetailRowOptions,
+  GridDOMDetailCellOptions,
+  GridDOMDetailDisclosureOptions,
 } from './grid/data-grid.contracts.js'
 import type {
   TabularDOMColumnSizeState,
@@ -50,6 +53,9 @@ export {
   getTabularGridCellAttributes,
   getTabularGridSortTriggerAttributes,
   getTabularGridRowDisclosureAttributes,
+  getTabularGridDetailRowAttributes,
+  getTabularGridDetailCellAttributes,
+  getTabularGridDetailDisclosureAttributes,
   getTabularGridEditorAttributes,
   type TabularGridAttributeContext,
   type TabularGridAttributes,
@@ -72,6 +78,12 @@ export type DataGridColumnHeaderOptions = GridDOMColumnHeaderOptions
 export interface DataGridRowOptions extends GridDOMRowOptions {}
 
 export interface DataGridCellOptions extends GridDOMCellOptions {}
+
+export interface DataGridDetailRowOptions extends GridDOMDetailRowOptions {}
+
+export interface DataGridDetailCellOptions extends GridDOMDetailCellOptions {}
+
+export interface DataGridDetailDisclosureOptions extends GridDOMDetailDisclosureOptions {}
 
 export interface DataGridSortTriggerOptions extends GridDOMSortTriggerOptions {}
 
@@ -117,6 +129,14 @@ export interface DataGridConnection {
   setCellAttributes(element: HTMLElement, options: DataGridCellOptions): void
   registerRow(element: HTMLElement, options: DataGridRowOptions): TabularResult<() => void>
   registerCell(element: HTMLElement, options: DataGridCellOptions): TabularResult<() => void>
+  setDetailRowAttributes(element: HTMLElement, options: DataGridDetailRowOptions): void
+  setDetailCellAttributes(element: HTMLElement, options: DataGridDetailCellOptions): void
+  /** Registers the detail row of an open row; it fails while the row's detail is not projected. */
+  registerDetailRow(element: HTMLElement, options: DataGridDetailRowOptions): TabularResult<() => void>
+  /** Registers the detail's one cell, the cursor's stop on the row. Enter or F2 moves focus into its content and Escape returns. */
+  registerDetailCell(element: HTMLElement, options: DataGridDetailCellOptions): TabularResult<() => void>
+  /** Makes an element the button that opens and closes a leaf row's detail; it carries `aria-expanded` and `aria-controls`. */
+  bindDetailDisclosure(element: HTMLElement, options: DataGridDetailDisclosureOptions): () => void
   bindSortTrigger(element: HTMLElement, options: DataGridSortTriggerOptions): () => void
   bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: DataGridFilterControlOptions): () => void
   bindRowSelectionControl(element: HTMLElement, options: DataGridRowSelectionControlOptions): () => void
@@ -172,6 +192,11 @@ function createDataGridConnection(options: DataGridConnectionOptions, ownsContro
     setCellAttributes: (element: HTMLElement, value: DataGridCellOptions) => base.setCellAttributes(element, value),
     registerRow: (element: HTMLElement, value: DataGridRowOptions) => base.registerRow(element, value),
     registerCell: (element: HTMLElement, value: DataGridCellOptions) => base.registerCell(element, value),
+    setDetailRowAttributes: (element: HTMLElement, value: DataGridDetailRowOptions) => base.setDetailRowAttributes(element, value),
+    setDetailCellAttributes: (element: HTMLElement, value: DataGridDetailCellOptions) => base.setDetailCellAttributes(element, value),
+    registerDetailRow: (element: HTMLElement, value: DataGridDetailRowOptions) => base.registerDetailRow(element, value),
+    registerDetailCell: (element: HTMLElement, value: DataGridDetailCellOptions) => base.registerDetailCell(element, value),
+    bindDetailDisclosure: (element: HTMLElement, value: DataGridDetailDisclosureOptions) => base.bindDetailDisclosure(element, value),
     bindSortTrigger: (element: HTMLElement, value: DataGridSortTriggerOptions) => base.bindSortTrigger(element, value),
     bindFilterControl: (element: HTMLInputElement | HTMLSelectElement, value: DataGridFilterControlOptions) => base.bindFilterControl(element, value),
     bindRowSelectionControl: (element: HTMLElement, value: DataGridRowSelectionControlOptions) => base.bindRowSelectionControl(element, value),

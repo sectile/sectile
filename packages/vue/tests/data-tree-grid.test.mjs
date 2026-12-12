@@ -11,6 +11,7 @@ test('Vue DataTreeGrid exposes only the bound tree-grid component namespace', ()
   const components = createDataTreeGridComponents(useDataTreeGrid({ source }))
   assert.deepEqual(Object.keys(components).sort(), [
     'Body', 'BulkSelectionControl', 'Cell', 'ColumnHeader', 'ColumnResizeHandle',
+    'DetailCell', 'DetailDisclosure', 'DetailRow',
     'Editor', 'FilterControl', 'Header', 'HeaderRow', 'Provider', 'Root', 'Row',
     'RowDisclosure', 'RowSelectionControl', 'SortTrigger',
   ])

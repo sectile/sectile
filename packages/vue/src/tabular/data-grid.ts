@@ -58,7 +58,8 @@ export type DataGridQueryChangeHandler = (value: DataGridQuery, details: DataGri
 export type DataGridRowSelectionChangeHandler = (value: DataGridRowSelection) => void
 export type DataGridColumnStateChangeHandler = (value: DataGridColumnState) => void
 export type DataGridAccessStateChangeHandler = (value: DataGridAccessState) => void
-export type DataGridCursorChangeHandler = (value: DataGridCursorState) => void
+export type DataGridDetailExpansionChangeHandler = (value: readonly DataGridRowID[]) => void
+export type DataGridCursorChangeHandler =(value: DataGridCursorState) => void
 export type DataGridEditStateChangeHandler = (value: DataGridEditState) => void
 export type DataGridColumnSizeChangeHandler = (value: DataGridColumnSizeState) => void
 
@@ -85,6 +86,8 @@ export interface UseDataGridOptions<Source extends SourceResolver = DataGridSour
   readonly onSourceStatusChange?: DataGridStatusChangeHandler
   /** Called when a cell asks to be loaded again, with the cell and the source generation it was shown under. */
   readonly onCellReload?: DataGridCellReloadHandler
+  /** The leaf rows whose detail row is open. Controlled with `detailExpansion`, or started with `defaultDetailExpansion`. */
+  readonly detailExpansion?: DataTableWritableRef<readonly DataGridRowID[]>; readonly defaultDetailExpansion?: readonly DataGridRowID[]; readonly onDetailExpansionChange?: DataGridDetailExpansionChangeHandler
   readonly query?: DataTableWritableRef<DataGridQuery>; readonly defaultQuery?: DataGridQuery; readonly onQueryChange?: DataGridQueryChangeHandler
   readonly rowSelection?: DataTableWritableRef<DataGridRowSelection>; readonly defaultRowSelection?: DataGridRowSelection; readonly onRowSelectionChange?: DataGridRowSelectionChangeHandler
   readonly columnState?: DataTableWritableRef<DataGridColumnState>; readonly defaultColumnState?: DataGridColumnState; readonly onColumnStateChange?: DataGridColumnStateChangeHandler
@@ -99,7 +102,7 @@ export interface DataGridController<LeafCells extends object = TabularCellRecord
 const hosts = new WeakMap<object, TabularHost>()
 
 export function useDataGrid<const Source extends SourceResolver, LeafCells extends object = DataTableLeafCellsFromSource<Source>, GroupCells extends object = DataTableGroupCellsFromSource<Source>>(options: UseDataGridOptions<Source>): DataGridController<LeafCells, GroupCells> {
-  for (const property of ['query', 'rowSelection', 'columnState', 'accessState', 'cursor', 'editState', 'columnSizeState']) assertExclusive(options, property)
+  for (const property of ['query', 'rowSelection', 'columnState', 'accessState', 'detailExpansion', 'cursor', 'editState', 'columnSizeState']) assertExclusive(options, property)
   const semantic = createDataGrid({
     columns: options.initialView?.columnSchema.columns ?? [],
     headers: options.initialView?.columnSchema.headers ?? [],
@@ -110,12 +113,13 @@ export function useDataGrid<const Source extends SourceResolver, LeafCells exten
     ...(options.spanSemantics === undefined ? {} : { spanSemantics: options.spanSemantics }),
     ...(options.windowBlockSize === undefined ? {} : { windowBlockSize: options.windowBlockSize }),
     ...(options.isCellDisabled === undefined ? {} : { isCellDisabled: options.isCellDisabled }),
-    controlled: { query: options.query !== undefined, rowSelection: options.rowSelection !== undefined, columnState: options.columnState !== undefined, accessState: options.accessState !== undefined, expansion: false, cursor: options.cursor !== undefined, edit: options.editState !== undefined },
+    controlled: { query: options.query !== undefined, rowSelection: options.rowSelection !== undefined, columnState: options.columnState !== undefined, accessState: options.accessState !== undefined, expansion: false, detailExpansion: options.detailExpansion !== undefined, cursor: options.cursor !== undefined, edit: options.editState !== undefined },
     initialValues: {
       ...(options.query === undefined && options.defaultQuery === undefined ? {} : { query: options.query?.value ?? options.defaultQuery }),
       ...(options.rowSelection === undefined && options.defaultRowSelection === undefined ? {} : { rowSelection: options.rowSelection?.value ?? options.defaultRowSelection }),
       ...(options.columnState === undefined && options.defaultColumnState === undefined ? {} : { columnState: options.columnState?.value ?? options.defaultColumnState }),
       ...(options.accessState === undefined && options.defaultAccessState === undefined ? {} : { accessState: options.accessState?.value ?? options.defaultAccessState }),
+      ...(options.detailExpansion === undefined && options.defaultDetailExpansion === undefined ? {} : { detailExpansion: options.detailExpansion?.value ?? options.defaultDetailExpansion }),
       ...(options.cursor === undefined && options.defaultCursor === undefined ? {} : { cursor: options.cursor?.value ?? options.defaultCursor }),
       ...(options.editState === undefined && options.defaultEditState === undefined ? {} : { edit: options.editState?.value ?? options.defaultEditState }),
     },
@@ -123,6 +127,7 @@ export function useDataGrid<const Source extends SourceResolver, LeafCells exten
     ...(options.onRowSelectionChange === undefined ? {} : { onRowSelectionChange: options.onRowSelectionChange }),
     ...(options.onColumnStateChange === undefined ? {} : { onColumnStateChange: options.onColumnStateChange }),
     ...(options.onAccessStateChange === undefined ? {} : { onAccessStateChange: options.onAccessStateChange }),
+    ...(options.onDetailExpansionChange === undefined ? {} : { onDetailExpansionChange: options.onDetailExpansionChange }),
     ...(options.onCursorChange === undefined ? {} : { onCursorChange: options.onCursorChange }),
     ...(options.onEditStateChange === undefined ? {} : { onEditStateChange: options.onEditStateChange }),
   })
@@ -144,7 +149,7 @@ export function useDataGrid<const Source extends SourceResolver, LeafCells exten
   const stops: Array<() => void> = []
   if (options.onCellReload !== undefined) stops.push(subscribeCellReload(controller, options.onCellReload))
   const sync = () => unwrap(controller.syncControlledValues(gridControlledValues(options)))
-  for (const source of [options.query, options.rowSelection, options.columnState, options.accessState, options.cursor, options.editState]) if (source !== undefined) stops.push(watch(() => source.value, sync))
+  for (const source of [options.query, options.rowSelection, options.columnState, options.accessState, options.detailExpansion, options.cursor, options.editState]) if (source !== undefined) stops.push(watch(() => source.value, sync))
   if (options.sourceKey !== undefined) stops.push(watch(() => toValue(options.sourceKey!), () => { unwrap(controller.dispatch({ type: 'replace-source' })) }))
   const rawDispose = controller.dispose
   const wrapped = Object.freeze({ ...controller, status: source.status, error: source.error, pagination: source.pagination, reload: source.reload, cancel: source.cancel, replaceResolver: (resolver: DataGridSourceResolver<LeafCells, GroupCells>) => source.replaceResolver(resolver as SourceResolver), dispose: () => { for (const stop of stops.splice(0)) stop(); source.dispose(); rawDispose() } }) as DataGridController<LeafCells, GroupCells>
@@ -172,7 +177,7 @@ function gridControlledValues(options: UseDataGridOptions): DataGridControlledVa
 
 export interface DataGridProviderProps {}
 export interface DataGridRootProps { readonly onCommand?: DataGridCommandHandler; readonly onError?: DataGridErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataGridLoadAnnouncer; /** Words for each column move, such as "Name, column 2 of 5"; given, the root keeps the same polite live region, and null stays silent. */ readonly announceColumnMove?: DataGridColumnMoveAnnouncer; /** Words for a range, page, all-matching or clear selection gesture; given, the root keeps the same polite live region, and null stays silent. */ readonly announceSelection?: DataGridSelectionAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
-export interface DataGridRootSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly acceptedViewState: DataGridAcceptedViewState<LeafCells, GroupCells>; readonly requestState: DataGridRequestState; readonly query: DataGridQuery; readonly rowSelection: DataGridRowSelection; readonly columnState: DataGridColumnState; /** The visible columns in display order: start pins, then the rest, then end pins. */ readonly columns: readonly DataTableColumnID<LeafCells, GroupCells>[]; readonly accessState: DataGridAccessState; readonly cursor: DataGridCursorState; readonly editState: DataGridEditState; readonly rows: readonly DataGridViewRow<LeafCells, GroupCells>[] }
+export interface DataGridRootSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly acceptedViewState: DataGridAcceptedViewState<LeafCells, GroupCells>; readonly requestState: DataGridRequestState; readonly query: DataGridQuery; readonly rowSelection: DataGridRowSelection; readonly columnState: DataGridColumnState; /** The visible columns in display order: start pins, then the rest, then end pins. */ readonly columns: readonly DataTableColumnID<LeafCells, GroupCells>[]; readonly accessState: DataGridAccessState; /** The leaf rows whose detail row is open. */ readonly detailExpansion: readonly DataGridRowID[]; readonly cursor: DataGridCursorState; readonly editState: DataGridEditState; readonly rows: readonly DataGridViewRow<LeafCells, GroupCells>[] }
 export interface DataGridRootExpose<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> {
   readonly controller: DataGridController<LeafCells, GroupCells>
   refresh(): void
@@ -197,6 +202,12 @@ export interface DataGridRowSelectionControlProps extends DataGridPartProps { re
 export interface DataGridBulkSelectionControlProps extends DataGridPartProps { /** `visible-rows` is the current page, or the loaded blocks of a window. */ readonly target: { readonly kind: 'all-matching' } | { readonly kind: 'visible-rows' } | { readonly kind: 'group-leaves'; readonly groupID: DataGridGroupID }; readonly disabled?: boolean; readonly groupSelection?: import('@sectile/tabular').TabularGroupSelectionAggregate | null }
 export interface DataGridCellProps<Column extends string = string> extends DataGridPartProps { readonly rowID?: DataGridRowID; readonly column: Column; /** Projects `aria-disabled` and keeps a click from making the cell current; arrow keys skip it only through `isCellDisabled`. */ readonly disabled?: boolean }
 export interface DataGridEditorProps<Column extends string = string> extends DataGridCellProps<Column> { readonly parseValue?: (value: string) => TabularResult<TabularWireValue>; readonly commitOnChange?: boolean; /** Cancel the edit when focus leaves the editor for anything other than another cell. */ readonly cancelOnBlur?: boolean }
+/** The button that opens and closes a leaf row's detail; it carries `aria-expanded` and, while open, `aria-controls`. Inside an automatic row `rowID` is the row's. */
+export interface DataGridDetailDisclosureProps extends DataGridPartProps { readonly rowID?: DataGridRowID; readonly disabled?: boolean }
+/** The detail row of an open leaf row; inside the automatic body's `detail` slot `rowID` is the parent's. */
+export interface DataGridDetailRowProps extends DataGridPartProps { readonly rowID?: DataGridRowID }
+/** The one cell of a detail row: it spans every column and is the cursor's stop on the row. Enter or F2 moves focus into its content and Escape returns. */
+export interface DataGridDetailCellProps extends DataGridPartProps { readonly rowID?: DataGridRowID }
 export type DataGridHeaderProps = DataGridPartProps; export interface DataGridBodyProps extends DataGridPartProps, TabularAutomaticBodyProps {} export interface DataGridPartSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> extends DataGridRootSlotProps<LeafCells, GroupCells> { readonly row?: DataGridViewRow<LeafCells, GroupCells>; readonly isGroup?: boolean } export type DataGridProviderSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>
 export interface DataGridBodySlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> extends DataGridRootSlotProps<LeafCells, GroupCells>, TabularGroupSlotState { readonly row: DataGridViewRow<LeafCells, GroupCells>; readonly rowIndex: number; readonly isGroup: boolean }
 export type DataGridHeaderSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridHeaderRowSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridColumnHeaderSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridSortTriggerSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridFilterControlSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridColumnResizeHandleSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridRowSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridRowSelectionControlSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridPartSlotProps<LeafCells, GroupCells>; export type DataGridBulkSelectionControlSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridCellSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridPartSlotProps<LeafCells, GroupCells> & TabularCellSlotState; export type DataGridEditorSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridPartSlotProps<LeafCells, GroupCells>
@@ -214,6 +225,9 @@ export interface DataGridComponents<LeafCells extends object, GroupCells extends
   readonly Row: TabularComponent<DataGridRowProps, DataGridRowSlotProps<LeafCells, GroupCells>>
   readonly RowSelectionControl: TabularComponent<DataGridRowSelectionControlProps, DataGridRowSelectionControlSlotProps<LeafCells, GroupCells>>
   readonly BulkSelectionControl: TabularComponent<DataGridBulkSelectionControlProps, DataGridBulkSelectionControlSlotProps<LeafCells, GroupCells>>
+  readonly DetailDisclosure: TabularComponent<DataGridDetailDisclosureProps, DataGridPartSlotProps<LeafCells, GroupCells>>
+  readonly DetailRow: TabularComponent<DataGridDetailRowProps, DataGridPartSlotProps<LeafCells, GroupCells>>
+  readonly DetailCell: TabularComponent<DataGridDetailCellProps, DataGridPartSlotProps<LeafCells, GroupCells>>
   readonly Cell: TabularComponent<DataGridCellProps<DataTableColumnID<LeafCells, GroupCells>>, DataGridCellSlotProps<LeafCells, GroupCells>>
   readonly Editor: TabularComponent<DataGridEditorProps<DataTableColumnID<LeafCells, GroupCells>>, DataGridEditorSlotProps<LeafCells, GroupCells>>
 }
@@ -232,6 +246,9 @@ export function createDataGridComponents<LeafCells extends object, GroupCells ex
     Row: 'Row',
     RowSelectionControl: 'SelectionControl',
     BulkSelectionControl: 'BulkSelectionControl',
+    DetailDisclosure: 'DetailDisclosure',
+    DetailRow: 'DetailRow',
+    DetailCell: 'DetailCell',
     Cell: 'Cell',
     Editor: 'Editor',
   }, publicKey) as unknown as DataGridComponents<LeafCells, GroupCells>
