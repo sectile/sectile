@@ -86,8 +86,11 @@ const DataTable = createDataTableComponents(table)
 }
 
 .example-label__text {
-  display: grid;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
+  white-space: nowrap;
 }
 
 :where(.example-label strong) {

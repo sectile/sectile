@@ -2,14 +2,15 @@
 import { createTableData } from '@sectile/opus'
 import { computed } from 'vue'
 
+// The presets only change which columns show, so none of them needs a sort button.
 const column = {
-  callNumber: { id: 'callNumber', label: '청구기호' },
-  title: { id: 'title', label: '도서명' },
-  branch: { id: 'branch', label: '소장 도서관' },
-  category: { id: 'category', label: '분류' },
-  status: { id: 'status', label: '대출 상태' },
-  dueDate: { id: 'dueDate', label: '반납 예정일' },
-  loanCount: { id: 'loanCount', label: '누적 대출', align: 'end' },
+  callNumber: { id: 'callNumber', label: '청구기호', sortable: false },
+  title: { id: 'title', label: '도서명', sortable: false },
+  branch: { id: 'branch', label: '소장 도서관', sortable: false },
+  category: { id: 'category', label: '분류', sortable: false },
+  status: { id: 'status', label: '대출 상태', sortable: false },
+  dueDate: { id: 'dueDate', label: '반납 예정일', sortable: false },
+  loanCount: { id: 'loanCount', label: '누적 대출', align: 'end', sortable: false },
 } as const
 
 const shelfColumns = [column.callNumber, column.title, column.category, column.branch]

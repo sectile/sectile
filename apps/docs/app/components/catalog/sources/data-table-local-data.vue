@@ -28,12 +28,12 @@ const categories = ['총류', '철학', '종교', '사회과학', '자연과학'
 const books = createTableData({
   columns: [
     { id: 'title', label: '도서명', pin: 'start' },
-    { id: 'author', label: '저자' },
-    { id: 'category', label: '분류', filterOptions: categories, filterMultiple: true },
+    { id: 'author', label: '저자', sortable: false },
+    { id: 'category', label: '분류', sortable: false, filterOptions: categories, filterMultiple: true },
     { id: 'publishedYear', label: '출판연도', type: 'number' },
     { id: 'dueDate', label: '반납 예정일', type: 'date' },
     { id: 'loanCount', label: '누적 대출', type: 'number' },
-    { id: 'available', label: '대출 가능', type: 'boolean' },
+    { id: 'available', label: '대출 가능', type: 'boolean', sortable: false },
   ],
   rows,
 })

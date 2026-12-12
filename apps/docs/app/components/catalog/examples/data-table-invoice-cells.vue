@@ -3,10 +3,10 @@ import { createTableData } from '@sectile/opus'
 
 const loans = createTableData({
   columns: [
-    { id: 'title', label: '도서' },
-    { id: 'status', label: '대출 상태' },
-    { id: 'loanCount', label: '누적 대출', align: 'end' },
-    { id: 'dueDate', label: '반납 예정일', align: 'end' },
+    { id: 'title', label: '도서', sortable: false },
+    { id: 'status', label: '대출 상태', sortable: false },
+    { id: 'loanCount', label: '누적 대출', align: 'end', sortable: false },
+    { id: 'dueDate', label: '반납 예정일', align: 'end', sortable: false },
   ],
   rows: [
     { id: '813.7-김66ㅅ', cells: { title: '새벽의 도서관', status: 'loaned', loanCount: 1840, dueDate: '2026-12-21' } },
@@ -64,8 +64,11 @@ const date = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: '
 }
 
 .example-label__text {
-  display: grid;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--opus-space-sm);
   min-inline-size: 0;
+  white-space: nowrap;
 }
 
 :where(.example-label strong) {
