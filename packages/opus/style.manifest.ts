@@ -135,7 +135,8 @@ export function createStyleManifest(bundle: Rollup.OutputBundle): StyleManifest 
     for (const specifier of external) addSectile(specifier)
     modules[file] = {
       hooks: [...names].sort().map(indexOf),
-      imports: [...chunk.imports.filter(imported => chunks.has(imported)), ...external],
+      // A module that loads another on demand still needs that module's rules once it loads.
+      imports: [...[...chunk.imports, ...chunk.dynamicImports].filter(imported => chunks.has(imported)), ...external],
     }
   }
 

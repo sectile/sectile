@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import type { TabularQueryValue } from '@sectile/tabular'
 import { useColumnFilter } from '@sectile/vue/data-table'
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import UIInput from '../text-input/UIInput.vue'
 import UINumberField from '../text-input/UINumberField.vue'
-import { UIDateField, type DateValue } from '../temporal/temporal.runtime'
 import { UICheckboxGroup } from '../selection/selection.components'
 import UIRadioGroup from '../selection/UIRadioGroup.vue'
 import UISwitch from '../selection/UISwitch.vue'
@@ -79,12 +78,9 @@ function setBound(end: 'min' | 'max', text: string | null) {
   rangeWrite.push(range.value)
   rangeWrite.flush()
 }
-const pad = (value: number, width: number) => String(value).padStart(width, '0')
-const toDateValue = (text: string | undefined): DateValue | null => {
-  const match = text === undefined ? null : /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)
-  return match === null ? null : { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) }
-}
-const fromDateValue = (value: DateValue | null) => value === null ? null : `${pad(value.year, 4)}-${pad(value.month, 2)}-${pad(value.day, 2)}`
+// The date fields stand on the whole temporal stack, which a text, choice, toggle or number filter never needs,
+// so the date range is its own component and loads only when a date column's filter opens.
+const DateRange = defineAsyncComponent(() => import('./UITabularFilterDateRange.vue'))
 
 const choice = computed({
   get: () => asText(filter.value),
@@ -131,20 +127,7 @@ const choiceOptions = computed(() => [{ value: '', label: messages.value.filterA
         @update:model-value="setBound('max', $event)"
       />
     </div>
-    <div v-else class="opus-tabular-filter-control__range" data-stacked>
-      <UIDateField
-        picker clearable size="sm"
-        :model-value="toDateValue(range.min)"
-        :aria-label="messages.filterFrom"
-        @update:model-value="setBound('min', fromDateValue($event as DateValue | null))"
-      />
-      <UIDateField
-        picker clearable size="sm"
-        :model-value="toDateValue(range.max)"
-        :aria-label="messages.filterTo"
-        @update:model-value="setBound('max', fromDateValue($event as DateValue | null))"
-      />
-    </div>
+    <DateRange v-else :min="range.min" :max="range.max" @bound="setBound" />
   </div>
 </template>
 
@@ -160,11 +143,6 @@ const choiceOptions = computed(() => [{ value: '', label: messages.value.filterA
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--opus-space-xs);
-  }
-
-  /* A date bound is a field and a picker button, so the two bounds stack rather than share one row. */
-  .opus-tabular-filter-control__range[data-stacked] {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

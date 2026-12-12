@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { DataGrid, DataTable, createTableData } from '@sectile/opus'
+import { DataGrid, DataTable, TabularColumnMenu, TabularFilterPopover, createTableData } from '@sectile/opus'
 
 const data = createTableData({
   columns: [
@@ -15,7 +15,7 @@ const data = createTableData({
 })
 
 async function render(component) {
-  const html = await renderToString(createSSRApp({ render: () => h(component, { data, label: 'Songs', filters: true, columnMenu: true }) }))
+  const html = await renderToString(createSSRApp({ render: () => h(component, { data, label: 'Songs', filterPopover: TabularFilterPopover, columnMenu: TabularColumnMenu }) }))
   const document = new DOMParser().parseFromString(html, 'text/html')
   return document
 }

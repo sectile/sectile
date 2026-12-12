@@ -10,10 +10,6 @@ import { useMessages } from '../shared/opus.messages'
 import { createUIDataGridComponents, createUIDataTableComponents } from './tabular.components'
 import { readFilters, type TabularFilterController, type TabularFilterKind, type TabularFilterOption } from './tabular.query'
 import { tabularMessages } from './tabular.messages'
-import UITabularColumnMenu from './UITabularColumnMenu.vue'
-import UITabularCopyButton from './UITabularCopyButton.vue'
-import UITabularExportMenu from './UITabularExportMenu.vue'
-import UITabularFilterPopover from './UITabularFilterPopover.vue'
 import UITabularFilterSummary from './UITabularFilterSummary.vue'
 
 export interface TableColumn<ID extends string = string> {
@@ -106,12 +102,16 @@ export interface LocalDataProps<Cells extends WireCells<Cells>, ID extends Colum
   label: string
   data: TableData<Cells, ID>
   pageSize?: number | undefined
-  /** Shows a filter button on each filterable column and the list of active filters above the table. */
-  filters?: boolean | undefined
-  /** Shows a menu of column actions (sort, filter, move, pin, hide) on each header. */
-  columnMenu?: boolean | undefined
-  /** Shows a menu that exports the view, the selection or every matching row as CSV. */
-  exportable?: boolean | undefined
+  /**
+   * The component that filters a column from its header, `TabularFilterPopover`. Giving it shows a filter button
+   * on each filterable column and the list of active filters above the table. The table imports no filter code
+   * of its own, so a bundle without this prop carries none.
+   */
+  filterPopover?: Component | undefined
+  /** The component that shows a menu of column actions (sort, filter, move, pin, hide) on each header, `TabularColumnMenu`. */
+  columnMenu?: Component | undefined
+  /** The component that shows a menu exporting the view, the selection or every matching row as CSV, `TabularExportMenu`. */
+  exportMenu?: Component | undefined
   /** The name of the downloaded file, without its extension. */
   exportFileName?: string | undefined
   /** Reports how each export and copy ended: the file, the row count, the scope, or the failure. */
@@ -142,8 +142,8 @@ export interface LocalDataProps<Cells extends WireCells<Cells>, ID extends Colum
 export interface LocalDataGridProps<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>> extends LocalDataProps<Cells, ID> {
   /** `visual` (default) draws a merged cell and keeps every cell in the accessibility tree; `merged` states it with ARIA. */
   'spanSemantics'?: 'visual' | 'merged'
-  /** Shows a button that copies the cell range, or the current cell, to the clipboard. */
-  'copyable'?: boolean | undefined
+  /** The component that shows a button copying the cell range, or the current cell, to the clipboard, `TabularCopyButton`. */
+  'copyButton'?: Component | undefined
   'onCommand'?: (command: DataGridCommand) => void
   'onError'?: (error: DataGridError) => void
 }
@@ -215,7 +215,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   const selectable = selectionMode !== 'none'
   /** The buttons a header holds beside its title, which its minimum width has to leave room for. */
   const actionCount = (column: TableColumn<ID>) =>
-    (column.sortable !== false ? 1 : 0) + (props.filters && column.filterable !== false ? 1 : 0) + (props.columnMenu ? 1 : 0)
+    (column.sortable !== false ? 1 : 0) + (props.filterPopover && column.filterable !== false ? 1 : 0) + (props.columnMenu ? 1 : 0)
   /**
    * A grid lays every row out by the same column sizes, so a column without a size shares the free width
    * equally and never gets narrower than its title and buttons: 72 pixels for the title plus 28 for each button.
@@ -228,7 +228,7 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
    * to nothing; the table keeps the width its columns need and its scroll region scrolls instead.
    */
   const tableFloor = computed(() => mode === 'table'
-    ? (selectable ? 48 : 0) + props.data.columns.reduce((sum, column) => sum + Math.max(column.size ?? 0, 72 + 28 * actionCount(column) + 24), 0)
+    ? (selectable ? 48 : 0) + displayedColumns(visibleColumnIDs()).reduce((sum, column) => sum + Math.max(column.size ?? 0, 72 + 28 * actionCount(column) + 24), 0)
     : 0)
   const columns = computed<readonly TabularColumnDefinition[]>(() => [
     // The selection column leads the table, and it is pinned with any column that is pinned to the start so it stays first.
@@ -290,7 +290,17 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     return { ...result.value, viewRevision: request.requestID }
   }
 
+  // The request the source answered last holds the query the rows are filtered by, which the page correction needs.
+  let latest: TabularRequest | undefined
+  /** How many rows the current query matches among the current rows. */
+  function matchingRowCount(size: number) {
+    if (latest === undefined) return props.data.rows.length
+    const request = { ...latest, access: { kind: 'page', page: 1, itemsPerPage: size, cursor: null } } as const
+    const result = clientSource(request).resolve(request)
+    return result.ok && result.value.visibleRowCount.kind === 'known' ? result.value.visibleRowCount.value ?? 0 : props.data.rows.length
+  }
   function source(request: TabularRequest) {
+    latest = request
     queried.value = Object.values(request.query).some(descriptors => descriptors.length > 0)
     return resolve(request)
   }
@@ -338,8 +348,8 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   }
   watch([pageSize, rowIDs, columnIDs], ([size], [previousSize]) => {
     version += 1
-    // The owner rejects a page past the end, so removed rows move the page back first.
-    const next = Math.min(page.value, Math.max(1, Math.ceil(props.data.rows.length / size)))
+    // The owner rejects a page past the end, so removed rows move the page back first, counting the rows the filters leave.
+    const next = Math.min(page.value, Math.max(1, Math.ceil(matchingRowCount(size) / size)))
     if (size !== previousSize || next !== page.value) showPage(next)
     else view.reload()
   })
@@ -368,6 +378,12 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   const controller = view as unknown as TabularFilterController
   const rowControl = (mode === 'table' ? (parts as { SelectionControl?: Component }).SelectionControl : (parts as { RowSelectionControl?: Component }).RowSelectionControl) as Component
   const labels = computed(() => Object.fromEntries(props.data.columns.map(column => [column.id, column.label])))
+  const columnsByID = computed(() => new Map<string, TableColumn<ID>>(props.data.columns.map(column => [column.id, column])))
+  /** The data columns among Tabular's visible column ids; the selection column and ids the data no longer has fall away. */
+  const displayedColumns = (ids: readonly string[]) => ids.flatMap(id => {
+    const column = columnsByID.value.get(id)
+    return column === undefined ? [] : [column]
+  })
   const alignOf = (column: TableColumn<ID>) => column.align ?? (column.type === 'number' ? 'end' : undefined)
 
   /** The data columns a person can see, in display order; the selection column holds no data. */
@@ -393,14 +409,14 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     const filters = readFilters(view.snapshot.value)
     const actions: VNodeChild[] = []
     if (column.sortable !== false) actions.push(h(parts.SortTrigger as Component, { column: column.id, 'aria-label': messages.value.sort(column.label) }))
-    if (props.filters && column.filterable !== false) {
-      actions.push(h(UITabularFilterPopover, {
+    if (props.filterPopover && column.filterable !== false) {
+      actions.push(h(props.filterPopover, {
         label: messages.value.filterColumn(column.label), controller, column: column.id, kind: filterKindOf(column),
         ...column.filterOptions === undefined ? {} : { options: column.filterOptions },
       }))
     }
     if (props.columnMenu && columnState !== undefined) {
-      actions.push(h(UITabularColumnMenu, {
+      actions.push(h(props.columnMenu, {
         column: column.id, label: column.label, columnState: columnState as never, controller,
         sortable: column.sortable !== false, sortComparator: column.type ?? 'text',
         filtered: filters.some(filter => filter.id === column.id), filterID: column.id,
@@ -419,20 +435,23 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     ? h(parts.BulkSelectionControl as Component, { target: { kind: 'visible-rows' }, 'aria-label': messages.value.selectPage })
     : h('span', { class: 'opus-tabular-visually-hidden' }, messages.value.selectionColumn)
 
+  /** Only a grid copies cells; a table ignores the prop. */
+  const copyButtonOf = () => mode === 'grid' ? (props as Partial<LocalDataGridProps<Cells, ID>>).copyButton : undefined
+
   return () => h(parts.Provider as Component, null, () => [
-    (props.filters || props.exportable || (mode === 'grid' && (props as Partial<LocalDataGridProps<Cells, ID>>).copyable)) && h('div', { class: 'opus-tabular-toolbar' }, [
-      props.filters ? h(UITabularFilterSummary, { controller, labels: labels.value }) : null,
+    (props.filterPopover || props.exportMenu || copyButtonOf()) && h('div', { class: 'opus-tabular-toolbar' }, [
+      props.filterPopover ? h(UITabularFilterSummary, { controller, labels: labels.value }) : null,
       h('span', { class: 'opus-tabular-toolbar__actions' }, [
-        mode === 'grid' && (props as Partial<LocalDataGridProps<Cells, ID>>).copyable
-          ? h(UITabularCopyButton, {
+        copyButtonOf()
+          ? h(copyButtonOf() as Component, {
             controller: view as unknown as { getProjection(): TabularRangeProjection },
             ...selectable ? { exclude: [SELECTION_COLUMN] } : {},
             ...props.transferStatus === undefined ? {} : { status: props.transferStatus },
             onCopied: (details: { readonly rowCount: number; readonly columnCount: number }) => props.onTransfer?.({ kind: 'copy', ok: true, ...details }),
             onError: (details: { readonly error: unknown }) => props.onTransfer?.({ kind: 'copy', ok: false, error: details.error }),
           }) : null,
-        props.exportable
-          ? h(UITabularExportMenu, {
+        props.exportMenu
+          ? h(props.exportMenu, {
             exporter, fileName: props.exportFileName ?? 'export', selectionEmpty: selectable ? selectionEmpty() : true, scopes: selectable ? ['view', 'selection', 'all-matching'] : ['view', 'all-matching'],
             ...props.transferStatus === undefined ? {} : { status: props.transferStatus },
             onDone: (details: { readonly scope: TabularExportScope; readonly rowCount: number; readonly fileName: string }) => props.onTransfer?.({ kind: 'export', ok: true, ...details }),
@@ -445,11 +464,14 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
       ...attrs, onCommand: listeners.onCommand, onError: listeners.onError, 'aria-label': props.label,
       ...tableFloor.value ? { style: [attrs['style'], { minInlineSize: `${tableFloor.value}px` }] } : {},
       lines: props.lines, framed: props.framed, density: props.density, striped: props.striped, overflow: props.overflow,
-    }, () => [
+    }, { default: (scope: { readonly columns: readonly string[] }) => {
+      // The columns a person sees, in the order Tabular displays them: moves, pins and hidden columns apply here.
+      const shown = displayedColumns(scope.columns)
+      return [
       h(parts.Header as Component, null, () => h(parts.HeaderRow as Component, null, () => [
         // The selection control is a box, not text, so its column is never cut off at the cell's edge.
         selectable ? h(parts.ColumnHeader as Component, { key: SELECTION_COLUMN, column: SELECTION_COLUMN, 'data-opus-tabular-overflow': 'wrap' }, selectionHeader) : null,
-        ...props.data.columns.map(column => h(parts.ColumnHeader as Component, {
+        ...shown.map(column => h(parts.ColumnHeader as Component, {
           key: column.id, column: column.id, 'data-opus-tabular-align': alignOf(column),
           'data-opus-tabular-overflow': column.overflow, style: { '--opus-tabular-actions': actionCount(column) },
         }, (scope?: { columnState?: unknown }) => heading(column, scope?.columnState))),
@@ -462,17 +484,18 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
             selectable ? h(parts.Cell as Component, { key: SELECTION_COLUMN, column: SELECTION_COLUMN, 'data-opus-tabular-overflow': 'wrap' }, () => h(rowControl, {
               rowID: row.id, name: 'row', value: row.id, 'aria-label': messages.value.selectRow({ name: rowName(row) }),
             })) : null,
-            ...props.data.columns.map(column => h(parts.Cell as Component, {
+            ...shown.map(column => h(parts.Cell as Component, {
               key: column.id,
               column: column.id,
               'data-opus-tabular-align': alignOf(column),
               'data-opus-tabular-numeric': column.type === 'number' ? '' : undefined,
               'data-opus-tabular-overflow': column.overflow,
-            },() => h(CellContent, { column, row, renderCell: slots.cell }))),
+            }, () => h(CellContent, { column, row, renderCell: slots.cell }))),
           ]
         },
       }),
-    ])),
+      ]
+    } })),
     pageCount.value > 1 && h(UIPagination, {
       total: total.value,
       itemsPerPage: pageSize.value,

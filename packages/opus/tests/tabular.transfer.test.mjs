@@ -82,7 +82,7 @@ test('hidden status keeps the live region but takes it out of sight', async t =>
 test('a local table forwards the export outcome as one transfer outcome', async t => {
   const data = createTableData({ columns: [{ id: 'name', label: 'Name' }], rows: [{ id: 'a', cells: { name: 'Ada' } }] })
   const outcomes = []
-  const container = mount(t, () => h(DataTable, { data, label: 'People', exportable: true, exportFileName: 'people', transferStatus: 'hidden', onTransfer: outcome => outcomes.push(outcome) }))
+  const container = mount(t, () => h(DataTable, { data, label: 'People', exportMenu: TabularExportMenu, exportFileName: 'people', transferStatus: 'hidden', onTransfer: outcome => outcomes.push(outcome) }))
   await nextTick()
   await settle()
   await invokeFirstItem(container.querySelector('.opus-tabular-export'))

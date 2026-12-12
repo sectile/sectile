@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TabularQueryValue } from '@sectile/tabular'
 import { X } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { useMessages } from '../shared/opus.messages'
 import { readFilters, type ActiveFilter, type TabularFilterController } from './tabular.query'
@@ -40,19 +40,42 @@ function nameOf(filter: ActiveFilter) {
 
 const chips = computed(() => filters.value.map(filter => ({
   id: filter.id,
+  columnID: filter.columnID,
   label: nameOf(filter),
   text: props.format?.({ columnID: filter.columnID, predicate: filter.predicate, value: filter.value }) ?? words(filter.value),
 })))
+
+const list = ref<HTMLElement | null>(null)
+
+/**
+ * The button that took focus leaves with its chip, so focus moves on: to the chip that took its place, to the
+ * clear button after the last chip, and, once no filter is left, to the filter button of the column it removed
+ * (or the first one), which sits in the same table. Without a filter button nothing else is left to focus.
+ */
+async function removeAt(index: number | null) {
+  const chip = index === null ? undefined : chips.value[index]
+  const scope = list.value?.closest('.opus-tabular-toolbar')?.parentElement ?? null
+  dispatch(chip === undefined ? { type: 'clear-filters' } : { type: 'remove-filter', id: chip.id })
+  await nextTick()
+  const buttons = list.value?.querySelectorAll('button')
+  if (buttons !== undefined && buttons.length > 0) {
+    buttons.item(Math.min(index ?? 0, buttons.length - 1)).focus()
+    return
+  }
+  const triggers = Array.from(scope?.querySelectorAll('[data-opus-tabular-filter]') ?? [])
+  const target = triggers.find(trigger => chip?.columnID != null && trigger.getAttribute('data-opus-tabular-filter') === chip.columnID) ?? triggers[0]
+  if (target instanceof HTMLElement) target.focus()
+}
 </script>
 
 <template>
-  <ul v-if="chips.length > 0" class="opus-tabular-filter-summary" :aria-label="messages.activeFilters">
-    <li v-for="chip in chips" :key="chip.id" class="opus-tabular-filter-summary__item">
+  <ul v-if="chips.length > 0" ref="list" class="opus-tabular-filter-summary" :aria-label="messages.activeFilters">
+    <li v-for="(chip, index) in chips" :key="chip.id" class="opus-tabular-filter-summary__item">
       <UIButton
         size="sm"
         variant="soft"
-        :label="messages.removeFilter({ label: chip.label })"
-        @click="dispatch({ type: 'remove-filter', id: chip.id })"
+        :label="messages.removeFilter({ label: chip.label, value: chip.text })"
+        @click="removeAt(index)"
       >
         {{ messages.filterSummary({ label: chip.label, value: chip.text }) }}
         <template #trailing>
@@ -61,7 +84,7 @@ const chips = computed(() => filters.value.map(filter => ({
       </UIButton>
     </li>
     <li class="opus-tabular-filter-summary__item">
-      <UIButton size="sm" variant="ghost" @click="dispatch({ type: 'clear-filters' })">
+      <UIButton size="sm" variant="ghost" @click="removeAt(null)">
         {{ messages.clearFilters }}
       </UIButton>
     </li>

@@ -16,7 +16,7 @@ Object.assign(globalThis, {
   HTMLTableSectionElement: window.HTMLTableSectionElement, ResizeObserver: window.ResizeObserver,
 })
 const { createApp, h, nextTick } = await import('vue')
-const { DataTable, DataGrid, createTableData } = await import('@sectile/opus')
+const { DataTable, DataGrid, TabularFilterPopover, createTableData } = await import('@sectile/opus')
 
 const data = createTableData({
   columns: [{ id: 'name', label: 'Name' }, { id: 'note', label: 'Note', overflow: 'wrap' }],
@@ -45,7 +45,7 @@ test('cells and headers truncate by default and wrap only when asked', async t =
 })
 
 test('the table scrolls inside a labelled region that keeps the toolbar and pagination out of the scroll', async t => {
-  const container = mount(t, DataTable, { filters: true })
+  const container = mount(t, DataTable, { filterPopover: TabularFilterPopover })
   await nextTick()
   const region = container.querySelector('[data-opus-tabular-scroll]')
   assert.equal(region.getAttribute('role'), 'region')

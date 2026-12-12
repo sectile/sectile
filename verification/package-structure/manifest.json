@@ -6202,6 +6202,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/tabular/UITabularFilterDateRange.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/tabular/UITabularFilterPopover.vue": {
           "role": "components",
           "kind": "owner"

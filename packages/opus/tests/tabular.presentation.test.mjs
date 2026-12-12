@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import {
-  DataGrid, DataTable, TabularCopyButton, TabularExportMenu, TabularFilterPopover, TabularFilterSummary,
+  DataGrid, DataTable, TabularColumnMenu, TabularCopyButton, TabularExportMenu, TabularFilterPopover, TabularFilterSummary,
   createDataTableComponents, createTableData, useDataGrid, useDataTable,
 } from '@sectile/opus'
 
@@ -44,7 +44,7 @@ const sorts = (...rules) => ({ type: 'set-sort', sort: rules.map(([columnID, dir
 test('local data renders sort, filter and menu actions on each header and projects the layout attributes', async () => {
   const html = await renderToString(createSSRApp({
     render: () => h(DataTable, {
-      data, label: 'People', filters: true, columnMenu: true, exportable: true, selectionMode: 'multiple',
+      data, label: 'People', filterPopover: TabularFilterPopover, columnMenu: TabularColumnMenu, exportMenu: TabularExportMenu, selectionMode: 'multiple',
       lines: 'grid', density: 'compact', striped: true, framed: false,
     }),
   }))
@@ -65,10 +65,10 @@ test('the layout attributes stay off the root at their defaults', async () => {
   assert.doesNotMatch(html, /data-opus-tabular-(lines|density|striped|framed)/)
 })
 
-test('a grid of local data has a copy button only when it is copyable', async () => {
+test('a grid of local data has a copy button only when it is given one', async () => {
   const plain = await renderToString(createSSRApp({ render: () => h(DataGrid, { data, label: 'People' }) }))
   assert.doesNotMatch(plain, /opus-tabular-copy/)
-  const copyable = await renderToString(createSSRApp({ render: () => h(DataGrid, { data, label: 'People', copyable: true }) }))
+  const copyable = await renderToString(createSSRApp({ render: () => h(DataGrid, { data, label: 'People', copyButton: TabularCopyButton }) }))
   assert.match(copyable, /class="opus-tabular-copy"/)
   assert.match(copyable, /role="status"/)
 })
@@ -79,7 +79,7 @@ test('the active filter summary lists each filter with a remove button and one c
     table => h(TabularFilterSummary, { controller: table, labels: { name: 'Name', score: 'Score' } }),
   )
   assert.match(html, /<ul class="opus-tabular-filter-summary" aria-label="Active filters">/)
-  assert.match(html, /aria-label="Remove the filter on Name"/)
+  assert.match(html, /aria-label="Name: al, remove filter"/)
   assert.match(html, /Name: al/)
   assert.match(html, /Score: 1 to 5|Score: 1[^<]*5/)
   assert.match(html, /Clear all filters/)

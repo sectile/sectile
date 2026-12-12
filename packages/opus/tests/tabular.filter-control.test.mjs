@@ -62,6 +62,8 @@ test('the number range controls write the same between values the native inputs 
 
 test('a typed date writes the ISO day the native date input did, and emptying it removes the bound', async t => {
   const { controller, container } = mount(t, { column: 'due', kind: 'date' })
+  // The date fields load with their own chunk, the first time a date filter opens.
+  await settle()
   const [from] = container.querySelectorAll('input')
   type(from, '2026-02-03')
   await settle()

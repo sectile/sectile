@@ -60,7 +60,7 @@ const clear = () => { filter.value = null }
     v-slot="state" auto-focus restore-focus :unmount-on-exit="unmountOnExit"
   >
     <PopoverTrigger as-child>
-      <UITabularColumnAction kind="filter" :label="label" :active="active" />
+      <UITabularColumnAction kind="filter" :label="label" :active="active" :data-opus-tabular-filter="column" />
     </PopoverTrigger>
     <PopoverPortal>
       <FilterSurface class="opus-tabular-filter-popover">
