@@ -42,10 +42,30 @@ export function windowBlocksAreCurrent(state: TabularState): TabularView | null 
 }
 
 /**
- * The next window request. Grouped windows ask for exactly the viewport and replace the view. Flat
- * windows ask for one missing aligned block at a time, the first missing block of the viewport (the
- * last when the pending Core request moves `before`), and ask for nothing when every block of the
- * viewport is retained. Time: O(B log B) over viewport blocks, no allocation beyond the request.
+ * Whether the accepted grouped window already holds the viewport: it is current for the state's
+ * source generation, query revision and expansion revision, and its access range covers the
+ * viewport. Without this a grouped window would ask for its own viewport again after every response.
+ * Time and allocation: O(1).
+ */
+function groupedWindowHolds(state: TabularState, start: number, size: number): boolean {
+  const accepted = state.acceptedViewState
+  if (accepted.kind !== 'current') return false
+  const view = accepted.view
+  const held = view.access
+  return held.kind === 'window'
+    && view.sourceGeneration === state.sourceGeneration
+    && view.queryRevision === state.queryRevision
+    && view.expansionRevision === state.expansionRevision
+    && held.start <= start
+    && held.start + held.count >= start + size
+}
+
+/**
+ * The next window request. Grouped windows ask for exactly the viewport and replace the view, and
+ * ask for nothing when the accepted view already covers it. Flat windows ask for one missing aligned
+ * block at a time, the first missing block of the viewport (the last when the pending Core request
+ * moves `before`), and ask for nothing when every block of the viewport is retained. Time: O(B log B)
+ * over viewport blocks, no allocation beyond the request.
  */
 export function planTabularWindowRequest(
   state: TabularState,
@@ -59,6 +79,7 @@ export function planTabularWindowRequest(
     ...(pending === null || pending.anchor === null ? {} : { anchorRowID: pending.anchor }),
   }
   if (state.query.groups.length > 0) {
+    if (!details.refresh && groupedWindowHolds(state, start, size)) return ok(null)
     return ok(Object.freeze({ access: Object.freeze({ kind: 'window' as const, start, count: size, ...extras }), append: false }))
   }
   const blockSize = details.blockSize
@@ -228,19 +249,38 @@ interface DetailProjection {
 
 const withDetails = new WeakMap<TabularView, DetailProjection>()
 
+/** How many leading rows of a grouped window are context-only ancestors, which stand for no position of their own. */
+function leadingContextCount(rows: readonly TabularResolvedRow[]): number {
+  let count = 0
+  while (count < rows.length && (rows[count] as { readonly contextOnly?: boolean }).contextOnly === true) count += 1
+  return count
+}
+
 function projectWindowRows(view: TabularView): readonly TabularProjectedRow[] {
+  const access = view.access
   const blocks = view.windowBlocks
-  if (blocks === null) return view.rows
+  if (blocks === null && access.kind !== 'window') return view.rows
   let entries = projected.get(view)
   if (entries !== undefined) return entries
   const output: TabularProjectedRow[] = []
   const total = view.visibleRowCount.kind === 'known' ? view.visibleRowCount.value : null
   let position = 0
-  let index = 0
-  for (const block of blocks) {
-    if (block.start > position) output.push(gapOf(position, block.start - position))
-    for (let local = 0; local < block.count; local += 1) output.push(view.rows[index++]!)
-    position = block.start + block.count
+  if (blocks === null) {
+    // A grouped window is one run that starts at its access. The context-only ancestors in front of
+    // it are repeated rows that take the positions just before it, so the leading gap is that much
+    // shorter and the row at `access.start` keeps its absolute position.
+    const context = leadingContextCount(view.rows)
+    const start = access.kind === 'window' ? access.start : 0
+    if (start - context > 0) output.push(gapOf(0, start - context))
+    for (const row of view.rows) output.push(row)
+    position = start + view.rows.length - context
+  } else {
+    let index = 0
+    for (const block of blocks) {
+      if (block.start > position) output.push(gapOf(position, block.start - position))
+      for (let local = 0; local < block.count; local += 1) output.push(view.rows[index++]!)
+      position = block.start + block.count
+    }
   }
   if (total === null) output.push(gapOf(position, null))
   else if (position < total) output.push(gapOf(position, total - position))
@@ -255,12 +295,24 @@ function gapOf(start: number, count: number | null): TabularRowGap {
 
 /**
  * The absolute position of the view's first projected row, which `aria-rowindex` builds on. Window
- * views with retained blocks need none: their gap entries carry the positions.
+ * views need none: their gap entries carry the positions.
  */
 export function getTabularRowOffset(view: TabularView): number {
   const access = view.access
-  if (view.windowBlocks !== null) return 0
-  return access.kind === 'page' ? (access.page - 1) * access.itemsPerPage : access.start
+  return access.kind === 'page' ? (access.page - 1) * access.itemsPerPage : 0
+}
+
+/**
+ * A grouped window response with an unknown total settles it when the data ended inside the window:
+ * fewer observable rows than asked for, or `pageInfo.hasNextPage === false`. Flat windows settle in
+ * `mergeTabularWindowBlock`. Returns the same view when nothing settles. Time: O(context rows).
+ */
+export function settleGroupedWindowTotal(view: TabularView): TabularView {
+  const access = view.access
+  if (access.kind !== 'window' || view.visibleRowCount.kind !== 'unknown') return view
+  const observable = view.rows.length - leadingContextCount(view.rows)
+  if (observable >= access.count && view.pageInfo?.hasNextPage !== false) return view
+  return Object.freeze({ ...view, visibleRowCount: Object.freeze({ kind: 'known' as const, value: access.start + observable }) })
 }
 
 /** `aria-rowcount` without header rows: the known row total, or -1 while it is unknown. */

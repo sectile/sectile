@@ -188,6 +188,29 @@ test('COMMIT-08: a newer commit supersedes the cell and a record with no live ce
   table.dispose()
 })
 
+test('COMMIT-10: a revert to the accepted value is a change while a commit of the cell is pending or saved', () => {
+  for (const create of [createDataTable, createDataGrid, createDataTreeGrid]) {
+    const table = load(create)
+    assert.equal(commit(table, { cell: cell('r1'), value: 'A' }).value.commands.length, 1)
+    // The accepted value is 'Name 1'; while 'A' is pending, writing it back is a request of its own.
+    const revert = commit(table, { cell: cell('r1'), value: 'Name 1' })
+    assert.equal(revert.ok, true)
+    assert.deepEqual(revert.value.commands.map((command) => command.changes), [[{ cell: cell('r1'), value: 'Name 1', baseValue: 'Name 1', mode: 'pessimistic' }]])
+    assert.equal(getTabularCellCommit(snapshotOf(table), cell('r1')).value, 'Name 1')
+    // The same value as the pending commit asks for nothing, and a saved commit holds its value as well.
+    assert.equal(commit(table, { cell: cell('r1'), value: 'Name 1' }).value.commands.length, 0)
+    table.dispatch({ type: 'resolve-value-commit', requestID: 2 })
+    assert.equal(commit(table, { cell: cell('r1'), value: 'Name 1' }).value.commands.length, 0)
+    assert.equal(commit(table, { cell: cell('r1'), value: 'B' }).value.commands.length, 1)
+    table.dispatch({ type: 'resolve-value-commit', requestID: 3 })
+    assert.equal(commit(table, { cell: cell('r1'), value: 'Name 1' }).value.commands.length, 1, 'a saved value is held until the source shows it')
+    // A failed commit wrote nothing, so the accepted value stays what the cell holds.
+    table.dispatch({ type: 'fail-value-commit', requestID: 4, error: 'x' })
+    assert.equal(commit(table, { cell: cell('r1'), value: 'Name 1' }).value.commands.length, 0)
+    table.dispose()
+  }
+})
+
 test('COMMIT-09: authoritative removal prunes commits and a replaced source clears them and cancels the pending', () => {
   const table = load()
   commit(table, { cell: cell('r1'), value: 'A' })

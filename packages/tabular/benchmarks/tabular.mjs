@@ -142,6 +142,7 @@ const generationChurn = measureGenerationChurn()
 const virtualReconciliation = measureVirtualReconciliation()
 const virtualWindowing = measureVirtualWindowing()
 const windowBlocks = measureWindowBlocks()
+const groupedWindows = measureGroupedWindows()
 const cellStatuses = measureCellStatuses()
 const valueCommits = measureValueCommits()
 const interchange = await measureInterchange()
@@ -159,6 +160,7 @@ const evidence = {
   virtualReconciliation,
   virtualWindowing,
   windowBlocks,
+  groupedWindows,
   cellStatuses,
   valueCommits,
   interchange,
@@ -336,6 +338,61 @@ function measureWindowBlocks() {
     maxRetainedRows,
     maxProjectedEntries,
     timingsMs: { total: round(elapsed), perBlock: round(elapsed / blocks) },
+    status: 'passed',
+  }
+}
+
+/**
+ * A grouped window replaces its view with exactly the viewport and its context ancestor. Moving the
+ * viewport through a million entries asks once per move (an accepted response never asks again), and
+ * the projection holds the window's rows plus at most two gaps whatever the total.
+ */
+function measureGroupedWindows() {
+  const viewport = 120
+  const total = 1_000_000
+  const columns = [{ id: 'value', capabilities: ['group'] }]
+  const table = createDataTable({
+    columns,
+    initialValues: {
+      query: { sort: [], filters: [], groups: [{ id: 'by-value', columnID: 'value', policy: 'group' }], aggregates: [], pivots: [] },
+      accessState: { kind: 'window', window: { revision: 0, requestGeneration: 0, start: 0, size: viewport, total, pending: null } },
+    },
+  })
+  const serve = () => {
+    const request = table.getSnapshot().state.requestState.pendingRequest
+    if (request === null) return false
+    const { start, count } = request.access
+    const rows = []
+    if (start > 0) rows.push({ kind: 'group', id: 'group:context', parentGroupID: null, depth: 0, expanded: true, contextOnly: true, cells: { value: 'context' } })
+    for (let index = 0; index < Math.min(count, total - start); index += 1) rows.push({ kind: 'leaf', id: `r${start + index}`, cells: { value: start + index } })
+    const result = table.synchronizeView(createTabularViewResponse(request, { columns, rows, visibleRowCount: total }))
+    assert.equal(result.ok, true, JSON.stringify(result))
+    return true
+  }
+  while (serve());
+  const moves = 5_000
+  let requests = 0
+  let maxProjectedEntries = 0
+  const started = performance.now()
+  for (let move = 1; move <= moves; move += 1) {
+    const window = table.getSnapshot().state.accessState.window
+    const before = table.getSnapshot().state.requestRevision
+    const moved = table.dispatch({ type: 'set-access', accessState: { kind: 'window', window: { ...window, start: move * viewport, size: viewport } } })
+    assert.equal(moved.ok, true)
+    while (serve()) requests += 1
+    assert.equal(table.getSnapshot().state.requestRevision, before + 1, 'A move asks once and its response asks for nothing more.')
+    maxProjectedEntries = Math.max(maxProjectedEntries, table.getProjection().rows.length)
+  }
+  const elapsed = performance.now() - started
+  assert.ok(maxProjectedEntries <= viewport + 3, `Projected ${maxProjectedEntries} entries for a ${viewport} row window.`)
+  table.dispose()
+  return {
+    sourceRows: total,
+    viewport,
+    moves,
+    requests,
+    maxProjectedEntries,
+    timingsMs: { total: round(elapsed), perMove: round(elapsed / moves) },
     status: 'passed',
   }
 }
@@ -730,6 +787,8 @@ function measureVirtualWindowing() {
     entries.push({ row: { kind: 'leaf', id, cells: {} }, rowID: id, parentRowID: null, depth: 0, cells: [] })
     if (index % 500 === 7) entries.push({ row: { kind: 'detail', parentRowID: id }, rowID: `detail:${id}`, parentRowID: id, depth: 0, cells: [] })
   }
+  // The access planner reads the projected entries themselves, not the profile rows that wrap them.
+  const rowEntries = entries.map((entry) => entry.row)
   // One merged cell every 250 rows: two rows by two columns.
   const cells = new Map()
   for (let index = 0; index + 1 < rowCount; index += 250) {
@@ -771,7 +830,7 @@ function measureVirtualWindowing() {
     const columnPlan = adapter.columnStrategy.tryQuery(adapter.state.columns, { viewport: { x, y: 0, width: viewportWidth, height: 1 }, overscan: 180 })
     assert.equal(rowPlan.ok && columnPlan.ok, true)
     const window = planTabularVirtualWindow(adapter, projection, { rows: rowPlan.value, columns: columnPlan.value, retain: ['r3', 'r90000'] })
-    const access = planTabularVirtualAccess(adapter, entries, rowPlan.value, { blockSize: 100 })
+    const access = planTabularVirtualAccess(adapter, rowEntries, rowPlan.value, { blockSize: 100 })
     assert.ok(access !== null)
     maxRows = Math.max(maxRows, window.rows.length)
     maxColumns = Math.max(maxColumns, window.columns.end - window.columns.start)

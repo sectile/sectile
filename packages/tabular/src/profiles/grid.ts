@@ -157,7 +157,7 @@ export interface GridExpansionState {
 export interface GridProfileProjection {
   readonly generation: number
   readonly rows: readonly GridProfileRow[]
-  /** Absolute position of the first projected row; window views with retained blocks carry positions in their gaps. */
+  /** Absolute position of the first projected row; window views carry positions in their gaps. */
   readonly rowOffset: number
   readonly columns: {
     readonly start: readonly TabularColumnID[]

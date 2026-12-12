@@ -403,6 +403,26 @@ test('TAB-VIR-10: a gap maps to the rows of its extent and the access is aligned
   assert.deepEqual(planTabularVirtualAccess(openAdapter, open, openPlan, { blockSize: 4 }), { start: 0, size: 12 })
 })
 
+test('TAB-VIR-12: a grouped window projects its gaps, so the layout is as tall as the total and any block can be asked for', () => {
+  // Window 20 to 24 of 50 rows, with one context row in front that takes the position before it.
+  const entries = [gap(0, 19), row('context'), row('t0'), row('t1'), row('t2'), row('t3'), row('t4'), gap(25, 25)]
+  const extents = { kind: 'entries', row: exact(40), gapRow: estimated(40), detail: estimated(100), openGapRows: 8 }
+  const adapter = createDataTableVirtualAdapter({ projection: { generation: 1, rows: entries, columns: { start: [], center: [], end: [] }, spans: noSpans }, rowExtents: extents, crossExtent: 320 })
+  assert.equal(adapter.state.extents.totalExtent, 50 * 40)
+  const options = { blockSize: 10, total: 50 }
+  // Rows 20 to 24 are positioned by the gap before them, whatever their place among the entries.
+  const loaded = plan(adapter.state, adapter.strategy, { x: 0, y: 20 * 40, width: 320, height: 5 * 40 })
+  assert.deepEqual(planTabularVirtualAccess(adapter, entries, loaded, options), { start: 20, size: 10 })
+  // Scrolling back up into the leading gap asks for the blocks above, and down into the trailing gap for the blocks below.
+  const above = plan(adapter.state, adapter.strategy, { x: 0, y: 3 * 40, width: 320, height: 4 * 40 })
+  assert.deepEqual(planTabularVirtualAccess(adapter, entries, above, options), { start: 0, size: 10 })
+  const below = plan(adapter.state, adapter.strategy, { x: 0, y: 45 * 40, width: 320, height: 4 * 40 })
+  assert.deepEqual(planTabularVirtualAccess(adapter, entries, below, options), { start: 40, size: 10 })
+  // A viewport over the seam between the leading gap and the rows reaches both runs.
+  const seam = plan(adapter.state, adapter.strategy, { x: 0, y: 15 * 40, width: 320, height: 10 * 40 })
+  assert.deepEqual(planTabularVirtualAccess(adapter, entries, seam, options), { start: 10, size: 20 })
+})
+
 test('TAB-VIR-11: a merged cell takes the extents of the rows and details it covers, and the other axis never hides a plan', () => {
   const entries = [row('r0'), row('r1'), detail('r1'), row('r2'), row('r3')]
   const extents = { kind: 'entries', row: estimated(40), detail: estimated(60), gapRow: estimated(40) }

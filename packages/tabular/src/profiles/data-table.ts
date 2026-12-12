@@ -11,7 +11,7 @@ import {
   setTabularColumnVisibility,
 } from '../model/columns.js'
 import { canonicalizeTabularAccessState, EMPTY_PAGE_CURSORS, updatePageCursors } from '../model/access.js'
-import { mergeTabularWindowBlock, windowBlocksAreCurrent } from '../model/window.js'
+import { mergeTabularWindowBlock, settleGroupedWindowTotal, windowBlocksAreCurrent } from '../model/window.js'
 import { canonicalizeTabularExpansion } from '../model/expansion.js'
 import {
   clearTabularCellStatus,
@@ -25,6 +25,7 @@ import {
   clearTabularCommit,
   EMPTY_COMMITS,
   failTabularCommit,
+  getTabularCellCommit,
   isTabularEditValue as isEditValue,
   pendingCommitRequestIDs,
   pruneTabularCommits,
@@ -420,7 +421,11 @@ class DataTableRuntime implements DataTableController {
   /** Flat window responses join the retained blocks; every other response is the whole view. */
   #mergeWindowBlock(view: TabularView): TabularResult<TabularView> {
     const state = this.#snapshot.state
-    if (view.access.kind !== 'window' || state.query.groups.length > 0) return ok(view)
+    if (view.access.kind !== 'window') return ok(view)
+    if (state.query.groups.length > 0) {
+      const settled = settleGroupedWindowTotal(view)
+      return ok(settled === view ? view : retainRemovedRowIDs(settled, removedRowIDsOf(view), visibleRowIndexOf(view).indexes))
+    }
     const viewport = state.accessState.kind === 'window' ? state.accessState.window : null
     const removed = removedRowIDsOf(view)
     const merged = mergeTabularWindowBlock(windowBlocksAreCurrent(state), view, removed, {
@@ -875,6 +880,7 @@ function commitValues(model: TabularModel, state: TabularState, inputs: readonly
   const indexes = view === null ? NO_ROW_INDEXES : visibleRowIndexOf(view).indexes
   const seen = new Map<TabularRowID, Set<TabularColumnID>>()
   const changes: TabularValueChange[] = []
+  const snapshot = { state }
   for (const input of inputs) {
     if (input === null || typeof input !== 'object') return fail('transition-rejection', 'invalid-data-table-event', 'A change must be an object.')
     const checked = checkEditCell(state, input.cell, model.limits)
@@ -895,8 +901,12 @@ function commitValues(model: TabularModel, state: TabularState, inputs: readonly
     if (columnsOfRow.has(columnID)) return fail('transition-rejection', 'invalid-data-table-event', 'A commit may change a cell once.', { cell: input.cell })
     columnsOfRow.add(columnID)
     const accepted = (row.cells as Readonly<Record<string, TabularWireValue>>)[columnID] ?? null
-    // A value the source already holds changes nothing, so it asks for nothing.
-    if (sameTabularEditValue(input.value, accepted)) continue
+    // A value the cell already holds changes nothing, so it asks for nothing. A pending or saved
+    // commit of the cell is what it holds now, so reverting to the accepted value while one is
+    // retained is a change; a failed commit wrote nothing and leaves the accepted value in force.
+    const latest = getTabularCellCommit(snapshot, input.cell)
+    const held = latest !== null && latest.status !== 'failed' ? latest.value : accepted
+    if (sameTabularEditValue(input.value, held)) continue
     changes.push(Object.freeze({
       cell: Object.freeze({ rowID, columnID }),
       value: input.value,
@@ -1041,14 +1051,25 @@ function sameProjection(
     && sameColumnProjection(state.columnState, columns)
 }
 
-/** Blocks and the total decide where gaps sit, so a change in either changes the projection. */
+/**
+ * Blocks and the total decide where gaps sit, so a change in either changes the projection. A
+ * grouped window is one run, so its start decides the leading gap.
+ */
 function sameBlocks(previous: TabularView | null, next: TabularView): boolean {
   const left = previous?.windowBlocks ?? null
   const right = next.windowBlocks
-  if (left === null || right === null) return left === right
-  const sameTotal = previous!.visibleRowCount.kind === next.visibleRowCount.kind
-    && (next.visibleRowCount.kind !== 'known' || (previous!.visibleRowCount as { readonly value: number }).value === next.visibleRowCount.value)
-  return sameTotal && left.length === right.length && left.every((block, index) => block.start === right[index]!.start && block.count === right[index]!.count)
+  if (left === null && right === null) {
+    if (next.access.kind !== 'window') return previous === null || previous.access.kind !== 'window'
+    return previous !== null && previous.access.kind === 'window'
+      && previous.access.start === next.access.start && sameTotal(previous, next)
+  }
+  if (left === null || right === null) return false
+  return sameTotal(previous!, next) && left.length === right.length && left.every((block, index) => block.start === right[index]!.start && block.count === right[index]!.count)
+}
+
+function sameTotal(left: TabularView, right: TabularView): boolean {
+  return left.visibleRowCount.kind === right.visibleRowCount.kind
+    && (right.visibleRowCount.kind !== 'known' || (left.visibleRowCount as { readonly value: number }).value === right.visibleRowCount.value)
 }
 
 function sameColumnProjection(left: TabularColumnState, right: TabularColumnState): boolean {

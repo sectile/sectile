@@ -783,9 +783,11 @@ export interface TabularVirtualAccessOptions {
 }
 
 /**
- * The rows a row plan needs, as an aligned window access. A loaded row is positioned by walking back
- * to the gap or block start before it (at most one block of entries); a gap shows the rows its
- * extent maps to at the gap's own row extent. Returns null when the plan renders nothing.
+ * The rows a row plan needs, as an aligned window access. The first loaded row is positioned by
+ * walking back to the gap or run start before it (at most the rows of one retained run) and the
+ * others by walking forward from it; a gap shows the rows its extent maps to at the gap's own row
+ * extent, so a grouped window, whose projection carries a leading and a trailing gap, is planned
+ * the same way as a flat one. Returns null when the plan renders nothing.
  */
 export function planTabularVirtualAccess(
   adapter: DataTableVirtualAdapter | DataGridVirtualAdapter,
@@ -806,6 +808,26 @@ export function planTabularVirtualAccess(
   const top = plan.renderBounds.y
   const bottom = plan.renderBounds.y + plan.renderBounds.height
   const gapRowExtent = gapRowExtentOf(adapter)
+  // Placements ascend, so the first loaded row is positioned by walking back to its gap and each
+  // later one by walking forward from the previous: O(entries between the first and last placement).
+  let walked = -1
+  let nextPosition = 0
+  const positionOf = (index: number): number => {
+    if (walked < 0 || index <= walked) {
+      const position = entryPosition(entries, index, rowOffset)
+      walked = index
+      nextPosition = position + 1
+      return position
+    }
+    let position = nextPosition
+    for (let cursor = walked + 1; cursor <= index; cursor += 1) {
+      const entry = entries[cursor]!
+      if (entry.kind === 'gap') nextPosition = entry.start + (entry.count ?? 0)
+      else if (entry.kind !== 'detail') { position = nextPosition; nextPosition += 1 }
+    }
+    walked = index
+    return position
+  }
   for (const placement of placements) {
     const entry = entries[placement.index]
     if (entry === undefined || entry.kind === 'detail') continue
@@ -817,7 +839,7 @@ export function planTabularVirtualAccess(
       note(entry.start + from)
       note(entry.start + to)
     } else {
-      note(entryPosition(entries, placement.index, rowOffset))
+      note(positionOf(placement.index))
     }
   }
   if (high < 0) return null

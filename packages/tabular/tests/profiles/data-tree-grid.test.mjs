@@ -171,6 +171,9 @@ test('ISSUE-122: accepted context transition drops stale group selection and pre
       window: { revision: 0, requestGeneration: 0, start: 1, size: 1, total: null, pending: null },
     },
   }).ok, true)
+  // The accepted window already covers the new viewport, so only a refresh asks the source again.
+  assert.equal(controller.getSnapshot().tabular.state.requestState.pendingRequest, null)
+  assert.equal(controller.requestView().ok, true)
   const contextRows = [
     { kind: 'group', id: 'group:a', parentGroupID: null, depth: 0, expanded: true, contextOnly: true, cells: { name: 'A', score: 3 } },
     { kind: 'leaf', id: 'r1', cells: { name: 'Alpha', score: 1 } },
@@ -328,4 +331,70 @@ test('TAB-TGR-05: controlled tree-grid owner synchronizes null cursor and naviga
   assert.equal(controller.syncControlledValues({ cursor: { current: null }, edit: { kind: 'navigation' } }).ok, true)
   assert.equal(controller.getSnapshot().cursor.current, null)
   assert.deepEqual(controller.getSnapshot().edit, { kind: 'navigation' })
+})
+
+const groupedQuery = { sort: [], filters: [], groups: [{ id: 'by-name', columnID: 'name', policy: 'group' }], aggregates: [], pivots: [] }
+const windowAccess = (start, size, revision = 0) => ({
+  kind: 'window',
+  window: { revision, requestGeneration: 0, start, size, total: null, pending: null },
+})
+const groupRow = (id, extra = {}) => ({ kind: 'group', id, parentGroupID: null, depth: 0, expanded: true, cells: { name: id, score: 1 }, ...extra })
+const leafRow = (id) => ({ kind: 'leaf', id, cells: { name: id, score: 1 } })
+const entryShape = (controller) => controller.getProjection().rows.map(({ row }) => (
+  row.kind === 'gap' ? ['gap', row.start, row.count] : [row.kind === 'group' && row.contextOnly === true ? 'context' : row.kind, row.id]
+))
+
+test('TAB-GWIN-01: an accepted grouped window asks again only for a viewport it does not cover', () => {
+  const controller = createDataTreeGrid({ columns, initialValues: { query: groupedQuery, accessState: windowAccess(0, 5) } })
+  const state = () => controller.getSnapshot().tabular.state
+  assert.equal(state().requestRevision, 1)
+  const first = [groupRow('g0'), leafRow('a'), leafRow('b'), leafRow('c'), leafRow('d')]
+  assert.equal(controller.synchronizeView(response(controller, first, { visibleRowCount: { kind: 'known', value: 50 } })).ok, true)
+  assert.equal(state().requestState.pendingRequest, null, 'the response does not trigger the request it answered')
+  assert.equal(state().requestRevision, 1)
+  // A viewport inside the accepted range, as a scroll within it or the clamp after a total, holds.
+  assert.equal(controller.dispatch({ type: 'set-access', accessState: windowAccess(1, 3, 1) }).ok, true)
+  assert.equal(state().requestRevision, 1)
+  // A viewport past it is a new window that replaces the view.
+  assert.equal(controller.dispatch({ type: 'set-access', accessState: windowAccess(20, 5, 2) }).ok, true)
+  assert.equal(state().requestRevision, 2)
+  assert.deepEqual(state().requestState.pendingRequest.access, { kind: 'window', start: 20, count: 5 })
+  const second = [groupRow('g1', { contextOnly: true }), leafRow('t0'), leafRow('t1'), leafRow('t2'), leafRow('t3'), leafRow('t4')]
+  assert.equal(controller.synchronizeView(response(controller, second, { viewRevision: 2, visibleRowCount: { kind: 'known', value: 50 } })).ok, true)
+  assert.equal(state().requestState.pendingRequest, null)
+  // A refresh asks again even when the viewport is covered.
+  assert.equal(controller.requestView().ok, true)
+  assert.equal(state().requestRevision, 3)
+  controller.dispose()
+})
+
+test('TAB-GWIN-02: a grouped window projects a leading and a trailing gap up to the known total', () => {
+  const controller = createDataTreeGrid({ columns, initialValues: { query: groupedQuery, accessState: windowAccess(20, 5) } })
+  const rowsOf = [groupRow('g1', { contextOnly: true }), leafRow('t0'), leafRow('t1'), leafRow('t2'), leafRow('t3'), leafRow('t4')]
+  assert.equal(controller.synchronizeView(response(controller, rowsOf, { visibleRowCount: { kind: 'known', value: 50 } })).ok, true)
+  // The context row takes the position before the window, so the leading gap is one shorter and every row keeps its position.
+  assert.deepEqual(entryShape(controller), [
+    ['gap', 0, 19], ['context', 'g1'], ['leaf', 't0'], ['leaf', 't1'], ['leaf', 't2'], ['leaf', 't3'], ['leaf', 't4'], ['gap', 25, 25],
+  ])
+  assert.equal(controller.getProjection().rowOffset, 0)
+  const generation = controller.getProjection().generation
+  // The same rows at another start put the gaps elsewhere, so the projection changes.
+  assert.equal(controller.dispatch({ type: 'set-access', accessState: windowAccess(30, 5, 1) }).ok, true)
+  assert.equal(controller.synchronizeView(response(controller, rowsOf, { viewRevision: 2, visibleRowCount: { kind: 'known', value: 50 } })).ok, true)
+  assert.deepEqual(entryShape(controller)[0], ['gap', 0, 29])
+  assert.notEqual(controller.getProjection().generation, generation)
+  controller.dispose()
+})
+
+test('TAB-GWIN-03: an unknown total stays open until a short window or the last page settles it', () => {
+  const controller = createDataTreeGrid({ columns, initialValues: { query: groupedQuery, accessState: windowAccess(0, 3) } })
+  const full = [groupRow('g0'), leafRow('a'), leafRow('b')]
+  assert.equal(controller.synchronizeView(response(controller, full, { visibleRowCount: { kind: 'unknown' } })).ok, true)
+  assert.deepEqual(entryShape(controller).at(-1), ['gap', 3, null])
+  assert.equal(controller.dispatch({ type: 'set-access', accessState: windowAccess(3, 3, 1) }).ok, true)
+  const short = [groupRow('g0', { contextOnly: true }), leafRow('c')]
+  assert.equal(controller.synchronizeView(response(controller, short, { viewRevision: 2, visibleRowCount: { kind: 'unknown' } })).ok, true)
+  assert.deepEqual(entryShape(controller), [['gap', 0, 2], ['context', 'g0'], ['leaf', 'c']])
+  assert.deepEqual(controller.getSnapshot().tabular.state.acceptedViewState.view.visibleRowCount, { kind: 'known', value: 4 })
+  controller.dispose()
 })
