@@ -2,14 +2,14 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 692; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 693; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
 | bounded-small | 59 |
-| migration-required | 161 |
+| migration-required | 162 |
 | result-proportional | 213 |
 | reuse | 259 |
 
@@ -21,7 +21,7 @@ Findings: 692; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 85 |
 | measurement-authority | 65 |
 | private-algorithm-bypass | 11 |
-| raw-full-domain-scan | 437 |
+| raw-full-domain-scan | 438 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 38 |
 
@@ -136,9 +136,10 @@ Findings: 692; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/selection/selection.composition.ts:67` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/shared/link-component.ts:77` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/shared/policy-props.ts:44` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/local-data.ts:79` | serialization-signature |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/local-data.ts:103` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/local-data.ts:123` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/local-data.ts:88` | serialization-signature |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/local-data.ts:112` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/local-data.ts:121` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/tabular/local-data.ts:148` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/calendar-day.ts:18` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:41` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/temporal/temporal-input-format.ts:124` | raw-identity-lookup |

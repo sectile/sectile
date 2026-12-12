@@ -10263,6 +10263,15 @@
       "inherits": "public-value-v1"
     },
     {
+      "key": "tabular:./model:TABULAR_SPAN_DIAGNOSTIC_LIMIT",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "TABULAR_SPAN_DIAGNOSTIC_LIMIT",
+      "kind": "primitive",
+      "aliasOf": null,
+      "inherits": "public-value-v1"
+    },
+    {
       "key": "tabular:./model:applyTabularEvent",
       "package": "tabular",
       "subpath": "./model",
@@ -10312,6 +10321,15 @@
       "package": "tabular",
       "subpath": "./model",
       "exportName": "getTabularCellDisplayState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:getTabularCellSpan",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "getTabularCellSpan",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -10389,6 +10407,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./model:isTabularCellCovered",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "isTabularCellCovered",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./model:moveTabularColumn",
       "package": "tabular",
       "subpath": "./model",
@@ -10420,6 +10447,15 @@
       "package": "tabular",
       "subpath": "./model",
       "exportName": "projectTabularRows",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:projectTabularSpans",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "projectTabularSpans",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"

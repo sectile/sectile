@@ -46,9 +46,10 @@ for (const path of await files('dist')) {
 // synchronization, `matchRevision` and the wire helpers) bring it to 208,627 bytes. The per-cell and
 // per-group display state (the status index, its pruning, the reload command and the group status
 // derivation) brings it to 214,686 bytes. The column width resolver, the pin offsets, the column
-// move resolution and the header-group pin rule bring it to 222,549 bytes
+// move resolution and the header-group pin rule bring it to 222,549 bytes. The body cell span
+// projection, the span-aware grid cursor and the Virtual span regions bring it to 233,911 bytes
 // (docs/decisions/tabular-async-first-budgets.md).
-const javascriptByteCeiling = 223_500
+const javascriptByteCeiling = 235_000
 assert.ok(javascriptBytes < javascriptByteCeiling, `JavaScript footprint ${javascriptBytes} exceeds the ${javascriptByteCeiling}-byte ceiling`)
 
 const evidence = {

@@ -122,3 +122,22 @@ Alternatives considered:
 Measured bounds: the resolver is O(C + M log M) for C columns and M growing columns with a `maxSize`, pin offsets are O(P) for P pinned columns, and a resize in the DOM writes only the root properties whose value changed, so a resize of one column writes at most its own property and the grower that absorbs it, and no cell. Dispose removes the scroll listener, the observer and the pending frame (tests in `packages/dom/tests/tabular-columns.test.mjs`).
 
 Consumer impact: the root and the profile closures grow; `./source`, `./policies` and `./virtual` are unchanged. The ceiling keeps about 950 bytes of headroom. The consumer install and bundle baselines were re-recorded after this unit.
+
+## Body cell spans (C4)
+
+| Package and category | Previous ceiling | Before | Measured | Delta | New ceiling |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tabular package JavaScript | 223,500 B | 222,549 B | 233,911 B | +11,362 B | 235,000 B |
+
+Contributors: `model/spans.js` (5,291 B: the per-view projection, the first-owner overlap rule, the diagnostics and the lookup helpers); the span-aware cursor in `profiles/grid.js` (owner resolution, the preferred column, `moveCell` over merged cells and the edit rules); the span regions and the covered-cell `locateCell` in `virtual.js`; and the span field and policy validation in `model/model.js`.
+
+Alternatives considered:
+
+- Computing spans in each host (DOM, Vue, Terminal) would keep the projection out of the root closure, but each host would then rebuild the overlap rule, the clipping and the cursor rules, which the architecture rule puts in the domain owner.
+- Recomputing spans on every read instead of caching them per accepted view would drop the retained map, but a frame would then pay O(loaded rows × span columns) instead of one lookup.
+- A sparse owner-only map would halve the retained cells, but covered cells need an owner lookup in O(1) for the cursor, the attributes and `locateCell`, and a scan per read would multiply the frame cost.
+- A separate `./spans` subpath would not help: the profile reducers and the Virtual adapter import the projection, so the root and the profile closures would still contain it.
+
+Measured bounds (Node 24, 100,000 loaded rows, five columns, `synchronizeView` plus the first projection, one process each): without a span column 286 ms and 98.7 MB retained; one `equal-adjacent` column (12,500 spans) 254 ms and 120.6 MB; five span columns 282 ms and 130.8 MB; five span columns with `maxCellSpan: 2` (250,000 spans) 292 ms and 151.1 MB. The projection time is below the noise of the view synchronization, a repeated read of the cached projection takes about 0.03 ms, and the span-free path adds one cached lookup per view. The retained cost is the per-row, per-column owner map: about 22 MB per 100,000 rows for the first span column, about 8 MB for each further column on rows already in the map, and about 20 MB more when every span is two cells. Both are bounded by `maxRows` and `maxCellSpan`, and a view without a declared span retains nothing (`tests/profiles/spans.test.mjs`).
+
+Consumer impact: the root, the profile closures and `./virtual` grow; `./source` and `./policies` are unchanged. The ceiling keeps about 1,090 bytes of headroom. The consumer install and bundle baselines were re-recorded after this unit.

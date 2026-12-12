@@ -71,21 +71,21 @@
       }
     },
     "tabular": {
-      "tarballBytes": 108110,
-      "unpackedBytes": 474005,
-      "unpackedFiles": 66,
+      "tarballBytes": 115438,
+      "unpackedBytes": 501745,
+      "unpackedFiles": 69,
       "categories": {
         "runtimeJS": {
-          "files": 21,
-          "bytes": 222549
+          "files": 22,
+          "bytes": 233911
         },
         "declarations": {
-          "files": 21,
-          "bytes": 84780
+          "files": 22,
+          "bytes": 92245
         },
         "sourceMaps": {
-          "files": 21,
-          "bytes": 160797
+          "files": 22,
+          "bytes": 169710
         },
         "other": {
           "files": 3,
@@ -140,21 +140,21 @@
       }
     },
     "dom": {
-      "tarballBytes": 619624,
-      "unpackedBytes": 2689864,
+      "tarballBytes": 621757,
+      "unpackedBytes": 2698396,
       "unpackedFiles": 567,
       "categories": {
         "runtimeJS": {
           "files": 188,
-          "bytes": 1239708
+          "bytes": 1243414
         },
         "declarations": {
           "files": 188,
-          "bytes": 476977
+          "bytes": 479058
         },
         "sourceMaps": {
           "files": 188,
-          "bytes": 954473
+          "bytes": 957218
         },
         "other": {
           "files": 3,
@@ -186,21 +186,21 @@
       }
     },
     "vue": {
-      "tarballBytes": 502861,
-      "unpackedBytes": 2587228,
+      "tarballBytes": 503937,
+      "unpackedBytes": 2591851,
       "unpackedFiles": 450,
       "categories": {
         "runtimeJS": {
           "files": 149,
-          "bytes": 925807
+          "bytes": 927214
         },
         "declarations": {
           "files": 149,
-          "bytes": 870269
+          "bytes": 872379
         },
         "sourceMaps": {
           "files": 149,
-          "bytes": 771151
+          "bytes": 772257
         },
         "other": {
           "files": 3,
@@ -209,25 +209,25 @@
       }
     },
     "opus": {
-      "tarballBytes": 754848,
-      "unpackedBytes": 3292102,
+      "tarballBytes": 755763,
+      "unpackedBytes": 3296280,
       "unpackedFiles": 1328,
       "categories": {
         "runtimeJS": {
           "files": 565,
-          "bytes": 1218069
+          "bytes": 1218782
         },
         "declarations": {
           "files": 406,
-          "bytes": 575527
+          "bytes": 576221
         },
         "sourceMaps": {
           "files": 350,
-          "bytes": 818108
+          "bytes": 818793
         },
         "other": {
           "files": 7,
-          "bytes": 680398
+          "bytes": 682484
         }
       }
     }
@@ -235,8 +235,8 @@
   "installs": [
     {
       "packageManager": "npm",
-      "installedBytes": 23513540,
-      "installedPayloadBytes": 23314493,
+      "installedBytes": 23526695,
+      "installedPayloadBytes": 23327648,
       "installedFiles": 1919,
       "dependencyNames": [
         "@babel/helper-string-parser",
@@ -588,8 +588,8 @@
     },
     {
       "packageManager": "pnpm",
-      "installedBytes": 23547109,
-      "installedPayloadBytes": 23348062,
+      "installedBytes": 23560264,
+      "installedPayloadBytes": 23361217,
       "installedFiles": 1928,
       "dependencyNames": [
         "@babel/helper-string-parser",
@@ -882,9 +882,9 @@
   "opusInstalls": [
     {
       "packageManager": "npm",
-      "installedBytes": 59798762,
-      "installedPayloadBytes": 59176772,
-      "installedFiles": 8558,
+      "installedBytes": 59843835,
+      "installedPayloadBytes": 59221845,
+      "installedFiles": 8561,
       "dependencyNames": [
         "@babel/helper-string-parser",
         "@babel/helper-validator-identifier",
@@ -968,9 +968,9 @@
     },
     {
       "packageManager": "pnpm",
-      "installedBytes": 59331036,
-      "installedPayloadBytes": 58730222,
-      "installedFiles": 8543,
+      "installedBytes": 59380473,
+      "installedPayloadBytes": 58779659,
+      "installedFiles": 8546,
       "dependencyNames": [
         "@babel/helper-string-parser",
         "@babel/helper-validator-identifier",

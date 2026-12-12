@@ -8,55 +8,127 @@
       "id": "TAB-GRD-01",
       "title": "TAB-GRD-01: direct focus and axis movement skip disabled cells deterministically",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "f15d1580f3c17877726632cf0ba0327b9faa54c72e74fa962bde2d03f3bd37c0"
+      "sha256": "ff594c63561d100f2b35775f6017c317f8cc1a5c58512da2895525dea9cedb83"
     },
     {
       "id": "TAB-GRD-02",
       "title": "TAB-GRD-02: edit events emit exact semantic payloads without reveal or native-table commands",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "f15d1580f3c17877726632cf0ba0327b9faa54c72e74fa962bde2d03f3bd37c0"
+      "sha256": "ff594c63561d100f2b35775f6017c317f8cc1a5c58512da2895525dea9cedb83"
     },
     {
       "id": "TAB-GRD-03",
       "title": "TAB-GRD-03: hierarchical views reject before changing the flat profile state",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "f15d1580f3c17877726632cf0ba0327b9faa54c72e74fa962bde2d03f3bd37c0"
+      "sha256": "ff594c63561d100f2b35775f6017c317f8cc1a5c58512da2895525dea9cedb83"
     },
     {
       "id": "TAB-GRD-04",
       "title": "TAB-GRD-04: removed edit targets cancel before cursor recovery and source reset",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "f15d1580f3c17877726632cf0ba0327b9faa54c72e74fa962bde2d03f3bd37c0"
+      "sha256": "ff594c63561d100f2b35775f6017c317f8cc1a5c58512da2895525dea9cedb83"
     },
     {
       "id": "TAB-GRD-05",
       "title": "TAB-GRD-05: request execution remains single-owner and disposable",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "f15d1580f3c17877726632cf0ba0327b9faa54c72e74fa962bde2d03f3bd37c0"
+      "sha256": "ff594c63561d100f2b35775f6017c317f8cc1a5c58512da2895525dea9cedb83"
     },
     {
       "id": "TAB-GRD-06",
       "title": "TAB-GRD-06: projection cells and indexes are retained across adjacent movement",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "f15d1580f3c17877726632cf0ba0327b9faa54c72e74fa962bde2d03f3bd37c0"
+      "sha256": "ff594c63561d100f2b35775f6017c317f8cc1a5c58512da2895525dea9cedb83"
     },
     {
       "id": "TAB-GRD-07",
       "title": "TAB-GRD-07: controlled cursor and edit proposals wait for owner sync including null and navigation",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "f15d1580f3c17877726632cf0ba0327b9faa54c72e74fa962bde2d03f3bd37c0"
+      "sha256": "ff594c63561d100f2b35775f6017c317f8cc1a5c58512da2895525dea9cedb83"
     },
     {
       "id": "TAB-GRD-08",
       "title": "TAB-GRD-08: async first-view default cursor is applied exactly once",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "f15d1580f3c17877726632cf0ba0327b9faa54c72e74fa962bde2d03f3bd37c0"
+      "sha256": "ff594c63561d100f2b35775f6017c317f8cc1a5c58512da2895525dea9cedb83"
     },
     {
       "id": "TAB-GRD-09",
       "title": "TAB-GRD-09: grid profile revisions stop at the safe-integer ceiling",
       "file": "tests/profiles/data-grid.test.mjs",
-      "sha256": "f15d1580f3c17877726632cf0ba0327b9faa54c72e74fa962bde2d03f3bd37c0"
+      "sha256": "ff594c63561d100f2b35775f6017c317f8cc1a5c58512da2895525dea9cedb83"
+    },
+    {
+      "id": "TAB-SPN-01",
+      "title": "TAB-SPN-01: equal adjacent rows and policy column spans project once per view with their owners",
+      "file": "tests/profiles/spans.test.mjs",
+      "sha256": "5f237e6568a4198e92f31ccdeb71703281f817cea4edd1b042bff029aa6feb83"
+    },
+    {
+      "id": "TAB-SPN-02",
+      "title": "TAB-SPN-02: a table projects the same spans and a span-free schema pays one shared empty projection",
+      "file": "tests/profiles/spans.test.mjs",
+      "sha256": "5f237e6568a4198e92f31ccdeb71703281f817cea4edd1b042bff029aa6feb83"
+    },
+    {
+      "id": "TAB-SPN-03",
+      "title": "TAB-SPN-03: a custom equality policy decides which neighbours merge",
+      "file": "tests/profiles/spans.test.mjs",
+      "sha256": "5f237e6568a4198e92f31ccdeb71703281f817cea4edd1b042bff029aa6feb83"
+    },
+    {
+      "id": "TAB-SPN-04",
+      "title": "TAB-SPN-04: spans clip at limits.maxCellSpan and at the partition edge",
+      "file": "tests/profiles/spans.test.mjs",
+      "sha256": "5f237e6568a4198e92f31ccdeb71703281f817cea4edd1b042bff029aa6feb83"
+    },
+    {
+      "id": "TAB-SPN-05",
+      "title": "TAB-SPN-05: overlapping spans keep the first owner in row-major order and report the loser",
+      "file": "tests/profiles/spans.test.mjs",
+      "sha256": "5f237e6568a4198e92f31ccdeb71703281f817cea4edd1b042bff029aa6feb83"
+    },
+    {
+      "id": "TAB-SPN-06",
+      "title": "TAB-SPN-06: a policy that throws or returns a non-count is reported and leaves the cell unmerged",
+      "file": "tests/profiles/spans.test.mjs",
+      "sha256": "5f237e6568a4198e92f31ccdeb71703281f817cea4edd1b042bff029aa6feb83"
+    },
+    {
+      "id": "TAB-SPN-07",
+      "title": "TAB-SPN-07: a policy that is not a function is rejected and an unregistered name is reported",
+      "file": "tests/profiles/spans.test.mjs",
+      "sha256": "5f237e6568a4198e92f31ccdeb71703281f817cea4edd1b042bff029aa6feb83"
+    },
+    {
+      "id": "TAB-SPN-08",
+      "title": "TAB-SPN-08: focus on a covered cell resolves to its owner and vertical moves keep the original column",
+      "file": "tests/profiles/spans.test.mjs",
+      "sha256": "5f237e6568a4198e92f31ccdeb71703281f817cea4edd1b042bff029aa6feb83"
+    },
+    {
+      "id": "TAB-SPN-09",
+      "title": "TAB-SPN-09: arrows leave a merged cell from its far edge",
+      "file": "tests/profiles/spans.test.mjs",
+      "sha256": "5f237e6568a4198e92f31ccdeb71703281f817cea4edd1b042bff029aa6feb83"
+    },
+    {
+      "id": "TAB-SPN-10",
+      "title": "TAB-SPN-10: a row-spanned cell is read-only and a column-spanned cell edits its owner column",
+      "file": "tests/profiles/spans.test.mjs",
+      "sha256": "5f237e6568a4198e92f31ccdeb71703281f817cea4edd1b042bff029aa6feb83"
+    },
+    {
+      "id": "TAB-SPN-11",
+      "title": "TAB-SPN-11: the spanSemantics option reaches the projection and defaults to visual",
+      "file": "tests/profiles/spans.test.mjs",
+      "sha256": "5f237e6568a4198e92f31ccdeb71703281f817cea4edd1b042bff029aa6feb83"
+    },
+    {
+      "id": "TAB-SPN-13",
+      "title": "TAB-SPN-13: the virtual grid gives a merged cell one region over its tracks and covered cells none",
+      "file": "tests/profiles/spans.test.mjs",
+      "sha256": "5f237e6568a4198e92f31ccdeb71703281f817cea4edd1b042bff029aa6feb83"
     },
     {
       "id": "TAB-TBL-01",

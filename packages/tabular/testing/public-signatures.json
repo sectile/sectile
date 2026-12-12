@@ -39,7 +39,7 @@
       "types": "dist/virtual.d.ts"
     }
   ],
-  "fingerprint": "690058cbfa0f5697e4a0af6fd54184bbad6a63f6cfe6928a86b94e98b9a6bab6",
+  "fingerprint": "3676fbbf6797042a99e277542b84a429310ae2096b29c0b56e93f95a048eb0c4",
   "files": [
     {
       "path": "dist/index.d.ts",
@@ -63,11 +63,15 @@
     },
     {
       "path": "dist/model/model.d.ts",
-      "sha256": "048bb68e924ff8f12e7400c0aa0040f396b1581974c17b75d8b1a462567c6ee8"
+      "sha256": "54af6186b2dad4f53418428996f6c0f3dd6cb9cf3c5d5b113475a71fb2a5ef40"
     },
     {
       "path": "dist/model/selection.d.ts",
       "sha256": "d1cabc4fc97ed5a1307e9a3c9477554458b59b1a46100c21b18f8bce9cae6e49"
+    },
+    {
+      "path": "dist/model/spans.d.ts",
+      "sha256": "61e8963890f4482db9652afba5e17fc7bde62e851d13f5c6720a9201bfc3c58c"
     },
     {
       "path": "dist/model/window.d.ts",
@@ -79,19 +83,19 @@
     },
     {
       "path": "dist/profiles/data-grid.d.ts",
-      "sha256": "134519dbcd2eadb05779bf9119a0195e340bec5c71701caa8bf96c08be06138d"
+      "sha256": "43592f70c4d45bc338631ee68386234926daa3a6444cde7d3c85b161e878d651"
     },
     {
       "path": "dist/profiles/data-table.d.ts",
-      "sha256": "4cae2751842416e7c070d34bd64c611c552ab5634831720dac5a730e8fe41bbd"
+      "sha256": "23b8a34462089b602d8e9ffde180c811814ef5dcfa9c1a35de4e147394622484"
     },
     {
       "path": "dist/profiles/data-tree-grid.d.ts",
-      "sha256": "d552321af9fa9341df4b5257fd92559173aae7a471a172bc67a1d20e781c5e1a"
+      "sha256": "f95d3232519b027cf0be0869c632aa19815ede5ee1638309d74710632abb07b7"
     },
     {
       "path": "dist/profiles/grid.d.ts",
-      "sha256": "6e3e74822b48b055ba91685b865311e12673a1b77b4cdc41e2d786137bc1f015"
+      "sha256": "14d94156bfc10e6c5c280d6c45bd93f678765f432cc91afc5cbefcc8421827ec"
     },
     {
       "path": "dist/source/query.d.ts",
@@ -103,7 +107,7 @@
     },
     {
       "path": "dist/tabular.contracts.d.ts",
-      "sha256": "be85a1cc37c799505767d2539f27923157aa925ef45812e2dbc82dd735bab006"
+      "sha256": "79f3f189e83b3d824e14213784c8bdc317524134dca6d475acea977f501346e0"
     },
     {
       "path": "dist/virtual.d.ts",
