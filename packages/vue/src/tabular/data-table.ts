@@ -124,6 +124,8 @@ export interface UseDataTableOptions<Source extends SourceResolver = DataTableSo
   readonly isRowSelectable?: (rowID: TabularRowID) => boolean
   /** Rows per aligned block a window access loads and retains; defaults to 100. */
   readonly windowBlockSize?: number
+  /** How many sort rules a gesture may append before the lowest-priority rule gives way; defaults to `limits.maxSortRules`. */
+  readonly sortRuleLimit?: number
   readonly initialView?: DataTableSourceResponse<Source>
   /** Milliseconds a request may stay pending before it fails with a retryable `TimeoutError`; unset, never. */
   readonly timeoutMs?: number
@@ -199,6 +201,7 @@ export function useDataTable<
     ...(options.selectionMode === undefined ? {} : { selectionMode: options.selectionMode }),
     ...(options.isRowSelectable === undefined ? {} : { isRowSelectable: options.isRowSelectable }),
     ...(options.windowBlockSize === undefined ? {} : { windowBlockSize: options.windowBlockSize }),
+    ...(options.sortRuleLimit === undefined ? {} : { sortRuleLimit: options.sortRuleLimit }),
     controlled: {
       query: options.query !== undefined,
       rowSelection: options.rowSelection !== undefined,

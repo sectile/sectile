@@ -116,6 +116,22 @@ test('Vue useColumnFilter reads and writes one filter descriptor, and onQueryCha
   assert.deepEqual(changes.map(([, , reason]) => reason), ['filter', 'filter', 'search', 'sort'])
 })
 
+test('Vue Use*Options sortRuleLimit bounds the rules a sort gesture appends on every profile', async () => {
+  const { useDataGrid } = await import('../.verification-dist/tabular/data-grid.js')
+  const { useDataTreeGrid } = await import('../.verification-dist/tabular/data-tree-grid.js')
+  const sortColumns = ['a', 'b', 'c'].map((id) => ({ id, capabilities: ['sort'] }))
+  for (const use of [useDataTable, useDataGrid, useDataTreeGrid]) {
+    const controller = use({ source, sortRuleLimit: 2 })
+    const request = controller.requestState.value.pendingRequest
+    assert.equal(controller.synchronizeView({ ...request, viewRevision: 1, matchingLeafCount: { kind: 'known', value: 0 }, visibleRowCount: { kind: 'known', value: 0 }, rows: [], columnSchema: { revision: request.columnSchemaRevision, columns: sortColumns, headers: [] }, removedRowIDs: [] }).ok, true)
+    controller.dispatch({ type: 'toggle-column-sort', columnID: 'a', mode: 'replace' })
+    controller.dispatch({ type: 'toggle-column-sort', columnID: 'b', mode: 'append' })
+    controller.dispatch({ type: 'toggle-column-sort', columnID: 'c', mode: 'append' })
+    const state = controller.getSnapshot().state ?? controller.getSnapshot().tabular.state
+    assert.deepEqual(state.query.sort.map((rule) => rule.columnID), ['a', 'c'], 'the latest gesture wins over the lowest-priority rule')
+  }
+})
+
 test('Vue DataTable SortTrigger has no comparator prop and FilterControl forwards its conversion props', async () => {
   const controller = useDataTable({ source })
   const DataTable = createDataTableComponents(controller)

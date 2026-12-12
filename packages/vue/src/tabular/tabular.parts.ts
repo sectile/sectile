@@ -17,7 +17,7 @@ import {
   type SlotsType,
   type VNodeChild,
 } from 'vue'
-import type { TabularCellAddress, TabularCellDisplayState, TabularCellSpan, TabularColumnID, TabularGroupID, TabularGroupStatus, TabularHeaderNodeID, TabularQueryValue, TabularRow, TabularRowID, TabularSelectionRules, TabularSnapshot, TabularSpanProjection } from '@sectile/tabular'
+import type { TabularCellAddress, TabularCellDisplayState, TabularCellSpan, TabularColumnID, TabularGroupID, TabularGroupStatus, TabularHeaderNodeID, TabularProjectedRow, TabularQueryValue, TabularRow, TabularRowID, TabularSelectionRules, TabularSnapshot, TabularSpanProjection } from '@sectile/tabular'
 import { getAllMatchingSelectionState, getGroupSelectionState, getVisibleRowsSelectionState, rowSelectionContains, type TabularGroupSelectionAggregate } from '@sectile/tabular/data-table'
 import {
   getTabularGridCellAttributes,
@@ -103,6 +103,35 @@ export interface TabularGroupSlotState {
  * A slot argument with further fields. The base fields stay lazy getters and so do the added ones that
  * are given as getters, so a consumer subscribes only to the fields it reads.
  */
+const specialEntries = new WeakMap<readonly TabularProjectedRow[], Int32Array>()
+
+/**
+ * The indexes of the gap and detail entries, ascending, kept for one entries array. It is built once
+ * per projection (O(entries)) and holds only the entries that are not data rows, so it stays small.
+ */
+function specialEntriesOf(entries: readonly TabularProjectedRow[]): Int32Array {
+  let found = specialEntries.get(entries)
+  if (found === undefined) {
+    const indexes: number[] = []
+    for (let index = 0; index < entries.length; index += 1) if (entries[index]!.kind === 'gap' || entries[index]!.kind === 'detail') indexes.push(index)
+    found = Int32Array.from(indexes)
+    specialEntries.set(entries, found)
+  }
+  return found
+}
+
+/** How many data rows (leaves and groups) come before an entry: its index less the special entries before it. O(log S). */
+function rowsBefore(specials: Int32Array, index: number): number {
+  let low = 0
+  let high = specials.length
+  while (low < high) {
+    const middle = (low + high) >>> 1
+    if (specials[middle]! < index) low = middle + 1
+    else high = middle
+  }
+  return index - low
+}
+
 function extendSlotScope<Scope extends object>(scope: Scope, extra: object): Scope {
   return Object.freeze(Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(scope), ...Object.getOwnPropertyDescriptors(extra) })) as Scope
 }
@@ -797,20 +826,19 @@ export function createTabularParts<State, Event, Command, Source extends object>
           }, table ? [h('td', { colspan: columnCount, style: { blockSize: `${size}px`, padding: 0, border: 0 } })] : undefined)
           automatic = []
           let position = 0
-          let next = 0
-          for (let index = 0; index < entries.length && next < window.rows.length; index += 1) {
-            const entry = entries[index]!
-            const slot = window.rows[next]!
-            if (slot.index !== index) {
-              if (entry.kind === 'leaf' || entry.kind === 'group') { parent = entry; parentIndex = rowIndex; rowIndex += 1 }
-              continue
-            }
-            next += 1
+          // Each slot names its entry, so the window is read by index: the row index of an entry is its
+          // index less the gaps and details before it, found by a search over those few entries.
+          const specials = specialEntriesOf(entries)
+          for (const slot of window.rows) {
+            const entry = entries[slot.index]
             // A slot of a layout the projection has since left is skipped; the window follows with the next plan.
-            if (virtual.keyOf(entry) !== slot.key) {
-              if (entry.kind === 'leaf' || entry.kind === 'group') { parent = entry; parentIndex = rowIndex; rowIndex += 1 }
-              continue
-            }
+            if (entry === undefined || virtual.keyOf(entry) !== slot.key) continue
+            if (entry.kind === 'detail') {
+              // A detail follows the row that owns it.
+              const owner = entries[slot.index - 1]
+              parent = owner !== undefined && (owner.kind === 'leaf' || owner.kind === 'group') ? owner : null
+              parentIndex = rowsBefore(specials, slot.index - 1)
+            } else if (entry.kind !== 'gap') rowIndex = rowsBefore(specials, slot.index)
             if (slot.offset > position) automatic.push(space(slot.offset - position, `spacer:${slot.index}`))
             const node = render(entry, slot.key, slot.extent)
             if (node !== null) automatic.push(node)

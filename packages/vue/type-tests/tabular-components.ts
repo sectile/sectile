@@ -173,4 +173,11 @@ const legacyCancelOnBlur: InstanceType<typeof Grid.Editor>['$props'] = { column:
 // @ts-expect-error A table has no edit session, so it has no editor error part.
 const tableEditorError = Table.EditorError
 void [committingGrid, editorProps, editorError, invalidBlur, legacyCancelOnBlur, tableEditorError]
+// Every profile takes the sort rule limit that bounds how many rules a gesture appends.
+const limitedTable = useDataTable({ source: resolver, sortRuleLimit: 2 })
+const limitedGrid = useDataGrid({ source: resolver, sortRuleLimit: 2 })
+const limitedTree = useDataTreeGrid({ source: resolver, sortRuleLimit: 2 })
+// @ts-expect-error The sort rule limit is a number.
+const invalidSortRuleLimit = useDataTable({ source: resolver, sortRuleLimit: '2' })
+void [limitedTable, limitedGrid, limitedTree, invalidSortRuleLimit]
 void [Table, Grid, TreeGrid, groupedTable, tableProviderHasController, inferredName, rootProps, expose, resolver, flatHeader, automaticTableBody, manualGridBody, inheritedTableCell, leafColumnHeader, groupedColumnHeader, reorderableColumnHeader, columnMoveAnnouncer, resizeHandleProps, reorderableGroupHeader, handleBounds, explicitGridCell, inheritedTreeCell, nestedObjectCell, nestedArrayCell, invalidNestedCell, inheritedSelection, namedSelection, inheritedDisclosure, detailTable, detailControlled, detailDisclosure, detailCell, detailColumn, tableBodyRowIsTyped, gridBodyRowIsTyped, treeBodyRowIsTyped, bodyName, groupedValue, invalidCell, invalidColumnHeader, ambiguousColumnHeader, legacyHeaderDepth]

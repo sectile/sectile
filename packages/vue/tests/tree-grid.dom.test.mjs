@@ -185,6 +185,32 @@ test('Vue tree-grid group borrows controlled expansion and updates native column
   assert.deepEqual(errors, []); host.remove()
 })
 
+test('Vue tree-grid: Escape restores the cell when the edit-mode prop opened editing', async () => {
+  const host = document.createElement('div'); document.body.append(host)
+  const editMode = shallowRef('navigation'), proposals = [], errors = []
+  let value = 'Alpha'
+  const rows = [{ id: 'root', parentID: null, cells: ['name'] }]
+  const app = createApp({ render: () => h(TreeGridRoot, {
+    rows, getCellValue: () => value, setCellValue: (_id, next) => { value = next },
+    defaultHighlightedValue: 'name', editMode: editMode.value,
+    'onUpdate:editMode': (next) => proposals.push(next),
+  }, { default: () => h(TreeGridRow, { value: 'root', rowIndex: 1 }, {
+    default: () => h(TreeGridCell, { value: 'name', columnIndex: 1 }, {
+      default: (state) => state.editing ? h(TreeGridEditor, { for: 'name' }) : value,
+    }),
+  }) }) }); app.config.errorHandler = (error) => errors.push(error)
+  app.mount(host); await nextTick()
+  assert.equal(host.querySelector('input'), null)
+  editMode.value = 'editing'; await nextTick(); await nextTick()
+  const input = host.querySelector('input'); assert.ok(input instanceof HTMLInputElement)
+  input.value = 'Typed'; input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+  assert.equal(value, 'Typed')
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await nextTick()
+  assert.equal(value, 'Alpha', 'Escape restores what the cell held when the prop opened editing')
+  assert.deepEqual(proposals, ['navigation'])
+  app.unmount(); assert.deepEqual(errors, []); host.remove()
+})
+
 test('Vue tree grid server render carries the hydrated focus entry and disclosure state', async () => {
   const { createSSRApp } = await import('vue')
   const { renderToString } = await import('@vue/server-renderer')

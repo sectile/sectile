@@ -90,6 +90,8 @@ export interface UseDataGridOptions<Source extends SourceResolver = DataGridSour
   readonly spanSemantics?: DataGridSpanSemantics
   /** Rows per aligned block a window access loads and retains; defaults to 100. */
   readonly windowBlockSize?: number
+  /** How many sort rules a gesture may append before the lowest-priority rule gives way; defaults to `limits.maxSortRules`. */
+  readonly sortRuleLimit?: number
   readonly initialView?: DataGridSourceResponse<Source>
   /** Milliseconds a request may stay pending before it fails with a retryable `TimeoutError`; unset, never. */
   readonly timeoutMs?: number
@@ -133,6 +135,7 @@ export function useDataGrid<const Source extends SourceResolver, LeafCells exten
     ...(options.isRowSelectable === undefined ? {} : { isRowSelectable: options.isRowSelectable }),
     ...(options.spanSemantics === undefined ? {} : { spanSemantics: options.spanSemantics }),
     ...(options.windowBlockSize === undefined ? {} : { windowBlockSize: options.windowBlockSize }),
+    ...(options.sortRuleLimit === undefined ? {} : { sortRuleLimit: options.sortRuleLimit }),
     ...(options.isCellDisabled === undefined ? {} : { isCellDisabled: options.isCellDisabled }),
     ...(options.cellSelection === undefined ? {} : { cellSelection: options.cellSelection }),
     ...(options.onCellRangeChange === undefined ? {} : { onCellRangeChange: options.onCellRangeChange }),

@@ -10,6 +10,8 @@ import {
   planTabularVirtualWindow,
   reconcileDataGridVirtualAdapter,
   reconcileDataTableVirtualAdapter,
+  tryCreateDataGridVirtualAdapter,
+  tryCreateDataTableVirtualAdapter,
   type DataGridVirtualAdapter,
   type DataGridVirtualState,
   type DataTableVirtualAdapter,
@@ -53,6 +55,20 @@ export interface UseTabularVirtualOptions {
   readonly columns?: boolean
   /** Window requests are aligned to this many rows; match the controller's `windowBlockSize`. Defaults to 100. */
   readonly blockSize?: number
+  /**
+   * Called when the layouts cannot follow the projection or a virtualizer reports an error. After a
+   * failed reconciliation the layouts are built again from the projection; without a handler the
+   * error is written to the console.
+   */
+  readonly onError?: (error: TabularVirtualError) => void
+}
+
+/** What a layout or reconciliation failure reports: the typed error of the layout owner. */
+export interface TabularVirtualError {
+  readonly class: string
+  readonly code: string
+  readonly message: string
+  readonly details?: Readonly<Record<string, unknown>>
 }
 
 export interface TabularVirtual extends TabularVirtualBody {
@@ -68,13 +84,30 @@ export interface TabularVirtual extends TabularVirtualBody {
   readonly rowsRendered: ComputedRef<readonly string[]>
 }
 
+const mutationFailure: TabularVirtualError = Object.freeze({
+  class: 'transition-rejection',
+  code: 'virtual-mutation-rejected',
+  message: 'A virtualizer refused a layout mutation, so the layouts were built again from the projection.',
+})
 const DEFAULT_COLUMN_EXTENT = 120
 const EMPTY_WINDOW: TabularVirtualWindow = Object.freeze({ rows: Object.freeze([]), tail: 0, columns: null })
 
 const isGrid = (projection: Projection): projection is DataGridProjection | DataTreeGridProjection => 'cursor' in projection
 
+const gridEntries = new WeakMap<object, readonly TabularProjectedRow[]>()
+
+/**
+ * The projected entries of a projection. A grid wraps each entry with its cells, so its entries are
+ * unwrapped once per projection (O(entries)) instead of on every access plan and span measurement.
+ */
 function entriesOf(projection: Projection): readonly TabularProjectedRow[] {
-  return isGrid(projection) ? projection.rows.map((entry) => entry.row) : projection.rows
+  if (!isGrid(projection)) return projection.rows
+  let entries = gridEntries.get(projection)
+  if (entries === undefined) {
+    entries = projection.rows.map((entry) => entry.row)
+    gridEntries.set(projection, entries)
+  }
+  return entries
 }
 
 /**
@@ -90,6 +123,10 @@ export function useTabularVirtual(options: UseTabularVirtualOptions): TabularVir
   const rowExtent = options.rowExtent
   const blockSize = Math.max(1, options.blockSize ?? 100)
   const projectionOf = (): Projection => { void controller.snapshot.value; return controller.getProjection() }
+  const report = (error: TabularVirtualError): void => {
+    if (options.onError !== undefined) options.onError(error)
+    else console.warn(`[Sectile] ${error.code}: ${error.message}`)
+  }
   const initial = projectionOf()
   const grid = isGrid(initial)
   const windowColumns = grid && options.columns !== false
@@ -161,6 +198,7 @@ export function useTabularVirtual(options: UseTabularVirtualOptions): TabularVir
       rowPlan.value = plan
       requestAccess(plan)
     },
+    onError: report,
   })
   const columns = useVirtualizer<ColumnState, string, LinearMeasurement, LinearPatch<string>>({
     state: columnState,
@@ -170,6 +208,7 @@ export function useTabularVirtual(options: UseTabularVirtualOptions): TabularVir
     viewportInsets: () => ({ left: pinned().start, right: pinned().end }),
     overscan: { left: columnOverscan, right: columnOverscan },
     onPlanChange: (plan) => { columnPlan.value = plan },
+    onError: report,
   })
   function pinned(): { readonly start: number; readonly end: number } {
     const state = columnState.value as ColumnState | null
@@ -179,6 +218,29 @@ export function useTabularVirtual(options: UseTabularVirtualOptions): TabularVir
     return { start: offset(shape.start), end: offset(state.domain.size) - offset(shape.start + shape.center) }
   }
 
+  /**
+   * Builds the layouts again from the projection and sets the whole state, which the virtualizers
+   * take as their new state. It is the way back after a reconciliation fails, so the layouts never
+   * stay on rows that are gone while the projection moved on. O(entries + columns), at most once
+   * per failed reconciliation.
+   */
+  const rebuild = (projection: Projection, cause: TabularVirtualError | null): void => {
+    if (cause !== null) report(cause)
+    if (isGrid(projection)) {
+      refreshWidths(projection)
+      const created = tryCreateDataGridVirtualAdapter({ projection: projection as DataGridProjection, rowExtents, columnExtents })
+      if (!created.ok) { report(created.error); return }
+      adapter.value = created.value
+      rowState.value = created.value.state.rows
+      columnState.value = created.value.state.columns
+      syncColumnWidths(projection)
+      return
+    }
+    const created = tryCreateDataTableVirtualAdapter({ projection, rowExtents })
+    if (!created.ok) { report(created.error); return }
+    adapter.value = created.value
+    rowState.value = created.value.state
+  }
   /** Follows the controller: the layouts take the new projection's identities, keeping what they measured. */
   const follow = (): void => {
     const projection = projectionOf()
@@ -187,32 +249,37 @@ export function useTabularVirtual(options: UseTabularVirtualOptions): TabularVir
     const current = adapter.value
     if (!isGrid(projection)) {
       const reconciled = reconcileDataTableVirtualAdapter(current as DataTableVirtualAdapter, rowState.value, projection)
-      if (!reconciled.ok) return
+      if (!reconciled.ok) { rebuild(projection, reconciled.error); return }
       adapter.value = reconciled.value.adapter
-      apply(rows, reconciled.value.mutations, reconciled.value.state, rowState)
+      if (!apply(rows, reconciled.value.mutations, reconciled.value.state, rowState)) rebuild(projection, mutationFailure)
       return
     }
     refreshWidths(projection)
     const reconciled = reconcileDataGridVirtualAdapter(current as DataGridVirtualAdapter, { rows: rowState.value, columns: columnState.value }, projection as DataGridProjection)
-    if (!reconciled.ok) return
+    if (!reconciled.ok) { rebuild(projection, reconciled.error); return }
     adapter.value = reconciled.value.adapter
-    apply(rows, reconciled.value.rowMutations, reconciled.value.state.rows, rowState)
-    apply(columns, reconciled.value.columnMutations, reconciled.value.state.columns, columnState)
+    const applied = apply(rows, reconciled.value.rowMutations, reconciled.value.state.rows, rowState)
+      && apply(columns, reconciled.value.columnMutations, reconciled.value.state.columns, columnState)
+    if (!applied) { rebuild(projection, mutationFailure); return }
     syncColumnWidths(projection)
   }
-  /** Applies a reconciliation through the connection, which keeps the first visible row where it is; before it connects the state is set. */
+  /**
+   * Applies a reconciliation through the connection, which keeps the first visible row where it is;
+   * before it connects the state is set. False when the connection refused a mutation.
+   */
   function apply<State, Mutation>(
-    virtualizer: { readonly connection: ShallowRef<{ mutate(mutation: Mutation): unknown } | undefined> },
+    virtualizer: { readonly connection: ShallowRef<{ mutate(mutation: Mutation): { readonly ok: boolean } } | undefined> },
     mutations: readonly Mutation[],
     state: State,
     target: ShallowRef<State>,
-  ): void {
+  ): boolean {
     const connection = virtualizer.connection.value
     if (connection === undefined) {
       target.value = state
-      return
+      return true
     }
-    for (const mutation of mutations) connection.mutate(mutation)
+    for (const mutation of mutations) if (!connection.mutate(mutation).ok) return false
+    return true
   }
   /** A resized column measures its new inline size, so the room before and after the window follows it. */
   function syncColumnWidths(projection: Projection): void {
