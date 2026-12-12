@@ -446,6 +446,46 @@ test('DOM column reorder swaps the arrows in right-to-left layout and ignores un
   connection.disconnect()
 })
 
+test('DOM column reorder drag marks the source, the gap and the root, and clears them on drop and on Escape', () => {
+  const env = setup()
+  const { connection, headers, root } = mountGrid(env)
+  const release = []
+  let index = 0
+  for (const [columnID, header] of headers) {
+    const left = index++ * 100
+    header.getBoundingClientRect = () => ({ left, right: left + 100, top: 0, bottom: 40, width: 100, height: 40, x: left, y: 0, toJSON: () => ({}) })
+    release.push(connection.bindColumnReorder(header, { columnID }))
+  }
+  const order = () => [...connection.getProjection().columns.center].join('')
+  // The root holds the pointer capture once the press starts, so moves and the release target the root.
+  const pointer = (type, clientX) => (type === 'pointerdown' ? headers.get('a') : root).dispatchEvent(new env.window.PointerEvent(type, { button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true, pointerId: 1, clientX, clientY: 10, bubbles: true, cancelable: true }))
+  pointer('pointerdown', 50)
+  pointer('pointermove', 260)
+  assert.equal(headers.get('a').getAttribute('data-reorder-source'), 'pointer')
+  assert.equal(root.hasAttribute('data-reorder-active'), true, 'the root says a drag is in progress')
+  const marked = [...headers.values()].filter((header) => header.hasAttribute('data-reorder-drop'))
+  assert.equal(marked.length, 1, 'one header marks the gap')
+  assert.ok(['before', 'after'].includes(marked[0].getAttribute('data-reorder-drop')))
+  assert.equal(marked[0].hasAttribute('data-reorder-drop-allowed'), false, 'an allowed gap carries no blocked mark')
+  env.window.dispatchEvent(new env.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  root.dispatchEvent(new env.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  assert.equal(headers.get('a').hasAttribute('data-reorder-source'), false, 'Escape clears the source')
+  assert.equal(root.hasAttribute('data-reorder-active'), false)
+  assert.equal([...headers.values()].some((header) => header.hasAttribute('data-reorder-drop')), false)
+  assert.equal(order(), 'abcd', 'a cancelled drag moves nothing')
+
+  pointer('pointerdown', 50)
+  pointer('pointermove', 260)
+  pointer('pointerup', 260)
+  assert.equal(root.hasAttribute('data-reorder-active'), false, 'a drop clears the drag')
+  assert.equal([...headers.values()].some((header) => header.hasAttribute('data-reorder-source') || header.hasAttribute('data-reorder-drop')), false)
+  assert.notEqual(order(), 'abcd', 'a drop moves the column')
+
+  for (const dispose of release) dispose()
+  connection.disconnect()
+  assert.equal(root.hasAttribute('data-reorder-active'), false)
+})
+
 test('DOM DataTable resizes and pins through the same layout without touching cells', () => {
   const env = setup()
   const { window } = env

@@ -145,15 +145,28 @@ export class ColumnReorder {
     this.#connection = null
   }
 
-  #mark(source: HTMLElement | null, target: HTMLElement | null, drop?: 'before' | 'after'): void {
+  /**
+   * Projects a drag on the headers: the source carries `data-reorder-source` with the input that started it, the
+   * header at the gap carries `data-reorder-drop` (`before` or `after`), and `data-reorder-drop-allowed="false"`
+   * when Tabular would refuse the move there. The root carries `data-reorder-active` for the whole drag.
+   */
+  #mark(source: HTMLElement | null, target: HTMLElement | null, drop?: 'before' | 'after', allowed = true): void {
     if (this.#source !== source) {
       this.#source?.removeAttribute('data-reorder-source')
-      source?.setAttribute('data-reorder-source', '')
+      source?.setAttribute('data-reorder-source', 'pointer')
       this.#source = source
+      if (source === null) this.#host.root.removeAttribute('data-reorder-active')
+      else this.#host.root.setAttribute('data-reorder-active', '')
     }
-    if (this.#target !== target) this.#target?.removeAttribute('data-reorder-drop')
+    if (this.#target !== target) {
+      this.#target?.removeAttribute('data-reorder-drop')
+      this.#target?.removeAttribute('data-reorder-drop-allowed')
+    }
     this.#target = target
-    if (target !== null && drop !== undefined && target.getAttribute('data-reorder-drop') !== drop) target.setAttribute('data-reorder-drop', drop)
+    if (target === null) return
+    if (drop !== undefined && target.getAttribute('data-reorder-drop') !== drop) target.setAttribute('data-reorder-drop', drop)
+    if (allowed) target.removeAttribute('data-reorder-drop-allowed')
+    else if (target.getAttribute('data-reorder-drop-allowed') !== 'false') target.setAttribute('data-reorder-drop-allowed', 'false')
   }
 
   #interaction(change: ReorderInteractionChange<TabularColumnID>): void {
@@ -171,7 +184,7 @@ export class ColumnReorder {
     const ids = this.#ids
     const anchor = before !== null ? before : ids[ids.length - 1] ?? null
     const element = anchor === null || anchor === interaction.sourceID ? null : this.#items.get(anchor)?.element ?? null
-    this.#mark(source, element, before !== null ? 'before' : 'after')
+    this.#mark(source, element, before !== null ? 'before' : 'after', interaction.allowed)
   }
 
   /** A drop is a gap in the flat order; it means the column's own region only where the neighbour after the gap is in it. */
