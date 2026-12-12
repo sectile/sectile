@@ -17,6 +17,18 @@ export interface TabularMessages {
   readonly results: (details: { readonly count: number }) => string
   /** Announcement of a settled view whose total is unknown, such as an infinite list. */
   readonly loadedRows: (details: { readonly count: number }) => string
+  /** Announcement of a column move: the column's name and its new place among the visible columns. */
+  readonly columnMoved: (details: { readonly label: string; readonly position: number; readonly count: number }) => string
+  /** Label of the button that opens a column's menu, named by the column. */
+  readonly columnMenu: (column: string) => string
+  readonly moveToStart: string
+  readonly moveEarlier: string
+  readonly moveLater: string
+  readonly moveToEnd: string
+  readonly pinToStart: string
+  readonly pinToEnd: string
+  readonly unpin: string
+  readonly hideColumn: string
 }
 
 const rowCount = (count: number) => `${count} ${count === 1 ? 'row' : 'rows'}`
@@ -31,6 +43,16 @@ export const tabularMessages: TabularMessages = {
   retry: 'Try again',
   results: ({ count }) => `${rowCount(count)} found.`,
   loadedRows: ({ count }) => `${rowCount(count)} loaded.`,
+  columnMoved: ({ label, position, count }) => `${label}, column ${position} of ${count}.`,
+  columnMenu: column => `${column} column options`,
+  moveToStart: 'Move to start',
+  moveEarlier: 'Move earlier',
+  moveLater: 'Move later',
+  moveToEnd: 'Move to end',
+  pinToStart: 'Pin to start',
+  pinToEnd: 'Pin to end',
+  unpin: 'Unpin',
+  hideColumn: 'Hide column',
 }
 
 export const tabularMessagesKo: TabularMessages = {
@@ -43,4 +65,14 @@ export const tabularMessagesKo: TabularMessages = {
   retry: '다시 시도',
   results: ({ count }) => `${count}개 행을 찾았습니다.`,
   loadedRows: ({ count }) => `${count}개 행을 불러왔습니다.`,
+  columnMoved: ({ label, position, count }) => `${label}, ${count}개 열 중 ${position}번째입니다.`,
+  columnMenu: column => `${column} 열 옵션`,
+  moveToStart: '맨 앞으로 이동',
+  moveEarlier: '앞으로 이동',
+  moveLater: '뒤로 이동',
+  moveToEnd: '맨 뒤로 이동',
+  pinToStart: '앞에 고정',
+  pinToEnd: '뒤에 고정',
+  unpin: '고정 해제',
+  hideColumn: '열 숨기기',
 }

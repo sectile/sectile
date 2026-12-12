@@ -14,6 +14,7 @@ const table = useDataTable({
       ...row, cells: {
         channel: row.cells.channel,
         ...Object.fromEntries(periods.map((period, index) => [period, row.cells.periods[index]!])) as Record<(typeof periods)[number], number>,
+        total: row.cells.periods.reduce((sum, value) => sum + value, 0),
       },
     })),
     viewRevision: request.requestID,
@@ -21,7 +22,12 @@ const table = useDataTable({
     visibleRowCount: { kind: 'known', value: rows.length },
     columnSchema: {
       revision: request.columnSchemaRevision,
-      columns: [{ id: 'channel' }, ...periods.map(id => ({ id }))], headers: [],
+      columns: [
+        { id: 'channel', size: 112, initialPin: 'start' as const },
+        ...periods.map(id => ({ id, size: 104 })),
+        { id: 'total', size: 112, initialPin: 'end' as const },
+      ],
+      headers: [],
     },
     removedRowIDs: [],
   }),
@@ -32,22 +38,26 @@ const number = new Intl.NumberFormat('ko-KR')
 
 <template>
   <div class="example-surface">
-    <div class="example-surface__bar"><strong>채널별 월간 요청</strong><span>1–8월 요청 건수</span></div>
+    <div class="example-surface__bar"><strong>채널별 월간 요청</strong><span>1–8월 요청 건수와 합계</span></div>
     <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="월간 요청 가로 스크롤">
       <Table.Provider>
-        <Table.Root class="monthly-table" aria-label="채널별 월간 요청">
+        <Table.Root aria-label="채널별 월간 요청">
           <Table.Header>
             <Table.HeaderRow>
-              <Table.ColumnHeader column="channel" data-opus-tabular-pin-start>채널</Table.ColumnHeader>
+              <Table.ColumnHeader column="channel">채널</Table.ColumnHeader>
               <Table.ColumnHeader v-for="period in periods" :key="period" :column="period" data-opus-tabular-align="end">
                 {{ period }}
               </Table.ColumnHeader>
+              <Table.ColumnHeader column="total" data-opus-tabular-align="end">합계</Table.ColumnHeader>
             </Table.HeaderRow>
           </Table.Header>
           <Table.Body v-slot="{ row }">
-            <Table.Cell column="channel" data-opus-tabular-pin-start data-opus-tabular-primary>{{ row.cells.channel }}</Table.Cell>
+            <Table.Cell column="channel" data-opus-tabular-primary>{{ row.cells.channel }}</Table.Cell>
             <Table.Cell v-for="period in periods" :key="period" :column="period" data-opus-tabular-numeric data-opus-tabular-align="end">
               {{ number.format(row.cells[period]) }}
+            </Table.Cell>
+            <Table.Cell column="total" data-opus-tabular-numeric data-opus-tabular-primary data-opus-tabular-align="end">
+              {{ number.format(row.cells.total) }}
             </Table.Cell>
           </Table.Body>
         </Table.Root>
@@ -55,10 +65,6 @@ const number = new Intl.NumberFormat('ko-KR')
     </div>
   </div>
 </template>
-
-<style scoped>
-.monthly-table { min-inline-size: 64rem; table-layout: fixed; }
-</style>
 
 <style scoped>
 .example-surface {

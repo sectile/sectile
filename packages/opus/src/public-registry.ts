@@ -275,6 +275,7 @@ export const publicComponents = {
   Stepper: { kind: 'component', owner: 'Stepper', style: 'local', features: ['collection', 'presence'] },
   Switch: { kind: 'component', owner: 'Switch', style: 'local', features: ['form'] },
   Tabs: { kind: 'component', owner: 'Tabs', style: 'local', features: ['collection', 'presence'] },
+  TabularColumnMenu: { kind: 'part', owner: 'DataTable', style: 'local', features: ['presence'] },
   TabularEditTrigger: { kind: 'part', owner: 'DataGrid', style: 'local' },
   TabularFilterPopover: { kind: 'part', owner: 'DataTable', style: 'local', features: ['presence'] },
   TabularRows: { kind: 'part', owner: 'DataTable', style: 'local' },

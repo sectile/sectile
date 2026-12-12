@@ -14,6 +14,7 @@ export {
 export { default as UIGridEditor } from './UIGridEditor.vue'
 export { default as UITabularRows } from './UITabularRows.vue'
 export { default as UITabularFilterPopover } from './UITabularFilterPopover.vue'
+export { default as UITabularColumnMenu } from './UITabularColumnMenu.vue'
 export { default as UITabularEditTrigger } from './UITabularEditTrigger.vue'
 export { default as UIDataTable } from './UIDataTable.vue'
 export { default as UIDataGrid } from './UIDataGrid.vue'

@@ -30,7 +30,7 @@ Header row에 `depth`를 직접 지정하지 않습니다. leaf header는 `colum
 
 열 순서·숨김·start/end pinning은 공유할 수 있는 semantic state입니다. 픽셀 너비는 DOM/Vue host 상태입니다. 이 구분 덕분에 Core는 플랫폼에 종속되지 않으면서도 각 화면은 실제 측정값을 사용할 수 있습니다.
 
-`ColumnResizeHandle`은 pointer와 keyboard 입력을 모두 받고 min/max 범위를 지킵니다. 열 표시와 고정은 controller의 `columnState`를 변경하므로 저장하거나 controlled state로 소유할 수 있습니다.
+열 너비는 열 정의의 `size`, `minSize`, `maxSize`, `grow`, `autoSize`에서 정합니다. `ColumnResizeHandle`은 pointer와 keyboard 입력(방향키, Shift+방향키, Home, End, Enter 또는 더블 클릭으로 내용에 맞춤, 끄는 도중 Escape로 취소)을 모두 받고 열 정의의 한도를 지킵니다. 조절한 너비는 `columnSizes`에 담기며 `columnSizeState`로 저장하거나 controlled state로 소유할 수 있습니다. 열 표시, 순서, 고정도 controller의 `columnState`를 변경하므로 저장하거나 controlled state로 소유할 수 있습니다. `reorderable` 열 제목은 Alt+방향키, Alt+Home, Alt+End 또는 pointer 끌기로 옮기고 결과를 안내합니다. 열은 고정 영역(시작, 가운데, 끝) 안에서만 움직이고, 열 제목 그룹은 영역에 걸칠 수 없습니다.
 
 ## 데이터를 연결하고 상태 화면 만들기
 

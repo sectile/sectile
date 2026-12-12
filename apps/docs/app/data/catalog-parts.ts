@@ -155,6 +155,7 @@ const partRoles: Readonly<Record<string, string>> = {
   DateFieldValue: '열기 버튼을 직접 구성할 때 확정 날짜와 빈 값의 안내 문구를 표시합니다.',
   FieldClear: '지우기를 지원하는 필드의 현재 값을 비우고 포커스를 복구합니다.',
   TabularFilterPopover: '표의 열 머리글에서 필터 편집 패널을 엽니다.',
+  TabularColumnMenu: '표의 열 머리글에서 열 이동, 고정, 숨기기 메뉴를 엽니다.',
   createTooltipGroup: '여러 도움말에서 열기 지연과 활성 도움말을 공유합니다.',
   SharedPopover: '하나의 팝오버에서 활성 트리거에 맞춰 콘텐츠와 위치를 전환합니다.',
   SharedTooltip: '여러 트리거에서 하나의 도움말 표면을 공유합니다.',

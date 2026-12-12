@@ -77,7 +77,8 @@ function styleRoot<Part extends Component>(Root: Part): Part {
     setup(_, { attrs, slots }) {
       const messages = useMessages('tabular', tabularMessages)
       const announce = (announcement: Parameters<typeof announceLoad>[1]) => announceLoad(messages.value, announcement)
-      return () => h(Root, { announce, ...attrs }, slots)
+      const announceColumnMove = (announcement: { readonly label: string; readonly position: number; readonly count: number }) => messages.value.columnMoved(announcement)
+      return () => h(Root, { announce, announceColumnMove, ...attrs }, slots)
     },
   }) as unknown as Part
 }

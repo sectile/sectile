@@ -70,7 +70,7 @@ const releases = [
   }),
   connection.bindSelectionControl(rowCheckbox, { rowID: 'user-42' }),
   connection.bindBulkSelectionControl(allCheckbox, { target: { kind: 'all-matching' } }),
-  connection.bindColumnResizeHandle(resizeButton, { columnID: 'name', minSize: 160, maxSize: 480 }),
+  connection.bindColumnResizeHandle(resizeButton, { columnID: 'name', step: 12 }), // limits come from the column definition
 ]
 
 onUnmount(() => releases.forEach((release) => release()))

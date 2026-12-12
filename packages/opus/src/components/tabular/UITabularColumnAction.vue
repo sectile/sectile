@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp, ArrowUpDown, ListFilter } from '@lucide/vue'
+import { ArrowDown, ArrowUp, ArrowUpDown, Ellipsis, ListFilter } from '@lucide/vue'
 import UIButton from '../button/UIButton.vue'
 
 defineProps<{
-  kind: 'sort' | 'filter'
+  kind: 'sort' | 'filter' | 'menu'
   label: string
   active?: boolean
 }>()
@@ -25,6 +25,7 @@ defineProps<{
         <ArrowUp class="opus-tabular-column-action__ascending" />
         <ArrowDown class="opus-tabular-column-action__descending" />
       </template>
+      <Ellipsis v-else-if="kind === 'menu'" />
       <ListFilter v-else />
     </template>
   </UIButton>

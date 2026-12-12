@@ -30,7 +30,7 @@ Do not specify a header-row depth. Bind leaf headers with `column`, and only bin
 
 Order, visibility, and start/end pinning are portable semantic state. Pixel width belongs to the DOM or Vue host. This keeps Core platform-independent while each rendered surface can use real measurements.
 
-`ColumnResizeHandle` supports pointer and keyboard input and respects min/max limits. Column visibility and pinning update controller `columnState`, so they can be persisted or controlled by the application.
+Column widths come from the column definition (`size`, `minSize`, `maxSize`, `grow`, `autoSize`). `ColumnResizeHandle` supports pointer and keyboard input (Arrow, Shift+Arrow, Home, End, Enter or double-click to auto-size, Escape to cancel a drag) and clamps to the definition's limits; resized widths live in `columnSizes`, which can be persisted or controlled with `columnSizeState`. Column visibility, order and pinning update controller `columnState`, so they can be persisted or controlled by the application too. Headers marked `reorderable` move with Alt+Arrow, Alt+Home, Alt+End or a pointer drag and announce the move; columns stay inside their pin region (start, center or end), and a header group may not straddle regions.
 
 ## Connect data and render request states
 

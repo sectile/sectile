@@ -7,7 +7,12 @@
     --opus-tabular-header-height: var(--opus-control-height-small);
     --opus-tabular-action-size: 1.75rem;
     --opus-tabular-line: color-mix(in srgb, var(--opus-color-divider) 65%, var(--opus-color-surface));
+    /* Pin edges and the sticky header edge, which must stay readable over scrolled content. */
+    --opus-tabular-line-strong: var(--opus-color-border);
     --opus-tabular-header: var(--opus-color-surface-readonly);
+    --opus-tabular-pin-shadow-color: color-mix(in srgb, var(--opus-color-text) 14%, transparent);
+    /* Mirrors horizontal shadow offsets in right-to-left layout. */
+    --opus-tabular-direction: 1;
 
     box-sizing: border-box;
     inline-size: 100%;
@@ -18,6 +23,10 @@
     background: var(--opus-color-surface);
     font-size: var(--opus-font-size-body-sm);
     line-height: var(--opus-line-height-body);
+  }
+
+  :where([data-part="root"]:dir(rtl)) {
+    --opus-tabular-direction: -1;
   }
 
   :where([data-opus-tabular-density="compact"][data-part="root"]) {
@@ -41,6 +50,22 @@
     overflow: visible;
   }
 
+  /*
+   * Grid columns have definite sizes, so the root is as wide as its widest row. A sticky cell stays
+   * within its row, and the row only spans the root, so a narrower root would end the pin early.
+   */
+  :where([data-opus-tabular-scroll], [data-opus-tabular-scroll-content]) >
+    :where([data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="root"] {
+    inline-size: max-content;
+    min-inline-size: 100%;
+  }
+
+  /* A table with sized columns lays out by those sizes; the rest share what is left. */
+  :where([data-scope="data-table"][data-part="root"][data-column-sizing]) {
+    table-layout: fixed;
+    inline-size: var(--sectile-columns-size, 100%);
+  }
+
   :where([data-opus-tabular-scroll][tabindex]):focus-visible {
     outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
     outline-offset: var(--opus-space-2xs);
@@ -50,21 +75,46 @@
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
-    box-shadow: 0 1px var(--opus-color-divider);
+    box-shadow: 0 1px var(--opus-tabular-line-strong);
   }
 
-  :where([data-opus-tabular-scroll]) [data-opus-tabular-pin-start] {
+  /* Pinned columns stay at their offset while the rest scrolls; Sectile writes the offset per column. */
+  :where([data-part="root"]) :where([data-pinned]) {
     position: sticky;
-    inset-inline-start: 0;
     z-index: 1;
-    border-inline-end: 1px solid var(--opus-color-divider);
   }
 
-  :where([data-opus-tabular-scroll]) :where([data-part="cell"])[data-opus-tabular-pin-start] {
+  :where([data-part="root"]) :where([data-pinned="start"]) {
+    inset-inline-start: var(--sectile-pin-offset, 0px);
+  }
+
+  :where([data-part="root"]) :where([data-pinned="end"]) {
+    inset-inline-end: var(--sectile-pin-offset, 0px);
+  }
+
+  /* A pinned body cell is opaque, in the colour its row has, so scrolled cells never show through. */
+  :where([data-part="root"]) :where([data-part="cell"])[data-pinned] {
     background: inherit;
   }
 
-  :where([data-opus-tabular-scroll]:has([data-opus-tabular-pin-start])) [data-part="header"] {
+  :where([data-part="root"]) :where([data-pin-edge="start"]) {
+    border-inline-end: 1px solid var(--opus-tabular-line-strong);
+  }
+
+  :where([data-part="root"]) :where([data-pin-edge="end"]) {
+    border-inline-start: 1px solid var(--opus-tabular-line-strong);
+  }
+
+  /* The shadow shows only on a side that has scrolled content behind it. */
+  :where([data-part="root"][data-scrolled-start]) :where([data-pin-edge="start"]) {
+    box-shadow: calc(var(--opus-tabular-direction) * 6px) 0 8px -6px var(--opus-tabular-pin-shadow-color);
+  }
+
+  :where([data-part="root"][data-scrolled-end]) :where([data-pin-edge="end"]) {
+    box-shadow: calc(var(--opus-tabular-direction) * -6px) 0 8px -6px var(--opus-tabular-pin-shadow-color);
+  }
+
+  :where([data-opus-tabular-scroll], [data-opus-tabular-scroll-content]):has([data-pinned]) [data-part="header"] {
     z-index: 2;
   }
 
@@ -218,12 +268,16 @@
     }
 
     &:where([data-part="column-header"], [data-part="headerCell"]) {
-      position: relative;
       border-block-end: 1px solid var(--opus-color-divider);
       background: var(--opus-tabular-header);
       color: var(--opus-color-text-muted);
       font-size: var(--opus-font-size-metadata);
       font-weight: 650;
+    }
+
+    /* A header holds its resize handle; a pinned one is already positioned by its pin. */
+    &:where([data-part="column-header"], [data-part="headerCell"]):where(:not([data-pinned])) {
+      position: relative;
     }
 
     &:where([data-part="cell"]) {
@@ -255,6 +309,53 @@
       inline-size: 1px;
       block-size: 50%;
       background: var(--opus-color-border);
+      transition: background-color var(--opus-motion-fast) var(--opus-ease-out);
+    }
+
+    &:where([data-part="column-resize-handle"]):where(:focus-visible, [data-dragging])::after {
+      inline-size: 2px;
+      block-size: 70%;
+      background: var(--opus-color-accent);
+    }
+
+    &:where([data-part="column-resize-handle"]):focus-visible {
+      outline: none;
+    }
+
+    &:where([data-part="column-resize-handle"][data-dragging]) {
+      touch-action: none;
+    }
+
+    /* A header that can be moved shows where the drag started and where it would land. */
+    &:where([data-part="column-header"][aria-keyshortcuts]) {
+      cursor: grab;
+    }
+
+    &:where([data-part="column-header"][aria-keyshortcuts]):focus-visible {
+      outline: var(--opus-focus-ring-width) solid var(--opus-color-focus);
+      outline-offset: calc(-1 * var(--opus-focus-ring-width));
+    }
+
+    &:where([data-part="column-header"][data-reorder-source]) {
+      opacity: 0.55;
+      cursor: grabbing;
+    }
+
+    &:where([data-part="column-header"][data-reorder-drop])::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inline-size: 2px;
+      background: var(--opus-color-accent);
+      pointer-events: none;
+    }
+
+    &:where([data-part="column-header"][data-reorder-drop="before"])::before {
+      inset-inline-start: 0;
+    }
+
+    &:where([data-part="column-header"][data-reorder-drop="after"])::before {
+      inset-inline-end: 0;
     }
 
     &:where([data-part="cell"]) > :where(input:not([type="checkbox"], [type="radio"], [data-part="editor"])) {
@@ -327,6 +428,12 @@
       display: grid;
       align-content: center;
     }
+  }
+
+  /* Tabular grids take each column's size from Sectile's layout; a growing column is given its share, not flexed. */
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"], [data-part="column-header"]) {
+    flex: none;
+    inline-size: auto;
   }
 
   :where([data-scope="data-table"]):where([data-part="cell"], [data-part="column-header"]) {

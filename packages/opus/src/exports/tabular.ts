@@ -6,6 +6,7 @@ export {
   UIGridEditor as GridEditor,
   UITabularRows as TabularRows,
   UITabularFilterPopover as TabularFilterPopover,
+  UITabularColumnMenu as TabularColumnMenu,
   UITabularEditTrigger as TabularEditTrigger,
   UIDataTable as DataTable,
   UIDataGrid as DataGrid,

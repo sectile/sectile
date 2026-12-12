@@ -489,6 +489,7 @@ export const catalog: readonly CatalogEntry[] = [
       'DataTable.Editor',
       'TabularRows',
       'TabularFilterPopover',
+      'TabularColumnMenu',
     ],
   },
   {

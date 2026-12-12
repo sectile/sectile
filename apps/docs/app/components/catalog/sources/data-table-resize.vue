@@ -6,6 +6,8 @@ export const initialFilenameWidth = 175
 import { createDataTableComponents, createTabularSource, useDataTable } from '@sectile/opus'
 import { watch } from 'vue'
 
+defineProps<{ dir?: 'ltr' | 'rtl' }>()
+
 const files = [
   { kind: 'leaf', id: 'guide', cells: { filename: '신규 입점사 계약 검토 및 등록 절차.pdf', team: '운영', format: 'PDF' } },
   { kind: 'leaf', id: 'quality', cells: { filename: '모바일 결제 접근성 점검 결과.xlsx', team: '제품', format: 'XLSX' } },
@@ -15,7 +17,11 @@ const files = [
 const table = useDataTable({
   defaultColumnSizeState: { filename: initialFilenameWidth },
   source: createTabularSource({
-    columns: [{ id: 'filename' }, { id: 'team' }, { id: 'format' }],
+    columns: [
+      { id: 'filename', minSize: 120, maxSize: 360, autoSize: true },
+      { id: 'team', size: 96 },
+      { id: 'format', size: 88 },
+    ],
     source: { read: () => ({ rows: files }) },
   }),
 })
@@ -28,14 +34,14 @@ const Table = createDataTableComponents(table)
 </script>
 
 <template>
-  <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="공유 파일 표 스크롤 영역">
+  <div :dir="dir" data-opus-tabular-scroll tabindex="0" role="region" aria-label="공유 파일 표 스크롤 영역">
     <Table.Provider>
       <Table.Root class="files" aria-label="공유 파일">
         <Table.Header>
           <Table.HeaderRow>
             <Table.ColumnHeader column="filename">
               파일명
-              <Table.ColumnResizeHandle column="filename" :min-size="120" :max-size="360" aria-label="파일명 열 너비 조절" />
+              <Table.ColumnResizeHandle column="filename" :step="12" aria-label="파일명 열 너비 조절" />
             </Table.ColumnHeader>
             <Table.ColumnHeader column="team">담당 팀</Table.ColumnHeader>
             <Table.ColumnHeader column="format">형식</Table.ColumnHeader>
@@ -53,8 +59,6 @@ const Table = createDataTableComponents(table)
 
 <style scoped>
 .files {
-  min-inline-size: 31rem;
-  table-layout: fixed;
   word-break: keep-all;
 }
 </style>
