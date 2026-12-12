@@ -6101,6 +6101,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/tabular/UITabularColumnMenu.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/tabular/UITabularEditTrigger.vue": {
           "role": "components",
           "kind": "owner"

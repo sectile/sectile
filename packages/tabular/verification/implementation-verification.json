@@ -16,8 +16,8 @@
     },
     {
       "group": "columns",
-      "tests": 5,
-      "sha256": "83c0ecf2c43ee3f524c753a3ca4e5f25d03081844e048bcd53eb8632ced64560"
+      "tests": 14,
+      "sha256": "357d2043c18a28e24364932339f4d74058125c2ae7605e4f1ba9bdcd49fa6896"
     },
     {
       "group": "selection",
@@ -78,10 +78,10 @@
     }
   },
   "footprint": {
-    "javascriptBytes": 214686,
-    "declarationBytes": 79089,
-    "sourceMapBytes": 154687,
-    "packedBytes": 103343,
+    "javascriptBytes": 222549,
+    "declarationBytes": 84780,
+    "sourceMapBytes": 160797,
+    "packedBytes": 108110,
     "declarationFiles": 21,
     "publicSubpaths": 10
   },

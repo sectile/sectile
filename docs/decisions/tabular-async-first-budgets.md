@@ -103,3 +103,22 @@ Alternatives considered:
 Measured bounds (the cell status benchmark in `benchmarks/tabular.mjs`: ceiling 1,024 statuses, a 60 by 30 visible window): a populated frame of 1,800 reads takes about 44 microseconds against about 8 microseconds with the map empty, a write at the ceiling about 9 microseconds, and the map retains about 368 KB of heap at the ceiling, bounded by `maxCellStatuses`. A write copies one outer map of at most 1,024 row keys and one row's entries, and never allocates in proportion to the source.
 
 Consumer impact: the root and the profile closures grow by the module; `./source`, `./policies` and `./virtual` are unchanged. The ceiling keeps about 800 bytes of headroom. The consumer install baseline was re-recorded after this unit.
+
+## Column widths, moves and pin offsets (C1, C2, C3)
+
+| Package and category | Previous ceiling | Before | Measured | Delta | New ceiling |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tabular package JavaScript | 215,500 B | 214,686 B | 222,549 B | +7,863 B | 223,500 B |
+
+Contributors: `model/columns.js` (13,784 B after the unit: `resolveTabularColumnExtents` with its water-filling pass, `getTabularPinOffsets`, `moveTabularColumn` with the region-bounded target resolution, `clampTabularColumnSize` and the header-group straddle check); the `move-column`, `set-column-visibility` and `pin-column` events, `applyColumnState` and the `announce-column-move` command in `profiles/data-table.js`; the column field validation in `model/model.js`.
+
+Alternatives considered:
+
+- Resolving widths in each host (DOM, Terminal) would keep the resolver out of the root closure, but every host would then rebuild the override, grow and `maxSize` rules, and the architecture rule puts portable semantics in the domain owner.
+- A plain proportional split instead of water-filling would drop the second pass over columns with a `maxSize` (about 600 B), but a column that hits its maximum would leave width unallocated, so the table would not fill its viewport.
+- Leaving `previous` and `next` targets to the hosts would save a few dozen bytes, but the keyboard handler and the column menu would each need an order lookup that Tabular already has.
+- Splitting the column code into its own subpath would not help: every profile reducer imports the move and visibility events, so the profile subpaths and the root would still contain it.
+
+Measured bounds: the resolver is O(C + M log M) for C columns and M growing columns with a `maxSize`, pin offsets are O(P) for P pinned columns, and a resize in the DOM writes only the root properties whose value changed, so a resize of one column writes at most its own property and the grower that absorbs it, and no cell. Dispose removes the scroll listener, the observer and the pending frame (tests in `packages/dom/tests/tabular-columns.test.mjs`).
+
+Consumer impact: the root and the profile closures grow; `./source`, `./policies` and `./virtual` are unchanged. The ceiling keeps about 950 bytes of headroom. The consumer install and bundle baselines were re-recorded after this unit.

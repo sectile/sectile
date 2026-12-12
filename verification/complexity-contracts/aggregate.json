@@ -10245,6 +10245,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./model:TABULAR_MIN_COLUMN_SIZE",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "TABULAR_MIN_COLUMN_SIZE",
+      "kind": "primitive",
+      "aliasOf": null,
+      "inherits": "public-value-v1"
+    },
+    {
+      "key": "tabular:./model:TABULAR_PINNED_COLUMN_SIZE",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "TABULAR_PINNED_COLUMN_SIZE",
+      "kind": "primitive",
+      "aliasOf": null,
+      "inherits": "public-value-v1"
+    },
+    {
       "key": "tabular:./model:applyTabularEvent",
       "package": "tabular",
       "subpath": "./model",
@@ -10258,6 +10276,15 @@
       "package": "tabular",
       "subpath": "./model",
       "exportName": "canonicalizeTabularStateQuery",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:clampTabularColumnSize",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "clampTabularColumnSize",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -10335,6 +10362,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./model:getTabularPinOffsets",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "getTabularPinOffsets",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./model:getTabularRowOffset",
       "package": "tabular",
       "subpath": "./model",
@@ -10348,6 +10384,24 @@
       "package": "tabular",
       "subpath": "./model",
       "exportName": "getTabularRowTotal",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:moveTabularColumn",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "moveTabularColumn",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:pinTabularColumn",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "pinTabularColumn",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -10375,6 +10429,24 @@
       "package": "tabular",
       "subpath": "./model",
       "exportName": "reconcileTabularState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:resolveTabularColumnExtents",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "resolveTabularColumnExtents",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:setTabularColumnVisibility",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "setTabularColumnVisibility",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
