@@ -187,7 +187,7 @@
     }
 
     @media (hover: hover) {
-      &:where(:hover:not([data-scope="grid"], :--opus-feedback-suppressed, :has(> :is([data-row-span], [rowspan]:not([rowspan="1"])):hover))) {
+      &:where(:hover:not([data-scope="grid"], :--opus-feedback-suppressed)) {
         background: var(--opus-color-surface-hover);
       }
     }
@@ -204,7 +204,7 @@
   }
 
   @media (hover: hover) {
-    :where([data-opus-tabular-striped]) :where([data-part="row"]:nth-child(even):hover:not([data-scope="grid"], :--opus-feedback-suppressed, :has(> :is([data-row-span], [rowspan]:not([rowspan="1"])):hover))) {
+    :where([data-opus-tabular-striped]) :where([data-part="row"]:nth-child(even):hover:not([data-scope="grid"], :--opus-feedback-suppressed)) {
       background: var(--opus-color-surface-hover);
     }
   }
@@ -1058,13 +1058,12 @@
   }
 
   /*
-   * One rule for the state of a merged cell, whichever way it is built. A row paints its hover, focus and
-   * selected state across its own cells only, and a cell that spans rows belongs to several rows at once,
-   * so it never takes the state of one of them: it keeps the plain surface and the rows beside it show
-   * theirs. That also keeps a native rowspan from being half highlighted when the pointer is on a row it
-   * covers, and the pointer on the merged cell itself highlights none of the rows (the cell is a child of
-   * the first row only, so without that the first row alone would light up). A cell that spans columns stays in one row and shows that row's state like any other cell. The
-   * cell's own focus ring and, in a cell grid, its own selected state still show on it.
+   * The state of a merged cell, whichever way it is built. A cell that spans rows belongs to several rows
+   * at once, so at rest it keeps the plain surface, and the rows it covers read as one object: hovering or
+   * focusing any of them, the keyboard cursor in any of them, or a selected one paints the merged cell and
+   * every cell of every row it covers (rules at the end of this section). A cell that spans columns stays
+   * in one row and shows that row's state like any other cell. The cell's own focus ring and, in a cell
+   * grid, its own selected state still show on it.
    */
   :where([data-scope="data-table"]):where([data-part="cell"])[rowspan]:not([rowspan="1"]) {
     background: var(--opus-color-surface);
@@ -1103,6 +1102,71 @@
     &[data-row-span^="4"]:not([data-row-span="4"]) { --opus-tabular-span-tens: 4; }
     &[data-row-span^="5"]:not([data-row-span="5"]) { --opus-tabular-span-tens: 5; }
     &[data-row-span^="6"]:not([data-row-span="6"]) { --opus-tabular-span-tens: 6; }
+  }
+
+  /*
+   * The group of a merged cell takes one state. The owner row of a cell that spans N rows (`rowspan="N"` in
+   * a table, `data-row-span="N"` in a grid) paints itself, the N - 1 rows after it and the merged cell when
+   * it, or any of those rows, is focused (`:focus-within`), hovered, selected or holds the keyboard cursor.
+   * A selector cannot count rows, so each span from 2 to 6 has its own rule that reaches N rows from the
+   * owner; a cell that spans more rows keeps the state of its own row only. Only rows with a span match, the
+   * work is plain style matching and no script runs. Selected comes last so it wins over hover and focus,
+   * as it does for a single row. Hover sits in the media query that keeps touch devices from sticking to it.
+   */
+  :where(:is([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="row"]) {
+    :where(&:has(> :is([rowspan="2"], [data-row-span="2"])):is(:focus-within, :has(+ *:focus-within))) {
+      &, & + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-surface-hover); }
+    }
+    :where(&:has(> :is([rowspan="3"], [data-row-span="3"])):is(:focus-within, :has(+ *:focus-within), :has(+ * + *:focus-within))) {
+      &, & + *, & + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-surface-hover); }
+    }
+    :where(&:has(> :is([rowspan="4"], [data-row-span="4"])):is(:focus-within, :has(+ *:focus-within), :has(+ * + *:focus-within), :has(+ * + * + *:focus-within))) {
+      &, & + *, & + * + *, & + * + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-surface-hover); }
+    }
+    :where(&:has(> :is([rowspan="5"], [data-row-span="5"])):is(:focus-within, :has(+ *:focus-within), :has(+ * + *:focus-within), :has(+ * + * + *:focus-within), :has(+ * + * + * + *:focus-within))) {
+      &, & + *, & + * + *, & + * + * + *, & + * + * + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-surface-hover); }
+    }
+    :where(&:has(> :is([rowspan="6"], [data-row-span="6"])):is(:focus-within, :has(+ *:focus-within), :has(+ * + *:focus-within), :has(+ * + * + *:focus-within), :has(+ * + * + * + *:focus-within), :has(+ * + * + * + * + *:focus-within))) {
+      &, & + *, & + * + *, & + * + * + *, & + * + * + * + *, & + * + * + * + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-surface-hover); }
+    }
+  }
+
+  @media (hover: hover) {
+    :where(:is([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="row"]) {
+      :where(&:has(> :is([rowspan="2"], [data-row-span="2"])):is(:hover, :has(+ *:hover))) {
+        &, & + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-surface-hover); }
+      }
+      :where(&:has(> :is([rowspan="3"], [data-row-span="3"])):is(:hover, :has(+ *:hover), :has(+ * + *:hover))) {
+        &, & + *, & + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-surface-hover); }
+      }
+      :where(&:has(> :is([rowspan="4"], [data-row-span="4"])):is(:hover, :has(+ *:hover), :has(+ * + *:hover), :has(+ * + * + *:hover))) {
+        &, & + *, & + * + *, & + * + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-surface-hover); }
+      }
+      :where(&:has(> :is([rowspan="5"], [data-row-span="5"])):is(:hover, :has(+ *:hover), :has(+ * + *:hover), :has(+ * + * + *:hover), :has(+ * + * + * + *:hover))) {
+        &, & + *, & + * + *, & + * + * + *, & + * + * + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-surface-hover); }
+      }
+      :where(&:has(> :is([rowspan="6"], [data-row-span="6"])):is(:hover, :has(+ *:hover), :has(+ * + *:hover), :has(+ * + * + *:hover), :has(+ * + * + * + *:hover), :has(+ * + * + * + * + *:hover))) {
+        &, & + *, & + * + *, & + * + * + *, & + * + * + * + *, & + * + * + * + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-surface-hover); }
+      }
+    }
+  }
+
+  :where(:is([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="row"]) {
+    :where(&:has(> :is([rowspan="2"], [data-row-span="2"])):is([aria-selected="true"], :has([data-part$="selection-control"]:checked), :has(> [data-current]), :has(+ *[aria-selected="true"]), :has(+ * [data-part$="selection-control"]:checked), :has(+ * > [data-current]))) {
+      &, & + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-accent-soft); }
+    }
+    :where(&:has(> :is([rowspan="3"], [data-row-span="3"])):is([aria-selected="true"], :has([data-part$="selection-control"]:checked), :has(> [data-current]), :has(+ *[aria-selected="true"]), :has(+ * [data-part$="selection-control"]:checked), :has(+ * > [data-current]), :has(+ * + *[aria-selected="true"]), :has(+ * + * [data-part$="selection-control"]:checked), :has(+ * + * > [data-current]))) {
+      &, & + *, & + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-accent-soft); }
+    }
+    :where(&:has(> :is([rowspan="4"], [data-row-span="4"])):is([aria-selected="true"], :has([data-part$="selection-control"]:checked), :has(> [data-current]), :has(+ *[aria-selected="true"]), :has(+ * [data-part$="selection-control"]:checked), :has(+ * > [data-current]), :has(+ * + *[aria-selected="true"]), :has(+ * + * [data-part$="selection-control"]:checked), :has(+ * + * > [data-current]), :has(+ * + * + *[aria-selected="true"]), :has(+ * + * + * [data-part$="selection-control"]:checked), :has(+ * + * + * > [data-current]))) {
+      &, & + *, & + * + *, & + * + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-accent-soft); }
+    }
+    :where(&:has(> :is([rowspan="5"], [data-row-span="5"])):is([aria-selected="true"], :has([data-part$="selection-control"]:checked), :has(> [data-current]), :has(+ *[aria-selected="true"]), :has(+ * [data-part$="selection-control"]:checked), :has(+ * > [data-current]), :has(+ * + *[aria-selected="true"]), :has(+ * + * [data-part$="selection-control"]:checked), :has(+ * + * > [data-current]), :has(+ * + * + *[aria-selected="true"]), :has(+ * + * + * [data-part$="selection-control"]:checked), :has(+ * + * + * > [data-current]), :has(+ * + * + * + *[aria-selected="true"]), :has(+ * + * + * + * [data-part$="selection-control"]:checked), :has(+ * + * + * + * > [data-current]))) {
+      &, & + *, & + * + *, & + * + * + *, & + * + * + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-accent-soft); }
+    }
+    :where(&:has(> :is([rowspan="6"], [data-row-span="6"])):is([aria-selected="true"], :has([data-part$="selection-control"]:checked), :has(> [data-current]), :has(+ *[aria-selected="true"]), :has(+ * [data-part$="selection-control"]:checked), :has(+ * > [data-current]), :has(+ * + *[aria-selected="true"]), :has(+ * + * [data-part$="selection-control"]:checked), :has(+ * + * > [data-current]), :has(+ * + * + *[aria-selected="true"]), :has(+ * + * + * [data-part$="selection-control"]:checked), :has(+ * + * + * > [data-current]), :has(+ * + * + * + *[aria-selected="true"]), :has(+ * + * + * + * [data-part$="selection-control"]:checked), :has(+ * + * + * + * > [data-current]), :has(+ * + * + * + * + *[aria-selected="true"]), :has(+ * + * + * + * + * [data-part$="selection-control"]:checked), :has(+ * + * + * + * + * > [data-current]))) {
+      &, & + *, & + * + *, & + * + * + *, & + * + * + * + *, & + * + * + * + * + *, & > :is([rowspan], [data-row-span])[data-part="cell"] { background: var(--opus-color-accent-soft); }
+    }
   }
 
   :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-column-span] {
