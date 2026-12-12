@@ -1,33 +1,34 @@
 <script setup lang="ts">
 import { createDataGridComponents, useDataGrid } from '@sectile/opus'
 
-const message = defineModel<string>('message', { default: '재고를 고쳐 보세요. 100을 넘는 값은 서버가 거절합니다.' })
+type Options = NonNullable<Parameters<typeof useDataGrid>[0]>
 
-let rows = [
-  { kind: 'leaf' as const, id: 'cable', cells: { name: '충전 케이블', stock: 18 } },
-  { kind: 'leaf' as const, id: 'adapter', cells: { name: '전원 어댑터', stock: 24 } },
-]
+// The `bpm` column in the source's schema is `commit: 'optimistic'`, so it shows a new value while the save runs.
+const { resolve, initialView, query, commit } = defineProps<{
+  resolve: Options['source']
+  initialView: Options['initialView']
+  query: Options['defaultQuery']
+  commit: (rowID: string, columnID: string, value: unknown) => Promise<void>
+}>()
+
+const message = defineModel<string>('message', { default: '템포를 고쳐 보세요. 220을 넘는 값은 서버가 거절합니다.' })
+
+const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
 
 const grid = useDataGrid({
-  source: request => ({
-    ...request, rows, viewRevision: request.requestID,
-    matchingLeafCount: { kind: 'known', value: rows.length },
-    visibleRowCount: { kind: 'known', value: rows.length },
-    // optimistic 열은 저장하는 동안에도 새 값을 먼저 보여 줍니다.
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }, { id: 'stock', capabilities: ['edit'], commit: 'optimistic' as const }], headers: [] },
-    removedRowIDs: [],
-  }),
+  source: resolve,
+  initialView,
+  defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
+  defaultQuery: query,
   commitValue: async ({ changes }) => {
     message.value = '저장하는 중입니다.'
-    await new Promise(resolve => setTimeout(resolve, 900))
-    for (const { cell, value } of changes) {
-      if (Number(value) > 100) {
-        message.value = '서버가 거절해 이전 값으로 돌아갔습니다.'
-        throw new Error('재고는 100개를 넘을 수 없습니다.')
-      }
-      rows = rows.map(row => row.id === cell.rowID ? { ...row, cells: { ...row.cells, stock: Number(value) } } : row)
-      message.value = `${value}개로 저장했습니다.`
+    try {
+      for (const { cell, value } of changes) await commit(cell.rowID, cell.columnID, value)
+    } catch (error) {
+      message.value = '서버가 거절해 이전 값으로 돌아갔습니다.'
+      throw error
     }
+    message.value = `${changes.map(({ value }) => value).join(', ')}bpm으로 저장했습니다.`
     grid.reload()
   },
   onCommitError: () => {},
@@ -35,31 +36,38 @@ const grid = useDataGrid({
 
 const Grid = createDataGridComponents(grid)
 
-function editStock(rowID: string) {
-  grid.dispatch({ type: 'begin-edit', cell: { rowID, columnID: 'stock' } })
+function editTempo(rowID: string) {
+  grid.dispatch({ type: 'begin-edit', cell: { rowID, columnID: 'bpm' } })
 }
 </script>
 
 <template>
-  <Grid.Provider>
-    <Grid.Root aria-label="재고">
-      <Grid.Header>
-        <Grid.HeaderRow>
-          <Grid.ColumnHeader column="name">품목</Grid.ColumnHeader>
-          <Grid.ColumnHeader column="stock">재고</Grid.ColumnHeader>
-        </Grid.HeaderRow>
-      </Grid.Header>
-      <Grid.Body v-slot="{ row }">
-        <Grid.Cell column="name">{{ row.cells.name }}</Grid.Cell>
-        <Grid.Cell v-slot="{ cellState }" column="stock" data-opus-tabular-numeric>
-          <UITabularNumberEditor column="stock" integer :min="0" :aria-label="`${row.cells.name} 재고`" />
-          <UITabularEditTrigger
-            :aria-label="`${row.cells.name} 재고 편집, 현재 ${row.cells.stock}개`"
-            @click="editStock(row.id)">
-            {{ row.cells.stock }}개{{ cellState === 'saving' ? ' (저장 중)' : '' }}
-          </UITabularEditTrigger>
-        </Grid.Cell>
-      </Grid.Body>
-    </Grid.Root>
-  </Grid.Provider>
+  <div class="tracks" role="region" aria-label="템포 편집 스크롤 영역" tabindex="0">
+    <Grid.Provider>
+      <Grid.Root aria-label="곡 템포">
+        <Grid.Header>
+          <Grid.HeaderRow>
+            <Grid.ColumnHeader column="title">곡명</Grid.ColumnHeader>
+            <Grid.ColumnHeader column="bpm" data-opus-tabular-align="end">템포</Grid.ColumnHeader>
+          </Grid.HeaderRow>
+        </Grid.Header>
+        <Grid.Body v-slot="{ row }">
+          <Grid.Cell column="title">{{ row.cells.title }}</Grid.Cell>
+          <Grid.Cell v-slot="{ cellState }" column="bpm" data-opus-tabular-align="end" data-opus-tabular-numeric>
+            <UITabularNumberEditor column="bpm" integer :min="0" :aria-label="`${row.cells.title} 템포`" />
+            <UITabularEditTrigger :aria-label="`${row.cells.title} 템포 편집, 현재 ${row.cells.bpm}bpm`" @click="editTempo(row.id)">
+              {{ row.cells.bpm }}bpm{{ cellState === 'saving' ? ' (저장 중)' : '' }}
+            </UITabularEditTrigger>
+          </Grid.Cell>
+        </Grid.Body>
+      </Grid.Root>
+    </Grid.Provider>
+  </div>
 </template>
+
+<style scoped>
+.tracks {
+  max-block-size: 20rem;
+  overflow: auto;
+}
+</style>

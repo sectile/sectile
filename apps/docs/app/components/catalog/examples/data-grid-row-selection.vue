@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import { createDataGridComponents, useDataGrid } from '@sectile/opus'
 
-const tasks = [
-  { kind: 'leaf', id: '1', cells: { selected: null, task: '시안 검토', status: '완료' } },
-  { kind: 'leaf', id: '2', cells: { selected: null, task: '접근성 검사', status: '대기' } },
+const tracks = [
+  { kind: 'leaf', id: 't1', cells: { selected: null, title: '새벽 두 시의 골목', artist: '해무' } },
+  { kind: 'leaf', id: 't2', cells: { selected: null, title: '여름밤의 편지', artist: '푸른밤' } },
+  { kind: 'leaf', id: 't3', cells: { selected: null, title: '비 오는 날의 라디오', artist: '안녕 오월' } },
 ] as const
 
 const grid = useDataGrid({
   source: (request) => ({
     ...request,
-    rows: tasks,
+    rows: tracks,
     viewRevision: request.requestID,
-    matchingLeafCount: { kind: 'known', value: tasks.length },
-    visibleRowCount: { kind: 'known', value: tasks.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'selected' }, { id: 'task' }, { id: 'status' }], headers: [] },
+    matchingLeafCount: { kind: 'known', value: tracks.length },
+    visibleRowCount: { kind: 'known', value: tracks.length },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'selected' }, { id: 'title' }, { id: 'artist' }], headers: [] },
     removedRowIDs: [],
   }),
 })
@@ -22,20 +23,20 @@ const DataGrid = createDataGridComponents(grid)
 
 <template>
   <DataGrid.Provider>
-    <DataGrid.Root aria-label="작업 상태">
+    <DataGrid.Root aria-label="곡 선택">
       <DataGrid.Header>
         <DataGrid.HeaderRow>
           <DataGrid.ColumnHeader column="selected">선택</DataGrid.ColumnHeader>
-          <DataGrid.ColumnHeader column="task">작업</DataGrid.ColumnHeader>
-          <DataGrid.ColumnHeader column="status">상태</DataGrid.ColumnHeader>
+          <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
+          <DataGrid.ColumnHeader column="artist">아티스트</DataGrid.ColumnHeader>
         </DataGrid.HeaderRow>
       </DataGrid.Header>
       <DataGrid.Body v-slot="{ row }">
-      <DataGrid.Cell column="selected">
-        <DataGrid.RowSelectionControl name="task" :value="row.id" :aria-label="`${row.cells.task} 선택`" />
-      </DataGrid.Cell>
-        <DataGrid.Cell column="task">{{ row.cells.task }}</DataGrid.Cell>
-        <DataGrid.Cell column="status">{{ row.cells.status }}</DataGrid.Cell>
+        <DataGrid.Cell column="selected">
+          <DataGrid.RowSelectionControl name="track" :value="row.id" :aria-label="`${row.cells.title} 선택`" />
+        </DataGrid.Cell>
+        <DataGrid.Cell column="title">{{ row.cells.title }}</DataGrid.Cell>
+        <DataGrid.Cell column="artist">{{ row.cells.artist }}</DataGrid.Cell>
       </DataGrid.Body>
     </DataGrid.Root>
   </DataGrid.Provider>

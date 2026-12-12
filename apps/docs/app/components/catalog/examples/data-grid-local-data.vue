@@ -1,21 +1,21 @@
 <script setup lang="ts">
 import { createTableData } from '@sectile/opus'
 
-const tasks = createTableData({
+const tracks = createTableData({
   columns: [
-    { id: 'task', label: '작업' },
-    { id: 'owner', label: '담당자' },
-    { id: 'hours', label: '예상 시간', type: 'number' },
+    { id: 'title', label: '곡명' },
+    { id: 'artist', label: '아티스트' },
+    { id: 'bpm', label: '템포', type: 'number' },
   ],
   rows: [
-    { id: 'task-1', cells: { task: '시안 검토', owner: '민지', hours: 3 } },
-    { id: 'task-2', cells: { task: '접근성 검사', owner: '서준', hours: 5 } },
-    { id: 'task-3', cells: { task: '릴리스 노트', owner: '지우', hours: 2 } },
-    { id: 'task-4', cells: { task: '성능 측정', owner: '다현', hours: 8 } },
+    { id: 't1', cells: { title: '새벽 두 시의 골목', artist: '해무', bpm: 72 } },
+    { id: 't2', cells: { title: '여름밤의 편지', artist: '푸른밤', bpm: 104 } },
+    { id: 't3', cells: { title: '비 오는 날의 라디오', artist: '안녕 오월', bpm: 88 } },
+    { id: 't4', cells: { title: '마지막 계절의 산책', artist: '달빛 아틀리에', bpm: 126 } },
   ],
 })
 </script>
 
 <template>
-  <UIDataGrid :data="tasks" label="작업 목록" filters copyable lines="grid" />
+  <UIDataGrid :data="tracks" label="곡 목록" filters copyable lines="grid" />
 </template>

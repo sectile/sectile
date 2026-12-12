@@ -2,41 +2,44 @@
 import { createDataGridComponents, useDataGrid } from '@sectile/opus'
 import { computed } from 'vue'
 
-const tasks = [
-  { kind: 'leaf', id: 'review', cells: { task: '시안 검토', status: '완료' } },
-  { kind: 'leaf', id: 'audit', cells: { task: '접근성 검사', status: '대기' } },
+const tracks = [
+  { kind: 'leaf', id: 't1', cells: { title: '새벽 두 시의 골목', genre: '발라드' } },
+  { kind: 'leaf', id: 't2', cells: { title: '여름밤의 편지', genre: '인디' } },
+  { kind: 'leaf', id: 't3', cells: { title: '비 오는 날의 라디오', genre: '어쿠스틱' } },
+  { kind: 'leaf', id: 't4', cells: { title: '네온 사인 아래', genre: '인디' } },
 ] as const
-const filterID = 'status-search'
-const statusOptions = [
-  { value: 'all', label: '전체 상태' },
-  { value: '완료', label: '완료' },
-  { value: '대기', label: '대기' },
+const filterID = 'genre-filter'
+const genreOptions = [
+  { value: 'all', label: '전체 장르' },
+  { value: '발라드', label: '발라드' },
+  { value: '인디', label: '인디' },
+  { value: '어쿠스틱', label: '어쿠스틱' },
 ]
 const data = useDataGrid({
   source: (request) => {
-    const query = String(request.query.filters.find(filter => filter.id === filterID)?.value ?? '')
-    const rows = tasks.filter(row => !query || row.cells.status === query)
+    const genre = String(request.query.filters.find(filter => filter.id === filterID)?.value ?? '')
+    const rows = tracks.filter(row => !genre || row.cells.genre === genre)
     return {
       ...request,
       rows,
       viewRevision: request.requestID,
       matchingLeafCount: { kind: 'known', value: rows.length },
       visibleRowCount: { kind: 'known', value: rows.length },
-      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'task' }, { id: 'status', capabilities: ['filter'] }], headers: [] },
+      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'title' }, { id: 'genre', capabilities: ['filter'] }], headers: [] },
       removedRowIDs: [],
     }
   },
 })
 const DataGrid = createDataGridComponents(data)
 
-const statusFilter = computed({
+const genreFilter = computed({
   get() {
     const filter = data.snapshot.value.tabular.state.query.filters.find(filter => filter.id === filterID)
     return String(filter?.value ?? 'all')
   },
-  set(status: string | null) {
-    if (status && status !== 'all') {
-      data.dispatch({ type: 'set-filter', filter: { id: filterID, scope: 'column', columnID: 'status', predicate: 'equals', value: status } })
+  set(genre: string | null) {
+    if (genre && genre !== 'all') {
+      data.dispatch({ type: 'set-filter', filter: { id: filterID, scope: 'column', columnID: 'genre', predicate: 'equals', value: genre } })
     } else {
       data.dispatch({ type: 'remove-filter', id: filterID })
     }
@@ -46,28 +49,16 @@ const statusFilter = computed({
 
 <template>
   <DataGrid.Provider>
-    <DataGrid.Root aria-label="작업 상태 필터">
+    <DataGrid.Root aria-label="장르 필터">
       <DataGrid.Header>
         <DataGrid.HeaderRow>
-          <DataGrid.ColumnHeader column="task">작업</DataGrid.ColumnHeader>
-          <DataGrid.ColumnHeader column="status">
+          <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
+          <DataGrid.ColumnHeader column="genre">
             <div class="example-column-heading">
-              <span class="example-column-heading__label">상태</span>
+              <span class="example-column-heading__label">장르</span>
               <div class="example-column-heading__actions">
-                <UITabularFilterPopover
-                  label="상태 필터"
-                  :controller="data"
-                  column="status"
-                  predicate="equals"
-                  :id="filterID"
-                >
-                  <UISelect
-                    label="상태 선택"
-                    size="sm"
-                    content-width="trigger"
-                    :options="statusOptions"
-                    v-model="statusFilter"
-                  />
+                <UITabularFilterPopover label="장르 필터" :controller="data" column="genre" predicate="equals" :id="filterID">
+                  <UISelect label="장르 선택" size="sm" content-width="trigger" :options="genreOptions" v-model="genreFilter" />
                 </UITabularFilterPopover>
               </div>
             </div>
@@ -76,12 +67,12 @@ const statusFilter = computed({
       </DataGrid.Header>
       <DataGrid.Body>
         <template #default="{ row }">
-          <DataGrid.Cell column="task">{{ row.cells.task }}</DataGrid.Cell>
-          <DataGrid.Cell column="status">{{ row.cells.status }}</DataGrid.Cell>
+          <DataGrid.Cell column="title">{{ row.cells.title }}</DataGrid.Cell>
+          <DataGrid.Cell column="genre">{{ row.cells.genre }}</DataGrid.Cell>
         </template>
         <template #empty>
           <div role="row">
-            <div class="opus-tabular-empty" role="gridcell" aria-colspan="2">일치하는 작업이 없습니다.</div>
+            <div class="opus-tabular-empty" role="gridcell" aria-colspan="2">일치하는 곡이 없습니다.</div>
           </div>
         </template>
       </DataGrid.Body>

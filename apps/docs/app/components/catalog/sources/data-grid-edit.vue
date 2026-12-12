@@ -1,57 +1,68 @@
 <script setup lang="ts">
-import { createDataGridComponents, createTabularSource, useDataGrid } from '@sectile/opus'
+import { createDataGridComponents, useDataGrid } from '@sectile/opus'
+
+type Options = NonNullable<Parameters<typeof useDataGrid>[0]>
+
+// `commit` saves one new value on the service and resolves once the service has it.
+const { resolve, initialView, query, commit } = defineProps<{
+  resolve: Options['source']
+  initialView: Options['initialView']
+  query: Options['defaultQuery']
+  commit: (rowID: string, columnID: string, value: unknown) => Promise<void>
+}>()
 
 const message = defineModel<string>('message', { default: '' })
 
-let tasks = [
-  { kind: 'leaf', id: '1', cells: { task: '시안 검토', status: '완료' } },
-  { kind: 'leaf', id: '2', cells: { task: '접근성 검사', status: '대기' } },
-] satisfies { kind: 'leaf'; id: string; cells: { task: string; status: string } }[]
+const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
 
 const grid = useDataGrid({
-  source: createTabularSource({
-    columns: [{ id: 'task' }, { id: 'status', capabilities: ['edit'] }],
-    source: { read: () => ({ rows: tasks }) },
-  }),
-  // 저장이 끝날 때까지 셀은 이전 값을 유지하고 저장 중으로 표시됩니다.
+  source: resolve,
+  initialView,
+  defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
+  defaultQuery: query,
+  // The cell keeps its old value and shows that it is saving until this resolves.
   commitValue: async ({ changes }) => {
     message.value = '저장하는 중입니다.'
-    await new Promise(resolve => setTimeout(resolve, 700))
-    for (const { cell, value } of changes) {
-      tasks = tasks.map(row => row.id === cell.rowID ? { ...row, cells: { ...row.cells, status: String(value) } } : row)
-    }
-    message.value = `${changes.map(({ value }) => value).join(', ')} 상태로 저장했습니다.`
+    for (const { cell, value } of changes) await commit(cell.rowID, cell.columnID, value)
+    message.value = `${changes.map(({ value }) => value).join(', ')}(으)로 저장했습니다.`
     grid.reload()
   },
 })
 
-const DataGrid = createDataGridComponents(grid)
+const Grid = createDataGridComponents(grid)
 
-function editStatus(rowID: string) {
-  grid.dispatch({ type: 'begin-edit', cell: { rowID, columnID: 'status' } })
+function editTitle(rowID: string) {
+  grid.dispatch({ type: 'begin-edit', cell: { rowID, columnID: 'title' } })
 }
 </script>
 
 <template>
-  <DataGrid.Provider>
-    <DataGrid.Root aria-label="작업 상태">
-      <DataGrid.Header>
-        <DataGrid.HeaderRow>
-          <DataGrid.ColumnHeader column="task">작업</DataGrid.ColumnHeader>
-          <DataGrid.ColumnHeader column="status">상태</DataGrid.ColumnHeader>
-        </DataGrid.HeaderRow>
-      </DataGrid.Header>
-      <DataGrid.Body v-slot="{ row }">
-        <DataGrid.Cell column="task">{{ row.cells.task }}</DataGrid.Cell>
-        <DataGrid.Cell column="status">
-          <UITabularTextEditor column="status" aria-label="새 상태" />
-          <UITabularEditTrigger
-            :aria-label="`${row.cells.task} 상태 편집, 현재 ${row.cells.status}`"
-            @click="editStatus(row.id)">
-            {{ row.cells.status }}
-          </UITabularEditTrigger>
-        </DataGrid.Cell>
-      </DataGrid.Body>
-    </DataGrid.Root>
-  </DataGrid.Provider>
+  <div class="tracks" role="region" aria-label="곡명 편집 스크롤 영역" tabindex="0">
+    <Grid.Provider>
+      <Grid.Root aria-label="곡 목록">
+        <Grid.Header>
+          <Grid.HeaderRow>
+            <Grid.ColumnHeader column="title">곡명</Grid.ColumnHeader>
+            <Grid.ColumnHeader column="artist">아티스트</Grid.ColumnHeader>
+          </Grid.HeaderRow>
+        </Grid.Header>
+        <Grid.Body v-slot="{ row }">
+          <Grid.Cell column="title">
+            <UITabularTextEditor column="title" required aria-label="새 곡명" />
+            <UITabularEditTrigger :aria-label="`${row.cells.title} 곡명 편집`" @click="editTitle(row.id)">
+              {{ row.cells.title }}
+            </UITabularEditTrigger>
+          </Grid.Cell>
+          <Grid.Cell column="artist">{{ row.cells.artist }}</Grid.Cell>
+        </Grid.Body>
+      </Grid.Root>
+    </Grid.Provider>
+  </div>
 </template>
+
+<style scoped>
+.tracks {
+  max-block-size: 20rem;
+  overflow: auto;
+}
+</style>

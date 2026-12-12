@@ -95,7 +95,7 @@ const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
             <Tree.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells[current.groups[row.depth]!.columnID]} 하위 객실 펼치기`">
               <ChevronRight aria-hidden="true" />
             </Tree.RowDisclosure>
-            {{ row.kind === 'group' ? row.cells[current.groups[row.depth]!.columnID] : row.cells.roomType }}
+            {{ row.kind === 'group' ? row.cells[current.groups[row.depth]!.columnID] : `${row.cells.property} ${row.cells.roomType}` }}
           </Tree.Cell>
           <Tree.Cell column="nightlyRate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(Number(row.cells.nightlyRate)) }}원</Tree.Cell>
         </Tree.Body>

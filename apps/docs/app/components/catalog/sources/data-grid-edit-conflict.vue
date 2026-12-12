@@ -1,69 +1,66 @@
 <script setup lang="ts">
 import { createDataGridComponents, useDataGrid } from '@sectile/opus'
+import { watch } from 'vue'
 
-const message = defineModel<string>('message', { default: '담당자 편집 버튼을 누른 뒤 서버 값을 바꿔 보세요.' })
+type Options = NonNullable<Parameters<typeof useDataGrid>[0]>
 
-let rows = [
-  { kind: 'leaf' as const, id: 'site', cells: { service: '웹사이트', owner: '민지' } },
-  { kind: 'leaf' as const, id: 'app', cells: { service: '모바일 앱', owner: '서준' } },
-]
+const { resolve, initialView, query, commit, reloadRequest = 0 } = defineProps<{
+  resolve: Options['source']
+  initialView: Options['initialView']
+  query: Options['defaultQuery']
+  commit: (rowID: string, columnID: string, value: unknown) => Promise<void>
+  /** Counts how many times the service changed behind the grid; each change asks the grid to read again. */
+  reloadRequest?: number
+}>()
+
+const message = defineModel<string>('message', { default: '곡명 편집 버튼을 누른 뒤 서버 값을 바꿔 보세요.' })
+
+const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
 
 const grid = useDataGrid({
-  source: request => ({
-    ...request, rows, viewRevision: request.requestID,
-    matchingLeafCount: { kind: 'known', value: rows.length },
-    visibleRowCount: { kind: 'known', value: rows.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'service' }, { id: 'owner', capabilities: ['edit'] }], headers: [] },
-    removedRowIDs: [],
-  }),
-  commitValue: ({ changes }) => {
+  source: resolve,
+  initialView,
+  defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
+  defaultQuery: query,
+  commitValue: async ({ changes }) => {
     for (const { cell, value } of changes) {
-      rows = rows.map(row => row.id === cell.rowID ? { ...row, cells: { ...row.cells, owner: String(value) } } : row)
+      await commit(cell.rowID, cell.columnID, value)
       message.value = `${value}(으)로 저장했습니다.`
     }
     grid.reload()
   },
 })
 
+watch(() => reloadRequest, () => grid.reload())
+
 const Grid = createDataGridComponents(grid)
-
-function editOwner(rowID: string) {
-  grid.dispatch({ type: 'begin-edit', cell: { rowID, columnID: 'owner' } })
-}
-
-// 다른 사용자가 같은 셀을 저장한 것처럼 소스의 값을 바꾸고 다시 읽습니다.
-function changeOnServer() {
-  rows = rows.map(row => row.id === 'site' ? { ...row, cells: { ...row.cells, owner: '하준' } } : row)
-  grid.reload()
-}
 </script>
 
 <template>
-  <div>
-    <UIButton size="sm" variant="outline" @click="changeOnServer">서버에서 웹사이트 담당자를 하준으로 바꾸기</UIButton>
+  <div class="tracks" role="region" aria-label="곡명 편집 스크롤 영역" tabindex="0">
     <Grid.Provider>
-      <Grid.Root aria-label="서비스 담당자">
+      <Grid.Root aria-label="곡 목록">
         <Grid.Header>
           <Grid.HeaderRow>
-            <Grid.ColumnHeader column="service">서비스</Grid.ColumnHeader>
-            <Grid.ColumnHeader column="owner">담당자</Grid.ColumnHeader>
+            <Grid.ColumnHeader column="title">곡명</Grid.ColumnHeader>
+            <Grid.ColumnHeader column="artist">아티스트</Grid.ColumnHeader>
           </Grid.HeaderRow>
         </Grid.Header>
         <Grid.Body v-slot="{ row }">
-          <Grid.Cell column="service">{{ row.cells.service }}</Grid.Cell>
-          <Grid.Cell column="owner">
-            <!-- 편집하는 동안 소스의 값이 바뀌면 editConflict가 바뀐 값을 알려 주고, 확정할지 취소할지는 사용자가 고릅니다. -->
-            <UITabularTextEditor v-slot="{ editConflict, commit, cancel }" column="owner" :aria-label="`${row.cells.service} 새 담당자`">
+          <Grid.Cell column="title">
+            <!-- When the source's value changes while the editor is open, editConflict carries the new value and the person chooses. -->
+            <UITabularTextEditor v-slot="{ editConflict, commit: save, cancel }" column="title" :aria-label="`${row.cells.title} 새 곡명`">
               <span v-if="editConflict" class="conflict-editor">
                 <span>서버 값이 {{ editConflict.sourceValue }}(으)로 바뀌었습니다.</span>
-                <UIButton size="sm" variant="outline" @click="commit()">내 값으로 저장</UIButton>
+                <UIButton size="sm" variant="outline" @click="save()">내 값으로 저장</UIButton>
                 <UIButton size="sm" variant="ghost" @click="cancel()">편집 취소</UIButton>
               </span>
             </UITabularTextEditor>
-            <UITabularEditTrigger :aria-label="`${row.cells.service} 담당자 편집, 현재 ${row.cells.owner}`" @click="editOwner(row.id)">
-              {{ row.cells.owner }}
+            <UITabularEditTrigger :aria-label="`${row.cells.title} 곡명 편집`" @click="grid.dispatch({ type: 'begin-edit', cell: { rowID: row.id, columnID: 'title' } })">
+              {{ row.cells.title }}
             </UITabularEditTrigger>
           </Grid.Cell>
+          <Grid.Cell column="artist">{{ row.cells.artist }}</Grid.Cell>
         </Grid.Body>
       </Grid.Root>
     </Grid.Provider>
@@ -71,6 +68,11 @@ function changeOnServer() {
 </template>
 
 <style scoped>
+.tracks {
+  max-block-size: 20rem;
+  overflow: auto;
+}
+
 .conflict-editor {
   display: flex;
   flex-wrap: wrap;

@@ -1,20 +1,19 @@
 <script setup lang="ts">
-import { createTableData } from '@sectile/opus'
+import { createInternalPlaylistTracks, internalPlaylistColumns } from '~/data/internal-subjects'
+import { createInternalFlatView } from '~/utils/internal-subject-resolver'
+import Example from './sources/data-grid.vue'
 
-const tasks = createTableData({
-  columns: [
-    { id: 'task', label: '작업' },
-    { id: 'owner', label: '담당자' },
-    { id: 'status', label: '상태' },
-  ],
-  rows: [
-    { id: '1', cells: { task: '시안 검토', owner: '민지', status: '완료' } },
-    { id: '2', cells: { task: '접근성 검사', owner: '서준', status: '진행 중' } },
-    { id: '3', cells: { task: '모바일 확인', owner: '다현', status: '대기' } },
-  ],
+const tracks = createInternalPlaylistTracks()
+const { resolve, initialView, query } = createInternalFlatView(tracks, internalPlaylistColumns, {
+  visible: ['title', 'artist', 'genre', 'bpm', 'durationSeconds', 'plays'],
 })
 </script>
 
 <template>
-  <UIDataGrid :data="tasks" label="작업 상태" />
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
+    <Example :resolve :initial-view :query />
+    <template #footer>
+      <output>수록곡 {{ tracks.length }}곡 중 50곡을 한 번에 불러옵니다</output>
+    </template>
+  </InternalExample>
 </template>

@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import { createDataGridComponents, useDataGrid } from '@sectile/opus'
+
+type Options = NonNullable<Parameters<typeof useDataGrid>[0]>
+
+const { resolve, initialView, query } = defineProps<{
+  resolve: Options['source']
+  initialView: Options['initialView']
+  query: Options['defaultQuery']
+}>()
+
+// The cells between the two ends of the range, as the grid reports them: the first cell picked and the cell the range reached.
+const range = defineModel<string>('range', { default: '' })
+
+const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
+
+const grid = useDataGrid({
+  source: resolve,
+  initialView,
+  defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
+  defaultQuery: query,
+  cellSelection: true,
+  onCellRangeChange: value => {
+    range.value = value === null ? '' : `${value.anchor.rowID}의 ${value.anchor.columnID}에서 ${value.focus.rowID}의 ${value.focus.columnID}까지`
+  },
+})
+const Grid = createDataGridComponents(grid)
+</script>
+
+<template>
+  <div class="tracks" role="region" aria-label="곡 목록 스크롤 영역" tabindex="0">
+    <Grid.Provider>
+      <Grid.Root aria-label="곡 셀 범위">
+        <Grid.Header>
+          <Grid.HeaderRow>
+            <Grid.ColumnHeader column="title">곡명</Grid.ColumnHeader>
+            <Grid.ColumnHeader column="artist">아티스트</Grid.ColumnHeader>
+            <Grid.ColumnHeader column="bpm" data-opus-tabular-align="end">템포</Grid.ColumnHeader>
+            <Grid.ColumnHeader column="plays" data-opus-tabular-align="end">재생 수</Grid.ColumnHeader>
+          </Grid.HeaderRow>
+        </Grid.Header>
+        <Grid.Body v-slot="{ row }">
+          <Grid.Cell column="title">{{ row.cells.title }}</Grid.Cell>
+          <Grid.Cell column="artist">{{ row.cells.artist }}</Grid.Cell>
+          <Grid.Cell column="bpm" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.bpm }}</Grid.Cell>
+          <Grid.Cell column="plays" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.plays }}</Grid.Cell>
+        </Grid.Body>
+      </Grid.Root>
+    </Grid.Provider>
+  </div>
+</template>
+
+<style scoped>
+.tracks {
+  max-block-size: 18rem;
+  overflow: auto;
+}
+</style>

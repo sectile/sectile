@@ -34,18 +34,15 @@ const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
             <Tree.ColumnHeader column="availableRooms" data-opus-tabular-align="end">잔여 객실</Tree.ColumnHeader>
           </Tree.HeaderRow>
         </Tree.Header>
-        <Tree.Body v-slot="{ row, groupStatus, retry }">
+        <Tree.Body v-slot="{ row, groupStatus }">
           <Tree.Cell column="roomType" data-opus-tree-column>
             <Tree.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells.region} 펼치기 또는 접기`">
               <ChevronRight aria-hidden="true" />
             </Tree.RowDisclosure>
             {{ row.kind === 'group' ? row.cells.region : `${row.cells.property} ${row.cells.roomType}` }}
             <UIBadge v-if="groupStatus === 'loading'" tone="accent" role="status">불러오는 중</UIBadge>
-            <template v-else-if="groupStatus === 'error'">
-              <!-- The body's notice row already announces the failure, so the group only marks itself and offers its own retry. -->
-              <UIBadge tone="danger">불러오지 못함</UIBadge>
-              <UIButton size="sm" variant="outline" @click="retry()">이 그룹 다시 시도</UIButton>
-            </template>
+            <!-- The body's notice row announces the failure and owns the retry, so the group only marks itself. -->
+            <UIBadge v-else-if="groupStatus === 'error'" tone="danger">불러오지 못함</UIBadge>
           </Tree.Cell>
           <Tree.Cell column="nightlyRate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(Number(row.cells.nightlyRate)) }}원</Tree.Cell>
           <Tree.Cell column="availableRooms" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.availableRooms }}실</Tree.Cell>

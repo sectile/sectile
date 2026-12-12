@@ -7,6 +7,7 @@ import {
   type TabularClientSourceOptions,
 } from '@sectile/opus'
 import type { InternalSubjectColumn, InternalSubjectColumnKind } from '~/data/internal-subject-column'
+import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
 import { createInternalLodgingRooms, internalLodgingColumns, type InternalLodgingRoom } from '~/data/internal-subject-lodging'
 
 /**
@@ -100,6 +101,55 @@ export function createInternalLodgingTree({ rooms = createInternalLodgingRooms()
   const levels = open === 'none' ? 0 : open === 'region' ? 1 : path.length
   const defaultExpansion = Array.from({ length: levels }, (_, depth) => internalGroupID(...path.slice(0, depth + 1)))
   return { rooms, resolve, query, defaultExpansion, initialView: resolve.initialView({ access, query, expansion: defaultExpansion }) }
+}
+
+/** The query of a flat table or grid that starts unsorted, unfiltered and ungrouped. */
+export const internalFlatQuery = { sort: [], filters: [], pivots: [], groups: [], aggregates: [] }
+
+export interface InternalFlatViewOptions {
+  /** The columns shown, in schema order; the rest of the subject's columns start hidden. */
+  readonly visible?: readonly string[]
+  readonly overrides?: InternalColumnOverrides
+  readonly access?: Parameters<ReturnType<typeof createInternalResolver>['initialView']>[0]['access']
+  readonly query?: typeof internalFlatQuery
+}
+
+/** The resolver and the first view of a flat table or grid over a subject's records. */
+export function createInternalFlatView<Item extends { readonly id: string }>(
+  records: readonly Item[],
+  columns: readonly InternalSubjectColumn[],
+  { visible, overrides, access = internalPageAccess, query = internalFlatQuery }: InternalFlatViewOptions = {},
+) {
+  const hidden = visible === undefined ? {} : Object.fromEntries(columns.filter(column => !visible.includes(column.id)).map(column => [column.id, { initialVisible: false }]))
+  const resolve = createInternalResolver(records, columns, { ...hidden, ...overrides })
+  return { resolve, query, initialView: resolve.initialView({ access, query }) }
+}
+
+export interface InternalEditableOptions extends InternalFlatViewOptions {
+  readonly delayMs?: number
+  /** A reason the service refuses a value with, or null to accept it. */
+  readonly refuse?: (columnID: string, value: unknown) => string | null
+}
+
+/**
+ * A flat view over a copy of the records plus the `commit` a service would answer: the preview harness delays,
+ * fails or empties the answer, and an accepted value is written into the copy so the next read shows it.
+ */
+export function createInternalEditableView<Item extends { readonly id: string }>(
+  records: readonly Item[],
+  columns: readonly InternalSubjectColumn[],
+  { delayMs = 600, refuse, ...view }: InternalEditableOptions = {},
+) {
+  const rows = records.map(record => ({ ...record })) as Record<string, unknown>[]
+  const flat = createInternalFlatView(rows as unknown as readonly Item[], columns, view)
+  const harness = createInternalPreviewHarness<{ rowID: string; columnID: string; value: unknown }, void>(({ rowID, columnID, value }) => {
+    const reason = refuse?.(columnID, value) ?? null
+    if (reason !== null) throw new Error(reason)
+    const row = rows.find(candidate => candidate.id === rowID)
+    if (row) row[columnID] = value
+  }, { settings: { delayMs }, empty: () => undefined })
+  const commit = (rowID: string, columnID: string, value: unknown) => harness.read({ rowID, columnID, value })
+  return { ...flat, rows: rows as unknown as readonly Item[], harness, commit }
 }
 
 export function createInternalResolver<Item extends { readonly id: string }>(

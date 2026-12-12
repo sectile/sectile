@@ -1,26 +1,30 @@
 <script setup lang="ts">
 import { createDataGridComponents, useDataGrid } from '@sectile/opus'
 
-const message = defineModel<string>('message', { default: '수량 옆 편집 버튼을 누르세요.' })
+type Options = NonNullable<Parameters<typeof useDataGrid>[0]>
 
-let rows = [
-  { kind: 'leaf' as const, id: 'cable', cells: { name: '충전 케이블', quantity: 18 } },
-  { kind: 'leaf' as const, id: 'adapter', cells: { name: '전원 어댑터', quantity: 24 } },
-  { kind: 'leaf' as const, id: 'holder', cells: { name: '기기 거치대', quantity: 8 } },
-]
+const { resolve, initialView, query, commit, blur = 'keep' } = defineProps<{
+  resolve: Options['source']
+  initialView: Options['initialView']
+  query: Options['defaultQuery']
+  commit: (rowID: string, columnID: string, value: unknown) => Promise<void>
+  /** What happens to an open editor when focus leaves it: confirm, drop or keep it. */
+  blur?: 'commit' | 'cancel' | 'keep'
+}>()
+
+const message = defineModel<string>('message', { default: '템포 옆 편집 버튼을 누르세요.' })
+
+const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
 
 const grid = useDataGrid({
-  source: request => ({
-    ...request, rows, viewRevision: request.requestID,
-    matchingLeafCount: { kind: 'known', value: rows.length },
-    visibleRowCount: { kind: 'known', value: rows.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }, { id: 'quantity', capabilities: ['edit'] }], headers: [] },
-    removedRowIDs: [],
-  }),
-  commitValue: ({ changes }) => {
+  source: resolve,
+  initialView,
+  defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
+  defaultQuery: query,
+  commitValue: async ({ changes }) => {
     for (const { cell, value } of changes) {
-      rows = rows.map(row => row.id === cell.rowID ? { ...row, cells: { ...row.cells, quantity: Number(value) } } : row)
-      message.value = `${value}개로 저장했습니다.`
+      await commit(cell.rowID, cell.columnID, value)
+      message.value = `${value}bpm으로 저장했습니다.`
     }
     grid.reload()
   },
@@ -28,32 +32,39 @@ const grid = useDataGrid({
 
 const Grid = createDataGridComponents(grid)
 
-function editQuantity(rowID: string) {
-  grid.dispatch({ type: 'begin-edit', cell: { rowID, columnID: 'quantity' } })
+function editTempo(rowID: string) {
+  grid.dispatch({ type: 'begin-edit', cell: { rowID, columnID: 'bpm' } })
 }
 </script>
 
 <template>
-  <Grid.Provider>
-    <Grid.Root aria-label="재고 수량">
-      <Grid.Header>
-        <Grid.HeaderRow>
-          <Grid.ColumnHeader column="name">품목</Grid.ColumnHeader>
-          <Grid.ColumnHeader column="quantity">재고 수량</Grid.ColumnHeader>
-        </Grid.HeaderRow>
-      </Grid.Header>
-      <Grid.Body v-slot="{ row }">
-        <Grid.Cell column="name">{{ row.cells.name }}</Grid.Cell>
-        <Grid.Cell column="quantity" data-opus-tabular-numeric>
-          <!-- 정수가 아니거나 범위를 벗어난 값은 확정되지 않고, 입력 아래에 이유가 표시됩니다. -->
-          <UITabularNumberEditor column="quantity" integer :min="0" :max="999" :step="1" blur="keep" :aria-label="`${row.cells.name} 수량`" />
-          <UITabularEditTrigger
-            :aria-label="`${row.cells.name} 수량 편집, 현재 ${row.cells.quantity}개`"
-            @click="editQuantity(row.id)">
-            {{ row.cells.quantity }}개
-          </UITabularEditTrigger>
-        </Grid.Cell>
-      </Grid.Body>
-    </Grid.Root>
-  </Grid.Provider>
+  <div class="tracks" role="region" aria-label="템포 편집 스크롤 영역" tabindex="0">
+    <Grid.Provider>
+      <Grid.Root aria-label="곡 템포">
+        <Grid.Header>
+          <Grid.HeaderRow>
+            <Grid.ColumnHeader column="title">곡명</Grid.ColumnHeader>
+            <Grid.ColumnHeader column="bpm" data-opus-tabular-align="end">템포</Grid.ColumnHeader>
+          </Grid.HeaderRow>
+        </Grid.Header>
+        <Grid.Body v-slot="{ row }">
+          <Grid.Cell column="title">{{ row.cells.title }}</Grid.Cell>
+          <Grid.Cell column="bpm" data-opus-tabular-align="end" data-opus-tabular-numeric>
+            <!-- A value that is not a whole number from 40 to 220 is not committed; the reason shows under the input. -->
+            <UITabularNumberEditor column="bpm" integer :min="40" :max="220" :step="1" :blur :aria-label="`${row.cells.title} 템포`" />
+            <UITabularEditTrigger :aria-label="`${row.cells.title} 템포 편집, 현재 ${row.cells.bpm}bpm`" @click="editTempo(row.id)">
+              {{ row.cells.bpm }}bpm
+            </UITabularEditTrigger>
+          </Grid.Cell>
+        </Grid.Body>
+      </Grid.Root>
+    </Grid.Provider>
+  </div>
 </template>
+
+<style scoped>
+.tracks {
+  max-block-size: 20rem;
+  overflow: auto;
+}
+</style>

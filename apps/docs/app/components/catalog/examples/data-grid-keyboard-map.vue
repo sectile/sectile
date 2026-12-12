@@ -2,11 +2,11 @@
 import { createDataGridComponents, useDataGrid, useDataGridContext } from '@sectile/opus'
 import { defineComponent, h } from 'vue'
 
-const owners = ['민지', '서준', '지우']
-const states = ['대기', '진행 중', '완료']
+const artists = ['해무', '푸른밤', '안녕 오월', '소금유리']
+const genres = ['발라드', '인디', '어쿠스틱', '시티팝']
 const tasks = Array.from({ length: 40 }, (_, index) => ({
-  kind: 'leaf' as const, id: `task-${index + 1}`,
-  cells: { task: `작업 ${index + 1}`, owner: owners[index % 3]!, state: states[index % 3]! },
+  kind: 'leaf' as const, id: `track-${index + 1}`,
+  cells: { task: `수록곡 ${index + 1}`, owner: artists[index % 4]!, state: genres[index % 4]! },
 }))
 
 const grid = useDataGrid({
@@ -23,7 +23,7 @@ const grid = useDataGrid({
 })
 const DataGrid = createDataGridComponents(grid)
 
-const columnNames: Record<string, string> = { task: '작업', owner: '담당자', state: '상태' }
+const columnNames: Record<string, string> = { task: '곡명', owner: '아티스트', state: '장르' }
 
 const KeyboardSummary = defineComponent({
   setup() {
@@ -47,12 +47,12 @@ const KeyboardSummary = defineComponent({
   <div>
     <DataGrid.Provider>
       <div class="task-scroll" data-opus-tabular-scroll>
-        <DataGrid.Root aria-label="작업 목록">
+        <DataGrid.Root aria-label="수록곡 목록">
           <DataGrid.Header>
             <DataGrid.HeaderRow>
-              <DataGrid.ColumnHeader column="task">작업</DataGrid.ColumnHeader>
-              <DataGrid.ColumnHeader column="owner">담당자</DataGrid.ColumnHeader>
-              <DataGrid.ColumnHeader column="state">상태</DataGrid.ColumnHeader>
+              <DataGrid.ColumnHeader column="task">곡명</DataGrid.ColumnHeader>
+              <DataGrid.ColumnHeader column="owner">아티스트</DataGrid.ColumnHeader>
+              <DataGrid.ColumnHeader column="state">장르</DataGrid.ColumnHeader>
             </DataGrid.HeaderRow>
           </DataGrid.Header>
           <DataGrid.Body v-slot="{ row }">

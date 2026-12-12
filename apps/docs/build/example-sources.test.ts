@@ -493,10 +493,6 @@ test('numbered Vue code preserves source lines and nested folds while trimming t
 // harness (`createInternalPreviewHarness`) removes entries; a new example never joins the list.
 const adHocTimerExamples = new Set([
   'examples/data-table-cell-status.vue',
-  'sources/data-grid-detail-edit.vue',
-  'sources/data-grid-edit.vue',
-  'sources/data-grid-optimistic-edit.vue',
-  'sources/data-grid-typed-editors.vue',
   'sources/data-table-edit.vue',
   'sources/data-table-infinite.vue',
   'sources/data-table-reload.vue',
