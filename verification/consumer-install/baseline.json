@@ -71,21 +71,21 @@
       }
     },
     "tabular": {
-      "tarballBytes": 166275,
-      "unpackedBytes": 696638,
+      "tarballBytes": 167456,
+      "unpackedBytes": 701423,
       "unpackedFiles": 90,
       "categories": {
         "runtimeJS": {
           "files": 29,
-          "bytes": 311244
+          "bytes": 313579
         },
         "declarations": {
           "files": 29,
-          "bytes": 149410
+          "bytes": 149999
         },
         "sourceMaps": {
           "files": 29,
-          "bytes": 229757
+          "bytes": 231618
         },
         "other": {
           "files": 3,
@@ -140,13 +140,13 @@
       }
     },
     "dom": {
-      "tarballBytes": 645565,
-      "unpackedBytes": 2805321,
+      "tarballBytes": 645690,
+      "unpackedBytes": 2805998,
       "unpackedFiles": 570,
       "categories": {
         "runtimeJS": {
           "files": 189,
-          "bytes": 1287318
+          "bytes": 1287746
         },
         "declarations": {
           "files": 189,
@@ -154,7 +154,7 @@
         },
         "sourceMaps": {
           "files": 189,
-          "bytes": 989892
+          "bytes": 990141
         },
         "other": {
           "files": 3,
@@ -209,25 +209,25 @@
       }
     },
     "opus": {
-      "tarballBytes": 792318,
-      "unpackedBytes": 3453055,
-      "unpackedFiles": 1377,
+      "tarballBytes": 805860,
+      "unpackedBytes": 3506570,
+      "unpackedFiles": 1393,
       "categories": {
         "runtimeJS": {
-          "files": 588,
-          "bytes": 1282057
+          "files": 595,
+          "bytes": 1301249
         },
         "declarations": {
-          "files": 419,
-          "bytes": 610208
+          "files": 423,
+          "bytes": 618975
         },
         "sourceMaps": {
-          "files": 363,
-          "bytes": 858371
+          "files": 368,
+          "bytes": 873071
         },
         "other": {
           "files": 7,
-          "bytes": 702419
+          "bytes": 713275
         }
       }
     }
@@ -235,8 +235,8 @@
   "installs": [
     {
       "packageManager": "npm",
-      "installedBytes": 23713204,
-      "installedPayloadBytes": 23513963,
+      "installedBytes": 23713881,
+      "installedPayloadBytes": 23514640,
       "installedFiles": 1925,
       "dependencyNames": [
         "@babel/helper-string-parser",
@@ -588,8 +588,8 @@
     },
     {
       "packageManager": "pnpm",
-      "installedBytes": 23746733,
-      "installedPayloadBytes": 23547492,
+      "installedBytes": 23747735,
+      "installedPayloadBytes": 23548494,
       "installedFiles": 1934,
       "dependencyNames": [
         "@babel/helper-string-parser",
@@ -771,7 +771,7 @@
                     },
                     {
                       "name": "postcss",
-                      "version": "8.5.34",
+                      "version": "8.5.35",
                       "dependencies": [
                         {
                           "name": "nanoid",
@@ -882,9 +882,9 @@
   "opusInstalls": [
     {
       "packageManager": "npm",
-      "installedBytes": 60382012,
-      "installedPayloadBytes": 59759480,
-      "installedFiles": 8637,
+      "installedBytes": 60440989,
+      "installedPayloadBytes": 59818457,
+      "installedFiles": 8653,
       "dependencyNames": [
         "@babel/helper-string-parser",
         "@babel/helper-validator-identifier",
@@ -968,9 +968,9 @@
     },
     {
       "packageManager": "pnpm",
-      "installedBytes": 59925452,
-      "installedPayloadBytes": 59322051,
-      "installedFiles": 8622,
+      "installedBytes": 60211049,
+      "installedPayloadBytes": 59602838,
+      "installedFiles": 8694,
       "dependencyNames": [
         "@babel/helper-string-parser",
         "@babel/helper-validator-identifier",

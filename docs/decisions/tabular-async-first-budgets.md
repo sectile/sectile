@@ -271,3 +271,34 @@ Alternatives considered:
 - Making filters, the column menu and export separate opt-in entries (`@sectile/opus/tabular-filters`) would keep `DataGrid` at its old size for a consumer that only sorts, but it splits one component's props across two import paths; a consumer that wants that cost back composes the parts by hand (`DataTable` with its own header) as before.
 
 Consumer impact: only importers of `@sectile/opus/tabular` (and the whole package) pay it; no other package's closure, ceiling or baseline changed. The consumer bundle baseline (`verification/consumer-bundles/baseline.json`, Opus entries) and the consumer install baseline were re-recorded after this unit, and `scripts/consumer-install/run.mjs check` passes against the new record. Absolute ceilings in `scripts/consumer-install/check.mjs` are unchanged.
+
+## Opus tabular platform review fixes (findings 1 to 7)
+
+The review fixes change only `@sectile/opus` (and one DOM mark in `column-reorder.ts` that adds no module); Core, Tabular, Vue and Virtual add nothing. Runtime frequencies, strict rigor first:
+
+- Overflow reveal (finding 2): zero cost per cell. A table root registers one delegated listener set (`bindTabularOverflowReveal`, disposed on unmount); a cell has no listener, observer, title or state. A hover measures one element after the 300 ms pause, measured at 5.4 microseconds per synthetic hover event in the browser, so the work is proportional to hovers, never to loaded rows or window size. Text that fits costs nothing.
+- Merged cell and hover rules (finding 3): static CSS selectors on the span attributes plus one `:has()` on the row hover. No script, no per-frame work and no per-cell attribute beyond the span attributes the projection already writes.
+- Column drag marks (finding 4): the DOM adds three attributes on the drag's own elements (the source header, the root and one gap header) and removes them at drop or cancel; no allocation per pointer move beyond the existing connection.
+- Column visibility and expand-all (finding 6): a projection read per render of the control, O(loaded rows) for `UITabularExpandAll` and O(columns) for the visibility list, mounted only when the popover opens.
+
+| Measure (Opus) | Before | Measured | Delta |
+| --- | ---: | ---: | ---: |
+| Packed tarball | 792,318 B | 805,860 B | +13,542 B (+1.7 %) |
+| Unpacked payload | 3,453,055 B | 3,506,570 B | +53,515 B (+1.5 %) |
+| Runtime JavaScript | 1,282,057 B | 1,301,249 B | +19,192 B |
+| Declarations | 610,208 B | 618,975 B | +8,767 B |
+| Source maps | 858,371 B | 873,071 B | +14,700 B |
+| Whole package, namespace import (esbuild raw, gzip) | 2,724,211 B, 793,688 B | 2,736,725 B, 798,728 B | +12,514 B, +5,040 B |
+| Stylesheet (esbuild raw, gzip) | 432,355 B, 53,715 B | 440,370 B, 54,537 B | +8,015 B, +822 B |
+| `./tabular` `DataGrid` (esbuild raw, gzip, brotli) | 735,294 B, 213,988 B, 175,234 B | 1,030,539 B, 296,111 B, 237,168 B | +295,245 B, +82,123 B, +61,934 B |
+| `./tabular` `DataGrid` (Vite raw, gzip, brotli) | 729,294 B, 209,654 B, 171,567 B | 1,022,386 B, 289,789 B, 232,047 B | +293,092 B, +80,135 B, +60,480 B |
+
+The install payload stays inside the 5 % allowance of its baseline. The `./tabular` fixture is the exception and the reason is one change: the number and date range filters and the date cell editor now use `UINumberField`, `UIDateField` and `UICalendar` instead of a native `type="number"` and `type="date"` input (finding 1). The temporal barrel (`components/temporal/temporal.runtime.ts`) builds every field and picker with calls that a bundler cannot drop, so importing one date component adds the whole temporal stack: 132 modules, among them the 26 Opus temporal modules, the DOM and Vue pickers, the Temporal field machines and the number field. The earlier closure already held the overlay and menu stacks, so those are not part of the growth. The `side-effect` fixture of the subpath still erases to 0 B and a consumer that already imports a date field or picker pays nothing extra.
+
+Alternatives considered:
+
+- Keeping the native date and number inputs in the filter and editors would hold the fixture at 735 KB, but it is the browser-drawn spinner and calendar the finding removes, with the browser's own locale instead of the provided one, so it was rejected.
+- Loading the date filter and the date editor with `defineAsyncComponent` would move the temporal stack out of the first chunk for a consumer that code-splits, but the consumer-bundle fixtures build one output with the dynamic import inlined, so the recorded number would not change and the effect for a splitting consumer was not measured. It is recorded as a follow-up decision rather than done here, because the date filter then renders after a chunk load inside the open popover and the editor after the edit starts, which needs a loading state and a focus rule of its own.
+- Splitting the temporal barrel so that one field imports only its own modules is the lasting fix and belongs to the Opus temporal owner, not to Tabular.
+
+Consumer impact: importers of `@sectile/opus/tabular` and the whole package pay it; no other package's closure, ceiling or baseline changed. The consumer bundle baseline (Opus entries), the consumer surface record, the install baseline, the public signatures, the package structure manifest (four new modules: `tabular.connection.ts`, `overflow-reveal.ts` and the two new components) and the algorithm reuse inventory were re-recorded for this unit; the algorithm reuse record also carries the line shifts of the Tabular files the parallel Tabular work had changed at that moment, so it needs one more `update:algorithm-reuse` after that work lands.

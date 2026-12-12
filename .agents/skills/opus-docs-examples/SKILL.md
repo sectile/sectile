@@ -111,6 +111,29 @@ component by a believable screen.
 generators. Rebuilding an example onto its page's subject keeps the example's
 goal; only the sample data changes.
 
+## Keep examples inside the Opus controls
+
+- No native input types in examples or their copyable code: no `type="number"`,
+  `date`, `time`, `datetime-local`, `range`, `color`, `checkbox`, `radio` or `file`
+  on a bare `<input>`, and no `native` on a date or time field. `UIInput` accepts
+  only text-like types (`text`, `search`, `email`, `url`, `tel`, `password`).
+  Numbers use `UINumberField`, `UISpinButton` or `UISlider`, dates and times use
+  the temporal fields and calendar, choices use the Opus checkbox, radio, switch
+  and select. A sample that needs a file picker uses `UIFileInput` or
+  `UIFileUpload`.
+- Table and grid cells and column headers do not wrap: a long value is cut with
+  an ellipsis and the whole text is revealed on hover and keyboard focus. Do not
+  size a column or write CSS to make a cell wrap. Show wrapping only in the one
+  example whose goal is the explicit `overflow: 'wrap'` opt-in on a column or on
+  the table.
+- Reordering columns, rows or items in an example uses the shared reorder: the
+  tabular header drag is the Opus Reorder look driven by Tabular's `move-column`,
+  and list-like examples use `UISequenceReorder` or `UITreeReorder`. Do
+  not write a pointer or `draggable` handler for it in an example.
+- A column visibility or expand-all control in an example is
+  `UITabularColumnVisibility` or `UITabularExpandAll` bound to the controller;
+  do not rebuild one from a menu and hand-written events.
+
 ## Simulate async responses with the preview harness
 
 An example whose data loads, saves or pages does not carry a `setTimeout`, a

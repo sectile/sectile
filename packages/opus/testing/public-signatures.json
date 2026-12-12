@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "1d001559b5a8742b6e5b5bc4d00f1f69cdcde7708461829eb8299968489487df",
+  "fingerprint": "a056ac8333f4bebf5d5cda4bdcab11610539967290510ee3b45ee51615797fa5",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1030,20 +1030,28 @@
       "sha256": "3c9c50e6d0080b9f8e7cef915de42215ac2cf08b79c05172f01d3721f2eed26d"
     },
     {
+      "path": "dist/components/tabular/UITabularColumnVisibility.vue.d.ts",
+      "sha256": "fdb2dc89fa5250216f2471fb58092e0b65dd67fdb53376d5fd1003f6acad08a9"
+    },
+    {
       "path": "dist/components/tabular/UITabularCopyButton.vue.d.ts",
-      "sha256": "92e4cc3f73d51a05d7f74101fd288f03cf443924d91703f8aa6da10b239151d4"
+      "sha256": "c894716990f8d47df644f5d0ec39bf9597d4eec076d0966b10439732de47a9ea"
     },
     {
       "path": "dist/components/tabular/UITabularDateEditor.vue.d.ts",
-      "sha256": "06cfb6b73b0a3002d420eb973343953c32fa8c82b02ed2cf80a15d6f3e6e4282"
+      "sha256": "9ef989c0f7a55eb4bc6687e669361faffbda982f342da8ad4708fd3f97b3eb34"
     },
     {
       "path": "dist/components/tabular/UITabularEditTrigger.vue.d.ts",
       "sha256": "ee988ba18e801b76db2e465ec3371ac921352dfcb86b063b279ad2423153e730"
     },
     {
+      "path": "dist/components/tabular/UITabularExpandAll.vue.d.ts",
+      "sha256": "55f0152f189c6f6690ba4e53c590a7583143701264d27fcee3971b5b7d5e79ac"
+    },
+    {
       "path": "dist/components/tabular/UITabularExportMenu.vue.d.ts",
-      "sha256": "cfe9fcb54741553f754768ab8d24ab653386564db49b3a170f0b87530fe80227"
+      "sha256": "525c1aa2dcf46b0bb25f3afff84163f8137522f16055b6afb1baab9ba28e3331"
     },
     {
       "path": "dist/components/tabular/UITabularFilterControl.vue.d.ts",
@@ -1079,7 +1087,7 @@
     },
     {
       "path": "dist/components/tabular/local-data.d.ts",
-      "sha256": "e09dd71717f1be951b6636ad3ea2da8461236cb579b140b4203b15a744ec784c"
+      "sha256": "618f2718d6649e931e287e7fd9e0baf9edb768fd3789fecb321f738a5cff8fd7"
     },
     {
       "path": "dist/components/tabular/source.d.ts",
@@ -1095,15 +1103,15 @@
     },
     {
       "path": "dist/components/tabular/tabular.messages.d.ts",
-      "sha256": "07641b5540b2bedea9972e9414b0d48f4dd00cab8fb414c0bae7d58ebf32b47c"
+      "sha256": "ab948110035dc6c480ed3fe9602f9d3045814955432151db01e00addc2225df9"
     },
     {
       "path": "dist/components/tabular/tabular.query.d.ts",
-      "sha256": "389e8f1a3ff7ba9fc79302bab86524ac8aa36b3285558e169e714c72d3770514"
+      "sha256": "25e1d82585c1269f85e564064cf338bd325cb8bb3dd676452a1e462b060d8f90"
     },
     {
       "path": "dist/components/tabular/tabular.runtime.d.ts",
-      "sha256": "d3e38048388f1abe1327c76a5d2fddd99197f7375166e5f33857590f205a5629"
+      "sha256": "e5553eeefd83429ab95e6b936ec72c2113ff08ed69d6f691b9c03f3607568001"
     },
     {
       "path": "dist/components/tags-input/UITagsInput.vue.d.ts",
@@ -1155,7 +1163,7 @@
     },
     {
       "path": "dist/components/temporal/temporal.runtime.d.ts",
-      "sha256": "4ee02e46609366f6b734b6881778289f3f507d168fe783b8899d6ec10970c740"
+      "sha256": "d06dcdd717eb8704e255e8cdb617b41942fc620200c8567ac3c30b92b1af86c6"
     },
     {
       "path": "dist/components/text-input/QuantityFieldComposition.vue.d.ts",
@@ -1163,7 +1171,7 @@
     },
     {
       "path": "dist/components/text-input/UIInput.vue.d.ts",
-      "sha256": "e6fd6b87b9c4ea2554ad91c0b60d531419f2ec5ce9b797eebccd78d75ded4d2c"
+      "sha256": "40c55df6cda430e3923a328c2103418685d042ec13b0746bec3dd975d9edee39"
     },
     {
       "path": "dist/components/text-input/UINumberField.vue.d.ts",
@@ -1187,7 +1195,7 @@
     },
     {
       "path": "dist/components/text-input/text-input.contracts.d.ts",
-      "sha256": "d5b4a5fa7e54761fe266c7aafdb13764ef52875a368eb5f38ea9e1ca9ee32208"
+      "sha256": "0735b677f5fd0cbdd98fc7164c908da57b2432fc2a34b70b9aa6b423583950bc"
     },
     {
       "path": "dist/components/text-input/text-input.messages.d.ts",
@@ -1355,7 +1363,7 @@
     },
     {
       "path": "dist/exports/tabular.d.ts",
-      "sha256": "df54f7fa9164bed82bd96a3956823d8603d62ba1d9f9c91062cbb1d212dec00c"
+      "sha256": "83b9456fdd12d7f6d945988ce6c02ea9017e7687f857e63d95dc0d05e2fcedbb"
     },
     {
       "path": "dist/exports/tags-input.d.ts",
@@ -1367,7 +1375,7 @@
     },
     {
       "path": "dist/exports/text-input.d.ts",
-      "sha256": "d4fadb352b1777b9a96dcef07ca2dd434430af46b4fd9d0269fb600ea24e9569"
+      "sha256": "fb08fd33d082ddc9bc5292636babcc6f54007cfc56a97c36d2245851f7be09a6"
     },
     {
       "path": "dist/exports/theme.d.ts",
@@ -1403,7 +1411,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "6a798f89c924b146525350bf8a2718aa7796c70702054642234766bbd92885b8"
+      "sha256": "866ebfc5458019c9a38d4947f0699f1225438c1c405566f2543c5b6e1606c57a"
     },
     {
       "path": "dist/styles/style-check.d.ts",
