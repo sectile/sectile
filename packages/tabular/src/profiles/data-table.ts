@@ -1,7 +1,15 @@
 import { tryCreateCollectionWindowState } from '@sectile/core/collection-window'
 import { createPaginationModel, tryCreatePaginationState } from '@sectile/core/pagination'
 import { unwrap } from '@sectile/core/result'
-import { canonicalizeTabularColumnState, projectTabularColumnPartitions, reconcileTabularColumns } from '../model/columns.js'
+import {
+  canonicalizeTabularColumnState,
+  moveTabularColumn,
+  pinTabularColumn,
+  projectTabularColumnPartitions,
+  reconcileTabularColumns,
+  resolveTabularColumnMove,
+  setTabularColumnVisibility,
+} from '../model/columns.js'
 import { canonicalizeTabularAccessState, EMPTY_PAGE_CURSORS, updatePageCursors } from '../model/access.js'
 import { mergeTabularWindowBlock, windowBlocksAreCurrent } from '../model/window.js'
 import { canonicalizeTabularExpansion } from '../model/expansion.js'
@@ -45,12 +53,14 @@ import type {
   TabularCellAddress,
   TabularColumnState,
   TabularColumnID,
+  TabularColumnMoveTarget,
   TabularCommand,
   TabularControlledValues,
   TabularGroupID,
   TabularGroupSelectionAggregate,
   TabularModel,
   TabularOptions,
+  TabularPinRegion,
   TabularColumnDefinition,
   TabularQuery,
   TabularQueryChangeDetails,
@@ -100,6 +110,13 @@ export type DataTableEvent =
   | { readonly type: 'request-group-leaf-selection'; readonly groupID: TabularGroupID; readonly aggregate?: TabularGroupSelectionAggregate }
   | GroupSelectionEvent
   | { readonly type: 'set-column-state'; readonly columnState: TabularColumnState }
+  /**
+   * Moves a visible column among its siblings, the visible columns of its pin region under the same header
+   * group. `previous` and `next` step by one and fail at the edge of the group; 'start' and 'end' reach it.
+   */
+  | { readonly type: 'move-column'; readonly columnID: TabularColumnID; readonly target: TabularColumnMoveTarget | 'previous' | 'next' }
+  | { readonly type: 'set-column-visibility'; readonly columnID: TabularColumnID; readonly visible: boolean }
+  | { readonly type: 'pin-column'; readonly columnID: TabularColumnID; readonly region: TabularPinRegion }
   | { readonly type: 'set-access'; readonly accessState: TabularAccessState }
   | { readonly type: 'set-expansion'; readonly expansion: readonly TabularGroupID[] }
   | { readonly type: 'request-value-commit'; readonly cell: TabularCellAddress; readonly value: TabularWireValue }
@@ -550,22 +567,20 @@ function reduceDataTableEvent(
     const selection = selectAllMatchingRows(state.sourceGeneration, state.matchRevision, model.limits)
     return selection.ok ? ok(Object.freeze({ state: Object.freeze({ ...state, rowSelection: selection.value }), commands: Object.freeze([]) })) : selection
   }
-  if (event.type === 'set-column-state') {
-    const schema = activeColumnSchema(model, state)
-    const columnState = canonicalizeTabularColumnState(event.columnState, schema.columns, schema.headers)
-    if (!columnState.ok) return columnState
-    const changed = !sameColumnProjection(state.columnState, columnState.value)
-    const projectionGeneration = changed
-      ? nextRevision(state.projectionGeneration)
-      : ok(state.projectionGeneration)
-    if (!projectionGeneration.ok) return projectionGeneration
+  if (event.type === 'set-column-state') return applyColumnState(model, state, ok(event.columnState))
+  if (event.type === 'set-column-visibility') return applyColumnState(model, state, ok(setTabularColumnVisibility(state.columnState, event.columnID, event.visible)))
+  if (event.type === 'pin-column') return applyColumnState(model, state, ok(pinTabularColumn(state.columnState, event.columnID, event.region)))
+  if (event.type === 'move-column') {
+    const target = resolveTabularColumnMove(state.columnState, activeColumnSchema(model, state).headers, event.columnID, event.target)
+    if (!target.ok) return target
+    if (target.value === null) return ok(Object.freeze({ state, commands: Object.freeze([]) }))
+    const applied = applyColumnState(model, state, moveTabularColumn(state.columnState, event.columnID, target.value))
+    if (!applied.ok || sameColumnProjection(applied.value.state.columnState, state.columnState)) return applied
+    const partitions = projectTabularColumnPartitions(applied.value.state.columnState)
+    const visible = [...partitions.start, ...partitions.center, ...partitions.end]
     return ok(Object.freeze({
-      state: Object.freeze({
-        ...state,
-        columnState: columnState.value,
-        projectionGeneration: projectionGeneration.value,
-      }),
-      commands: Object.freeze([]),
+      state: applied.value.state,
+      commands: Object.freeze([{ type: 'announce-column-move' as const, columnID: event.columnID, index: visible.indexOf(event.columnID) + 1, count: visible.length }]),
     }))
   }
   if (event.type === 'set-access') {
@@ -613,6 +628,31 @@ function reduceDataTableEvent(
   }
   if (event.type === 'request-view') return requestAfter(model, state, { refresh: true })
   return fail('transition-rejection', 'invalid-data-table-event', 'DataTable event type is not recognized.')
+}
+
+/** Accepts a proposed column state against the active schema; every column event ends here. */
+function applyColumnState(
+  model: TabularModel,
+  state: TabularState,
+  proposed: TabularResult<TabularColumnState>,
+): TabularResult<{ readonly state: TabularState; readonly commands: readonly DataTableCommand[] }> {
+  if (!proposed.ok) return proposed
+  const schema = activeColumnSchema(model, state)
+  const columnState = canonicalizeTabularColumnState(proposed.value, schema.columns, schema.headers)
+  if (!columnState.ok) return columnState
+  const changed = !sameColumnProjection(state.columnState, columnState.value)
+  const projectionGeneration = changed
+    ? nextRevision(state.projectionGeneration)
+    : ok(state.projectionGeneration)
+  if (!projectionGeneration.ok) return projectionGeneration
+  return ok(Object.freeze({
+    state: Object.freeze({
+      ...state,
+      columnState: columnState.value,
+      projectionGeneration: projectionGeneration.value,
+    }),
+    commands: Object.freeze([]),
+  }))
 }
 
 const QUERY_EVENT_REASONS: ReadonlyMap<string, TabularQueryChangeReason> = new Map([

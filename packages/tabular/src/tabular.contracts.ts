@@ -54,6 +54,16 @@ export interface TabularColumnDefinition {
   readonly sortRemovable?: boolean
   /** Comparator policy key written into the sort descriptor. Defaults to 'text'. */
   readonly sortComparator?: TabularPolicyKey
+  /** Initial inline size in pixels. A column with no size and no `grow` takes the size of its content. */
+  readonly size?: number
+  /** Smallest inline size, which a resize and the flex distribution never go below. */
+  readonly minSize?: number
+  /** Largest inline size, which a resize and the flex distribution never exceed. */
+  readonly maxSize?: number
+  /** Non-negative weight of the free inline space this column takes; 0, the default, takes none. */
+  readonly grow?: number
+  /** Whether a person may fit the column to its content, with Enter or a double click on its resize handle. */
+  readonly autoSize?: boolean
 }
 
 export type TabularHeaderNode =
@@ -240,6 +250,30 @@ export interface TabularColumnState {
   readonly hidden: readonly TabularColumnID[]
   readonly pinnedStart: readonly TabularColumnID[]
   readonly pinnedEnd: readonly TabularColumnID[]
+}
+
+/** Where a column moves, among the visible columns of its own pin region. */
+export type TabularColumnMoveTarget =
+  | { readonly before: TabularColumnID; readonly after?: never }
+  | { readonly after: TabularColumnID; readonly before?: never }
+  | 'start'
+  | 'end'
+
+/** The inline sizes of a column list, aligned with the list that was resolved. */
+export interface TabularColumnExtents {
+  /** Pixels per column, or null for a column that takes the size of its content. */
+  readonly extents: readonly (number | null)[]
+  /** Sum of the definite extents. */
+  readonly total: number
+}
+
+/** Cumulative sticky offsets of one pinned region, aligned with the columns it was computed from. */
+export interface TabularPinOffsets {
+  /** Pixels of the region ahead of each column, from the region's own edge. */
+  readonly offsets: readonly number[]
+  /** The size each column takes; a column without a definite extent takes the default pinned size. */
+  readonly sizes: readonly number[]
+  readonly total: number
 }
 
 export type TabularAccessState =
@@ -649,6 +683,13 @@ export type TabularCommand =
       readonly matchingLeafCount: TabularCount
       readonly loadedRowCount: number
     }
+  /** A column moved; `index` is its new one-based position among the `count` visible columns. */
+  | {
+      readonly type: 'announce-column-move'
+      readonly columnID: TabularColumnID
+      readonly index: number
+      readonly count: number
+    }
   /**
    * The host is asked to load one cell again. The cell keeps its status until the host sets or clears
    * it; `sourceGeneration` is what an answer may echo to be refused after a source replacement.
@@ -689,6 +730,7 @@ export type TabularErrorCode =
   | 'invalid-id'
   | 'invalid-cell-codec'
   | 'invalid-column-definition'
+  | 'invalid-column-move'
   | 'invalid-header-node'
   | 'invalid-query-value'
   | 'invalid-query-descriptor'

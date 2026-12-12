@@ -2,11 +2,14 @@ import { fail, ok } from '../foundation.js'
 import type {
   TabularColumnDefinition,
   TabularColumnID,
+  TabularColumnExtents,
+  TabularColumnMoveTarget,
   TabularColumnSchema,
   TabularColumnState,
   TabularHeaderLayout,
   TabularHeaderNode,
   TabularLimits,
+  TabularPinOffsets,
   TabularPinRegion,
   TabularResult,
 } from '../tabular.contracts.js'
@@ -195,15 +198,20 @@ export function validateTabularHeaderProjection(
   const ordered = [...partitions.start, ...partitions.center, ...partitions.end]
   const indexes = new Map<TabularColumnID, number>()
   for (let index = 0; index < ordered.length; index += 1) indexes.set(ordered[index]!, index)
-  type Interval = { readonly start: number; readonly end: number; readonly count: number }
+  const centerStart = partitions.start.length
+  const endStart = centerStart + partitions.center.length
+  // The pin region of a visible leaf as a bit, so a group's regions are the union of its children's.
+  const regionBit = (index: number): number => index < centerStart ? 1 : index < endStart ? 2 : 4
+  type Interval = { readonly start: number; readonly end: number; readonly count: number; readonly regions: number }
   const visit = (node: TabularHeaderNode): TabularResult<Interval | null> => {
     if (node.kind === 'column') {
       const index = indexes.get(node.columnID)
-      return ok(index === undefined ? null : { start: index, end: index, count: 1 })
+      return ok(index === undefined ? null : { start: index, end: index, count: 1, regions: regionBit(index) })
     }
     let start = Number.MAX_SAFE_INTEGER
     let end = -1
     let count = 0
+    let regions = 0
     for (const child of node.children) {
       const interval = visit(child)
       if (!interval.ok) return interval
@@ -211,6 +219,7 @@ export function validateTabularHeaderProjection(
       start = Math.min(start, interval.value.start)
       end = Math.max(end, interval.value.end)
       count += interval.value.count
+      regions |= interval.value.regions
     }
     if (count === 0) return ok(null)
     if (end - start + 1 !== count) {
@@ -221,7 +230,12 @@ export function validateTabularHeaderProjection(
         visibleLeafCount: count,
       })
     }
-    return ok({ start, end, count })
+    if ((regions & (regions - 1)) !== 0) {
+      return fail('construction', 'invalid-header-node', 'A header group cannot straddle pin regions; pin the whole group.', {
+        headerNodeID: node.id,
+      })
+    }
+    return ok({ start, end, count, regions })
   }
   for (const header of headers) {
     const interval = visit(header)
@@ -256,6 +270,182 @@ export function pinTabularColumn(
   const pinnedStart = state.order.filter((id) => start.includes(id))
   const pinnedEnd = state.order.filter((id) => end.includes(id))
   return Object.freeze({ ...state, pinnedStart: Object.freeze(pinnedStart), pinnedEnd: Object.freeze(pinnedEnd) })
+}
+
+/** Smallest inline size a column resolves to when its definition sets no `minSize`. */
+export const TABULAR_MIN_COLUMN_SIZE = 24
+/** Inline size a pinned column takes when it has neither a size nor an override, so sticky offsets are known without measuring. */
+export const TABULAR_PINNED_COLUMN_SIZE = 120
+
+type ColumnBounds = Pick<TabularColumnDefinition, 'minSize' | 'maxSize'>
+
+/** One size held inside the column's own bounds; a column the model does not know has the default bounds. */
+export function clampTabularColumnSize(column: ColumnBounds | undefined, size: number): number {
+  const min = column?.minSize ?? TABULAR_MIN_COLUMN_SIZE
+  const max = column?.maxSize ?? Number.POSITIVE_INFINITY
+  return Math.min(max, Math.max(min, size))
+}
+
+/**
+ * Resolves the inline size of each column in one pass. An override beats `size` and fixes its column; a
+ * column with neither takes its content (null) unless it has `grow`, which then starts at `minSize`.
+ * Free space, `available` minus the definite sizes, goes to the growers in proportion to their weights,
+ * and a grower that reaches its `maxSize` freezes there so the rest share what is left. Columns without
+ * a `maxSize` cost O(C); the M growers with one are ordered by headroom per weight once, O(C + M log M),
+ * which is the single pass of the freeze loop.
+ */
+export function resolveTabularColumnExtents(
+  columns: readonly TabularColumnDefinition[],
+  overrides: Readonly<Record<TabularColumnID, number>>,
+  available: number,
+): TabularColumnExtents {
+  const count = columns.length
+  const extents: (number | null)[] = new Array(count)
+  const weights = new Float64Array(count)
+  const bases = new Float64Array(count)
+  let bounded: number[] | null = null
+  let total = 0
+  let weight = 0
+  for (let index = 0; index < count; index += 1) {
+    const column = columns[index]!
+    const override = Object.hasOwn(overrides, column.id) ? overrides[column.id] : undefined
+    const grow = override === undefined ? column.grow ?? 0 : 0
+    const fixed = override ?? column.size
+    if (fixed === undefined && grow === 0) {
+      extents[index] = null
+      continue
+    }
+    const base = clampTabularColumnSize(column, fixed ?? 0)
+    extents[index] = base
+    bases[index] = base
+    total += base
+    if (grow > 0) {
+      weights[index] = grow
+      weight += grow
+      if (column.maxSize !== undefined) (bounded ??= []).push(index)
+    }
+  }
+  const free = Number.isFinite(available) ? available - total : 0
+  if (free > 0 && weight > 0) {
+    let remaining = free
+    let remainingWeight = weight
+    let frozen: Uint8Array | null = null
+    if (bounded !== null) {
+      // Headroom per weight is the level at which a grower stops; ascending order freezes them one by one.
+      const headroom = (index: number): number => (columns[index]!.maxSize! - bases[index]!) / weights[index]!
+      bounded.sort((left, right) => headroom(left) - headroom(right))
+      frozen = new Uint8Array(count)
+      for (const index of bounded) {
+        const room = columns[index]!.maxSize! - bases[index]!
+        if (room * remainingWeight > remaining * weights[index]!) break
+        frozen[index] = 1
+        extents[index] = columns[index]!.maxSize!
+        remaining -= room
+        remainingWeight -= weights[index]!
+      }
+    }
+    if (remainingWeight > 0) {
+      const share = remaining / remainingWeight
+      for (let index = 0; index < count; index += 1) {
+        if (weights[index]! > 0 && (frozen === null || frozen[index] === 0)) extents[index] = bases[index]! + share * weights[index]!
+      }
+    }
+    total = 0
+    for (let index = 0; index < count; index += 1) total += extents[index] ?? 0
+  }
+  return Object.freeze({ extents: Object.freeze(extents), total })
+}
+
+/**
+ * Sticky offsets of one pinned region from its own edge, in O(P) over its P columns. `edge` says which
+ * end of `extents` touches the edge: the first column for 'start', the last for 'end'.
+ */
+export function getTabularPinOffsets(
+  extents: readonly (number | null)[],
+  edge: 'start' | 'end',
+): TabularPinOffsets {
+  const count = extents.length
+  const offsets: number[] = new Array(count)
+  const sizes: number[] = new Array(count)
+  let total = 0
+  for (let step = 0; step < count; step += 1) {
+    const index = edge === 'start' ? step : count - 1 - step
+    const size = extents[index] ?? TABULAR_PINNED_COLUMN_SIZE
+    offsets[index] = total
+    sizes[index] = size
+    total += size
+  }
+  return Object.freeze({ offsets: Object.freeze(offsets), sizes: Object.freeze(sizes), total })
+}
+
+function pinRegionOf(state: TabularColumnState, columnID: TabularColumnID): TabularPinRegion {
+  return state.pinnedStart.includes(columnID) ? 'start' : state.pinnedEnd.includes(columnID) ? 'end' : 'center'
+}
+
+/**
+ * Moves one column within its own pin region. The target is a neighbour in that region, or its first or
+ * last place; a target in another region, the column itself or an unknown column fails instead of being
+ * clamped. The result keeps the identity of the state when nothing moves.
+ */
+export function moveTabularColumn(
+  state: TabularColumnState,
+  columnID: TabularColumnID,
+  target: TabularColumnMoveTarget,
+): TabularResult<TabularColumnState> {
+  if (!state.order.includes(columnID)) {
+    return fail('transition-rejection', 'invalid-column-move', 'The column to move is not in the column order.', { columnID })
+  }
+  const region = pinRegionOf(state, columnID)
+  const members = state.order.filter((id) => id !== columnID && pinRegionOf(state, id) === region)
+  let anchor: TabularColumnID | undefined
+  let after = false
+  if (target === 'start') anchor = members[0]
+  else if (target === 'end') { anchor = members[members.length - 1]; after = true }
+  else if (typeof target === 'object' && target !== null) {
+    anchor = target.before ?? target.after
+    after = target.after !== undefined
+    if (anchor === undefined || !members.includes(anchor)) {
+      return fail('transition-rejection', 'invalid-column-move', 'A column moves only next to another column of its own pin region.', { columnID, target: anchor })
+    }
+  } else return fail('transition-rejection', 'invalid-column-move', 'Column move target is not recognized.', { columnID })
+  if (anchor === undefined) return ok(state)
+  const rest = state.order.filter((id) => id !== columnID)
+  const position = rest.indexOf(anchor) + (after ? 1 : 0)
+  const order = [...rest.slice(0, position), columnID, ...rest.slice(position)]
+  return order.every((id, index) => id === state.order[index]) ? ok(state) : ok(Object.freeze({ ...state, order: Object.freeze(order) }))
+}
+
+/**
+ * Turns a person's gesture into a move among visible siblings: the visible columns of the same pin region
+ * under the same header group. 'start' and 'end' reach the first and last sibling, 'previous' and 'next'
+ * the adjacent one and fail at the edge, so a keyboard move never leaves the group or pins it crosses.
+ */
+export function resolveTabularColumnMove(
+  state: TabularColumnState,
+  headers: readonly TabularHeaderNode[],
+  columnID: TabularColumnID,
+  target: TabularColumnMoveTarget | 'previous' | 'next',
+): TabularResult<TabularColumnMoveTarget | null> {
+  if (target !== 'previous' && target !== 'next' && target !== 'start' && target !== 'end') return ok(target)
+  const parents = new Map<TabularColumnID, string | null>()
+  const walk = (nodes: readonly TabularHeaderNode[], parent: string | null): void => {
+    for (const node of nodes) {
+      if (node.kind === 'column') parents.set(node.columnID, parent)
+      else walk(node.children, node.id)
+    }
+  }
+  walk(headers, null)
+  const parent = parents.get(columnID) ?? null
+  const region = pinRegionOf(state, columnID)
+  const hidden = new Set(state.hidden)
+  const siblings = state.order.filter((id) => !hidden.has(id) && pinRegionOf(state, id) === region && (parents.get(id) ?? null) === parent)
+  const index = siblings.indexOf(columnID)
+  if (index === -1) return fail('transition-rejection', 'invalid-column-move', 'Only a visible column moves by position.', { columnID })
+  const anchor = target === 'start' ? siblings[0]! : target === 'end' ? siblings[siblings.length - 1]!
+    : siblings[index + (target === 'next' ? 1 : -1)]
+  if (anchor === undefined) return fail('transition-rejection', 'invalid-column-move', 'The column is already at that edge of its group.', { columnID, target })
+  if (anchor === columnID) return ok(null)
+  return ok(target === 'start' || target === 'previous' ? { before: anchor } : { after: anchor })
 }
 
 export function projectTabularColumnPartitions(state: TabularColumnState): TabularColumnPartitions {

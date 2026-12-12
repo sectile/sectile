@@ -1,0 +1,176 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createDataTable } from '../../.verification-dist/profiles/data-table.js'
+import { createTabularModel, tryCreateTabularModel, clampTabularColumnSize, getTabularPinOffsets, moveTabularColumn, resolveTabularColumnExtents } from '../../.verification-dist/model/model.js'
+import { createTabularColumnState, pinTabularColumn, setTabularColumnVisibility } from '../../.verification-dist/model/columns.js'
+
+const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`)
+
+// The reference is the flex algorithm of CSS Flexbox 9.7: freeze the growers that violate a maximum and repeat.
+function referenceExtents(columns, overrides, available) {
+  const result = columns.map((column) => {
+    const override = overrides[column.id]
+    const grow = override === undefined ? column.grow ?? 0 : 0
+    const fixed = override ?? column.size
+    if (fixed === undefined && grow === 0) return { size: null, grow: 0, frozen: true }
+    return { size: clampTabularColumnSize(column, fixed ?? 0), grow, frozen: grow === 0, max: column.maxSize ?? Infinity }
+  })
+  for (;;) {
+    const total = result.reduce((sum, entry) => sum + (entry.size ?? 0), 0)
+    const free = available - total
+    const open = result.filter((entry) => !entry.frozen)
+    const weight = open.reduce((sum, entry) => sum + entry.grow, 0)
+    if (free <= 0 || weight === 0) break
+    let violated = false
+    for (const entry of open) {
+      if (entry.size + (free * entry.grow) / weight > entry.max) { entry.size = entry.max; entry.frozen = true; violated = true; break }
+    }
+    if (violated) continue
+    for (const entry of open) entry.size += (free * entry.grow) / weight
+    break
+  }
+  return result.map((entry) => entry.size)
+}
+
+test('TAB-COL-06: an override beats size, a column without size or grow keeps its content, and bounds clamp', () => {
+  const columns = [
+    { id: 'a', size: 100 },
+    { id: 'b', size: 200, minSize: 150, maxSize: 250 },
+    { id: 'c' },
+    { id: 'd', size: 10 },
+  ]
+  const resolved = resolveTabularColumnExtents(columns, { a: 80, b: 400 }, 0)
+  assert.deepEqual(resolved.extents, [80, 250, null, 24])
+  assert.equal(resolved.total, 354)
+  assert.equal(Object.isFrozen(resolved) && Object.isFrozen(resolved.extents), true)
+  assert.equal(clampTabularColumnSize(undefined, 5), 24)
+  assert.equal(clampTabularColumnSize({ minSize: 40, maxSize: 90 }, 500), 90)
+})
+
+test('TAB-COL-07: free space goes to growers by weight and a grower stops at its maximum', () => {
+  const columns = [{ id: 'fixed', size: 100 }, { id: 'one', grow: 1 }, { id: 'two', grow: 2, size: 50 }, { id: 'capped', grow: 1, maxSize: 60 }]
+  const resolved = resolveTabularColumnExtents(columns, {}, 500)
+  // 500 - (100 + 24 + 50 + 24) = 302 free; capped freezes at 60, so 'one' and 'two' share 266 as 1:2.
+  assert.equal(resolved.extents[0], 100)
+  near(resolved.extents[1], 24 + 266 / 3)
+  near(resolved.extents[2], 50 + (266 * 2) / 3)
+  assert.equal(resolved.extents[3], 60)
+  near(resolved.total, 500)
+  const shrunk = resolveTabularColumnExtents(columns, {}, 100)
+  assert.deepEqual(shrunk.extents, [100, 24, 50, 24], 'columns never shrink below their base to fit')
+  assert.deepEqual(resolveTabularColumnExtents(columns, { one: 300 }, 600).extents[1], 300, 'an override fixes a flexible column')
+})
+
+test('TAB-COL-08: the single-pass freeze equals the iterated flex algorithm on generated column sets', () => {
+  let seed = 7
+  const random = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296
+  for (let round = 0; round < 300; round += 1) {
+    const columns = Array.from({ length: 1 + Math.floor(random() * 12) }, (_, index) => {
+      const column = { id: `c${index}` }
+      if (random() < 0.7) column.size = 24 + Math.floor(random() * 200)
+      if (random() < 0.6) column.grow = Math.floor(random() * 4)
+      if (random() < 0.4) column.maxSize = 24 + Math.floor(random() * 400)
+      if (column.size !== undefined && column.maxSize !== undefined && column.size > column.maxSize) column.maxSize = column.size
+      return column
+    })
+    const overrides = random() < 0.3 ? { c0: 30 + Math.floor(random() * 90) } : {}
+    const available = Math.floor(random() * 2000)
+    const actual = resolveTabularColumnExtents(columns, overrides, available).extents
+    const expected = referenceExtents(columns, overrides, available)
+    for (let index = 0; index < columns.length; index += 1) {
+      if (expected[index] === null) assert.equal(actual[index], null)
+      else near(actual[index], expected[index])
+    }
+  }
+})
+
+test('TAB-COL-09: resolving is linear in the column count and sorts only the growers that have a maximum', () => {
+  const count = 20_000
+  const columns = Array.from({ length: count }, (_, index) => ({ id: `c${index}`, size: 100, grow: index % 2, ...(index % 100 === 0 ? { maxSize: 400 } : {}) }))
+  let reads = 0
+  const counted = columns.map((column) => new Proxy(column, { get(target, key) { reads += 1; return target[key] } }))
+  const resolved = resolveTabularColumnExtents(counted, {}, count * 120)
+  assert.equal(resolved.extents.length, count)
+  assert.ok(reads <= count * 12, `${reads} property reads for ${count} columns`)
+  near(resolved.total, count * 120)
+})
+
+test('TAB-COL-10: pin offsets accumulate from the region edge in one pass over the pinned columns', () => {
+  const start = getTabularPinOffsets([40, null, 60], 'start')
+  assert.deepEqual(start.offsets, [0, 40, 160])
+  assert.deepEqual(start.sizes, [40, 120, 60])
+  assert.equal(start.total, 220)
+  const end = getTabularPinOffsets([40, null, 60], 'end')
+  assert.deepEqual(end.offsets, [180, 60, 0])
+  assert.deepEqual(getTabularPinOffsets([], 'start'), { offsets: [], sizes: [], total: 0 })
+})
+
+test('TAB-COL-11: a column moves next to a neighbour of its own pin region and otherwise fails', () => {
+  const base = createTabularColumnState([{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'e' }])
+  const state = pinTabularColumn(pinTabularColumn(base, 'a', 'start'), 'e', 'end')
+  const move = (columnID, target) => moveTabularColumn(state, columnID, target)
+  assert.deepEqual(move('b', { after: 'd' }).value.order, ['a', 'c', 'd', 'b', 'e'])
+  assert.deepEqual(move('d', { before: 'b' }).value.order, ['a', 'd', 'b', 'c', 'e'])
+  assert.deepEqual(move('b', 'end').value.order, ['a', 'c', 'd', 'b', 'e'])
+  assert.deepEqual(move('d', 'start').value.order, ['a', 'd', 'b', 'c', 'e'])
+  assert.equal(move('b', 'start').value, state, 'a column that is already there keeps the state identity')
+  for (const [columnID, target] of [['b', { before: 'a' }], ['b', { after: 'e' }], ['b', { before: 'b' }], ['b', { before: 'missing' }], ['missing', 'end']]) {
+    const rejected = move(columnID, target)
+    assert.equal(rejected.ok, false)
+    assert.equal(rejected.error.code, 'invalid-column-move')
+  }
+  const hidden = setTabularColumnVisibility(state, 'c', false)
+  assert.deepEqual(moveTabularColumn(hidden, 'b', { after: 'c' }).value.order, ['a', 'c', 'b', 'd', 'e'], 'a hidden neighbour is still a place')
+})
+
+test('TAB-COL-12: column definitions validate their sizing fields', () => {
+  assert.equal(tryCreateTabularModel({ columns: [{ id: 'a', size: 120, minSize: 40, maxSize: 300, grow: 2, autoSize: true }] }).ok, true)
+  for (const column of [{ size: 0 }, { size: Infinity }, { minSize: -1 }, { maxSize: 'wide' }, { grow: -1 }, { autoSize: 1 }, { minSize: 90, maxSize: 80 }]) {
+    const result = tryCreateTabularModel({ columns: [{ id: 'a', ...column }] })
+    assert.equal(result.ok, false, JSON.stringify(column))
+    assert.equal(result.error.code, 'invalid-column-definition')
+  }
+})
+
+const headers = [
+  { kind: 'group', id: 'team', children: [{ kind: 'column', id: 'a-h', columnID: 'a' }, { kind: 'column', id: 'b-h', columnID: 'b' }, { kind: 'column', id: 'c-h', columnID: 'c' }] },
+  { kind: 'column', id: 'd-h', columnID: 'd' },
+]
+const grouped = () => createDataTable({ columns: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }], headers })
+
+test('TAB-COL-13: move-column steps among visible siblings, announces the new position and keeps a group together', () => {
+  const table = grouped()
+  const moved = table.dispatch({ type: 'move-column', columnID: 'b', target: 'next' })
+  assert.equal(moved.ok, true)
+  assert.deepEqual(table.getSnapshot().state.columnState.order, ['a', 'c', 'b', 'd'])
+  assert.deepEqual(moved.value.commands, [{ type: 'announce-column-move', columnID: 'b', index: 3, count: 4 }])
+  assert.equal(table.dispatch({ type: 'move-column', columnID: 'b', target: 'next' }).ok, false, 'the last of a group cannot step out of it')
+  assert.equal(table.dispatch({ type: 'move-column', columnID: 'd', target: 'previous' }).ok, false, 'a top-level column cannot step into a group')
+  const home = table.dispatch({ type: 'move-column', columnID: 'b', target: 'start' })
+  assert.equal(home.ok, true)
+  assert.deepEqual(table.getSnapshot().state.columnState.order, ['b', 'a', 'c', 'd'])
+  const unchanged = table.dispatch({ type: 'move-column', columnID: 'b', target: 'start' })
+  assert.equal(unchanged.ok, true)
+  assert.deepEqual(unchanged.value.commands, [], 'a move that changes nothing announces nothing')
+  const outside = table.dispatch({ type: 'move-column', columnID: 'b', target: { after: 'd' } })
+  assert.equal(outside.ok, false, 'a drop that would split the group is refused')
+  assert.deepEqual(table.getSnapshot().state.columnState.order, ['b', 'a', 'c', 'd'])
+})
+
+test('TAB-COL-14: a header group cannot straddle pin regions and must be pinned whole', () => {
+  const table = grouped()
+  const straddle = table.dispatch({ type: 'pin-column', columnID: 'a', region: 'start' })
+  assert.equal(straddle.ok, false)
+  assert.equal(straddle.error.code, 'invalid-header-node')
+  for (const columnID of ['a', 'b']) assert.equal(table.dispatch({ type: 'pin-column', columnID, region: 'start' }).ok, false)
+  const everything = createTabularColumnState([{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }])
+  const whole = ['a', 'b', 'c'].reduce((state, id) => pinTabularColumn(state, id, 'start'), everything)
+  assert.equal(table.dispatch({ type: 'set-column-state', columnState: whole }).ok, true)
+  assert.deepEqual(table.getProjection().columns, { start: ['a', 'b', 'c'], center: ['d'], end: [] })
+  const hidden = table.dispatch({ type: 'set-column-visibility', columnID: 'a', visible: false })
+  assert.equal(hidden.ok, true)
+  assert.deepEqual(table.getProjection().columns.start, ['b', 'c'])
+  assert.equal(table.dispatch({ type: 'pin-column', columnID: 'd', region: 'end' }).ok, true)
+  assert.deepEqual(table.getProjection().columns.end, ['d'])
+  assert.equal(createTabularModel({ columns: [{ id: 'x' }] }).columns.length, 1)
+})

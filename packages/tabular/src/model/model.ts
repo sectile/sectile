@@ -2,7 +2,18 @@ import { unwrap } from '@sectile/core/result'
 import { fail, ok, validateID } from '../foundation.js'
 import { canonicalizeTabularAccessState, EMPTY_PAGE_CURSORS } from './access.js'
 import { canonicalizeTabularColumnState } from './columns.js'
-export { getTabularHeaderRowCount, projectTabularHeaders } from './columns.js'
+export {
+  clampTabularColumnSize,
+  getTabularHeaderRowCount,
+  getTabularPinOffsets,
+  moveTabularColumn,
+  pinTabularColumn,
+  projectTabularHeaders,
+  resolveTabularColumnExtents,
+  setTabularColumnVisibility,
+  TABULAR_MIN_COLUMN_SIZE,
+  TABULAR_PINNED_COLUMN_SIZE,
+} from './columns.js'
 export { getTabularPageNavigation, type TabularPageNavigation } from './access.js'
 export { getTabularRowOffset, getTabularRowTotal, projectTabularRows } from './window.js'
 export { getTabularCellDisplayState, getTabularCellStatus, getTabularGroupStatuses } from './display-status.js'
@@ -425,6 +436,7 @@ function normalizeColumns(
       const sortFirstDirection = column.sortFirstDirection
       const sortRemovable = column.sortRemovable
       const sortComparator = column.sortComparator
+      const { size, minSize, maxSize, grow, autoSize } = column
       const idError = validateID(id, 'columnID', limits)
       if (idError !== null) return { ok: false, error: idError }
       if (ids.has(id)) return fail('construction', 'duplicate-identity', 'Column identities must be unique.', { id })
@@ -463,6 +475,17 @@ function normalizeColumns(
         const comparatorError = validateID(sortComparator, 'sortComparator', limits)
         if (comparatorError !== null) return { ok: false, error: comparatorError }
       }
+      for (const [name, value, floor] of [['size', size, 1], ['minSize', minSize, 0], ['maxSize', maxSize, 1], ['grow', grow, 0]] as const) {
+        if (value !== undefined && !(typeof value === 'number' && Number.isFinite(value) && value >= floor)) {
+          return fail('construction', 'invalid-column-definition', `${name} must be a finite number of at least ${floor}.`, { id })
+        }
+      }
+      if (minSize !== undefined && maxSize !== undefined && minSize > maxSize) {
+        return fail('construction', 'invalid-column-definition', 'minSize cannot exceed maxSize.', { id })
+      }
+      if (autoSize !== undefined && typeof autoSize !== 'boolean') {
+        return fail('construction', 'invalid-column-definition', 'autoSize must be boolean.', { id })
+      }
       result.push(Object.freeze({
         id,
         ...(label === undefined ? {} : { label }),
@@ -473,6 +496,11 @@ function normalizeColumns(
         ...(sortFirstDirection === undefined ? {} : { sortFirstDirection }),
         ...(sortRemovable === undefined ? {} : { sortRemovable }),
         ...(sortComparator === undefined ? {} : { sortComparator }),
+        ...(size === undefined ? {} : { size }),
+        ...(minSize === undefined ? {} : { minSize }),
+        ...(maxSize === undefined ? {} : { maxSize }),
+        ...(grow === undefined ? {} : { grow }),
+        ...(autoSize === undefined ? {} : { autoSize }),
       }))
     } catch {
       return fail('construction', 'invalid-column-definition', 'Column properties must be readable.')
@@ -633,7 +661,9 @@ export type {
   TabularCellStatuses,
   TabularColumnCapability,
   TabularColumnDefinition,
+  TabularColumnExtents,
   TabularColumnID,
+  TabularColumnMoveTarget,
   TabularColumnState,
   TabularCommand,
   TabularControlledValues,
@@ -651,6 +681,7 @@ export type {
   TabularOptions,
   TabularPageCursors,
   TabularPageInfo,
+  TabularPinOffsets,
   TabularPinRegion,
   TabularProjectedRow,
   TabularProjectionGeneration,
