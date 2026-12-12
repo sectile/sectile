@@ -157,7 +157,9 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
   block-size: var(--opus-control-size-icon);
 }
 
-@container opus-pagination (inline-size < 26rem) {
+/* Each step leaves room for the widest strip it keeps: 2.25rem buttons and a page number of up to four digits. */
+/* Previous, next, first and last page, five pages, an ellipsis and both edge buttons need 27rem. */
+@container opus-pagination (inline-size < 28rem) {
   .opus-pagination__strip {
     gap: 0;
   }
@@ -167,9 +169,16 @@ defineSlots<{ default?(state: PaginationRootSlotProps): unknown }>()
   }
 }
 
-@container opus-pagination (inline-size < 17rem) {
-  .opus-pagination__strip > .opus-pagination__page:not([aria-current="page"]),
+/* Without the edge buttons the strip still needs 21.2rem, so the ellipsis goes first. */
+@container opus-pagination (inline-size < 22rem) {
   .opus-pagination__ellipsis {
+    display: none;
+  }
+}
+
+/* Then the strip needs 18.9rem, so only the current page stays between the previous and next buttons. */
+@container opus-pagination (inline-size < 19rem) {
+  .opus-pagination__strip > .opus-pagination__page:not([aria-current="page"]) {
     display: none;
   }
 }
