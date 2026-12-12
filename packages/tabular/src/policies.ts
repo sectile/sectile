@@ -53,7 +53,8 @@ export function createTabularComparators(options: TabularComparatorOptions = {})
 
 // Date-only or Z-terminated ISO shapes, whose equal-length values order like their instants.
 function isUtcIso(value: string): boolean {
-  return value.charCodeAt(4) === 45 && value.charCodeAt(7) === 45 && (value.length === 10 || value.charCodeAt(value.length - 1) === 90)
+  return value.charCodeAt(4) === 45 && value.charCodeAt(7) === 45
+    && (value.length === 10 || (value.charCodeAt(10) === 84 && value.charCodeAt(value.length - 1) === 90))
 }
 
 function order(left: number, right: number): number {
@@ -62,7 +63,8 @@ function order(left: number, right: number): number {
 
 // Values that are not numbers or instants sort after every number, keeping the order total.
 function toNumber(value: TabularWireValue): number {
-  const number = typeof value === 'number' ? value : Number(value)
+  // Blank strings, booleans and lists are not numbers, although `Number` would coerce them to 0 or 1.
+  const number = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN
   return number === number ? number : Infinity
 }
 
@@ -114,15 +116,18 @@ function invalid(kind: string): TypeError {
  */
 export function createTabularPredicates(options: TabularPredicateOptions = {}): TabularPredicates {
   const matchOptions = options.sensitivity === undefined ? {} : { sensitivity: options.sensitivity }
-  const compiled = new WeakMap<TabularFilter, CompiledPredicate>()
-  const predicate = (kind: TabularPredicateKey): TabularBuiltinPredicate => (record, descriptor, getValue) => {
-    let test = compiled.get(descriptor)
-    if (test === undefined) {
-      test = compile(kind, descriptor, matchOptions)
-      // An unfrozen descriptor can change after compilation, so only frozen ones are cached.
-      if (Object.isFrozen(descriptor)) compiled.set(descriptor, test)
+  const predicate = (kind: TabularPredicateKey): TabularBuiltinPredicate => {
+    // One cache per kind: a composite override may apply several kinds to the same descriptor.
+    const compiled = new WeakMap<TabularFilter, CompiledPredicate>()
+    return (record, descriptor, getValue) => {
+      let test = compiled.get(descriptor)
+      if (test === undefined) {
+        test = compile(kind, descriptor, matchOptions)
+        // An unfrozen descriptor can change after compilation, so only frozen ones are cached.
+        if (Object.isFrozen(descriptor)) compiled.set(descriptor, test)
+      }
+      return test(record, getValue as ReadValue)
     }
-    return test(record, getValue as ReadValue)
   }
   return Object.freeze({
     equals: predicate('equals'),

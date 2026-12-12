@@ -1,7 +1,7 @@
 import type { TabularColumnID, TabularQueryValue, TabularSnapshot } from '@sectile/tabular'
 import type { DataTableEvent } from '@sectile/tabular/data-table'
 import type { TabularDOMFilterControlOptions } from '../tabular.contracts.js'
-import { columnHasCapability, columnLacksCapability, sortTriggerAttributes } from '../projection.js'
+import { columnLacksCapability, sortTriggerAttributes } from '../projection.js'
 import { type BindingScope, bindEvent } from './scope.js'
 
 export type TabularDOMQueryEvent = Extract<
@@ -48,7 +48,8 @@ export function prepareSortTriggerBinding(
     for (const [name, value] of Object.entries(sortTriggerAttributes(host.getSnapshot(), columnID))) setOptional(element, name, value)
   }
   const toggle = (append: boolean): void => {
-    if (!columnHasCapability(host.getSnapshot(), columnID, 'sort')) return
+    // Before any view the model's columns decide, and Tabular enforces them when it reduces the event.
+    if (columnLacksCapability(host.getSnapshot(), columnID, 'sort')) return
     host.handleEvent({ type: 'toggle-column-sort', columnID, mode: append ? 'append' : 'replace' })
   }
   let spaceHandled = false
@@ -117,7 +118,7 @@ export function prepareFilterControlBinding(
     const capable = columnID === undefined || !columnLacksCapability(snapshot, columnID, 'filter')
     if (!capable && !element.disabled) { element.disabled = true; projectedDisabled = true }
     else if (capable && projectedDisabled) { element.disabled = false; projectedDisabled = false }
-    if (dirty || element.ownerDocument.activeElement === element) return
+    if (dirty || element.matches(':focus')) return
     const current = snapshot.state.query.filters.find((filter) => filter.id === id)
     const text = current === undefined ? '' : format(current.value)
     if (element.value !== text) element.value = text
@@ -130,7 +131,8 @@ export function prepareFilterControlBinding(
       else timer = setTimeout(flush, delay)
     }),
     bindEvent(scope, element, 'change', flush),
-    bindEvent(scope, element, 'blur', () => { if (dirty) flush() }),
+    // A programmatic query change that arrived while the control had focus is reflected on blur.
+    bindEvent(scope, element, 'blur', () => { if (dirty) flush(); else update() }),
     bindEvent(scope, element, 'keydown', (event) => { if (dirty && event.key === 'Enter' && !event.isComposing) flush() }),
   ]
   update()

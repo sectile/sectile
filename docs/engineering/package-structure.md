@@ -248,9 +248,9 @@ tabular/
   tabular.contracts.ts
   tabular.result.ts
   projection.ts
-  tabular.query.ts
   bindings/
     scope.ts
+    query-controls.ts
     columns.ts
     editor.ts
     selection.ts

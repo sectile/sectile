@@ -22,6 +22,26 @@ test('Q5: text comparator collates numerically and honors the locale and collato
   assert.equal(typeof spread.number, 'function')
 })
 
+test('Q5: blank strings are not numbers and keep their place after every number', () => {
+  const { number } = createTabularComparators()
+  assert.deepEqual([5, '', -1, '  ', true].sort(number), [-1, 5, '', '  ', true])
+})
+
+test('Q5: a different date and time separator takes the instant path, not the lexicographic one', () => {
+  const { date } = createTabularComparators()
+  // Space sorts before T as text, yet 05:00 is later than 01:00.
+  assert.equal(date('2024-01-01 05:00:00Z', '2024-01-01T01:00:00Z'), 1)
+  assert.equal(date('2024-01-01t05:00:00Z', '2024-01-01T01:00:00Z'), 1)
+})
+
+test('Q5: one descriptor applied through two predicate kinds compiles each kind separately', () => {
+  const predicates = createTabularPredicates()
+  const descriptor = filter('x', 'ab', 'a')
+  assert.equal(predicates.contains({ a: 'xaby' }, descriptor, getValue), true)
+  assert.equal(predicates.equals({ a: 'xaby' }, descriptor, getValue), false)
+  assert.equal(predicates.equals({ a: 'ab' }, descriptor, getValue), true)
+})
+
 test('Q5: number, date and boolean comparators order values and keep unknown values last', () => {
   const { number, date, boolean } = createTabularComparators()
   assert.deepEqual([3, -1, 2].sort(number), [-1, 2, 3])

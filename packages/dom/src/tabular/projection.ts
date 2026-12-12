@@ -122,7 +122,7 @@ export function columnHasCapability(snapshot: TabularSnapshot, columnID: Tabular
 
 /** Whether an accepted schema exists and withholds the capability; before any view the answer is unknown, not no. */
 export function columnLacksCapability(snapshot: TabularSnapshot, columnID: TabularColumnID, capability: TabularColumnCapability): boolean {
-  return currentView(snapshot) !== undefined && !columnHasCapability(snapshot, columnID, capability)
+  return currentView(snapshot) !== null && !columnHasCapability(snapshot, columnID, capability)
 }
 
 /** `aria-sort` belongs to the primary header only, as the APG sortable table does. */

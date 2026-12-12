@@ -33,14 +33,14 @@ function settle(connection) {
   assert.equal(connection.synchronizeView(response.value).ok, true)
 }
 
-function setup(create, options = {}) {
+function setup(create, { unsettled = false, ...options } = {}) {
   const window = new Window()
   const { document } = window
   const table = document.createElement('table')
   const root = document.createElement('div')
   document.body.append(table, root)
   const connection = create === createDataTable ? create({ columns, table, ...options }) : create({ columns, root, ...options })
-  settle(connection)
+  if (!unsettled) settle(connection)
   const state = () => {
     const snapshot = connection.getSnapshot()
     return (snapshot.tabular ?? snapshot).state
@@ -85,6 +85,19 @@ for (const create of [createDataTable, createDataGrid]) {
       assert.deepEqual(sortOf(state), [], 'the cycle ends unsorted')
       scoreButton.click()
       assert.deepEqual(sortOf(state), ['score:ascending'])
+    } finally { connection.disconnect(); await window.happyDOM.close() }
+  })
+
+  test(`DOM ${name} controls stay enabled and dispatch before any view has been accepted`, async () => {
+    const { window, document, connection, state } = setup(create, { unsettled: true })
+    try {
+      const nameButton = trigger(document, connection, 'name')
+      assert.equal(nameButton.hasAttribute('aria-disabled'), false, 'capability is unknown, not absent')
+      const input = document.createElement('input')
+      connection.bindFilterControl(input, { scope: 'column', columnID: 'name', id: 'name-filter', predicate: 'contains', debounce: 0 })
+      assert.equal(input.disabled, false)
+      nameButton.click()
+      assert.deepEqual(sortOf(state), ['name:ascending'])
     } finally { connection.disconnect(); await window.happyDOM.close() }
   })
 
@@ -170,8 +183,7 @@ for (const create of [createDataTable, createDataGrid]) {
       connection.handleEvent({ type: 'set-filter', filter: { id: 'name-contains', scope: 'column', columnID: 'name', predicate: 'contains', value: 'beta' } })
       assert.equal(input.value, 'alpha', 'a focused control is not rewritten')
       input.blur()
-      connection.refresh(true)
-      assert.equal(input.value, 'beta', 'reflected once focus leaves')
+      assert.equal(input.value, 'beta', 'blur itself reflects a change that arrived while the control had focus')
 
       input.value = ''
       input.dispatchEvent(new window.Event('change', { bubbles: true }))

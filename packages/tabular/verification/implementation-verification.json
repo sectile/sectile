@@ -78,9 +78,9 @@
     }
   },
   "footprint": {
-    "javascriptBytes": 187171,
+    "javascriptBytes": 187253,
     "declarationBytes": 56720,
-    "sourceMapBytes": 134742,
+    "sourceMapBytes": 134824,
     "packedBytes": 85076,
     "declarationFiles": 19,
     "publicSubpaths": 10
