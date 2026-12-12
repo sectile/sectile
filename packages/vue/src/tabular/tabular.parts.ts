@@ -17,7 +17,7 @@ import {
   type SlotsType,
   type VNodeChild,
 } from 'vue'
-import type { TabularCellAddress, TabularColumnID, TabularGroupID, TabularHeaderNodeID, TabularRow, TabularRowID, TabularSnapshot } from '@sectile/tabular'
+import type { TabularCellAddress, TabularColumnID, TabularGroupID, TabularHeaderNodeID, TabularQueryValue, TabularRow, TabularRowID, TabularSnapshot } from '@sectile/tabular'
 import { getAllMatchingSelectionState, getGroupSelectionState, rowSelectionContains, type TabularGroupSelectionAggregate } from '@sectile/tabular/data-table'
 import {
   getTabularGridCellAttributes,
@@ -42,6 +42,16 @@ import { refreshVueProfileController, snapshotOf, type VueProfileController } fr
 
 type BulkTarget = { readonly kind: 'all-matching' } | { readonly kind: 'group-leaves'; readonly groupID: string }
 
+/** How a filter control converts between its text and the filter value. */
+export interface TabularFilterControlConversion {
+  /** Text to filter value; null removes the filter. Defaults to the text itself, empty removing it. */
+  readonly parse?: (text: string) => TabularQueryValue | null
+  /** Filter value to control text. Defaults to a string value itself or a search value's `text`, otherwise empty. */
+  readonly format?: (value: TabularQueryValue) => string
+  /** Milliseconds between the last input event and the update. Defaults to 250 for inputs and 0 for selects. */
+  readonly debounce?: number
+}
+
 export interface HostConnection {
   disconnect(): void
   refresh(force?: boolean): void
@@ -51,7 +61,7 @@ export interface HostConnection {
   setColumnHeaderAttributes?(element: HTMLElement, options: HeaderReference): void
   registerRow(element: HTMLElement, options: { readonly rowID: TabularRowID | TabularGroupID; readonly expectedProjectionGeneration?: number }): { readonly ok: boolean; readonly value?: () => void }
   registerCell(element: HTMLElement, options: { readonly cell: TabularCellAddress; readonly expectedProjectionGeneration?: number }): { readonly ok: boolean; readonly value?: () => void }
-  bindSortTrigger(element: HTMLElement, options: { readonly columnID: string; readonly comparator: string }): () => void
+  bindSortTrigger(element: HTMLElement, options: { readonly columnID: string }): () => void
   bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: unknown): () => void
   bindSelectionControl?(element: HTMLElement, options: unknown): () => void
   bindRowSelectionControl?(element: HTMLElement, options: unknown): () => void
@@ -450,12 +460,24 @@ export function createTabularParts<State, Event, Command, Source extends object>
     return result.ok ? result.value : undefined
   }, true, undefined, (source, props, idPrefix) => projection.cell(source, { rowID: String(props['rowID']), columnID: String(props['column']) }, idPrefix))
   const SortTrigger = boundPart('SortTrigger', 'sort-trigger', 'button', {
-    column: { type: String, required: true }, comparator: { type: String, default: 'default' },
-  }, (connection, element, props) => connection.bindSortTrigger(element, { columnID: String(props['column']), comparator: String(props['comparator']) }),
+    column: { type: String, required: true },
+  }, (connection, element, props) => connection.bindSortTrigger(element, { columnID: String(props['column']) }),
   false, undefined, (source, props) => projection.sortTrigger(source, String(props['column'])))
   const FilterControl = boundPart('FilterControl', 'filter-control', 'input', {
     scope: { type: String as PropType<'global' | 'column'>, required: true }, column: { type: String, default: undefined }, id: { type: String, required: true }, predicate: { type: String, required: true },
-  }, (connection, element, props) => element instanceof HTMLInputElement || element instanceof HTMLSelectElement ? connection.bindFilterControl(element, props['scope'] === 'column' ? { scope: 'column', columnID: String(props['column']), id: String(props['id']), predicate: String(props['predicate']) } : { scope: 'global', id: String(props['id']), predicate: String(props['predicate']) }) : undefined)
+    parse: { type: Function as PropType<TabularFilterControlConversion['parse']>, default: undefined },
+    format: { type: Function as PropType<TabularFilterControlConversion['format']>, default: undefined },
+    debounce: { type: Number, default: undefined },
+  }, (connection, element, props) => {
+    if (!(element instanceof HTMLInputElement || element instanceof HTMLSelectElement)) return undefined
+    const conversion = {
+      ...(typeof props['parse'] === 'function' ? { parse: props['parse'] as NonNullable<TabularFilterControlConversion['parse']> } : {}),
+      ...(typeof props['format'] === 'function' ? { format: props['format'] as NonNullable<TabularFilterControlConversion['format']> } : {}),
+      ...(typeof props['debounce'] === 'number' ? { debounce: props['debounce'] } : {}),
+    }
+    const base = { id: String(props['id']), predicate: String(props['predicate']), ...conversion }
+    return connection.bindFilterControl(element, props['scope'] === 'column' ? { scope: 'column', columnID: String(props['column']), ...base } : { scope: 'global', ...base })
+  })
   const ColumnResizeHandle = boundPart('ColumnResizeHandle', 'column-resize-handle', 'button', {
     column: { type: String, required: true }, minSize: { type: Number, default: undefined }, maxSize: { type: Number, default: undefined },
   }, (connection, element, props) => connection.bindColumnResizeHandle(element, { columnID: String(props['column']), ...(typeof props['minSize'] === 'number' ? { minSize: props['minSize'] } : {}), ...(typeof props['maxSize'] === 'number' ? { maxSize: props['maxSize'] } : {}) }))

@@ -16,6 +16,8 @@ import type {
   TabularDOMHeaderReference,
   TabularDOMRegistrationOptions,
   TabularDOMEditorOptions,
+  TabularDOMFilterControlOptions,
+  TabularDOMSortTriggerOptions,
 } from '../tabular.contracts.js'
 
 export interface GridDOMCursorState { readonly current: TabularCellAddress | null }
@@ -95,11 +97,9 @@ export interface GridDOMRowOptions extends TabularDOMRegistrationOptions { reado
 
 export interface GridDOMCellOptions extends TabularDOMRegistrationOptions { readonly cell: TabularCellAddress; readonly disabled?: boolean }
 
-export interface GridDOMSortTriggerOptions { readonly columnID: TabularColumnID; readonly comparator: string }
+export type GridDOMSortTriggerOptions = TabularDOMSortTriggerOptions
 
-export type GridDOMFilterControlOptions =
-  | { readonly scope: 'global'; readonly id: string; readonly predicate: string }
-  | { readonly scope: 'column'; readonly id: string; readonly predicate: string; readonly columnID: TabularColumnID }
+export type GridDOMFilterControlOptions = TabularDOMFilterControlOptions
 
 export interface GridDOMSelectionControlOptions { readonly rowID: TabularRowID; readonly disabled?: boolean }
 

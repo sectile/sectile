@@ -29,6 +29,8 @@ import type {
   TabularDOMEditorElement,
   TabularDOMEditorValueParser,
   TabularDOMEditorOptions,
+  TabularDOMFilterControlOptions,
+  TabularDOMSortTriggerOptions,
   TabularHeaderMetrics,
   TabularDOMRowSelectionAnchor,
 } from './tabular.contracts.js'
@@ -56,13 +58,14 @@ import {
   expandedGroupIDs,
   headerElementID,
   headerMetricsFromColumnIndexes,
+  primarySortDirection,
   resolveHeaderReference,
   sortTriggerAttributes,
 } from './projection.js'
 import {
-  queryWithSort,
-  queryWithFilter,
-} from './tabular.query.js'
+  prepareSortTriggerBinding,
+  prepareFilterControlBinding,
+} from './bindings/query-controls.js'
 import {
   setRowSelectionControlAttributes,
   rowSelected,
@@ -109,14 +112,9 @@ export interface DataTableCellOptions extends TabularDOMRegistrationOptions {
   readonly cell: TabularCellAddress
 }
 
-export interface DataTableSortTriggerOptions {
-  readonly columnID: TabularColumnID
-  readonly comparator: string
-}
+export type DataTableSortTriggerOptions = TabularDOMSortTriggerOptions
 
-export type DataTableFilterControlOptions =
-  | { readonly scope: 'global'; readonly id: string; readonly predicate: string }
-  | { readonly scope: 'column'; readonly id: string; readonly predicate: string; readonly columnID: TabularColumnID }
+export type DataTableFilterControlOptions = TabularDOMFilterControlOptions
 
 export interface DataTableSelectionControlOptions {
   readonly rowID: TabularRowID
@@ -199,7 +197,7 @@ function tableHeaderCellAttributes(
     colspan: String(metric?.colSpan ?? 1),
     rowspan: String(metric?.rowSpan ?? 1),
     scope: metric === undefined ? undefined : columnID === null ? 'colgroup' : 'col',
-    'aria-sort': columnID === null ? undefined : snapshot.state.query.sort.find((entry) => entry.columnID === columnID)?.direction,
+    'aria-sort': columnID === null ? undefined : primarySortDirection(snapshot, columnID),
   }
 }
 
@@ -411,33 +409,15 @@ class DOMDataTable implements DataTableConnection {
   }
 
   public bindSortTrigger(element: HTMLElement, options: DataTableSortTriggerOptions): () => void {
-    element.setAttribute('data-part', 'sort-trigger')
-    element.setAttribute('data-column-id', options.columnID)
-    const update = (): void => {
-      element.setAttribute('aria-pressed', sortTriggerAttributes(this.getSnapshot(), options.columnID)['aria-pressed'])
-    }
-    const dispose = bindEvent(this.#scope, element, 'click', () => {
-      const query = this.getSnapshot().state.query
-      const current = query.sort.find((entry) => entry.columnID === options.columnID)?.direction
-      const direction = current === undefined ? 'ascending' : current === 'ascending' ? 'descending' : null
-      this.handleEvent({ type: 'set-query', query: queryWithSort(query, options.columnID, options.comparator, direction) })
-    })
+    const { update, dispose } = prepareSortTriggerBinding(this.#scope, element, options.columnID, this)
     this.#refreshers.add(update)
-    update()
     return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
   }
 
   public bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: DataTableFilterControlOptions): () => void {
-    element.setAttribute('data-part', 'filter-control')
-    if (options.scope === 'column') element.setAttribute('data-column-id', options.columnID)
-    const listener = (): void => {
-      const query = this.getSnapshot().state.query
-      this.handleEvent({
-        type: 'set-query',
-        query: queryWithFilter(query, options.id, options.scope, options.predicate, element.value, options.scope === 'column' ? options.columnID : undefined),
-      })
-    }
-    return bindEvent(this.#scope, element, 'input', listener)
+    const { update, dispose } = prepareFilterControlBinding(this.#scope, element, options, this)
+    this.#refreshers.add(update)
+    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
   }
 
   public bindSelectionControl(element: HTMLElement, options: DataTableSelectionControlOptions): () => void {

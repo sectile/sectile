@@ -35,6 +35,7 @@ import type {
   TabularHeaderNodeID,
   TabularLimits,
   TabularQuery,
+  TabularQueryChangeDetails,
   TabularRequest,
   TabularRequestState,
   TabularResult,
@@ -47,7 +48,7 @@ import type {
   TabularWireValue,
 } from '@sectile/tabular'
 import type { PrimitiveAs } from '../primitive.js'
-import { createTabularHost, createTabularParts, dataTablePartAttributes, type HostConnection, type TabularHost } from './tabular.parts.js'
+import { createTabularHost, createTabularParts, dataTablePartAttributes, type HostConnection, type TabularFilterControlConversion, type TabularHost } from './tabular.parts.js'
 import {
   createTabularComponentSuite,
   type TabularAutomaticBodyProps, type TabularBodyComponent,
@@ -78,7 +79,9 @@ export type DataTableCommandHandler = (command: DataTableCommand) => void
 export type DataTableErrorHandler = (error: DataTableError) => void
 export type DataTableSourceErrorHandler = (error: unknown) => void
 export type DataTableStatusChangeHandler = (status: DataTableSourceStatus) => void
-export type DataTableQueryChangeHandler = (query: DataTableQuery) => void
+export { useColumnFilter, type ColumnFilterController, type ColumnFilterOptions } from './tabular.controller.js'
+export type DataTableQueryChangeDetails = TabularQueryChangeDetails
+export type DataTableQueryChangeHandler = (query: DataTableQuery, details: DataTableQueryChangeDetails) => void
 export type DataTableRowSelectionChangeHandler = (selection: DataTableRowSelection) => void
 export type DataTableColumnStateChangeHandler = (state: DataTableColumnState) => void
 export type DataTableAccessStateChangeHandler = (state: DataTableAccessState) => void
@@ -226,8 +229,8 @@ export type DataTableColumnHeaderProps<Column extends string = string> = DataTab
   | { readonly column: Column; readonly header?: never }
   | { readonly header: TabularHeaderNodeID; readonly column?: never }
 )
-export interface DataTableSortTriggerProps<Column extends string = string> extends DataTablePartProps { readonly column: Column; readonly comparator?: string }
-export type DataTableFilterControlProps<Column extends string = string> = DataTablePartProps & ({ readonly scope: 'global'; readonly id: string; readonly predicate: string } | { readonly scope: 'column'; readonly column: Column; readonly id: string; readonly predicate: string })
+export interface DataTableSortTriggerProps<Column extends string = string> extends DataTablePartProps { readonly column: Column }
+export type DataTableFilterControlProps<Column extends string = string> = DataTablePartProps & TabularFilterControlConversion & ({ readonly scope: 'global'; readonly id: string; readonly predicate: string } | { readonly scope: 'column'; readonly column: Column; readonly id: string; readonly predicate: string })
 export interface DataTableColumnResizeHandleProps<Column extends string = string> extends DataTablePartProps { readonly column: Column; readonly minSize?: number; readonly maxSize?: number }
 export interface DataTableRowProps extends DataTablePartProps { readonly rowID: DataTableRowID | DataTableGroupID }
 export interface DataTableSelectionControlProps extends DataTablePartProps { readonly rowID?: DataTableRowID; readonly disabled?: boolean }

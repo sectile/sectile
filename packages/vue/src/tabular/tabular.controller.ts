@@ -1,5 +1,5 @@
-import { computed, shallowRef, type ComputedRef, type ShallowRef } from 'vue'
-import type { TabularAcceptedViewState, TabularAccessState, TabularColumnState, TabularControlledValues, TabularQuery, TabularRequestState, TabularResult, TabularRowSelection, TabularSnapshot, TabularViewResponse } from '@sectile/tabular'
+import { computed, shallowRef, type ComputedRef, type ShallowRef, type WritableComputedRef } from 'vue'
+import type { TabularAcceptedViewState, TabularAccessState, TabularColumnState, TabularControlledValues, TabularQuery, TabularQueryValue, TabularRequestState, TabularResult, TabularRowSelection, TabularSnapshot, TabularViewResponse } from '@sectile/tabular'
 
 export interface SemanticController<State, Event, Command, ControlledValues extends TabularControlledValues = TabularControlledValues> {
   getSnapshot(): State
@@ -111,5 +111,40 @@ export function controlledValues(options: {
     ...(options.columnState === undefined ? {} : { columnState: options.columnState.value }),
     ...(options.accessState === undefined ? {} : { accessState: options.accessState.value }),
     ...(options.expansion === undefined ? {} : { expansion: options.expansion.value }),
+  })
+}
+
+/** What `useColumnFilter` needs from a profile controller: a snapshot and event admission. */
+export interface ColumnFilterController {
+  readonly snapshot: Readonly<ShallowRef<unknown>>
+  dispatch(event: never): unknown
+}
+
+export interface ColumnFilterOptions {
+  readonly id: string
+  readonly predicate: string
+  /** Omit for a global filter. */
+  readonly columnID?: string
+}
+
+/**
+ * One filter descriptor as a writable value: reading gives the current filter value or null, writing a
+ * value upserts the descriptor and writing null removes it. The controller owns every transition.
+ */
+export function useColumnFilter(controller: ColumnFilterController, options: ColumnFilterOptions): WritableComputedRef<TabularQueryValue | null> {
+  const { id, predicate, columnID } = options
+  const dispatch = controller.dispatch as (event: unknown) => unknown
+  return computed<TabularQueryValue | null>({
+    get: () => stateOf(controller.snapshot.value).query.filters.find((filter) => filter.id === id)?.value ?? null,
+    set: (value) => {
+      if (value === null) {
+        if (stateOf(controller.snapshot.value).query.filters.some((filter) => filter.id === id)) dispatch({ type: 'remove-filter', id })
+        return
+      }
+      dispatch({
+        type: 'set-filter',
+        filter: { id, scope: columnID === undefined ? 'global' : 'column', ...(columnID === undefined ? {} : { columnID }), predicate, value, enabled: true },
+      })
+    },
   })
 }

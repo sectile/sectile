@@ -13,11 +13,11 @@ import {
   type DataGridState,
   type DataGridUpdate,
 } from '@sectile/tabular/data-grid'
-import type { TabularAcceptedViewState, TabularAccessState, TabularCellRecord, TabularColumnState, TabularError, TabularGroupID, TabularHeaderNodeID, TabularLimits, TabularQuery, TabularRequest, TabularRequestState, TabularResult, TabularRow, TabularRowID, TabularRowSelection, TabularView, TabularViewResponse, TabularWireValue } from '@sectile/tabular'
+import type { TabularAcceptedViewState, TabularAccessState, TabularCellRecord, TabularColumnState, TabularError, TabularGroupID, TabularHeaderNodeID, TabularLimits, TabularQuery, TabularQueryChangeDetails, TabularRequest, TabularRequestState, TabularResult, TabularRow, TabularRowID, TabularRowSelection, TabularView, TabularViewResponse, TabularWireValue } from '@sectile/tabular'
 import type { PrimitiveAs } from '../primitive.js'
 import type { DataTableColumnID, DataTableGroupCellsFromSource, DataTableLeafCellsFromSource, DataTableReactiveInput, DataTableWritableRef } from './schema.js'
 import { createTabularComponentSuite, type TabularAutomaticBodyProps, type TabularBodyComponent, type TabularComponent } from './tabular.components.js'
-import { createTabularHost, createTabularParts, tabularGridPartAttributes, type HostConnection, type TabularHost } from './tabular.parts.js'
+import { createTabularHost, createTabularParts, tabularGridPartAttributes, type HostConnection, type TabularFilterControlConversion, type TabularHost } from './tabular.parts.js'
 import { aliasVueProfileController, controlledValues, createVueProfileController, type VueProfileController } from './tabular.controller.js'
 import { useProfile, type ProfileContext } from './tabular.context.js'
 import { useProfileSource, type SourceResolver, type SourceReturn, type SourceStatus } from './source.js'
@@ -42,7 +42,8 @@ export type DataGridCommandHandler = (command: DataGridCommand) => void
 export type DataGridErrorHandler = (error: DataGridError) => void
 export type DataGridSourceErrorHandler = (error: unknown) => void
 export type DataGridStatusChangeHandler = (status: DataGridSourceStatus) => void
-export type DataGridQueryChangeHandler = (value: DataGridQuery) => void
+export type DataGridQueryChangeDetails = TabularQueryChangeDetails
+export type DataGridQueryChangeHandler = (value: DataGridQuery, details: DataGridQueryChangeDetails) => void
 export type DataGridRowSelectionChangeHandler = (value: DataGridRowSelection) => void
 export type DataGridColumnStateChangeHandler = (value: DataGridColumnState) => void
 export type DataGridAccessStateChangeHandler = (value: DataGridAccessState) => void
@@ -147,8 +148,8 @@ export type DataGridColumnHeaderProps<Column extends string = string> = DataGrid
   | { readonly column: Column; readonly header?: never }
   | { readonly header: TabularHeaderNodeID; readonly column?: never }
 )
-export interface DataGridSortTriggerProps<Column extends string = string> extends DataGridPartProps { readonly column: Column; readonly comparator?: string }
-export type DataGridFilterControlProps<Column extends string = string> = DataGridPartProps & ({ readonly scope: 'global'; readonly id: string; readonly predicate: string } | { readonly scope: 'column'; readonly column: Column; readonly id: string; readonly predicate: string })
+export interface DataGridSortTriggerProps<Column extends string = string> extends DataGridPartProps { readonly column: Column }
+export type DataGridFilterControlProps<Column extends string = string> = DataGridPartProps & TabularFilterControlConversion & ({ readonly scope: 'global'; readonly id: string; readonly predicate: string } | { readonly scope: 'column'; readonly column: Column; readonly id: string; readonly predicate: string })
 export interface DataGridColumnResizeHandleProps<Column extends string = string> extends DataGridPartProps { readonly column: Column; readonly minSize?: number; readonly maxSize?: number }
 export interface DataGridRowProps extends DataGridPartProps { readonly rowID: DataGridRowID }
 export interface DataGridRowSelectionControlProps extends DataGridPartProps { readonly rowID?: DataGridRowID; readonly disabled?: boolean }

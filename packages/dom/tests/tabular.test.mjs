@@ -10,7 +10,7 @@ import { createDataTreeGrid } from '../.verification-dist/tabular/data-tree-grid
 import manifest from '../package.json' with { type: 'json' }
 
 const columns = [
-  { id: 'name', label: 'Name', capabilities: ['sort', 'filter', 'edit'], headerNodeID: 'header:name' },
+  { id: 'name', label: 'Name', capabilities: ['sort', 'filter', 'group', 'edit'], headerNodeID: 'header:name' },
   { id: 'score', label: 'Score', capabilities: ['sort'], headerNodeID: 'header:score' },
 ]
 
@@ -531,7 +531,7 @@ test('DOM tabular grids preserve query and nested native-control focus ownership
         return cell
       })
       for (const [index, input] of [outside, inside].entries()) {
-        connection.bindFilterControl(input, { scope: 'global', id: 'search', predicate: 'contains' })
+        connection.bindFilterControl(input, { scope: 'global', id: 'search', predicate: 'contains', debounce: 0 })
         input.focus(); input.value = `search${index}`
         input.dispatchEvent(new window.InputEvent('input', { bubbles: true }))
         await Promise.resolve()

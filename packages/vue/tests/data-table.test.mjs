@@ -6,6 +6,7 @@ import {
   useDataTable,
   createDataTableComponents,
   useDataTableContext,
+  useColumnFilter,
 } from '../.verification-dist/tabular/data-table.js'
 
 const columns = [{ id: 'name', label: 'Name', capabilities: ['sort', 'edit'] }]
@@ -59,6 +60,41 @@ test('Vue DataTable rejects missing providers and invalid asChild composition', 
   const app = createSSRApp({ setup() { const controller = useDataTable({ source }); const DataTable = createDataTableComponents(controller); return () => h(DataTable.Provider, null, { default: () => h(DataTable.Root, { asChild: true }, { default: () => [h('table'), h('table')] }) }) } })
   app.config.warnHandler = () => {}
   await assert.rejects(() => renderToString(app), /requires exactly one element child/)
+})
+
+test('Vue useColumnFilter reads and writes one filter descriptor, and onQueryChange names the reason', () => {
+  const changes = []
+  const controller = useDataTable({ source, onQueryChange: (query, details) => changes.push([query.filters.length, query.sort.length, details.reason]) })
+  const filterColumns = [{ id: 'name', capabilities: ['sort', 'filter'] }]
+  const request = controller.requestState.value.pendingRequest
+  assert.equal(controller.synchronizeView({ ...request, viewRevision: 1, matchingLeafCount: { kind: 'known', value: 0 }, visibleRowCount: { kind: 'known', value: 0 }, rows: [], columnSchema: { revision: request.columnSchemaRevision, columns: filterColumns, headers: [] }, removedRowIDs: [] }).ok, true)
+
+  const name = useColumnFilter(controller, { id: 'name-contains', columnID: 'name', predicate: 'contains' })
+  assert.equal(name.value, null)
+  name.value = 'ada'
+  assert.equal(name.value, 'ada')
+  assert.deepEqual(controller.getSnapshot().state.query.filters, [
+    { id: 'name-contains', scope: 'column', columnID: 'name', predicate: 'contains', value: 'ada', enabled: true },
+  ])
+  name.value = null
+  assert.equal(name.value, null)
+  assert.deepEqual(controller.getSnapshot().state.query.filters, [])
+  name.value = null
+  assert.equal(changes.length, 2, 'removing an absent filter changes nothing')
+
+  const search = useColumnFilter(controller, { id: 'search', predicate: 'search' })
+  search.value = { text: 'ada', columnIDs: ['name'] }
+  assert.equal(controller.getSnapshot().state.query.filters[0].scope, 'global')
+
+  assert.equal(controller.dispatch({ type: 'toggle-column-sort', columnID: 'name', mode: 'replace' }).ok, true)
+  assert.deepEqual(changes.map(([, , reason]) => reason), ['filter', 'filter', 'search', 'sort'])
+})
+
+test('Vue DataTable SortTrigger has no comparator prop and FilterControl forwards its conversion props', async () => {
+  const controller = useDataTable({ source })
+  const DataTable = createDataTableComponents(controller)
+  assert.equal('comparator' in DataTable.SortTrigger.props, false)
+  for (const prop of ['parse', 'format', 'debounce']) assert.equal(prop in DataTable.FilterControl.props, true)
 })
 
 test('Vue DataTable rejects controlled/default ownership conflicts atomically', () => {

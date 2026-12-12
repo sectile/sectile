@@ -1,0 +1,138 @@
+import type { TabularColumnID, TabularQueryValue, TabularSnapshot } from '@sectile/tabular'
+import type { DataTableEvent } from '@sectile/tabular/data-table'
+import type { TabularDOMFilterControlOptions } from '../tabular.contracts.js'
+import { columnHasCapability, sortTriggerAttributes } from '../projection.js'
+import { type BindingScope, bindEvent } from './scope.js'
+
+export type TabularDOMQueryEvent = Extract<
+  DataTableEvent,
+  { readonly type: 'toggle-column-sort' | 'set-filter' | 'remove-filter' }
+>
+
+/** What a query binding needs from its connection: the current snapshot and event admission. */
+export interface TabularDOMQueryHost {
+  getSnapshot(): TabularSnapshot
+  handleEvent(event: TabularDOMQueryEvent): boolean
+}
+
+const DEFAULT_TEXT_DEBOUNCE = 250
+
+/** A string value is its own text; a global search value shows its `text`. */
+function defaultFormat(value: TabularQueryValue): string {
+  if (typeof value === 'string') return value
+  const text = (value as { readonly text?: unknown } | null)?.text
+  return typeof text === 'string' ? text : ''
+}
+
+function setOptional(element: HTMLElement, name: string, value: string | undefined): void {
+  if (value === undefined) element.removeAttribute(name)
+  else element.setAttribute(name, value)
+}
+
+/**
+ * Sort gestures: a plain click, Enter or Space replaces the sort with this column; a Shift, Ctrl or
+ * Meta modifier appends it. Keyboard gestures are read from keydown, which then cancels the default
+ * so no synthetic click follows; browsers do not copy modifiers into a keyboard-activated click.
+ * Tabular owns the cycle and the limit; this binding only translates input and projects state.
+ */
+export function prepareSortTriggerBinding(
+  scope: BindingScope,
+  element: HTMLElement,
+  columnID: TabularColumnID,
+  host: TabularDOMQueryHost,
+): { readonly update: () => void; readonly dispose: () => void } {
+  element.setAttribute('data-part', 'sort-trigger')
+  element.setAttribute('data-column-id', columnID)
+  element.removeAttribute('aria-pressed')
+  const update = (): void => {
+    for (const [name, value] of Object.entries(sortTriggerAttributes(host.getSnapshot(), columnID))) setOptional(element, name, value)
+  }
+  const toggle = (append: boolean): void => {
+    if (!columnHasCapability(host.getSnapshot(), columnID, 'sort')) return
+    host.handleEvent({ type: 'toggle-column-sort', columnID, mode: append ? 'append' : 'replace' })
+  }
+  let spaceHandled = false
+  const disposers = [
+    bindEvent(scope, element, 'keydown', (event) => {
+      if ((event.key !== 'Enter' && event.key !== ' ') || event.altKey || event.isComposing) return
+      event.preventDefault()
+      if (event.key === ' ') spaceHandled = true
+      if (!event.repeat) toggle(event.shiftKey || event.ctrlKey || event.metaKey)
+    }),
+    // Space activates a button on keyup in some engines, even after a prevented keydown.
+    bindEvent(scope, element, 'keyup', (event) => {
+      if (event.key !== ' ' || !spaceHandled) return
+      spaceHandled = false
+      event.preventDefault()
+    }),
+    bindEvent(scope, element, 'blur', () => { spaceHandled = false }),
+    bindEvent(scope, element, 'click', (event) => toggle(event.shiftKey || event.ctrlKey || event.metaKey)),
+  ]
+  update()
+  return { update, dispose: () => { for (const dispose of disposers) dispose() } }
+}
+
+/**
+ * Binds one text, number or choice control to one filter descriptor. Input events are debounced,
+ * and Enter, change and blur flush a pending edit. The snapshot value is written back only while
+ * the control neither has focus nor a pending edit, so reflection never rewrites text the person
+ * is composing; composition state is deliberately not consulted, because input methods differ in
+ * which composition events they dispatch.
+ */
+export function prepareFilterControlBinding(
+  scope: BindingScope,
+  element: HTMLInputElement | HTMLSelectElement,
+  options: TabularDOMFilterControlOptions,
+  host: TabularDOMQueryHost,
+): { readonly update: () => void; readonly dispose: () => void } {
+  const { id, predicate, columnID } = options
+  const parse = options.parse ?? ((text: string): TabularQueryValue | null => text.length === 0 ? null : text)
+  const format = options.format ?? defaultFormat
+  const delay = options.debounce ?? (element.tagName === 'SELECT' ? 0 : DEFAULT_TEXT_DEBOUNCE)
+  let timer: ReturnType<typeof setTimeout> | null = null
+  let dirty = false
+  let projectedDisabled = false
+  element.setAttribute('data-part', 'filter-control')
+  if (columnID !== undefined) element.setAttribute('data-column-id', columnID)
+  const cancel = (): void => {
+    if (timer !== null) clearTimeout(timer)
+    timer = null
+  }
+  const flush = (): void => {
+    cancel()
+    dirty = false
+    const value = parse(element.value)
+    if (value === null) {
+      if (host.getSnapshot().state.query.filters.some((filter) => filter.id === id)) host.handleEvent({ type: 'remove-filter', id })
+      return
+    }
+    host.handleEvent({
+      type: 'set-filter',
+      filter: { id, scope: options.scope, ...(columnID === undefined ? {} : { columnID }), predicate, value, enabled: true },
+    })
+  }
+  const update = (): void => {
+    const snapshot = host.getSnapshot()
+    // Global search is exempt from capabilities; a column filter needs its column's `filter` capability.
+    const capable = columnID === undefined || columnHasCapability(snapshot, columnID, 'filter')
+    if (!capable && !element.disabled) { element.disabled = true; projectedDisabled = true }
+    else if (capable && projectedDisabled) { element.disabled = false; projectedDisabled = false }
+    if (dirty || element.ownerDocument.activeElement === element) return
+    const current = snapshot.state.query.filters.find((filter) => filter.id === id)
+    const text = current === undefined ? '' : format(current.value)
+    if (element.value !== text) element.value = text
+  }
+  const disposers = [
+    bindEvent(scope, element, 'input', () => {
+      dirty = true
+      cancel()
+      if (delay === 0) flush()
+      else timer = setTimeout(flush, delay)
+    }),
+    bindEvent(scope, element, 'change', flush),
+    bindEvent(scope, element, 'blur', () => { if (dirty) flush() }),
+    bindEvent(scope, element, 'keydown', (event) => { if (dirty && event.key === 'Enter' && !event.isComposing) flush() }),
+  ]
+  update()
+  return { update, dispose: () => { cancel(); for (const dispose of disposers) dispose() } }
+}

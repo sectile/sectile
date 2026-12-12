@@ -22,6 +22,7 @@ import {
   currentView,
   expandedGroupIDs,
   headerElementID,
+  primarySortDirection,
   resolveHeaderReference,
   sortTriggerAttributes,
 } from '../projection.js'
@@ -129,7 +130,7 @@ export function gridColumnHeaderAttributes(
     'aria-colindex': metric === undefined ? undefined : String(metric.columnIndex),
     'aria-colspan': metric === undefined ? undefined : String(metric.colSpan),
     'aria-rowspan': metric === undefined ? undefined : String(metric.rowSpan),
-    'aria-sort': columnID === null ? undefined : snapshot.state.query.sort.find((entry) => entry.columnID === columnID)?.direction,
+    'aria-sort': columnID === null ? undefined : primarySortDirection(snapshot, columnID),
   }
 }
 

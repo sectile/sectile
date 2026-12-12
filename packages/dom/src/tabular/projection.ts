@@ -1,6 +1,8 @@
 import type {
   TabularSnapshot,
   TabularView,
+  TabularColumnCapability,
+  TabularColumnDefinition,
   TabularColumnID,
   TabularGroupID,
   TabularHeaderNodeID,
@@ -99,9 +101,50 @@ export function expandedGroupIDs(ids: readonly TabularGroupID[]): ReadonlySet<Ta
   return expanded
 }
 
-export function sortTriggerAttributes(snapshot: TabularSnapshot, columnID: TabularColumnID): { 'aria-pressed': string } {
-  const direction = snapshot.state.query.sort.find((entry) => entry.columnID === columnID)?.direction
-  return { 'aria-pressed': String(direction !== undefined) }
+const columnIndexes = new WeakMap<TabularView['columnSchema'], ReadonlyMap<TabularColumnID, TabularColumnDefinition>>()
+
+/** The accepted view's definition of one column, indexed once per immutable schema. */
+function columnDefinition(snapshot: TabularSnapshot, columnID: TabularColumnID): TabularColumnDefinition | undefined {
+  const schema = currentView(snapshot)?.columnSchema
+  if (schema === undefined) return undefined
+  let index = columnIndexes.get(schema)
+  if (index === undefined) {
+    index = new Map(schema.columns.map((column) => [column.id, column]))
+    columnIndexes.set(schema, index)
+  }
+  return index.get(columnID)
+}
+
+/** Whether the accepted schema grants the column this capability; absent capabilities mean none. */
+export function columnHasCapability(snapshot: TabularSnapshot, columnID: TabularColumnID, capability: TabularColumnCapability): boolean {
+  return columnDefinition(snapshot, columnID)?.capabilities?.includes(capability) === true
+}
+
+/** `aria-sort` belongs to the primary header only, as the APG sortable table does. */
+export function primarySortDirection(snapshot: TabularSnapshot, columnID: TabularColumnID): string | undefined {
+  const primary = snapshot.state.query.sort[0]
+  return primary?.columnID === columnID ? primary.direction : undefined
+}
+
+export interface SortTriggerAttributes {
+  readonly 'data-sort-direction': string | undefined
+  readonly 'data-sort-priority': string | undefined
+  readonly 'aria-disabled': string | undefined
+  readonly 'data-disabled': string | undefined
+}
+
+export function sortTriggerAttributes(snapshot: TabularSnapshot, columnID: TabularColumnID): SortTriggerAttributes {
+  const sort = snapshot.state.query.sort
+  const index = sort.findIndex((entry) => entry.columnID === columnID)
+  const disabled = !columnHasCapability(snapshot, columnID, 'sort')
+  return {
+    'data-sort-direction': sort[index]?.direction,
+    // Priority only means something once two or more rules compete.
+    'data-sort-priority': index >= 0 && sort.length > 1 ? String(index + 1) : undefined,
+    // The trigger stays focusable and describes why it cannot act.
+    'aria-disabled': disabled ? 'true' : undefined,
+    'data-disabled': disabled ? '' : undefined,
+  }
 }
 
 /**

@@ -3,6 +3,7 @@ import type {
   TabularGroupID,
   TabularGroupSelectionAggregate,
   TabularColumnID,
+  TabularQueryValue,
   TabularResult,
   TabularWireValue,
   TabularCellAddress,
@@ -34,6 +35,26 @@ export interface TabularDOMElementIDOptions {
 export interface TabularDOMRegistrationOptions {
   readonly expectedProjectionGeneration?: number
 }
+
+export interface TabularDOMSortTriggerOptions {
+  readonly columnID: TabularColumnID
+}
+
+interface TabularDOMFilterControlBase {
+  readonly id: string
+  readonly predicate: string
+  /** Text to filter value; null removes the filter. Defaults to the text itself, empty removing it. */
+  readonly parse?: (text: string) => TabularQueryValue | null
+  /** Filter value to control text. Defaults to a string value itself or a search value's `text`, otherwise empty. */
+  readonly format?: (value: TabularQueryValue) => string
+  /** Milliseconds between the last input event and the update; defaults to 250 for inputs and 0 for selects. */
+  readonly debounce?: number
+}
+
+export type TabularDOMFilterControlOptions = TabularDOMFilterControlBase & (
+  | { readonly scope: 'global'; readonly columnID?: never }
+  | { readonly scope: 'column'; readonly columnID: TabularColumnID }
+)
 
 export interface TabularDOMColumnResizeHandleOptions {
   readonly columnID: TabularColumnID

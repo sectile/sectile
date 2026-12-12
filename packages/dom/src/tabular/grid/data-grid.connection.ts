@@ -46,7 +46,6 @@ import {
 import {
   currentView,
   resolveHeaderReference,
-  sortTriggerAttributes,
 } from '../projection.js'
 import {
   type GridDOMRowLookup,
@@ -70,9 +69,10 @@ import {
   readEditorValue,
 } from '../bindings/editor.js'
 import {
-  queryWithSort,
-  queryWithFilter,
-} from '../tabular.query.js'
+  type TabularDOMQueryEvent,
+  prepareSortTriggerBinding,
+  prepareFilterControlBinding,
+} from '../bindings/query-controls.js'
 import {
   setRowSelectionControlAttributes,
   rowSelected,
@@ -310,33 +310,21 @@ export class DOMTabularGrid<
     if (cells?.size === 0) this.#cellsByRow.delete(options.cell.rowID)
   }
 
+  readonly #queryHost = {
+    getSnapshot: (): TabularSnapshot => this.#semanticSnapshot(),
+    handleEvent: (event: TabularDOMQueryEvent): boolean => this.handleEvent(event as Event),
+  }
+
   public bindSortTrigger(element: HTMLElement, options: GridDOMSortTriggerOptions): () => void {
-    element.setAttribute('data-part', 'sort-trigger')
-    element.setAttribute('data-column-id', options.columnID)
-    const update = (): void => {
-      projectAttributes(element, sortTriggerAttributes(this.#semanticSnapshot(), options.columnID), ['aria-pressed'])
-    }
-    const dispose = bindEvent(this.#scope, element, 'click', () => {
-      const query = this.#semanticSnapshot().state.query
-      const current = query.sort.find((entry) => entry.columnID === options.columnID)?.direction
-      const direction = current === undefined ? 'ascending' : current === 'ascending' ? 'descending' : null
-      this.handleEvent({ type: 'set-query', query: queryWithSort(query, options.columnID, options.comparator, direction) } as Event)
-    })
+    const { update, dispose } = prepareSortTriggerBinding(this.#scope, element, options.columnID, this.#queryHost)
     this.#refreshers.add(update)
-    update()
     return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
   }
 
   public bindFilterControl(element: HTMLInputElement | HTMLSelectElement, options: GridDOMFilterControlOptions): () => void {
-    element.setAttribute('data-part', 'filter-control')
-    if (options.scope === 'column') element.setAttribute('data-column-id', options.columnID)
-    return bindEvent(this.#scope, element, 'input', () => {
-      const query = this.#semanticSnapshot().state.query
-      this.handleEvent({
-        type: 'set-query',
-        query: queryWithFilter(query, options.id, options.scope, options.predicate, element.value, options.scope === 'column' ? options.columnID : undefined),
-      } as Event)
-    })
+    const { update, dispose } = prepareFilterControlBinding(this.#scope, element, options, this.#queryHost)
+    this.#refreshers.add(update)
+    return this.#scope.retain(() => { dispose(); this.#refreshers.delete(update) })
   }
 
   public bindRowSelectionControl(element: HTMLElement, options: GridDOMSelectionControlOptions): () => void {
