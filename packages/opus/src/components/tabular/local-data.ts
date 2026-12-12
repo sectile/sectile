@@ -369,7 +369,10 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
       return () => {
         const { row, column, renderCell } = cell
         const value = readCell(row.cells, column.id)
-        return renderCell?.({ row, column, columnID: column.id, value } as TableCell<Cells, ID>) ?? formatValue(value)
+        const content = renderCell?.({ row, column, columnID: column.id, value } as TableCell<Cells, ID>) ?? formatValue(value)
+        // An empty value renders nothing on the server, so the client must not expect a text node there: a
+        // component whose root is an empty text vnode leaves its cell with fewer child nodes than the vdom.
+        return content === '' ? null : content
       }
     },
   })

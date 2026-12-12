@@ -180,3 +180,28 @@ test('removing the only chip moves focus to the filter button of its column', as
   assert.equal(container.querySelector('.opus-tabular-filter-summary'), null)
   assert.equal(document.activeElement?.getAttribute('data-opus-tabular-filter'), 'b')
 })
+
+for (const [name, component] of [['table', DataTable], ['grid', DataGrid]]) {
+  test(`a ${name} cell with an empty value hydrates the server markup without a mismatch`, async t => {
+    const { createSSRApp } = await import('vue')
+    const { renderToString } = await import('vue/server-renderer')
+    const data = createTableData({
+      columns: [{ id: 'title', label: 'Title' }, { id: 'due', label: 'Due', type: 'date' }],
+      rows: [{ id: 'r1', cells: { title: 'Open shelf', due: null } }, { id: 'r2', cells: { title: 'On loan', due: '2026-12-24' } }],
+    })
+    const render = () => h(component, { data, label: 'Books' })
+    const container = document.createElement('div')
+    container.innerHTML = await renderToString(createSSRApp({ render }))
+    document.body.append(container)
+    const warnings = []
+    const warn = console.warn
+    console.warn = (...args) => { warnings.push(args.map(String).join(' ')) }
+    const app = createSSRApp({ render })
+    t.after(() => { console.warn = warn; app.unmount(); container.remove() })
+    app.mount(container)
+    await settle()
+    console.warn = warn
+    assert.deepEqual(warnings.filter(text => text.includes('Hydration')), [])
+    assert.deepEqual(Array.from(container.querySelectorAll('[data-part="cell"]')).map(cell => cell.textContent.trim()), ['Open shelf', '', 'On loan', '2026-12-24'])
+  })
+}
