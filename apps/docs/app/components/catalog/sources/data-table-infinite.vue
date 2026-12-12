@@ -1,9 +1,7 @@
 <script lang="ts">
 type ExampleResult = { rows: readonly { id: string | number }[] }
 
-/** Rows of the whole list; the source never reports it, the table learns it from the last response. */
-const records = 100
-
+/** Rows asked for at a time; the source never reports the whole list, the table learns it from the last response. */
 export const batch = 20
 
 /** At most this many rows stay in memory; older blocks are released and shown as gaps. */
@@ -20,6 +18,11 @@ export interface InfiniteReport { readonly end: number; readonly total: number |
 import { createDataTableComponents, defineComponentHandlers, useActionBinding, useDataTable } from '@sectile/opus'
 import { computed, defineComponent, useTemplateRef, watch } from 'vue'
 
+type Options = NonNullable<Parameters<typeof useDataTable>[0]>
+
+// `source` answers a window of rows; it reports no total, so the table reads it off the last, shorter answer.
+const { source } = defineProps<{ source: Options['source'] }>()
+
 const access = (start: number, revision: number) => ({
   kind: 'window' as const,
   window: { start, size: batch, total: null, revision, requestGeneration: 0, pending: null },
@@ -29,26 +32,7 @@ const table = useDataTable({
   defaultAccessState: access(0, 0),
   windowBlockSize: batch,
   limits: { maxRetainedWindowRows: retained },
-  source: async (request, { signal }) => {
-    const { start, count } = request.access.kind === 'window' ? request.access : { start: 0, count: batch }
-    await new Promise<void>(resolve => setTimeout(resolve, start === 0 ? 0 : 350))
-    signal.throwIfAborted()
-
-    const rows = Array.from({ length: Math.max(0, Math.min(count, records - start)) }, (_, index) => {
-      const id = start + index + 1
-      return {
-        kind: 'leaf' as const, id: String(id),
-        cells: { name: ['설정 저장', '자료 다운로드', '문서 검색', '팀 초대'][id % 4]!, number: id },
-      }
-    })
-    return {
-      ...request, rows, viewRevision: request.requestID,
-      matchingLeafCount: { kind: 'unknown' },
-      visibleRowCount: { kind: 'unknown' },
-      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'number' }, { id: 'name' }], headers: [] },
-      removedRowIDs: [],
-    }
-  },
+  source,
 })
 
 const status = table.status
@@ -113,21 +97,21 @@ const ReportResult = defineComponent(
 
 <template>
   <Table.Provider v-slot="{ rows }">
-    <div ref="scrollport" class="event-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="처리 기록 스크롤">
-      <Table.Root aria-label="처리 기록">
+    <div ref="scrollport" class="event-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="소장 도서 스크롤">
+      <Table.Root aria-label="소장 도서">
         <Table.Header>
           <Table.HeaderRow>
-            <Table.ColumnHeader column="number">기록 번호</Table.ColumnHeader>
-            <Table.ColumnHeader column="name">활동</Table.ColumnHeader>
+            <Table.ColumnHeader column="callNumber">청구기호</Table.ColumnHeader>
+            <Table.ColumnHeader column="title">도서명</Table.ColumnHeader>
           </Table.HeaderRow>
         </Table.Header>
         <Table.Body>
           <template #default="{ row }">
-            <Table.Cell column="number" data-opus-tabular-numeric>#{{ row.cells.number }}</Table.Cell>
-            <Table.Cell column="name">{{ row.cells.name }}</Table.Cell>
+            <Table.Cell column="callNumber" data-opus-tabular-numeric>{{ row.cells.callNumber }}</Table.Cell>
+            <Table.Cell column="title">{{ row.cells.title }}</Table.Cell>
           </template>
           <template #gap="{ count }">
-            <span class="event-gap">{{ count === null ? '아직 불러오지 않은 기록이 있습니다' : `이전 기록 ${count}건은 메모리에서 비웠습니다` }}</span>
+            <span class="event-gap">{{ count === null ? '아직 불러오지 않은 도서가 있습니다' : `앞서 본 도서 ${count}권은 메모리에서 비웠습니다` }}</span>
           </template>
         </Table.Body>
       </Table.Root>
@@ -135,7 +119,7 @@ const ReportResult = defineComponent(
         aria-hidden="true" class="event-end" v-bind="sentinelHandlers" />
     </div>
     <UIButton v-if="!finished" size="sm" variant="outline" :action="loadNext">
-      {{ isFailed(status) ? "다시 시도" : "다음 기록 불러오기" }}
+      {{ isFailed(status) ? "다시 시도" : "다음 도서 불러오기" }}
     </UIButton>
     <ReportResult :rows="rows" />
   </Table.Provider>

@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
-const stages = ['초안', '검토 중', '공개']
-const names = ['이용 가이드', '릴리스 노트', '운영 매뉴얼', '구성 안내']
+const statuses = ['대출 가능', '대출 중', '예약 있음']
+const titles = ['새벽의 도서관', '골목길 지도 읽기', '바다를 건너는 새', '느리게 걷는 계절']
 const rows = Array.from({ length: 24 }, (_, index) => ({
   kind: 'leaf' as const, id: String(index + 1),
-  cells: { name: `${names[index % names.length]} ${index + 1}`, owner: ['민지', '서준', '지우'][index % 3]!, stage: stages[index % 3]! },
+  cells: { title: `${titles[index % titles.length]} ${index + 1}권`, author: ['김해든', '윤다온', '한서윤'][index % 3]!, status: statuses[index % 3]! },
 }))
 const table = useDataTable({
   source: request => ({
     ...request, rows, viewRevision: request.requestID,
     matchingLeafCount: { kind: 'known', value: rows.length },
     visibleRowCount: { kind: 'known', value: rows.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }, { id: 'owner' }, { id: 'stage' }], headers: [] },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'title' }, { id: 'author' }, { id: 'status' }], headers: [] },
     removedRowIDs: [],
   }),
 })
@@ -20,20 +20,20 @@ const Table = createDataTableComponents(table)
 </script>
 
 <template>
-  <div class="document-scroll" data-opus-tabular-scroll tabindex="0" role="region" aria-label="문서 목록 스크롤">
+  <div class="book-scroll" data-opus-tabular-scroll tabindex="0" role="region" aria-label="도서 목록 스크롤">
     <Table.Provider>
-      <Table.Root aria-label="문서 목록">
+      <Table.Root aria-label="도서 목록">
         <Table.Header>
           <Table.HeaderRow>
-            <Table.ColumnHeader column="name">문서</Table.ColumnHeader>
-            <Table.ColumnHeader column="owner">담당자</Table.ColumnHeader>
-            <Table.ColumnHeader column="stage">상태</Table.ColumnHeader>
+            <Table.ColumnHeader column="title">도서명</Table.ColumnHeader>
+            <Table.ColumnHeader column="author">저자</Table.ColumnHeader>
+            <Table.ColumnHeader column="status">대출 상태</Table.ColumnHeader>
           </Table.HeaderRow>
         </Table.Header>
         <Table.Body v-slot="{ row }">
-          <Table.Cell column="name">{{ row.cells.name }}</Table.Cell>
-          <Table.Cell column="owner">{{ row.cells.owner }}</Table.Cell>
-          <Table.Cell column="stage">{{ row.cells.stage }}</Table.Cell>
+          <Table.Cell column="title">{{ row.cells.title }}</Table.Cell>
+          <Table.Cell column="author">{{ row.cells.author }}</Table.Cell>
+          <Table.Cell column="status">{{ row.cells.status }}</Table.Cell>
         </Table.Body>
       </Table.Root>
     </Table.Provider>
@@ -41,7 +41,7 @@ const Table = createDataTableComponents(table)
 </template>
 
 <style scoped>
-.document-scroll {
+.book-scroll {
   max-block-size: 15rem;
 }
 </style>

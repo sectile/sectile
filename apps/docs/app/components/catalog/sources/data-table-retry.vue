@@ -1,6 +1,6 @@
 <script lang="ts">
-export type ServiceStatus = { id: string; service: string; status: string }
-type ReadStatuses = (signal: AbortSignal) => Promise<readonly ServiceStatus[]>
+export type BranchStatus = { id: string; branch: string; status: string }
+type ReadStatuses = (signal: AbortSignal) => Promise<readonly BranchStatus[]>
 
 export type TableStatus = ReturnType<typeof import('@sectile/opus').useDataTable>['status']['value']
 
@@ -23,15 +23,15 @@ const table = useDataTable({
     if (!isLoading(status)) requestedByButton.value = false
   },
   source: createTabularSource({
-    columns: [{ id: 'service' }, { id: 'status' }],
+    columns: [{ id: 'branch' }, { id: 'status' }],
     source: {
       async read(_request, { signal }) {
         const statuses = await readStatuses(signal)
         return {
-          rows: statuses.map(({ id, service, status }) => ({
+          rows: statuses.map(({ id, branch, status }) => ({
             kind: 'leaf' as const,
             id,
-            cells: { service, status },
+            cells: { branch, status },
           })),
         }
       },
@@ -59,15 +59,15 @@ const requestAgain = useActionBinding({
 
 <template>
   <Table.Provider>
-    <Table.Root aria-label="서비스 상태">
+    <Table.Root aria-label="도서관 운영 현황">
       <Table.Header>
         <Table.HeaderRow>
-          <Table.ColumnHeader column="service">서비스</Table.ColumnHeader>
-          <Table.ColumnHeader column="status">상태</Table.ColumnHeader>
+          <Table.ColumnHeader column="branch">도서관</Table.ColumnHeader>
+          <Table.ColumnHeader column="status">운영 상태</Table.ColumnHeader>
         </Table.HeaderRow>
       </Table.Header>
       <Table.Body v-slot="{ row }">
-        <Table.Cell column="service">{{ row.cells.service }}</Table.Cell>
+        <Table.Cell column="branch">{{ row.cells.branch }}</Table.Cell>
         <Table.Cell column="status">{{ row.cells.status }}</Table.Cell>
       </Table.Body>
     </Table.Root>

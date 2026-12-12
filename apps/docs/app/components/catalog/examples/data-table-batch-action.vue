@@ -9,6 +9,6 @@ const selectedCount = ref(0)
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:removed-i-ds="removedIDs" v-model:selected-count="selectedCount" />
-    <template #footer><output aria-live="polite">{{ selectedCount }}개 선택, {{ removedIDs.length }}개 보관</output></template>
+    <template #footer><output aria-live="polite">{{ selectedCount }}권 선택, {{ removedIDs.length }}권 이관</output></template>
   </InternalExample>
 </template>

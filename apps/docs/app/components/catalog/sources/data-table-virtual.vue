@@ -23,7 +23,7 @@ const table = useDataTable({
       const id = start + index
       return {
         kind: 'leaf' as const, id: String(id),
-        cells: { name: `배송 기록 ${number.format(id + 1)}`, destination: ['서울', '부산', '대전'][id % 3]! },
+        cells: { name: `소장 자료 ${number.format(id + 1)}`, destination: ['중앙도서관', '동백분관', '한빛분관'][id % 3]! },
       }
     })
     return {
@@ -56,19 +56,19 @@ function jump(ratio: number) {
 
 <template>
   <div class="example-surface__bar">
-    <strong>배송 기록</strong>
+    <strong>소장 자료</strong>
     <span class="example-surface__actions">
-      <UIButton size="sm" variant="outline" @click="jump(0.15)">15,000번째 기록 근처로 이동</UIButton>
+      <UIButton size="sm" variant="outline" @click="jump(0.15)">15,000번째 자료 근처로 이동</UIButton>
       <UIButton size="sm" variant="outline" @click="jump(1)">끝으로 이동</UIButton>
     </span>
   </div>
-  <div ref="scrollport" class="records-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="배송 기록 스크롤">
+  <div ref="scrollport" class="records-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="소장 자료 스크롤">
     <Table.Provider>
-      <Table.Root aria-label="가상화된 배송 기록" :style="{ '--opus-tabular-cell-height': rowHeight + 'px' }">
+      <Table.Root aria-label="가상화된 소장 자료" :style="{ '--opus-tabular-cell-height': rowHeight + 'px' }">
         <Table.Header>
           <Table.HeaderRow>
-            <Table.ColumnHeader column="name">기록</Table.ColumnHeader>
-            <Table.ColumnHeader column="destination">도착지</Table.ColumnHeader>
+            <Table.ColumnHeader column="name">자료</Table.ColumnHeader>
+            <Table.ColumnHeader column="destination">소장 도서관</Table.ColumnHeader>
           </Table.HeaderRow>
         </Table.Header>
         <Table.Body :virtual="virtual" v-slot="{ row }">

@@ -1,26 +1,25 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
 import Example from '../sources/data-table-cell-status.vue'
 
 const measured = ref(0)
 
-// 검색 서비스는 첫 요청에서만 실패합니다.
-let searchFailed = false
-async function readLatency(serviceID: string): Promise<number> {
-  await new Promise<void>(resolve => setTimeout(resolve, serviceID === 'billing' ? 1200 : 600))
-  if (serviceID === 'search' && !searchFailed) {
-    searchFailed = true
-    throw new Error('응답하지 않습니다.')
-  }
-  return { docs: 38, search: 112, billing: 74 }[serviceID] ?? 0
-}
+const counts: Readonly<Record<string, number>> = { central: 412, baekdong: 138, hanbit: 96 }
+
+// The harness answers each branch's count like a server; the first request fails once so a cell can show its retry.
+const harness = createInternalPreviewHarness<string, number>(libraryID => counts[libraryID] ?? 0, { settings: { delayMs: 600, failure: 'next' }, empty: () => 0 })
+const readLatency = (libraryID: string) => harness.read(libraryID)
 </script>
 
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <InternalPreviewControls :harness />
+    </template>
     <Example v-model:measured="measured" :read-latency="readLatency" />
     <template #footer>
-      <output aria-live="polite">측정을 마친 서비스 {{ measured }}개</output>
+      <output aria-live="polite">집계를 마친 도서관 {{ measured }}곳</output>
     </template>
   </InternalExample>
 </template>

@@ -1,24 +1,24 @@
 <script setup lang="ts">
 import { createDataTableComponents, createTabularPredicates, useDataTable } from '@sectile/opus'
 
-const users = [
-  { kind: 'leaf', id: '1', cells: { name: '민지', team: '디자인' } },
-  { kind: 'leaf', id: '2', cells: { name: '서준', team: '개발' } },
+const books = [
+  { kind: 'leaf', id: '1', cells: { title: '새벽의 도서관', author: '김해든' } },
+  { kind: 'leaf', id: '2', cells: { title: '골목길 지도 읽기', author: '윤다온' } },
 ] as const
 
-// The built-in text predicates also match Korean initials, so 'ㅅㅈ' finds 서준.
+// The built-in text predicates also match Korean initials, so 'ㅅㅂ' finds 새벽의 도서관.
 const predicates = createTabularPredicates()
 
 const table = useDataTable({
   source: (request) => {
-    const rows = users.filter((row) => request.query.filters.every(filter => predicates.contains(row, filter, (record, columnID) => record.cells[columnID as 'name' | 'team'])))
+    const rows = books.filter((row) => request.query.filters.every(filter => predicates.contains(row, filter, (record, columnID) => record.cells[columnID as 'title' | 'author'])))
     return {
       ...request,
       rows,
       viewRevision: request.requestID,
       matchingLeafCount: { kind: 'known', value: rows.length },
       visibleRowCount: { kind: 'known', value: rows.length },
-      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name', capabilities: ['filter'] }, { id: 'team' }], headers: [] },
+      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'title', capabilities: ['filter'] }, { id: 'author' }], headers: [] },
       removedRowIDs: [],
     }
   },
@@ -29,27 +29,27 @@ const DataTable = createDataTableComponents(table)
 <template>
   <DataTable.Provider>
     <DataTable.Root>
-      <DataTable.Caption>사용자</DataTable.Caption>
+      <DataTable.Caption>도서</DataTable.Caption>
       <DataTable.Header>
         <DataTable.HeaderRow>
-          <DataTable.ColumnHeader column="name">
+          <DataTable.ColumnHeader column="title">
             <div class="example-column-heading">
-              <span class="example-column-heading__label">이름</span>
+              <span class="example-column-heading__label">도서명</span>
               <div class="example-column-heading__actions">
                 <UITabularFilterPopover
-                  label="이름 필터"
+                  label="도서명 필터"
                   :controller="table"
-                  column="name"
+                  column="title"
                   predicate="contains"
-                  id="name-search"
+                  id="title-search"
                 >
                   <DataTable.FilterControl
                     scope="column"
-                    column="name"
-                    id="name-search"
+                    column="title"
+                    id="title-search"
                     predicate="contains"
-                    aria-label="이름 검색"
-                    placeholder="이름 입력"
+                    aria-label="도서명 검색"
+                    placeholder="도서명 입력"
                     class="opus-field-control"
                     data-opus-control-size="sm"
                   />
@@ -57,16 +57,16 @@ const DataTable = createDataTableComponents(table)
               </div>
             </div>
           </DataTable.ColumnHeader>
-          <DataTable.ColumnHeader column="team">팀</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="author">저자</DataTable.ColumnHeader>
         </DataTable.HeaderRow>
       </DataTable.Header>
       <DataTable.Body>
         <template #default="{ row }">
-          <DataTable.Cell column="name">{{ row.cells.name }}</DataTable.Cell>
-          <DataTable.Cell column="team">{{ row.cells.team }}</DataTable.Cell>
+          <DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell>
+          <DataTable.Cell column="author">{{ row.cells.author }}</DataTable.Cell>
         </template>
         <template #empty>
-          <tr><td class="opus-tabular-empty" colspan="2">일치하는 사용자가 없습니다.</td></tr>
+          <tr><td class="opus-tabular-empty" colspan="2">일치하는 도서가 없습니다.</td></tr>
         </template>
       </DataTable.Body>
     </DataTable.Root>

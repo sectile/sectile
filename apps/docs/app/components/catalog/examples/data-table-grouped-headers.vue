@@ -2,11 +2,11 @@
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
 const rows = [
-  { kind: 'leaf', id: 'web', cells: { channel: '웹', march: 680, april: 810, may: 990, june: 1040 } },
-  { kind: 'leaf', id: 'app', cells: { channel: '앱', march: 430, april: 528, may: 610, june: 860 } },
-  { kind: 'leaf', id: 'partner', cells: { channel: '제휴', march: 210, april: 245, may: 310, june: 390 } },
+  { kind: 'leaf', id: 'central', cells: { branch: '중앙도서관', march: 6820, april: 7140, may: 9210, june: 9840 } },
+  { kind: 'leaf', id: 'baekdong', cells: { branch: '동백분관', march: 2430, april: 2528, may: 3110, june: 3360 } },
+  { kind: 'leaf', id: 'soopsol', cells: { branch: '솔숲어린이도서관', march: 1210, april: 1245, may: 1810, june: 2090 } },
 ] as const
-const columns = ['channel', 'march', 'april', 'may', 'june'] as const
+const columns = ['branch', 'march', 'april', 'may', 'june'] as const
 const table = useDataTable({
   source: request => ({
     ...request, rows, viewRevision: request.requestID,
@@ -16,7 +16,7 @@ const table = useDataTable({
       revision: request.columnSchemaRevision,
       columns: columns.map(id => ({ id })),
       headers: [
-        { kind: 'column', id: 'channel', columnID: 'channel' },
+        { kind: 'column', id: 'branch', columnID: 'branch' },
         { kind: 'group', id: 'baseline', children: [
           { kind: 'column', id: 'march', columnID: 'march' },
           { kind: 'column', id: 'april', columnID: 'april' },
@@ -36,12 +36,12 @@ const number = new Intl.NumberFormat('ko-KR')
 
 <template>
   <Table.Provider>
-  <Table.Root aria-label="도입 전후 채널별 요청 수">
+  <Table.Root aria-label="독서의 달 행사 전후 도서관별 대출 건수">
     <Table.Header>
       <Table.HeaderRow>
-        <Table.ColumnHeader column="channel">채널</Table.ColumnHeader>
-        <Table.ColumnHeader header="baseline">도입 전</Table.ColumnHeader>
-        <Table.ColumnHeader header="experiment">도입 후</Table.ColumnHeader>
+        <Table.ColumnHeader column="branch">도서관</Table.ColumnHeader>
+        <Table.ColumnHeader header="baseline">행사 전</Table.ColumnHeader>
+        <Table.ColumnHeader header="experiment">행사 후</Table.ColumnHeader>
       </Table.HeaderRow>
       <Table.HeaderRow>
         <Table.ColumnHeader column="march">3월</Table.ColumnHeader>
@@ -51,7 +51,7 @@ const number = new Intl.NumberFormat('ko-KR')
       </Table.HeaderRow>
     </Table.Header>
     <Table.Body v-slot="{ row }">
-      <Table.Cell column="channel">{{ row.cells.channel }}</Table.Cell>
+      <Table.Cell column="branch">{{ row.cells.branch }}</Table.Cell>
       <Table.Cell v-for="month in columns.slice(1)" :key="month" :column="month" data-opus-tabular-numeric>
         {{ number.format(Number(row.cells[month])) }}
       </Table.Cell>

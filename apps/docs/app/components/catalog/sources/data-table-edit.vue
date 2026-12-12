@@ -1,26 +1,24 @@
 <script setup lang="ts">
-import { createDataTableComponents, createTabularSource, useDataTable } from '@sectile/opus'
+import { createDataTableComponents, useDataTable } from '@sectile/opus'
+
+type Options = NonNullable<Parameters<typeof useDataTable>[0]>
+
+// `commit` saves one new value on the service and rejects when the service refuses it.
+const { source, commit } = defineProps<{
+  source: Options['source']
+  commit: (rowID: string, columnID: string, value: unknown) => Promise<void>
+}>()
 
 const message = defineModel<string>('message', { default: '' })
 
-let services = [
-  { kind: 'leaf' as const, id: 'docs', cells: { name: '문서', enabled: true } },
-  { kind: 'leaf' as const, id: 'search', cells: { name: '검색', enabled: false } },
-  { kind: 'leaf' as const, id: 'billing', cells: { name: '결제', enabled: true } },
-]
-
 const table = useDataTable({
-  source: createTabularSource({
-    columns: [{ id: 'name' }, { id: 'enabled', capabilities: ['edit'] }],
-    source: { read: () => ({ rows: services }) },
-  }),
-  // 표의 편집기는 값이 바뀔 때 바로 확정을 요청합니다. 결제는 서버가 거절하는 서비스입니다.
+  source,
+  defaultAccessState: { kind: 'page', page: 1, itemsPerPage: 8, visibleRowCount: null, pagination: null },
+  // The table's editor asks to commit as soon as its value changes.
   commitValue: async ({ changes }) => {
-    await new Promise(resolve => setTimeout(resolve, 600))
     for (const { cell, value } of changes) {
-      if (cell.rowID === 'billing') throw new Error('결제 서비스는 지금 바꿀 수 없습니다.')
-      services = services.map(row => row.id === cell.rowID ? { ...row, cells: { ...row.cells, enabled: Boolean(value) } } : row)
-      message.value = `${value ? '사용' : '중지'}으로 저장했습니다.`
+      await commit(cell.rowID, cell.columnID, value)
+      message.value = `예약을 ${value ? '받습니다' : '받지 않습니다'}로 저장했습니다.`
     }
     table.reload()
   },
@@ -32,17 +30,17 @@ const Table = createDataTableComponents(table)
 
 <template>
   <Table.Provider>
-    <Table.Root aria-label="서비스 사용 여부">
+    <Table.Root aria-label="도서 예약 허용 여부">
       <Table.Header>
         <Table.HeaderRow>
-          <Table.ColumnHeader column="name">서비스</Table.ColumnHeader>
-          <Table.ColumnHeader column="enabled">사용</Table.ColumnHeader>
+          <Table.ColumnHeader column="title">도서명</Table.ColumnHeader>
+          <Table.ColumnHeader column="reservable">예약 허용</Table.ColumnHeader>
         </Table.HeaderRow>
       </Table.Header>
       <Table.Body v-slot="{ row }">
-        <Table.Cell column="name">{{ row.cells.name }}</Table.Cell>
-        <Table.Cell v-slot="{ cellState }" column="enabled">
-          <Table.Editor column="enabled" type="checkbox" commit-on="change" :checked="row.cells.enabled" :aria-label="`${row.cells.name} 사용`" />
+        <Table.Cell column="title">{{ row.cells.title }}</Table.Cell>
+        <Table.Cell v-slot="{ cellState }" column="reservable">
+          <Table.Editor column="reservable" type="checkbox" commit-on="change" :checked="Boolean(row.cells.reservable)" :aria-label="`${row.cells.title} 예약 허용`" />
           <span v-if="cellState === 'saving'"> 저장 중</span>
           <span v-else-if="cellState === 'save-failed'"> 저장하지 못했습니다</span>
         </Table.Cell>

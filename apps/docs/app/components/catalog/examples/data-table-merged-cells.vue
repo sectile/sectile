@@ -2,11 +2,11 @@
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
 const schedule = [
-  { kind: 'leaf', id: 'mon-1', cells: { day: '월요일', time: '09:30', title: '주간 계획', place: '회의실 A' } },
-  { kind: 'leaf', id: 'mon-2', cells: { day: '월요일', time: '14:00', title: '디자인 검토', place: '회의실 B' } },
-  { kind: 'leaf', id: 'tue-1', cells: { day: '화요일', time: '10:00', title: '고객 인터뷰', place: '온라인' } },
-  { kind: 'leaf', id: 'tue-2', cells: { day: '화요일', time: '15:00', title: '전사 공지: 사옥 점검으로 전층 출입이 제한됩니다', place: null } },
-  { kind: 'leaf', id: 'wed-1', cells: { day: '수요일', time: '11:00', title: '릴리스 점검', place: '회의실 A' } },
+  { kind: 'leaf', id: 'mon-1', cells: { day: '월요일', time: '10:00', title: '그림책 읽어 주는 시간', place: '어린이 열람실' } },
+  { kind: 'leaf', id: 'mon-2', cells: { day: '월요일', time: '14:00', title: '작가와의 만남', place: '다목적실' } },
+  { kind: 'leaf', id: 'tue-1', cells: { day: '화요일', time: '11:00', title: '독서 모임: 이달의 책', place: '온라인' } },
+  { kind: 'leaf', id: 'tue-2', cells: { day: '화요일', time: '15:00', title: '휴관 안내: 서가 정리로 지하 자료실 이용이 제한됩니다', place: null } },
+  { kind: 'leaf', id: 'wed-1', cells: { day: '수요일', time: '13:30', title: '디지털 도서관 이용 교실', place: '정보 마당' } },
 ] as const
 
 // 장소가 없는 일정은 일정 칸이 장소 칸까지 이어집니다.
@@ -36,7 +36,7 @@ const Table = createDataTableComponents(table)
 
 <template>
   <Table.Provider>
-    <Table.Root aria-label="주간 일정">
+    <Table.Root aria-label="이번 주 도서관 행사">
       <Table.Header>
         <Table.HeaderRow>
           <Table.ColumnHeader column="day">요일</Table.ColumnHeader>

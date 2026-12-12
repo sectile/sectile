@@ -3,15 +3,15 @@ import { ChevronRight } from '@lucide/vue'
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
 const tasks = [
-  { kind: 'leaf', id: 'T-101', cells: { title: '결제 오류 확인', owner: '민지' } },
-  { kind: 'leaf', id: 'T-102', cells: { title: '검색 결과 정렬', owner: '도윤' } },
-  { kind: 'leaf', id: 'T-103', cells: { title: '알림 문구 정리', owner: '서연' } },
+  { kind: 'leaf', id: 'T-101', cells: { title: '새벽의 도서관', owner: '김해든' } },
+  { kind: 'leaf', id: 'T-102', cells: { title: '골목길 지도 읽기', owner: '윤다온' } },
+  { kind: 'leaf', id: 'T-103', cells: { title: '바다를 건너는 새', owner: '한서윤' } },
 ] as const
 
 const comments: Readonly<Record<string, string>> = {
-  'T-101': '카드사 응답이 늦을 때 두 번 결제되는 경우를 확인합니다.',
-  'T-102': '이름이 같은 항목은 최근 수정일 순서로 보여 줍니다.',
-  'T-103': '오류 문구에서 시스템 용어를 쉬운 말로 바꿉니다.',
+  'T-101': '표지가 헐어 다음 달에 새 책으로 교체할 예정입니다.',
+  'T-102': '지역 연구 모임이 단체 대출을 요청해 열 권을 따로 보관합니다.',
+  'T-103': '2권 이후는 아직 입고되지 않아 구입 요청을 넣어 두었습니다.',
 }
 
 // The page owns which details are open, so it can save and restore them.
@@ -34,11 +34,11 @@ const Table = createDataTableComponents(table)
 
 <template>
   <Table.Provider>
-    <Table.Root aria-label="작업 목록">
+    <Table.Root aria-label="도서 관리 메모">
       <Table.Header>
         <Table.HeaderRow>
-          <Table.ColumnHeader column="title">작업</Table.ColumnHeader>
-          <Table.ColumnHeader column="owner">담당</Table.ColumnHeader>
+          <Table.ColumnHeader column="title">도서명</Table.ColumnHeader>
+          <Table.ColumnHeader column="owner">저자</Table.ColumnHeader>
         </Table.HeaderRow>
       </Table.Header>
       <Table.Body>

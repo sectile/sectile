@@ -31,6 +31,8 @@ export function internalColumnDefinitions(
 ): readonly ColumnDefinition[] {
   return columns.map(column => ({
     id: column.id,
+    // The label is the header an export writes.
+    label: column.label,
     capabilities: column.capabilities ?? [],
     sortComparator: comparators[column.kind],
     ...overrides[column.id],

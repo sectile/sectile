@@ -14,6 +14,6 @@ const updateRequest = ref(0)
       <UIButton size="sm" variant="outline" @click="updateRequest++">한 번 갱신</UIButton>
     </template>
     <Example v-model:update-count="updateCount" :running :update-request="updateRequest" />
-    <template #footer><output>가상 집계 {{ updateCount }}회 갱신</output></template>
+    <template #footer><output>대출 집계 {{ updateCount }}회 갱신</output></template>
   </InternalExample>
 </template>

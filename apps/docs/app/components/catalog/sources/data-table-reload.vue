@@ -1,28 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { createDataTableComponents, createTabularSource, useActionBinding, useDataTable } from '@sectile/opus'
+import { createDataTableComponents, useActionBinding, useDataTable } from '@sectile/opus'
 
-const users = [
-  { kind: 'leaf', id: '1', cells: { name: '민지', team: '디자인' } },
-  { kind: 'leaf', id: '2', cells: { name: '서준', team: '개발' } },
-] as const
+type Options = NonNullable<Parameters<typeof useDataTable>[0]>
+
+// The source answers each request; a slow answer is what makes the table wait.
+const { source } = defineProps<{ source: Options['source'] }>()
 
 const requestedByButton = ref(false)
 
 const table = useDataTable({
+  source,
+  defaultAccessState: { kind: 'page', page: 1, itemsPerPage: 8, visibleRowCount: null, pagination: null },
   onSourceStatusChange(status) {
     if (status !== 'loading-initial' && status !== 'refetching') requestedByButton.value = false
   },
-  source: createTabularSource({
-    columns: [{ id: 'name' }, { id: 'team' }],
-    source: {
-      async read(_request, { signal }) {
-        await new Promise<void>(resolve => setTimeout(resolve, 700))
-        signal.throwIfAborted()
-        return { rows: users }
-      },
-    },
-  }),
 })
 
 const loaded = defineModel<boolean>('loaded', { default: false })
@@ -46,16 +38,18 @@ const reload = useActionBinding({
 <template>
   <DataTable.Provider>
     <DataTable.Root>
-      <DataTable.Caption>사용자</DataTable.Caption>
+      <DataTable.Caption>신착 도서</DataTable.Caption>
       <DataTable.Header>
         <DataTable.HeaderRow>
-          <DataTable.ColumnHeader column="name">이름</DataTable.ColumnHeader>
-          <DataTable.ColumnHeader column="team">팀</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="title">도서명</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="author">저자</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="status">대출 상태</DataTable.ColumnHeader>
         </DataTable.HeaderRow>
       </DataTable.Header>
       <DataTable.Body v-slot="{ row }">
-        <DataTable.Cell column="name">{{ row.cells.name }}</DataTable.Cell>
-        <DataTable.Cell column="team">{{ row.cells.team }}</DataTable.Cell>
+        <DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell>
+        <DataTable.Cell column="author">{{ row.cells.author }}</DataTable.Cell>
+        <DataTable.Cell column="status">{{ row.cells.status }}</DataTable.Cell>
       </DataTable.Body>
     </DataTable.Root>
   </DataTable.Provider>

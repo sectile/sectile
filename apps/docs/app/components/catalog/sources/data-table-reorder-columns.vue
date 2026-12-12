@@ -1,15 +1,15 @@
 <script lang="ts">
-export const labels = { name: '이름', team: '팀', role: '역할', city: '근무지' } as const
-export const initialOrder = ['name', 'team', 'role', 'city']
+export const labels = { title: '도서명', author: '저자', category: '분류', branch: '소장 도서관' } as const
+export const initialOrder = ['title', 'author', 'category', 'branch']
 </script>
 
 <script setup lang="ts">
 import { createDataTableComponents, createTabularSource, useDataTable } from '@sectile/opus'
 
-const members = [
-  { kind: 'leaf', id: 'minji', cells: { name: '민지', team: '디자인', role: '리드', city: '서울' } },
-  { kind: 'leaf', id: 'seojun', cells: { name: '서준', team: '개발', role: '엔지니어', city: '부산' } },
-  { kind: 'leaf', id: 'jiwoo', cells: { name: '지우', team: '운영', role: '매니저', city: '제주' } },
+const books = [
+  { kind: 'leaf', id: 'b1', cells: { title: '새벽의 도서관', author: '김해든', category: '문학', branch: '중앙도서관' } },
+  { kind: 'leaf', id: 'b2', cells: { title: '골목길 지도 읽기', author: '윤다온', category: '사회과학', branch: '동백분관' } },
+  { kind: 'leaf', id: 'b3', cells: { title: '바다를 건너는 새', author: '한서윤', category: '자연과학', branch: '물빛분관' } },
 ] as const
 
 const order = defineModel<string[]>('order', { default: () => [...initialOrder] })
@@ -17,8 +17,8 @@ const order = defineModel<string[]>('order', { default: () => [...initialOrder] 
 const table = useDataTable({
   onColumnStateChange: state => { order.value = state.order.filter(id => !state.hidden.includes(id)) },
   source: createTabularSource({
-    columns: [{ id: 'name', size: 120 }, { id: 'team', size: 120 }, { id: 'role', size: 120 }, { id: 'city', size: 120 }],
-    source: { read: () => ({ rows: members }) },
+    columns: [{ id: 'title', size: 140 }, { id: 'author', size: 120 }, { id: 'category', size: 120 }, { id: 'branch', size: 140 }],
+    source: { read: () => ({ rows: books }) },
   }),
 })
 
@@ -26,9 +26,9 @@ const Table = createDataTableComponents(table)
 </script>
 
 <template>
-  <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="팀원 표 스크롤 영역">
+  <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="도서 표 스크롤 영역">
     <Table.Provider>
-      <Table.Root aria-label="팀원" v-slot="{ columns }">
+      <Table.Root aria-label="도서" v-slot="{ columns }">
         <Table.Header>
           <Table.HeaderRow>
             <Table.ColumnHeader v-for="id in columns" :key="id" v-slot="{ columnState }" :column="id" reorderable>

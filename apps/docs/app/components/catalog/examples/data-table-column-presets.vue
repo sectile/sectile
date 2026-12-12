@@ -3,11 +3,11 @@ import { ref } from 'vue'
 import Example from '../sources/data-table-column-presets.vue'
 
 const views = [
-  { value: 'packing', label: '출고 준비' },
-  { value: 'tracking', label: '배송 추적' },
+  { value: 'shelf', label: '서가 위치' },
+  { value: 'loan', label: '대출 현황' },
 ]
 
-const view = ref('packing')
+const view = ref('shelf')
 </script>
 
 <template>

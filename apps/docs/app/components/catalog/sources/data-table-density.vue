@@ -1,10 +1,18 @@
 <script setup lang="ts">
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
-const compact = defineModel<boolean>('compact', { default: false })
+type Lines = 'rows' | 'columns' | 'grid' | 'none'
 
-const rows = [18, 54, 32, 9, 68, 41].map((count, index) => ({
-  id: String(index), kind: 'leaf' as const, cells: { hour: `${9 + index}:00`, count },
+// The root's attributes carry the presentation: they restyle the same rows without a new request.
+const { compact = false, lines = 'rows', framed = true, striped = true } = defineProps<{
+  compact?: boolean
+  lines?: Lines
+  framed?: boolean
+  striped?: boolean
+}>()
+
+const rows = [412, 538, 764, 691, 902, 655].map((count, index) => ({
+  id: String(index), kind: 'leaf' as const, cells: { hour: `${9 + index * 2}:00`, count },
 }))
 
 const table = useDataTable({
@@ -23,19 +31,22 @@ const Table = createDataTableComponents(table)
 <template>
   <div class="example-surface">
     <div class="example-surface__bar">
-      <strong>시간대별 상담</strong>
+      <strong>시간대별 방문자</strong>
     </div>
     <Table.Provider>
-      <Table.Root aria-label="시간대별 상담" data-opus-tabular-striped :data-opus-tabular-density="compact ? 'compact' : undefined">
+      <Table.Root aria-label="시간대별 방문자" :data-opus-tabular-striped="striped ? '' : undefined"
+        :data-opus-tabular-density="compact ? 'compact' : undefined"
+        :data-opus-tabular-lines="lines === 'rows' ? undefined : lines"
+        :data-opus-tabular-framed="framed ? undefined : 'false'">
         <Table.Header>
           <Table.HeaderRow>
             <Table.ColumnHeader column="hour">시간</Table.ColumnHeader>
-            <Table.ColumnHeader column="count" data-opus-tabular-align="end">상담 건수</Table.ColumnHeader>
+            <Table.ColumnHeader column="count" data-opus-tabular-align="end">방문자 수</Table.ColumnHeader>
           </Table.HeaderRow>
         </Table.Header>
         <Table.Body v-slot="{ row }">
           <Table.Cell column="hour" data-opus-tabular-primary>{{ row.cells.hour }}</Table.Cell>
-          <Table.Cell column="count" data-opus-tabular-numeric data-opus-tabular-align="end">{{ row.cells.count }}건</Table.Cell>
+          <Table.Cell column="count" data-opus-tabular-numeric data-opus-tabular-align="end">{{ row.cells.count }}명</Table.Cell>
         </Table.Body>
       </Table.Root>
     </Table.Provider>

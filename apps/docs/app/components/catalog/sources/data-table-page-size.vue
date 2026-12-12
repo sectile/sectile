@@ -26,7 +26,7 @@ const source = createTabularSource({
       const start = (page - 1) * itemsPerPage
       const rows = Array.from({ length: Math.min(itemsPerPage, total - start) }, (_, index) => {
         const id = start + index + 1
-        return { id: String(id), kind: 'leaf' as const, cells: { title: `정산 내역 #${id}` } }
+        return { id: String(id), kind: 'leaf' as const, cells: { title: `신착 도서 ${id}번` } }
       })
       return { rows, matchingLeafCount: total, visibleRowCount: total }
     },
@@ -67,9 +67,9 @@ const ReportResult = defineComponent(
               </UIToggleButton>
             </div>
           </div>
-          <Table.Root aria-label="정산 내역">
+          <Table.Root aria-label="신착 도서">
             <Table.Header>
-              <Table.HeaderRow><Table.ColumnHeader column="title">내역</Table.ColumnHeader></Table.HeaderRow>
+              <Table.HeaderRow><Table.ColumnHeader column="title">도서</Table.ColumnHeader></Table.HeaderRow>
             </Table.Header>
             <Table.Body v-slot="{ row }"><Table.Cell column="title">{{ row.cells.title }}</Table.Cell></Table.Body>
           </Table.Root>

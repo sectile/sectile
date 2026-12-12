@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import Example, { initialFilenameWidth } from '../sources/data-table-resize.vue'
+import Example, { initialTitleWidth } from '../sources/data-table-resize.vue'
 
-const filenameWidth = ref(initialFilenameWidth)
+const titleWidth = ref(initialTitleWidth)
 const rtl = ref(false)
 </script>
 
@@ -11,9 +11,9 @@ const rtl = ref(false)
     <template #header>
       <UISwitch v-model="rtl" label="오른쪽에서 왼쪽으로 표시" size="sm" variant="outline" />
     </template>
-    <Example v-model:filename-width="filenameWidth" :dir="rtl ? 'rtl' : 'ltr'" />
+    <Example v-model:title-width="titleWidth" :dir="rtl ? 'rtl' : 'ltr'" />
     <template #footer>
-      <output>파일명 열 너비 {{ filenameWidth }}px</output>
+      <output>도서명 열 너비 {{ titleWidth }}px</output>
     </template>
   </InternalExample>
 </template>

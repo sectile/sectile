@@ -3,18 +3,18 @@ import { ChevronRight } from '@lucide/vue'
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
 const expenses = [
-  { kind: 'leaf', id: 'EX-018', cells: { name: '장비 대여', amount: 86000 } },
-  { kind: 'leaf', id: 'EX-027', cells: { name: '회의실 이용', amount: 145000 } },
-  { kind: 'leaf', id: 'EX-031', cells: { name: '교통비', amount: 32000 } },
+  { kind: 'leaf', id: 'BK-018', cells: { name: '새벽의 도서관', amount: 1840 } },
+  { kind: 'leaf', id: 'BK-027', cells: { name: '골목길 지도 읽기', amount: 612 } },
+  { kind: 'leaf', id: 'BK-031', cells: { name: '바다를 건너는 새', amount: 320 } },
 ] as const
 
 const notes: Readonly<Record<string, string>> = {
-  'EX-018': '워크숍에서 사용할 프로젝터 1대와 화면을 대여했습니다.',
-  'EX-027': '외부 인터뷰 3회에 사용한 회의실 비용입니다.',
-  'EX-031': '행사 장소까지 이동하며 사용한 교통비입니다.',
+  'BK-018': '중앙도서관 문학 서가에 있으며 올해 가장 많이 대출된 소설입니다.',
+  'BK-027': '동백분관 사회과학 서가에 있고 지역 연구 모임에서 자주 찾습니다.',
+  'BK-031': '물빛분관 자연과학 서가에 있으며 어린이 독서 모임 추천 도서입니다.',
 }
 
-const opened = defineModel<readonly string[]>('opened', { default: () => ['EX-027'] })
+const opened = defineModel<readonly string[]>('opened', { default: () => ['BK-027'] })
 
 const won = new Intl.NumberFormat('ko-KR')
 
@@ -35,11 +35,11 @@ const Table = createDataTableComponents(table)
 
 <template>
   <Table.Provider>
-    <Table.Root aria-label="비용 내역">
+    <Table.Root aria-label="인기 도서">
       <Table.Header>
         <Table.HeaderRow>
-          <Table.ColumnHeader column="name">항목</Table.ColumnHeader>
-          <Table.ColumnHeader column="amount" data-opus-tabular-align="end">금액</Table.ColumnHeader>
+          <Table.ColumnHeader column="name">도서명</Table.ColumnHeader>
+          <Table.ColumnHeader column="amount" data-opus-tabular-align="end">누적 대출</Table.ColumnHeader>
         </Table.HeaderRow>
       </Table.Header>
       <Table.Body>
@@ -50,7 +50,7 @@ const Table = createDataTableComponents(table)
             </Table.DetailDisclosure>
             {{ row.cells.name }}
           </Table.Cell>
-          <Table.Cell column="amount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(row.cells.amount) }}원</Table.Cell>
+          <Table.Cell column="amount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(row.cells.amount) }}회</Table.Cell>
         </template>
         <template #detail="{ row }">
           <p>{{ notes[row.id] }}</p>

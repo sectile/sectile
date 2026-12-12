@@ -1,34 +1,34 @@
 <script setup lang="ts">
 import { createTableData } from '@sectile/opus'
 
-const invoices = createTableData({
+const loans = createTableData({
   columns: [
-    { id: 'customer', label: '고객' },
-    { id: 'status', label: '결제 상태' },
-    { id: 'amount', label: '청구 금액', align: 'end' },
-    { id: 'paidOn', label: '결제일', align: 'end' },
+    { id: 'title', label: '도서' },
+    { id: 'status', label: '대출 상태' },
+    { id: 'loanCount', label: '누적 대출', align: 'end' },
+    { id: 'dueDate', label: '반납 예정일', align: 'end' },
   ],
   rows: [
-    { id: 'INV-1042', cells: { customer: '모노 스튜디오', status: 'paid', amount: 1250000, paidOn: '2026-08-12' } },
-    { id: 'INV-1043', cells: { customer: '오후 서점', status: 'awaiting', amount: 96000, paidOn: null } },
-    { id: 'INV-1044', cells: { customer: '나무 공방', status: 'overdue', amount: 415000, paidOn: null } },
+    { id: '813.7-김66ㅅ', cells: { title: '새벽의 도서관', status: 'loaned', loanCount: 1840, dueDate: '2026-12-21' } },
+    { id: '004.6-박12ㄷ', cells: { title: '데이터로 보는 우리 동네', status: 'available', loanCount: 62, dueDate: null } },
+    { id: '911.05-이47ㅈ', cells: { title: '조선 시장 상인의 장부', status: 'reserved', loanCount: 415, dueDate: '2026-12-18' } },
   ],
 })
 
 const status = {
-  paid: { label: '결제 완료', tone: 'success' },
-  awaiting: { label: '결제 대기', tone: 'neutral' },
-  overdue: { label: '기한 초과', tone: 'danger' },
+  available: { label: '대출 가능', tone: 'success' },
+  loaned: { label: '대출 중', tone: 'neutral' },
+  reserved: { label: '예약 있음', tone: 'warning' },
 } as const
-const won = new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' })
+const number = new Intl.NumberFormat('ko-KR')
 const date = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'UTC' })
 </script>
 
 <template>
-  <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="청구서 표 스크롤 영역">
-    <UIDataTable :data="invoices" class="invoices" label="청구서" data-opus-tabular-striped>
+  <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="도서 대출 현황 표 스크롤 영역">
+    <UIDataTable :data="loans" class="loans" label="도서 대출 현황" data-opus-tabular-striped>
       <template #cell="{ columnID, row, value }">
-        <span v-if="columnID === 'customer'" class="example-label">
+        <span v-if="columnID === 'title'" class="example-label">
           <span class="example-label__text">
             <strong>{{ value }}</strong>
             <span class="example-label__detail">{{ row.id }}</span>
@@ -37,20 +37,20 @@ const date = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: '
         <UIBadge dot v-else-if="columnID === 'status'" :tone="status[value].tone">
           {{ status[value].label }}
         </UIBadge>
-        <span v-else-if="columnID === 'amount'" data-opus-tabular-numeric>
-          {{ won.format(value) }}
+        <span v-else-if="columnID === 'loanCount'" data-opus-tabular-numeric>
+          {{ number.format(value) }}회
         </span>
         <time v-else-if="value !== null" :datetime="value">
           {{ date.format(new Date(value)) }}
         </time>
-        <span v-else>미결제</span>
+        <span v-else>서가에 있음</span>
       </template>
     </UIDataTable>
   </div>
 </template>
 
 <style scoped>
-.invoices {
+.loans {
   min-inline-size: 32rem;
 }
 </style>

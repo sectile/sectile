@@ -7,7 +7,7 @@ const { running = true, updateRequest = 0 } = defineProps<{
   updateRequest?: number
 }>()
 
-let rows = ['문서 검색', '파일 다운로드', '알림 조회', '계정 설정', '팀 초대'].map((service, index) => ({
+let rows = ['새벽의 도서관', '골목길 지도 읽기', '바다를 건너는 새', '느리게 걷는 계절', '달빛 아래의 수학'].map((service, index) => ({
   id: service, kind: 'leaf' as const, cells: { service, calls: 220 - index * 12 },
 }))
 
@@ -46,18 +46,18 @@ watch(() => updateRequest, update)
 
 <template>
   <Table.Provider>
-    <Table.Root aria-label="기능별 요청 수 순위">
+    <Table.Root aria-label="이번 주 인기 도서 순위">
       <Table.Header>
         <Table.HeaderRow>
-          <Table.ColumnHeader column="service">기능</Table.ColumnHeader>
-          <Table.ColumnHeader column="calls" data-opus-tabular-align="end">요청 수</Table.ColumnHeader>
+          <Table.ColumnHeader column="service">도서명</Table.ColumnHeader>
+          <Table.ColumnHeader column="calls" data-opus-tabular-align="end">대출 건수</Table.ColumnHeader>
         </Table.HeaderRow>
       </Table.Header>
       <Table.Body manual v-slot="{ rows: ranked }">
         <UITabularRows>
           <Table.Row v-for="row in ranked" :key="row.id" :row-i-d="row.id">
             <Table.Cell :row-i-d="row.id" column="service" data-opus-tabular-primary>{{ row.cells.service }}</Table.Cell>
-            <Table.Cell :row-i-d="row.id" column="calls" data-opus-tabular-numeric data-opus-tabular-align="end">{{ row.cells.calls }}건</Table.Cell>
+            <Table.Cell :row-i-d="row.id" column="calls" data-opus-tabular-numeric data-opus-tabular-align="end">{{ row.cells.calls }}회</Table.Cell>
           </Table.Row>
         </UITabularRows>
       </Table.Body>

@@ -3,43 +3,44 @@ import { createTableData } from '@sectile/opus'
 import { computed } from 'vue'
 
 const column = {
-  order: { id: 'order', label: '주문 번호' },
-  location: { id: 'location', label: '창고 위치' },
-  units: { id: 'units', label: '포장 수량', align: 'end' },
-  carrier: { id: 'carrier', label: '택배사' },
-  tracking: { id: 'tracking', label: '운송장 번호' },
-  destination: { id: 'destination', label: '도착지' },
+  callNumber: { id: 'callNumber', label: '청구기호' },
+  title: { id: 'title', label: '도서명' },
+  branch: { id: 'branch', label: '소장 도서관' },
+  category: { id: 'category', label: '분류' },
+  status: { id: 'status', label: '대출 상태' },
+  dueDate: { id: 'dueDate', label: '반납 예정일' },
+  loanCount: { id: 'loanCount', label: '누적 대출', align: 'end' },
 } as const
 
-const packingColumns = [column.order, column.location, column.destination, column.units]
+const shelfColumns = [column.callNumber, column.title, column.category, column.branch]
 
-const trackingColumns = [column.order, column.tracking, column.carrier, column.destination]
+const loanColumns = [column.title, column.status, column.dueDate, column.loanCount]
 
 const rows = [
-  { id: 'O-2104', cells: { order: 'O-2104', location: 'A-03', units: 2, carrier: '우체국', tracking: '6890-1210-0401', destination: '서울' } },
-  { id: 'O-2105', cells: { order: 'O-2105', location: 'B-12', units: 8, carrier: '롯데택배', tracking: '2480-3700-1012', destination: '부산' } },
-  { id: 'O-2106', cells: { order: 'O-2106', location: 'A-07', units: 5, carrier: '우체국', tracking: '6890-1210-0403', destination: '제주' } },
+  { id: 'b1', cells: { callNumber: '813.7-김66ㅅ', title: '새벽의 도서관', branch: '중앙도서관', category: '문학', status: '대출 중', dueDate: '2026-12-21', loanCount: 184 } },
+  { id: 'b2', cells: { callNumber: '004.6-박12ㄷ', title: '데이터로 보는 우리 동네', branch: '동백분관', category: '기술과학', status: '대출 가능', dueDate: '', loanCount: 62 } },
+  { id: 'b3', cells: { callNumber: '911.05-이47ㅈ', title: '조선 시장 상인의 장부', branch: '솔숲어린이도서관', category: '역사', status: '예약 있음', dueDate: '2026-12-18', loanCount: 41 } },
 ]
 
-const view = defineModel<string>('view', { default: 'packing' })
+const view = defineModel<string>('view', { default: 'shelf' })
 
 const data = computed(() => createTableData({
-  columns: view.value === 'tracking' ? trackingColumns : packingColumns,
+  columns: view.value === 'loan' ? loanColumns : shelfColumns,
   rows,
 }))
 </script>
 
 <template>
   <div class="example-surface">
-    <div class="example-surface__bar"><strong>오늘 출고할 주문</strong></div>
-    <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="출고 목록 스크롤 영역">
-      <UIDataTable :data="data" class="outbound-orders" label="출고 목록" />
+    <div class="example-surface__bar"><strong>이번 주 신착 도서</strong></div>
+    <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="신착 도서 스크롤 영역">
+      <UIDataTable :data="data" class="new-books" label="신착 도서" />
     </div>
   </div>
 </template>
 
 <style scoped>
-.outbound-orders {
+.new-books {
   min-inline-size: 28rem;
 }
 </style>

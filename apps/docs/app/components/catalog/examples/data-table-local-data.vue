@@ -2,22 +2,24 @@
 import { createTableData } from '@sectile/opus'
 import { ref } from 'vue'
 
-const members = createTableData({
+const titles = ['새벽의 도서관', '골목길 지도 읽기', '바다를 건너는 새', '느리게 걷는 계절', '달빛 아래의 수학', '처음 배우는 제빵']
+
+const books = createTableData({
   columns: [
-    { id: 'name', label: '이름', pin: 'start' },
-    { id: 'team', label: '팀', filterOptions: [{ value: '디자인', label: '디자인' }, { value: '개발', label: '개발' }, { value: '운영', label: '운영' }], filterMultiple: true },
-    { id: 'score', label: '점수', type: 'number' },
-    { id: 'joined', label: '합류일', type: 'date' },
-    { id: 'active', label: '활동 중', type: 'boolean' },
+    { id: 'title', label: '도서명', pin: 'start' },
+    { id: 'category', label: '분류', filterOptions: [{ value: '문학', label: '문학' }, { value: '역사', label: '역사' }, { value: '기술과학', label: '기술과학' }], filterMultiple: true },
+    { id: 'loanCount', label: '누적 대출', type: 'number' },
+    { id: 'acquired', label: '입수일', type: 'date' },
+    { id: 'available', label: '대출 가능', type: 'boolean' },
   ],
   rows: Array.from({ length: 23 }, (_, index) => ({
-    id: `member-${index + 1}`,
+    id: `book-${index + 1}`,
     cells: {
-      name: `${['민지', '서준', '지우', '다현', '하윤', '도윤'][index % 6]}${index + 1}`,
-      team: ['디자인', '개발', '운영'][index % 3]!,
-      score: (index * 37) % 101,
-      joined: `2025-${String((index % 12) + 1).padStart(2, '0')}-${String((index % 27) + 1).padStart(2, '0')}`,
-      active: index % 4 !== 0,
+      title: `${titles[index % titles.length]} ${Math.floor(index / titles.length) + 1}권`,
+      category: ['문학', '역사', '기술과학'][index % 3]!,
+      loanCount: (index * 37) % 101,
+      acquired: `2025-${String((index % 12) + 1).padStart(2, '0')}-${String((index % 27) + 1).padStart(2, '0')}`,
+      available: index % 4 !== 0,
     },
   })),
 })
@@ -26,19 +28,19 @@ const selected = ref<readonly string[]>([])
 </script>
 
 <template>
-  <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="구성원 표 스크롤 영역">
+  <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="도서 표 스크롤 영역">
     <UIDataTable
       v-model:selected="selected"
-      :data="members"
-      label="구성원"
+      :data="books"
+      label="도서"
       :page-size="8"
       filters
       column-menu
       exportable
-      export-file-name="members"
+      export-file-name="books"
       selection-mode="multiple"
       lines="columns"
     />
   </div>
-  <p>선택한 행 {{ selected.length }}개</p>
+  <p>선택한 도서 {{ selected.length }}권</p>
 </template>

@@ -3,14 +3,14 @@ import { createDataTableComponents, createTabularSource, useDataTable } from '@s
 import { watchEffect } from 'vue'
 
 const expenseRequests = [
-  { kind: 'leaf', id: 'E-121', cells: { title: '촬영 장비 임대', status: '대기', amount: 320000 } },
-  { kind: 'leaf', id: 'E-122', cells: { title: '테스트 기기 구매', status: '승인', amount: 1250000 } },
-  { kind: 'leaf', id: 'E-123', cells: { title: '세미나 장소 대관', status: '대기', amount: 960000 } },
-  { kind: 'leaf', id: 'E-124', cells: { title: '워크숍 소모품', status: '대기', amount: 85000 } },
-  { kind: 'leaf', id: 'E-125', cells: { title: '디자인 도구 구독', status: '승인', amount: 220000 } },
-  { kind: 'leaf', id: 'E-126', cells: { title: '팀 회의 다과', status: '승인', amount: 64000 } },
-  { kind: 'leaf', id: 'E-127', cells: { title: '전시회 입장권', status: '대기', amount: 175000 } },
-  { kind: 'leaf', id: 'E-128', cells: { title: '협력사 정보보호 교육 및 접근성 검증 자료 제작', status: '승인', amount: 480000 } },
+  { kind: 'leaf', id: 'B-121', cells: { title: '새벽의 도서관', status: '대출 중', amount: 1840 } },
+  { kind: 'leaf', id: 'B-122', cells: { title: '골목길 지도 읽기', status: '대출 가능', amount: 612 } },
+  { kind: 'leaf', id: 'B-123', cells: { title: '바다를 건너는 새', status: '대출 중', amount: 320 } },
+  { kind: 'leaf', id: 'B-124', cells: { title: '느리게 걷는 계절', status: '대출 중', amount: 85 } },
+  { kind: 'leaf', id: 'B-125', cells: { title: '달빛 아래의 수학', status: '대출 가능', amount: 220 } },
+  { kind: 'leaf', id: 'B-126', cells: { title: '처음 배우는 제빵', status: '대출 가능', amount: 640 } },
+  { kind: 'leaf', id: 'B-127', cells: { title: '지도에 없는 마을', status: '대출 중', amount: 175 } },
+  { kind: 'leaf', id: 'B-128', cells: { title: '지역 도서관 운영과 접근성 검증 사례를 정리한 실무 안내서', status: '대출 가능', amount: 48 } },
 ] as const
 
 const source = createTabularSource({
@@ -42,12 +42,12 @@ watchEffect(() => {
 
 const statusOptions = [
   { value: 'all', label: '모든 상태' },
-  { value: '대기', label: '대기' },
-  { value: '승인', label: '승인' },
+  { value: '대출 가능', label: '대출 가능' },
+  { value: '대출 중', label: '대출 중' },
 ]
 const itemOptions = expenseRequests.map(row => ({ value: row.id, label: row.cells.title }))
 
-const won = new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' })
+const number = new Intl.NumberFormat('ko-KR')
 
 const Table = createDataTableComponents(table)
 
@@ -56,19 +56,19 @@ const asStrings = (value: unknown): string[] => Array.isArray(value) ? value.fil
 
 <template>
   <Table.Provider>
-    <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="비용 승인 요청 표 스크롤 영역">
-      <Table.Root aria-label="비용 승인 요청">
+    <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="도서 대출 표 스크롤 영역">
+      <Table.Root aria-label="도서 대출 현황">
         <Table.Header>
           <Table.HeaderRow>
             <Table.ColumnHeader column="title">
               <div class="example-column-heading">
-                <span class="example-column-heading__label">비용 항목</span>
+                <span class="example-column-heading__label">도서명</span>
                 <div class="example-column-heading__actions">
-                  <UITabularFilterPopover label="비용 항목 필터" :controller="table" column="title" predicate="one-of" v-slot="{ value, setValue }">
+                  <UITabularFilterPopover label="도서명 필터" :controller="table" column="title" predicate="one-of" v-slot="{ value, setValue }">
                     <UICheckboxGroup
                       :model-value="asStrings(value)"
                       :options="itemOptions"
-                      aria-label="비용 항목 선택"
+                      aria-label="도서명 선택"
                       @update:model-value="ids => setValue(ids.length ? ids : null)"
                     />
                   </UITabularFilterPopover>
@@ -77,13 +77,13 @@ const asStrings = (value: unknown): string[] => Array.isArray(value) ? value.fil
             </Table.ColumnHeader>
             <Table.ColumnHeader column="status">
               <div class="example-column-heading">
-                <span class="example-column-heading__label">승인 상태</span>
+                <span class="example-column-heading__label">대출 상태</span>
                 <div class="example-column-heading__actions">
-                  <UITabularFilterPopover label="승인 상태 필터" :controller="table" column="status" predicate="equals" v-slot="{ value, setValue }">
+                  <UITabularFilterPopover label="대출 상태 필터" :controller="table" column="status" predicate="equals" v-slot="{ value, setValue }">
                     <UIRadioGroup
                       :model-value="typeof value === 'string' ? value : 'all'"
                       :options="statusOptions"
-                      aria-label="승인 상태 선택"
+                      aria-label="대출 상태 선택"
                       @update:model-value="status => setValue(status === 'all' ? null : status)"
                     />
                   </UITabularFilterPopover>
@@ -92,9 +92,9 @@ const asStrings = (value: unknown): string[] => Array.isArray(value) ? value.fil
             </Table.ColumnHeader>
             <Table.ColumnHeader column="amount" data-opus-tabular-align="end">
               <div class="example-column-heading amount-heading">
-                <span class="example-column-heading__label">요청 금액</span>
+                <span class="example-column-heading__label">누적 대출</span>
                 <div class="example-column-heading__actions">
-                  <Table.SortTrigger column="amount" aria-label="요청 금액 정렬" />
+                  <Table.SortTrigger column="amount" aria-label="누적 대출 정렬" />
                 </div>
               </div>
             </Table.ColumnHeader>
@@ -104,16 +104,16 @@ const asStrings = (value: unknown): string[] => Array.isArray(value) ? value.fil
           <template #default="{ row }">
             <Table.Cell column="title">{{ row.cells.title }}</Table.Cell>
             <Table.Cell column="status">
-              <UIBadge dot :tone="row.cells.status === '승인' ? 'success' : 'warning'">
+              <UIBadge dot :tone="row.cells.status === '대출 가능' ? 'success' : 'warning'">
                 {{ row.cells.status }}
               </UIBadge>
             </Table.Cell>
             <Table.Cell column="amount" class="amount-cell" data-opus-tabular-align="end" data-opus-tabular-numeric>
-              {{ won.format(row.cells.amount) }}
+              {{ number.format(row.cells.amount) }}회
             </Table.Cell>
           </template>
           <template #empty>
-            <tr v-if="rowCount === 0"><td class="opus-tabular-empty" colspan="3">조건에 맞는 요청이 없습니다.</td></tr>
+            <tr v-if="rowCount === 0"><td class="opus-tabular-empty" colspan="3">조건에 맞는 도서가 없습니다.</td></tr>
           </template>
         </Table.Body>
       </Table.Root>

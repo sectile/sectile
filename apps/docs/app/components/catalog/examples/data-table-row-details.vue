@@ -11,7 +11,7 @@ const opened = ref<(typeof rows)[number]>()
     <template #footer>
       <output aria-live="polite">
         <template v-if="opened"><strong>{{ opened.cells.name }}</strong> {{ opened.cells.note }}</template>
-        <template v-else>상세 버튼을 눌러 사용 목적을 확인하세요.</template>
+        <template v-else>상세 버튼을 눌러 소장 위치를 확인하세요.</template>
       </output>
     </template>
   </InternalExample>

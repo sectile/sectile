@@ -1,31 +1,40 @@
 <script setup lang="ts">
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
-const users = [
-  { kind: 'leaf', id: '1', cells: { name: '서준', team: '플랫폼' } },
-  { kind: 'leaf', id: '2', cells: { name: '지우', team: '운영' } },
-  { kind: 'leaf', id: '3', cells: { name: '다현', team: '디자인' } },
-  { kind: 'leaf', id: '4', cells: { name: '민지', team: '제품' } },
+const books = [
+  { kind: 'leaf', id: '1', cells: { title: '새벽의 도서관', author: '김해든', year: 2021 } },
+  { kind: 'leaf', id: '2', cells: { title: '골목길 지도 읽기', author: '윤다온', year: 2019 } },
+  { kind: 'leaf', id: '3', cells: { title: '바다를 건너는 새', author: '김해든', year: 2023 } },
+  { kind: 'leaf', id: '4', cells: { title: '느리게 걷는 계절', author: '한서윤', year: 2019 } },
+  { kind: 'leaf', id: '5', cells: { title: '달빛 아래의 수학', author: '윤다온', year: 2022 } },
 ] as const
 
+type Column = 'title' | 'author' | 'year'
+
+function compare(a: (typeof books)[number], b: (typeof books)[number], column: Column) {
+  const left = a.cells[column]
+  const right = b.cells[column]
+  return typeof left === 'number' && typeof right === 'number' ? left - right : String(left).localeCompare(String(right), 'ko')
+}
+
+// The sort rules arrive in priority order: a tie on the first column falls through to the next.
 const table = useDataTable({
   source: (request) => {
     const rules = request.query.sort
-    const rows = rules.length > 0 ? [...users].sort((a, b) => {
+    const rows = rules.length > 0 ? [...books].sort((a, b) => {
       for (const rule of rules) {
-        const column = rule.columnID === 'team' ? 'team' : 'name'
-        const order = a.cells[column].localeCompare(b.cells[column], 'ko')
+        const order = compare(a, b, rule.columnID as Column)
         if (order !== 0) return rule.direction === 'ascending' ? order : -order
       }
       return 0
-    }) : users
+    }) : books
     return {
     ...request,
     rows,
     viewRevision: request.requestID,
-    matchingLeafCount: { kind: 'known', value: users.length },
-    visibleRowCount: { kind: 'known', value: users.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name', capabilities: ['sort'] }, { id: 'team', capabilities: ['sort'] }], headers: [] },
+    matchingLeafCount: { kind: 'known', value: books.length },
+    visibleRowCount: { kind: 'known', value: books.length },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'title', capabilities: ['sort'] }, { id: 'author', capabilities: ['sort'] }, { id: 'year', capabilities: ['sort'] }], headers: [] },
     removedRowIDs: [],
     }
   },
@@ -36,22 +45,30 @@ const DataTable = createDataTableComponents(table)
 <template>
   <DataTable.Provider>
     <DataTable.Root>
-      <DataTable.Caption>사용자</DataTable.Caption>
+      <DataTable.Caption>도서</DataTable.Caption>
       <DataTable.Header>
         <DataTable.HeaderRow>
-          <DataTable.ColumnHeader column="name">
+          <DataTable.ColumnHeader column="title">
             <div class="example-column-heading">
-              <span class="example-column-heading__label">이름</span>
+              <span class="example-column-heading__label">도서명</span>
               <div class="example-column-heading__actions">
-                <DataTable.SortTrigger column="name" aria-label="이름 정렬" />
+                <DataTable.SortTrigger column="title" aria-label="도서명 정렬" />
               </div>
             </div>
           </DataTable.ColumnHeader>
-          <DataTable.ColumnHeader column="team">
+          <DataTable.ColumnHeader column="author">
             <div class="example-column-heading">
-              <span class="example-column-heading__label">팀</span>
+              <span class="example-column-heading__label">저자</span>
               <div class="example-column-heading__actions">
-                <DataTable.SortTrigger column="team" aria-label="팀 정렬" />
+                <DataTable.SortTrigger column="author" aria-label="저자 정렬" />
+              </div>
+            </div>
+          </DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="year" data-opus-tabular-align="end">
+            <div class="example-column-heading">
+              <span class="example-column-heading__label">출판연도</span>
+              <div class="example-column-heading__actions">
+                <DataTable.SortTrigger column="year" aria-label="출판연도 정렬" />
               </div>
             </div>
           </DataTable.ColumnHeader>
@@ -60,8 +77,9 @@ const DataTable = createDataTableComponents(table)
       <DataTable.Body manual v-slot="{ rows }">
         <UITabularRows>
           <DataTable.Row v-for="row in rows" :key="row.id" :row-i-d="row.id">
-            <DataTable.Cell :row-i-d="row.id" column="name">{{ row.cells.name }}</DataTable.Cell>
-            <DataTable.Cell :row-i-d="row.id" column="team">{{ row.cells.team }}</DataTable.Cell>
+            <DataTable.Cell :row-i-d="row.id" column="title">{{ row.cells.title }}</DataTable.Cell>
+            <DataTable.Cell :row-i-d="row.id" column="author">{{ row.cells.author }}</DataTable.Cell>
+            <DataTable.Cell :row-i-d="row.id" column="year" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.year }}</DataTable.Cell>
           </DataTable.Row>
         </UITabularRows>
       </DataTable.Body>

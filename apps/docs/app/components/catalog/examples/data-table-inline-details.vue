@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import Example from '../sources/data-table-inline-details.vue'
 
-const opened = ref<readonly string[]>(['EX-027'])
+const opened = ref<readonly string[]>(['BK-027'])
 </script>
 
 <template>

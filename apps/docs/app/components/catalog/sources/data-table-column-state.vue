@@ -1,22 +1,22 @@
 <script lang="ts">
-export const labels = { name: '이름', team: '팀', city: '근무지' } as const
+export const labels = { title: '도서명', author: '저자', branch: '소장 도서관' } as const
 </script>
 
 <script setup lang="ts">
 import { createDataTableComponents, createInitialTabularView, createTabularSource, useDataTable } from '@sectile/opus'
 import { ref } from 'vue'
 
-const members = [
-  { kind: 'leaf', id: 'minji', cells: { name: '민지', team: '디자인', city: '서울' } },
-  { kind: 'leaf', id: 'seojun', cells: { name: '서준', team: '개발', city: '부산' } },
+const books = [
+  { kind: 'leaf', id: 'b1', cells: { title: '새벽의 도서관', author: '김해든', branch: '중앙도서관' } },
+  { kind: 'leaf', id: 'b2', cells: { title: '골목길 지도 읽기', author: '윤다온', branch: '동백분관' } },
 ] as const
 
-const schema = { columns: [{ id: 'name', minSize: 100, maxSize: 260 }, { id: 'team', size: 120 }, { id: 'city', size: 120 }] }
+const schema = { columns: [{ id: 'title', minSize: 100, maxSize: 260 }, { id: 'author', size: 120 }, { id: 'branch', size: 120 }] }
 const access = { kind: 'page', page: 1, itemsPerPage: 25, cursor: null } as const
-const result = { rows: members, matchingLeafCount: members.length }
+const result = { rows: books, matchingLeafCount: books.length }
 
-const initialState = { order: ['name', 'team', 'city'], hidden: [], pinnedStart: [], pinnedEnd: [] }
-const initialSizes = { name: 140 }
+const initialState = { order: ['title', 'author', 'branch'], hidden: [], pinnedStart: [], pinnedEnd: [] }
+const initialSizes = { title: 140 }
 
 // The application owns both values, so it can save them and hand them back later.
 const columnState = ref<{ order: string[]; hidden: string[]; pinnedStart: string[]; pinnedEnd: string[] }>(structuredClone(initialState))
@@ -38,7 +38,7 @@ const summary = defineModel<string>('summary', { default: '저장한 상태 없�
 
 function save() {
   saved.value = JSON.stringify({ state: columnState.value, sizes: columnSizeState.value })
-  summary.value = `저장함: ${columnState.value.order.join(' > ')}, 이름 ${columnSizeState.value.name}px`
+  summary.value = `저장함: ${columnState.value.order.join(' > ')}, 도서명 ${columnSizeState.value.title}px`
 }
 
 function restore() {
@@ -46,7 +46,7 @@ function restore() {
   const next = JSON.parse(saved.value) as { state: typeof columnState.value; sizes: Record<string, number> }
   columnState.value = next.state
   columnSizeState.value = next.sizes
-  summary.value = `복원함: ${next.state.order.join(' > ')}, 이름 ${next.sizes.name}px`
+  summary.value = `복원함: ${next.state.order.join(' > ')}, 도서명 ${next.sizes.title}px`
 }
 
 const Table = createDataTableComponents(table)
@@ -65,7 +65,7 @@ const Table = createDataTableComponents(table)
             <Table.HeaderRow>
               <Table.ColumnHeader v-for="id in columns" :key="id" :column="id" reorderable>
                 {{ labels[id] }}
-                <Table.ColumnResizeHandle v-if="id === 'name'" :column="id" aria-label="이름 열 너비 조절" />
+                <Table.ColumnResizeHandle v-if="id === 'title'" :column="id" aria-label="도서명 열 너비 조절" />
               </Table.ColumnHeader>
             </Table.HeaderRow>
           </Table.Header>

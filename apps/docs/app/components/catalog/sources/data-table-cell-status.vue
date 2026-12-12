@@ -1,15 +1,15 @@
 <script lang="ts">
-export type ReadLatency = (serviceID: string) => Promise<number>
+export type ReadLatency = (libraryID: string) => Promise<number>
 </script>
 
 <script setup lang="ts">
 import { createDataTableComponents, createTabularSource, useDataTable } from '@sectile/opus'
 import { onMounted, reactive } from 'vue'
 
-const services = [
-  { id: 'docs', name: '문서' },
-  { id: 'search', name: '검색' },
-  { id: 'billing', name: '결제' },
+const libraries = [
+  { id: 'central', name: '중앙도서관' },
+  { id: 'baekdong', name: '동백분관' },
+  { id: 'hanbit', name: '한빛분관' },
 ]
 
 const { readLatency } = defineProps<{ readLatency: ReadLatency }>()
@@ -23,7 +23,7 @@ const table = useDataTable({
     columns: [{ id: 'name' }, { id: 'latency' }],
     source: {
       async read() {
-        return { rows: services.map(({ id, name }) => ({ kind: 'leaf' as const, id, cells: { name, latency: '' } })) }
+        return { rows: libraries.map(({ id, name }) => ({ kind: 'leaf' as const, id, cells: { name, latency: '' } })) }
       },
     },
   }),
@@ -31,11 +31,11 @@ const table = useDataTable({
   onCellReload: ({ cell }) => { void measure(cell.rowID) },
 })
 
-async function measure(serviceID: string) {
-  const cell = { rowID: serviceID, columnID: 'latency' }
+async function measure(libraryID: string) {
+  const cell = { rowID: libraryID, columnID: 'latency' }
   table.dispatch({ type: 'set-cell-status', cell, status: 'loading' })
   try {
-    latencies[serviceID] = await readLatency(serviceID)
+    latencies[libraryID] = await readLatency(libraryID)
     table.dispatch({ type: 'clear-cell-status', cell })
   } catch (error) {
     table.dispatch({ type: 'set-cell-status', cell, status: 'error', error })
@@ -43,29 +43,29 @@ async function measure(serviceID: string) {
   measured.value = Object.keys(latencies).length
 }
 
-onMounted(() => { services.forEach(({ id }) => { void measure(id) }) })
+onMounted(() => { libraries.forEach(({ id }) => { void measure(id) }) })
 
 const Table = createDataTableComponents(table)
 </script>
 
 <template>
   <Table.Provider>
-    <Table.Root aria-label="서비스 응답 시간">
+    <Table.Root aria-label="도서관별 대출 가능 권수">
       <Table.Header>
         <Table.HeaderRow>
-          <Table.ColumnHeader column="name">서비스</Table.ColumnHeader>
-          <Table.ColumnHeader column="latency">응답 시간</Table.ColumnHeader>
+          <Table.ColumnHeader column="name">도서관</Table.ColumnHeader>
+          <Table.ColumnHeader column="latency">대출 가능 권수</Table.ColumnHeader>
         </Table.HeaderRow>
       </Table.Header>
       <Table.Body v-slot="{ row }">
         <Table.Cell column="name">{{ row.cells.name }}</Table.Cell>
         <Table.Cell v-slot="{ cellState, errorID, reload }" column="latency">
-          <template v-if="cellState === 'loading'">측정 중…</template>
+          <template v-if="cellState === 'loading'">집계 중…</template>
           <template v-else-if="cellState === 'error'">
-            <span :id="errorID">측정하지 못했습니다.</span>
-            <UIButton size="sm" variant="soft" @click="reload">다시 측정</UIButton>
+            <span :id="errorID">집계하지 못했습니다.</span>
+            <UIButton size="sm" variant="soft" @click="reload">다시 집계</UIButton>
           </template>
-          <template v-else>{{ latencies[row.id] }} ms</template>
+          <template v-else>{{ latencies[row.id] }}권</template>
         </Table.Cell>
       </Table.Body>
     </Table.Root>

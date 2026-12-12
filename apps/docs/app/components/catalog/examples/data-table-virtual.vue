@@ -9,7 +9,7 @@ const rowCount = ref(0)
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:row-count="rowCount" />
     <template #footer>
-      <output>총 {{ number.format(total) }}건 중 {{ rowCount }}행 렌더링</output>
+      <output>소장 자료 {{ number.format(total) }}건 중 {{ rowCount }}행 렌더링</output>
     </template>
   </InternalExample>
 </template>

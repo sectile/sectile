@@ -6,7 +6,7 @@ import { defineComponentHandlers, createDataTableComponents, useDataTable } from
 const removedIDs = defineModel<readonly string[]>('removedIDs', { default: () => [] })
 const selectedCount = defineModel<number>('selectedCount', { default: 0 })
 
-const initialRows = ['오류 추적', '검색 리뉴얼', '분석 이벤트', '접근성 점검'].map((name, index) => ({
+const initialRows = ['새벽의 도서관', '골목길 지도 읽기', '바다를 건너는 새', '느리게 걷는 계절'].map((name, index) => ({
   id: String(index + 1), kind: 'leaf' as const, cells: { select: null, name },
 }))
 
@@ -45,17 +45,17 @@ const archiveHandlers = defineComponentHandlers('Button', {
 
 <template>
   <div class="example-surface__bar">
-    <UIButton :icon="Archive" size="sm" :disabled="!selected.length" v-bind="archiveHandlers">선택 항목 보관
+    <UIButton :icon="Archive" size="sm" :disabled="!selected.length" v-bind="archiveHandlers">선택 도서 서고로 이관
     </UIButton>
   </div>
   <Table.Provider>
-    <Table.Root aria-label="보관할 프로젝트">
+    <Table.Root aria-label="서고로 이관할 도서">
       <Table.Header>
         <Table.HeaderRow>
           <Table.ColumnHeader column="select">
-            <Table.BulkSelectionControl :target="{ kind: 'all-matching' }" aria-label="프로젝트 모두 선택" />
+            <Table.BulkSelectionControl :target="{ kind: 'all-matching' }" aria-label="도서 모두 선택" />
           </Table.ColumnHeader>
-          <Table.ColumnHeader column="name">프로젝트</Table.ColumnHeader>
+          <Table.ColumnHeader column="name">도서명</Table.ColumnHeader>
         </Table.HeaderRow>
       </Table.Header>
       <Table.Body manual v-slot="{ rows: currentRows }">

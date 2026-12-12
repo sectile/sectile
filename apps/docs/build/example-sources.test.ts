@@ -489,16 +489,6 @@ test('numbered Vue code preserves source lines and nested folds while trimming t
   assert.equal(text?.replaceAll('\r\n', '\n'), source.join('\n'))
 })
 
-// Tabular examples that still simulate latency with a `setTimeout` of their own. The rebuild onto the preview
-// harness (`createInternalPreviewHarness`) removes entries; a new example never joins the list.
-const adHocTimerExamples = new Set([
-  'examples/data-table-cell-status.vue',
-  'sources/data-table-edit.vue',
-  'sources/data-table-infinite.vue',
-  'sources/data-table-reload.vue',
-  'sources/data-table-states.vue',
-])
-
 test('tabular examples simulate latency with the preview harness, not with ad hoc timers', async () => {
   const catalog = new URL('../app/components/catalog/', import.meta.url)
   const timed = new Set<string>()
@@ -509,10 +499,8 @@ test('tabular examples simulate latency with the preview harness, not with ad ho
       if (/\bsetTimeout\s*\(/.test(source)) timed.add(`${folder}/${file}`)
     }
   }
-  assert.deepEqual([...timed].filter(file => !adHocTimerExamples.has(file)).sort(), [],
+  assert.deepEqual([...timed].sort(), [],
     'Give the preview a createInternalPreviewHarness instead of a timer (see the opus-docs-examples rules).')
-  assert.deepEqual([...adHocTimerExamples].filter(file => !timed.has(file)).sort(), [],
-    'These examples no longer use a timer: remove them from adHocTimerExamples.')
 })
 
 test('the preview harness stays out of copyable sources', async () => {

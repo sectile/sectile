@@ -1,5 +1,5 @@
 <script lang="ts">
-export const initialFilenameWidth = 175
+export const initialTitleWidth = 175
 </script>
 
 <script setup lang="ts">
@@ -8,49 +8,49 @@ import { watch } from 'vue'
 
 defineProps<{ dir?: 'ltr' | 'rtl' }>()
 
-const files = [
-  { kind: 'leaf', id: 'guide', cells: { filename: '신규 입점사 계약 검토 및 등록 절차.pdf', team: '운영', format: 'PDF' } },
-  { kind: 'leaf', id: 'quality', cells: { filename: '모바일 결제 접근성 점검 결과.xlsx', team: '제품', format: 'XLSX' } },
-  { kind: 'leaf', id: 'assets', cells: { filename: '가을 캠페인 모바일 배너 최종 시안.fig', team: '디자인', format: 'FIG' } },
+const books = [
+  { kind: 'leaf', id: 'b1', cells: { title: '도시의 밤을 걷는 사람들을 위한 조용한 안내서', category: '문학', branch: '중앙도서관' } },
+  { kind: 'leaf', id: 'b2', cells: { title: '처음 배우는 공공데이터 시각화와 지도 만들기', category: '기술과학', branch: '동백분관' } },
+  { kind: 'leaf', id: 'b3', cells: { title: '조선 후기 시장 상인들의 장부와 일상 기록', category: '역사', branch: '솔숲어린이도서관' } },
 ] as const
 
 const table = useDataTable({
-  defaultColumnSizeState: { filename: initialFilenameWidth },
+  defaultColumnSizeState: { title: initialTitleWidth },
   source: createTabularSource({
     columns: [
-      { id: 'filename', minSize: 120, maxSize: 360, autoSize: true },
-      { id: 'team', size: 96 },
-      { id: 'format', size: 88 },
+      { id: 'title', minSize: 120, maxSize: 360, autoSize: true },
+      { id: 'category', size: 96 },
+      { id: 'branch', size: 132 },
     ],
-    source: { read: () => ({ rows: files }) },
+    source: { read: () => ({ rows: books }) },
   }),
 })
 
-const filenameWidth = defineModel<number>('filenameWidth', { default: initialFilenameWidth })
+const titleWidth = defineModel<number>('titleWidth', { default: initialTitleWidth })
 
-watch(() => table.columnSizes.value.filename, width => { filenameWidth.value = width ?? initialFilenameWidth })
+watch(() => table.columnSizes.value.title, width => { titleWidth.value = width ?? initialTitleWidth })
 
 const Table = createDataTableComponents(table)
 </script>
 
 <template>
-  <div :dir="dir" data-opus-tabular-scroll tabindex="0" role="region" aria-label="공유 파일 표 스크롤 영역">
+  <div :dir="dir" data-opus-tabular-scroll tabindex="0" role="region" aria-label="신착 도서 표 스크롤 영역">
     <Table.Provider>
-      <Table.Root class="files" aria-label="공유 파일">
+      <Table.Root class="books" aria-label="신착 도서">
         <Table.Header>
           <Table.HeaderRow>
-            <Table.ColumnHeader column="filename">
-              파일명
-              <Table.ColumnResizeHandle column="filename" :step="12" aria-label="파일명 열 너비 조절" />
+            <Table.ColumnHeader column="title">
+              도서명
+              <Table.ColumnResizeHandle column="title" :step="12" aria-label="도서명 열 너비 조절" />
             </Table.ColumnHeader>
-            <Table.ColumnHeader column="team">담당 팀</Table.ColumnHeader>
-            <Table.ColumnHeader column="format">형식</Table.ColumnHeader>
+            <Table.ColumnHeader column="category">분류</Table.ColumnHeader>
+            <Table.ColumnHeader column="branch">소장 도서관</Table.ColumnHeader>
           </Table.HeaderRow>
         </Table.Header>
         <Table.Body v-slot="{ row }">
-          <Table.Cell column="filename">{{ row.cells.filename }}</Table.Cell>
-          <Table.Cell column="team">{{ row.cells.team }}</Table.Cell>
-          <Table.Cell column="format">{{ row.cells.format }}</Table.Cell>
+          <Table.Cell column="title">{{ row.cells.title }}</Table.Cell>
+          <Table.Cell column="category">{{ row.cells.category }}</Table.Cell>
+          <Table.Cell column="branch">{{ row.cells.branch }}</Table.Cell>
         </Table.Body>
       </Table.Root>
     </Table.Provider>
@@ -58,7 +58,7 @@ const Table = createDataTableComponents(table)
 </template>
 
 <style scoped>
-.files {
+.books {
   word-break: keep-all;
 }
 </style>

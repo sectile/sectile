@@ -10,7 +10,7 @@ const rowCount = ref<number>()
     <Example v-model:row-count="rowCount" />
     <template #footer>
       <output aria-live="polite"><template v-if="rowCount !== undefined">
-        표시 중인 요청 {{ rowCount }}건
+        표시 중인 도서 {{ rowCount }}권
       </template></output>
     </template>
   </InternalExample>
