@@ -1,0 +1,383 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { Window } from 'happy-dom'
+import { createClientTabularSource, resolveClientTabularRequest } from '@sectile/tabular/source'
+import { createDataGrid } from '../.verification-dist/tabular/data-grid.js'
+import { createDataTable } from '../.verification-dist/tabular/data-table.js'
+
+const schema = [
+  { id: 'a', label: 'Alpha', capabilities: ['sort'], size: 100, minSize: 40, maxSize: 400, autoSize: true },
+  { id: 'b', label: 'Beta', capabilities: ['sort'], size: 120 },
+  { id: 'c', label: 'Gamma', capabilities: ['sort'], minSize: 60, grow: 1 },
+  { id: 'd', label: 'Delta', capabilities: ['sort'], size: 90 },
+]
+const records = [{ id: 'r1', a: 1, b: 2, c: 3, d: 4 }, { id: 'r2', a: 5, b: 6, c: 7, d: 8 }]
+
+function response(controller, columns = schema) {
+  const source = createClientTabularSource({
+    records,
+    columnSchema: { revision: 0, columns, headers: [] },
+    getRowID: (record) => record.id,
+    getValue: (record, columnID) => record[columnID],
+  })
+  const request = controller.getSnapshot().tabular?.state.requestState.pendingRequest ?? controller.getSnapshot().state.requestState.pendingRequest
+  const result = resolveClientTabularRequest(source, request)
+  assert.equal(result.ok, true)
+  return result.value
+}
+
+/** A window whose animation frames, resize observers and scroll geometry the test drives by hand. */
+function setup() {
+  const window = new Window()
+  const frames = new Map()
+  let frameID = 0
+  window.requestAnimationFrame = (callback) => { frames.set(++frameID, callback); return frameID }
+  window.cancelAnimationFrame = (id) => { frames.delete(id) }
+  const observers = new Set()
+  window.ResizeObserver = class {
+    constructor(callback) { this.callback = callback; this.observed = new Set() }
+    observe(element) { this.observed.add(element); observers.add(this) }
+    disconnect() { this.observed.clear(); observers.delete(this) }
+  }
+  const scrolls = new Map()
+  const add = window.HTMLElement.prototype.addEventListener
+  const remove = window.HTMLElement.prototype.removeEventListener
+  window.HTMLElement.prototype.addEventListener = function(type, listener, options) {
+    if (type === 'scroll') scrolls.set(listener, this)
+    return add.call(this, type, listener, options)
+  }
+  window.HTMLElement.prototype.removeEventListener = function(type, listener, options) {
+    if (type === 'scroll') scrolls.delete(listener)
+    return remove.call(this, type, listener, options)
+  }
+  const flush = () => {
+    const pending = [...frames.values()]
+    frames.clear()
+    for (const callback of pending) callback(0)
+  }
+  return { window, frames, observers, scrolls, flush }
+}
+
+function mountGrid(env, options = {}) {
+  const { window } = env
+  const viewport = window.document.createElement('div')
+  const root = window.document.createElement('div')
+  viewport.append(root)
+  window.document.body.append(viewport)
+  Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: options.width ?? 800 })
+  const connection = createDataGrid({
+    columns: options.columns ?? schema,
+    root,
+    viewport,
+    initialValues: options.initialValues,
+    columnSizes: options.columnSizes,
+    defaultColumnSizes: options.defaultColumnSizes,
+    onColumnSizesChange: options.onColumnSizesChange,
+    liveRegion: options.liveRegion,
+  })
+  assert.equal(connection.synchronizeView(response(connection.controller, options.columns ?? schema)).ok, true)
+  const headers = new Map()
+  const cells = new Map()
+  for (const column of options.columns ?? schema) {
+    const header = window.document.createElement('div')
+    header.textContent = column.label
+    root.append(header)
+    connection.setColumnHeaderAttributes(header, { columnID: column.id })
+    headers.set(column.id, header)
+    const cell = window.document.createElement('div')
+    root.append(cell)
+    assert.equal(connection.registerCell(cell, { cell: { rowID: 'r1', columnID: column.id } }).ok, true)
+    cells.set(column.id, cell)
+  }
+  return { connection, root, viewport, headers, cells }
+}
+
+const property = (root, name) => root.style.getPropertyValue(name)
+
+test('DOM DataGrid writes column sizes as root custom properties and points cells at them once', () => {
+  const env = setup()
+  const { connection, root, headers, cells } = mountGrid(env)
+  const slot = (columnID) => /var\((--sectile-column-size-\d+)\)/.exec(cells.get(columnID).style.getPropertyValue('inline-size'))[1]
+  assert.equal(property(root, slot('a')), '100px')
+  assert.equal(property(root, slot('b')), '120px')
+  assert.equal(property(root, slot('d')), '90px')
+  assert.equal(headers.get('a').style.getPropertyValue('inline-size'), cells.get('a').style.getPropertyValue('inline-size'))
+  // A grid column that grows starts at its minimum and takes the rest of the viewport.
+  assert.equal(property(root, slot('c')), `${800 - 100 - 120 - 90}px`)
+
+  const cellWrites = []
+  for (const cell of cells.values()) {
+    const set = cell.style.setProperty
+    cell.style.setProperty = (...args) => { cellWrites.push(args); return set.apply(cell.style, args) }
+  }
+  const rootWrites = []
+  const set = root.style.setProperty
+  root.style.setProperty = (name, value) => { rootWrites.push([name, value]); return set.call(root.style, name, value) }
+  const handle = env.window.document.createElement('div')
+  headers.get('a').append(handle)
+  connection.bindColumnResizeHandle(handle, { columnID: 'a', step: 10 })
+  handle.dispatchEvent(new env.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+  assert.equal(connection.getColumnSizeState().values.a, 110)
+  assert.equal(cellWrites.length, 0, 'a resize writes no cell')
+  assert.deepEqual(rootWrites.map(([name]) => name).sort(), [slot('a'), slot('c')].sort(), 'only the resized column and the grower that absorbs it change')
+  assert.equal(property(root, slot('c')), `${800 - 110 - 120 - 90}px`)
+  connection.disconnect()
+  assert.equal(root.getAttribute('style') ?? '', '', 'disconnect removes every property the layout wrote')
+})
+
+test('DOM column resize keys follow the ADR: arrows, Shift, Home, End and Escape', () => {
+  const env = setup()
+  const proposals = []
+  const { connection, headers } = mountGrid(env, { onColumnSizesChange: (state) => proposals.push(state.values.a) })
+  const handle = env.window.document.createElement('div')
+  headers.get('a').append(handle)
+  connection.bindColumnResizeHandle(handle, { columnID: 'a', step: 8 })
+  const press = (key, init = {}) => handle.dispatchEvent(new env.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }))
+  assert.equal(handle.getAttribute('role'), 'separator')
+  assert.equal(handle.getAttribute('aria-valuemin'), '40')
+  assert.equal(handle.getAttribute('aria-valuemax'), '400')
+  assert.equal(handle.getAttribute('aria-valuenow'), '100')
+  press('ArrowRight')
+  assert.equal(connection.getColumnSizeState().values.a, 108)
+  press('ArrowLeft', { shiftKey: true })
+  assert.equal(connection.getColumnSizeState().values.a, 76, 'Shift moves four steps')
+  press('Home')
+  assert.equal(connection.getColumnSizeState().values.a, 40)
+  assert.equal(handle.getAttribute('aria-valuenow'), '40')
+  press('End')
+  assert.equal(connection.getColumnSizeState().values.a, 400)
+  press('ArrowRight')
+  assert.equal(connection.getColumnSizeState().values.a, 400, 'a size never passes the maximum')
+
+  // Escape during a drag puts the column back where the drag began.
+  const before = connection.getColumnSizeState().values.a
+  handle.dispatchEvent(new env.window.PointerEvent('pointerdown', { button: 0, pointerId: 1, clientX: 100, bubbles: true }))
+  env.window.dispatchEvent(new env.window.PointerEvent('pointermove', { pointerId: 1, clientX: 60 }))
+  assert.equal(connection.getColumnSizeState().values.a, before - 40)
+  press('Escape')
+  assert.equal(connection.getColumnSizeState().values.a, before)
+  env.window.dispatchEvent(new env.window.PointerEvent('pointermove', { pointerId: 1, clientX: 20 }))
+  assert.equal(connection.getColumnSizeState().values.a, before, 'a cancelled drag emits nothing further')
+  connection.disconnect()
+})
+
+test('DOM column resize mirrors the arrows and the pointer delta in right-to-left layout', () => {
+  const env = setup()
+  const { connection, root, headers } = mountGrid(env)
+  root.style.direction = 'rtl'
+  const handle = env.window.document.createElement('div')
+  headers.get('a').append(handle)
+  connection.bindColumnResizeHandle(handle, { columnID: 'a', step: 8 })
+  const press = (key) => handle.dispatchEvent(new env.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  assert.equal(env.window.getComputedStyle(handle).direction, 'rtl')
+  press('ArrowLeft')
+  assert.equal(connection.getColumnSizeState().values.a, 108, 'the arrow that points away from the inline start widens')
+  press('ArrowRight')
+  assert.equal(connection.getColumnSizeState().values.a, 100)
+  handle.dispatchEvent(new env.window.PointerEvent('pointerdown', { button: 0, pointerId: 1, clientX: 300, bubbles: true }))
+  env.window.dispatchEvent(new env.window.PointerEvent('pointermove', { pointerId: 1, clientX: 280 }))
+  assert.equal(connection.getColumnSizeState().values.a, 120, 'dragging toward the inline start widens in right-to-left')
+  env.window.dispatchEvent(new env.window.PointerEvent('pointerup', { pointerId: 1 }))
+  connection.disconnect()
+})
+
+test('DOM column autosize fits the header and rendered cells on Enter and double click', () => {
+  const env = setup()
+  const { connection, headers, cells } = mountGrid(env)
+  const widths = new Map([[headers.get('a'), 70], [cells.get('a'), 150]])
+  const range = {
+    selectNode(node) { this.node = node },
+    getBoundingClientRect() {
+      const owner = this.node.parentElement
+      const width = widths.get(owner) ?? 0
+      return this.node.nodeType === 3 ? { left: 0, right: width, width } : { left: 0, right: 0, width: 0 }
+    },
+  }
+  env.window.document.createRange = () => ({ ...range, selectNode(node) { range.node = node }, getBoundingClientRect: () => range.getBoundingClientRect() })
+  for (const element of [...widths.keys()]) element.textContent = 'text'
+  const handle = env.window.document.createElement('div')
+  headers.get('a').append(handle)
+  connection.bindColumnResizeHandle(handle, { columnID: 'a' })
+  handle.dispatchEvent(new env.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+  assert.equal(connection.getColumnSizeState().values.a, 150, 'the widest rendered cell sets the size')
+  widths.set(cells.get('a'), 20)
+  handle.dispatchEvent(new env.window.MouseEvent('dblclick', { bubbles: true }))
+  assert.equal(connection.getColumnSizeState().values.a, 70, 'a double click refits')
+  connection.disconnect()
+})
+
+test('DOM columns that do not opt in to autosize ignore Enter and double click', () => {
+  const env = setup()
+  const { connection, headers } = mountGrid(env)
+  const handle = env.window.document.createElement('div')
+  headers.get('b').append(handle)
+  connection.bindColumnResizeHandle(handle, { columnID: 'b' })
+  handle.dispatchEvent(new env.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+  handle.dispatchEvent(new env.window.MouseEvent('dblclick', { bubbles: true }))
+  assert.equal(connection.getColumnSizeState().values.b, undefined)
+  connection.disconnect()
+})
+
+test('DOM pinned columns project attributes, offsets and scrolled edges from one frame-throttled listener', () => {
+  const env = setup()
+  const columnState = { order: ['a', 'b', 'c', 'd'], hidden: [], pinnedStart: ['a', 'b'], pinnedEnd: ['d'] }
+  const { connection, root, viewport, headers, cells } = mountGrid(env, { initialValues: { columnState } })
+  assert.equal(env.scrolls.size, 1, 'one scroll listener serves every pinned column')
+  assert.equal(cells.get('a').getAttribute('data-pinned'), 'start')
+  assert.equal(cells.get('a').hasAttribute('data-pin-edge'), false)
+  assert.equal(cells.get('b').getAttribute('data-pin-edge'), 'start')
+  assert.equal(cells.get('c').hasAttribute('data-pinned'), false)
+  assert.equal(cells.get('d').getAttribute('data-pinned'), 'end')
+  assert.equal(cells.get('d').getAttribute('data-pin-edge'), 'end')
+  assert.equal(headers.get('b').getAttribute('data-pin-edge'), 'start')
+  const offsetOf = (columnID) => {
+    const name = /var\((--sectile-column-offset-\d+)\)/.exec(cells.get(columnID).style.getPropertyValue('--sectile-pin-offset'))[1]
+    return property(root, name)
+  }
+  assert.equal(offsetOf('a'), '0px')
+  assert.equal(offsetOf('b'), '100px')
+  assert.equal(offsetOf('d'), '0px')
+
+  Object.defineProperty(viewport, 'scrollWidth', { configurable: true, value: 1200 })
+  Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 800 })
+  env.flush()
+  assert.equal(root.hasAttribute('data-scrolled-start'), false)
+  assert.equal(root.hasAttribute('data-scrolled-end'), true)
+  viewport.scrollLeft = 150
+  for (let burst = 0; burst < 20; burst++) viewport.dispatchEvent(new env.window.Event('scroll'))
+  assert.equal(env.frames.size, 1, 'a burst of scroll events schedules one frame')
+  env.flush()
+  assert.equal(root.hasAttribute('data-scrolled-start'), true)
+  assert.equal(root.hasAttribute('data-scrolled-end'), true)
+  viewport.scrollLeft = 400
+  viewport.dispatchEvent(new env.window.Event('scroll'))
+  env.flush()
+  assert.equal(root.hasAttribute('data-scrolled-end'), false, 'the end edge clears at the far end')
+  viewport.scrollLeft = -400
+  viewport.dispatchEvent(new env.window.Event('scroll'))
+  env.flush()
+  assert.equal(root.hasAttribute('data-scrolled-start'), true, 'right-to-left scroll offsets are logical')
+
+  viewport.dispatchEvent(new env.window.Event('scroll'))
+  connection.disconnect()
+  assert.equal(env.scrolls.size, 0, 'disconnect removes the scroll listener')
+  assert.equal(env.frames.size, 0, 'disconnect cancels the pending frame')
+  assert.equal(root.hasAttribute('data-scrolled-start'), false)
+})
+
+test('DOM layout holds a scroll listener only while a column is pinned and an observer only while one grows', () => {
+  const env = setup()
+  const plain = schema.map((column) => ({ ...column, grow: undefined }))
+  const { connection } = mountGrid(env, { columns: plain })
+  assert.equal(env.scrolls.size, 0)
+  assert.equal(env.observers.size, 0)
+  const pinned = connection.controller.dispatch({ type: 'pin-column', columnID: 'a', region: 'start' })
+  assert.equal(pinned.ok, true)
+  connection.refresh(false)
+  assert.equal(env.scrolls.size, 1)
+  connection.controller.dispatch({ type: 'pin-column', columnID: 'a', region: 'center' })
+  connection.refresh(false)
+  assert.equal(env.scrolls.size, 0, 'the listener goes when the last pin goes')
+  connection.disconnect()
+
+  const growing = mountGrid(env)
+  assert.equal(env.observers.size, 1, 'one observer serves a growing column')
+  growing.connection.disconnect()
+  assert.equal(env.observers.size, 0)
+})
+
+test('DOM column reorder moves a header with Alt and the arrow, Home and End keys and announces it', async () => {
+  const env = setup()
+  const { connection, headers, viewport } = mountGrid(env, {
+    liveRegion: {
+      message: () => null,
+      columnMoved: ({ label, position, count }) => `${label} ${position}/${count}`,
+      throttleMs: 0,
+    },
+  })
+  const release = []
+  for (const [columnID, header] of headers) {
+    header.tabIndex = 0
+    release.push(connection.bindColumnReorder(header, { columnID }))
+  }
+  assert.match(headers.get('a').getAttribute('aria-keyshortcuts'), /Alt\+ArrowLeft Alt\+ArrowRight Alt\+Home Alt\+End/)
+  const order = () => {
+    const { start, center, end } = connection.getProjection().columns
+    return [...start, ...center, ...end].join('')
+  }
+  const press = (columnID, key) => {
+    headers.get(columnID).focus()
+    return headers.get(columnID).dispatchEvent(new env.window.KeyboardEvent('keydown', { key, altKey: true, bubbles: true, cancelable: true }))
+  }
+  assert.equal(order(), 'abcd')
+  assert.equal(press('a', 'ArrowRight'), false, 'the key is consumed')
+  assert.equal(order(), 'bacd')
+  const status = viewport.querySelector('[role="status"]')
+  assert.ok(status !== null, 'a polite region follows the root')
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.equal(status.textContent, 'Alpha 2/4')
+  assert.equal(press('a', 'End'), false)
+  assert.equal(order(), 'bcda')
+  press('a', 'ArrowLeft')
+  assert.equal(order(), 'bcad')
+  press('a', 'Home')
+  assert.equal(order(), 'abcd')
+  press('a', 'ArrowLeft')
+  assert.equal(order(), 'abcd', 'a move past the first column changes nothing')
+  assert.equal(env.window.document.activeElement, headers.get('a'), 'focus stays on the header')
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.equal(status.textContent, 'Alpha 1/4', 'the last move is the one read out; a no-op move is silent')
+  for (const dispose of release) dispose()
+  assert.equal(headers.get('a').hasAttribute('aria-keyshortcuts'), false)
+  connection.disconnect()
+})
+
+test('DOM column reorder swaps the arrows in right-to-left layout and ignores unmodified keys', () => {
+  const env = setup()
+  const { connection, headers, root } = mountGrid(env)
+  root.style.direction = 'rtl'
+  const dispose = connection.bindColumnReorder(headers.get('b'), { columnID: 'b' })
+  const press = (key, init) => headers.get('b').dispatchEvent(new env.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }))
+  const order = () => [...connection.getProjection().columns.center].join('')
+  assert.equal(press('ArrowLeft', {}), true, 'a plain arrow is not a reorder')
+  assert.equal(order(), 'abcd')
+  press('ArrowLeft', { altKey: true })
+  assert.equal(order(), 'acbd', 'in right-to-left the left arrow moves toward the end')
+  dispose()
+  assert.equal(headers.get('b').hasAttribute('aria-keyshortcuts'), false)
+  press('ArrowLeft', { altKey: true })
+  assert.equal(order(), 'acbd', 'a released header no longer moves')
+  connection.disconnect()
+})
+
+test('DOM DataTable resizes and pins through the same layout without touching cells', () => {
+  const env = setup()
+  const { window } = env
+  const table = window.document.createElement('table')
+  window.document.body.append(table)
+  const viewport = window.document.createElement('div')
+  viewport.append(table)
+  window.document.body.append(viewport)
+  const connection = createDataTable({
+    columns: schema, table, viewport,
+    initialValues: { columnState: { order: ['a', 'b', 'c', 'd'], hidden: [], pinnedStart: ['a'], pinnedEnd: [] } },
+  })
+  assert.equal(connection.synchronizeView(response(connection.controller)).ok, true)
+  const header = window.document.createElement('th')
+  const cell = window.document.createElement('td')
+  connection.setHeaderCellAttributes(header, { columnID: 'a' })
+  assert.equal(connection.registerCell(cell, { cell: { rowID: 'r1', columnID: 'a' } }).ok, true)
+  assert.equal(header.getAttribute('data-pinned'), 'start')
+  assert.equal(cell.getAttribute('data-pin-edge'), 'start')
+  const writes = []
+  const set = cell.style.setProperty
+  cell.style.setProperty = (...args) => { writes.push(args); return set.apply(cell.style, args) }
+  const handle = window.document.createElement('div')
+  header.append(handle)
+  connection.bindColumnResizeHandle(handle, { columnID: 'a', step: 10 })
+  handle.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+  assert.equal(connection.getColumnSizeState().values.a, 110)
+  assert.equal(writes.length, 0)
+  connection.disconnect()
+  assert.equal(env.scrolls.size, 0)
+})

@@ -1,9 +1,10 @@
-import type { TabularDOMLiveRegionOptions, TabularDOMLoadAnnouncement } from '../tabular.contracts.js'
+import type { TabularDOMColumnMoveAnnouncement, TabularDOMLiveRegionOptions, TabularDOMLoadAnnouncement } from '../tabular.contracts.js'
 
 const DEFAULT_THROTTLE_MS = 500
 
 export interface TabularLoadAnnouncer {
   announce(announcement: TabularDOMLoadAnnouncement): void
+  announceColumnMove(announcement: TabularDOMColumnMoveAnnouncement): void
   dispose(): void
 }
 
@@ -52,18 +53,19 @@ export function createLoadAnnouncer(root: HTMLElement, options: TabularDOMLiveRe
     const target = ensure()
     if (target !== null) target.textContent = text
   }
+  const queue = (text: string | null | undefined): void => {
+    if (text === null || text === undefined) return
+    ensure()
+    pending = text
+    if (timer === null) {
+      const owner = generation
+      timer = setTimeout(() => flush(owner), throttle)
+    }
+  }
   ensure()
   return {
-    announce(announcement) {
-      const text = options.message(announcement)
-      if (text === null) return
-      ensure()
-      pending = text
-      if (timer === null) {
-        const owner = generation
-        timer = setTimeout(() => flush(owner), throttle)
-      }
-    },
+    announce: (announcement) => queue(options.message(announcement)),
+    announceColumnMove: (announcement) => queue(options.columnMoved?.(announcement)),
     dispose() {
       generation++
       if (timer !== null) clearTimeout(timer)

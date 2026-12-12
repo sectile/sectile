@@ -22,6 +22,20 @@ export interface TabularDOMColumnSizeOptions {
   readonly columnSizes?: Readonly<Record<TabularColumnID, number>>
   readonly defaultColumnSizes?: Readonly<Record<TabularColumnID, number>>
   readonly onColumnSizesChange?: (state: TabularDOMColumnSizeState) => void
+  /**
+   * The element the columns fill and whose scrolling reveals the pinned edges. Defaults to the nearest
+   * ancestor of the root that scrolls inline, or the root's parent when none does.
+   */
+  readonly viewport?: HTMLElement
+}
+
+/** What a column move reports to the live region: the column's label and its new place among the visible columns. */
+export interface TabularDOMColumnMoveAnnouncement {
+  readonly columnID: TabularColumnID
+  readonly label: string
+  /** One-based position among the visible columns. */
+  readonly position: number
+  readonly count: number
 }
 
 /**
@@ -43,6 +57,8 @@ export type TabularDOMLoadAnnouncement = Extract<TabularCommand, { readonly type
 export interface TabularDOMLiveRegionOptions {
   /** The announcement for one settled load, or null to stay silent. */
   readonly message: (announcement: TabularDOMLoadAnnouncement) => string | null
+  /** The announcement for one column move, or null to stay silent. */
+  readonly columnMoved?: (announcement: TabularDOMColumnMoveAnnouncement) => string | null
   /** Milliseconds a message waits for a later one before it is written. Defaults to 500. */
   readonly throttleMs?: number
 }
@@ -71,11 +87,23 @@ export type TabularDOMFilterControlOptions = TabularDOMFilterControlBase & (
   | { readonly scope: 'column'; readonly columnID: TabularColumnID }
 )
 
+/**
+ * A separator that resizes one column. The column's own `minSize` and `maxSize` bound it, so the handle
+ * declares none.
+ */
 export interface TabularDOMColumnResizeHandleOptions {
   readonly columnID: TabularColumnID
-  readonly minSize?: number
-  readonly maxSize?: number
+  /** Pixels one arrow key changes the column by; Shift changes it by four steps. Defaults to 8. */
   readonly step?: number
+  /** Whether Enter or a double click fits the column to its content. Defaults to the column's `autoSize`. */
+  readonly autoSize?: boolean
+}
+
+/** A column header that a person can drag, or move with Alt and the arrow, Home and End keys. */
+export interface TabularDOMColumnReorderOptions {
+  readonly columnID: TabularColumnID
+  /** The name a move announces. Defaults to the header's text. */
+  readonly label?: string
 }
 
 export type TabularDOMEditorElement = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement

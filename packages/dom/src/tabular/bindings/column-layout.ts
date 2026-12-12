@@ -1,0 +1,295 @@
+import { getTabularPinOffsets, resolveTabularColumnExtents, TABULAR_PINNED_COLUMN_SIZE } from '@sectile/tabular/model'
+import type { TabularColumnDefinition, TabularColumnID } from '@sectile/tabular'
+
+const SIZE_PROPERTY = '--sectile-column-size-'
+const OFFSET_PROPERTY = '--sectile-column-offset-'
+/** The custom property a pinned cell reads its sticky offset from; the connection points it at the column's own offset. */
+export const PIN_OFFSET_PROPERTY = '--sectile-pin-offset'
+
+export interface ColumnPartitions {
+  readonly start: readonly TabularColumnID[]
+  readonly center: readonly TabularColumnID[]
+  readonly end: readonly TabularColumnID[]
+}
+
+export interface ColumnLayoutInputs {
+  readonly partitions: ColumnPartitions
+  readonly definitions: ReadonlyMap<TabularColumnID, TabularColumnDefinition>
+  readonly sizes: Readonly<Record<TabularColumnID, number>>
+}
+
+export interface ColumnLayoutOptions {
+  readonly root: HTMLElement
+  readonly viewport?: HTMLElement | undefined
+  /** Grids lay out in flex rows, so a column with no size or weight takes the default size instead of its content. */
+  readonly intrinsic: 'content' | 'default'
+}
+
+interface PinPlacement {
+  readonly region: 'start' | 'end'
+  readonly edge: boolean
+}
+
+/** One visible column's custom-property slot, definite extent (-1 while it takes its content) and pin, updated in place. */
+interface ColumnEntry {
+  readonly slot: number
+  extent: number
+  pin: PinPlacement | undefined
+  seen: number
+}
+
+/**
+ * Column inline sizes and pinned offsets as custom properties on the root, one pair per column slot.
+ * A cell points its `inline-size` and sticky offset at its slot once; a resize then writes only the
+ * custom properties whose value changed, never a cell. One observer exists while a column grows and
+ * one scroll listener while a column is pinned; `dispose` removes both, the pending frame and every
+ * property and attribute written here.
+ */
+export class ColumnLayout {
+  readonly #root: HTMLElement
+  readonly #viewportOption: HTMLElement | undefined
+  readonly #intrinsic: 'content' | 'default'
+  readonly #entries = new Map<TabularColumnID, ColumnEntry>()
+  readonly #written = new Map<string, string>()
+  #pinned = false
+  #nextSlot = 0
+  #generation = 0
+  #inputs: ColumnLayoutInputs | null = null
+  #partitions: ColumnPartitions | null = null
+  #definitions: ReadonlyMap<TabularColumnID, TabularColumnDefinition> | null = null
+  #columns: { readonly start: readonly TabularColumnDefinition[]; readonly center: readonly TabularColumnDefinition[]; readonly end: readonly TabularColumnDefinition[] } | null = null
+  #growing = false
+  #available = 0
+  #viewport: HTMLElement | null = null
+  #observer: ResizeObserver | null = null
+  #tracking: HTMLElement | null = null
+  #frame = 0
+  #edges = { start: false, end: false }
+  #active = true
+  readonly #onScroll = (): void => this.#scheduleEdges()
+  readonly #runEdges = (): void => {
+    this.#frame = 0
+    if (this.#active) this.#applyEdges()
+  }
+
+  public constructor(options: ColumnLayoutOptions) {
+    this.#root = options.root
+    this.#viewportOption = options.viewport
+    this.#intrinsic = options.intrinsic
+  }
+
+  /** The inline size the layout fills, as last measured; 0 while no column grows. */
+  public get available(): number { return this.#available }
+
+  /** The content-box inline size of the viewport right now; one layout read, for gestures and not for frames. */
+  public viewportSize(): number {
+    return this.#active ? this.#measure(this.#viewport ??= this.#resolveViewport()) : 0
+  }
+
+  /** The definite inline size the layout gave a visible column, or undefined when it takes its content. */
+  public extentOf(columnID: TabularColumnID): number | undefined {
+    const extent = this.#entries.get(columnID)?.extent
+    return extent === undefined || extent < 0 ? undefined : extent
+  }
+
+  public sync(inputs: ColumnLayoutInputs): void {
+    if (!this.#active) return
+    this.#inputs = inputs
+    if (inputs.partitions !== this.#partitions || inputs.definitions !== this.#definitions) this.#index(inputs)
+    this.#observe()
+    this.#track()
+    this.#write()
+  }
+
+  /** Points one header or body cell at its column's size and pinned offset. */
+  public projectCell(element: HTMLElement, columnID: TabularColumnID): void {
+    const style = element.style
+    const size = `var(${SIZE_PROPERTY}${this.#entry(columnID).slot})`
+    if (style.getPropertyValue('inline-size') !== size) style.setProperty('inline-size', size)
+    this.#projectPin(element, columnID, columnID)
+  }
+
+  /**
+   * Pins a header that spans several columns with the first of them. Its width follows its columns, so
+   * it takes no size; the edge divider goes on it only when it reaches the region's edge column.
+   */
+  public projectSpan(element: HTMLElement, firstID: TabularColumnID, lastID: TabularColumnID): void {
+    this.#projectPin(element, firstID, lastID)
+  }
+
+  #projectPin(element: HTMLElement, firstID: TabularColumnID, lastID: TabularColumnID): void {
+    const style = element.style
+    const first = this.#entry(firstID)
+    const pin = first.pin
+    if (pin === undefined) {
+      element.removeAttribute('data-pinned')
+      element.removeAttribute('data-pin-edge')
+      style.removeProperty(PIN_OFFSET_PROPERTY)
+      return
+    }
+    element.setAttribute('data-pinned', pin.region)
+    if ((pin.region === 'start' ? this.#entry(lastID).pin : pin)?.edge === true) element.setAttribute('data-pin-edge', pin.region)
+    else element.removeAttribute('data-pin-edge')
+    const offset = `var(${OFFSET_PROPERTY}${first.slot})`
+    if (style.getPropertyValue(PIN_OFFSET_PROPERTY) !== offset) style.setProperty(PIN_OFFSET_PROPERTY, offset)
+  }
+
+  public dispose(): void {
+    if (!this.#active) return
+    this.#active = false
+    this.#observer?.disconnect()
+    this.#observer = null
+    this.#untrack()
+    const style = this.#root.style
+    for (const property of this.#written.keys()) style.removeProperty(property)
+    this.#written.clear()
+    this.#entries.clear()
+    this.#inputs = this.#partitions = this.#definitions = this.#columns = this.#viewport = null
+  }
+
+  #entry(columnID: TabularColumnID): ColumnEntry {
+    let entry = this.#entries.get(columnID)
+    if (entry === undefined) this.#entries.set(columnID, entry = { slot: this.#nextSlot++, extent: -1, pin: undefined, seen: this.#generation })
+    return entry
+  }
+
+  #index(inputs: ColumnLayoutInputs): void {
+    const { partitions, definitions } = inputs
+    this.#partitions = partitions
+    this.#definitions = definitions
+    const define = (ids: readonly TabularColumnID[]): readonly TabularColumnDefinition[] => ids.map((id) => definitions.get(id) ?? { id })
+    const columns = { start: define(partitions.start), center: define(partitions.center), end: define(partitions.end) }
+    this.#columns = columns
+    const generation = ++this.#generation
+    const visit = (ids: readonly TabularColumnID[], region: 'start' | 'end' | null): void => {
+      const last = ids.length - 1
+      ids.forEach((id, index) => {
+        const entry = this.#entry(id)
+        entry.seen = generation
+        entry.pin = region === null ? undefined : { region, edge: region === 'start' ? index === last : index === 0 }
+      })
+    }
+    visit(partitions.start, 'start')
+    visit(partitions.center, null)
+    visit(partitions.end, 'end')
+    this.#pinned = partitions.start.length > 0 || partitions.end.length > 0
+    this.#growing = columns.center.some((column) => (column.grow ?? 0) > 0)
+    // A column that was visible and is not keeps no slot, so churn in a wide schema cannot grow the table.
+    for (const [id, entry] of this.#entries) if (entry.seen !== generation) this.#entries.delete(id)
+  }
+
+  #write(): void {
+    const inputs = this.#inputs
+    const columns = this.#columns
+    if (inputs === null || columns === null) return
+    const { partitions, sizes } = inputs
+    const next = new Map<string, string>()
+    // Pinned regions never grow, so their offsets follow from their own sizes alone.
+    const start = getTabularPinOffsets(resolveTabularColumnExtents(columns.start, sizes, 0).extents, 'start')
+    const end = getTabularPinOffsets(resolveTabularColumnExtents(columns.end, sizes, 0).extents, 'end')
+    const center = resolveTabularColumnExtents(columns.center, sizes, this.#available - start.total - end.total)
+    const emit = (id: TabularColumnID, size: number | null, offset?: number): void => {
+      const entry = this.#entry(id)
+      const definite = size ?? (this.#intrinsic === 'default' ? TABULAR_PINNED_COLUMN_SIZE : null)
+      entry.extent = definite ?? -1
+      if (definite !== null) next.set(`${SIZE_PROPERTY}${entry.slot}`, `${definite}px`)
+      if (offset !== undefined) next.set(`${OFFSET_PROPERTY}${entry.slot}`, `${offset}px`)
+    }
+    partitions.start.forEach((id, index) => emit(id, start.sizes[index]!, start.offsets[index]!))
+    partitions.center.forEach((id, index) => emit(id, center.extents[index]!))
+    partitions.end.forEach((id, index) => emit(id, end.sizes[index]!, end.offsets[index]!))
+    const style = this.#root.style
+    for (const [property, value] of next) {
+      if (this.#written.get(property) !== value) style.setProperty(property, value)
+    }
+    for (const property of this.#written.keys()) if (!next.has(property)) style.removeProperty(property)
+    this.#written.clear()
+    for (const [property, value] of next) this.#written.set(property, value)
+    if (this.#tracking !== null) this.#scheduleEdges()
+  }
+
+  #resolveViewport(): HTMLElement {
+    if (this.#viewportOption !== undefined) return this.#viewportOption
+    const view = this.#root.ownerDocument.defaultView
+    for (let element: HTMLElement | null = this.#root; element !== null; element = element.parentElement) {
+      const overflow = view?.getComputedStyle(element).overflowX
+      if (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') return element
+    }
+    return this.#root.parentElement ?? this.#root
+  }
+
+  /** The content-box inline size, which a scroll container's scrollbar and padding do not take part in. */
+  #measure(viewport: HTMLElement): number {
+    const style = viewport.ownerDocument.defaultView?.getComputedStyle(viewport)
+    const padding = style === undefined ? 0 : (parseFloat(style.paddingInlineStart) || 0) + (parseFloat(style.paddingInlineEnd) || 0)
+    return Math.max(0, viewport.clientWidth - padding)
+  }
+
+  #observe(): void {
+    if (!this.#growing) {
+      if (this.#observer !== null) { this.#observer.disconnect(); this.#observer = null }
+      this.#available = 0
+      return
+    }
+    if (this.#observer !== null) return
+    const viewport = this.#viewport ??= this.#resolveViewport()
+    this.#available = this.#measure(viewport)
+    const Observer = this.#root.ownerDocument.defaultView?.ResizeObserver
+    if (Observer === undefined) return
+    this.#observer = new Observer((entries) => {
+      const width = entries[entries.length - 1]?.contentRect.width
+      if (!this.#active || width === undefined || width === this.#available) return
+      this.#available = width
+      this.#write()
+    })
+    this.#observer.observe(viewport)
+  }
+
+  #track(): void {
+    if (!this.#pinned) { this.#untrack(); return }
+    if (this.#tracking !== null) return
+    const viewport = this.#viewport ??= this.#resolveViewport()
+    this.#tracking = viewport
+    viewport.addEventListener('scroll', this.#onScroll, { passive: true })
+    this.#scheduleEdges()
+  }
+
+  #untrack(): void {
+    this.#tracking?.removeEventListener('scroll', this.#onScroll)
+    this.#tracking = null
+    const view = this.#root.ownerDocument.defaultView
+    if (this.#frame !== 0) view?.cancelAnimationFrame(this.#frame)
+    this.#frame = 0
+    this.#edges = { start: false, end: false }
+    this.#root.removeAttribute('data-scrolled-start')
+    this.#root.removeAttribute('data-scrolled-end')
+  }
+
+  /** One frame at most between a burst of scroll events, or of layout writes, and the attribute update. */
+  #scheduleEdges(): void {
+    if (this.#frame !== 0 || !this.#active) return
+    const view = this.#root.ownerDocument.defaultView
+    if (view === null || view === undefined) return
+    this.#frame = view.requestAnimationFrame(this.#runEdges)
+  }
+
+  #applyEdges(): void {
+    const target = this.#tracking
+    if (target === null) return
+    // Inline offsets are logical: a right-to-left container scrolls through negative `scrollLeft`.
+    const offset = Math.abs(target.scrollLeft)
+    const range = target.scrollWidth - target.clientWidth
+    const start = offset > 0.5
+    const end = range > 0.5 && offset < range - 0.5
+    if (start !== this.#edges.start) {
+      this.#edges = { ...this.#edges, start }
+      if (start) this.#root.setAttribute('data-scrolled-start', '')
+      else this.#root.removeAttribute('data-scrolled-start')
+    }
+    if (end !== this.#edges.end) {
+      this.#edges = { ...this.#edges, end }
+      if (end) this.#root.setAttribute('data-scrolled-end', '')
+      else this.#root.removeAttribute('data-scrolled-end')
+    }
+  }
+}

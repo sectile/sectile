@@ -25,6 +25,7 @@ import type {
 import type {
   TabularDOMColumnSizeState,
   TabularDOMColumnResizeHandleOptions,
+  TabularDOMColumnReorderOptions,
   TabularDOMEditorElement,
   TabularDOMEditorValueParser,
 } from './tabular.contracts.js'
@@ -77,6 +78,8 @@ export interface DataTreeGridRowDisclosureOptions extends GridDOMDisclosureOptio
 
 export type DataTreeGridColumnResizeHandleOptions = TabularDOMColumnResizeHandleOptions
 
+export type DataTreeGridColumnReorderOptions = TabularDOMColumnReorderOptions
+
 export type DataTreeGridEditorElement = TabularDOMEditorElement
 
 export type DataTreeGridEditorValueParser = TabularDOMEditorValueParser
@@ -117,6 +120,8 @@ export interface DataTreeGridConnection {
   bindRowDisclosure(element: HTMLElement, options: DataTreeGridRowDisclosureOptions): () => void
   bindEditor(element: DataTreeGridEditorElement, options: DataTreeGridEditorOptions): () => void
   bindColumnResizeHandle(element: HTMLElement, options: DataTreeGridColumnResizeHandleOptions): () => void
+  /** Makes a header movable with Alt and the arrow, Home and End keys and by dragging it. */
+  bindColumnReorder(element: HTMLElement, options: DataTreeGridColumnReorderOptions): () => void
   requestRevealCell(cell: TabularCellAddress, expectedProjectionGeneration?: number): boolean
   requestRevealRow(rowID: TabularRowID, expectedProjectionGeneration?: number): boolean
   focusCurrent(): void
@@ -173,6 +178,7 @@ function createDataTreeGridConnection(options: DataTreeGridConnectionOptions, ow
     bindRowDisclosure: (element: HTMLElement, value: DataTreeGridRowDisclosureOptions) => base.bindRowDisclosure(element, value),
     bindEditor: (element: DataTreeGridEditorElement, value: DataTreeGridEditorOptions) => base.bindEditor(element, value),
     bindColumnResizeHandle: (element: HTMLElement, value: DataTreeGridColumnResizeHandleOptions) => base.bindColumnResizeHandle(element, value),
+    bindColumnReorder: (element: HTMLElement, value: DataTreeGridColumnReorderOptions) => base.bindColumnReorder(element, value),
     requestRevealCell: (cell: TabularCellAddress, generation?: number) => base.requestRevealCell(cell, generation),
     requestRevealRow: (rowID: TabularRowID, generation?: number) => base.requestRevealRow(rowID, generation),
     focusCurrent: () => base.focusCurrent(),

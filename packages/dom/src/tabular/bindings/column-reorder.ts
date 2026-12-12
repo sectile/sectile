@@ -1,0 +1,187 @@
+import type { TabularColumnID, TabularColumnMoveTarget } from '@sectile/tabular'
+import { createReorder, getReorderItemAttributes, type ReorderInteractionChange, type SequenceReorderConnection } from '../../reorder.js'
+import type { TabularDOMColumnReorderOptions } from '../tabular.contracts.js'
+import type { ColumnPartitions } from './column-layout.js'
+import { type BindingScope, bindEvent } from './scope.js'
+
+export type ColumnMoveRequest = TabularColumnMoveTarget | 'previous' | 'next'
+
+export interface ColumnReorderHost {
+  readonly root: HTMLElement
+  readonly scope: BindingScope
+  partitions(): ColumnPartitions
+  /** Dispatches the profile event `move-column`; true when Tabular accepted it. */
+  move(columnID: TabularColumnID, target: ColumnMoveRequest): boolean
+}
+
+interface ReorderItem {
+  readonly element: HTMLElement
+  readonly label: string | undefined
+}
+
+const SHORTCUTS = String(getReorderItemAttributes({ columns: true, column: true })['aria-keyshortcuts'])
+const TEXT_ENTRY = 'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]'
+
+/**
+ * Pointer and keyboard reordering of column headers. The pointer drag is the Sequence reorder
+ * connection in its controlled form, so it only proposes: Tabular decides, and the order it accepts is
+ * written back with `sync`. The keyboard is a header listener, so a move never leaves the header the
+ * person is on. One connection exists while any header is bound; the last release disconnects it.
+ */
+export class ColumnReorder {
+  readonly #host: ColumnReorderHost
+  readonly #items = new Map<TabularColumnID, ReorderItem>()
+  #connection: SequenceReorderConnection<TabularColumnID> | null = null
+  #direction: 'ltr' | 'rtl' = 'ltr'
+  #ids: readonly TabularColumnID[] = []
+  #source: HTMLElement | null = null
+  #target: HTMLElement | null = null
+  #releaseCapture: (() => void) | null = null
+
+  public constructor(host: ColumnReorderHost) { this.#host = host }
+
+  public direction(): 'ltr' | 'rtl' {
+    const view = this.#host.root.ownerDocument.defaultView
+    return view?.getComputedStyle(this.#host.root).direction === 'rtl' ? 'rtl' : 'ltr'
+  }
+
+  /** The name a move of this column announces, from the binding's label or the header's text. */
+  public labelOf(columnID: TabularColumnID): string | null {
+    const item = this.#items.get(columnID)
+    if (item === undefined) return null
+    const label = item.label ?? item.element.textContent?.trim()
+    return label === undefined || label === '' ? null : label
+  }
+
+  public bind(element: HTMLElement, options: TabularDOMColumnReorderOptions): () => void {
+    const { scope } = this.#host
+    if (!scope.active) return () => {}
+    const { columnID } = options
+    this.#items.set(columnID, { element, label: options.label })
+    element.setAttribute('aria-keyshortcuts', SHORTCUTS)
+    this.#ensure()
+    this.#connection?.setItemAttributes(element, columnID)
+    const removeKey = bindEvent(scope, element, 'keydown', (event) => this.#keydown(event, element, columnID))
+    return scope.retain(() => {
+      removeKey()
+      if (this.#items.get(columnID)?.element === element) this.#items.delete(columnID)
+      this.#connection?.removeItem(element)
+      element.removeAttribute('aria-keyshortcuts')
+      if (this.#items.size === 0) this.#close()
+    })
+  }
+
+  /** Writes the accepted column order back to the drag connection. */
+  public sync(): void {
+    if (this.#connection === null) return
+    const ids = this.#visible()
+    if (ids.length === this.#ids.length && ids.every((id, index) => id === this.#ids[index])) return
+    this.#ids = ids
+    this.#connection.syncOrder(ids)
+  }
+
+  public dispose(): void {
+    this.#items.clear()
+    this.#close()
+  }
+
+  #visible(): readonly TabularColumnID[] {
+    const { start, center, end } = this.#host.partitions()
+    return [...start, ...center, ...end]
+  }
+
+  #ensure(): void {
+    const direction = this.direction()
+    if (this.#connection !== null && direction === this.#direction) return
+    this.#closeConnection()
+    this.#direction = direction
+    this.#ids = this.#visible()
+    const { root, scope } = this.#host
+    this.#connection = createReorder<TabularColumnID>({
+      root,
+      ids: this.#ids,
+      orientation: 'horizontal',
+      direction,
+      controlled: true,
+      semantics: 'none',
+      activationDistance: 4,
+      onInteractionChange: (change) => this.#interaction(change),
+    })
+    for (const [columnID, item] of this.#items) this.#connection.setItemAttributes(item.element, columnID)
+    // A reading direction that changed since the last drag is noticed before the press reaches the connection.
+    const check = (): void => { if (this.direction() !== this.#direction) this.#ensure() }
+    root.addEventListener('pointerdown', check, true)
+    this.#releaseCapture = scope.retain(() => root.removeEventListener('pointerdown', check, true))
+  }
+
+  #close(): void {
+    this.#closeConnection()
+    this.#direction = 'ltr'
+  }
+
+  #closeConnection(): void {
+    this.#mark(null, null)
+    this.#releaseCapture?.()
+    this.#releaseCapture = null
+    this.#connection?.disconnect()
+    this.#connection = null
+  }
+
+  #mark(source: HTMLElement | null, target: HTMLElement | null, drop?: 'before' | 'after'): void {
+    if (this.#source !== source) {
+      this.#source?.removeAttribute('data-reorder-source')
+      source?.setAttribute('data-reorder-source', '')
+      this.#source = source
+    }
+    if (this.#target !== target) this.#target?.removeAttribute('data-reorder-drop')
+    this.#target = target
+    if (target !== null && drop !== undefined && target.getAttribute('data-reorder-drop') !== drop) target.setAttribute('data-reorder-drop', drop)
+  }
+
+  #interaction(change: ReorderInteractionChange<TabularColumnID>): void {
+    const { interaction } = change
+    const source = interaction.sourceID === null ? null : this.#items.get(interaction.sourceID)?.element ?? null
+    if (change.type === 'commit') {
+      this.#mark(null, null)
+      // The header listener owns the keyboard, so only a pointer drop becomes a move here.
+      if (interaction.input === 'pointer' && interaction.sourceID !== null && interaction.allowed) this.#drop(interaction.sourceID, interaction.target?.beforeID ?? null)
+      return
+    }
+    if (change.type === 'cancel' || change.type === 'end' || source === null) { this.#mark(null, null); return }
+    if (change.type === 'start') { this.#mark(source, null); return }
+    const before = interaction.target?.beforeID ?? null
+    const ids = this.#ids
+    const anchor = before !== null ? before : ids[ids.length - 1] ?? null
+    const element = anchor === null || anchor === interaction.sourceID ? null : this.#items.get(anchor)?.element ?? null
+    this.#mark(source, element, before !== null ? 'before' : 'after')
+  }
+
+  /** A drop is a gap in the flat order; it means the column's own region only where the neighbour after the gap is in it. */
+  #drop(columnID: TabularColumnID, beforeID: TabularColumnID | null): void {
+    const { start, center, end } = this.#host.partitions()
+    const regions = [start, center, end]
+    const regionOf = (id: TabularColumnID): number => regions.findIndex((ids) => ids.includes(id))
+    const own = regionOf(columnID)
+    if (beforeID === null) { this.#host.move(columnID, 'end'); return }
+    const next = regionOf(beforeID)
+    if (next === own) this.#host.move(columnID, { before: beforeID })
+    else if (next > own) this.#host.move(columnID, 'end')
+  }
+
+  #keydown(event: KeyboardEvent, element: HTMLElement, columnID: TabularColumnID): void {
+    if (!event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || event.isComposing) return
+    if ((event.target as Element | null)?.matches?.(TEXT_ENTRY) === true) return
+    const rtl = this.direction() === 'rtl'
+    const target: ColumnMoveRequest | null = event.key === 'ArrowLeft' ? (rtl ? 'next' : 'previous')
+      : event.key === 'ArrowRight' ? (rtl ? 'previous' : 'next')
+        : event.key === 'Home' ? 'start' : event.key === 'End' ? 'end' : null
+    if (target === null) return
+    event.preventDefault()
+    const focused = element.ownerDocument.activeElement
+    if (!this.#host.move(columnID, target) || focused === null) return
+    // Moving a header can detach and reinsert it, which drops focus; the person stays where they were.
+    queueMicrotask(() => {
+      if (this.#host.scope.active && focused.isConnected && focused.ownerDocument.activeElement !== focused) (focused as HTMLElement).focus({ preventScroll: true })
+    })
+  }
+}

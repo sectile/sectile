@@ -4,6 +4,7 @@ import type {
   TabularDOMRowSelectionAnchor,
   TabularDOMColumnSizeState,
   TabularDOMColumnResizeHandleOptions,
+  TabularDOMColumnReorderOptions,
 } from '../tabular.contracts.js'
 import { createLoadAnnouncer, type TabularLoadAnnouncer } from '../bindings/announcer.js'
 import { getTabularGroupStatuses, getTabularLoadStatus } from '@sectile/tabular/model'
@@ -44,14 +45,11 @@ import {
   bindEvent,
   clearAttributes,
 } from '../bindings/scope.js'
-import {
-  ColumnSizeStore,
-  setColumnInlineSize,
-  bindColumnResizeHandle,
-} from '../bindings/columns.js'
+import { TabularColumnSurface } from '../bindings/columns.js'
 import {
   cellStateAttributes,
   changedStatusRows,
+  columnDefinitions,
   currentView,
   headerRowCount,
   resolveHeaderReference,
@@ -137,7 +135,7 @@ export class DOMTabularGrid<
   readonly #tree: boolean
   readonly #ownsController: boolean
   readonly #scope = new BindingScope()
-  readonly #columnSizes: ColumnSizeStore
+  readonly #columns: TabularColumnSurface
   readonly #rows = new Map<string, { readonly element: HTMLElement; readonly options: GridDOMRowOptions }>()
   readonly #cells = new Map<string, GridDOMCellRegistration>()
   readonly #cellsByRow = new Map<TabularRowID, Set<GridDOMCellRegistration>>()
@@ -175,7 +173,20 @@ export class DOMTabularGrid<
     this.controller = options.controller
     this.#tree = tree
     this.#ownsController = ownsController
-    this.#columnSizes = new ColumnSizeStore(options)
+    this.#columns = new TabularColumnSurface({
+      root: options.root,
+      scope: this.#scope,
+      sizing: options,
+      intrinsic: 'default',
+      refreshers: this.#refreshers,
+      host: {
+        definitions: () => columnDefinitions(this.#semanticSnapshot()),
+        partitions: () => this.getProjection().columns,
+        cells: (columnID) => this.#cellsOfColumn(columnID),
+        move: (columnID, target) => this.handleEvent({ type: 'move-column', columnID, target } as Event),
+        changed: () => this.#updated(),
+      },
+    })
     this.#appliedProjection = this.getProjection()
     this.#appliedColumnSizes = this.getColumnSizeState()
     this.#appliedView = currentView(this.#semanticSnapshot())
@@ -188,6 +199,10 @@ export class DOMTabularGrid<
       const type = (command as { readonly type?: unknown }).type
       if (type === 'cancel-edit') this.#restoreDraft((command as unknown as { readonly cell: TabularCellAddress }).cell)
       else if (type === 'announce-load') this.#announcer?.announce(command as unknown as TabularDOMLoadAnnouncement)
+      else if (type === 'announce-column-move') {
+        const move = command as unknown as { readonly columnID: TabularColumnID; readonly index: number; readonly count: number }
+        this.#announcer?.announceColumnMove({ columnID: move.columnID, label: this.#columns.moveLabel(move.columnID), position: move.index, count: move.count })
+      }
       options.onCommand?.(command)
     })
     bindEvent(this.#scope, options.root, 'keydown', (event) => this.#keydown(event))
@@ -205,10 +220,10 @@ export class DOMTabularGrid<
 
   public getSnapshot(): State { return this.controller.getSnapshot() }
   public getProjection(): Projection { return this.controller.getProjection() }
-  public getColumnSizeState(): TabularDOMColumnSizeState { return this.#columnSizes.getState() }
+  public getColumnSizeState(): TabularDOMColumnSizeState { return this.#columns.sizes.getState() }
 
   public syncControlledValues(values: GridDOMControlledValues): TabularResult<State> {
-    const sizes = this.#columnSizes.synchronize(values.columnSizes)
+    const sizes = this.#columns.sizes.synchronize(values.columnSizes)
     if (!sizes.ok) return sizes as TabularResult<State>
     const { columnSizes: _columnSizes, ...semantic } = values
     const result = this.controller.syncControlledValues(semantic)
@@ -266,7 +281,19 @@ export class DOMTabularGrid<
     element.setAttribute('data-part', 'column-header')
     projectAttributes(element, gridColumnHeaderAttributes(snapshot, resolved, this.#options.idPrefix), HEADER_ATTRIBUTES)
     const columnID = resolved.metric?.columnID ?? null
-    if (columnID !== null) setColumnInlineSize(element, columnID, this.#columnSizes.getState())
+    const metric = resolved.metric
+    if (columnID !== null) this.#columns.layout.projectCell(element, columnID)
+    else if (metric !== undefined) {
+      const { start, center, end } = this.getProjection().columns
+      const ids = [...start, ...center, ...end]
+      const first = ids[metric.columnIndex - 1]
+      const last = ids[metric.columnIndex + metric.colSpan - 2]
+      if (first !== undefined && last !== undefined) this.#columns.layout.projectSpan(element, first, last)
+    }
+  }
+
+  *#cellsOfColumn(columnID: TabularColumnID): Iterable<HTMLElement> {
+    for (const registration of this.#cells.values()) if (registration[2].cell.columnID === columnID) yield registration[1]
   }
 
   public setRowAttributes(element: HTMLElement, options: GridDOMRowOptions): void {
@@ -476,7 +503,11 @@ export class DOMTabularGrid<
   }
 
   public bindColumnResizeHandle(element: HTMLElement, options: TabularDOMColumnResizeHandleOptions): () => void {
-    return bindColumnResizeHandle(this.#scope, element, this.#columnSizes, options, this.#refreshers, () => this.#updated())
+    return this.#columns.bindResizeHandle(element, options)
+  }
+
+  public bindColumnReorder(element: HTMLElement, options: TabularDOMColumnReorderOptions): () => void {
+    return this.#columns.bindReorder(element, options)
   }
 
   public requestRevealCell(cell: TabularCellAddress, expectedProjectionGeneration: number = this.getProjection().generation): boolean {
@@ -550,7 +581,9 @@ export class DOMTabularGrid<
     if (force || rowsChanged) {
       for (const registration of this.#rows.values()) this.#setRowAttributes(registration.element, registration.options, projection, this.#projectedRowsByID.get(registration.options.rowID), force)
     }
-    const projectCells = force || rowsChanged || columnsChanged || sizes !== this.#appliedColumnSizes
+    // A resize changes only the layout's custom properties; cells are reprojected for a new column set or rows.
+    if (force || columnsChanged || sizes !== this.#appliedColumnSizes) this.#columns.sync()
+    const projectCells = force || rowsChanged || columnsChanged
     if (projectCells) {
       for (const registration of this.#cells.values()) this.#setCellAttributes(registration[1], registration[2], projection, this.#projectedRowsByID.get(registration[2].cell.rowID), this.#projectedColumnIndexes.get(registration[2].cell.columnID), force)
     } else {
@@ -612,6 +645,7 @@ export class DOMTabularGrid<
     this.#scope.disconnect()
     this.#unsubscribeCommands()
     this.#announcer?.dispose()
+    this.#columns.dispose()
     this.#rows.clear()
     this.#cells.clear()
     this.#cellsByRow.clear()
@@ -702,7 +736,7 @@ export class DOMTabularGrid<
     }
     projectAttributes(element, attributes, CELL_ATTRIBUTES)
     projectAttributes(element, attributes, options.errorDescriptionID === undefined ? CELL_STATE_ATTRIBUTES : CELL_STATE_ATTRIBUTES_WITH_ERROR)
-    setColumnInlineSize(element, options.cell.columnID, this.#columnSizes.getState())
+    this.#columns.layout.projectCell(element, options.cell.columnID)
   }
 
   /** Reprojects only the status attributes of the registered cells in rows whose statuses changed. */

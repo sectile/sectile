@@ -30,6 +30,7 @@ import type {
   TabularDOMHeaderReference,
   TabularDOMRegistrationOptions,
   TabularDOMColumnResizeHandleOptions,
+  TabularDOMColumnReorderOptions,
   TabularDOMEditorElement,
   TabularDOMEditorValueParser,
   TabularDOMEditorOptions,
@@ -44,9 +45,7 @@ import {
 } from '@sectile/core/result'
 import {
   validateColumnSizeOptions,
-  ColumnSizeStore,
-  setColumnInlineSize,
-  bindColumnResizeHandle,
+  TabularColumnSurface,
 } from './bindings/columns.js'
 import {
   ok,
@@ -60,6 +59,7 @@ import {
 } from './bindings/scope.js'
 import { createLoadAnnouncer, type TabularLoadAnnouncer } from './bindings/announcer.js'
 import {
+  columnDefinitions,
   currentView,
   expandedGroupIDs,
   headerElementID,
@@ -151,6 +151,8 @@ export interface DataTableDisclosureOptions {
 
 export type DataTableColumnResizeHandleOptions = TabularDOMColumnResizeHandleOptions
 
+export type DataTableColumnReorderOptions = TabularDOMColumnReorderOptions
+
 export type DataTableEditorElement = TabularDOMEditorElement
 
 export type DataTableEditorValueParser = TabularDOMEditorValueParser
@@ -184,6 +186,8 @@ export interface DataTableConnection {
   bindDisclosure(element: HTMLElement, options: DataTableDisclosureOptions): () => void
   bindEditor(element: DataTableEditorElement, options: DataTableEditorOptions): () => void
   bindColumnResizeHandle(element: HTMLElement, options: DataTableColumnResizeHandleOptions): () => void
+  /** Makes a header movable with Alt and the arrow, Home and End keys and by dragging it. */
+  bindColumnReorder(element: HTMLElement, options: DataTableColumnReorderOptions): () => void
   /** Reapply owned attributes, or apply projection changes only when force is false. */
   refresh(force?: boolean): void
   disconnect(): void
@@ -334,7 +338,7 @@ class DOMDataTable implements DataTableConnection {
   readonly #options: DataTableConnectionOptions
   readonly #ownsController: boolean
   readonly #scope = new BindingScope()
-  readonly #columnSizes: ColumnSizeStore
+  readonly #columns: TabularColumnSurface
   readonly #rows = new Map<string, { readonly element: HTMLTableRowElement; readonly options: DataTableRowOptions }>()
   readonly #cells = new Map<string, DataTableCellRegistration>()
   readonly #cellsByRow = new Map<TabularRowID, Set<DataTableCellRegistration>>()
@@ -364,7 +368,20 @@ class DOMDataTable implements DataTableConnection {
     this.#options = options
     this.controller = options.controller
     this.#ownsController = ownsController
-    this.#columnSizes = new ColumnSizeStore(options)
+    this.#columns = new TabularColumnSurface({
+      root: options.table,
+      scope: this.#scope,
+      sizing: options,
+      intrinsic: 'content',
+      refreshers: this.#refreshers,
+      host: {
+        definitions: () => columnDefinitions(this.getSnapshot()),
+        partitions: () => this.getProjection().columns,
+        cells: (columnID) => this.#cellsOfColumn(columnID),
+        move: (columnID, target) => this.handleEvent({ type: 'move-column', columnID, target }),
+        changed: () => this.#updated(),
+      },
+    })
     this.#appliedProjection = this.getProjection()
     this.#appliedColumnSizes = this.getColumnSizeState()
     this.#appliedSchemaRevision = this.getSnapshot().state.columnSchemaRevision
@@ -375,16 +392,19 @@ class DOMDataTable implements DataTableConnection {
     this.#announcer = options.liveRegion === undefined ? null : createLoadAnnouncer(options.table, options.liveRegion)
     this.#unsubscribeCommands = this.controller.subscribeCommands((command) => {
       if (command.type === 'announce-load') this.#announcer?.announce(command)
+      else if (command.type === 'announce-column-move') {
+        this.#announcer?.announceColumnMove({ columnID: command.columnID, label: this.#columns.moveLabel(command.columnID), position: command.index, count: command.count })
+      }
       options.onCommand?.(command)
     })
   }
 
   public getSnapshot(): TabularSnapshot { return this.controller.getSnapshot() }
   public getProjection(): DataTableProjection { return this.controller.getProjection() }
-  public getColumnSizeState(): DataTableColumnSizeState { return this.#columnSizes.getState() }
+  public getColumnSizeState(): DataTableColumnSizeState { return this.#columns.sizes.getState() }
 
   public syncControlledValues(values: DataTableControlledValues): TabularResult<TabularSnapshot> {
-    const sizes = this.#columnSizes.synchronize(values.columnSizes)
+    const sizes = this.#columns.sizes.synchronize(values.columnSizes)
     if (!sizes.ok) return sizes
     const { columnSizes: _columnSizes, ...semanticValues } = values
     const result = this.controller.syncControlledValues(semanticValues)
@@ -464,7 +484,22 @@ class DOMDataTable implements DataTableConnection {
     if (attributes.scope !== undefined) element.scope = attributes.scope
     if (attributes['aria-sort'] === undefined) element.removeAttribute('aria-sort')
     else element.setAttribute('aria-sort', attributes['aria-sort'])
-    if (metric?.columnID != null) setColumnInlineSize(element, metric.columnID, this.#columnSizes.getState())
+    if (metric?.columnID != null) this.#columns.layout.projectCell(element, metric.columnID)
+    else if (metric !== undefined) {
+      const ids = this.#visibleColumnIDs()
+      const first = ids[metric.columnIndex - 1]
+      const last = ids[metric.columnIndex + metric.colSpan - 2]
+      if (first !== undefined && last !== undefined) this.#columns.layout.projectSpan(element, first, last)
+    }
+  }
+
+  #visibleColumnIDs(): readonly TabularColumnID[] {
+    const { start, center, end } = this.getProjection().columns
+    return [...start, ...center, ...end]
+  }
+
+  *#cellsOfColumn(columnID: TabularColumnID): Iterable<HTMLElement> {
+    for (const { element, options } of this.#cells.values()) if (options.cell.columnID === columnID) yield element
   }
 
   public setRowAttributes(element: HTMLTableRowElement, options: DataTableRowOptions): void {
@@ -613,7 +648,11 @@ class DOMDataTable implements DataTableConnection {
   }
 
   public bindColumnResizeHandle(element: HTMLElement, options: DataTableColumnResizeHandleOptions): () => void {
-    return bindColumnResizeHandle(this.#scope, element, this.#columnSizes, options, this.#refreshers, () => this.#updated())
+    return this.#columns.bindResizeHandle(element, options)
+  }
+
+  public bindColumnReorder(element: HTMLElement, options: DataTableColumnReorderOptions): () => void {
+    return this.#columns.bindReorder(element, options)
   }
 
   public refresh(force = true): void {
@@ -636,15 +675,17 @@ class DOMDataTable implements DataTableConnection {
         this.#setRowAttributes(registration.element, registration.options, this.#projectedRowsByID.get(registration.options.rowID), force)
       }
     }
-    if (this.#cells.size > 0 && (force || previous.columns !== projection.columns
-      || schemaRevision !== this.#appliedSchemaRevision || sizes !== this.#appliedColumnSizes)) {
+    // A resize changes only the layout's custom properties; cells are reprojected for a new column set.
+    const columnsChanged = force || previous.columns !== projection.columns || schemaRevision !== this.#appliedSchemaRevision
+    if (columnsChanged || sizes !== this.#appliedColumnSizes) this.#columns.sync()
+    if (this.#cells.size > 0 && columnsChanged) {
       this.#ensureProjectedColumns(projection, snapshot)
       for (const registration of this.#cells.values()) {
         this.#setCellAttributes(registration.element, registration.options, this.#leafHeaderIDsByColumnID.get(registration.options.cell.columnID), force)
       }
     }
     const cellStatuses = snapshot.state.cellStatuses
-    if (cellStatuses !== this.#appliedCellStatuses && !this.#cellsReprojected(force, previous, projection, schemaRevision, sizes)) {
+    if (cellStatuses !== this.#appliedCellStatuses && !(this.#cells.size > 0 && columnsChanged)) {
       for (const rowID of changedStatusRows(this.#appliedCellStatuses, cellStatuses)) {
         for (const { element, options } of this.#cellsByRow.get(rowID) ?? []) this.#setCellState(element, options, snapshot)
       }
@@ -667,10 +708,6 @@ class DOMDataTable implements DataTableConnection {
     for (const refresh of this.#refreshers) refresh()
   }
 
-  #cellsReprojected(force: boolean, previous: DataTableProjection, projection: DataTableProjection, schemaRevision: number, sizes: TabularDOMColumnSizeState): boolean {
-    return force || previous.columns !== projection.columns || schemaRevision !== this.#appliedSchemaRevision || sizes !== this.#appliedColumnSizes
-  }
-
   #setCellState(element: HTMLTableCellElement, options: DataTableCellOptions, snapshot: TabularSnapshot): void {
     const state = cellStateAttributes(snapshot, options.cell, options.errorDescriptionID)
     setOptionalAttribute(element, 'data-state', state['data-state'])
@@ -683,6 +720,7 @@ class DOMDataTable implements DataTableConnection {
     this.#scope.disconnect()
     this.#unsubscribeCommands()
     this.#announcer?.dispose()
+    this.#columns.dispose()
     this.#rows.clear()
     this.#cells.clear()
     this.#cellsByRow.clear()
@@ -734,7 +772,7 @@ class DOMDataTable implements DataTableConnection {
     if (headerID === undefined) element.removeAttribute('headers')
     else element.setAttribute('headers', headerID)
     this.#setCellState(element, options, this.getSnapshot())
-    setColumnInlineSize(element, options.cell.columnID, this.#columnSizes.getState())
+    this.#columns.layout.projectCell(element, options.cell.columnID)
   }
 
   #projectedRow(projection: DataTableProjection, rowID: string): TableRowLookup | undefined {
@@ -804,7 +842,7 @@ function sameIDs(left: readonly string[], right: readonly string[]): boolean {
 /** The id the host gives the element that describes a failed cell, which the cell's `errorDescriptionID` names. */
 export { cellErrorElementID as getTabularCellErrorElementID } from './projection.js'
 
-export type { TabularDOMLiveRegionOptions, TabularDOMLoadAnnouncement } from './tabular.contracts.js'
+export type { TabularDOMColumnMoveAnnouncement, TabularDOMLiveRegionOptions, TabularDOMLoadAnnouncement } from './tabular.contracts.js'
 
 export type {
   DataTableController,

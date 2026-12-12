@@ -1,16 +1,21 @@
 import type {
   TabularDOMColumnSizeState,
   TabularDOMColumnSizeOptions,
+  TabularDOMColumnReorderOptions,
   TabularDOMColumnResizeHandleOptions,
 } from '../tabular.contracts.js'
 import type {
+  TabularColumnDefinition,
   TabularColumnID,
   TabularResult,
 } from '@sectile/tabular'
+import { clampTabularColumnSize, TABULAR_MIN_COLUMN_SIZE } from '@sectile/tabular/model'
 import {
   domFailure,
   ok,
 } from '../tabular.result.js'
+import { ColumnLayout, type ColumnPartitions } from './column-layout.js'
+import { ColumnReorder, type ColumnMoveRequest } from './column-reorder.js'
 import {
   type BindingScope,
   bindEvent,
@@ -41,9 +46,11 @@ export class ColumnSizeStore {
     return ok(this.#state)
   }
 
-  public propose(columnID: TabularColumnID, size: number): TabularResult<TabularDOMColumnSizeState> {
-    if (!Number.isFinite(size) || size <= 0) return domFailure('invalid-column-definition', 'Column size must be a positive finite number.', { columnID, size })
-    const next = freezeColumnSizes(this.#state.revision + 1, { ...this.#state.values, [columnID]: size })
+  /** Proposes one column's size, or with `undefined` returns the column to its declared size. */
+  public propose(columnID: TabularColumnID, size: number | undefined): TabularResult<TabularDOMColumnSizeState> {
+    if (size !== undefined && (!Number.isFinite(size) || size <= 0)) return domFailure('invalid-column-definition', 'Column size must be a positive finite number.', { columnID, size })
+    const { [columnID]: _removed, ...rest } = this.#state.values
+    const next = freezeColumnSizes(this.#state.revision + 1, size === undefined ? rest : { ...rest, [columnID]: size })
     this.#onChange?.(next)
     if (!this.#controlled) this.#state = next
     return ok(this.#controlled ? this.#state : next)
@@ -54,95 +61,226 @@ export function validateColumnSizeOptions(options: TabularDOMColumnSizeOptions):
   return validateColumnSizes(options.columnSizes ?? options.defaultColumnSizes ?? {})
 }
 
-export function bindColumnResizeHandle(
-  scope: BindingScope,
-  element: HTMLElement,
-  store: ColumnSizeStore,
-  options: TabularDOMColumnResizeHandleOptions,
-  refreshers: Set<() => void>,
-  onUpdate: () => void,
-): () => void {
-  if (!scope.active) return () => {}
-  let bindingActive = true
-  const minimum = options.minSize ?? 24
-  const maximum = options.maxSize ?? Number.MAX_SAFE_INTEGER
-  const step = options.step ?? 8
-  element.setAttribute('role', 'separator')
-  element.setAttribute('aria-orientation', 'vertical')
-  element.setAttribute('data-column-id', options.columnID)
-  element.tabIndex = 0
-  let automaticSize: number | undefined
-  const currentSize = (sample = false): number => {
-    const configured = store.getState().values[options.columnID]
-    if (configured !== undefined) { automaticSize = undefined; return configured }
-    if (sample || automaticSize === undefined) {
-      const header = element.closest<HTMLElement>('[data-part="column-header"]')
-      const span = Number(header?.getAttribute('aria-colspan') ?? header?.getAttribute('colspan') ?? '1')
-      const width = span === 1 ? header?.getBoundingClientRect().width : undefined
-      automaticSize = width !== undefined && Number.isFinite(width) && width > 0
-        ? Math.min(maximum, Math.max(minimum, width)) : minimum
-    }
-    return automaticSize ?? minimum
-  }
-  const refresh = (): void => {
-    element.setAttribute('aria-valuemin', String(minimum))
-    element.setAttribute('aria-valuemax', String(maximum))
-    element.setAttribute('aria-valuenow', String(currentSize()))
-  }
-  const propose = (size: number): void => {
-    const bounded = Math.min(maximum, Math.max(minimum, size))
-    if (store.propose(options.columnID, bounded).ok) onUpdate()
-  }
-  let releaseDrag: (() => void) | undefined
-  const keydown = (event: KeyboardEvent): void => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-    event.preventDefault()
-    const current = currentSize(true)
-    propose(current + (event.key === 'ArrowRight' ? step : -step))
-  }
-  const pointerdown = (event: PointerEvent): void => {
-    if (event.button !== 0 || !bindingActive || !scope.active) return
-    event.preventDefault()
-    element.focus({ preventScroll: true })
-    if (!bindingActive || !scope.active) return
-    releaseDrag?.()
-    const start = event.clientX
-    const pointerID = event.pointerId
-    const initial = currentSize(true)
-    refresh()
-    const view = element.ownerDocument.defaultView
-    if (view === null) return
-    const move = (next: PointerEvent): void => {
-      if (next.pointerId === pointerID) propose(initial + next.clientX - start)
-    }
-    const end = (next: PointerEvent): void => { if (next.pointerId === pointerID) release() }
-    const release = scope.retain(() => {
-      view.removeEventListener('pointermove', move)
-      view.removeEventListener('pointerup', end)
-      view.removeEventListener('pointercancel', end)
-      if (releaseDrag === release) releaseDrag = undefined
-    })
-    releaseDrag = release
-    view.addEventListener('pointermove', move)
-    view.addEventListener('pointerup', end)
-    view.addEventListener('pointercancel', end)
-  }
-  const removeKey = bindEvent(scope, element, 'keydown', keydown)
-  const removeFocus = bindEvent(scope, element, 'focus', () => { currentSize(true); refresh() })
-  const removePointer = bindEvent(scope, element, 'pointerdown', pointerdown)
-  refreshers.add(refresh)
-  refresh()
-  return scope.retain(() => { bindingActive = false; releaseDrag?.(); removeKey(); removeFocus(); removePointer(); refreshers.delete(refresh) })
+export interface ColumnSurfaceHost {
+  /** The accepted view's column definitions by ID; empty before any view. */
+  definitions(): ReadonlyMap<TabularColumnID, TabularColumnDefinition>
+  partitions(): ColumnPartitions
+  /** The rendered body cells of one column, which an automatic size measures with its header. */
+  cells(columnID: TabularColumnID): Iterable<HTMLElement>
+  /** Dispatches the profile event `move-column`; true when Tabular accepted it. */
+  move(columnID: TabularColumnID, target: ColumnMoveRequest): boolean
+  /** A size proposal was made; the connection refreshes and reports the snapshot. */
+  changed(): void
 }
 
-export function setColumnInlineSize(
-  element: HTMLElement,
-  columnID: TabularColumnID,
-  state: TabularDOMColumnSizeState,
-): void {
-  const size = state.values[columnID]
-  if (size === undefined) element.style.removeProperty('inline-size')
-  else element.style.inlineSize = `${size}px`
+export interface ColumnSurfaceOptions {
+  readonly root: HTMLElement
+  readonly scope: BindingScope
+  readonly sizing: TabularDOMColumnSizeOptions
+  readonly intrinsic: 'content' | 'default'
+  readonly host: ColumnSurfaceHost
+  readonly refreshers: Set<() => void>
+}
+
+/**
+ * Everything a connection owns about column geometry and order: the size overrides, the layout that
+ * writes them, resize handles and header reordering. Both table and grid connections compose one.
+ */
+export class TabularColumnSurface {
+  public readonly sizes: ColumnSizeStore
+  public readonly layout: ColumnLayout
+  readonly #options: ColumnSurfaceOptions
+  readonly #reorder: ColumnReorder
+
+  public constructor(options: ColumnSurfaceOptions) {
+    this.#options = options
+    this.sizes = new ColumnSizeStore(options.sizing)
+    this.layout = new ColumnLayout({ root: options.root, viewport: options.sizing.viewport, intrinsic: options.intrinsic })
+    this.#reorder = new ColumnReorder({
+      root: options.root,
+      scope: options.scope,
+      partitions: () => options.host.partitions(),
+      move: (columnID, target) => options.host.move(columnID, target),
+    })
+    this.sync()
+  }
+
+  /** Writes the layout for the current projection, sizes and schema, and the accepted order to the drag connection. */
+  public sync(): void {
+    const { host } = this.#options
+    this.layout.sync({ partitions: host.partitions(), definitions: host.definitions(), sizes: this.sizes.getState().values })
+    this.#reorder.sync()
+  }
+
+  public moveLabel(columnID: TabularColumnID): string {
+    return this.#reorder.labelOf(columnID)
+      ?? this.#options.host.definitions().get(columnID)?.label
+      ?? columnID
+  }
+
+  public bindReorder(element: HTMLElement, options: TabularDOMColumnReorderOptions): () => void {
+    return this.#reorder.bind(element, options)
+  }
+
+  public dispose(): void {
+    this.#reorder.dispose()
+    this.layout.dispose()
+  }
+
+  public bindResizeHandle(element: HTMLElement, options: TabularDOMColumnResizeHandleOptions): () => void {
+    const { scope, host, refreshers } = this.#options
+    if (!scope.active) return () => {}
+    let bindingActive = true
+    const columnID = options.columnID
+    const step = options.step ?? 8
+    const definition = () => host.definitions().get(columnID)
+    const minimum = (): number => definition()?.minSize ?? TABULAR_MIN_COLUMN_SIZE
+    const autoSize = (): boolean => options.autoSize ?? definition()?.autoSize === true
+    const direction = (): 'ltr' | 'rtl' => element.ownerDocument.defaultView?.getComputedStyle(element).direction === 'rtl' ? 'rtl' : 'ltr'
+    element.setAttribute('role', 'separator')
+    element.setAttribute('aria-orientation', 'vertical')
+    element.setAttribute('data-column-id', columnID)
+    element.tabIndex = 0
+    let automaticSize: number | undefined
+    const currentSize = (sample = false): number => {
+      const configured = this.sizes.getState().values[columnID]
+      if (configured !== undefined) { automaticSize = undefined; return configured }
+      const resolved = this.layout.extentOf(columnID)
+      if (resolved !== undefined) { automaticSize = undefined; return resolved }
+      if (sample || automaticSize === undefined) {
+        const header = element.closest<HTMLElement>('[data-part="column-header"]')
+        const span = Number(header?.getAttribute('aria-colspan') ?? header?.getAttribute('colspan') ?? '1')
+        const width = span === 1 ? header?.getBoundingClientRect().width : undefined
+        automaticSize = width !== undefined && Number.isFinite(width) && width > 0
+          ? clampTabularColumnSize(definition(), width) : minimum()
+      }
+      return automaticSize ?? minimum()
+    }
+    // Without a declared maximum a column may grow to the width of the area it sits in.
+    const maximum = (): number => definition()?.maxSize ?? Math.max(currentSize(), this.layout.viewportSize())
+    const refresh = (): void => {
+      element.setAttribute('aria-valuemin', String(Math.round(minimum())))
+      element.setAttribute('aria-valuemax', String(Math.round(maximum())))
+      element.setAttribute('aria-valuenow', String(Math.round(currentSize())))
+    }
+    const propose = (size: number | undefined): void => {
+      const bounded = size === undefined ? undefined : clampTabularColumnSize(definition(), size)
+      if (this.sizes.propose(columnID, bounded).ok) host.changed()
+    }
+    let releaseDrag: (() => void) | undefined
+    let cancelDrag: (() => void) | undefined
+    const fit = (): void => {
+      if (!autoSize()) return
+      const header = element.closest<HTMLElement>('[data-part="column-header"]')
+      const width = measureContentWidth([...(header === null ? [] : [header]), ...host.cells(columnID)])
+      if (width > 0) propose(Math.ceil(width))
+    }
+    const keydown = (event: KeyboardEvent): void => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      const { key } = event
+      if (key === 'Escape') {
+        if (cancelDrag === undefined) return
+        event.preventDefault()
+        cancelDrag()
+        return
+      }
+      if (key === 'Enter') {
+        if (!autoSize()) return
+        event.preventDefault()
+        fit()
+        return
+      }
+      let size: number
+      if (key === 'ArrowLeft' || key === 'ArrowRight') {
+        // The arrow that points away from the column's inline start widens it, so the keys mirror in right-to-left.
+        const widen = (key === 'ArrowRight') !== (direction() === 'rtl')
+        size = currentSize(true) + (widen ? 1 : -1) * step * (event.shiftKey ? 4 : 1)
+      } else if (key === 'Home') size = minimum()
+      else if (key === 'End') size = maximum()
+      else return
+      event.preventDefault()
+      propose(size)
+    }
+    const pointerdown = (event: PointerEvent): void => {
+      if (event.button !== 0 || !bindingActive || !scope.active) return
+      event.preventDefault()
+      // The handle sits inside its header; a resize must not also start dragging the header.
+      event.stopPropagation()
+      element.focus({ preventScroll: true })
+      if (!bindingActive || !scope.active) return
+      releaseDrag?.()
+      const start = event.clientX
+      const pointerID = event.pointerId
+      const initial = currentSize(true)
+      const declared = this.sizes.getState().values[columnID]
+      const sign = direction() === 'rtl' ? -1 : 1
+      refresh()
+      const view = element.ownerDocument.defaultView
+      if (view === null) return
+      const move = (next: PointerEvent): void => {
+        if (next.pointerId === pointerID) propose(initial + sign * (next.clientX - start))
+      }
+      const end = (next: PointerEvent): void => { if (next.pointerId === pointerID) release() }
+      const release = scope.retain(() => {
+        view.removeEventListener('pointermove', move)
+        view.removeEventListener('pointerup', end)
+        view.removeEventListener('pointercancel', end)
+        element.removeAttribute('data-dragging')
+        if (releaseDrag === release) { releaseDrag = undefined; cancelDrag = undefined }
+      })
+      releaseDrag = release
+      // Escape puts the column back where the drag began, to its declared size when it had no override.
+      cancelDrag = () => { release(); propose(declared) }
+      element.setAttribute('data-dragging', '')
+      view.addEventListener('pointermove', move)
+      view.addEventListener('pointerup', end)
+      view.addEventListener('pointercancel', end)
+    }
+    const removeKey = bindEvent(scope, element, 'keydown', keydown)
+    const removeFocus = bindEvent(scope, element, 'focus', () => { currentSize(true); refresh() })
+    const removePointer = bindEvent(scope, element, 'pointerdown', pointerdown)
+    const removeDouble = bindEvent(scope, element, 'dblclick', fit)
+    refreshers.add(refresh)
+    refresh()
+    return scope.retain(() => { bindingActive = false; releaseDrag?.(); removeKey(); removeFocus(); removePointer(); removeDouble(); refreshers.delete(refresh) })
+  }
+}
+
+/**
+ * The widest content of the elements on one line, header cell and rendered body cells alike. Wrapping is
+ * switched off for the reads and put back after them, so the measure is the natural size and not the
+ * current one; the handle, which sits at the edge, is left out. Under virtualization only the rendered
+ * cells are measured.
+ */
+function measureContentWidth(elements: readonly HTMLElement[]): number {
+  const saved = elements.map((element) => element.style.whiteSpace)
+  for (const element of elements) element.style.whiteSpace = 'nowrap'
+  let widest = 0
+  try {
+    for (const element of elements) widest = Math.max(widest, contentWidth(element))
+  } finally {
+    elements.forEach((element, index) => { element.style.whiteSpace = saved[index]! })
+  }
+  return widest
+}
+
+function contentWidth(element: HTMLElement): number {
+  const range = element.ownerDocument.createRange()
+  let left = Number.POSITIVE_INFINITY
+  let right = Number.NEGATIVE_INFINITY
+  for (const node of Array.from(element.childNodes)) {
+    if ((node as Element).matches?.('[data-part="column-resize-handle"]') === true) continue
+    range.selectNode(node)
+    const rect = range.getBoundingClientRect()
+    if (rect.width === 0) continue
+    left = Math.min(left, rect.left)
+    right = Math.max(right, rect.right)
+  }
+  if (!(right > left)) return 0
+  const style = element.ownerDocument.defaultView?.getComputedStyle(element)
+  const frame = style === undefined ? 0 : [style.paddingInlineStart, style.paddingInlineEnd, style.borderInlineStartWidth, style.borderInlineEndWidth]
+    .reduce((sum, value) => sum + (parseFloat(value) || 0), 0)
+  return right - left + frame
 }
 
 function validateColumnSizes(values: Readonly<Record<TabularColumnID, number>>): TabularResult<true> {

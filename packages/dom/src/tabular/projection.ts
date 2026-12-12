@@ -130,16 +130,23 @@ export function expandedGroupIDs(ids: readonly TabularGroupID[]): ReadonlySet<Ta
 
 const columnIndexes = new WeakMap<TabularView['columnSchema'], ReadonlyMap<TabularColumnID, TabularColumnDefinition>>()
 
-/** The accepted view's definition of one column, indexed once per immutable schema. */
-function columnDefinition(snapshot: TabularSnapshot, columnID: TabularColumnID): TabularColumnDefinition | undefined {
+const NO_DEFINITIONS: ReadonlyMap<TabularColumnID, TabularColumnDefinition> = new Map()
+
+/** The accepted view's column definitions by ID, indexed once per immutable schema; empty before any view. */
+export function columnDefinitions(snapshot: TabularSnapshot): ReadonlyMap<TabularColumnID, TabularColumnDefinition> {
   const schema = currentView(snapshot)?.columnSchema
-  if (schema === undefined) return undefined
+  if (schema === undefined) return NO_DEFINITIONS
   let index = columnIndexes.get(schema)
   if (index === undefined) {
     index = new Map(schema.columns.map((column) => [column.id, column]))
     columnIndexes.set(schema, index)
   }
-  return index.get(columnID)
+  return index
+}
+
+/** The accepted view's definition of one column. */
+function columnDefinition(snapshot: TabularSnapshot, columnID: TabularColumnID): TabularColumnDefinition | undefined {
+  return columnDefinitions(snapshot).get(columnID)
 }
 
 /** Whether the accepted schema grants the column this capability; absent capabilities mean none. */

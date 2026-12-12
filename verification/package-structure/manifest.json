@@ -2401,8 +2401,16 @@
           "allows": ["tabular-source"]
         },
         "tabular-columns": {
-          "reason": "Host-owned column sizes and resize-control bindings.",
-          "allows": ["tabular-contracts", "tabular-result", "tabular-scope", "tabular-columns"]
+          "reason": "Host-owned column sizes, resize-control bindings and the column surface that composes layout and reordering.",
+          "allows": ["tabular-contracts", "tabular-result", "tabular-scope", "tabular-column-layout", "tabular-column-reorder", "tabular-columns"]
+        },
+        "tabular-column-layout": {
+          "reason": "Column inline sizes, pinned offsets and scrolled-edge attributes written as root custom properties, with one resize observer and one scroll listener released at disposal.",
+          "allows": ["tabular-column-layout"]
+        },
+        "tabular-column-reorder": {
+          "reason": "Pointer and keyboard column reordering over the Sequence reorder connection, with one drag connection released when the last header is.",
+          "allows": ["tabular-contracts", "tabular-scope", "tabular-column-layout", "tabular-column-reorder", "controls"]
         },
         "tabular-editor": {
           "reason": "Native cell-editor value capture and attribute projection.",
@@ -3112,6 +3120,14 @@
         },
         "src/tabular/bindings/announcer.ts": {
           "role": "tabular-announcer",
+          "kind": "owner"
+        },
+        "src/tabular/bindings/column-layout.ts": {
+          "role": "tabular-column-layout",
+          "kind": "owner"
+        },
+        "src/tabular/bindings/column-reorder.ts": {
+          "role": "tabular-column-reorder",
           "kind": "owner"
         },
         "src/tabular/bindings/columns.ts": {

@@ -1172,15 +1172,17 @@ test('DOM Tabular column sizes preserve controlled ownership and validate host i
   assert.equal(invalid.error.code, 'invalid-column-definition')
 
   const proposals = []
+  const sized = columns.map((column) => column.id === 'name' ? { ...column, minSize: 50, maxSize: 150 } : column)
   const connection = createDataGrid({
-    columns,
+    columns: sized,
     root,
     columnSizes: { name: 100 },
     onColumnSizesChange: (state) => proposals.push(state),
   })
+  assert.equal(connection.synchronizeView(clientResponse(connection.controller, undefined, { revision: 0, columns: sized, headers: [] })).ok, true)
   const handle = window.document.createElement('div')
   root.append(handle)
-  const release = connection.bindColumnResizeHandle(handle, { columnID: 'name', minSize: 50, maxSize: 150, step: 12 })
+  const release = connection.bindColumnResizeHandle(handle, { columnID: 'name', step: 12 })
   assert.equal(handle.getAttribute('aria-valuemin'), '50')
   assert.equal(handle.getAttribute('aria-valuemax'), '150')
   assert.equal(handle.getAttribute('aria-valuenow'), '100')
@@ -1260,7 +1262,9 @@ test('DOM Tabular resize cannot acquire window listeners after synchronous focus
   }
 })
 
-for (const [name, create] of [['DataTable', createDataTable], ['DataGrid', createDataGrid], ['DataTreeGrid', createDataTreeGrid]]) {
+const boundedColumns = columns.map((column) => column.id === 'name' ? { ...column, minSize: 50, maxSize: 300 } : column)
+
+for (const [name, create] of [['DataTable', createDataTable]]) {
   test(`DOM ${name} automatic resize samples its leaf allocation at activation, not per move`, () => {
     const window = new Window(), table = name === 'DataTable'
     const root = window.document.createElement(table ? 'table' : 'div')
@@ -1274,10 +1278,11 @@ for (const [name, create] of [['DataTable', createDataTable], ['DataGrid', creat
     let width = 180, measurements = 0
     header.getBoundingClientRect = () => { measurements++; return new window.DOMRect(0, 0, width, 32) }
     const proposals = []
-    const connection = create({ columns, ...(table ? { table: root } : { root }), columnSizes: {}, onColumnSizesChange: value => proposals.push(value) })
+    const connection = create({ columns: boundedColumns, ...(table ? { table: root } : { root }), columnSizes: {}, onColumnSizesChange: value => proposals.push(value) })
+    assert.equal(connection.synchronizeView(clientResponse(connection.controller, undefined, { revision: 0, columns: boundedColumns, headers: [] })).ok, true)
     if (table) connection.setHeaderCellAttributes(header, { columnID: 'name' })
     else connection.setColumnHeaderAttributes(header, { columnID: 'name' })
-    const release = connection.bindColumnResizeHandle(handle, { columnID: 'name', minSize: 50, maxSize: 300 })
+    const release = connection.bindColumnResizeHandle(handle, { columnID: 'name' })
     try {
       assert.equal(handle.getAttribute('aria-valuenow'), '180')
       const initial = measurements

@@ -23,6 +23,7 @@ import type {
 import type {
   TabularDOMColumnSizeState,
   TabularDOMColumnResizeHandleOptions,
+  TabularDOMColumnReorderOptions,
   TabularDOMEditorElement,
   TabularDOMEditorValueParser,
 } from './tabular.contracts.js'
@@ -82,6 +83,8 @@ export type DataGridBulkSelectionControlOptions = GridDOMBulkSelectionControlOpt
 
 export type DataGridColumnResizeHandleOptions = TabularDOMColumnResizeHandleOptions
 
+export type DataGridColumnReorderOptions = TabularDOMColumnReorderOptions
+
 export type DataGridEditorElement = TabularDOMEditorElement
 
 export type DataGridEditorValueParser = TabularDOMEditorValueParser
@@ -120,6 +123,8 @@ export interface DataGridConnection {
   bindBulkSelectionControl(element: HTMLElement, options: DataGridBulkSelectionControlOptions): () => void
   bindEditor(element: DataGridEditorElement, options: DataGridEditorOptions): () => void
   bindColumnResizeHandle(element: HTMLElement, options: DataGridColumnResizeHandleOptions): () => void
+  /** Makes a header movable with Alt and the arrow, Home and End keys and by dragging it. */
+  bindColumnReorder(element: HTMLElement, options: DataGridColumnReorderOptions): () => void
   requestRevealCell(cell: TabularCellAddress, expectedProjectionGeneration?: number): boolean
   focusCurrent(): void
   /** Reapply owned attributes, or apply projection changes only when force is false. */
@@ -173,6 +178,7 @@ function createDataGridConnection(options: DataGridConnectionOptions, ownsContro
     bindBulkSelectionControl: (element: HTMLElement, value: DataGridBulkSelectionControlOptions) => base.bindBulkSelectionControl(element, value),
     bindEditor: (element: DataGridEditorElement, value: DataGridEditorOptions) => base.bindEditor(element, value),
     bindColumnResizeHandle: (element: HTMLElement, value: DataGridColumnResizeHandleOptions) => base.bindColumnResizeHandle(element, value),
+    bindColumnReorder: (element: HTMLElement, value: DataGridColumnReorderOptions) => base.bindColumnReorder(element, value),
     requestRevealCell: (cell: TabularCellAddress, generation?: number) => base.requestRevealCell(cell, generation),
     focusCurrent: () => base.focusCurrent(),
     refresh: (force?: boolean) => base.refresh(force),

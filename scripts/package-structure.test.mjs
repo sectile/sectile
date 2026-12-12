@@ -1026,11 +1026,11 @@ test('DOM Tabular contracts and bindings stay below profile connections', async 
     ['projection', ['foundation', 'tabular-contracts', 'tabular-projection']],
     ['bindings/query-controls', ['foundation', 'tabular-contracts', 'tabular-projection', 'tabular-scope', 'tabular-query']],
     ['bindings/scope', ['tabular-scope']],
-    ['bindings/columns', ['tabular-contracts', 'tabular-result', 'tabular-scope', 'tabular-columns']],
+    ['bindings/columns', ['tabular-contracts', 'tabular-result', 'tabular-scope', 'tabular-columns', 'tabular-column-layout', 'tabular-column-reorder'], ['controls']],
     ['bindings/editor', ['tabular-contracts', 'tabular-result', 'tabular-editor']],
     ['bindings/selection', ['foundation', 'tabular-contracts', 'tabular-projection', 'tabular-scope', 'tabular-selection']],
   ]
-  for (const [entry, allowed] of owners) {
+  for (const [entry, allowed, boundaries = []] of owners) {
     const source = `packages/dom/src/tabular/${entry}.ts`
     const visited = new Set()
     const pending = [source]
@@ -1039,6 +1039,8 @@ test('DOM Tabular contracts and bindings stay below profile connections', async 
       if (visited.has(path)) continue
       visited.add(path)
       const owner = classes.get(path)
+      // A boundary role is a lower owner the entry may use whole; what that owner imports is its own to check.
+      if (owner.package === 'dom' && boundaries.includes(owner.role)) continue
       if (owner.package === 'dom') assert.ok(allowed.includes(owner.role), path)
       pending.push(...dependencies.get(path))
     }

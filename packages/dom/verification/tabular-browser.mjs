@@ -3,7 +3,7 @@ import { createDataGrid } from '../dist/data-grid.js'
 import { createDataTreeGrid } from '../dist/data-tree-grid.js'
 
 const columns = [
-  { id: 'name', label: 'Name', capabilities: ['edit'], headerNodeID: 'header:name' },
+  { id: 'name', label: 'Name', capabilities: ['edit'], headerNodeID: 'header:name', minSize: 50, maxSize: 150 },
   { id: 'score', label: 'Score', capabilities: [], headerNodeID: 'header:score' },
 ]
 
@@ -59,7 +59,7 @@ tableConnection.bindSelectionControl(genericSelection, { rowID: 'r2', name: 'use
 genericSelection.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
 const resizeHandle = document.createElement('div')
 tableSection.append(resizeHandle)
-tableConnection.bindColumnResizeHandle(resizeHandle, { columnID: 'name', minSize: 50, maxSize: 150, step: 12 })
+tableConnection.bindColumnResizeHandle(resizeHandle, { columnID: 'name', step: 12 })
 resizeHandle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
 
 const gridSection = document.querySelector('#tabular-grid')
