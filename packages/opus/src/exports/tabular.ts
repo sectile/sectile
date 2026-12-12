@@ -29,6 +29,7 @@ export {
   UIDataGrid as DataGrid,
   createTableData,
   type TableCell,
+  type TabularTransferOutcome,
   type TableColumn,
   type TableData,
   type TableRow,

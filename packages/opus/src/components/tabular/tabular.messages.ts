@@ -93,6 +93,8 @@ export interface TabularMessages {
   readonly exportSelection: string
   readonly exportAllMatching: string
   readonly exportFailed: string
+  /** The outcome of a finished export: how many rows went into which file. */
+  readonly exported: (details: { readonly rowCount: number; readonly fileName: string }) => string
   /** Announcement of edits the source refused while the person was elsewhere. */
   readonly commitFailed: (details: { readonly count: number }) => string
   /** Announcement of an edit given up because leaving the editor could not commit its invalid value. */
@@ -184,6 +186,7 @@ export const tabularMessages: TabularMessages = {
   exportSelection: 'Export the selection as CSV',
   exportAllMatching: 'Export all matching rows as CSV',
   exportFailed: 'Could not export the rows.',
+  exported: ({ rowCount, fileName }) => `Exported ${rowCount} ${rowCount === 1 ? 'row' : 'rows'} to ${fileName}.`,
   commitFailed: ({ count }) => count === 1 ? 'A change could not be saved.' : `${count} changes could not be saved.`,
   editReverted: 'The edit was discarded because the value was not valid.',
   valueRequired: 'Enter a value.',
@@ -258,6 +261,7 @@ export const tabularMessagesKo: TabularMessages = {
   exportSelection: '선택한 행을 CSV로 내보내기',
   exportAllMatching: '일치하는 모든 행을 CSV로 내보내기',
   exportFailed: '행을 내보내지 못했습니다.',
+  exported: ({ rowCount, fileName }) => `행 ${rowCount}개를 ${fileName} 파일로 내보냈습니다.`,
   commitFailed: ({ count }) => `${count}개 변경을 저장하지 못했습니다.`,
   editReverted: '값이 올바르지 않아 편집을 취소했습니다.',
   valueRequired: '값을 입력하세요.',

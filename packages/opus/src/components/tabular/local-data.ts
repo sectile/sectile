@@ -1,5 +1,5 @@
 import { createTabularComparators, createTabularPredicates } from '@sectile/tabular/policies'
-import type { TabularCSVExportResult, TabularExportAdapter, TabularExportOptions, TabularRangeProjection } from '@sectile/tabular/interchange'
+import type { TabularCSVExportResult, TabularExportAdapter, TabularExportOptions, TabularExportScope, TabularRangeProjection } from '@sectile/tabular/interchange'
 import { createClientTabularSource } from '@sectile/tabular/source'
 import type { TabularAccessState, TabularCellRecord, TabularColumnDefinition, TabularRequest, TabularRowSelection, TabularWireValue } from '@sectile/tabular'
 import { exportDataGrid, useDataGrid, type DataGridCommand, type DataGridError } from '@sectile/vue/data-grid'
@@ -92,6 +92,16 @@ export function createTableData<
   return data
 }
 
+/**
+ * What an export or a copy came to, for an application that shows it somewhere of its own, such as the footer
+ * of the frame around the table. The table also announces the same outcome in a polite live region.
+ */
+export type TabularTransferOutcome =
+  | { readonly kind: 'export'; readonly ok: true; readonly scope: TabularExportScope; readonly rowCount: number; readonly fileName: string }
+  | { readonly kind: 'export'; readonly ok: false; readonly scope: TabularExportScope; readonly error: unknown }
+  | { readonly kind: 'copy'; readonly ok: true; readonly rowCount: number; readonly columnCount: number }
+  | { readonly kind: 'copy'; readonly ok: false; readonly error: unknown }
+
 export interface LocalDataProps<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>> {
   label: string
   data: TableData<Cells, ID>
@@ -104,6 +114,10 @@ export interface LocalDataProps<Cells extends WireCells<Cells>, ID extends Colum
   exportable?: boolean | undefined
   /** The name of the downloaded file, without its extension. */
   exportFileName?: string | undefined
+  /** Reports how each export and copy ended: the file, the row count, the scope, or the failure. */
+  onTransfer?: ((outcome: TabularTransferOutcome) => void) | undefined
+  /** `visible` (the default) shows the outcome text beside the buttons; `hidden` leaves it to `onTransfer` and keeps only the live region. */
+  transferStatus?: 'visible' | 'hidden' | undefined
   /** How many rows a person can select: `none` (the default) shows no selection control. */
   selectionMode?: 'none' | 'single' | 'multiple' | undefined
   /** Rows for which this is false cannot be selected. */
@@ -410,9 +424,20 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
       props.filters ? h(UITabularFilterSummary, { controller, labels: labels.value }) : null,
       h('span', { class: 'opus-tabular-toolbar__actions' }, [
         mode === 'grid' && (props as Partial<LocalDataGridProps<Cells, ID>>).copyable
-          ? h(UITabularCopyButton, { controller: view as unknown as { getProjection(): TabularRangeProjection },...selectable ? { exclude: [SELECTION_COLUMN] } : {} }) : null,
+          ? h(UITabularCopyButton, {
+            controller: view as unknown as { getProjection(): TabularRangeProjection },
+            ...selectable ? { exclude: [SELECTION_COLUMN] } : {},
+            ...props.transferStatus === undefined ? {} : { status: props.transferStatus },
+            onCopied: (details: { readonly rowCount: number; readonly columnCount: number }) => props.onTransfer?.({ kind: 'copy', ok: true, ...details }),
+            onError: (details: { readonly error: unknown }) => props.onTransfer?.({ kind: 'copy', ok: false, error: details.error }),
+          }) : null,
         props.exportable
-          ? h(UITabularExportMenu, { exporter, fileName: props.exportFileName ?? 'export', selectionEmpty: selectable ? selectionEmpty() : true, scopes: selectable ? ['view', 'selection', 'all-matching'] : ['view', 'all-matching'] }) : null,
+          ? h(UITabularExportMenu, {
+            exporter, fileName: props.exportFileName ?? 'export', selectionEmpty: selectable ? selectionEmpty() : true, scopes: selectable ? ['view', 'selection', 'all-matching'] : ['view', 'all-matching'],
+            ...props.transferStatus === undefined ? {} : { status: props.transferStatus },
+            onDone: (details: { readonly scope: TabularExportScope; readonly rowCount: number; readonly fileName: string }) => props.onTransfer?.({ kind: 'export', ok: true, ...details }),
+            onError: (details: { readonly scope: TabularExportScope; readonly error: unknown }) => props.onTransfer?.({ kind: 'export', ok: false, ...details }),
+          }) : null,
       ]),
     ]),
     // The table scrolls inside its own region, so a table wider than its frame never carries the toolbar or the pagination away.

@@ -30,7 +30,7 @@ export { default as UITabularDateEditor } from './UITabularDateEditor.vue'
 export { default as UITabularCheckboxEditor } from './UITabularCheckboxEditor.vue'
 export { default as UIDataTable } from './UIDataTable.vue'
 export { default as UIDataGrid } from './UIDataGrid.vue'
-export { createTableData, type TableCell, type TableColumn, type TableData, type TableRow } from './local-data'
+export { createTableData, type TableCell, type TableColumn, type TableData, type TableRow, type TabularTransferOutcome } from './local-data'
 export { createClientTabularResolver, createInitialTabularView, createUITabularSource, type InitialTabularViewOptions, type TabularClientInitialViewInput,type TabularSourceOptions, type TabularSourceResult } from './source'
 export {
   createUIDataTableComponents,

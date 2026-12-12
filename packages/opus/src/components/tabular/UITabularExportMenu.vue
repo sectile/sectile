@@ -22,19 +22,26 @@ const props = defineProps<{
   /** Disables the selection scope while no row is selected. */
   selectionEmpty?: boolean
   unmountOnExit?: boolean
+  /**
+   * Where the outcome text of an export shows: `visible` (the default) beside the button, `hidden` for an
+   * application that shows the outcome itself from `done` and `error`. Either way a polite live region announces it.
+   */
+  status?: 'visible' | 'hidden'
 }>()
 
 const emit = defineEmits<{
-  /** An export finished and its file was handed to the browser. */
-  done: [details: { readonly scope: TabularExportScope; readonly rowCount: number }]
+  /** An export finished and its file, named with its extension, was handed to the browser. */
+  done: [details: { readonly scope: TabularExportScope; readonly rowCount: number; readonly fileName: string }]
   /** An export failed; nothing was downloaded. */
   error: [details: { readonly scope: TabularExportScope; readonly error: unknown }]
 }>()
 
 const messages = useMessages('tabular', tabularMessages)
 const busy = ref(false)
-const failed = ref(false)
+// Counts outcomes so the text appears anew, and replays its fade, on every export.
+const outcome = ref<{ readonly count: number; readonly text: string; readonly failed: boolean } | null>(null)
 let controller: AbortController | null = null
+let lastCount = 0
 // Leaving the page or removing the menu stops an export that is still reading rows.
 onScopeDispose(() => controller?.abort())
 
@@ -45,24 +52,28 @@ const labels = computed<Readonly<Record<TabularExportScope, string>>>(() => ({
 }))
 const scopes = computed<readonly TabularExportScope[]>(() => props.scopes ?? ['view', 'selection', 'all-matching'])
 const items = computed(() => scopes.value.map(scope => ({ id: scope, parentID: null, label: labels.value[scope] })))
-const disabledItems = computed(() => busy.value ? scopes.value : props.selectionEmpty ? ['selection'] : [])
+// Only a scope the menu offers can be disabled; a table without selection offers no selection scope.
+const disabledItems = computed(() => busy.value ? scopes.value : props.selectionEmpty && scopes.value.includes('selection') ? ['selection'] : [])
 
 async function run(id: string) {
   const scope = id as TabularExportScope
   controller?.abort()
   controller = new AbortController()
   busy.value = true
-  failed.value = false
+  outcome.value = null
+  const report = (text: string, failed: boolean) => { outcome.value = { count: (lastCount += 1), text, failed } }
   try {
     const result = await props.exporter(createTabularCSVExportAdapter(), { scope, signal: controller.signal })
     if (!result.ok) {
-      if (result.error.code !== 'interchange-aborted') { failed.value = true; emit('error', { scope, error: result.error }) }
+      if (result.error.code !== 'interchange-aborted') { report(messages.value.exportFailed, true); emit('error', { scope, error: result.error }) }
       return
     }
-    downloadText(result.value.text ?? '', `${props.fileName ?? 'export'}.csv`, 'text/csv')
-    emit('done', { scope, rowCount: result.value.rowCount })
+    const fileName = `${props.fileName ?? 'export'}.csv`
+    downloadText(result.value.text ?? '', fileName, 'text/csv')
+    report(messages.value.exported({ rowCount: result.value.rowCount, fileName }), false)
+    emit('done', { scope, rowCount: result.value.rowCount, fileName })
   } catch (error) {
-    failed.value = true
+    report(messages.value.exportFailed, true)
     emit('error', { scope, error })
   } finally {
     busy.value = false
@@ -82,7 +93,9 @@ async function run(id: string) {
         </UIButton>
       </template>
     </UIMenuButton>
-    <span v-if="failed" class="opus-tabular-export__error" role="status">{{ messages.exportFailed }}</span>
+    <span class="opus-tabular-export__outcome" :class="{ 'opus-tabular-visually-hidden': status === 'hidden' }" role="status">
+      <span v-if="outcome" :key="outcome.count" :data-kind="outcome.failed ? 'failed' : 'done'">{{ outcome.text }}</span>
+    </span>
   </span>
 </template>
 
@@ -90,13 +103,29 @@ async function run(id: string) {
 @layer opus.sectile {
   .opus-tabular-export {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--opus-space-sm);
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
-  .opus-tabular-export__error {
-    color: var(--opus-color-danger);
+  .opus-tabular-export__outcome {
+    min-inline-size: 0;
+    color: var(--opus-color-text-muted);
     font-size: var(--opus-font-size-body-sm);
+    overflow-wrap: anywhere;
+  }
+
+  /* A failure stays until the next export; a finished export fades by itself and the live region keeps the text for readers. */
+  .opus-tabular-export__outcome > [data-kind="failed"] {
+    color: var(--opus-color-danger);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .opus-tabular-export__outcome > [data-kind="done"] {
+      animation: opus-tabular-outcome-fade 2.4s var(--opus-ease-out) forwards;
+    }
   }
 }
 </style>

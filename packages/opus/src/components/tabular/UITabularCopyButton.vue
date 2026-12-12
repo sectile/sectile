@@ -11,6 +11,11 @@ const props = defineProps<{
   controller: { getProjection(): TabularRangeProjection }
   /** Columns to leave out of the copied text, such as a selection column that holds no data. */
   exclude?: readonly string[]
+  /**
+   * Where the outcome text shows: `visible` (the default) beside the button, `hidden` for an application that
+   * shows the outcome itself from `copied` and `error`. Either way a polite live region announces it.
+   */
+  status?: 'visible' | 'hidden'
 }>()
 
 const emit = defineEmits<{
@@ -62,7 +67,7 @@ function fail(error: unknown) {
       </template>
       {{ messages.copyRange }}
     </UIButton>
-    <span class="opus-tabular-copy__outcome" role="status">
+    <span class="opus-tabular-copy__outcome" :class="{ 'opus-tabular-visually-hidden': status === 'hidden' }" role="status">
       <span v-if="outcome" :key="outcome.count" :data-kind="outcome.kind">{{ outcome.kind === 'copied' ? messages.copied : messages.copyFailed }}</span>
     </span>
   </span>
@@ -72,13 +77,18 @@ function fail(error: unknown) {
 @layer opus.sectile {
   .opus-tabular-copy {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--opus-space-sm);
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
   .opus-tabular-copy__outcome {
+    min-inline-size: 0;
     color: var(--opus-color-text-muted);
     font-size: var(--opus-font-size-body-sm);
+    overflow-wrap: anywhere;
   }
 
   .opus-tabular-copy__outcome > [data-kind="failed"] {
@@ -88,13 +98,8 @@ function fail(error: unknown) {
   /* The confirmation fades by itself, so no timer has to remove it; the live region keeps the text for readers. */
   @media (prefers-reduced-motion: no-preference) {
     .opus-tabular-copy__outcome > [data-kind="copied"] {
-      animation: opus-tabular-copy-fade 2.4s var(--opus-ease-out) forwards;
+      animation: opus-tabular-outcome-fade 2.4s var(--opus-ease-out) forwards;
     }
-  }
-
-  @keyframes opus-tabular-copy-fade {
-    0%, 70% { opacity: 1; }
-    100% { opacity: 0; }
   }
 }
 </style>

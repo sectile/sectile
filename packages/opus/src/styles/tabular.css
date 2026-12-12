@@ -435,13 +435,19 @@
     min-inline-size: calc(var(--opus-tabular-actions, 1) * var(--opus-tabular-action-size) + 2 * var(--opus-tabular-cell-padding) + 4rem);
   }
 
-  /* The filter summary and the copy and export buttons above a local table. */
+  /*
+   * The filter summary and the copy and export buttons above a local table. Nothing in it is cut off: the
+   * summary and the actions wrap onto their own lines in a narrow frame, the actions wrap among themselves,
+   * and the outcome text of a copy or export breaks rather than overflow.
+   */
   .opus-tabular-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--opus-space-sm);
+    min-inline-size: 0;
+    max-inline-size: 100%;
     margin-block-end: var(--opus-space-sm);
   }
 
@@ -449,8 +455,17 @@
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--opus-space-sm);
+    min-inline-size: 0;
+    max-inline-size: 100%;
     margin-inline-start: auto;
+  }
+
+  /* The outcome of a copy or an export is the same short-lived confirmation; a failure does not use it. */
+  @keyframes opus-tabular-outcome-fade {
+    0%, 70% { opacity: 1; }
+    100% { opacity: 0; }
   }
 
   .opus-tabular-visually-hidden {
