@@ -49,6 +49,7 @@ import {
 } from '../bindings/columns.js'
 import {
   currentView,
+  headerRowCount,
   resolveHeaderReference,
 } from '../projection.js'
 import {
@@ -100,7 +101,7 @@ const NO_ROWS: ReadonlyMap<TabularRowID | TabularGroupID, GridDOMRowLookup> = ne
 const NO_COLUMNS: ReadonlyMap<TabularColumnID, number> = new Map()
 const ROW_ATTRIBUTES = ['aria-rowindex', 'aria-disabled', 'aria-selected', 'aria-level', 'aria-expanded', 'aria-posinset', 'aria-setsize'] as const
 const CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-selected', 'aria-disabled', 'tabindex', 'aria-readonly'] as const
-const HEADER_ATTRIBUTES = ['role', 'data-header-node-id', 'id', 'aria-colindex', 'aria-colspan', 'aria-rowspan', 'aria-sort'] as const
+const HEADER_ATTRIBUTES = ['role', 'data-header-node-id', 'id', 'aria-rowindex', 'aria-colindex', 'aria-colspan', 'aria-rowspan', 'aria-sort'] as const
 
 function projectAttributes(element: HTMLElement, attributes: Readonly<Record<string, string | number | undefined>>, names: readonly string[]): void {
   for (const name of names) {
@@ -647,7 +648,11 @@ export class DOMTabularGrid<
     lookup: GridDOMRowLookup | undefined,
     identity = true,
   ): void {
-    const attributes = gridRowAttributes(projection, lookup, this.#tree, options.disabled)
+    const attributes = gridRowAttributes(projection, lookup, {
+      tree: this.#tree,
+      disabled: options.disabled,
+      headerRows: headerRowCount(this.#semanticSnapshot()),
+    })
     if (identity) {
       element.setAttribute('role', String(attributes['role']))
       element.setAttribute('data-part', 'row')
@@ -664,7 +669,11 @@ export class DOMTabularGrid<
     columnIndex: number | undefined,
     identity = true,
   ): void {
-    const attributes = gridCellAttributes(projection, options.cell, rowLookup, columnIndex, options.disabled)
+    const attributes = gridCellAttributes(projection, options.cell, rowLookup, {
+      columnIndex,
+      disabled: options.disabled,
+      headerRows: headerRowCount(this.#semanticSnapshot()),
+    })
     if (identity) {
       element.setAttribute('role', String(attributes['role']))
       element.setAttribute('data-part', 'cell')
@@ -678,7 +687,7 @@ export class DOMTabularGrid<
   #ensureProjectedRows(rows: readonly GridDOMRow[]): void {
     if (this.#projectedRows === rows) return
     this.#projectedRows = rows
-    this.#projectedRowsByID = projectedGridRows(rows, this.#tree)
+    this.#projectedRowsByID = projectedGridRows(rows, this.#tree, this.getProjection().rowOffset)
   }
 
   #ensureProjectedColumns(projection: Projection, snapshot: TabularSnapshot): void {

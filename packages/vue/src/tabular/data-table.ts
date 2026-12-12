@@ -98,6 +98,8 @@ export interface UseDataTableOptions<Source extends SourceResolver = DataTableSo
   readonly source: Source
   readonly sourceKey?: DataTableReactiveInput<string>
   readonly limits?: Partial<TabularLimits>
+  /** Rows per aligned block a window access loads and retains; defaults to 100. */
+  readonly windowBlockSize?: number
   readonly initialView?: DataTableSourceResponse<Source>
   /** Milliseconds a request may stay pending before it fails with a retryable `TimeoutError`; unset, never. */
   readonly timeoutMs?: number
@@ -155,6 +157,7 @@ export function useDataTable<
     columns: options.initialView?.columnSchema.columns ?? [],
     headers: options.initialView?.columnSchema.headers ?? [],
     ...(options.limits === undefined ? {} : { limits: options.limits }),
+    ...(options.windowBlockSize === undefined ? {} : { windowBlockSize: options.windowBlockSize }),
     controlled: {
       query: options.query !== undefined,
       rowSelection: options.rowSelection !== undefined,
@@ -194,6 +197,7 @@ export function useDataTable<
     ...controller,
     status: source.status,
     error: source.error,
+    pagination: source.pagination,
     reload: source.reload,
     cancel: source.cancel,
     replaceResolver: (resolver: DataTableSourceResolver<LeafCells, GroupCells>) => source.replaceResolver(resolver as SourceResolver),

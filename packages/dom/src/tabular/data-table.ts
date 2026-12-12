@@ -16,6 +16,7 @@ import type {
   TabularCellAddress,
   TabularResult,
   TabularViewResponse,
+  TabularProjectedRow,
   TabularRow,
   TabularQuery,
   TabularRequestFailure,
@@ -61,12 +62,14 @@ import {
   expandedGroupIDs,
   headerElementID,
   headerMetricsFromColumnIndexes,
+  headerRowCount,
   loadStateAttributes,
   primarySortDirection,
   resolveHeaderReference,
+  rowCountAttribute,
   sortTriggerAttributes,
 } from './projection.js'
-import { getTabularLoadStatus } from '@sectile/tabular/model'
+import { getTabularLoadStatus, getTabularRowOffset, projectTabularRows } from '@sectile/tabular/model'
 import {
   prepareSortTriggerBinding,
   prepareFilterControlBinding,
@@ -178,16 +181,24 @@ export interface DataTableConnection {
 /** Accessibility attributes a DataTable connection projects on one part. */
 export type DataTableAttributes = Readonly<Record<string, string | undefined>>
 
-const NO_TABLE_ROWS: ReadonlyMap<string, TabularRow> = new Map()
+/** A projected row and its absolute zero-based body position. */
+type TableRowLookup = readonly [row: TabularRow, position: number]
+
+const NO_TABLE_ROWS: ReadonlyMap<string, TableRowLookup> = new Map()
 // Accepted view rows are immutable; one ID index per rows array keeps row
 // projection O(1) for server rendering and the mounted connection alike.
-const tableRowIndexes = new WeakMap<readonly TabularRow[], ReadonlyMap<string, TabularRow>>()
+const tableRowIndexes = new WeakMap<readonly TabularProjectedRow[], ReadonlyMap<string, TableRowLookup>>()
 
-function projectedTableRows(rows: readonly TabularRow[]): ReadonlyMap<string, TabularRow> {
+/** A gap advances the position by the rows it stands for and is never registered by ID. */
+function projectedTableRows(rows: readonly TabularProjectedRow[], offset: number): ReadonlyMap<string, TableRowLookup> {
   let index = tableRowIndexes.get(rows)
   if (index === undefined) {
-    const lookups = new Map<string, TabularRow>()
-    for (const row of rows) lookups.set(row.id, row)
+    const lookups = new Map<string, TableRowLookup>()
+    let position = offset
+    for (const row of rows) {
+      if (row.kind === 'gap') position += row.count ?? 0
+      else lookups.set(row.id, [row, position++])
+    }
     index = lookups
     tableRowIndexes.set(rows, index)
   }
@@ -210,10 +221,17 @@ function tableHeaderCellAttributes(
   }
 }
 
-function tableRowAttributes(row: TabularRow | undefined): { 'aria-level': string | undefined; 'aria-expanded': string | undefined } {
-  return row?.kind === 'group'
-    ? { 'aria-level': String(row.depth + 1), 'aria-expanded': String(row.expanded) }
-    : { 'aria-level': undefined, 'aria-expanded': undefined }
+function tableRowAttributes(
+  lookup: TableRowLookup | undefined,
+  headerRows: number,
+): { 'aria-level': string | undefined; 'aria-expanded': string | undefined; 'aria-rowindex': string | undefined } {
+  const row = lookup?.[0]
+  return {
+    'aria-rowindex': lookup === undefined ? undefined : String(headerRows + lookup[1] + 1),
+    ...(row?.kind === 'group'
+      ? { 'aria-level': String(row.depth + 1), 'aria-expanded': String(row.expanded) }
+      : { 'aria-level': undefined, 'aria-expanded': undefined }),
+  }
 }
 
 function tableDisclosureAttributes(snapshot: TabularSnapshot, options: DataTableDisclosureOptions): { 'aria-expanded': string; 'aria-disabled': string } {
@@ -225,7 +243,7 @@ function tableDisclosureAttributes(snapshot: TabularSnapshot, options: DataTable
 
 /** Root load-state attributes the connection projects, for server rendering and hydration. */
 export function getDataTableRootAttributes(snapshot: TabularSnapshot): DataTableAttributes {
-  return Object.freeze({ ...loadStateAttributes(snapshot) })
+  return Object.freeze({ ...loadStateAttributes(snapshot), 'aria-rowcount': rowCountAttribute(snapshot) })
 }
 
 /** Column header cell attributes the connection projects, for server rendering and hydration. */
@@ -243,7 +261,8 @@ export function getDataTableHeaderCellAttributes(
 /** Row hierarchy attributes the connection projects, for server rendering and hydration. */
 export function getDataTableRowAttributes(snapshot: TabularSnapshot, options: Pick<DataTableRowOptions, 'rowID'>): DataTableAttributes {
   const view = currentView(snapshot)
-  return Object.freeze(tableRowAttributes(view === null ? undefined : projectedTableRows(view.rows).get(options.rowID)))
+  const lookup = view === null ? undefined : projectedTableRows(projectTabularRows(view), getTabularRowOffset(view)).get(options.rowID)
+  return Object.freeze(tableRowAttributes(lookup, headerRowCount(snapshot)))
 }
 
 /** Cell header association the connection projects, for server rendering and hydration. */
@@ -289,14 +308,14 @@ class DOMDataTable implements DataTableConnection {
   readonly #columnSizes: ColumnSizeStore
   readonly #rows = new Map<string, { readonly element: HTMLTableRowElement; readonly options: DataTableRowOptions }>()
   readonly #cells = new Map<string, { readonly element: HTMLTableCellElement; readonly options: DataTableCellOptions }>()
-  #projectedRowsByID: ReadonlyMap<string, TabularRow> = NO_TABLE_ROWS
+  #projectedRowsByID: ReadonlyMap<string, TableRowLookup> = NO_TABLE_ROWS
   readonly #projectedColumnIndexes = new Map<TabularColumnID, number>()
   readonly #headerMetricsByNodeID = new Map<string, TabularHeaderMetrics>()
   readonly #headerMetricsByColumnID = new Map<TabularColumnID, TabularHeaderMetrics>()
   readonly #headerElementIDsByNodeID = new Map<string, string>()
   readonly #leafHeaderIDsByColumnID = new Map<TabularColumnID, string>()
   readonly #refreshers = new Set<() => void>()
-  #projectedRows: readonly TabularRow[] | null = null
+  #projectedRows: readonly TabularProjectedRow[] | null = null
   #projectedColumns: DataTableProjection['columns'] | null = null
   #projectedColumnSchemaRevision: number | null = null
   readonly #unsubscribeCommands: () => void
@@ -307,6 +326,7 @@ class DOMDataTable implements DataTableConnection {
   #appliedColumnSizes: TabularDOMColumnSizeState | null
   #appliedSchemaRevision: number
   #appliedLoadState: string | undefined
+  #appliedRowCount: string | undefined
 
   public constructor(options: DataTableConnectionOptions, ownsController: boolean) {
     this.#options = options
@@ -382,6 +402,14 @@ class DOMDataTable implements DataTableConnection {
     if (load['aria-busy'] === undefined) element.removeAttribute('aria-busy')
     else element.setAttribute('aria-busy', load['aria-busy'])
     this.#appliedLoadState = load['data-state']
+    this.#syncRowCount(element)
+  }
+
+  #syncRowCount(element: HTMLTableElement = this.#options.table): void {
+    const rowCount = rowCountAttribute(this.getSnapshot())
+    this.#appliedRowCount = rowCount
+    if (rowCount === undefined) element.removeAttribute('aria-rowcount')
+    else element.setAttribute('aria-rowcount', rowCount)
   }
 
   public setHeaderCellAttributes(element: HTMLTableCellElement, options: DataTableHeaderCellOptions): void {
@@ -557,8 +585,9 @@ class DOMDataTable implements DataTableConnection {
       this.#selectionAnchor = null
     }
     if (force || this.#appliedLoadState !== getTabularLoadStatus(snapshot)) this.setTableAttributes()
+    else if (this.#appliedRowCount !== rowCountAttribute(snapshot)) this.#syncRowCount()
     if (this.#rows.size > 0 && (force || previous.rows !== projection.rows)) {
-      this.#ensureProjectedRows(projection.rows)
+      this.#ensureProjectedRows(projection)
       for (const registration of this.#rows.values()) {
         this.#setRowAttributes(registration.element, registration.options, this.#projectedRowsByID.get(registration.options.rowID), force)
       }
@@ -605,12 +634,14 @@ class DOMDataTable implements DataTableConnection {
     this.#options.onSnapshotChange?.(this.getSnapshot())
   }
 
-  #setRowAttributes(element: HTMLTableRowElement, options: DataTableRowOptions, row: TabularRow | undefined, identity = true): void {
+  #setRowAttributes(element: HTMLTableRowElement, options: DataTableRowOptions, row: TableRowLookup | undefined, identity = true): void {
     if (identity) {
       element.setAttribute('data-part', 'row')
       element.setAttribute('data-row-id', options.rowID)
     }
-    const attributes = tableRowAttributes(row)
+    const attributes = tableRowAttributes(row, headerRowCount(this.getSnapshot()))
+    if (attributes['aria-rowindex'] === undefined) element.removeAttribute('aria-rowindex')
+    else element.setAttribute('aria-rowindex', attributes['aria-rowindex'])
     if (attributes['aria-level'] === undefined || attributes['aria-expanded'] === undefined) clearAttributes(element, ['aria-level', 'aria-expanded'])
     else {
       element.setAttribute('aria-level', attributes['aria-level'])
@@ -629,15 +660,15 @@ class DOMDataTable implements DataTableConnection {
     setColumnInlineSize(element, options.cell.columnID, this.#columnSizes.getState())
   }
 
-  #projectedRow(projection: DataTableProjection, rowID: string): TabularRow | undefined {
-    this.#ensureProjectedRows(projection.rows)
+  #projectedRow(projection: DataTableProjection, rowID: string): TableRowLookup | undefined {
+    this.#ensureProjectedRows(projection)
     return this.#projectedRowsByID.get(rowID)
   }
 
-  #ensureProjectedRows(rows: readonly TabularRow[]): void {
-    if (this.#projectedRows === rows) return
-    this.#projectedRows = rows
-    this.#projectedRowsByID = projectedTableRows(rows)
+  #ensureProjectedRows(projection: DataTableProjection): void {
+    if (this.#projectedRows === projection.rows) return
+    this.#projectedRows = projection.rows
+    this.#projectedRowsByID = projectedTableRows(projection.rows, projection.rowOffset)
   }
 
   #ensureProjectedColumns(projection: DataTableProjection, snapshot: TabularSnapshot): void {

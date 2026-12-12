@@ -42,7 +42,7 @@ import {
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { provideProfile, useProfile, type ProfileContext } from './tabular.context.js'
 import { refreshVueProfileController, snapshotOf, stateOf, type VueProfileController } from './tabular.controller.js'
-import { getTabularLoadStatus } from '@sectile/tabular/model'
+import { getTabularLoadStatus, projectTabularRows } from '@sectile/tabular/model'
 
 type BulkTarget = { readonly kind: 'all-matching' } | { readonly kind: 'group-leaves'; readonly groupID: string }
 
@@ -450,6 +450,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
       loading: (props: Readonly<Record<string, unknown>>) => VNodeChild
       empty: (props: Readonly<Record<string, unknown>>) => VNodeChild
       error: (props: Readonly<Record<string, unknown>>) => VNodeChild
+      gap: (props: { readonly start: number; readonly count: number | null }) => VNodeChild
     }>,
     setup(props, { attrs, slots }) {
       const context = usePrivate('Body')
@@ -477,10 +478,27 @@ export function createTabularParts<State, Event, Command, Source extends object>
         }
         const renderRow = slots['default']
         const rowAttributes = props.rowAttributes
-        const automatic = rows.map((row, rowIndex) => h(AutomaticRow, {
-          key: row.id, row, rowIndex, renderRow,
-          ...(rowAttributes === undefined ? {} : { rowAttributes }),
-        }))
+        // A window keeps the blocks it has loaded; each unloaded range between them is one gap entry
+        // that stands for `count` rows (null while the total is unknown) and carries no cells.
+        const view = state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view
+        const entries = view === null ? rows : projectTabularRows(view)
+        const columnCount = Math.max(1, view?.columnSchema.columns.length ?? 1)
+        let rowIndex = 0
+        const automatic = entries.map((entry) => entry.kind === 'gap'
+          ? h(table ? 'tr' : 'div', {
+            key: `gap:${entry.start}`,
+            'data-scope': config.profile,
+            'data-part': 'gap',
+            'data-start': String(entry.start),
+            ...(entry.count === null ? {} : { 'data-count': String(entry.count) }),
+            'aria-hidden': 'true',
+          }, table
+            ? [h('td', { colspan: columnCount }, slots['gap']?.({ start: entry.start, count: entry.count }) ?? undefined)]
+            : [slots['gap']?.({ start: entry.start, count: entry.count })])
+          : h(AutomaticRow, {
+            key: entry.id, row: entry, rowIndex: rowIndex++, renderRow,
+            ...(rowAttributes === undefined ? {} : { rowAttributes }),
+          }))
         return notice === undefined ? automatic : [notice, ...automatic]
       } })
     },

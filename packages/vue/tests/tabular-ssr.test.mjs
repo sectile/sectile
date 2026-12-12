@@ -101,7 +101,8 @@ for (const [kind, name] of [['data-grid', 'DataGrid'], ['data-tree-grid', 'DataT
     try {
       host.innerHTML = await renderToString(createSSRApp(component)); document.body.append(host)
       const server = semantics(host)
-      assert.equal(host.querySelector('[data-part="root"]').getAttribute('aria-rowcount'), '2')
+      // Two body rows plus the one header row.
+      assert.equal(host.querySelector('[data-part="root"]').getAttribute('aria-rowcount'), '3')
       assert.deepEqual([...host.querySelectorAll('[role="gridcell"][tabindex="0"]')].map((cell) => cell.closest('[role="row"]').getAttribute('data-row-id')), ['ada'])
       if (tree) assert.equal(host.querySelector('[data-part="row-disclosure"]').getAttribute('aria-expanded'), 'true')
       const warnings = []; client = createSSRApp(component); client.config.warnHandler = (message) => warnings.push(message)
@@ -196,9 +197,9 @@ test('remote group controls hydrate and keep a live native binding through aggre
   const component = { setup() {
     const controller = useDataTreeGrid({ defaultRowSelection: { kind: 'explicit-rows', rowIDs: ['a', 'outside'] } })
     const state = () => controller.getSnapshot().tabular.state
-    controller.dispatch({ type: 'sync-group-membership-revision', sourceGeneration: 0, queryRevision: 0, membershipRevision: 1 })
+    controller.dispatch({ type: 'sync-group-membership-revision', sourceGeneration: 0, matchRevision: 0, membershipRevision: 1 })
     const makeAggregate = selectedLeafCount => ({ totalLeafCount: 2, selectedLeafCount, scope: {
-      groupID: 'g', sourceGeneration: state().sourceGeneration, queryRevision: state().queryRevision,
+      groupID: 'g', sourceGeneration: state().sourceGeneration, matchRevision: state().matchRevision,
       rowSelectionRevision: state().rowSelectionRevision, membershipRevision: state().groupSelection.membershipRevision,
     } })
     const aggregate = shallowRef(makeAggregate(1))

@@ -184,6 +184,7 @@ test('DOM DataTable retains one projected-row index across registration refresh 
     const connection = createDataTable({
       columns: projectionColumns,
       table,
+      windowBlockSize: size,
       initialValues: {
         accessState: {
           kind: 'window',
@@ -210,7 +211,7 @@ test('DOM DataTable retains one projected-row index across registration refresh 
       })
     }
     Map.prototype.set = function(key, value) {
-      if (value !== null && typeof value === 'object' && value.id === key && (value.kind === 'leaf' || value.kind === 'group')) {
+      if (Array.isArray(value) && value.length === 2 && value[0]?.id === key && typeof value[1] === 'number') {
         projectedRowIndexWrites += 1
       }
       return originalSet.call(this, key, value)
@@ -240,7 +241,7 @@ test('DOM DataTable retains one projected-row index across registration refresh 
     })
     let replacementIndexWrites = 0
     Map.prototype.set = function(key, value) {
-      if (value !== null && typeof value === 'object' && value.id === key && (value.kind === 'leaf' || value.kind === 'group')) {
+      if (Array.isArray(value) && value.length === 2 && value[0]?.id === key && typeof value[1] === 'number') {
         replacementIndexWrites += 1
       }
       return originalSet.call(this, key, value)
@@ -774,7 +775,8 @@ test('DOM DataGrid retains indexed row and column projection across dense cell r
     assert.equal(columnDomainScans, 0, `column domain searched at ${rowCount}x${columnCount}`)
     assert.equal(columnDomainIterations, 0, `column partitions recopied at ${rowCount}x${columnCount}`)
     const last = cells.at(-1)
-    assert.equal(last.getAttribute('aria-rowindex'), String(rowCount))
+    // The one header row comes first, so the last of rowCount body rows is row rowCount + 1.
+    assert.equal(last.getAttribute('aria-rowindex'), String(rowCount + 1))
     assert.equal(last.getAttribute('aria-colindex'), String(columnCount))
     assert.equal(last.getAttribute('aria-readonly'), String((columnCount - 1) % 2 !== 0))
     connection.disconnect()
@@ -995,7 +997,7 @@ test('DOM DataGrid lookup invalidation rebuilds only changed projection domains'
   let rowWrites = 0
   let columnWrites = 0
   Map.prototype.set = function(key, value) {
-    if (Array.isArray(value) && value.length === 4 && value[0]?.rowID === key) rowWrites += 1
+    if (Array.isArray(value) && value.length === 5 && value[0]?.rowID === key) rowWrites += 1
     if (typeof key === 'string' && key.startsWith('c') && typeof value === 'number') columnWrites += 1
     return set.call(this, key, value)
   }
@@ -1017,7 +1019,7 @@ test('DOM DataGrid lookup invalidation rebuilds only changed projection domains'
   rowWrites = 0
   columnWrites = 0
   Map.prototype.set = function(key, value) {
-    if (Array.isArray(value) && value.length === 4 && value[0]?.rowID === key) rowWrites += 1
+    if (Array.isArray(value) && value.length === 5 && value[0]?.rowID === key) rowWrites += 1
     if (typeof key === 'string' && key.startsWith('c') && typeof value === 'number') columnWrites += 1
     return set.call(this, key, value)
   }
@@ -1063,6 +1065,7 @@ test('DOM DataTreeGrid retains sibling metadata across row registration and refr
     const connection = createDataTreeGrid({
       columns,
       root,
+      windowBlockSize: size,
       initialValues: {
         accessState: {
           kind: 'window',
@@ -1104,7 +1107,7 @@ test('DOM DataTreeGrid retains sibling metadata across row registration and refr
     const set = Map.prototype.set
     let rowLookupWrites = 0
     Map.prototype.set = function(key, value) {
-      if (Array.isArray(value) && value.length === 4 && value[0]?.rowID === key) rowLookupWrites += 1
+      if (Array.isArray(value) && value.length === 5 && value[0]?.rowID === key) rowLookupWrites += 1
       return set.call(this, key, value)
     }
     try {
@@ -1509,6 +1512,89 @@ test('DOM DataTreeGrid uses the shared explicit editor contract', async () => {
   editor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
   assert.equal(connection.getSnapshot().edit.kind, 'navigation')
   assert.equal(commands.at(-1).reason, 'escape')
+  connection.disconnect()
+})
+
+function windowBlockResponse(controller, total) {
+  const request = controller.getSnapshot().tabular.state.requestState.pendingRequest
+  assert.notEqual(request, null)
+  const first = request.access.start
+  const count = total === undefined ? request.access.count : Math.max(0, Math.min(request.access.count, total - first))
+  const rows = Array.from({ length: count }, (_, index) => ({ kind: 'leaf', id: `r${first + index}`, cells: { name: `Row ${first + index}`, score: first + index } }))
+  return {
+    protocolVersion: 1,
+    requestID: request.requestID,
+    sourceGeneration: request.sourceGeneration,
+    queryRevision: request.queryRevision,
+    expansionRevision: request.expansionRevision,
+    viewRevision: request.requestID,
+    access: request.access,
+    matchingLeafCount: total === undefined ? { kind: 'unknown' } : { kind: 'known', value: total },
+    visibleRowCount: total === undefined ? { kind: 'unknown' } : { kind: 'known', value: total },
+    rows,
+    columnSchema: { revision: 0, columns, headers: [] },
+    removedRowIDs: [],
+  }
+}
+
+test('DOM DataGrid indexes rows after the header and across unloaded window ranges', () => {
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  const connection = createDataGrid({
+    columns,
+    root,
+    windowBlockSize: 10,
+    initialValues: { accessState: { kind: 'window', window: { revision: 0, requestGeneration: 0, start: 0, size: 5, total: null, pending: null } } },
+  })
+  assert.equal(connection.synchronizeView(windowBlockResponse(connection.controller, 100)).ok, true)
+  connection.setGridAttributes()
+  // One header row plus the 100 rows of the source.
+  assert.equal(root.getAttribute('aria-rowcount'), '101')
+
+  // Move the viewport to rows 60..64; blocks 0 and 60 are retained with a gap between them.
+  assert.equal(connection.controller.dispatch({
+    type: 'set-access',
+    accessState: { kind: 'window', window: { ...connection.getSnapshot().tabular.state.accessState.window, start: 60, size: 5 } },
+  }).ok, true)
+  assert.equal(connection.synchronizeView(windowBlockResponse(connection.controller, 100)).ok, true)
+  const projection = connection.getProjection()
+  assert.deepEqual(projection.rows.filter((row) => row.row.kind === 'gap').map((row) => [row.row.start, row.row.count]), [[10, 50], [70, 30]])
+
+  const cell = document.createElement('div')
+  assert.equal(connection.registerCell(cell, { cell: { rowID: 'r60', columnID: 'name' } }).ok, true)
+  // Row r60 follows the header and the 60 rows before it, gaps included: absolute row 61 of the body, 62 of the grid.
+  assert.equal(cell.getAttribute('aria-rowindex'), '62')
+  const early = document.createElement('div')
+  assert.equal(connection.registerCell(early, { cell: { rowID: 'r0', columnID: 'name' } }).ok, true)
+  assert.equal(early.getAttribute('aria-rowindex'), '2')
+  connection.disconnect()
+})
+
+test('DOM DataGrid reports an unknown row count as -1 and keeps header rows out of the body indexes', () => {
+  const window = new Window()
+  const document = window.document
+  const root = document.createElement('div')
+  document.body.append(root)
+  const connection = createDataGrid({
+    columns,
+    root,
+    initialValues: { accessState: { kind: 'page', page: 1, itemsPerPage: 2, visibleRowCount: null, pagination: null } },
+  })
+  const request = connection.getSnapshot().tabular.state.requestState.pendingRequest
+  assert.equal(request.access.cursor, null)
+  assert.equal(connection.synchronizeView({
+    ...windowBlockResponse({ getSnapshot: () => connection.getSnapshot() }, undefined),
+    access: request.access,
+    rows: [{ kind: 'leaf', id: 'a', cells: { name: 'A', score: 1 } }, { kind: 'leaf', id: 'b', cells: { name: 'B', score: 2 } }],
+    pageInfo: { hasNextPage: true, nextCursor: 'next' },
+  }).ok, true)
+  connection.setGridAttributes()
+  assert.equal(root.getAttribute('aria-rowcount'), '-1')
+  const cell = document.createElement('div')
+  assert.equal(connection.registerCell(cell, { cell: { rowID: 'b', columnID: 'name' } }).ok, true)
+  assert.equal(cell.getAttribute('aria-rowindex'), '3')
   connection.disconnect()
 })
 

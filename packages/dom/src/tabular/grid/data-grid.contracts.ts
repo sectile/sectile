@@ -1,7 +1,7 @@
 import type {
   TabularCellAddress,
   TabularSnapshot,
-  TabularRow,
+  TabularProjectedRow,
   TabularRowID,
   TabularGroupID,
   TabularColumnID,
@@ -34,7 +34,8 @@ export interface GridDOMState {
 }
 
 export interface GridDOMRow {
-  readonly row: TabularRow
+  /** A row, or one gap for each unloaded range of a window; a gap has no cells. */
+  readonly row: TabularProjectedRow
   readonly rowID: TabularRowID | TabularGroupID
   readonly parentRowID: TabularGroupID | null
   readonly depth: number
@@ -44,6 +45,8 @@ export interface GridDOMRow {
 export interface GridDOMProjection {
   readonly generation: number
   readonly rows: readonly GridDOMRow[]
+  /** Absolute position of the first projected row, which `aria-rowindex` builds on. */
+  readonly rowOffset: number
   readonly columns: {
     readonly start: readonly TabularColumnID[]
     readonly center: readonly TabularColumnID[]

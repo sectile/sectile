@@ -118,3 +118,74 @@ test('Vue Tabular source cancels stale work and exposes resolver errors without 
   source.cancel(); assert.equal(source.status.value, 'error-initial', 'canceling with nothing pending leaves the failure')
   app.unmount(); host.remove()
 })
+
+test('Vue pagination follows cursor pages while the total is unknown', async () => {
+  let table
+  const pages = new Map([[1, ['a', 'b']], [2, ['c', 'd']]])
+  const app = createApp({ setup() {
+    table = useDataTable({
+      defaultAccessState: { kind: 'page', page: 1, itemsPerPage: 2, visibleRowCount: null, pagination: null },
+      source: (request) => {
+        const names = pages.get(request.access.page)
+        return {
+          ...response(request), access: request.access, viewRevision: request.requestID,
+          matchingLeafCount: { kind: 'unknown' }, visibleRowCount: { kind: 'unknown' },
+          rows: names.map((name) => ({ kind: 'leaf', id: name, cells: { name } })),
+          pageInfo: request.access.page === 1 ? { hasNextPage: true, nextCursor: 'two' } : { hasNextPage: false, previousCursor: 'one' },
+        }
+      },
+    })
+    return () => h('div')
+  } })
+  app.mount(document.createElement('div'))
+  try {
+    await waitFor(() => table.status.value, 'ready')
+    assert.deepEqual(table.pagination.value, { page: 1, itemsPerPage: 2, total: null, pageCount: null, hasPrevious: false, hasNext: true })
+    assert.equal(table.dispatch({ type: 'set-access', accessState: { kind: 'page', page: 2, itemsPerPage: 2, visibleRowCount: null, pagination: null } }).ok, true)
+    await waitFor(() => table.pagination.value?.page === 2 && table.status.value === 'ready', true)
+    assert.equal(table.pagination.value.hasNext, false)
+    assert.equal(table.pagination.value.hasPrevious, true)
+  } finally { app.unmount() }
+})
+
+test('Vue Body renders one aria-hidden gap row for each unloaded range of a window', async () => {
+  let table
+  const app = createApp({ setup() {
+    table = useDataTable({
+      windowBlockSize: 5,
+      defaultAccessState: { kind: 'window', window: { revision: 0, requestGeneration: 0, start: 0, size: 5, total: null, pending: null } },
+      source: (request) => {
+        const total = 40
+        const count = Math.max(0, Math.min(request.access.count, total - request.access.start))
+        return {
+          ...response(request), access: request.access,
+          matchingLeafCount: { kind: 'known', value: total }, visibleRowCount: { kind: 'known', value: total },
+          rows: Array.from({ length: count }, (_, index) => ({ kind: 'leaf', id: `r${request.access.start + index}`, cells: { name: `Row ${request.access.start + index}` } })),
+          viewRevision: request.requestID,
+        }
+      },
+    })
+    const Members = createDataTableComponents(table)
+    return () => h(Members.Provider, null, { default: () => h(Members.Root, null, { default: () => [
+      h(Members.Header, null, { default: () => h(Members.HeaderRow, null, { default: () => h(Members.ColumnHeader, { column: 'name' }, () => 'Name') }) }),
+      h(Members.Body, null, { default: ({ row }) => h(Members.Cell, { column: 'name' }, () => row.cells.name), gap: ({ count }) => `${count} more` }),
+    ] }) })
+  } })
+  const host = document.createElement('div')
+  document.body.append(host)
+  app.mount(host)
+  try {
+    await waitFor(() => table.status.value, 'ready')
+    assert.equal(host.querySelectorAll('[data-part="gap"]').length, 1, 'rows 5..39 are not loaded yet')
+    assert.equal(table.dispatch({ type: 'set-access', accessState: { kind: 'window', window: { ...table.snapshot.value.state.accessState.window, start: 30, size: 5 } } }).ok, true)
+    // An appended block keeps the view current, so the status stays ready; wait for the block itself.
+    await waitFor(() => host.querySelectorAll('[data-part="gap"]').length, 2)
+    const gaps =[...host.querySelectorAll('[data-part="gap"]')]
+    assert.deepEqual(gaps.map((gap) => [gap.getAttribute('data-start'), gap.getAttribute('data-count')]), [['5', '25'], ['35', '5']])
+    assert.equal(gaps.every((gap) => gap.getAttribute('aria-hidden') === 'true'), true)
+    assert.equal(gaps[0].textContent, '25 more')
+    // One header row plus 40 source rows; r30 follows the header and the 30 rows before it, gaps included.
+    assert.equal(host.querySelector('[data-part="root"]').getAttribute('aria-rowcount'), '41')
+    assert.equal(host.querySelector('[data-row-id="r30"]').getAttribute('aria-rowindex'), '32')
+  } finally { app.unmount(); host.remove() }
+})

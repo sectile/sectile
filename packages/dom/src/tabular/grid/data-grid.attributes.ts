@@ -22,14 +22,17 @@ import {
   currentView,
   expandedGroupIDs,
   headerElementID,
+  headerRowCount,
   loadStateAttributes,
   primarySortDirection,
   resolveHeaderReference,
+  rowCountAttribute,
   sortTriggerAttributes,
 } from '../projection.js'
 import { rowSelected } from '../bindings/selection.js'
 
-export type GridDOMRowLookup = readonly [row: GridDOMRow, index: number, positionInSet: number, setSize: number]
+/** A projected row, its index in the projection, its place among siblings, and its absolute zero-based body position. */
+export type GridDOMRowLookup = readonly [row: GridDOMRow, index: number, positionInSet: number, setSize: number, position: number]
 
 type GridDOMAttributeValues = Record<string, string | number | undefined>
 
@@ -56,28 +59,37 @@ const columnIndexes = new WeakMap<TabularSnapshot['state']['columnState'], {
   readonly indexes: ReadonlyMap<TabularColumnID, number>
 }>()
 
+/**
+ * One lookup per projected row, built once per rows array. A gap advances the absolute position by
+ * the rows it stands for, so rows after it keep their place in the whole sequence; it is never
+ * registered by ID.
+ */
 export function projectedGridRows(
   rows: readonly GridDOMRow[],
   tree: boolean,
+  offset: number,
 ): ReadonlyMap<TabularRowID | TabularGroupID, GridDOMRowLookup> {
   const cache = tree ? treeRowIndexes : gridRowIndexes
   const retained = cache.get(rows)
   if (retained !== undefined) return retained
   const lookups = new Map<TabularRowID | TabularGroupID, GridDOMRowLookup>()
+  let position = offset
   if (!tree) {
     for (let index = 0; index < rows.length; index += 1) {
       const row = rows[index]!
-      lookups.set(row.rowID, [row, index, 1, 1])
+      if (row.row.kind === 'gap') { position += row.row.count ?? 0; continue }
+      lookups.set(row.rowID, [row, index, 1, 1, position++])
     }
   } else {
     const siblingCounts = new Map<TabularGroupID | null, number>()
-    for (const row of rows) siblingCounts.set(row.parentRowID, (siblingCounts.get(row.parentRowID) ?? 0) + 1)
+    for (const row of rows) if (row.row.kind !== 'gap') siblingCounts.set(row.parentRowID, (siblingCounts.get(row.parentRowID) ?? 0) + 1)
     const siblingPositions = new Map<TabularGroupID | null, number>()
     for (let index = 0; index < rows.length; index += 1) {
       const row = rows[index]!
-      const position = (siblingPositions.get(row.parentRowID) ?? 0) + 1
-      siblingPositions.set(row.parentRowID, position)
-      lookups.set(row.rowID, [row, index, position, siblingCounts.get(row.parentRowID) ?? 1])
+      if (row.row.kind === 'gap') { position += row.row.count ?? 0; continue }
+      const sibling = (siblingPositions.get(row.parentRowID) ?? 0) + 1
+      siblingPositions.set(row.parentRowID, sibling)
+      lookups.set(row.rowID, [row, index, sibling, siblingCounts.get(row.parentRowID) ?? 1, position++])
     }
   }
   cache.set(rows, lookups)
@@ -105,11 +117,10 @@ export function projectedGridColumns(projection: GridDOMProjection, snapshot: Ta
 }
 
 export function gridRootAttributes(snapshot: TabularSnapshot, projection: GridDOMProjection, tree: boolean): GridDOMAttributeValues {
-  const view = currentView(snapshot)
   const columns = projection.columns
   return {
     role: tree ? 'treegrid' : 'grid',
-    'aria-rowcount': String(view?.visibleRowCount.kind === 'known' ? view.visibleRowCount.value : projection.rows.length),
+    'aria-rowcount': rowCountAttribute(snapshot),
     'aria-colcount': String(columns.start.length + columns.center.length + columns.end.length),
     // Without a current cell the root is the grid's single Tab stop; the
     // connection forwards that focus to the first available cell.
@@ -129,6 +140,7 @@ export function gridColumnHeaderAttributes(
     role: 'columnheader',
     'data-header-node-id': resolved.headerNodeID,
     id: headerElementID(resolved.headerNodeID, idPrefix),
+    'aria-rowindex': metric === undefined ? undefined : String(metric.depth + 1),
     'aria-colindex': metric === undefined ? undefined : String(metric.columnIndex),
     'aria-colspan': metric === undefined ? undefined : String(metric.colSpan),
     'aria-rowspan': metric === undefined ? undefined : String(metric.rowSpan),
@@ -139,14 +151,14 @@ export function gridColumnHeaderAttributes(
 export function gridRowAttributes(
   projection: GridDOMProjection,
   lookup: GridDOMRowLookup | undefined,
-  tree: boolean,
-  disabled: boolean | undefined,
+  details: { readonly tree: boolean; readonly disabled: boolean | undefined; readonly headerRows: number },
 ): GridDOMAttributeValues {
   const row = lookup?.[0]
+  const { tree, disabled, headerRows } = details
   const hierarchy = tree && lookup !== undefined
   return {
     role: 'row',
-    'aria-rowindex': lookup === undefined ? undefined : String(lookup[1] + 1),
+    'aria-rowindex': lookup === undefined ? undefined : String(headerRows + lookup[4] + 1),
     'aria-disabled': String(disabled === true),
     'aria-selected': row?.row.kind === 'leaf' ? String(rowSelected(projection.rowSelection, row.row.id)) : undefined,
     'aria-level': hierarchy ? String(lookup[0].depth + 1) : undefined,
@@ -160,14 +172,14 @@ export function gridCellAttributes(
   projection: GridDOMProjection,
   cell: TabularCellAddress,
   lookup: GridDOMRowLookup | undefined,
-  columnIndex: number | undefined,
-  disabled: boolean | undefined,
+  details: { readonly columnIndex: number | undefined; readonly disabled: boolean | undefined; readonly headerRows: number },
 ): GridDOMAttributeValues {
   const row = lookup?.[0]
+  const { columnIndex, disabled, headerRows } = details
   const current = projection.cursor.current
   return {
     role: 'gridcell',
-    'aria-rowindex': lookup === undefined ? undefined : String(lookup[1] + 1),
+    'aria-rowindex': lookup === undefined ? undefined : String(headerRows + lookup[4] + 1),
     'aria-colindex': columnIndex === undefined ? undefined : String(Math.abs(columnIndex)),
     'aria-selected': String(row?.row.kind === 'leaf' && rowSelected(projection.rowSelection, row.row.id)),
     'aria-disabled': String(disabled === true),
@@ -200,16 +212,24 @@ export function getTabularGridColumnHeaderAttributes(context: TabularGridAttribu
 /** Row attributes the connection projects, for server rendering and hydration. */
 export function getTabularGridRowAttributes(context: TabularGridAttributeContext, options: Pick<GridDOMRowOptions, 'rowID' | 'disabled'>): TabularGridAttributes {
   const tree = context.profile === 'data-tree-grid'
-  const lookup = projectedGridRows(context.projection.rows, tree).get(options.rowID)
-  return Object.freeze(gridRowAttributes(context.projection, lookup, tree, options.disabled))
+  const lookup = projectedGridRows(context.projection.rows, tree, context.projection.rowOffset).get(options.rowID)
+  return Object.freeze(gridRowAttributes(context.projection, lookup, {
+    tree,
+    disabled: options.disabled,
+    headerRows: headerRowCount(context.snapshot.tabular),
+  }))
 }
 
 /** Cell attributes, including the current-cell Tab stop, for server rendering and hydration. */
 export function getTabularGridCellAttributes(context: TabularGridAttributeContext, options: Pick<GridDOMCellOptions, 'cell' | 'disabled'>): TabularGridAttributes {
   const projection = context.projection
-  const lookup = projectedGridRows(projection.rows, context.profile === 'data-tree-grid').get(options.cell.rowID)
+  const lookup = projectedGridRows(projection.rows, context.profile === 'data-tree-grid', projection.rowOffset).get(options.cell.rowID)
   const columnIndex = projectedGridColumns(projection, context.snapshot.tabular).get(options.cell.columnID)
-  return Object.freeze(gridCellAttributes(projection, options.cell, lookup, columnIndex, options.disabled))
+  return Object.freeze(gridCellAttributes(projection, options.cell, lookup, {
+    columnIndex,
+    disabled: options.disabled,
+    headerRows: headerRowCount(context.snapshot.tabular),
+  }))
 }
 
 /** Sort trigger attributes the connection projects, for server rendering and hydration. */

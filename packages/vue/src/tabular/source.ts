@@ -1,7 +1,7 @@
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, watch, type ComputedRef } from 'vue'
 import { connectTabularSource, type TabularSourceConnection, type TabularSourceResolver, type TabularSourceTarget } from '@sectile/dom/tabular'
 import type { TabularLoadStatus } from '@sectile/tabular'
-import { getTabularLoadStatus } from '@sectile/tabular/model'
+import { getTabularLoadStatus, getTabularPageNavigation, type TabularPageNavigation } from '@sectile/tabular/model'
 import { snapshotOf, stateOf, type VueProfileController } from './tabular.controller.js'
 
 export type SourceResolver = TabularSourceResolver
@@ -19,6 +19,12 @@ export interface SourceReturn<Resolver extends SourceResolver = SourceResolver> 
   readonly status: ComputedRef<TabularLoadStatus>
   /** The error of the failed request, or null. */
   readonly error: ComputedRef<unknown | null>
+  /**
+   * Where a page access stands: the page, whether a previous or next page can be requested (a next page
+   * is known from the response while the total is unknown) and the page count when the total is known.
+   * Null for window access.
+   */
+  readonly pagination: ComputedRef<TabularPageNavigation | null>
   /** Issue the current revisions again. After a failure this is the retry. */
   reload(): void
   cancel(): void
@@ -85,5 +91,6 @@ export function useProfileSource<State, Event, Command>(
     onMounted(connect)
     onBeforeUnmount(dispose)
   } else connect()
-  return Object.freeze({ status, error, reload, cancel, replaceResolver, dispose })
+  const pagination = computed(() => getTabularPageNavigation(snapshotOf(controller.snapshot.value)))
+  return Object.freeze({ status, error, pagination, reload, cancel, replaceResolver, dispose })
 }

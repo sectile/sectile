@@ -8,7 +8,7 @@ import type {
   TabularHeaderNodeID,
   TabularLoadStatus,
 } from '@sectile/tabular'
-import { getTabularLoadStatus, projectTabularHeaders } from '@sectile/tabular/model'
+import { getTabularHeaderRowCount, getTabularLoadStatus, getTabularRowTotal, projectTabularHeaders } from '@sectile/tabular/model'
 import type {
   TabularHeaderMetrics,
   TabularDOMHeaderReference,
@@ -73,6 +73,28 @@ function headerMetricIndex(snapshot: TabularSnapshot): HeaderMetricIndex {
   const index = Object.freeze({ schema, byNodeID, byColumnID })
   headerMetricIndexes.set(snapshot.state.columnState, index)
   return index
+}
+
+/** Header rows ahead of the body, which `aria-rowindex` and `aria-rowcount` count. */
+export function headerRowCount(snapshot: TabularSnapshot): number {
+  const schema = currentView(snapshot)?.columnSchema
+  return schema === undefined ? 0 : getTabularHeaderRowCount(schema)
+}
+
+/**
+ * `aria-rowcount`: header rows plus the row total, or -1 while the source reports no total, which
+ * WAI-ARIA requires. Absent before any view, because nothing is rendered yet.
+ */
+export function rowCountAttribute(snapshot: TabularSnapshot): string | undefined {
+  const view = currentView(snapshot)
+  if (view === null) return undefined
+  const total = getTabularRowTotal(view)
+  return total < 0 ? '-1' : String(headerRowCount(snapshot) + total)
+}
+
+/** `aria-rowindex` of the row at an absolute zero-based body position. */
+export function rowIndexAttribute(snapshot: TabularSnapshot, position: number): string {
+  return String(headerRowCount(snapshot) + position + 1)
 }
 
 export function resolveHeaderReference(

@@ -59,6 +59,8 @@ export interface UseDataGridOptions<Source extends SourceResolver = DataGridSour
   readonly source: Source
   readonly sourceKey?: DataTableReactiveInput<string>
   readonly limits?: Partial<TabularLimits>
+  /** Rows per aligned block a window access loads and retains; defaults to 100. */
+  readonly windowBlockSize?: number
   readonly initialView?: DataGridSourceResponse<Source>
   /** Milliseconds a request may stay pending before it fails with a retryable `TimeoutError`; unset, never. */
   readonly timeoutMs?: number
@@ -83,6 +85,7 @@ export function useDataGrid<const Source extends SourceResolver, LeafCells exten
     columns: options.initialView?.columnSchema.columns ?? [],
     headers: options.initialView?.columnSchema.headers ?? [],
     ...(options.limits === undefined ? {} : { limits: options.limits }),
+    ...(options.windowBlockSize === undefined ? {} : { windowBlockSize: options.windowBlockSize }),
     ...(options.isCellDisabled === undefined ? {} : { isCellDisabled: options.isCellDisabled }),
     controlled: { query: options.query !== undefined, rowSelection: options.rowSelection !== undefined, columnState: options.columnState !== undefined, accessState: options.accessState !== undefined, expansion: false, cursor: options.cursor !== undefined, edit: options.editState !== undefined },
     initialValues: {
@@ -120,7 +123,7 @@ export function useDataGrid<const Source extends SourceResolver, LeafCells exten
   for (const source of [options.query, options.rowSelection, options.columnState, options.accessState, options.cursor, options.editState]) if (source !== undefined) stops.push(watch(() => source.value, sync))
   if (options.sourceKey !== undefined) stops.push(watch(() => toValue(options.sourceKey!), () => { unwrap(controller.dispatch({ type: 'replace-source' })) }))
   const rawDispose = controller.dispose
-  const wrapped = Object.freeze({ ...controller, status: source.status, error: source.error, reload: source.reload, cancel: source.cancel, replaceResolver: (resolver: DataGridSourceResolver<LeafCells, GroupCells>) => source.replaceResolver(resolver as SourceResolver), dispose: () => { for (const stop of stops.splice(0)) stop(); source.dispose(); rawDispose() } }) as DataGridController<LeafCells, GroupCells>
+  const wrapped = Object.freeze({ ...controller, status: source.status, error: source.error, pagination: source.pagination, reload: source.reload, cancel: source.cancel, replaceResolver: (resolver: DataGridSourceResolver<LeafCells, GroupCells>) => source.replaceResolver(resolver as SourceResolver), dispose: () => { for (const stop of stops.splice(0)) stop(); source.dispose(); rawDispose() } }) as DataGridController<LeafCells, GroupCells>
   aliasVueProfileController(wrapped, controller); hosts.set(wrapped, host)
   if (options.columnSizeState !== undefined) stops.push(watch(() => options.columnSizeState!.value, (value) => {
     host.synchronizeColumnSizes(value, gridControlledValues(options))
