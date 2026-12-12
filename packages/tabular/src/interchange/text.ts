@@ -180,12 +180,25 @@ export function serializeTabularTSV(matrix: readonly (readonly TabularWireValue[
 
 const FORMULA_STARTS: ReadonlySet<string> = new Set(['=', '+', '-', '@', '\t', '\r', '＝', '＋', '－', '＠'])
 
+const LEADING_BLANK = /[\s\p{Cc}\p{Cf}]/u
+
+/** Whether the text from `from` reads as a formula once leading whitespace and control characters are skipped. Cost: O(leading blanks). */
+function formulaFrom(text: string, from: number): boolean {
+  for (let index = from; index < text.length; index += 1) {
+    const character = text[index]!
+    if (FORMULA_STARTS.has(character)) return true
+    if (!LEADING_BLANK.test(character)) return false
+  }
+  return false
+}
+
 /**
- * Whether a spreadsheet may read text as a formula: it starts with `=`, `+`, `-`, `@`, a tab or a carriage return,
- * or the full-width form of one of the four signs (OWASP, CSV injection).
+ * Whether a spreadsheet may read text as a formula: its first character after any leading whitespace and control
+ * characters is `=`, `+`, `-`, `@` or the full-width form of one of the four signs, or it has a tab or a carriage
+ * return in that leading run (OWASP, CSV injection).
  */
 export function isTabularFormulaText(text: string): boolean {
-  return text.length > 0 && FORMULA_STARTS.has(text[0]!)
+  return formulaFrom(text, 0)
 }
 
 /** The text with a single quote in front when a spreadsheet could read it as a formula, which makes it text. */
@@ -195,7 +208,7 @@ export function neutralizeTabularFormula(text: string): string {
 
 /** The inverse of `neutralizeTabularFormula`: drops the single quote an export put in front of a formula-like text. */
 export function restoreTabularFormula(text: string): string {
-  return text.length > 1 && text.charCodeAt(0) === 39 && FORMULA_STARTS.has(text[1]!) ? text.slice(1) : text
+  return text.length > 1 && text.charCodeAt(0) === 39 && formulaFrom(text, 1) ? text.slice(1) : text
 }
 
 /** One CSV record as RFC 4180 writes it, without its line break. Neutralized text is always quoted. */

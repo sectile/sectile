@@ -77,6 +77,15 @@ test('TEXT-06: CSV neutralizes text a spreadsheet reads as a formula, including 
   assert.equal(restoreTabularFormula('=1+1'), '=1+1')
 })
 
+test('TEXT-06b: leading whitespace and control characters do not hide a formula, and restoring follows the same rule', () => {
+  for (const text of [' =1+1', '  +A1', ' -1', '　＝1', '​@x', '\u0001=1', ' \t1']) {
+    assert.equal(isTabularFormulaText(text), true, JSON.stringify(text))
+    assert.equal(serializeTabularCSVRecord([text]), `"'${text}"`)
+    assert.equal(restoreTabularFormula(neutralizeTabularFormula(text)), text)
+  }
+  for (const text of [' hello', '  5-5', '　text', ' ', '']) assert.equal(isTabularFormulaText(text), false, JSON.stringify(text))
+})
+
 test('TEXT-07: the HTML table writer escapes text and writes line breaks as br', () => {
   assert.equal(
     serializeTabularHTMLTable([['<b>&"x"</b>', 'a\nb', 3]], { header: ['Name', 'Note'] }),
