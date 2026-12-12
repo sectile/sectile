@@ -498,6 +498,9 @@ export const catalog: readonly CatalogEntry[] = [
       'TabularFilterSummary',
       'TabularExportMenu',
       'TabularColumnMenu',
+      'TabularColumnVisibility',
+      'TabularExpandAll',
+      'TabularCheckboxEditor',
     ],
   },
   {

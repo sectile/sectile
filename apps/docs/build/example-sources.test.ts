@@ -496,7 +496,7 @@ test('tabular examples simulate latency with the preview harness, not with ad ho
     for (const file of await readdir(new URL(`${folder}/`, catalog))) {
       if (!/^(?:data-table|data-grid|data-tree-grid|grid|tree-grid)-.*\.vue$/.test(file)) continue
       const source = await readFile(new URL(`${folder}/${file}`, catalog), 'utf8')
-      if (/\bsetTimeout\s*\(/.test(source)) timed.add(`${folder}/${file}`)
+      if (/\b(?:setTimeout|setInterval)\s*\(/.test(source)) timed.add(`${folder}/${file}`)
     }
   }
   assert.deepEqual([...timed].sort(), [],

@@ -160,6 +160,8 @@ const partRoles: Readonly<Record<string, string>> = {
   TabularExportMenu: '현재 보기, 선택한 행, 일치하는 모든 행을 CSV 파일로 내려받는 메뉴를 엽니다.',
   TabularCopyButton: '그리드에서 선택한 셀 범위나 현재 셀을 표 형식으로 복사합니다.',
   TabularColumnMenu: '표의 열 머리글에서 정렬, 열 이동, 고정, 숨기기, 묶기 메뉴를 엽니다.',
+  TabularColumnVisibility: '체크 목록 팝오버로 표의 열을 보이거나 숨깁니다. 마지막 하나 남은 열은 숨길 수 없습니다.',
+  TabularExpandAll: '표나 트리 그리드에서 불러온 그룹 행이나 상세 행을 한 번에 펼치고 접습니다.',
   TabularGroupPath: '현재 묶는 열을 바깥 단계부터 나열하고, 단계를 빼거나 모두 해제합니다.',
   createTooltipGroup: '여러 도움말에서 열기 지연과 활성 도움말을 공유합니다.',
   SharedPopover: '하나의 팝오버에서 활성 트리거에 맞춰 콘텐츠와 위치를 전환합니다.',
