@@ -243,7 +243,8 @@ export class ColumnLayout {
   #resolveViewport(): HTMLElement {
     if (this.#viewportOption !== undefined) return this.#viewportOption
     const view = this.#root.ownerDocument.defaultView
-    for (let element: HTMLElement | null = this.#root; element !== null; element = element.parentElement) {
+    // Hosts without a parent report null or undefined at the top; both end the walk.
+    for (let element: HTMLElement | null | undefined = this.#root; element != null; element = element.parentElement) {
       const overflow = view?.getComputedStyle(element).overflowX
       if (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') return element
     }

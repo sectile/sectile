@@ -26,7 +26,7 @@ class FakeElement {
   clientHeight = 30
   ownerDocument = fakeDocument
   get parentNode() { return this.parent }
-  style = { setProperty() {}, removeProperty() {} }
+  style = { setProperty() {}, removeProperty() {}, getPropertyValue() { return '' } }
   append(element) { element.parent = this; this.children.push(element) }
   setAttribute(name, value) { this.attributes.set(name, String(value)) }
   getAttribute(name) { return this.attributes.get(name) ?? null }
@@ -34,6 +34,7 @@ class FakeElement {
   hasAttribute(name) { return this.attributes.has(name) }
   addEventListener(type, listener) { const set = this.listeners.get(type) ?? new Set(); set.add(listener); this.listeners.set(type, set) }
   removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener) }
+  querySelectorAll() { return [] }
   contains(target) { for (let node = target; node !== null; node = node.parent) if (node === this) return true; return false }
   focus() { focused = this; timeline.push('focus') }
   getBoundingClientRect() { return { x: 0, y: 0, width: this.clientWidth, height: this.clientHeight, top: 0, left: 0, right: this.clientWidth, bottom: this.clientHeight } }
@@ -71,6 +72,7 @@ test('TAB-VIW-01: raw Virtual consumes adapter state strategy and locators witho
     generation: 17,
     rows: rows.map((row) => ({ row, rowID: row.id, parentRowID: null, depth: 0, cells: columns.map((column) => ({ rowID: row.id, columnID: column.id })) })),
     columns: { start: [], center: ['name', 'score'], end: [] },
+    spans: { count: 0, cells: new Map(), diagnostics: [], diagnosticCount: 0 },
     cursor: { current: null }, edit: { kind: 'navigation' },
     rowSelection: { kind: 'explicit-rows', rowIDs: [] }, expansion: { expandedRowIDs: [] },
   }
