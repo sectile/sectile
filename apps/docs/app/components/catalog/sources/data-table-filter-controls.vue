@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
+import { watchEffect } from 'vue'
 
 type Options = NonNullable<Parameters<typeof useDataTable>[0]>
 
@@ -16,6 +17,14 @@ const table = useDataTable({
 })
 const DataTable = createDataTableComponents(table)
 
+const matching = defineModel<number>('matching')
+
+watchEffect(() => {
+  const state = table.acceptedViewState.value
+  const count = state.kind === 'none' ? undefined : state.view.matchingLeafCount
+  matching.value = count?.kind === 'known' ? count.value : undefined
+})
+
 const labels = { title: '도서명', category: '분류', status: '대출 상태', publishedYear: '출판연도', dueDate: '반납 예정일' }
 
 const categories = ['총류', '철학', '종교', '사회과학', '자연과학', '기술과학', '예술', '언어', '문학', '역사'].map(value => ({ value, label: value }))
@@ -31,41 +40,31 @@ const statuses = ['대출 가능', '대출 중', '예약 있음', '정리 중'].
           <DataTable.Header>
             <DataTable.HeaderRow>
               <DataTable.ColumnHeader column="title">
-                <span class="heading">
-                  {{ labels.title }}
-                  <UITabularFilterPopover :label="`${labels.title} 필터`" :controller="table" column="title" kind="text" />
-                </span>
+                {{ labels.title }}
+                <UITabularFilterPopover :label="`${labels.title} 필터`" :controller="table" column="title" kind="text" />
               </DataTable.ColumnHeader>
               <DataTable.ColumnHeader column="category">
-                <span class="heading">
-                  {{ labels.category }}
-                  <UITabularFilterPopover :label="`${labels.category} 필터`" :controller="table" column="category" kind="multiple" :options="categories" />
-                </span>
+                {{ labels.category }}
+                <UITabularFilterPopover :label="`${labels.category} 필터`" :controller="table" column="category" kind="multiple" :options="categories" />
               </DataTable.ColumnHeader>
               <DataTable.ColumnHeader column="status">
-                <span class="heading">
-                  {{ labels.status }}
-                  <UITabularFilterPopover :label="`${labels.status} 필터`" :controller="table" column="status" predicate="equals" v-slot="{ value, setValue }">
-                    <UIRadioGroup
-                      :model-value="typeof value === 'string' ? value : 'all'"
-                      :options="[{ value: 'all', label: '모든 상태' }, ...statuses]"
-                      :aria-label="`${labels.status} 선택`"
-                      @update:model-value="status => setValue(status === 'all' ? null : status)"
-                    />
-                  </UITabularFilterPopover>
-                </span>
+                {{ labels.status }}
+                <UITabularFilterPopover :label="`${labels.status} 필터`" :controller="table" column="status" predicate="equals" v-slot="{ value, setValue }">
+                  <UIRadioGroup
+                    :model-value="typeof value === 'string' ? value : 'all'"
+                    :options="[{ value: 'all', label: '모든 상태' }, ...statuses]"
+                    :aria-label="`${labels.status} 선택`"
+                    @update:model-value="status => setValue(status === 'all' ? null : status)"
+                  />
+                </UITabularFilterPopover>
               </DataTable.ColumnHeader>
               <DataTable.ColumnHeader column="publishedYear" data-opus-tabular-align="end">
-                <span class="heading">
-                  {{ labels.publishedYear }}
-                  <UITabularFilterPopover :label="`${labels.publishedYear} 필터`" :controller="table" column="publishedYear" kind="number" />
-                </span>
+                {{ labels.publishedYear }}
+                <UITabularFilterPopover :label="`${labels.publishedYear} 필터`" :controller="table" column="publishedYear" kind="number" />
               </DataTable.ColumnHeader>
               <DataTable.ColumnHeader column="dueDate" data-opus-tabular-align="end">
-                <span class="heading">
-                  {{ labels.dueDate }}
-                  <UITabularFilterPopover :label="`${labels.dueDate} 필터`" :controller="table" column="dueDate" kind="date" />
-                </span>
+                {{ labels.dueDate }}
+                <UITabularFilterPopover :label="`${labels.dueDate} 필터`" :controller="table" column="dueDate" kind="date" />
               </DataTable.ColumnHeader>
             </DataTable.HeaderRow>
           </DataTable.Header>
@@ -91,13 +90,5 @@ const statuses = ['대출 가능', '대출 중', '예약 있음', '정리 중'].
 .filters {
   display: grid;
   gap: var(--opus-space-sm);
-}
-
-.heading {
-  display: flex;
-  align-items: center;
-  gap: var(--opus-space-xs);
-  min-inline-size: 0;
-  white-space: nowrap;
 }
 </style>

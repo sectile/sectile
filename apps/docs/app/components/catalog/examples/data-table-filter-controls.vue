@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { createInternalLibraryTitles, internalLibraryColumns } from '~/data/internal-subjects'
 import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
 import { createInternalFlatView, internalEmptyView } from '~/utils/internal-subject-resolver'
@@ -11,6 +12,8 @@ const { resolve, initialView } = createInternalFlatView(createInternalLibraryTit
 
 // The harness answers each change of a filter like a server that takes its time.
 const harness = createInternalPreviewHarness(resolve, { settings: { delayMs: 600 }, empty: internalEmptyView })
+
+const matching = ref<number>()
 </script>
 
 <template>
@@ -18,9 +21,9 @@ const harness = createInternalPreviewHarness(resolve, { settings: { delayMs: 600
     <template #header>
       <InternalPreviewControls :harness />
     </template>
-    <Example :source="harness.read" :initial-view />
+    <Example v-model:matching="matching" :source="harness.read" :initial-view />
     <template #footer>
-      <output aria-live="polite">{{ harness.counts.active > 0 ? '조건에 맞는 도서를 찾는 중입니다' : `요청 ${harness.counts.started}번` }}</output>
+      <output aria-live="polite">{{ harness.counts.active > 0 ? '조건에 맞는 도서를 찾는 중입니다' : matching === undefined ? '조건에 맞는 도서를 알 수 없습니다' : `조건에 맞는 도서 ${matching.toLocaleString('ko-KR')}권` }}</output>
     </template>
   </InternalExample>
 </template>

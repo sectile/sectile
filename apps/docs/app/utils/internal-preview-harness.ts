@@ -210,12 +210,15 @@ export function createInternalPreviewHarness<Request, Result>(
 /** Opus tabular rows of a source result, which the access helper pages through. */
 export type InternalPreviewRows = TabularSourceResult['rows']
 
+/** A leaf row of a source result: the cells are a record of plain values. */
+export type InternalLeafRow = Extract<InternalPreviewRows[number], { readonly kind: 'leaf' }>
+
 /**
  * Tabular leaf rows for flat subject records: the record's `id` is the row ID and its fields are the cells,
  * so every field must be a string, number, boolean or null.
  */
-export function internalLeafRows(records: readonly { readonly id: string }[]): InternalPreviewRows {
-  return records.map(record => ({ kind: 'leaf' as const, id: record.id, cells: { ...record } as InternalPreviewRows[number]['cells'] }))
+export function internalLeafRows(records: readonly { readonly id: string }[]): readonly InternalLeafRow[] {
+  return records.map(record => ({ kind: 'leaf' as const, id: record.id, cells: { ...record } as InternalLeafRow['cells'] }))
 }
 
 export interface InternalPreviewAccessOptions {
