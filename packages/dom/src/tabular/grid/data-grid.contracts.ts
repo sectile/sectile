@@ -6,6 +6,7 @@ import type {
   TabularGroupID,
   TabularColumnID,
   TabularRowSelection,
+  TabularSpanProjection,
   TabularResult,
   TabularViewResponse,
   TabularControlledValues,
@@ -22,7 +23,11 @@ import type {
   TabularDOMSortTriggerOptions,
 } from '../tabular.contracts.js'
 
-export interface GridDOMCursorState { readonly current: TabularCellAddress | null }
+export interface GridDOMCursorState {
+  readonly current: TabularCellAddress | null
+  /** The column vertical moves keep while the cursor passes through merged cells, or null. */
+  readonly preferredColumnID: TabularColumnID | null
+}
 
 export type GridDOMEditState = { readonly kind: 'navigation' } | { readonly kind: 'editing'; readonly cell: TabularCellAddress }
 
@@ -52,6 +57,10 @@ export interface GridDOMProjection {
     readonly center: readonly TabularColumnID[]
     readonly end: readonly TabularColumnID[]
   }
+  /** The merged body cells of the loaded rows; `count` is 0 when no column declares a span. */
+  readonly spans: TabularSpanProjection
+  /** `visual` draws a merge and keeps every cell in the accessibility tree; `merged` also states it with ARIA. */
+  readonly spanSemantics: 'visual' | 'merged'
   readonly cursor: GridDOMCursorState
   readonly edit: GridDOMEditState
   readonly rowSelection: TabularRowSelection

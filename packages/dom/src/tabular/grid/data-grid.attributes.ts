@@ -6,7 +6,7 @@ import type {
   TabularRowID,
   TabularSnapshot,
 } from '@sectile/tabular'
-import { getTabularGroupStatuses } from '@sectile/tabular/model'
+import { getTabularCellSpan, getTabularGroupStatuses, isTabularCellCovered } from '@sectile/tabular/model'
 import type {
   GridDOMCellOptions,
   GridDOMColumnHeaderAttributeOptions,
@@ -121,6 +121,12 @@ export function projectedGridColumns(projection: GridDOMProjection, snapshot: Ta
   return indexes
 }
 
+/** The columns a column-spanned cell covers, itself first, from its one-based projected column index. */
+export function spannedColumnIDs(projection: GridDOMProjection, columnIndex: number, count: number): readonly TabularColumnID[] {
+  const first = Math.abs(columnIndex) - 1
+  return [...projection.columns.start, ...projection.columns.center, ...projection.columns.end].slice(first, first + count)
+}
+
 export function gridRootAttributes(snapshot: TabularSnapshot, projection: GridDOMProjection, tree: boolean): GridDOMAttributeValues {
   const columns = projection.columns
   return {
@@ -197,16 +203,29 @@ export function gridCellAttributes(
   const row = lookup?.[0]
   const { columnIndex, disabled, headerRows } = details
   const current = projection.cursor.current
+  // One comparison while no cell is merged.
+  const span = getTabularCellSpan(projection.spans, cell)
+  const covered = isTabularCellCovered(span, cell)
+  const owned = covered ? null : span
+  // `merged` states the span to assistive technology; `visual` only draws it and keeps every cell in the tree.
+  const stated = projection.spanSemantics === 'merged' ? owned : null
   return {
     ...details.state,
     role: 'gridcell',
     'aria-rowindex': lookup === undefined ? undefined : String(headerRows + lookup[4] + 1),
     'aria-colindex': columnIndex === undefined ? undefined : String(Math.abs(columnIndex)),
+    'aria-rowspan': stated !== null && stated.rows > 1 ? String(stated.rows) : undefined,
+    'aria-colspan': stated !== null && stated.columns > 1 ? String(stated.columns) : undefined,
+    'data-row-span': owned !== null && owned.rows > 1 ? String(owned.rows) : undefined,
+    'data-column-span': owned !== null && owned.columns > 1 ? String(owned.columns) : undefined,
+    // A covered cell sits in the owner's row (`column`) or under it (`row`); a stylesheet draws it behind the owner.
+    'data-covered': span !== null && covered ? span.owner.rowID === cell.rowID ? 'column' : 'row' : undefined,
     'aria-selected': String(row?.row.kind === 'leaf' && rowSelected(projection.rowSelection, row.row.id)),
     'aria-disabled': String(disabled === true),
     // The current cell is the grid's only Tab stop; without one, the root is.
     tabindex: current !== null && current.rowID === cell.rowID && current.columnID === cell.columnID ? 0 : -1,
-    'aria-readonly': String(row?.row.kind !== 'leaf' || columnIndex === undefined || columnIndex < 0),
+    // A row-spanned cell stands for several records and is read-only.
+    'aria-readonly': String(row?.row.kind !== 'leaf' || columnIndex === undefined || columnIndex < 0 || covered || (owned !== null && owned.rows > 1)),
   }
 }
 

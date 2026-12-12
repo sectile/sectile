@@ -102,10 +102,15 @@ export class ColumnLayout {
     this.#write()
   }
 
-  /** Points one header or body cell at its column's size and pinned offset. */
-  public projectCell(element: HTMLElement, columnID: TabularColumnID): void {
+  /**
+   * Points one header or body cell at its column's size and pinned offset. A cell that spans columns
+   * lists them, itself first, and takes their sizes together; it pins with the first.
+   */
+  public projectCell(element: HTMLElement, columnID: TabularColumnID, spanned?: readonly TabularColumnID[]): void {
     const style = element.style
-    const size = `var(${SIZE_PROPERTY}${this.#entry(columnID).slot})`
+    const size = spanned === undefined || spanned.length < 2
+      ? `var(${SIZE_PROPERTY}${this.#entry(columnID).slot})`
+      : `calc(${spanned.map((id) => `var(${SIZE_PROPERTY}${this.#entry(id).slot})`).join(' + ')})`
     if (style.getPropertyValue('inline-size') !== size) style.setProperty('inline-size', size)
     this.#projectPin(element, columnID, columnID)
   }

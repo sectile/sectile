@@ -22,6 +22,7 @@ import type {
   TabularRow,
   TabularQuery,
   TabularRequestFailure,
+  TabularSpanProjection,
 } from '@sectile/tabular'
 import type {
   TabularDOMColumnSizeState,
@@ -73,6 +74,8 @@ import {
   cellStateAttributes,
   changedStatusRows,
   groupStateAttributes,
+  NO_TABLE_SPAN,
+  tableCellSpanAttributes,
 } from './projection.js'
 import { getTabularGroupStatuses, getTabularLoadStatus, getTabularRowOffset, projectTabularRows } from '@sectile/tabular/model'
 import {
@@ -298,11 +301,18 @@ export function getDataTableRowAttributes(snapshot: TabularSnapshot, options: Pi
 /** Cell header association the connection projects, for server rendering and hydration. */
 export function getDataTableCellAttributes(
   snapshot: TabularSnapshot,
-  options: Pick<DataTableCellOptions, 'cell' | 'errorDescriptionID'> & TabularDOMElementIDOptions,
+  options: Pick<DataTableCellOptions, 'cell' | 'errorDescriptionID'> & TabularDOMElementIDOptions & {
+    /** The projection's merged cells, so a merged cell gets its native `colspan` and `rowspan`. */
+    readonly spans?: TabularSpanProjection
+  },
 ): DataTableAttributes {
   const metric = resolveHeaderReference(snapshot, { columnID: options.cell.columnID }).metric
+  const span = options.spans === undefined ? NO_TABLE_SPAN :tableCellSpanAttributes(options.spans, options.cell)
   return Object.freeze({
     headers: metric === undefined ? undefined : headerElementID(metric.headerNodeID, options.idPrefix),
+    colspan: span.colspan,
+    rowspan: span.rowspan,
+    hidden: span.covered ? '' : undefined,
     ...cellStateAttributes(snapshot, options.cell, options.errorDescriptionID),
   })
 }
@@ -510,7 +520,7 @@ class DOMDataTable implements DataTableConnection {
     const snapshot = this.getSnapshot()
     const projection = this.getProjection()
     this.#ensureProjectedColumns(projection, snapshot)
-    this.#setCellAttributes(element, options, this.#leafHeaderIDsByColumnID.get(options.cell.columnID))
+    this.#setCellAttributes(element, options, this.#leafHeaderIDsByColumnID.get(options.cell.columnID), projection.spans)
   }
 
   public registerRow(element: HTMLTableRowElement, options: DataTableRowOptions): TabularResult<() => void> {
@@ -540,7 +550,7 @@ class DOMDataTable implements DataTableConnection {
     let rowCells = this.#cellsByRow.get(options.cell.rowID)
     if (rowCells === undefined) this.#cellsByRow.set(options.cell.rowID, rowCells = new Set())
     rowCells.add(registration)
-    this.#setCellAttributes(element, options, this.#leafHeaderIDsByColumnID.get(options.cell.columnID))
+    this.#setCellAttributes(element, options, this.#leafHeaderIDsByColumnID.get(options.cell.columnID), projection.spans)
     return ok(this.#scope.retain(() => {
       if (this.#cells.get(key) !== registration) return
       this.#cells.delete(key)
@@ -678,14 +688,16 @@ class DOMDataTable implements DataTableConnection {
     // A resize changes only the layout's custom properties; cells are reprojected for a new column set.
     const columnsChanged = force || previous.columns !== projection.columns || schemaRevision !== this.#appliedSchemaRevision
     if (columnsChanged || sizes !== this.#appliedColumnSizes) this.#columns.sync()
-    if (this.#cells.size > 0 && columnsChanged) {
+    // Merged cells follow the projection generation, so a sort or a page reprojects them too.
+    const cellsChanged = columnsChanged || previous.spans !== projection.spans
+    if (this.#cells.size > 0 && cellsChanged) {
       this.#ensureProjectedColumns(projection, snapshot)
       for (const registration of this.#cells.values()) {
-        this.#setCellAttributes(registration.element, registration.options, this.#leafHeaderIDsByColumnID.get(registration.options.cell.columnID), force)
+        this.#setCellAttributes(registration.element, registration.options, this.#leafHeaderIDsByColumnID.get(registration.options.cell.columnID), projection.spans, force)
       }
     }
     const cellStatuses = snapshot.state.cellStatuses
-    if (cellStatuses !== this.#appliedCellStatuses && !(this.#cells.size > 0 && columnsChanged)) {
+    if (cellStatuses !== this.#appliedCellStatuses && !(this.#cells.size > 0 && cellsChanged)) {
       for (const rowID of changedStatusRows(this.#appliedCellStatuses, cellStatuses)) {
         for (const { element, options } of this.#cellsByRow.get(rowID) ?? []) this.#setCellState(element, options, snapshot)
       }
@@ -763,7 +775,13 @@ class DOMDataTable implements DataTableConnection {
     }
   }
 
-  #setCellAttributes(element: HTMLTableCellElement, options: DataTableCellOptions, headerID: string | undefined, identity = true): void {
+  #setCellAttributes(
+    element: HTMLTableCellElement,
+    options: DataTableCellOptions,
+    headerID: string | undefined,
+    spans: TabularSpanProjection,
+    identity = true,
+  ): void {
     if (identity) {
       element.setAttribute('data-part', 'cell')
       element.setAttribute('data-row-id', options.cell.rowID)
@@ -771,8 +789,22 @@ class DOMDataTable implements DataTableConnection {
     }
     if (headerID === undefined) element.removeAttribute('headers')
     else element.setAttribute('headers', headerID)
+    const span = tableCellSpanAttributes(spans, options.cell)
+    setOptionalAttribute(element, 'colspan', span.colspan)
+    setOptionalAttribute(element, 'rowspan', span.rowspan)
+    // A host that still renders a covered cell gets it out of the table's layout and accessibility tree.
+    if (span.covered) element.setAttribute('hidden', '')
+    else element.removeAttribute('hidden')
     this.#setCellState(element, options, this.getSnapshot())
-    this.#columns.layout.projectCell(element, options.cell.columnID)
+    // A cell that spans columns is as wide as the columns it covers.
+    this.#columns.layout.projectCell(element, options.cell.columnID, span.colspan === undefined ? undefined : this.#spannedColumnIDs(options.cell.columnID, Number(span.colspan)))
+  }
+
+  #spannedColumnIDs(columnID: TabularColumnID, count: number): readonly TabularColumnID[] {
+    const { start, center, end } = this.getProjection().columns
+    const ordered = [...start, ...center, ...end]
+    const first = ordered.indexOf(columnID)
+    return first < 0 ? [columnID] : ordered.slice(first, first + count)
   }
 
   #projectedRow(projection: DataTableProjection, rowID: string): TableRowLookup | undefined {

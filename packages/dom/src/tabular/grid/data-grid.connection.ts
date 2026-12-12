@@ -64,6 +64,7 @@ import {
   gridCellAttributes,
   gridRowDisclosureAttributes,
   gridEditorAttributes,
+  spannedColumnIDs,
 } from './data-grid.attributes.js'
 import {
   validateRegistrationGeneration,
@@ -104,7 +105,7 @@ const NO_COLUMNS: ReadonlyMap<TabularColumnID, number> = new Map()
 const ROW_ATTRIBUTES = ['aria-rowindex', 'aria-disabled', 'aria-selected', 'aria-level', 'aria-expanded', 'aria-posinset', 'aria-setsize', 'data-state', 'aria-busy'] as const
 const CELL_STATE_ATTRIBUTES = ['data-state', 'aria-busy'] as const
 const CELL_STATE_ATTRIBUTES_WITH_ERROR = ['data-state', 'aria-busy', 'aria-describedby'] as const
-const CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-selected', 'aria-disabled', 'tabindex', 'aria-readonly'] as const
+const CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-rowspan', 'aria-colspan', 'data-row-span', 'data-column-span', 'data-covered', 'aria-selected', 'aria-disabled', 'tabindex', 'aria-readonly'] as const
 const HEADER_ATTRIBUTES = ['role', 'data-header-node-id', 'id', 'aria-rowindex', 'aria-colindex', 'aria-colspan', 'aria-rowspan', 'aria-sort'] as const
 
 function projectAttributes(element: HTMLElement, attributes: Readonly<Record<string, string | number | undefined>>, names: readonly string[]): void {
@@ -593,7 +594,7 @@ export class DOMTabularGrid<
         if (options !== undefined) this.setColumnHeaderAttributes(header, options)
       }
     }
-    const projectCells = force || rowsChanged || columnsChanged
+    const projectCells = force || rowsChanged || columnsChanged || previous.spans !== projection.spans
     if (projectCells) {
       for (const registration of this.#cells.values()) this.#setCellAttributes(registration[1], registration[2], projection, this.#projectedRowsByID.get(registration[2].cell.rowID), this.#projectedColumnIndexes.get(registration[2].cell.columnID), force)
     } else {
@@ -746,7 +747,10 @@ export class DOMTabularGrid<
     }
     projectAttributes(element, attributes, CELL_ATTRIBUTES)
     projectAttributes(element, attributes, options.errorDescriptionID === undefined ? CELL_STATE_ATTRIBUTES : CELL_STATE_ATTRIBUTES_WITH_ERROR)
-    this.#columns.layout.projectCell(element, options.cell.columnID)
+    // A column-spanned cell is as wide as the columns it covers.
+    const columnSpan = attributes['data-column-span']
+    this.#columns.layout.projectCell(element, options.cell.columnID, columnSpan === undefined || columnIndex === undefined
+      ? undefined : spannedColumnIDs(projection, columnIndex, Number(columnSpan)))
   }
 
   /** Reprojects only the status attributes of the registered cells in rows whose statuses changed. */

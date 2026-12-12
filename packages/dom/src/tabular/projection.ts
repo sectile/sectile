@@ -11,8 +11,17 @@ import type {
   TabularHeaderNodeID,
   TabularLoadStatus,
   TabularRowID,
+  TabularSpanProjection,
 } from '@sectile/tabular'
-import { getTabularCellDisplayState, getTabularHeaderRowCount, getTabularLoadStatus, getTabularRowTotal, projectTabularHeaders } from '@sectile/tabular/model'
+import {
+  getTabularCellDisplayState,
+  getTabularCellSpan,
+  getTabularHeaderRowCount,
+  getTabularLoadStatus,
+  getTabularRowTotal,
+  isTabularCellCovered,
+  projectTabularHeaders,
+} from '@sectile/tabular/model'
 import type {
   TabularHeaderMetrics,
   TabularDOMHeaderReference,
@@ -196,6 +205,27 @@ export function cellStateAttributes(snapshot: TabularSnapshot, cell: TabularCell
     'data-state': state,
     'aria-busy': state === 'loading' || state === 'saving' ? 'true' : undefined,
     'aria-describedby': (state === 'error' || state === 'save-failed') ? errorDescriptionID : undefined,
+  }
+}
+
+interface TableCellSpanAttributes {
+  readonly colspan: string | undefined
+  readonly rowspan: string | undefined
+  /** True for a cell a merged cell covers: the table leaves it out. */
+  readonly covered: boolean
+}
+
+export const NO_TABLE_SPAN: TableCellSpanAttributes = Object.freeze({ colspan: undefined, rowspan: undefined, covered: false })
+
+/** The native `colspan` and `rowspan` of a merged DataTable cell; one comparison while no cell is merged. */
+export function tableCellSpanAttributes(spans: TabularSpanProjection, cell: TabularCellAddress): TableCellSpanAttributes {
+  const span = getTabularCellSpan(spans, cell)
+  if (span === null) return NO_TABLE_SPAN
+  if (isTabularCellCovered(span, cell)) return { colspan: undefined, rowspan: undefined, covered: true }
+  return {
+    colspan: span.columns > 1 ? String(span.columns) : undefined,
+    rowspan: span.rows > 1 ? String(span.rows) : undefined,
+    covered: false,
   }
 }
 

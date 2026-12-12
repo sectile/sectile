@@ -10,10 +10,11 @@ import {
   type DataGridEvent,
   type DataGridOptions as SemanticDataGridOptions,
   type DataGridProjection,
+  type DataGridSpanSemantics,
   type DataGridState,
   type DataGridUpdate,
 } from '@sectile/tabular/data-grid'
-import type { TabularAcceptedViewState, TabularAccessState, TabularCellRecord, TabularColumnState, TabularError, TabularGroupID, TabularHeaderNodeID, TabularLimits, TabularLoadStatus, TabularQuery, TabularQueryChangeDetails, TabularRequest, TabularRequestState, TabularResult, TabularRow, TabularRowID, TabularRowSelection, TabularView, TabularViewResponse, TabularWireValue } from '@sectile/tabular'
+import type { TabularAcceptedViewState, TabularAccessState, TabularCellRecord, TabularColumnState, TabularError, TabularGroupID, TabularHeaderNodeID, TabularLimits, TabularLoadStatus, TabularQuery, TabularQueryChangeDetails, TabularRequest, TabularRequestState, TabularResult, TabularRow, TabularRowID, TabularRowSelection, TabularSpanPolicies, TabularView, TabularViewResponse, TabularWireValue } from '@sectile/tabular'
 import type { PrimitiveAs } from '../primitive.js'
 import type { DataTableColumnID, DataTableGroupCellsFromSource, DataTableLeafCellsFromSource, DataTableReactiveInput, DataTableWritableRef } from './schema.js'
 import { createTabularComponentSuite, type TabularAutomaticBodyProps, type TabularBodyComponent, type TabularComponent } from './tabular.components.js'
@@ -64,6 +65,10 @@ export interface UseDataGridOptions<Source extends SourceResolver = DataGridSour
   readonly source: Source
   readonly sourceKey?: DataTableReactiveInput<string>
   readonly limits?: Partial<TabularLimits>
+  /** The functions the columns' span fields name: equality for `rowSpan` and column spans for `colSpan`. */
+  readonly spanPolicies?: TabularSpanPolicies
+  /** `visual` (default) draws a merge and keeps every cell in the accessibility tree; `merged` states it with `aria-rowspan` and `aria-colspan` and omits covered cells. */
+  readonly spanSemantics?: DataGridSpanSemantics
   /** Rows per aligned block a window access loads and retains; defaults to 100. */
   readonly windowBlockSize?: number
   readonly initialView?: DataGridSourceResponse<Source>
@@ -92,6 +97,8 @@ export function useDataGrid<const Source extends SourceResolver, LeafCells exten
     columns: options.initialView?.columnSchema.columns ?? [],
     headers: options.initialView?.columnSchema.headers ?? [],
     ...(options.limits === undefined ? {} : { limits: options.limits }),
+    ...(options.spanPolicies === undefined ? {} : { spanPolicies: options.spanPolicies }),
+    ...(options.spanSemantics === undefined ? {} : { spanSemantics: options.spanSemantics }),
     ...(options.windowBlockSize === undefined ? {} : { windowBlockSize: options.windowBlockSize }),
     ...(options.isCellDisabled === undefined ? {} : { isCellDisabled: options.isCellDisabled }),
     controlled: { query: options.query !== undefined, rowSelection: options.rowSelection !== undefined, columnState: options.columnState !== undefined, accessState: options.accessState !== undefined, expansion: false, cursor: options.cursor !== undefined, edit: options.editState !== undefined },

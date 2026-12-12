@@ -17,7 +17,7 @@ import {
   type SlotsType,
   type VNodeChild,
 } from 'vue'
-import type { TabularCellAddress, TabularCellDisplayState, TabularColumnID, TabularGroupID, TabularGroupStatus, TabularHeaderNodeID, TabularQueryValue, TabularRow, TabularRowID, TabularSnapshot } from '@sectile/tabular'
+import type { TabularCellAddress, TabularCellDisplayState, TabularCellSpan, TabularColumnID, TabularGroupID, TabularGroupStatus, TabularHeaderNodeID, TabularQueryValue, TabularRow, TabularRowID, TabularSnapshot, TabularSpanProjection } from '@sectile/tabular'
 import { getAllMatchingSelectionState, getGroupSelectionState, rowSelectionContains, type TabularGroupSelectionAggregate } from '@sectile/tabular/data-table'
 import {
   getTabularGridCellAttributes,
@@ -44,10 +44,17 @@ import {
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { provideProfile, useProfile, type ProfileContext } from './tabular.context.js'
 import { refreshVueProfileController, snapshotOf, stateOf, type VueProfileController } from './tabular.controller.js'
-import { getTabularCellDisplayState, getTabularCellStatus, getTabularGroupStatuses, getTabularLoadStatus, projectTabularRows } from '@sectile/tabular/model'
+import { getTabularCellDisplayState, getTabularCellSpan, getTabularCellStatus, getTabularGroupStatuses, getTabularLoadStatus, isTabularCellCovered, projectTabularRows } from '@sectile/tabular/model'
+
+/** Set on a cell's slot state when the cell is covered by a merged cell and the profile leaves it out. */
+const OMITTED_CELL = Symbol('sectile.omitted-cell')
 
 /** What a cell's slot knows about its display state beyond its value. */
 export interface TabularCellSlotState {
+  /** The rows and columns this cell merges, or null when it is not merged or is covered by another cell. */
+  readonly span: { readonly rows: number; readonly columns: number } | null
+  /** True when a merged cell covers this cell. Tables and merged grids render nothing for it; visual grids keep it. */
+  readonly covered: boolean
   /** `loading`, `error`, or null while the host reported nothing for this cell. */
   readonly cellState: TabularCellDisplayState | null
   /** The error the host attached to a failed cell. */
@@ -169,21 +176,36 @@ export interface TabularPartAttributes<Source extends object> {
   header(source: Source, reference: HeaderReference, nativeHeader: boolean, idPrefix: string): PartAttributes | undefined
   row(source: Source, rowID: TabularRowID): PartAttributes
   cell(source: Source, cell: TabularCellAddress, idPrefix: string): PartAttributes
+  /** The merged cell this cell owns or is covered by, or null; the same object for every cell it spans. */
+  cellSpan(source: Source, cell: TabularCellAddress): TabularCellSpan | null
+  /** Whether a covered cell is left out: a table always omits it, a grid only when it states the merge with ARIA. */
+  omitsCovered(source: Source): boolean
   sortTrigger(source: Source, columnID: TabularColumnID): PartAttributes
   disclosure?(source: Source, options: { readonly rowID: TabularRowID; readonly disabled: boolean }): PartAttributes | undefined
   editor?(source: Source, cell: TabularCellAddress): PartAttributes
 }
 
-export function dataTablePartAttributes(): TabularPartAttributes<TabularSnapshot> {
+/** The snapshot a table part projects from, with the merged cells of the projection it was taken at. */
+interface TabularTableAttributeContext {
+  readonly snapshot: TabularSnapshot
+  readonly spans: TabularSpanProjection
+}
+
+export function dataTablePartAttributes(): TabularPartAttributes<TabularTableAttributeContext> {
   return {
-    source: (snapshot) => snapshotOf(snapshot as never),
-    root: (table) => getDataTableRootAttributes(table),
+    source: (snapshot, controller) => Object.freeze({
+      snapshot: snapshotOf(snapshot as never),
+      spans: (controller as { getProjection(): { readonly spans: TabularSpanProjection } }).getProjection().spans,
+    }),
+    root: (table) => getDataTableRootAttributes(table.snapshot),
     // The connection projects table header semantics only on native header cells.
-    header: (table, reference, nativeHeader, idPrefix) => nativeHeader ? getDataTableHeaderCellAttributes(table, { ...reference, idPrefix }) : undefined,
-    row: (table, rowID) => getDataTableRowAttributes(table, { rowID }),
-    cell: (table, cell, idPrefix) => getDataTableCellAttributes(table, { cell, idPrefix, errorDescriptionID: getTabularCellErrorElementID(cell, idPrefix) }),
-    sortTrigger: (table, columnID) => getDataTableSortTriggerAttributes(table, { columnID }),
-    disclosure: (table, options) => getDataTableDisclosureAttributes(table, options),
+    header: (table, reference, nativeHeader, idPrefix) => nativeHeader ? getDataTableHeaderCellAttributes(table.snapshot, { ...reference, idPrefix }) : undefined,
+    row: (table, rowID) => getDataTableRowAttributes(table.snapshot, { rowID }),
+    cell: (table, cell, idPrefix) => getDataTableCellAttributes(table.snapshot, { cell, idPrefix, spans: table.spans, errorDescriptionID: getTabularCellErrorElementID(cell, idPrefix) }),
+    cellSpan: (table, cell) => getTabularCellSpan(table.spans, cell),
+    omitsCovered: () => true,
+    sortTrigger: (table, columnID) => getDataTableSortTriggerAttributes(table.snapshot, { columnID }),
+    disclosure: (table, options) => getDataTableDisclosureAttributes(table.snapshot, options),
   }
 }
 
@@ -198,6 +220,8 @@ export function tabularGridPartAttributes(profile: 'data-grid' | 'data-tree-grid
     header: (grid, reference, _nativeHeader, idPrefix) => getTabularGridColumnHeaderAttributes(grid, { ...reference, idPrefix }),
     row: (grid, rowID) => getTabularGridRowAttributes(grid, { rowID }),
     cell: (grid, cell, idPrefix) => getTabularGridCellAttributes(grid, { cell, errorDescriptionID: getTabularCellErrorElementID(cell, idPrefix) }),
+    cellSpan: (grid, cell) => getTabularCellSpan(grid.projection.spans, cell),
+    omitsCovered: (grid) => grid.projection.spanSemantics === 'merged',
     sortTrigger: (grid, columnID) => getTabularGridSortTriggerAttributes(grid, { columnID }),
     ...(profile === 'data-tree-grid' ? { disclosure: (grid: TabularGridAttributeContext, options: { readonly rowID: TabularRowID; readonly disabled: boolean }) => getTabularGridRowDisclosureAttributes(grid, options) } : {}),
     editor: (grid, cell) => getTabularGridEditorAttributes(grid, { cell }),
@@ -322,6 +346,8 @@ export function createTabularParts<State, Event, Command, Source extends object>
           ? undefined : projectedAttributes(attributeSource(context.controller), values(), context.idPrefix)
         // Read before the slot so a part re-renders when its own state changes and not on every snapshot.
         const extra = readSlotState?.()
+        // A merged cell stands for the cells it covers, so the table or merged grid renders none of them.
+        if (extra !== undefined && (extra as Readonly<Record<symbol, boolean>>)[OMITTED_CELL] === true) return null
         return h(Primitive, mergeProps(attrs, {
           ...(seedAttributes && profile !== undefined
             ? seedAttributes(values(), snapshotOf(profile), runtimeProps.asChild ? undefined : runtimeProps.as, profile) : undefined),
@@ -567,8 +593,18 @@ export function createTabularParts<State, Event, Command, Source extends object>
     const entry = computed(() => getTabularCellStatus(snapshotOf(context.controller.snapshot.value), address()))
     const state = computed(() => getTabularCellDisplayState(snapshotOf(context.controller.snapshot.value), address()))
     const reload = (): void => { (context.controller.dispatch as (event: unknown) => unknown)({ type: 'request-cell-reload', cell: address() }) }
+    // The merged cell this cell owns or is covered by. The projection keeps one object per merge, so
+    // the computed changes, and the part re-renders, only when this cell's own merge does.
+    const merged = computed(() => {
+      snapshotOf(context.controller.snapshot.value)
+      return projection.cellSpan(attributeSource(context.controller), address())
+    })
+    const covered = (): boolean => { const span = merged.value; return span !== null && isTabularCellCovered(span, address()) }
     // Getters, so a slot that reads only the value subscribes to no status at all.
     return () => Object.defineProperties({}, {
+      span: { enumerable: true, get: () => { const span = merged.value; return span === null || covered() ? null : { rows: span.rows, columns: span.columns } } },
+      covered: { enumerable: true, get: covered },
+      [OMITTED_CELL]: { enumerable: false, get: () => covered() && projection.omitsCovered(attributeSource(context.controller)) },
       cellState: { enumerable: true, get: () => state.value },
       cellError: { enumerable: true, get: () => entry.value?.error },
       errorID: { enumerable: true, get: () => getTabularCellErrorElementID(address(), context.idPrefix) },

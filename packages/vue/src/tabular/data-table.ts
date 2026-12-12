@@ -36,6 +36,7 @@ import type {
   TabularGroupID,
   TabularHeaderNodeID,
   TabularLimits,
+  TabularSpanPolicies,
   TabularLoadStatus,
   TabularQuery,
   TabularQueryChangeDetails,
@@ -104,6 +105,8 @@ export interface UseDataTableOptions<Source extends SourceResolver = DataTableSo
   readonly source: Source
   readonly sourceKey?: DataTableReactiveInput<string>
   readonly limits?: Partial<TabularLimits>
+  /** The functions the columns' span fields name: equality for `rowSpan` and column spans for `colSpan`. */
+  readonly spanPolicies?: TabularSpanPolicies
   /** Rows per aligned block a window access loads and retains; defaults to 100. */
   readonly windowBlockSize?: number
   readonly initialView?: DataTableSourceResponse<Source>
@@ -165,6 +168,7 @@ export function useDataTable<
     columns: options.initialView?.columnSchema.columns ?? [],
     headers: options.initialView?.columnSchema.headers ?? [],
     ...(options.limits === undefined ? {} : { limits: options.limits }),
+    ...(options.spanPolicies === undefined ? {} : { spanPolicies: options.spanPolicies }),
     ...(options.windowBlockSize === undefined ? {} : { windowBlockSize: options.windowBlockSize }),
     controlled: {
       query: options.query !== undefined,
