@@ -77,6 +77,7 @@ export function useValidatedTextField(
 ): { readonly render: () => VNodeChild; readonly expose: ValidatedTextFieldExpose } {
   const field = shallowRef<(ComponentPublicInstance & TextFieldExpose) | null>(null)
   let validity: TextValidityConnection | null = null
+  let reported: TextFieldIssue | null = null
   const connect = (): void => {
     validity?.disconnect()
     validity = null
@@ -86,15 +87,27 @@ export function useValidatedTextField(
       element,
       ...(props.schemes === undefined ? {} : { schemes: props.schemes }),
       message: (issue, details) => props.messages?.(issue, details) ?? '',
-      onIssueChange: emit.issue,
+      onIssueChange: issue => {
+        reported = issue
+        emit.issue(issue)
+      },
     })
+  }
+  // A new allow-list can change the issue of the text that is already there; a new connection reads it silently.
+  const reconnect = (): void => {
+    connect()
+    const issue = validity?.getIssue() ?? null
+    if (issue !== reported) {
+      reported = issue
+      emit.issue(issue)
+    }
   }
   // A reset restores the native value after the text connection remounts, one microtask later.
   provideFormControlReset(() => queueMicrotask(() => queueMicrotask(() => validity?.refresh())))
   onMounted(connect)
   // The value, `required` and length attributes reach the element during this patch.
   onUpdated(() => validity?.refresh())
-  watch(() => props.schemes, connect)
+  watch(() => props.schemes, reconnect)
   watch(() => props.messages, () => validity?.refresh())
   onBeforeUnmount(() => {
     validity?.disconnect()

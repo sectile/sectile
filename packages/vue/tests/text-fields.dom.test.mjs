@@ -110,6 +110,9 @@ test('url field blocks a scheme outside the allow-list and follows a changed lis
     await type(input, 'https://example.com'); assert.equal(issues.at(-1), null); assert.equal(input.checkValidity(), true)
     await type(input, 'ftp://example.com/file'); assert.equal(issues.at(-1), 'scheme-not-allowed')
     schemes.value = ['ftp']; await drain(); assert.equal(input.checkValidity(), true); assert.deepEqual(errors, [])
+    // The reported issue follows the new list too, not only the platform validity.
+    assert.equal(issues.at(-1), null)
+    schemes.value = ['https']; await drain(); assert.equal(issues.at(-1), 'scheme-not-allowed')
   } finally { await unmount() }
 })
 
