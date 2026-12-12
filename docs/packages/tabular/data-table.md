@@ -64,7 +64,7 @@ See [async data sources](./data-source.md) for the complete flow.
 </DataTable.Body>
 ```
 
-Body owns normal row iteration. Use `<DataTable.Body manual>` and explicit `DataTable.Row` only for low-level rendering such as a virtual window.
+Body owns normal row iteration. Use `<DataTable.Body manual>` and explicit `DataTable.Row` only for low-level rendering. To render only the rows in view, pass `useTabularVirtual` from `@sectile/vue/virtual/tabular` to the Body's `virtual` prop; see [optional virtualization](./virtual.md).
 
 ## Find a public part
 

@@ -596,6 +596,9 @@
 
   :where([data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="detail-row"] {
     display: flex;
+    /* A merged cell above the row paints over the rows it covers; the detail between them stays on top. */
+    position: relative;
+    z-index: 2;
   }
 
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="detail"] {

@@ -13,6 +13,8 @@ export const UIVirtualSpatial = VirtualSpatial as unknown as Spatial
 
 export const UIVirtualizer: typeof VirtualizerRoot = VirtualizerRoot
 
+export { useTabularVirtual, type TabularVirtual, type UseTabularVirtualOptions } from '@sectile/vue/virtual/tabular'
+
 export {
   VirtualizerSurface as UIVirtualizerSurface,
   VirtualizerItem as UIVirtualizerItem,

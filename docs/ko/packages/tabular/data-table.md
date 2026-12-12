@@ -56,7 +56,7 @@ Header row에 `depth`를 직접 지정하지 않습니다. leaf header는 `colum
 </DataTable.Body>
 ```
 
-일반적인 렌더링에서는 Body가 행 반복을 맡습니다. virtual window 같은 저수준 구성이 필요할 때만 `<DataTable.Body manual>`과 `DataTable.Row`를 직접 사용합니다.
+일반적인 렌더링에서는 Body가 행 반복을 맡습니다. 저수준 구성이 필요할 때만 `<DataTable.Body manual>`과 `DataTable.Row`를 직접 사용합니다. 보이는 행만 렌더링하려면 `@sectile/vue/virtual/tabular`의 `useTabularVirtual`을 Body의 `virtual`에 전달합니다. 자세한 내용은 [선택적 가상화](./virtual.md)를 참고하세요.
 
 ## 공개 part 빠르게 찾기
 

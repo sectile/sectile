@@ -1,23 +1,25 @@
 <script lang="ts">
-export const total = 20_000
+export const total = 100_000
 
 export const number = new Intl.NumberFormat('ko-KR')
 </script>
 
 <script setup lang="ts">
-import { createDenseTrackGridLayout, createUniformExtentIndex, createDataTableComponents, trackGridLayoutStrategy, useDataTable, useVirtualizer } from '@sectile/opus'
-import { computed, shallowRef, useTemplateRef, watch } from 'vue'
+import { createDataTableComponents, useDataTable, useTabularVirtual } from '@sectile/opus'
+import { useTemplateRef, watch } from 'vue'
 
-const access = (start: number, size: number, revision: number) => ({
+const access = (start: number, size: number) => ({
   kind: 'window' as const,
-  window: { start, size, total, revision, requestGeneration: 0, pending: null },
+  window: { start, size, total, revision: 0, requestGeneration: 0, pending: null },
 })
 
 const table = useDataTable({
-  defaultAccessState: access(0, 12, 0),
+  // Whole aligned blocks around the viewport stay loaded; the limit keeps a long scroll from keeping them all.
+  limits: { maxRetainedWindowRows: 500 },
+  defaultAccessState: access(0, 100),
   source: request => {
-    const { start, count } = request.access.kind === 'window' ? request.access : { start: 0, count: 12 }
-    const rows = Array.from({ length: count }, (_, index) => {
+    const { start, count } = request.access.kind === 'window' ? request.access : { start: 0, count: 100 }
+    const rows = Array.from({ length: Math.max(0, Math.min(count, total - start)) }, (_, index) => {
       const id = start + index
       return {
         kind: 'leaf' as const, id: String(id),
@@ -34,96 +36,53 @@ const table = useDataTable({
   },
 })
 
-const viewport = computed(() => {
-  const current = table.snapshot.value.state.accessState
-  return current.kind === 'window' ? { start: current.window.start, end: current.window.start + current.window.size } : { start: 0, end: 0 }
-})
-
-// Tabular keeps whole aligned blocks around the viewport; only the rows inside the viewport are rendered.
-const rows = computed(() => {
-  const accepted = table.acceptedViewState.value
-  if (accepted.kind === 'none') return []
-  const { start, end } = viewport.value
-  return accepted.view.rows.filter(row => Number(row.id) >= start && Number(row.id) < end)
-})
-
-const start = computed(() => viewport.value.start)
-
-const rowCount = defineModel<number>('rowCount', { default: 0 })
-
-watch(() => rows.value.length, count => { rowCount.value = count }, { immediate: true })
-
-const rowHeight = 48
-
-const headerHeight = 36
+const Table = createDataTableComponents(table)
 
 const scrollport = useTemplateRef<HTMLElement>('scrollport')
 
-const surface = useTemplateRef<HTMLElement>('surface')
+const rowHeight = 48
 
-const ids = Array.from({ length: total }, (_, index) => index)
+const virtual = useTabularVirtual({ controller: table, scrollport, rowExtent: rowHeight, overscan: 4 })
 
-const layout = shallowRef(createDenseTrackGridLayout({
-  rows: createUniformExtentIndex(total, { kind: 'exact', value: rowHeight }),
-  columns: createUniformExtentIndex(1, { kind: 'exact', value: 1 }),
-  ids,
-}))
+const rowCount = defineModel<number>('rowCount', { default: 0 })
 
-const Table = createDataTableComponents(table)
+watch(virtual.rowCount, count => { rowCount.value = count }, { immediate: true })
 
-const { scrollTo } = useVirtualizer({
-  state: layout, strategy: trackGridLayoutStrategy, scrollport, surface,
-  viewportInsets: { top: headerHeight },
-  overscan: rowHeight * 4,
-  onPlanChange({ placements }) {
-    const first = placements[0]
-    const last = placements.at(-1)
-    const current = table.snapshot.value.state.accessState
-    if (!first || !last || current.kind !== 'window') return
-    const start = Number(first.id)
-    const size = Number(last.id) - start + 1
-    if (start === current.window.start && size === current.window.size) return
-    table.dispatch({ type: 'set-access', accessState: access(start, size, current.window.revision + 1) })
-  },
-})
-
-const end = computed(() => start.value + rows.value.length)
+function jump(ratio: number) {
+  const element = scrollport.value
+  if (element) element.scrollTop = (element.scrollHeight - element.clientHeight) * ratio
+}
 </script>
 
 <template>
   <div class="example-surface__bar">
     <strong>배송 기록</strong>
-    <UIButton size="sm" variant="outline" @click="scrollTo(14_999, 'center')">15,000번째 기록으로 이동</UIButton>
+    <span class="example-surface__actions">
+      <UIButton size="sm" variant="outline" @click="jump(0.15)">15,000번째 기록 근처로 이동</UIButton>
+      <UIButton size="sm" variant="outline" @click="jump(1)">끝으로 이동</UIButton>
+    </span>
   </div>
   <div ref="scrollport" class="records-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="배송 기록 스크롤">
-    <div ref="surface" data-opus-tabular-scroll-content>
-      <Table.Provider>
-        <Table.Root aria-label="가상화된 배송 기록"
-          :style="{ '--opus-tabular-cell-height': rowHeight + 'px', '--opus-tabular-header-height': headerHeight + 'px' }">
-          <Table.Header>
-            <Table.HeaderRow>
-              <Table.ColumnHeader column="name">기록</Table.ColumnHeader>
-              <Table.ColumnHeader column="destination">도착지</Table.ColumnHeader>
-            </Table.HeaderRow>
-          </Table.Header>
-          <Table.Body manual>
-            <tr v-if="start > 0" aria-hidden="true"><td colspan="2" :style="{ height: start * rowHeight + 'px' }" /></tr>
-            <Table.Row v-for="row in rows" :key="row.id" :row-i-d="row.id">
-              <Table.Cell :row-i-d="row.id" column="name">{{ row.cells.name }}</Table.Cell>
-              <Table.Cell :row-i-d="row.id" column="destination">{{ row.cells.destination }}</Table.Cell>
-            </Table.Row>
-            <tr v-if="end < total" aria-hidden="true"><td colspan="2" :style="{ height: (total - end) * rowHeight + 'px' }" /></tr>
-          </Table.Body>
-        </Table.Root>
-      </Table.Provider>
-    </div>
+    <Table.Provider>
+      <Table.Root aria-label="가상화된 배송 기록" :style="{ '--opus-tabular-cell-height': rowHeight + 'px' }">
+        <Table.Header>
+          <Table.HeaderRow>
+            <Table.ColumnHeader column="name">기록</Table.ColumnHeader>
+            <Table.ColumnHeader column="destination">도착지</Table.ColumnHeader>
+          </Table.HeaderRow>
+        </Table.Header>
+        <Table.Body :virtual="virtual" v-slot="{ row }">
+          <Table.Cell column="name">{{ row.cells.name }}</Table.Cell>
+          <Table.Cell column="destination">{{ row.cells.destination }}</Table.Cell>
+        </Table.Body>
+      </Table.Root>
+    </Table.Provider>
   </div>
 </template>
 
 <style scoped>
 .records-scroll { block-size: 20rem; overflow-anchor: none; }
 .records-scroll table { table-layout: fixed; }
-.records-scroll td[style] { padding: 0; }
 </style>
 
 <style scoped>
@@ -137,4 +96,5 @@ const end = computed(() => start.value + rows.value.length)
   padding-inline: var(--opus-space-xs);
   font-size: var(--opus-font-size-body-sm);
 }
+.example-surface__actions { display: flex; gap: var(--opus-space-xs); }
 </style>

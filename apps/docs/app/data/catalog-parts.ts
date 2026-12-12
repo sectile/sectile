@@ -164,6 +164,7 @@ const partRoles: Readonly<Record<string, string>> = {
   useTemporalFormatter: '하위 컴포넌트에서 Provider의 날짜와 시간 포매터를 읽습니다.',
   useTemporalDisplay: 'Provider 설정을 사용해 달력 제목, 날짜와 날짜 범위의 표시 문자열을 만듭니다.',
   useVirtualizer: '가상화의 상태와 배치 작업을 Vue에서 연결합니다.',
+  useTabularVirtual: '표와 그리드의 컨트롤러와 스크롤 영역을 받아 보이는 행과 가운데 열만 렌더링하는 Body의 `virtual` 값을 만듭니다. 행의 높이는 렌더링한 뒤 측정하고, 포커스한 셀과 편집 중인 셀의 행은 화면 밖에서도 유지합니다.',
   useScrollArea: '원하는 DOM 요소의 스크롤 위치, 크기, 가장자리까지의 거리를 읽고 위치를 이동합니다.',
   ScrollFade: '스크롤 요소를 viewport에, useScrollArea 상태를 state에 전달합니다. edges로 페이드를 적용할 위치를 지정합니다.',
   useInfiniteScroll: '지정한 가장자리에 접근할 때 추가 콘텐츠를 불러오고 요청 상태를 제공합니다.',

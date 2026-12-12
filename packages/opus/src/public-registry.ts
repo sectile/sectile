@@ -379,6 +379,7 @@ export const composableNames = [
   'useScrollSpy',
   'useSharedOverlay',
   'useShortcuts',
+  'useTabularVirtual',
   'useTemporalDisplay',
   'useTemporalFormatter',
   'useTemporalReferenceDate',
