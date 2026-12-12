@@ -7,7 +7,7 @@
     "check:references": "node build/check-catalog-references.ts",
     "check:styles": "node build/check-styles.ts",
     "dev": "nuxt dev",
-    "test:examples": "node --test build/example-sources.test.ts build/internal-preview-harness.test.ts",
+    "test:examples": "node --test build/example-sources.test.ts build/internal-preview-harness.test.ts build/internal-subjects.test.ts",
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
