@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { Check, ChevronDown, ChevronUp, Copy, Download, Search, TextWrap } from '@lucide/vue'
+import { Check, ChevronDown, ChevronUp, Copy, Download, TextWrap } from '@lucide/vue'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { isCompositionKey } from '../../utils/composition-key'
 import UIButton from '../button/UIButton.vue'
 import UIToggleButton from '../button/UIToggleButton.vue'
 import { useAsyncAction } from '../headless/async-action.controller'
 import UICopyToClipboard from '../headless/UICopyToClipboard.vue'
-import UIInput from '../text-input/UIInput.vue'
+import UISearchField from '../text-input/UISearchField.vue'
 import { fileListTextPreviewBytes, findFileListTextMatches, readFileListText } from './file-list-text'
 import { fileMessages } from './file.messages'
 import { OverlayPanelToolbar } from '../overlay/OverlayPanelSections.vue'
@@ -68,8 +68,9 @@ function searchKey(event: KeyboardEvent) {
     <template #body>
       <OverlayPanelToolbar>
         <div class="opus-file-list-text-preview__search" role="search" :aria-label="messages.textSearchRegion">
-          <UIInput v-model="query" size="sm" :icon="Search" :label="messages.textSearch" :placeholder="messages.textSearch"
-            :disabled="!text" clearable autocomplete="off" @keydown.enter="searchKey">
+          <!-- Enter moves to the next match and Shift+Enter to the previous one, so the key handler stays beside the search events. -->
+          <UISearchField v-model="query" size="sm" :label="messages.textSearch" :placeholder="messages.textSearch"
+            :disabled="!text" @keydown.enter="searchKey">
             <template v-if="query" #trailing>
               <output class="opus-file-list-text-preview__match-count" :aria-label="messages.searchResults">
                 {{ matches.length ? `${matchIndex + 1} / ${matches.length}` : messages.noMatches }}
@@ -79,7 +80,7 @@ function searchKey(event: KeyboardEvent) {
               <UIButton :label="messages.nextResult" :title="messages.nextResult" :icon="ChevronDown" variant="ghost" size="sm"
                 :disabled="matches.length < 2" @click="moveMatch(1)" />
             </template>
-          </UIInput>
+          </UISearchField>
         </div>
       </OverlayPanelToolbar>
       <p v-if="state.status === 'pending'" class="opus-file-list-text-preview__status" role="status">{{ messages.textLoading }}</p>

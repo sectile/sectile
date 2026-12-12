@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "3c670c0b8af495015377bcbd990a706375d1a84b502e2677c0c2d30830366c95",
+  "fingerprint": "5dd1ffe09470bd1c7f3bfdd30bd74180ac8dbc4f2aa3bcd6dce61bdc0405e941",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1099,11 +1099,11 @@
     },
     {
       "path": "dist/components/tabular/tabular.editing.d.ts",
-      "sha256": "89846b97d161e2934e2cbf986366cf1de1899b5596f2f4160177c5b8700958bd"
+      "sha256": "8bc7901e6986e26b481490f2decbffe6ecc49cbd61b5ac3667b42763d20c5613"
     },
     {
       "path": "dist/components/tabular/tabular.messages.d.ts",
-      "sha256": "dff2bfff4629e60209c3d25dea89c1d8eece4935cc93d313cbb1d2fbbb146a96"
+      "sha256": "b644a9a73aef30cd28bd9dfa1c4ac6717cda253b4c4dc1117583cf7ea017c8d2"
     },
     {
       "path": "dist/components/tabular/tabular.query.d.ts",
@@ -1170,12 +1170,32 @@
       "sha256": "7e654e6e7c8297b6d6e2574762b047070daeb3272cbac550f8a904280895fdbf"
     },
     {
+      "path": "dist/components/text-input/UIEmailField.vue.d.ts",
+      "sha256": "cbb97e6fca0c56ec030169db771228dd9f125ec7997ed0b2a654887384e34dac"
+    },
+    {
       "path": "dist/components/text-input/UIInput.vue.d.ts",
-      "sha256": "40c55df6cda430e3923a328c2103418685d042ec13b0746bec3dd975d9edee39"
+      "sha256": "c26093499233c19acedb956c92192332dda7aeb8f72218b4c48abea4da23942d"
     },
     {
       "path": "dist/components/text-input/UINumberField.vue.d.ts",
       "sha256": "339a443b2d8b548f657f3d623c5e02e35473a7b44c850ec4fb75d7b46ba063be"
+    },
+    {
+      "path": "dist/components/text-input/UIPasswordField.vue.d.ts",
+      "sha256": "7964df7be39c475771b0353eecc53f26f3aaccfb2b01a40bcd86639c054b625f"
+    },
+    {
+      "path": "dist/components/text-input/UISearchField.vue.d.ts",
+      "sha256": "43959bd91d6bd7f30717a59fe85627bf9902fa43179f2eff3b183c87c4e3cf52"
+    },
+    {
+      "path": "dist/components/text-input/UITelField.vue.d.ts",
+      "sha256": "ccfaf87cb3dd29fdff7dd556057e7b93d82109926cdccd5e18188e5bd7ff5cef"
+    },
+    {
+      "path": "dist/components/text-input/UIUrlField.vue.d.ts",
+      "sha256": "840e95d6e40b4d0ef8a1591fd6ef1ac8f72f612b7ee8e0c638fa1d2afe30c9d2"
     },
     {
       "path": "dist/components/text-input/editable.d.ts",
@@ -1195,11 +1215,11 @@
     },
     {
       "path": "dist/components/text-input/text-input.contracts.d.ts",
-      "sha256": "0735b677f5fd0cbdd98fc7164c908da57b2432fc2a34b70b9aa6b423583950bc"
+      "sha256": "d2a23f91f8a70e86c4aecb94272e0974dba8c48ba8b1749fe74fad724b2eec43"
     },
     {
       "path": "dist/components/text-input/text-input.messages.d.ts",
-      "sha256": "aa672dd73c3471e5e41ad8a3e8c73df501aa6b987c5e4eb1bfc2e2f0bac81661"
+      "sha256": "f0b8639988ec7bf923905573114cb97d3600b6d00083b0f67cc8ae8fbd515188"
     },
     {
       "path": "dist/components/virtual/virtual.components.d.ts",
@@ -1375,7 +1395,7 @@
     },
     {
       "path": "dist/exports/text-input.d.ts",
-      "sha256": "fb08fd33d082ddc9bc5292636babcc6f54007cfc56a97c36d2245851f7be09a6"
+      "sha256": "54073d629977d861176d99371019251cc907bf2f21b8f5456dc880111c228434"
     },
     {
       "path": "dist/exports/theme.d.ts",
@@ -1411,7 +1431,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "866ebfc5458019c9a38d4947f0699f1225438c1c405566f2543c5b6e1606c57a"
+      "sha256": "ebc87cd7463c647edba962d47f29fa22ad540485089435166adc3b7a85cdedd4"
     },
     {
       "path": "dist/styles/style-check.d.ts",
