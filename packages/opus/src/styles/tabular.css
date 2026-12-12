@@ -598,9 +598,29 @@
       touch-action: none;
     }
 
-    /* A header that can be moved shows where the drag started and where it would land. */
+    /*
+     * A header that can be moved looks and behaves like an Opus Reorder item: it grabs, it never selects its
+     * text while it is pressed or dragged, it leaves vertical panning to the page, the one being dragged is
+     * the dashed, faded source of Reorder, and the gap is marked on the header beside it, in the danger
+     * colour of a blocked Reorder drop when Tabular would refuse the move. The cell text of the whole
+     * table stays unselectable until the drag ends. The drag itself (capture on the table, Escape and
+     * pointer cancel, right-to-left) is the DOM Reorder connection the other Opus reorder components use.
+     */
     &:where([data-part="column-header"][aria-keyshortcuts]) {
       cursor: grab;
+      touch-action: pan-y pinch-zoom;
+      -webkit-user-select: none;
+      user-select: none;
+
+      &:active:not(:--opus-feedback-suppressed) {
+        background-image: linear-gradient(var(--opus-color-press-shade), var(--opus-color-press-shade));
+      }
+
+      @media (hover: hover) {
+        &:hover:not(:active, :--opus-feedback-suppressed) {
+          background-image: linear-gradient(var(--opus-color-hover-shade), var(--opus-color-hover-shade));
+        }
+      }
     }
 
     &:where([data-part="column-header"][aria-keyshortcuts]):focus-visible {
@@ -608,9 +628,23 @@
       outline-offset: calc(-1 * var(--opus-focus-ring-width));
     }
 
-    &:where([data-part="column-header"][data-reorder-source]) {
-      opacity: 0.55;
+    &:where([data-reorder-active]) {
+      -webkit-user-select: none;
+      user-select: none;
       cursor: grabbing;
+    }
+
+    &:where([data-part="column-header"][data-reorder-source="pointer"]) {
+      outline: 1px dashed var(--opus-color-border-hover);
+      outline-offset: -1px;
+      opacity: 0.34;
+      cursor: grabbing;
+    }
+
+    &:where([data-part="column-header"][data-reorder-source="keyboard"]) {
+      outline: 1px solid var(--opus-color-accent);
+      outline-offset: -1px;
+      box-shadow: var(--opus-shadow-elevated);
     }
 
     &:where([data-part="column-header"][data-reorder-drop])::before {
@@ -620,6 +654,10 @@
       inline-size: 2px;
       background: var(--opus-color-accent);
       pointer-events: none;
+    }
+
+    &:where([data-part="column-header"][data-reorder-drop-allowed="false"])::before {
+      background: var(--opus-color-danger);
     }
 
     &:where([data-part="column-header"][data-reorder-drop="before"])::before {
