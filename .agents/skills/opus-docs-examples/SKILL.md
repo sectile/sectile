@@ -16,7 +16,8 @@ examples across the whole documentation. Paths below are relative to
   goal. The title names a public capability of the target component.
 - Keep business context to what the goal needs. Do not add business logic such
   as drafts, permission changes, or duplicating items just to show opening and
-  closing.
+  closing. The subject of a data component's examples comes from its page's
+  entry in [Use realistic data](#use-realistic-data).
 - Examples that show space in the body, such as opening and closing, resizing,
   or slot layout, use the documentation's
   [WireframePlaceholder](../../../apps/docs/app/components/examples/WireframePlaceholder.vue)
@@ -48,6 +49,117 @@ example in its title and description, and the behavior of props and events in
 the main API, which links to the example. For example, title an example "Search
 and choose an item" and say in its description that typing a query and choosing
 an option changes the value.
+
+## Pick the representative example
+
+- Every component page has one representative example: the page's primary
+  example (`primaryExample`, or the page preview when none is named). It shows the
+  component's main job with the component's subject data (below), uses the
+  basic-usage settings, and is the example a reader copies first. The guide
+  index thumbnail and the initially open code block use it, so it stays small
+  enough to read in one screen and shows the default state, not a rare one.
+- Other examples add one capability each and never repeat the representative
+  example's result. Link to it instead.
+- A state or case the component accepts (loading, empty, failed, stale, cursor
+  pages, appending windows, editing conflicts, merged cells and the like) gets
+  one example of its own; switch between its variants with the frame header
+  rather than adding an example per variant.
+
+## Use realistic data
+
+Examples show data a real service would hold, so the reader judges the
+component by a believable screen.
+
+- No placeholder text: never `lorem ipsum`, `foo`, `bar`, `test`, `sample` or
+  `item 1`. Use plausible names, titles, addresses, amounts and units, in natural
+  Korean for a Korean documentation page.
+- Values keep realistic ranges and shapes: prices in steps a shop would use,
+  counts that skew (a few popular rows, many quiet ones), identifiers with a
+  stable format, dates and timestamps that are valid and fixed (ISO dates, the
+  `+09:00` offset for local times). Never read the clock or `Math.random`; the
+  server render, hydration and tests must produce the same rows.
+- A table or grid needs columns of different kinds (text, a choice, numbers,
+  dates, a yes or no, and some empty values) and enough rows to exercise the
+  capability: dozens of pages for paging, a few hundred rows for sort and filter,
+  a handful for a pure state demonstration. Include an empty path and an error
+  path, either as the example's own states or through the preview harness.
+- Opus serves any kind of service, so subjects span varied services (libraries,
+  media, travel, fitness, storage, health, transit, games and so on), not only
+  business admin screens. A page keeps one subject for all its examples.
+- Subject data lives in typed, seeded modules under `app/data/` named
+  `internal-subject-*.ts`, which import no Nuxt or browser API and are safe to
+  load during server rendering. Generators take a count and a seed
+  (`createInternalLibraryTitles(count, seed)`), never produce a different
+  result for the same arguments, and export their column list with Korean labels
+  and capabilities. Reuse a module; do not copy its records into an example.
+
+| Page | Subject | Data module | Columns |
+| --- | --- | --- | --- |
+| DataTable (`data-table`) | A city library's catalog, 1,200 titles | `internal-subject-library.ts` | call number, title, author, category, publication year, branch, loan status, due date (empty on the shelf), loan count |
+| DataGrid (`data-grid`) | A music streaming service's playlist tracks, 600 rows | `internal-subject-playlist.ts` | title, artist, genre, tempo, length, release date, plays, explicit, featured |
+| DataTreeGrid (`data-tree-grid`) | A stay-booking service's room inventory, 120 properties with 2 or 3 room types each | `internal-subject-lodging.ts` | region, property type, property (all groupable), room, nightly rate, capacity, remaining rooms, occupancy, rating (aggregated) |
+| Grid (`grid`) | A yoga and Pilates studio's weekly timetable, 9 start times by 7 weekdays with empty cells | `internal-subject-studio.ts` | start time and one column per weekday; a cell holds class, instructor, capacity, booked count and status |
+| TreeGrid (`tree-grid`) | A personal cloud drive, 38 nested folders and files | `internal-subject-drive.ts` | name, kind, size (folders sum their contents), modified time, owner, shared |
+
+`app/data/internal-subjects.ts` registers the five subjects and re-exports their
+generators. Rebuilding an example onto its page's subject keeps the example's
+goal; only the sample data changes.
+
+## Simulate async responses with the preview harness
+
+An example whose data loads, saves or pages does not carry a `setTimeout`, a
+fail switch or an empty branch of its own. The preview wraps its answer in the
+documentation's preview harness
+([`createInternalPreviewHarness`](../../../apps/docs/app/utils/internal-preview-harness.ts))
+and passes `harness.read` to the copyable source as the request function, as
+the service-call rule below describes. The copyable file keeps the plain
+request prop and never imports the harness.
+
+```vue
+<script setup lang="ts">
+import { createInternalPreviewHarness, internalLeafRows, internalPreviewAccess } from '~/utils/internal-preview-harness'
+import { createInternalLibraryTitles } from '~/data/internal-subjects'
+
+const rows = internalLeafRows(createInternalLibraryTitles())
+const harness = createInternalPreviewHarness(
+  request => internalPreviewAccess(rows, request, { total: 'unknown', cursors: true }),
+  { settings: { delayMs: 600 } },
+)
+</script>
+
+<template>
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
+    <template #header><InternalPreviewControls :harness /></template>
+    <Example :read="harness.read" />
+  </InternalExample>
+</template>
+```
+
+| Part | Role |
+| --- | --- |
+| `createInternalPreviewHarness(respond, options?)` | Wraps `respond(request, { signal })`, returns `{ settings, counts, read, failNext, reset, dispose }`. `read(request, { signal })` has the resolver, source or commit-handler shape Opus and Tabular call. |
+| `settings` | Reactive `delayMs`, `failure` (`off`, `next`, `every`, `always`), `failureKind` (`retryable`, `permanent`), `failureEvery` and `empty`. A request reads them once when it starts. |
+| `counts` | Reactive `started`, `active`, `succeeded`, `failed` and `aborted`, for the controls and for assertions. |
+| Failures | `retryable` rejects with an `InternalPreviewError` a retry may fix; `permanent` carries `retryable: false`, so Tabular stops offering a retry. Both are Korean messages. |
+| `options.empty` | Turns the real answer into the empty one. The default empties the rows and counts of a Tabular source result; give your own for another result shape. |
+| `internalLeafRows(records)` | Turns flat subject records into Tabular leaf rows (`id` is the row ID, the fields are the cells). |
+| `internalPreviewAccess(rows, request, options?)` | Cuts the slice a page, cursor, window or export request asks for and reports a known or unknown total and the cursors of the neighbors. Sorting and filtering stay with the example's source. |
+| `<InternalPreviewControls :harness />` | The frame-header controls: response time, failure mode and kind, empty answer, reset and the request counters. All are Opus selects, a switch and buttons with Korean labels, so they work from the keyboard. |
+
+- The harness honors the `signal` it receives: aborting stops the timer and the
+  work and rejects with the abort reason, and disposing it (it disposes itself
+  when its component unmounts) aborts every waiting request. Examples therefore
+  never show a stale answer after a new query, a page change or an unmount.
+- Create the harness in the preview's `<script setup>`, once per example, so
+  scope disposal cleans it up. Do not create it in a module scope.
+- The footer `<output>` reports what the example shows for each state the
+  controls can reach (loading, ready, empty, failed), not only the happy path.
+- A harness is for examples. It is documentation code and never becomes a public
+  Opus export.
+- `pnpm test:examples` fails a tabular example that adds a `setTimeout` of its
+  own. The examples still on that list (`adHocTimerExamples` in
+  `build/example-sources.test.ts`) move onto the harness when they are rebuilt,
+  and the check fails once an entry no longer needs the exemption.
 
 ## Fill the example frame
 
@@ -99,7 +211,7 @@ example when merging duplicates. Register a new page's route in
 | --- | --- | --- |
 | Running and copying | The Vue file that runs is passed to the example formatter, and the code view and copy button use the same result. A framed catalog example names its runnable file in `catalog/sources/` with `sourceFile`. | FileList receives its list through the `items` prop. The formatter shows `:items="items"` as `:items`. |
 | Settings and results | Bind only the values the frame's `#header` and `#footer` need. Pass read-only settings as named props, and receive changing values through `v-model` or events. | A PIN input receives the `length` prop and returns its value through `v-model:code`; the footer shows the number of digits entered. |
-| Service calls | The example receives request functions or adapters as props, and the preview passes functions that reproduce the case. | A form's `saveTitle` prop receives the save function. |
+| Service calls | The example receives request functions or adapters as props, and the preview passes functions that reproduce the case. Loading, failure and empty cases come from the preview harness, never from a timer or a switch in the copyable file. | A form's `saveTitle` prop receives the save function; a table's `readStatuses` prop receives `harness.read`. |
 
 The request failure example uses `sourceFile: "data-table-retry"`, so its
 [preview](../../../apps/docs/app/components/catalog/examples/data-table-retry.vue)
@@ -144,6 +256,23 @@ only the range, count, or loading state the footer shows.
 - State-editing examples use `v-model`, and `true` boolean props are written in
   their short form.
 
+## Write the copy and name the helpers
+
+- Documentation prose is Korean only: titles, descriptions, labels, output text,
+  accessible names, error messages and sample data. Code, identifiers and code
+  comments stay English. Write Korean in natural syntax with the
+  `sectile-docs-editorial` guidance, not as translated English.
+- No middle dot (U+00B7) in any documentation copy, sample data or CSS. Separate
+  items with commas, parentheses or layout. `node scripts/check-copy.mjs` at the
+  repository root checks `apps/docs` and `packages/opus`.
+- Components, helpers, composables, data modules, classes and CSS variables that
+  only the documentation app uses start with `Internal` (`internal-` in kebab
+  case), as in `InternalPreviewControls` and `internal-subject-library.ts`. Public
+  Opus names never carry `Internal`, `Playground` or `Docs`.
+- Examples and the documentation app import only `@sectile/opus` among the Sectile
+  packages. Types a helper needs, such as the Tabular request, come from
+  `@sectile/opus` as well.
+
 ## Page and reference structure
 
 - The frame renders its header only when there are settings to change and its
@@ -181,6 +310,32 @@ picks up the rebuilt package and refreshes the API reference.
 | What to check | How |
 | --- | --- |
 | Settings and real interaction | In a browser, check the initial screen, a narrow viewport, and representative keyboard or pointer operation. For a checkbox, turn on disabled and confirm selection is blocked, then turn it off, select, and confirm the footer updates. |
-| Code view and copying | In a browser, check that the copied code works, and run `pnpm test:examples` in `apps/docs`. A copied checkbox must work with its defaults and without the documentation switch. |
+| Code view and copying | In a browser, check that the copied code works, and run `pnpm test:examples` in `apps/docs`. A copied checkbox must work with its defaults and without the documentation switch. The same command runs the preview harness tests, the subject data tests and the ad hoc timer check. |
+| Async states | With the preview harness controls, set a delay and see the loading state, make the next request fail and retry, answer empty, and change the query while a request waits: no stale rows may appear. |
+| Documentation copy | `node scripts/check-copy.mjs` at the repository root, for middle dots. |
 | Vue bindings and types | After changing bindings or types, run `pnpm typecheck` in `apps/docs`. |
 | Registration and links | After changing registration, phases, or API links, run `pnpm build` and then `pnpm check:references` in `apps/docs`. It checks every route, the sidebar order, example file registration and heading levels, the initially open Vue code, reference anchors, and example links. |
+
+## Recorded decisions
+
+- Tabular async-first workstream, documentation unit: one representative example
+  per component page, realistic seeded subject data per page, and one preview
+  harness for latency, failure and empty answers.
+- One harness, not a mechanism per example. Earlier examples each wrote a
+  `setTimeout` and a fail switch, and `data-table-states` put its reply-mode buttons
+  in the copyable file. The harness replaces both, so the copyable file keeps a
+  plain request prop. `data-table-retry` is the first example on it; the others
+  move when they are rebuilt, and the ad hoc timer check lists them until then.
+- The harness lives in `app/utils` and takes the Tabular request shape from
+  `@sectile/opus` types, so it needs no headless package. Its controls use Opus
+  selects, a switch and buttons to match the frame and stay keyboard operable.
+- A request reads the harness settings once, when it starts. A later change
+  applies to the next request, so a waiting request never changes under the reader.
+- Subjects: a library catalog (DataTable), a music playlist (DataGrid), stay
+  booking inventory (DataTreeGrid), a studio timetable (Grid) and a cloud drive
+  (TreeGrid). A reader meets a public service, media, travel, fitness and storage
+  rather than five business screens, and each subject fits its component: rows to
+  page and filter, typed editable cells, groups with aggregates, a two-axis grid
+  with empty cells, and a nested tree.
+- The checks extend `pnpm test:examples` instead of adding a script: the harness
+  and subject tests run beside the existing example source tests.
