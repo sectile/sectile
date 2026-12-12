@@ -57,6 +57,7 @@ import {
   clearAttributes,
 } from '../bindings/scope.js'
 import { TabularColumnSurface } from '../bindings/columns.js'
+import { GridClipboard } from '../bindings/clipboard.js'
 import {
   cellStateAttributes,
   changedCommitRows,
@@ -136,7 +137,7 @@ const DETAIL_ROW_ATTRIBUTES = ['id', 'aria-rowindex'] as const
 const DETAIL_CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-colspan', 'tabindex', 'data-current'] as const
 /** What a keyboard can focus inside a detail's content: the target of Enter or F2 on the detail row. */
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])'
-const CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-rowspan', 'aria-colspan', 'data-row-span', 'data-column-span', 'data-covered', 'aria-selected', 'aria-disabled', 'tabindex', 'data-current', 'aria-readonly'] as const
+const CELL_ATTRIBUTES = ['aria-rowindex', 'aria-colindex', 'aria-rowspan', 'aria-colspan', 'data-row-span', 'data-column-span', 'data-covered', 'aria-selected', 'aria-disabled', 'tabindex', 'data-current', 'aria-readonly', 'data-in-range'] as const
 const HEADER_ATTRIBUTES = ['role', 'data-header-node-id', 'id', 'aria-rowindex', 'aria-colindex', 'aria-colspan', 'aria-rowspan', 'aria-sort'] as const
 
 function projectAttributes(element: HTMLElement, attributes: Readonly<Record<string, string | number | undefined>>, names: readonly string[]): void {
@@ -173,6 +174,7 @@ export class DOMTabularGrid<
   readonly #refreshers = new Set<() => void>()
   readonly #unsubscribeCommands: () => void
   readonly #announcer: TabularLoadAnnouncer | null
+  readonly #clipboard: GridClipboard | null
   #appliedLoadState: string | undefined
   #appliedCellStatuses: TabularCellStatuses
   #appliedCommits: TabularCommits
@@ -242,6 +244,18 @@ export class DOMTabularGrid<
       options.onCommand?.(command)
     })
     bindEvent(this.#scope, options.root, 'keydown', (event) => this.#keydown(event))
+    this.#clipboard = options.clipboard === undefined ? null : new GridClipboard({
+      root: options.root,
+      scope: this.#scope,
+      projection: () => this.getProjection(),
+      editing: () => this.getSnapshot().edit.kind === 'editing',
+      ownsFocus: (target) => this.#ownsFocusTarget(target),
+      commit: (changes) => {
+        const result = this.controller.dispatch({ type: 'commit-values', changes } as Event)
+        if (result.ok) this.#updated()
+        return result
+      },
+    }, options.clipboard)
     bindEvent(this.#scope, options.root, 'focusin', (event) => {
       this.#focusInside = this.#ownsFocusTarget(event.target)
       this.#focusTarget(event.target)
@@ -894,6 +908,7 @@ export class DOMTabularGrid<
       for (const registration of this.#cells.values()) this.#setCellAttributes(registration[1], registration[2], projection, this.#projectedRowsByID.get(registration[2].cell.rowID), this.#projectedColumnIndexes.get(registration[2].cell.columnID), force)
     } else {
       this.#refreshCursor(previous.cursor.current, projection.cursor.current)
+      if (previous.cellRange !== projection.cellRange) this.#refreshRange(projection)
     }
     const cellStatuses = snapshot.state.cellStatuses
     const commits = snapshot.state.commits
@@ -1114,6 +1129,27 @@ export class DOMTabularGrid<
     }
   }
 
+  /**
+   * Reprojects the range marks of the registered cells after the range changed. Cost: O(registered cells), one
+   * constant-time `contains` each, which is the rendered cells of a virtual grid and not its rows.
+   */
+  #refreshRange(projection: Projection): void {
+    const stated = projection.cellSelection && projection.selection.mode === 'none'
+    for (const [, element, options] of this.#cells.values()) {
+      const inRange = projection.cellRange?.contains(options.cell) === true
+      if (inRange) element.setAttribute('data-in-range', '')
+      else element.removeAttribute('data-in-range')
+      if (stated) element.setAttribute('aria-selected', String(inRange))
+    }
+  }
+
+  /** Brings the focus end of the range into view when its cell is rendered. */
+  #revealRangeFocus(): void {
+    const focus = this.getProjection().cellRange?.focus
+    const element = focus === undefined ? undefined : this.#cells.get(cellKey(focus))?.[1]
+    if (element !== undefined) this.#scrollIntoView(element)
+  }
+
   /** Reprojects the group rows whose loading or failure began or ended. */
   #refreshGroupStates(
     previous: ReadonlyMap<TabularGroupID, TabularGroupStatus> | null,
@@ -1325,6 +1361,14 @@ export class DOMTabularGrid<
           && this.handleEvent({ type: 'set-cursor-row-expanded', open: direction === 'right' } as Event)) event.preventDefault()
         return
       }
+      // With cell selection Shift extends the cell range from the cursor's cell; the cursor stays on the anchor.
+      if (event.shiftKey && projection.cellSelection) {
+        if (!this.handleEvent({ type: 'extend-cell-range', direction } as Event)) return
+        this.#revealRangeFocus()
+        if (!ownsFocus) this.focusCurrent()
+        event.preventDefault()
+        return
+      }
       const before = projection.cursor.current?.rowID
       if (!this.handleEvent({ type: 'move-cell', direction } as Event)) return
       const after = this.getProjection().cursor.current?.rowID
@@ -1371,8 +1415,18 @@ export class DOMTabularGrid<
       this.#ensureProjectedRows(projection.rows)
       const row = current === null ? undefined : this.#projectedRowsByID.get(current.rowID)?.[0].row
       if (row?.kind !== 'leaf' || this.#rows.get(row.id)?.options.disabled === true) return
-      const extend = event.shiftKey && mode === 'multiple'
-      if (this.handleEvent((extend ? { type: 'extend-row-selection', rowID: row.id } : { type: 'toggle-row-selection', rowID: row.id }) as Event)) event.preventDefault()
+      // With cell selection Shift+Space selects the row, as a spreadsheet does, instead of extending the row selection.
+      const select = projection.cellSelection && event.shiftKey && mode === 'multiple'
+      const extend = !projection.cellSelection && event.shiftKey && mode === 'multiple'
+      const next = select
+        ? { type: 'set-row-selection-range', anchorRowID: row.id, rowID: row.id, selected: true }
+        : extend ? { type: 'extend-row-selection', rowID: row.id } : { type: 'toggle-row-selection', rowID: row.id }
+      if (this.handleEvent(next as Event)) event.preventDefault()
+      return
+    }
+    if ((key === 'c' || key === 'C') && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+      // The clipboard binding writes asynchronously and consumes the key, or leaves it for the browser's copy event.
+      this.#clipboard?.copyKey(event)
       return
     }
     if ((key === 'a' || key === 'A') && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {

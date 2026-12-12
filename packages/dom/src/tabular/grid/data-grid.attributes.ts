@@ -254,6 +254,8 @@ export function gridCellAttributes(
   const owned = covered ? null : span
   // `merged` states the span to assistive technology; `visual` only draws it and keeps every cell in the tree.
   const stated = projection.spanSemantics === 'merged' ? owned : null
+  // A cell range marks cells; it is selection to assistive technology only where rows are not selectable themselves.
+  const inRange = projection.cellRange?.contains(cell) === true
   return {
     ...details.state,
     role: 'gridcell',
@@ -265,7 +267,10 @@ export function gridCellAttributes(
     'data-column-span': owned !== null && owned.columns > 1 ? String(owned.columns) : undefined,
     // A covered cell sits in the owner's row (`column`) or under it (`row`); a stylesheet draws it behind the owner.
     'data-covered': span !== null && covered ? span.owner.rowID === cell.rowID ? 'column' : 'row' : undefined,
-    'aria-selected': projection.selection.mode === 'none' ? undefined : String(row?.row.kind === 'leaf' && rowSelected(projection.rowSelection, row.row.id)),
+    'aria-selected': projection.selection.mode === 'none'
+      ? projection.cellSelection ? String(inRange) : undefined
+      : String(row?.row.kind === 'leaf' && rowSelected(projection.rowSelection, row.row.id)),
+    'data-in-range': inRange ? '' : undefined,
     'aria-disabled': String(disabled === true),
     // The current cell is the grid's only Tab stop; without one, the root is. `data-current` marks it
     // whether or not focus is in the grid; position is otherwise conveyed by DOM focus alone.

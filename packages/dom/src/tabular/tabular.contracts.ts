@@ -191,6 +191,47 @@ export interface ResolvedTabularHeaderReference {
   readonly metric: TabularHeaderMetrics | undefined
 }
 
+/** What a copy put on the clipboard: the rows and columns it covered. `complete` is false when a gap in a window left rows out. */
+export interface TabularDOMCopyResult {
+  readonly rows: number
+  readonly columns: number
+  readonly complete: boolean
+}
+
+/** What a paste asked the table to write: the cells in its one commit request, and the cells it left out. */
+export interface TabularDOMPasteResult {
+  /** Cells in the `commit-values` request. */
+  readonly changed: number
+  /** Pasted cells that fell on a cell the grid cannot write. */
+  readonly skipped: number
+  /** Pasted cells beyond the last row or column. */
+  readonly clipped: number
+}
+
+/** A copy or a paste that did not happen: the clipboard refused, the text was too large, or the commit was refused. */
+export interface TabularDOMClipboardFailure {
+  readonly phase: 'copy' | 'paste'
+  /** The Tabular error for a refused paste, or what the clipboard API threw. */
+  readonly error: unknown
+}
+
+/**
+ * Copy and paste of a grid's cell range through the system clipboard. Copy serializes tab-separated text and an HTML
+ * table; paste reads text from the paste event, never from `navigator.clipboard.read`, and writes the cells with
+ * one `commit-values` request. The grid keeps no timer and removes its document listeners when it disconnects.
+ */
+export interface TabularDOMClipboardOptions {
+  /** Binds Ctrl/Cmd+C and the document `copy` event. Defaults to true. */
+  readonly copy?: boolean
+  /** Binds the document `paste` event. Defaults to true. */
+  readonly paste?: boolean
+  /** The most cells a paste reads; a larger text fails with `range-cell-ceiling-exceeded`. Defaults to 1,000,000. */
+  readonly maxPasteCells?: number
+  readonly onCopy?: (result: TabularDOMCopyResult) => void
+  readonly onPaste?: (result: TabularDOMPasteResult) => void
+  readonly onError?: (failure: TabularDOMClipboardFailure) => void
+}
+
 export type TabularDOMBulkSelectionState = TabularBulkSelectionState
 
 export type BulkSelectionBindingOptions =

@@ -19,6 +19,7 @@ import type {
   TabularDOMElementIDOptions,
   TabularDOMHeaderReference,
   TabularDOMLiveRegionOptions,
+  TabularDOMClipboardOptions,
   TabularDOMRegistrationOptions,
   TabularDOMEditorErrorOptions,
   TabularDOMEditorOptions,
@@ -43,6 +44,17 @@ export interface GridDOMCursorState {
  * source holds if that changed meanwhile. Tabular owns the transitions.
  */
 export type GridDOMEditState = DataGridEditState
+
+/** The cell range with its bounds as positions in the projected rows and the visible columns, both ends included. */
+export interface GridDOMCellRangeProjection {
+  readonly anchor: TabularCellAddress
+  readonly focus: TabularCellAddress
+  readonly firstRowIndex: number
+  readonly lastRowIndex: number
+  readonly firstColumnIndex: number
+  readonly lastColumnIndex: number
+  contains(cell: TabularCellAddress): boolean
+}
 
 export interface GridDOMState {
   readonly revision: number
@@ -77,6 +89,12 @@ export interface GridDOMProjection {
   readonly spanSemantics: 'visual' | 'merged'
   readonly cursor: GridDOMCursorState
   readonly edit: GridDOMEditState
+  /** Whether Shift with an arrow extends a cell range. */
+  readonly cellSelection: boolean
+  /** The cell range with its resolved bounds, or null. */
+  readonly cellRange: GridDOMCellRangeProjection | null
+  /** Whether a paste may write the cell. */
+  canEditCell(cell: TabularCellAddress): boolean
   readonly rowSelection: TabularRowSelection
   /** How many rows can be selected and which can. */
   readonly selection: TabularSelectionRules
@@ -120,6 +138,8 @@ export interface GridDOMConnectionOptions<Controller, Command> extends TabularDO
   readonly onSnapshotChange?: (snapshot: GridDOMState) => void
   /** Keep a polite live region that reads out settled loads; omitted, the grid announces nothing. */
   readonly liveRegion?: TabularDOMLiveRegionOptions
+  /** Copy and paste of the cell range through the system clipboard; omitted, the grid binds no clipboard listener. */
+  readonly clipboard?: TabularDOMClipboardOptions
 }
 
 export interface GridDOMControlledValues extends TabularControlledValues {

@@ -1145,8 +1145,12 @@ export { editorErrorElementID as getTabularEditorErrorElementID } from './projec
 export { rowSelectionDisabled as isTabularRowSelectionDisabled } from './bindings/selection.js'
 
 export type {
+  TabularDOMClipboardFailure,
+  TabularDOMClipboardOptions,
   TabularDOMColumnMoveAnnouncement,
   TabularDOMCommitFailureAnnouncement,
+  TabularDOMCopyResult,
+  TabularDOMPasteResult,
   TabularDOMEditRevertAnnouncement,
   TabularDOMEditorBlur,
   TabularDOMEditorCommitOn,
