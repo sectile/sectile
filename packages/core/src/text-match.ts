@@ -185,7 +185,8 @@ function composingPattern(query: string): StreamPattern | null {
     if (code >= syllableBase && code <= syllableLast) syllable = true
     else if (isStandaloneJamo(code) && index < query.length - 1) return null
   }
-  if (!syllable || isStandaloneJamo(query.charCodeAt(0))) return null
+  // A query with no syllable still composes when a standalone jamo follows other text (`3ㄷ`, `iphone ㅋ`).
+  if (isStandaloneJamo(query.charCodeAt(0)) || (!syllable && !isStandaloneJamo(query.charCodeAt(query.length - 1)))) return null
   const codes: number[] = []
   for (let index = 0; index < query.length; index++) {
     const count = jamoOf(query.charCodeAt(index))

@@ -65,6 +65,14 @@ test('composing input matches while the last syllable is still being typed', () 
   assert.equal(matches('남', '강남', { anchor: 'start' }), false)
 })
 
+test('composing input matches when only the last character is a standalone jamo after non-syllable text', () => {
+  assert.equal(matches('3ㄷ', '3단지'), true)
+  assert.equal(matches('iphone ㅋ', 'iPhone 케이스'), true)
+  assert.equal(matches('3ㄷ', '3가지'), false)
+  // A query that starts with a jamo stays an initials or plain query.
+  assert.equal(matches('ㄷ', '3단지'), true)
+})
+
 test('standalone jamo before a syllable never extend across syllable boundaries', () => {
   assert.equal(matches('ㄱ남', '각남'), false)
   assert.equal(matches('ㄱ남', '역남'), false)
