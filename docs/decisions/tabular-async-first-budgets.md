@@ -312,7 +312,7 @@ Cause, measured on the shipped `dist` with esbuild and Vite (one entry, `externa
 Decision: the features are chosen by the consumer's imports.
 
 - `DataTable` and `DataGrid` take the feature components as props, `columnMenu`, `filterPopover`, `exportMenu` and, on the grid, `copyButton`, each given `TabularColumnMenu`, `TabularFilterPopover`, `TabularExportMenu` or `TabularCopyButton` from the same `@sectile/opus/tabular` entry. They replace the booleans `columnMenu`, `filters`, `exportable` and `copyable` (a breaking change, no compatibility layer: the booleans could not tell a bundler which code to keep). A table without these props imports none of the feature code. The filter summary stays static (2.6 KB) and shows with `filterPopover`.
-- The date range of the filter control is its own component, `UITabularFilterDateRange`, loaded with `defineAsyncComponent` the first time a date column's filter opens. It is the only dynamic import, and it exists because the temporal stack (274 KB) is a different cost class than the popover. A consumer whose bundler splits keeps it out of the first chunk; one that does not splits nothing and pays what it paid. `style.manifest.ts` now follows a chunk's dynamic imports so style selection keeps the rules of a component that loads on demand.
+- The date range of the filter control is its own component, `UITabularFilterDateRange`, loaded with `defineAsyncComponent` the first time a date column's filter opens. It is the only dynamic import, and it exists because the temporal stack (274 KB) is a different cost class than the popover. A consumer whose bundler splits keeps it out of the first chunk; one that does not splits nothing and pays what it paid. `style.manifest.ts` now follows a chunk's dynamic imports so style selection keeps the rules of a component that loads on demand. Superseded for the date range by [Tabular date range loads statically](#tabular-date-range-loads-statically): the component stays, the dynamic import is gone.
 
 | `./tabular` fixture (named export `DataGrid`) | Before this unit | After | Delta |
 | --- | ---: | ---: | ---: |
@@ -343,3 +343,45 @@ Alternatives considered:
 Reuse exceptions (finding O9): the column menu builds its `set-sort` descriptors itself because DOM's `toggle-column-sort` cycles a column through its states, while the menu offers an explicit ascending or descending choice that replaces the other rules; no Tabular event states that, and adding one is a Tabular decision. The filter control owns a 250 ms trailing write (`useDebouncedWrite`) because DOM's `bindFilterControl` binds one native input and writes one string, while Opus writes ranges of number fields and date pickers and a draft that follows external changes; the constant matches DOM's default text delay. Both stay in Opus until a Tabular or DOM owner offers events or a binding for those shapes.
 
 Consumer impact: only importers of `@sectile/opus/tabular` and the whole package are affected; the whole-package namespace import grows by one component. The consumer install check (`scripts/consumer-install/run.mjs check`) passes against the existing install baseline, so no install baseline or absolute ceiling moves. The package structure manifest gained `UITabularFilterDateRange.vue`.
+
+## Tabular date range loads statically
+
+Status: Accepted. Date: 2026-12-13. Strict rigor: this unit changes the consumer bundle of `@sectile/opus`, `@sectile/opus/tabular` and every root-named Opus fixture.
+
+Symptom: `scripts/consumer-bundles/run.mjs record opus` and `check opus` stopped at `esbuild:opus:./chart:root-named: root named closure differs from direct subpath`, then at `./form`, `./overlay`, `./select` and `./temporal`. The U3 baseline of the text field family was recorded by a scratch script that reported the assertion instead of throwing it.
+
+Cause, with evidence. The failure reproduces on `main` without any text field work: an esbuild bundle of `import { BandChart } from '@sectile/opus'` against `'@sectile/opus/chart'`, comparing the modules that keep bytes. The root bundle has one module more, `@sectile/core/dist/revision.js` (122 bytes), and 1,799 bytes more raw (380,214 against 378,415 once fixed). The metafile shows the mechanism:
+
+- The package has one dynamic import, `UITabularFilterControl.vue` to `UITabularFilterDateRange.vue`. The control is exported from the root, so it is in the root graph, but nothing uses it for `BandChart`: the importer keeps 0 bytes and so does the target.
+- esbuild decides which modules to wrap in a lazy `__esm` initializer before it tree-shakes. Without code splitting a dynamic import target and its static closure are wrapped, whether or not the importer survives. The root bundle has 51 `__esm` wrappers; the direct subpath has none.
+- Modules that the lazy closure shares with retained code stay referenced through their `init_*` call. `core/dist/revision.js` is imported by the Temporal field machine (inside the lazy closure) and by the chart interaction controller (retained), so the wrapper stays. The other four subpaths keep up to five more shared modules the same way (form 39 against 33 modules, select 125 against 122, overlay 112 against 111, temporal 248 against 242).
+- Vite (Rollup) drops the dead dynamic import, so its closures were equal.
+
+The lazy loading predates the text field work (`30aab4ef5`). An opus build of the text-field baseline commit `8dcc33635` against today's other packages reproduces the same mismatch, so the field family is not the cause. Why the baselines recorded at `8269e2384` and `8dcc33635` showed equal closures was not established; they were probably recorded against a `dist` older than the lazy import. The mismatch was therefore not a defect of the check: it measured real bytes.
+
+What the dynamic import costs, measured with the repository bundler (esbuild, then Vite; raw, gzip) and with esbuild code splitting:
+
+| Fixture | Lazy (before) | Static (after) | Delta raw, gzip |
+| --- | --- | --- | --- |
+| `opus:.:namespace` esbuild | 2,796,961 B, 817,368 B | 2,773,507 B, 808,566 B | -23,454 B, -8,802 B |
+| `opus:.:namespace` Vite | 2,710,729 B, 781,874 B | 2,708,700 B, 779,003 B | -2,029 B, -2,871 B |
+| `opus:./tabular:named` (`DataGrid`) esbuild | 440,861 B, 126,159 B | 438,518 B, 125,250 B | -2,343 B, -909 B |
+| `TabularFilterControl` esbuild | 715,940 B, 208,407 B | 702,585 B, 202,692 B | -13,355 B, -5,715 B |
+| `TabularFilterControl` Vite | 569,206 B, 162,566 B | 565,419 B, 160,737 B | -3,787 B, -1,829 B |
+| `TabularFilterPopover` esbuild | 720,380 B, 209,819 B | 706,860 B, 204,014 B | -13,520 B, -5,805 B |
+| root `BandChart` esbuild | 380,214 B, 119,884 B | 378,415 B, 119,014 B | -1,799 B, -870 B |
+| root `select`, `overlay`, `form`, `temporal` esbuild | 235,337, 188,961, 75,346, 507,102 B | 230,439, 184,958, 73,827, 494,810 B | -4,898, -4,003, -1,519, -12,292 B |
+
+The lazy chunk also hurts an esbuild consumer who does split: esbuild turns the dynamic import target into an entry point even when its importer is dead, so the modules the date range shares with the rest move into a common chunk that the entry loads. Measured with `splitting: true`, entry plus statically imported chunks: `import { BandChart } from '@sectile/opus'` loaded 847,750 B (brotli 211,062 B) against 378,399 B for `@sectile/opus/chart`, and `DataGrid` from the root 902,933 B against 450,490 B from `@sectile/opus/tabular`. After the change the root `BandChart` is 378,403 B.
+
+What the dynamic import saved: a consumer whose bundler splits and who uses `TabularFilterControl` or the filter popover. esbuild with splitting, first load of `TabularFilterControl` from `@sectile/opus/tabular`: 308,274 B (brotli 80,865 B) lazy, with a 396,789 B date chunk loaded on demand, against 702,573 B (brotli 164,919 B) static. That consumer now loads the Temporal stack with the filter control even when no date column exists.
+
+Decision: `UITabularFilterControl` imports `UITabularFilterDateRange` statically. A static import of an unused component is tree-shaken by both bundlers, so a table without a filter pays nothing (the `DataGrid` named fixture falls by 0.5 % on esbuild and is unchanged on Vite), root imports equal their subpaths again, the one-output and non-splitting numbers fall, and the date fields render in the same pass as the rest of the popover, with no loading state or focus rule. The consumer-bundle check is unchanged and keeps guarding the invariant; `tests/tabular.filter-control.test.mjs` also asserts that the built control has no dynamic import.
+
+Alternatives considered:
+
+- Keeping the lazy chunk and teaching the check that an esbuild root bundle may hold the lazy closure of a dead dynamic import. Rejected: the extra bytes are real (23,454 B raw on the namespace, 1,799 B on `BandChart`), the rule would hide the 469 KB the root import costs an esbuild consumer who splits, and it would encode an esbuild scheduling detail into the contract that a root import costs what its subpath costs.
+- Making the date range opt-in by import, as the column menu and the filter popover are (a `dateRange` component given to the control, the popover and the table, loaded statically or through the consumer's own `defineAsyncComponent`). It would give a splitting consumer the 394 KB first-load saving without any dynamic import in the package, but it adds a prop to the control, the popover, `DataTable` and `DataGrid`, the signatures, the documentation and the examples. It is the follow-up if first-load cost of the filter control matters; it is not done here.
+- Splitting the temporal barrel so one field imports only its own modules (the earlier unit's lasting fix) would shrink the static cost directly and remains the Opus temporal owner's item.
+
+Consumer impact: importers of `TabularFilterControl`, the filter popover or a table with the filter popover load the Temporal stack in their first chunk when their bundler splits (a one-output or non-splitting bundle is smaller, as the table shows). Every other importer is smaller or unchanged. `style.manifest.ts` still follows dynamic imports, which is general and now has no Opus caller. The consumer bundle baseline (Opus entries) was re-recorded by `scripts/consumer-bundles/run.mjs record opus`, and `check opus` passes.

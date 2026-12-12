@@ -2,14 +2,14 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 720; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 719; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
 | bounded-small | 59 |
-| migration-required | 174 |
+| migration-required | 173 |
 | result-proportional | 222 |
 | reuse | 265 |
 
@@ -17,7 +17,7 @@ Findings: 720; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 | Category | Count |
 |---|---:|
-| controller-connection-rebuild | 47 |
+| controller-connection-rebuild | 46 |
 | discarded-canonical-index | 86 |
 | measurement-authority | 70 |
 | private-algorithm-bypass | 13 |
@@ -171,7 +171,6 @@ Findings: 720; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/grid.ts:200` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-field.ts:290` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/native-range-field.ts:247` | controller-rebuild |
-| WI-040 | vue-controller-reconfiguration | `packages/vue/src/input/validated-text.ts:97` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/listbox.ts:352` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:228` | controller-rebuild |
 | WI-040 | vue-controller-reconfiguration | `packages/vue/src/multi-thumb-slider.ts:286` | controller-rebuild |

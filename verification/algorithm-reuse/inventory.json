@@ -7087,17 +7087,6 @@
       "rationale": "Equal canonical owners and normalized options must retain controllers and connections."
     },
     {
-      "detector": "controller-rebuild",
-      "category": "controller-connection-rebuild",
-      "path": "packages/vue/src/input/validated-text.ts",
-      "line": 97,
-      "evidence": "watch(() => props.schemes, connect",
-      "rule": "vue-controller-reconfiguration",
-      "classification": "migration-required",
-      "owner": "WI-040",
-      "rationale": "Equal canonical owners and normalized options must retain controllers and connections."
-    },
-    {
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
       "path": "packages/vue/src/internal/cascade-choice.ts",
