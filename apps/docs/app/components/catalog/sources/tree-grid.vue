@@ -62,7 +62,7 @@ function shown(row: DriveRow, expanded: readonly string[]) {
     :get-cell-value="id => values.get(id) ?? ''" :set-cell-value="() => {}" v-slot="{ expandedValue }"
   >
     <UITreeGridHeader>
-      <UITreeGridHeaderCell v-for="(_, index) in headers" :key="index" :column-index="index + 1" />
+      <UITreeGridHeaderCell v-for="(_, index) in headers" :key="index" :column-index="index + 1" :data-opus-tabular-align="columns[index] === 'size' ? 'end' : undefined" />
     </UITreeGridHeader>
     <UITabularRows>
       <UITreeGridRow
@@ -76,7 +76,7 @@ function shown(row: DriveRow, expanded: readonly string[]) {
           {{ row.name }}
         </UITreeGridCell>
         <UITreeGridCell :value="`${row.id}:kind`" :column-index="2">{{ row.kind }}</UITreeGridCell>
-        <UITreeGridCell :value="`${row.id}:size`" :column-index="3" data-opus-tabular-numeric>{{ formatSize(row.sizeBytes) }}</UITreeGridCell>
+        <UITreeGridCell :value="`${row.id}:size`" :column-index="3" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ formatSize(row.sizeBytes) }}</UITreeGridCell>
         <UITreeGridCell :value="`${row.id}:modified`" :column-index="4" data-opus-tabular-numeric>{{ modified.format(new Date(row.modifiedAt)) }}</UITreeGridCell>
         <UITreeGridCell :value="`${row.id}:owner`" :column-index="5">{{ row.owner }}</UITreeGridCell>
       </UITreeGridRow>

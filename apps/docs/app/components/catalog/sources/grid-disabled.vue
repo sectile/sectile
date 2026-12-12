@@ -19,6 +19,9 @@ import { computed } from 'vue'
 
 const { slots } = defineProps<{ slots: readonly StudioSlot[] }>()
 
+// The cell that has the keyboard focus, as `<slot id>:<weekday index>`, for the application to show.
+const highlighted = defineModel<string | null>('highlighted', { default: null })
+
 const days = ['월', '화', '수', '목']
 const rows = computed(() => slots.map(slot => days.map((_, index) => `${slot.id}:${index}`)))
 
@@ -28,7 +31,7 @@ const unavailable = computed(() => slots.flatMap(slot => slot.classes.flatMap((i
 </script>
 
 <template>
-  <UIGrid :rows :disabled-items="unavailable" label="예약할 수 있는 수업">
+  <UIGrid v-model:highlighted-value="highlighted" :rows :disabled-items="unavailable" label="예약할 수 있는 수업">
     <UIGridRow v-for="slot in slots" :key="slot.id">
       <UIGridCell
         v-for="(item, index) in slot.classes" :key="index" :value="`${slot.id}:${index}`"

@@ -17,6 +17,9 @@ import { computed } from 'vue'
 
 const { rows } = defineProps<{ rows: readonly DriveRow[] }>()
 
+// The cell that has the keyboard focus, as `<row id>:<column>`, for the application to show.
+const highlighted = defineModel<string | null>('highlighted', { default: null })
+
 const megabytes = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 })
 const formatSize = (bytes: number) => bytes >= 1e9 ? `${megabytes.format(bytes / 1e9)}GB`
   : bytes >= 1e6 ? `${megabytes.format(bytes / 1e6)}MB` : `${megabytes.format(bytes / 1e3)}KB`
@@ -34,7 +37,7 @@ const parents = computed(() => new Set(rows.flatMap(row => row.parentId === null
 
 <template>
   <UITreeGrid
-    :rows="treeRows" :headers="['이름', '크기', '공유']" readonly :default-expanded-value="['drive-001']" aria-label="공유 상태"
+    v-model:highlighted-value="highlighted" :rows="treeRows" :headers="['이름', '크기', '공유']" readonly :default-expanded-value="['drive-001']" aria-label="공유 상태"
     :get-cell-value="id => values.get(id) ?? ''" :set-cell-value="() => {}" v-slot="{ expandedValue }"
   >
     <UITreeGridHeader>

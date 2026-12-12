@@ -2294,9 +2294,9 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { section: 'examples-2', phase: 'examples' },
     ],
     examples: [
-      { id: 'tree-grid-headers', sourceFile: 'tree-grid-headers', framed: true, section: 'usage-options', title: '열 제목 파트', description: '드라이브 목록의 열 제목을 Header와 HeaderCell로 직접 구성합니다. 제목에 아이콘을 두거나 숫자 열을 끝에 맞출 수 있습니다.', parts: ['TreeGridHeader', 'TreeGridHeaderCell'] },
+      { id: 'tree-grid-headers', sourceFile: 'tree-grid-headers', framed: true, section: 'usage-options', title: '열 제목 파트', description: '드라이브 목록의 열 제목을 Header와 HeaderCell로 직접 구성합니다. 제목에 아이콘을 두거나 숫자 열을 끝에 맞출 수 있습니다. 셀로 이동하면 `highlighted-value`로 받은 셀을 아래에 알려 줍니다.', parts: ['TreeGridHeader', 'TreeGridHeaderCell'] },
       { id: 'tree-grid-edit', sourceFile: 'tree-grid-edit', section: 'examples-2', framed: true, title: '하위 행의 셀 편집하기', description: '이름 옆의 버튼을 눌러 입력을 엽니다. <kbd>Enter</kbd>로 확정하고 <kbd>Escape</kbd>로 취소하며, 폴더를 접으면 하위 행은 Group과 함께 숨겨집니다.', parts: ['TreeGridEditor', 'TreeGridGroup', 'TabularEditTrigger'] },
-      { id: 'tree-grid-documents', sourceFile: 'tree-grid-documents', framed: true, section: 'examples-2', title: '펼친 폴더를 직접 관리하기', description: '펼친 폴더의 ID를 `v-model:expanded-value`로 소유하면 위의 버튼으로 모든 폴더를 펼치거나 접을 수 있습니다. 종류마다 아이콘을 보여 줍니다.' },
+      { id: 'tree-grid-documents', sourceFile: 'tree-grid-documents', framed: true, section: 'examples-2', title: '펼친 폴더를 직접 관리하기', description: '펼친 폴더의 ID를 `v-model:expanded-value`로 소유하면 위의 스위치로 모든 폴더를 펼치거나 접을 수 있습니다. 종류마다 아이콘을 보여 줍니다.' },
     ],
     framed: true,
     sourceFile: 'tree-grid',
