@@ -182,7 +182,7 @@ test('TAB-SPN-10: a row-spanned cell is read-only and a column-spanned cell edit
   grid.dispatch({ type: 'focus-cell', cell: cell('r3', 'score') })
   const begun = grid.dispatch({ type: 'begin-edit' })
   assert.equal(begun.ok, true)
-  assert.deepEqual(grid.getSnapshot().edit, { kind: 'editing', cell: cell('r3', 'name') })
+  assert.deepEqual(grid.getSnapshot().edit, { kind: 'editing', cell: cell('r3', 'name'), entry: 'preserve', baseValue: 'b1', draft: 'b1', error: null, conflict: null })
 })
 
 test('TAB-SPN-13: the virtual grid gives a merged cell one region over its tracks and covered cells none', () => {

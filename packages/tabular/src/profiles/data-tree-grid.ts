@@ -5,6 +5,10 @@ import {
   type GridCursorState,
   type GridCursorTarget,
   type GridDetailCursor,
+  type GridEditConflict,
+  type GridEditEntry,
+  type GridEditInput,
+  type GridEditSettlement,
   type GridEditState,
   type GridExpansionState,
   type GridProfileCommand,
@@ -26,6 +30,10 @@ export type DataTreeGridCursorTarget = GridCursorTarget
 export type DataTreeGridDetailCursor = GridDetailCursor
 export type DataTreeGridSpanSemantics = GridSpanSemantics
 export type DataTreeGridEditState = GridEditState
+export type DataTreeGridEditInput = GridEditInput
+export type DataTreeGridEditEntry = GridEditEntry
+export type DataTreeGridEditConflict = GridEditConflict
+export type DataTreeGridEditSettlement = GridEditSettlement
 export type DataTreeGridExpansionState = GridExpansionState
 export type DataTreeGridRow = GridProfileRow
 export type DataTreeGridState = GridProfileState

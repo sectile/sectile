@@ -1,6 +1,7 @@
 import { canonicalizeTabularAccessState, cursorForPage } from '../model/access.js'
 import { canonicalizeTabularColumnState, projectTabularColumnPartitions, type TabularColumnPartitions } from '../model/columns.js'
 import { canonicalizeTabularExpansion } from '../model/expansion.js'
+import { overlayCommittedRows } from '../model/commits.js'
 import { fail, nextRevision, ok } from '../foundation.js'
 import { canonicalizeRowSelection, checkSelectionMode, reconcileRowSelectionBinding, rowSelectionScopeError, sameRowSelection } from '../model/selection.js'
 import { canonicalizeTabularStateQuery, getTabularLoadStatus, projectTabularSpans } from '../model/model.js'
@@ -251,7 +252,7 @@ export function projectDataTableState(model: Pick<TabularModel, 'spanPolicies' |
   const details = view === null ? null : projectTabularDetails(view, state.detailExpansion)
   return Object.freeze({
     generation: state.projectionGeneration,
-    rows: details === null ? EMPTY_PROJECTED_ROWS : details.rows,
+    rows: details === null ? EMPTY_PROJECTED_ROWS : overlayCommittedRows(details.rows, state.commits),
     rowOffset: view === null ? 0 : getTabularRowOffset(view),
     columns,
     spans: projectTabularSpans(model, view, { partitions: columns, detailExpansion: state.detailExpansion }),

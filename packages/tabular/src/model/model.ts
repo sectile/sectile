@@ -18,7 +18,9 @@ export { getTabularPageNavigation, type TabularPageNavigation } from './access.j
 export { getTabularRowOffset, getTabularRowTotal, projectTabularDetails, projectTabularRows } from './window.js'
 export { getTabularCellSpan, isTabularCellCovered, projectTabularSpans, TABULAR_SPAN_DIAGNOSTIC_LIMIT } from './spans.js'
 export { getTabularCellDisplayState, getTabularCellStatus, getTabularGroupStatuses } from './display-status.js'
+export { getTabularCellCommit } from './commits.js'
 import { EMPTY_CELL_STATUSES } from './display-status.js'
+import { EMPTY_COMMITS } from './commits.js'
 import { canonicalizeTabularExpansion } from './expansion.js'
 import { canonicalizeRowSelection, checkSelectionMode, createSelectionRules } from './selection.js'
 import { tryCreateTabularQuery } from '../source/query.js'
@@ -71,6 +73,7 @@ const DEFAULT_TABULAR_LIMITS: TabularLimits = Object.freeze({
   maxRetainedWindowRows: 100_000,
   maxCellStatuses: 1_024,
   maxCellSpan: 64,
+  maxCommitCells: 1_000_000,
 })
 
 const DEFAULT_WINDOW_BLOCK_SIZE = 100
@@ -215,6 +218,9 @@ export function tryCreateTabularState(
     pageCursors: EMPTY_PAGE_CURSORS,
     announcedLoad: null,
     cellStatuses: EMPTY_CELL_STATUSES,
+    commits: EMPTY_COMMITS,
+    commitCellCount: 0,
+    commitRevision: 0,
   }))
 }
 const EMPTY_GROUP_SELECTION = Object.freeze({ membershipRevision: null, requestRevision: 0, pending: null, error: null })
@@ -425,6 +431,8 @@ function normalizeLimits(input: Partial<TabularLimits> | undefined): TabularResu
     result = { ...DEFAULT_TABULAR_LIMITS, ...input }
     // Without its own ceiling, the retained window follows the row ceiling.
     if (input?.maxRetainedWindowRows === undefined) result = { ...result, maxRetainedWindowRows: result.maxRows }
+    // A commit is rejected for the same reason a projection is: more cells than the table is allowed to hold.
+    if (input?.maxCommitCells === undefined) result = { ...result, maxCommitCells: result.maxProjectedCells }
   } catch {
     return fail('construction', 'invalid-limit', 'Tabular limits must be readable.')
   }
@@ -458,6 +466,7 @@ function normalizeColumns(
       const sortRemovable = column.sortRemovable
       const sortComparator = column.sortComparator
       const groupPolicy = column.groupPolicy
+      const commit = column.commit
       const { size, minSize, maxSize, grow, autoSize, rowSpan, colSpan } = column
       const idError = validateID(id, 'columnID', limits)
       if (idError !== null) return { ok: false, error: idError }
@@ -500,6 +509,9 @@ function normalizeColumns(
       if (groupPolicy !== undefined) {
         const groupPolicyError = validateID(groupPolicy, 'groupPolicy', limits)
         if (groupPolicyError !== null) return { ok: false, error: groupPolicyError }
+      }
+      if (commit !== undefined && commit !== 'pessimistic' && commit !== 'optimistic') {
+        return fail('construction', 'invalid-column-definition', 'commit must be pessimistic or optimistic.', { id })
       }
       for (const [name, value, floor] of [['size', size, 1], ['minSize', minSize, 0], ['maxSize', maxSize, 1], ['grow', grow, 0]] as const) {
         if (value !== undefined && !(typeof value === 'number' && Number.isFinite(value) && value >= floor)) {
@@ -545,6 +557,7 @@ function normalizeColumns(
         ...(sortRemovable === undefined ? {} : { sortRemovable }),
         ...(sortComparator === undefined ? {} : { sortComparator }),
         ...(groupPolicy === undefined ? {} : { groupPolicy }),
+        ...(commit === undefined ? {} : { commit }),
         ...(size === undefined ? {} : { size }),
         ...(minSize === undefined ? {} : { minSize }),
         ...(maxSize === undefined ? {} : { maxSize }),
@@ -752,9 +765,17 @@ export type {
   TabularCellDisplayState,
   TabularCellRecord,
   TabularCellID,
+  TabularCellCommit,
   TabularCellStatusEntry,
   TabularCellStatuses,
   TabularColumnCapability,
+  TabularCommitEntry,
+  TabularCommitMode,
+  TabularCommitRecord,
+  TabularCommitStatus,
+  TabularCommits,
+  TabularValueChange,
+  TabularValueChangeInput,
   TabularColumnDefinition,
   TabularColumnExtents,
   TabularColumnID,

@@ -1,4 +1,5 @@
 import { fail, ok, validateID } from '../foundation.js'
+import { getTabularCommitDisplayState } from './commits.js'
 import type {
   TabularCellAddress,
   TabularCellDisplayState,
@@ -34,11 +35,15 @@ export function getTabularCellStatus(snapshot: Pick<TabularSnapshot, 'state'>, c
 }
 
 /**
- * What one cell shows beyond its value, or null. The host's status is the only tier so far; the edit
- * commit lifecycle adds `saving` and `save-failed` ahead of it and `saved` after it, in that order.
+ * What one cell shows beyond its value, or null, most urgent first: `saving` and `save-failed` from the
+ * cell's commit, then the host's `loading` and `error`, then `saved`. A commit in flight or failed therefore
+ * speaks over a load the host reports, and a saved marker never hides one. Cost: two map reads in each of
+ * the two indexes, none while both are empty.
  */
 export function getTabularCellDisplayState(snapshot: Pick<TabularSnapshot, 'state'>, cell: TabularCellAddress): TabularCellDisplayState | null {
-  return getTabularCellStatus(snapshot, cell)?.status ?? null
+  const committed = getTabularCommitDisplayState(snapshot.state, cell)
+  if (committed === 'saving' || committed === 'save-failed') return committed
+  return getTabularCellStatus(snapshot, cell)?.status ?? committed
 }
 
 /**

@@ -41,10 +41,17 @@ export type TabularColumnCapability =
 
 export type TabularPinRegion = 'start' | 'center' | 'end'
 
+export type TabularCommitMode = 'pessimistic' | 'optimistic'
+
 export interface TabularColumnDefinition {
   readonly id: TabularColumnID
   readonly label?: string
   readonly capabilities?: readonly TabularColumnCapability[]
+  /**
+   * How an edit of this column commits. `pessimistic` (the default) leaves the projected value alone and marks the
+   * cell busy until the host answers; `optimistic` shows the new value at once and removes it again if the commit fails.
+   */
+  readonly commit?: TabularCommitMode
   readonly initialVisible?: boolean
   readonly initialPin?: TabularPinRegion
   readonly headerNodeID?: TabularHeaderNodeID
@@ -196,6 +203,12 @@ export interface TabularLimits {
   readonly maxCellStatuses: number
   /** Most rows or columns one merged body cell spans. */
   readonly maxCellSpan: number
+  /**
+   * Cells held by every retained commit record, pending, failed and saved. Saved records give way first, oldest
+   * first; a request that pending and failed cells alone would push past it fails with `commit-ceiling-exceeded`.
+   * Defaults to `maxProjectedCells`.
+   */
+  readonly maxCommitCells: number
 }
 
 export type TabularSortDirection = 'ascending' | 'descending'
@@ -449,11 +462,72 @@ export interface TabularCellStatuses {
 }
 
 /**
- * What one cell shows, most urgent first: `saving`, `save-failed`, `loading`, `error`, `saved`. Only
- * `loading` and `error` have a Tabular representation so far; the edit commit lifecycle supplies the
- * rest ahead of them in `getTabularCellDisplayState`.
+ * What one cell shows, most urgent first: `saving`, `save-failed`, `loading`, `error`, `saved`. The
+ * first two and the last come from the cell's commit, the middle two from the host's cell status.
  */
 export type TabularCellDisplayState = 'saving' | 'save-failed' | 'loading' | 'error' | 'saved'
+
+/** One cell's new value in a commit, with the value it replaces and how it commits. */
+export interface TabularValueChange {
+  readonly cell: TabularCellAddress
+  readonly value: TabularWireValue
+  /** The value the cell had in the accepted view when the change was made, which a source compares before it writes. */
+  readonly baseValue: TabularWireValue
+  readonly mode: TabularCommitMode
+}
+
+/** The input of `commit-values`: Tabular fills `baseValue` and `mode` unless the caller captured them earlier. */
+export interface TabularValueChangeInput {
+  readonly cell: TabularCellAddress
+  readonly value: TabularWireValue
+  readonly baseValue?: TabularWireValue
+}
+
+export type TabularCommitStatus = 'pending' | 'failed' | 'saved'
+
+/**
+ * One commit request. `liveCells` counts the changes whose cell still points at this record in the cell
+ * index; a failed or saved record with none left is dropped. A partial failure lists its failed cells and
+ * saves the others.
+ */
+export interface TabularCommitRecord {
+  readonly requestID: number
+  readonly status: TabularCommitStatus
+  readonly changes: readonly TabularValueChange[]
+  readonly failedCells: ReadonlyMap<TabularRowID, ReadonlySet<TabularColumnID>> | null
+  readonly error: unknown
+  readonly liveCells: number
+  /** How many of `changes` commit optimistically; the projection overlays them while the record is pending. */
+  readonly optimisticCells: number
+}
+
+export interface TabularCommitEntry {
+  readonly requestID: number
+  readonly change: TabularValueChange
+}
+
+/**
+ * Per-request commit records plus a row then column index of the newest change for each cell, so a
+ * projection finds a row's commits with one lookup and skips rows without any. `cellCount` is the
+ * number of changes in every retained record and `pendingOptimistic` the optimistic changes still
+ * pending; both are zero when nothing needs reading.
+ */
+export interface TabularCommits {
+  readonly cellCount: number
+  readonly pendingOptimistic: number
+  readonly records: ReadonlyMap<number, TabularCommitRecord>
+  readonly rows: ReadonlyMap<TabularRowID, ReadonlyMap<TabularColumnID, TabularCommitEntry>>
+}
+
+/** What a cell's newest commit says about it; `error` is the host's account of a failure. */
+export interface TabularCellCommit {
+  readonly status: TabularCommitStatus
+  readonly requestID: number
+  readonly value: TabularWireValue
+  readonly baseValue: TabularWireValue
+  readonly mode: TabularCommitMode
+  readonly error?: unknown
+}
 
 /** The state of a group row whose children are on their way or failed to arrive. */
 export type TabularGroupStatus = 'loading' | 'error'
@@ -722,6 +796,12 @@ export interface TabularState {
   readonly announcedLoad: TabularLoadAnnouncementKey | null
   /** Host-driven loading and failure of single cells; cleared by a source replacement. */
   readonly cellStatuses: TabularCellStatuses
+  /** Pending, failed and saved value commits; cleared by a source replacement, pruned by authoritative row removal. */
+  readonly commits: TabularCommits
+  /** The cells in every retained commit record: what `limits.maxCommitCells` bounds. Zero lets a projection skip the commit index. */
+  readonly commitCellCount: number
+  /** The counter behind commit request IDs. */
+  readonly commitRevision: number
 }
 
 export interface TabularSnapshot {
@@ -827,6 +907,20 @@ export type TabularCommand =
       readonly cell: TabularCellAddress
       readonly sourceGeneration: number
     }
+  /**
+   * The host is asked to write changes. `scope` is the source generation they were made under. The host
+   * answers with `resolve-value-commit` or `fail-value-commit`; an answer after the source was replaced is stale.
+   */
+  | {
+      readonly type: 'request-value-commit'
+      readonly requestID: number
+      readonly scope: number
+      readonly changes: readonly TabularValueChange[]
+    }
+  /** Pending commits a source replacement or reset dropped: whatever works on them can stop. */
+  | { readonly type: 'cancel-value-commits'; readonly requestIDs: readonly number[] }
+  /** A commit failed: `cell` is the first failed cell and `count` how many failed. */
+  | { readonly type: 'announce-commit-failure'; readonly cell: TabularCellAddress; readonly count: number }
 
 export interface TabularUpdate {
   readonly snapshot: TabularSnapshot
@@ -851,6 +945,7 @@ export type TabularLimitErrorCode =
   | 'query-value-code-unit-ceiling-exceeded'
   | 'query-value-node-ceiling-exceeded'
   | 'cell-status-ceiling-exceeded'
+  | 'commit-ceiling-exceeded'
 
 export type TabularErrorCode =
   | TabularLimitErrorCode
@@ -892,6 +987,9 @@ export type TabularErrorCode =
   | 'invalid-group-selection-delta'
   | 'group-selection-failed'
   | 'invalid-edit-target'
+  | 'invalid-edit-value'
+  | 'edit-commit-pending'
+  | 'edit-conflict'
   | 'duplicate-source-executor'
   | 'cursor-unavailable'
 

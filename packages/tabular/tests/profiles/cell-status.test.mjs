@@ -154,11 +154,12 @@ test('CELL-07: an empty map is never consulted and a populated one costs a row l
     map.get = (key) => { lookups.push(key); return get(key) }
     return map
   }
-  const empty = { state: { cellStatuses: { count: 0, rows: counting([]) } } }
+  const noCommits = { commitCellCount: 0 }
+  const empty = { state: { ...noCommits, cellStatuses: { count: 0, rows: counting([]) } } }
   for (let index = 0; index < 100; index += 1) assert.equal(getTabularCellDisplayState(empty, cell(`r${index}`)), null)
   assert.deepEqual(lookups, [], 'no lookup while the map is empty')
   const inner = counting([['score', { status: 'loading' }]])
-  const populated = { state: { cellStatuses: { count: 1, rows: counting([['a', inner]]) } } }
+  const populated = { state: { ...noCommits, cellStatuses: { count: 1, rows: counting([['a', inner]]) } } }
   lookups.length = 0
   assert.equal(getTabularCellDisplayState(populated, cell('b')), null)
   assert.deepEqual(lookups, ['b'], 'a row without statuses ends at one lookup')

@@ -55,12 +55,17 @@ test('TAB-GRD-02: edit events emit exact semantic payloads without reveal or nat
   assert.deepEqual(begun.value.commands, [{ type: 'begin-edit', cell }])
   const committed = controller.dispatch({ type: 'commit-edit', value: 'Renamed' })
   assert.equal(committed.ok, true)
-  assert.deepEqual(committed.value.commands, [{ type: 'commit-edit', cell, value: 'Renamed' }])
-  assert.equal(observed.some(({ type }) => type.includes('reveal') || type === 'request-value-commit'), false)
+  assert.deepEqual(committed.value.commands, [{
+    type: 'request-value-commit',
+    requestID: 1,
+    scope: 0,
+    changes: [{ cell, value: 'Renamed', baseValue: 'Alpha', mode: 'pessimistic' }],
+  }])
+  assert.equal(observed.some(({ type }) => type.includes('reveal')), false)
 
   controller.dispatch({ type: 'focus-cell', cell: { rowID: 'r1', columnID: 'score' } })
   assert.equal(controller.dispatch({ type: 'begin-edit' }).ok, false)
-  assert.equal(controller.dispatch({ type: 'request-value-commit', cell, value: 'wrong-profile' }).error.code, 'profile-view-mismatch')
+  assert.equal(controller.dispatch({ type: 'request-value-commit', cell, value: 'old-event' }).error.code, 'invalid-data-table-event')
 })
 
 test('TAB-GRD-03: hierarchical views reject before changing the flat profile state', () => {
@@ -254,7 +259,7 @@ test('ISSUE-064: committed Grid publication completes callbacks and a stable obs
   )
   assert.deepEqual(trace, ['command:begin-edit', 'cursor', 'edit'])
   assert.deepEqual(controller.getSnapshot().cursor.current, cell)
-  assert.deepEqual(controller.getSnapshot().edit, { kind: 'editing', cell })
+  assert.deepEqual(controller.getSnapshot().edit, { kind: 'editing', cell, entry: 'preserve', baseValue: 'Alpha', draft: 'Alpha', error: null, conflict: null })
 
   const observers = createDataGrid({ columns })
   assert.equal(observers.synchronizeView(resolve(observers)).ok, true)
@@ -279,7 +284,7 @@ test('ISSUE-064: committed Grid publication completes callbacks and a stable obs
   assert.deepEqual(delivered, ['first:begin-edit', 'second:begin-edit', 'third:begin-edit'])
   delivered.length = 0
   assert.equal(observers.dispatch({ type: 'commit-edit', value: 'done' }).ok, true)
-  assert.deepEqual(delivered, ['first:commit-edit', 'third:commit-edit', 'late:commit-edit'])
+  assert.deepEqual(delivered, ['first:request-value-commit', 'third:request-value-commit', 'late:request-value-commit'])
 
   const multiple = createDataGrid({ columns })
   assert.equal(multiple.synchronizeView(resolve(multiple)).ok, true)
@@ -352,10 +357,11 @@ test('TAB-GRD-07: controlled cursor and edit proposals wait for owner sync inclu
   assert.equal(begun.ok, true)
   assert.deepEqual(begun.value.commands, [])
   assert.deepEqual(controller.getSnapshot().edit, { kind: 'navigation' })
-  assert.deepEqual(editProposals.at(-1), { kind: 'editing', cell })
+  const editing = { kind: 'editing', cell, entry: 'preserve', baseValue: 'Beta', draft: 'Beta', error: null, conflict: null }
+  assert.deepEqual(editProposals.at(-1), editing)
 
-  assert.equal(controller.syncControlledValues({ cursor: { current: cell }, edit: { kind: 'editing', cell } }).ok, true)
-  assert.deepEqual(controller.getSnapshot().edit, { kind: 'editing', cell })
+  assert.equal(controller.syncControlledValues({ cursor: { current: cell }, edit: { kind: 'editing', cell, baseValue: 'Beta' } }).ok, true)
+  assert.deepEqual(controller.getSnapshot().edit, editing)
   assert.equal(controller.syncControlledValues({ cursor: { current: null }, edit: { kind: 'navigation' } }).ok, true)
   assert.equal(controller.getSnapshot().cursor.current, null)
   assert.deepEqual(controller.getSnapshot().edit, { kind: 'navigation' })

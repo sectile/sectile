@@ -130,6 +130,7 @@ const generationChurn = measureGenerationChurn()
 const virtualReconciliation = measureVirtualReconciliation()
 const windowBlocks = measureWindowBlocks()
 const cellStatuses = measureCellStatuses()
+const valueCommits = measureValueCommits()
 
 const evidence = {
   schemaVersion: 1,
@@ -144,6 +145,7 @@ const evidence = {
   virtualReconciliation,
   windowBlocks,
   cellStatuses,
+  valueCommits,
 }
 await writeFile('verification/benchmark.json', `${JSON.stringify(evidence, null, 2)}\n`)
 console.log(JSON.stringify(evidence, null, 2))
@@ -393,6 +395,85 @@ function measureCellStatuses() {
     populatedFrame,
     retainedHeapBytes: Math.max(0, heapAfter - heapBefore),
     timingsMs: { fillToCeiling: round(fillMs), perWriteAtCeiling: round(writeMs / writes) },
+    status: 'passed',
+  }
+}
+
+/**
+ * Per-request value commits at a ceiling: one request copies the record map and the row index, a frame
+ * reads each visible cell (no lookup while nothing is committed), an answer copies the same, and an
+ * optimistic overlay rebuilds only the rows that carry a pending optimistic cell, once per commits identity.
+ */
+function measureValueCommits() {
+  const ceiling = 5_000
+  const visibleRows = 60
+  const visibleColumns = 30
+  const rowCount = ceiling + visibleRows
+  const columns = Array.from({ length: visibleColumns }, (_, index) => ({ id: `c${index}`, capabilities: ['edit'], commit: index === 1 ? 'optimistic' : 'pessimistic' }))
+  const table = createDataTable({
+    columns,
+    limits: { maxCommitCells: ceiling },
+    initialValues: { accessState: { kind: 'page', page: 1, itemsPerPage: rowCount, visibleRowCount: null, pagination: null } },
+  })
+  const rows = Array.from({ length: rowCount }, (_, index) => ({ kind: 'leaf', id: `r${index}`, cells: Object.fromEntries(columns.map((column) => [column.id, index])) }))
+  assert.equal(table.synchronizeView(createTabularViewResponse(table.getSnapshot().state.requestState.pendingRequest, { columns, rows })).ok, true)
+  const frame = (state) => {
+    let shown = 0
+    for (let row = 0; row < visibleRows; row += 1) {
+      for (let column = 0; column < visibleColumns; column += 1) {
+        if (getTabularCellDisplayState({ state }, { rowID: `r${row}`, columnID: `c${column}` }) !== null) shown += 1
+      }
+    }
+    return shown
+  }
+  const frames = 2_000
+  const timeFrames = (state) => {
+    frame(state)
+    const started = performance.now()
+    let shown = 0
+    for (let index = 0; index < frames; index += 1) shown = frame(state)
+    return { shown, perFrameMicroseconds: round(((performance.now() - started) * 1_000) / frames) }
+  }
+  const emptyFrame = timeFrames(table.getSnapshot().state)
+  assert.equal(emptyFrame.shown, 0)
+  globalThis.gc()
+  const heapBefore = process.memoryUsage().heapUsed
+  const fillStarted = performance.now()
+  for (let index = 0; index < ceiling; index += 1) {
+    const issued = table.dispatch({ type: 'commit-values', changes: [{ cell: { rowID: `r${index}`, columnID: 'c0' }, value: 'next' }] })
+    assert.equal(issued.ok, true)
+  }
+  const fillMs = performance.now() - fillStarted
+  globalThis.gc()
+  const heapAfter = process.memoryUsage().heapUsed
+  assert.equal(table.getSnapshot().state.commitCellCount, ceiling)
+  const rejected = table.dispatch({ type: 'commit-values', changes: [{ cell: { rowID: `r${ceiling}`, columnID: 'c0' }, value: 'next' }] })
+  assert.equal(rejected.ok, false)
+  assert.equal(rejected.error.code, 'commit-ceiling-exceeded')
+  const populatedFrame = timeFrames(table.getSnapshot().state)
+  assert.equal(populatedFrame.shown, visibleRows)
+  const answerStarted = performance.now()
+  const answers = 1_000
+  for (let index = 1; index <= answers; index += 1) assert.equal(table.dispatch({ type: 'resolve-value-commit', requestID: index }).ok, true)
+  const answerMs = performance.now() - answerStarted
+  // Release the ceiling, then hold optimistic cells: the overlay is built once per commits identity.
+  for (let index = answers + 1; index <= ceiling; index += 1) table.dispatch({ type: 'resolve-value-commit', requestID: index })
+  const optimisticRows = 200
+  for (let index = 0; index < optimisticRows; index += 1) {
+    assert.equal(table.dispatch({ type: 'commit-values', changes: [{ cell: { rowID: `r${index}`, columnID: 'c1' }, value: 'optimistic' }] }).ok, true)
+  }
+  const overlayStarted = performance.now()
+  const overlaid = table.getProjection().rows
+  const overlayMs = performance.now() - overlayStarted
+  assert.equal(table.getProjection().rows, overlaid)
+  table.dispose()
+  return {
+    ceiling,
+    rowsWithCommits: ceiling,
+    emptyFrame,
+    populatedFrame,
+    retainedHeapBytes: Math.max(0, heapAfter - heapBefore),
+    timingsMs: { fillToCeiling: round(fillMs), perRequestNearCeiling: round(fillMs / ceiling), perAnswerNearCeiling: round(answerMs / answers), overlayOf200Rows: round(overlayMs) },
     status: 'passed',
   }
 }

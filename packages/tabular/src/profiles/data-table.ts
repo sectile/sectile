@@ -21,8 +21,18 @@ import {
   requestTabularCellReload,
   setTabularCellStatus,
 } from '../model/display-status.js'
+import {
+  clearTabularCommit,
+  EMPTY_COMMITS,
+  failTabularCommit,
+  isTabularEditValue as isEditValue,
+  pendingCommitRequestIDs,
+  pruneTabularCommits,
+  requestTabularCommit,
+  resolveTabularCommit,
+} from '../model/commits.js'
 import { reconcileGroupSelection, requestGroupSelection, updateGroupSelection, type GroupSelectionEvent } from '../model/group-selection.js'
-import { fail, nextRevision, ok, visibleRowIndexOf } from '../foundation.js'
+import { fail, nextRevision, ok, validateID, visibleRowIndexOf } from '../foundation.js'
 import {
   announceSettledLoad,
   EMPTY_DETAIL_EXPANSION,
@@ -86,6 +96,8 @@ import type {
   TabularSnapshot,
   TabularSpanProjection,
   TabularState,
+  TabularValueChange,
+  TabularValueChangeInput,
   TabularView,
   TabularViewResponse,
   TabularWireValue,
@@ -153,7 +165,18 @@ export type DataTableEvent =
    * `groupPolicy` (default `equals`) and a new level goes last. The column needs the `group` capability.
    */
   | { readonly type: 'toggle-column-group'; readonly columnID: TabularColumnID }
-  | { readonly type: 'request-value-commit'; readonly cell: TabularCellAddress; readonly value: TabularWireValue }
+  /**
+   * Commits new values. Tabular fills each change's `baseValue` from the accepted view (unless the caller
+   * captured one) and its `mode` from the column, and issues one `request-value-commit` command for the lot.
+   * The columns need the `edit` capability and the rows must be loaded.
+   */
+  | { readonly type: 'commit-values'; readonly changes: readonly TabularValueChangeInput[] }
+  /** The host wrote every change of the commit `requestID`. */
+  | { readonly type: 'resolve-value-commit'; readonly requestID: number }
+  /** The host could not write the commit; `cells` limits the failure to those cells and saves the rest. */
+  | { readonly type: 'fail-value-commit'; readonly requestID: number; readonly error: unknown; readonly cells?: readonly TabularCellAddress[] }
+  /** Forgets the saved or failed marker of a cell. A pending cell keeps its marker. */
+  | { readonly type: 'clear-value-commit'; readonly cell: TabularCellAddress }
   /** The host reports a cell whose value loads or failed on its own; `error` is kept for `error` only. */
   | { readonly type: 'set-cell-status'; readonly cell: TabularCellAddress; readonly status: 'loading' | 'error'; readonly error?: unknown; readonly sourceGeneration?: number }
   | { readonly type: 'clear-cell-status'; readonly cell: TabularCellAddress; readonly sourceGeneration?: number }
@@ -163,9 +186,7 @@ export type DataTableEvent =
   | { readonly type: 'replace-source' }
   | { readonly type: 'reset' }
 
-export type DataTableCommand =
-  | TabularCommand
-  | { readonly type: 'request-value-commit'; readonly cell: TabularCellAddress; readonly value: TabularWireValue }
+export type DataTableCommand = TabularCommand
 
 export interface DataTableUpdate {
   readonly snapshot: TabularSnapshot
@@ -369,8 +390,11 @@ class DataTableRuntime implements DataTableController {
       : ok(this.#snapshot.state.projectionGeneration)
     if (!projectionGeneration.ok) return projectionGeneration
     const removedRowIDs = removedRowIDsOf(view.value)
+    const pruned = pruneTabularCommits(this.#snapshot.state, removedRowIDs)
     const settled = announceSettledLoad(Object.freeze({
       ...this.#snapshot.state,
+      commits: pruned.commits,
+      commitCellCount: pruned.commitCellCount,
       columnState: columnState.value,
       accessState: accessState.value,
       columnSchemaRevision: view.value.columnSchema.revision,
@@ -684,7 +708,21 @@ function reduceDataTableEvent(
   if (typeof event !== 'object' || event === null) {
     return fail('transition-rejection', 'invalid-data-table-event', 'DataTable event must be a recognized event object.')
   }
-  if (event.type === 'request-value-commit') return ok(Object.freeze({ state, commands: Object.freeze([event]) }))
+  if (event.type === 'commit-values') return commitValues(model, state, event.changes)
+  if (event.type === 'resolve-value-commit') {
+    const next = resolveTabularCommit(state, event.requestID)
+    return next.ok ? ok(Object.freeze({ state: next.value, commands: Object.freeze([]) })) : next
+  }
+  if (event.type === 'fail-value-commit') {
+    const failed = failTabularCommit(state, event)
+    return failed.ok
+      ? ok(Object.freeze({ state: failed.value.state, commands: Object.freeze([{ type: 'announce-commit-failure' as const, cell: failed.value.cell, count: failed.value.count }]) }))
+      : failed
+  }
+  if (event.type === 'clear-value-commit') {
+    const checked = checkEditCell(state, event.cell, model.limits)
+    return checked.ok ? ok(Object.freeze({ state: clearTabularCommit(state, event.cell), commands: Object.freeze([]) })) : checked
+  }
   if (event.type === 'set-cell-status') {
     const next = setTabularCellStatus(state, event, model.limits)
     return next.ok ? ok(Object.freeze({ state: next.value, commands: Object.freeze([]) })) : next
@@ -778,8 +816,10 @@ function reduceDataTableEvent(
   if (event.type === 'replace-source') {
     const sourceGeneration = nextRevision(state.sourceGeneration)
     if (!sourceGeneration.ok) return sourceGeneration
-    return requestAfter(model, Object.freeze({
+    return withCancelledCommits(state, requestAfter(model, Object.freeze({
       ...state,
+      commits: EMPTY_COMMITS,
+      commitCellCount: 0,
       sourceGeneration: sourceGeneration.value,
       rowSelection: reconcileRowSelectionBinding(state.rowSelection, sourceGeneration.value, state.matchRevision, true),
       expansion: Object.freeze([]),
@@ -789,14 +829,83 @@ function reduceDataTableEvent(
       pageCursors: EMPTY_PAGE_CURSORS,
       announcedLoad: null,
       cellStatuses: EMPTY_CELL_STATUSES,
-    }))
+    })))
   }
   if (event.type === 'reset') {
     const initial = tryCreateTabularState(model)
-    return initial.ok ? requestAfter(model, initial.value) : initial
+    // Commit IDs keep counting, so an answer to a commit from before the reset can never match a later one.
+    return initial.ok
+      ? withCancelledCommits(state, requestAfter(model, Object.freeze({ ...initial.value, commitRevision: state.commitRevision })))
+      : initial
   }
   if (event.type === 'request-view') return requestAfter(model, state, { refresh: true })
   return fail('transition-rejection', 'invalid-data-table-event', 'DataTable event type is not recognized.')
+}
+
+/** A replacement that drops commits tells the host which pending ones to stop working on. */
+function withCancelledCommits(previous: TabularState, replaced: Reduction): Reduction {
+  if (!replaced.ok || previous.commitCellCount === 0) return replaced
+  const requestIDs = pendingCommitRequestIDs(previous.commits)
+  if (requestIDs.length === 0) return replaced
+  return ok(Object.freeze({
+    state: replaced.value.state,
+    commands: Object.freeze([{ type: 'cancel-value-commits' as const, requestIDs }, ...replaced.value.commands]),
+  }))
+}
+
+function checkEditCell(state: TabularState, cell: TabularCellAddress, limits: Pick<TabularModel['limits'], 'maxIDCodeUnits'>): TabularResult<true> {
+  const rowError = validateID(cell?.rowID, 'rowID', limits)
+  if (rowError !== null) return { ok: false, error: rowError }
+  const columnError = validateID(cell.columnID, 'columnID', limits)
+  if (columnError !== null) return { ok: false, error: columnError }
+  return ok(true)
+}
+
+/**
+ * Turns `commit-values` into one retained request and its command. Cost: O(c) for c changes plus the
+ * request's own cost in `requestTabularCommit`; each row is one index lookup and each column one map read.
+ */
+function commitValues(model: TabularModel, state: TabularState, inputs: readonly TabularValueChangeInput[]): Reduction {
+  if (!Array.isArray(inputs) || inputs.length === 0) {
+    return fail('transition-rejection', 'invalid-data-table-event', 'commit-values needs at least one change.')
+  }
+  const view = state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view
+  const columns = new Map(activeColumnSchema(model, state).columns.map((column) => [column.id, column]))
+  const indexes = view === null ? NO_ROW_INDEXES : visibleRowIndexOf(view).indexes
+  const seen = new Map<TabularRowID, Set<TabularColumnID>>()
+  const changes: TabularValueChange[] = []
+  for (const input of inputs) {
+    if (input === null || typeof input !== 'object') return fail('transition-rejection', 'invalid-data-table-event', 'A change must be an object.')
+    const checked = checkEditCell(state, input.cell, model.limits)
+    if (!checked.ok) return checked
+    const { rowID, columnID } = input.cell
+    if (!isEditValue(input.value) || (input.baseValue !== undefined && !isEditValue(input.baseValue))) {
+      return fail('transition-rejection', 'invalid-edit-value', 'A committed value must be a Tabular wire value.', { cell: input.cell })
+    }
+    const column = columns.get(columnID)
+    if (column === undefined) return fail('transition-rejection', 'invalid-data-table-event', 'Committed column must exist in the Tabular model.', { columnID })
+    if (column.capabilities?.includes('edit') !== true) {
+      return fail('transition-rejection', 'missing-column-capability', 'Committed column must declare the edit capability.', { columnID })
+    }
+    const row = view?.rows[indexes.get(rowID) ?? -1]
+    if (row?.kind !== 'leaf') return fail('transition-rejection', 'invalid-edit-target', 'Committed row must be a loaded leaf row.', { cell: input.cell })
+    let columnsOfRow = seen.get(rowID)
+    if (columnsOfRow === undefined) seen.set(rowID, columnsOfRow = new Set())
+    if (columnsOfRow.has(columnID)) return fail('transition-rejection', 'invalid-data-table-event', 'A commit may change a cell once.', { cell: input.cell })
+    columnsOfRow.add(columnID)
+    changes.push(Object.freeze({
+      cell: Object.freeze({ rowID, columnID }),
+      value: input.value,
+      baseValue: input.baseValue ?? (row.cells as Readonly<Record<string, TabularWireValue>>)[columnID] ?? null,
+      mode: column.commit ?? 'pessimistic' as const,
+    }))
+  }
+  const requested = requestTabularCommit(state, Object.freeze(changes), model.limits)
+  if (!requested.ok) return requested
+  return ok(Object.freeze({
+    state: requested.value.state,
+    commands: Object.freeze([{ type: 'request-value-commit' as const, requestID: requested.value.requestID, scope: state.sourceGeneration, changes: Object.freeze(changes) }]),
+  }))
 }
 
 /** Accepts a proposed column state against the active schema; every column event ends here. */

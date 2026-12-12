@@ -264,7 +264,7 @@ test('ISSUE-064: DataTreeGrid uses the shared completion-safe command publisher'
   const cell = { rowID: 'r1', columnID: 'name' }
   assert.throws(() => controller.dispatch({ type: 'begin-edit', cell }), (cause) => cause === error)
   assert.deepEqual(trace, ['first:begin-edit', 'second:begin-edit'])
-  assert.deepEqual(controller.getSnapshot().edit, { kind: 'editing', cell })
+  assert.deepEqual(controller.getSnapshot().edit, { kind: 'editing', cell, entry: 'preserve', baseValue: 'Alpha', draft: 'Alpha', error: null, conflict: null })
 })
 
 test('disposed DataTreeGrid rejects mutation and reconnection without state changes', () => {
@@ -324,7 +324,7 @@ test('TAB-TGR-05: controlled tree-grid owner synchronizes null cursor and naviga
   assert.equal(controller.synchronizeView(response(controller, rows)).ok, true)
   const cell = { rowID: 'r1', columnID: 'name' }
   assert.equal(controller.syncControlledValues({ cursor: { current: cell }, edit: { kind: 'editing', cell } }).ok, true)
-  assert.deepEqual(controller.getSnapshot().edit, { kind: 'editing', cell })
+  assert.deepEqual(controller.getSnapshot().edit, { kind: 'editing', cell, entry: 'preserve', baseValue: null, draft: null, error: null, conflict: null })
   assert.equal(controller.syncControlledValues({ cursor: { current: null }, edit: { kind: 'navigation' } }).ok, true)
   assert.equal(controller.getSnapshot().cursor.current, null)
   assert.deepEqual(controller.getSnapshot().edit, { kind: 'navigation' })

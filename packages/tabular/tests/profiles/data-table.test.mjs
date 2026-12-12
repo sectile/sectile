@@ -304,17 +304,15 @@ test('ISSUE-051: DataTable reconciles selection from the validated removal snaps
 
 test('TAB-TBL-04: DataTable value commit is application intent without cell cursor or edit authority', () => {
   const table = createDataTable({ columns })
+  assert.equal(table.synchronizeView(resolveClientTabularRequest(source, table.getSnapshot().state.requestState.pendingRequest).value).ok, true)
   const commands = []
   table.subscribeCommands((command) => commands.push(command))
-  const result = table.dispatch({
-    type: 'request-value-commit',
-    cell: { rowID: 'a', columnID: 'name' },
-    value: 'Renamed',
-  })
+  const cell = { rowID: 'a', columnID: 'name' }
+  const result = table.dispatch({ type: 'commit-values', changes: [{ cell, value: 'Renamed' }] })
   assert.equal(result.ok, true)
-  assert.deepEqual(commands, [{
-    type: 'request-value-commit', cell: { rowID: 'a', columnID: 'name' }, value: 'Renamed',
-  }])
+  assert.equal(commands.length, 1)
+  assert.equal(commands[0].type, 'request-value-commit')
+  assert.equal(commands[0].changes[0].value, 'Renamed')
   assert.equal('cursor' in table.getSnapshot().state, false)
   assert.equal('editState' in table.getSnapshot().state, false)
 })
