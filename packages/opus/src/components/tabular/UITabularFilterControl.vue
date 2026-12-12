@@ -117,17 +117,17 @@ const choiceOptions = computed(() => [{ value: '', label: messages.value.filterA
       <UINumberField
         size="sm" clearable
         :model-value="range.min ?? null"
-        :aria-label="messages.filterMinimum"
+        :aria-label="messages.filterMinimum(label)"
         @update:model-value="setBound('min', $event)"
       />
       <UINumberField
         size="sm" clearable
         :model-value="range.max ?? null"
-        :aria-label="messages.filterMaximum"
+        :aria-label="messages.filterMaximum(label)"
         @update:model-value="setBound('max', $event)"
       />
     </div>
-    <DateRange v-else :min="range.min" :max="range.max" @bound="setBound" />
+    <DateRange v-else :label="label" :min="range.min" :max="range.max" @bound="setBound" />
   </div>
 </template>
 

@@ -60,6 +60,14 @@ test('the number range controls write the same between values the native inputs 
   assert.deepEqual(filters(controller), [{ id: 'score', predicate: 'between', value: { max: 9 } }])
 })
 
+test('the bounds of a number range and a date range are named by their column, not by a placeholder', async t => {
+  const number = mount(t, { column: 'score', kind: 'number', label: 'Score' })
+  assert.deepEqual(Array.from(number.container.querySelectorAll('input')).map(input => input.getAttribute('aria-label')), ['Score minimum', 'Score maximum'])
+  const date = mount(t, { column: 'due', kind: 'date', label: 'Due date' })
+  await settle()
+  assert.deepEqual(Array.from(date.container.querySelectorAll('input')).map(input => input.getAttribute('aria-label')), ['Due date start date', 'Due date end date'])
+})
+
 test('a typed date writes the ISO day the native date input did, and emptying it removes the bound', async t => {
   const { controller, container } = mount(t, { column: 'due', kind: 'date' })
   // The date fields load with their own chunk, the first time a date filter opens.

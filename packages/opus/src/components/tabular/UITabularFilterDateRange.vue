@@ -4,6 +4,8 @@ import { UIDateField, type DateValue } from '../temporal/temporal.runtime'
 import { tabularMessages } from './tabular.messages'
 
 defineProps<{
+  /** The column's name, which the two bounds are named after. */
+  label: string
   /** The lower and upper bound as `YYYY-MM-DD` text, or undefined while a bound is open. */
   min?: string | undefined
   max?: string | undefined
@@ -25,13 +27,13 @@ const fromDateValue = (value: DateValue | null) => value === null ? null : `${pa
     <UIDateField
       picker clearable size="sm"
       :model-value="toDateValue(min)"
-      :aria-label="messages.filterFrom"
+      :label="messages.filterStartDate(label)"
       @update:model-value="emit('bound', 'min', fromDateValue($event as DateValue | null))"
     />
     <UIDateField
       picker clearable size="sm"
       :model-value="toDateValue(max)"
-      :aria-label="messages.filterTo"
+      :label="messages.filterEndDate(label)"
       @update:model-value="emit('bound', 'max', fromDateValue($event as DateValue | null))"
     />
   </div>

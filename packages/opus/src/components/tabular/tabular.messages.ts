@@ -70,12 +70,13 @@ export interface TabularMessages {
   readonly clearGroups: string
   /** Name of the button that opens a column's filter, named by the column. */
   readonly filterColumn: (column: string) => string
-  /** Placeholder and labels of the default filter controls. */
+  /** Placeholder of the text filter. */
   readonly filterText: string
-  readonly filterFrom: string
-  readonly filterTo: string
-  readonly filterMinimum: string
-  readonly filterMaximum: string
+  /** Names of the two bounds of a date or number range filter, each named by the column it filters. */
+  readonly filterStartDate: (column: string) => string
+  readonly filterEndDate: (column: string) => string
+  readonly filterMinimum: (column: string) => string
+  readonly filterMaximum: (column: string) => string
   /** Names of the two values of a toggle filter, and of the choice that removes a single-choice filter. */
   readonly filterYes: string
   readonly filterNo: string
@@ -173,10 +174,10 @@ export const tabularMessages: TabularMessages = {
   clearGroups: 'Clear grouping',
   filterColumn: column => `Filter ${column}`,
   filterText: 'Contains',
-  filterFrom: 'From',
-  filterTo: 'To',
-  filterMinimum: 'Minimum',
-  filterMaximum: 'Maximum',
+  filterStartDate: column => `${column} start date`,
+  filterEndDate: column => `${column} end date`,
+  filterMinimum: column => `${column} minimum`,
+  filterMaximum: column => `${column} maximum`,
   filterYes: 'Yes',
   filterNo: 'No',
   filterAny: 'Any',
@@ -251,10 +252,10 @@ export const tabularMessagesKo: TabularMessages = {
   clearGroups: '묶기 모두 해제',
   filterColumn: column => `${column} 필터`,
   filterText: '포함하는 값',
-  filterFrom: '시작',
-  filterTo: '끝',
-  filterMinimum: '최솟값',
-  filterMaximum: '최댓값',
+  filterStartDate: column => `${column} 시작일`,
+  filterEndDate: column => `${column} 종료일`,
+  filterMinimum: column => `${column} 최솟값`,
+  filterMaximum: column => `${column} 최댓값`,
   filterYes: '예',
   filterNo: '아니요',
   filterAny: '전체',
