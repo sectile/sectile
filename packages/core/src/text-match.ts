@@ -20,7 +20,7 @@ export interface TextMatchOptions {
 export interface TextMatcher {
   /** True when the query is empty or whitespace only; such a matcher accepts every text. */
   readonly empty: boolean
-  /** Tests one text. Allocates only the folded text; O(n + m). */
+  /** Tests one text. Allocates the folded text, plus two intermediate strings when accents are ignored; O(n + m). */
   test(text: string): boolean
 }
 
@@ -159,7 +159,9 @@ function matchInitials(text: string, pattern: StreamPattern, anchored: boolean):
   return false
 }
 
-const marks = /\p{M}/gu
+// Combining diacritical blocks only: `\p{M}` would also erase Indic and Thai vowel signs, which
+// `Intl.Collator` keeps distinct at base sensitivity.
+const marks = /[̀-ͯ᪰-᫿᷀-᷿⃐-⃿︠-︯]/gu
 const sensitivities: readonly TextMatchSensitivity[] = ['base', 'accent', 'case', 'variant']
 const anchors: readonly TextMatchAnchor[] = ['anywhere', 'start']
 
@@ -219,7 +221,7 @@ export function createTextMatcher(query: string, options?: TextMatchOptions): Te
 
 export function tryCreateTextMatcher(query: string, options: TextMatchOptions = {}): Result<TextMatcher> {
   if (typeof query !== 'string') return fail('construction', 'invalid-text-match-query', 'Text match query must be a string.')
-  if (typeof options !== 'object' || options === null) {
+  if (typeof options !== 'object' || options === null || Array.isArray(options)) {
     return fail('construction', 'invalid-text-match-options', 'Text match options must be an object.')
   }
   const sensitivity = options.sensitivity ?? 'accent'

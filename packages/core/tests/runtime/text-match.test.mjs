@@ -21,6 +21,10 @@ test('sensitivity follows the Intl.Collator vocabulary', () => {
   assert.equal(matches('Caf', 'Café', { sensitivity: 'variant' }), true)
   // Removing accents keeps Hangul syllables whole.
   assert.equal(matches('강남', '강남역', { sensitivity: 'base' }), true)
+  // Indic and Thai vowel signs are letters of the script; only combining diacritics are folded.
+  assert.equal(matches('कु', 'की', { sensitivity: 'base' }), false)
+  assert.equal(matches('กิ', 'กู', { sensitivity: 'case' }), false)
+  assert.equal(matches('कि', 'कि', { sensitivity: 'base' }), true)
 })
 
 test('an empty or whitespace-only query accepts every text', () => {
@@ -72,6 +76,7 @@ test('standalone jamo before a syllable never extend across syllable boundaries'
 test('rejects malformed queries and options', () => {
   assert.equal(tryCreateTextMatcher(1).ok, false)
   assert.equal(tryCreateTextMatcher('a', null).ok, false)
+  assert.equal(tryCreateTextMatcher('a', []).ok, false)
   assert.equal(tryCreateTextMatcher('a', { sensitivity: 'loose' }).ok, false)
   assert.equal(tryCreateTextMatcher('a', { anchor: 'end' }).ok, false)
   assert.equal(tryCreateTextMatcher('a', { hangulInitials: 'yes' }).ok, false)
