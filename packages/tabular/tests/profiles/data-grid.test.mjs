@@ -5,8 +5,8 @@ import { nextRevision } from '../../.verification-dist/foundation.js'
 import { createClientTabularSource, resolveClientTabularRequest } from '../../.verification-dist/source/source.js'
 
 const columns = [
-  { id: 'name', capabilities: ['edit'] },
-  { id: 'score', capabilities: [] },
+  { id: 'name', capabilities: ['sort', 'filter', 'group', 'edit'] },
+  { id: 'score', capabilities: ['sort', 'filter', 'aggregate'] },
 ]
 
 function source(records = [
@@ -226,7 +226,7 @@ test('ISSUE-059: failed controlled Grid synchronization leaves the shared base a
   assert.equal(requestController.attachRequestExecutor(() => { requests += 1 }).ok, true)
   requests = 0
   const requestBefore = requestController.getSnapshot()
-  const nextQuery = { ...currentQuery, sort: [{ id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text' }] }
+  const nextQuery = { ...currentQuery, sort: [{ id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text', nulls: 'last' }] }
   const requestRejected = requestController.syncControlledValues({
     query: nextQuery,
     cursor: { current: { rowID: 'missing', columnID: 'name' } },
@@ -303,7 +303,7 @@ test('ISSUE-064: committed Grid publication completes callbacks and a stable obs
 
 test('controlled DataGrid callback synchronization preserves the latest shared-base revision', () => {
   const query = { sort: [], filters: [], groups: [], aggregates: [], pivots: [] }
-  const next = { ...query, sort: [{ id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text' }] }
+  const next = { ...query, sort: [{ id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text', nulls: 'last' }] }
   let controller
   controller = createDataGrid({
     columns,

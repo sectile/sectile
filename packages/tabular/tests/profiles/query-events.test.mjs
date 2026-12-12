@@ -1,0 +1,176 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createDataTable } from '../../.verification-dist/profiles/data-table.js'
+import { createDataGrid } from '../../.verification-dist/profiles/data-grid.js'
+import { applyTabularQueryEvent } from '../../.verification-dist/source/query.js'
+import { createTabularModel } from '../../.verification-dist/model/model.js'
+
+const sortable = ['sort', 'filter']
+const columns = [
+  { id: 'name', capabilities: sortable },
+  { id: 'score', capabilities: sortable, sortFirstDirection: 'descending', sortComparator: 'number' },
+  { id: 'rank', capabilities: ['sort'], sortRemovable: false },
+  { id: 'note' },
+]
+
+function table(options = {}) {
+  return createDataTable({ columns, ...options })
+}
+
+const toggle = (controller, columnID, mode) => {
+  const update = controller.dispatch({ type: 'toggle-column-sort', columnID, mode })
+  assert.equal(update.ok, true, update.ok ? '' : update.error.code)
+  return update.value.snapshot.state.query.sort.map((rule) => `${rule.columnID}:${rule.direction}`)
+}
+
+test('Q2: the replace cycle runs first direction, opposite, then cleared', () => {
+  const controller = table()
+  assert.deepEqual(toggle(controller, 'name', 'replace'), ['name:ascending'])
+  assert.deepEqual(toggle(controller, 'name', 'replace'), ['name:descending'])
+  assert.deepEqual(toggle(controller, 'name', 'replace'), [])
+  assert.deepEqual(toggle(controller, 'name', 'replace'), ['name:ascending'])
+})
+
+test('Q2: sortFirstDirection, sortRemovable and sortComparator shape the cycle and the descriptor', () => {
+  const controller = table()
+  assert.deepEqual(toggle(controller, 'score', 'replace'), ['score:descending'])
+  const rule = controller.getSnapshot().state.query.sort[0]
+  assert.deepEqual(rule, { id: 'score', columnID: 'score', direction: 'descending', comparator: 'number', nulls: 'last' })
+  assert.deepEqual(toggle(controller, 'score', 'replace'), ['score:ascending'])
+  assert.deepEqual(toggle(controller, 'score', 'replace'), [])
+  assert.deepEqual(toggle(controller, 'rank', 'replace'), ['rank:ascending'])
+  assert.deepEqual(toggle(controller, 'rank', 'replace'), ['rank:descending'])
+  assert.deepEqual(toggle(controller, 'rank', 'replace'), ['rank:ascending'])
+})
+
+test('Q1: append keeps priority, advances in place and removes only the cleared rule', () => {
+  const controller = table()
+  toggle(controller, 'name', 'replace')
+  assert.deepEqual(toggle(controller, 'score', 'append'), ['name:ascending', 'score:descending'])
+  assert.deepEqual(toggle(controller, 'name', 'append'), ['name:descending', 'score:descending'])
+  assert.deepEqual(toggle(controller, 'name', 'append'), ['score:descending'])
+  assert.deepEqual(toggle(controller, 'name', 'append'), ['score:descending', 'name:ascending'])
+})
+
+test('Q1: replace on one of several rules makes it the only rule and advances its own cycle', () => {
+  const controller = table()
+  toggle(controller, 'name', 'replace')
+  toggle(controller, 'score', 'append')
+  assert.deepEqual(toggle(controller, 'score', 'replace'), ['score:ascending'])
+})
+
+test('Q3: sortRuleLimit evicts the lowest-priority rule so the latest gesture wins', () => {
+  const controller = table({ sortRuleLimit: 2 })
+  toggle(controller, 'name', 'replace')
+  toggle(controller, 'score', 'append')
+  assert.deepEqual(toggle(controller, 'rank', 'append'), ['name:ascending', 'rank:ascending'])
+  const single = table({ sortRuleLimit: 1 })
+  toggle(single, 'name', 'replace')
+  assert.deepEqual(toggle(single, 'score', 'append'), ['score:descending'])
+})
+
+test('Q3: sortRuleLimit is validated against the resource ceiling', () => {
+  for (const sortRuleLimit of [0, 1.5, 65]) {
+    assert.throws(() => table({ sortRuleLimit }), /sortRuleLimit/u)
+  }
+})
+
+test('Q4: sort, filter and group descriptors require the column capability', () => {
+  const controller = table()
+  const noSort = controller.dispatch({ type: 'toggle-column-sort', columnID: 'note', mode: 'replace' })
+  assert.equal(noSort.ok, false)
+  assert.equal(noSort.error.code, 'missing-column-capability')
+  const unknown = controller.dispatch({ type: 'toggle-column-sort', columnID: 'missing', mode: 'replace' })
+  assert.equal(unknown.error.code, 'invalid-query-descriptor')
+  const badMode = controller.dispatch({ type: 'toggle-column-sort', columnID: 'name', mode: 'merge' })
+  assert.equal(badMode.error.code, 'invalid-query-event')
+  const filter = { id: 'f', scope: 'column', columnID: 'rank', predicate: 'equals', value: 1 }
+  assert.equal(controller.dispatch({ type: 'set-filter', filter }).error.code, 'missing-column-capability')
+  const global = { id: 'q', scope: 'global', predicate: 'search', value: { text: 'a', columnIDs: ['note'] } }
+  assert.equal(controller.dispatch({ type: 'set-filter', filter: global }).ok, true)
+  const group = { id: 'g', columnID: 'name', policy: 'equality' }
+  assert.equal(controller.dispatch({ type: 'set-query', query: { sort: [], filters: [], groups: [group], aggregates: [], pivots: [] } }).error.code, 'missing-column-capability')
+  assert.equal(controller.getSnapshot().state.query.sort.length, 0)
+})
+
+test('Q6: set-filter upserts by id, remove-filter and clear-filters reduce the query', () => {
+  const controller = table()
+  const name = (value, enabled) => ({ id: 'name', scope: 'column', columnID: 'name', predicate: 'contains', value, ...(enabled === undefined ? {} : { enabled }) })
+  const search = { id: 'search', scope: 'global', predicate: 'search', value: { text: 'x', columnIDs: ['name'] } }
+  const filters = () => controller.getSnapshot().state.query.filters.map((filter) => `${filter.id}:${filter.value.text ?? filter.value}:${filter.enabled}`)
+  controller.dispatch({ type: 'set-filter', filter: name('a') })
+  controller.dispatch({ type: 'set-filter', filter: search })
+  assert.deepEqual(filters(), ['name:a:true', 'search:x:true'])
+  controller.dispatch({ type: 'set-filter', filter: name('b', false) })
+  assert.deepEqual(filters(), ['name:b:false', 'search:x:true'])
+  const before = controller.getSnapshot().state.queryRevision
+  controller.dispatch({ type: 'remove-filter', id: 'missing' })
+  assert.equal(controller.getSnapshot().state.queryRevision, before)
+  controller.dispatch({ type: 'clear-filters', scope: 'global' })
+  assert.deepEqual(filters(), ['name:b:false'])
+  controller.dispatch({ type: 'set-filter', filter: search })
+  controller.dispatch({ type: 'remove-filter', id: 'name' })
+  assert.deepEqual(filters(), ['search:x:true'])
+  controller.dispatch({ type: 'clear-filters' })
+  assert.deepEqual(filters(), [])
+  assert.equal(controller.dispatch({ type: 'clear-filters', scope: 'row' }).error.code, 'invalid-query-event')
+  assert.equal(controller.dispatch({ type: 'set-filter', filter: null }).ok, false)
+})
+
+test('Q6: query events are pure reducers over a query with the filter ceiling', () => {
+  const model = createTabularModel({ columns, limits: { maxFilterRules: 1 } })
+  const empty = { sort: [], filters: [], groups: [], aggregates: [], pivots: [] }
+  const one = applyTabularQueryEvent(empty, { type: 'set-filter', filter: { id: 'a', scope: 'global', predicate: 'search', value: null } }, model.limits)
+  assert.equal(one.ok, true)
+  const two = applyTabularQueryEvent(one.value, { type: 'set-filter', filter: { id: 'b', scope: 'global', predicate: 'search', value: null } }, model.limits)
+  assert.equal(two.error.code, 'filter-rule-ceiling-exceeded')
+})
+
+test('Q6: onQueryChange receives the reason of the event that changed a controlled query', () => {
+  const seen = []
+  const query = { sort: [], filters: [], groups: [], aggregates: [], pivots: [] }
+  const controller = table({
+    controlled: { query: true },
+    initialValues: { query },
+    onQueryChange: (value, details) => {
+      seen.push(details.reason)
+      assert.equal(Object.keys(details).join(), 'reason')
+      controller.syncControlledValues({ query: value })
+    },
+  })
+  const column = { id: 'name', scope: 'column', columnID: 'name', predicate: 'contains', value: 'a' }
+  const global = { id: 'search', scope: 'global', predicate: 'search', value: { text: 'a', columnIDs: ['name'] } }
+  controller.dispatch({ type: 'toggle-column-sort', columnID: 'name', mode: 'replace' })
+  controller.dispatch({ type: 'set-filter', filter: column })
+  controller.dispatch({ type: 'set-filter', filter: global })
+  controller.dispatch({ type: 'clear-filters', scope: 'global' })
+  controller.dispatch({ type: 'remove-filter', id: 'name' })
+  controller.dispatch({ type: 'set-query', query: { ...query, sort: [{ id: 'rank', columnID: 'rank', direction: 'ascending', comparator: 'number' }] } })
+  assert.deepEqual(seen, ['sort', 'filter', 'search', 'search', 'filter', 'replace'])
+})
+
+test('Q1: the grid profile reduces the same query events through the shared table', () => {
+  const grid = createDataGrid({ columns })
+  const update = grid.dispatch({ type: 'toggle-column-sort', columnID: 'name', mode: 'replace' })
+  assert.equal(update.ok, true)
+  assert.deepEqual(update.value.snapshot.tabular.state.query.sort.map((rule) => rule.direction), ['ascending'])
+  assert.equal(update.value.commands.some((command) => command.type === 'request-view'), true)
+})
+
+test('Q2: sort column fields and descriptor nulls are validated', () => {
+  const code = (column) => {
+    try { createDataTable({ columns: [column] }); return null } catch (error) { return error.code }
+  }
+  assert.equal(code({ id: 'a', sortFirstDirection: 'up' }), 'invalid-column-definition')
+  assert.equal(code({ id: 'a', sortRemovable: 'no' }), 'invalid-column-definition')
+  assert.equal(code({ id: 'a', sortComparator: '' }), 'invalid-id')
+  assert.equal(code({ id: 'a', sortFirstDirection: 'descending', sortRemovable: false, sortComparator: 'number' }), null)
+  const controller = table()
+  const bad = { id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text', nulls: 'middle' }
+  const query = { sort: [bad], filters: [], groups: [], aggregates: [], pivots: [] }
+  assert.equal(controller.dispatch({ type: 'set-query', query }).error.code, 'invalid-query-descriptor')
+  const first = controller.dispatch({ type: 'set-sort', sort: [{ ...bad, nulls: 'first' }] })
+  assert.equal(first.value.snapshot.state.query.sort[0].nulls, 'first')
+  const advanced = controller.dispatch({ type: 'toggle-column-sort', columnID: 'name', mode: 'replace' })
+  assert.equal(advanced.value.snapshot.state.query.sort[0].nulls, 'first')
+})

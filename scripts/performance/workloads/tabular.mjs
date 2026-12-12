@@ -29,7 +29,7 @@ async function resolutionWorkloads(size, quick) {
     getValue: (record, columnID) => record[columnID],
     policies: {
       predicates: { equals: (record, descriptor, getValue) => getValue(record, descriptor.columnID) === descriptor.value },
-      comparators: { value: (left, right, descriptor, getValue) => getValue(left, descriptor.columnID) - getValue(right, descriptor.columnID) },
+      comparators: { value: (left, right) => left - right },
     },
   })
   const source = createSource()
@@ -60,7 +60,7 @@ async function gridProfileWorkloads(size, quick) {
     getValue: (record, columnID) => record[columnID],
     policies: {
       predicates: { equals: (record, descriptor, getValue) => getValue(record, descriptor.columnID) === descriptor.value },
-      comparators: { value: (left, right, descriptor, getValue) => getValue(left, descriptor.columnID) - getValue(right, descriptor.columnID) },
+      comparators: { value: (left, right) => left - right },
     },
   })
   const grid = createDataGrid({

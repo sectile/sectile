@@ -3,8 +3,8 @@ import test from 'node:test'
 import { createDataTreeGrid } from '../../.verification-dist/profiles/data-tree-grid.js'
 
 const columns = [
-  { id: 'name', capabilities: ['edit'] },
-  { id: 'score', capabilities: [] },
+  { id: 'name', capabilities: ['sort', 'filter', 'group', 'edit'] },
+  { id: 'score', capabilities: ['sort', 'filter', 'aggregate'] },
 ]
 
 function response(controller, rows, overrides = {}) {
@@ -290,7 +290,7 @@ test('disposed DataTreeGrid rejects mutation and reconnection without state chan
 
 test('controlled DataTreeGrid callback synchronization preserves the latest shared-base revision', () => {
   const query = { sort: [], filters: [], groups: [], aggregates: [], pivots: [] }
-  const next = { ...query, sort: [{ id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text' }] }
+  const next = { ...query, sort: [{ id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text', nulls: 'last' }] }
   let controller
   controller = createDataTreeGrid({
     columns,

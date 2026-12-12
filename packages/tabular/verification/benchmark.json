@@ -4,7 +4,7 @@
   "status": "passed",
   "seed": "sectile-tabular-benchmark-v1",
   "environment": {
-    "node": "v24.21.0",
+    "node": "v24.22.1",
     "platform": "linux",
     "architecture": "x64"
   },
@@ -15,10 +15,10 @@
       "completed": true,
       "matchingLeafCount": 666,
       "returnedRows": 100,
-      "operationCount": 20991,
+      "operationCount": 10995,
       "operations": {
         "getRowID": 1000,
-        "getValue": 13660,
+        "getValue": 3664,
         "predicate": 1000,
         "comparator": 5331
       },
@@ -33,21 +33,21 @@
           }
         },
         "queryInvalidation": {
-          "operationCount": 20168,
+          "operationCount": 10054,
           "operations": {
             "getRowID": 0,
-            "getValue": 13778,
+            "getValue": 3664,
             "predicate": 1000,
             "comparator": 5390
           }
         }
       },
       "timingsMs": {
-        "construct": 1.245,
-        "resolve": 4.015,
-        "warm": 0.105,
-        "queryInvalidation": 3.201,
-        "total": 8.566
+        "construct": 1.474,
+        "resolve": 4.647,
+        "warm": 0.131,
+        "queryInvalidation": 2.891,
+        "total": 9.143
       }
     },
     {
@@ -55,10 +55,10 @@
       "completed": true,
       "matchingLeafCount": 6666,
       "returnedRows": 100,
-      "operationCount": 277152,
+      "operationCount": 132382,
       "operations": {
         "getRowID": 10000,
-        "getValue": 181434,
+        "getValue": 36664,
         "predicate": 10000,
         "comparator": 75718
       },
@@ -73,21 +73,21 @@
           }
         },
         "queryInvalidation": {
-          "operationCount": 268367,
+          "operationCount": 122787,
           "operations": {
             "getRowID": 0,
-            "getValue": 182244,
+            "getValue": 36664,
             "predicate": 10000,
             "comparator": 76123
           }
         }
       },
       "timingsMs": {
-        "construct": 0.26,
-        "resolve": 17.139,
-        "warm": 0.124,
-        "queryInvalidation": 8.142,
-        "total": 25.665
+        "construct": 0.241,
+        "resolve": 15.229,
+        "warm": 0.137,
+        "queryInvalidation": 6.357,
+        "total": 21.964
       }
     },
     {
@@ -95,10 +95,10 @@
       "completed": true,
       "matchingLeafCount": 66666,
       "returnedRows": 100,
-      "operationCount": 3436701,
+      "operationCount": 1545565,
       "operations": {
         "getRowID": 100000,
-        "getValue": 2257800,
+        "getValue": 366664,
         "predicate": 100000,
         "comparator": 978901
       },
@@ -113,21 +113,21 @@
           }
         },
         "queryInvalidation": {
-          "operationCount": 3350888,
+          "operationCount": 1450294,
           "operations": {
             "getRowID": 0,
-            "getValue": 2267258,
+            "getValue": 366664,
             "predicate": 100000,
             "comparator": 983630
           }
         }
       },
       "timingsMs": {
-        "construct": 1.465,
-        "resolve": 159.901,
-        "warm": 0.111,
-        "queryInvalidation": 87.288,
-        "total": 248.766
+        "construct": 1.185,
+        "resolve": 132.933,
+        "warm": 0.099,
+        "queryInvalidation": 70.497,
+        "total": 204.715
       }
     }
   ],
@@ -143,7 +143,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 1.308
+      "durationMs": 1.111
     },
     {
       "axis": "filter",
@@ -156,7 +156,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 0.945
+      "durationMs": 1.046
     },
     {
       "axis": "sort",
@@ -169,7 +169,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 0.812
+      "durationMs": 1.022
     },
     {
       "axis": "sort",
@@ -182,7 +182,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 0.786
+      "durationMs": 0.66
     },
     {
       "axis": "group",
@@ -195,7 +195,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 0.914
+      "durationMs": 1.194
     },
     {
       "axis": "group",
@@ -208,7 +208,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 1.342
+      "durationMs": 1.532
     },
     {
       "axis": "aggregate",
@@ -221,7 +221,7 @@
         "aggregateElements": 1000,
         "pivotElements": 0
       },
-      "durationMs": 0.706
+      "durationMs": 0.483
     },
     {
       "axis": "aggregate",
@@ -234,7 +234,7 @@
         "aggregateElements": 8000,
         "pivotElements": 0
       },
-      "durationMs": 0.493
+      "durationMs": 0.307
     },
     {
       "axis": "pivot",
@@ -247,7 +247,7 @@
         "aggregateElements": 1000,
         "pivotElements": 1000
       },
-      "durationMs": 0.836
+      "durationMs": 0.663
     },
     {
       "axis": "pivot",
@@ -260,7 +260,7 @@
         "aggregateElements": 1000,
         "pivotElements": 8000
       },
-      "durationMs": 1.1
+      "durationMs": 1.396
     }
   ],
   "generationChurn": {
@@ -268,11 +268,11 @@
     "recordsPerGeneration": 64,
     "retainedStages": 1,
     "heapUsedBytes": {
-      "before": 42649560,
-      "middle": 42647328,
-      "after": 42650288
+      "before": 42919952,
+      "middle": 42906920,
+      "after": 42918592
     },
-    "tailGrowthBytes": 2960,
+    "tailGrowthBytes": 11672,
     "ceilingBytes": 8388608,
     "status": "passed"
   },
@@ -282,31 +282,31 @@
       "scenarios": [
         {
           "name": "reverse",
-          "durationMs": 1.661,
+          "durationMs": 1.765,
           "mutationCount": 1,
           "extentCallbackCount": 0,
-          "retainedHeapDeltaBytes": 75280
+          "retainedHeapDeltaBytes": 72048
         },
         {
           "name": "rotation",
-          "durationMs": 0.336,
+          "durationMs": 0.323,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "large-filter",
-          "durationMs": 0.26,
+          "durationMs": 0.344,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "mixed",
-          "durationMs": 0.466,
+          "durationMs": 0.567,
           "mutationCount": 1,
           "extentCallbackCount": 2,
-          "retainedHeapDeltaBytes": 35944
+          "retainedHeapDeltaBytes": 28784
         }
       ]
     },
@@ -315,31 +315,31 @@
       "scenarios": [
         {
           "name": "reverse",
-          "durationMs": 5.699,
+          "durationMs": 7.589,
           "mutationCount": 1,
           "extentCallbackCount": 0,
-          "retainedHeapDeltaBytes": 684464
+          "retainedHeapDeltaBytes": 687896
         },
         {
           "name": "rotation",
-          "durationMs": 1.88,
+          "durationMs": 1.695,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "large-filter",
-          "durationMs": 1.729,
+          "durationMs": 1.795,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "mixed",
-          "durationMs": 4.937,
+          "durationMs": 5.343,
           "mutationCount": 1,
           "extentCallbackCount": 2,
-          "retainedHeapDeltaBytes": 415200
+          "retainedHeapDeltaBytes": 390448
         }
       ]
     },
@@ -348,31 +348,31 @@
       "scenarios": [
         {
           "name": "reverse",
-          "durationMs": 128.808,
+          "durationMs": 99.006,
           "mutationCount": 1,
           "extentCallbackCount": 0,
-          "retainedHeapDeltaBytes": 4647752
+          "retainedHeapDeltaBytes": 4965504
         },
         {
           "name": "rotation",
-          "durationMs": 19.892,
+          "durationMs": 19.686,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "large-filter",
-          "durationMs": 26.233,
+          "durationMs": 28.455,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "mixed",
-          "durationMs": 74.649,
+          "durationMs": 87.414,
           "mutationCount": 1,
           "extentCallbackCount": 2,
-          "retainedHeapDeltaBytes": 3077568
+          "retainedHeapDeltaBytes": 3094440
         }
       ]
     }

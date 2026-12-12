@@ -54,11 +54,7 @@ function source(sourceRecords = records) {
           : getValue(record, descriptor.columnID) === descriptor.value,
       },
       comparators: {
-        value: (left, right, descriptor, getValue) => {
-          const a = getValue(left, descriptor.columnID)
-          const b = getValue(right, descriptor.columnID)
-          return a < b ? -1 : a > b ? 1 : 0
-        },
+        value: (a, b) => a < b ? -1 : a > b ? 1 : 0,
       },
     },
   })
@@ -435,10 +431,7 @@ test('ISSUE-075: client policy dispatch resolves only own registry entries', () 
     assert.equal(result.ok, false)
     assert.equal(result.error.code, 'missing-policy-key')
   }
-  const groupingPolicy = (record, descriptor, depth, getValue) => {
-    const label = getValue(record, descriptor.columnID)
-    return { groupID: `group:${depth}:${label}`, label }
-  }
+  const groupingPolicy = (label, _descriptor, { depth }) => ({ groupID: `group:${depth}:${label}`, label })
   const aggregationPolicy = (items, descriptor, getValue) => items.reduce(
     (total, record) => total + Number(getValue(record, descriptor.columnID)),
     0,
@@ -479,9 +472,9 @@ test('ISSUE-075: client policy dispatch resolves only own registry entries', () 
     predicates: { toString: () => { calls.predicate += 1; return true } },
     comparators: { toString: () => { calls.comparator += 1; return 0 } },
     grouping: {
-      toString: (record, descriptor, depth, getValue) => {
+      toString: (value, descriptor, details) => {
         calls.grouping += 1
-        return groupingPolicy(record, descriptor, depth, getValue)
+        return groupingPolicy(value, descriptor, details)
       },
     },
     aggregation: {
@@ -533,7 +526,7 @@ test('ISSUE-076: pivot and aggregate policies share one frozen record snapshot p
     try { items.push(items[0]) } catch (error) { rejected = error instanceof TypeError }
     assert.equal(rejected, true)
   }
-  const grouping = (_record, _descriptor, depth) => ({ groupID: `group:${depth}:all`, label: 'All' })
+  const grouping = (_value, _descriptor, { depth }) => ({ groupID: `group:${depth}:all`, label: 'All' })
 
   const pivotInputs = []
   const pivotSource = createClientTabularSource({
@@ -811,7 +804,7 @@ test('ISSUE-122: context-only group ancestry remains outside requested window ca
     getValue: (record, columnID) => record[columnID],
     policies: {
       grouping: {
-        team: (record, _descriptor, depth) => ({ groupID: `${depth}:team:${record.team}`, label: record.team }),
+        team: (team, _descriptor, { depth }) => ({ groupID: `${depth}:team:${team}`, label: team }),
       },
     },
   })
@@ -849,7 +842,7 @@ test('ISSUE-052: cold source work exposes each configurable descriptor axis', ()
       policies: {
         predicates: { all: () => { counters.filter += 1; return true } },
         comparators: { equal: () => { counters.sort += 1; return 0 } },
-        grouping: { all: (_record, _descriptor, depth) => { counters.group += 1; return { groupID: `group:${depth}`, label: depth } } },
+        grouping: { all: (_value, _descriptor, { depth }) => { counters.group += 1; return { groupID: `group:${depth}`, label: depth } } },
         aggregation: { sum: (items) => { counters.aggregateElements += items.length; return 0 } },
         pivot: {
           one: (items, descriptor) => {
@@ -939,15 +932,14 @@ test('TAB-SRC-09: one current source, query, and expansion stage is retained by 
         },
       },
       comparators: {
-        value: (left, right, descriptor, getValue) => {
+        value: (left, right) => {
           counters.comparator += 1
-          return getValue(left, descriptor.columnID) - getValue(right, descriptor.columnID)
+          return left - right
         },
       },
       grouping: {
-        team: (record, descriptor, depth, getValue) => {
+        team: (value, _descriptor, { depth }) => {
           counters.grouping += 1
-          const value = getValue(record, descriptor.columnID)
           return { groupID: `${depth}:team:${value}`, label: value }
         },
       },

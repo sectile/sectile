@@ -120,6 +120,32 @@ export function applyTabularQueryEvent(
     case 'reset': return tryCreateTabularQuery({}, limits)
     case 'set-sort': return replaceQuerySlice(current.value, 'sort', normalizeSort(event.sort, limits), limits)
     case 'set-filters': return replaceQuerySlice(current.value, 'filters', normalizeFilters(event.filters, limits), limits)
+    case 'set-filter': {
+      const filters = [...current.value.filters]
+      let id: unknown
+      try { id = event.filter?.id } catch { return unreadableDescriptor() }
+      const index = filters.findIndex((filter) => filter.id === id)
+      if (index < 0) filters.push(event.filter)
+      else filters[index] = event.filter
+      return replaceQuerySlice(current.value, 'filters', normalizeFilters(filters, limits), limits)
+    }
+    case 'remove-filter': return replaceQuerySlice(
+      current.value,
+      'filters',
+      ok(current.value.filters.filter((filter) => filter.id !== event.id)),
+      limits,
+    )
+    case 'clear-filters': {
+      if (event.scope !== undefined && event.scope !== 'global' && event.scope !== 'column') {
+        return fail('transition-rejection', 'invalid-query-event', 'Clear scope must be global or column.')
+      }
+      return replaceQuerySlice(
+        current.value,
+        'filters',
+        ok(current.value.filters.filter((filter) => event.scope !== undefined && filter.scope !== event.scope)),
+        limits,
+      )
+    }
     case 'set-groups': return replaceQuerySlice(current.value, 'groups', normalizeGroups(event.groups, limits), limits)
     case 'set-aggregates': {
       const aggregates = normalizeAggregates(event.aggregates, limits)
@@ -174,6 +200,7 @@ function normalizeSort(input: readonly TabularSort[], limits: QueryLimits): Tabu
       const columnID = descriptor.columnID
       const comparator = descriptor.comparator
       const direction = descriptor.direction
+      const nulls = descriptor.nulls ?? 'last'
       const column = validateID(columnID, 'sort.columnID', limits)
       if (column !== null) return { ok: false, error: column }
       const policy = validatePolicy(comparator, 'sort.comparator', limits)
@@ -181,7 +208,10 @@ function normalizeSort(input: readonly TabularSort[], limits: QueryLimits): Tabu
       if (direction !== 'ascending' && direction !== 'descending') {
         return fail('construction', 'invalid-query-descriptor', 'Sort direction must be ascending or descending.', { id: base.value })
       }
-      result.push(Object.freeze({ id: base.value, columnID, direction, comparator }))
+      if (nulls !== 'first' && nulls !== 'last') {
+        return fail('construction', 'invalid-query-descriptor', 'Sort nulls must be first or last.', { id: base.value })
+      }
+      result.push(Object.freeze({ id: base.value, columnID, direction, comparator, nulls }))
     } catch { return unreadableDescriptor() }
   }
   return ok(Object.freeze(result))
@@ -460,8 +490,11 @@ export type {
   TabularPivot,
   TabularPolicyKey,
   TabularQuery,
+  TabularQueryChangeDetails,
+  TabularQueryChangeReason,
   TabularQueryEvent,
   TabularQueryInput,
   TabularQueryValue,
   TabularSort,
+  TabularSortDirection,
 } from '../tabular.contracts.js'

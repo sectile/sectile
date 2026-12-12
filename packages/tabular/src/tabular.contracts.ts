@@ -48,6 +48,12 @@ export interface TabularColumnDefinition {
   readonly initialVisible?: boolean
   readonly initialPin?: TabularPinRegion
   readonly headerNodeID?: TabularHeaderNodeID
+  /** First direction of the sort cycle. Defaults to 'ascending'. */
+  readonly sortFirstDirection?: TabularSortDirection
+  /** False gives a two-state cycle without a cleared state. Defaults to true. */
+  readonly sortRemovable?: boolean
+  /** Comparator policy key written into the sort descriptor. Defaults to 'text'. */
+  readonly sortComparator?: TabularPolicyKey
 }
 
 export type TabularHeaderNode =
@@ -104,11 +110,15 @@ export interface TabularLimits {
   readonly maxQueryValueNodes: number
 }
 
+export type TabularSortDirection = 'ascending' | 'descending'
+
 export interface TabularSort {
   readonly id: TabularDescriptorID
   readonly columnID: TabularColumnID
-  readonly direction: 'ascending' | 'descending'
+  readonly direction: TabularSortDirection
   readonly comparator: TabularPolicyKey
+  /** Null placement, independent of the direction. Canonical form is 'last'. */
+  readonly nulls?: 'first' | 'last'
 }
 
 export interface TabularFilter {
@@ -155,9 +165,18 @@ export interface TabularQueryInput {
   readonly pivots?: readonly TabularPivot[]
 }
 
+export type TabularQueryChangeReason = 'sort' | 'filter' | 'search' | 'group' | 'aggregate' | 'pivot' | 'replace'
+
+export interface TabularQueryChangeDetails {
+  readonly reason: TabularQueryChangeReason
+}
+
 export type TabularQueryEvent =
   | { readonly type: 'set-sort'; readonly sort: readonly TabularSort[] }
   | { readonly type: 'set-filters'; readonly filters: readonly TabularFilter[] }
+  | { readonly type: 'set-filter'; readonly filter: TabularFilter }
+  | { readonly type: 'remove-filter'; readonly id: TabularDescriptorID }
+  | { readonly type: 'clear-filters'; readonly scope?: TabularFilter['scope'] }
   | { readonly type: 'set-groups'; readonly groups: readonly TabularGroup[] }
   | { readonly type: 'set-aggregates'; readonly aggregates: readonly TabularAggregate[] }
   | { readonly type: 'set-pivots'; readonly pivots: readonly TabularPivot[] }
@@ -304,11 +323,11 @@ export type TabularAccessorPolicy<RecordValue> = (
   columnID: TabularColumnID,
 ) => TabularWireValue
 
-export type TabularComparisonPolicy<RecordValue> = (
-  left: RecordValue,
-  right: RecordValue,
+/** Receives values read once per record. Never receives null: `nulls` places those first. */
+export type TabularComparisonPolicy = (
+  leftValue: TabularWireValue,
+  rightValue: TabularWireValue,
   descriptor: TabularSort,
-  getValue: TabularAccessorPolicy<RecordValue>,
 ) => number
 
 export type TabularPredicatePolicy<RecordValue> = (
@@ -322,11 +341,10 @@ export interface TabularGroupingValue {
   readonly label: TabularWireValue
 }
 
-export type TabularGroupingPolicy<RecordValue> = (
-  record: RecordValue,
+export type TabularGroupingPolicy = (
+  value: TabularWireValue,
   descriptor: TabularGroup,
-  depth: number,
-  getValue: TabularAccessorPolicy<RecordValue>,
+  details: { readonly depth: number },
 ) => TabularGroupingValue
 
 export type TabularAggregationPolicy<RecordValue> = (
@@ -349,9 +367,9 @@ export type TabularPivotPolicy<RecordValue> = (
 ) => readonly TabularPivotValue<RecordValue>[]
 
 export interface TabularClientPolicies<RecordValue> {
-  readonly comparators?: Readonly<Record<TabularPolicyKey, TabularComparisonPolicy<RecordValue>>>
+  readonly comparators?: Readonly<Record<TabularPolicyKey, TabularComparisonPolicy>>
   readonly predicates?: Readonly<Record<TabularPolicyKey, TabularPredicatePolicy<RecordValue>>>
-  readonly grouping?: Readonly<Record<TabularPolicyKey, TabularGroupingPolicy<RecordValue>>>
+  readonly grouping?: Readonly<Record<TabularPolicyKey, TabularGroupingPolicy>>
   readonly aggregation?: Readonly<Record<TabularPolicyKey, TabularAggregationPolicy<RecordValue>>>
   readonly pivot?: Readonly<Record<TabularPolicyKey, TabularPivotPolicy<RecordValue>>>
 }
@@ -425,6 +443,8 @@ export interface TabularOptions {
   readonly columns: readonly TabularColumnDefinition[]
   readonly headers?: readonly TabularHeaderNode[]
   readonly limits?: Partial<TabularLimits>
+  /** Rules a sort gesture may append before the lowest-priority rule is evicted. Defaults to `limits.maxSortRules`. */
+  readonly sortRuleLimit?: number
   readonly controlled?: TabularControlledOwnership
   readonly initialValues?: TabularControlledValues
 }
@@ -433,6 +453,7 @@ export interface TabularModel {
   readonly columns: readonly TabularColumnDefinition[]
   readonly headers: readonly TabularHeaderNode[]
   readonly limits: TabularLimits
+  readonly sortRuleLimit: number
   readonly controlled: Required<TabularControlledOwnership>
   readonly initialValues: TabularControlledValues
 }
@@ -493,6 +514,7 @@ export type TabularErrorCode =
   | 'invalid-source'
   | 'source-policy-failed'
   | 'missing-policy-key'
+  | 'missing-column-capability'
   | 'duplicate-identity'
   | 'invalid-controlled-shape'
   | 'controlled-value-required'

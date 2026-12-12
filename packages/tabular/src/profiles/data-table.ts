@@ -11,6 +11,7 @@ import {
   projectDataTableState,
   resetAccessForQuery,
   retainDataTableModel,
+  toggleColumnSort,
 } from './table-state.js'
 import { removedRowIDsOf, visibleRowIndexOf } from '../source/source.view.js'
 import {
@@ -26,11 +27,12 @@ import {
 } from '../model/selection.js'
 import { canonicalizeTabularStateQuery, tryCreateTabularModel, tryCreateTabularState } from '../model/model.js'
 import { synchronizeTabularView } from '../source/source.js'
-import { sameTabularQuery } from '../source/query.js'
+import { applyTabularQueryEvent, sameTabularQuery } from '../source/query.js'
 import type {
   TabularAccessState,
   TabularCellAddress,
   TabularColumnState,
+  TabularColumnID,
   TabularCommand,
   TabularControlledValues,
   TabularGroupID,
@@ -38,6 +40,9 @@ import type {
   TabularModel,
   TabularOptions,
   TabularQuery,
+  TabularQueryChangeDetails,
+  TabularQueryChangeReason,
+  TabularQueryEvent,
   TabularRequest,
   TabularResult,
   TabularRow,
@@ -59,15 +64,20 @@ export type {
 export type DataTableState = TabularState
 
 export interface DataTableOptions extends TabularOptions {
-  readonly onQueryChange?: (query: TabularQuery) => void
+  readonly onQueryChange?: (query: TabularQuery, details: TabularQueryChangeDetails) => void
   readonly onRowSelectionChange?: (selection: TabularRowSelection) => void
   readonly onColumnStateChange?: (state: TabularColumnState) => void
   readonly onAccessStateChange?: (state: TabularAccessState) => void
   readonly onExpansionChange?: (expansion: readonly TabularGroupID[]) => void
 }
 
+/** Query events a profile reduces beside `set-query`; `reset` stays the full profile reset. */
+export type DataTableQueryEvent = Exclude<TabularQueryEvent, { readonly type: 'reset' }>
+
 export type DataTableEvent =
   | { readonly type: 'set-query'; readonly query: TabularQuery }
+  | DataTableQueryEvent
+  | { readonly type: 'toggle-column-sort'; readonly columnID: TabularColumnID; readonly mode: 'replace' | 'append' }
   | { readonly type: 'set-row-selection'; readonly selection: TabularRowSelection }
   | { readonly type: 'toggle-row-selection'; readonly rowID: TabularRowID }
   | { readonly type: 'set-row-selection-range'; readonly anchorRowID: TabularRowID; readonly rowID: TabularRowID; readonly selected: boolean }
@@ -232,7 +242,7 @@ class DataTableRuntime implements DataTableController {
     let hasError = false
     try { this.#emit(commands) }
     catch (error) { hasError = true; firstError = error }
-    try { this.#notifyControlled(before, proposedState) }
+    try { this.#notifyControlled(before, proposedState, event) }
     catch (error) {
       if (!hasError) { hasError = true; firstError = error }
     }
@@ -354,9 +364,9 @@ class DataTableRuntime implements DataTableController {
     return ok(reconciled)
   }
 
-  #notifyControlled(previous: TabularState, proposed: TabularState): void {
+  #notifyControlled(previous: TabularState, proposed: TabularState, event: DataTableEvent): void {
     const callbacks = {
-      query: this.#options.onQueryChange,
+      query: (query: TabularQuery) => this.#options.onQueryChange?.(query, { reason: queryChangeReason(event, previous.query) }),
       rowSelection: this.#options.onRowSelectionChange,
       columnState: this.#options.onColumnStateChange,
       accessState: this.#options.onAccessStateChange,
@@ -472,19 +482,17 @@ function reduceDataTableEvent(
     const accessState = canonicalizeTabularAccessState(event.accessState)
     return accessState.ok ? requestAfter(Object.freeze({ ...state, accessState: accessState.value })) : accessState
   }
-  if (event.type === 'set-query') {
-    const query = canonicalizeTabularStateQuery(model, event.query, state)
-    if (!query.ok) return query
-    if (sameTabularQuery(state.query, query.value)) return ok(Object.freeze({ state, commands: Object.freeze([]) }))
-    const queryRevision = nextRevision(state.queryRevision)
-    if (!queryRevision.ok) return queryRevision
-    return requestAfter(Object.freeze({
-      ...state,
-      query: query.value,
-      queryRevision: queryRevision.value,
-      rowSelection: reconcileRowSelectionBinding(state.rowSelection, state.sourceGeneration, queryRevision.value, false),
-      accessState: model.controlled.query ? state.accessState : resetAccessForQuery(state.accessState),
-    }))
+  if (event.type === 'set-query') return changeQuery(model, state, ok(event.query))
+  if (event.type === 'toggle-column-sort') {
+    const column = activeColumnSchema(model, state).columns.find((candidate) => candidate.id === event.columnID)
+    if (column === undefined) {
+      return fail('transition-rejection', 'invalid-query-descriptor', 'Sort column must exist in the Tabular model.', { columnID: event.columnID })
+    }
+    const sort = toggleColumnSort(state.query.sort, column, { mode: event.mode, limit: model.sortRuleLimit })
+    return sort.ok ? changeQuery(model, state, applyTabularQueryEvent(state.query, { type: 'set-sort', sort: sort.value }, model.limits)) : sort
+  }
+  if (QUERY_EVENT_REASONS.has(event.type)) {
+    return changeQuery(model, state, applyTabularQueryEvent(state.query, event as DataTableQueryEvent, model.limits))
   }
   if (event.type === 'set-expansion') {
     const expansion = canonicalizeTabularExpansion(event.expansion, model.limits)
@@ -512,6 +520,50 @@ function reduceDataTableEvent(
   }
   if (event.type === 'request-view') return requestAfter(state)
   return fail('transition-rejection', 'invalid-data-table-event', 'DataTable event type is not recognized.')
+}
+
+const QUERY_EVENT_REASONS: ReadonlyMap<string, TabularQueryChangeReason> = new Map([
+  ['set-sort', 'sort'],
+  ['toggle-column-sort', 'sort'],
+  ['set-filters', 'filter'],
+  ['set-filter', 'filter'],
+  ['remove-filter', 'filter'],
+  ['clear-filters', 'filter'],
+  ['set-groups', 'group'],
+  ['set-aggregates', 'aggregate'],
+  ['set-pivots', 'pivot'],
+])
+
+/** Global filters are the search box; everything else a filter event touches is a column filter. */
+function queryChangeReason(event: DataTableEvent, previous: TabularQuery): TabularQueryChangeReason {
+  const reason = QUERY_EVENT_REASONS.get(event.type) ?? 'replace'
+  if (reason !== 'filter') return reason
+  const global = event.type === 'set-filter'
+    ? event.filter.scope === 'global'
+    : event.type === 'remove-filter'
+      ? previous.filters.some((filter) => filter.id === event.id && filter.scope === 'global')
+      : event.type === 'clear-filters' && event.scope === 'global'
+  return global ? 'search' : 'filter'
+}
+
+function changeQuery(
+  model: TabularModel,
+  state: TabularState,
+  proposed: TabularResult<TabularQuery>,
+): TabularResult<{ readonly state: TabularState; readonly commands: readonly DataTableCommand[] }> {
+  if (!proposed.ok) return proposed
+  const query = canonicalizeTabularStateQuery(model, proposed.value, state)
+  if (!query.ok) return query
+  if (sameTabularQuery(state.query, query.value)) return ok(Object.freeze({ state, commands: Object.freeze([]) }))
+  const queryRevision = nextRevision(state.queryRevision)
+  if (!queryRevision.ok) return queryRevision
+  return requestAfter(Object.freeze({
+    ...state,
+    query: query.value,
+    queryRevision: queryRevision.value,
+    rowSelection: reconcileRowSelectionBinding(state.rowSelection, state.sourceGeneration, queryRevision.value, false),
+    accessState: model.controlled.query ? state.accessState : resetAccessForQuery(state.accessState),
+  }))
 }
 
 function activeColumnSchema(model: TabularModel, state: TabularState): Pick<TabularModel, 'columns' | 'headers'> {

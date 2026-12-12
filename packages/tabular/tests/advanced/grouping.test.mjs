@@ -14,7 +14,7 @@ const schema = {
   headers: [],
 }
 
-function makeSource(groupID = (record, _descriptor, depth) => `${depth}:team:${record.team}`) {
+function makeSource(groupID = (team, _descriptor, depth) => `${depth}:team:${team}`) {
   return createClientTabularSource({
     records,
     columnSchema: schema,
@@ -25,12 +25,12 @@ function makeSource(groupID = (record, _descriptor, depth) => `${depth}:team:${r
         none: () => false,
       },
       comparators: {
-        text: (left, right, descriptor, getValue) => String(getValue(left, descriptor.columnID)).localeCompare(String(getValue(right, descriptor.columnID))),
+        text: (left, right) => String(left).localeCompare(String(right)),
       },
       grouping: {
-        team: (record, descriptor, depth, getValue) => ({
-          groupID: groupID(record, descriptor, depth),
-          label: getValue(record, descriptor.columnID),
+        team: (team, descriptor, { depth }) => ({
+          groupID: groupID(team, descriptor, depth),
+          label: team,
         }),
       },
       aggregation: {
@@ -91,7 +91,7 @@ test('range materialization builds only requested group values and preserves con
     getRowID: record => record.id,
     getValue: (record, column) => { values.push(record.id); return record[column] },
     policies: {
-      grouping: { team: record => ({ groupID: record.team, label: record.team }) },
+      grouping: { team: team => ({ groupID: team, label: team }) },
       aggregation: {
         sum: records => {
           aggregates.push(records[0].team)
@@ -111,7 +111,9 @@ test('range materialization builds only requested group values and preserves con
   assert.equal(early.value.visibleRowCount.value, 52)
   assert.equal(early.value.matchingLeafCount.value, 100)
   assert.deepEqual(aggregates, ['A'])
-  assert.deepEqual(values, [])
+  // Grouping reads each record's group value once; no row cell has been materialized yet.
+  assert.equal(values.length, 100)
+  values.length = 0
 
   const late = { ...page, access: { kind: 'window', start: 50, count: 1 } }
   const result = local.resolve(late)
@@ -166,10 +168,10 @@ test('TAB-ADV-05: pivot columns keep policy order, stable IDs, and read-only agg
     getValue: (record, columnID) => record[columnID],
     policies: {
       comparators: {
-        text: (left, right, descriptor, getValue) => String(getValue(left, descriptor.columnID)).localeCompare(String(getValue(right, descriptor.columnID))),
+        text: (left, right) => String(left).localeCompare(String(right)),
       },
       grouping: {
-        team: (record) => ({ groupID: `team:${record.team}`, label: record.team }),
+        team: (team) => ({ groupID: `team:${team}`, label: team }),
       },
       aggregation: {
         sum: (groupRecords, descriptor, getValue) => groupRecords.reduce((total, record) => total + getValue(record, descriptor.columnID), 0),
@@ -303,7 +305,8 @@ test('ISSUE-053: grouped expansion enforces the row budget before leaf materiali
   })
   assert.equal(expanded.ok, false)
   assert.equal(expanded.error.code, 'row-ceiling-exceeded')
-  assert.equal(valueReads, 0)
+  // Only the grouping reads happened: one per record, none for leaf cells.
+  assert.equal(valueReads, 1_000)
 
   const collapsed = resolveClientTabularRequest(boundedSource, {
     protocolVersion: 1,
@@ -321,7 +324,7 @@ test('ISSUE-053: grouped expansion enforces the row budget before leaf materiali
     columnSchemaRevision: 0,
   })
   assert.equal(collapsed.ok, true)
-  assert.equal(valueReads, 0)
+  assert.equal(valueReads, 1_000)
   assert.deepEqual(collapsed.value.rows.map((row) => row.id), ['group:all'])
 })
 

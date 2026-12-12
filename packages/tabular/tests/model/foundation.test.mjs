@@ -12,7 +12,7 @@ import {
 
 const columns = Object.freeze([
   Object.freeze({ id: 'name', label: 'Name', capabilities: Object.freeze(['sort', 'filter']) }),
-  Object.freeze({ id: 'status', label: 'Status', initialPin: 'end' }),
+  Object.freeze({ id: 'status', label: 'Status', initialPin: 'end', capabilities: Object.freeze(['filter']) }),
 ])
 
 test('TAB-MOD-01: canonical limits, immutable columns, and deterministic initial state', () => {

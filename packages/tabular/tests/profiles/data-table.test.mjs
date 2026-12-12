@@ -7,7 +7,10 @@ import {
   createClientTabularSource, createInitialTabularViewResponse, createTabularViewResponse, resolveClientTabularRequest,
 } from '../../.verification-dist/source/source.js'
 
-const columns = [{ id: 'name', capabilities: ['sort', 'edit'] }, { id: 'score' }]
+const columns = [
+  { id: 'name', capabilities: ['sort', 'filter', 'group', 'edit'] },
+  { id: 'score', capabilities: ['sort', 'filter', 'aggregate'] },
+]
 const source = createClientTabularSource({
   records: [{ id: 'a', name: 'Alpha', score: 1 }, { id: 'b', name: 'Beta', score: 2 }],
   columnSchema: { revision: 0, columns, headers: [] },
@@ -332,7 +335,7 @@ test('TAB-TBL-05: controlled query proposes once and requests only after externa
   assert.equal(table.synchronizeView(response.value).ok, true)
   const commands = []
   table.subscribeCommands((command) => commands.push(command.type))
-  const next = { ...query, sort: [{ id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text' }] }
+  const next = { ...query, sort: [{ id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text', nulls: 'last' }] }
   const proposed = table.dispatch({ type: 'set-query', query: next })
   assert.equal(proposed.ok, true)
   assert.equal(proposals.length, 1)
@@ -510,7 +513,7 @@ test('ISSUE-073: unsafe page starts reject before request publication and the la
 
 test('ISSUE-049: committed query changes reset page and window access across ownership modes', () => {
   const query = { sort: [], filters: [], groups: [], aggregates: [], pivots: [] }
-  const next = { ...query, sort: [{ id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text' }] }
+  const next = { ...query, sort: [{ id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text', nulls: 'last' }] }
   const page = { kind: 'page', page: 3, itemsPerPage: 10, visibleRowCount: null, pagination: null }
   const window = {
     kind: 'window',
@@ -596,7 +599,7 @@ test('DataTable publishes requests before callbacks and preserves the first publ
   trace.length = 0
   const beforeRequestID = table.getSnapshot().state.requestState.pendingRequest.requestID
   const next = {
-    sort: [{ id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text' }],
+    sort: [{ id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text', nulls: 'last' }],
     filters: [],
     groups: [],
     aggregates: [],
@@ -614,7 +617,7 @@ test('DataTable publishes requests before callbacks and preserves the first publ
 
 test('controlled DataTable callbacks preserve synchronous owner revisions and active requests', () => {
   const query = { sort: [], filters: [], groups: [], aggregates: [], pivots: [] }
-  const next = { ...query, sort: [{ id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text' }] }
+  const next = { ...query, sort: [{ id: 'name', columnID: 'name', direction: 'ascending', comparator: 'text', nulls: 'last' }] }
   let table
   const created = tryCreateDataTable({
     columns,

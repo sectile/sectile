@@ -8,12 +8,14 @@ import { sameTabularQuery } from '../source/query.js'
 import type {
   TabularAccessState,
   TabularCommand,
+  TabularColumnDefinition,
   TabularControlledValues,
   TabularGroupID,
   TabularModel,
   TabularResult,
   TabularRow,
   TabularRowSelection,
+  TabularSort,
   TabularState,
 } from '../tabular.contracts.js'
 
@@ -28,6 +30,42 @@ export function dataTableModelOf(controller: object): TabularModel {
   const model = models.get(controller)
   if (model === undefined) throw new Error('DataTable controller model is unavailable.')
   return model
+}
+
+/**
+ * Sort cycle: first direction, opposite, then cleared (or back to first when the column is not
+ * removable). Replace leaves only this column; append advances it in place or adds it last,
+ * evicting the lowest-priority rules beyond the limit.
+ */
+export function toggleColumnSort(
+  sort: readonly TabularSort[],
+  column: TabularColumnDefinition,
+  details: { readonly mode: 'replace' | 'append'; readonly limit: number },
+): TabularResult<readonly TabularSort[]> {
+  if (details.mode !== 'replace' && details.mode !== 'append') {
+    return fail('transition-rejection', 'invalid-query-event', 'Sort toggle mode must be replace or append.')
+  }
+  const first = column.sortFirstDirection ?? 'ascending'
+  const index = sort.findIndex((rule) => rule.columnID === column.id)
+  const previous = sort[index]
+  const direction = previous === undefined
+    ? first
+    : previous.direction === first
+      ? first === 'ascending' ? 'descending' : 'ascending'
+      : column.sortRemovable === false ? first : null
+  const rule: TabularSort | null = direction === null ? null : Object.freeze({
+    id: column.id,
+    columnID: column.id,
+    direction,
+    comparator: column.sortComparator ?? 'text',
+    nulls: previous?.nulls ?? 'last',
+  })
+  if (details.mode === 'replace') return ok(Object.freeze(rule === null ? [] : [rule]))
+  const next = previous === undefined ? sort.slice(0, details.limit - 1) : [...sort]
+  if (previous === undefined) next.push(rule!)
+  else if (rule === null) next.splice(index, 1)
+  else next[index] = rule
+  return ok(Object.freeze(next))
 }
 
 export function resetAccessForQuery(state: TabularAccessState): TabularAccessState {

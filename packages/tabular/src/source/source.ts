@@ -480,35 +480,65 @@ function filterAndSortClientRecords<RecordValue>(
     filtered = next
   }
   if (query.sort.length === 0) return ok(filtered)
-  const comparatorPolicies: {
+  // Decorate, sort, undecorate: each sort value is read once per record and descriptor, and null
+  // placement is decided before the comparator runs, outside the direction negation.
+  const count = filtered.length
+  const rules: {
     readonly descriptor: TabularSort
-    readonly policy: TabularComparisonPolicy<RecordValue>
+    readonly policy: TabularComparisonPolicy
+    readonly values: TabularWireValue[]
+    readonly sign: 1 | -1
+    readonly nullsFirst: boolean
   }[] = []
   for (const descriptor of query.sort) {
     const policy = getOwnPolicy(source.options.policies?.comparators, descriptor.comparator)
     if (policy === undefined) return fail('construction', 'missing-policy-key', 'Sort comparator policy is not registered.', { policy: descriptor.comparator })
-    comparatorPolicies.push(Object.freeze({ descriptor, policy }))
+    const values = new Array<TabularWireValue>(count)
+    try {
+      for (let index = 0; index < count; index += 1) values[index] = source.options.getValue(filtered[index]!.record, descriptor.columnID)
+    } catch (error) {
+      return policyFailure('getValue', error)
+    }
+    rules.push({
+      descriptor,
+      policy,
+      values,
+      sign: descriptor.direction === 'ascending' ? 1 : -1,
+      nullsFirst: descriptor.nulls === 'first',
+    })
   }
+  const order = new Array<number>(count)
+  for (let index = 0; index < count; index += 1) order[index] = index
   let comparisonFailure: TabularResult<never> | null = null
-  const sorted = [...filtered].sort((left, right) => {
+  order.sort((left, right) => {
     if (comparisonFailure !== null) return 0
-    for (const entry of comparatorPolicies) {
+    for (const rule of rules) {
+      const leftValue = rule.values[left]
+      const rightValue = rule.values[right]
+      const leftNull = leftValue === null || leftValue === undefined
+      if (leftNull || rightValue === null || rightValue === undefined) {
+        if (leftNull && (rightValue === null || rightValue === undefined)) continue
+        return leftNull === rule.nullsFirst ? -1 : 1
+      }
       let value: number
       try {
-        value = entry.policy(left.record, right.record, entry.descriptor, source.options.getValue)
+        value = rule.policy(leftValue, rightValue, rule.descriptor)
       } catch (error) {
-        comparisonFailure = policyFailure(entry.descriptor.comparator, error)
+        comparisonFailure = policyFailure(rule.descriptor.comparator, error)
         return 0
       }
       if (!Number.isFinite(value)) {
         comparisonFailure = fail('transition-rejection', 'source-policy-failed', 'Comparator policies must return finite numbers.')
         return 0
       }
-      if (value !== 0) return entry.descriptor.direction === 'ascending' ? Math.sign(value) : -Math.sign(value)
+      if (value !== 0) return rule.sign * Math.sign(value)
     }
-    return left.inputIndex - right.inputIndex
+    return left - right
   })
-  return comparisonFailure === null ? ok(Object.freeze(sorted)) : comparisonFailure
+  if (comparisonFailure !== null) return comparisonFailure
+  const sorted = new Array<ClientRecordItem<RecordValue>>(count)
+  for (let index = 0; index < count; index += 1) sorted[index] = filtered[order[index]!]!
+  return ok(Object.freeze(sorted))
 }
 
 interface ClientRecordItem<RecordValue> {
@@ -714,7 +744,7 @@ function buildClientGroups<RecordValue>(
   for (const item of records) {
     let grouped
     try {
-      grouped = policy(item.record, descriptor, depth, source.options.getValue)
+      grouped = policy(source.options.getValue(item.record, descriptor.columnID), descriptor, { depth })
     } catch (error) {
       return policyFailure(descriptor.policy, error)
     }

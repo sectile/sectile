@@ -35,7 +35,7 @@ function gridProjection(ids, columns = { start: [], center: ['name', 'score'], e
 }
 
 const treeColumns = [
-  { id: 'name', capabilities: [] },
+  { id: 'name', capabilities: ['group'] },
   { id: 'score', capabilities: [] },
 ]
 

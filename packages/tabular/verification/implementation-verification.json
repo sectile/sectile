@@ -7,12 +7,12 @@
     {
       "group": "model",
       "tests": 8,
-      "sha256": "c2023780453e8546096ee9db7476c92d50102acc526b48ecf33e40617750749d"
+      "sha256": "04b2d014f38fa4cdf322a6c0c8401f647b352bbfec461983a3dc3bbc750ee9e4"
     },
     {
       "group": "source",
       "tests": 18,
-      "sha256": "c9071bef150ed3a48910699a6ba41a24f6761fec45cddf4c5503f8e168845634"
+      "sha256": "d74de70fc2bc841b40c16e1ef3e98d4bc590ce9d08ed802235bfd319cce3f40d"
     },
     {
       "group": "columns",
@@ -27,17 +27,17 @@
     {
       "group": "advanced",
       "tests": 7,
-      "sha256": "f6415129aefc9234ed382cca26eaef8b8452c61446fdda3d352099a3ddbf90ad"
+      "sha256": "b2aa3c76683d45760b6b8515532b6a542e5f341a9d30bdc25e2883249ce20c6f"
     },
     {
       "group": "profiles",
       "tests": 24,
-      "sha256": "bf9d07f9627b01cfe52f275692c65336c4d3e9717ade8ce537c583059afab9dd"
+      "sha256": "385014c72acee90afc511de4fcd0d3439bb6b0f1841f82ff421bf75ba82a043c"
     },
     {
       "group": "virtual",
       "tests": 9,
-      "sha256": "caafa2accd64e4203b2a3475d5c18be229252aa9e32b36daae7c911ee109c170"
+      "sha256": "4f4edbb34a0873eae6f4c2f060fd6105034687f57bf1e82ade9d9287aca54508"
     },
     {
       "group": "virtual-witnesses",
@@ -50,21 +50,21 @@
       {
         "recordCount": 1000,
         "completed": true,
-        "operationCount": 20991,
+        "operationCount": 10995,
         "warmOperationCount": 0,
         "queryInvalidationIdentityOperations": 0
       },
       {
         "recordCount": 10000,
         "completed": true,
-        "operationCount": 277152,
+        "operationCount": 132382,
         "warmOperationCount": 0,
         "queryInvalidationIdentityOperations": 0
       },
       {
         "recordCount": 100000,
         "completed": true,
-        "operationCount": 3436701,
+        "operationCount": 1545565,
         "warmOperationCount": 0,
         "queryInvalidationIdentityOperations": 0
       }
@@ -73,17 +73,17 @@
     "generationChurn": {
       "generations": 10000,
       "retainedStages": 1,
-      "tailGrowthBytes": 2960,
+      "tailGrowthBytes": 11672,
       "ceilingBytes": 8388608
     }
   },
   "footprint": {
-    "javascriptBytes": 176898,
-    "declarationBytes": 52450,
-    "sourceMapBytes": 126552,
+    "javascriptBytes": 187171,
+    "declarationBytes": 56720,
+    "sourceMapBytes": 134742,
     "packedBytes": 77888,
-    "declarationFiles": 18,
-    "publicSubpaths": 9
+    "declarationFiles": 19,
+    "publicSubpaths": 10
   },
   "consumerScenarios": [
     "tabular-base-without-virtual",

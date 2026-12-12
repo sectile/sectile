@@ -11,6 +11,7 @@ import type {
   TabularCellAddress,
   TabularCellRecord,
   TabularCellID,
+  TabularColumnCapability,
   TabularColumnDefinition,
   TabularColumnState,
   TabularControlledOwnership,
@@ -91,10 +92,18 @@ export function tryCreateTabularModel(options: TabularOptions): TabularResult<Ta
   if (!headersResult.ok) return headersResult
   const controlledResult = normalizeControlled(options.controlled, options.initialValues)
   if (!controlledResult.ok) return controlledResult
+  const sortRuleLimit = options.sortRuleLimit ?? limits.maxSortRules
+  if (!Number.isSafeInteger(sortRuleLimit) || sortRuleLimit < 1 || sortRuleLimit > limits.maxSortRules) {
+    return fail('construction', 'invalid-limit', 'sortRuleLimit must be a positive integer within the sort rule ceiling.', {
+      value: sortRuleLimit,
+      ceiling: limits.maxSortRules,
+    })
+  }
   const preliminary: TabularModel = Object.freeze({
     columns: columnsResult.value,
     headers: headersResult.value,
     limits,
+    sortRuleLimit,
     controlled: controlledResult.value,
     initialValues: Object.freeze({ ...(options.initialValues ?? {}) }),
   })
@@ -239,19 +248,32 @@ export function canonicalizeTabularStateQuery(
   const query = tryCreateTabularQuery(input, model.limits)
   if (!query.ok) return query
   const schema = state?.acceptedViewState
-  const columns = new Set((schema === undefined || schema.kind === 'none' ? model.columns : schema.view.columnSchema.columns).map(column => column.id))
-  for (const descriptor of [
-    ...query.value.sort,
-    ...query.value.groups,
-    ...query.value.aggregates,
-    ...query.value.pivots,
-    ...query.value.filters.filter((filter) => filter.scope === 'column'),
-  ]) {
-    if (!columns.has(descriptor.columnID as string)) {
-      return fail('construction', 'invalid-query-descriptor', 'Query descriptor column must exist in the Tabular model.', {
-        id: descriptor.id,
-        columnID: descriptor.columnID,
-      })
+  const columns = new Map((schema === undefined || schema.kind === 'none' ? model.columns : schema.view.columnSchema.columns)
+    .map(column => [column.id, column]))
+  const slices: readonly (readonly [TabularColumnCapability, readonly { readonly id: string; readonly columnID?: string }[]])[] = [
+    ['sort', query.value.sort],
+    ['group', query.value.groups],
+    ['aggregate', query.value.aggregates],
+    ['pivot', query.value.pivots],
+    ['filter', query.value.filters.filter((filter) => filter.scope === 'column')],
+  ]
+  for (const [capability, descriptors] of slices) {
+    for (const descriptor of descriptors) {
+      const column = columns.get(descriptor.columnID as string)
+      if (column === undefined) {
+        return fail('construction', 'invalid-query-descriptor', 'Query descriptor column must exist in the Tabular model.', {
+          id: descriptor.id,
+          columnID: descriptor.columnID,
+        })
+      }
+      // Absent capabilities mean none: a source must state what it can execute.
+      if (column.capabilities?.includes(capability) !== true) {
+        return fail('construction', 'missing-column-capability', 'Query descriptor column does not declare the required capability.', {
+          id: descriptor.id,
+          columnID: column.id,
+          capability,
+        })
+      }
     }
   }
   return query
@@ -341,6 +363,9 @@ function normalizeColumns(
       const initialVisible = column.initialVisible
       const initialPin = column.initialPin
       const headerNodeID = column.headerNodeID
+      const sortFirstDirection = column.sortFirstDirection
+      const sortRemovable = column.sortRemovable
+      const sortComparator = column.sortComparator
       const idError = validateID(id, 'columnID', limits)
       if (idError !== null) return { ok: false, error: idError }
       if (ids.has(id)) return fail('construction', 'duplicate-identity', 'Column identities must be unique.', { id })
@@ -369,6 +394,16 @@ function normalizeColumns(
       if (initialPin !== undefined && !['start', 'center', 'end'].includes(initialPin)) {
         return fail('construction', 'invalid-column-definition', 'initialPin must be a logical pin region.', { id })
       }
+      if (sortFirstDirection !== undefined && sortFirstDirection !== 'ascending' && sortFirstDirection !== 'descending') {
+        return fail('construction', 'invalid-column-definition', 'sortFirstDirection must be ascending or descending.', { id })
+      }
+      if (sortRemovable !== undefined && typeof sortRemovable !== 'boolean') {
+        return fail('construction', 'invalid-column-definition', 'sortRemovable must be boolean.', { id })
+      }
+      if (sortComparator !== undefined) {
+        const comparatorError = validateID(sortComparator, 'sortComparator', limits)
+        if (comparatorError !== null) return { ok: false, error: comparatorError }
+      }
       result.push(Object.freeze({
         id,
         ...(label === undefined ? {} : { label }),
@@ -376,6 +411,9 @@ function normalizeColumns(
         ...(initialVisible === undefined ? {} : { initialVisible }),
         ...(initialPin === undefined ? {} : { initialPin }),
         ...(headerNodeID === undefined ? {} : { headerNodeID }),
+        ...(sortFirstDirection === undefined ? {} : { sortFirstDirection }),
+        ...(sortRemovable === undefined ? {} : { sortRemovable }),
+        ...(sortComparator === undefined ? {} : { sortComparator }),
       }))
     } catch {
       return fail('construction', 'invalid-column-definition', 'Column properties must be readable.')

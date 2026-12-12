@@ -39,10 +39,8 @@ for (const recordCount of [1_000, 10_000, 100_000]) {
         },
       },
       comparators: {
-        value: (left, right, descriptor, getValue) => {
+        value: (a, b) => {
           counters.comparator += 1
-          const a = getValue(left, descriptor.columnID)
-          const b = getValue(right, descriptor.columnID)
           return a < b ? -1 : a > b ? 1 : 0
         },
       },
@@ -166,7 +164,7 @@ function measureDescriptorAxes() {
         policies: {
           predicates: { all: () => { counters.filter += 1; return true } },
           comparators: { equal: () => { counters.sort += 1; return 0 } },
-          grouping: { all: (_record, _descriptor, depth) => { counters.group += 1; return { groupID: `group:${depth}`, label: depth } } },
+          grouping: { all: (_value, _descriptor, { depth }) => { counters.group += 1; return { groupID: `group:${depth}`, label: depth } } },
           aggregation: { sum: (groupRecords) => { counters.aggregateElements += groupRecords.length; return 0 } },
           pivot: {
             one: (sourceRecords, descriptor) => {
