@@ -91,10 +91,7 @@ async function run() {
 
 <template>
   <div class="import">
-    <label class="import__field">
-      <span>가져올 CSV</span>
-      <textarea v-model="text" class="opus-field-control" rows="6" spellcheck="false" />
-    </label>
+    <UIInput v-model="text" multiline :rows="6" label="가져올 CSV" :spellcheck="false" />
     <div class="import__bar">
       <UIButton size="sm" variant="outline" :disabled="running" @click="run">{{ running ? '가져오는 중' : '도서 가져오기' }}</UIButton>
       <UIButton size="sm" variant="ghost" :disabled="running" @click="text = sampleCSV">예시로 되돌리기</UIButton>
@@ -130,11 +127,6 @@ async function run() {
 .import {
   display: grid;
   gap: var(--opus-space-sm);
-}
-
-.import__field {
-  display: grid;
-  gap: var(--opus-space-xs);
 }
 
 .import__bar {

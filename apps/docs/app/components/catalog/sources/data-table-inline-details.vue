@@ -2,10 +2,10 @@
 import { ChevronRight } from '@lucide/vue'
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
-const expenses = [
-  { kind: 'leaf', id: 'BK-018', cells: { name: '새벽의 도서관', amount: 1840 } },
-  { kind: 'leaf', id: 'BK-027', cells: { name: '골목길 지도 읽기', amount: 612 } },
-  { kind: 'leaf', id: 'BK-031', cells: { name: '바다를 건너는 새', amount: 320 } },
+const books = [
+  { kind: 'leaf', id: 'BK-018', cells: { name: '새벽의 도서관', loanCount: 1840 } },
+  { kind: 'leaf', id: 'BK-027', cells: { name: '골목길 지도 읽기', loanCount: 612 } },
+  { kind: 'leaf', id: 'BK-031', cells: { name: '바다를 건너는 새', loanCount: 320 } },
 ] as const
 
 const notes: Readonly<Record<string, string>> = {
@@ -16,14 +16,14 @@ const notes: Readonly<Record<string, string>> = {
 
 const opened = defineModel<readonly string[]>('opened', { default: () => ['BK-027'] })
 
-const won = new Intl.NumberFormat('ko-KR')
+const number = new Intl.NumberFormat('ko-KR')
 
 const table = useDataTable({
   source: request => ({
-    ...request, rows: expenses, viewRevision: request.requestID,
-    matchingLeafCount: { kind: 'known', value: expenses.length },
-    visibleRowCount: { kind: 'known', value: expenses.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }, { id: 'amount' }], headers: [] },
+    ...request, rows: books, viewRevision: request.requestID,
+    matchingLeafCount: { kind: 'known', value: books.length },
+    visibleRowCount: { kind: 'known', value: books.length },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }, { id: 'loanCount' }], headers: [] },
     removedRowIDs: [],
   }),
   defaultDetailExpansion: opened.value,
@@ -39,7 +39,7 @@ const DataTable = createDataTableComponents(table)
       <DataTable.Header>
         <DataTable.HeaderRow>
           <DataTable.ColumnHeader column="name">도서명</DataTable.ColumnHeader>
-          <DataTable.ColumnHeader column="amount" data-opus-tabular-align="end">누적 대출</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="loanCount" data-opus-tabular-align="end">누적 대출</DataTable.ColumnHeader>
         </DataTable.HeaderRow>
       </DataTable.Header>
       <DataTable.Body>
@@ -50,7 +50,7 @@ const DataTable = createDataTableComponents(table)
             </DataTable.DetailDisclosure>
             {{ row.cells.name }}
           </DataTable.Cell>
-          <DataTable.Cell column="amount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(row.cells.amount) }}회</DataTable.Cell>
+          <DataTable.Cell column="loanCount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ number.format(row.cells.loanCount) }}회</DataTable.Cell>
         </template>
         <template #detail="{ row }">
           <p>{{ notes[row.id] }}</p>

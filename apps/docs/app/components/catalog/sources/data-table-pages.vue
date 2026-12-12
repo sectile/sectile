@@ -10,7 +10,6 @@ export const number = new Intl.NumberFormat('ko-KR')
 
 <script setup lang="ts">
 import { watch } from 'vue'
-import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
 type Options = NonNullable<Parameters<typeof useDataTable>[0]>
@@ -20,8 +19,10 @@ const { source } = defineProps<{ source: Options['source'] }>()
 
 const report = defineModel<PageReport>('report')
 
+const pageSize = 6
+
 const pageAccess = (page: number) => ({
-  kind: 'page' as const, page, itemsPerPage: 6, visibleRowCount: null, pagination: null,
+  kind: 'page' as const, page, itemsPerPage: pageSize, visibleRowCount: null, pagination: null,
 })
 
 const table = useDataTable({ source, defaultAccessState: pageAccess(1) })
@@ -53,20 +54,14 @@ watch(pagination, current => {
         <DataTable.Cell column="loanCount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ number.format(Number(row.cells.loanCount)) }}회</DataTable.Cell>
       </DataTable.Body>
     </DataTable.Root>
-    <nav class="page-controls" aria-label="소장 도서 페이지">
-      <UIButton size="sm" variant="outline" :icon="ChevronLeft" label="이전 페이지" :disabled="!pagination?.hasPrevious"
-        @click="pagination && goTo(pagination.page - 1)" />
-      <UIButton size="sm" variant="outline" :icon="ChevronRight" label="다음 페이지" :disabled="!pagination?.hasNext"
-        @click="pagination && goTo(pagination.page + 1)" />
-    </nav>
+    <UIPagination v-if="pagination?.total" class="page-controls" :model-value="pagination.page" :total="pagination.total" :items-per-page="pageSize"
+      label="소장 도서 페이지" @update:model-value="goTo" />
   </DataTable.Provider>
 </template>
 
 <style scoped>
 .page-controls {
-  display: flex;
   justify-content: end;
-  gap: var(--opus-space-sm);
   margin-block-start: var(--opus-space-sm);
 }
 </style>

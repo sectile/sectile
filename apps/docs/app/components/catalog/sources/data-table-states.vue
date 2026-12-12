@@ -51,6 +51,8 @@ function loadFromScratch() {
   table.replaceResolver(source)
 }
 
+watch(search, applySearch)
+
 watch(table.status, value => { status.value = value }, { immediate: true })
 
 const DataTable = createDataTableComponents(table)
@@ -58,8 +60,7 @@ const DataTable = createDataTableComponents(table)
 
 <template>
   <div class="states-controls">
-    <input v-model="search" class="opus-field-control" data-opus-control-size="sm" aria-label="도서명 검색" placeholder="도서명 검색"
-      @input="applySearch">
+    <UIInput v-model="search" type="search" size="sm" aria-label="도서명 검색" placeholder="도서명 검색" />
     <UIButton size="sm" variant="outline" @click="table.reload()">다시 불러오기</UIButton>
     <UIButton size="sm" variant="outline" :disabled="!loading" @click="table.cancel()">취소</UIButton>
     <UIButton size="sm" variant="outline" @click="loadFromScratch">처음부터 불러오기</UIButton>

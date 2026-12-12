@@ -24,7 +24,8 @@ const report = ref<ExportReport>()
     <Example v-model:report="report" :source="harness.read" :initial-view />
     <template #footer>
       <output aria-live="polite">
-        <template v-if="report">{{ scopeLabels[report.scope] }} {{ report.rowCount }}행을 CSV 파일로 내보냈습니다</template>
+        <template v-if="report?.fileName">{{ scopeLabels[report.scope] }} {{ report.rowCount }}행을 {{ report.fileName }} 파일로 내보냈습니다</template>
+        <template v-else-if="report">{{ scopeLabels[report.scope] }}을 내보내지 못했습니다</template>
         <template v-else>내보내기 메뉴에서 범위를 고르세요</template>
       </output>
     </template>

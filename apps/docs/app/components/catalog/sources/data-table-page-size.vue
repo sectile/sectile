@@ -1,92 +1,71 @@
 <script lang="ts">
-type ExampleResult = { accessState: { kind: 'page'; page: number } | undefined; rows: readonly { id: string | number }[] }
-
-export const total = 37
-
-export type VisibleRange = readonly [first: string | number | undefined, last: string | number | undefined]
+// The first and last position, counted from 1, of the rows the page shows.
+export type VisibleRange = readonly [first: number, last: number]
 </script>
 
 <script setup lang="ts">
-import { defineComponent, watch } from 'vue'
-import { createDataTableComponents, createTabularSource, useDataTable } from '@sectile/opus'
+import { createDataTableComponents, createTabularSource, useDataTable, type TabularSourceResult } from '@sectile/opus'
+import { watch } from 'vue'
+
+type Row = Extract<TabularSourceResult['rows'][number], { readonly kind: 'leaf' }>
+
+const { rows: books, pageSize = 4 } = defineProps<{
+  rows: readonly Row[]
+  pageSize?: number
+}>()
 
 const visibleRange = defineModel<VisibleRange>('visibleRange')
 
-const sizes = [4, 8, 12]
+const total = books.length
 
 const pageAccess = (page: number, itemsPerPage: number) => ({
   kind: 'page' as const, page, itemsPerPage, visibleRowCount: null, pagination: null,
 })
 
 const source = createTabularSource({
-  columns: [{ id: 'title' }],
+  columns: [{ id: 'callNumber' }, { id: 'title' }],
   source: {
     read(request) {
-      const { page, itemsPerPage } = request.access.kind === 'page' ? request.access : pageAccess(1, sizes[0]!)
+      const { page, itemsPerPage } = request.access.kind === 'page' ? request.access : pageAccess(1, pageSize)
       const start = (page - 1) * itemsPerPage
-      const rows = Array.from({ length: Math.min(itemsPerPage, total - start) }, (_, index) => {
-        const id = start + index + 1
-        return { id: String(id), kind: 'leaf' as const, cells: { title: `신착 도서 ${id}번` } }
-      })
-      return { rows, matchingLeafCount: total, visibleRowCount: total }
+      return { rows: books.slice(start, start + itemsPerPage), matchingLeafCount: total, visibleRowCount: total }
     },
   },
 })
 
-const table = useDataTable({ source, defaultAccessState: pageAccess(3, sizes[0]!) })
+// The table starts on the third page of the first size.
+const table = useDataTable({ source, defaultAccessState: pageAccess(3, pageSize) })
 
 const DataTable = createDataTableComponents(table)
 
-function setSize(size: number, page: number, previousSize: number) {
-  const first = (page - 1) * previousSize
+// A new page size asks for the page that holds the row the person was reading, not the same page number.
+watch(() => pageSize, (size, previous) => {
+  const current = table.pagination.value
+  if (!current) return
+  const first = (current.page - 1) * previous
   table.dispatch({ type: 'set-access', accessState: pageAccess(Math.floor(first / size) + 1, size) })
-}
+})
 
-const ReportResult = defineComponent(
-  (props: ExampleResult) => {
-    watch(
-      () => [props.accessState, props.rows] as const,
-      ([accessState, rows]) => { visibleRange.value = accessState ? [rows[0]?.id, rows.at(-1)?.id] : undefined },
-      { immediate: true },
-    )
-    return () => null
-  },
-  { props: ['accessState','rows'] },
-)
+watch(() => table.pagination.value, current => {
+  visibleRange.value = current ? [(current.page - 1) * current.itemsPerPage + 1, Math.min(current.page * current.itemsPerPage, total)] : undefined
+}, { immediate: true })
 </script>
 
 <template>
-  <DataTable.Provider v-slot="{ accessState, rows }">
-      <template v-if="accessState.kind === 'page'">
-          <div class="example-surface__bar">
-            <strong>페이지당 행</strong>
-            <div>
-              <UIToggleButton v-for="size in sizes" :key="size" size="sm" variant="ghost"
-                :model-value="size === accessState.itemsPerPage" @update:model-value="setSize(size, accessState.page, accessState.itemsPerPage)">
-                {{ size }}행
-              </UIToggleButton>
-            </div>
-          </div>
-          <DataTable.Root aria-label="신착 도서">
-            <DataTable.Header>
-              <DataTable.HeaderRow><DataTable.ColumnHeader column="title">도서</DataTable.ColumnHeader></DataTable.HeaderRow>
-            </DataTable.Header>
-            <DataTable.Body v-slot="{ row }"><DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell></DataTable.Body>
-          </DataTable.Root>
-        </template>
-        <ReportResult :access-state="accessState.kind === 'page' ? accessState : undefined" :rows="rows" />
+  <div data-opus-tabular-scroll tabindex="0" role="region" aria-label="신착 도서 스크롤 영역">
+    <DataTable.Provider>
+      <DataTable.Root aria-label="신착 도서">
+        <DataTable.Header>
+          <DataTable.HeaderRow>
+            <DataTable.ColumnHeader column="callNumber">청구기호</DataTable.ColumnHeader>
+            <DataTable.ColumnHeader column="title">도서명</DataTable.ColumnHeader>
+          </DataTable.HeaderRow>
+        </DataTable.Header>
+        <DataTable.Body v-slot="{ row }">
+          <DataTable.Cell column="callNumber" data-opus-tabular-numeric>{{ row.cells.callNumber }}</DataTable.Cell>
+          <DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell>
+        </DataTable.Body>
+      </DataTable.Root>
     </DataTable.Provider>
+  </div>
 </template>
-
-<style scoped>
-.example-surface__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--opus-space-sm) var(--opus-space-md);
-  min-block-size: var(--opus-control-height-small);
-  padding-inline: var(--opus-space-xs);
-  font-size: var(--opus-font-size-body-sm);
-}
-</style>

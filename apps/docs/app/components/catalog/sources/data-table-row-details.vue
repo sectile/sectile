@@ -1,8 +1,8 @@
 <script lang="ts">
 export const rows = [
-  { kind: 'leaf', id: 'BK-018', cells: { name: '새벽의 도서관', amount: 1840, note: '중앙도서관 문학 서가에 있으며 올해 가장 많이 대출된 소설입니다.' } },
-  { kind: 'leaf', id: 'BK-027', cells: { name: '골목길 지도 읽기', amount: 612, note: '동백분관 사회과학 서가에 있고 지역 연구 모임에서 자주 찾습니다.' } },
-  { kind: 'leaf', id: 'BK-031', cells: { name: '바다를 건너는 새', amount: 320, note: '물빛분관 자연과학 서가에 있으며 어린이 독서 모임 추천 도서입니다.' } },
+  { kind: 'leaf', id: 'BK-018', cells: { name: '새벽의 도서관', loanCount: 1840, note: '중앙도서관 문학 서가에 있으며 올해 가장 많이 대출된 소설입니다.' } },
+  { kind: 'leaf', id: 'BK-027', cells: { name: '골목길 지도 읽기', loanCount: 612, note: '동백분관 사회과학 서가에 있고 지역 연구 모임에서 자주 찾습니다.' } },
+  { kind: 'leaf', id: 'BK-031', cells: { name: '바다를 건너는 새', loanCount: 320, note: '물빛분관 자연과학 서가에 있으며 어린이 독서 모임 추천 도서입니다.' } },
 ] as const
 </script>
 
@@ -12,7 +12,7 @@ import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
 const opened = defineModel<(typeof rows)[number]>('opened')
 
-const won = new Intl.NumberFormat('ko-KR')
+const number = new Intl.NumberFormat('ko-KR')
 
 const table = useDataTable({
   source: request => ({
@@ -21,7 +21,7 @@ const table = useDataTable({
     visibleRowCount: { kind: 'known', value: rows.length },
     columnSchema: {
       revision: request.columnSchemaRevision,
-      columns: [{ id: 'name' }, { id: 'amount' }, { id: 'note' }], headers: [],
+      columns: [{ id: 'name' }, { id: 'loanCount' }, { id: 'note' }], headers: [],
     },
     removedRowIDs: [],
   }),
@@ -36,7 +36,7 @@ const DataTable = createDataTableComponents(table)
       <DataTable.Header>
         <DataTable.HeaderRow>
           <DataTable.ColumnHeader column="name">도서명</DataTable.ColumnHeader>
-          <DataTable.ColumnHeader column="amount" data-opus-tabular-align="end">누적 대출</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="loanCount" data-opus-tabular-align="end">누적 대출</DataTable.ColumnHeader>
           <DataTable.ColumnHeader column="note" data-opus-tabular-align="end">상세</DataTable.ColumnHeader>
         </DataTable.HeaderRow>
       </DataTable.Header>
@@ -50,7 +50,7 @@ const DataTable = createDataTableComponents(table)
             </span>
           </span>
         </DataTable.Cell>
-        <DataTable.Cell column="amount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(row.cells.amount) }}회</DataTable.Cell>
+        <DataTable.Cell column="loanCount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ number.format(row.cells.loanCount) }}회</DataTable.Cell>
         <DataTable.Cell column="note" data-opus-tabular-align="end">
           <UIToggleButton size="sm" variant="ghost" :icon="ArrowUpRight" :label="`${row.cells.name} 상세`"
             :model-value="opened?.id === row.id" @update:model-value="opened = rows.find(item => item.id === row.id)" />
@@ -88,7 +88,6 @@ const DataTable = createDataTableComponents(table)
 .example-label__text {
   display: grid;
   min-inline-size: 0;
-  overflow-wrap: anywhere;
 }
 
 :where(.example-label strong) {

@@ -40,7 +40,7 @@ const DataTable = createDataTableComponents(table)
       <DataTable.Body v-slot="{ row }">
         <DataTable.Cell column="title">{{ row.cells.title }}</DataTable.Cell>
         <DataTable.Cell v-slot="{ cellState }" column="reservable">
-          <DataTable.Editor column="reservable" type="checkbox" commit-on="change" :checked="Boolean(row.cells.reservable)" :aria-label="`${row.cells.title} 예약 허용`" />
+          <UITabularCheckboxEditor column="reservable" commit-on="change" :checked="Boolean(row.cells.reservable)" :aria-label="`${row.cells.title} 예약 허용`" />
           <span v-if="cellState === 'saving'"> 저장 중</span>
           <span v-else-if="cellState === 'save-failed'"> 저장하지 못했습니다</span>
         </DataTable.Cell>

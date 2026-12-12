@@ -2,6 +2,8 @@
 export interface ExportReport {
   readonly scope: 'view' | 'selection' | 'all-matching'
   readonly rowCount: number
+  /** The file the browser received, or undefined when the export failed. */
+  readonly fileName?: string
 }
 
 export const scopeLabels = { 'view': '지금 보이는 행', 'selection': '선택한 행', 'all-matching': '조건에 맞는 모든 행' } as const
@@ -42,7 +44,9 @@ const selectionEmpty = computed(() => {
         file-name="소장도서"
         :exporter="(adapter, options) => exportDataTable(table, adapter, options)"
         :selection-empty="selectionEmpty"
+        status="hidden"
         @done="report = $event"
+        @error="report = { scope: $event.scope, rowCount: 0 }"
       />
     </div>
     <div class="catalog" data-opus-tabular-scroll role="region" aria-label="내보낼 도서 스크롤 영역" tabindex="0">
