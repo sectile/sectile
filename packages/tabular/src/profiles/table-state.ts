@@ -2,7 +2,7 @@ import { canonicalizeTabularAccessState, cursorForPage } from '../model/access.j
 import { canonicalizeTabularColumnState, projectTabularColumnPartitions, type TabularColumnPartitions } from '../model/columns.js'
 import { canonicalizeTabularExpansion } from '../model/expansion.js'
 import { fail, nextRevision, ok } from '../foundation.js'
-import { canonicalizeRowSelection, reconcileRowSelectionBinding, rowSelectionScopeError, sameRowSelection } from '../model/selection.js'
+import { canonicalizeRowSelection, checkSelectionMode, reconcileRowSelectionBinding, rowSelectionScopeError, sameRowSelection } from '../model/selection.js'
 import { canonicalizeTabularStateQuery, getTabularLoadStatus, projectTabularSpans } from '../model/model.js'
 export { getTabularCellSpan, isTabularCellCovered } from '../model/model.js'
 import { sameTabularMatch, sameTabularQuery } from '../source/query.js'
@@ -20,6 +20,7 @@ import type {
   TabularProjectedRow,
   TabularResult,
   TabularRowSelection,
+  TabularSelectionRules,
   TabularSort,
   TabularSpanProjection,
   TabularState,
@@ -145,6 +146,8 @@ export function prepareControlledDataTableState(
   if (values.rowSelection !== undefined) {
     const selection = canonicalizeRowSelection(values.rowSelection, model.limits)
     if (!selection.ok) return selection
+    const held = checkSelectionMode(model.selection, selection.value)
+    if (!held.ok) return held
     if (rowSelectionScopeError(selection.value, next.sourceGeneration, next.matchRevision) === null
       && !sameRowSelection(next.rowSelection, selection.value)) {
       next = Object.freeze({ ...next, rowSelection: selection.value })
@@ -205,10 +208,12 @@ export interface DataTableStateProjection {
   /** The merged body cells of the loaded rows; `count` is 0 when no column declares a span. */
   readonly spans: TabularSpanProjection
   readonly rowSelection: TabularRowSelection
+  /** How many rows can be selected and which can, for the controls that offer a selection. */
+  readonly selection: TabularSelectionRules
   readonly expansion: readonly TabularGroupID[]
 }
 
-export function projectDataTableState(model: Pick<TabularModel, 'spanPolicies' | 'limits'>, state: TabularState): DataTableStateProjection {
+export function projectDataTableState(model: Pick<TabularModel, 'spanPolicies' | 'limits' | 'selection'>, state: TabularState): DataTableStateProjection {
   const view = state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view
   const columns = projectTabularColumnPartitions(state.columnState)
   return Object.freeze({
@@ -218,6 +223,7 @@ export function projectDataTableState(model: Pick<TabularModel, 'spanPolicies' |
     columns,
     spans: projectTabularSpans(model, view, columns),
     rowSelection: state.rowSelection,
+    selection: model.selection,
     expansion: state.expansion,
   })
 }

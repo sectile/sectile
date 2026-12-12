@@ -15,12 +15,50 @@ import type {
   TabularRow,
   TabularRowID,
   TabularRowSelection,
+  TabularSelectionMode,
+  TabularSelectionRules,
   TabularSelectionTarget,
   TabularSnapshot,
+  TabularView,
 } from '../tabular.contracts.js'
 
 const rowSelectionExpressions = new WeakMap<object, SelectionExpression<TabularRowID>>()
 type CanonicalRowSelection = TabularRowSelection
+
+const SELECT_ANY = (): boolean => true
+const SELECTION_MODES: ReadonlySet<unknown> = new Set(['none', 'single', 'multiple'])
+/** What a table that states no selection rules allows: any number of rows, none excluded. */
+export const DEFAULT_SELECTION_RULES: TabularSelectionRules = Object.freeze({ mode: 'multiple', isRowSelectable: SELECT_ANY })
+
+export function createSelectionRules(
+  mode: TabularSelectionMode | undefined,
+  isRowSelectable: ((rowID: TabularRowID) => boolean) | undefined,
+): TabularResult<TabularSelectionRules> {
+  if (mode !== undefined && !SELECTION_MODES.has(mode)) {
+    return fail('construction', 'invalid-selection-mode', 'selectionMode must be none, single or multiple.', { mode })
+  }
+  if (isRowSelectable !== undefined && typeof isRowSelectable !== 'function') {
+    return fail('construction', 'invalid-selection-mode', 'isRowSelectable must be a function.')
+  }
+  if ((mode ?? 'multiple') === 'multiple' && isRowSelectable === undefined) return ok(DEFAULT_SELECTION_RULES)
+  return ok(Object.freeze({ mode: mode ?? 'multiple', isRowSelectable: isRowSelectable ?? SELECT_ANY }))
+}
+
+/** Rejects a gesture the mode does not allow: `none` allows no selection and `single` no bulk gesture. */
+export function rejectSelectionMode(rules: TabularSelectionRules, bulk: boolean): TabularResult<true> {
+  return rules.mode === 'multiple' || (!bulk && rules.mode === 'single')
+    ? ok(true)
+    : fail('transition-rejection', 'selection-mode-rejected', `Selection mode ${rules.mode} does not allow this selection event.`, { mode: rules.mode })
+}
+
+/** Rejects a whole selection the mode cannot hold; rows' selectability is not part of it, since a host may assert any selection. */
+export function checkSelectionMode(rules: TabularSelectionRules, selection: TabularRowSelection): TabularResult<true> {
+  if (rules.mode === 'multiple') return ok(true)
+  const held = rules.mode === 'single' ? 1 : 0
+  return selection.kind === 'explicit-rows' && selection.rowIDs.length <= held
+    ? ok(true)
+    : fail('transition-rejection', 'selection-mode-rejected', `Selection mode ${rules.mode} holds at most ${held} selected rows.`, { mode: rules.mode })
+}
 
 export function createExplicitRowSelection(
   rowIDs: readonly TabularRowID[],
@@ -147,21 +185,93 @@ export function setIndexedVisibleRowSelectionRange(
   selected: boolean,
   limits: TabularLimits,
 ): TabularResult<TabularRowSelection> {
+  const range = collectIndexedRangeIDs(rows, indexes, anchorRowID, rowID, selected, limits, SELECT_ANY, false)
+  return range.ok ? applyRowSelectionIDs(selection, range.value, selected, limits) : range
+}
+
+/**
+ * The selectable leaf rows between two loaded rows, endpoints included, in O(range) with the retained
+ * index. A range of the keyboard may end on a group row, which contributes no row of its own.
+ */
+export function collectIndexedRangeIDs(
+  rows: readonly TabularRow[],
+  indexes: ReadonlyMap<TabularRowID, number>,
+  anchorRowID: TabularRowID,
+  rowID: TabularRowID,
+  selected: boolean,
+  limits: TabularLimits,
+  isRowSelectable: (rowID: TabularRowID) => boolean,
+  groupEndpoints: boolean,
+): TabularResult<readonly TabularRowID[]> {
   const valid = validateRangeInput(anchorRowID, rowID, selected, limits)
   if (!valid.ok) return valid
   const anchorIndex = indexes.get(anchorRowID) ?? -1
   const rowIndex = indexes.get(rowID) ?? -1
   if (anchorIndex === -1 || rowIndex === -1
-    || rows[anchorIndex]?.kind !== 'leaf' || rows[anchorIndex]?.id !== anchorRowID
-    || rows[rowIndex]?.kind !== 'leaf' || rows[rowIndex]?.id !== rowID) return invalidRange(anchorRowID, rowID)
-  const start = Math.min(anchorIndex, rowIndex)
-  const end = Math.max(anchorIndex, rowIndex)
+    || rows[anchorIndex]?.id !== anchorRowID || rows[rowIndex]?.id !== rowID
+    || (!groupEndpoints && (rows[anchorIndex]?.kind !== 'leaf' || rows[rowIndex]?.kind !== 'leaf'))) return invalidRange(anchorRowID, rowID)
   const range: TabularRowID[] = []
-  for (let index = start; index <= end; index += 1) {
+  const end = Math.max(anchorIndex, rowIndex)
+  for (let index = Math.min(anchorIndex, rowIndex); index <= end; index += 1) {
     const row = rows[index]!
-    if (row.kind === 'leaf') range.push(row.id)
+    if (row.kind === 'leaf' && isRowSelectable(row.id)) range.push(row.id)
   }
-  return applyRowSelectionIDs(selection, range, selected, limits)
+  return ok(range)
+}
+
+/** The selectable leaf rows of the loaded view: the current page, or the loaded blocks of a window. O(rows). */
+export function collectVisibleRowIDs(view: TabularView | null, isRowSelectable: (rowID: TabularRowID) => boolean): readonly TabularRowID[] {
+  const ids: TabularRowID[] = []
+  if (view !== null) for (const row of view.rows) if (row.kind === 'leaf' && isRowSelectable(row.id)) ids.push(row.id)
+  return ids
+}
+
+/** One row's toggle under the mode: `single` replaces the selection with the row, or clears it when the row was the selection. */
+export function toggleRowSelectionInMode(
+  selection: TabularRowSelection,
+  rowID: TabularRowID,
+  rules: TabularSelectionRules,
+  limits: TabularLimits,
+): TabularResult<TabularRowSelection> {
+  const mode = rejectSelectionMode(rules, false)
+  if (!mode.ok) return mode
+  const error = validateID(rowID, 'rowID', limits)
+  if (error !== null) return { ok: false, error }
+  if (!rules.isRowSelectable(rowID)) return fail('transition-rejection', 'row-not-selectable', 'The row cannot be selected.', { rowID })
+  return rules.mode === 'single'
+    ? createExplicitRowSelection(rowSelectionContains(selection, rowID) ? [] : [rowID], limits)
+    : toggleExplicitRowSelection(selection, rowID, limits)
+}
+
+const visibleRowsStates = new WeakMap<TabularView, {
+  readonly selection: TabularRowSelection
+  readonly isRowSelectable: (rowID: TabularRowID) => boolean
+  readonly state: TabularBulkSelectionState
+}>()
+
+/**
+ * Bulk control state for the loaded rows, which is the current page or the loaded blocks of a window: checked when
+ * every selectable row is selected, unchecked when none is. The result is kept per view, so a repeated read while
+ * only the cursor moves costs one lookup.
+ */
+export function getVisibleRowsSelectionState(
+  snapshot: Pick<TabularSnapshot, 'state'>,
+  isRowSelectable: (rowID: TabularRowID) => boolean = SELECT_ANY,
+): TabularBulkSelectionState {
+  const { acceptedViewState, rowSelection } = snapshot.state
+  if (acceptedViewState.kind === 'none') return 'unchecked'
+  const view = acceptedViewState.view
+  const kept = visibleRowsStates.get(view)
+  if (kept !== undefined && kept.selection === rowSelection && kept.isRowSelectable === isRowSelectable) return kept.state
+  const expression = expressionOf(rowSelection)
+  let rows = 0, selected = 0
+  for (const row of view.rows) if (row.kind === 'leaf' && isRowSelectable(row.id)) {
+    rows += 1
+    if (expression.contains(row.id)) selected += 1
+  }
+  const state = selected === 0 ? 'unchecked' : selected === rows ? 'checked' : 'indeterminate'
+  visibleRowsStates.set(view, { selection: rowSelection, isRowSelectable, state })
+  return state
 }
 
 function validateRangeInput(

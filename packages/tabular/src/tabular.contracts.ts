@@ -280,6 +280,27 @@ export type TabularRowSelection =
 
 export type TabularBulkSelectionState = 'unchecked' | 'indeterminate' | 'checked'
 
+/** How many rows a person can select at once: none, one that a new choice replaces, or any number. */
+export type TabularSelectionMode = 'none' | 'single' | 'multiple'
+
+/** What may be selected. `isRowSelectable` is read once per row a toggle, range or bulk event touches. */
+export interface TabularSelectionRules {
+  readonly mode: TabularSelectionMode
+  /** A toggle of a row for which this is false is rejected; ranges and bulk events skip it. */
+  readonly isRowSelectable: (rowID: TabularRowID) => boolean
+}
+
+/**
+ * The row a range extends from. It is scoped by the source generation and the query revision, so it
+ * stops counting as soon as either changes, and by the projected rows, so it counts again only while its
+ * row is loaded.
+ */
+export interface TabularSelectionAnchor {
+  readonly rowID: TabularRowID
+  readonly sourceGeneration: number
+  readonly queryRevision: number
+}
+
 export interface TabularGroupSelectionScope {
   readonly groupID: TabularGroupID
   readonly sourceGeneration: number
@@ -664,6 +685,8 @@ export interface TabularState {
   readonly query: TabularQuery
   readonly rowSelection: TabularRowSelection
   readonly rowSelectionRevision: number
+  /** Where a Shift range starts; read it through `getTabularSelectionAnchor`, which checks that it still applies. */
+  readonly selectionAnchor: TabularSelectionAnchor | null
   readonly groupSelection: TabularGroupSelectionState
   readonly columnState: TabularColumnState
   readonly accessState: TabularAccessState
@@ -716,6 +739,10 @@ export interface TabularOptions {
   readonly windowBlockSize?: number
   /** The policies the `rowSpan` and `colSpan` fields of columns name. */
   readonly spanPolicies?: TabularSpanPolicies
+  /** How many rows can be selected. Defaults to `multiple`; `single` replaces the selection and rejects every bulk event. */
+  readonly selectionMode?: TabularSelectionMode
+  /** Rows for which this is false cannot be toggled, and ranges and bulk selection skip them. Defaults to every row. */
+  readonly isRowSelectable?: (rowID: TabularRowID) => boolean
   readonly controlled?: TabularControlledOwnership
   readonly initialValues?: TabularControlledValues
 }
@@ -727,6 +754,7 @@ export interface TabularModel {
   readonly sortRuleLimit: number
   readonly windowBlockSize: number
   readonly spanPolicies: TabularSpanPolicies
+  readonly selection: TabularSelectionRules
   readonly controlled: Required<TabularControlledOwnership>
   readonly initialValues: TabularControlledValues
 }
@@ -755,6 +783,15 @@ export type TabularCommand =
       readonly status: TabularLoadStatus
       readonly matchingLeafCount: TabularCount
       readonly loadedRowCount: number
+    }
+  /**
+   * A gesture changed many rows at once. `count` is the rows the gesture covered for `select` and
+   * `deselect`, the rows the source matches for `all-matching` (unknown when it does not say), and 0 for `clear`.
+   */
+  | {
+      readonly type: 'announce-selection'
+      readonly change: 'select' | 'deselect' | 'all-matching' | 'clear'
+      readonly count: TabularCount
     }
   /** A column moved; `index` is its new one-based position among the `count` visible columns. */
   | {
@@ -828,6 +865,10 @@ export type TabularErrorCode =
   | 'stale-query-revision'
   | 'stale-view-revision'
   | 'invalid-selection-range'
+  | 'invalid-selection-mode'
+  | 'selection-mode-rejected'
+  | 'row-not-selectable'
+  | 'invalid-cell-move'
   | 'group-selection-unavailable'
   | 'group-selection-pending'
   | 'invalid-group-selection-delta'

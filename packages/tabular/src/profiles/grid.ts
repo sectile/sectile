@@ -18,6 +18,7 @@ import type {
   TabularRowID,
   TabularRequestFailure,
   TabularRowSelection,
+  TabularSelectionRules,
   TabularSnapshot,
   TabularSpanProjection,
   TabularViewResponse,
@@ -86,6 +87,8 @@ export interface GridProfileProjection {
   readonly cursor: GridCursorState
   readonly edit: GridEditState
   readonly rowSelection: TabularRowSelection
+  /** How many rows can be selected and which can; the bulk controls read it. */
+  readonly selection: TabularSelectionRules
   readonly expansion: GridExpansionState
 }
 
@@ -105,13 +108,28 @@ interface GridProfileDomain {
   readonly editableColumnIDs: ReadonlySet<TabularColumnID>
 }
 
+/**
+ * A cursor move beyond one step: the first or last enabled cell of the cursor row (`row-start`, `row-end`)
+ * or of the whole projection (`first`, `last`). Both ends are the projected edge, which is the loaded edge
+ * of a window.
+ */
+export type GridEdgeDirection = 'row-start' | 'row-end' | 'first' | 'last'
+
 export type GridInteractionEvent =
   | { readonly type: 'focus-cell'; readonly cell: TabularCellAddress }
-  | { readonly type: 'move-cell'; readonly direction: GridDirection; readonly boundary?: 'stop' | 'wrap-axis' }
+  /**
+   * `count` repeats an `up` or `down` move as one jump of that many rows, clamped to the projected edge and
+   * never wrapping, which is how a page key moves. It is a positive safe integer and needs the `stop` boundary.
+   */
+  | { readonly type: 'move-cell'; readonly direction: GridDirection | GridEdgeDirection; readonly count?: number; readonly boundary?: 'stop' | 'wrap-axis' }
   | { readonly type: 'begin-edit'; readonly cell?: TabularCellAddress }
   | { readonly type: 'commit-edit'; readonly value: TabularWireValue }
   | { readonly type: 'cancel-edit'; readonly reason: GridEditCancelReason }
   | { readonly type: 'set-row-expanded'; readonly rowID: TabularGroupID; readonly open: boolean }
+  /** DataTreeGrid only: opens, closes (`open`) or toggles (omitted) the group row the cursor is on. */
+  | { readonly type: 'set-cursor-row-expanded'; readonly open?: boolean }
+
+type DispatchedInteraction = Exclude<GridInteractionEvent, { readonly type: 'set-row-expanded' | 'set-cursor-row-expanded' }>
 
 export type GridProfileEvent = Exclude<DataTableEvent, { readonly type: 'request-value-commit' }> | GridInteractionEvent
 
@@ -247,6 +265,13 @@ class GridProfileRuntime implements GridProfileController {
     const operationBase = this.#snapshot
     if ((event as { readonly type: string }).type === 'request-value-commit') return profileFailure('Grid profiles use explicit edit events.')
     if (event.type === 'set-row-expanded') return this.#setRowExpanded(event.rowID, event.open)
+    if (event.type === 'set-cursor-row-expanded') {
+      const rowID = this.#snapshot.cursor.current?.rowID
+      if (rowID === undefined) return profileFailure('Expanding a row requires a cursor.')
+      const open = event.open
+      if (open !== undefined && typeof open !== 'boolean') return profileFailure('open must be a boolean when stated.')
+      return this.#setRowExpanded(rowID, open ?? !this.#snapshot.tabular.state.expansion.includes(rowID))
+    }
     if (isInteractionEvent(event)) return this.#dispatchInteraction(event)
 
     const previousBase = this.#base.getProjection()
@@ -443,7 +468,7 @@ class GridProfileRuntime implements GridProfileController {
     this.#base.dispose()
   }
 
-  #dispatchInteraction(event: Exclude<GridInteractionEvent, { readonly type: 'set-row-expanded' }>): TabularResult<GridProfileUpdate> {
+  #dispatchInteraction(event: DispatchedInteraction): TabularResult<GridProfileUpdate> {
     const interactionBefore = this.#snapshot
     const base = this.#base.getProjection()
     const result = reduceInteraction(this.#kind, this.#snapshot, this.#domainFor(this.#snapshot, base), event, this.#options)
@@ -572,7 +597,7 @@ function reduceInteraction(
   kind: GridProfileKind,
   state: GridProfileState,
   domain: GridProfileDomain,
-  event: Exclude<GridInteractionEvent, { readonly type: 'set-row-expanded' }>,
+  event: DispatchedInteraction,
   options: GridProfileOptions,
 ): TabularResult<{ readonly cursor: GridCursorState; readonly edit: GridEditState; readonly commands: readonly GridEditCommand[] }> {
   if (event.type === 'focus-cell') {
@@ -591,7 +616,9 @@ function reduceInteraction(
   }
   if (event.type === 'move-cell') {
     if (state.edit.kind === 'editing') return invalidEditTarget(state.edit.cell, 'Navigation is suspended while editing.')
-    const moved = moveCell(domain, state.cursor, event.direction, event.boundary ?? 'stop', options)
+    const invalid = invalidCellMove(event)
+    if (invalid !== null) return invalid
+    const moved = moveCell(domain, state.cursor, event.direction, event.boundary ?? 'stop', options, event.count)
     return ok(Object.freeze({ cursor: moved, edit: state.edit, commands: Object.freeze([]) }))
   }
   if (event.type === 'begin-edit') {
@@ -636,6 +663,7 @@ function projectDomain(
     cursor: state.cursor,
     edit: state.edit,
     rowSelection: base.rowSelection,
+    selection: base.selection,
     expansion: Object.freeze({ expandedRowIDs: base.expansion }),
   })
 }
@@ -819,15 +847,22 @@ function usableCell(domain: GridProfileDomain, cell: TabularCellAddress, options
 function moveCell(
   domain: GridProfileDomain,
   cursor: GridCursorState,
-  direction: GridDirection,
+  direction: GridDirection | GridEdgeDirection,
   boundary: 'stop' | 'wrap-axis',
   options: GridProfileOptions,
+  count?: number,
 ): GridCursorState {
   const current = cursor.current
   if (boundary !== 'stop' && boundary !== 'wrap-axis') return cursor
   const rows = domain.rows
   const columns = domain.orderedColumns
   if (rows.length === 0 || columns.length === 0) return freezeCursor(null)
+  if (direction === 'first' || direction === 'last') return edgeCell(domain, direction === 'last', options) ?? cursor
+  if (direction === 'row-start' || direction === 'row-end') {
+    if (current === null) return edgeCell(domain, direction === 'row-end', options) ?? cursor
+    return rowEdgeCell(domain, current, direction === 'row-end', options) ?? cursor
+  }
+  if (count !== undefined && current !== null) return pageCell(domain, cursor, current, direction === 'up', count, options)
   if (current === null) {
     if (direction === 'left' || direction === 'up') {
       for (let index = domain.cells.length - 1; index >= 0; index -= 1) {
@@ -873,6 +908,84 @@ function moveCell(
   return freezeCursor(target, aimed !== null && aimed !== target.columnID ? aimed : null)
 }
 
+/** A move event the cursor cannot make: an unknown direction, or a page count that is not a positive safe integer. */
+function invalidCellMove(event: Extract<GridInteractionEvent, { readonly type: 'move-cell' }>): TabularResult<never> | null {
+  const { direction, count, boundary } = event
+  if (!MOVE_DIRECTIONS.has(direction)) return fail('transition-rejection', 'invalid-cell-move', 'Unknown cursor move direction.', { direction })
+  if (count === undefined) return null
+  if (direction !== 'up' && direction !== 'down') return fail('transition-rejection', 'invalid-cell-move', 'Only an up or down move takes a count.', { direction, count })
+  if (!Number.isSafeInteger(count) || count < 1 || (boundary ?? 'stop') !== 'stop') {
+    return fail('transition-rejection', 'invalid-cell-move', 'A move count must be a positive safe integer and stops at the edge.', { count })
+  }
+  return null
+}
+
+const MOVE_DIRECTIONS: ReadonlySet<unknown> = new Set(['left', 'right', 'up', 'down', 'row-start', 'row-end', 'first', 'last'])
+
+/** The first (or last) enabled cell of the projection: one step for a grid whose first cell is enabled. */
+function edgeCell(domain: GridProfileDomain, fromEnd: boolean, options: GridProfileOptions): GridCursorState | null {
+  const cells = domain.cells
+  for (let index = fromEnd ? cells.length - 1 : 0; fromEnd ? index >= 0 : index < cells.length; index += fromEnd ? -1 : 1) {
+    const cell = usableCell(domain, cells[index]!, options)
+    if (cell !== null) return freezeCursor(cell)
+  }
+  return null
+}
+
+/**
+ * The first (or last) enabled cell of the cursor's row, from the edge inward. A cell a merged cell of
+ * another row covers belongs to that row and is passed over, so the cursor never leaves its row.
+ */
+function rowEdgeCell(domain: GridProfileDomain, current: TabularCellAddress, fromEnd: boolean, options: GridProfileOptions): GridCursorState | null {
+  const byColumn = domain.cellsByRow.get(current.rowID)
+  if (byColumn === undefined) return null
+  const columns = domain.orderedColumns
+  for (let index = fromEnd ? columns.length - 1 : 0; fromEnd ? index >= 0 : index < columns.length; index += fromEnd ? -1 : 1) {
+    const found = byColumn.get(columns[index]!)
+    if (found === undefined) continue
+    const owner = spanOwner(domain, found)
+    if (owner.rowID === current.rowID && !disabled(options, owner)) return freezeCursor(owner)
+  }
+  return null
+}
+
+/**
+ * Moves `count` rows up or down in the aimed column, clamped to the projected edge. When the aimed row has
+ * no enabled cell there, the move keeps looking toward the edge and then back toward the cursor, so a page
+ * key that lands among disabled cells still moves. Typical cost is two map reads; the scan is bounded by the rows.
+ */
+function pageCell(
+  domain: GridProfileDomain,
+  cursor: GridCursorState,
+  current: TabularCellAddress,
+  up: boolean,
+  count: number,
+  options: GridProfileOptions,
+): GridCursorState {
+  const rows = domain.rows
+  const row = domain.rowIndexByID.get(current.rowID) ?? -1
+  const column = domain.columnIndexByID.get(current.columnID) ?? -1
+  if (row < 0 || column < 0) return cursor
+  const span = getTabularCellSpan(domain.spans, current)
+  const owner = span?.owner ?? current
+  const aimed = cursor.preferredColumnID ?? current.columnID
+  const columnID = domain.orderedColumns[domain.columnIndexByID.get(aimed) ?? column]!
+  const origin = up ? row : row + (span?.rows ?? 1) - 1
+  const last = rows.length - 1
+  const aim = up ? Math.max(0, origin - count) : Math.min(last, origin + count)
+  const step = up ? -1 : 1
+  const reach = (index: number): TabularCellAddress | null => {
+    const found = domain.cellsByRow.get(rows[index]!.rowID)?.get(columnID)
+    if (found === undefined) return null
+    const target = spanOwner(domain, found)
+    return sameCell(target, owner) || disabled(options, target) ? null : target
+  }
+  let target: TabularCellAddress | null = null
+  for (let index = aim; target === null && index >= 0 && index <= last; index += step) target = reach(index)
+  for (let index = aim - step; target === null && (up ? index < origin : index > origin); index -= step) target = reach(index)
+  return target === null ? cursor : freezeCursor(target, aimed !== target.columnID ? aimed : null)
+}
+
 function editableCell(
   kind: GridProfileKind,
   domain: GridProfileDomain,
@@ -901,7 +1014,7 @@ function withoutNativeCommit(commands: readonly { readonly type: string }[]): re
   return Object.freeze(commands.filter((command) => command.type !== 'request-value-commit') as GridProfileCommand[])
 }
 
-function isInteractionEvent(event: GridProfileEvent): event is Exclude<GridInteractionEvent, { readonly type: 'set-row-expanded' }> {
+function isInteractionEvent(event: GridProfileEvent): event is DispatchedInteraction {
   return event.type === 'focus-cell' || event.type === 'move-cell' || event.type === 'begin-edit' || event.type === 'commit-edit' || event.type === 'cancel-edit'
 }
 

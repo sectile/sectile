@@ -35,15 +35,21 @@ import {
 } from './table-state.js'
 import { removedRowIDsOf, retainRemovedRowIDs, visibleRowIndexOf } from '../source/source.view.js'
 import {
+  applyRowSelectionIDs,
   canonicalizeRowSelection,
+  checkSelectionMode,
+  collectIndexedRangeIDs,
+  collectVisibleRowIDs,
+  createExplicitRowSelection,
   createGroupLeafSelectionTarget,
   reconcileAuthoritativeRowRemoval,
   reconcileRowSelectionBinding,
+  rejectSelectionMode,
+  rowSelectionContains,
   rowSelectionScopeError,
   sameRowSelection,
   selectAllMatchingRows,
-  setIndexedVisibleRowSelectionRange,
-  toggleExplicitRowSelection,
+  toggleRowSelectionInMode,
 } from '../model/selection.js'
 import { canonicalizeTabularStateQuery, tryCreateTabularModel, tryCreateTabularState } from '../model/model.js'
 import { synchronizeTabularView } from '../source/source.js'
@@ -56,6 +62,7 @@ import type {
   TabularColumnMoveTarget,
   TabularCommand,
   TabularControlledValues,
+  TabularCount,
   TabularGroupID,
   TabularGroupSelectionAggregate,
   TabularModel,
@@ -70,8 +77,10 @@ import type {
   TabularRequest,
   TabularRequestFailure,
   TabularResult,
+  TabularRow,
   TabularRowID,
   TabularRowSelection,
+  TabularSelectionRules,
   TabularSnapshot,
   TabularSpanProjection,
   TabularState,
@@ -80,7 +89,7 @@ import type {
   TabularWireValue,
 } from '../tabular.contracts.js'
 
-export { rowSelectionContains, getAllMatchingSelectionState } from '../model/selection.js'
+export { rowSelectionContains, getAllMatchingSelectionState, getVisibleRowsSelectionState } from '../model/selection.js'
 export { getGroupSelectionState } from '../model/group-selection.js'
 export type {
   TabularBulkSelectionState, TabularGroupSelectionAggregate, TabularGroupSelectionIntent, TabularGroupSelectionProjection,
@@ -105,8 +114,19 @@ export type DataTableEvent =
   | DataTableQueryEvent
   | { readonly type: 'toggle-column-sort'; readonly columnID: TabularColumnID; readonly mode: 'replace' | 'append' }
   | { readonly type: 'set-row-selection'; readonly selection: TabularRowSelection }
+  /** Selects the row, or clears it; in `single` mode the row replaces the selection. Records the row as the anchor. */
   | { readonly type: 'toggle-row-selection'; readonly rowID: TabularRowID }
+  /** Selects or clears the loaded rows from `anchorRowID` to `rowID`, and records `anchorRowID` as the anchor. */
   | { readonly type: 'set-row-selection-range'; readonly anchorRowID: TabularRowID; readonly rowID: TabularRowID; readonly selected: boolean }
+  /**
+   * Gives the rows from the stored anchor to `rowID` the anchor row's selected state. Without an anchor that
+   * still applies it starts at `from`, selecting the range, or toggles the row when there is no `from`;
+   * either way the starting row becomes the anchor.
+   */
+  | { readonly type: 'extend-row-selection'; readonly rowID: TabularRowID; readonly from?: TabularRowID }
+  /** Selects or clears every selectable row of the current page, or the loaded blocks of a window. */
+  | { readonly type: 'set-visible-rows-selected'; readonly selected: boolean }
+  | { readonly type: 'clear-row-selection' }
   | { readonly type: 'select-all-matching' }
   | { readonly type: 'request-group-leaf-selection'; readonly groupID: TabularGroupID; readonly aggregate?: TabularGroupSelectionAggregate }
   | GroupSelectionEvent
@@ -152,6 +172,8 @@ export interface DataTableProjection {
   /** The merged body cells of the loaded rows; `count` is 0 when no column declares a span. */
   readonly spans: TabularSpanProjection
   readonly rowSelection: TabularRowSelection
+  /** How many rows can be selected and which can; the bulk controls read it. */
+  readonly selection: TabularSelectionRules
   readonly expansion: readonly TabularGroupID[]
 }
 
@@ -511,6 +533,109 @@ function dataTableDisposed<T>(operation: string): TabularResult<T> {
   return fail('transition-rejection', 'controller-disposed', `Disposed DataTable controller cannot ${operation}.`)
 }
 
+type SelectionEvent = Extract<DataTableEvent, {
+  readonly type: 'set-row-selection' | 'toggle-row-selection' | 'set-row-selection-range' | 'extend-row-selection'
+    | 'set-visible-rows-selected' | 'clear-row-selection' | 'select-all-matching'
+}>
+type Reduction = TabularResult<{ readonly state: TabularState; readonly commands: readonly DataTableCommand[] }>
+
+const SELECTION_EVENTS: ReadonlySet<string> = new Set([
+  'set-row-selection', 'toggle-row-selection', 'set-row-selection-range', 'extend-row-selection',
+  'set-visible-rows-selected', 'clear-row-selection', 'select-all-matching',
+])
+const NO_ROW_INDEXES: ReadonlyMap<TabularRowID, number> = new Map()
+const NO_ROWS: readonly TabularRow[] = Object.freeze([])
+const ZERO_COUNT: TabularCount = Object.freeze({ kind: 'known', value: 0 })
+const UNKNOWN_COUNT: TabularCount = Object.freeze({ kind: 'unknown' })
+
+/** The anchor, while it applies: same source and query, and its row loaded. One lookup in the retained index. */
+function currentAnchor(state: TabularState, view: TabularView | null): TabularRowID | null {
+  const anchor = state.selectionAnchor
+  return anchor !== null && view !== null && anchor.sourceGeneration === state.sourceGeneration
+    && anchor.queryRevision === state.queryRevision && visibleRowIndexOf(view).indexes.has(anchor.rowID) ? anchor.rowID : null
+}
+
+/**
+ * Every selection event ends here. A gesture of one row (toggle) is the only one a `single` selection
+ * accepts; rows the host calls unselectable are rejected as a toggle and skipped in a range or a bulk event.
+ * Cost: O(1) for a toggle in a `single` or explicit selection with no exceptions to merge, otherwise
+ * O(e + k log k) for e retained exceptions and k rows the gesture covers, and the covered rows are bounded
+ * by `maxRows`; an anchor lookup is one map read.
+ */
+function reduceSelectionEvent(model: TabularModel, state: TabularState, event: SelectionEvent): Reduction {
+  const { limits, selection: rules } = model
+  const view = state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view
+  const settle = (rowSelection: TabularRowSelection, anchorRowID: TabularRowID | null, announce: TabularCommand | null): Reduction => {
+    const kept = state.selectionAnchor
+    const anchored = anchorRowID === null || (kept !== null && kept.rowID === anchorRowID
+      && kept.sourceGeneration === state.sourceGeneration && kept.queryRevision === state.queryRevision)
+      ? kept : Object.freeze({ rowID: anchorRowID, sourceGeneration: state.sourceGeneration, queryRevision: state.queryRevision })
+    const unchanged = sameRowSelection(state.rowSelection, rowSelection)
+    return ok(Object.freeze({
+      state: unchanged && anchored === state.selectionAnchor ? state : Object.freeze({
+        ...state, rowSelection: unchanged ? state.rowSelection : rowSelection, selectionAnchor: anchored,
+      }),
+      commands: Object.freeze(announce === null || unchanged ? [] : [announce]),
+    }))
+  }
+  const announceRows = (selected: boolean, count: number): TabularCommand => Object.freeze({
+    type: 'announce-selection' as const, change: selected ? 'select' as const : 'deselect' as const, count: Object.freeze({ kind: 'known' as const, value: count }),
+  })
+  if (event.type === 'set-row-selection') {
+    const valid = canonicalizeRowSelection(event.selection, limits)
+    if (!valid.ok) return valid
+    const held = checkSelectionMode(rules, valid.value)
+    if (!held.ok) return held
+    const scopeError = rowSelectionScopeError(valid.value, state.sourceGeneration, state.matchRevision)
+    if (scopeError !== null) return fail('transition-rejection', scopeError, 'Row selection does not match the active source and query.')
+    return settle(valid.value, null, null)
+  }
+  if (event.type === 'toggle-row-selection') {
+    const selection = toggleRowSelectionInMode(state.rowSelection, event.rowID, rules, limits)
+    return selection.ok ? settle(selection.value, event.rowID, null) : selection
+  }
+  if (event.type === 'clear-row-selection') {
+    const selection = createExplicitRowSelection([], limits)
+    return selection.ok ? settle(selection.value, null, Object.freeze({ type: 'announce-selection' as const, change: 'clear' as const, count: ZERO_COUNT })) : selection
+  }
+  const bulk = rejectSelectionMode(rules, true)
+  if (!bulk.ok) return bulk
+  if (event.type === 'select-all-matching') {
+    const selection = selectAllMatchingRows(state.sourceGeneration, state.matchRevision, limits)
+    return selection.ok ? settle(selection.value, null, Object.freeze({
+      type: 'announce-selection' as const, change: 'all-matching' as const, count: view?.matchingLeafCount ?? UNKNOWN_COUNT,
+    })) : selection
+  }
+  let ids: TabularResult<readonly TabularRowID[]>
+  let selected: boolean
+  let anchor: TabularRowID | null = null
+  if (event.type === 'set-visible-rows-selected') {
+    selected = event.selected === true
+    ids = ok(collectVisibleRowIDs(view, rules.isRowSelectable))
+  } else {
+    const indexes = view === null ? NO_ROW_INDEXES : visibleRowIndexOf(view).indexes
+    const rows = view?.rows ?? NO_ROWS
+    if (event.type === 'set-row-selection-range') {
+      selected = event.selected
+      anchor = event.anchorRowID
+      ids = collectIndexedRangeIDs(rows, indexes, event.anchorRowID, event.rowID, selected, limits, rules.isRowSelectable, false)
+    } else {
+      const stored = currentAnchor(state, view)
+      anchor = stored ?? event.from ?? null
+      // Nothing to extend from: the row starts a range of its own.
+      if (anchor === null) {
+        const toggled = toggleRowSelectionInMode(state.rowSelection, event.rowID, rules, limits)
+        return toggled.ok ? settle(toggled.value, event.rowID, null) : toggled
+      }
+      selected = stored === null || rowSelectionContains(state.rowSelection, stored)
+      ids = collectIndexedRangeIDs(rows, indexes, anchor, event.rowID, selected, limits, rules.isRowSelectable, true)
+    }
+  }
+  if (!ids.ok) return ids
+  const applied = applyRowSelectionIDs(state.rowSelection, ids.value, selected, limits)
+  return applied.ok ? settle(applied.value, anchor, announceRows(selected, ids.value.length)) : applied
+}
+
 function reduceDataTableEvent(
   model: TabularModel,
   state: TabularState,
@@ -532,43 +657,16 @@ function reduceDataTableEvent(
     const command = requestTabularCellReload(state, event.cell, model.limits)
     return command.ok ? ok(Object.freeze({ state, commands: Object.freeze([command.value]) })) : command
   }
+  if (SELECTION_EVENTS.has(event.type)) return reduceSelectionEvent(model, state, event as SelectionEvent)
   if (event.type === 'request-group-leaf-selection') {
+    const bulk = rejectSelectionMode(model.selection, true)
+    if (!bulk.ok) return bulk
     if (event.aggregate !== undefined) return requestGroupSelection(state, event.groupID, event.aggregate, model.limits)
     const target = createGroupLeafSelectionTarget(state.rowSelection, event.groupID, state.sourceGeneration, state.matchRevision, model.limits)
     return target.ok ? ok(Object.freeze({ state, commands: Object.freeze([{ type: 'request-bulk-selection' as const, target: target.value }]) })) : target
   }
   if (event.type === 'sync-group-membership-revision' || event.type === 'resolve-group-leaf-selection' || event.type === 'fail-group-leaf-selection') {
     return ok(Object.freeze({ state: updateGroupSelection(state, event, model.limits), commands: Object.freeze([]) }))
-  }
-  if (event.type === 'set-row-selection') {
-    const valid = canonicalizeRowSelection(event.selection, model.limits)
-    if (!valid.ok) return valid
-    const scopeError = rowSelectionScopeError(valid.value, state.sourceGeneration, state.matchRevision)
-    if (scopeError !== null) return fail('transition-rejection', scopeError, 'Row selection does not match the active source and query.')
-    const next = sameRowSelection(state.rowSelection, valid.value) ? state : Object.freeze({ ...state, rowSelection: valid.value })
-    return ok(Object.freeze({ state: next, commands: Object.freeze([]) }))
-  }
-  if (event.type === 'toggle-row-selection') {
-    const selection = toggleExplicitRowSelection(state.rowSelection, event.rowID, model.limits)
-    return selection.ok ? ok(Object.freeze({ state: Object.freeze({ ...state, rowSelection: selection.value }), commands: Object.freeze([]) })) : selection
-  }
-  if (event.type === 'set-row-selection-range') {
-    const view = state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view
-    const visible = view === null ? null : visibleRowIndexOf(view)
-    const selection = setIndexedVisibleRowSelectionRange(
-      state.rowSelection,
-      view?.rows ?? [],
-      visible?.indexes ?? new Map(),
-      event.anchorRowID,
-      event.rowID,
-      event.selected,
-      model.limits,
-    )
-    return selection.ok ? ok(Object.freeze({ state: Object.freeze({ ...state, rowSelection: selection.value }), commands: Object.freeze([]) })) : selection
-  }
-  if (event.type === 'select-all-matching') {
-    const selection = selectAllMatchingRows(state.sourceGeneration, state.matchRevision, model.limits)
-    return selection.ok ? ok(Object.freeze({ state: Object.freeze({ ...state, rowSelection: selection.value }), commands: Object.freeze([]) })) : selection
   }
   if (event.type === 'set-column-state') return applyColumnState(model, state, ok(event.columnState))
   if (event.type === 'set-column-visibility') return applyColumnState(model, state, ok(setTabularColumnVisibility(state.columnState, event.columnID, event.visible)))

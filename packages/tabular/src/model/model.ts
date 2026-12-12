@@ -20,7 +20,7 @@ export { getTabularCellSpan, isTabularCellCovered, projectTabularSpans, TABULAR_
 export { getTabularCellDisplayState, getTabularCellStatus, getTabularGroupStatuses } from './display-status.js'
 import { EMPTY_CELL_STATUSES } from './display-status.js'
 import { canonicalizeTabularExpansion } from './expansion.js'
-import { canonicalizeRowSelection } from './selection.js'
+import { canonicalizeRowSelection, checkSelectionMode, createSelectionRules } from './selection.js'
 import { tryCreateTabularQuery } from '../source/query.js'
 import type {
   TabularAccessState,
@@ -135,6 +135,8 @@ export function tryCreateTabularModel(options: TabularOptions): TabularResult<Ta
   }
   const spanPolicies = normalizeSpanPolicies(options.spanPolicies)
   if (!spanPolicies.ok) return spanPolicies
+  const selection = createSelectionRules(options.selectionMode, options.isRowSelectable)
+  if (!selection.ok) return selection
   const preliminary: TabularModel = Object.freeze({
     columns: columnsResult.value,
     headers: headersResult.value,
@@ -142,6 +144,7 @@ export function tryCreateTabularModel(options: TabularOptions): TabularResult<Ta
     sortRuleLimit,
     windowBlockSize,
     spanPolicies: spanPolicies.value,
+    selection: selection.value,
     controlled: controlledResult.value,
     initialValues: Object.freeze({ ...(options.initialValues ?? {}) }),
   })
@@ -196,6 +199,7 @@ export function tryCreateTabularState(
   return ok(Object.freeze({
     ...reconciled.value,
     rowSelectionRevision: 0,
+    selectionAnchor: null,
     groupSelection: EMPTY_GROUP_SELECTION,
     queryRevision: 0,
     matchRevision: 0,
@@ -288,6 +292,8 @@ export function reconcileTabularState(
     ? canonicalizeRowSelection(values.rowSelection as TabularRowSelection, model.limits)
     : ok(state.rowSelection)
   if (!rowSelection.ok) return rowSelection
+  const heldSelection = checkSelectionMode(model.selection, rowSelection.value)
+  if (!heldSelection.ok) return heldSelection
   const schema = state.acceptedViewState.kind === 'none' ? model : state.acceptedViewState.view.columnSchema
   const columnState = model.controlled.columnState
     ? canonicalizeTabularColumnState(values.columnState as TabularColumnState, schema.columns, schema.headers)
@@ -677,6 +683,8 @@ function validateSlices(
   if (!canonicalQuery.ok) return canonicalQuery
   const canonicalSelection = canonicalizeRowSelection(rowSelection, model.limits)
   if (!canonicalSelection.ok) return canonicalSelection
+  const heldSelection = checkSelectionMode(model.selection, canonicalSelection.value)
+  if (!heldSelection.ok) return fail('construction', heldSelection.error.code, heldSelection.error.message, heldSelection.error.details)
   const columnResult = canonicalizeTabularColumnState(columnState, model.columns, model.headers)
   if (!columnResult.ok) return columnResult
   const canonicalAccess = canonicalizeTabularAccessState(accessState)
@@ -762,6 +770,9 @@ export type {
   TabularRowID,
   TabularRowSelection,
   TabularRowSpanDefinition,
+  TabularSelectionAnchor,
+  TabularSelectionMode,
+  TabularSelectionRules,
   TabularSnapshot,
   TabularCellSpan,
   TabularColumnSpanDefinition,
