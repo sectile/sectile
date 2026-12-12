@@ -7,9 +7,12 @@ const schedule = [
   { kind: 'leaf', id: 'tue-1', cells: { day: '화요일', time: '11:00', title: '독서 모임: 이달의 책', place: '온라인' } },
   { kind: 'leaf', id: 'tue-2', cells: { day: '화요일', time: '15:00', title: '휴관 안내: 서가 정리로 지하 자료실 이용이 제한됩니다', place: null } },
   { kind: 'leaf', id: 'wed-1', cells: { day: '수요일', time: '13:30', title: '디지털 도서관 이용 교실', place: '정보 마당' } },
+  { kind: 'leaf', id: 'wed-2', cells: { day: '수요일', time: '16:00', title: '손글씨로 쓰는 독서 노트', place: '문화 교실' } },
+  { kind: 'leaf', id: 'thu-1', cells: { day: '목요일', time: '10:30', title: '영유아 책놀이', place: '어린이 열람실' } },
+  { kind: 'leaf', id: 'thu-2', cells: { day: '목요일', time: '19:00', title: '야간 개관 안내: 오늘은 밤 열 시까지 모든 열람실을 이용할 수 있습니다', place: null } },
 ] as const
 
-// 장소가 없는 일정은 일정 칸이 장소 칸까지 이어집니다.
+// An event without a place lets its title cell continue over the place column.
 const table = useDataTable({
   spanPolicies: { colSpan: { wide: row => row.cells['place'] === null ? 2 : 1 } },
   source: request => ({

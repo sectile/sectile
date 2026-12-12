@@ -5,11 +5,11 @@ import Example from '../sources/data-table-cell-status.vue'
 
 const measured = ref(0)
 
-const counts: Readonly<Record<string, number>> = { central: 412, baekdong: 138, hanbit: 96 }
+const availableCounts: Readonly<Record<string, number>> = { central: 412, baekdong: 138, hanbit: 96, soopsol: 74, mulbit: 121, saemal: 58 }
 
 // The harness answers each branch's count like a server; the first request fails once so a cell can show its retry.
-const harness = createInternalPreviewHarness<string, number>(libraryID => counts[libraryID] ?? 0, { settings: { delayMs: 600, failure: 'next' }, empty: () => 0 })
-const readLatency = (libraryID: string) => harness.read(libraryID)
+const harness = createInternalPreviewHarness<string, number>(libraryID => availableCounts[libraryID] ?? 0, { settings: { delayMs: 600, failure: 'next' }, empty: () => 0 })
+const readAvailable = (libraryID: string) => harness.read(libraryID)
 </script>
 
 <template>
@@ -17,7 +17,7 @@ const readLatency = (libraryID: string) => harness.read(libraryID)
     <template #header>
       <InternalPreviewControls :harness />
     </template>
-    <Example v-model:measured="measured" :read-latency="readLatency" />
+    <Example v-model:measured="measured" :read-available="readAvailable" />
     <template #footer>
       <output aria-live="polite">집계를 마친 도서관 {{ measured }}곳</output>
     </template>

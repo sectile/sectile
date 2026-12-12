@@ -36,7 +36,7 @@ const DataTable = createDataTableComponents(table)
 <template>
   <div :dir="dir" data-opus-tabular-scroll tabindex="0" role="region" aria-label="신착 도서 표 스크롤 영역">
     <DataTable.Provider>
-      <DataTable.Root class="books" aria-label="신착 도서">
+      <DataTable.Root aria-label="신착 도서">
         <DataTable.Header>
           <DataTable.HeaderRow>
             <DataTable.ColumnHeader column="title">
@@ -56,9 +56,3 @@ const DataTable = createDataTableComponents(table)
     </DataTable.Provider>
   </div>
 </template>
-
-<style scoped>
-.books {
-  word-break: keep-all;
-}
-</style>

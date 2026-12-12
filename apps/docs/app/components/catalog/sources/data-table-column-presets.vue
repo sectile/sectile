@@ -20,6 +20,8 @@ const rows = [
   { id: 'b1', cells: { callNumber: '813.7-김66ㅅ', title: '새벽의 도서관', branch: '중앙도서관', category: '문학', status: '대출 중', dueDate: '2026-12-21', loanCount: 184 } },
   { id: 'b2', cells: { callNumber: '004.6-박12ㄷ', title: '데이터로 보는 우리 동네', branch: '동백분관', category: '기술과학', status: '대출 가능', dueDate: '', loanCount: 62 } },
   { id: 'b3', cells: { callNumber: '911.05-이47ㅈ', title: '조선 시장 상인의 장부', branch: '솔숲어린이도서관', category: '역사', status: '예약 있음', dueDate: '2026-12-18', loanCount: 41 } },
+  { id: 'b4', cells: { callNumber: '510.2-한31ㅊ', title: '처음 배우는 제빵', branch: '한빛분관', category: '기술과학', status: '대출 중', dueDate: '2026-12-24', loanCount: 97 } },
+  { id: 'b5', cells: { callNumber: '814.6-윤08ㄱ', title: '골목길 지도 읽기', branch: '물빛분관', category: '문학', status: '대출 가능', dueDate: '', loanCount: 233 } },
 ]
 
 const view = defineModel<string>('view', { default: 'shelf' })

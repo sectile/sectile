@@ -1,8 +1,14 @@
 <script lang="ts">
+// The columns a person can show or hide, in the order the visibility list offers them.
 export const columns = [
-  { id: 'filename', label: '문서' },
-  { id: 'owner', label: '담당자' },
-  { id: 'version', label: '버전' },
+  { id: 'callNumber', label: '청구기호' },
+  { id: 'title', label: '도서명' },
+  { id: 'author', label: '저자' },
+  { id: 'category', label: '분류' },
+  { id: 'publishedYear', label: '출판연도' },
+  { id: 'branch', label: '소장 도서관' },
+  { id: 'status', label: '대출 상태' },
+  { id: 'loanCount', label: '누적 대출' },
 ] as const
 </script>
 
@@ -10,69 +16,57 @@ export const columns = [
 import { createDataTableComponents, useDataTable } from '@sectile/opus'
 import { computed, watch } from 'vue'
 
-const rows = [
-  { kind: 'leaf', id: '1', cells: { filename: '접근성 안내', owner: '민지', version: '1.8' } },
-  { kind: 'leaf', id: '2', cells: { filename: '서비스 정책', owner: '서준', version: '3.1' } },
-  { kind: 'leaf', id: '3', cells: { filename: '예약 관리', owner: '지우', version: '2.4' } },
-] as const
+type Options = NonNullable<Parameters<typeof useDataTable>[0]>
+
+// `source` answers each page; `initialView` names the columns that start visible.
+const { source, initialView } = defineProps<{
+  source: Options['source']
+  initialView: Options['initialView']
+}>()
 
 const table = useDataTable({
-  source: request => ({
-    ...request, rows, viewRevision: request.requestID,
-    matchingLeafCount: { kind: 'known', value: rows.length },
-    visibleRowCount: { kind: 'known', value: rows.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] },
-    removedRowIDs: [],
-  }),
+  source,
+  initialView,
+  defaultAccessState: { kind: 'page', page: 1, itemsPerPage: 8, visibleRowCount: null, pagination: null },
 })
-
-const columnState = computed(() => table.snapshot.value.state.columnState)
-
-const visible = computed(() => columns.filter(column => !columnState.value.hidden.includes(column.id)))
-
-const visibleCount = defineModel<number>('visibleCount', { default: columns.length })
-
-watch(() => visible.value.length, count => { visibleCount.value = count })
-
 const DataTable = createDataTableComponents(table)
 
-function toggleColumn(id: string) {
-  const state = columnState.value
-  const hidden = state.hidden.includes(id) ? state.hidden.filter(value => value !== id) : [...state.hidden, id]
-  table.dispatch({ type: 'set-column-state', columnState: { ...state, hidden } })
-}
+const labels = Object.fromEntries(columns.map(({ id, label }) => [id, label])) as Record<string, string>
+const numeric = new Set(['publishedYear', 'loanCount'])
+
+// The table's projection lists the visible columns in display order.
+const shown = computed(() => {
+  void table.snapshot.value
+  const { start, center, end } = table.getProjection().columns
+  return [...start, ...center, ...end]
+})
+
+const visibleCount = defineModel<number>('visibleCount', { default: 0 })
+
+watch(() => shown.value.length, count => { visibleCount.value = count }, { immediate: true })
+
+// The page binds `<UITabularColumnVisibility :controller="table" :columns />` in its toolbar.
+defineExpose({ table })
 </script>
 
 <template>
-  <div class="example-surface__bar">
-    <UIToggleButton v-for="column in columns.slice(1)" :key="column.id" variant="outline" size="sm"
-      :model-value="!columnState.hidden.includes(column.id)" @update:model-value="toggleColumn(column.id)">
-      {{ column.label }}
-    </UIToggleButton>
+  <div class="catalog" data-opus-tabular-scroll role="region" aria-label="소장 도서 스크롤 영역" tabindex="0">
+    <DataTable.Provider>
+      <DataTable.Root aria-label="소장 도서" v-slot="{ columns: visible }">
+        <DataTable.Header>
+          <DataTable.HeaderRow>
+            <DataTable.ColumnHeader v-for="id in visible" :key="id" :column="id" :data-opus-tabular-align="numeric.has(id) ? 'end' : undefined">
+              {{ labels[id] }}
+            </DataTable.ColumnHeader>
+          </DataTable.HeaderRow>
+        </DataTable.Header>
+        <DataTable.Body v-slot="{ row }">
+          <DataTable.Cell v-for="id in visible" :key="id" :column="id" :data-opus-tabular-align="numeric.has(id) ? 'end' : undefined"
+            :data-opus-tabular-numeric="numeric.has(id) ? '' : undefined">
+            {{ id === 'loanCount' ? `${row.cells[id]}회` : row.cells[id] }}
+          </DataTable.Cell>
+        </DataTable.Body>
+      </DataTable.Root>
+    </DataTable.Provider>
   </div>
-  <DataTable.Provider>
-    <DataTable.Root aria-label="문서 버전 목록">
-      <DataTable.Header>
-        <DataTable.HeaderRow>
-          <DataTable.ColumnHeader v-for="column in visible" :key="column.id" :column="column.id">{{ column.label }}</DataTable.ColumnHeader>
-        </DataTable.HeaderRow>
-      </DataTable.Header>
-      <DataTable.Body v-slot="{ row }">
-        <DataTable.Cell v-for="column in visible" :key="column.id" :column="column.id">{{ row.cells[column.id] }}</DataTable.Cell>
-      </DataTable.Body>
-    </DataTable.Root>
-  </DataTable.Provider>
 </template>
-
-<style scoped>
-.example-surface__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--opus-space-sm) var(--opus-space-md);
-  min-block-size: var(--opus-control-height-small);
-  padding-inline: var(--opus-space-xs);
-  font-size: var(--opus-font-size-body-sm);
-}
-</style>

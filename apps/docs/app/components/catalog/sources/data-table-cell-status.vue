@@ -1,5 +1,5 @@
 <script lang="ts">
-export type ReadLatency = (libraryID: string) => Promise<number>
+export type ReadAvailable = (libraryID: string) => Promise<number>
 </script>
 
 <script setup lang="ts">
@@ -10,20 +10,23 @@ const libraries = [
   { id: 'central', name: '중앙도서관' },
   { id: 'baekdong', name: '동백분관' },
   { id: 'hanbit', name: '한빛분관' },
+  { id: 'soopsol', name: '솔숲어린이도서관' },
+  { id: 'mulbit', name: '물빛분관' },
+  { id: 'saemal', name: '새말분관' },
 ]
 
-const { readLatency } = defineProps<{ readLatency: ReadLatency }>()
+const { readAvailable } = defineProps<{ readAvailable: ReadAvailable }>()
 
 const measured = defineModel<number>('measured', { default: 0 })
 
-const latencies = reactive<Record<string, number>>({})
+const availableCounts = reactive<Record<string, number>>({})
 
 const table = useDataTable({
   source: createTabularSource({
-    columns: [{ id: 'name' }, { id: 'latency' }],
+    columns: [{ id: 'name' }, { id: 'available' }],
     source: {
       async read() {
-        return { rows: libraries.map(({ id, name }) => ({ kind: 'leaf' as const, id, cells: { name, latency: '' } })) }
+        return { rows: libraries.map(({ id, name }) => ({ kind: 'leaf' as const, id, cells: { name, available: '' } })) }
       },
     },
   }),
@@ -32,15 +35,15 @@ const table = useDataTable({
 })
 
 async function measure(libraryID: string) {
-  const cell = { rowID: libraryID, columnID: 'latency' }
+  const cell = { rowID: libraryID, columnID: 'available' }
   table.dispatch({ type: 'set-cell-status', cell, status: 'loading' })
   try {
-    latencies[libraryID] = await readLatency(libraryID)
+    availableCounts[libraryID] = await readAvailable(libraryID)
     table.dispatch({ type: 'clear-cell-status', cell })
   } catch (error) {
     table.dispatch({ type: 'set-cell-status', cell, status: 'error', error })
   }
-  measured.value = Object.keys(latencies).length
+  measured.value = Object.keys(availableCounts).length
 }
 
 onMounted(() => { libraries.forEach(({ id }) => { void measure(id) }) })
@@ -54,18 +57,18 @@ const DataTable = createDataTableComponents(table)
       <DataTable.Header>
         <DataTable.HeaderRow>
           <DataTable.ColumnHeader column="name">도서관</DataTable.ColumnHeader>
-          <DataTable.ColumnHeader column="latency">대출 가능 권수</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="available" data-opus-tabular-align="end">대출 가능 권수</DataTable.ColumnHeader>
         </DataTable.HeaderRow>
       </DataTable.Header>
       <DataTable.Body v-slot="{ row }">
         <DataTable.Cell column="name">{{ row.cells.name }}</DataTable.Cell>
-        <DataTable.Cell v-slot="{ cellState, errorID, reload }" column="latency">
+        <DataTable.Cell v-slot="{ cellState, errorID, reload }" column="available" data-opus-tabular-align="end" data-opus-tabular-numeric>
           <template v-if="cellState === 'loading'">집계 중…</template>
           <template v-else-if="cellState === 'error'">
             <span :id="errorID">집계하지 못했습니다.</span>
             <UIButton size="sm" variant="soft" @click="reload">다시 집계</UIButton>
           </template>
-          <template v-else>{{ latencies[row.id] }}권</template>
+          <template v-else>{{ availableCounts[row.id] }}권</template>
         </DataTable.Cell>
       </DataTable.Body>
     </DataTable.Root>

@@ -3,16 +3,16 @@ import { createDataTableComponents, useDataTable } from '@sectile/opus'
 
 const periods = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월'] as const
 const rows = [
-  { kind: 'leaf', id: 'central', cells: { channel: '중앙도서관', periods: [6320, 6720, 7850, 8970, 9010, 9120, 8080, 9150] } },
-  { kind: 'leaf', id: 'baekdong', cells: { channel: '동백분관', periods: [2410, 2490, 2530, 2600, 3010, 3160, 2810, 3140] } },
-  { kind: 'leaf', id: 'hanbit', cells: { channel: '한빛분관', periods: [1230, 1235, 1270, 1250, 1480, 1510, 1320, 1540] } },
+  { kind: 'leaf', id: 'central', cells: { branch: '중앙도서관', periods: [6320, 6720, 7850, 8970, 9010, 9120, 8080, 9150] } },
+  { kind: 'leaf', id: 'baekdong', cells: { branch: '동백분관', periods: [2410, 2490, 2530, 2600, 3010, 3160, 2810, 3140] } },
+  { kind: 'leaf', id: 'hanbit', cells: { branch: '한빛분관', periods: [1230, 1235, 1270, 1250, 1480, 1510, 1320, 1540] } },
 ] as const
 const table = useDataTable({
   source: request => ({
     ...request,
     rows: rows.map(row => ({
       ...row, cells: {
-        channel: row.cells.channel,
+        branch: row.cells.branch,
         ...Object.fromEntries(periods.map((period, index) => [period, row.cells.periods[index]!])) as Record<(typeof periods)[number], number>,
         total: row.cells.periods.reduce((sum, value) => sum + value, 0),
       },
@@ -23,7 +23,7 @@ const table = useDataTable({
     columnSchema: {
       revision: request.columnSchemaRevision,
       columns: [
-        { id: 'channel', size: 112, initialPin: 'start' as const },
+        { id: 'branch', size: 112, initialPin: 'start' as const },
         ...periods.map(id => ({ id, size: 104 })),
         { id: 'total', size: 112, initialPin: 'end' as const },
       ],
@@ -44,7 +44,7 @@ const number = new Intl.NumberFormat('ko-KR')
         <DataTable.Root aria-label="도서관별 월간 대출">
           <DataTable.Header>
             <DataTable.HeaderRow>
-              <DataTable.ColumnHeader column="channel">도서관</DataTable.ColumnHeader>
+              <DataTable.ColumnHeader column="branch">도서관</DataTable.ColumnHeader>
               <DataTable.ColumnHeader v-for="period in periods" :key="period" :column="period" data-opus-tabular-align="end">
                 {{ period }}
               </DataTable.ColumnHeader>
@@ -52,7 +52,7 @@ const number = new Intl.NumberFormat('ko-KR')
             </DataTable.HeaderRow>
           </DataTable.Header>
           <DataTable.Body v-slot="{ row }">
-            <DataTable.Cell column="channel" data-opus-tabular-primary>{{ row.cells.channel }}</DataTable.Cell>
+            <DataTable.Cell column="branch" data-opus-tabular-primary>{{ row.cells.branch }}</DataTable.Cell>
             <DataTable.Cell v-for="period in periods" :key="period" :column="period" data-opus-tabular-numeric data-opus-tabular-align="end">
               {{ number.format(row.cells[period]) }}
             </DataTable.Cell>

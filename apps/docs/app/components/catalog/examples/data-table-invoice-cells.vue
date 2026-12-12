@@ -66,7 +66,6 @@ const date = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: '
 .example-label__text {
   display: grid;
   min-inline-size: 0;
-  overflow-wrap: anywhere;
 }
 
 :where(.example-label strong) {

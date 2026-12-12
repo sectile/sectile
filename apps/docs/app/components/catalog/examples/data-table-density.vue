@@ -26,5 +26,8 @@ const striped = ref(true)
       </InternalExampleControl>
     </template>
     <Example :compact :lines :framed :striped />
+    <template #footer>
+      <output aria-live="polite">행 간격 {{ compact ? '촘촘함' : '기본' }}, 줄무늬 {{ striped ? '켬' : '끔' }}, 바깥 테두리 {{ framed ? '켬' : '끔' }}, 구분선 {{ lineOptions.find(option => option.value === lines)?.label }}</output>
+    </template>
   </InternalExample>
 </template>

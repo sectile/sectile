@@ -12,7 +12,7 @@ const { compact = false, lines = 'rows', framed = true, striped = true } = defin
 }>()
 
 const rows = [412, 538, 764, 691, 902, 655].map((count, index) => ({
-  id: String(index), kind: 'leaf' as const, cells: { hour: `${9 + index * 2}:00`, count },
+  id: String(index), kind: 'leaf' as const, cells: { hour: `${9 + index * 2}:00`, loans: count },
 }))
 
 const table = useDataTable({
@@ -20,7 +20,7 @@ const table = useDataTable({
     ...request, rows, viewRevision: request.requestID,
     matchingLeafCount: { kind: 'known', value: rows.length },
     visibleRowCount: { kind: 'known', value: rows.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'hour' }, { id: 'count' }], headers: [] },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'hour' }, { id: 'loans' }], headers: [] },
     removedRowIDs: [],
   }),
 })
@@ -31,22 +31,22 @@ const DataTable = createDataTableComponents(table)
 <template>
   <div class="example-surface">
     <div class="example-surface__bar">
-      <strong>시간대별 방문자</strong>
+      <strong>시간대별 대출 권수</strong>
     </div>
     <DataTable.Provider>
-      <DataTable.Root aria-label="시간대별 방문자" :data-opus-tabular-striped="striped ? '' : undefined"
+      <DataTable.Root aria-label="시간대별 대출 권수":data-opus-tabular-striped="striped ? '' : undefined"
         :data-opus-tabular-density="compact ? 'compact' : undefined"
         :data-opus-tabular-lines="lines === 'rows' ? undefined : lines"
         :data-opus-tabular-framed="framed ? undefined : 'false'">
         <DataTable.Header>
           <DataTable.HeaderRow>
             <DataTable.ColumnHeader column="hour">시간</DataTable.ColumnHeader>
-            <DataTable.ColumnHeader column="count" data-opus-tabular-align="end">방문자 수</DataTable.ColumnHeader>
+            <DataTable.ColumnHeader column="loans" data-opus-tabular-align="end">대출 권수</DataTable.ColumnHeader>
           </DataTable.HeaderRow>
         </DataTable.Header>
         <DataTable.Body v-slot="{ row }">
           <DataTable.Cell column="hour" data-opus-tabular-primary>{{ row.cells.hour }}</DataTable.Cell>
-          <DataTable.Cell column="count" data-opus-tabular-numeric data-opus-tabular-align="end">{{ row.cells.count }}명</DataTable.Cell>
+          <DataTable.Cell column="loans" data-opus-tabular-numeric data-opus-tabular-align="end">{{ row.cells.loans }}권</DataTable.Cell>
         </DataTable.Body>
       </DataTable.Root>
     </DataTable.Provider>
