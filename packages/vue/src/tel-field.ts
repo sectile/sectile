@@ -28,6 +28,10 @@ export interface TelFieldProps {
 }
 export type { TelFieldPolicies }
 export type TelFieldIssue = TextFieldIssue
+export interface TelFieldExpose {
+  /** Empty the field and commit the empty value; false while it is disabled, read-only or unavailable. */
+  clear(): boolean
+}
 
 const identity = (value: string): string => value
 
@@ -35,7 +39,7 @@ const identity = (value: string): string => value
  * A `type="tel"` field holding a canonical value. The visible input carries the text, `required` and the validity;
  * a hidden input carries the canonical value under `name`. A draft is committed on Enter, change and blur.
  */
-export const TelField = defineComponent({
+const TelFieldImplementation = defineComponent({
   name: 'SectileTelField', inheritAttrs: false,
   props: {
     modelValue: { type: String as PropType<string | null>, default: undefined },
@@ -50,7 +54,7 @@ export const TelField = defineComponent({
     'update:modelValue': (_value: string | null): boolean => true,
     'issue-change': (_issue: TextFieldIssue | null): boolean => true,
   },
-  setup(props, { attrs, emit }) {
+  setup(props, { attrs, emit, expose }) {
     const flags = useFormControlFlags(props)
     const controlled = useControlledStateInvariant('TelField', 'modelValue', () => props.modelValue)
     const field = shallowRef<(ComponentPublicInstance & TextFieldExpose) | null>(null)
@@ -100,6 +104,14 @@ export const TelField = defineComponent({
       },
     })
     provideFormControlOwner()
+    expose({
+      clear: () => {
+        if (field.value?.clear() !== true) return false
+        // The empty draft reaches the text owner during the next patch; settling it commits null.
+        void nextTick(() => connection?.commit())
+        return true
+      },
+    } satisfies TelFieldExpose)
     onMounted(connect)
     // `required` and the text reach the element during this patch.
     onUpdated(() => connection?.refresh())
@@ -129,6 +141,10 @@ export const TelField = defineComponent({
     }
   },
 })
+
+export const TelField = TelFieldImplementation as typeof TelFieldImplementation & {
+  new(): InstanceType<typeof TelFieldImplementation> & TelFieldExpose
+}
 
 export type TelFieldValueChangeHandler = (value: string | null) => void
 export type TelFieldIssueChangeHandler = (issue: TelFieldIssue | null) => void

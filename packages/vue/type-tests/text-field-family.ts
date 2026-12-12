@@ -39,6 +39,15 @@ const searchExpose: SearchFieldExpose = search
 const cleared: boolean = searchExpose.clear()
 void cleared
 
+// Email, url and tel fields expose clear through their instance.
+declare const email: InstanceType<typeof EmailField>
+declare const url: InstanceType<typeof UrlField>
+declare const tel: InstanceType<typeof TelField>
+const emailCleared: boolean = email.clear()
+const urlCleared: boolean = url.clear()
+const telCleared: boolean = tel.clear()
+void [emailCleared, urlCleared, telCleared]
+
 // The email and url fields take a message function and report the issue code.
 h(EmailField, { messages: (issue, details) => `${issue}:${details.minLength ?? 0}`, 'onIssue-change': (issue: string | null) => { void issue } })
 h(UrlField, { schemes: ['https'], 'onUpdate:modelValue': (value: string) => { void value } })

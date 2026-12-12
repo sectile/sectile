@@ -147,6 +147,25 @@ test('tel field commits a canonical value, submits it through a hidden input and
   } finally { await unmount() }
 })
 
+test('email, url and tel fields expose clear: the text empties and the committed value follows', async () => {
+  const emails = [], phones = []
+  let email, url, tel, locked
+  const { host, errors, unmount } = await mount(() => h('div', {}, [
+    h(EmailField, { ref: (instance) => { email = instance }, defaultValue: 'name@example.com', 'onUpdate:modelValue': value => emails.push(value) }),
+    h(UrlField, { ref: (instance) => { url = instance }, defaultValue: 'https://example.com' }),
+    h(TelField, { ref: (instance) => { tel = instance }, defaultValue: '0212345678', name: 'phone', 'onUpdate:modelValue': value => phones.push(value) }),
+    h(EmailField, { disabled: true, defaultValue: 'locked@example.com', ref: (instance) => { locked = instance } }),
+  ]))
+  try {
+    const [emailInput, urlInput, telInput, lockedInput] = host.querySelectorAll('input:not([type="hidden"])')
+    assert.equal(email.clear(), true); await drain(); assert.equal(emailInput.value, ''); assert.deepEqual(emails, [''])
+    assert.equal(url.clear(), true); await drain(); assert.equal(urlInput.value, '')
+    assert.equal(tel.clear(), true); await drain(); assert.equal(telInput.value, ''); assert.deepEqual(phones, [null])
+    assert.equal(host.querySelector('input[type="hidden"]').value, '')
+    assert.equal(locked.clear(), false); await drain(); assert.equal(lockedInput.value, 'locked@example.com'); assert.deepEqual(errors, [])
+  } finally { await unmount() }
+})
+
 test('a controlled tel field returns to the owner value when the proposal is refused and follows owner updates', async () => {
   const model = ref('0212345678'), values = []
   const { host, errors, unmount } = await mount(() => h(TelField, { modelValue: model.value, name: 'phone', 'onUpdate:modelValue': value => values.push(value) }))

@@ -395,7 +395,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "1231137414e78b7cfcf924a4abdb28c53a730ec81ea656198b7d3f929134a076",
+  "fingerprint": "e3d334355d9b6ac7f9c689bb67ab48ee4e058e3cd4c32cbf68182ff2cc5e9631",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -459,7 +459,7 @@
     },
     {
       "path": "dist/email-field.d.ts",
-      "sha256": "a04ee1f39641403f77bcf255a3be9e777f99e3d213e86c0abe8b1210b639c442"
+      "sha256": "b6639e7fc5c85aa66b827d624990a62bf4ae8760e7ac37cc347343a7a69a93a5"
     },
     {
       "path": "dist/feed.d.ts",
@@ -535,7 +535,7 @@
     },
     {
       "path": "dist/index.d.ts",
-      "sha256": "3e28d8165535a7d77a7b3248b566fefcec55910f324960e7f3d9d4b63d1155ab"
+      "sha256": "5e62dae6bba87e7a837e8d1d93a82cb5b2a6b0c4fa925649ab112bf1ebee40ed"
     },
     {
       "path": "dist/input/native-field.d.ts",
@@ -543,7 +543,7 @@
     },
     {
       "path": "dist/input/validated-text.d.ts",
-      "sha256": "c39b7c378b7e4444c991bf111a2cb997e29dc159ff44bfd92c999dfae78003cf"
+      "sha256": "f0efaee709e09455a46fab3640517b8dbf9eb1cfbed43e2d6faf23fdeedd3cb6"
     },
     {
       "path": "dist/internal/cascade-choice.d.ts",
@@ -727,7 +727,7 @@
     },
     {
       "path": "dist/tel-field.d.ts",
-      "sha256": "2bb76e7cc9eca13559076c61f06a9bbb403ae949bbe4ab7cdb436392cb1f7725"
+      "sha256": "4e588a89b892f533083d6c3d94238f16643b503643476fe31bf47e04c7579f67"
     },
     {
       "path": "dist/temporal/calendar.d.ts",
@@ -859,7 +859,7 @@
     },
     {
       "path": "dist/url-field.d.ts",
-      "sha256": "37d1327ba1996a60028809e9b1218b714fce00cf36389b841570f132efbc9794"
+      "sha256": "f6b3a27c379fd4ad71fbc70ad735493118a5dd71c99c95ae5ed5d9cf97e480a2"
     },
     {
       "path": "dist/virtual-core.d.ts",

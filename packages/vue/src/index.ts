@@ -187,9 +187,9 @@ export {
   type PasswordFieldToggleProps,
 } from './password-field.js'
 export { SearchField, type SearchFieldExpose, type SearchFieldProps, type SearchFieldSearchDetails } from './search-field.js'
-export { EmailField, type EmailFieldMessages, type EmailFieldProps } from './email-field.js'
-export { UrlField, type UrlFieldMessages, type UrlFieldProps } from './url-field.js'
-export { TelField, type TelFieldPolicies, type TelFieldProps } from './tel-field.js'
+export { EmailField, type EmailFieldExpose, type EmailFieldMessages, type EmailFieldProps } from './email-field.js'
+export { UrlField, type UrlFieldExpose, type UrlFieldMessages, type UrlFieldProps } from './url-field.js'
+export { TelField, type TelFieldExpose, type TelFieldPolicies, type TelFieldProps } from './tel-field.js'
 export {
   EditableArea,
   EditableCancelTrigger,

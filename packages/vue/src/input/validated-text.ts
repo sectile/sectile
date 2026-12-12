@@ -17,7 +17,7 @@ import {
   type TextValidityConnection,
 } from '@sectile/dom/text'
 import { provideFormControlReset } from '../form/control.js'
-import { TextField } from '../text.js'
+import { TextField, type TextFieldExpose } from '../text.js'
 
 export type TextFieldMessages = (issue: TextFieldIssue, details: TextIssueDetails) => string
 
@@ -59,6 +59,11 @@ export interface ValidatedTextFieldEmitters {
   readonly issue: (issue: TextFieldIssue | null) => void
 }
 
+export interface ValidatedTextFieldExpose {
+  /** Empty the field through the text owner; false while it is disabled, read-only or unavailable. */
+  clear(): boolean
+}
+
 /**
  * Render a `TextField` of one native type and keep its platform validity mapped to an issue code.
  * The DOM validity connection is created after mount and released before unmount.
@@ -69,8 +74,8 @@ export function useValidatedTextField(
   props: Readonly<ValidatedTextFieldProps>,
   attrs: Record<string, unknown>,
   emit: ValidatedTextFieldEmitters,
-): () => VNodeChild {
-  const field = shallowRef<ComponentPublicInstance | null>(null)
+): { readonly render: () => VNodeChild; readonly expose: ValidatedTextFieldExpose } {
+  const field = shallowRef<(ComponentPublicInstance & TextFieldExpose) | null>(null)
   let validity: TextValidityConnection | null = null
   const connect = (): void => {
     validity?.disconnect()
@@ -95,13 +100,16 @@ export function useValidatedTextField(
     validity?.disconnect()
     validity = null
   })
-  return () => h(TextField, mergeProps(attrs, {
-    ref: field,
-    type,
-    modelValue: props.modelValue,
-    defaultValue: props.defaultValue,
-    placeholder: props.placeholder,
-    autocomplete: props.autocomplete ?? defaultAutocomplete,
-    'onUpdate:modelValue': (value: string | number) => emit.value(String(value)),
-  }))
+  return {
+    render: () => h(TextField, mergeProps(attrs, {
+      ref: field,
+      type,
+      modelValue: props.modelValue,
+      defaultValue: props.defaultValue,
+      placeholder: props.placeholder,
+      autocomplete: props.autocomplete ?? defaultAutocomplete,
+      'onUpdate:modelValue': (value: string | number) => emit.value(String(value)),
+    })),
+    expose: { clear: () => field.value?.clear() ?? false },
+  }
 }
