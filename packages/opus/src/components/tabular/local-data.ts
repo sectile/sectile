@@ -11,6 +11,13 @@ export interface TableColumn<ID extends string = string> {
   id: ID
   label: string
   align?: 'start' | 'center' | 'end'
+  /**
+   * Merges the cells of vertically adjacent rows whose values are equal into one cell; pass a function
+   * to decide equality. A run never crosses a page, and a merged cell is read-only.
+   */
+  rowSpan?: boolean | ((left: TabularWireValue, right: TabularWireValue) => boolean)
+  /** How many columns, this one included, the cell of a row spans to the right; 1 or fewer leaves it alone. */
+  colSpan?: (row: { readonly id: string; readonly cells: TabularCellRecord }) => number
 }
 
 export type WireCells<Cells> = object & { [Key in keyof Cells]: TabularWireValue | undefined }
@@ -56,6 +63,8 @@ export interface LocalDataProps<Cells extends WireCells<Cells>, ID extends Colum
 
 // The Vue root rethrows an error when no error listener is attached.
 export interface LocalDataGridProps<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>> extends LocalDataProps<Cells, ID> {
+  /** `visual` (default) draws a merged cell and keeps every cell in the accessibility tree; `merged` states it with ARIA. */
+  'spanSemantics'?: 'visual' | 'merged'
   'onCommand'?: (command: DataGridCommand) => void
   'onError'?: (error: DataGridError) => void
 }
@@ -101,7 +110,23 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   const rowIDs = computed<string[]>(previous => stableIDs(props.data.rows.map(row => row.id), previous))
   const columnIDs = computed<string[]>(previous => stableIDs(props.data.columns.map(column => column.id), previous))
   const rowsByID = computed(() => new Map(props.data.rows.map(row => [row.id, row])))
-  const columns = computed(() => columnIDs.value.map(id => ({ id, capabilities: LOCAL_CAPABILITIES })))
+  const columns = computed(() => props.data.columns.map(column => ({
+    id: column.id,
+    capabilities: LOCAL_CAPABILITIES,
+    ...(column.rowSpan ? { rowSpan: { kind: 'equal-adjacent' as const, ...(typeof column.rowSpan === 'function' ? { equality: column.id } : {}) } } : {}),
+    ...(column.colSpan ? { colSpan: { kind: 'policy' as const, policy: column.id } } : {}),
+  })))
+  // A column's span rules are looked up by the column's id when a view is computed, so a rule that
+  // changes between renders applies to the next view. A column added later has no policy and stays unmerged.
+  const columnOf = (id: string) => props.data.columns.find(column => column.id === id)
+  const spanPolicies = {
+    equality: Object.fromEntries(props.data.columns.map(column => [column.id, (left: TabularWireValue, right: TabularWireValue) => {
+      const rule = columnOf(column.id)?.rowSpan
+      return typeof rule === 'function' ? rule(left, right) : left === right
+    }])),
+    colSpan: Object.fromEntries(props.data.columns.map(column => [column.id, (row: { readonly id: string; readonly cells: TabularCellRecord }) =>
+      columnOf(column.id)?.colSpan?.(row) ?? 1])),
+  }
   const queried = ref(false)
 
   // The client source slices, sorts, filters and rejects duplicate row IDs. Cells render from the
@@ -129,8 +154,11 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     protocolVersion: 1, requestID: 1, sourceGeneration: 0, queryRevision: 0, expansionRevision: 0, columnSchemaRevision: 0,
     query: { sort: [], filters: [], groups: [], aggregates: [], pivots: [] }, expansion: [], access,
   }) : undefined
-  const options = { source, defaultAccessState, ...(initialView === undefined ? {} : { initialView }) }
-  const view = mode === 'table' ? useDataTable(options) : useDataGrid(options)
+  const options = { source, defaultAccessState, spanPolicies, ...(initialView === undefined ? {} : { initialView }) }
+  const spanSemantics = (props as Partial<LocalDataGridProps<Cells, ID>>).spanSemantics
+  const view = mode === 'table'
+    ? useDataTable(options)
+    : useDataGrid({ ...options, ...(spanSemantics === undefined ? {} : { spanSemantics }) })
   const parts = mode === 'table'
     ? createUIDataTableComponents(view as ReturnType<typeof useDataTable>)
     : createUIDataGridComponents(view as ReturnType<typeof useDataGrid>)

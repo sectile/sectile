@@ -127,6 +127,26 @@ export function spannedColumnIDs(projection: GridDOMProjection, columnIndex: num
   return [...projection.columns.start, ...projection.columns.center, ...projection.columns.end].slice(first, first + count)
 }
 
+const NO_COLUMNS: readonly TabularColumnID[] = Object.freeze([])
+
+/**
+ * The columns immediately before a cell that a merged cell from an earlier row covers. A merged grid
+ * omits them, so the cell leaves their room. Columns covered by an owner in this row are already part
+ * of that owner's width and are not counted.
+ */
+export function omittedColumnIDsBefore(projection: GridDOMProjection, rowID: TabularRowID, columnIndex: number | undefined): readonly TabularColumnID[] {
+  const covered = columnIndex === undefined || projection.spans.count === 0 ? undefined : projection.spans.cells.get(rowID)
+  if (covered === undefined || columnIndex === undefined) return NO_COLUMNS
+  const ordered = [...projection.columns.start, ...projection.columns.center, ...projection.columns.end]
+  const lead: TabularColumnID[] = []
+  for (let index = Math.abs(columnIndex) - 2; index >= 0; index -= 1) {
+    const span = covered.get(ordered[index]!)
+    if (span === undefined || span.owner.rowID === rowID) break
+    lead.push(ordered[index]!)
+  }
+  return lead
+}
+
 export function gridRootAttributes(snapshot: TabularSnapshot, projection: GridDOMProjection, tree: boolean): GridDOMAttributeValues {
   const columns = projection.columns
   return {

@@ -5,6 +5,7 @@ import {
   type DataTreeGridCommand as SemanticDataTreeGridCommand,
   type DataTreeGridControlledValues,
   type DataTreeGridController as SemanticDataTreeGridController,
+  type DataTreeGridCursorInput,
   type DataTreeGridCursorState,
   type DataTreeGridEditState,
   type DataTreeGridEvent,
@@ -55,7 +56,7 @@ export interface UseDataTreeGridOptions<Source extends SourceResolver = DataTree
   readonly columnState?: DataTableWritableRef<DataTreeGridColumnState>; readonly defaultColumnState?: DataTreeGridColumnState; readonly onColumnStateChange?: DataTreeGridColumnStateChangeHandler
   readonly accessState?: DataTableWritableRef<DataTreeGridAccessState>; readonly defaultAccessState?: DataTreeGridAccessState; readonly onAccessStateChange?: DataTreeGridAccessStateChangeHandler
   readonly expansion?: DataTableWritableRef<readonly DataTreeGridGroupID[]>; readonly defaultExpansion?: readonly DataTreeGridGroupID[]; readonly onExpansionChange?: DataTreeGridExpansionChangeHandler
-  readonly cursor?: DataTableWritableRef<DataTreeGridCursorState>; readonly defaultCursor?: DataTreeGridCursorState; readonly onCursorChange?: DataTreeGridCursorChangeHandler
+  readonly cursor?: DataTableWritableRef<DataTreeGridCursorState>; readonly defaultCursor?: DataTreeGridCursorInput; readonly onCursorChange?: DataTreeGridCursorChangeHandler
   readonly editState?: DataTableWritableRef<DataTreeGridEditState>; readonly defaultEditState?: DataTreeGridEditState; readonly onEditStateChange?: DataTreeGridEditStateChangeHandler
   readonly columnSizeState?: DataTableWritableRef<Readonly<Record<string, number>>>; readonly defaultColumnSizeState?: Readonly<Record<string, number>>; readonly onColumnSizeStateChange?: DataTreeGridColumnSizeChangeHandler
   readonly isCellDisabled?: SemanticDataTreeGridOptions['isCellDisabled']

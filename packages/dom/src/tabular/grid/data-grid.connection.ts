@@ -64,6 +64,7 @@ import {
   gridCellAttributes,
   gridRowDisclosureAttributes,
   gridEditorAttributes,
+  omittedColumnIDsBefore,
   spannedColumnIDs,
 } from './data-grid.attributes.js'
 import {
@@ -749,8 +750,13 @@ export class DOMTabularGrid<
     projectAttributes(element, attributes, options.errorDescriptionID === undefined ? CELL_STATE_ATTRIBUTES : CELL_STATE_ATTRIBUTES_WITH_ERROR)
     // A column-spanned cell is as wide as the columns it covers.
     const columnSpan = attributes['data-column-span']
-    this.#columns.layout.projectCell(element, options.cell.columnID, columnSpan === undefined || columnIndex === undefined
-      ? undefined : spannedColumnIDs(projection, columnIndex, Number(columnSpan)))
+    // A merged grid leaves covered cells out, so the cell after them skips the room they would take.
+    this.#columns.layout.projectCell(
+      element,
+      options.cell.columnID,
+      columnSpan === undefined || columnIndex === undefined ? undefined : spannedColumnIDs(projection, columnIndex, Number(columnSpan)),
+      projection.spanSemantics === 'merged' ? omittedColumnIDsBefore(projection, options.cell.rowID, columnIndex) : undefined,
+    )
   }
 
   /** Reprojects only the status attributes of the registered cells in rows whose statuses changed. */

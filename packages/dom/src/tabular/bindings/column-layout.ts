@@ -106,8 +106,16 @@ export class ColumnLayout {
    * Points one header or body cell at its column's size and pinned offset. A cell that spans columns
    * lists them, itself first, and takes their sizes together; it pins with the first.
    */
-  public projectCell(element: HTMLElement, columnID: TabularColumnID, spanned?: readonly TabularColumnID[]): void {
+  public projectCell(element: HTMLElement, columnID: TabularColumnID, spanned?: readonly TabularColumnID[], lead?: readonly TabularColumnID[]): void {
     const style = element.style
+    // `lead` lists columns the host leaves out before this cell, whose room the cell skips; undefined leaves the margin alone.
+    if (lead !== undefined) {
+      const margin = lead.length === 0 ? '' : `calc(${lead.map((id) => `var(${SIZE_PROPERTY}${this.#entry(id).slot})`).join(' + ')})`
+      if (style.getPropertyValue('margin-inline-start') !== margin) {
+        if (margin === '') style.removeProperty('margin-inline-start')
+        else style.setProperty('margin-inline-start', margin)
+      }
+    }
     const size = spanned === undefined || spanned.length < 2
       ? `var(${SIZE_PROPERTY}${this.#entry(columnID).slot})`
       : `calc(${spanned.map((id) => `var(${SIZE_PROPERTY}${this.#entry(id).slot})`).join(' + ')})`

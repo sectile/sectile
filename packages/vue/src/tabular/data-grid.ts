@@ -5,6 +5,7 @@ import {
   type DataGridCommand as SemanticDataGridCommand,
   type DataGridControlledValues,
   type DataGridController as SemanticDataGridController,
+  type DataGridCursorInput,
   type DataGridCursorState,
   type DataGridEditState,
   type DataGridEvent,
@@ -82,7 +83,7 @@ export interface UseDataGridOptions<Source extends SourceResolver = DataGridSour
   readonly rowSelection?: DataTableWritableRef<DataGridRowSelection>; readonly defaultRowSelection?: DataGridRowSelection; readonly onRowSelectionChange?: DataGridRowSelectionChangeHandler
   readonly columnState?: DataTableWritableRef<DataGridColumnState>; readonly defaultColumnState?: DataGridColumnState; readonly onColumnStateChange?: DataGridColumnStateChangeHandler
   readonly accessState?: DataTableWritableRef<DataGridAccessState>; readonly defaultAccessState?: DataGridAccessState; readonly onAccessStateChange?: DataGridAccessStateChangeHandler
-  readonly cursor?: DataTableWritableRef<DataGridCursorState>; readonly defaultCursor?: DataGridCursorState; readonly onCursorChange?: DataGridCursorChangeHandler
+  readonly cursor?: DataTableWritableRef<DataGridCursorState>; readonly defaultCursor?: DataGridCursorInput; readonly onCursorChange?: DataGridCursorChangeHandler
   readonly editState?: DataTableWritableRef<DataGridEditState>; readonly defaultEditState?: DataGridEditState; readonly onEditStateChange?: DataGridEditStateChangeHandler
   readonly columnSizeState?: DataTableWritableRef<Readonly<Record<string, number>>>; readonly defaultColumnSizeState?: Readonly<Record<string, number>>; readonly onColumnSizeStateChange?: DataGridColumnSizeChangeHandler
   readonly isCellDisabled?: SemanticDataGridOptions['isCellDisabled']

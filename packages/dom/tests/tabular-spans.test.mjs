@@ -76,6 +76,8 @@ test('DOM spans DataGrid: merged semantics states the span with ARIA on the owne
   assert.deepEqual(attributes(cells.get('a:group'), ['aria-rowspan', 'aria-colspan']), ['2', null])
   assert.deepEqual(attributes(cells.get('b:name'), ['aria-rowspan', 'aria-colspan']), [null, '2'])
   assert.deepEqual(attributes(cells.get('b:score'), ['aria-rowindex', 'aria-colindex', 'data-covered']), ['3', '3', 'column'])
+  assert.equal(cells.get('b:name').style.getPropertyValue('margin-inline-start').startsWith('calc('), true, 'the cell after an omitted row-covered cell skips its room')
+  assert.equal(cells.get('a:name').style.getPropertyValue('margin-inline-start'), '', 'the owner row has nothing to skip')
   assert.equal(connection.handleEvent({ type: 'focus-cell', cell: { rowID: 'b', columnID: 'score' } }) !== undefined, true)
   const snapshot = connection.getSnapshot()
   assert.deepEqual(snapshot.cursor.current, { rowID: 'b', columnID: 'name' })

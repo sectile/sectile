@@ -606,4 +606,63 @@
   :where([data-part="column-header"][aria-sort="descending"]) .opus-tabular-column-action__descending {
     display: block;
   }
+
+  /*
+   * Merged body cells. A table merges with native rowspan and colspan and only centres what it holds.
+   * A grid lays rows out as flex lines: the owner is drawn over the rows it spans, a cell covered from a
+   * row above keeps its place and is hidden, and a cell covered in the owner's own row leaves the flow,
+   * because the owner is already as wide as its columns. Covered cells stay in the accessibility tree.
+   */
+  :where([data-scope="data-table"]):where([data-part="cell"])[rowspan] {
+    vertical-align: middle;
+    border-inline-start: 1px solid var(--opus-tabular-line);
+  }
+
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span] {
+    --opus-tabular-row-span: 1;
+    position: relative;
+    z-index: 1;
+    align-self: flex-start;
+    block-size: calc(var(--opus-tabular-cell-height) * var(--opus-tabular-row-span));
+    /* The rows below keep their own height; the owner only paints over them. */
+    margin-block-end: calc(var(--opus-tabular-cell-height) * (1 - var(--opus-tabular-row-span)));
+    background: var(--opus-color-surface);
+    border-inline-start: 1px solid var(--opus-tabular-line);
+  }
+
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span="2"] { --opus-tabular-row-span: 2; }
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span="3"] { --opus-tabular-row-span: 3; }
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span="4"] { --opus-tabular-row-span: 4; }
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span="5"] { --opus-tabular-row-span: 5; }
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span="6"] { --opus-tabular-row-span: 6; }
+
+  @supports (block-size: calc(attr(data-row-span type(<number>), 1) * 1px)) {
+    :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span] {
+      --opus-tabular-row-span: attr(data-row-span type(<number>), 1);
+    }
+  }
+
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-column-span] {
+    border-inline-start: 1px solid var(--opus-tabular-line);
+  }
+
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-covered="row"] {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-covered="column"] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    min-inline-size: 0;
+    min-block-size: 0;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    pointer-events: none;
+  }
 }
