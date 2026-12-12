@@ -39,3 +39,13 @@ export {
   UITreeGridDisclosure as TreeGridDisclosure,
   UITreeGridEditor as TreeGridEditor,
 } from '../components/tabular/tabular.runtime'
+export { createTabularComparators, createTabularPredicates } from '@sectile/tabular/policies'
+export type {
+  TabularBuiltinPredicate,
+  TabularComparatorKey,
+  TabularComparatorOptions,
+  TabularComparators,
+  TabularPredicateKey,
+  TabularPredicateOptions,
+  TabularPredicates,
+} from '@sectile/tabular/policies'

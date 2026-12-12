@@ -10,19 +10,22 @@ const users = [
 
 const table = useDataTable({
   source: (request) => {
-    const sort = request.query.sort.find((entry) => entry.columnID === 'name')
-    const original = users
-    const rows = sort ? [...original].sort((a, b) => {
-      const order = a.cells.name.localeCompare(b.cells.name, 'ko')
-      return sort.direction === 'ascending' ? order : -order
-    }) : original
+    const rules = request.query.sort
+    const rows = rules.length > 0 ? [...users].sort((a, b) => {
+      for (const rule of rules) {
+        const column = rule.columnID === 'team' ? 'team' : 'name'
+        const order = a.cells[column].localeCompare(b.cells[column], 'ko')
+        if (order !== 0) return rule.direction === 'ascending' ? order : -order
+      }
+      return 0
+    }) : users
     return {
     ...request,
     rows,
     viewRevision: request.requestID,
     matchingLeafCount: { kind: 'known', value: users.length },
     visibleRowCount: { kind: 'known', value: users.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name', capabilities: ['sort'] }, { id: 'team' }], headers: [] },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name', capabilities: ['sort'] }, { id: 'team', capabilities: ['sort'] }], headers: [] },
     removedRowIDs: [],
     }
   },
@@ -44,7 +47,14 @@ const DataTable = createDataTableComponents(table)
               </div>
             </div>
           </DataTable.ColumnHeader>
-          <DataTable.ColumnHeader column="team">팀</DataTable.ColumnHeader>
+          <DataTable.ColumnHeader column="team">
+            <div class="example-column-heading">
+              <span class="example-column-heading__label">팀</span>
+              <div class="example-column-heading__actions">
+                <DataTable.SortTrigger column="team" aria-label="팀 정렬" />
+              </div>
+            </div>
+          </DataTable.ColumnHeader>
         </DataTable.HeaderRow>
       </DataTable.Header>
       <DataTable.Body manual v-slot="{ rows }">

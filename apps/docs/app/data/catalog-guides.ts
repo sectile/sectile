@@ -2038,7 +2038,7 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
     ],
     examples: [
       { id: 'data-table-columns', sourceFile: 'data-table-columns', framed: true, section: 'structure', title: '표시할 열 고르기', description: '항상 표시할 열과, 사용자가 숨기거나 다시 표시할 수 있는 열을 지정합니다.' },
-      { id: 'data-table-sort', section: 'structure', title: '열을 기준으로 정렬하기', description: '열의 정렬 버튼을 누를 때마다 오름차순, 내림차순, 정렬 해제 순서로 바뀝니다.', parts: ['DataTable.SortTrigger', 'DataTable.Row', 'TabularRows'] },
+      { id: 'data-table-sort', section: 'structure', title: '열을 기준으로 정렬하기', description: '열의 정렬 버튼을 누를 때마다 오름차순, 내림차순, 정렬 해제 순서로 바뀝니다. Shift나 Ctrl을 누르고 다른 열을 누르면 기준이 하나 더 추가됩니다.', parts: ['DataTable.SortTrigger', 'DataTable.Row', 'TabularRows'] },
       { id: 'data-table-filter', section: 'structure', title: '열 필터와 빈 결과', description: '열 필터의 팝오버에서 값을 입력하면 조건에 맞는 행을 표시합니다. 필터를 비우면 그 조건을 해제합니다.', parts: ['DataTable.FilterControl'] },
       { id: 'data-table-resize', sourceFile: 'data-table-resize', section: 'structure', framed: true, title: '열 너비 조절', description: '열 헤더의 조절점을 끌거나 포커스를 두고 <kbd>←</kbd> 또는 <kbd>→</kbd>로 열 너비를 바꿉니다.', parts: ['DataTable.ColumnResizeHandle'] },
       { id: 'data-table-grouped-headers', section: 'structure', title: '열 제목을 그룹으로 묶기', description: '열 스키마에서 상위 제목으로 관련 열을 묶습니다. 제목의 행과 열 병합도 스키마에서 정합니다.', parts: ['DataTable.Header', 'DataTable.HeaderRow', 'DataTable.ColumnHeader'] },

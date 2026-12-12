@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "115d2c946663ea259d9b98156874218f601a7378794911138e0c0db6af689906",
+  "fingerprint": "f0cbdc55078bc287a7f8dd7b191503195efe6b0c5c3c0189294fd08a7acfc861",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1303,7 +1303,7 @@
     },
     {
       "path": "dist/exports/tabular.d.ts",
-      "sha256": "067d9b8064c767816520808c9c9ab9e6bf78a77970583d9917a80ad8b16f39a8"
+      "sha256": "167cbf47a6829857c71e21a59e220f6b459657e346c54de6b5b4224edd25812e"
     },
     {
       "path": "dist/exports/tags-input.d.ts",
@@ -1351,7 +1351,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "d169af94590e85f9c4c59e8bccd266161b97023a0a24239e155e6f50e4060fd7"
+      "sha256": "97950e44a9cda05da5642102af29dc12460f4364067e5ad1e1d9ddc03cd87cee"
     },
     {
       "path": "dist/styles/style-check.d.ts",

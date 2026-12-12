@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createDataTableComponents, useDataTable } from '@sectile/opus'
+import { createDataTableComponents, createTabularPredicates, useDataTable } from '@sectile/opus'
 
 const users = [
   { kind: 'leaf', id: '1', cells: { name: '민지', team: '디자인' } },
@@ -10,10 +10,12 @@ function readNameFilter(filters: readonly { id: string; value?: unknown }[]) {
   return String(filters.find(filter => filter.id === 'name-search')?.value ?? '')
 }
 
+// The built-in text predicates also match Korean initials, so 'ㅅㅈ' finds 서준.
+const predicates = createTabularPredicates()
+
 const table = useDataTable({
   source: (request) => {
-    const query = readNameFilter(request.query.filters)
-    const rows = users.filter((row) => row.cells.name.includes(query))
+    const rows = users.filter((row) => request.query.filters.every(filter => predicates.contains(row, filter, (record, columnID) => record.cells[columnID as 'name' | 'team'])))
     return {
       ...request,
       rows,

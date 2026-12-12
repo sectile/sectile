@@ -391,6 +391,8 @@ export const utilityNames = [
   'createDenseTrackGridLayout',
   'createInitialTabularView',
   'createTableData',
+  'createTabularComparators',
+  'createTabularPredicates',
   'createTabularSource',
   'createTextMatcher',
   'createTimeFieldFormat',
