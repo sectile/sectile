@@ -1559,7 +1559,9 @@
       "optionalPeer": null,
       "rootEquivalentExport": "connectText",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {

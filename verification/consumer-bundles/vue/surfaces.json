@@ -1813,7 +1813,9 @@
       "optionalPeer": null,
       "rootEquivalentExport": "TextField",
       "fixtureModes": [
-        "side-effect"
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
