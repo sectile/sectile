@@ -36,6 +36,7 @@ import {
   getTabularCellErrorElementID,
   type DataTableConnectionOptions,
   type DataTableColumnSizeState,
+  type TabularDOMColumnMoveAnnouncement,
   type TabularDOMLiveRegionOptions,
   type TabularDOMLoadAnnouncement,
   type TabularGridAttributeContext,
@@ -102,6 +103,7 @@ export interface HostConnection {
   bindRowDisclosure?(element: HTMLElement, options: unknown): () => void
   bindEditor(element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, options: unknown): () => void
   bindColumnResizeHandle(element: HTMLElement, options: unknown): () => void
+  bindColumnReorder?(element: HTMLElement, options: { readonly columnID: string }): () => void
   syncControlledValues?(values: Readonly<Record<string, unknown>>): { readonly ok: boolean }
 }
 
@@ -357,6 +359,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
       onCommand: { type: Function as PropType<(command: unknown) => void>, default: undefined },
       onError: { type: Function as PropType<(error: unknown) => void>, default: undefined },
       announce: { type: Function as PropType<(announcement: TabularDOMLoadAnnouncement) => string | null>, default: undefined },
+      announceColumnMove: { type: Function as PropType<(announcement: TabularDOMColumnMoveAnnouncement) => string | null>, default: undefined },
       as: { ...asProp, default: rootTag },
       asChild: asChildProp,
     },
@@ -382,7 +385,12 @@ export function createTabularParts<State, Event, Command, Source extends object>
         try {
           context.connection.value = config.connect(element, context.controller, {
             ...(props.onCommand === undefined ? {} : { onCommand: props.onCommand }),
-            ...(props.announce === undefined ? {} : { liveRegion: { message: (announcement: TabularDOMLoadAnnouncement) => props.announce?.(announcement) ?? null } }),
+            ...(props.announce === undefined && props.announceColumnMove === undefined ? {} : {
+              liveRegion: {
+                message: (announcement: TabularDOMLoadAnnouncement) => props.announce?.(announcement) ?? null,
+                columnMoved: (announcement: TabularDOMColumnMoveAnnouncement) => props.announceColumnMove?.(announcement) ?? null,
+              },
+            }),
             idPrefix: context.idPrefix,
             onSnapshotChange: () => {
               const connection = context.connection.value
@@ -425,6 +433,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
   const ColumnHeader = boundPart('ColumnHeader', 'column-header', table ? 'th' : 'div', {
     column: { type: String, default: undefined },
     header: { type: String, default: undefined },
+    reorderable: { type: Boolean, default: false },
   }, (connection, element, props) => {
     const column = props['column']
     const header = props['header']
@@ -436,7 +445,9 @@ export function createTabularParts<State, Event, Command, Source extends object>
       : { columnID: String(column) }
     if (table && element instanceof HTMLTableCellElement) connection.setHeaderCellAttributes?.(element, reference)
     else connection.setColumnHeaderAttributes?.(element, reference)
-    return undefined
+    if (props['reorderable'] !== true) return undefined
+    if (column === undefined) throw new TypeError(`${config.prefix}ColumnHeader reorders a column, not a header group; pass column.`)
+    return connection.bindColumnReorder?.(element, { columnID: String(column) })
   }, false, undefined, (source, props, idPrefix) => {
     const column = props['column']
     const header = props['header']
@@ -584,8 +595,8 @@ export function createTabularParts<State, Event, Command, Source extends object>
     return connection.bindFilterControl(element, props['scope'] === 'column' ? { scope: 'column', columnID: String(props['column']), ...base } : { scope: 'global', ...base })
   })
   const ColumnResizeHandle = boundPart('ColumnResizeHandle', 'column-resize-handle', 'button', {
-    column: { type: String, required: true }, minSize: { type: Number, default: undefined }, maxSize: { type: Number, default: undefined },
-  }, (connection, element, props) => connection.bindColumnResizeHandle(element, { columnID: String(props['column']), ...(typeof props['minSize'] === 'number' ? { minSize: props['minSize'] } : {}), ...(typeof props['maxSize'] === 'number' ? { maxSize: props['maxSize'] } : {}) }))
+    column: { type: String, required: true }, step: { type: Number, default: undefined }, autoSize: { type: Boolean, default: undefined },
+  }, (connection, element, props) => connection.bindColumnResizeHandle(element, { columnID: String(props['column']), ...(typeof props['step'] === 'number' ? { step: props['step'] } : {}), ...(typeof props['autoSize'] === 'boolean' ? { autoSize: props['autoSize'] } : {}) }))
   const SelectionControl = boundPart(table ? 'SelectionControl' : 'RowSelectionControl', 'selection-control', 'input', {
     rowID: { type: String, default: undefined }, disabled: { type: Boolean, default: false },
   }, (connection, element, props) => {

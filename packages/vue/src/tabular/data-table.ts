@@ -15,6 +15,7 @@ import {
   type DataTableColumnSizeState as DOMDataTableColumnSizeState,
   type DataTableDOMCommand as DOMDataTableCommand,
   type DataTableConnection,
+  type TabularDOMColumnMoveAnnouncement,
   type TabularDOMLoadAnnouncement,
 } from '@sectile/dom/tabular'
 import {
@@ -76,6 +77,8 @@ export type DataTableColumnSizeState = DOMDataTableColumnSizeState
 export type DataTableLoadStatus = TabularLoadStatus
 /** The words for one settled load, or null to stay silent; the root keeps a polite live region only when given one. */
 export type DataTableLoadAnnouncer = (announcement: TabularDOMLoadAnnouncement) => string | null
+
+export type DataTableColumnMoveAnnouncer = (announcement: TabularDOMColumnMoveAnnouncement) => string | null
 export type DataTableSemanticCommand = SemanticDataTableCommand
 export type DataTableCommand = DOMDataTableCommand
 export type DataTableError = TabularError
@@ -238,18 +241,19 @@ const parts = createTabularParts({
 })
 
 export interface DataTableProviderProps {}
-export interface DataTableRootProps { readonly onCommand?: DataTableCommandHandler; readonly onError?: DataTableErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataTableLoadAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
+export interface DataTableRootProps { readonly onCommand?: DataTableCommandHandler; readonly onError?: DataTableErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataTableLoadAnnouncer; /** Words for each column move, such as "Name, column 2 of 5"; given, the root keeps the same polite live region, and null stays silent. */ readonly announceColumnMove?: DataTableColumnMoveAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface DataTableRootSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly acceptedViewState: DataTableAcceptedViewState<LeafCells, GroupCells>; readonly requestState: DataTableRequestState; readonly query: DataTableQuery; readonly rowSelection: DataTableRowSelection; readonly columnState: DataTableColumnState; readonly accessState: DataTableAccessState; readonly expansion: readonly DataTableGroupID[]; readonly rows: readonly DataTableViewRow<LeafCells, GroupCells>[] }
 export interface DataTableRootExpose<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly controller: DataTableController<LeafCells, GroupCells>; refresh(): void }
 export interface DataTablePartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export type DataTableHeaderRowProps = DataTablePartProps
 export type DataTableColumnHeaderProps<Column extends string = string> = DataTablePartProps & (
-  | { readonly column: Column; readonly header?: never }
-  | { readonly header: TabularHeaderNodeID; readonly column?: never }
+  /** `reorderable` lets a person drag the header, or move it with Alt and the arrow, Home and End keys. */
+  | { readonly column: Column; readonly header?: never; readonly reorderable?: boolean }
+  | { readonly header: TabularHeaderNodeID; readonly column?: never; readonly reorderable?: never }
 )
 export interface DataTableSortTriggerProps<Column extends string = string> extends DataTablePartProps { readonly column: Column }
 export type DataTableFilterControlProps<Column extends string = string> = DataTablePartProps & TabularFilterControlConversion & ({ readonly scope: 'global'; readonly id: string; readonly predicate: string } | { readonly scope: 'column'; readonly column: Column; readonly id: string; readonly predicate: string })
-export interface DataTableColumnResizeHandleProps<Column extends string = string> extends DataTablePartProps { readonly column: Column; readonly minSize?: number; readonly maxSize?: number }
+export interface DataTableColumnResizeHandleProps<Column extends string = string> extends DataTablePartProps { readonly column: Column; /** Pixels one arrow key changes the column by; Shift changes it by four steps. */ readonly step?: number; /** Whether Enter or a double click fits the column to its content; defaults to the column's `autoSize`. */ readonly autoSize?: boolean }
 export interface DataTableRowProps extends DataTablePartProps { readonly rowID: DataTableRowID | DataTableGroupID }
 export interface DataTableSelectionControlProps extends DataTablePartProps { readonly rowID?: DataTableRowID; readonly disabled?: boolean }
 export interface DataTableBulkSelectionControlProps extends DataTablePartProps { readonly target: { readonly kind: 'all-matching' } | { readonly kind: 'group-leaves'; readonly groupID: DataTableGroupID }; readonly disabled?: boolean; readonly groupSelection?: import('@sectile/tabular/data-table').TabularGroupSelectionAggregate | null }

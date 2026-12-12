@@ -104,6 +104,9 @@ const manualGridBody: DataGridBodyProps = { manual: true, rowAttributes: { 'data
 const inheritedTableCell: DataTableCellProps<keyof UserCells> = { column: 'name' }
 const leafColumnHeader: DataTableColumnHeaderProps<keyof UserCells> = { column: 'name' }
 const groupedColumnHeader: DataTableColumnHeaderProps<keyof UserCells> = { header: 'employment' }
+const reorderableColumnHeader: DataTableColumnHeaderProps<keyof UserCells> = { column: 'name', reorderable: true }
+const columnMoveAnnouncer: DataTableRootProps = { announceColumnMove: ({ label, position, count }) => `${label}, ${position} / ${count}` }
+const resizeHandleProps: InstanceType<typeof Table.ColumnResizeHandle>['$props'] = { column: 'name', step: 12, autoSize: true }
 const explicitGridCell: DataGridCellProps<keyof UserCells> = { rowID: 'r1', column: 'name' }
 const inheritedTreeCell: DataTreeGridCellProps<keyof UserCells> = { column: 'name' }
 const nestedObjectCell: InstanceType<typeof Table.Cell>['$props'] = { column: 'profile.name' }
@@ -130,6 +133,10 @@ const invalidCell: DataTableCellProps<keyof UserCells> = { column: 'missing' }
 const invalidColumnHeader: DataTableColumnHeaderProps<keyof UserCells> = { column: 'missing' }
 // @ts-expect-error A header binds either a leaf column or a schema header node, never both.
 const ambiguousColumnHeader: DataTableColumnHeaderProps<keyof UserCells> = { column: 'name', header: 'employment' }
+// @ts-expect-error A header group is not a column, so it cannot be reordered.
+const reorderableGroupHeader: DataTableColumnHeaderProps<keyof UserCells> = { header: 'employment', reorderable: true }
+// @ts-expect-error Resize bounds belong to the column definition, not the handle.
+const handleBounds: InstanceType<typeof Table.ColumnResizeHandle>['$props'] = { column: 'name', minSize: 50 }
 // @ts-expect-error Header depth is derived from the header schema, not a component prop.
 const legacyHeaderDepth: DataTableHeaderRowProps = { depth: 0 }
-void [Table, Grid, TreeGrid, groupedTable, tableProviderHasController, inferredName, rootProps, expose, resolver, flatHeader, automaticTableBody, manualGridBody, inheritedTableCell, leafColumnHeader, groupedColumnHeader, explicitGridCell, inheritedTreeCell, nestedObjectCell, nestedArrayCell, invalidNestedCell, inheritedSelection, namedSelection, inheritedDisclosure, tableBodyRowIsTyped, gridBodyRowIsTyped, treeBodyRowIsTyped, bodyName, groupedValue, invalidCell, invalidColumnHeader, ambiguousColumnHeader, legacyHeaderDepth]
+void [Table, Grid, TreeGrid, groupedTable, tableProviderHasController, inferredName, rootProps, expose, resolver, flatHeader, automaticTableBody, manualGridBody, inheritedTableCell, leafColumnHeader, groupedColumnHeader, reorderableColumnHeader, columnMoveAnnouncer, resizeHandleProps, reorderableGroupHeader, handleBounds, explicitGridCell, inheritedTreeCell, nestedObjectCell, nestedArrayCell, invalidNestedCell, inheritedSelection, namedSelection, inheritedDisclosure, tableBodyRowIsTyped, gridBodyRowIsTyped, treeBodyRowIsTyped, bodyName, groupedValue, invalidCell, invalidColumnHeader, ambiguousColumnHeader, legacyHeaderDepth]

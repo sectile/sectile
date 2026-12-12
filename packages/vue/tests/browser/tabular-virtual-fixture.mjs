@@ -10,7 +10,7 @@ const estimated = (value) => ({ kind: 'estimated', value })
 const flatViewport = Object.freeze({ x: 0, y: 0, width: 320, height: 96 })
 const nativeViewport = Object.freeze({ x: 0, y: 0, width: 320, height: 104 })
 const pinnedViewport = Object.freeze({ x: 0, y: 0, width: 220, height: 84 })
-const columns = [{ id: 'id' }, { id: 'name', capabilities: ['edit'] }, { id: 'score' }]
+const columns = [{ id: 'id' }, { id: 'name', capabilities: ['edit'], minSize: 50, maxSize: 150 }, { id: 'score' }]
 const rows = Array.from({ length: 80 }, (_, index) => ({ kind: 'leaf', id: `r${index}`, cells: { id: index, name: `Row ${index}`, score: index * 2 } }))
 
 export async function runTabularVirtualScenarios() {
@@ -149,7 +149,7 @@ async function controlledContractScenario() {
       return () => h(DataGrid.Provider, null, {
         default: () => h(DataGrid.Root, { 'aria-label': 'Controlled contract grid' }, {
           default: () => [
-            h(DataGrid.ColumnResizeHandle, { column: 'name', minSize: 50, maxSize: 150 }),
+            h(DataGrid.ColumnResizeHandle, { column: 'name' }),
             h(DataGrid.RowSelectionControl, { as: 'div', rowID: 'r0' }),
             h(DataGrid.Cell, { rowID: 'r0', column: 'name' }, () => 'Row 0'),
           ],

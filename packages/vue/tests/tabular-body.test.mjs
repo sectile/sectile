@@ -320,3 +320,36 @@ const waitFor = async (read, expected) => {
   }
   assert.equal(read(), expected)
 }
+
+test('a reorderable ColumnHeader moves with Alt and the arrow keys, keeps focus and announces the move', async () => {
+  const reorderColumns = [{ id: 'name', label: 'Name' }, { id: 'role', label: 'Role' }, { id: 'age', label: 'Age' }]
+  let controller
+  const app = createApp({
+    setup() {
+      controller = useDataTable({ source: async (request) => ({
+        ...request, viewRevision: 1, matchingLeafCount: { kind: 'known', value: 0 }, visibleRowCount: { kind: 'known', value: 0 }, rows: [],
+        columnSchema: { revision: request.columnSchemaRevision, columns: reorderColumns, headers: [] }, removedRowIDs: [],
+      }) })
+      const DataTable = createDataTableComponents(controller)
+      return () => h(DataTable.Provider, null, { default: () => h(DataTable.Root, { announceColumnMove: ({ label, position, count }) => `${label} ${position}/${count}` }, {
+        default: ({ columnState }) => h(DataTable.Header, null, () => h(DataTable.HeaderRow, null, () => columnState.order.filter((id) => !columnState.hidden.includes(id)).map((id) => h(DataTable.ColumnHeader, { key: id, column: id, reorderable: true, tabindex: 0 }, () => id)))),
+      }) })
+    },
+  })
+  const host = document.createElement('div'); document.body.append(host)
+  try {
+    app.mount(host); await waitFor(() => controller.status.value, 'empty-no-data'); await nextTick()
+    const order = () => [...host.querySelectorAll('[data-part="column-header"]')].map((header) => header.textContent)
+    assert.deepEqual(order(), ['name', 'role', 'age'])
+    const header = host.querySelector('[data-part="column-header"]')
+    assert.match(header.getAttribute('aria-keyshortcuts'), /Alt\+ArrowRight/)
+    header.focus()
+    header.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true, cancelable: true }))
+    await nextTick()
+    assert.deepEqual(order(), ['role', 'name', 'age'])
+    assert.equal(document.activeElement.textContent, 'name', 'focus stays on the moved header')
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    assert.equal(host.querySelector('[role="status"]')?.textContent, 'name 2/3')
+  } finally { app.unmount(); host.remove() }
+  assert.equal(document.querySelector('[role="status"]'), null, 'unmount removes the live region')
+})

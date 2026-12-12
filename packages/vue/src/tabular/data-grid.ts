@@ -1,5 +1,5 @@
 import { getCurrentScope, onScopeDispose, toValue, watch, type Component, type ComputedRef, type InjectionKey, type ShallowRef } from 'vue'
-import { connectDataGrid, type DataGridColumnSizeState as DOMDataGridColumnSizeState, type DataGridConnection, type DataGridDOMCommand, type TabularDOMLoadAnnouncement } from '@sectile/dom/tabular'
+import { connectDataGrid, type DataGridColumnSizeState as DOMDataGridColumnSizeState, type DataGridConnection, type DataGridDOMCommand, type TabularDOMColumnMoveAnnouncement, type TabularDOMLoadAnnouncement } from '@sectile/dom/tabular'
 import {
   createDataGrid,
   type DataGridCommand as SemanticDataGridCommand,
@@ -40,6 +40,8 @@ export type DataGridColumnSizeState = DOMDataGridColumnSizeState
 export type DataGridLoadStatus = TabularLoadStatus
 /** The words for one settled load, or null to stay silent; the root keeps a polite live region only when given one. */
 export type DataGridLoadAnnouncer = (announcement: TabularDOMLoadAnnouncement) => string | null
+
+export type DataGridColumnMoveAnnouncer = (announcement: TabularDOMColumnMoveAnnouncement) => string | null
 export type DataGridSemanticCommand = SemanticDataGridCommand
 export type DataGridCommand = DataGridDOMCommand
 export type DataGridError = TabularError
@@ -153,18 +155,19 @@ function gridControlledValues(options: UseDataGridOptions): DataGridControlledVa
 }
 
 export interface DataGridProviderProps {}
-export interface DataGridRootProps { readonly onCommand?: DataGridCommandHandler; readonly onError?: DataGridErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataGridLoadAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
+export interface DataGridRootProps { readonly onCommand?: DataGridCommandHandler; readonly onError?: DataGridErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataGridLoadAnnouncer; /** Words for each column move, such as "Name, column 2 of 5"; given, the root keeps the same polite live region, and null stays silent. */ readonly announceColumnMove?: DataGridColumnMoveAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface DataGridRootSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly acceptedViewState: DataGridAcceptedViewState<LeafCells, GroupCells>; readonly requestState: DataGridRequestState; readonly query: DataGridQuery; readonly rowSelection: DataGridRowSelection; readonly columnState: DataGridColumnState; readonly accessState: DataGridAccessState; readonly cursor: DataGridCursorState; readonly editState: DataGridEditState; readonly rows: readonly DataGridViewRow<LeafCells, GroupCells>[] }
 export interface DataGridRootExpose<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly controller: DataGridController<LeafCells, GroupCells>; refresh(): void }
 export interface DataGridPartProps { readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export type DataGridHeaderRowProps = DataGridPartProps
 export type DataGridColumnHeaderProps<Column extends string = string> = DataGridPartProps & (
-  | { readonly column: Column; readonly header?: never }
-  | { readonly header: TabularHeaderNodeID; readonly column?: never }
+  /** `reorderable` lets a person drag the header, or move it with Alt and the arrow, Home and End keys. */
+  | { readonly column: Column; readonly header?: never; readonly reorderable?: boolean }
+  | { readonly header: TabularHeaderNodeID; readonly column?: never; readonly reorderable?: never }
 )
 export interface DataGridSortTriggerProps<Column extends string = string> extends DataGridPartProps { readonly column: Column }
 export type DataGridFilterControlProps<Column extends string = string> = DataGridPartProps & TabularFilterControlConversion & ({ readonly scope: 'global'; readonly id: string; readonly predicate: string } | { readonly scope: 'column'; readonly column: Column; readonly id: string; readonly predicate: string })
-export interface DataGridColumnResizeHandleProps<Column extends string = string> extends DataGridPartProps { readonly column: Column; readonly minSize?: number; readonly maxSize?: number }
+export interface DataGridColumnResizeHandleProps<Column extends string = string> extends DataGridPartProps { readonly column: Column; /** Pixels one arrow key changes the column by; Shift changes it by four steps. */ readonly step?: number; /** Whether Enter or a double click fits the column to its content; defaults to the column's `autoSize`. */ readonly autoSize?: boolean }
 export interface DataGridRowProps extends DataGridPartProps { readonly rowID: DataGridRowID }
 export interface DataGridRowSelectionControlProps extends DataGridPartProps { readonly rowID?: DataGridRowID; readonly disabled?: boolean }
 export interface DataGridBulkSelectionControlProps extends DataGridPartProps { readonly target: { readonly kind: 'all-matching' } | { readonly kind: 'group-leaves'; readonly groupID: DataGridGroupID }; readonly disabled?: boolean; readonly groupSelection?: import('@sectile/tabular').TabularGroupSelectionAggregate | null }
