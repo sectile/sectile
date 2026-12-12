@@ -43,11 +43,11 @@
         }
       },
       "timingsMs": {
-        "construct": 1.685,
-        "resolve": 4.76,
-        "warm": 0.136,
-        "queryInvalidation": 2.974,
-        "total": 9.555
+        "construct": 1.646,
+        "resolve": 5.794,
+        "warm": 0.104,
+        "queryInvalidation": 3.533,
+        "total": 11.077
       }
     },
     {
@@ -83,11 +83,11 @@
         }
       },
       "timingsMs": {
-        "construct": 0.252,
-        "resolve": 13.923,
-        "warm": 0.151,
-        "queryInvalidation": 5.491,
-        "total": 19.817
+        "construct": 0.299,
+        "resolve": 19.908,
+        "warm": 0.157,
+        "queryInvalidation": 7.57,
+        "total": 27.934
       }
     },
     {
@@ -123,11 +123,11 @@
         }
       },
       "timingsMs": {
-        "construct": 1.293,
-        "resolve": 125.477,
-        "warm": 0.108,
-        "queryInvalidation": 72.855,
-        "total": 199.733
+        "construct": 1.384,
+        "resolve": 173.13,
+        "warm": 0.12,
+        "queryInvalidation": 90.995,
+        "total": 265.629
       }
     }
   ],
@@ -143,7 +143,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 1.408
+      "durationMs": 1.35
     },
     {
       "axis": "filter",
@@ -156,7 +156,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 1.087
+      "durationMs": 1.458
     },
     {
       "axis": "sort",
@@ -169,7 +169,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 1.015
+      "durationMs": 1.095
     },
     {
       "axis": "sort",
@@ -182,7 +182,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 0.804
+      "durationMs": 1.055
     },
     {
       "axis": "group",
@@ -195,7 +195,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 1.122
+      "durationMs": 1.348
     },
     {
       "axis": "group",
@@ -208,7 +208,7 @@
         "aggregateElements": 0,
         "pivotElements": 0
       },
-      "durationMs": 1.456
+      "durationMs": 2.042
     },
     {
       "axis": "aggregate",
@@ -221,7 +221,7 @@
         "aggregateElements": 1000,
         "pivotElements": 0
       },
-      "durationMs": 0.522
+      "durationMs": 0.575
     },
     {
       "axis": "aggregate",
@@ -234,7 +234,7 @@
         "aggregateElements": 8000,
         "pivotElements": 0
       },
-      "durationMs": 0.317
+      "durationMs": 0.408
     },
     {
       "axis": "pivot",
@@ -247,7 +247,7 @@
         "aggregateElements": 1000,
         "pivotElements": 1000
       },
-      "durationMs": 0.706
+      "durationMs": 0.858
     },
     {
       "axis": "pivot",
@@ -260,7 +260,7 @@
         "aggregateElements": 1000,
         "pivotElements": 8000
       },
-      "durationMs": 1.584
+      "durationMs": 1.157
     }
   ],
   "generationChurn": {
@@ -268,11 +268,11 @@
     "recordsPerGeneration": 64,
     "retainedStages": 1,
     "heapUsedBytes": {
-      "before": 43295112,
-      "middle": 43276520,
-      "after": 43281648
+      "before": 43174968,
+      "middle": 43157408,
+      "after": 43162264
     },
-    "tailGrowthBytes": 5128,
+    "tailGrowthBytes": 4856,
     "ceilingBytes": 8388608,
     "status": "passed"
   },
@@ -282,31 +282,31 @@
       "scenarios": [
         {
           "name": "reverse",
-          "durationMs": 1.659,
+          "durationMs": 2.738,
           "mutationCount": 1,
           "extentCallbackCount": 0,
-          "retainedHeapDeltaBytes": 71856
+          "retainedHeapDeltaBytes": 81912
         },
         {
           "name": "rotation",
-          "durationMs": 0.522,
+          "durationMs": 0.404,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "large-filter",
-          "durationMs": 0.285,
+          "durationMs": 0.311,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "mixed",
-          "durationMs": 0.541,
+          "durationMs": 0.53,
           "mutationCount": 1,
           "extentCallbackCount": 2,
-          "retainedHeapDeltaBytes": 29584
+          "retainedHeapDeltaBytes": 32248
         }
       ]
     },
@@ -315,31 +315,31 @@
       "scenarios": [
         {
           "name": "reverse",
-          "durationMs": 6.759,
+          "durationMs": 6.405,
           "mutationCount": 1,
           "extentCallbackCount": 0,
-          "retainedHeapDeltaBytes": 686640
+          "retainedHeapDeltaBytes": 689616
         },
         {
           "name": "rotation",
-          "durationMs": 1.664,
+          "durationMs": 2.651,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "large-filter",
-          "durationMs": 1.825,
+          "durationMs": 1.886,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "mixed",
-          "durationMs": 5.208,
+          "durationMs": 5.544,
           "mutationCount": 1,
           "extentCallbackCount": 2,
-          "retainedHeapDeltaBytes": 400432
+          "retainedHeapDeltaBytes": 401360
         }
       ]
     },
@@ -348,35 +348,54 @@
       "scenarios": [
         {
           "name": "reverse",
-          "durationMs": 97.288,
+          "durationMs": 89.12,
           "mutationCount": 1,
           "extentCallbackCount": 0,
-          "retainedHeapDeltaBytes": 4963880
+          "retainedHeapDeltaBytes": 4949288
         },
         {
           "name": "rotation",
-          "durationMs": 19.96,
+          "durationMs": 19.534,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "large-filter",
-          "durationMs": 25.469,
+          "durationMs": 25.822,
           "mutationCount": 1,
           "extentCallbackCount": 0,
           "retainedHeapDeltaBytes": 0
         },
         {
           "name": "mixed",
-          "durationMs": 84.677,
+          "durationMs": 86.793,
           "mutationCount": 1,
           "extentCallbackCount": 2,
-          "retainedHeapDeltaBytes": 3094344
+          "retainedHeapDeltaBytes": 3104160
         }
       ]
     }
   ],
+  "virtualWindowing": {
+    "rowCount": 100000,
+    "columnCount": 300,
+    "projectedEntries": 100200,
+    "mergedCells": 400,
+    "viewport": {
+      "width": 1600,
+      "height": 800
+    },
+    "frames": 1000,
+    "maxRenderedRows": 35,
+    "maxRenderedCenterColumns": 18,
+    "retainedHeapBytes": 9763480,
+    "timingsMs": {
+      "createAdapter": 26.897,
+      "planFrameMean": 1.783
+    },
+    "status": "passed"
+  },
   "windowBlocks": {
     "sourceRows": 1000000,
     "blockSize": 100,
@@ -385,8 +404,8 @@
     "maxRetainedRows": 2000,
     "maxProjectedEntries": 2002,
     "timingsMs": {
-      "total": 2155.786,
-      "perBlock": 0.431
+      "total": 2477.205,
+      "perBlock": 0.495
     },
     "status": "passed"
   },
@@ -396,16 +415,16 @@
     "populatedRows": 905,
     "emptyFrame": {
       "shown": 0,
-      "perFrameMicroseconds": 6.621
+      "perFrameMicroseconds": 6.716
     },
     "populatedFrame": {
       "shown": 120,
-      "perFrameMicroseconds": 66.818
+      "perFrameMicroseconds": 60.572
     },
-    "retainedHeapBytes": 366576,
+    "retainedHeapBytes": 365928,
     "timingsMs": {
-      "fillToCeiling": 17.543,
-      "perWriteAtCeiling": 0.009
+      "fillToCeiling": 17.631,
+      "perWriteAtCeiling": 0.01
     },
     "status": "passed"
   },
@@ -414,18 +433,18 @@
     "rowsWithCommits": 5000,
     "emptyFrame": {
       "shown": 0,
-      "perFrameMicroseconds": 17.309
+      "perFrameMicroseconds": 18.563
     },
     "populatedFrame": {
       "shown": 60,
-      "perFrameMicroseconds": 66.197
+      "perFrameMicroseconds": 67.237
     },
-    "retainedHeapBytes": 3455288,
+    "retainedHeapBytes": 3422016,
     "timingsMs": {
-      "fillToCeiling": 1079.353,
-      "perRequestNearCeiling": 0.216,
-      "perAnswerNearCeiling": 0.569,
-      "overlayOf200Rows": 1.327
+      "fillToCeiling": 1177.585,
+      "perRequestNearCeiling": 0.236,
+      "perAnswerNearCeiling": 0.641,
+      "overlayOf200Rows": 1.112
     },
     "status": "passed"
   }

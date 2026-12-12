@@ -2076,6 +2076,21 @@
       ]
     },
     {
+      "subpath": "./virtual/tabular",
+      "classification": "optional-domain",
+      "platform": "browser",
+      "runtimeExports": [
+        "useTabularVirtual"
+      ],
+      "typeBearing": true,
+      "optionalPeer": "@sectile/virtual",
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
       "subpath": "./window-splitter",
       "classification": "named-subpath",
       "platform": "browser",

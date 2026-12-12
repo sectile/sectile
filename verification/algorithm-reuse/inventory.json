@@ -3086,7 +3086,7 @@
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
       "path": "packages/dom/src/tabular/bindings/column-layout.ts",
-      "line": 197,
+      "line": 206,
       "evidence": ".some(",
       "rule": "dom-host-authority",
       "classification": "reuse",
@@ -3207,7 +3207,7 @@
       "detector": "linear-membership",
       "category": "raw-full-domain-scan",
       "path": "packages/dom/src/tabular/grid/data-grid.connection.ts",
-      "line": 572,
+      "line": 575,
       "evidence": ".includes(",
       "rule": "dom-host-authority",
       "classification": "reuse",
@@ -3218,7 +3218,7 @@
       "detector": "derived-index-construction",
       "category": "discarded-canonical-index",
       "path": "packages/dom/src/tabular/grid/data-grid.connection.ts",
-      "line": 1151,
+      "line": 1154,
       "evidence": "new Set(row.cells.map(",
       "rule": "dom-host-authority",
       "classification": "reuse",
@@ -3229,7 +3229,7 @@
       "detector": "geometry-measurement",
       "category": "measurement-authority",
       "path": "packages/dom/src/tabular/grid/data-grid.connection.ts",
-      "line": 1427,
+      "line": 1430,
       "evidence": "getBoundingClientRect(",
       "rule": "dom-host-authority",
       "classification": "reuse",
@@ -3240,7 +3240,7 @@
       "detector": "geometry-measurement",
       "category": "measurement-authority",
       "path": "packages/dom/src/tabular/grid/data-grid.connection.ts",
-      "line": 1427,
+      "line": 1430,
       "evidence": "getBoundingClientRect(",
       "rule": "dom-host-authority",
       "classification": "reuse",
@@ -3251,7 +3251,7 @@
       "detector": "geometry-measurement",
       "category": "measurement-authority",
       "path": "packages/dom/src/tabular/grid/data-grid.connection.ts",
-      "line": 1442,
+      "line": 1445,
       "evidence": "getBoundingClientRect(",
       "rule": "dom-host-authority",
       "classification": "reuse",
@@ -5712,39 +5712,6 @@
       "rationale": "Remaining Tabular work validates explicit external input or materializes requested result rows."
     },
     {
-      "detector": "derived-index-construction",
-      "category": "discarded-canonical-index",
-      "path": "packages/tabular/src/virtual.ts",
-      "line": 560,
-      "evidence": "new Map(target.map(",
-      "rule": "tabular-residual-reviewed",
-      "classification": "result-proportional",
-      "owner": null,
-      "rationale": "Remaining Tabular work validates explicit external input or materializes requested result rows."
-    },
-    {
-      "detector": "derived-index-construction",
-      "category": "discarded-canonical-index",
-      "path": "packages/tabular/src/virtual.ts",
-      "line": 588,
-      "evidence": "new Set(targetRows.map(",
-      "rule": "tabular-residual-reviewed",
-      "classification": "result-proportional",
-      "owner": null,
-      "rationale": "Remaining Tabular work validates explicit external input or materializes requested result rows."
-    },
-    {
-      "detector": "derived-index-construction",
-      "category": "discarded-canonical-index",
-      "path": "packages/tabular/src/virtual.ts",
-      "line": 589,
-      "evidence": "new Set(targetColumns.map(",
-      "rule": "tabular-residual-reviewed",
-      "classification": "result-proportional",
-      "owner": null,
-      "rationale": "Remaining Tabular work validates explicit external input or materializes requested result rows."
-    },
-    {
       "detector": "whole-state-validation",
       "category": "whole-domain-validation",
       "path": "packages/temporal/src/calendar.ts",
@@ -7778,6 +7745,28 @@
       "classification": "reuse",
       "owner": null,
       "rationale": "Vue owns reactive scheduling and DOM measurement, while portable identity, patch, extent, layout, and connection behavior delegates to Core Sequence, Virtual layouts, and DOM Virtualizer APIs. JSON serialization occurs only in rejected-key diagnostics."
+    },
+    {
+      "detector": "derived-index-construction",
+      "category": "discarded-canonical-index",
+      "path": "packages/vue/src/virtual/virtual-tabular.ts",
+      "line": 108,
+      "evidence": "new Map<string, TabularColumnDefinition>(definitions.map(",
+      "rule": "vue-host-residual-reviewed",
+      "classification": "reuse",
+      "owner": null,
+      "rationale": "Remaining Vue occurrences project canonical snapshots or manage framework lifecycle rather than own domain algorithms."
+    },
+    {
+      "detector": "derived-index-construction",
+      "category": "discarded-canonical-index",
+      "path": "packages/vue/src/virtual/virtual-tabular.ts",
+      "line": 111,
+      "evidence": "new Map(ordered.map(",
+      "rule": "vue-host-residual-reviewed",
+      "classification": "reuse",
+      "owner": null,
+      "rationale": "Remaining Vue occurrences project canonical snapshots or manage framework lifecycle rather than own domain algorithms."
     }
   ]
 }

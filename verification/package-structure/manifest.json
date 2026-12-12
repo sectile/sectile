@@ -4110,7 +4110,8 @@
           "reason": "Controller-bound component-suite projection and caller-owned weak cache.",
           "allows": [
             "tabular-components",
-            "tabular-controller"
+            "tabular-controller",
+            "tabular-parts"
           ]
         },
         "tabular-parts": {
@@ -4205,6 +4206,15 @@
             "virtual-spatial",
             "virtualizer",
             "virtual-collection"
+          ]
+        },
+        "virtual-tabular": {
+          "reason": "Row and column windows of a tabular scrollport over the shared virtualizer; the tabular body parts are the only tabular owners it reads.",
+          "allows": [
+            "virtual-tabular",
+            "virtualizer",
+            "tabular-controller",
+            "tabular-parts"
           ]
         },
         "virtual-api": {
@@ -4798,6 +4808,10 @@
         },
         "src/virtual/virtual-spatial.ts": {
           "role": "virtual-spatial",
+          "kind": "owner"
+        },
+        "src/virtual/virtual-tabular.ts": {
+          "role": "virtual-tabular",
           "kind": "owner"
         },
         "src/window-splitter.ts": {

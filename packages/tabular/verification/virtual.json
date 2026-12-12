@@ -8,55 +8,67 @@
       "id": "TAB-VIR-01",
       "title": "TAB-VIR-01: DataTable reconciliation preserves measured stable identities across insert remove and reorder",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "4dcabafc4bcce39a11e8b70c758247eb78fd4e714795d648538b6b5f854a5011"
+      "sha256": "efcd4cbc8beb8c5647c41828e75948cae0aa1952b8483b966d648643b6ced2fb"
     },
     {
       "id": "TAB-VIR-02",
       "title": "TAB-VIR-02: reconciliation rejects stale unrelated Virtual state without conflating projection generation",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "4dcabafc4bcce39a11e8b70c758247eb78fd4e714795d648538b6b5f854a5011"
+      "sha256": "efcd4cbc8beb8c5647c41828e75948cae0aa1952b8483b966d648643b6ced2fb"
     },
     {
       "id": "TAB-VIR-03",
-      "title": "TAB-VIR-03: partitioned Grid adapter survives measurement and center to pinned mutation without strategy replacement",
+      "title": "TAB-VIR-03: a gap is one entry of its rows, a detail is a measured row, and a gap that changes its count is replaced",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "4dcabafc4bcce39a11e8b70c758247eb78fd4e714795d648538b6b5f854a5011"
+      "sha256": "efcd4cbc8beb8c5647c41828e75948cae0aa1952b8483b966d648643b6ced2fb"
     },
     {
       "id": "TAB-VIR-04",
-      "title": "TAB-VIR-04: partition and projected-cell ceilings remain distinct",
+      "title": "TAB-VIR-04: a grid is a row layout and a column layout, and a covered cell is located at its owner",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "4dcabafc4bcce39a11e8b70c758247eb78fd4e714795d648538b6b5f854a5011"
+      "sha256": "efcd4cbc8beb8c5647c41828e75948cae0aa1952b8483b966d648643b6ced2fb"
     },
     {
       "id": "TAB-VIR-05",
-      "title": "TAB-VIR-05: by-id extent callbacks fail through a typed coordinate boundary",
+      "title": "TAB-VIR-05: ceilings reject on lengths before a row, a column or an extent is read",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "4dcabafc4bcce39a11e8b70c758247eb78fd4e714795d648538b6b5f854a5011"
+      "sha256": "efcd4cbc8beb8c5647c41828e75948cae0aa1952b8483b966d648643b6ced2fb"
     },
     {
       "id": "TAB-VIR-06",
-      "title": "TAB-VIR-06: sparse repair is bounded and bulk replacement reuses stable measurements",
+      "title": "TAB-VIR-06: by-id extent callbacks fail through a typed coordinate boundary",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "4dcabafc4bcce39a11e8b70c758247eb78fd4e714795d648538b6b5f854a5011"
+      "sha256": "efcd4cbc8beb8c5647c41828e75948cae0aa1952b8483b966d648643b6ced2fb"
     },
     {
       "id": "TAB-VIR-07",
-      "title": "TAB-VIR-07: table and grid locators reuse production indexes without array scans or cell maps",
+      "title": "TAB-VIR-07: sparse repair is bounded and bulk replacement reuses stable measurements",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "4dcabafc4bcce39a11e8b70c758247eb78fd4e714795d648538b6b5f854a5011"
+      "sha256": "efcd4cbc8beb8c5647c41828e75948cae0aa1952b8483b966d648643b6ced2fb"
     },
     {
       "id": "TAB-VIR-08",
-      "title": "TAB-VIR-08: grid reconciliation stays within endpoint track ceilings",
+      "title": "TAB-VIR-08: locators reuse production indexes without array scans",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "4dcabafc4bcce39a11e8b70c758247eb78fd4e714795d648538b6b5f854a5011"
+      "sha256": "efcd4cbc8beb8c5647c41828e75948cae0aa1952b8483b966d648643b6ced2fb"
     },
     {
       "id": "TAB-VIR-09",
-      "title": "TAB-VIR-09: projection ceilings reject before identity and extent materialization",
+      "title": "TAB-VIR-09: the window renders the plan, the retained rows and the owners of merged cells, with the room around them",
       "file": "tests/virtual/adapter.test.mjs",
-      "sha256": "4dcabafc4bcce39a11e8b70c758247eb78fd4e714795d648538b6b5f854a5011"
+      "sha256": "efcd4cbc8beb8c5647c41828e75948cae0aa1952b8483b966d648643b6ced2fb"
+    },
+    {
+      "id": "TAB-VIR-10",
+      "title": "TAB-VIR-10: a gap maps to the rows of its extent and the access is aligned to blocks",
+      "file": "tests/virtual/adapter.test.mjs",
+      "sha256": "efcd4cbc8beb8c5647c41828e75948cae0aa1952b8483b966d648643b6ced2fb"
+    },
+    {
+      "id": "TAB-VIR-11",
+      "title": "TAB-VIR-11: a merged cell takes the extents of the rows and details it covers, and the other axis never hides a plan",
+      "file": "tests/virtual/adapter.test.mjs",
+      "sha256": "efcd4cbc8beb8c5647c41828e75948cae0aa1952b8483b966d648643b6ced2fb"
     }
   ],
   "expectedFailures": [

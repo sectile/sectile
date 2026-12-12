@@ -32,12 +32,12 @@
     {
       "group": "profiles",
       "tests": 36,
-      "sha256": "0c8d82ba60a679e24424a0447237853534842ce433568c8f693df01f0c540ff3"
+      "sha256": "f939d896612ae5368f1d9384de303b0e0286005c737355ab1e16798ff62fa2ac"
     },
     {
       "group": "virtual",
-      "tests": 9,
-      "sha256": "4e500e8946f9d177d6a2ed87ac331c1d9d1445e5b3af4831ad62ed829c96d9de"
+      "tests": 11,
+      "sha256": "b4a1c00a21c6b43560a4501648dd7df9444f729fa83680c95263e9e62b3962e0"
     },
     {
       "group": "virtual-witnesses",
@@ -73,15 +73,15 @@
     "generationChurn": {
       "generations": 10000,
       "retainedStages": 1,
-      "tailGrowthBytes": 5128,
+      "tailGrowthBytes": 4856,
       "ceilingBytes": 8388608
     }
   },
   "footprint": {
-    "javascriptBytes": 274983,
-    "declarationBytes": 118450,
-    "sourceMapBytes": 200571,
-    "packedBytes": 139542,
+    "javascriptBytes": 277165,
+    "declarationBytes": 125203,
+    "sourceMapBytes": 202923,
+    "packedBytes": 142831,
     "declarationFiles": 23,
     "publicSubpaths": 10
   },

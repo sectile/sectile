@@ -198,3 +198,23 @@ Alternatives considered:
 Measured bounds (Node 24, ceiling of 5,000 committed cells in 5,000 rows, `packages/tabular/benchmarks/tabular.mjs` valueCommits): a request near the ceiling costs 0.22 ms and an answer 0.57 ms because each copies the commit index (O(rows with commits)); filling to the ceiling takes 1,079 ms in total; a frame that reads 60 visible cells costs 66 microseconds against 17 with nothing committed; an optimistic overlay of 200 rows builds in 1.3 ms once per commits identity; the retained heap is 3.46 MB. `maxCommitCells` rejects further requests with `commit-ceiling-exceeded`. Tests: `tests/profiles/value-commit.test.mjs`.
 
 Consumer impact: the root and the table and grid profile closures grow; `./source`, `./policies` and `./virtual` are unchanged. DOM gains the commit executor in its source entry and the editor binding, Vue gains the editor slot state and Opus gains the five editors (consumer install and bundle baselines were re-recorded). The ceiling keeps about 520 bytes of headroom.
+
+## Entry-based virtual layouts (C6)
+
+| Package and category | Previous ceiling | Before | Measured | Delta | New ceiling |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tabular package JavaScript | 275,500 B | 274,983 B | 277,165 B | +2,182 B | 277,700 B |
+| Tabular package declarations (consumer install absolute ceiling) | 100,000 B | 118,450 B | 125,203 B | +6,753 B | 126,000 B |
+
+Contributors: `virtual.js` (21,149 B) now holds the row layout over projection entries (rows, details and gaps), the column layout, the entry extents policy, `planTabularVirtualWindow`, `planTabularVirtualAccess` and `measureTabularVirtualSpan`, and it no longer holds the partitioned track grid, its per-cell regions or the cell ceiling checks. The declaration growth is the new options and plan types. The previous absolute declaration ceiling of 100,000 B had already been below the recorded baseline of 118,450 B since the value commit lifecycle unit, which recorded the baseline without running the install check; this unit runs the check and moves the ceiling to the measured value plus about 800 B.
+
+Alternatives considered:
+
+- Keeping the partitioned track grid and adding spans and gaps to it would avoid the rewrite, but its memory is O(cells), it rejected 100,000 rows by 50 columns at the 1,000,000 cell ceiling, and it retained 383 to 401 bytes per cell (the ADR measurement), so the 20 MB target was out of reach.
+- Adding a dense mode to `@sectile/virtual` (a row ID array and a typed-array extent index) would add code to every Virtual consumer, while the Linear layouts over the entry arrays reach 9.76 MB for 100,000 rows by 300 columns without it.
+- Moving the window and access planning into Vue would keep it out of the Tabular JavaScript total, but every host (DOM, Terminal, Vue) would then repeat the merged-cell closure and the block alignment, and the architecture rule keeps portable layout math with its domain owner.
+- Splitting the planners into a `./virtual-plan` subpath adds a second optional entry for code every `./virtual` importer needs, with no consumer that uses the adapters and not the planners.
+
+Measured bounds (Node 24, `packages/tabular/benchmarks/tabular.mjs` virtualWindowing, 100,000 rows by 300 columns, 2 start pins and 1 end pin, 400 merged cells, 200 open details, 1,000 frames of a 1,600 by 800 viewport): creating the adapter takes about 27 ms and retains 9.76 MB, and a frame (row plan, column plan, window with retained rows and merged-cell owners, and access plan) takes 1.78 ms on average, renders at most 35 rows and 18 center columns, and allocates the slots of those rows. Browser frames, nodes and heap are recorded in `packages/vue/verification/tabular-virtual-browser.json`. Tests: `tests/virtual/adapter.test.mjs` (TAB-VIR-01 to 11).
+
+Consumer impact: only importers of `./virtual` and `@sectile/vue/virtual/tabular` pay it; the root, `./source`, `./policies` and the profile closures are unchanged, so the base entries still never import `@sectile/virtual` (`check:package` reports `baseRuntimeImportsVirtual: false`). The consumer install and bundle baselines were re-recorded. The JavaScript ceiling keeps about 535 bytes of headroom.

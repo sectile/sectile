@@ -103,7 +103,7 @@ try {
   const tabularVirtual = await fixture('tabular-virtual', [tarballs.core, tarballs.tabular, tarballs.virtual])
   await runtime(tabularVirtual, `
     const adapter = await import('@sectile/tabular/virtual');
-    if (typeof adapter.createDataGridVirtualAdapter !== 'function') process.exit(2);
+    if (typeof adapter.createDataGridVirtualAdapter !== 'function' || typeof adapter.planTabularVirtualWindow !== 'function' || typeof adapter.planTabularVirtualAccess !== 'function' || typeof adapter.measureTabularVirtualSpan !== 'function') process.exit(2);
   `)
   scenarios.push({ id: 'tabular-virtual-explicit-opt-in', status: 'passed' })
 
@@ -124,6 +124,7 @@ try {
 
   const vueVirtual = await fixture('vue-virtual', [
     tarballs.core,
+    tarballs.tabular,
     tarballs.dom,
     tarballs.vue,
     tarballs.virtual,
@@ -135,6 +136,8 @@ try {
     const grid = await import('@sectile/vue/virtual/grid');
     const masonry = await import('@sectile/vue/virtual/masonry');
     const spatial = await import('@sectile/vue/virtual/spatial');
+    const tabular = await import('@sectile/vue/virtual/tabular');
+    if (typeof tabular.useTabularVirtual !== 'function') process.exit(2);
     if (typeof core.useVirtualizer !== 'function' || typeof list.VirtualList !== 'object' || typeof grid.VirtualGrid !== 'object' || typeof masonry.VirtualMasonry !== 'object' || typeof spatial.VirtualSpatial !== 'object') process.exit(2);
   `)
   scenarios.push({ id: 'vue-virtual-explicit-opt-in', status: 'passed' })

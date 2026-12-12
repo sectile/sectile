@@ -39,7 +39,7 @@
       "types": "dist/virtual.d.ts"
     }
   ],
-  "fingerprint": "4989245481fa56d8c1fdd9f39fe08c8c0d6c1fb861f10d9d6758456adb242425",
+  "fingerprint": "6ad2bdf2695655e95afd6b02eddfa8546deca13f663d132eaed05733919cea9d",
   "files": [
     {
       "path": "dist/index.d.ts",
@@ -115,7 +115,7 @@
     },
     {
       "path": "dist/virtual.d.ts",
-      "sha256": "b4e2b1b4dfc059a5eaccb3f643918742f2db7a07885435bb5da310401572ce12"
+      "sha256": "c9a32c0d1ae6cee538f026474831827bdce32296d2b0abb4de4d9e6c01f84ebb"
     }
   ]
 }

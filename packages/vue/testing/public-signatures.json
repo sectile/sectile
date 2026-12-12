@@ -367,11 +367,15 @@
       "types": "dist/virtual/virtual-spatial.d.ts"
     },
     {
+      "subpath": "./virtual/tabular",
+      "types": "dist/virtual/virtual-tabular.d.ts"
+    },
+    {
       "subpath": "./window-splitter",
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "b82463feaf79dd355ddd87888e70d57bc85860c47efba5e4aa57a873e391667c",
+  "fingerprint": "3614986dcf1adbecdbf6b008ef9a31a94bb282be9ec8c26a89181939cdb018ef",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -667,7 +671,7 @@
     },
     {
       "path": "dist/tabular/tabular.components.d.ts",
-      "sha256": "515c6921790b02bb2784a6c6accbee8e54573339b72ee759e89ada7080c76fc3"
+      "sha256": "c8007e8d98ce6252ceb8bb5fbff315133bc0be05f1dcb210384c72acfe0a7430"
     },
     {
       "path": "dist/tabular/tabular.context.d.ts",
@@ -679,7 +683,7 @@
     },
     {
       "path": "dist/tabular/tabular.parts.d.ts",
-      "sha256": "016090ccde61a88b1e56d3b42c2fd6cc9c2b7738fda4d54731c77f5377b61698"
+      "sha256": "c02e22c8b2ae6e875cf55cc960ce4dc39c3af26ebb915a230f197a34759d44f1"
     },
     {
       "path": "dist/tags-input.d.ts",
@@ -844,6 +848,10 @@
     {
       "path": "dist/virtual/virtual-spatial.d.ts",
       "sha256": "887173b24a28c318bd69e4a5c92b49355cb3a6a34c2d940e4d4b7087ee352415"
+    },
+    {
+      "path": "dist/virtual/virtual-tabular.d.ts",
+      "sha256": "b7bceeff30c63ae063e4d049e91a684e4f89594a6660e85ec4909b4aff48f031"
     },
     {
       "path": "dist/window-splitter.d.ts",

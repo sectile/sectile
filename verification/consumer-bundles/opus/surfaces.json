@@ -407,6 +407,7 @@
         "useScrollSpy",
         "useSharedOverlay",
         "useShortcuts",
+        "useTabularVirtual",
         "useTemporalDisplay",
         "useTemporalFormatter",
         "useTemporalReferenceDate",
@@ -1395,6 +1396,7 @@
         "createDenseTrackGridLayout",
         "createUniformExtentIndex",
         "trackGridLayoutStrategy",
+        "useTabularVirtual",
         "useVirtualizer"
       ],
       "typeBearing": true,

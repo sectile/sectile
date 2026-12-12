@@ -11,28 +11,28 @@
   ],
   "packedFootprint": {
     "@sectile/core": {
-      "bytes": 181210
+      "bytes": 231794
     },
     "@sectile/tabular": {
-      "bytes": 70059
+      "bytes": 142831
     },
     "@sectile/temporal": {
-      "bytes": 37043
+      "bytes": 67729
     },
     "@sectile/virtual": {
-      "bytes": 69624
+      "bytes": 85621
     },
     "@sectile/dom": {
-      "bytes": 303485
+      "bytes": 641388
     },
     "@sectile/vue": {
-      "bytes": 293243
+      "bytes": 518635
     }
   },
   "declarationClosure": {
     "status": "passed",
-    "files": 412,
-    "imports": 635
+    "files": 514,
+    "imports": 949
   },
   "scenarios": [
     {

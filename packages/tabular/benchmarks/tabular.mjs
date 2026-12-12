@@ -9,7 +9,10 @@ import {
 import { createDataTable } from '../dist/profiles/data-table.js'
 import { getTabularCellDisplayState } from '../dist/model/model.js'
 import {
+  createDataGridVirtualAdapter,
   createDataTableVirtualAdapter,
+  planTabularVirtualAccess,
+  planTabularVirtualWindow,
   reconcileDataTableVirtualAdapter,
 } from '../dist/virtual.js'
 
@@ -128,6 +131,7 @@ for (const recordCount of [1_000, 10_000, 100_000]) {
 const descriptorAxes = measureDescriptorAxes()
 const generationChurn = measureGenerationChurn()
 const virtualReconciliation = measureVirtualReconciliation()
+const virtualWindowing = measureVirtualWindowing()
 const windowBlocks = measureWindowBlocks()
 const cellStatuses = measureCellStatuses()
 const valueCommits = measureValueCommits()
@@ -143,6 +147,7 @@ const evidence = {
   descriptorAxes,
   generationChurn,
   virtualReconciliation,
+  virtualWindowing,
   windowBlocks,
   cellStatuses,
   valueCommits,
@@ -516,6 +521,77 @@ function measureVirtualReconciliation() {
     evidence.push({ rowCount, scenarios: scenarioEvidence })
   }
   return evidence
+}
+
+// A grid of 100,000 rows by 300 columns (2 start pins, 1 end pin) with variable row heights, merged cells,
+// open details and a gap: what the adapter retains, and what one scroll frame plans and costs.
+function measureVirtualWindowing() {
+  const rowCount = 100_000
+  const centerCount = 297
+  const columns = { start: ['c0', 'c1'], center: Array.from({ length: centerCount }, (_, index) => `c${index + 2}`), end: ['c299'] }
+  const all = [...columns.start, ...columns.center, ...columns.end]
+  const entries = []
+  for (let index = 0; index < rowCount; index += 1) {
+    const id = `r${index}`
+    entries.push({ row: { kind: 'leaf', id, cells: {} }, rowID: id, parentRowID: null, depth: 0, cells: [] })
+    if (index % 500 === 7) entries.push({ row: { kind: 'detail', parentRowID: id }, rowID: `detail:${id}`, parentRowID: id, depth: 0, cells: [] })
+  }
+  // One merged cell every 250 rows: two rows by two columns.
+  const cells = new Map()
+  for (let index = 0; index + 1 < rowCount; index += 250) {
+    for (let rowOffset = 0; rowOffset < 2; rowOffset += 1) {
+      const byColumn = new Map()
+      for (let columnOffset = 0; columnOffset < 2; columnOffset += 1) {
+        byColumn.set(all[10 + columnOffset], { owner: { rowID: `r${index}`, columnID: all[10] }, rows: 2, columns: 2 })
+      }
+      cells.set(`r${index + rowOffset}`, byColumn)
+    }
+  }
+  const projection = {
+    generation: 1, rows: entries, columns,
+    spans: { count: cells.size, cells, diagnostics: [], diagnosticCount: 0 },
+    spanSemantics: 'visual', cursor: { current: null, preferredColumnID: null }, edit: { kind: 'navigation' },
+    rowSelection: { kind: 'explicit-rows', rowIDs: [] }, expansion: { expandedRowIDs: [] },
+  }
+  globalThis.gc()
+  const heapBefore = process.memoryUsage().heapUsed
+  const created = performance.now()
+  const adapter = createDataGridVirtualAdapter({
+    projection,
+    rowExtents: { kind: 'entries', row: { kind: 'estimated', value: 40 }, detail: { kind: 'estimated', value: 120 } },
+    columnExtents: { kind: 'by-id', getExtent: (id) => ({ kind: 'exact', value: id === 'c0' ? 160 : 90 + (Number(id.slice(1)) % 7) * 10 }) },
+  })
+  const createMs = performance.now() - created
+  globalThis.gc()
+  const retainedHeapBytes = Math.max(0, process.memoryUsage().heapUsed - heapBefore)
+  const viewportHeight = 800
+  const viewportWidth = 1_600
+  const frames = 1_000
+  let maxRows = 0
+  let maxColumns = 0
+  const started = performance.now()
+  for (let frame = 0; frame < frames; frame += 1) {
+    const y = Math.floor((frame / frames) * (adapter.state.rows.extents.totalExtent - viewportHeight))
+    const x = Math.floor((frame / frames) * (adapter.state.columns.extents.totalExtent - viewportWidth))
+    const rowPlan = adapter.rowStrategy.tryQuery(adapter.state.rows, { viewport: { x: 0, y, width: viewportWidth, height: viewportHeight }, overscan: 240 })
+    const columnPlan = adapter.columnStrategy.tryQuery(adapter.state.columns, { viewport: { x, y: 0, width: viewportWidth, height: 1 }, overscan: 180 })
+    assert.equal(rowPlan.ok && columnPlan.ok, true)
+    const window = planTabularVirtualWindow(adapter, projection, { rows: rowPlan.value, columns: columnPlan.value, retain: ['r3', 'r90000'] })
+    const access = planTabularVirtualAccess(adapter, entries, rowPlan.value, { blockSize: 100 })
+    assert.ok(access !== null)
+    maxRows = Math.max(maxRows, window.rows.length)
+    maxColumns = Math.max(maxColumns, window.columns.end - window.columns.start)
+  }
+  const frameMs = (performance.now() - started) / frames
+  assert.ok(maxRows <= 60 && maxColumns <= 40, `A frame rendered ${maxRows} rows and ${maxColumns} center columns.`)
+  return {
+    rowCount, columnCount: all.length, projectedEntries: entries.length, mergedCells: cells.size / 2,
+    viewport: { width: viewportWidth, height: viewportHeight }, frames,
+    maxRenderedRows: maxRows, maxRenderedCenterColumns: maxColumns,
+    retainedHeapBytes,
+    timingsMs: { createAdapter: round(createMs), planFrameMean: round(frameMs) },
+    status: 'passed',
+  }
 }
 
 function virtualTableProjection(ids, generation = 1) {

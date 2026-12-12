@@ -10812,6 +10812,42 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./virtual:getTabularVirtualRowKey",
+      "package": "tabular",
+      "subpath": "./virtual",
+      "exportName": "getTabularVirtualRowKey",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./virtual:measureTabularVirtualSpan",
+      "package": "tabular",
+      "subpath": "./virtual",
+      "exportName": "measureTabularVirtualSpan",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./virtual:planTabularVirtualAccess",
+      "package": "tabular",
+      "subpath": "./virtual",
+      "exportName": "planTabularVirtualAccess",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./virtual:planTabularVirtualWindow",
+      "package": "tabular",
+      "subpath": "./virtual",
+      "exportName": "planTabularVirtualWindow",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./virtual:reconcileDataGridVirtualAdapter",
       "package": "tabular",
       "subpath": "./virtual",
@@ -21500,6 +21536,15 @@
       "subpath": "./virtual/spatial",
       "exportName": "VirtualSpatial",
       "kind": "object",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./virtual/tabular:useTabularVirtual",
+      "package": "vue",
+      "subpath": "./virtual/tabular",
+      "exportName": "useTabularVirtual",
+      "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
     },
