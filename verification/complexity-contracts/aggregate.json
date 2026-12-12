@@ -10326,6 +10326,195 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./interchange:TABULAR_EXPORT_DEFAULT_CHUNK_SIZE",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "TABULAR_EXPORT_DEFAULT_CHUNK_SIZE",
+      "kind": "primitive",
+      "aliasOf": null,
+      "inherits": "public-value-v1"
+    },
+    {
+      "key": "tabular:./interchange:TABULAR_EXPORT_DEFAULT_MAX_ROWS",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "TABULAR_EXPORT_DEFAULT_MAX_ROWS",
+      "kind": "primitive",
+      "aliasOf": null,
+      "inherits": "public-value-v1"
+    },
+    {
+      "key": "tabular:./interchange:TABULAR_IMPORT_DEFAULT_CHUNK_SIZE",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "TABULAR_IMPORT_DEFAULT_CHUNK_SIZE",
+      "kind": "primitive",
+      "aliasOf": null,
+      "inherits": "public-value-v1"
+    },
+    {
+      "key": "tabular:./interchange:TABULAR_IMPORT_DEFAULT_MAX_ERRORS",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "TABULAR_IMPORT_DEFAULT_MAX_ERRORS",
+      "kind": "primitive",
+      "aliasOf": null,
+      "inherits": "public-value-v1"
+    },
+    {
+      "key": "tabular:./interchange:createTabularCSVExportAdapter",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "createTabularCSVExportAdapter",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:createTabularCSVImportAdapter",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "createTabularCSVImportAdapter",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:createTabularDelimitedParser",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "createTabularDelimitedParser",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:exportTabular",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "exportTabular",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:formatTabularText",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "formatTabularText",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:getTabularRangeValues",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "getTabularRangeValues",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:importTabular",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "importTabular",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:isTabularFormulaText",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "isTabularFormulaText",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:mapPasteRange",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "mapPasteRange",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:neutralizeTabularFormula",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "neutralizeTabularFormula",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:parseTabularCSV",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "parseTabularCSV",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:parseTabularHTMLTable",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "parseTabularHTMLTable",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:parseTabularTSV",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "parseTabularTSV",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:restoreTabularFormula",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "restoreTabularFormula",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:serializeTabularCSVRecord",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "serializeTabularCSVRecord",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:serializeTabularHTMLTable",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "serializeTabularHTMLTable",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./interchange:serializeTabularTSV",
+      "package": "tabular",
+      "subpath": "./interchange",
+      "exportName": "serializeTabularTSV",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./model:TABULAR_MIN_COLUMN_SIZE",
       "package": "tabular",
       "subpath": "./model",
@@ -17319,6 +17508,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "vue:./data-grid:exportDataGrid",
+      "package": "vue",
+      "subpath": "./data-grid",
+      "exportName": "exportDataGrid",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "vue:./data-grid:useDataGrid",
       "package": "vue",
       "subpath": "./data-grid",
@@ -17341,6 +17539,15 @@
       "package": "vue",
       "subpath": "./data-table",
       "exportName": "createDataTableComponents",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./data-table:exportDataTable",
+      "package": "vue",
+      "subpath": "./data-table",
+      "exportName": "exportDataTable",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -17377,6 +17584,15 @@
       "package": "vue",
       "subpath": "./data-tree-grid",
       "exportName": "createDataTreeGridComponents",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "vue:./data-tree-grid:exportDataTreeGrid",
+      "package": "vue",
+      "subpath": "./data-tree-grid",
+      "exportName": "exportDataTreeGrid",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"

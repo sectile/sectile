@@ -68,6 +68,40 @@
       ]
     },
     {
+      "subpath": "./interchange",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "TABULAR_EXPORT_DEFAULT_CHUNK_SIZE",
+        "TABULAR_EXPORT_DEFAULT_MAX_ROWS",
+        "TABULAR_IMPORT_DEFAULT_CHUNK_SIZE",
+        "TABULAR_IMPORT_DEFAULT_MAX_ERRORS",
+        "createTabularCSVExportAdapter",
+        "createTabularCSVImportAdapter",
+        "createTabularDelimitedParser",
+        "exportTabular",
+        "formatTabularText",
+        "getTabularRangeValues",
+        "importTabular",
+        "isTabularFormulaText",
+        "mapPasteRange",
+        "neutralizeTabularFormula",
+        "parseTabularCSV",
+        "parseTabularHTMLTable",
+        "parseTabularTSV",
+        "restoreTabularFormula",
+        "serializeTabularCSVRecord",
+        "serializeTabularHTMLTable",
+        "serializeTabularTSV"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect"
+      ]
+    },
+    {
       "subpath": "./model",
       "classification": "named-subpath",
       "platform": "browser",

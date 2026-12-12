@@ -218,3 +218,29 @@ Alternatives considered:
 Measured bounds (Node 24, `packages/tabular/benchmarks/tabular.mjs` virtualWindowing, 100,000 rows by 300 columns, 2 start pins and 1 end pin, 400 merged cells, 200 open details, 1,000 frames of a 1,600 by 800 viewport): creating the adapter takes about 27 ms and retains 9.76 MB, and a frame (row plan, column plan, window with retained rows and merged-cell owners, and access plan) takes 1.78 ms on average, renders at most 35 rows and 18 center columns, and allocates the slots of those rows. Browser frames, nodes and heap are recorded in `packages/vue/verification/tabular-virtual-browser.json`. Tests: `tests/virtual/adapter.test.mjs` (TAB-VIR-01 to 11).
 
 Consumer impact: only importers of `./virtual` and `@sectile/vue/virtual/tabular` pay it; the root, `./source`, `./policies` and the profile closures are unchanged, so the base entries still never import `@sectile/virtual` (`check:package` reports `baseRuntimeImportsVirtual: false`). The consumer install and bundle baselines were re-recorded. The JavaScript ceiling keeps about 535 bytes of headroom.
+
+## Import, export and clipboard interfaces (I1 to I4, S5)
+
+| Package and category | Previous ceiling | Before | Measured | Delta | New ceiling |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tabular package JavaScript | 277,700 B | 277,165 B | 311,244 B | +34,079 B | 311,900 B |
+| Tabular package declarations (consumer install absolute ceiling) | 126,000 B | 125,203 B | 149,410 B | +24,207 B | 150,200 B |
+
+Contributors: the `./interchange` subpath (`text.js` 8,365 B, `export.js` 7,653 B, `range.js` 3,374 B, `import.js` 2,780 B, `csv.js` 2,269 B, `interchange.js` 1,166 B; about 25,600 B in total) and about 8,500 B in the grid profile (the cell range, its projection and events), the source (the `rows` access an export uses) and the model (`maxRangeCells`). The declaration growth is the export, import, codec and range types and the grid range contract. The source maps stay at 229,757 B, below their 260,000 B ceiling. Both ceilings keep about 650 to 800 B of headroom.
+
+Alternatives considered:
+
+- Keeping export and import in the base entries would remove a subpath but makes every Tabular consumer pay about 25 KB; as a separate subpath whose helpers are standalone functions, a consumer that never imports `./interchange` pays only the grid range code (the base entries do not import it; `check:package` and the package boundary test check this).
+- Exporting through controller methods would shorten the call but cannot be tree-shaken out of a controller that does not export; standalone functions do not enter a bundle that does not import them.
+- Reading `navigator.clipboard.read()` for paste would avoid parsing the `paste` event's `clipboardData` but needs a permission prompt in Chromium and Safari and cannot run from the grid's keyboard handling alone; the event's data needs neither.
+- Holding every exported row (a plain array adapter) is simpler than one chunk of retained state, but costs 49.99 MB at 100,000 rows by 50 columns against about 0.3 to 0.6 MB measured for the streamed export (below).
+
+Measured bounds (Node 24, `packages/tabular/benchmarks/tabular.mjs` `interchange`, written to `verification/benchmark.json`):
+
+- Export of 100,000 rows by 50 columns in chunks of 500 through a window resolver (200 resolver calls, one chunk retained): a rows-only adapter takes 393 ms (1.97 ms per chunk) and the CSV adapter with a sink 588 ms (2.92 ms per chunk, 47.6 million characters written). The heap growth sampled after a forced collection every 40 writes peaks at 313 KB for the rows-only adapter and 592 KB for the CSV adapter; keeping every row costs 49,988,192 B. These are sampled peaks, not a continuous trace.
+- Paste of 1,000,000 cells (20,000 rows by 50 columns, 9.24 million characters of text): parse 31.7 ms, mapping to changes 106.3 ms, and one `commit-values` request 460.4 ms with one `request-value-commit` command; the request fails whole at `commit-ceiling-exceeded` one cell over the ceiling in 260.3 ms and records no commit. After the commit, the heap holds 316.6 MB more than before the parse (the parsed matrix, the 1,000,000 changes and the commit records are all live in the measurement, so this is an upper bound on what a pending paste retains); a paste is bounded by `maxPasteCells` in DOM and the TSV codec (default 1,000,000) and by `maxCommitCells` in Tabular (it defaults to `maxProjectedCells`, 1,000,000; the benchmark raises `maxProjectedCells` to 2,000,000), so a larger matrix fails before it is stored.
+- Range, with a range over the 1,000,000 cells: setting it costs 0.13 ms and each keyboard extension 0.01 ms (the range stores two cells and its bounds, not its cells); a frame that tests the 1,800 rendered cells (60 rows by 30 columns) with `cellRange.contains` costs 28.4 microseconds and the projection lookup while nothing changes 0.3 microseconds. A copy reads the whole range in 12.8 ms and serializes it to 5.45 million characters of TSV in 32.2 ms, once per copy gesture and never per frame.
+
+Tests: `tests/interchange/text.test.mjs`, `range.test.mjs` and `export-import.test.mjs` (29 tests), `packages/dom/tests/tabular-clipboard.test.mjs` and `packages/vue/tests/tabular-interchange.test.mjs`.
+
+Consumer impact: the root, `./source`, `./policies` and `./virtual` do not import `./interchange`; DOM gains the clipboard binding (`src/tabular/bindings/clipboard.ts`, loaded only by the grid connection) and the range attributes, Vue gains the `clipboard` root prop, `cellSelection` and the three `export*` functions, and Opus re-exports them. The consumer install and bundle baselines were re-recorded, and the absolute declaration ceiling in `scripts/consumer-install/check.mjs` (with its test in `scripts/consumer-install.test.mjs`) moves from 126,000 B to 150,200 B.

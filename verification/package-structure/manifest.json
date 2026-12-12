@@ -1308,6 +1308,14 @@
             "policies"
           ]
         },
+        "interchange": {
+          "reason": "Optional export, import and clipboard interchange over public contracts and structural controller and projection shapes, below every profile.",
+          "allows": [
+            "contracts",
+            "foundation",
+            "interchange"
+          ]
+        },
         "source-view": {
           "reason": "Prepared response provenance and visible-row indexes, independent of source resolution.",
           "allows": [
@@ -1448,6 +1456,30 @@
         },
         "src/policies.ts": {
           "role": "policies",
+          "kind": "owner"
+        },
+        "src/interchange/interchange.ts": {
+          "role": "interchange",
+          "kind": "owner"
+        },
+        "src/interchange/export.ts": {
+          "role": "interchange",
+          "kind": "owner"
+        },
+        "src/interchange/import.ts": {
+          "role": "interchange",
+          "kind": "owner"
+        },
+        "src/interchange/csv.ts": {
+          "role": "interchange",
+          "kind": "owner"
+        },
+        "src/interchange/text.ts": {
+          "role": "interchange",
+          "kind": "owner"
+        },
+        "src/interchange/range.ts": {
+          "role": "interchange",
           "kind": "owner"
         },
         "src/source/query.ts": {
@@ -2409,6 +2441,10 @@
           "reason": "Request executor that owns one abort controller and one timeout for the pending request and reports how it ended.",
           "allows": ["tabular-contracts", "tabular-source"]
         },
+        "tabular-clipboard": {
+          "reason": "Copy and paste of a grid's cell range: Ctrl/Cmd+C keydown, one async clipboard write, the document copy and paste events, released with the connection scope and keeping no timer.",
+          "allows": ["tabular-contracts", "tabular-scope", "tabular-clipboard"]
+        },
         "tabular-columns": {
           "reason": "Host-owned column sizes, resize-control bindings and the column surface that composes layout and reordering.",
           "allows": ["tabular-contracts", "tabular-result", "tabular-scope", "tabular-column-layout", "tabular-column-reorder", "tabular-columns"]
@@ -2435,7 +2471,7 @@
         },
         "tabular-grid-connection": {
           "reason": "Single shared Grid and TreeGrid browser connection with retained registration and projection indexes.",
-          "allows": ["tabular-contracts", "tabular-grid-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-editor", "tabular-selection", "tabular-announcer", "tabular-grid-attributes", "tabular-grid-connection"]
+          "allows": ["tabular-contracts", "tabular-grid-contracts", "tabular-result", "tabular-projection", "tabular-query", "tabular-scope", "tabular-columns", "tabular-editor", "tabular-selection", "tabular-announcer", "tabular-clipboard", "tabular-grid-attributes", "tabular-grid-connection"]
         },
         "tabular-table": {
           "reason": "Native table connection and creation over lower Tabular host support.",
@@ -3129,6 +3165,10 @@
         },
         "src/tabular/bindings/announcer.ts": {
           "role": "tabular-announcer",
+          "kind": "owner"
+        },
+        "src/tabular/bindings/clipboard.ts": {
+          "role": "tabular-clipboard",
           "kind": "owner"
         },
         "src/tabular/bindings/column-layout.ts": {

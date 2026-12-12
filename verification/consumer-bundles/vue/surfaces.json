@@ -556,6 +556,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createDataGridComponents",
+        "exportDataGrid",
         "useDataGrid",
         "useDataGridContext"
       ],
@@ -573,6 +574,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createDataTableComponents",
+        "exportDataTable",
         "useColumnFilter",
         "useDataTable",
         "useDataTableContext"
@@ -591,6 +593,7 @@
       "platform": "browser",
       "runtimeExports": [
         "createDataTreeGridComponents",
+        "exportDataTreeGrid",
         "useDataTreeGrid",
         "useDataTreeGridContext"
       ],

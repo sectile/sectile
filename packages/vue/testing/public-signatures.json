@@ -375,7 +375,7 @@
       "types": "dist/window-splitter.d.ts"
     }
   ],
-  "fingerprint": "fdef9711af373bf1863dccacd07e0a9f59290da6a0daa5bee04783da9d03348b",
+  "fingerprint": "9b2a26dcc12a9fe7637ff5d7a05870d9a4c0251c75bc38c0fec4a52f1caec289",
   "files": [
     {
       "path": "dist/accordion.d.ts",
@@ -651,15 +651,15 @@
     },
     {
       "path": "dist/tabular/data-grid.d.ts",
-      "sha256": "ee87ce78a009a75bb42652791ff4794fcbc07e53ba6df24bf374bf3fa45a9a83"
+      "sha256": "750deaf35fe6bfcb3c394111e4660010496b162390ab6105e2fcc19e874cb1e9"
     },
     {
       "path": "dist/tabular/data-table.d.ts",
-      "sha256": "a71bb60d8f264c0474d5a537d39a52e73c321c10dc8d83fc45df0e7692495112"
+      "sha256": "80cb3f36bdfe12a64dbdb9c73197dab21c148ae00860e80d900bd66a91668817"
     },
     {
       "path": "dist/tabular/data-tree-grid.d.ts",
-      "sha256": "b63a087d6b9cab0d08417d91f8842c55230541f4ab7dbe244d8d9d71920090d3"
+      "sha256": "e81419eadd9d785f8f40d7422608bacbeff7e49d3447a95a0740b00fe880bc79"
     },
     {
       "path": "dist/tabular/schema.d.ts",
@@ -679,11 +679,11 @@
     },
     {
       "path": "dist/tabular/tabular.controller.d.ts",
-      "sha256": "554bd0543601a1033ba760f01f8b418e84ce5d0df7186081467518a29db4d7c3"
+      "sha256": "a1decd4bedb035c87251e74e463e92578fd354bcb83c442536127b7730b4ece0"
     },
     {
       "path": "dist/tabular/tabular.parts.d.ts",
-      "sha256": "016090ccde61a88b1e56d3b42c2fd6cc9c2b7738fda4d54731c77f5377b61698"
+      "sha256": "758f5f9f794235909a02cc6b479bcbf71134688716a4ae223c5689a6a4d69bbe"
     },
     {
       "path": "dist/tags-input.d.ts",

@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "c30fabb5b23458e2a3a6ef8e04b5b709a09af4acf45997c20e74a063723b2b3a",
+  "fingerprint": "fd9cf9b1dfdf894f55357f7b0942f28c57ec43360f8ac1ac32116c9b7ad92796",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1067,7 +1067,7 @@
     },
     {
       "path": "dist/components/tabular/source.d.ts",
-      "sha256": "0869170c0aa4932875981aaca1daf4f6f242726f8c4907cabf71847702c4efd4"
+      "sha256": "f97e8b63c126c81c73555918dd1ec3fadf4203e86df7933a168c30303f687949"
     },
     {
       "path": "dist/components/tabular/tabular.components.d.ts",
@@ -1083,7 +1083,7 @@
     },
     {
       "path": "dist/components/tabular/tabular.runtime.d.ts",
-      "sha256": "35e8186a2551ce2b4f2558f5368b743cf24d78c039c6d487916788b0727117f4"
+      "sha256": "5f4f9d58d6a812f4350844337b02dc1bc4d17fcfe7b373e6a30d6ce4f3ba9a9b"
     },
     {
       "path": "dist/components/tags-input/UITagsInput.vue.d.ts",
@@ -1335,7 +1335,7 @@
     },
     {
       "path": "dist/exports/tabular.d.ts",
-      "sha256": "282906b5b8bb0046f8e50a83f2076a4fb52e471e5255c8e7ace2995ff755bcf1"
+      "sha256": "7f4f0c3cce2caed8d7dd78978bdb00808ed1af5deb7419ccd08914aedd856e6a"
     },
     {
       "path": "dist/exports/tags-input.d.ts",
@@ -1383,7 +1383,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "36bc9f87d7aa09fbe466ae56e54a5522e38bbd009dc811c4f6797bcd2e123e49"
+      "sha256": "726690999acf5972cdfcdbbe39f748b52b64e7f5a55f01289e24e1ae9130ee0e"
     },
     {
       "path": "dist/styles/style-check.d.ts",

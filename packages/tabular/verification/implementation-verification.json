@@ -7,7 +7,7 @@
     {
       "group": "model",
       "tests": 8,
-      "sha256": "78fbf03ebda51a8843928aab4c066c198a637c52fffa27dce5fc0bcf0db0456f"
+      "sha256": "fa19d090de9d8c73698c38c08e433cfa4403218fc312ba87a9c13033fd187a4b"
     },
     {
       "group": "source",
@@ -73,17 +73,17 @@
     "generationChurn": {
       "generations": 10000,
       "retainedStages": 1,
-      "tailGrowthBytes": 4856,
+      "tailGrowthBytes": 9520,
       "ceilingBytes": 8388608
     }
   },
   "footprint": {
-    "javascriptBytes": 277165,
-    "declarationBytes": 125203,
-    "sourceMapBytes": 202923,
-    "packedBytes": 142831,
-    "declarationFiles": 23,
-    "publicSubpaths": 10
+    "javascriptBytes": 311244,
+    "declarationBytes": 149410,
+    "sourceMapBytes": 229757,
+    "packedBytes": 166275,
+    "declarationFiles": 29,
+    "publicSubpaths": 11
   },
   "consumerScenarios": [
     "tabular-base-without-virtual",

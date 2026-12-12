@@ -7,7 +7,8 @@ const absoluteCategoryCeilings = Object.freeze({
   chart: { declarations: 120_000, sourceMaps: 350_000 },
   form: { declarations: 35_000, sourceMaps: 80_000 },
   // Declarations were 118,450 bytes before the virtual layouts and are 125,203 after them (docs/decisions/tabular-async-first-budgets.md).
-  tabular: { declarations: 126_000, sourceMaps: 260_000 },
+  // The interchange subpath, the cell range and the rows access bring the declarations to 149,410 bytes (docs/decisions/tabular-async-first-budgets.md).
+  tabular: { declarations: 150_200, sourceMaps: 260_000 },
   temporal: { declarations: 65_000, sourceMaps: 220_000 },
   virtual: { declarations: 59_000, sourceMaps: 175_000 },
 })

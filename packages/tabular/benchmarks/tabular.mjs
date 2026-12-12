@@ -7,7 +7,16 @@ import {
   resolveClientTabularRequest,
 } from '../dist/source/source.js'
 import { createDataTable } from '../dist/profiles/data-table.js'
+import { createDataGrid } from '../dist/profiles/data-grid.js'
 import { getTabularCellDisplayState } from '../dist/model/model.js'
+import {
+  createTabularCSVExportAdapter,
+  exportTabular,
+  getTabularRangeValues,
+  mapPasteRange,
+  parseTabularTSV,
+  serializeTabularTSV,
+} from '../dist/interchange/interchange.js'
 import {
   createDataGridVirtualAdapter,
   createDataTableVirtualAdapter,
@@ -135,6 +144,7 @@ const virtualWindowing = measureVirtualWindowing()
 const windowBlocks = measureWindowBlocks()
 const cellStatuses = measureCellStatuses()
 const valueCommits = measureValueCommits()
+const interchange = await measureInterchange()
 
 const evidence = {
   schemaVersion: 1,
@@ -151,6 +161,7 @@ const evidence = {
   windowBlocks,
   cellStatuses,
   valueCommits,
+  interchange,
 }
 await writeFile('verification/benchmark.json', `${JSON.stringify(evidence, null, 2)}\n`)
 console.log(JSON.stringify(evidence, null, 2))
@@ -480,6 +491,189 @@ function measureValueCommits() {
     retainedHeapBytes: Math.max(0, heapAfter - heapBefore),
     timingsMs: { fillToCeiling: round(fillMs), perRequestNearCeiling: round(fillMs / ceiling), perAnswerNearCeiling: round(answerMs / answers), overlayOf200Rows: round(overlayMs) },
     status: 'passed',
+  }
+}
+
+/**
+ * Interchange at its ceilings. Export streams 100,000 rows by 50 columns in chunks of 500 through the resolver and keeps
+ * one chunk, so its heap peak is compared with holding every exported row. Paste reads, maps and commits a
+ * 1,000,000-cell matrix as one request and fails whole one cell over the commit ceiling. The range part measures
+ * what a frame pays (a constant-time `contains` per rendered cell) and what a copy pays (read and serialize the range).
+ */
+async function measureInterchange() {
+  const columnCount = 50
+  const columns = Array.from({ length: columnCount }, (_, index) => ({ id: `c${index}`, label: `Column ${index}`, capabilities: ['edit'] }))
+  const heap = () => process.memoryUsage().heapUsed
+  const collect = () => { globalThis.gc(); return heap() }
+
+  // Export: 100,000 x 50 through a window resolver.
+  const exportRows = 100_000
+  const records = Array.from({ length: exportRows }, (_, row) => ({ id: `r${row}`, values: Array.from({ length: columnCount }, (_, column) => (column % 3 === 0 ? `text ${row}:${column}` : row * column)) }))
+  const source = createClientTabularSource({
+    records,
+    columnSchema: { revision: 0, columns, headers: [] },
+    getRowID: (record) => record.id,
+    getValue: (record, columnID) => record.values[Number(columnID.slice(1))],
+  })
+  let resolverCalls = 0
+  const resolve = (request) => {
+    resolverCalls += 1
+    const result = resolveClientTabularRequest(source, request)
+    assert.equal(result.ok, true)
+    return result.value
+  }
+  const table = createDataTable({ columns, windowBlockSize: 100, initialValues: { accessState: { kind: 'window', window: { revision: 0, requestGeneration: 0, start: 0, size: 100, total: null, pending: null } } } })
+  assert.equal(table.synchronizeView(resolve(table.getSnapshot().state.requestState.pendingRequest)).ok, true)
+  resolverCalls = 0
+  const exportScenario = async (name, adapterFor, chunkSize) => {
+    const baseline = collect()
+    let peak = 0
+    let writes = 0
+    let rowsWritten = 0
+    let characters = 0
+    const sample = () => { writes += 1; if (writes % 40 === 0) peak = Math.max(peak, collect() - baseline) }
+    const adapter = adapterFor((characterCount) => { characters += characterCount }, sample, (count) => { rowsWritten += count })
+    resolverCalls = 0
+    const started = performance.now()
+    const result = await exportTabular(table, adapter, { scope: 'all-matching', chunkSize, resolve })
+    const totalMs = performance.now() - started
+    assert.equal(result.ok, true, JSON.stringify(result))
+    assert.equal(rowsWritten, exportRows)
+    return {
+      name,
+      rows: exportRows,
+      columns: columnCount,
+      chunkSize,
+      resolverCalls,
+      writes,
+      characters,
+      peakHeapGrowthBytesAfterGc: peak,
+      timingsMs: { total: round(totalMs), perChunk: round(totalMs / writes) },
+    }
+  }
+  const counting = await exportScenario('rows-only adapter', (_characters, sample, rowCount) => ({
+    begin() {},
+    write(rows) { rowCount(rows.length); sample() },
+    end() { return null },
+  }), 500)
+  const csv = await exportScenario('csv adapter with a sink', (count, sample, rowCount) => {
+    let pending = 0
+    const adapter = createTabularCSVExportAdapter({ sink: (text) => { count(text.length); pending += 1; sample() } })
+    const write = adapter.write.bind(adapter)
+    return { ...adapter, begin: adapter.begin.bind(adapter), write: async (rows) => { rowCount(rows.length); await write(rows) } }
+  }, 500)
+  // What holding every row would cost, for scale.
+  const retainBaseline = collect()
+  const held = []
+  await exportTabular(table, { begin() {}, write(rows) { held.push(...rows) }, end() { return null } }, { scope: 'all-matching', chunkSize: 500, resolve })
+  const retainedAllBytes = collect() - retainBaseline
+  assert.equal(held.length, exportRows)
+  held.length = 0
+  table.dispose()
+
+  // Paste: 20,000 x 50 = 1,000,000 cells, read, mapped and committed as one request.
+  const pasteRows = 20_000
+  const pasteCells = pasteRows * columnCount
+  const gridRows = Array.from({ length: pasteRows }, (_, row) => ({ kind: 'leaf', id: `r${row}`, cells: Object.fromEntries(columns.map((column, index) => [column.id, row + index])) }))
+  const makeGrid = (limits) => {
+    const grid = createDataGrid({
+      columns,
+      cellSelection: true,
+      limits,
+      initialValues: { accessState: { kind: 'page', page: 1, itemsPerPage: pasteRows, visibleRowCount: null, pagination: null } },
+    })
+    const synchronized = grid.synchronizeView(createTabularViewResponse(grid.getSnapshot().tabular.state.requestState.pendingRequest, { columns, rows: gridRows }))
+    assert.equal(synchronized.ok, true, JSON.stringify(synchronized))
+    return grid
+  }
+  const matrix = Array.from({ length: pasteRows }, (_, row) => Array.from({ length: columnCount }, (_, column) => `v${row}:${column}`))
+  const text = serializeTabularTSV(matrix)
+  const gridStarted = performance.now()
+  const grid = makeGrid({ maxProjectedCells: 2_000_000 })
+  const gridMs = performance.now() - gridStarted
+  const pasteBefore = collect()
+  const parseStarted = performance.now()
+  const parsed = parseTabularTSV(text, { maxCells: 1_000_000 })
+  const parseMs = performance.now() - parseStarted
+  assert.equal(parsed.ok, true)
+  assert.equal(parsed.value.length, pasteRows)
+  const projection = grid.getProjection()
+  const mapStarted = performance.now()
+  const mapped = mapPasteRange({ rowID: 'r0', columnID: 'c0' }, parsed.value, { projection })
+  const mapMs = performance.now() - mapStarted
+  assert.equal(mapped.ok, true)
+  assert.equal(mapped.value.changes.length, pasteCells)
+  const commitStarted = performance.now()
+  const committed = grid.dispatch({ type: 'commit-values', changes: mapped.value.changes })
+  const commitMs = performance.now() - commitStarted
+  assert.equal(committed.ok, true, JSON.stringify(committed))
+  assert.equal(committed.value.commands.filter((command) => command.type === 'request-value-commit').length, 1)
+  assert.equal(grid.getSnapshot().tabular.state.commitCellCount, pasteCells)
+  const pasteRetainedBytes = collect() - pasteBefore
+  // One more matrix than the commit ceiling allows fails whole, and no commit is recorded.
+  const small = makeGrid({ maxProjectedCells: 2_000_000, maxCommitCells: pasteCells - 1 })
+  const failStarted = performance.now()
+  const refused = small.dispatch({ type: 'commit-values', changes: mapped.value.changes })
+  const failMs = performance.now() - failStarted
+  assert.equal(refused.ok, false)
+  assert.equal(refused.error.code, 'commit-ceiling-exceeded')
+  assert.equal(small.getSnapshot().tabular.state.commitCellCount, 0)
+  small.dispose()
+  grid.dispose()
+  const paste = {
+    cells: pasteCells,
+    textCharacters: text.length,
+    gridConstructionMs: round(gridMs),
+    timingsMs: { parse: round(parseMs), map: round(mapMs), commitRequest: round(commitMs), wholeFailureAtCeiling: round(failMs) },
+    retainedHeapBytesWithOnePendingRequest: pasteRetainedBytes,
+    status: 'passed',
+  }
+
+  // Range: what a frame pays and what a copy pays, on a grid whose range covers the 1,000,000 cells.
+  const range = makeGrid({ maxProjectedCells: 2_000_000 })
+  assert.equal(range.dispatch({ type: 'focus-cell', cell: { rowID: 'r0', columnID: 'c0' } }).ok, true)
+  const setStarted = performance.now()
+  assert.equal(range.dispatch({ type: 'set-cell-range', range: { anchor: { rowID: 'r0', columnID: 'c0' }, focus: { rowID: `r${pasteRows - 1}`, columnID: `c${columnCount - 1}` } } }).ok, true)
+  const setMs = performance.now() - setStarted
+  const extendStarted = performance.now()
+  const extensions = 200
+  for (let index = 0; index < extensions; index += 1) assert.equal(range.dispatch({ type: 'extend-cell-range', direction: index % 2 === 0 ? 'up' : 'down' }).ok, true)
+  const extendMs = performance.now() - extendStarted
+  const rangeProjection = range.getProjection()
+  const visibleRows = 60
+  const visibleColumns = 30
+  const frames = 2_000
+  const visible = []
+  for (let row = 0; row < visibleRows; row += 1) for (let column = 0; column < visibleColumns; column += 1) visible.push({ rowID: `r${row}`, columnID: `c${column}` })
+  let inside = 0
+  for (let frame = 0; frame < 50; frame += 1) for (const cell of visible) if (rangeProjection.cellRange.contains(cell)) inside += 1
+  const frameStarted = performance.now()
+  for (let frame = 0; frame < frames; frame += 1) { inside = 0; for (const cell of visible) if (rangeProjection.cellRange.contains(cell)) inside += 1 }
+  const frameMicroseconds = ((performance.now() - frameStarted) * 1_000) / frames
+  assert.equal(inside, visibleRows * visibleColumns)
+  const memoStarted = performance.now()
+  for (let index = 0; index < 10_000; index += 1) assert.equal(range.getProjection().cellRange, rangeProjection.cellRange)
+  const memoMicroseconds = ((performance.now() - memoStarted) * 1_000) / 10_000
+  const readStarted = performance.now()
+  const read = getTabularRangeValues(range.getProjection())
+  const readMs = performance.now() - readStarted
+  assert.equal(read.ok, true)
+  assert.equal(read.value.values.length * read.value.columnIDs.length >= pasteCells - columnCount, true)
+  const serializeStarted = performance.now()
+  const copied = serializeTabularTSV(read.value.values)
+  const serializeMs = performance.now() - serializeStarted
+  range.dispose()
+  return {
+    export: { scenarios: [counting, csv], retainedAllRowsBytes: retainedAllBytes },
+    paste,
+    range: {
+      rangeCells: pasteCells,
+      renderedCells: visibleRows * visibleColumns,
+      timingsMs: { setRangeOverAllCells: round(setMs), perExtend: round(extendMs / extensions), readAllCells: round(readMs), serializeAllCells: round(serializeMs) },
+      perFrameMicroseconds: { containsOverRenderedCells: round(frameMicroseconds), projectionLookupWhileUnchanged: round(memoMicroseconds) },
+      copiedCharacters: copied.length,
+      status: 'passed',
+    },
   }
 }
 
