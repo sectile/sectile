@@ -141,3 +141,22 @@ Alternatives considered:
 Measured bounds (Node 24, 100,000 loaded rows, five columns, `synchronizeView` plus the first projection, one process each): without a span column 286 ms and 98.7 MB retained; one `equal-adjacent` column (12,500 spans) 254 ms and 120.6 MB; five span columns 282 ms and 130.8 MB; five span columns with `maxCellSpan: 2` (250,000 spans) 292 ms and 151.1 MB. The projection time is below the noise of the view synchronization, a repeated read of the cached projection takes about 0.03 ms, and the span-free path adds one cached lookup per view. The retained cost is the per-row, per-column owner map: about 22 MB per 100,000 rows for the first span column, about 8 MB for each further column on rows already in the map, and about 20 MB more when every span is two cells. Both are bounded by `maxRows` and `maxCellSpan`, and a view without a declared span retains nothing (`tests/profiles/spans.test.mjs`).
 
 Consumer impact: the root, the profile closures and `./virtual` grow; `./source` and `./policies` are unchanged. The ceiling keeps about 1,090 bytes of headroom. The consumer install and bundle baselines were re-recorded after this unit.
+
+## Selection modes and keyboard moves (S1 to S3, S6)
+
+| Package and category | Previous ceiling | Before | Measured | Delta | New ceiling |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tabular package JavaScript | 235,000 B | 233,911 B | 244,310 B | +10,399 B | 246,000 B |
+
+Contributors: the selection rules and their validation in `model/selection.js` and `model/model.js` (mode and predicate checks, the rejection codes, the leaf-only range collector with its group endpoints, the visible-rows collector and its memoized state); the stored anchor, `extend-row-selection`, `clear-row-selection`, `set-visible-rows-selected` and the `announce-selection` command in `profiles/data-table.js`; and the keyboard cursor moves in `profiles/grid.js` (`row-start`, `row-end`, `first`, `last`, the page count scan that stops at the last available cell, and `set-cursor-row-expanded`). The grid profiles import the table reducer, so each profile closure carries the selection code once.
+
+Alternatives considered:
+
+- Keeping the anchor and the range walk in DOM (as before) would keep that code out of the root closure, but each host would then own a copy of the range rule and the unselectable-row skip, and the anchor could not survive a reload or reach Terminal. The architecture rule puts the transition in the domain owner.
+- Folding `visible-rows` into `set-row-selection-range` over the first and last row would drop one event, but a window with gaps and unloaded rows has no single range, and the anchor-free form is the one the header checkbox needs.
+- Implementing the page and edge moves in DOM by repeating `move-cell` would drop the grid additions, but the cursor then crosses merged cells and disabled cells one step at a time per dispatch, and an edge move would cost O(distance) dispatches instead of one scan.
+- Splitting selection into a `./selection` subpath would not help: the table and grid reducers import it, so the profile closures and the root keep it.
+
+Measured bounds (Node 24, one flat page of N rows, mean of repeated runs): `set-visible-rows-selected` takes 0.48 ms at 1,000 rows and 2.9 ms at 10,000, a range `extend-row-selection` over the whole page 0.25 ms and 2.3 ms, and a single toggle 0.004 to 0.008 ms at either size. On the grid, a `last` move takes 0.008 ms and a 20-row page move 0.004 ms at 1,000 rows and 0.05 ms at 10,000, because the page scan is bounded by the count and starts at the aim. The gestures are O(rows covered) bounded by `maxRows` and `maxSelectionIDs`, the toggle and the anchor lookup are O(1) in the retained selection (`tests/selection/selection-modes.test.mjs` SEL-13), and the anchor retains one small record.
+
+Consumer impact: the root, the table and grid profile closures and `./virtual`'s importers grow; `./source` and `./policies` are unchanged. The ceiling keeps about 1,690 bytes of headroom. The DOM closure loses the anchor code and gains the keyboard map. The consumer install and bundle baselines were re-recorded after this unit.

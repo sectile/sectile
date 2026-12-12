@@ -1210,6 +1210,7 @@
         "getTabularGridRowAttributes",
         "getTabularGridRowDisclosureAttributes",
         "getTabularGridSortTriggerAttributes",
+        "isTabularRowSelectionDisabled",
         "tryCreateDataGrid",
         "tryCreateDataTable",
         "tryCreateDataTreeGrid"

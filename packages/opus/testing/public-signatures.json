@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "fa317fa55282e683acb57fa5389ed5e49f7802c6bbe12868d2385312ccb6c640",
+  "fingerprint": "43a54def1ec1f42fe1a6fb49058d269b9bc4d92f075af44efd48fe06555a4a37",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1051,7 +1051,7 @@
     },
     {
       "path": "dist/components/tabular/tabular.messages.d.ts",
-      "sha256": "98b62a3147e993d5d930da47e2f025c0982eb2068f5648d927dd3e8c0b12b655"
+      "sha256": "f8573f82c6209e822ccd4f13c4529061619cd8e5d58c23fc38a398b03fe88e6a"
     },
     {
       "path": "dist/components/tabular/tabular.runtime.d.ts",

@@ -7149,6 +7149,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./tabular:isTabularRowSelectionDisabled",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "isTabularRowSelectionDisabled",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./tabular:tryCreateDataGrid",
       "package": "dom",
       "subpath": "./tabular",
@@ -10195,6 +10204,15 @@
       "package": "tabular",
       "subpath": "./data-table",
       "exportName": "getGroupSelectionState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./data-table:getVisibleRowsSelectionState",
+      "package": "tabular",
+      "subpath": "./data-table",
+      "exportName": "getVisibleRowsSelectionState",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"

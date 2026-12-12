@@ -39,6 +39,7 @@
         "createDataTable",
         "getAllMatchingSelectionState",
         "getGroupSelectionState",
+        "getVisibleRowsSelectionState",
         "rowSelectionContains",
         "tryCreateDataTable"
       ],
