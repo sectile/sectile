@@ -53,7 +53,7 @@ const InvoiceSummary = defineComponent({
         <DataTable.Body manual v-slot="{ rows }">
           <DataTable.Row v-for="row in rows" :key="row.id" :row-i-d="row.id" :disabled="!isPending(row.id)">
             <DataTable.Cell :row-i-d="row.id" column="selected">
-              <DataTable.SelectionControl name="invoice" :value="row.id" :aria-label="`${row.cells.code} 선택`" />
+              <DataTable.SelectionControl :row-i-d="row.id" name="invoice" :value="row.id" :aria-label="`${row.cells.code} 선택`" />
             </DataTable.Cell>
             <DataTable.Cell :row-i-d="row.id" column="code">{{ row.cells.code }}</DataTable.Cell>
             <DataTable.Cell :row-i-d="row.id" column="status">{{ row.cells.status }}</DataTable.Cell>

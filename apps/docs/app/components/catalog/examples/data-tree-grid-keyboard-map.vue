@@ -12,6 +12,7 @@ const total = teams.reduce((sum, team) => sum + team.members.length, 0)
 
 const tree = useDataTreeGrid({
   defaultExpansion: ['design', 'dev'],
+  defaultAccessState: { kind: 'page', page: 1, itemsPerPage: 20, visibleRowCount: null, pagination: null },
   source: (request) => {
     const rows = teams.flatMap((team) => {
       const open = request.expansion.includes(team.id)

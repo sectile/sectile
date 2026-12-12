@@ -371,3 +371,15 @@ test('DOM DataGrid leaves Alt+Arrow and Enter on a read-only cell alone', () => 
     assert.equal(press(window, cells.get('r1:score'), 'Enter').defaultPrevented, false)
   } finally { return cleanup() }
 })
+
+test('DOM focusCurrent brings a rendered cell to the nearest edge of its scroll container', async () => {
+  const { connection, cells, cleanup } = mount()
+  try {
+    const scrolled = []
+    for (const [key, element] of cells) element.scrollIntoView = (options) => { scrolled.push([key, options]) }
+    connection.handleEvent({ type: 'focus-cell', cell: at('r4', 'score') })
+    connection.focusCurrent()
+    await new Promise((resolve) => queueMicrotask(resolve))
+    assert.deepEqual(scrolled, [['r4:score', { block: 'nearest', inline: 'nearest' }]])
+  } finally { return cleanup() }
+})

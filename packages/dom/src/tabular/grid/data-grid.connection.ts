@@ -559,8 +559,12 @@ export class DOMTabularGrid<
         if (!this.#scope.active) return
         const now = this.getProjection().cursor.current
         const element = now === null ? undefined : this.#cells.get(cellKey(now))?.[1]
-        if (element !== undefined) element.focus({ preventScroll: true })
-        else if (now !== null) this.requestRevealCell(now)
+        if (element !== undefined) {
+          // The cursor moved to a cell that may lie outside its scroll container; a host that
+          // virtualizes rows reveals through the command, so a rendered cell only needs the nearest edge.
+          element.focus({ preventScroll: true })
+          this.#scrollIntoView(element)
+        } else if (now !== null) this.requestRevealCell(now)
       })
     } else this.requestRevealCell(current)
   }
@@ -981,6 +985,21 @@ export class DOMTabularGrid<
    * How many rows a page key moves: the rows that fit fully in the scrolling ancestor, from the height of the
    * cursor row. Two layout reads and a walk up the ancestors; without layout the move is a fixed page.
    */
+  /** Brings the cell to the nearest edge of its scroll container, and out from under a sticky header. */
+  #scrollIntoView(element: HTMLElement): void {
+    if (typeof element.scrollIntoView !== 'function') return
+    element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    const root = this.#options.root
+    const view = root.ownerDocument.defaultView
+    const header = root.querySelector<HTMLElement>('[data-part="header"]')
+    if (view === null || header === null || view.getComputedStyle(header).position !== 'sticky') return
+    let scroller: HTMLElement | null = root
+    while (scroller !== null && !scrollsVertically(view, scroller)) scroller = scroller.parentElement
+    if (scroller === null) return
+    const covered = header.getBoundingClientRect().bottom - element.getBoundingClientRect().top
+    if (covered > 0 && !header.contains(element)) scroller.scrollTop -= covered
+  }
+
   #pageRows(): number {
     const root = this.#options.root
     const view = root.ownerDocument.defaultView

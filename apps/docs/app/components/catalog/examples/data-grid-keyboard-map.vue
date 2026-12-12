@@ -10,6 +10,7 @@ const tasks = Array.from({ length: 40 }, (_, index) => ({
 }))
 
 const grid = useDataGrid({
+  defaultAccessState: { kind: 'page', page: 1, itemsPerPage: tasks.length, visibleRowCount: null, pagination: null },
   source: (request) => ({
     ...request,
     rows: tasks,
@@ -30,7 +31,8 @@ const KeyboardSummary = defineComponent({
     return () => {
       const address = snapshot.value.cursor.current
       const row = tasks.find(task => task.id === address?.rowID)
-      const selected = rowSelection.value.kind === 'explicit-rows' ? rowSelection.value.rowIDs.length : tasks.length
+      const value = rowSelection.value
+      const selected = value.kind === 'explicit-rows' ? value.rowIDs.length : tasks.length - value.excludedRowIDs.length
       return h('p', { 'aria-live': 'polite' }, [
         row && address ? `${row.cells.task} 행의 ${columnNames[address.columnID]} 셀` : '현재 셀 없음',
         `, ${selected}개 행 선택`,
