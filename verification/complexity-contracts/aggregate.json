@@ -7077,6 +7077,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./tabular:getTabularCellErrorElementID",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getTabularCellErrorElementID",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./tabular:getTabularGridCellAttributes",
       "package": "dom",
       "subpath": "./tabular",
@@ -10267,6 +10276,33 @@
       "package": "tabular",
       "subpath": "./model",
       "exportName": "encodeTabularCellID",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:getTabularCellDisplayState",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "getTabularCellDisplayState",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:getTabularCellStatus",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "getTabularCellStatus",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:getTabularGroupStatuses",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "getTabularGroupStatuses",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"

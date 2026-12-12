@@ -83,3 +83,23 @@ Alternatives considered:
 Measured bounds (the window block benchmark in `benchmarks/tabular.mjs`: 1,000,000 source rows, block size 100, retained ceiling 2,000 rows, 5,000 accepted blocks): at most 2,000 retained rows and 2,002 projected entries, and 0.435 ms per accepted block including planning, merge, eviction and projection. One merge is O(retained rows) and allocates one merged rows array and one block array bounded by the ceiling, never an amount proportional to the source.
 
 Consumer impact: the profile closures (`./data-table`, `./data-grid`, `./data-tree-grid`, `./virtual` and the root) grow by the window and cursor paths because the profiles use them; `./source` grows by the wire helpers and page info handling. The ceiling keeps about 870 bytes of headroom. The consumer install baseline was re-recorded after this unit.
+
+## Per-cell and per-group display state (A10, A11)
+
+| Package and category | Previous ceiling | Before | Measured | Delta | New ceiling |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tabular package JavaScript | 209,500 B | 208,627 B | 214,686 B | +6,059 B | 215,500 B |
+
+Contributors: `model/display-status.js` (4,765 B: the writes `setTabularCellStatus` and `clearTabularCellStatus` with their copy-on-write row index, the ceiling and generation checks, `requestTabularCellReload`, `pruneTabularCellStatuses`, `groupsAwaitingChildren` and the cached `getTabularGroupStatuses`); the three profile events, the source-replacement reset, the removal pruning and `failedGroups` in `profiles/data-table.js`; the shared pass-through in `profiles/grid.js`.
+
+Alternatives considered:
+
+- A composite `rowID + columnID` key in one flat map would save the second lookup and about 150 B of inner-map copying, but E1 rejected it by measurement: pruning a removed row would scan every entry instead of deleting one row key, and the DOM could not find the changed rows by comparing per-row entry maps.
+- Storing a group status map in `TabularState` instead of deriving it would drop the cache and `groupsAwaitingChildren`'s caller in the read path (about 350 B), but add a field every request transition must keep consistent with the pending request and the accepted view. `failedGroups` is the only stored part, because a failure must remember which groups it was waiting for after the pending request is gone.
+- Stamping each entry with its source generation, as the record first proposed, would add a field per entry and a generation comparison on every read. Binding the whole map to the generation, by emptying it on `replace-source` and refusing events that carry an older `sourceGeneration`, costs one comparison per write and nothing per read.
+- Leaving the display state to hosts, as with the commit records of E1, would drop the module, but then DOM, Vue and Terminal would each rebuild the row-then-column index, the ceiling and the pruning, which the architecture rule forbids.
+- Splitting the module into its own subpath would keep the root closure unchanged for consumers that never report a cell status, but every profile reducer imports the writes, so the profile subpaths and the root would still contain it.
+
+Measured bounds (the cell status benchmark in `benchmarks/tabular.mjs`: ceiling 1,024 statuses, a 60 by 30 visible window): a populated frame of 1,800 reads takes about 44 microseconds against about 8 microseconds with the map empty, a write at the ceiling about 9 microseconds, and the map retains about 368 KB of heap at the ceiling, bounded by `maxCellStatuses`. A write copies one outer map of at most 1,024 row keys and one row's entries, and never allocates in proportion to the source.
+
+Consumer impact: the root and the profile closures grow by the module; `./source`, `./policies` and `./virtual` are unchanged. The ceiling keeps about 800 bytes of headroom. The consumer install baseline was re-recorded after this unit.
