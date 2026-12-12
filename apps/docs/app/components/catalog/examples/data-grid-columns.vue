@@ -1,49 +1,36 @@
 <script setup lang="ts">
-import { createDataGridComponents, useDataGrid } from '@sectile/opus'
+import { ref, useTemplateRef } from 'vue'
+import { createInternalPlaylistTracks, internalPlaylistColumns } from '~/data/internal-subjects'
+import { createInternalFlatView } from '~/utils/internal-subject-resolver'
+import Example, { columns } from '../sources/data-grid-columns.vue'
 
-const tracks = [
-  { kind: 'leaf', id: 't1', cells: { title: '새벽 두 시의 골목', artist: '해무', genre: '발라드' } },
-  { kind: 'leaf', id: 't2', cells: { title: '여름밤의 편지', artist: '푸른밤', genre: '인디' } },
-] as const
-
-const labels = { title: '곡명', artist: '아티스트', genre: '장르' } as const
-
-const grid = useDataGrid({
-  source: request => ({
-    ...request,
-    rows: tracks,
-    viewRevision: request.requestID,
-    matchingLeafCount: { kind: 'known', value: tracks.length },
-    visibleRowCount: { kind: 'known', value: tracks.length },
-    columnSchema: {
-      revision: request.columnSchemaRevision,
-      columns: [
-        { id: 'title', grow: 1, minSize: 160 },
-        { id: 'artist', size: 120, minSize: 80, maxSize: 240 },
-        { id: 'genre', size: 96, initialPin: 'end' as const },
-      ],
-      headers: [],
-    },
-    removedRowIDs: [],
-  }),
+// Five columns start visible; the visibility list offers all seven. The genre column starts pinned to the end.
+const { resolve, initialView, query } = createInternalFlatView(createInternalPlaylistTracks(), internalPlaylistColumns, {
+  visible: ['title', 'artist', 'genre', 'bpm', 'plays'],
+  overrides: {
+    title: { grow: 1, minSize: 160 },
+    artist: { size: 140, minSize: 80, maxSize: 240 },
+    genre: { size: 110, initialPin: 'end' },
+    bpm: { size: 96 },
+    durationSeconds: { size: 96 },
+    releasedOn: { size: 120 },
+    plays: { size: 120 },
+  },
 })
-const DataGrid = createDataGridComponents(grid)
+
+const example = useTemplateRef('example')
+const labels = new Map<string, string>(columns.map(({ id, label }) => [id, label]))
+const order = ref<readonly string[]>([])
 </script>
 
 <template>
-  <DataGrid.Provider>
-    <DataGrid.Root aria-label="곡 열 구성" v-slot="{ columns }">
-      <DataGrid.Header>
-        <DataGrid.HeaderRow>
-          <DataGrid.ColumnHeader v-for="id in columns" :key="id" :column="id" reorderable>
-            {{ labels[id] }}
-            <DataGrid.ColumnResizeHandle v-if="id !== 'title'" :column="id" :aria-label="`${labels[id]} 열 너비 조절`" />
-          </DataGrid.ColumnHeader>
-        </DataGrid.HeaderRow>
-      </DataGrid.Header>
-      <DataGrid.Body v-slot="{ row }">
-        <DataGrid.Cell v-for="id in columns" :key="id" :column="id">{{ row.cells[id] }}</DataGrid.Cell>
-      </DataGrid.Body>
-    </DataGrid.Root>
-  </DataGrid.Provider>
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UITabularColumnVisibility v-if="example?.grid" :controller="example.grid" :columns />
+    </template>
+    <Example ref="example" v-model:order="order" :resolve :initial-view :query />
+    <template #footer>
+      <output aria-live="polite">열 순서: {{ order.map(id => labels.get(id)).join(', ') }}</output>
+    </template>
+  </InternalExample>
 </template>

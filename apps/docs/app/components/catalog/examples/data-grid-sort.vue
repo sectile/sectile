@@ -1,72 +1,24 @@
 <script setup lang="ts">
-import { createDataGridComponents, useDataGrid } from '@sectile/opus'
+import { ref } from 'vue'
+import { createInternalPlaylistTracks, internalPlaylistColumns } from '~/data/internal-subjects'
+import { createInternalFlatView } from '~/utils/internal-subject-resolver'
+import Example from '../sources/data-grid-sort.vue'
 
-const tracks = [
-  { kind: 'leaf', id: 't1', cells: { title: '새벽 두 시의 골목', artist: '해무' } },
-  { kind: 'leaf', id: 't2', cells: { title: '여름밤의 편지', artist: '푸른밤' } },
-  { kind: 'leaf', id: 't3', cells: { title: '비 오는 날의 라디오', artist: '안녕 오월' } },
-] as const
-
-const grid = useDataGrid({
-  source: (request) => {
-    const sort = request.query.sort.find((entry) => entry.columnID === 'title')
-    const rows = sort ? [...tracks].sort((a, b) => {
-      const order = a.cells.title.localeCompare(b.cells.title, 'ko')
-      return sort.direction === 'ascending' ? order : -order
-    }) : tracks
-    return {
-      ...request,
-      rows,
-      viewRevision: request.requestID,
-      matchingLeafCount: { kind: 'known', value: tracks.length },
-      visibleRowCount: { kind: 'known', value: tracks.length },
-      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'title', capabilities: ['sort'] }, { id: 'artist' }], headers: [] },
-      removedRowIDs: [],
-    }
-  },
+// Only the title and the plays are worth reordering a playlist by, so only they sort.
+const { resolve, initialView, query } = createInternalFlatView(createInternalPlaylistTracks(), internalPlaylistColumns, {
+  visible: ['title', 'artist', 'plays'],
+  overrides: { artist: { capabilities: [] } },
 })
-const DataGrid = createDataGridComponents(grid)
+
+const labels = new Map<string, string>(internalPlaylistColumns.map(column => [column.id, column.label]))
+const sort = ref<readonly { columnID: string; direction: 'ascending' | 'descending' }[]>([])
 </script>
 
 <template>
-  <DataGrid.Provider>
-    <DataGrid.Root aria-label="곡 정렬">
-      <DataGrid.Header>
-        <DataGrid.HeaderRow>
-          <DataGrid.ColumnHeader column="title">
-            <div class="example-column-heading">
-              <span class="example-column-heading__label">곡명</span>
-              <div class="example-column-heading__actions">
-                <DataGrid.SortTrigger column="title" aria-label="곡명 정렬" />
-              </div>
-            </div>
-          </DataGrid.ColumnHeader>
-          <DataGrid.ColumnHeader column="artist">아티스트</DataGrid.ColumnHeader>
-        </DataGrid.HeaderRow>
-      </DataGrid.Header>
-      <DataGrid.Body v-slot="{ row }">
-        <DataGrid.Cell column="title">{{ row.cells.title }}</DataGrid.Cell>
-        <DataGrid.Cell column="artist">{{ row.cells.artist }}</DataGrid.Cell>
-      </DataGrid.Body>
-    </DataGrid.Root>
-  </DataGrid.Provider>
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
+    <Example v-model:sort="sort" :resolve :initial-view :query />
+    <template #footer>
+      <output aria-live="polite">{{ sort.length ? `정렬: ${sort.map(rule => `${labels.get(rule.columnID)} ${rule.direction === 'ascending' ? '오름차순' : '내림차순'}`).join(', ')}` : '정렬 없음, 원래 순서' }}</output>
+    </template>
+  </InternalExample>
 </template>
-
-<style scoped>
-.example-column-heading,
-.example-column-heading__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--opus-space-xs);
-}
-
-.example-column-heading,
-.example-column-heading__label {
-  min-inline-size: 0;
-}
-
-.example-column-heading__actions {
-  flex: none;
-  block-size: 1lh;
-}
-</style>

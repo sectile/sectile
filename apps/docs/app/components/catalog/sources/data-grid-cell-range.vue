@@ -9,9 +9,9 @@ const { resolve, initialView, query } = defineProps<{
   query: Options['defaultQuery']
 }>()
 
-// The cells between the two ends of the range, as the grid reports them: the first cell picked and the cell the range reached.
-const range = defineModel<string>('range', { default: '' })
-const labels: Readonly<Record<string, string>> = { title: '곡명', artist: '아티스트', bpm: '템포', plays: '재생 수' }
+// The two ends of the range, as the grid reports them: the first cell picked and the cell the range reached.
+type CellAddress = { rowID: string; columnID: string }
+const range = defineModel<{ anchor: CellAddress; focus: CellAddress } | null>('range', { default: null })
 
 const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
 
@@ -22,7 +22,7 @@ const grid = useDataGrid({
   defaultQuery: query,
   cellSelection: true,
   onCellRangeChange: value => {
-    range.value = value === null ? '' : `${value.anchor.rowID}의 ${labels[value.anchor.columnID]} 칸에서 ${value.focus.rowID}의 ${labels[value.focus.columnID]} 칸까지`
+    range.value = value === null ? null : { anchor: value.anchor, focus: value.focus }
   },
 })
 const DataGrid = createDataGridComponents(grid)

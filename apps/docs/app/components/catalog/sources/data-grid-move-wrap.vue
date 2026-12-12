@@ -1,79 +1,79 @@
 <script setup lang="ts">
 import { createDataGridComponents, useDataGrid } from '@sectile/opus'
-import { ArrowLeft, ArrowRight } from '@lucide/vue'
 import { computed, watchEffect } from 'vue'
 
-const columns = ['band', 'app', 'web', 'speaker'] as const
+type Options = NonNullable<Parameters<typeof useDataGrid>[0]>
 
-const labels = { band: '시간대', app: '모바일 앱', web: '웹', speaker: '스마트 스피커' }
+// With `wrap`, an arrow key at either end of a row continues at the other end of the same row.
+const { resolve, initialView, query, wrap = true } = defineProps<{
+  resolve: Options['source']
+  initialView: Options['initialView']
+  query: Options['defaultQuery']
+  wrap?: boolean
+}>()
 
-const rows = [
-  { kind: 'leaf', id: 'commute-morning', cells: { band: '출근길 (6시에서 9시)', app: 18420, web: 2310, speaker: 960 } },
-  { kind: 'leaf', id: 'lunch', cells: { band: '점심 (11시에서 13시)', app: 9870, web: 6145, speaker: 1280 } },
-  { kind: 'leaf', id: 'commute-evening', cells: { band: '퇴근길 (17시에서 20시)', app: 21560, web: 4090, speaker: 2735 } },
-] as const
+const columnID = defineModel<string>('columnId')
 
+const columns = ['title', 'artist', 'genre', 'bpm', 'plays'] as const
+const labels = { title: '곡명', artist: '아티스트', genre: '장르', bpm: '템포', plays: '재생 수' } as const
 const number = new Intl.NumberFormat('ko-KR')
 
+const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
+
 const grid = useDataGrid({
-  defaultCursor: { current: { rowID: 'commute-morning', columnID: 'band' } },
-  source: request => ({
-    ...request, rows, viewRevision: request.requestID,
-    matchingLeafCount: { kind: 'known', value: rows.length },
-    visibleRowCount: { kind: 'known', value: rows.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: columns.map(id => ({ id })), headers: [] },
-    removedRowIDs: [],
-  }),
+  source: resolve,
+  initialView,
+  defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
+  defaultQuery: query,
 })
+const DataGrid = createDataGridComponents(grid)
 
 const cursor = computed(() => {
   const current = grid.snapshot.value.cursor.current
   return current && 'columnID' in current ? current : null
 })
 
-const columnLabel = defineModel<string>('columnLabel')
+watchEffect(() => { columnID.value = cursor.value?.columnID })
 
-watchEffect(() => {
-  const id = cursor.value?.columnID
-  columnLabel.value = id === undefined ? undefined : labels[id as keyof typeof labels]
-})
-
-const DataGrid = createDataGridComponents(grid)
-
-function move(direction: 'left' | 'right') {
-  grid.dispatch({ type: 'move-cell', direction, boundary: 'wrap-axis' })
+// The grid's own arrow keys stop at the ends of a row. At an end, the application asks the controller to wrap instead.
+function wrapAtRowEnd(event: KeyboardEvent) {
+  if (!wrap || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+  const left = event.key === 'ArrowLeft'
+  if (cursor.value?.columnID !== (left ? columns[0] : columns.at(-1))) return
+  event.preventDefault()
+  event.stopPropagation()
+  grid.dispatch({ type: 'move-cell', direction: left ? 'left' : 'right', boundary: 'wrap-axis' })
 }
 </script>
 
 <template>
-  <DataGrid.Provider>
-    <DataGrid.Root aria-label="기기별 시간대 재생 수">
-      <DataGrid.Header>
-        <DataGrid.HeaderRow>
-          <DataGrid.ColumnHeader v-for="column in columns" :key="column" :column="column" :data-opus-tabular-align="column === 'band' ? undefined : 'end'">{{ labels[column] }}</DataGrid.ColumnHeader>
-        </DataGrid.HeaderRow>
-      </DataGrid.Header>
-      <DataGrid.Body v-slot="{ row }">
-        <DataGrid.Cell v-for="column in columns" :key="column" :column="column"
-          :data-opus-tabular-align="column === 'band' ? undefined : 'end'" :data-opus-tabular-numeric="column === 'band' ? undefined : ''"
-          :aria-current="cursor?.rowID === row.id && cursor.columnID === column ? 'true' : undefined">
-          {{ column === 'band' ? row.cells[column] : `${number.format(row.cells[column])}회` }}
-        </DataGrid.Cell>
-      </DataGrid.Body>
-    </DataGrid.Root>
-  </DataGrid.Provider>
-  <div class="column-navigation" role="group" aria-label="열 탐색">
-    <UIButton size="sm" variant="outline" :icon="ArrowLeft" label="이전 열" @click="move('left')" />
-    <UIButton size="sm" variant="outline" :icon="ArrowRight" label="다음 열" @click="move('right')" />
+  <div class="playlist" role="region" aria-label="곡 목록 스크롤 영역" tabindex="0" @keydown.capture="wrapAtRowEnd">
+    <DataGrid.Provider>
+      <DataGrid.Root aria-label="곡 목록">
+        <DataGrid.Header>
+          <DataGrid.HeaderRow>
+            <DataGrid.ColumnHeader v-for="column in columns" :key="column" :column :data-opus-tabular-align="column === 'bpm' || column === 'plays' ? 'end' : undefined">
+              {{ labels[column] }}
+            </DataGrid.ColumnHeader>
+          </DataGrid.HeaderRow>
+        </DataGrid.Header>
+        <DataGrid.Body v-slot="{ row }">
+          <DataGrid.Cell v-for="column in columns" :key="column" :column
+            :data-opus-tabular-align="column === 'bpm' || column === 'plays' ? 'end' : undefined"
+            :data-opus-tabular-numeric="column === 'bpm' || column === 'plays' ? '' : undefined"
+          >
+            {{ column === 'plays' ? `${number.format(Number(row.cells.plays))}회` : row.cells[column] }}
+          </DataGrid.Cell>
+        </DataGrid.Body>
+      </DataGrid.Root>
+    </DataGrid.Provider>
   </div>
 </template>
 
 <style scoped>
-.column-navigation {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: end;
-  gap: var(--opus-space-sm);
-  margin-block-start: var(--opus-space-sm);
+.playlist {
+  max-block-size: 18rem;
+  overflow: auto;
 }
 </style>

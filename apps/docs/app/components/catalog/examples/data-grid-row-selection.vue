@@ -1,43 +1,31 @@
 <script setup lang="ts">
-import { createDataGridComponents, useDataGrid } from '@sectile/opus'
+import { computed, ref } from 'vue'
+import type { TabularRowSelection } from '@sectile/opus'
+import { createInternalPlaylistTracks, internalPlaylistColumns } from '~/data/internal-subjects'
+import { createInternalFlatView } from '~/utils/internal-subject-resolver'
+import Example from '../sources/data-grid-row-selection.vue'
 
-const tracks = [
-  { kind: 'leaf', id: 't1', cells: { selected: null, title: '새벽 두 시의 골목', artist: '해무' } },
-  { kind: 'leaf', id: 't2', cells: { selected: null, title: '여름밤의 편지', artist: '푸른밤' } },
-  { kind: 'leaf', id: 't3', cells: { selected: null, title: '비 오는 날의 라디오', artist: '안녕 오월' } },
-] as const
-
-const grid = useDataGrid({
-  source: (request) => ({
-    ...request,
-    rows: tracks,
-    viewRevision: request.requestID,
-    matchingLeafCount: { kind: 'known', value: tracks.length },
-    visibleRowCount: { kind: 'known', value: tracks.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'selected' }, { id: 'title' }, { id: 'artist' }], headers: [] },
-    removedRowIDs: [],
-  }),
+const tracks = createInternalPlaylistTracks()
+// A leading column holds the selection controls; it carries no data.
+const columns = [{ id: 'selected', label: '선택', kind: 'boolean' as const }, ...internalPlaylistColumns]
+const { resolve, initialView, query } = createInternalFlatView(tracks, columns, {
+  visible: ['selected', 'title', 'artist'],
+  overrides: { selected: { size: 64, capabilities: [] }, title: { capabilities: ['sort'] } },
 })
-const DataGrid = createDataGridComponents(grid)
+
+const selection = ref<TabularRowSelection>()
+const selected = computed(() => {
+  const value = selection.value
+  if (value === undefined) return 0
+  return value.kind === 'explicit-rows' ? value.rowIDs.length : tracks.length - value.excludedRowIDs.length
+})
 </script>
 
 <template>
-  <DataGrid.Provider>
-    <DataGrid.Root aria-label="곡 선택">
-      <DataGrid.Header>
-        <DataGrid.HeaderRow>
-          <DataGrid.ColumnHeader column="selected">선택</DataGrid.ColumnHeader>
-          <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
-          <DataGrid.ColumnHeader column="artist">아티스트</DataGrid.ColumnHeader>
-        </DataGrid.HeaderRow>
-      </DataGrid.Header>
-      <DataGrid.Body v-slot="{ row }">
-        <DataGrid.Cell column="selected">
-          <DataGrid.RowSelectionControl name="track" :value="row.id" :aria-label="`${row.cells.title} 선택`" />
-        </DataGrid.Cell>
-        <DataGrid.Cell column="title">{{ row.cells.title }}</DataGrid.Cell>
-        <DataGrid.Cell column="artist">{{ row.cells.artist }}</DataGrid.Cell>
-      </DataGrid.Body>
-    </DataGrid.Root>
-  </DataGrid.Provider>
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
+    <Example v-model:selection="selection" :resolve :initial-view :query />
+    <template #footer>
+      <output aria-live="polite">{{ selected ? `${tracks.length}곡 중 ${selected}곡을 선택했습니다` : '곡 앞의 체크박스를 눌러 선택해 보세요' }}</output>
+    </template>
+  </InternalExample>
 </template>

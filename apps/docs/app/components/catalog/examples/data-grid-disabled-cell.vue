@@ -1,42 +1,25 @@
 <script setup lang="ts">
-import { createDataGridComponents, useDataGrid } from '@sectile/opus'
+import { ref } from 'vue'
+import { createInternalPlaylistTracks, internalPlaylistColumns } from '~/data/internal-subjects'
+import { createInternalFlatView } from '~/utils/internal-subject-resolver'
+import Example from '../sources/data-grid-disabled-cell.vue'
 
-const tracks = [
-  { kind: 'leaf', id: 't1', cells: { title: '새벽 두 시의 골목', artist: '해무', plays: '128,400회' } },
-  { kind: 'leaf', id: 't2', cells: { title: '여름밤의 편지', artist: '푸른밤', plays: '95,210회' } },
-] as const
+const tracks = createInternalPlaylistTracks()
+const titles = new Map(tracks.map(track => [track.id, track.title]))
+const labels = new Map<string, string>(internalPlaylistColumns.map(column => [column.id, column.label]))
+const { resolve, initialView, query } = createInternalFlatView(tracks, internalPlaylistColumns, { visible: ['title', 'artist', 'releasedOn', 'plays'] })
 
-// Plays of the first track are still being counted, so the arrow keys skip that cell.
-const grid = useDataGrid({
-  isCellDisabled: (address) => address.rowID === 't1' && address.columnID === 'plays',
-  source: (request) => ({
-    ...request,
-    rows: tracks,
-    viewRevision: request.requestID,
-    matchingLeafCount: { kind: 'known', value: tracks.length },
-    visibleRowCount: { kind: 'known', value: tracks.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'title' }, { id: 'artist' }, { id: 'plays' }], headers: [] },
-    removedRowIDs: [],
-  }),
-})
-const DataGrid = createDataGridComponents(grid)
+// Plays of a track released in the last week are still being counted.
+const counting = new Set(tracks.filter(track => track.releasedOn >= '2026-11-20').map(track => track.id))
+
+const cell = ref<{ rowID: string; columnID: string } | null>(null)
 </script>
 
 <template>
-  <DataGrid.Provider>
-    <DataGrid.Root aria-label="집계 중인 재생 수">
-      <DataGrid.Header>
-        <DataGrid.HeaderRow>
-          <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
-          <DataGrid.ColumnHeader column="artist">아티스트</DataGrid.ColumnHeader>
-          <DataGrid.ColumnHeader column="plays">재생 수</DataGrid.ColumnHeader>
-        </DataGrid.HeaderRow>
-      </DataGrid.Header>
-      <DataGrid.Body v-slot="{ row }">
-        <DataGrid.Cell column="title">{{ row.cells.title }}</DataGrid.Cell>
-        <DataGrid.Cell column="artist">{{ row.cells.artist }}</DataGrid.Cell>
-        <DataGrid.Cell column="plays" :disabled="row.id === 't1'">{{ row.id === 't1' ? '집계 중' : row.cells.plays }}</DataGrid.Cell>
-      </DataGrid.Body>
-    </DataGrid.Root>
-  </DataGrid.Provider>
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
+    <Example v-model:cell="cell" :resolve :initial-view :query :counting />
+    <template #footer>
+      <output aria-live="polite">{{ cell ? `${titles.get(cell.rowID)}의 ${labels.get(cell.columnID)} 셀` : `방향키로 이동하면 집계 중인 재생 수 ${counting.size}칸을 건너뜁니다` }}</output>
+    </template>
+  </InternalExample>
 </template>

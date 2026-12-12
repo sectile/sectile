@@ -94,21 +94,27 @@ const rowCount = defineModel<number>('rowCount', { default: 0 })
 
 watch(virtual.rowCount, count => { rowCount.value = count }, { immediate: true })
 
-function jump(ratio: number) {
+// The scroll position as a percentage of the list, shared with the slider that moves it.
+const position = defineModel<number>('position', { default: 0 })
+
+function scrollTarget(element: HTMLElement) {
+  return (element.scrollHeight - element.clientHeight) * position.value / 100
+}
+
+watch(position, () => {
   const element = scrollport.value
-  if (element) element.scrollTop = (element.scrollHeight - element.clientHeight) * ratio
+  if (element && Math.abs(element.scrollTop - scrollTarget(element)) > 2) element.scrollTop = scrollTarget(element)
+})
+
+function follow(event: Event) {
+  const element = event.currentTarget as HTMLElement
+  const range = element.scrollHeight - element.clientHeight
+  if (range > 0 && Math.abs(element.scrollTop - scrollTarget(element)) > 2) position.value = Math.round(element.scrollTop / range * 100)
 }
 </script>
 
 <template>
-  <div class="example-surface__bar">
-    <strong>곡별 월간 재생 수</strong>
-    <span class="example-surface__actions">
-      <UIButton size="sm" variant="outline" @click="jump(0.5)">가운데로 이동</UIButton>
-      <UIButton size="sm" variant="outline" @click="jump(1)">끝으로 이동</UIButton>
-    </span>
-  </div>
-  <div ref="scrollport" class="virtual-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="곡별 재생 수 스크롤">
+  <div ref="scrollport" class="virtual-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="곡별 재생 수 스크롤" @scroll.passive="follow">
     <DataGrid.Provider>
       <DataGrid.Root aria-label="곡별 월간 재생 수" :on-command="virtual.onCommand">
         <DataGrid.Header>
@@ -122,13 +128,16 @@ function jump(ratio: number) {
             <DataGrid.ColumnHeader column="code">곡 번호</DataGrid.ColumnHeader>
             <DataGrid.ColumnHeader column="genre">장르</DataGrid.ColumnHeader>
             <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
-            <DataGrid.ColumnHeader v-for="(month, index) in months" :key="month" :column="month">{{ (index % 12) + 1 }}월</DataGrid.ColumnHeader>
-            <DataGrid.ColumnHeader column="sum">합계</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader v-for="(month, index) in months" :key="month" :column="month" data-opus-tabular-align="end">{{ (index % 12) + 1 }}월</DataGrid.ColumnHeader>
+            <DataGrid.ColumnHeader column="sum" data-opus-tabular-align="end">합계</DataGrid.ColumnHeader>
           </DataGrid.HeaderRow>
         </DataGrid.Header>
         <DataGrid.Body :virtual="virtual">
           <template #default="{ row, columns: shown }">
-            <DataGrid.Cell v-for="column in shown" :key="column" :column="column" :data-opus-tabular-numeric="column === 'code' || column === 'genre' || column === 'title' ? undefined : ''">
+            <DataGrid.Cell v-for="column in shown" :key="column" :column="column"
+              :data-opus-tabular-align="column === 'code' || column === 'genre' || column === 'title' ? undefined : 'end'"
+              :data-opus-tabular-numeric="column === 'code' || column === 'genre' || column === 'title' ? undefined : ''"
+            >
               <DataGrid.RowSelectionControl v-if="column === 'code'" name="track" :value="row.id" :aria-label="`${row.cells['title']} 선택`" />
               <DataGrid.DetailDisclosure v-if="column === 'code'" :aria-label="`${row.cells['title']} 상세`">
                 <ChevronRight aria-hidden="true" />
@@ -157,15 +166,4 @@ function jump(ratio: number) {
 .virtual-scroll { block-size: 26rem; overflow-anchor: none; }
 .virtual-detail { display: grid; gap: var(--opus-space-xs); padding-block: var(--opus-space-sm); }
 .virtual-detail p { margin: 0; }
-.example-surface__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--opus-space-sm) var(--opus-space-md);
-  min-block-size: var(--opus-control-height-small);
-  padding-inline: var(--opus-space-xs);
-  font-size: var(--opus-font-size-body-sm);
-}
-.example-surface__actions { display: flex; gap: var(--opus-space-xs); }
 </style>
