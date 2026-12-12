@@ -949,19 +949,25 @@ test('ISSUE-157: DOM DataTreeGrid preserves canonical context cell membership th
     rowExtents: { kind: 'uniform', extent: { kind: 'exact', value: 24 } },
     columnExtents: { kind: 'uniform', extent: { kind: 'exact', value: 80 } },
   })
-  const queried = virtual.strategy.tryQuery(virtual.state, { viewport: { x: 0, y: 0, width: 160, height: 48 } })
+  const queried = virtual.rowStrategy.tryQuery(virtual.state.rows, { viewport: { x: 0, y: 0, width: 160, height: 48 } })
   assert.equal(queried.ok, true)
-  const regions = new Map(virtual.state.regions.map((region) => [region.id, region]))
-  assert.equal(virtual.state.regions.some((region) => region.row === 'group:a'), false)
+  // The context row is laid out as a row, but it holds no cell to locate or to register.
+  assert.equal(virtual.locateCell(contextCell), null)
+  assert.notEqual(virtual.locateCell(leafCell), null)
   for (const placement of queried.value.placements) {
-    const region = regions.get(placement.id)
-    assert.notEqual(region, undefined)
-    assert.notEqual(region.row, 'group:a')
-    const element = document.createElement('div')
-    root.append(element)
-    const registered = tree.registerCell(element, { cell: { rowID: region.row, columnID: region.column } })
-    assert.equal(registered.ok, true)
-    registered.value()
+    for (const columnID of ['name', 'score']) {
+      const located = virtual.locateCell({ rowID: placement.id, columnID })
+      if (placement.id === 'group:a') {
+        assert.equal(located, null)
+        continue
+      }
+      assert.notEqual(located, null)
+      const element = document.createElement('div')
+      root.append(element)
+      const registered = tree.registerCell(element, { cell: located.cell })
+      assert.equal(registered.ok, true)
+      registered.value()
+    }
   }
   assert.equal(tree.registerCell(document.createElement('div'), { cell: contextCell }).ok, false)
   tree.disconnect()

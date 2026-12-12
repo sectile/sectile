@@ -391,6 +391,11 @@
       "import": "./dist/virtual/virtual-spatial.js",
       "default": "./dist/virtual/virtual-spatial.js"
     },
+    "./virtual/tabular": {
+      "types": "./dist/virtual/virtual-tabular.d.ts",
+      "import": "./dist/virtual/virtual-tabular.js",
+      "default": "./dist/virtual/virtual-tabular.js"
+    },
     "./temporal/calendar": {
       "types": "./dist/temporal/calendar.d.ts",
       "import": "./dist/temporal/calendar.js",

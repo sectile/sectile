@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "browser": "Chromium 151",
+  "browser": "Chromium 158",
   "command": "SECTILE_BROWSER_PORT=4178 pnpm --filter @sectile/vue serve:browser-verification",
   "optionalPeer": {
     "package": "@sectile/virtual",
     "manifestOptional": true,
     "baseProfileImportsVirtual": false,
-    "optInSubpath": "@sectile/vue/virtual/core"
+    "optInSubpath": "@sectile/vue/virtual/tabular"
   },
   "scenarios": {
     "tabular-virtual-flat": {
@@ -24,14 +24,18 @@
       "nativeTable": true,
       "extraItemWrappers": 0
     },
-    "tabular-virtual-pinned": {
+    "tabular-virtual-grid": {
       "ok": true,
-      "renderer": "partitioned-track-grid-layout",
-      "strategyStable": true,
-      "pinnedOverlap": true,
-      "measurementSurvived": true,
-      "revealCount": 6,
-      "editingFocus": true
+      "renderer": "useTabularVirtual",
+      "totalRows": 5002,
+      "columns": 43,
+      "nodesAtStart": 151,
+      "nodesAtFarEnd": 158,
+      "nodesAtFarEndAndFarRight": 147,
+      "renderedRowsAtFarEnd": 11,
+      "pinsStayPut": true,
+      "revealed": true,
+      "editorSurvivesLeavingWindow": true
     }
   },
   "warnings": [],

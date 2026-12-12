@@ -353,7 +353,10 @@ export class DOMTabularGrid<
       const ids = [...start, ...center, ...end]
       const first = ids[metric.columnIndex - 1]
       const last = ids[metric.columnIndex + metric.colSpan - 2]
-      if (first !== undefined && last !== undefined) this.#columns.layout.projectSpan(element, first, last)
+      if (first !== undefined && last !== undefined) {
+        this.#columns.layout.projectSpan(element, first, last)
+        this.#columns.layout.projectSpanSize(element, ids.slice(metric.columnIndex - 1, metric.columnIndex + metric.colSpan - 1))
+      }
     }
   }
 

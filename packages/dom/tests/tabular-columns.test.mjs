@@ -156,6 +156,34 @@ test('DOM DataGrid pins a header that mounted before its column schema arrived',
   connection.disconnect()
 })
 
+test('DOM DataGrid gives a group header the sizes of the columns it spans, so it follows a resize', () => {
+  const env = setup()
+  const { window } = env
+  const root = window.document.createElement('div')
+  window.document.body.append(root)
+  const headers = [
+    { kind: 'group', id: 'ab', label: 'AB', children: [{ kind: 'column', id: 'h:a', columnID: 'a' }, { kind: 'column', id: 'h:b', columnID: 'b' }] },
+    { kind: 'column', id: 'h:c', columnID: 'c' },
+    { kind: 'column', id: 'h:d', columnID: 'd' },
+  ]
+  const connection = createDataGrid({ columns: schema, root })
+  const group = window.document.createElement('div')
+  root.append(group)
+  const source = createClientTabularSource({
+    records: records.map((record) => ({ ...record })),
+    columnSchema: { revision: 0, columns: schema, headers },
+    getRowID: (record) => record.id,
+    getValue: (record, columnID) => record[columnID],
+  })
+  const request = connection.controller.getSnapshot().tabular?.state.requestState.pendingRequest ?? connection.controller.getSnapshot().state.requestState.pendingRequest
+  const resolved = resolveClientTabularRequest(source, request)
+  assert.equal(resolved.ok, true)
+  assert.equal(connection.synchronizeView(resolved.value).ok, true)
+  connection.setColumnHeaderAttributes(group, { headerNodeID: 'ab' })
+  assert.match(group.style.getPropertyValue('inline-size'), /^calc\(var\(--sectile-column-size-0\) \+ var\(--sectile-column-size-1\)\)$/)
+  connection.disconnect()
+})
+
 test('DOM DataTable leaves a column without a size to its content', () => {
   const env = setup()
   const { window } = env

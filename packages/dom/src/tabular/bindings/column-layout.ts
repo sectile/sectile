@@ -131,6 +131,15 @@ export class ColumnLayout {
     this.#projectPin(element, firstID, lastID)
   }
 
+  /**
+   * Gives a header that spans columns of a flex line the inline size of those columns together; a table
+   * header takes it from its colspan. It follows the columns' sizes, so a resize moves it too.
+   */
+  public projectSpanSize(element: HTMLElement, spanned: readonly TabularColumnID[]): void {
+    const size = `calc(${spanned.map((id) => `var(${SIZE_PROPERTY}${this.#entry(id).slot})`).join(' + ')})`
+    if (element.style.getPropertyValue('inline-size') !== size) element.style.setProperty('inline-size', size)
+  }
+
   #projectPin(element: HTMLElement, firstID: TabularColumnID, lastID: TabularColumnID): void {
     const style = element.style
     const first = this.#entry(firstID)

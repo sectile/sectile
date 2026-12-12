@@ -1,23 +1,31 @@
 import { createApp, h, nextTick, ref, shallowRef } from 'vue'
-import { createDataGridVirtualAdapter, createDataTableVirtualAdapter, reconcileDataGridVirtualAdapter } from '@sectile/tabular/virtual'
+import { createDataTableVirtualAdapter } from '@sectile/tabular/virtual'
 import { useDataGrid, createDataGridComponents } from '../../.verification-dist/tabular/data-grid.js'
 import { useDataTable, createDataTableComponents } from '../../.verification-dist/tabular/data-table.js'
 import { VirtualList } from '../../.verification-dist/virtual-list.js'
-import { VirtualizerFooter, VirtualizerHeader, VirtualizerItem, VirtualizerRoot, VirtualizerSurface } from '../../.verification-dist/virtual-core.js'
+import { VirtualizerItem, VirtualizerRoot, VirtualizerSurface } from '../../.verification-dist/virtual-core.js'
+import { useTabularVirtual } from '../../.verification-dist/virtual/virtual-tabular.js'
 
 const exact = (value) => ({ kind: 'exact', value })
 const estimated = (value) => ({ kind: 'estimated', value })
 const flatViewport = Object.freeze({ x: 0, y: 0, width: 320, height: 96 })
 const nativeViewport = Object.freeze({ x: 0, y: 0, width: 320, height: 104 })
-const pinnedViewport = Object.freeze({ x: 0, y: 0, width: 220, height: 84 })
 const columns = [{ id: 'id' }, { id: 'name', capabilities: ['edit'], minSize: 50, maxSize: 150 }, { id: 'score' }]
 const rows = Array.from({ length: 80 }, (_, index) => ({ kind: 'leaf', id: `r${index}`, cells: { id: index, name: `Row ${index}`, score: index * 2 } }))
+// The grid scenario: many rows and columns, a pinned start and a pinned end column, and an editable cell.
+const bigTotal = 5000
+const bigColumns = [
+  { id: 'id', size: 90, initialPin: 'start' },
+  { id: 'name', size: 120, capabilities: ['edit'] },
+  ...Array.from({ length: 40 }, (_, index) => ({ id: `c${index}`, size: 80 })),
+  { id: 'total', size: 90, initialPin: 'end' },
+]
 
 export async function runTabularVirtualScenarios() {
   return Object.freeze({
     'tabular-virtual-flat': await flatScenario(),
     'tabular-virtual-native': await nativeScenario(),
-    'tabular-virtual-pinned': await pinnedScenario(),
+    'tabular-virtual-grid': await gridScenario(),
     'tabular-controlled-contracts': await controlledContractScenario(),
   })
 }
@@ -40,7 +48,7 @@ async function nativeScenario() {
     setup() {
       controller = readyTable()
       const DataTable = createDataTableComponents(controller)
-      adapter = createDataTableVirtualAdapter({ projection: controller.getProjection(), rowExtents: { kind: 'uniform', extent: estimated(26) }, crossExtent: nativeViewport.width })
+      adapter = createDataTableVirtualAdapter({ projection: controller.getProjection(), rowExtents: { kind: 'uniform', extent: estimated(26) } })
       return () => h(DataTable.Provider, null, {
         default: () => h(VirtualizerRoot, { ref: root, defaultState: adapter.state, strategy: adapter.strategy, initialViewport: nativeViewport, overscan: 0, style: { width: '320px', height: '104px', overflow: 'auto' }, onError: (error) => errors.push(`${error.code}:${error.message}`) }, {
           default: ({ placements }) => h(VirtualizerSurface, { asChild: true }, {
@@ -69,59 +77,102 @@ async function nativeScenario() {
   } finally { app.unmount(); host.remove() }
 }
 
-async function pinnedScenario() {
-  const host = fixtureHost('pinned'); const root = ref(); const adapter = shallowRef(); let controller; let revealCount = 0; let strategy
-  const cells = new Map()
-  const rebuildCells = () => { cells.clear(); for (const row of controller.getProjection().rows) for (const cell of row.cells) { const located = adapter.value.locateCell(cell); if (located !== null) cells.set(located.id, cell) } }
+/**
+ * The body of a grid renders the rows and center columns of its viewport: its pins stay in place at both
+ * ends, a merged cell reaches across the window edge, the cursor reveals and keeps focus wherever it goes,
+ * and an editor survives leaving the window.
+ */
+async function gridScenario() {
+  const host = fixtureHost('grid'); const scrollport = shallowRef(null); let controller; let virtual
+  // The layout a stylesheet gives a grid: rows are flex lines of fixed-height cells, and pinned cells stick to their edge.
+  const style = document.createElement('style')
+  style.textContent = `
+    [data-scenario="grid"] [data-part="header-row"], [data-scenario="grid"] [data-part="row"] { display: flex; min-width: max-content }
+    [data-scenario="grid"] [data-part="cell"], [data-scenario="grid"] [data-part="column-header"] { flex: none; box-sizing: border-box; height: 28px; overflow: hidden; white-space: nowrap; background: #fff }
+    [data-scenario="grid"] [data-part="header"] { position: sticky; top: 0; z-index: 2; background: #fff }
+    [data-scenario="grid"] [data-pinned] { position: sticky; z-index: 1 }
+    [data-scenario="grid"] [data-pinned="start"] { inset-inline-start: var(--sectile-pin-offset, 0px) }
+    [data-scenario="grid"] [data-pinned="end"] { inset-inline-end: var(--sectile-pin-offset, 0px) }`
+  document.head.append(style)
   const app = createApp({
     setup() {
-      controller = readyGrid()
+      controller = useDataGrid({
+        limits: { maxRetainedWindowRows: 400 },
+        defaultAccessState: { kind: 'window', window: { start: 0, size: 100, total: bigTotal, revision: 0, requestGeneration: 0, pending: null } },
+        defaultDetailExpansion: ['r3'],
+        source: async (request) => bigResponse(request),
+      })
+      virtual = useTabularVirtual({ controller, scrollport, rowExtent: 28, detailExtent: 40, overscan: 4 })
       const DataGrid = createDataGridComponents(controller)
-      adapter.value = createDataGridVirtualAdapter({ projection: controller.getProjection(), rowExtents: { kind: 'uniform', extent: estimated(28) }, columnExtents: { kind: 'uniform', extent: estimated(110) } })
-      strategy = adapter.value.strategy
-      rebuildCells()
-      const onCommand = (command) => { if (command.type !== 'request-reveal-cell') return; revealCount += 1; const located = adapter.value.locateCell(command.cell); if (located !== null) root.value?.scrollTo(located.id, 'nearest') }
-      return () => h(DataGrid.Provider, null, {
-        default: () => h(DataGrid.Root, { 'aria-label': 'Pinned virtual grid', onCommand }, {
-          default: () => h(VirtualizerRoot, { ref: root, defaultState: adapter.value.state, strategy: adapter.value.strategy, initialViewport: pinnedViewport, overscan: 0, style: { width: '220px', height: '84px', overflow: 'auto' } }, {
-            default: ({ placements }) => [
-              h(VirtualizerHeader, null, { default: () => h('div', { 'data-tabular-outer-header': '', style: { height: '24px' } }, 'Outer header') }),
-              h(VirtualizerSurface, null, {
-                default: () => placements.map((placement) => {
-                  const cell = cells.get(placement.id)
-                  return cell === undefined ? null : h(VirtualizerItem, { key: placement.id, placement, asChild: true }, {
-                    default: () => h(DataGrid.Cell, { rowID: cell.rowID, column: cell.columnID }, {
-                      default: () => [rows[Number(cell.rowID.slice(1))]?.cells[cell.columnID], h(DataGrid.Editor, { rowID: cell.rowID, column: cell.columnID, 'aria-label': `Edit ${cell.rowID} ${cell.columnID}` })],
-                    }),
-                  })
-                }),
+      return () => h('div', { ref: (element) => { scrollport.value = element }, 'data-grid-scroll': '', style: { width: '420px', height: '220px', overflow: 'auto', position: 'relative' } }, [
+        h(DataGrid.Provider, null, {
+          default: () => h(DataGrid.Root, { 'aria-label': 'Large virtual grid', onCommand: virtual.onCommand }, {
+            default: () => [
+              h(DataGrid.Header, null, { default: () => h(DataGrid.HeaderRow, null, { default: () => bigColumns.map((column) => h(DataGrid.ColumnHeader, { key: column.id, column: column.id }, () => column.id)) }) }),
+              h(DataGrid.Body, { virtual }, {
+                default: ({ row, columns: shown }) => shown.map((column) => h(DataGrid.Cell, { key: column, column }, {
+                  default: () => column === 'name'
+                    ? [h(DataGrid.Editor, { column, 'aria-label': `Edit ${row.id}` }), String(row.cells[column])]
+                    : String(row.cells[column]),
+                })),
+                detail: ({ row }) => h('div', { 'data-detail-content': row.id, style: { height: '40px' } }, `Detail ${row.id}`),
               }),
-              h(VirtualizerFooter, null, { default: () => h('div', { 'data-tabular-outer-footer': '', style: { height: '16px' } }, 'Outer footer') }),
             ],
           }),
         }),
-      })
+      ])
     },
   })
+  const counts = () => {
+    const port = host.querySelector('[data-grid-scroll]')
+    return { rows: port.querySelectorAll('[data-part="row"]').length, cells: port.querySelectorAll('[data-part="cell"]').length, nodes: port.querySelectorAll('*').length, scrollTop: port.scrollTop, scrollLeft: port.scrollLeft }
+  }
+  // Scrolls, then waits for the window access to load the rows in view.
+  const scrollTo = async (top, left) => {
+    const port = host.querySelector('[data-grid-scroll]'); port.scrollTop = top; port.scrollLeft = left
+    for (let frame = 0; frame < 90; frame += 1) { await settle(); if (frame >= 3 && port.querySelectorAll('[data-part="row"]').length > 0) break }
+    await settle()
+  }
   try {
-    app.mount(host); await settle(); root.value.flush(); await settle()
-    const outerFramesPresent = host.querySelector('[data-tabular-outer-header]') !== null && host.querySelector('[data-tabular-outer-footer]') !== null
-    const surfaceLocalFrameOffset = (root.value.plan?.viewport.y ?? 0) < 0
-    root.value.measure([{ axis: 'row', id: 'r0', extent: exact(43) }, { axis: 'column', id: 'name', extent: exact(137) }]); root.value.flush(); await settle()
-    const before = adapter.value; const changed = controller.dispatch({ type: 'set-column-state', columnState: { order: ['id', 'name', 'score'], hidden: [], pinnedStart: ['id'], pinnedEnd: ['score'] } })
-    if (!changed.ok) throw new Error(changed.error.message)
-    const reconciled = reconcileDataGridVirtualAdapter(before, root.value.state, controller.getProjection())
-    if (!reconciled.ok) throw new Error(reconciled.error.message)
-    adapter.value = reconciled.value.adapter; rebuildCells(); for (const mutation of reconciled.value.mutations) root.value.mutate(mutation); root.value.flush(); await settle()
-    const pinnedOverlap = root.value.plan.placements.some((placement) => (placement.zIndex ?? 0) > 0)
-    const measurementSurvived = root.value.state.rows.toArray().find((track) => track.id === 'r0')?.extent.value === 43 && root.value.state.columns.toArray().find((track) => track.id === 'name')?.extent.value === 137
-    const first = host.querySelector('[data-part="cell"]'); first?.focus({ preventScroll: true }); await settle()
-    for (let index = 0; index < 8; index += 1) { (document.activeElement ?? first)?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await settle(); root.value.flush(); await settle() }
-    (document.activeElement ?? host.querySelector('[data-part="cell"]'))?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await settle()
-    const editingFocus = document.activeElement?.getAttribute('data-part') === 'editor'
-    const frameIDsOutsideVirtualDomain = !root.value.state.rows.toArray().some((track) => track.id === 'outer-header' || track.id === 'outer-footer') && !root.value.state.columns.toArray().some((track) => track.id === 'outer-header' || track.id === 'outer-footer')
-    return Object.freeze({ ok: adapter.value.strategy === strategy && pinnedOverlap && measurementSurvived && revealCount > 0 && editingFocus && outerFramesPresent && surfaceLocalFrameOffset && frameIDsOutsideVirtualDomain, strategyStable: adapter.value.strategy === strategy, pinnedOverlap, measurementSurvived, revealCount, editingFocus, outerFramesPresent, surfaceLocalFrameOffset, frameIDsOutsideVirtualDomain })
-  } finally { app.unmount(); host.remove() }
+    app.mount(host); await settle(); await settle(); await settle()
+    const port = host.querySelector('[data-grid-scroll]')
+    const start = counts()
+    const totalRows = Number(host.querySelector('[role="grid"]')?.getAttribute('aria-rowcount') ?? 0)
+    // Far down and far right: the nodes stay bounded and the rows come from the loaded blocks.
+    await scrollTo(1_000_000, 0)
+    const far = counts()
+    const farRows = [...port.querySelectorAll('[data-part="row"]')].map((row) => Number(row.getAttribute('data-row-id').slice(1)))
+    await scrollTo(1_000_000, 100_000)
+    const right = counts()
+    const portBox = port.getBoundingClientRect()
+    const pinnedStart = port.querySelector('[data-part="cell"][data-column-id="id"]'); const pinnedEnd = port.querySelector('[data-part="cell"][data-column-id="total"]')
+    const startBox = pinnedStart?.getBoundingClientRect(); const endBox = pinnedEnd?.getBoundingClientRect()
+    const clientRight = portBox.left + port.clientLeft + port.clientWidth
+    const pinsStayPut = startBox !== undefined && endBox !== undefined && right.scrollLeft > 1000 && Math.abs(startBox.left - portBox.left - port.clientLeft) <= 1 && Math.abs(clientRight - endBox.right) <= 1
+    // The cursor goes to the last row with the keyboard, and the reveal scrolls it into the window with focus.
+    await scrollTo(0, 0)
+    const first = port.querySelector('[data-part="cell"][data-column-id="c0"]'); first?.focus({ preventScroll: true }); await settle()
+    first?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', ctrlKey: true, bubbles: true }))
+    for (let frame = 0; frame < 90 && document.activeElement?.getAttribute('data-row-id') !== `r${bigTotal - 1}`; frame += 1) await settle()
+    const active = document.activeElement
+    const revealed = active?.getAttribute('data-row-id') === `r${bigTotal - 1}` && port.contains(active) && active?.getAttribute('aria-rowindex') !== null
+    // An editor keeps its draft while its row is outside the window.
+    await scrollTo(0, 0)
+    const target = port.querySelector('[data-part="cell"][data-row-id="r1"][data-column-id="name"]')
+    target?.focus({ preventScroll: true }); await settle()
+    target?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await settle()
+    const editor = port.querySelector('[data-part="editor"][data-row-id="r1"]')
+    if (editor !== null) { editor.value = 'draft'; editor.dispatchEvent(new Event('input', { bubbles: true })) }
+    await scrollTo(1_000_000, 0)
+    const editorAway = port.querySelector('[data-part="editor"][data-row-id="r1"]')
+    const editingSurvives = editor !== null && editorAway === editor && editorAway.value === 'draft'
+    const bounded = start.nodes < 800 && far.nodes < 800 && right.nodes < 800 && far.rows < 60
+    return Object.freeze({
+      ok: bounded && pinsStayPut && revealed && editingSurvives && totalRows >= bigTotal,
+      bounded, pinsStayPut, revealed, editingSurvives, totalRows,
+      startNodes: start.nodes, farNodes: far.nodes, rightNodes: right.nodes, farRows: farRows.length, farFirstRow: Math.min(...farRows),
+    })
+  } finally { app.unmount(); host.remove(); style.remove() }
 }
 
 async function controlledContractScenario() {
@@ -189,5 +240,10 @@ async function controlledContractScenario() {
 function readyTable() { const controller = useDataTable({ source: async (request) => response(request) }); const request = controller.requestState.value.pendingRequest; if (request === null) throw new Error('missing request'); const result = controller.synchronizeView(response(request)); if (!result.ok) throw new Error(result.error.message); return controller }
 function readyGrid() { const controller = useDataGrid({ source: async (request) => response(request) }); const request = controller.requestState.value.pendingRequest; if (request === null) throw new Error('missing request'); const result = controller.synchronizeView(response(request)); if (!result.ok) throw new Error(result.error.message); return controller }
 function response(request) { const start = request.access.kind === 'page' ? (request.access.page - 1) * request.access.itemsPerPage : request.access.start; const count = request.access.kind === 'page' ? request.access.itemsPerPage : request.access.count; return { protocolVersion: 1, requestID: request.requestID, sourceGeneration: request.sourceGeneration, queryRevision: request.queryRevision, expansionRevision: request.expansionRevision, viewRevision: 1, access: request.access, matchingLeafCount: { kind: 'known', value: rows.length }, visibleRowCount: { kind: 'known', value: rows.length }, rows: rows.slice(start, start + count), columnSchema: { revision: request.columnSchemaRevision, columns, headers: [] }, removedRowIDs: [] } }
+function bigResponse(request) {
+  const start = request.access.start; const count = Math.min(request.access.count, bigTotal - start)
+  const bigRows = Array.from({ length: Math.max(0, count) }, (_, offset) => ({ kind: 'leaf', id: `r${start + offset}`, cells: Object.fromEntries(bigColumns.map((column) => [column.id, `${column.id}:${start + offset}`])) }))
+  return { protocolVersion: 1, requestID: request.requestID, sourceGeneration: request.sourceGeneration, queryRevision: request.queryRevision, expansionRevision: request.expansionRevision, viewRevision: request.requestID, access: request.access, matchingLeafCount: { kind: 'known', value: bigTotal }, visibleRowCount: { kind: 'known', value: bigTotal }, rows: bigRows, columnSchema: { revision: request.columnSchemaRevision, columns: bigColumns, headers: [] }, removedRowIDs: [] }
+}
 function fixtureHost(id) { const host = document.createElement('section'); host.dataset.scenario = id; document.body.append(host); return host }
 async function settle() { await nextTick(); await new Promise((resolve) => requestAnimationFrame(() => resolve())); await nextTick() }

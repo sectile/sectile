@@ -80,11 +80,12 @@ test('TAB-VIW-01: raw Virtual consumes adapter state strategy and locators witho
   const root = new FakeElement()
   const surface = new FakeElement()
   root.append(surface)
+  // A grid is a row layout and a column layout; the vertical one scrolls to the row a cell is in.
   const virtualizer = createVirtualizer({
     scrollport: root,
     surface,
-    state: adapter.state,
-    strategy: adapter.strategy,
+    state: adapter.state.rows,
+    strategy: adapter.rowStrategy,
     readViewport: () => ({ x: 0, y: 0, width: 100, height: 30 }),
     writeScroll: (_root, point) => { root.scrollLeft = point.x; root.scrollTop = point.y },
     environment: { requestFrame: (callback) => { callback(0); return 1 }, cancelFrame() {}, createResizeObserver: () => new FakeObserver() },
@@ -93,7 +94,8 @@ test('TAB-VIW-01: raw Virtual consumes adapter state strategy and locators witho
   assert.equal(adapter.locateRow('r2').index, 1)
   const located = adapter.locateCell({ rowID: 'r2', columnID: 'name' })
   assert.notEqual(located, null)
-  assert.equal(virtualizer.scrollTo(located.id).ok, true)
+  assert.equal(located.rowIndex, 1)
+  assert.equal(virtualizer.scrollTo(adapter.locateRow(located.cell.rowID).id).ok, true)
   assert.equal(root.scrollTop > 0, true)
   virtualizer.disconnect()
 })
@@ -116,7 +118,7 @@ test('TAB-VIW-02: off-window reveal uses adapter locator then registration compl
       timeline.push('reveal')
       const located = adapter.locateCell(command.cell)
       assert.notEqual(located, null)
-      assert.equal(virtualizer.scrollTo(located.id).ok, true)
+      assert.equal(virtualizer.scrollTo(adapter.locateRow(located.cell.rowID).id).ok, true)
       timeline.push('scroll')
       surface.append(second)
       assert.equal(connection.registerCell(second, { cell: command.cell, expectedProjectionGeneration: command.expectedProjectionGeneration }).ok, true)
@@ -128,8 +130,8 @@ test('TAB-VIW-02: off-window reveal uses adapter locator then registration compl
   virtualizer = createVirtualizer({
     scrollport: root,
     surface,
-    state: adapter.state,
-    strategy: adapter.strategy,
+    state: adapter.state.rows,
+    strategy: adapter.rowStrategy,
     readViewport: () => ({ x: 0, y: 0, width: 100, height: 30 }),
     writeScroll: (_root, point) => { root.scrollLeft = point.x; root.scrollTop = point.y },
     environment: { requestFrame: (callback) => { callback(0); return 1 }, cancelFrame() {}, createResizeObserver: () => new FakeObserver() },

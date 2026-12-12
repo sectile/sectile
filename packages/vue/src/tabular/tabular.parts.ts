@@ -309,6 +309,59 @@ type TabularAutomaticBodySlotProps = Readonly<Record<string, unknown>> & {
   readonly isGroup: boolean
 }
 
+/** One entry of a window: the position of a projected entry, its layout key and where it sits in the content. */
+export interface TabularVirtualBodySlot {
+  readonly index: number
+  readonly key: string
+  readonly offset: number
+  readonly extent: number
+}
+
+/**
+ * What a virtualizing host gives the body: the entries to render now, and a way to measure them. The
+ * `useTabularVirtual` composable returns one; a body without it renders every loaded row.
+ */
+export interface TabularVirtualBody {
+  /** Read while rendering, so a new window renders the body again. */
+  readonly window: {
+    readonly rows: readonly TabularVirtualBodySlot[]
+    /** The block size of the content past the last rendered row. */
+    readonly tail: number
+  }
+  /** The ids of the columns a body row renders: the start pins, the center columns of the window and the end pins. */
+  readonly columns: readonly string[] | null
+  /** The layout key of a projected entry; a slot whose key differs is stale and is not rendered. */
+  keyOf(entry: object): string
+  /** Measures a rendered row or detail under its layout key; the returned function ends it. */
+  registerRow(element: HTMLElement, key: string): () => void
+  /** The room a body cell leaves for the center columns that are not rendered before it, in pixels; 0 when there is none. */
+  leadOf(columnID: string): number
+  /** The block size of a merged cell that starts at the row and covers `rows` rows, and what the row takes of it; null when the row is not laid out. */
+  spanOf(rowID: string, rows: number): { readonly size: number; readonly own: number } | null
+}
+
+const virtualBodyKey: InjectionKey<TabularVirtualBody> = Symbol('SectileTabularVirtualBody')
+
+/** Measures the element a component ref points at under `key` while both exist; `stop` ends it. */
+function trackVirtualRow(body: TabularVirtualBody | null, key: () => string | undefined): { readonly ref: (instance: unknown) => void; readonly stop: () => void } {
+  let element: HTMLElement | null = null
+  let release: (() => void) | undefined
+  const stop = (): void => { release?.(); release = undefined; element = null }
+  return {
+    stop,
+    ref: (instance) => {
+      const root = instance !== null && typeof instance === 'object' ? (instance as { readonly $el?: unknown }).$el : null
+      const next = root instanceof HTMLElement ? root : null
+      if (next === element) return
+      release?.()
+      release = undefined
+      element = next
+      const id = key()
+      if (next !== null && body !== null && id !== undefined) release = body.registerRow(next, id)
+    },
+  }
+}
+
 const asProp = { type: [String, Object, Function] as PropType<PrimitiveAs>, default: 'div' }
 const asChildProp = { type: Boolean, default: false }
 const identityProps = {
@@ -361,6 +414,8 @@ export function createTabularParts<State, Event, Command, Source extends object>
     seedAttributes?: (values: Readonly<Record<string, unknown>>, snapshot: TabularSnapshot, as: PrimitiveAs | undefined, rules: TabularSelectionRules) => Readonly<Record<string, unknown>>,
     projectedAttributes?: (source: Source, values: Readonly<Record<string, unknown>>, idPrefix: string) => Readonly<Record<string, unknown>> | undefined,
     slotState?: (values: () => Readonly<Record<string, unknown>>, context: ReturnType<typeof usePrivate>) => () => Readonly<Record<string, unknown>>,
+    /** Attributes the host adds to the element, read while rendering; called once in setup. */
+    hostAttributes?: (values: () => Readonly<Record<string, unknown>>, context: ReturnType<typeof usePrivate>) => () => Readonly<Record<string, unknown>> | undefined,
   ): Component => defineComponent({
     name: `Sectile${config.prefix}${suffix}`,
     inheritAttrs: false,
@@ -376,6 +431,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
         return Object.freeze({ ...resolved, rowID: row.id })
       }
       const readSlotState = slotState?.(values, context)
+      const readHost = hostAttributes?.(values, context)
       let release: (() => void) | undefined
       let element: HTMLElement | null = null
       const rebind = (): void => {
@@ -427,6 +483,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
           ...(seedAttributes && profile !== undefined
             ? seedAttributes(values(), snapshotOf(profile), runtimeProps.asChild ? undefined : runtimeProps.as, selectionRulesOf(context.controller)) : undefined),
           ...projected,
+          ...readHost?.(),
           as: runtimeProps.as,
           asChild: runtimeProps.asChild,
           elementRef,
@@ -584,10 +641,15 @@ export function createTabularParts<State, Event, Command, Source extends object>
       rowIndex: { type: Number, required: true },
       rowAttributes: { type: Object as PropType<Readonly<Record<string, unknown>>>, default: undefined },
       renderRow: { type: Function as PropType<(props: TabularAutomaticBodySlotProps) => VNodeChild>, default: undefined },
+      /** The layout key a virtualizing body measures the row under. */
+      virtualKey: { type: String, default: undefined },
     },
     setup(props) {
       const context = usePrivate('Body')
       provide(rowKey, computed(() => props.row))
+      const virtualBody = inject(virtualBodyKey, null)
+      const track = trackVirtualRow(virtualBody, () => props.virtualKey)
+      onBeforeUnmount(track.stop)
       // A group row renders again when its own status changes, not on every snapshot.
       const groupStatus = computed(() => props.row.kind === 'group'
         ? getTabularGroupStatuses(snapshotOf(context.controller.snapshot.value))?.get(props.row.id) ?? null
@@ -595,12 +657,19 @@ export function createTabularParts<State, Event, Command, Source extends object>
       const retry = (): void => { context.controller.requestView() }
       const render = () => {
         const row = props.row
+        // A virtualizing body renders the columns of its window, so the row's own columns are those.
+        const columns = virtualBody?.columns
         return props.renderRow?.(extendSlotScope(
           context.slots.row({ row, rowIndex: props.rowIndex, isGroup: row.kind === 'group' }),
-          Object.defineProperties({}, { groupStatus: { enumerable: true, get: () => groupStatus.value }, retry: { enumerable: true, value: retry } }),
+          Object.defineProperties({}, {
+            groupStatus: { enumerable: true, get: () => groupStatus.value },
+            retry: { enumerable: true, value: retry },
+            ...(columns == null ? {} : { columns: { enumerable: true, value: columns } }),
+          }),
         ))
       }
       return (): VNodeChild => h(Row, mergeProps(props.rowAttributes ?? {}, {
+        ref: track.ref,
         as: table ? 'tr' : 'div',
         asChild: false,
         rowID: props.row.id,
@@ -631,12 +700,15 @@ export function createTabularParts<State, Event, Command, Source extends object>
       row: { type: Object as PropType<TabularRow>, required: true },
       rowIndex: { type: Number, required: true },
       renderDetail: { type: Function as PropType<(props: TabularAutomaticBodySlotProps) => VNodeChild>, required: true },
+      virtualKey: { type: String, default: undefined },
     },
     setup(props) {
       const context = usePrivate('Body')
       provide(rowKey, computed(() => props.row))
+      const track = trackVirtualRow(inject(virtualBodyKey, null), () => props.virtualKey)
+      onBeforeUnmount(track.stop)
       const retry = (): void => { context.controller.requestView() }
-      return (): VNodeChild => h(DetailRow, { rowID: props.row.id }, {
+      return (): VNodeChild => h(DetailRow, { rowID: props.row.id, ref: track.ref }, {
         default: () => h(DetailCell, { rowID: props.row.id }, {
           default: () => props.renderDetail(extendSlotScope(
             context.slots.row({ row: props.row, rowIndex: props.rowIndex, isGroup: false }),
@@ -649,7 +721,14 @@ export function createTabularParts<State, Event, Command, Source extends object>
   const Body = defineComponent({
     name: `Sectile${config.prefix}Body`,
     inheritAttrs: false,
-    props: { manual: { type: Boolean, default: false }, rowAttributes: { type: Object as PropType<Readonly<Record<string, unknown>>>, default: undefined }, as: { ...asProp, default: table ? 'tbody' : 'div' }, asChild: asChildProp },
+    props: {
+      manual: { type: Boolean, default: false },
+      rowAttributes: { type: Object as PropType<Readonly<Record<string, unknown>>>, default: undefined },
+      /** From `useTabularVirtual`: the body then renders only the entries of its window, with room for the rest. */
+      virtual: { type: Object as PropType<TabularVirtualBody>, default: undefined },
+      as: { ...asProp, default: table ? 'tbody' : 'div' },
+      asChild: asChildProp,
+    },
     slots: Object as SlotsType<{
       default: (props: TabularAutomaticBodySlotProps) => VNodeChild
       loading: (props: Readonly<Record<string, unknown>>) => VNodeChild
@@ -660,6 +739,15 @@ export function createTabularParts<State, Event, Command, Source extends object>
     }>,
     setup(props, { attrs, slots }) {
       const context = usePrivate('Body')
+      // Rows and cells read the window from here; the binding itself is read while rendering.
+      provide(virtualBodyKey, {
+        get window() { return props.virtual!.window },
+        get columns() { return props.virtual?.columns ?? null },
+        keyOf: (entry) => props.virtual!.keyOf(entry),
+        registerRow: (element, key) => props.virtual!.registerRow(element, key),
+        leadOf: (columnID) => props.virtual?.leadOf(columnID) ?? 0,
+        spanOf: (rowID, rows) => props.virtual?.spanOf(rowID, rows) ?? null,
+      })
       // Retrying is the same event as any reload: the current revisions under a new request.
       const retry = (): void => { context.controller.requestView() }
       return (): VNodeChild => h(Primitive, mergeProps(attrs, {
@@ -694,29 +782,67 @@ export function createTabularParts<State, Event, Command, Source extends object>
         // A detail follows the row that owns it, so the row just rendered is its parent.
         let parent: TabularRow | null = null
         let parentIndex = 0
-        const automatic = entries.map((entry) => {
+        const virtual = props.virtual
+        // The layout key and block size of an entry of a virtualizing body; a gap fills the extent of the rows it stands for.
+        const render = (entry: (typeof entries)[number], key: string | undefined, extent: number | undefined): VNodeChild => {
           if (entry.kind === 'gap') {
+            const size = extent === undefined ? undefined : `${extent}px`
             return h(table ? 'tr' : 'div', {
-              key: `gap:${entry.start}`,
+              key: key ?? `gap:${entry.start}`,
               'data-scope': config.profile,
               'data-part': 'gap',
               'data-start': String(entry.start),
               ...(entry.count === null ? {} : { 'data-count': String(entry.count) }),
               'aria-hidden': 'true',
+              ...(size === undefined || table ? {} : { style: { blockSize: size } }),
             }, table
-              ? [h('td', { colspan: columnCount }, slots['gap']?.({ start: entry.start, count: entry.count }) ?? undefined)]
+              ? [h('td', { colspan: columnCount, ...(size === undefined ? {} : { style: { blockSize: size, padding: 0 } }) }, slots['gap']?.({ start: entry.start, count: entry.count }) ?? undefined)]
               : [slots['gap']?.({ start: entry.start, count: entry.count })])
           }
           if (entry.kind === 'detail') {
-            return renderDetail === undefined || parent === null ? null : h(AutomaticDetail, { key: `detail:${entry.parentRowID}`, row: parent, rowIndex: parentIndex, renderDetail })
+            return renderDetail === undefined || parent === null ? null : h(AutomaticDetail, { key: `detail:${entry.parentRowID}`, row: parent, rowIndex: parentIndex, renderDetail, ...(key === undefined ? {} : { virtualKey: key }) })
           }
           parent = entry
           parentIndex = rowIndex
           return h(AutomaticRow, {
             key: entry.id, row: entry, rowIndex: rowIndex++, renderRow,
             ...(rowAttributes === undefined ? {} : { rowAttributes }),
+            ...(key === undefined ? {} : { virtualKey: key }),
           })
-        })
+        }
+        let automatic: VNodeChild[]
+        if (virtual === undefined) {
+          automatic = entries.map((entry) => render(entry, undefined, undefined))
+        } else {
+          // Walk the entries once to keep the row index and parent right, and render only those of the window.
+          const window = virtual.window
+          const space = (size: number, key: string): VNodeChild => h(table ? 'tr' : 'div', {
+            key, 'aria-hidden': 'true', 'data-scope': config.profile, 'data-part': 'spacer',
+            ...(table ? {} : { style: { blockSize: `${size}px` } }),
+          }, table ? [h('td', { colspan: columnCount, style: { blockSize: `${size}px`, padding: 0, border: 0 } })] : undefined)
+          automatic = []
+          let position = 0
+          let next = 0
+          for (let index = 0; index < entries.length && next < window.rows.length; index += 1) {
+            const entry = entries[index]!
+            const slot = window.rows[next]!
+            if (slot.index !== index) {
+              if (entry.kind === 'leaf' || entry.kind === 'group') { parent = entry; parentIndex = rowIndex; rowIndex += 1 }
+              continue
+            }
+            next += 1
+            // A slot of a layout the projection has since left is skipped; the window follows with the next plan.
+            if (virtual.keyOf(entry) !== slot.key) {
+              if (entry.kind === 'leaf' || entry.kind === 'group') { parent = entry; parentIndex = rowIndex; rowIndex += 1 }
+              continue
+            }
+            if (slot.offset > position) automatic.push(space(slot.offset - position, `spacer:${slot.index}`))
+            const node = render(entry, slot.key, slot.extent)
+            if (node !== null) automatic.push(node)
+            position = slot.offset + slot.extent
+          }
+          if (window.tail > 0) automatic.push(space(window.tail, 'spacer:end'))
+        }
         return notice === undefined ? automatic : [notice, ...automatic]
       } })
     },
@@ -751,6 +877,26 @@ export function createTabularParts<State, Event, Command, Source extends object>
       errorID: { enumerable: true, get: () => getTabularCellErrorElementID(address(), context.idPrefix) },
       reload: { enumerable: true, value: reload },
     })
+  },
+  (values, context) => {
+    const body = inject(virtualBodyKey, null)
+    return () => {
+      if (body === null) return undefined
+      const cell = values()
+      const address = { rowID: String(cell['rowID']), columnID: String(cell['column']) }
+      // The first cell of a virtualized row after columns that are not rendered leaves their room.
+      const lead = body.leadOf(address.columnID)
+      // Rows have measured heights, so a merged cell takes the extents of the rows it covers; the rows below keep their own.
+      const span = projection.cellSpan(attributeSource(context.controller), address)
+      const owned = span !== null && span.rows > 1 && !isTabularCellCovered(span, address) ? body.spanOf(address.rowID, span.rows) : null
+      // Always an object: Vue clears the whole style attribute, and with it the sizes the DOM connection wrote, when the prop goes away.
+      return {
+        style: {
+          ...(lead > 0 ? { marginInlineStart: `${lead}px` } : {}),
+          ...(owned === null ? {} : { blockSize: `${owned.size}px`, marginBlockEnd: `${owned.own - owned.size}px` }),
+        },
+      }
+    }
   })
   const SortTrigger = boundPart('SortTrigger', 'sort-trigger', 'button', {
     column: { type: String, required: true },
