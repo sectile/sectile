@@ -466,6 +466,7 @@ export const catalog: readonly CatalogEntry[] = [
     title: 'DataTable',
     description: '행과 열 데이터로 표를 그리고 페이지를 탐색합니다.',
     wide: true,
+    visualStates: false,
     parts: [
       'createTabularSource',
       'useDataTable',
@@ -504,6 +505,7 @@ export const catalog: readonly CatalogEntry[] = [
     title: 'DataGrid',
     description: 'Sectile의 팩토리로 상호작용 가능한 데이터 그리드를 구성합니다.',
     wide: true,
+    visualStates: false,
     parts: [
       'createTabularSource',
       'useDataGrid',
@@ -544,6 +546,7 @@ export const catalog: readonly CatalogEntry[] = [
     primaryApi: 'createDataTreeGridComponents',
     description: '그룹 행과 하위 데이터를 펼쳐 탐색하고, 선택과 셀 편집을 데이터 소스에 연결합니다.',
     wide: true,
+    visualStates: false,
     parts: [
       'createTabularSource',
       'useDataTreeGrid',
@@ -580,6 +583,7 @@ export const catalog: readonly CatalogEntry[] = [
     title: 'TreeGrid',
     description: '계층형 행을 펼치고 셀 사이를 이동합니다.',
     wide: true,
+    visualStates: false,
     parts: [
       'TreeGridHeader',
       'TreeGridHeaderCell',
