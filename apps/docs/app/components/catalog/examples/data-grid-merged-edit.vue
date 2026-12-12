@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import Example from '../sources/data-grid-merged-edit.vue'
 
-const message = ref('일정이나 장소 셀에서 Enter를 눌러 보세요.')
+const message = ref('곡명이나 아티스트 셀에서 Enter를 눌러 보세요.')
 </script>
 
 <template>

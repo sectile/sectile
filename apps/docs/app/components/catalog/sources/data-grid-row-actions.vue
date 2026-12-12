@@ -2,29 +2,29 @@
 import { Ellipsis } from '@lucide/vue'
 import { createDataGridComponents, useDataGrid } from '@sectile/opus'
 
-const invoices = [
-  { kind: 'leaf', id: 'INV-204', cells: { customer: '한빛상사', amount: 420000, actions: null } },
-  { kind: 'leaf', id: 'INV-205', cells: { customer: '새봄식품', amount: 185000, actions: null } },
-  { kind: 'leaf', id: 'INV-206', cells: { customer: '대성기획', amount: 96000, actions: null } },
+const tracks = [
+  { kind: 'leaf', id: 'track-0001', cells: { title: '늦가을의 노래', artist: '해무', plays: 869662, actions: null } },
+  { kind: 'leaf', id: 'track-0002', cells: { title: '우리가 걷던 거리', artist: '푸른밤', plays: 214380, actions: null } },
+  { kind: 'leaf', id: 'track-0003', cells: { title: '새벽 두 시의 골목', artist: '안녕 오월', plays: 64471, actions: null } },
 ] as const
 
 const actions = [
-  { id: 'send', parentID: null, label: '메일로 보내기' },
-  { id: 'duplicate', parentID: null, label: '복제' },
-  { id: 'void', parentID: null, label: '취소 처리', tone: 'danger' as const, separatorBefore: true },
+  { id: 'queue', parentID: null, label: '다음에 재생' },
+  { id: 'save', parentID: null, label: '내 보관함에 담기' },
+  { id: 'hide', parentID: null, label: '이 곡 숨기기', tone: 'danger' as const, separatorBefore: true },
 ]
 
-// The application receives the row ID and the action; the table holds no state for the menu.
+// The application receives the row ID and the action; the grid holds no state for the menu.
 const emit = defineEmits<{ action: [rowID: string, actionID: string] }>()
 
-const won = new Intl.NumberFormat('ko-KR')
+const number = new Intl.NumberFormat('ko-KR')
 
 const grid = useDataGrid({
   source: request => ({
-    ...request, rows: invoices, viewRevision: request.requestID,
-    matchingLeafCount: { kind: 'known', value: invoices.length },
-    visibleRowCount: { kind: 'known', value: invoices.length },
-    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'customer' }, { id: 'amount' }, { id: 'actions' }], headers: [] },
+    ...request, rows: tracks, viewRevision: request.requestID,
+    matchingLeafCount: { kind: 'known', value: tracks.length },
+    visibleRowCount: { kind: 'known', value: tracks.length },
+    columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'title' }, { id: 'artist' }, { id: 'plays' }, { id: 'actions' }], headers: [] },
     removedRowIDs: [],
   }),
 })
@@ -34,21 +34,23 @@ const DataGrid = createDataGridComponents(grid)
 
 <template>
   <DataGrid.Provider>
-    <DataGrid.Root aria-label="청구서">
+    <DataGrid.Root aria-label="곡 목록">
       <DataGrid.Header>
         <DataGrid.HeaderRow>
-          <DataGrid.ColumnHeader column="customer">고객</DataGrid.ColumnHeader>
-          <DataGrid.ColumnHeader column="amount" data-opus-tabular-align="end">금액</DataGrid.ColumnHeader>
+          <DataGrid.ColumnHeader column="title">곡명</DataGrid.ColumnHeader>
+          <DataGrid.ColumnHeader column="artist">아티스트</DataGrid.ColumnHeader>
+          <DataGrid.ColumnHeader column="plays" data-opus-tabular-align="end">재생 수</DataGrid.ColumnHeader>
           <DataGrid.ColumnHeader column="actions" data-opus-tabular-align="end">작업</DataGrid.ColumnHeader>
         </DataGrid.HeaderRow>
       </DataGrid.Header>
       <DataGrid.Body v-slot="{ row }">
-        <DataGrid.Cell column="customer">{{ row.cells.customer }}</DataGrid.Cell>
-        <DataGrid.Cell column="amount" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(row.cells.amount) }}원</DataGrid.Cell>
+        <DataGrid.Cell column="title">{{ row.cells.title }}</DataGrid.Cell>
+        <DataGrid.Cell column="artist">{{ row.cells.artist }}</DataGrid.Cell>
+        <DataGrid.Cell column="plays" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ number.format(row.cells.plays) }}회</DataGrid.Cell>
         <DataGrid.Cell column="actions" data-opus-tabular-align="end">
           <UIMenuButton :items="actions" @invoke="id => emit('action', row.id, id)">
             <template #trigger>
-              <UIButton size="sm" variant="ghost" :icon="Ellipsis" :label="`${row.cells.customer} 청구서 작업`" />
+              <UIButton size="sm" variant="ghost" :icon="Ellipsis" :label="`${row.cells.title} 작업`" />
             </template>
           </UIMenuButton>
         </DataGrid.Cell>
