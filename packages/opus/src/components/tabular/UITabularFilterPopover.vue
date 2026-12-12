@@ -1,13 +1,58 @@
 <script setup lang="ts">
+import type { TabularQueryValue } from '@sectile/tabular'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTitle, PopoverTrigger } from '@sectile/vue/popover'
+import { useColumnFilter } from '@sectile/vue/data-table'
+import { computed } from 'vue'
 import UITabularColumnAction from './UITabularColumnAction.vue'
+import UITabularFilterControl from './UITabularFilterControl.vue'
 import { withAnimatedOverlayPart } from '../overlay/overlay-part.motion'
 import MountOnce from '../disclosure/MountOnce.vue'
+import { defaultFilterPredicate, type TabularFilterController, type TabularFilterKind, type TabularFilterOption } from './tabular.query'
 
 const FilterSurface = withAnimatedOverlayPart(PopoverContent, { frame: true })
 
-defineProps<{ label: string; value?: string; unmountOnExit?: boolean }>()
-defineSlots<{ default?(scope: { value: string }): unknown }>()
+const props = defineProps<{
+  /** The name of the button and the panel, usually "Filter" with the column's name. */
+  label: string
+  /** The Table, Grid or TreeGrid controller whose query holds the filter. */
+  controller: TabularFilterController
+  /** The column the filter applies to; it declares the `filter` capability. */
+  column: string
+  /** The predicate of the descriptor the panel writes. Defaults to the one that fits `kind`. */
+  predicate?: string
+  /** The descriptor's id; defaults to the column. */
+  id?: string
+  /** The default control the panel shows when no slot is given. */
+  kind?: TabularFilterKind
+  /** The choices of the `choice` and `multiple` controls. */
+  options?: readonly TabularFilterOption[]
+  unmountOnExit?: boolean
+}>()
+
+defineSlots<{
+  /**
+   * Replaces the default control. `setValue` writes the filter, `clear` removes it and `active` says whether the
+   * column is filtered; the slot never decides how the rows are filtered.
+   */
+  default?(scope: {
+    readonly value: TabularQueryValue | null
+    setValue(value: TabularQueryValue | null): void
+    clear(): void
+    readonly active: boolean
+  }): unknown
+}>()
+
+// Read once when the popover is made: a popover stands for one descriptor.
+const kind = props.kind ?? 'text'
+const options = computed(() => props.options ?? [])
+const filter = useColumnFilter(props.controller, {
+  id: props.id ?? props.column,
+  predicate: props.predicate ?? defaultFilterPredicate[kind],
+  columnID: props.column,
+})
+const active = computed(() => filter.value !== null)
+const setValue = (value: TabularQueryValue | null) => { filter.value = value }
+const clear = () => { filter.value = null }
 </script>
 
 <template>
@@ -15,13 +60,17 @@ defineSlots<{ default?(scope: { value: string }): unknown }>()
     v-slot="state" auto-focus restore-focus :unmount-on-exit="unmountOnExit"
   >
     <PopoverTrigger as-child>
-      <UITabularColumnAction kind="filter" :label="label" :active="Boolean(value)" />
+      <UITabularColumnAction kind="filter" :label="label" :active="active" />
     </PopoverTrigger>
     <PopoverPortal>
       <FilterSurface class="opus-tabular-filter-popover">
         <PopoverTitle class="opus-tabular-filter-popover__title">{{ label }}</PopoverTitle>
         <div class="opus-tabular-filter-popover__body">
-          <MountOnce :ready="state.open"><slot :value="value ?? ''" /></MountOnce>
+          <MountOnce :ready="state.open">
+            <slot :value="filter" :set-value="setValue" :clear="clear" :active="active">
+              <UITabularFilterControl v-bind="{ controller, column, label, kind, options, ...predicate === undefined ? {} : { predicate }, ...id === undefined ? {} : { id } }" />
+            </slot>
+          </MountOnce>
         </div>
       </FilterSurface>
     </PopoverPortal>

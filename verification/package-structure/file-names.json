@@ -11,6 +11,7 @@
     "context",
     "contracts",
     "controller",
+    "download",
     "editing",
     "events",
     "input",

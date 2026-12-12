@@ -1,6 +1,17 @@
 export interface TabularMessages {
   /** Sort button of a column header without its own label, named by the column. */
   readonly sort: (column: string) => string
+  /**
+   * Description of a column that is not the first sort rule, such as "2nd sort, descending"; the sort trigger
+   * names it through `aria-describedby` only while two or more columns sort the rows.
+   */
+  readonly sortDescription: (details: { readonly position: number; readonly direction: 'ascending' | 'descending' }) => string
+  /** Column menu items that sort by the column, or take its sort away. */
+  readonly sortAscending: string
+  readonly sortDescending: string
+  readonly clearSort: string
+  /** Column menu item that takes the column's filter away. */
+  readonly clearFilter: string
   /** Body text while nothing is loaded and a request is pending; loading itself is conveyed by aria-busy, not announced. */
   readonly loading: string
   /** Body text before any request has been issued. */
@@ -19,6 +30,11 @@ export interface TabularMessages {
   readonly loadedRows: (details: { readonly count: number }) => string
   /** Announcement of a column move: the column's name and its new place among the visible columns. */
   readonly columnMoved: (details: { readonly label: string; readonly position: number; readonly count: number }) => string
+  /** Name of the control that selects every row of the page, and of the control that selects one row, named by a cell of it. */
+  readonly selectPage: string
+  readonly selectRow: (details: { readonly name: string }) => string
+  /** Name of the selection column's header while it holds no bulk control. */
+  readonly selectionColumn: string
   /** Announcement of a range or page selected, or deselected, by one gesture. */
   readonly rowsSelected: (details: { readonly count: number }) => string
   readonly rowsDeselected: (details: { readonly count: number }) => string
@@ -45,6 +61,36 @@ export interface TabularMessages {
   readonly removeGroup: (column: string) => string
   /** Button of the group path that stops grouping altogether. */
   readonly clearGroups: string
+  /** Name of the button that opens a column's filter, named by the column. */
+  readonly filterColumn: (column: string) => string
+  /** Placeholder and labels of the default filter controls. */
+  readonly filterText: string
+  readonly filterFrom: string
+  readonly filterTo: string
+  readonly filterMinimum: string
+  readonly filterMaximum: string
+  /** Names of the two values of a toggle filter, and of the choice that removes a single-choice filter. */
+  readonly filterYes: string
+  readonly filterNo: string
+  readonly filterAny: string
+  /** Name of the list of active filters, and its buttons. */
+  readonly activeFilters: string
+  readonly removeFilter: (details: { readonly label: string }) => string
+  readonly clearFilters: string
+  /** One active filter as its chip reads: the column and what it keeps, for example "Status: Open". */
+  readonly filterSummary: (details: { readonly label: string; readonly value: string }) => string
+  /** What a range filter keeps; either end can be missing. */
+  readonly filterRange: (details: { readonly minimum: string | null; readonly maximum: string | null }) => string
+  /** Button that copies the cell range or the current cell, and its outcome. */
+  readonly copyRange: string
+  readonly copied: string
+  readonly copyFailed: string
+  /** Menu button that exports rows, its items by scope and the outcome of a failed export. */
+  readonly exportRows: string
+  readonly exportView: string
+  readonly exportSelection: string
+  readonly exportAllMatching: string
+  readonly exportFailed: string
   /** Announcement of edits the source refused while the person was elsewhere. */
   readonly commitFailed: (details: { readonly count: number }) => string
   /** Announcement of an edit given up because leaving the editor could not commit its invalid value. */
@@ -64,14 +110,28 @@ export interface TabularMessages {
 
 const rowCount = (count: number) => `${count} ${count === 1 ? 'row' : 'rows'}`
 
+function ordinal(position: number) {
+  const tens = position % 100
+  const suffix = tens >= 11 && tens <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][position % 10] ?? 'th'
+  return `${position}${suffix}`
+}
+
 export const tabularMessages: TabularMessages = {
   sort: column => `Sort by ${column}`,
+  sortDescription: ({ position, direction }) => `${ordinal(position)} sort, ${direction}`,
+  sortAscending: 'Sort ascending',
+  sortDescending: 'Sort descending',
+  clearSort: 'Clear sort',
+  clearFilter: 'Clear filter',
   loading: 'Loading…',
   notLoaded: 'Nothing loaded yet.',
   noData: 'No data.',
   noMatches: 'No rows match.',
   loadFailed: 'Could not load the rows.',
   retry: 'Try again',
+  selectPage: 'Select all rows on this page',
+  selectRow: ({ name }) => `Select ${name}`,
+  selectionColumn: 'Selection',
   results: ({ count }) => `${rowCount(count)} found.`,
   loadedRows: ({ count }) => `${rowCount(count)} loaded.`,
   columnMoved: ({ label, position, count }) => `${label}, column ${position} of ${count}.`,
@@ -93,6 +153,29 @@ export const tabularMessages: TabularMessages = {
   groupedBy: 'Grouped by',
   removeGroup: column => `Stop grouping by ${column}`,
   clearGroups: 'Clear grouping',
+  filterColumn: column => `Filter ${column}`,
+  filterText: 'Contains',
+  filterFrom: 'From',
+  filterTo: 'To',
+  filterMinimum: 'Minimum',
+  filterMaximum: 'Maximum',
+  filterYes: 'Yes',
+  filterNo: 'No',
+  filterAny: 'Any',
+  activeFilters: 'Active filters',
+  removeFilter: ({ label }) => `Remove the filter on ${label}`,
+  clearFilters: 'Clear all filters',
+  filterSummary: ({ label, value }) => `${label}: ${value}`,
+  filterRange: ({ minimum, maximum }) => minimum !== null && maximum !== null ? `${minimum} to ${maximum}`
+    : minimum !== null ? `${minimum} or more` : `${maximum ?? ''} or less`,
+  copyRange: 'Copy',
+  copied: 'Copied.',
+  copyFailed: 'Could not copy.',
+  exportRows: 'Export',
+  exportView: 'Export this view as CSV',
+  exportSelection: 'Export the selection as CSV',
+  exportAllMatching: 'Export all matching rows as CSV',
+  exportFailed: 'Could not export the rows.',
   commitFailed: ({ count }) => count === 1 ? 'A change could not be saved.' : `${count} changes could not be saved.`,
   editReverted: 'The edit was discarded because the value was not valid.',
   valueRequired: 'Enter a value.',
@@ -105,12 +188,20 @@ export const tabularMessages: TabularMessages = {
 
 export const tabularMessagesKo: TabularMessages = {
   sort: column => `${column} 정렬`,
+  sortDescription: ({ position, direction }) => `${position}번째 정렬 기준, ${direction === 'ascending' ? '오름차순' : '내림차순'}`,
+  sortAscending: '오름차순 정렬',
+  sortDescending: '내림차순 정렬',
+  clearSort: '정렬 해제',
+  clearFilter: '필터 해제',
   loading: '불러오는 중…',
   notLoaded: '아직 불러오지 않았습니다.',
   noData: '데이터가 없습니다.',
   noMatches: '일치하는 행이 없습니다.',
   loadFailed: '행을 불러오지 못했습니다.',
   retry: '다시 시도',
+  selectPage: '이 페이지의 행 모두 선택',
+  selectRow: ({ name }) => `${name} 선택`,
+  selectionColumn: '선택',
   results: ({ count }) => `${count}개 행을 찾았습니다.`,
   loadedRows: ({ count }) => `${count}개 행을 불러왔습니다.`,
   columnMoved: ({ label, position, count }) => `${label}, ${count}개 열 중 ${position}번째입니다.`,
@@ -132,6 +223,29 @@ export const tabularMessagesKo: TabularMessages = {
   groupedBy: '묶음 기준',
   removeGroup: column => `${column}(으)로 묶지 않기`,
   clearGroups: '묶기 모두 해제',
+  filterColumn: column => `${column} 필터`,
+  filterText: '포함하는 값',
+  filterFrom: '시작',
+  filterTo: '끝',
+  filterMinimum: '최솟값',
+  filterMaximum: '최댓값',
+  filterYes: '예',
+  filterNo: '아니요',
+  filterAny: '전체',
+  activeFilters: '적용 중인 필터',
+  removeFilter: ({ label }) => `${label} 필터 해제`,
+  clearFilters: '필터 모두 해제',
+  filterSummary: ({ label, value }) => `${label}: ${value}`,
+  filterRange: ({ minimum, maximum }) => minimum !== null && maximum !== null ? `${minimum}부터 ${maximum}까지`
+    : minimum !== null ? `${minimum} 이상` : `${maximum ?? ''} 이하`,
+  copyRange: '복사',
+  copied: '복사했습니다.',
+  copyFailed: '복사하지 못했습니다.',
+  exportRows: '내보내기',
+  exportView: '현재 보기를 CSV로 내보내기',
+  exportSelection: '선택한 행을 CSV로 내보내기',
+  exportAllMatching: '일치하는 모든 행을 CSV로 내보내기',
+  exportFailed: '행을 내보내지 못했습니다.',
   commitFailed: ({ count }) => `${count}개 변경을 저장하지 못했습니다.`,
   editReverted: '값이 올바르지 않아 편집을 취소했습니다.',
   valueRequired: '값을 입력하세요.',

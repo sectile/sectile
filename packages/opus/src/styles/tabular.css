@@ -13,6 +13,10 @@
     --opus-tabular-pin-shadow-color: color-mix(in srgb, var(--opus-color-text) 14%, transparent);
     /* Mirrors horizontal shadow offsets in right-to-left layout. */
     --opus-tabular-direction: 1;
+    /* The lines between cells; `data-opus-tabular-lines` redraws them. */
+    --opus-tabular-row-line: 1px solid var(--opus-tabular-line);
+    --opus-tabular-column-line: none;
+    --opus-tabular-header-line: 1px solid var(--opus-color-divider);
 
     box-sizing: border-box;
     inline-size: 100%;
@@ -33,6 +37,31 @@
     --opus-tabular-cell-height: var(--opus-control-height-small);
     --opus-tabular-cell-padding: var(--opus-space-sm);
     --opus-tabular-cell-padding-block: var(--opus-space-xs);
+  }
+
+  /*
+   * Lines are drawn per cell box, so a pinned or merged cell keeps its own edges. `rows` (the default) draws
+   * the line above each row, `columns` the line between columns, `grid` both and `none` neither. The pin
+   * edges and the sticky header edge below keep the strong line whatever is chosen here.
+   */
+  :where([data-opus-tabular-lines="columns"][data-part="root"]) {
+    --opus-tabular-row-line: none;
+    --opus-tabular-column-line: 1px solid var(--opus-tabular-line);
+  }
+
+  :where([data-opus-tabular-lines="grid"][data-part="root"]) {
+    --opus-tabular-column-line: 1px solid var(--opus-tabular-line);
+  }
+
+  :where([data-opus-tabular-lines="none"][data-part="root"]) {
+    --opus-tabular-row-line: none;
+    --opus-tabular-header-line: none;
+  }
+
+  /* An unframed table has no outer border or rounded corners, for a table that sits in a surface of its own. */
+  :where([data-opus-tabular-framed="false"][data-part="root"]) {
+    border: 0;
+    border-radius: 0;
   }
 
   :where([data-opus-tabular-scroll]) {
@@ -263,11 +292,148 @@
     color: var(--opus-color-danger);
   }
 
-  /* A saved value keeps a quiet mark until the next change, so the person can see the write landed. */
+  /* A value that could not load reads as failed without the frame of a refused edit. */
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+    :where([data-part="cell"]):where([data-state="error"]) {
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
+  }
+
+  /*
+   * A refused edit keeps its frame and tint until the person corrects it or the cell is saved again. The mark is
+   * an outline, not a shadow or border, so it never fights a pin edge's shadow or moves the cell's content.
+   */
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+    :where([data-part="cell"]):where([data-state="save-failed"]) {
+    background-color: color-mix(in srgb, var(--opus-color-danger) 8%, var(--opus-color-surface));
+    outline: 2px solid var(--opus-color-danger);
+    outline-offset: -2px;
+  }
+
+  /*
+   * A saved value shows a mark that fades out by itself, so no timer has to clear it and the state needs no
+   * extra work after it: the animation ends with the mark invisible and the attribute simply stays. Where motion
+   * is reduced, the quiet mark stays until the next change.
+   */
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
     :where([data-part="cell"]):where([data-state="saved"]) {
-    box-shadow: inset 0 -2px 0 var(--opus-color-success, var(--opus-color-text-muted));
-    transition: box-shadow var(--opus-motion-fast) var(--opus-ease-out);
+    outline: 2px solid color-mix(in srgb, var(--opus-color-success, var(--opus-color-text-muted)) 60%, transparent);
+    outline-offset: -2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+      :where([data-part="cell"]):where([data-state="saved"]) {
+      animation: opus-tabular-saved-fade 2.4s var(--opus-ease-out) forwards;
+    }
+
+    /* A value on its way breathes, which says "waiting" without a spinner in every cell. */
+    :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+      :where([data-part="cell"], [data-part="row"]):where([data-state="loading"], [data-state="saving"]) {
+      animation: opus-tabular-pulse 1.1s ease-in-out infinite alternate;
+    }
+
+    :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+      :where([data-part="root"][data-state="refetching"]) :where([data-part="body"]) {
+      animation: opus-tabular-pulse 1.1s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes opus-tabular-saved-fade {
+    0%, 55% { outline-color: color-mix(in srgb, var(--opus-color-success, var(--opus-color-text-muted)) 60%, transparent); }
+    100% { outline-color: transparent; }
+  }
+
+  @keyframes opus-tabular-pulse {
+    from { opacity: 1; }
+    to { opacity: 0.55; }
+  }
+
+  /* Rows of an unloaded range of a window: a quiet bar as tall as the rows they stand for. */
+  .opus-tabular-gap {
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: var(--opus-tabular-cell-height);
+    background: linear-gradient(90deg, var(--opus-color-surface-readonly), var(--opus-color-surface-hover), var(--opus-color-surface-readonly)) 0 0 / 200% 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .opus-tabular-gap {
+      animation: opus-tabular-shimmer 1.4s linear infinite;
+    }
+  }
+
+  @keyframes opus-tabular-shimmer {
+    to { background-position: -200% 0; }
+  }
+
+  /* What a header holds beside its label: the sort, filter and menu buttons. */
+  .opus-tabular-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--opus-space-xs);
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .opus-tabular-heading__label {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .opus-tabular-heading__actions {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
+
+  /* The filter summary and the copy and export buttons above a local table. */
+  .opus-tabular-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--opus-space-sm);
+    margin-block-end: var(--opus-space-sm);
+  }
+
+  .opus-tabular-toolbar__actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--opus-space-sm);
+    margin-inline-start: auto;
+  }
+
+  .opus-tabular-visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* A column that keeps its values on one line cuts them off; the cell's title carries the whole value. */
+  :where([data-scope="data-table"])[data-opus-tabular-overflow="ellipsis"] {
+    max-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"])[data-opus-tabular-overflow="ellipsis"] {
+    display: block;
+    align-content: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* The editors Opus renders in a cell: one box that fills the cell, red while its value is refused. */
@@ -308,7 +474,7 @@
     }
 
     &:where([data-part="column-header"], [data-part="headerCell"]) {
-      border-block-end: 1px solid var(--opus-color-divider);
+      border-block-end: var(--opus-tabular-header-line);
       background: var(--opus-tabular-header);
       color: var(--opus-color-text-muted);
       font-size: var(--opus-font-size-metadata);
@@ -321,7 +487,16 @@
     }
 
     &:where([data-part="cell"]) {
-      border-block-start: 1px solid var(--opus-tabular-line);
+      border-block-start: var(--opus-tabular-row-line);
+    }
+
+    /* The pin edge keeps its strong line, which is drawn by the pin rules above. */
+    &:where([data-part="cell"], [data-part="column-header"], [data-part="headerCell"]):where(:not([data-pin-edge="end"])) {
+      border-inline-start: var(--opus-tabular-column-line);
+    }
+
+    &:where([data-part="cell"], [data-part="column-header"], [data-part="headerCell"]):where(:first-child:not([data-pin-edge="end"])) {
+      border-inline-start: none;
     }
 
     &:where([data-part="column-header"]):has(> :where([data-part="column-resize-handle"])) {

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { UIMenuButton } from '../menu/menu.composition'
 import { useMessages } from '../shared/opus.messages'
 import UITabularColumnAction from './UITabularColumnAction.vue'
+import { readSort } from './tabular.query'
 import { tabularMessages } from './tabular.messages'
 
 type ColumnMoveTarget = 'start' | 'end' | 'previous' | 'next'
@@ -15,15 +16,23 @@ interface ColumnMenuState {
   readonly pinnedEnd: readonly string[]
 }
 
-const { column, columnState, controller, groupable, grouped, label, unmountOnExit } = defineProps<{
+const { column, columnState, controller, filtered, filterID, groupable, grouped, label, sortable, sortComparator, unmountOnExit } = defineProps<{
   /** The column the menu acts on. */
   column: string
   /** The column state of the table, from the root's slot. */
   columnState: ColumnMenuState
   /** The Table, Grid or TreeGrid controller that receives the column events. */
-  controller: { dispatch(event: never): unknown }
+  controller: { readonly snapshot?: { readonly value: unknown }; dispatch(event: never): unknown }
   /** The column's name, used to label the button; defaults to its id. */
   label?: string
+  /** Offers "Sort ascending" and "Sort descending"; set it for a column that declares the `sort` capability. */
+  sortable?: boolean
+  /** The comparator policy the menu's sort rule names; defaults to `text`. Set it to the column's `sortComparator`. */
+  sortComparator?: string
+  /** Offers "Clear filter" while the column is filtered. */
+  filtered?: boolean
+  /** The id of the column's filter descriptor; defaults to the column. */
+  filterID?: string
   /** Offers "Group by this column"; set it for a column that declares the `group` capability, in a TreeGrid. */
   groupable?: boolean
   /** The column already groups the rows, so the item stops grouping instead. */
@@ -44,10 +53,20 @@ const region = computed(() => {
   return { pinned: pinned as ColumnPinRegion, ids: pinned === 'start' ? start : pinned === 'end' ? end : center }
 })
 
+const sortRules = computed(() => readSort(controller.snapshot?.value))
+const sorted = computed(() => sortRules.value.some(rule => rule.columnID === column))
+
 const items = computed(() => {
   const text = messages.value
+  const leading = sortable || filtered
   return [
-    { id: 'move-start', parentID: null, label: text.moveToStart },
+    ...sortable ? [
+      { id: 'sort-ascending', parentID: null, label: text.sortAscending },
+      { id: 'sort-descending', parentID: null, label: text.sortDescending },
+      ...sorted.value ? [{ id: 'clear-sort', parentID: null, label: text.clearSort }] : [],
+    ] : [],
+    ...filtered ? [{ id: 'clear-filter', parentID: null, label: text.clearFilter }] : [],
+    { id: 'move-start', parentID: null, label: text.moveToStart, ...leading ? { separatorBefore: true } : {} },
     { id: 'move-earlier', parentID: null, label: text.moveEarlier },
     { id: 'move-later', parentID: null, label: text.moveLater },
     { id: 'move-end', parentID: null, label: text.moveToEnd },
@@ -78,6 +97,12 @@ function invoke(id: string) {
   const pin = pins[id]
   if (target !== undefined) dispatch({ type: 'move-column', columnID: column, target })
   else if (pin !== undefined) dispatch({ type: 'pin-column', columnID: column, region: pin })
+  else if (id === 'sort-ascending' || id === 'sort-descending') {
+    // An explicit direction replaces the other rules, as a plain activation of a sort trigger does.
+    const direction = id === 'sort-ascending' ? 'ascending' : 'descending'
+    dispatch({ type: 'set-sort', sort: [{ id: column, columnID: column, direction, comparator: sortComparator ?? 'text', nulls: 'last' }] })
+  } else if (id === 'clear-sort') dispatch({ type: 'set-sort', sort: sortRules.value.filter(rule => rule.columnID !== column) })
+  else if (id === 'clear-filter') dispatch({ type: 'remove-filter', id: filterID ?? column })
   else if (id === 'group') dispatch({ type: 'toggle-column-group', columnID: column })
   else if (id === 'hide') dispatch({ type: 'set-column-visibility', columnID: column, visible: false })
 }

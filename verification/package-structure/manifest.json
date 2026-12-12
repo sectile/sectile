@@ -6170,6 +6170,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/tabular/UITabularCopyButton.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/tabular/UITabularDateEditor.vue": {
           "role": "components",
           "kind": "owner"
@@ -6178,7 +6182,19 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/tabular/UITabularExportMenu.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/UITabularFilterControl.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/tabular/UITabularFilterPopover.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/UITabularFilterSummary.vue": {
           "role": "components",
           "kind": "owner"
         },
@@ -6214,11 +6230,19 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/tabular/tabular.download.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/tabular/tabular.editing.ts": {
           "role": "components",
           "kind": "owner"
         },
         "src/components/tabular/tabular.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/tabular.query.ts": {
           "role": "components",
           "kind": "owner"
         },

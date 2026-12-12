@@ -1,16 +1,43 @@
 import { createTabularComparators, createTabularPredicates } from '@sectile/tabular/policies'
+import type { TabularCSVExportResult, TabularExportAdapter, TabularExportOptions, TabularRangeProjection } from '@sectile/tabular/interchange'
 import { createClientTabularSource } from '@sectile/tabular/source'
-import type { TabularAccessState, TabularCellRecord, TabularRequest, TabularWireValue } from '@sectile/tabular'
-import { useDataGrid, type DataGridCommand, type DataGridError } from '@sectile/vue/data-grid'
-import { useDataTable, type DataTableCommand, type DataTableError } from '@sectile/vue/data-table'
+import type { TabularAccessState, TabularCellRecord, TabularColumnDefinition, TabularRequest, TabularRowSelection, TabularWireValue } from '@sectile/tabular'
+import { exportDataGrid, useDataGrid, type DataGridCommand, type DataGridError } from '@sectile/vue/data-grid'
+import { exportDataTable, useDataTable, type DataTableCommand, type DataTableError } from '@sectile/vue/data-table'
 import { computed, defineComponent, h, ref, watch, type Component, type PropType, type VNodeChild } from 'vue'
 import UIPagination from '../navigation/UIPagination.vue'
+import { useMessages } from '../shared/opus.messages'
 import { createUIDataGridComponents, createUIDataTableComponents } from './tabular.components'
+import { readFilters, type TabularFilterController, type TabularFilterKind, type TabularFilterOption } from './tabular.query'
+import { tabularMessages } from './tabular.messages'
+import UITabularColumnMenu from './UITabularColumnMenu.vue'
+import UITabularCopyButton from './UITabularCopyButton.vue'
+import UITabularExportMenu from './UITabularExportMenu.vue'
+import UITabularFilterPopover from './UITabularFilterPopover.vue'
+import UITabularFilterSummary from './UITabularFilterSummary.vue'
 
 export interface TableColumn<ID extends string = string> {
   id: ID
   label: string
   align?: 'start' | 'center' | 'end'
+  /**
+   * What the column holds, which picks how it sorts (`number` and `date` start with the largest or latest
+   * value) and which control filters it (a number or date range, a toggle for `boolean`, text otherwise).
+   * Defaults to `text`.
+   */
+  type?: 'text' | 'number' | 'date' | 'boolean'
+  /** Whether the column sorts; defaults to true. */
+  sortable?: boolean
+  /** Whether the column filters; defaults to true. */
+  filterable?: boolean
+  /** Choices of a text column's filter, shown as a choice list instead of a search field. */
+  filterOptions?: readonly TabularFilterOption[]
+  /** With `filterOptions`, lets the filter keep several values at once. */
+  filterMultiple?: boolean
+  /** `ellipsis` keeps a long value on one line and cuts it off; `wrap` (the default) lets it use more lines. */
+  overflow?: 'ellipsis' | 'wrap'
+  /** Pins the column to the start or end edge until a person unpins it. */
+  pin?: 'start' | 'end'
   /**
    * Merges the cells of vertically adjacent rows whose values are equal into one cell; pass a function
    * to decide equality. A run never crosses a page, and a merged cell is read-only.
@@ -59,12 +86,38 @@ export interface LocalDataProps<Cells extends WireCells<Cells>, ID extends Colum
   label: string
   data: TableData<Cells, ID>
   pageSize?: number | undefined
+  /** Shows a filter button on each filterable column and the list of active filters above the table. */
+  filters?: boolean | undefined
+  /** Shows a menu of column actions (sort, filter, move, pin, hide) on each header. */
+  columnMenu?: boolean | undefined
+  /** Shows a menu that exports the view, the selection or every matching row as CSV. */
+  exportable?: boolean | undefined
+  /** The name of the downloaded file, without its extension. */
+  exportFileName?: string | undefined
+  /** How many rows a person can select: `none` (the default) shows no selection control. */
+  selectionMode?: 'none' | 'single' | 'multiple' | undefined
+  /** Rows for which this is false cannot be selected. */
+  isRowSelectable?: ((row: TableRow<Cells>) => boolean) | undefined
+  /** The ids of the selected rows. Give it with `onUpdate:selected` to control the selection; omit it to let the table keep it. */
+  selected?: readonly string[] | undefined
+  /** Reports the ids of the selected rows after a person changes the selection. */
+  'onUpdate:selected'?: ((ids: readonly string[]) => void) | undefined
+  /** Draws the lines between `rows` (the default), `columns`, both (`grid`) or `none`. */
+  lines?: 'rows' | 'columns' | 'grid' | 'none' | undefined
+  /** Draws the table's outer border and rounded corners; defaults to true. */
+  framed?: boolean | undefined
+  /** Sets the height and padding of the rows: `comfortable` (the default) or `compact`. */
+  density?: 'comfortable' | 'compact' | undefined
+  /** Tints every other row, which helps the eye follow a wide row. */
+  striped?: boolean | undefined
 }
 
 // The Vue root rethrows an error when no error listener is attached.
 export interface LocalDataGridProps<Cells extends WireCells<Cells>, ID extends ColumnID<Cells>> extends LocalDataProps<Cells, ID> {
   /** `visual` (default) draws a merged cell and keeps every cell in the accessibility tree; `merged` states it with ARIA. */
   'spanSemantics'?: 'visual' | 'merged'
+  /** Shows a button that copies the cell range, or the current cell, to the clipboard. */
+  'copyable'?: boolean | undefined
   'onCommand'?: (command: DataGridCommand) => void
   'onError'?: (error: DataGridError) => void
 }
@@ -75,12 +128,34 @@ export interface LocalDataTableProps<Cells extends WireCells<Cells>, ID extends 
 }
 
 type LocalDataMode = 'table' | 'grid'
-type LocalDataListeners<Mode extends LocalDataMode> = Mode extends 'table'
+type LocalDataListeners<Mode extends LocalDataMode> = { readonly 'onUpdate:selected': ((ids: readonly string[]) => void) | undefined } & (Mode extends 'table'
   ? { readonly onCommand: ((command: DataTableCommand) => void) | undefined; readonly onError: ((error: DataTableError) => void) | undefined }
-  : { readonly onCommand: ((command: DataGridCommand) => void) | undefined; readonly onError: ((error: DataGridError) => void) | undefined }
+  : { readonly onCommand: ((command: DataGridCommand) => void) | undefined; readonly onError: ((error: DataGridError) => void) | undefined })
 
-// The local client source executes every built-in comparator and predicate, so every column declares both.
-const LOCAL_CAPABILITIES = Object.freeze(['sort', 'filter'] as const)
+// The local client source executes every built-in comparator and predicate, so a column sorts and filters unless it opts out.
+const SORT = Object.freeze(['sort'] as const)
+const FILTER = Object.freeze(['filter'] as const)
+const BOTH = Object.freeze(['sort', 'filter'] as const)
+const NEITHER = Object.freeze([] as const)
+
+/** The column Opus adds to hold the selection controls; it carries no data. */
+const SELECTION_COLUMN = '$select'
+
+function capabilitiesOf(column: { readonly sortable?: boolean | undefined; readonly filterable?: boolean | undefined }) {
+  const sort = column.sortable !== false
+  const filter = column.filterable !== false
+  return sort ? filter ? BOTH : SORT : filter ? FILTER : NEITHER
+}
+
+function filterKindOf(column: TableColumn): TabularFilterKind {
+  switch (column.type) {
+    case 'number': return 'number'
+    case 'date': return 'date'
+    case 'boolean': return 'toggle'
+    default: return column.filterOptions === undefined ? 'text' : column.filterMultiple ? 'multiple' : 'choice'
+  }
+}
+
 const LOCAL_POLICIES = Object.freeze({ comparators: createTabularComparators(), predicates: createTabularPredicates() })
 
 function formatValue(value: TabularWireValue) {
@@ -110,12 +185,23 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   const rowIDs = computed<string[]>(previous => stableIDs(props.data.rows.map(row => row.id), previous))
   const columnIDs = computed<string[]>(previous => stableIDs(props.data.columns.map(column => column.id), previous))
   const rowsByID = computed(() => new Map(props.data.rows.map(row => [row.id, row])))
-  const columns = computed(() => props.data.columns.map(column => ({
+  const selectionMode = props.selectionMode ?? 'none'
+  const selectable = selectionMode !== 'none'
+  const columns = computed<readonly TabularColumnDefinition[]>(() => [
+    // The selection column leads the table, and it is pinned with any column that is pinned to the start so it stays first.
+    ...selectable ? [{ id: SELECTION_COLUMN, size: 48, minSize: 48, ...props.data.columns.some(column => column.pin === 'start') ? { initialPin: 'start' as const } : {} }] : [],
+    ...props.data.columns.map(column => ({
     id: column.id,
-    capabilities: LOCAL_CAPABILITIES,
+    // The label names the column in an export's header row.
+    label: column.label,
+    capabilities: capabilitiesOf(column),
+    // Numbers and dates read best from the largest or latest value down, so their first sort goes that way.
+    ...(column.type === undefined || column.type === 'text' ? {} : { sortComparator: column.type }),
+    ...(column.type === 'number' || column.type === 'date' ? { sortFirstDirection: 'descending' as const } : {}),
+    ...(column.pin === undefined ? {} : { initialPin: column.pin }),
     ...(column.rowSpan ? { rowSpan: { kind: 'equal-adjacent' as const, ...(typeof column.rowSpan === 'function' ? { equality: column.id } : {}) } } : {}),
     ...(column.colSpan ? { colSpan: { kind: 'policy' as const, policy: column.id } } : {}),
-  })))
+  }))])
   // A column's span rules are looked up by the column's id when a view is computed, so a rule that
   // changes between renders applies to the next view. A column added later has no policy and stays unmerged.
   const columnOf = (id: string) => props.data.columns.find(column => column.id === id)
@@ -129,17 +215,29 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
   }
   const queried = ref(false)
 
-  // The client source slices, sorts, filters and rejects duplicate row IDs. Cells render from the
-  // reactive rows, so the source is rebuilt per request from the current rows.
+  // The client source slices, sorts, filters and rejects duplicate row IDs, and it indexes the rows when it is
+  // made, so it is kept until the rows, the columns, the schema revision or a deep change of the data replaces
+  // them. Cells render from the reactive rows and the source reads their values when it resolves.
+  let version = 0
+  let kept: { readonly rows: unknown; readonly ids: string[]; readonly columns: unknown; readonly revision: number; readonly version: number; readonly source: ReturnType<typeof createClientTabularSource> } | undefined
+  function clientSource(request: TabularRequest) {
+    if (kept?.rows !== props.data.rows || kept.ids !== rowIDs.value || kept.columns !== columns.value || kept.revision !== request.columnSchemaRevision || kept.version !== version) {
+      kept = {
+        rows: props.data.rows, ids: rowIDs.value, columns: columns.value, revision: request.columnSchemaRevision, version,
+        source: createClientTabularSource<TableRow<Cells>>({
+          records: props.data.rows,
+          columnSchema: { revision: request.columnSchemaRevision, columns: columns.value, headers: [] },
+          getRowID: row => row.id,
+          getValue: (row, column) => readCell(row.cells, column),
+          cellMaterialization: 'access-range',
+          policies: LOCAL_POLICIES,
+        }),
+      }
+    }
+    return kept.source
+  }
   function resolve(request: TabularRequest) {
-    const result = createClientTabularSource<TableRow<Cells>>({
-      records: props.data.rows,
-      columnSchema: { revision: request.columnSchemaRevision, columns: columns.value, headers: [] },
-      getRowID: row => row.id,
-      getValue: (row, column) => readCell(row.cells, column),
-      cellMaterialization: 'access-range',
-      policies: LOCAL_POLICIES,
-    }).resolve(request)
+    const result = clientSource(request).resolve(request)
     if (!result.ok) throw new Error(`Tabular source: ${result.error.code}`)
     return { ...result.value, viewRevision: request.requestID }
   }
@@ -154,7 +252,22 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     protocolVersion: 1, requestID: 1, sourceGeneration: 0, queryRevision: 0, expansionRevision: 0, columnSchemaRevision: 0,
     query: { sort: [], filters: [], groups: [], aggregates: [], pivots: [] }, expansion: [], access,
   }) : undefined
-  const options = { source, defaultAccessState, spanPolicies, ...(initialView === undefined ? {} : { initialView }) }
+  // The mode is read once, when the component is made: it decides whether the selection column exists.
+  const selection = {
+    selectionMode,
+    ...selectable ? {
+      onRowSelectionChange: (next: TabularRowSelection) => listeners['onUpdate:selected']?.(next.kind === 'explicit-rows' ? next.rowIDs : []),
+      isRowSelectable: (id: string) => {
+        const row = rowsByID.value.get(id)
+        return row !== undefined && (props.isRowSelectable?.(row) ?? true)
+      },
+    } : {},
+    // Given a list, the table follows it and reports a person's choice; the caller applies it.
+    ...selectable && props.selected !== undefined ? {
+      rowSelection: computed<TabularRowSelection>({ get: () => ({ kind: 'explicit-rows' as const, rowIDs: props.selected ?? [] }), set: (_next: TabularRowSelection) => {} }),
+    } : {},
+  }
+  const options = { source, defaultAccessState, spanPolicies, ...selection, ...(initialView === undefined ? {} : { initialView }) }
   const spanSemantics = (props as Partial<LocalDataGridProps<Cells, ID>>).spanSemantics
   const view = mode === 'table'
     ? useDataTable(options)
@@ -176,13 +289,16 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     view.dispatch({ type: 'set-access', accessState: { kind: 'page', page: next, itemsPerPage: pageSize.value, visibleRowCount: null, pagination: null } })
   }
   watch([pageSize, rowIDs, columnIDs], ([size], [previousSize]) => {
+    version += 1
     // The owner rejects a page past the end, so removed rows move the page back first.
     const next = Math.min(page.value, Math.max(1, Math.ceil(props.data.rows.length / size)))
     if (size !== previousSize || next !== page.value) showPage(next)
     else view.reload()
   })
   watch(() => queried.value ? props.data.rows : undefined, (rows, previous) => {
-    if (rows && previous) view.reload()
+    if (!rows || !previous) return
+    version += 1
+    view.reload()
   }, { deep: true })
 
   const CellContent = defineComponent({
@@ -200,21 +316,98 @@ export function useLocalDataView<Cells extends WireCells<Cells>, ID extends Colu
     },
   })
 
+  const messages = useMessages('tabular', tabularMessages)
+  const controller = view as unknown as TabularFilterController
+  const rowControl = (mode === 'table' ? (parts as { SelectionControl?: Component }).SelectionControl : (parts as { RowSelectionControl?: Component }).RowSelectionControl) as Component
+  const labels = computed(() => Object.fromEntries(props.data.columns.map(column => [column.id, column.label])))
+  const alignOf = (column: TableColumn<ID>) => column.align ?? (column.type === 'number' ? 'end' : undefined)
+
+  /** The data columns a person can see, in display order; the selection column holds no data. */
+  function visibleColumnIDs(): string[] {
+    const snapshot = view.snapshot.value
+    const { order, hidden, pinnedStart, pinnedEnd } = ('tabular' in snapshot ? snapshot.tabular : snapshot).state.columnState
+    const pinned = new Set([...pinnedStart, ...pinnedEnd])
+    return [...pinnedStart, ...order.filter(id => !pinned.has(id)), ...pinnedEnd].filter(id => id !== SELECTION_COLUMN && !hidden.includes(id))
+  }
+  const selectionEmpty = () => {
+    const snapshot = view.snapshot.value
+    const chosen = ('tabular' in snapshot ? snapshot.tabular : snapshot).state.rowSelection
+    return chosen.kind === 'explicit-rows' && chosen.rowIDs.length === 0
+  }
+  const exporter = (adapter: TabularExportAdapter<TabularCSVExportResult>, exportOptions: Pick<TabularExportOptions, 'scope' | 'signal'>) => {
+    const options = { ...exportOptions, columns: visibleColumnIDs() }
+    return mode === 'table'
+      ? exportDataTable(view as ReturnType<typeof useDataTable>, adapter, options)
+      : exportDataGrid(view as ReturnType<typeof useDataGrid>, adapter, options)
+  }
+
+  function heading(column: TableColumn<ID>, columnState: unknown) {
+    const filters = readFilters(view.snapshot.value)
+    const actions: VNodeChild[] = []
+    if (column.sortable !== false) actions.push(h(parts.SortTrigger as Component, { column: column.id, 'aria-label': messages.value.sort(column.label) }))
+    if (props.filters && column.filterable !== false) {
+      actions.push(h(UITabularFilterPopover, {
+        label: messages.value.filterColumn(column.label), controller, column: column.id, kind: filterKindOf(column),
+        ...column.filterOptions === undefined ? {} : { options: column.filterOptions },
+      }))
+    }
+    if (props.columnMenu && columnState !== undefined) {
+      actions.push(h(UITabularColumnMenu, {
+        column: column.id, label: column.label, columnState: columnState as never, controller,
+        sortable: column.sortable !== false, sortComparator: column.type ?? 'text',
+        filtered: filters.some(filter => filter.id === column.id), filterID: column.id,
+        groupable: false,
+      }))
+    }
+    if (actions.length === 0) return column.label
+    return h('div', { class: 'opus-tabular-heading' }, [
+      h('span', { class: 'opus-tabular-heading__label' }, column.label),
+      h('span', { class: 'opus-tabular-heading__actions' }, actions),
+    ])
+  }
+
+  const rowName = (row: TableRow<Cells>) => formatValue(readCell(row.cells, props.data.columns[0]?.id ?? '')) || row.id
+  const selectionHeader = () => selectionMode === 'multiple'
+    ? h(parts.BulkSelectionControl as Component, { target: { kind: 'visible-rows' }, 'aria-label': messages.value.selectPage })
+    : h('span', { class: 'opus-tabular-visually-hidden' }, messages.value.selectionColumn)
+
   return () => h(parts.Provider as Component, null, () => [
+    (props.filters || props.exportable || (mode === 'grid' && (props as Partial<LocalDataGridProps<Cells, ID>>).copyable)) && h('div', { class: 'opus-tabular-toolbar' }, [
+      props.filters ? h(UITabularFilterSummary, { controller, labels: labels.value }) : null,
+      h('span', { class: 'opus-tabular-toolbar__actions' }, [
+        mode === 'grid' && (props as Partial<LocalDataGridProps<Cells, ID>>).copyable
+          ? h(UITabularCopyButton, { controller: view as unknown as { getProjection(): TabularRangeProjection },...selectable ? { exclude: [SELECTION_COLUMN] } : {} }) : null,
+        props.exportable
+          ? h(UITabularExportMenu, { exporter, fileName: props.exportFileName ?? 'export', selectionEmpty: selectable ? selectionEmpty() : true, scopes: selectable ? ['view', 'selection', 'all-matching'] : ['view', 'all-matching'] }) : null,
+      ]),
+    ]),
     h(parts.Root as Component, {
       ...attrs, onCommand: listeners.onCommand, onError: listeners.onError, 'aria-label': props.label,
+      lines: props.lines, framed: props.framed, density: props.density, striped: props.striped,
     }, () => [
-      h(parts.Header as Component, null, () => h(parts.HeaderRow as Component, null, () => props.data.columns.map(column =>
-        h(parts.ColumnHeader as Component, { key: column.id, column: column.id, 'data-opus-tabular-align': column.align }, () => column.label)))),
+      h(parts.Header as Component, null, () => h(parts.HeaderRow as Component, null, () => [
+        selectable ? h(parts.ColumnHeader as Component, { key: SELECTION_COLUMN, column: SELECTION_COLUMN }, selectionHeader) : null,
+        ...props.data.columns.map(column => h(parts.ColumnHeader as Component, {
+          key: column.id, column: column.id, 'data-opus-tabular-align': alignOf(column),
+        }, (scope?: { columnState?: unknown }) => heading(column, scope?.columnState))),
+      ])),
       h(parts.Body as Component, null, {
         default: ({ row: projected }: { row: TableRow }) => {
           const row = rowsByID.value.get(projected.id)
           if (!row) return []
-          return props.data.columns.map(column => h(parts.Cell as Component, {
-            key: column.id,
-            column: column.id,
-            'data-opus-tabular-align': column.align,
-          }, () => h(CellContent, { column, row, renderCell: slots.cell })))
+          return [
+            selectable ? h(parts.Cell as Component, { key: SELECTION_COLUMN, column: SELECTION_COLUMN }, () => h(rowControl, {
+              rowID: row.id, name: 'row', value: row.id, 'aria-label': messages.value.selectRow({ name: rowName(row) }),
+            })) : null,
+            ...props.data.columns.map(column => h(parts.Cell as Component, {
+              key: column.id,
+              column: column.id,
+              'data-opus-tabular-align': alignOf(column),
+              'data-opus-tabular-numeric': column.type === 'number' ? '' : undefined,
+              'data-opus-tabular-overflow': column.overflow,
+              title: column.overflow === 'ellipsis' ? formatValue(readCell(row.cells, column.id)) : undefined,
+            },() => h(CellContent, { column, row, renderCell: slots.cell }))),
+          ]
         },
       }),
     ]),

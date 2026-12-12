@@ -1,0 +1,100 @@
+<script setup lang="ts">
+import { Copy } from '@lucide/vue'
+import { getTabularRangeValues, serializeTabularHTMLTable, serializeTabularTSV, type TabularRangeProjection } from '@sectile/tabular/interchange'
+import { ref } from 'vue'
+import UIButton from '../button/UIButton.vue'
+import { useMessages } from '../shared/opus.messages'
+import { tabularMessages } from './tabular.messages'
+
+const props = defineProps<{
+  /** The Grid or TreeGrid controller whose cell range, or current cell, is copied. */
+  controller: { getProjection(): TabularRangeProjection }
+  /** Columns to leave out of the copied text, such as a selection column that holds no data. */
+  exclude?: readonly string[]
+}>()
+
+const emit = defineEmits<{
+  /** The range was written to the clipboard. */
+  copied: [details: { readonly rowCount: number; readonly columnCount: number }]
+  /** Nothing was copied: there is no range or current cell, or the browser refused the write. */
+  error: [details: { readonly error: unknown }]
+}>()
+
+const messages = useMessages('tabular', tabularMessages)
+// Counts copies so the outcome text appears anew, and replays its fade, on every press.
+const outcome = ref<{ readonly kind: 'copied' | 'failed'; readonly count: number } | null>(null)
+
+async function copy() {
+  // The matrix is serialized synchronously, in the same task as the click, which Safari requires of a clipboard write.
+  const range = getTabularRangeValues(props.controller.getProjection())
+  if (!range.ok) { fail(range.error); return }
+  const { columnIDs } = range.value
+  const kept = props.exclude === undefined || props.exclude.length === 0 ? null : columnIDs.flatMap((id, index) => props.exclude!.includes(id) ? [] : [index])
+  const values = kept === null ? range.value.values : range.value.values.map(row => kept.map(index => row[index]!))
+  const text = serializeTabularTSV(values)
+  try {
+    if (typeof ClipboardItem === 'function' && navigator.clipboard?.write) {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/plain': new Blob([text], { type: 'text/plain' }),
+        'text/html': new Blob([serializeTabularHTMLTable(values)], { type: 'text/html' }),
+      })])
+    } else {
+      await navigator.clipboard.writeText(text)
+    }
+    outcome.value = { kind: 'copied', count: (outcome.value?.count ?? 0) + 1 }
+    emit('copied', { rowCount: values.length, columnCount: values[0]?.length ?? 0 })
+  } catch (error) {
+    fail(error)
+  }
+}
+
+function fail(error: unknown) {
+  outcome.value = { kind: 'failed', count: (outcome.value?.count ?? 0) + 1 }
+  emit('error', { error })
+}
+</script>
+
+<template>
+  <span class="opus-tabular-copy">
+    <UIButton size="sm" variant="outline" :data-state="outcome?.kind" @click="copy">
+      <template #leading>
+        <Copy />
+      </template>
+      {{ messages.copyRange }}
+    </UIButton>
+    <span class="opus-tabular-copy__outcome" role="status">
+      <span v-if="outcome" :key="outcome.count" :data-kind="outcome.kind">{{ outcome.kind === 'copied' ? messages.copied : messages.copyFailed }}</span>
+    </span>
+  </span>
+</template>
+
+<style>
+@layer opus.sectile {
+  .opus-tabular-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--opus-space-sm);
+  }
+
+  .opus-tabular-copy__outcome {
+    color: var(--opus-color-text-muted);
+    font-size: var(--opus-font-size-body-sm);
+  }
+
+  .opus-tabular-copy__outcome > [data-kind="failed"] {
+    color: var(--opus-color-danger);
+  }
+
+  /* The confirmation fades by itself, so no timer has to remove it; the live region keeps the text for readers. */
+  @media (prefers-reduced-motion: no-preference) {
+    .opus-tabular-copy__outcome > [data-kind="copied"] {
+      animation: opus-tabular-copy-fade 2.4s var(--opus-ease-out) forwards;
+    }
+  }
+
+  @keyframes opus-tabular-copy-fade {
+    0%, 70% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+}
+</style>

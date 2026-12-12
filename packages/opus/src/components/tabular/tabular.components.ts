@@ -1,13 +1,14 @@
 import { createDataGridComponents } from '@sectile/vue/data-grid'
 import { createDataTableComponents } from '@sectile/vue/data-table'
 import { createDataTreeGridComponents } from '@sectile/vue/data-tree-grid'
-import { defineComponent, h, mergeProps, provide, type Component, type VNode } from 'vue'
+import { defineComponent, getCurrentInstance, h, mergeProps, onMounted, onUpdated, provide, useId, type Component, type PropType, type VNode } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { hasCustomControlContent, usesAsChild } from '../shared/control.attributes'
 import { useMessages } from '../shared/opus.messages'
 import UICheckboxBox from '../selection/UICheckboxBox.vue'
 import UITabularColumnAction from './UITabularColumnAction.vue'
 import { tabularEditorPartsKey, type TabularEditorParts } from './tabular.editing'
+import { readSort } from './tabular.query'
 import { tabularMessages, type TabularMessages } from './tabular.messages'
 
 /**
@@ -46,17 +47,29 @@ function styleSelectionControl<Part extends Component>(Control: Part, tag: 'inpu
   }) as unknown as Part
 }
 
-function styleSortTrigger<Part extends Component>(Trigger: Part): Part {
+/**
+ * The trigger shows the place of its column among several sort rules and describes it for assistive
+ * technology ("2nd sort, descending"). Tabular owns the rules; this only reads them, and only while two or
+ * more columns sort the rows, so a single sort stays as quiet as before.
+ */
+function styleSortTrigger<Part extends Component>(Trigger: Part, controller: { readonly snapshot: { readonly value: unknown } }): Part {
   return defineComponent({
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
       const messages = useMessages('tabular', tabularMessages)
+      const descriptionID = useId()
       return () => {
         if (hasCustomControlContent(attrs, slots) || (attrs['as'] != null && attrs['as'] !== 'button')) {
           return h(Trigger, attrs, slots)
         }
         const label = String(attrs['aria-label'] ?? attrs['title'] ?? messages.value.sort(String(attrs['column'])))
-        return h(Trigger, { ...attrs, asChild: true }, () => h(UITabularColumnAction, { kind: 'sort', label }))
+        const rules = readSort(controller.snapshot.value)
+        const index = rules.length < 2 ? -1 : rules.findIndex(rule => rule.columnID === attrs['column'])
+        const rule = index < 0 ? null : rules[index]!
+        const description = rule === null ? null : { id: descriptionID, text: messages.value.sortDescription({ position: index + 1, direction: rule.direction }) }
+        const describedBy = [attrs['aria-describedby'], description?.id].filter(Boolean).join(' ')
+        return h(Trigger, { ...attrs, ...describedBy === '' ? {} : { 'aria-describedby': describedBy }, asChild: true },
+          () => h(UITabularColumnAction, { kind: 'sort', label, priority: rule === null ? null : index + 1, description }))
       }
     },
   }) as unknown as Part
@@ -75,12 +88,54 @@ function announceLoad(messages: TabularMessages, announcement: { readonly status
   }
 }
 
-/** The root keeps a polite live region unless the author supplies their own `announce`. */
+let warnedAboutSpanHeights = false
+
+/**
+ * A merged cell of a grid is as tall as `--opus-tabular-cell-height` times the rows it spans, so it fits only
+ * rows that are all one height. Wrapped content, a taller editor or a detail row makes rows differ, and the
+ * merged cell then misses their edges; this says so once, in development and production alike, because the
+ * cause is in the author's content rather than in a state Tabular could repair.
+ */
+function warnAboutSpanHeights(root: unknown) {
+  if (warnedAboutSpanHeights || !(root instanceof Element)) return
+  const owners = root.querySelectorAll('[data-row-span]')
+  const limit = Math.min(owners.length, 50)
+  for (let index = 0; index < limit; index += 1) {
+    const owner = owners.item(index)
+    const span = Number(owner.getAttribute('data-row-span'))
+    const first = owner.closest('[data-part="row"]')
+    if (!first || !(span > 1)) continue
+    const expected = first.getBoundingClientRect().height
+    for (let covered = first.nextElementSibling, left = span - 1; covered && left > 0; covered = covered.nextElementSibling, left -= 1) {
+      if (Math.abs(covered.getBoundingClientRect().height - expected) > 1) {
+        warnedAboutSpanHeights = true
+        console.warn('[Opus] A merged cell spans rows of different heights, so it will not line up with them. Keep the rows it covers one height (no wrapping, no taller content), or use a table.')
+        return
+      }
+    }
+  }
+}
+
+/**
+ * The root keeps a polite live region unless the author supplies their own `announce`. It also projects the
+ * presentation props to attributes, so a table built from parts sets the same attributes by hand:
+ * `data-opus-tabular-lines` (`columns`, `grid` or `none`; `rows` is the default), `-framed="false"`,
+ * `-density="compact"` and `-striped`.
+ */
 function styleRoot<Part extends Component>(Root: Part): Part {
   return defineComponent({
     inheritAttrs: false,
-    setup(_, { attrs, slots }) {
+    props: {
+      lines: String as PropType<'rows' | 'columns' | 'grid' | 'none'>,
+      framed: { type: Boolean, default: undefined },
+      density: String as PropType<'comfortable' | 'compact'>,
+      striped: { type: Boolean, default: undefined },
+    },
+    setup(props, { attrs, slots }) {
       const messages = useMessages('tabular', tabularMessages)
+      const instance = getCurrentInstance()
+      onMounted(() => warnAboutSpanHeights(instance?.vnode.el))
+      onUpdated(() => warnAboutSpanHeights(instance?.vnode.el))
       const announce = (announcement: Parameters<typeof announceLoad>[1]) => announceLoad(messages.value, announcement)
       const announceColumnMove = (announcement: { readonly label: string; readonly position: number; readonly count: number }) => messages.value.columnMoved(announcement)
       const announceSelection = ({ change, count }: { readonly change: 'select' | 'deselect' | 'all-matching' | 'clear', readonly count: { readonly kind: string, readonly value?: number } }) => {
@@ -94,7 +149,14 @@ function styleRoot<Part extends Component>(Root: Part): Part {
       }
       const announceCommitFailure = ({ count }: { readonly count: number }) => messages.value.commitFailed({ count })
       const announceEditReverted = () => messages.value.editReverted
-      return () => h(Root, { announce, announceColumnMove, announceSelection, announceCommitFailure, announceEditReverted, ...attrs }, slots)
+      return () => h(Root, {
+        announce, announceColumnMove, announceSelection, announceCommitFailure, announceEditReverted,
+        ...props.lines === undefined || props.lines === 'rows' ? {} : { 'data-opus-tabular-lines': props.lines },
+        ...props.framed === false ? { 'data-opus-tabular-framed': 'false' } : {},
+        ...props.density === 'compact' ? { 'data-opus-tabular-density': 'compact' } : {},
+        ...props.striped ? { 'data-opus-tabular-striped': '' } : {},
+        ...attrs,
+      }, slots)
     },
   }) as unknown as Part
 }
@@ -133,27 +195,49 @@ function styleBody<Part extends Component>(Body: Part, table: boolean): Part {
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
       const messages = useMessages('tabular', tabularMessages)
-      const fitColumns = (element: unknown) => {
+      // The row the status stands for is the one after the header rows. Another row of the notice kind (a
+      // refresh that failed above kept rows) leaves its index to the row it sits above.
+      const placeRow = (element: unknown, indexed: boolean) => {
         if (!(element instanceof Element)) return
         const count = headerColumnCount(element)
         const cell = element.firstElementChild
         if (count !== null && cell instanceof HTMLTableCellElement && cell.colSpan !== count) cell.colSpan = count
+        // The connection writes the root's column count and the header rows' indexes after the first render.
+        queueMicrotask(() => {
+          const root = element.closest('[data-part="root"]')
+          if (root === null || !element.isConnected) return
+          if (indexed) {
+            let headerRows = 0
+            for (const header of Array.from(root.querySelectorAll('[data-part="header-row"]'))) {
+              headerRows = Math.max(headerRows, Number(header.getAttribute('aria-rowindex')) || headerRows + 1)
+            }
+            element.setAttribute('aria-rowindex', String(headerRows + 1))
+          }
+          if (!table && cell !== null) {
+            const columns = Number(root.getAttribute('aria-colcount'))
+            cell.setAttribute('aria-colindex', '1')
+            if (columns > 1) cell.setAttribute('aria-colspan', String(columns))
+          }
+        })
       }
-      const row = (kind: string, content: string | (VNode | null)[]) => {
+      const row = (kind: string, content: string | (VNode | null)[], indexed = true) => {
         const inner = h('div', { class: 'opus-tabular-status__content' }, content)
+        const ref = (element: unknown) => placeRow(element, indexed)
         return table
-          ? h('tr', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ref: fitColumns }, h('td', { class: 'opus-tabular-status__cell', colspan: 1000 }, [inner]))
-          : h('div', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, role: 'row' }, h('div', { class: 'opus-tabular-status__cell', role: 'gridcell' }, [inner]))
+          ? h('tr', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ref }, h('td', { class: 'opus-tabular-status__cell', colspan: 1000 }, [inner]))
+          : h('div', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, role: 'row', ref }, h('div', { class: 'opus-tabular-status__cell', role: 'gridcell' }, [inner]))
       }
       const emptyText = (status: string) => status === 'empty-no-matches' ? messages.value.noMatches
         : status === 'not-loaded' ? messages.value.notLoaded : messages.value.noData
       return () => h(Body, attrs, {
         loading: () => row('loading', messages.value.loading),
         empty: ({ status }: StatusScope) => row(status, emptyText(status)),
-        error: ({ retryable, retry }: StatusScope) => row('error', [
-          h('span', messages.value.loadFailed),
+        error: ({ retryable, retry, status }: StatusScope) => row('error', [
+          h('span', { role: 'alert' }, messages.value.loadFailed),
           retryable !== false && retry ? h(UIButton, { size: 'sm', variant: 'soft', onClick: retry }, () => messages.value.retry) : null,
-        ]),
+        ], status !== 'error-refetch'),
+        // One unloaded range of a window: placeholder rows that are as tall as the rows they stand for.
+        gap: () => h('div', { class: 'opus-tabular-gap', 'aria-hidden': 'true' }),
         ...slots,
       })
     },
@@ -179,7 +263,7 @@ export function createUIDataTableComponents<Leaf extends object, Group extends o
     ...parts,
     Root: styleRoot(parts.Root),
     Body: styleBody(parts.Body, true),
-    SortTrigger: styleSortTrigger(parts.SortTrigger),
+    SortTrigger: styleSortTrigger(parts.SortTrigger, controller),
     SelectionControl: styleSelectionControl(parts.SelectionControl, 'input'),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, 'button'),
   }))
@@ -194,7 +278,7 @@ export function createUIDataGridComponents<Leaf extends object, Group extends ob
     Provider: provideEditorParts(parts.Provider, parts),
     Root: styleRoot(parts.Root),
     Body: styleBody(parts.Body, false),
-    SortTrigger: styleSortTrigger(parts.SortTrigger),
+    SortTrigger: styleSortTrigger(parts.SortTrigger, controller),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, 'input'),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, 'button'),
   }))
@@ -209,7 +293,7 @@ export function createUIDataTreeGridComponents<Leaf extends object, Group extend
     Provider: provideEditorParts(parts.Provider, parts),
     Root: styleRoot(parts.Root),
     Body: styleBody(parts.Body, false),
-    SortTrigger: styleSortTrigger(parts.SortTrigger),
+    SortTrigger: styleSortTrigger(parts.SortTrigger, controller),
     RowSelectionControl: styleSelectionControl(parts.RowSelectionControl, 'input'),
     BulkSelectionControl: styleSelectionControl(parts.BulkSelectionControl, 'button'),
   }))
