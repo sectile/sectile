@@ -61,7 +61,8 @@ import {
   type TabularAutomaticBodyProps, type TabularBodyComponent,
   type TabularComponent,
 } from './tabular.components.js'
-import { controlledValues, aliasVueProfileController, createVueProfileController, semanticController, subscribeCellReload, type TabularCellReloadDetails, type VueProfileController } from './tabular.controller.js'
+import { controlledValues, aliasVueProfileController, createVueProfileController, exportProfileRows, semanticController, subscribeCellReload, type TabularCellReloadDetails, type VueProfileController } from './tabular.controller.js'
+import type { TabularExportAdapter, TabularExportOptions } from '@sectile/tabular/interchange'
 import { useProfile, type ProfileContext } from './tabular.context.js'
 import { useProfileSource, type SourceResolver, type SourceReturn } from './source.js'
 import type { TabularValueCommitHandler } from '@sectile/dom/tabular'
@@ -276,6 +277,16 @@ const parts = createTabularParts({
   }) as HostConnection,
   connectionChanged: (controller, connection) => hosts.get(controller)?.connectionChanged(connection),
 })
+
+export type DataTableExportOptions = Omit<TabularExportOptions, 'resolve'>
+
+/**
+ * Writes the table's rows to an export adapter a chunk at a time (`exportTabular`). The table's own source answers the
+ * windows and the selected rows the export asks for, so `resolve` is not an option here.
+ */
+export function exportDataTable<Out, LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells>(controller: DataTableController<LeafCells, GroupCells>, adapter: TabularExportAdapter<Out>, options?: DataTableExportOptions): Promise<TabularResult<Out>> {
+  return exportProfileRows(controller as unknown as VueProfileController<TabularSnapshot, DataTableEvent, SemanticDataTableCommand>, adapter, options)
+}
 
 export interface DataTableProviderProps {}
 export interface DataTableRootProps { readonly onCommand?: DataTableCommandHandler; readonly onError?: DataTableErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataTableLoadAnnouncer; /** Words for each column move, such as "Name, column 2 of 5"; given, the root keeps the same polite live region, and null stays silent. */ readonly announceColumnMove?: DataTableColumnMoveAnnouncer; /** Words for a range, page, all-matching or clear selection gesture; given, the root keeps the same polite live region, and null stays silent. */ readonly announceSelection?: DataTableSelectionAnnouncer; /** Words for edits the source refused; given, the root keeps the same polite live region, and null stays silent. */ readonly announceCommitFailure?: DataTableCommitFailureAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }

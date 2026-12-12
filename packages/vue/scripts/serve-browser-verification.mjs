@@ -42,6 +42,16 @@ const server = createHTTPServer(async (request, response) => {
     response.end('<!doctype html><html lang="en"><body><div id="probe"></div><script type="module" src="/interaction-fixture.mjs"></script></body></html>')
     return
   }
+  if (new URL(request.url ?? '/', 'http://localhost').pathname === '/tabular-interchange') {
+    // A grid with its cell range and clipboard bound, and the controls that export it, for copy, paste and CSV checks.
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    response.end(`<!doctype html><html lang="en"><body>
+<div id="grid-host"></div>
+<p><button id="export-view" type="button">Export view</button> <button id="export-all" type="button">Export all matching</button> <input id="outside" aria-label="Outside input"></p>
+<pre id="csv"></pre><pre id="log"></pre>
+<script type="module" src="/tabular-interchange-fixture.mjs"></script></body></html>`)
+    return
+  }
   if (new URL(request.url ?? '/', 'http://localhost').pathname === '/until-found') {
     // Static panels so the browser's text-fragment match runs after the fixture connects.
     response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })

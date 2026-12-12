@@ -1,7 +1,8 @@
 import { getCurrentScope, onScopeDispose, toValue, watch, type Component, type ComputedRef, type InjectionKey, type ShallowRef } from 'vue'
-import { connectDataGrid, type DataGridColumnSizeState as DOMDataGridColumnSizeState, type DataGridConnection, type DataGridDOMCommand, type TabularDOMColumnMoveAnnouncement, type TabularDOMLoadAnnouncement, type TabularDOMCommitFailureAnnouncement, type TabularDOMEditRevertAnnouncement, type TabularDOMSelectionAnnouncement } from '@sectile/dom/tabular'
+import { connectDataGrid, type DataGridColumnSizeState as DOMDataGridColumnSizeState, type DataGridConnection, type DataGridDOMCommand, type TabularDOMClipboardOptions, type TabularDOMColumnMoveAnnouncement, type TabularDOMLoadAnnouncement, type TabularDOMCommitFailureAnnouncement, type TabularDOMEditRevertAnnouncement, type TabularDOMSelectionAnnouncement } from '@sectile/dom/tabular'
 import {
   createDataGrid,
+  type DataGridCellRange as DataGridCellRangeValue,
   type DataGridCommand as SemanticDataGridCommand,
   type DataGridControlledValues,
   type DataGridController as SemanticDataGridController,
@@ -21,7 +22,8 @@ import type { PrimitiveAs } from '../primitive.js'
 import type { DataTableColumnID, DataTableGroupCellsFromSource, DataTableLeafCellsFromSource, DataTableReactiveInput, DataTableWritableRef } from './schema.js'
 import { createTabularComponentSuite, type TabularAutomaticBodyProps, type TabularBodyComponent, type TabularComponent } from './tabular.components.js'
 import { createTabularHost, createTabularParts, tabularGridPartAttributes, type HostConnection, type TabularCellSlotState, type TabularFilterControlConversion, type TabularGroupSlotState, type TabularHost } from './tabular.parts.js'
-import { aliasVueProfileController, controlledValues, createVueProfileController, subscribeCellReload, type TabularCellReloadDetails, type VueProfileController } from './tabular.controller.js'
+import { aliasVueProfileController, controlledValues, createVueProfileController, exportProfileRows, subscribeCellReload, type TabularCellReloadDetails, type VueProfileController } from './tabular.controller.js'
+import type { TabularExportAdapter, TabularExportOptions } from '@sectile/tabular/interchange'
 export type DataGridCellReloadDetails = TabularCellReloadDetails
 export type DataGridCellReloadHandler = (details: DataGridCellReloadDetails) => void
 export type { TabularCellSlotState as DataGridCellSlotState, TabularGroupSlotState as DataGridGroupSlotState } from './tabular.parts.js'
@@ -68,6 +70,9 @@ export type DataGridDetailExpansionChangeHandler = (value: readonly DataGridRowI
 export type DataGridCursorChangeHandler =(value: DataGridCursorState) => void
 export type DataGridEditStateChangeHandler = (value: DataGridEditState) => void
 export type DataGridColumnSizeChangeHandler = (value: DataGridColumnSizeState) => void
+export type DataGridCellRange = DataGridCellRangeValue
+export type DataGridCellRangeChangeHandler = (value: DataGridCellRange | null) => void
+export type DataGridClipboardOptions = TabularDOMClipboardOptions
 
 export type DataGridSourceResolver<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = (request: TabularRequest, context: { readonly signal: AbortSignal }) => DataGridViewResponse<LeafCells, GroupCells> | Promise<DataGridViewResponse<LeafCells, GroupCells>>
 type DataGridSourceResponse<Source extends SourceResolver> = Awaited<ReturnType<Source>>
@@ -108,6 +113,10 @@ export interface UseDataGridOptions<Source extends SourceResolver = DataGridSour
   readonly editState?: DataTableWritableRef<DataGridEditInput>; readonly defaultEditState?: DataGridEditInput; readonly onEditStateChange?: DataGridEditStateChangeHandler
   readonly columnSizeState?: DataTableWritableRef<Readonly<Record<string, number>>>; readonly defaultColumnSizeState?: Readonly<Record<string, number>>; readonly onColumnSizeStateChange?: DataGridColumnSizeChangeHandler
   readonly isCellDisabled?: SemanticDataGridOptions['isCellDisabled']
+  /** Lets Shift with an arrow extend a cell range, and Shift+Space select the row. Defaults to false. */
+  readonly cellSelection?: boolean
+  /** Called when the cell range changes, with the new range or null. */
+  readonly onCellRangeChange?: DataGridCellRangeChangeHandler
 }
 declare const dataGridSchema: unique symbol
 export interface DataGridController<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> extends VueProfileController<DataGridState, DataGridEvent, SemanticDataGridCommand, DataGridControlledValues>, SourceReturn<DataGridSourceResolver<LeafCells, GroupCells>> { readonly [dataGridSchema]?: { readonly leaf: LeafCells; readonly group: GroupCells }; readonly acceptedViewState: ComputedRef<DataGridAcceptedViewState<LeafCells, GroupCells>>; readonly columnSizes: Readonly<ShallowRef<Readonly<Record<string, number>>>>; getProjection(): DataGridProjection }
@@ -125,6 +134,8 @@ export function useDataGrid<const Source extends SourceResolver, LeafCells exten
     ...(options.spanSemantics === undefined ? {} : { spanSemantics: options.spanSemantics }),
     ...(options.windowBlockSize === undefined ? {} : { windowBlockSize: options.windowBlockSize }),
     ...(options.isCellDisabled === undefined ? {} : { isCellDisabled: options.isCellDisabled }),
+    ...(options.cellSelection === undefined ? {} : { cellSelection: options.cellSelection }),
+    ...(options.onCellRangeChange === undefined ? {} : { onCellRangeChange: options.onCellRangeChange }),
     controlled: { query: options.query !== undefined, rowSelection: options.rowSelection !== undefined, columnState: options.columnState !== undefined, accessState: options.accessState !== undefined, expansion: false, detailExpansion: options.detailExpansion !== undefined, cursor: options.cursor !== undefined, edit: options.editState !== undefined },
     initialValues: {
       ...(options.query === undefined && options.defaultQuery === undefined ? {} : { query: options.query?.value ?? options.defaultQuery }),
@@ -180,7 +191,7 @@ export interface DataGridContextValue extends Omit<ProfileContext<DataGridState,
 const publicKey: InjectionKey<ProfileContext<DataGridState, DataGridEvent, SemanticDataGridCommand, HostConnection>> = Symbol('SectileDataGrid')
 const privateKey: InjectionKey<ProfileContext<DataGridState, DataGridEvent, SemanticDataGridCommand, HostConnection>> = Symbol('SectileDataGridHost')
 export function useDataGridContext(): DataGridContextValue { return useProfile(publicKey, 'useDataGridContext') }
-const parts = createTabularParts({ profile: 'data-grid', prefix: 'DataGrid', publicKey, privateKey, attributes: tabularGridPartAttributes('data-grid'), connect: (element, controller, callbacks) => connectDataGrid({ controller: controller as DataGridController, root: element, idPrefix: callbacks.idPrefix, ...hosts.get(controller)?.getOptions(), ...(callbacks.onCommand === undefined ? {} : { onCommand: callbacks.onCommand as DataGridCommandHandler }), ...(callbacks.liveRegion === undefined ? {} : { liveRegion: callbacks.liveRegion }), onSnapshotChange: callbacks.onSnapshotChange }) as unknown as HostConnection, connectionChanged: (controller, connection) => hosts.get(controller)?.connectionChanged(connection) })
+const parts = createTabularParts({ profile: 'data-grid', prefix: 'DataGrid', publicKey, privateKey, attributes: tabularGridPartAttributes('data-grid'), connect: (element, controller, callbacks) => connectDataGrid({ controller: controller as DataGridController, root: element, idPrefix: callbacks.idPrefix, ...hosts.get(controller)?.getOptions(), ...(callbacks.onCommand === undefined ? {} : { onCommand: callbacks.onCommand as DataGridCommandHandler }), ...(callbacks.liveRegion === undefined ? {} : { liveRegion: callbacks.liveRegion }), ...(callbacks.clipboard === undefined ? {} : { clipboard: callbacks.clipboard }), onSnapshotChange: callbacks.onSnapshotChange }) as unknown as HostConnection, connectionChanged: (controller, connection) => hosts.get(controller)?.connectionChanged(connection) })
 
 function gridControlledValues(options: UseDataGridOptions): DataGridControlledValues {
   return Object.freeze({
@@ -190,8 +201,18 @@ function gridControlledValues(options: UseDataGridOptions): DataGridControlledVa
   })
 }
 
+export type DataGridExportOptions = Omit<TabularExportOptions, 'resolve'>
+
+/**
+ * Writes the grid's rows to an export adapter a chunk at a time (`exportTabular`). The grid's own source answers the
+ * windows and the selected rows the export asks for, so `resolve` is not an option here.
+ */
+export function exportDataGrid<Out, LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells>(controller: DataGridController<LeafCells, GroupCells>, adapter: TabularExportAdapter<Out>, options?: DataGridExportOptions): Promise<TabularResult<Out>> {
+  return exportProfileRows(controller as unknown as VueProfileController<DataGridState, DataGridEvent, SemanticDataGridCommand>, adapter, options)
+}
+
 export interface DataGridProviderProps {}
-export interface DataGridRootProps { readonly onCommand?: DataGridCommandHandler; readonly onError?: DataGridErrorHandler; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataGridLoadAnnouncer; /** Words for each column move, such as "Name, column 2 of 5"; given, the root keeps the same polite live region, and null stays silent. */ readonly announceColumnMove?: DataGridColumnMoveAnnouncer; /** Words for a range, page, all-matching or clear selection gesture; given, the root keeps the same polite live region, and null stays silent. */ readonly announceSelection?: DataGridSelectionAnnouncer; /** Words for edits the source refused while the person was in another cell; given, the root keeps the same polite live region, and null stays silent. */ readonly announceCommitFailure?: DataGridCommitFailureAnnouncer; /** Words for an edit given up because leaving its editor could not commit an invalid value; given, the root keeps the same polite live region, and null stays silent. */ readonly announceEditReverted?: DataGridEditRevertAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
+export interface DataGridRootProps { readonly onCommand?: DataGridCommandHandler; readonly onError?: DataGridErrorHandler; /** Copy and paste of the cell range through the system clipboard, bound when the root connects; omitted, the grid binds no clipboard listener. */ readonly clipboard?: DataGridClipboardOptions; /** Words for each settled load; given, the root keeps a polite live region and writes them there, and null stays silent. */ readonly announce?: DataGridLoadAnnouncer; /** Words for each column move, such as "Name, column 2 of 5"; given, the root keeps the same polite live region, and null stays silent. */ readonly announceColumnMove?: DataGridColumnMoveAnnouncer; /** Words for a range, page, all-matching or clear selection gesture; given, the root keeps the same polite live region, and null stays silent. */ readonly announceSelection?: DataGridSelectionAnnouncer; /** Words for edits the source refused while the person was in another cell; given, the root keeps the same polite live region, and null stays silent. */ readonly announceCommitFailure?: DataGridCommitFailureAnnouncer; /** Words for an edit given up because leaving its editor could not commit an invalid value; given, the root keeps the same polite live region, and null stays silent. */ readonly announceEditReverted?: DataGridEditRevertAnnouncer; readonly as?: PrimitiveAs; readonly asChild?: boolean }
 export interface DataGridRootSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> { readonly acceptedViewState: DataGridAcceptedViewState<LeafCells, GroupCells>; readonly requestState: DataGridRequestState; readonly query: DataGridQuery; readonly rowSelection: DataGridRowSelection; readonly columnState: DataGridColumnState; /** The visible columns in display order: start pins, then the rest, then end pins. */ readonly columns: readonly DataTableColumnID<LeafCells, GroupCells>[]; readonly accessState: DataGridAccessState; /** The leaf rows whose detail row is open. */ readonly detailExpansion: readonly DataGridRowID[]; readonly cursor: DataGridCursorState; readonly editState: DataGridEditState; readonly rows: readonly DataGridViewRow<LeafCells, GroupCells>[] }
 export interface DataGridRootExpose<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> {
   readonly controller: DataGridController<LeafCells, GroupCells>

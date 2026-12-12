@@ -2,7 +2,7 @@ import { computed, getCurrentInstance, onBeforeUnmount, onMounted, watch, type C
 import { connectTabularSource, type TabularSourceConnection, type TabularSourceResolver, type TabularSourceTarget, type TabularValueCommitHandler } from '@sectile/dom/tabular'
 import type { TabularLoadStatus } from '@sectile/tabular'
 import { getTabularLoadStatus, getTabularPageNavigation, type TabularPageNavigation } from '@sectile/tabular/model'
-import { snapshotOf, stateOf, type VueProfileController } from './tabular.controller.js'
+import { rememberProfileResolver, snapshotOf, stateOf, type VueProfileController } from './tabular.controller.js'
 
 export type SourceResolver = TabularSourceResolver
 
@@ -61,6 +61,7 @@ export function useProfileSource<State, Event, Command>(
     ? undefined
     : watch(status, (value) => options.onStatusChange?.(value), { flush: 'sync' })
   let resolver = initialResolver
+  rememberProfileResolver(controller, () => resolver)
   let connection: TabularSourceConnection | null = null
   let disposed = false
 

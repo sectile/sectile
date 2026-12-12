@@ -51,6 +51,7 @@ import {
   type TabularDOMEditorCommitOn,
   type TabularDOMEditorElement,
   type TabularDOMLiveRegionOptions,
+  type TabularDOMClipboardOptions,
   type TabularDOMLoadAnnouncement,
   type TabularDOMSelectionAnnouncement,
   type TabularGridAttributeContext,
@@ -198,6 +199,8 @@ export interface TabularConnectCallbacks {
   readonly idPrefix: string
   /** Present when the root was given `announce`; the connection then keeps a polite live region. */
   readonly liveRegion?: TabularDOMLiveRegionOptions
+  /** Present when a grid root was given `clipboard`; the connection then binds copy and paste. */
+  readonly clipboard?: TabularDOMClipboardOptions
 }
 
 interface PartConfig<State, Event, Command> {
@@ -490,6 +493,8 @@ export function createTabularParts<State, Event, Command, Source extends object>
       announceSelection: { type: Function as PropType<(announcement: TabularDOMSelectionAnnouncement) => string | null>, default: undefined },
       announceCommitFailure: { type: Function as PropType<(announcement: TabularDOMCommitFailureAnnouncement) => string | null>, default: undefined },
       announceEditReverted: { type: Function as PropType<(announcement: TabularDOMEditRevertAnnouncement) => string | null>, default: undefined },
+      // Read when the root connects: copy and paste of the cell range through the system clipboard. A table has no cell range.
+      clipboard: { type: Object as PropType<TabularDOMClipboardOptions>, default: undefined },
       as: { ...asProp, default: rootTag },
       asChild: asChildProp,
     },
@@ -515,6 +520,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
         try {
           context.connection.value = config.connect(element, context.controller, {
             ...(props.onCommand === undefined ? {} : { onCommand: props.onCommand }),
+            ...(props.clipboard === undefined || config.profile === 'data-table' ? {} : { clipboard: props.clipboard }),
             ...(props.announce === undefined && props.announceColumnMove === undefined && props.announceSelection === undefined && props.announceCommitFailure === undefined && props.announceEditReverted === undefined ? {} : {
               liveRegion: {
                 message: (announcement: TabularDOMLoadAnnouncement) => props.announce?.(announcement) ?? null,

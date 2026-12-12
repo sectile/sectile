@@ -1,5 +1,6 @@
 import { computed, shallowRef, type ComputedRef, type ShallowRef, type WritableComputedRef } from 'vue'
-import type { TabularCommitCommand } from '@sectile/dom/tabular'
+import type { TabularCommitCommand, TabularSourceResolver } from '@sectile/dom/tabular'
+import { exportTabular, type TabularExportAdapter, type TabularExportController, type TabularExportOptions } from '@sectile/tabular/interchange'
 import type { TabularAcceptedViewState, TabularAccessState, TabularCellAddress, TabularColumnState, TabularControlledValues, TabularQuery, TabularQueryValue, TabularRequestFailure, TabularRequestState, TabularResult, TabularRowSelection, TabularSnapshot, TabularViewResponse } from '@sectile/tabular'
 
 export interface SemanticController<State, Event, Command, ControlledValues extends TabularControlledValues = TabularControlledValues> {
@@ -110,8 +111,33 @@ export function aliasVueProfileController<State, Event, Command>(
 ): void {
   const semantic = semantics.get(source)
   const refresh = refreshers.get(source)
+  const resolver = resolvers.get(source)
   if (semantic !== undefined) semantics.set(alias, semantic)
   if (refresh !== undefined) refreshers.set(alias, refresh)
+  if (resolver !== undefined) resolvers.set(alias, resolver)
+}
+
+const resolvers = new WeakMap<object, () => TabularSourceResolver>()
+
+/** Remembers how to read the resolver the controller's source currently uses, so an export answers its own requests through it. */
+export function rememberProfileResolver(controller: object, read: () => TabularSourceResolver): void {
+  resolvers.set(controller, read)
+}
+
+/**
+ * Writes the rows of the table to an adapter, a chunk at a time (see `exportTabular`). The controller's own
+ * source answers the windows and the selected rows the export asks for, so `resolve` is never passed.
+ */
+export function exportProfileRows<State, Event, Command, Out>(
+  controller: VueProfileController<State, Event, Command>,
+  adapter: TabularExportAdapter<Out>,
+  options?: Omit<TabularExportOptions, 'resolve'>,
+): Promise<TabularResult<Out>> {
+  const read = resolvers.get(controller)
+  return exportTabular(semanticController(controller) as unknown as TabularExportController, adapter, {
+    ...options,
+    ...(read === undefined ? {} : { resolve: (request, context) => read()(request, context as { readonly signal: AbortSignal }) }),
+  })
 }
 
 export function snapshotOf(value: unknown): TabularSnapshot {
