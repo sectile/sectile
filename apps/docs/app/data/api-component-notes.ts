@@ -168,7 +168,6 @@ const guideNotes: Readonly<Record<string, Notes>> = {
     '@load-status-change': '불러오기 상태가 바뀌면 이전 상태, 현재 상태, 사유와 방향, 요청 세대, 자동 실행 여부를 받습니다.',
   },
   'scroll-spy': { '@active-id-change': '활성 섹션이 바뀌면 이전과 현재의 섹션 ID와 사유를 받습니다.' },
-  input: { type: '텍스트, 검색, 비밀번호 등 네이티브 입력의 유형을 지정합니다.' },
   lightbox: {
     '@update:index': '표시 중인 이미지가 바뀌면 새 인덱스를 전달합니다.',
   },

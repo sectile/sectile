@@ -111,7 +111,7 @@ const { bindings: textForm } = defineFormHandlers({
         </UIFormField>
         <UIFormFieldGroup v-model="contact" name="contact" label="연락처" v-slot="{ field, bindModel }">
           <UIFormField :name="field('email').name" label="연락받을 주소">
-            <UIInput v-bind="bindModel('email')" :size="fieldSize" type="email" autocomplete="email" />
+            <UIEmailField v-bind="bindModel('email')" :size="fieldSize" autocomplete="email" />
           </UIFormField>
           <UIFormField :name="field('channel').name" label="연락 방법">
             <UISelect v-bind="bindModel('channel')" :size="fieldSize" :options="channels" />

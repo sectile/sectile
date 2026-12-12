@@ -43,5 +43,16 @@ definePageMeta({
         <InputLongValueExample />
       </InternalExample>
     </InternalExampleSection>
+    <InternalExampleSection id="composition-and-extension" title="조합과 확장">
+      <p>
+        Input에는 입력 유형을 고르는 속성이 없습니다. 비밀번호, 이메일, 웹 주소, 전화번호, 검색어는 보이는 방식과 검증이 달라서 목적마다 전용 필드를 씁니다.
+        비밀번호는 <UIAnchor to="/components/password-field">PasswordField</UIAnchor>,
+        이메일은 <UIAnchor to="/components/email-field">EmailField</UIAnchor>,
+        웹 주소는 <UIAnchor to="/components/url-field">UrlField</UIAnchor>,
+        전화번호는 <UIAnchor to="/components/tel-field">TelField</UIAnchor>,
+        검색어는 <UIAnchor to="/components/search-field">SearchField</UIAnchor>입니다.
+        숫자는 <UIAnchor to="/components/number-field">NumberField</UIAnchor>가 맡습니다.
+      </p>
+    </InternalExampleSection>
   </div>
 </template>

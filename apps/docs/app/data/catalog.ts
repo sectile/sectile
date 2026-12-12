@@ -217,6 +217,31 @@ export const catalog: readonly CatalogEntry[] = [
     description: '숫자를 입력하고 증감합니다.',
   },
   {
+    slug: 'password-field',
+    title: 'PasswordField',
+    description: '비밀번호를 가린 채 입력하고 필요할 때 눈으로 확인합니다.',
+  },
+  {
+    slug: 'email-field',
+    title: 'EmailField',
+    description: '이메일 주소를 입력하고 형식을 확인합니다.',
+  },
+  {
+    slug: 'url-field',
+    title: 'UrlField',
+    description: '웹 주소를 입력하고 허용한 프로토콜만 받습니다.',
+  },
+  {
+    slug: 'tel-field',
+    title: 'TelField',
+    description: '전화번호를 입력하고 보내는 값과 보이는 값을 나눕니다.',
+  },
+  {
+    slug: 'search-field',
+    title: 'SearchField',
+    description: '검색어를 입력하고 검색을 요청할 시점을 알립니다.',
+  },
+  {
     slug: 'toggle-group',
     title: 'ToggleGroup',
     description: '관련된 토글 버튼을 하나의 그룹으로 다룹니다.',

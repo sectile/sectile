@@ -6422,11 +6422,35 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/text-input/UIEmailField.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/text-input/UIInput.vue": {
           "role": "components",
           "kind": "owner"
         },
         "src/components/text-input/UINumberField.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/UIPasswordField.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/UISearchField.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/UITelField.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/UITextFieldFrame.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/UIUrlField.vue": {
           "role": "components",
           "kind": "owner"
         },
@@ -6443,6 +6467,10 @@
           "kind": "owner"
         },
         "src/components/text-input/spin-button.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/text-input/text-field.composition.ts": {
           "role": "components",
           "kind": "owner"
         },

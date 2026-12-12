@@ -3,7 +3,6 @@ export const recordCount = 600
 </script>
 
 <script setup lang="ts">
-import { Search } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
 const names = ['서울', '부산', '인천', '대전', '광주', '대구']
@@ -24,9 +23,7 @@ watch(matches, results => { matchCount.value = results.length })
 
 <template>
   <div class="virtual-filter">
-    <UIInput v-model="search" size="sm" type="search" label="물류 지점 검색" placeholder="도시 이름 또는 번호">
-      <template #leading><Search aria-hidden="true" /></template>
-    </UIInput>
+    <UISearchField v-model="search" size="sm" label="물류 지점 검색" placeholder="도시 이름 또는 번호" />
     <UIVirtualList :items="matches" :get-i-d="item => item.id" :item-size="42" aria-label="물류 지점 검색 결과">
       <template #item="{ value }">{{ value.name }}</template>
       <template #empty><p class="virtual-filter__empty">일치하는 물류 지점이 없습니다.</p></template>

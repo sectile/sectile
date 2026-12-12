@@ -29,6 +29,58 @@ const fittedPreviews = new Set(['pin-input', 'number-field', 'spin-button', 'qua
         <UIInput size="sm" label="프로젝트 코드" model-value="DS-024" readonly />
       </div>
     </template>
+    <template v-else-if="slug === 'password-field'">
+      <div class="guide-preview-example">
+        <span class="guide-preview-label">비밀번호</span>
+        <UIPasswordField size="sm" label="비밀번호" model-value="rainy-day-2024" autocomplete="current-password" />
+      </div>
+      <div class="guide-preview-example">
+        <span class="guide-preview-label">보이는 상태</span>
+        <UIPasswordField size="sm" label="보이는 비밀번호" model-value="rainy-day-2024" autocomplete="current-password" default-revealed />
+      </div>
+    </template>
+    <template v-else-if="slug === 'email-field'">
+      <div class="guide-preview-example">
+        <span class="guide-preview-label">이메일 주소</span>
+        <UIEmailField size="sm" label="이메일 주소" model-value="minji.han@example.com" autocomplete="email" />
+      </div>
+      <div class="guide-preview-example">
+        <span class="guide-preview-label">형식 확인</span>
+        <UIEmailField size="sm" label="확인할 이메일 주소" model-value="minji.han@" aria-invalid="true" />
+        <small class="guide-input-error">이메일 주소를 확인하세요.</small>
+      </div>
+    </template>
+    <template v-else-if="slug === 'url-field'">
+      <div class="guide-preview-example">
+        <span class="guide-preview-label">포트폴리오 주소</span>
+        <UIUrlField size="sm" label="포트폴리오 주소" model-value="https://minji.example/portfolio" />
+      </div>
+      <div class="guide-preview-example">
+        <span class="guide-preview-label">https만 허용</span>
+        <UIUrlField size="sm" label="https 주소" model-value="http://minji.example" :schemes="['https']" aria-invalid="true" />
+        <small class="guide-input-error">https 주소만 입력할 수 있습니다.</small>
+      </div>
+    </template>
+    <template v-else-if="slug === 'tel-field'">
+      <div class="guide-preview-example">
+        <span class="guide-preview-label">예약 확인 전화번호</span>
+        <UITelField size="sm" label="예약 확인 전화번호" model-value="+82212345678" clearable />
+      </div>
+      <div class="guide-preview-example">
+        <span class="guide-preview-label">읽기 전용</span>
+        <UITelField size="sm" label="가게 전화번호" model-value="+82212345678" readonly />
+      </div>
+    </template>
+    <template v-else-if="slug === 'search-field'">
+      <div class="guide-preview-example">
+        <span class="guide-preview-label">역 검색</span>
+        <UISearchField size="sm" label="역 검색" model-value="서울" />
+      </div>
+      <div class="guide-preview-example">
+        <span class="guide-preview-label">검색 중</span>
+        <UISearchField size="sm" label="검색 중인 역" model-value="성수" loading />
+      </div>
+    </template>
     <template v-else-if="slug === 'editable'">
       <div class="guide-preview-example">
         <span class="guide-preview-label">문서 제목</span>

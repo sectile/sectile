@@ -96,7 +96,8 @@ export function apiGroup(name: string, description: string) {
 }
 
 const inputStatePages = new Set([
-  'input', 'editable', 'pin-input', 'tags-input', 'number-field', 'spin-button', 'quantity-field',
+  'input', 'password-field', 'email-field', 'url-field', 'tel-field', 'search-field',
+  'editable', 'pin-input', 'tags-input', 'number-field', 'spin-button', 'quantity-field',
   'slider', 'multi-thumb-slider', 'file-input', 'file-upload',
   'checkbox', 'checkbox-group', 'checkbox-tree', 'radio-group', 'switch', 'toggle-group',
   'select', 'combobox', 'listbox', 'tree-select', 'cascade-select', 'transfer', 'color-picker', 'rating',

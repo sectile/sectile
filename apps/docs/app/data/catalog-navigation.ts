@@ -3,7 +3,7 @@ import { chartGuideSlugs } from './chart-catalog.ts'
 export const catalogNavigation = [
   { title: '동작', slugs: ['button', 'icon-button', 'interval-action-button', 'toggle-button', 'toolbar', 'copy-to-clipboard', 'async-action', 'command-palette'] },
   { title: '입력 폼', slugs: [
-    'input', 'editable', 'pin-input', 'tags-input',
+    'input', 'password-field', 'email-field', 'url-field', 'tel-field', 'search-field', 'editable', 'pin-input', 'tags-input',
     'number-field', 'spin-button', 'quantity-field', 'slider', 'multi-thumb-slider',
     'file-input', 'file-upload', 'file-upload-queue', 'form',
   ] },

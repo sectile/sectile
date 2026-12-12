@@ -986,6 +986,123 @@ export const catalogGuides: Readonly<Record<string, CatalogGuide>> = {
       { id: 'number-field-incomplete', sourceFile: 'number-field-incomplete', section: 'editing', framed: true, title: '부호만 입력한 초안', description: '부호만 입력하면 초안으로 남습니다. 이어서 유효한 숫자를 입력하면 값을 확정할 수 있습니다.' },
     ],
   },
+  'password-field': {
+    sourceFile: 'password-field',
+    framed: true,
+    title: '로그인 폼에서 비밀번호 확인하기',
+    exampleLinks: {
+      'autocomplete': 'password-field-confirm', 'v-model': 'basic-example', 'revealable': 'basic-example',
+      'v-model:revealed': 'basic-example', 'label': 'password-field-confirm',
+    },
+    description: '눈 모양 버튼으로 입력한 비밀번호를 보거나 다시 가립니다. 제출하거나 폼을 초기화하면 보이던 비밀번호도 다시 가려집니다.',
+    api: {
+      'autocomplete': { description: '브라우저와 비밀번호 관리자가 채우고 제안하는 기준입니다. 로그인에는 `current-password`, 새 비밀번호를 정할 때는 `new-password`를 지정하며, 반드시 지정해야 합니다.', example: 'password-field-confirm' },
+      'v-model': '입력한 비밀번호를 외부 상태와 연결합니다.',
+      'label': '입력의 접근성 이름입니다. 보기 버튼은 `label`에 이어 "표시"라고 읽습니다. 한 폼에 비밀번호 입력이 둘 이상이면 각각 다른 `label`을 지정해 보기 버튼을 구분합니다.',
+      'revealable': { description: '입력 끝에 비밀번호를 보거나 가리는 버튼을 둡니다. 끄면 버튼을 두지 않으며 브라우저가 따로 제공하는 보기 버튼은 그대로 남습니다.', default: 'true' },
+      'v-model:revealed': '비밀번호가 보이는 중인지 외부 상태와 연결합니다. 제출, 초기화, 페이지를 떠날 때는 필드가 스스로 `false`로 돌립니다.',
+      'default-revealed': '보임 상태를 외부에서 제어하지 않을 때 처음 상태를 정합니다.',
+      '@update:revealed': '보임 상태가 바뀌면 새 상태와, 버튼을 눌렀는지 제출로 가려졌는지 같은 계기를 함께 전달합니다.',
+      'conceal-on': '보이는 비밀번호를 다시 가릴 계기를 `submit`, `reset`, `pagehide`, `blur` 중에서 고릅니다. 기본값은 앞의 셋이며 `blur`를 더하면 포커스를 잃을 때도 가립니다.',
+    },
+    sections: [
+      { section: 'form', phase: 'examples' },
+    ],
+    examples: [
+      { id: 'password-field-confirm', sourceFile: 'password-field-confirm', section: 'form', framed: true, title: '새 비밀번호와 확인 입력', description: '`new-password`를 지정한 두 입력의 값을 폼의 `validate`가 비교합니다. 8자 미만이거나 두 값이 다르면 해당 입력 아래에 안내를 표시하고, 두 보기 버튼은 각각 "새 비밀번호 표시"와 "새 비밀번호 확인 표시"로 구분됩니다.' },
+    ],
+  },
+  'email-field': {
+    sourceFile: 'email-field',
+    framed: true,
+    title: '뉴스레터 구독 폼',
+    exampleLinks: {
+      'v-model': 'basic-example', 'clearable': 'basic-example', '@issue-change': 'email-field-issue',
+      'autocomplete': 'basic-example', 'placeholder': 'basic-example',
+    },
+    description: '이메일 형식이 아닌 값을 제출하면 폼이 입력 아래에 안내를 표시하고 제출을 막습니다. 주소 앞뒤의 공백은 제출할 때 정리됩니다.',
+    api: {
+      'v-model': '입력한 이메일 주소를 외부 상태와 연결합니다.',
+      'autocomplete': '브라우저가 채울 주소의 종류를 알립니다. 이메일에는 `email`을 지정합니다.',
+      '@issue-change': { description: '입력의 문제가 바뀌면 `missing`, `type-mismatch` 같은 문제 이름을 전달하고 문제가 풀리면 `null`을 받습니다. 폼 안에서는 폼이 안내를 표시하므로 문제 이름만 필요할 때 사용합니다.', example: 'email-field-issue' },
+      'clear()': '인스턴스에서 입력을 비웁니다. 비활성이거나 읽기 전용이면 `false`를 반환합니다.',
+    },
+    sections: [
+      { section: 'validation' },
+    ],
+    examples: [
+      { id: 'email-field-issue', sourceFile: 'email-field-issue', section: 'validation', framed: true, title: '형식 오류 안내와 문제 이름', description: '`minji.han@`처럼 완성하지 않은 주소를 입력하면 아래에 필드가 알려 주는 문제 이름이 나타나고, 제출하면 폼이 입력 아래에 안내를 표시합니다. 주소를 고치면 문제 이름이 사라집니다.' },
+    ],
+  },
+  'url-field': {
+    sourceFile: 'url-field',
+    framed: true,
+    title: '프로필에 포트폴리오 주소 추가',
+    exampleLinks: {
+      'v-model': 'basic-example', 'schemes': 'url-field-schemes', '@issue-change': 'url-field-schemes',
+      'placeholder': 'basic-example',
+    },
+    description: '`https://`로 시작하는 전체 주소를 받습니다. `javascript:` 같은 프로토콜은 형식이 맞아도 받지 않고, 허용하는 프로토콜은 `schemes`로 바꿉니다.',
+    api: {
+      'v-model': '입력한 웹 주소를 외부 상태와 연결합니다.',
+      'schemes': { description: '받아들일 프로토콜을 소문자로 나열합니다. 기본값은 `http`와 `https`이며, 목록에 없는 프로토콜은 `scheme-not-allowed`로 거절합니다.', default: '["http", "https"]',example: 'url-field-schemes' },
+      '@issue-change': { description: '입력의 문제가 바뀌면 `type-mismatch`, `scheme-not-allowed` 같은 문제 이름을 전달하고 문제가 풀리면 `null`을 받습니다.', example: 'url-field-schemes' },
+      'clear()': '인스턴스에서 입력을 비웁니다. 비활성이거나 읽기 전용이면 `false`를 반환합니다.',
+    },
+    sections: [
+      { section: 'validation' },
+    ],
+    examples: [
+      { id: 'url-field-schemes', sourceFile: 'url-field-schemes', section: 'validation', framed: true, title: '허용하는 프로토콜 제한', description: '`http://dongbaek-books.example`처럼 `http://`로 시작하는 주소를 입력합니다. 허용 프로토콜을 `https`만으로 두면 거절하고, `http`와 `https`로 바꾸면 받아들입니다.' },
+    ],
+  },
+  'tel-field': {
+    sourceFile: 'tel-field',
+    framed: true,
+    title: '번호를 정리해 값으로 저장하기',
+    exampleLinks: {
+      'v-model': 'basic-example', 'policies': 'tel-field-korean', '@issue-change': 'tel-field-korean',
+      'clearable': 'basic-example',
+    },
+    description: '공백, 하이픈, 괄호를 걷어 낸 숫자만 값으로 두고, 앞의 `+`는 유지합니다. 번호가 아닌 글자를 입력하면 값은 `null`이 되고 입력한 글은 그대로 남아 안내를 받습니다.',
+    api: {
+      'v-model': '정리한 번호를 외부 상태와 연결합니다. 입력이 비었거나 번호가 아니면 `null`입니다. 폼에는 이 값이 제출됩니다.',
+      'policies': { description: '`parse`는 입력한 글을 정리한 값으로, `format`은 값을 화면에 보일 글로 바꿉니다. 기본 `parse`는 나라를 가리지 않고 숫자와 앞의 `+`만 남기며, 나라별 규칙은 이 속성으로 더합니다.', example: 'tel-field-korean' },
+      '@issue-change': { description: '입력의 문제가 바뀌면 `invalid-format`, `too-short` 같은 문제 이름을 전달하고 문제가 풀리면 `null`을 받습니다.', example: 'tel-field-korean' },
+      'clear()': '인스턴스에서 입력을 비우고 값을 `null`로 확정합니다. 비활성이거나 읽기 전용이면 `false`를 반환합니다.',
+    },
+    sections: [
+      { section: 'format' },
+    ],
+    examples: [
+      { id: 'tel-field-korean', sourceFile: 'tel-field-korean', section: 'format', framed: true, title: '휴대전화 번호를 010 형식으로 보이기', description: '`+821012345678`로 저장하고 `010-1234-5678`로 보입니다. 이 규칙은 예제가 `policies`로 넘기는 코드이며 필드에는 나라 정보가 없습니다. 형식에 맞지 않는 글을 입력하면 글은 그대로 두고 값이 `null`이 되므로 제출이 막힙니다.' },
+    ],
+  },
+  'search-field': {
+    sourceFile: 'search-field',
+    framed: true,
+    title: '검색어를 입력하고 검색 시점 확인하기',
+    exampleLinks: {
+      'v-model': 'basic-example', '@search': 'basic-example', 'debounce': 'search-field-debounce',
+      'loading': 'search-field-debounce', 'clearable': 'basic-example',
+    },
+    description: '<kbd>Enter</kbd>를 누르거나 지우기 버튼으로 비우면 검색을 요청합니다. 한글처럼 조합 중인 글자는 확정한 뒤에 요청합니다.',
+    api: {
+      'v-model': '입력 중인 검색어를 외부 상태와 연결합니다. 입력할 때마다 바뀌므로 요청 시점은 `@search`로 받습니다.',
+      '@search': { description: '검색을 요청해야 할 때 `{ query, reason }`을 전달합니다. `reason`은 <kbd>Enter</kbd>를 누른 `enter`, 입력이 `debounce` 시간 동안 멈춘 `debounce`, 지우기로 비운 `clear` 중 하나입니다. 같은 검색어를 연달아 요청하지 않습니다.', example: 'basic-example' },
+      'debounce': { description: '입력이 이 시간(밀리초) 동안 멈추면 `debounce`로 검색을 요청합니다. 지정하지 않으면 <kbd>Enter</kbd>와 지우기에서만 요청합니다.', example: 'search-field-debounce' },
+      'clearable': { description: '검색어가 있을 때 지우기 버튼을 표시합니다. 기본값은 `true`이며 지우면 `clear`로 요청합니다.', default: 'true', example: 'basic-example' },
+      'icon': '입력 앞의 돋보기 대신 표시할 아이콘을 지정합니다.',
+      'loading': { description: '요청이 진행 중임을 입력 끝의 스피너로 알립니다. 필드는 `aria-busy`를 설정하지 않으므로 결과 영역에 `aria-busy`를 직접 연결합니다.', example: 'search-field-debounce' },
+      'clear()': '인스턴스에서 검색어를 비우고 `clear`로 요청합니다. 비활성이거나 읽기 전용이면 `false`를 반환합니다.',
+    },
+    sections: [
+      { section: 'request' },
+    ],
+    examples: [
+      { id: 'search-field-debounce', sourceFile: 'search-field-debounce', section: 'request', framed: true, title: '입력이 멈추면 검색하고 진행 상태 표시', description: '`debounce`로 입력이 멈춘 뒤 요청하고, `loading`으로 진행 중임을 표시합니다. 헤더에서 응답 시간을 늘리거나 실패와 빈 응답을 재현할 수 있으며, 새 검색은 아직 기다리는 이전 검색을 중단하므로 오래된 결과가 나타나지 않습니다. 목록은 예제가 만든 가짜 서버가 응답합니다.' },
+    ],
+  },
   'toggle-group': {
     sourceFile: 'toggle-group',
     framed: true,
