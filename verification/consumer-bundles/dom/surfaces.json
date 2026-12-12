@@ -921,6 +921,24 @@
       ]
     },
     {
+      "subpath": "./password-field",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "connectPasswordField",
+        "getPasswordFieldInputAttributes",
+        "getPasswordFieldToggleAttributes",
+        "holdPasswordFieldFocus"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
       "subpath": "./pin-input",
       "classification": "named-subpath",
       "platform": "browser",
@@ -1068,6 +1086,21 @@
       ],
       "typeBearing": true,
       "optionalPeer": "@sectile/virtual",
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
+      "subpath": "./search-field",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "connectSearchField"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
       "rootEquivalentExport": null,
       "fixtureModes": [
         "side-effect",
@@ -1246,6 +1279,21 @@
       "rootEquivalentExport": "createTagsInput",
       "fixtureModes": [
         "side-effect"
+      ]
+    },
+    {
+      "subpath": "./tel-field",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "connectTelField"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
       ]
     },
     {
@@ -1547,6 +1595,7 @@
       "platform": "browser",
       "runtimeExports": [
         "connectText",
+        "connectTextValidity",
         "createText",
         "createTextController",
         "createTextState",

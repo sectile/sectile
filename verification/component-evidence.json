@@ -60,7 +60,26 @@
       "vue": ["packages/vue/tests/transfer.dom.test.mjs"]
     },
     "tel-field": {
-      "core": ["packages/core/tests/editing/tel-text.test.mjs"]
+      "hostInputs": { "dom": ["keyboard", "focus", "ime", "text", "native-form"] },
+      "core": ["packages/core/tests/editing/tel-text.test.mjs"],
+      "dom": ["packages/dom/tests/tel-field.test.mjs"],
+      "vue": ["packages/vue/tests/text-fields.dom.test.mjs", "packages/vue/tests/text-fields.test.mjs"]
+    },
+    "password-field": {
+      "hostInputs": { "dom": ["keyboard", "pointer", "focus", "ime", "native-form"] },
+      "dom": ["packages/dom/tests/password-field.test.mjs"],
+      "vue": ["packages/vue/tests/text-fields.dom.test.mjs", "packages/vue/tests/text-fields.test.mjs"]
+    },
+    "search-field": {
+      "hostInputs": { "dom": ["keyboard", "focus", "ime", "text", "timer"] },
+      "dom": ["packages/dom/tests/search-field.test.mjs"],
+      "vue": ["packages/vue/tests/text-fields.dom.test.mjs", "packages/vue/tests/text-fields.test.mjs"]
+    },
+    "email-field": {
+      "vue": ["packages/vue/tests/text-fields.dom.test.mjs", "packages/vue/tests/text-fields.test.mjs"]
+    },
+    "url-field": {
+      "vue": ["packages/vue/tests/text-fields.dom.test.mjs", "packages/vue/tests/text-fields.test.mjs"]
     },
     "checkbox-tree": {
       "hostInputs": { "dom": ["keyboard", "pointer", "focus"] },

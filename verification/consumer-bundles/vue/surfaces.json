@@ -103,6 +103,7 @@
         "EditablePreview",
         "EditableRoot",
         "EditableSubmitTrigger",
+        "EmailField",
         "FeedItem",
         "FeedLoadEarlier",
         "FeedLoadNewer",
@@ -157,6 +158,9 @@
         "PaginationNext",
         "PaginationPrevious",
         "PaginationRoot",
+        "PasswordFieldInput",
+        "PasswordFieldRoot",
+        "PasswordFieldToggle",
         "PinInputInput",
         "PinInputRoot",
         "PopoverAnchor",
@@ -180,6 +184,7 @@
         "RadioGroupIndicator",
         "RadioGroupItem",
         "RadioGroupRoot",
+        "SearchField",
         "SelectContent",
         "SelectItem",
         "SelectItemIndicator",
@@ -210,6 +215,7 @@
         "TagsInputItemDelete",
         "TagsInputItemText",
         "TagsInputRoot",
+        "TelField",
         "TextField",
         "TimerActionTrigger",
         "TimerArea",
@@ -249,6 +255,7 @@
         "TreeViewGroup",
         "TreeViewItem",
         "TreeViewRoot",
+        "UrlField",
         "WindowSplitterHandle",
         "WindowSplitterPane",
         "WindowSplitterRoot",
@@ -703,6 +710,22 @@
       ]
     },
     {
+      "subpath": "./email-field",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "EmailField"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": "EmailField",
+      "fixtureModes": [
+        "side-effect",
+        "named",
+        "root-named"
+      ]
+    },
+    {
       "subpath": "./feed",
       "classification": "named-subpath",
       "platform": "browser",
@@ -1113,6 +1136,24 @@
       ]
     },
     {
+      "subpath": "./password-field",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "PasswordFieldInput",
+        "PasswordFieldRoot",
+        "PasswordFieldToggle"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": "PasswordFieldRoot",
+      "fixtureModes": [
+        "side-effect",
+        "named",
+        "root-named"
+      ]
+    },
+    {
       "subpath": "./pin-input",
       "classification": "named-subpath",
       "platform": "browser",
@@ -1260,6 +1301,22 @@
       ]
     },
     {
+      "subpath": "./search-field",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "SearchField"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": "SearchField",
+      "fixtureModes": [
+        "side-effect",
+        "named",
+        "root-named"
+      ]
+    },
+    {
       "subpath": "./select",
       "classification": "named-subpath",
       "platform": "browser",
@@ -1365,6 +1422,22 @@
       "rootEquivalentExport": "TagsInputClear",
       "fixtureModes": [
         "side-effect"
+      ]
+    },
+    {
+      "subpath": "./tel-field",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "TelField"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": "TelField",
+      "fixtureModes": [
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {
@@ -1998,6 +2071,22 @@
       "rootEquivalentExport": "TreeViewDisclosure",
       "fixtureModes": [
         "side-effect"
+      ]
+    },
+    {
+      "subpath": "./url-field",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "UrlField"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": "UrlField",
+      "fixtureModes": [
+        "side-effect",
+        "named",
+        "root-named"
       ]
     },
     {

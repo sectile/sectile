@@ -3067,6 +3067,22 @@
           "role": "text-binding",
           "kind": "owner"
         },
+        "src/text/validity.ts": {
+          "role": "text-binding",
+          "kind": "owner"
+        },
+        "src/password-field.ts": {
+          "role": "controls",
+          "kind": "owner"
+        },
+        "src/search-field.ts": {
+          "role": "controls",
+          "kind": "owner"
+        },
+        "src/tel-field.ts": {
+          "role": "controls",
+          "kind": "owner"
+        },
         "src/listbox.ts": {
           "role": "controls",
           "kind": "owner"
@@ -4689,6 +4705,30 @@
           "kind": "owner"
         },
         "src/pin-input.ts": {
+          "role": "controls",
+          "kind": "owner"
+        },
+        "src/password-field.ts": {
+          "role": "controls",
+          "kind": "owner"
+        },
+        "src/search-field.ts": {
+          "role": "controls",
+          "kind": "owner"
+        },
+        "src/email-field.ts": {
+          "role": "controls",
+          "kind": "owner"
+        },
+        "src/url-field.ts": {
+          "role": "controls",
+          "kind": "owner"
+        },
+        "src/tel-field.ts": {
+          "role": "controls",
+          "kind": "owner"
+        },
+        "src/input/validated-text.ts": {
           "role": "controls",
           "kind": "owner"
         },

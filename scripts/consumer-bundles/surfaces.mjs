@@ -61,6 +61,7 @@ export async function deriveSurfaceFragment(repoRoot, packageName) {
     const rootOwner = subpath === './reorder' ? packageName === 'vue' ? 'TreeReorderRoot' : 'createReorder'
       : subpath === './tooltip' ? packageName === 'vue' ? 'TooltipRoot' : 'createTooltip'
       : subpath === './popover' ? packageName === 'vue' ? 'PopoverRoot' : 'createPopover'
+      : subpath === './password-field' ? packageName === 'vue' ? 'PasswordFieldRoot' : 'connectPasswordField'
       : packageName === 'vue' && subpath === './primitive' ? 'Primitive' : undefined
     const rootEquivalentExport = subpath === '.' ? null
       : exports.find((name) => name === rootOwner && rootRuntime.includes(name)) ?? exports.find((name) => rootRuntime.includes(name)) ?? null
@@ -172,6 +173,9 @@ function shouldMeasureNamed(packageName, subpath, classification) {
     'dom:./number-field',
     'dom:./tooltip',
     'dom:./text',
+    'dom:./password-field',
+    'dom:./search-field',
+    'dom:./tel-field',
     'dom:./layout-basis',
     'dom:./layout-motion',
     'dom:./focus-visibility',
@@ -198,6 +202,11 @@ function shouldMeasureNamed(packageName, subpath, classification) {
     'vue:./number-field',
     'vue:./tooltip',
     'vue:./text',
+    'vue:./password-field',
+    'vue:./search-field',
+    'vue:./email-field',
+    'vue:./url-field',
+    'vue:./tel-field',
     'vue:./popover',
     'vue:./primitive',
     'vue:./checkbox-tree',

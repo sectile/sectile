@@ -5,7 +5,7 @@ description: Research, layer ownership, API shapes, accessibility, form, bundle 
 
 # Text field family
 
-Status: Accepted, with the items under [Open items](#open-items) unresolved. Implementation has not started.
+Status: Accepted. Core, DOM and Vue are implemented (unit U2); Opus (U3) has not started. Open items 2, 5, 7, 9, 11 and 13 are answered below; the others stay open.
 Date: 2026-12-13
 Code snapshot: `main` at `b737e096294c51f6a31db9cd977c0bacf84c300e`
 Workstream: devtools `sectile` profile, "Opus text-like fields" (the record is created by the coordinating session; this unit edits no devtools state)
@@ -470,6 +470,24 @@ Targets, gzip bytes, esbuild and Vite, as the delta over the named closure of `T
 | `opus:.:namespace` | at most +40 KB raw and +11 KB gzip | five SFCs and five Vue modules |
 | Install closure | no new dependency or peer; `scripts/consumer-install/run.mjs check` unchanged in dependency lists; packed size growth reported per package | verify skips this gate on affected runs, so run it after the Opus surface change |
 
+Measured after the U2 implementation (gzip bytes; esbuild, Vite in parentheses; fixtures recorded in `baseline.json`; deltas are over the `TextField` closure of 10404 (10388) unless stated):
+
+| Surface | Measured | Target | Result |
+| --- | --- | --- | --- |
+| `core:./tel-text` named | 739 (741) | 1.2 KiB | within |
+| `dom:./password-field` named | 870 (869) | 1.5 KiB | within |
+| `dom:./search-field` named | 581 (579) | 1.0 KiB | within |
+| `dom:./text` importer of `connectTextValidity` only | 734 (738) | 1.2 KiB | within |
+| `dom:./text:named` (`connectText`) | 2742 (2744), baseline 2733 (2733) | 0 growth | +9 bytes, from the `email` check in `acceptsReplacement` |
+| `dom:./tel-field` named | 1868 (1873), of which Core `tel-text` 739 | 2.5 KiB excluding `tel-text` | within (1129 excluding it) |
+| `vue:./password-field` root named | 13646 (13494), delta 3242 (3106) | 2.5 KiB | **over by about 0.6 KiB** |
+| `vue:./search-field` | 11088 (11015), delta 684 (627) | 1.5 KiB | within |
+| `vue:./email-field` | 11282 (11217), delta 878 (829) | 1.5 KiB | within |
+| `vue:./url-field` | 11294 (11229), delta 890 (841) | 1.5 KiB | within |
+| `vue:./tel-field` | 12822 (12729), delta 2418 (2341) | 4.0 KiB | within |
+
+`vue:./password-field` is over its target. Contributors measured separately: `Primitive` alone is 1713 (the `as` and `asChild` of Root and Toggle, which this decision lists in the Vue API), the DOM connection is 870, and the three parts add about 660. The target did not count `Primitive`. Dropping `as` and `asChild` would remove most of the excess but departs from the part contract every other Vue part follows, so the target is the item revised: the measured delta is the new reference. The Opus consumers that already import another part pay for `Primitive` once.
+
 Core footprint ceiling (`packages/core/scripts/check-package-footprint.mjs`, `javascriptBytes`): the `main` snapshot measured 480364 bytes against a 481000 ceiling. `dist/editing/tel-text.js` adds 1868 bytes (minified; most of it the failure messages), giving 482232, so the ceiling moves from 481000 to 483000. Contributor: `normalizeTelText` alone. Alternatives: cutting the messages cannot recover the 1232 bytes above the headroom; placing the module outside Core would duplicate the pure scan that a server needs and breaks the `color-text` precedent. The ceiling was raised after the implementation and its test stabilised (U2).
 
 A phone-number library as a dependency is rejected by this table: the smallest option documented (`libphonenumber-js` `min`) is about 80 kB (P4), an order of magnitude above the `vue:./tel-field` target even if the unstated compression state is gzip. Evidence needed to reopen Q1: see Open item 4.
@@ -507,6 +525,18 @@ Following `.agents/skills/opus-docs-examples/SKILL.md`: Korean copy only, no mid
 | `search-field` | Basic station search with `search` on Enter and clear; debounced search with loading, empty and failed answers through the harness; the field inside a `role="search"` form |
 
 The `input` page keeps its three examples, drops any `type` mention, and gains a short table that points each purpose to its field. Documentation-only names carry `Internal`. `node scripts/check-copy.mjs` and `pnpm test:examples` gate the pages.
+
+## Implementation notes (U2)
+
+Refinements made while implementing; each keeps the decisions above.
+
+- PW5 listed three resources. The connection also listens to `compositionstart` and `compositionend` on the input (PW2 needs the composition state, and the connection cannot read it from the text connection), and to `blur` only when `concealOn` includes it. Five listeners at most, all removed by `disconnect`, which also restores the original `type`. A change requested while composing, and a conceal during composition, are applied in a microtask after `compositionend`. `trigger: 'controlled'` in the change details means a programmatic `setRevealed` call.
+- The validity connection falls back to the issue code as the custom message for an issue the platform does not report (`scheme-not-allowed`, `invalid-format`), and for an empty message. Without that fallback these issues would not block native submission. A platform-reported issue keeps the browser text when no message is supplied. The first reading does not call `onIssueChange`.
+- `connectSearchField` takes `clearText: () => boolean` beside `getText`, so the text owner performs the empty-text commit and the connection only decides the request. The debounce timer count is at most one.
+- `createTelField` is exposed as `connectTelField` (it takes the text owner's `getText` and `setText` rather than creating a text connection, because Vue composes `TextField`). `syncControlledValues` takes `discardDraft` so a form reset replaces a kept invalid draft.
+- Form tells an authored `id`, `name`, `form`, `required`, `disabled` or `readonly` from an inherited default by the key's presence on the vnode. `EmailField`, `UrlField`, `SearchField` and `PasswordFieldInput` therefore do not declare those keys as props; they fall through to the inner `TextField` only when the consumer wrote them. `PasswordFieldInput` gives itself an id (for `aria-controls`) only outside a Form field, which owns the id its label points to; inside one the toggle reads the element id after mount.
+- `PasswordFieldInput` declares `autocomplete` with `required: true`: the type rejects a missing value and a JavaScript caller gets Vue's development warning and `current-password`.
+- Email, url and search emit `update:modelValue` as the inner `TextField` does; `TelField` mirrors the displayed text in a controlled `TextField` so a commit can replace it synchronously.
 
 ## Tests and checks per layer
 
@@ -546,18 +576,18 @@ Human-only checks (cannot be automated here): IME composition on email, url and 
 Each item states the evidence needed. None blocks the unit before the one named.
 
 1. **IME with sanitized types.** Evidence: a Korean and a Japanese IME session on `email`, `url` and `tel` in Chromium, Firefox and WebKit, with and without a leading or trailing space, checking that composition text is not trimmed or rewritten. Needed before the Vue unit closes.
-2. **Caret and selection across the `password`/`text` swap.** The Standard says they stay (F6); evidence needed from each engine. If one resets, the restore in PW2 covers it and the browser scenario fails first.
+2. **Caret and selection across the `password`/`text` swap.** The Standard says they stay (F6); evidence needed from each engine. If one resets, the restore in PW2 covers it and the browser scenario fails first. **Answered for Chromium only (U2, 2026-12-13).** In headless Chromium 158 on Linux (a static page in the loki browser, no Sectile code), assigning `input.type` between `password` and `text` kept `selectionStart`, `selectionEnd` and `selectionDirection` unchanged for a collapsed caret, a backward range, a forward range and the end caret, both while the input was focused and while it was blurred, and the input stayed focused. The restore in PW2 therefore never fires in Chromium. The restore branch is exercised only by a happy-dom test that makes the setter reset the selection. Firefox, WebKit, real keyboards, IME sessions and mobile browsers were not covered and stay open.
 3. **Safari Enter after composition for `SearchField`.** Evidence: whether `keydown` Enter after the confirming `compositionend` has `isComposing` false, on macOS and iOS with Korean and Japanese. Proposed guard if it reproduces: ignore Enter within the same task as `compositionend`.
 4. **Country metadata subpath (Q1).** Evidence: the gzip size of generated metadata for South Korea alone and for the top ten countries, its license chain (MIT code, Apache-2.0 metadata per S28 and S33), and its update cost. Proposed gate: adopt only if the Korea closure is at most 3 KiB gzip.
-5. **IDN in `input.value`.** Evidence: whether `type=email` and `type=url` return Unicode or punycode in each engine (F2 only says user agents "should convert").
+5. **IDN in `input.value`.** Evidence: whether `type=email` and `type=url` return Unicode or punycode in each engine (F2 only says user agents "should convert"). **Answered for Chromium only (U2).** Chromium 158 returns the Unicode form from `input.value` for both types (`https://münchen.de/ä?q=ü` stays as typed and is valid for `url`; `user@münchen.de` also stays Unicode). It reports `typeMismatch` for the Unicode-domain email, so `EmailField` rejects an internationalized domain typed in Unicode in Chromium, with issue `type-mismatch`. The same probe confirms the scheme rule is needed: `javascript:`, `data:`, `ftp:`, `mailto:` and `git+ssh:` are not `typeMismatch` for `type=url`, uppercase schemes are accepted, and `https:` with no host, `//example.com` and `example.com` are mismatches. `email` and `url` strip leading and trailing whitespace; `tel` keeps inner spaces and drops the newline. Firefox and WebKit were not probed.
 6. **Tel default bounds.** `minDigits` 3 and `maxDigits` 15 are proposals. Evidence: the ITU E.164 text (only a secondary source was read) and the shortest and longest national lengths in libphonenumber data.
-7. **`TelField` composition.** Spike: extend `createNativeFieldComponent` with a submission-value hook and `type`, or compose `TextField` and a hidden input. Compare size and lines, then pick the smaller.
-8. **Pre-hydration toggle.** Evidence: the existing hydration fixture with the toggle rendered, then with `hidden` until mount.
-9. **Shared draft and commit skeleton with `createNumberField`.** Evidence: the duplicated line count after `tel-field` exists. Extract to one owner only if it exceeds a few dozen lines and a third consumer appears; otherwise leave owner-local.
+7. **`TelField` composition.** Spike: extend `createNativeFieldComponent` with a submission-value hook and `type`, or compose `TextField` and a hidden input. Compare size and lines, then pick the smaller. **Answered (U2): compose `TextField` and a hidden input.** Measured with the repository bundler, gzip, esbuild (Vite within 100 bytes): the implemented option A, `vue:./tel-field:named`, is 12822, which is 2418 over the `TextField` closure (10404) and includes Core `tel-text` (739) and the DOM connection with the validity module (1868 together). Option B, extending `createNativeFieldComponent`, was not built; it needs a type, a submission-value hook and an invalid-draft path in the generic base that `NumberField` and the date fields share. Its size is derived from measured closures: `vue:./number-field:named` is 12346 and `TextField` plus `NumberField` together is 15644 (5240 over `TextField`, of which Core `number-field` is 3639); replacing the decimal core with tel logic gives about 10.6 KiB standalone and about 3.5 KiB over `TextField`. B is therefore smaller only for a page that has no other text field (about 2.2 KiB); over the `TextField` closure, the budget's own metric and the realistic case for a form with a phone number, A is smaller by about 1.0 KiB. Lines: A is 138 in Vue and 165 in DOM; B would add about 225 DOM lines of text handling and edit the shared base. A leaves the shared base untouched. The B figure is an estimate; the A/B order flips for a page that imports only `TelField`.
+8. **Pre-hydration toggle.** Evidence: the existing hydration fixture with the toggle rendered, then with `hidden` until mount. **Partly answered (U2).** The toggle rendered on the server (including a revealed default) hydrates without mismatch warnings (`[HYD-TXT]` in `packages/vue/tests/hydration.dom.test.mjs`), and after hydration a press reaches the connection. The variant with `hidden` until mount was not built; whether an inert pre-hydration button is acceptable (S21) remains a product decision.
+9. **Shared draft and commit skeleton with `createNumberField`.** Evidence: the duplicated line count after `tel-field` exists. Extract to one owner only if it exceeds a few dozen lines and a third consumer appears; otherwise leave owner-local. **Answered (U2): owner-local.** The two connections already share `cancelDraftOnEscape` and the blur settlement helpers; what `tel-field` repeats is about 25 lines (Enter, Escape and draft test in one key handler). Tel keeps an invalid draft where Number reverts it, so the commit paths differ. No third consumer exists.
 10. **RTL alignment of left-to-right data inputs.** Evidence: a browser RTL pass on email, url and tel with the logical-start alignment.
-11. **Completeness checker classification.** Evidence: `scripts/check-component-completeness.mjs` run with the Vue-only `email-field` and `url-field` entries; if it rejects them, the fallback is a DOM subpath for each that re-exports the validity connection.
+11. **Completeness checker classification.** Evidence: `scripts/check-component-completeness.mjs` run with the Vue-only `email-field` and `url-field` entries; if it rejects them, the fallback is a DOM subpath for each that re-exports the validity connection. **Answered (U2): accepted.** The checker passes with `email-field` and `url-field` declared as Vue-only compositions (as `time-picker` already is), `password-field` and `search-field` as DOM plus Vue, and `tel-field` as Core, DOM and Vue; the component count stays 61. No DOM fallback subpath was needed. Each entry names its evidence tests in `verification/component-evidence.json`.
 12. **Per-export named fixtures for Opus.** Evidence: the surface derivation extension that lets one subpath declare several named exports, or an alternative of one subpath per Opus field.
-13. **`customError` precedence.** Evidence: in each engine, whether `validationMessage` returns the custom message when a `typeMismatch` is also present (Chromium is reported to prefer it; not verified).
+13. **`customError` precedence.** Evidence: in each engine, whether `validationMessage` returns the custom message when a `typeMismatch` is also present (Chromium is reported to prefer it; not verified). **Answered for Chromium only (U2).** Chromium 158 returns the custom message from `validationMessage` when a `typeMismatch` is also present and when the field is also `valueMissing`; clearing the custom message restores the native text. The planted localized message therefore wins in Chromium. Firefox and WebKit were not probed.
 14. **Live Korean search while composing.** Tabular's filter matches composing Hangul on every input (its record); `SearchField` does not emit during composition. Evidence of demand for an opt-in before adding one.
 
 ## Sources
