@@ -52,6 +52,8 @@ export interface TabularBodyComponent<Props extends { readonly manual?: boolean 
       readonly empty?: (props: RootSlotProps & TabularBodyStatusSlotProps) => VNodeChild
       /** A failed request: in place of the rows when none are loaded, above the kept rows otherwise. */
       readonly error?: (props: RootSlotProps & TabularBodyErrorSlotProps) => VNodeChild
+      /** One unloaded or evicted range of a window, standing for `count` rows (null while the total is unknown). */
+      readonly gap?: (props: { readonly start: number; readonly count: number | null }) => VNodeChild
     }
   }
 }
