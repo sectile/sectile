@@ -7,7 +7,7 @@
     {
       "group": "model",
       "tests": 8,
-      "sha256": "a37addab205fcb60bbed24a1f5edbdcff6b9febbe44ef2dc5a78122c118ac5da"
+      "sha256": "4e79440f02eb868ebd1507ce79c10c0cc6829c55582cd3c686ada66fffedde9b"
     },
     {
       "group": "source",
@@ -73,7 +73,7 @@
     "generationChurn": {
       "generations": 10000,
       "retainedStages": 1,
-      "tailGrowthBytes": 8672,
+      "tailGrowthBytes": 11800,
       "ceilingBytes": 8388608
     }
   },
@@ -81,7 +81,7 @@
     "javascriptBytes": 214686,
     "declarationBytes": 79089,
     "sourceMapBytes": 154687,
-    "packedBytes": 99034,
+    "packedBytes": 103343,
     "declarationFiles": 21,
     "publicSubpaths": 10
   },

@@ -79,7 +79,7 @@ const TreeGrid = createDataTreeGridComponents(tree)
 const remoteGroup: InstanceType<typeof TreeGrid.BulkSelectionControl>['$props'] = {
   target: { kind: 'group-leaves', groupID: 'g' },
   groupSelection: { totalLeafCount: 2, selectedLeafCount: 1, scope: {
-    groupID: 'g', sourceGeneration: 0, queryRevision: 0, rowSelectionRevision: 0, membershipRevision: 1,
+    groupID: 'g', sourceGeneration: 0, matchRevision: 0, rowSelectionRevision: 0, membershipRevision: 1,
   } },
 }
 void remoteGroup

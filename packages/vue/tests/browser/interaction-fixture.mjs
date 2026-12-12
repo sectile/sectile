@@ -178,13 +178,13 @@ window.sectileProbe = {
     const aggregate = ref(null)
     const intents = []
     const syncMembership = (membershipRevision) => {
-      const { sourceGeneration, queryRevision } = state()
-      controller.dispatch({ type: 'sync-group-membership-revision', sourceGeneration, queryRevision, membershipRevision })
+      const { sourceGeneration, matchRevision } = state()
+      controller.dispatch({ type: 'sync-group-membership-revision', sourceGeneration, matchRevision, membershipRevision })
     }
     const refresh = () => {
-      const { sourceGeneration, queryRevision, rowSelectionRevision, groupSelection, rowSelection } = state()
+      const { sourceGeneration, matchRevision, rowSelectionRevision, groupSelection, rowSelection } = state()
       aggregate.value = { totalLeafCount: 2, selectedLeafCount: rowSelection.rowIDs.filter(id => id === 'a' || id === 'b').length,
-        scope: { groupID: 'g', sourceGeneration, queryRevision, rowSelectionRevision, membershipRevision: groupSelection.membershipRevision } }
+        scope: { groupID: 'g', sourceGeneration, matchRevision, rowSelectionRevision, membershipRevision: groupSelection.membershipRevision } }
     }
     syncMembership(1)
     refresh()

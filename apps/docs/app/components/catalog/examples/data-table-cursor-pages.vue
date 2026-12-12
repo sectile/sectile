@@ -9,7 +9,7 @@ const page = ref<number>()
   <InternalExample v-bind="$attrs as { id: string; title: string }">
     <Example v-model:page="page" />
     <template #footer>
-      <output aria-live="polite">{{ loadedPage(page) }} · 전체 건수 모름</output>
+      <output aria-live="polite">{{ loadedPage(page) }}, 전체 건수는 모름</output>
     </template>
   </InternalExample>
 </template>
