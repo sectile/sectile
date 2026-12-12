@@ -1,0 +1,605 @@
+---
+title: Text field family
+description: Research, layer ownership, API shapes, accessibility, form, bundle and migration decisions for PasswordField, EmailField, UrlField, TelField and SearchField, and the removal of the Input type prop.
+---
+
+# Text field family
+
+Status: Accepted, with the items under [Open items](#open-items) unresolved. Implementation has not started.
+Date: 2026-12-13
+Code snapshot: `main` at `b737e096294c51f6a31db9cd977c0bacf84c300e`
+Workstream: devtools `sectile` profile, "Opus text-like fields" (the record is created by the coordinating session; this unit edits no devtools state)
+
+## Context
+
+`UIInput` wraps `TextField` from `@sectile/vue/text` and forwards a `type` prop. A previous change made it accept text-like types only (`text`, `search`, `email`, `url`, `tel`, `password`) and warn on every other value (`packages/opus/src/components/text-input/text-input.contracts.ts`, `UIInput.vue`). That keeps native controls such as the number spinner out of Opus, but it leaves one component answering six different questions. A password input needs a reveal control and password-specific accessibility. A telephone input needs formats that differ by country. A search input appears in many places and needs submit, clear and loading behavior. An email input and a URL input each carry their own validation and mobile-keyboard contract.
+
+The approved direction is one dedicated field per purpose, in the text-input family beside `NumberField` and `PinInput`: `PasswordField`, `EmailField`, `UrlField`, `TelField` and `SearchField`, with `Input` becoming a plain text input. The user approved these answers to the open choices of the plan, and this record keeps them:
+
+- Q1: `TelField` v1 is region-agnostic with a pluggable `format` and `parse` policy. No country metadata is bundled. A separate optional subpath for country metadata is deferred until its size is measured.
+- Q2: `Input` loses its `type` prop entirely.
+- Q3: `EmailField` does not support `multiple` unless the survey finds concrete demand. It did not (see F23 and the peer survey).
+
+The seven plan defaults D1 to D7 stay revisable only with evidence. [Changes to the plan defaults](#changes-to-the-plan-defaults) lists the two that this record changes and the evidence for each.
+
+## Principles
+
+1. **One semantic owner.** A portable transition belongs to Core or one domain owner. DOM translates platform input, projects attributes and owns platform resources. Vue composes DOM connections into components. Opus composes Vue parts, styles and messages and decides no state (root `AGENTS.md`, `docs/agents/rules/architecture.md`, `packages/opus/AGENTS.md`).
+2. **The platform is the oracle for what the platform already defines.** Value sanitization, email and URL grammar, selection support and keyboard choice are defined by the HTML Standard. Sectile reads the browser's own `ValidityState` instead of implementing a second copy of those grammars.
+3. **Reuse before adding.** Section [Reuse and new code](#reuse-and-new-code) names each existing owner searched, what is reused and why anything new is new.
+4. **Smallest design that meets the behavior.** A subpath, a Core module or a timer exists only when a current requirement needs it. Section [What is deliberately not built](#what-is-deliberately-not-built) lists the rest.
+5. **Public functions and callbacks take at most three parameters;** additions extend a details object. Public names never carry `Internal`, `Playground` or `Docs`.
+6. **Compatibility is not a constraint.** Opus has not had its first release (see [Opus style prefix consumer cost](opus-prefix-bundle-cost.md)), so removing `Input` `type` breaks no published consumer. The migration table records consequences only.
+7. **Messages are Korean and English.** Opus ships both. The documentation site is Korean only.
+
+Rigor: strict for the consumer-bundle and long-lived-resource signals (five new Vue subpaths, document-level listeners and one timer), standard for everything else.
+
+## Research
+
+Every fact carries a source id (`S` for external, `R` for repository). The [Sources](#sources) table gives the URL, the access date (all 2026-12-13) and a verification status. Status `V` means the page was fetched and read in this session (the fetch tool summarized long pages, so quoted wording is as returned by that summary), `S` means only a search-result snippet was read, and `U` means not verified.
+
+### Repository inventory
+
+`enterkeyhint` is used nowhere. The other three attributes appear as follows (searched `packages/*/src`, `packages/opus/docs`, `apps/docs/app`, `docs`; generated `.verification-dist` and `.tmp-ssr-probe` output excluded).
+
+| Attribute | Use | Location |
+| --- | --- | --- |
+| `type` (text-like, as a prop or attribute) | `Input` forwards it | `packages/opus/src/components/text-input/UIInput.vue`, `text-input.contracts.ts` (`InputType`, `resolveInputType`), `packages/vue/src/text.ts` (`type?: string`, default `'text'`) |
+| | Tabular text filter uses `type="search"` | `packages/opus/src/components/tabular/UITabularFilterControl.vue:108` |
+| | Stylesheet rules for search inputs | `packages/opus/src/styles/native-controls.css:16` (`input[type="search"]` gets `appearance: none`); `UIInput.vue` scoped rule hides `::-webkit-search-cancel-button` when `data-clearable` |
+| | Docs examples | `apps/docs/app/components/catalog/sources/data-table-states.vue:63` and `virtual-list-filter.vue:27` (`type="search"`), `apps/docs/app/components/form/FormLayoutExampleDemo.vue:114` (`type="email"`) |
+| | Headless package docs | `docs/packages/form.md:79`, `form/vue/index.md:59`, `form/vue/validation.md:21`, `form/vue/ssr.md:33`, `form/vue/fields.md:50` and `tabular/vue.md:165` use `<TextField type="email|search">`; `docs/packages/form.md:111` and `form/dom/index.md:23` use a native `<input type="email">`; the `docs/ko` pages mirror them |
+| | `password` in the repository | `packages/vue/src/pin-input.ts:244` masks a PIN cell with `type="password"`; `packages/dom/src/text/caret.ts:20` refuses to measure a caret in a `type="password"` input |
+| | Other hosts hard-code `text` | `dom/src/number-field.ts:206`, `quantity-field.ts:264`, `temporal/internal/range-field.ts:216`, `vue/src/input/native-field.ts:306` |
+| | URL sanitization already special-cased | `packages/dom/src/text/element-binding.ts:113` (`acceptsReplacement` rejects text that the `url` sanitization would trim) |
+| `autocomplete` | Pass-through prop | `vue/src/text.ts:42,116,451`, `opus/src/components/text-input/editable.ts:26,44` |
+| | Set to `off` | `UICommandPalette.vue:168`, `FileListTextPreview.vue:72`, `UITabularNumberEditor.vue:64`, `UITabularDateEditor.vue:88` |
+| | `one-time-code` | `vue/src/pin-input.ts:245` (first cell of an OTP pin) |
+| | Docs examples | `given-name`, `family-name` (`FormFieldGroupExampleDemo.vue:21-22`), `nickname` (`FormLayoutExampleDemo.vue:98`), `email` (`:114`) |
+| | Prose | `packages/opus/docs/form-control-contract.md:14`, `docs/packages/vue.md:277`, `apps/docs/app/data/api-member-notes.ts:74` |
+| `inputmode` | `decimal` | `dom/src/number-field.ts:207`, `quantity-field.ts:265`, `vue/src/spin-button.ts:275`, `UITabularNumberEditor.vue:64` |
+| | `numeric` | `dom/src/pin-input.ts:71`, temporal fields (`date-field.ts`, `time-field.ts`, range fields, `native-range-field.ts`), `UITabularDateEditor.vue:88` |
+| | `text`, `url` | `dom/src/color-picker.ts:51`; docs `InputLeadingExample.vue:8` (`inputmode="url"`), `FormFieldGroupModelsExampleDemo.vue:20-21`, `FormSchemaExampleDemo.vue:25`, `WorkspaceExample.vue:149` |
+
+`<UIInput` appears in 46 files across `apps/docs/app` and `packages/opus/src`. Only the three docs files above and the Tabular filter pass a non-text `type`. `UICommandPalette` and `FileListTextPreview` use `Input` for a combobox or a plain search box; the first stays an `Input`, the second becomes a `SearchField`.
+
+### Platform findings
+
+| Id | Finding | Source |
+| --- | --- | --- |
+| F1 | `password`: the user agent "should obscure" the value (a `should`); line breaks are stripped by value sanitization; the HTML Standard defines no accessibility or password-manager text for the type, only the `autocomplete` hook. Applicable: `autocomplete`, `maxlength`, `minlength`, `pattern`, `placeholder`, `readonly`, `required`, `size`; `list` does not apply. | S1 |
+| F2 | `email`: sanitization strips newlines, then strips leading and trailing ASCII whitespace (for `multiple`, each comma-separated token). Type mismatch when the value is neither empty nor a valid email address, defined by an ABNF and a regular expression that the Standard calls a "willful violation of RFC 5322". User agents "should convert punycode in the domain labels of the value to IDN in the display and vice versa". | S2 |
+| F3 | `url`: sanitization strips newlines and then leading and trailing ASCII whitespace. Type mismatch when the value is not empty and not a valid absolute URL. The Standard names no scheme restriction. | S3 |
+| F4 | `tel`: sanitization strips newlines only. "Unlike the URL and Email types, the Telephone type does not enforce a particular syntax"; systems that need one are "encouraged to use the pattern attribute or the setCustomValidity() method". | S3 |
+| F5 | `search`: sanitization strips newlines; the difference from `text` is "primarily stylistic" (a platform search-control appearance). The Standard defines no `search` event. | S3 |
+| F6 | Changing `type` between two text-like states keeps the value (all use value mode) and runs only the new state's sanitization; the cursor is repositioned to the start only when `setRangeText()` did not apply before and applies now, so between `password` and `text` the cursor and selection are left alone. | S4 |
+| F7 | The selection members (`selectionStart`, `selectionEnd`, `selectionDirection`, `setSelectionRange()`) apply to `text`, `search`, `tel`, `url` and `password` and do not apply to `email`. The throwing behavior of `setSelectionRange()` on `email` was not confirmed in this session. | S5 |
+| F8 | Autofill tokens: `username`, `email`, `current-password`, `new-password`, `one-time-code`, `url`, `tel`, `tel-national`, `tel-country-code`, `tel-area-code`, `tel-local`, `tel-extension`. `email` belongs to the Username control group (text, search and email inputs, not multiline); `tel` to the group of text, search and tel inputs; `current-password` and `new-password` to the group of text, search and password inputs; `url` to the group of text, search and url inputs. `on` and `off` are expectation hints, an omitted attribute follows the form owner. | S6 |
+| F9 | `inputmode` keywords `none`, `text`, `tel`, `url`, `email`, `numeric`, `decimal`, `search`; when absent "the user agent should determine the default virtual keyboard", informed by `type` and `pattern`. `enterkeyhint` keywords `enter`, `done`, `go`, `next`, `previous`, `search`, `send`; when absent the default is also informed by `type` and `inputmode`. MDN advises `type` over `inputmode` for data that must be validated. | S7, S16 |
+| F10 | `autocapitalize` "never causes autocapitalization to be enabled" for `url`, `email` and `password` inputs; `autocorrect` (`on`/`off`) is defined. | S8 |
+| F11 | WCAG 2.2 SC 1.3.5 (AA) applies to fields that collect information about the user and are in the Input Purposes list, which includes `username`, `new-password`, `current-password`, `email`, `tel` and `url` (but not `one-time-code`). The technique is the HTML `autocomplete` attribute. | S9, S10 |
+| F12 | WCAG 2.2 SC 3.3.8 (AA) allows a cognitive test in authentication only with a mechanism that helps, such as password-manager support or copy and paste; blocking paste or autofill fails unless another method exists. A reveal control is not required but recommended for creating passwords. | S11 |
+| F13 | WCAG 2.2 SC 3.3.7 (A) requires information entered earlier in the same process to be auto-populated or selectable, with an exception for "required to ensure the security of the content"; re-entering a hidden new password to confirm it falls under that exception, a visible or copyable one does not clearly do. | S12 |
+| F14 | APG: a toggle button is marked with `aria-pressed` and "it is critical the label on a toggle does not change when its state changes"; Space and Enter activate it. | S13 |
+| F15 | APG search landmark: the landmark (`<search>` or `role="search"` on a form) is a container around the input and its submit button; the example input is `type="search"` labeled with `aria-label`. | S14 |
+| F16 | HTML-AAM maps `input type=password` to "No corresponding role" and `type=email` to the `textbox` role. The rows for `search`, `tel` and `url` were not read (truncated). A `password` input therefore becomes a `textbox` when the type is toggled. | S15 |
+| F17 | Edge shows a native reveal button in `type=password` inputs. It is removed by `::-ms-reveal { display: none }`, hides on blur and when scripts modify the field, is unavailable after password-manager autofill, and Edge 87 and later let users or enterprises disable it. The CSS Working Group named the standard counterpart `::reveal-icon` on 2025-09-17 without settling default behavior; Chromium tried a `::reveal` for `search` inputs in 2020 and reverted it after compatibility bugs from sites with their own reveal button. | S19, S20 |
+| F18 | WebKit and Blink render a non-standard `::-webkit-search-cancel-button` in `type=search`; it is hidden with `display: none` or `appearance: none`. A WebKit report notes the native button is unavailable to screen reader users and keyboard-only users, so hiding it needs a real replacement. | S26 |
+| F19 | GOV.UK Design System: the toggle is a button with visible text "Show" and accessible name "Show password" linked by `aria-controls`; passwords are hidden by default; two password fields need distinct toggle labels; the input type must return to `password` on form submit so browsers do not remember the value as autofill for other inputs; `spellcheck="false"` and `autocapitalize="off"` guard against "spell-jacking"; never block paste; do not set `maxlength`; omit a confirm-password field because research found it unhelpful when show/hide exists. USWDS discussion 5799 records the same direction and a user-test finding that a password shown by default made participants suspect a bug or a hack. | S21, S23 |
+| F20 | Password managers: heuristics are not standardized and vary by platform; Chromium asks for one form per task, correct `autocomplete` values and a clear submission signal (navigation, `pushState`/`replaceState` plus removing the form); Safari suggests strong passwords for `new-password`. The Chromium page says nothing about type toggling. | S17, S18 |
+| F21 | IME: composition and input event ordering differs between engines; Safari is reported to fire `compositionend` before the `keydown` of the Enter that confirms the composition, which makes `isComposing` unreliable. The Tabular record already cites WebKit bugs 165004 and 274700 (no composition events for Korean in Safari) and Mozilla bug 1978792 (rewriting a focused value breaks Android jamo commits). The interaction of IME composition with the sanitization of `email`, `url` and `tel` was not found in any source. | S42, R1 |
+| F22 | Reports of the caret jumping when toggling `password` and `text` exist for frameworks (a Material UI issue, a React Native issue) and a recipe saves `selectionStart` and `selectionEnd`, then sets them again after the change. No source states per-browser behavior of the web case, so F6 is the specification and browser behavior stays unverified. | S43 |
+| F23 | No peer ships `multiple` email entry as a field mode; email lists appear as tags inputs. No repository file uses `multiple`. | S34 to S40, R2 |
+
+### Phone number survey
+
+| Id | Finding | Source |
+| --- | --- | --- |
+| P1 | ITU-T E.164 (edition 02/26, "In force", page updated 2026-04-30) is the international numbering plan. The 15-digit maximum and the country-code plus national-number structure were not on the ITU page, and are taken from a secondary source. | S29, S30 |
+| P2 | E.123 recommends writing an international number with a leading plus and grouping with spaces only (secondary source; the ITU text of E.123 was not read). | S30 |
+| P3 | Google libphonenumber (Apache-2.0) offers parse, format, validate, `AsYouTypeFormatter`, number-type detection, geocoding and carrier data. `isPossibleNumber` checks length only, `isValidNumber` checks length and prefix data per region. It does not provide the current carrier. The repository page gives no metadata size. | S28 |
+| P4 | `libphonenumber-js` (MIT per a search snippet of its LICENSE page) is a rewrite generated from Google's `PhoneNumberMetadata.xml`. Its README gives about 80 kB for `min` (type detection and strict validation mostly unavailable), 95 kB for `mobile`, 145 kB for `max`, and a `core` mode that bundles no metadata and takes the metadata as the last argument of each function. It states about 145 kB for the full library against about 550 kB for Google's JavaScript build (a maintainer's claim, not independently measured). `AsYouType` was designed for a numeric keypad, ignores most punctuation except a leading `+`, and does not support extensions. The author prefers `isPossible()` over `isValid()` because strict checks go stale as numbering plans change. | S27, S33 |
+| P5 | Install-size figures for `awesome-phonenumber` (a compiled Google build) conflict between versions in the one comparison found, and no minified bundle figure was found for it or for any other lighter alternative. | S41 |
+| P6 | South Korea: country code +82, trunk prefix 0 dropped in international form (02-312-3456 becomes +82-2-312-3456); mobile prefix 010 since 2004-01-01 with the legacy 011, 016, 017, 018, 019 retired; 02 Seoul, 031 to 033, 041 to 044, 051 to 055, 061 to 064 regional; 070 internet phone, 080 toll-free, 050 personal number, and 1566, 1577, 1588 style service numbers; national groupings 0XX-XXX-XXXX and 0XX-XXXX-XXXX (examples in the source are 02-312-3456 and 051-212-3456). National-number lengths are 8 to 10 digits after the 0 per the source, which does not state the mobile length explicitly. The ministry's numbering rules (번호관리 세칙) were not found, so every Korean fact here is from a secondary source. | S31, S32 |
+
+Consequence: a complete per-country validator ships 80 kB or more of metadata (the maintainer's figure, whether before or after compression was not stated) and needs recurring metadata updates, and its maintainer recommends length-level checks for validation. A form field that accepts "any country" needs normalization and a plug point, not a bundled validator. That is the Q1 decision, and [Open items](#open-items) records the evidence for revisiting it.
+
+### Peer survey
+
+| Library | Password | Search | Phone, URL, email | State it owns |
+| --- | --- | --- | --- | --- |
+| React Aria Components (S34) | No dedicated field: `TextField type="password"` | `SearchField`: `onSubmit` on Enter, `onClear`, `type` defaults to `search`, `inputMode`, `enterKeyHint`; the docs name no landmark role and no clear-button label | None: `TextField` takes `type` (`email`, `password`, `search`, `tel`, `text`, `url`), `inputMode`, `autoComplete`, `validationBehavior` (`native` default or `aria`), `validate` and `FieldError` | Headless; text value, validity display |
+| Ark UI (S35) | `PasswordInput`: parts Root, Label, Control, Input, VisibilityTrigger, Indicator; `visible`, `defaultVisible`, `onVisibilityChange`, `autoComplete` limited to `current-password` or `new-password`, `ignorePasswordManagers` (works for five named managers); `data-state` `visible` or `hidden` | Not in the page | None | Headless (inferred from data attributes and `asChild`); owns `visible` |
+| Zag.js (S35) | `password-input` machine: `visible`, `translations.visibilityTrigger`, focus restored to the input, visibility resets to hidden on form submit, no mention of `pagehide` | | | Headless; owns `visible` |
+| Radix Primitives (S36) | `PasswordToggleField` (Root, Input, Toggle, Slot, Icon): default `autoComplete` `current-password`; pointer toggle returns focus to the input, keyboard toggle keeps focus on the button; "Resets to hidden after form submission to prevent accidental storage of the value" | | | Headless; owns `visible` |
+| Ant Design (S37) | `Input.Password`: `visibilityToggle`, `visible` and `onVisibleChange`, `iconRender`; `Input.OTP` | `Input.Search`: `enterButton`, `loading`, `onSearch(value, event, { source })` with source `input` or `clear`; `allowClear` with an accessible `label` since 6.7.0 | None; `type` documented only as a pass-through | Styled; no IME note for Enter |
+| Element Plus (S38) | `show-password` prop and `password-icon` slot on `el-input` | No dedicated component | None; `formatter` and `parser` props work only for `type="text"`; exposes `isComposing` and composition events | Styled |
+| MUI TextField (S39) | No component; `InputAdornment` pattern for a toggle; the page warns against `type="number"` | A "Search field" demo | None | Styled |
+| Carbon (S40) | Password variant of text input with a visibility toggle; Enter or Space activates it | A separate Search component (not read) | No guidance on search, email or phone fields | Styled |
+| Material Design 3 (S41) | Not verified: the page returned only its title | | | |
+
+Summary: password reveal is the only purpose most peers model as its own component or sub-variant, and every one of them owns just the visible state; the headless ones (Ark, Zag, Radix) conceal on form submit. Search is its own component in React Aria, Ant and Carbon. No peer models email, URL or phone as a field; they pass `type` through. A Sectile field family for these purposes goes beyond the peers, which is why the sections below keep each field thin.
+
+## Decisions
+
+### Cross-cutting
+
+**X1. Fields compose `TextField`; none reimplements text editing.** Each new field renders the existing text connection (`@sectile/vue/text` over `connectText` and `createTextController`), so selection, composition, controlled-value synchronization and form participation (`useNativeInputFormControl`) stay in one place. The only exception is `TelField`, whose displayed text and submitted value differ (see T2).
+
+**X2. `type` is fixed per field and never a prop.** `PasswordField` renders `password` (or `text` while revealed), `EmailField` `email`, `UrlField` `url`, `TelField` `tel`, `SearchField` `search`. `Input` renders no `type` attribute. Native browser keyboard selection follows `type` (F9), so no field sets `inputmode`. A consumer can still pass `inputmode` and `enterkeyhint` as attributes. `SearchField` sets `enterkeyhint="search"`, because the Standard lets the default derive from `type` but does not require it.
+
+**X3. Validity is read from the platform and localized once.** A single DOM connection, `connectTextValidity`, reads `ValidityState` of the field's element, maps it to a Sectile issue code, asks the caller for a message, and writes it with `setCustomValidity`, so Form's existing native-issue collection (`dom/src/form/validation.ts` reads `validationMessage`) and the browser's own bubble both show the localized text. It also adds the one rule the platform lacks: a URL scheme allow-list. See V1.
+
+**X4. Display of an error is not the field's job.** A field exposes `issue-change` (the issue code or `null`) and accepts `invalid`. `FormField` and `FormMessage` already place the message and set `aria-invalid` and `aria-describedby`; the validity connection sets neither, to keep one owner of those attributes.
+
+**X5. Autofill tokens follow F8 and F11.** Defaults: `EmailField` `email`, `TelField` `tel`, `SearchField` `off`, `UrlField` none (the field is rarely the user's own homepage, so the user agent keeps its default and WCAG 1.3.5 does not apply). `PasswordField` has no default (see PW3).
+
+**X6. Not available in Terminal.** None of the five fields gets a Terminal projection. They are browser form fields; the component completeness checker classifies them as composition support (see [Owners per layer](#owners-per-layer)).
+
+### PasswordField
+
+**PW1. Reveal state is a boolean owned by DOM.** There is no portable transition: the state is one boolean and everything else is platform (the `type` attribute, form events, the page lifecycle). This differs from D7, which placed it in Core; see [Changes to the plan defaults](#changes-to-the-plan-defaults). `@sectile/dom/password-field` exports `connectPasswordField`, which owns the element `type`, the conceal triggers and the selection handling.
+
+**PW2. Toggling the type preserves value, caret and selection.** The connection reads `selectionStart`, `selectionEnd` and `selectionDirection` before assigning `input.type`, assigns it, and sets the selection again with `setSelectionRange` only when the values differ (F6 says they should not change; F22 says implementations are not verified). If a composition is active (the input between `compositionstart` and `compositionend`), the change is deferred to the composition end, so an IME session is never cut. A pointer press on the toggle calls `preventDefault` on `mousedown` so a focused input keeps focus and selection; a keyboard activation keeps focus on the button. This is Radix's behavior (S36) and keeps a screen reader user on the control they pressed.
+
+**PW3. `autocomplete` is required and explicit.** The prop type is `'current-password' | 'new-password'`. A missing value in a JavaScript caller warns in development and falls back to `current-password`. Browsers fill and suggest from this value (F8, F20); WCAG 3.3.8 needs the fill to work (F12). Nothing sets `ignorePasswordManagers`-style attributes.
+
+**PW4. Paste, autofill and `maxlength` are never restricted.** No `paste`, `copy` or `beforeinput` handler may call `preventDefault`; no default `maxlength` (F12, F19). `spellcheck="false"`, `autocapitalize="off"` and `autocorrect="off"` are set (F10 says `autocapitalize` is a no-op for password, and the GOV.UK rationale applies to the revealed `text` state).
+
+**PW5. Concealing.** The state starts concealed. The connection conceals on `submit` and `reset` events of the input's form and on `pagehide` of its window, by default. `blur` is an opt-in trigger (`concealOn`), because Edge's native control hides on blur but the loss of the visible value on every focus change harms people checking a long password. Triggers: one `submit` and one `reset` capture listener on the owner document, which test `event.target === input.form` (so a changed `form` attribute still works), and one `pagehide` listener on the window. These are the only resources; `disconnect` removes all three. Concealing on `submit` is the Radix and Zag behavior (S35, S36) and the GOV.UK requirement (F19); concealing on `pagehide` keeps a page restored from the back-forward cache from showing a revealed password.
+
+**PW6. The toggle is a real button with a fixed label and `aria-pressed`.** Pressed means the password is shown. The label does not change with state (F14). `aria-controls` points to the input (F19, the only peer evidence, so low weight). The toggle is `type="button"`. It is out of scope to announce the state through a live region: the pressed state is announced on activation. Two password fields on one page need distinct labels, so the message takes the field's label (see Messages).
+
+**PW7. A role change is documented, not hidden.** The input has no ARIA role while concealed and a `textbox` role while revealed (F16). Opus keeps the input focused and the accessible name stable across the change. Whether screen readers re-announce is a human check.
+
+**PW8. Edge's native reveal is hidden only while the Sectile toggle exists.** Opus marks the control `data-revealable` and hides `::-ms-reveal` for it, to avoid two eyes (F17). A field with `revealable: false` keeps the native control, because the browser or the enterprise policy owns it then.
+
+**PW9. Rejected alternative: masking with CSS on a `text` input.** It would avoid the type change and the role change, but it also removes the browser's copy and cut protection of `type=password` and its password-manager recognition. Browser support of the property was not verified (inference).
+
+### EmailField
+
+**EM1.** Renders `type="email"` with `autocomplete` default `email`. `autocomplete="username"` is available for sign-in forms (F8). The value is the sanitized string: leading and trailing ASCII whitespace stripped by the platform (F2). `multiple` is not supported (Q3, F23).
+
+**EM2. The text binding admits email sanitization.** `acceptsReplacement` in `dom/src/text/element-binding.ts` already refuses a replacement that `url` sanitization would trim. `email` has the same trimming rule (F2, F3), so the check extends from `url` to `email`. This is a change to an existing owner, not new logic.
+
+**EM3. Selection does not apply to `email`** (F7). The text binding already skips selection writes when `selectionStart` is `null` (`render()` and `synchronizeFieldInputSelection`); EmailField relies on this and adds no selection logic. The field must work with a caret the browser controls.
+
+**EM4. IDN.** The value is not converted. A user may type or paste a Unicode domain; the browser may convert it for display (F2). The record states this explicitly so servers apply IDNA. Whether `input.value` returns the Unicode or the punycode form is an open browser question (Open item 5).
+
+### UrlField
+
+**UR1.** Renders `type="url"` with no default `autocomplete`. The platform requires an absolute URL (F3). The Sectile rule adds `schemes`, an allow-list of lower-case schemes, default `['http', 'https']`; the scheme is read by scanning `element.value` up to the first `:` (no `URL` parse, no allocation). A value that is absolute but has another scheme (`javascript:`, `data:`, `ftp:`) yields issue `scheme-not-allowed`. Rationale: the value is routinely rendered as an `href`.
+
+**UR2.** No normalization: no scheme insertion, no trailing-slash change, no IDN or punycode conversion. A user who types `example.com` gets `type-mismatch`, whose message shows the full form (V1).
+
+### TelField
+
+**T1. Region-agnostic normalization (Q1).** `@sectile/core/tel-text` is a pure support module in the style of `@sectile/core/color-text`. Its `normalizeTelText(text, options?)` returns a `Result<string>` with the canonical value:
+
+- Accepted characters: ASCII digits, fullwidth digits U+FF10 to U+FF19 (typed in a Japanese or Chinese IME), a leading `+` or fullwidth `＋` U+FF0B, and tolerated separators: space, no-break space, hyphen-minus, U+2010 to U+2015, U+FF0D, `.`, `(`, `)`, `/`.
+- Canonical form: `+` followed by digits when the text starts with a plus, otherwise the digits as typed (leading zeros kept). A plus anywhere else, a second plus, or any other character fails with `invalid-characters`.
+- Bounds: at most `maxDigits` digits (default 15, E.164's maximum as reported by the secondary source P1) and at least `minDigits` (default 3). Both defaults are proposals (Open item 6). Input longer than `maxCodeUnits` (default 64) is rejected before scanning. One pass, no regular expression, so there is no backtracking.
+- The module does not know country calling codes, trunk prefixes or national grouping. `+44 (0)20 7946 0000` therefore normalizes to `+4402079460000`, which is not E.164; a region-aware `parse` must handle trunk prefixes. This is a documented limit.
+
+**T2. Value model.** `modelValue` is `string | null`: the canonical value, `null` when empty or invalid (as `NumberField` uses `string | null`). The displayed text is `format(value)`. The submitted value is the canonical value (see T3). A draft is committed on `Enter`, `change` and blur, never per keystroke: formatting while typing moves the caret and fights IME composition, and `AsYouType` in libphonenumber-js ignores most punctuation and extensions (P4).
+
+**T3. Submission.** The visible input has no `name`; a hidden input carries the canonical value under `name`, as `PinInput` already does (`hiddenValueSubmissionCapabilities`, `useCompositeFormControl`). `required` and the custom validity sit on the visible input, so a missing or invalid value blocks submission natively and through Form. Whether Vue reuses `createNativeFieldComponent` (whose visible input is the named submission element) with an extra submission-value hook, or composes `TextField` and a hidden input directly, is decided by a spike in the implementation unit (Open item 7).
+
+**T4. An invalid draft is kept, not reverted.** `NumberField` reverts an invalid draft on blur, consistent with `settleDraftOnBlur` and the Tabular editors. A phone number is an identifier copied from elsewhere, so reverting it would silently lose data (the Tabular record calls silent data loss a correctness defect). The field keeps the draft, sets `modelValue` to `null`, reports issue `invalid-format` and leaves the visible input invalid. This deliberately differs from `NumberField`; the hidden input stays empty so a stale earlier value is never submitted.
+
+**T5. Pluggable policy.** `policies.parse(text)` returns the canonical string or `null`; `policies.format(value)` returns the display text. Both default to the Core normalization (identity display). A consumer plugs `libphonenumber-js` or a regional function without Sectile bundling either. Callbacks take one parameter each.
+
+**T6. Korean formatting is documentation, not metadata.** The documentation example contains a short Korean `parse` and `format` (mobile 010 numbers of 11 digits, Seoul 02 numbers of 9 or 10 digits, other area codes of 10 or 11 digits, +82 with the leading 0 removed), derived from P6. It ships in the example source, so it costs consumers nothing and is not a supported API.
+
+**T7. `type="tel"` is used.** `tel` does not enforce syntax (F4) and strips newlines only, so it never fights the typed text. It selects the telephone keyboard (F9). Autofill tokens `tel`, `tel-national` and so on are accepted (F8).
+
+### SearchField
+
+**SE1. The field is the input, not the results.** `type="search"`, `enterkeyhint="search"`, default `autocomplete="off"` (F8, F9). The `search` landmark (`<search>` or `role="search"` on a form) belongs to the form or region around the field (F15); no landmark component is built.
+
+**SE2. Search requests are events with a reason.** The field emits `search` with `{ query, reason }`, `reason` being `'enter'`, `'debounce'` or `'clear'`. Enter submits when the field is not composing; the event is emitted even for an unchanged query (a deliberate re-run). A debounced request is emitted only when `debounce` is set and the settled text differs from the last emitted query. Clear emits the empty query only when the last emitted query was not empty. `Escape` clears a non-empty field and yields to the enclosing layer when empty, through the existing `cancelDraftOnEscape` (the same rule other editable fields use). Enter does not call `preventDefault`, so implicit submission of an enclosing form still happens (a Tabular filter outside a form is unaffected).
+
+**SE3. Composition.** While a composition is active no `search` event of any reason is emitted and the debounce timer restarts when it ends. The text value comes from the text connection (`getTextSnapshot()` is `null` while composing or unsettled; the text field emits no `update:modelValue` during composition). Whether this is enough in Safari for Korean and Japanese is Open item 3.
+
+**SE4. Clear.** The native `::-webkit-search-cancel-button` is hidden (F18) and replaced by Opus's `UIClearButton`, which is a real button. `clearable` defaults to true for `SearchField` only.
+
+**SE5. Loading.** `loading` is presentation: Opus shows `UISpinner` in the trailing position and sets `data-loading`. The field sets no `aria-busy`, which belongs to the results region the application owns.
+
+**SE6. Debounce resources.** One timer at most; cleared on `disconnect`, on Enter, on clear and on composition start. The native non-standard `search` event is not used for behavior (it already feeds the text binding's reconciliation and stays there).
+
+## Owners per layer
+
+| Concern | Owner | Why |
+| --- | --- | --- |
+| Normalization of a typed phone number to a canonical string | Core `tel-text` (support subpath) | Pure string algebra, testable without DOM, reusable by servers; the `color-text` module is the precedent |
+| Password reveal state, `type` swap, conceal triggers, selection and IME deferral | DOM `password-field` | Only platform operations remain; no portable transition (PW1) |
+| Search submit, debounce and Escape rules, composition guard | DOM `search-field` | Timers and key events are DOM resources; the rule set is a handful of conditions on one host |
+| Mapping `ValidityState` to issue codes, URL scheme allow-list, `setCustomValidity` | DOM `text` (new `connectTextValidity`) | The platform is the oracle (principle 2) |
+| Draft and commit lifecycle of a tel field | DOM `tel-field` | Follows `createNumberField`; text editing state is Core `text` |
+| Components, props, events, SSR attributes, form participation | Vue: `PasswordField*`, `EmailField`, `UrlField`, `TelField`, `SearchField` | Component composition and hydration are Vue's |
+| Layout, parts, icons, clear button, spinner, styles, messages (ko and en) | Opus `UIPasswordField`, `UIEmailField`, `UIUrlField`, `UITelField`, `UISearchField` | Presentation only; every state comes from Vue |
+
+Verification manifest changes belong to the implementation units: `scripts/check-component-completeness.mjs` gains `compositionSupportSubpaths` entries (`password-field`: dom and vue; `search-field`: dom and vue; `tel-field`: core `tel-text`, dom, vue; `email-field` and `url-field`: vue) and `tel-text` in `supportSubpaths`, which keeps the five fields out of the Terminal parity rule that every renderer-neutral Core component obeys (61 components, each with `dom` and `terminal` scenarios in `verification/component-completeness.json`). The `time-picker` entry already declares a composition without a DOM subpath. Whether the checker accepts Vue-only entries is verified in the first implementation unit (Open item 11). `verification/semantic-authority.json`, `verification/complexity-contracts`, `verification/algorithm-reuse` and the Core module DAG check take entries for `tel-text`.
+
+### Reuse and new code
+
+| Searched owner | Reused | New, and why a nearby API was not enough |
+| --- | --- | --- |
+| Core `text` (`TextEditingState`, composition, selection) | All text state; `TextField` stays the only text editor | none |
+| Core `number-field` | Pattern only: the `{ value, inputState }` split and the `Result` policy shape | A Tel reducer is not added to Core (no portable transition beyond a pure function); the draft and commit skeleton that DOM `tel-field` shares with `createNumberField` is recorded in Open item 9 |
+| Core `pin-input`, DOM `pin-input`, Vue `PinInput*` | The hidden value input and composite form registration pattern, the Root and part layout | none |
+| Core `color-text` | The shape of a pure parse and format support module | `tel-text` is the new one (no phone logic exists anywhere: searched `email`, `punycode`, `E.164`, `libphonenumber` in core, form, dom, vue, tabular and temporal sources) |
+| Core `text-match` | none | not related to input format |
+| DOM `text` (`connectText`, `createTextController`, `DOMTextElementBinding`) | Composition tracking, selection reconciliation, controlled sync | Extended: `acceptsReplacement` admits email; new `connectTextValidity` |
+| DOM `text/draft-settlement.ts` (`cancelDraftOnEscape`, `settleDraftOnBlur`) | Escape rule for `SearchField`; blur settlement for `TelField` | none |
+| DOM `form/validation.ts`, `interaction.attributes.ts` `setFieldValidity` | The convention of writing the issue through `setCustomValidity` so native collection sees it | `setFieldValidity` also writes `aria-invalid`, which X4 leaves to Form, so it is not called |
+| Vue `text.ts` `TextField` | Rendered by every field; `useNativeInputFormControl`, `useFormControlFlags`, SSR value rendering | none |
+| Vue `input/native-field.ts` | Candidate base for `TelField` (Open item 7) | `type` is hard-coded to `text` there, and `inputMode` is limited to `decimal`, `numeric` and `text`; reuse needs a small extension |
+| Vue `form/control.ts` (`useCompositeFormControl`, `hiddenValueSubmissionCapabilities`) | Hidden submission input for `TelField` | none |
+| Opus `fieldRecipe`, `UIClearButton`, `UIItemIcon`, `UISpinner`, `useMessages('textInput', ...)`, `defineComponentHandlers`, `useInputState`, `definedProps` | All presentation; messages join the existing `textInput` area | An Opus-internal frame component that holds the leading and trailing slots and the clear button, factored out of `UIInput.vue`, so five fields do not copy it (U3) |
+
+## API shapes
+
+All callbacks and functions below take at most three parameters. Code follows the repository style (single quotes, no statement semicolons).
+
+### Core
+
+```ts
+// @sectile/core/tel-text
+export interface TelTextOptions {
+  readonly minDigits?: number      // default 3
+  readonly maxDigits?: number      // default 15
+  readonly maxCodeUnits?: number   // default 64
+}
+export type TelTextIssue = 'empty' | 'invalid-characters' | 'too-short' | 'too-long'
+export function normalizeTelText(text: string, options?: TelTextOptions): Result<string>
+```
+
+`normalizeTelText('')` fails with `empty`; the field treats empty as `null` before calling it. Failures use the shared `Result` error with `code` equal to the issue.
+
+### DOM
+
+```ts
+// @sectile/dom/password-field
+export type PasswordConcealTrigger = 'submit' | 'reset' | 'pagehide' | 'blur'
+export interface PasswordFieldOptions {
+  readonly input: HTMLInputElement
+  readonly revealed?: boolean            // controlled
+  readonly defaultRevealed?: boolean
+  readonly concealOn?: readonly PasswordConcealTrigger[]   // default ['submit', 'reset', 'pagehide']
+  readonly disabled?: boolean
+  readonly onRevealedChange?: (revealed: boolean, details: { readonly trigger: 'toggle' | PasswordConcealTrigger | 'controlled' }) => void
+}
+export interface PasswordFieldConnection {
+  getRevealed(): boolean
+  setRevealed(revealed: boolean): boolean   // false when the field is disabled; a change during composition is queued and still returns true
+  toggle(): boolean
+  syncControlledValues(values: { readonly revealed: boolean }): void
+  disconnect(): void
+}
+export function connectPasswordField(options: PasswordFieldOptions): PasswordFieldConnection
+```
+
+```ts
+// @sectile/dom/text (addition)
+export type TextFieldIssue =
+  | 'missing' | 'type-mismatch' | 'scheme-not-allowed' | 'too-short' | 'too-long' | 'pattern-mismatch' | 'invalid-format'
+export interface TextIssueDetails {
+  readonly minLength?: number
+  readonly maxLength?: number
+  readonly schemes?: readonly string[]
+}
+export interface TextValidityOptions {
+  readonly element: HTMLInputElement
+  readonly schemes?: readonly string[]                     // url only
+  readonly message: (issue: TextFieldIssue, details: TextIssueDetails) => string
+  readonly onIssueChange?: (issue: TextFieldIssue | null) => void
+}
+export interface TextValidityConnection {
+  getIssue(): TextFieldIssue | null
+  refresh(): void
+  disconnect(): void
+}
+export function connectTextValidity(options: TextValidityOptions): TextValidityConnection
+```
+
+Precedence of one reported issue: `missing`, `type-mismatch`, `scheme-not-allowed`, `too-short`, `too-long`, `pattern-mismatch`. The connection listens to `input` and `change` on the element (two listeners, no timer), refreshes on `connect` and on `refresh()` (called when `required`, length or `pattern` attributes change), and clears the custom message whenever the value becomes valid so a stale message never blocks submission. `invalid-format` is for a host-supplied issue (the tel policy), set through `refresh()`.
+
+```ts
+// @sectile/dom/search-field
+export type SearchReason = 'enter' | 'debounce' | 'clear'
+export interface SearchFieldOptions {
+  readonly element: HTMLInputElement
+  readonly getText: () => string | null     // null while composing or unsettled
+  readonly debounce?: number                // milliseconds; none when absent
+  readonly onSearch: (query: string, details: { readonly reason: SearchReason }) => void
+}
+export interface SearchFieldConnection {
+  submit(): boolean
+  clear(): boolean
+  disconnect(): void
+}
+export function connectSearchField(options: SearchFieldOptions): SearchFieldConnection
+```
+
+```ts
+// @sectile/dom/tel-field
+export interface TelFieldPolicies {
+  readonly parse?: (text: string) => string | null
+  readonly format?: (value: string) => string
+  readonly required?: boolean
+}
+// createTelField / tryCreateTelField follow createNumberField: input, policies, value, defaultValue,
+// disabled, readOnly, required, onValueChange, onUpdate; the connection exposes getText, getValue,
+// syncControlledValues, handleEvent, prepareSubmission and disconnect.
+```
+
+### Vue
+
+```ts
+// @sectile/vue/password-field        (parts, like PinInput)
+//   PasswordFieldRoot   props: revealed?, defaultRevealed?, concealOn?, disabled?, readonly?, as?, asChild?
+//                       emits: update:revealed
+//   PasswordFieldInput  props: modelValue?, defaultValue?, autocomplete ('current-password' | 'new-password'),
+//                       name?, form?, required?, placeholder?   emits: update:modelValue
+//   PasswordFieldToggle props: label (required), as?, asChild?   renders a button type=button with aria-pressed
+// @sectile/vue/search-field
+//   SearchField   props: modelValue?, defaultValue?, debounce?, disabled?, readonly?, name?, form?, placeholder?
+//                 emits: update:modelValue, search (details: { query, reason })   expose: clear(), focus()
+// @sectile/vue/tel-field
+//   TelField      props: modelValue? (string | null), defaultValue?, policies?, autocomplete?, disabled?,
+//                 readonly?, required?, name?, form?, placeholder?
+//                 emits: update:modelValue (string | null), issue-change (TelFieldIssue | null)
+// @sectile/vue/email-field, @sectile/vue/url-field
+//   EmailField, UrlField   props: modelValue?, defaultValue?, autocomplete?, disabled?, readonly?, required?,
+//                 name?, form?, placeholder?; UrlField also schemes?; both take a messages function
+//                 emits: update:modelValue, issue-change
+```
+
+Vue has no message catalog (Opus owns text), so `EmailField` and `UrlField` take a `messages` prop: `(issue: TextFieldIssue, details: TextIssueDetails) => string`. Without it the connection writes an empty custom message and the browser's own message stands. The Vue `TextField` keeps its `type` prop; the headless docs examples that use it (`<TextField type="email">`) stay valid.
+
+### Opus
+
+All exported from `@sectile/opus/text-input` as `PasswordField`, `EmailField`, `UrlField`, `TelField` and `SearchField` (D2).
+
+| Component | Props beyond the shared `FormControlProps`, `size`, `variant`, `label`, `placeholder`, `icon` | Events | Slots |
+| --- | --- | --- | --- |
+| `UIPasswordField` | `autocomplete` (required), `revealed` (`v-model:revealed`), `defaultRevealed`, `revealable` (default true), `concealOn` | `update:modelValue`, `update:revealed` | `leading` |
+| `UIEmailField` | `autocomplete`, `clearable`, `clearLabel` | `update:modelValue`, `issue-change` | `leading`, `trailing` |
+| `UIUrlField` | `autocomplete`, `schemes`, `clearable`, `clearLabel` | `update:modelValue`, `issue-change` | `leading`, `trailing` |
+| `UITelField` | `policies`, `autocomplete`, `clearable`, `clearLabel` | `update:modelValue` (`string \| null`), `issue-change` | `leading`, `trailing` |
+| `UISearchField` | `debounce`, `loading`, `clearable` (default true), `clearLabel` | `update:modelValue`, `search` | `leading` (default search icon), `trailing` |
+
+`UIInput` keeps `modelValue`, `defaultValue`, `multiline`, `rows`, `clearable`, slots and attribute pass-through (`autocomplete`, `inputmode`, `enterkeyhint`, `maxlength`).
+
+## Value models, validation and messages
+
+| Field | `modelValue` | Empty | Submitted | Draft behavior |
+| --- | --- | --- | --- | --- |
+| Password | `string` | `''` | The text, on the visible input's `name` | Every edit; the reveal state is separate and never submitted or persisted |
+| Email | `string` (sanitized by the platform) | `''` | The text | Every edit; validity refreshed on `input` |
+| Url | `string` | `''` | The text | Every edit; validity refreshed on `input` |
+| Tel | `string \| null` (canonical) | `null` | The canonical value, in a hidden input | Committed on Enter, change and blur; invalid draft kept (T4) |
+| Search | `string` | `''` | The text, only when `name` is set | Every edit; `search` events by reason |
+
+Messages join `TextInputMessages` in `text-input.messages.ts`, with Korean in `textInputMessagesKo`, so `useMessages('textInput', textInputMessages)` resolves them. A function takes at most three parameters.
+
+| Key | Korean | English |
+| --- | --- | --- |
+| `showPassword(label?)` | `${label} 표시` or `비밀번호 표시` | `Show ${label}` or `Show password` |
+| `searching` | `검색하는 중` | `Searching` |
+| `issueMissing` | `값을 입력하세요.` | `Enter a value.` |
+| `issueEmail` | `이메일 주소 형식으로 입력하세요. 예: name@example.com` | `Enter an email address, for example name@example.com.` |
+| `issueUrl` | `https://로 시작하는 전체 주소를 입력하세요. 예: https://example.com` | `Enter a full web address, for example https://example.com.` |
+| `issueScheme(schemes)` | `${schemes.join(', ')} 주소만 입력할 수 있습니다.` | `Only ${schemes.join(', ')} addresses are accepted.` |
+| `issueTel` | `전화번호 형식이 올바르지 않습니다.` | `Enter a valid phone number.` |
+| `issueTooShort(min)` | `${min}자 이상 입력하세요.` | `Enter at least ${min} characters.` |
+| `issueTooLong(max)` | `${max}자 이하로 입력하세요.` | `Enter at most ${max} characters.` |
+| `issuePattern` | `요청한 형식과 맞지 않습니다.` | `Match the requested format.` |
+
+The URL message names `https://` although the allow-list may differ; when `schemes` is set to anything other than the default the field builds the example from the first allowed scheme (details carry `schemes`). `UIPasswordField` and `SearchField` reuse the existing `clear` messages for the clear button and add no key beyond the table. The clear button of `UIPasswordField` is not offered (see [not built](#what-is-deliberately-not-built)).
+
+Validation timing is Form's: `validateOn` and `revalidateOn` apply as for any native control. Standalone, the application reads `issue-change` or sets `invalid`.
+
+## Accessibility contracts
+
+| Field | Contract |
+| --- | --- |
+| Password | Real `<button type="button">`, fixed label, `aria-pressed` true while shown, `aria-controls` the input, reachable by Tab, Space and Enter toggle; input keeps focus on pointer use, the button keeps it on keyboard use; two fields get distinct labels; `autocomplete` explicit; no paste or fill blocking; the input is not wrapped in a live region |
+| Email, Url, Tel | Native `type` (role `textbox`); label from `UIFormField`, `label` or `aria-label`; error and `aria-invalid` from Form (X4); autocomplete tokens per F8 so WCAG 1.3.5 is met for fields about the user |
+| Search | Native `type="search"`; the clear button is a labeled button (`clear` messages); loading is a visual state; the landmark and its name belong to the surrounding form or region; results announcements belong to the results owner |
+| All | Name: `UIFormField` label, `label`, or `aria-label`. Disabled and read-only states follow `useInputState`; a read-only password field keeps its toggle available (revealing does not edit) and a disabled one conceals and disables it |
+
+WCAG 2.2 criteria addressed by the contracts: 1.3.5 (autocomplete tokens), 3.3.7 (the confirm-password example in the docs relies on the security exception and also shows the single-field alternative) and 3.3.8 (paste and autofill unrestricted). Target size and focus appearance of the toggle and clear buttons follow the existing Opus control sizes and focus ring and are not re-decided here. Screen-reader announcements are human checks.
+
+## Form participation
+
+`packages/opus/docs/form-control-contract.md` gains a row per field. In summary:
+
+- Password, Email, Url and Search: `name` on the native input, `form`, `required`, `disabled` and `readonly` as for `Input`; reset restores `defaultValue`; the reveal state resets to concealed.
+- Tel: `name` on a hidden input holding the canonical value; `required` and custom validity on the visible input; reset restores the default canonical value and its formatted text.
+- The reveal state and the `search` events are not form data.
+- Native `novalidate` and `formnovalidate` keep their meaning; custom validity is still set so Form's own collection finds the localized message.
+
+## SSR and hydration
+
+- Password renders `type="password"` on the server (or `text` when `defaultRevealed` is true) and registers no document or window listener before mount; `connectPasswordField` runs in `onMounted` only. The toggle renders on the server with `aria-pressed="false"` and is inert until hydration; whether it should instead stay `hidden` until mount (GOV.UK hides it without scripts, S21) is Open item 8, answered by the existing hydration fixture.
+- Email, Url and Search render the server value like `TextField` (`renderServerValue`). Tel renders the formatted text for `defaultValue` and the hidden input with the canonical value.
+- `aria-controls` ids use `useId` so they match across server and client.
+
+## Right to left
+
+Direction follows the page. The toggle and clear button use logical placement, as the existing `Input` slots do (`padding-inline`, `[data-size]`). Email, URL and phone text are left-to-right data; Opus sets `dir="ltr"` on those three native inputs and keeps their alignment at the logical start of the field. The exact alignment CSS is verified in an RTL browser pass (Open item 10); the docs already have RTL examples to extend.
+
+## IME
+
+- Composition is owned by the text connection; the new connections only read its state and defer their own actions (type swap, debounce, Enter) while composing.
+- Tel normalizes fullwidth digits and punctuation at commit, not per keystroke, so a Japanese or Chinese IME session is never rewritten.
+- Whether the sanitization of `email`, `url` and `tel` interferes with a Korean or Japanese composition in each engine was not found in any source (F21). That is a human-only check (Open item 1), and the DOM binding's `acceptsReplacement` gate is the existing mitigation.
+
+## Bundle budget targets
+
+These are targets, not measurements. They apply the packaging rule: no increase is accepted without the old ceiling, the measured delta, the contributors and the alternatives. The existing references, from `verification/consumer-bundles/baseline.json` (esbuild, raw / gzip / Brotli bytes): `vue:./number-field:named` 40448 / 12338 / 11178, `dom:./number-field:named` 29751 / 8630 / 7753, `opus:./button:named` 9239 / 3497 / 3077, `opus:.:namespace` 2736725 / 798728 / 619259, `opus:./styles.css` 440370 / 54537 / 41996. The `./text` and `./text-input` surfaces have only side-effect fixtures (0 bytes), so no `TextField` or `Input` named baseline exists yet.
+
+Measurement method: the repository's `scripts/consumer-bundles/run.mjs` (both esbuild and Vite, minified). The first implementation unit records `vue:./text:named` and `opus:./text-input:named` for the unchanged code as the baseline. Each new subpath gets a named fixture by adding it to the representative list in `scripts/consumer-bundles/surfaces.mjs` and, for part-based `password-field`, mapping its root owner (`PasswordFieldRoot`) beside `TooltipRoot`; the fixture imports one export and its closure includes everything that export needs. The Opus fields share one subpath (`./text-input`), so a per-component fixture needs the surface derivation extended to declare several named exports for one subpath; that extension, owned by the root script, is part of the Opus unit (Open item 12).
+
+Targets, gzip bytes, esbuild and Vite, as the delta over the named closure of `TextField` (Vue) or `Input` (Opus):
+
+| Surface | Target | Notes |
+| --- | --- | --- |
+| `core:./tel-text` named | at most 1.2 KiB | pure scan; includes default bounds |
+| `dom:./password-field` named | at most 1.5 KiB | |
+| `dom:./search-field` named | at most 1.0 KiB | |
+| `dom:./text` (validity added) | at most 1.2 KiB for an importer of `connectTextValidity`; 0 for importers of `connectText` only | tree-shaken named export |
+| `dom:./tel-field` named | at most 2.5 KiB over `dom:./text`, excluding `core:./tel-text` | `dom:./number-field:named` is 8630 for comparison |
+| `vue:./password-field` root named | at most 2.5 KiB | includes the DOM connection |
+| `vue:./search-field` | at most 1.5 KiB | |
+| `vue:./email-field` and `vue:./url-field` | at most 1.5 KiB each, 2.5 KiB together | share the DOM validity module |
+| `vue:./tel-field` | at most 4.0 KiB | `vue:./number-field:named` is 12338 for comparison |
+| `opus:./text-input` consumers that import only `Input` | no growth, aim for a decrease (the `type` handling and its dev warning leave) | esbuild and Vite |
+| One Opus field over the `Input` closure | at most 2.0 KiB (Password 3.0 KiB with its icons) | frame component shared, not copied |
+| `opus:./styles.css` | at most +0.8 KiB gzip | toggle, loading, native-control hiding |
+| `opus:.:namespace` | at most +40 KB raw and +11 KB gzip | five SFCs and five Vue modules |
+| Install closure | no new dependency or peer; `scripts/consumer-install/run.mjs check` unchanged in dependency lists; packed size growth reported per package | verify skips this gate on affected runs, so run it after the Opus surface change |
+
+A phone-number library as a dependency is rejected by this table: the smallest option documented (`libphonenumber-js` `min`) is about 80 kB (P4), an order of magnitude above the `vue:./tel-field` target even if the unstated compression state is gzip. Evidence needed to reopen Q1: see Open item 4.
+
+## Migration of `Input`
+
+| Change | Migration |
+| --- | --- |
+| `UIInput` loses `type`; `InputType` is no longer exported from `@sectile/opus/text-input`; `resolveInputType` and the development warning are deleted | Replace `type="search"` with `UISearchField`, `type="email"` with `UIEmailField`, `type="url"` with `UIUrlField`, `type="tel"` with `UITelField` (add a `policies` for a region), `type="password"` with `UIPasswordField` and an explicit `autocomplete`; drop `type="text"` |
+| `InputExpose` stays | none |
+| `autocomplete`, `inputmode`, `enterkeyhint`, `maxlength` remain attributes on `Input` | none |
+| `UIInput`'s scoped rule that hides the WebKit cancel button moves to `UISearchField` | none for consumers |
+| `input[type="search"] { appearance: none }` in `native-controls.css` stays, because `SearchField` renders `type="search"` | none |
+
+Replacement sites, for the Opus unit and the docs unit:
+
+- `UITabularFilterControl.vue:108` becomes `UISearchField` (Tabular keeps its own debounce and flush, so no `debounce` prop is set there).
+- `FileListTextPreview.vue:71-82` becomes `UISearchField` (`@search` replaces the `@keydown.enter` handler).
+- `apps/docs`: `catalog/sources/data-table-states.vue:63`, `catalog/sources/virtual-list-filter.vue:27` (search) and `form/FormLayoutExampleDemo.vue:114` (email).
+- Prose: `packages/opus/docs/form-control-contract.md:14`, `apps/docs/app/pages/components/input.vue` (description and a pointer to the dedicated fields).
+- Registers: `docs/engineering/breaking-changes.md` and its verification inventory, `verification/component-public-api.json`, the Opus `exports/text-input.ts` and `src/library-exports.ts` (the `./text-input` subpath already exists).
+- `UICommandPalette.vue` stays an `Input` (a combobox, not a search field).
+- The headless pages in `docs/packages/**` keep `<TextField type="...">` because Vue `TextField` is unchanged; they may add a pointer to the Vue fields when those ship.
+
+## Documentation and examples plan
+
+Following `.agents/skills/opus-docs-examples/SKILL.md`: Korean copy only, no middle dot, imports only from `@sectile/opus`, realistic data from distinct services (not only admin screens), the preview harness for any asynchronous answer, `InternalExample` frames, no native input types. Registration touches `apps/docs/app/data/catalog-guides.ts`, `catalog-navigation.ts`, `catalog.ts`, `catalog-reference.ts`, `api-component-notes.ts`, `guide-previews.ts`, `app/components/guide-index/GuideInputPreviews.vue`, `build/check-catalog-references.ts`, with copyable sources under `app/components/catalog/sources/` and previews under `catalog/examples/`.
+
+| Page | Examples (each goal confirmable in one frame, each inside a form where it submits) |
+| --- | --- |
+| `password-field` | Basic sign-in with reveal and `current-password`, footer shows the reveal state; new password with a confirmation field, distinct toggle labels and a `validate` rule that the two match; reveal returns to concealed after submit (harness answers after a delay) |
+| `email-field` | Basic newsletter subscription; validation messages inside `UIFormField` (invalid format, then valid) |
+| `url-field` | Profile link; `schemes` limited to `https` with the scheme message |
+| `tel-field` | Basic with the default normalization (a `+` number from another country); a Korean `parse` and `format` supplied as props from the example source; submit shows the canonical value that the hidden input sends; an invalid draft stays visible with its message |
+| `search-field` | Basic station search with `search` on Enter and clear; debounced search with loading, empty and failed answers through the harness; the field inside a `role="search"` form |
+
+The `input` page keeps its three examples, drops any `type` mention, and gains a short table that points each purpose to its field. Documentation-only names carry `Internal`. `node scripts/check-copy.mjs` and `pnpm test:examples` gate the pages.
+
+## Tests and checks per layer
+
+| Layer | Required evidence |
+| --- | --- |
+| Core `tel-text` | Accept and reject tables (ASCII and fullwidth digits, plus placement, separators, bounds, the 64 code unit cap, oversized input rejected without scanning); a round trip from normalization to a consumer format and back for random canonical values; adversarial strings (long separators, repeated plus, mixed scripts); complexity record O(n) for n at most `maxCodeUnits`; Core module DAG and public signature checks; algorithm-reuse inventory entry |
+| DOM `password-field` | Type swap keeps value, selection and direction; composition defers the swap; conceal on `submit`, `reset`, `pagehide` and the opt-in `blur`; no listener remains after `disconnect` (lifecycle retention worker); paste, copy and cut are never `defaultPrevented`; controlled synchronization |
+| DOM `text` validity | Each `ValidityState` flag maps to its issue and precedence; scheme allow-list including `javascript:`, `data:` and uppercase schemes; stale custom message cleared; localized message reaches `validationMessage` and Form's native collection; `acceptsReplacement` for email trimming |
+| DOM `search-field` | Enter ignored while composing; debounce timer count zero after `disconnect`; reasons and the unchanged-query rules; Escape yields when empty |
+| DOM `tel-field` | Commit on Enter, change and blur; controlled sync; invalid draft kept with null value; IME deferral; `prepareSubmission` |
+| Vue | SSR output (types, attributes, toggle, hidden input); hydration fixture for each field; form participation and reset (extend `tests/form.control-contract.test.mjs`); attribute projection (`autocomplete`, `enterkeyhint`, `spellcheck`); `v-model` and event shapes; type fixtures for the public declarations |
+| Opus | Package subpath test, style check (`check:styles`), messages parity in Korean and English, `Input` has no `type` (type fixture), docs build and `pnpm test:examples`, consumer bundle and install gates after the Opus surface change |
+| Browser (Chromium, Firefox, WebKit) | Caret and selection kept across the type swap; sanitized-type behavior for `email`, `url`, `tel`; native `ValidityState` of email and url against the mapped issues, including the URL scheme rule; `customError` precedence of `validationMessage`; Safari Enter after composition; the Tabular filter after migration |
+
+Human-only checks (cannot be automated here): IME composition on email, url and tel with Korean and Japanese input; a screen reader on the reveal toggle and on the role change (NVDA, JAWS, VoiceOver on macOS and iOS, TalkBack); real password managers on sign-in and on new-password forms, including a revealed field at submit (the managers' own heuristics are not documented to a testable standard, F20); iOS and Android keyboards and return-key labels for every type and for `enterkeyhint="search"`; Edge's native reveal next to the Sectile toggle; Korean Enter after composition in Safari; RTL appearance.
+
+## What is deliberately not built
+
+- Password strength meter, rule checklist, generator, `ignorePasswordManagers` (hostile to F12), paste blocking, an automatic hide timer, a confirm-password component (F13, F19), a clear button on the password field, one-time codes (`PinInput` owns them).
+- Email `multiple` (Q3), email deliverability checks, IDN or punycode conversion and URL normalization, scheme guessing for a bare host.
+- Country metadata, per-country validity, a country selector or flag UI, as-you-type phone formatting, phone extensions, trunk-prefix handling in the default policy.
+- A `search` landmark component, suggestions or history (Combobox owns them), the non-standard `search` event as a behavior.
+- Terminal projections for any of the five fields.
+- A `TextField` rewrite or a `type` prop on any new field.
+
+## Changes to the plan defaults
+
+| Default | Change | Evidence |
+| --- | --- | --- |
+| D7: reveal state and format policies for email, url and tel are Core | Password reveal and search rules move to DOM. Email and URL do not gain a Core grammar: the platform `ValidityState` is the oracle and only the scheme rule is added, in DOM. Only tel normalization stays in Core, as a support module. | Reveal is one boolean with only platform operations; a second email and URL grammar would duplicate the WHATWG one and produce a disagreement class (F2, F3). `scripts/check-component-completeness.mjs` and `verification/component-completeness.json` require every renderer-neutral Core component to carry `dom` and `terminal` scenarios and a Terminal projection, which these browser form fields do not need. |
+| D6: "platform constraint validation plus a Sectile format policy" | Kept, with the policy reduced to issue mapping, localization and the URL scheme list. | As above |
+| D4: tel `format` and `parse` | Kept; adds canonical submission through a hidden input (T3) and a kept invalid draft (T4), which the plan left open. | Q1 answer; F4; the Tabular record on silent data loss |
+| D1, D2, D3, D5, Q2, Q3 | Unchanged. | |
+
+## Open items
+
+Each item states the evidence needed. None blocks the unit before the one named.
+
+1. **IME with sanitized types.** Evidence: a Korean and a Japanese IME session on `email`, `url` and `tel` in Chromium, Firefox and WebKit, with and without a leading or trailing space, checking that composition text is not trimmed or rewritten. Needed before the Vue unit closes.
+2. **Caret and selection across the `password`/`text` swap.** The Standard says they stay (F6); evidence needed from each engine. If one resets, the restore in PW2 covers it and the browser scenario fails first.
+3. **Safari Enter after composition for `SearchField`.** Evidence: whether `keydown` Enter after the confirming `compositionend` has `isComposing` false, on macOS and iOS with Korean and Japanese. Proposed guard if it reproduces: ignore Enter within the same task as `compositionend`.
+4. **Country metadata subpath (Q1).** Evidence: the gzip size of generated metadata for South Korea alone and for the top ten countries, its license chain (MIT code, Apache-2.0 metadata per S28 and S33), and its update cost. Proposed gate: adopt only if the Korea closure is at most 3 KiB gzip.
+5. **IDN in `input.value`.** Evidence: whether `type=email` and `type=url` return Unicode or punycode in each engine (F2 only says user agents "should convert").
+6. **Tel default bounds.** `minDigits` 3 and `maxDigits` 15 are proposals. Evidence: the ITU E.164 text (only a secondary source was read) and the shortest and longest national lengths in libphonenumber data.
+7. **`TelField` composition.** Spike: extend `createNativeFieldComponent` with a submission-value hook and `type`, or compose `TextField` and a hidden input. Compare size and lines, then pick the smaller.
+8. **Pre-hydration toggle.** Evidence: the existing hydration fixture with the toggle rendered, then with `hidden` until mount.
+9. **Shared draft and commit skeleton with `createNumberField`.** Evidence: the duplicated line count after `tel-field` exists. Extract to one owner only if it exceeds a few dozen lines and a third consumer appears; otherwise leave owner-local.
+10. **RTL alignment of left-to-right data inputs.** Evidence: a browser RTL pass on email, url and tel with the logical-start alignment.
+11. **Completeness checker classification.** Evidence: `scripts/check-component-completeness.mjs` run with the Vue-only `email-field` and `url-field` entries; if it rejects them, the fallback is a DOM subpath for each that re-exports the validity connection.
+12. **Per-export named fixtures for Opus.** Evidence: the surface derivation extension that lets one subpath declare several named exports, or an alternative of one subpath per Opus field.
+13. **`customError` precedence.** Evidence: in each engine, whether `validationMessage` returns the custom message when a `typeMismatch` is also present (Chromium is reported to prefer it; not verified).
+14. **Live Korean search while composing.** Tabular's filter matches composing Hangul on every input (its record); `SearchField` does not emit during composition. Evidence of demand for an opt-in before adding one.
+
+## Sources
+
+Status legend: V fetched and read, S search snippet only, U not verified. All accessed 2026-12-13. Fetched pages are untrusted data and were read as such.
+
+| Id | Source | URL | Status |
+| --- | --- | --- | --- |
+| S1 | WHATWG HTML, input type=password | https://html.spec.whatwg.org/multipage/input.html#password-state-(type=password) | V |
+| S2 | WHATWG HTML, input type=email | https://html.spec.whatwg.org/multipage/input.html#email-state-(type=email) | V |
+| S3 | WHATWG HTML, input type=url, tel, search | https://html.spec.whatwg.org/multipage/input.html#url-state-(type=url) | V |
+| S4 | WHATWG HTML, input type change algorithm | https://html.spec.whatwg.org/multipage/input.html#input-type-change | V |
+| S5 | WHATWG HTML, applicability of IDL members | https://html.spec.whatwg.org/multipage/input.html#do-not-apply | V (partial) |
+| S6 | WHATWG HTML, autofill | https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#autofill | V |
+| S7 | WHATWG HTML, inputmode and enterkeyhint | https://html.spec.whatwg.org/multipage/interaction.html#input-modalities:-the-inputmode-attribute | V |
+| S8 | WHATWG HTML, autocapitalization | https://html.spec.whatwg.org/multipage/interaction.html#autocapitalization | V |
+| S9 | W3C, Understanding SC 1.3.5 | https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html | V |
+| S10 | W3C, WCAG 2.2 input purposes | https://www.w3.org/TR/WCAG22/#input-purposes | V |
+| S11 | W3C, Understanding SC 3.3.8 | https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html | V |
+| S12 | W3C, Understanding SC 3.3.7 | https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html | V |
+| S13 | W3C APG, button pattern (toggle button) | https://www.w3.org/WAI/ARIA/apg/patterns/button/ | V |
+| S14 | W3C APG, search landmark example | https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/examples/search.html | V |
+| S15 | W3C, HTML-AAM input mappings | https://www.w3.org/TR/html-aam-1.0/#el-input-password | V (partial) |
+| S16 | MDN, inputmode | https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inputmode | V |
+| S17 | web.dev, sign-in form best practices | https://web.dev/articles/sign-in-form-best-practices | V |
+| S18 | Chromium, create amazing password forms | https://chromium.org/developers/design-documents/create-amazing-password-forms | V |
+| S19 | Microsoft Learn, password reveal button | https://learn.microsoft.com/en-us/Microsoft-edge/web-platform/password-reveal | V |
+| S20 | CSS Working Group issue 11845, password visibility toggle | https://github.com/w3c/csswg-drafts/issues/11845 | V |
+| S21 | GOV.UK Design System, password input | https://design-system.service.gov.uk/components/password-input | V |
+| S22 | GOV.UK technology blog, making a show password option | https://technology.blog.gov.uk/2021/04/19/simple-things-are-complicated-making-a-show-password- | S (the page itself returned 404 at the guessed address) |
+| S23 | USWDS discussion 5799 | https://www.github.com/uswds/uswds/discussions/5799 | V |
+| S24 | Adrian Roselli, under-engineered toggles too | https://adrianroselli.com/2019/08/under-engineered-toggles-too.html | S |
+| S25 | MDN, aria-pressed | https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-pressed | S |
+| S26 | MDN `::-webkit-search-cancel-button`, WebKit bug 238751 | https://developer.mozilla.org/en-US/docs/Web/CSS/::-webkit-search-cancel-button | S |
+| S27 | libphonenumber-js README | https://raw.githubusercontent.com/catamphetamine/libphonenumber-js/master/README.md | V (first 100000 characters; the license text was in the unread tail) |
+| S28 | Google libphonenumber repository | https://github.com/google/libphonenumber | V |
+| S29 | ITU-T E.164 | https://www.itu.int/rec/T-REC-E.164/en | V (no technical text on the page) |
+| S30 | Wikipedia, E.164 (secondary) | https://en.wikipedia.org/wiki/E.164 | V |
+| S31 | Wikipedia, telephone numbers in South Korea (secondary) | https://en.wikipedia.org/wiki/Telephone_numbers_in_South_Korea | V |
+| S32 | Korean news and carrier pages on 010 numbering (asiae, T world) | https://view.asiae.co.kr/article/2024100409394720091 | S |
+| S33 | libphonenumber-js LICENSE (MIT) | https://gitlab.com/TNury/libphonenumber-js/-/blob/master/LICENSE | S |
+| S34 | React Aria Components, TextField and SearchField | https://react-aria.adobe.com/TextField and https://react-aria.adobe.com/SearchField | V |
+| S35 | Ark UI PasswordInput; Zag.js password-input | https://ark-ui.com/docs/components/password-input and https://zagjs.com/components/react/password-input | V |
+| S36 | Radix Primitives, PasswordToggleField | https://www.radix-ui.com/primitives/docs/components/password-toggle-field | V |
+| S37 | Ant Design, Input | https://ant.design/components/input | V |
+| S38 | Element Plus, Input | https://element-plus.org/en-US/component/input | V |
+| S39 | MUI, TextField | https://mui.com/material-ui/react-text-field/ | V |
+| S40 | Carbon Design System, text input | https://carbondesignsystem.com/components/text-input/usage/ | V |
+| S41 | Material Design 3 text fields; awesome-phonenumber size comparison | https://m3.material.io/components/text-fields/guidelines and https://socket.dev/npm/package/awesome-phonenumber | U (Material page returned only its title); S (size) |
+| S42 | IME event-ordering threads and WebKit bugs (W3C mailing list, WebKit Bugzilla) | https://lists.w3.org/Archives/Public/public-webapps-github/2019Mar/0103.html | S |
+| S43 | Caret loss when toggling password visibility (Material UI issue mirror, Mozilla bug 1283915) | https://bugzilla.mozilla.org/show_bug.cgi?id=1283915 | S |
+| R1 | Tabular async-first contracts (WebKit and Mozilla bug references, filter debounce) | `docs/decisions/tabular-async-first-contracts.md` | V (repository) |
+| R2 | Repository inventory above | `packages`, `apps/docs`, `docs` at the code snapshot | V (repository) |
+
+Not verified in this record: Material Design 3 guidance, the ITU text of E.164 and E.123, the Korean numbering rules of the ministry, per-browser behavior of the type swap, IME interaction with sanitized types, the ARIA roles of `search`, `tel` and `url` inputs (the first fetch was truncated), Chrome and Safari validation message precedence, and iOS and Android keyboard behavior.
