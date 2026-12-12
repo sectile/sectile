@@ -77,6 +77,7 @@ const { mark } = choiceRecipe()
   background: var(--opus-color-accent);
   content: "";
   opacity: 0;
+  pointer-events: none;
   scale: 0.5;
   transition:
     opacity var(--opus-motion-fast) var(--opus-ease-out),
