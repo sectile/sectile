@@ -28,12 +28,14 @@ const tree = useDataTreeGrid({
 })
 
 const DataTreeGrid = createDataTreeGridComponents(tree)
+
+// The page binds `<UITabularGroupPath :groups :controller="tree" :labels />` in its toolbar.
+defineExpose({ tree })
 </script>
 
 <template>
   <div class="grouping" role="region" aria-label="숙소 묶기 스크롤 영역" tabindex="0">
     <DataTreeGrid.Provider v-slot="{ query: current }">
-      <UITabularGroupPath :groups="current.groups" :controller="tree" :labels="labels" />
       <DataTreeGrid.Root aria-label="숙소 재고">
         <DataTreeGrid.Header>
           <DataTreeGrid.HeaderRow>
@@ -42,7 +44,7 @@ const DataTreeGrid = createDataTreeGridComponents(tree)
               :data-opus-tabular-align="id === 'availableRooms' ? 'end' : undefined"
             >
               <span class="grouping__heading">
-                {{ labels[id] }}
+                <span class="grouping__label">{{ labels[id] }}</span>
                 <UITabularColumnMenu
                   :column="id" :label="labels[id]" :column-state="columnState" :controller="tree"
                   :groupable="groupable.includes(id)" :grouped="current.groups.some(group => group.columnID === id)"
@@ -75,10 +77,16 @@ const DataTreeGrid = createDataTreeGridComponents(tree)
 }
 
 .grouping__heading {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--opus-space-xs);
   min-inline-size: 0;
+}
+
+.grouping__label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

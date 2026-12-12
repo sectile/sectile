@@ -49,21 +49,27 @@ const virtual = useTabularVirtual({ controller: tree, scrollport, rowExtent: 40,
 
 watch(virtual.rowCount, count => { rowCount.value = count }, { immediate: true })
 
-function jump(ratio: number) {
+// The scroll position as a percentage of the list, shared with the slider that moves it.
+const position = defineModel<number>('position', { default: 0 })
+
+function scrollTarget(element: HTMLElement) {
+  return (element.scrollHeight - element.clientHeight) * position.value / 100
+}
+
+watch(position, () => {
   const element = scrollport.value
-  if (element) element.scrollTop = (element.scrollHeight - element.clientHeight) * ratio
+  if (element && Math.abs(element.scrollTop - scrollTarget(element)) > 2) element.scrollTop = scrollTarget(element)
+})
+
+function follow(event: Event) {
+  const element = event.currentTarget as HTMLElement
+  const range = element.scrollHeight - element.clientHeight
+  if (range > 0 && Math.abs(element.scrollTop - scrollTarget(element)) > 2) position.value = Math.round(element.scrollTop / range * 100)
 }
 </script>
 
 <template>
-  <div class="example-surface__bar">
-    <strong>숙소와 객실</strong>
-    <span class="example-surface__actions">
-      <UIButton size="sm" variant="outline" @click="jump(0.5)">가운데로 이동</UIButton>
-      <UIButton size="sm" variant="outline" @click="jump(1)">끝으로 이동</UIButton>
-    </span>
-  </div>
-  <div ref="scrollport" class="virtual-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="숙소와 객실 스크롤">
+  <div ref="scrollport" class="virtual-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="숙소와 객실 스크롤" @scroll.passive="follow">
     <DataTreeGrid.Provider>
       <DataTreeGrid.Root aria-label="숙소와 객실" :on-command="virtual.onCommand">
         <DataTreeGrid.Header>
@@ -88,15 +94,4 @@ function jump(ratio: number) {
 
 <style scoped>
 .virtual-scroll { block-size: 22rem; overflow-anchor: none; }
-.example-surface__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--opus-space-sm) var(--opus-space-md);
-  min-block-size: var(--opus-control-height-small);
-  padding-inline: var(--opus-space-xs);
-  font-size: var(--opus-font-size-body-sm);
-}
-.example-surface__actions { display: flex; gap: var(--opus-space-xs); }
 </style>

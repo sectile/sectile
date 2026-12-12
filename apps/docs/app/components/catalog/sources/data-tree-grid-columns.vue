@@ -1,6 +1,18 @@
+<script lang="ts">
+// The columns a person can show or hide, in the order the visibility list offers them. The tree column always stays.
+export const columns = [
+  { id: 'nightlyRate', label: '1박 요금' },
+  { id: 'capacity', label: '최대 인원' },
+  { id: 'availableRooms', label: '잔여 객실' },
+  { id: 'occupancy', label: '예약률' },
+  { id: 'rating', label: '평점' },
+] as const
+</script>
+
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue'
 import { createDataTreeGridComponents, useDataTreeGrid } from '@sectile/opus'
+import { computed, watchEffect } from 'vue'
 
 type Options = NonNullable<Parameters<typeof useDataTreeGrid>[0]>
 
@@ -11,6 +23,9 @@ const { resolve, initialView, query, defaultExpansion = [] } = defineProps<{
   query: Options['defaultQuery']
   defaultExpansion?: readonly string[]
 }>()
+
+// The visible columns in display order, for the application to show.
+const order = defineModel<readonly string[]>('order', { default: () => [] })
 
 const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
 
@@ -23,23 +38,31 @@ const tree = useDataTreeGrid({
 })
 const DataTreeGrid = createDataTreeGridComponents(tree)
 
-const labels: Readonly<Record<string, string>> = {
-  region: '지역', propertyType: '숙소 유형', property: '숙소', roomType: '숙소와 객실', nightlyRate: '1박 요금',
-  capacity: '최대 인원', availableRooms: '잔여 객실', occupancy: '예약률', rating: '평점',
-}
+const labels: Readonly<Record<string, string>> = { roomType: '지역, 숙소, 객실', ...Object.fromEntries(columns.map(({ id, label }) => [id, label])) }
+const numeric = new Set(['nightlyRate', 'capacity', 'availableRooms', 'occupancy', 'rating'])
 const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 const decimal = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+const shown = computed(() => {
+  void tree.snapshot.value
+  const { start, center, end } = tree.getProjection().columns
+  return [...start, ...center, ...end]
+})
+watchEffect(() => { order.value = shown.value })
+
+// The page binds `<UITabularColumnVisibility :controller="tree" :columns />` in its toolbar.
+defineExpose({ tree })
 </script>
 
 <template>
   <div class="columns" role="region" aria-label="열 구성 스크롤 영역" tabindex="0">
     <DataTreeGrid.Provider v-slot="{ columnState }">
-      <DataTreeGrid.Root aria-label="숙소 재고 열 구성" v-slot="{ columns }">
+      <DataTreeGrid.Root aria-label="숙소 재고 열 구성" v-slot="{ columns: visible }">
         <DataTreeGrid.Header>
           <DataTreeGrid.HeaderRow>
-            <DataTreeGrid.ColumnHeader v-for="id in columns" :key="id" :column="id" reorderable>
+            <DataTreeGrid.ColumnHeader v-for="id in visible" :key="id" :column="id" reorderable :data-opus-tabular-align="numeric.has(id) ? 'end' : undefined">
               <span class="columns__heading">
-                {{ labels[id] }}
+                <span class="columns__label">{{ labels[id] }}</span>
                 <UITabularColumnMenu :column="id" :label="labels[id]!" :column-state="columnState" :controller="tree" />
               </span>
               <DataTreeGrid.ColumnResizeHandle :column="id" :aria-label="`${labels[id]} 열 너비 조절`" />
@@ -47,7 +70,10 @@ const decimal = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maxim
           </DataTreeGrid.HeaderRow>
         </DataTreeGrid.Header>
         <DataTreeGrid.Body v-slot="{ row }">
-          <DataTreeGrid.Cell v-for="id in columns" :key="id" :column="id" :data-opus-tree-column="id === 'roomType' || undefined">
+          <DataTreeGrid.Cell v-for="id in visible" :key="id" :column="id"
+            :data-opus-tree-column="id === 'roomType' || undefined"
+            :data-opus-tabular-align="numeric.has(id) ? 'end' : undefined" :data-opus-tabular-numeric="numeric.has(id) ? '' : undefined"
+          >
             <template v-if="id === 'roomType'">
               <DataTreeGrid.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells.region ?? row.cells.property} 펼치기 또는 접기`">
                 <ChevronRight aria-hidden="true" />
@@ -55,7 +81,7 @@ const decimal = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maxim
               {{ row.kind === 'group' ? row.cells.region ?? row.cells.property : row.cells.roomType }}
             </template>
             <template v-else-if="id === 'nightlyRate'">{{ won.format(Number(row.cells.nightlyRate)) }}원</template>
-            <template v-else-if="id === 'rating'">{{ decimal.format(Number(row.cells.rating)) }}</template>
+            <template v-else-if="id === 'rating' || id === 'occupancy'">{{ decimal.format(Number(row.cells[id])) }}</template>
             <template v-else>{{ row.cells[id] }}</template>
           </DataTreeGrid.Cell>
         </DataTreeGrid.Body>
@@ -75,5 +101,12 @@ const decimal = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maxim
   align-items: center;
   gap: var(--opus-space-xs);
   min-inline-size: 0;
+}
+
+.columns__label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

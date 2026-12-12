@@ -29,13 +29,17 @@ function visibleRows(expansion: readonly string[]): InventoryRow[] {
 }
 
 const rowCount = ref(0)
+const position = ref(0)
 </script>
 
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
-    <Example v-model:row-count="rowCount" :visible-rows :room-count="rooms.length" :default-expansion="['property-1', 'property-2', 'property-1500']" />
+    <template #header>
+      <UISlider label="스크롤 위치" size="sm" min="0" max="100" step="1" :model-value="String(position)" @update:model-value="value => { position = Number(value) }" />
+    </template>
+    <Example v-model:row-count="rowCount" v-model:position="position" :visible-rows :room-count="rooms.length" :default-expansion="['property-1', 'property-2', 'property-1500']" />
     <template #footer>
-      <output>숙소 {{ number.format(properties.length) }}곳, 객실 {{ number.format(rooms.length) }}개 중 {{ rowCount }}개 항목 렌더링</output>
+      <output>숙소 {{ number.format(properties.length) }}곳, 객실 {{ number.format(rooms.length) }}개 중 {{ rowCount }}개 항목 렌더링, 스크롤 위치 {{ position }}%</output>
     </template>
   </InternalExample>
 </template>
