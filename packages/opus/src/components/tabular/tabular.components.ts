@@ -84,18 +84,37 @@ function styleRoot<Part extends Component>(Root: Part): Part {
 
 type StatusScope = { readonly status: string, readonly error?: unknown, readonly retryable?: boolean, retry?: () => void }
 
+/** The columns of the table's last header row, so a status cell spans exactly them; null while there is no header. */
+function headerColumnCount(row: Element): number | null {
+  const header = row.closest('table')?.tHead?.rows.item(row.closest('table')!.tHead!.rows.length - 1)
+  if (!header) return null
+  let count = 0
+  for (const cell of Array.from(header.cells)) count += cell.colSpan
+  return count > 0 ? count : null
+}
+
 /**
- * Loading, empty and failed bodies as one full-width row. A table row spans every column with a colspan
- * larger than any table has; a grid row is a single cell.
+ * Loading, empty and failed bodies as one full-width row. A table row spans the header's columns, with a
+ * colspan larger than any table has until the header is known (server rendering); a grid row is a single
+ * cell.
  */
 function styleBody<Part extends Component>(Body: Part, table: boolean): Part {
   return defineComponent({
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
       const messages = useMessages('tabular', tabularMessages)
-      const row = (kind: string, content: string | (VNode | null)[]) => table
-        ? h('tr', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind }, h('td', { class: 'opus-tabular-status__cell', colspan: 1000 }, content))
-        : h('div', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, role: 'row' }, h('div', { class: 'opus-tabular-status__cell', role: 'gridcell' }, content))
+      const fitColumns = (element: unknown) => {
+        if (!(element instanceof Element)) return
+        const count = headerColumnCount(element)
+        const cell = element.firstElementChild
+        if (count !== null && cell instanceof HTMLTableCellElement && cell.colSpan !== count) cell.colSpan = count
+      }
+      const row = (kind: string, content: string | (VNode | null)[]) => {
+        const inner = h('div', { class: 'opus-tabular-status__content' }, content)
+        return table
+          ? h('tr', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ref: fitColumns }, h('td', { class: 'opus-tabular-status__cell', colspan: 1000 }, [inner]))
+          : h('div', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, role: 'row' }, h('div', { class: 'opus-tabular-status__cell', role: 'gridcell' }, [inner]))
+      }
       const emptyText = (status: string) => status === 'empty-no-matches' ? messages.value.noMatches
         : status === 'not-loaded' ? messages.value.notLoaded : messages.value.noData
       return () => h(Body, attrs, {

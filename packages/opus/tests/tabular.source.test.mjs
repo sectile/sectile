@@ -159,12 +159,12 @@ test('the styled body shows loading and empty rows and the root projects the sta
   const loading = await render()
   assert.match(loading, /data-state="loading-initial"/)
   assert.match(loading, /aria-busy="true"/)
-  assert.match(loading, /data-opus-tabular-status="loading"[^>]*><td[^>]*colspan="1000"[^>]*>Loading…/)
+  assert.match(loading, /data-opus-tabular-status="loading"[^>]*><td[^>]*colspan="1000"[^>]*><div[^>]*>Loading…/)
 
   const empty = await render(createInitialTabularView({
     access: request.access, schema: { columns }, result: { rows: [] },
   }))
   assert.match(empty, /data-state="empty-no-data"/)
   assert.doesNotMatch(empty, /aria-busy/)
-  assert.match(empty, /data-opus-tabular-status="empty-no-data"[^>]*><td[^>]*>No data\./)
+  assert.match(empty, /data-opus-tabular-status="empty-no-data"[^>]*><td[^>]*><div[^>]*>No data\./)
 })

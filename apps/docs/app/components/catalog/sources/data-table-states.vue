@@ -57,7 +57,11 @@ const source = createTabularSource({
 const table = useDataTable({
   source,
   timeoutMs: 1500,
-  onSourceError(reason) { error.value = reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason) },
+  onSourceError(reason) {
+    // A rejected response is a Tabular error with a code; a failed or timed out request is an Error.
+    const { name, code, message } = reason as { name?: string; code?: string; message?: string }
+    error.value = `${name ?? code}: ${message}`
+  },
 })
 
 const loading = computed(() => table.status.value === 'loading-initial' || table.status.value === 'refetching')

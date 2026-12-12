@@ -137,6 +137,20 @@ test('LOAD-07: the unknown matching count announces each growth of the loaded ro
   table.dispose()
 })
 
+test('LOAD-10: a table whose columns come from the source recovers after a replaced source fails', () => {
+  const table = createDataTable({ columns: [] })
+  assert.equal(answer(table).ok, true)
+  assert.equal(table.dispatch({ type: 'replace-source' }).ok, true)
+  assert.equal(statusOf(table), 'loading-initial')
+  assert.equal(table.failRequest(pendingOf(table).requestID, { error: new Error('x') }).ok, true)
+  assert.equal(statusOf(table), 'error-initial')
+  assert.equal(table.requestView().ok, true)
+  const recovered = answer(table)
+  assert.equal(recovered.ok, true, recovered.ok ? '' : recovered.error.message)
+  assert.equal(statusOf(table), 'ready')
+  table.dispose()
+})
+
 test('LOAD-08: a disposed controller refuses to fail a request', () => {
   const table = createDataTable({ columns })
   const requestID = pendingOf(table).requestID

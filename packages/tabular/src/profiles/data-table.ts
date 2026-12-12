@@ -267,9 +267,20 @@ class DataTableRuntime implements DataTableController {
       'transition-rejection', 'stale-request', 'The response request was superseded during normalization.',
     )
     const previousColumns = currentView?.columnSchema.columns ?? this.#model.columns
+    let previousColumnState = this.#snapshot.state.columnState
+    if (currentView === null) {
+      // A source replacement drops the view but keeps the column state of its schema. Without a view
+      // the state is only comparable with the model's own columns, so a state of another schema starts over.
+      const modelIDs = new Set(previousColumns.map((column) => column.id))
+      if (previousColumnState.order.length !== modelIDs.size || previousColumnState.order.some((id) => !modelIDs.has(id))) {
+        const initial = tryCreateTabularState(this.#model)
+        if (!initial.ok) return initial
+        previousColumnState = initial.value.columnState
+      }
+    }
     const columnState = reconcileTabularColumns(
       previousColumns,
-      this.#snapshot.state.columnState,
+      previousColumnState,
       view.value.columnSchema.columns,
       this.#model.limits,
       view.value.columnSchema.headers,

@@ -168,7 +168,7 @@
   }
 
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
-    :where([data-opus-tabular-status="error"] > .opus-tabular-status__cell) {
+    :where([data-opus-tabular-status="error"] .opus-tabular-status__content) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
