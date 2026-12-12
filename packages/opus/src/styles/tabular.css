@@ -1129,3 +1129,16 @@
     pointer-events: none;
   }
 }
+
+/*
+ * An Opus control in a body cell fits the row instead of stretching it: its height is the room a cell
+ * leaves inside its padding and its row line (31px in a comfortable row, 27px in a compact one), never
+ * below the 24px minimum target of WCAG 2.5.8. The size the control asks for (`sm`, `md`, `lg`) still picks
+ * its font, icon and radius; only the height and the vertical padding come from the cell. This sits outside
+ * the layer because the size variables it replaces are set unlayered (`tokens.css`).
+ */
+:where([data-scope="grid"], [data-scope="tree-grid"], [data-scope="data-table"],
+  [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="cell"] [data-opus-control-size] {
+  --opus-control-size-height: max(1.5rem, calc(var(--opus-tabular-cell-height) - 2 * var(--opus-tabular-cell-padding-block) - 1px));
+  --opus-control-size-padding-block: 0px;
+}
