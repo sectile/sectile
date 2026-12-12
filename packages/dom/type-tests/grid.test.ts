@@ -18,10 +18,10 @@ grid.setCellAttributes(null, 'a')
 
 declare const treeGrid: TreeGridConnection<'row', 'cell'>
 declare const editor: HTMLInputElement
-const tabularChange: DataGridEditorOptions = { cell: { rowID: 'row', columnID: 'name' }, commitOnChange: true }
-const tabularBlur: DataTreeGridEditorOptions = { ...tabularChange, commitOnBlur: true }
-// @ts-expect-error Native change policy is boolean, not a string attribute.
-const invalidTabularChange: DataGridEditorOptions = { ...tabularChange, commitOnChange: 'true' }
+const tabularChange: DataGridEditorOptions = { cell: { rowID: 'row', columnID: 'name' }, commitOn: 'change' }
+const tabularBlur: DataTreeGridEditorOptions = { ...tabularChange, blur: 'keep' }
+// @ts-expect-error The commit policy names when an editor commits, not a boolean.
+const invalidTabularChange: DataGridEditorOptions = { ...tabularChange, commitOn: true }
 void [tabularChange, tabularBlur, invalidTabularChange]
 treeGrid.bindEditor(editor, { id: 'cell' })
 treeGrid.unbindEditor(editor)

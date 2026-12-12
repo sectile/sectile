@@ -162,4 +162,15 @@ const reorderableGroupHeader: DataTableColumnHeaderProps<keyof UserCells> = { he
 const handleBounds: InstanceType<typeof Table.ColumnResizeHandle>['$props'] = { column: 'name', minSize: 50 }
 // @ts-expect-error Header depth is derived from the header schema, not a component prop.
 const legacyHeaderDepth: DataTableHeaderRowProps = { depth: 0 }
+// Editing: the source writes commits, and the editor names its blur and commit policies.
+const committingGrid = useDataGrid({ source: resolver, commitValue: async (request, { signal }) => { void [request.requestID, request.changes, signal] }, commitTimeoutMs: 5000, onCommitError: (error: unknown) => void error })
+const editorProps: InstanceType<typeof Grid.Editor>['$props'] = { column: 'name', blur: 'keep', commitOn: 'change' }
+const editorError: InstanceType<typeof Grid.EditorError>['$props'] = { column: 'name' }
+// @ts-expect-error The blur policy is one of commit, cancel and keep.
+const invalidBlur: InstanceType<typeof Grid.Editor>['$props'] = { column: 'name', blur: 'ignore' }
+// @ts-expect-error Cancelling on blur is the `blur: 'cancel'` policy now.
+const legacyCancelOnBlur: InstanceType<typeof Grid.Editor>['$props'] = { column: 'name', cancelOnBlur: true }
+// @ts-expect-error A table has no edit session, so it has no editor error part.
+const tableEditorError = Table.EditorError
+void [committingGrid, editorProps, editorError, invalidBlur, legacyCancelOnBlur, tableEditorError]
 void [Table, Grid, TreeGrid, groupedTable, tableProviderHasController, inferredName, rootProps, expose, resolver, flatHeader, automaticTableBody, manualGridBody, inheritedTableCell, leafColumnHeader, groupedColumnHeader, reorderableColumnHeader, columnMoveAnnouncer, resizeHandleProps, reorderableGroupHeader, handleBounds, explicitGridCell, inheritedTreeCell, nestedObjectCell, nestedArrayCell, invalidNestedCell, inheritedSelection, namedSelection, inheritedDisclosure, detailTable, detailControlled, detailDisclosure, detailCell, detailColumn, tableBodyRowIsTyped, gridBodyRowIsTyped, treeBodyRowIsTyped, bodyName, groupedValue, invalidCell, invalidColumnHeader, ambiguousColumnHeader, legacyHeaderDepth]

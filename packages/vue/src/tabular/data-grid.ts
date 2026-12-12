@@ -7,6 +7,7 @@ import {
   type DataGridController as SemanticDataGridController,
   type DataGridCursorInput,
   type DataGridCursorState,
+  type DataGridEditInput,
   type DataGridEditState,
   type DataGridEvent,
   type DataGridOptions as SemanticDataGridOptions,
@@ -26,6 +27,9 @@ export type DataGridCellReloadHandler = (details: DataGridCellReloadDetails) => 
 export type { TabularCellSlotState as DataGridCellSlotState, TabularGroupSlotState as DataGridGroupSlotState } from './tabular.parts.js'
 import { useProfile, type ProfileContext } from './tabular.context.js'
 import { useProfileSource, type SourceResolver, type SourceReturn } from './source.js'
+import type { TabularValueCommitHandler } from '@sectile/dom/tabular'
+import type { TabularEditorSlotState } from './tabular.parts.js'
+export type { TabularEditorSlotState as DataGridEditorSlotState } from './tabular.parts.js'
 
 export type DataGridQuery = TabularQuery
 export type DataGridViewRow<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = TabularRow<LeafCells, GroupCells>
@@ -84,6 +88,12 @@ export interface UseDataGridOptions<Source extends SourceResolver = DataGridSour
   readonly timeoutMs?: number
   readonly onSourceError?: DataGridSourceErrorHandler
   readonly onSourceStatusChange?: DataGridStatusChangeHandler
+  /** Writes the edits a person commits; returning saves them, rejecting fails the request, and a rejection carrying `cells` fails only those. */
+  readonly commitValue?: TabularValueCommitHandler
+  /** Milliseconds a commit may stay pending before it fails with a `TimeoutError`; unset, never. */
+  readonly commitTimeoutMs?: number
+  /** Called once for each failed commit, with the handler's rejection or the timeout. */
+  readonly onCommitError?: (error: unknown) => void
   /** Called when a cell asks to be loaded again, with the cell and the source generation it was shown under. */
   readonly onCellReload?: DataGridCellReloadHandler
   /** The leaf rows whose detail row is open. Controlled with `detailExpansion`, or started with `defaultDetailExpansion`. */
@@ -93,7 +103,7 @@ export interface UseDataGridOptions<Source extends SourceResolver = DataGridSour
   readonly columnState?: DataTableWritableRef<DataGridColumnState>; readonly defaultColumnState?: DataGridColumnState; readonly onColumnStateChange?: DataGridColumnStateChangeHandler
   readonly accessState?: DataTableWritableRef<DataGridAccessState>; readonly defaultAccessState?: DataGridAccessState; readonly onAccessStateChange?: DataGridAccessStateChangeHandler
   readonly cursor?: DataTableWritableRef<DataGridCursorState>; readonly defaultCursor?: DataGridCursorInput; readonly onCursorChange?: DataGridCursorChangeHandler
-  readonly editState?: DataTableWritableRef<DataGridEditState>; readonly defaultEditState?: DataGridEditState; readonly onEditStateChange?: DataGridEditStateChangeHandler
+  readonly editState?: DataTableWritableRef<DataGridEditInput>; readonly defaultEditState?: DataGridEditInput; readonly onEditStateChange?: DataGridEditStateChangeHandler
   readonly columnSizeState?: DataTableWritableRef<Readonly<Record<string, number>>>; readonly defaultColumnSizeState?: Readonly<Record<string, number>>; readonly onColumnSizeStateChange?: DataGridColumnSizeChangeHandler
   readonly isCellDisabled?: SemanticDataGridOptions['isCellDisabled']
 }
@@ -145,6 +155,9 @@ export function useDataGrid<const Source extends SourceResolver, LeafCells exten
     ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
     ...(options.onSourceError === undefined ? {} : { onError: options.onSourceError }),
     ...(options.onSourceStatusChange === undefined ? {} : { onStatusChange: options.onSourceStatusChange }),
+    ...(options.commitValue === undefined ? {} : { commitValue: options.commitValue }),
+    ...(options.commitTimeoutMs === undefined ? {} : { commitTimeoutMs: options.commitTimeoutMs }),
+    ...(options.onCommitError === undefined ? {} : { onCommitError: options.onCommitError }),
   })
   const stops: Array<() => void> = []
   if (options.onCellReload !== undefined) stops.push(subscribeCellReload(controller, options.onCellReload))
@@ -201,7 +214,20 @@ export interface DataGridRowProps extends DataGridPartProps { readonly rowID: Da
 export interface DataGridRowSelectionControlProps extends DataGridPartProps { readonly rowID?: DataGridRowID; readonly disabled?: boolean }
 export interface DataGridBulkSelectionControlProps extends DataGridPartProps { /** `visible-rows` is the current page, or the loaded blocks of a window. */ readonly target: { readonly kind: 'all-matching' } | { readonly kind: 'visible-rows' } | { readonly kind: 'group-leaves'; readonly groupID: DataGridGroupID }; readonly disabled?: boolean; readonly groupSelection?: import('@sectile/tabular').TabularGroupSelectionAggregate | null }
 export interface DataGridCellProps<Column extends string = string> extends DataGridPartProps { readonly rowID?: DataGridRowID; readonly column: Column; /** Projects `aria-disabled` and keeps a click from making the cell current; arrow keys skip it only through `isCellDisabled`. */ readonly disabled?: boolean }
-export interface DataGridEditorProps<Column extends string = string> extends DataGridCellProps<Column> { readonly parseValue?: (value: string) => TabularResult<TabularWireValue>; readonly commitOnChange?: boolean; /** Cancel the edit when focus leaves the editor for anything other than another cell. */ readonly cancelOnBlur?: boolean }
+export interface DataGridEditorProps<Column extends string = string> extends DataGridCellProps<Column> {
+  readonly parseValue?: (value: string) => TabularResult<TabularWireValue>
+  /** Reads the value to commit from the element, in place of `parseValue`; a checkbox reads `checked` by default. */
+  readonly readValue?: (element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) => TabularResult<TabularWireValue>
+  /** Whether focus in `node` still counts as inside the editor, for a popup the editor opens in a portal. */
+  readonly ownsFocus?: (node: Node) => boolean
+  /** What leaving the editor does: `commit` (default; an invalid draft is reverted), `cancel` or `keep`. */
+  readonly blur?: 'commit' | 'cancel' | 'keep'
+  /** `settle` (default) commits on Enter or a blur that commits; `change` also commits when the control reports a change. */
+  readonly commitOn?: 'settle' | 'change'
+}
+/** The message that explains why an edit cannot commit; the editor's `aria-errormessage` names it. */
+export interface DataGridEditorErrorProps<Column extends string = string> extends DataGridCellProps<Column> {}
+export type DataGridEditorErrorSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridPartSlotProps<LeafCells, GroupCells> & { readonly editError: unknown }
 /** The button that opens and closes a leaf row's detail; it carries `aria-expanded` and, while open, `aria-controls`. Inside an automatic row `rowID` is the row's. */
 export interface DataGridDetailDisclosureProps extends DataGridPartProps { readonly rowID?: DataGridRowID; readonly disabled?: boolean }
 /** The detail row of an open leaf row; inside the automatic body's `detail` slot `rowID` is the parent's. */
@@ -210,7 +236,7 @@ export interface DataGridDetailRowProps extends DataGridPartProps { readonly row
 export interface DataGridDetailCellProps extends DataGridPartProps { readonly rowID?: DataGridRowID }
 export type DataGridHeaderProps = DataGridPartProps; export interface DataGridBodyProps extends DataGridPartProps, TabularAutomaticBodyProps {} export interface DataGridPartSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> extends DataGridRootSlotProps<LeafCells, GroupCells> { readonly row?: DataGridViewRow<LeafCells, GroupCells>; readonly isGroup?: boolean } export type DataGridProviderSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>
 export interface DataGridBodySlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> extends DataGridRootSlotProps<LeafCells, GroupCells>, TabularGroupSlotState { readonly row: DataGridViewRow<LeafCells, GroupCells>; readonly rowIndex: number; readonly isGroup: boolean }
-export type DataGridHeaderSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridHeaderRowSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridColumnHeaderSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridSortTriggerSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridFilterControlSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridColumnResizeHandleSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridRowSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridRowSelectionControlSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridPartSlotProps<LeafCells, GroupCells>; export type DataGridBulkSelectionControlSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridCellSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridPartSlotProps<LeafCells, GroupCells> & TabularCellSlotState; export type DataGridEditorSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridPartSlotProps<LeafCells, GroupCells>
+export type DataGridHeaderSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridHeaderRowSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridColumnHeaderSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridSortTriggerSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridFilterControlSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridColumnResizeHandleSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridRowSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridRowSelectionControlSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridPartSlotProps<LeafCells, GroupCells>; export type DataGridBulkSelectionControlSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridRootSlotProps<LeafCells, GroupCells>; export type DataGridCellSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridPartSlotProps<LeafCells, GroupCells> & TabularCellSlotState; export type DataGridEditorSlotProps<LeafCells extends object = TabularCellRecord, GroupCells extends object = LeafCells> = DataGridPartSlotProps<LeafCells, GroupCells> & TabularEditorSlotState
 
 export interface DataGridComponents<LeafCells extends object, GroupCells extends object = LeafCells> {
   readonly Provider: TabularComponent<DataGridProviderProps, DataGridProviderSlotProps<LeafCells, GroupCells>>
@@ -230,6 +256,8 @@ export interface DataGridComponents<LeafCells extends object, GroupCells extends
   readonly DetailCell: TabularComponent<DataGridDetailCellProps, DataGridPartSlotProps<LeafCells, GroupCells>>
   readonly Cell: TabularComponent<DataGridCellProps<DataTableColumnID<LeafCells, GroupCells>>, DataGridCellSlotProps<LeafCells, GroupCells>>
   readonly Editor: TabularComponent<DataGridEditorProps<DataTableColumnID<LeafCells, GroupCells>>, DataGridEditorSlotProps<LeafCells, GroupCells>>
+  /** Explains why the edit of its cell cannot commit; hidden while the edit has no error, and named by the editor's `aria-errormessage`. */
+  readonly EditorError: TabularComponent<DataGridEditorErrorProps<DataTableColumnID<LeafCells, GroupCells>>, DataGridEditorErrorSlotProps<LeafCells, GroupCells>>
 }
 
 const componentSuites = new WeakMap<object, Readonly<Record<string, Component>>>()
@@ -251,9 +279,10 @@ export function createDataGridComponents<LeafCells extends object, GroupCells ex
     DetailCell: 'DetailCell',
     Cell: 'Cell',
     Editor: 'Editor',
+    EditorError: 'EditorError',
   }, publicKey) as unknown as DataGridComponents<LeafCells, GroupCells>
 }
 
 function assertExclusive(options: object, property: string): void { const values = options as Record<string, unknown>; const fallback = `default${property[0]!.toUpperCase()}${property.slice(1)}`; if (values[property] !== undefined && values[fallback] !== undefined) throw new TypeError(`${property} and ${fallback} are mutually exclusive.`) }
 function unwrap<T>(result: TabularResult<T>): T { if (!result.ok) throw new TypeError(result.error.message); return result.value }
-export type { DataGridCursorState, DataGridEditState, DataGridEvent, DataGridProjection, DataGridState, DataGridUpdate, SemanticDataGridController }
+export type { DataGridCursorState, DataGridEditInput, DataGridEditState, DataGridEvent, DataGridProjection, DataGridState, DataGridUpdate, SemanticDataGridController }

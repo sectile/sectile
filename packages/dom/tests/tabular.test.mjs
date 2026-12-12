@@ -1344,6 +1344,7 @@ test('DOM DataTable native editor emits parsed commit intent and suppresses IME 
   table.append(editor)
   const unbind = connection.bindEditor(editor, {
     cell: { rowID: 'r1', columnID: 'name' },
+    commitOn: 'change',
     parseValue: (value) => value === 'invalid'
       ? { ok: false, error: { class: 'transition-rejection', code: 'profile-view-mismatch', message: 'Rejected editor value.' } }
       : { ok: true, value: Number(value) },
@@ -1360,7 +1361,12 @@ test('DOM DataTable native editor emits parsed commit intent and suppresses IME 
   assert.equal(commands.some((command) => command.type === 'request-value-commit'), false)
   editor.value = '12'
   editor.dispatchEvent(new window.Event('change', { bubbles: true }))
-  assert.deepEqual(commands.at(-1), { type: 'request-value-commit', cell: { rowID: 'r1', columnID: 'name' }, value: 12 })
+  assert.deepEqual(commands.at(-1), {
+    type: 'request-value-commit',
+    requestID: 1,
+    scope: 0,
+    changes: [{ cell: { rowID: 'r1', columnID: 'name' }, value: 12, baseValue: 'Alpha', mode: 'pessimistic' }],
+  })
   unbind()
   unbind()
   connection.disconnect()
@@ -1381,7 +1387,8 @@ for (const commitOnChange of [false, true]) test(`DOM DataGrid editor coordinate
   assert.equal(connection.registerCell(cell, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true)
   const unbind = connection.bindEditor(editor, {
     cell: { rowID: 'r1', columnID: 'name' },
-    commitOnChange,
+    commitOn: commitOnChange ? 'change' : 'settle',
+    blur: 'keep',
     parseValue: (value) => value.length === 0
       ? { ok: false, error: { class: 'transition-rejection', code: 'profile-view-mismatch', message: 'Value is required.' } }
       : { ok: true, value },
@@ -1411,13 +1418,14 @@ for (const commitOnChange of [false, true]) test(`DOM DataGrid editor coordinate
   if (!commitOnChange) editor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
   await Promise.resolve()
   assert.equal(connection.getSnapshot().edit.kind, 'navigation')
-  assert.deepEqual(commands.at(-1), { type: 'commit-edit', cell: { rowID: 'r1', columnID: 'name' }, value: 'Gamma' })
-  const commits = commands.filter(command => command.type === 'commit-edit').length
+  assert.equal(commands.at(-1).type, 'request-value-commit')
+  assert.deepEqual(commands.at(-1).changes, [{ cell: { rowID: 'r1', columnID: 'name' }, value: 'Gamma', baseValue: 'Alpha', mode: 'pessimistic' }])
+  const commits = commands.filter(command => command.type === 'request-value-commit').length
   editor.dispatchEvent(new window.Event('change', { bubbles: true }))
-  assert.equal(commands.filter(command => command.type === 'commit-edit').length, commits, 'late change on an idle editor cannot commit again')
+  assert.equal(commands.filter(command => command.type === 'request-value-commit').length, commits, 'late change on an idle editor cannot commit again')
   assert.equal(connection.handleEvent({ type: 'begin-edit', cell: { rowID: 'r2', columnID: 'name' } }), true)
   editor.dispatchEvent(new window.Event('change', { bubbles: true }))
-  assert.equal(commands.filter(command => command.type === 'commit-edit').length, commits, 'change from another editor cannot commit the active cell')
+  assert.equal(commands.filter(command => command.type === 'request-value-commit').length, commits, 'change from another editor cannot commit the active cell')
   assert.deepEqual(connection.getSnapshot().edit.cell, { rowID: 'r2', columnID: 'name' })
 
   const count = commands.length
@@ -1474,7 +1482,7 @@ test('DOM grid editors take focus from cell controls, restore canceled drafts an
   root.append(cell)
   window.document.body.append(outside)
   assert.equal(connection.registerCell(cell, { cell: { rowID: 'r1', columnID: 'name' } }).ok, true)
-  connection.bindEditor(editor, { cell: { rowID: 'r1', columnID: 'name' }, cancelOnBlur: true })
+  connection.bindEditor(editor, { cell: { rowID: 'r1', columnID: 'name' }, blur: 'cancel' })
   // An edit begun from a button inside the cell moves focus to the editor.
   trigger.focus()
   connection.handleEvent({ type: 'begin-edit', cell: { rowID: 'r1', columnID: 'name' } })

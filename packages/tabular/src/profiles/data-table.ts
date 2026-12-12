@@ -30,6 +30,7 @@ import {
   pruneTabularCommits,
   requestTabularCommit,
   resolveTabularCommit,
+  sameTabularEditValue,
 } from '../model/commits.js'
 import { reconcileGroupSelection, requestGroupSelection, updateGroupSelection, type GroupSelectionEvent } from '../model/group-selection.js'
 import { fail, nextRevision, ok, validateID, visibleRowIndexOf } from '../foundation.js'
@@ -893,13 +894,17 @@ function commitValues(model: TabularModel, state: TabularState, inputs: readonly
     if (columnsOfRow === undefined) seen.set(rowID, columnsOfRow = new Set())
     if (columnsOfRow.has(columnID)) return fail('transition-rejection', 'invalid-data-table-event', 'A commit may change a cell once.', { cell: input.cell })
     columnsOfRow.add(columnID)
+    const accepted = (row.cells as Readonly<Record<string, TabularWireValue>>)[columnID] ?? null
+    // A value the source already holds changes nothing, so it asks for nothing.
+    if (sameTabularEditValue(input.value, accepted)) continue
     changes.push(Object.freeze({
       cell: Object.freeze({ rowID, columnID }),
       value: input.value,
-      baseValue: input.baseValue ?? (row.cells as Readonly<Record<string, TabularWireValue>>)[columnID] ?? null,
+      baseValue: input.baseValue ?? accepted,
       mode: column.commit ?? 'pessimistic' as const,
     }))
   }
+  if (changes.length === 0) return ok(Object.freeze({ state, commands: Object.freeze([]) }))
   const requested = requestTabularCommit(state, Object.freeze(changes), model.limits)
   if (!requested.ok) return requested
   return ok(Object.freeze({

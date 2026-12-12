@@ -12,7 +12,7 @@ test('Vue DataGrid exposes only the bound grid component namespace', () => {
   assert.deepEqual(Object.keys(components).sort(), [
     'Body', 'BulkSelectionControl', 'Cell', 'ColumnHeader', 'ColumnResizeHandle',
     'DetailCell', 'DetailDisclosure', 'DetailRow',
-    'Editor', 'FilterControl', 'Header', 'HeaderRow', 'Provider', 'Root', 'Row',
+    'Editor', 'EditorError', 'FilterControl', 'Header', 'HeaderRow', 'Provider', 'Root', 'Row',
     'RowSelectionControl', 'SortTrigger',
   ])
 })

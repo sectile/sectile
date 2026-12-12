@@ -1,5 +1,7 @@
 import type {
   TabularDOMColumnMoveAnnouncement,
+  TabularDOMCommitFailureAnnouncement,
+  TabularDOMEditRevertAnnouncement,
   TabularDOMLiveRegionOptions,
   TabularDOMLoadAnnouncement,
   TabularDOMSelectionAnnouncement,
@@ -11,6 +13,8 @@ export interface TabularLoadAnnouncer {
   announce(announcement: TabularDOMLoadAnnouncement): void
   announceSelection(announcement: TabularDOMSelectionAnnouncement): void
   announceColumnMove(announcement: TabularDOMColumnMoveAnnouncement): void
+  announceCommitFailure(announcement: TabularDOMCommitFailureAnnouncement): void
+  announceEditReverted(announcement: TabularDOMEditRevertAnnouncement): void
   dispose(): void
 }
 
@@ -73,6 +77,8 @@ export function createLoadAnnouncer(root: HTMLElement, options: TabularDOMLiveRe
     announce: (announcement) => queue(options.message(announcement)),
     announceSelection: (announcement) => queue(options.selectionChanged?.(announcement)),
     announceColumnMove: (announcement) => queue(options.columnMoved?.(announcement)),
+    announceCommitFailure: (announcement) => queue(options.commitFailed?.(announcement)),
+    announceEditReverted: (announcement) => queue(options.editReverted?.(announcement)),
     dispose() {
       generation++
       if (timer !== null) clearTimeout(timer)

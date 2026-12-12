@@ -1,5 +1,5 @@
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, watch, type ComputedRef } from 'vue'
-import { connectTabularSource, type TabularSourceConnection, type TabularSourceResolver, type TabularSourceTarget } from '@sectile/dom/tabular'
+import { connectTabularSource, type TabularSourceConnection, type TabularSourceResolver, type TabularSourceTarget, type TabularValueCommitHandler } from '@sectile/dom/tabular'
 import type { TabularLoadStatus } from '@sectile/tabular'
 import { getTabularLoadStatus, getTabularPageNavigation, type TabularPageNavigation } from '@sectile/tabular/model'
 import { snapshotOf, stateOf, type VueProfileController } from './tabular.controller.js'
@@ -12,6 +12,16 @@ export interface SourceOptions {
   /** Called once for each failed request, with the resolver's rejection or the timeout. */
   readonly onError?: (error: unknown) => void
   readonly onStatusChange?: (status: TabularLoadStatus) => void
+  /**
+   * Writes the edits a person commits. Returning saves every cell; rejecting fails the request, and a
+   * rejection carrying `cells` fails only those. The signal aborts when the source is replaced, the commit
+   * times out or the source is disposed. Without it a commit stays pending until the host answers it.
+   */
+  readonly commitValue?: TabularValueCommitHandler
+  /** Milliseconds a commit may stay pending before it is aborted and failed with a `TimeoutError`; unset, never. */
+  readonly commitTimeoutMs?: number
+  /** Called once for each failed commit, with the handler's rejection or the timeout. */
+  readonly onCommitError?: (error: unknown) => void
 }
 
 export interface SourceReturn<Resolver extends SourceResolver = SourceResolver> {
@@ -59,6 +69,9 @@ export function useProfileSource<State, Event, Command>(
     connection = connectTabularSource(controller as unknown as TabularSourceTarget, resolver, {
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
       ...(options.onError === undefined ? {} : { onError: options.onError }),
+      ...(options.commitValue === undefined ? {} : { commitValue: options.commitValue }),
+      ...(options.commitTimeoutMs === undefined ? {} : { commitTimeoutMs: options.commitTimeoutMs }),
+      ...(options.onCommitError === undefined ? {} : { onCommitError: options.onCommitError }),
     })
   }
   const cancel = (): void => {

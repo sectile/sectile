@@ -293,10 +293,10 @@ const overlays = new WeakMap<readonly TabularProjectedRow[], { readonly commits:
  * the exact accepted value by simply no longer overlaying. Nothing is read while no optimistic change is
  * pending; otherwise one pass over the rows with one row lookup each, cached per rows array and commits.
  */
-export function overlayCommittedRows(rows: readonly TabularProjectedRow[], commits: TabularCommits): readonly TabularProjectedRow[] {
+export function overlayCommittedRows<Row extends TabularProjectedRow>(rows: readonly Row[], commits: TabularCommits): readonly Row[] {
   if (commits.pendingOptimistic === 0) return rows
   const cached = overlays.get(rows)
-  if (cached !== undefined && cached.commits === commits) return cached.rows
+  if (cached !== undefined && cached.commits === commits) return cached.rows as readonly Row[]
   let overlaid: TabularProjectedRow[] | null = null
   for (let index = 0; index < rows.length; index += 1) {
     const row = rows[index]!
@@ -311,9 +311,9 @@ export function overlayCommittedRows(rows: readonly TabularProjectedRow[], commi
     }
     if (cells === null) continue
     overlaid ??= rows.slice()
-    overlaid[index] = Object.freeze({ ...row, cells: Object.freeze(cells) })
+    overlaid[index] = Object.freeze({ ...row, cells: Object.freeze(cells) }) as unknown as TabularProjectedRow
   }
-  const result = overlaid === null ? rows : Object.freeze(overlaid)
+  const result = (overlaid === null ? rows : Object.freeze(overlaid)) as readonly Row[]
   overlays.set(rows, { commits, rows: result })
   return result
 }

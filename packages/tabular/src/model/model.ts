@@ -18,7 +18,7 @@ export { getTabularPageNavigation, type TabularPageNavigation } from './access.j
 export { getTabularRowOffset, getTabularRowTotal, projectTabularDetails, projectTabularRows } from './window.js'
 export { getTabularCellSpan, isTabularCellCovered, projectTabularSpans, TABULAR_SPAN_DIAGNOSTIC_LIMIT } from './spans.js'
 export { getTabularCellDisplayState, getTabularCellStatus, getTabularGroupStatuses } from './display-status.js'
-export { getTabularCellCommit } from './commits.js'
+export { getTabularCellCommit, overlayCommittedRows } from './commits.js'
 import { EMPTY_CELL_STATUSES } from './display-status.js'
 import { EMPTY_COMMITS } from './commits.js'
 import { canonicalizeTabularExpansion } from './expansion.js'

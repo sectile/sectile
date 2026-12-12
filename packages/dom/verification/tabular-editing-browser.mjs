@@ -89,7 +89,7 @@ gridEditor.value = 'Gamma'
 gridEditor.dispatchEvent(new Event('input', { bubbles: true }))
 gridEditor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
 await Promise.resolve()
-const gridCommitted = gridCommands.some((command) => command.type === 'commit-edit' && command.value === 'Gamma')
+const gridCommitted = gridCommands.some((command) => command.type === 'request-value-commit' && command.changes[0]?.value === 'Gamma')
 
 firstCell.focus()
 grid.handleEvent({ type: 'begin-edit' })
@@ -137,7 +137,7 @@ const scenarios = {
   'tabular-table-native-editor': {
     imeCommitSuppressed: tableIMESuppressed,
     validationRejected: tableValidationRejected,
-    nativeCommitIntent: tableCommands.some((command) => command.type === 'request-value-commit' && command.value === 'Gamma'),
+    nativeCommitIntent: tableCommands.some((command) => command.type === 'request-value-commit' && command.changes[0]?.value === 'Gamma'),
   },
   'tabular-grid-editing': {
     beganAndFocused: gridBegan,

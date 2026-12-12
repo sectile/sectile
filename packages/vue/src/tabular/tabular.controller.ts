@@ -1,4 +1,5 @@
 import { computed, shallowRef, type ComputedRef, type ShallowRef, type WritableComputedRef } from 'vue'
+import type { TabularCommitCommand } from '@sectile/dom/tabular'
 import type { TabularAcceptedViewState, TabularAccessState, TabularCellAddress, TabularColumnState, TabularControlledValues, TabularQuery, TabularQueryValue, TabularRequestFailure, TabularRequestState, TabularResult, TabularRowSelection, TabularSnapshot, TabularViewResponse } from '@sectile/tabular'
 
 export interface SemanticController<State, Event, Command, ControlledValues extends TabularControlledValues = TabularControlledValues> {
@@ -15,6 +16,12 @@ export interface SemanticController<State, Event, Command, ControlledValues exte
 }
 
 export interface VueProfileController<State, Event, Command, ControlledValues extends TabularControlledValues = TabularControlledValues> extends SemanticController<State, Event, Command, ControlledValues> {
+  /** Hears value commit requests and their cancellation; the source executor attaches here to write edits. */
+  attachCommitExecutor(listener: (command: TabularCommitCommand) => void): () => void
+  /** Answers a commit request as saved. */
+  resolveValueCommit(requestID: number): TabularResult<unknown>
+  /** Answers a commit request as failed, for every cell or only for `cells`. */
+  failValueCommit(requestID: number, details: { readonly error: unknown; readonly cells?: readonly TabularCellAddress[] }): TabularResult<unknown>
   readonly snapshot: Readonly<ShallowRef<State>>
   readonly acceptedViewState: ComputedRef<TabularAcceptedViewState>
   readonly requestState: ComputedRef<TabularRequestState>
@@ -66,6 +73,20 @@ export function createVueProfileController<State, Event, Command, ControlledValu
     },
     subscribeCommands: (listener: (command: Command) => void) => semantic.subscribeCommands(listener),
     attachRequestExecutor: (listener: (command: Extract<Command, { readonly type: 'request-view' }>) => void) => semantic.attachRequestExecutor(listener),
+    attachCommitExecutor: (listener: (command: TabularCommitCommand) => void) => semantic.subscribeCommands((command) => {
+      const type = (command as { readonly type?: unknown }).type
+      if (type === 'request-value-commit' || type === 'cancel-value-commits') listener(command as unknown as TabularCommitCommand)
+    }),
+    resolveValueCommit: (requestID: number) => {
+      const result = semantic.dispatch({ type: 'resolve-value-commit', requestID } as unknown as Event)
+      if (result.ok) refresh()
+      return result
+    },
+    failValueCommit: (requestID: number, details: { readonly error: unknown; readonly cells?: readonly TabularCellAddress[] }) => {
+      const result = semantic.dispatch({ type: 'fail-value-commit', requestID, error: details.error, ...(details.cells === undefined ? {} : { cells: details.cells }) } as unknown as Event)
+      if (result.ok) refresh()
+      return result
+    },
     dispose: () => semantic.dispose(),
   })
   semantics.set(controller, semantic as SemanticController<unknown, unknown, unknown>)

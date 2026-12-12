@@ -40,10 +40,16 @@ import {
   getDataTableRowAttributes,
   getDataTableSortTriggerAttributes,
   getTabularCellErrorElementID,
+  getTabularEditorErrorElementID,
   isTabularRowSelectionDisabled,
   type DataTableConnectionOptions,
   type DataTableColumnSizeState,
   type TabularDOMColumnMoveAnnouncement,
+  type TabularDOMCommitFailureAnnouncement,
+  type TabularDOMEditRevertAnnouncement,
+  type TabularDOMEditorBlur,
+  type TabularDOMEditorCommitOn,
+  type TabularDOMEditorElement,
   type TabularDOMLiveRegionOptions,
   type TabularDOMLoadAnnouncement,
   type TabularDOMSelectionAnnouncement,
@@ -52,7 +58,7 @@ import {
 import { Primitive, type PrimitiveAs } from '../primitive.js'
 import { provideProfile, useProfile, type ProfileContext } from './tabular.context.js'
 import { refreshVueProfileController, snapshotOf, stateOf, type VueProfileController } from './tabular.controller.js'
-import { getTabularCellDisplayState, getTabularCellSpan, getTabularCellStatus, getTabularGroupStatuses, getTabularLoadStatus, isTabularCellCovered, projectTabularRows } from '@sectile/tabular/model'
+import { getTabularCellCommit, getTabularCellDisplayState, getTabularCellSpan, getTabularCellStatus, getTabularGroupStatuses, getTabularLoadStatus, isTabularCellCovered, projectTabularRows } from '@sectile/tabular/model'
 
 /** Set on a cell's slot state when the cell is covered by a merged cell and the profile leaves it out. */
 const OMITTED_CELL = Symbol('sectile.omitted-cell')
@@ -63,14 +69,26 @@ export interface TabularCellSlotState {
   readonly span: { readonly rows: number; readonly columns: number } | null
   /** True when a merged cell covers this cell. Tables and merged grids render nothing for it; visual grids keep it. */
   readonly covered: boolean
-  /** `loading`, `error`, or null while the host reported nothing for this cell. */
+  /** `saving`, `save-failed`, `loading`, `error` or `saved`, the most urgent first, or null while nothing is reported for this cell. */
   readonly cellState: TabularCellDisplayState | null
-  /** The error the host attached to a failed cell. */
+  /** The error the host attached to a failed load, or the source's rejection of the cell's last save while `cellState` is `save-failed`. */
   readonly cellError: unknown
   /** The id a rendered failure description carries; the cell's `aria-describedby` points at it while the cell shows an error. */
   readonly errorID: string
   /** Asks the host to load this cell again: emits the `request-cell-reload` command. */
   reload(): void
+}
+
+/** What an editor's slot knows about the edit: its error, a conflicting source change, and the ways to settle it. */
+export interface TabularEditorSlotState {
+  /** Why the edit cannot commit (a parse failure or the source's rejection), or null. */
+  readonly editError: unknown
+  /** The source's value when it changed under the edit, or null. */
+  readonly editConflict: { readonly sourceValue: unknown } | null
+  /** Commits what the editor holds, as Enter does; false when this cell is not being edited. */
+  commit(): boolean
+  /** Ends the edit without committing; false when this cell is not being edited. */
+  cancel(): boolean
 }
 
 /** What an automatic body row's slot knows about a group whose children are loading or failed to arrive. */
@@ -130,6 +148,12 @@ export interface HostConnection {
   registerDetailRow?(element: HTMLElement, options: { readonly rowID: TabularRowID; readonly expectedProjectionGeneration?: number }): { readonly ok: boolean; readonly value?: () => void }
   registerDetailCell?(element: HTMLElement, options: { readonly rowID: TabularRowID; readonly expectedProjectionGeneration?: number }): { readonly ok: boolean; readonly value?: () => void }
   bindEditor(element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, options: unknown): () => void
+  /** Present on the grids: the element that explains a failed edit and links the editor to itself. */
+  bindEditorError?(element: HTMLElement, options: { readonly cell: TabularCellAddress }): () => void
+  /** Commits what the editor of `cell` holds, as Enter does. */
+  commitEditor?(cell: TabularCellAddress): boolean
+  /** Ends the edit of `cell` without committing. */
+  cancelEditor?(cell: TabularCellAddress): boolean
   bindColumnResizeHandle(element: HTMLElement, options: unknown): () => void
   bindColumnReorder?(element: HTMLElement, options: { readonly columnID: string }): () => void
   syncControlledValues?(values: Readonly<Record<string, unknown>>): { readonly ok: boolean }
@@ -212,6 +236,8 @@ export interface TabularPartAttributes<Source extends object> {
   /** The detail's one cell, as wide as every visible column. */
   detailCell(source: Source, options: { readonly rowID: TabularRowID }): PartAttributes
   editor?(source: Source, cell: TabularCellAddress): PartAttributes
+  /** The message that explains a failed edit: its id, and hidden while the edit of the cell has no error. */
+  editorError?(source: Source, options: { readonly cell: TabularCellAddress; readonly idPrefix: string }): PartAttributes
 }
 
 /** The snapshot a table part projects from, with the merged cells of the projection it was taken at. */
@@ -269,6 +295,11 @@ export function tabularGridPartAttributes(profile: 'data-grid' | 'data-tree-grid
       groupTrigger: (grid: TabularGridAttributeContext, columnID: TabularColumnID) => getTabularGridGroupTriggerAttributes(grid, { columnID }),
     } : {}),
     editor: (grid, cell) => getTabularGridEditorAttributes(grid, { cell }),
+    editorError: (grid, { cell, idPrefix }) => {
+      const edit = grid.snapshot.edit
+      const failed = edit.kind === 'editing' && edit.cell.rowID === cell.rowID && edit.cell.columnID === cell.columnID && edit.error != null
+      return { id: getTabularEditorErrorElementID(cell, idPrefix), ...(failed ? {} : { hidden: true }) }
+    },
   }
 }
 
@@ -431,6 +462,8 @@ export function createTabularParts<State, Event, Command, Source extends object>
       announce: { type: Function as PropType<(announcement: TabularDOMLoadAnnouncement) => string | null>, default: undefined },
       announceColumnMove: { type: Function as PropType<(announcement: TabularDOMColumnMoveAnnouncement) => string | null>, default: undefined },
       announceSelection: { type: Function as PropType<(announcement: TabularDOMSelectionAnnouncement) => string | null>, default: undefined },
+      announceCommitFailure: { type: Function as PropType<(announcement: TabularDOMCommitFailureAnnouncement) => string | null>, default: undefined },
+      announceEditReverted: { type: Function as PropType<(announcement: TabularDOMEditRevertAnnouncement) => string | null>, default: undefined },
       as: { ...asProp, default: rootTag },
       asChild: asChildProp,
     },
@@ -456,11 +489,13 @@ export function createTabularParts<State, Event, Command, Source extends object>
         try {
           context.connection.value = config.connect(element, context.controller, {
             ...(props.onCommand === undefined ? {} : { onCommand: props.onCommand }),
-            ...(props.announce === undefined && props.announceColumnMove === undefined && props.announceSelection === undefined ? {} : {
+            ...(props.announce === undefined && props.announceColumnMove === undefined && props.announceSelection === undefined && props.announceCommitFailure === undefined && props.announceEditReverted === undefined ? {} : {
               liveRegion: {
                 message: (announcement: TabularDOMLoadAnnouncement) => props.announce?.(announcement) ?? null,
                 columnMoved: (announcement: TabularDOMColumnMoveAnnouncement) => props.announceColumnMove?.(announcement) ?? null,
                 selectionChanged: (announcement: TabularDOMSelectionAnnouncement) => props.announceSelection?.(announcement) ?? null,
+                commitFailed: (announcement: TabularDOMCommitFailureAnnouncement) => props.announceCommitFailure?.(announcement) ?? null,
+                editReverted: (announcement: TabularDOMEditRevertAnnouncement) => props.announceEditReverted?.(announcement) ?? null,
               },
             }),
             idPrefix: context.idPrefix,
@@ -652,7 +687,7 @@ export function createTabularParts<State, Event, Command, Source extends object>
         // A window keeps the blocks it has loaded; each unloaded range between them is one gap entry
         // that stands for `count` rows (null while the total is unknown) and carries no cells.
         const view = state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view
-        const entries = view === null ? rows : projectTabularRows(view, state.detailExpansion)
+        const entries = view === null ? rows : projectTabularRows(view.rows === rows ? view : { ...view, rows }, state.detailExpansion)
         const columnCount = Math.max(1, view?.columnSchema.columns.length ?? 1)
         const renderDetail = slots['detail']
         let rowIndex = 0
@@ -711,7 +746,8 @@ export function createTabularParts<State, Event, Command, Source extends object>
       covered: { enumerable: true, get: covered },
       [OMITTED_CELL]: { enumerable: false, get: () => covered() && projection.omitsCovered(attributeSource(context.controller)) },
       cellState: { enumerable: true, get: () => state.value },
-      cellError: { enumerable: true, get: () => entry.value?.error },
+      // The host's account of a failed load, or the source's account of a failed save.
+      cellError: { enumerable: true, get: () => state.value === 'save-failed' ? getTabularCellCommit(snapshotOf(context.controller.snapshot.value), address())?.error : entry.value?.error },
       errorID: { enumerable: true, get: () => getTabularCellErrorElementID(address(), context.idPrefix) },
       reload: { enumerable: true, value: reload },
     })
@@ -782,11 +818,58 @@ export function createTabularParts<State, Event, Command, Source extends object>
   const Editor = boundPart('Editor', 'editor', 'input', {
     ...identityProps,
     parseValue: { type: Function as PropType<(value: string) => unknown>, default: undefined },
-    commitOnChange: { type: Boolean, default: false },
-    cancelOnBlur: { type: Boolean, default: false },
-  }, (connection, element, props) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement ? connection.bindEditor(element, { cell: { rowID: String(props['rowID']), columnID: String(props['column']) }, ...(typeof props['parseValue'] === 'function' ? { parseValue: props['parseValue'] } : {}), commitOnChange: props['commitOnChange'] === true, ...(props['cancelOnBlur'] === true ? { cancelOnBlur: true } : {}) }) : undefined, true,
+    readValue: { type: Function as PropType<(element: TabularDOMEditorElement) => unknown>, default: undefined },
+    ownsFocus: { type: Function as PropType<(node: Node) => boolean>, default: undefined },
+    blur: { type: String as PropType<TabularDOMEditorBlur>, default: undefined },
+    commitOn: { type: String as PropType<TabularDOMEditorCommitOn>, default: undefined },
+  }, (connection, element, props) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement ? connection.bindEditor(element, {
+    cell: { rowID: String(props['rowID']), columnID: String(props['column']) },
+    ...(typeof props['parseValue'] === 'function' ? { parseValue: props['parseValue'] } : {}),
+    ...(typeof props['readValue'] === 'function' ? { readValue: props['readValue'] } : {}),
+    ...(typeof props['ownsFocus'] === 'function' ? { ownsFocus: props['ownsFocus'] } : {}),
+    ...(typeof props['blur'] === 'string' ? { blur: props['blur'] } : {}),
+    ...(typeof props['commitOn'] === 'string' ? { commitOn: props['commitOn'] } : {}),
+  }) : undefined, true,
   undefined, projection.editor === undefined ? undefined
-    : (source, props) => projection.editor?.(source, { rowID: String(props['rowID']), columnID: String(props['column']) }))
+    : (source, props) => projection.editor?.(source, { rowID: String(props['rowID']), columnID: String(props['column']) }),
+  (values, context) => {
+    const address = (): TabularCellAddress => ({ rowID: String(values()['rowID']), columnID: String(values()['column']) })
+    // The edit's own error while this cell is being edited, otherwise the failure of its last commit.
+    const error = computed(() => {
+      const snapshot = context.controller.snapshot.value
+      const edit = (snapshot as { readonly edit?: { readonly kind: string; readonly cell?: TabularCellAddress; readonly error?: unknown } }).edit
+      const cell = address()
+      if (edit?.kind === 'editing' && edit.cell?.rowID === cell.rowID && edit.cell.columnID === cell.columnID) return edit.error ?? null
+      const commit = getTabularCellCommit(snapshotOf(snapshot), cell)
+      return commit?.status === 'failed' ? commit.error ?? null : null
+    })
+    const conflict = computed(() => {
+      const edit = (context.controller.snapshot.value as { readonly edit?: { readonly kind: string; readonly cell?: TabularCellAddress; readonly conflict?: { readonly sourceValue: unknown } | null } }).edit
+      const cell = address()
+      return edit?.kind === 'editing' && edit.cell?.rowID === cell.rowID && edit.cell.columnID === cell.columnID ? edit.conflict ?? null : null
+    })
+    return () => Object.defineProperties({}, {
+      editError: { enumerable: true, get: () => error.value },
+      editConflict: { enumerable: true, get: () => conflict.value },
+      commit: { enumerable: true, value: (): boolean => context.connection.value?.commitEditor?.(address()) === true },
+      cancel: { enumerable: true, value: (): boolean => context.connection.value?.cancelEditor?.(address()) === true },
+    })
+  })
+  // The message that explains why an edit cannot commit. It shows only while the edit has an error and the
+  // editor points at it, so the page needs no wiring beyond rendering the text.
+  const EditorError = table ? undefined : boundPart('EditorError', 'editor-error', 'div', identityProps,
+    (connection, element, props) => connection.bindEditorError?.(element, { cell: { rowID: String(props['rowID']), columnID: String(props['column']) } }), true,
+    undefined,
+    (source, props, idPrefix) => projection.editorError?.(source, { cell: { rowID: String(props['rowID']), columnID: String(props['column']) }, idPrefix }),
+    (values, context) => {
+      const address = (): TabularCellAddress => ({ rowID: String(values()['rowID']), columnID: String(values()['column']) })
+      const error = computed(() => {
+        const edit = (context.controller.snapshot.value as { readonly edit?: { readonly kind: string; readonly cell?: TabularCellAddress; readonly error?: unknown } }).edit
+        const cell = address()
+        return edit?.kind === 'editing' && edit.cell?.rowID === cell.rowID && edit.cell.columnID === cell.columnID ? edit.error ?? null : null
+      })
+      return () => Object.defineProperties({}, { editError: { enumerable: true, get: () => error.value } })
+    })
 
-  return Object.freeze({ Provider, Root, Caption, Header, HeaderRow, ColumnHeader, SortTrigger, GroupTrigger, FilterControl, ColumnResizeHandle, Body, Row, SelectionControl, BulkSelectionControl, Disclosure, DetailDisclosure, DetailRow, DetailCell, Cell, Editor })
+  return Object.freeze({ Provider, Root, Caption, Header, HeaderRow, ColumnHeader, SortTrigger, GroupTrigger, FilterControl, ColumnResizeHandle, Body, Row, SelectionControl, BulkSelectionControl, Disclosure, DetailDisclosure, DetailRow, DetailCell, Cell, Editor, ...(EditorError === undefined ? {} : { EditorError }) })
 }

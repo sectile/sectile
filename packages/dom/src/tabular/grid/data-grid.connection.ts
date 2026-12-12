@@ -1,5 +1,7 @@
 import type {
+  TabularDOMCommitFailureAnnouncement,
   TabularDOMEditorElement,
+  TabularDOMEditorErrorOptions,
   TabularDOMLoadAnnouncement,
   TabularDOMSelectionAnnouncement,
   TabularDOMColumnSizeState,
@@ -7,6 +9,7 @@ import type {
   TabularDOMColumnReorderOptions,
 } from '../tabular.contracts.js'
 import { createLoadAnnouncer, type TabularLoadAnnouncer } from '../bindings/announcer.js'
+import type { TabularCommitCommand, TabularValueCommitRequest } from '../source.js'
 import { getTabularGroupStatuses, getTabularLoadStatus } from '@sectile/tabular/model'
 import type {
   GridDOMEditorOptions,
@@ -32,8 +35,11 @@ import type {
   GridDOMGroupTriggerOptions,
 } from './data-grid.contracts.js'
 import type {
+  DataGridEditSettlement,
   TabularCellAddress,
   TabularCellStatuses,
+  TabularCommits,
+  TabularWireValue,
   TabularGroupStatus,
   TabularRowID,
   TabularRowSelection,
@@ -53,7 +59,9 @@ import {
 import { TabularColumnSurface } from '../bindings/columns.js'
 import {
   cellStateAttributes,
+  changedCommitRows,
   changedStatusRows,
+  editorErrorElementID,
   columnDefinitions,
   currentView,
   detailOpen,
@@ -84,8 +92,12 @@ import {
 } from '../tabular.result.js'
 import {
   cellKey,
-  setEditorAttributes,
+  editorCommitOn,
+  invalidEditError,
+  readEditorDraft,
   readEditorValue,
+  setEditorAttributes,
+  writeEditorDraft,
 } from '../bindings/editor.js'
 import {
   type TabularDOMQueryEvent,
@@ -107,8 +119,10 @@ interface GridDOMEditorRegistration {
   readonly options: GridDOMEditorOptions
   composing: boolean
   commit: () => boolean
+  /** What `blur` settles the edit with right now: the value to commit, or a cancel when the draft cannot be one. */
+  settlement: () => DataGridEditSettlement
   /** The editor's value and validity when its edit began, restored if the edit is canceled. */
-  draft: { readonly value: string; readonly invalid: string | null } | null
+  draft: { readonly value: TabularWireValue; readonly invalid: string | null } | null
 }
 
 type GridDOMCellRegistration = readonly [key: string, element: HTMLElement, options: GridDOMCellOptions]
@@ -161,6 +175,7 @@ export class DOMTabularGrid<
   readonly #announcer: TabularLoadAnnouncer | null
   #appliedLoadState: string | undefined
   #appliedCellStatuses: TabularCellStatuses
+  #appliedCommits: TabularCommits
   #appliedGroupStatuses: ReadonlyMap<TabularGroupID, TabularGroupStatus> | null
   #projectedRowsByID = NO_ROWS
   #projectedColumnIndexes = NO_COLUMNS
@@ -206,6 +221,7 @@ export class DOMTabularGrid<
     this.#appliedColumnSizes = this.getColumnSizeState()
     this.#appliedView = currentView(this.#semanticSnapshot())
     this.#appliedCellStatuses = this.#semanticSnapshot().state.cellStatuses
+    this.#appliedCommits = this.#semanticSnapshot().state.commits
     this.#appliedGroupStatuses = getTabularGroupStatuses(this.#semanticSnapshot())
     this.#projectionGeneration = this.#appliedProjection.generation
     this.setGridAttributes()
@@ -213,8 +229,12 @@ export class DOMTabularGrid<
     this.#unsubscribeCommands = this.controller.subscribeCommands((command) => {
       const type = (command as { readonly type?: unknown }).type
       if (type === 'cancel-edit') this.#restoreDraft((command as unknown as { readonly cell: TabularCellAddress }).cell)
-      else if (type === 'announce-load') this.#announcer?.announce(command as unknown as TabularDOMLoadAnnouncement)
+      else if (type === 'request-value-commit') {
+        // The cell shows the accepted value while the commit is on its way, so the editor gives its text back.
+        for (const change of (command as unknown as TabularValueCommitRequest).changes) this.#restoreDraft(change.cell)
+      } else if (type === 'announce-load') this.#announcer?.announce(command as unknown as TabularDOMLoadAnnouncement)
       else if (type === 'announce-selection') this.#announcer?.announceSelection(command as unknown as TabularDOMSelectionAnnouncement)
+      else if (type === 'announce-commit-failure') this.#announcer?.announceCommitFailure(command as unknown as TabularDOMCommitFailureAnnouncement)
       else if (type === 'announce-column-move') {
         const move = command as unknown as { readonly columnID: TabularColumnID; readonly index: number; readonly count: number }
         this.#announcer?.announceColumnMove({ columnID: move.columnID, label: this.#columns.moveLabel(move.columnID), position: move.index, count: move.count })
@@ -228,6 +248,7 @@ export class DOMTabularGrid<
     })
     bindEvent(this.#scope, options.root, 'focusout', (event) => this.#focusLeft(event))
     bindEvent(this.#scope, options.root, 'click', (event) => this.#focusTarget(event.target))
+    bindEvent(this.#scope, options.root, 'dblclick', (event) => this.#doubleClick(event))
     // A click does not focus a button in every browser, so an edit begun by a
     // click inside its cell, such as on an edit button, moves focus here.
     bindEvent(this.#scope, options.root, 'click', (event) => {
@@ -277,6 +298,29 @@ export class DOMTabularGrid<
 
   public attachRequestExecutor(listener: (command: Extract<Command, { readonly type: 'request-view' }>) => void): TabularResult<() => void> {
     return this.controller.attachRequestExecutor(listener)
+  }
+
+  public attachCommitExecutor(listener: (command: TabularCommitCommand) => void): () => void {
+    return this.controller.subscribeCommands((command) => {
+      const type = (command as { readonly type?: unknown }).type
+      if (type === 'request-value-commit' || type === 'cancel-value-commits') listener(command as unknown as TabularCommitCommand)
+    })
+  }
+
+  public resolveValueCommit(requestID: number): TabularResult<State> {
+    return this.#answerCommit({ type: 'resolve-value-commit', requestID } as Event)
+  }
+
+  public failValueCommit(requestID: number, details: { readonly error: unknown; readonly cells?: readonly TabularCellAddress[] }): TabularResult<State> {
+    return this.#answerCommit({ type: 'fail-value-commit', requestID, error: details.error, ...(details.cells === undefined ? {} : { cells: details.cells }) } as Event)
+  }
+
+  #answerCommit(event: Event): TabularResult<State> {
+    if (!this.#scope.active) return domFailure('stale-revision', 'The connection is disconnected.')
+    const result = this.controller.dispatch(event)
+    if (!result.ok) return result
+    this.#updated()
+    return ok(result.value.snapshot)
   }
 
   public handleEvent(event: Event): boolean {
@@ -550,27 +594,54 @@ export class DOMTabularGrid<
 
   public bindEditor(element: TabularDOMEditorElement, options: GridDOMEditorOptions): () => void {
     const key = cellKey(options.cell)
-    const registration: GridDOMEditorRegistration = { element, options, composing: false, commit: () => false, draft: null }
+    const registration: GridDOMEditorRegistration = { element, options, composing: false, commit: () => false, settlement: () => CANCEL_SETTLEMENT, draft: null }
     this.#editors.set(key, registration)
     setEditorAttributes(element, options, 'editor')
     const update = (): void => {
-      const attributes = gridEditorAttributes(this.getSnapshot().edit, options.cell, options.disabled)
-      const active = attributes['hidden'] === undefined
-      if (active && registration.draft === null) registration.draft = { value: element.value, invalid: element.getAttribute('aria-invalid') }
-      else if (!active) registration.draft = null
-      element.hidden = !active
+      const edit = this.getSnapshot().edit
+      const attributes = gridEditorAttributes(edit, options.cell, options.disabled)
+      const active = attributes['hidden'] === undefined && edit.kind === 'editing'
+      if (active && registration.draft === null) {
+        registration.draft = { value: readEditorDraft(element), invalid: element.getAttribute('aria-invalid') }
+        // A replace entry or a failed commit starts from what the person typed; a plain edit keeps what the host rendered.
+        if (edit.draft !== edit.baseValue) writeEditorDraft(element, edit.draft)
+      } else if (!active) registration.draft = null
+      element.hidden = attributes['hidden'] !== undefined
       element.tabIndex = Number(attributes['tabindex'])
       element.setAttribute('data-state', active ? 'editing' : 'idle')
+      const failed = active && edit.error !== null
+      if (failed) element.setAttribute('aria-invalid', 'true')
+      else element.removeAttribute('aria-invalid')
+      if (active && edit.conflict !== null) element.setAttribute('data-conflict', '')
+      else element.removeAttribute('data-conflict')
+      const cell = this.#cells.get(key)?.[1]
+      if (cell !== undefined) {
+        if (failed) cell.setAttribute('aria-invalid', 'true')
+        else cell.removeAttribute('aria-invalid')
+      }
     }
     const commit = (): boolean => {
       if (registration.composing || options.disabled === true || options.readOnly === true) return false
       const edit = this.getSnapshot().edit
       if (edit.kind !== 'editing' || cellKey(edit.cell) !== key) return false
-      const value = readEditorValue(element, options.parseValue)
-      element.setAttribute('aria-invalid', String(!value.ok))
-      return value.ok && this.handleEvent({ type: 'commit-edit', value: value.value } as Event)
+      const value = readEditorValue(element, options)
+      if (!value.ok) {
+        this.handleEvent({ type: 'set-edit-error', error: invalidEditError(value.error) } as Event)
+        return false
+      }
+      return this.handleEvent({ type: 'commit-edit', value: value.value } as Event)
     }
     registration.commit = commit
+    registration.settlement = () => {
+      const policy = options.blur ?? 'commit'
+      if (policy !== 'commit') return policy === 'keep' ? KEEP_SETTLEMENT : CANCEL_SETTLEMENT
+      if (options.disabled === true || options.readOnly === true) return CANCEL_SETTLEMENT
+      const value = readEditorValue(element, options)
+      if (value.ok) return { kind: 'commit', value: value.value }
+      // An invalid draft is never committed and never kept silently: the edit reverts and says so.
+      this.#announcer?.announceEditReverted({ cell: options.cell })
+      return CANCEL_SETTLEMENT
+    }
     const keydown = (event: KeyboardEvent): void => {
       if (event.isComposing || registration.composing) return
       if (event.key === 'Escape') {
@@ -581,20 +652,25 @@ export class DOMTabularGrid<
         if (commit()) event.preventDefault()
       }
     }
-    const input = (): void => element.setAttribute('aria-invalid', 'false')
-    const blur = (): void => {
-      if (this.getSnapshot().edit.kind !== 'editing') return
-      if (options.commitOnBlur === true) { commit(); return }
-      if (options.cancelOnBlur !== true) return
-      // Let native change handlers and the next focus target settle first.
-      queueMicrotask(() => {
-        const edit = this.getSnapshot().edit
-        if (!this.#scope.active || edit.kind !== 'editing' || cellKey(edit.cell) !== key || element.ownerDocument.activeElement === element) return
-        this.handleEvent({ type: 'cancel-edit', reason: 'focus-transfer' } as Event)
-      })
+    const input = (): void => { if (!registration.composing) this.#setDraft(readEditorDraft(element)) }
+    const blur = (event: FocusEvent): void => {
+      const edit = this.getSnapshot().edit
+      if (edit.kind !== 'editing' || cellKey(edit.cell) !== key || registration.composing) return
+      const next = event.relatedTarget as Node | null
+      // Focus moving inside the editor or into its popup is not leaving it.
+      if (next !== null && (element.contains(next) || options.ownsFocus?.(next) === true)) return
+      // The window losing focus leaves the editor focused; the person has not left it.
+      if (next === null && element.ownerDocument.activeElement === element) return
+      const settlement = registration.settlement()
+      if (settlement.kind === 'keep') return
+      if (settlement.kind === 'commit') this.handleEvent({ type: 'commit-edit', value: settlement.value } as Event)
+      else this.handleEvent({ type: 'cancel-edit', reason: 'focus-transfer' } as Event)
     }
     const compositionStart = (): void => { registration.composing = true }
-    const compositionEnd = (): void => { registration.composing = false }
+    const compositionEnd = (): void => {
+      registration.composing = false
+      this.#setDraft(readEditorDraft(element))
+    }
     const disposers = [
       bindEvent(this.#scope, element, 'keydown', keydown),
       bindEvent(this.#scope, element, 'input', input),
@@ -602,7 +678,7 @@ export class DOMTabularGrid<
       bindEvent(this.#scope, element, 'compositionstart', compositionStart),
       bindEvent(this.#scope, element, 'compositionend', compositionEnd),
     ]
-    if (options.commitOnChange === true) disposers.push(bindEvent(this.#scope, element, 'change', () => { commit() }))
+    if (editorCommitOn(element, options) === 'change') disposers.push(bindEvent(this.#scope, element, 'change', () => { commit() }))
     this.#refreshers.add(update)
     update()
     return this.#scope.retain(() => {
@@ -610,6 +686,76 @@ export class DOMTabularGrid<
       this.#refreshers.delete(update)
       if (this.#editors.get(key) === registration) this.#editors.delete(key)
     })
+  }
+
+  /** Commits what the bound editor of `cell` holds, as Enter does; false when the cell is not being edited or its value is invalid. */
+  public commitEditor(cell: TabularCellAddress): boolean {
+    return this.#scope.active && this.#editors.get(cellKey(cell))?.commit() === true
+  }
+
+  /** Ends the edit of `cell` without committing and gives the editor its text back; false when the cell is not being edited. */
+  public cancelEditor(cell: TabularCellAddress): boolean {
+    const edit = this.getSnapshot().edit
+    if (edit.kind !== 'editing' || cellKey(edit.cell) !== cellKey(cell)) return false
+    return this.handleEvent({ type: 'cancel-edit', reason: 'application' } as Event)
+  }
+
+  /**
+   * Makes an element the place a failed edit is explained. It shows only while the edit of `cell` has an
+   * error, carries a stable id, and links the cell's editor to itself through `aria-describedby` and
+   * `aria-errormessage`; the host renders the text.
+   */
+  public bindEditorError(element: HTMLElement, options: TabularDOMEditorErrorOptions): () => void {
+    const key = cellKey(options.cell)
+    const id = editorErrorElementID(options.cell, this.#options.idPrefix)
+    element.setAttribute('data-part', 'editor-error')
+    element.id = id
+    let linked: TabularDOMEditorElement | null = null
+    const link = (editor: TabularDOMEditorElement, on: boolean): void => {
+      for (const name of ['aria-describedby', 'aria-errormessage']) {
+        const tokens = (editor.getAttribute(name) ?? '').split(/\s+/u).filter((token) => token !== '' && token !== id)
+        if (on) tokens.push(id)
+        if (tokens.length === 0) editor.removeAttribute(name)
+        else editor.setAttribute(name, tokens.join(' '))
+      }
+    }
+    const update = (): void => {
+      const edit = this.getSnapshot().edit
+      const failed = edit.kind === 'editing' && cellKey(edit.cell) === key && edit.error !== null
+      element.hidden = !failed
+      const editor = this.#editors.get(key)?.element ?? null
+      if (linked !== null && (!failed || linked !== editor)) { link(linked, false); linked = null }
+      if (failed && editor !== null && linked === null) { link(editor, true); linked = editor }
+    }
+    this.#refreshers.add(update)
+    update()
+    return this.#scope.retain(() => {
+      this.#refreshers.delete(update)
+      if (linked !== null) link(linked, false)
+      element.removeAttribute('id')
+      element.removeAttribute('data-part')
+    })
+  }
+
+  /**
+   * The draft follows the editor on each input. Only the edit slice changes, so the cells and the projection are
+   * left alone unless the error just cleared, which the editor and its error element must show.
+   */
+  #setDraft(draft: TabularWireValue): void {
+    if (!this.#scope.active) return
+    const before = this.getSnapshot().edit
+    const result = this.controller.dispatch({ type: 'set-edit-draft', draft } as Event)
+    if (!result.ok) return
+    const after = this.getSnapshot().edit
+    if (before.kind === 'editing' && after.kind === 'editing' && before.error !== null && after.error === null) this.#updated()
+    else this.#options.onSnapshotChange?.(this.getSnapshot())
+  }
+
+  /** What a cell taking the cursor does to an open edit, as the edit's editor settles it. */
+  #settlement(): { readonly settle?: DataGridEditSettlement } {
+    const edit = this.getSnapshot().edit
+    const settle = edit.kind === 'editing' ? this.#editors.get(cellKey(edit.cell))?.settlement() : undefined
+    return settle === undefined ? {} : { settle }
   }
 
   public bindColumnResizeHandle(element: HTMLElement, options: TabularDOMColumnResizeHandleOptions): () => void {
@@ -671,7 +817,11 @@ export class DOMTabularGrid<
       queueMicrotask(() => {
         if (!this.#scope.active || this.getSnapshot().edit.kind !== 'editing') return
         editor.focus({ preventScroll: true })
-        if ('select' in editor && typeof editor.select === 'function') editor.select()
+        const now = this.getSnapshot().edit
+        if (now.kind === 'editing' && now.entry === 'replace' && 'setSelectionRange' in editor && 'value' in editor && editor.type !== 'checkbox') {
+          // What was typed to start the edit is kept, and the caret goes after it.
+          try { editor.setSelectionRange(editor.value.length, editor.value.length) } catch { /* a control without a caret */ }
+        } else if ('select' in editor && typeof editor.select === 'function') editor.select()
       })
       return
     }
@@ -680,6 +830,8 @@ export class DOMTabularGrid<
       // A render queued by the same change may replace the cell's element first, so the element is read when focus moves.
       queueMicrotask(() => {
         if (!this.#scope.active) return
+        // An edit begun meanwhile moves focus to its editor, and this cell is not where focus belongs.
+        if (this.getSnapshot().edit.kind === 'editing') return
         const now = this.getProjection().cursor.current
         // The cursor may have moved onto a detail meanwhile; its own focus move follows.
         if (now !== null && 'kind' in now) return
@@ -737,8 +889,12 @@ export class DOMTabularGrid<
       this.#refreshCursor(previous.cursor.current, projection.cursor.current)
     }
     const cellStatuses = snapshot.state.cellStatuses
-    if (!projectCells && cellStatuses !== this.#appliedCellStatuses) this.#refreshCellStates(this.#appliedCellStatuses, cellStatuses, snapshot)
+    const commits = snapshot.state.commits
+    if (!projectCells && (cellStatuses !== this.#appliedCellStatuses || commits !== this.#appliedCommits)) {
+      this.#refreshCellStates([...changedStatusRows(this.#appliedCellStatuses, cellStatuses), ...changedCommitRows(this.#appliedCommits, commits)], snapshot)
+    }
     this.#appliedCellStatuses = cellStatuses
+    this.#appliedCommits = commits
     const groupStatuses = getTabularGroupStatuses(snapshot)
     if (!force && !rowsChanged && groupStatuses !== this.#appliedGroupStatuses) this.#refreshGroupStates(this.#appliedGroupStatuses, groupStatuses, projection)
     this.#appliedGroupStatuses = groupStatuses
@@ -826,7 +982,7 @@ export class DOMTabularGrid<
     const draft = registration?.draft
     if (registration === undefined || draft == null) return
     registration.draft = null
-    registration.element.value = draft.value
+    writeEditorDraft(registration.element, draft.value)
     if (draft.invalid === null) registration.element.removeAttribute('aria-invalid')
     else registration.element.setAttribute('aria-invalid', draft.invalid)
   }
@@ -926,8 +1082,8 @@ export class DOMTabularGrid<
   }
 
   /** Reprojects only the status attributes of the registered cells in rows whose statuses changed. */
-  #refreshCellStates(previous: TabularCellStatuses, next: TabularCellStatuses, snapshot: TabularSnapshot): void {
-    for (const rowID of changedStatusRows(previous, next)) {
+  #refreshCellStates(rowIDs: readonly TabularRowID[], snapshot: TabularSnapshot): void {
+    for (const rowID of rowIDs) {
       const cells = this.#cellsByRow.get(rowID)
       if (cells === undefined) continue
       for (const [, element, options] of cells) {
@@ -1047,14 +1203,41 @@ export class DOMTabularGrid<
     const detail = this.#findDetail(target)
     if (detail !== null) {
       const now = this.getProjection().cursor.current
-      if (now === null || !('kind' in now) || now.rowID !== detail) this.handleEvent({ type: 'focus-detail', rowID: detail } as Event)
+      if (now === null || !('kind' in now) || now.rowID !== detail) this.handleEvent({ type: 'focus-detail', rowID: detail, ...this.#settlement() } as Event)
       return
     }
     const registration = this.#findCell(target)?.[2] ?? null
     if (registration === null || registration.disabled === true) return
     const current = this.getProjection().cursor.current
     if (current !== null && !('kind' in current) && cellKey(current) === cellKey(registration.cell)) return
-    this.handleEvent({ type: 'focus-cell', cell: registration.cell } as Event)
+    this.handleEvent({ type: 'focus-cell', cell: registration.cell, ...this.#settlement() } as Event)
+  }
+
+  /** A double click on a cell begins editing it, unless it landed on something the cell holds that handles clicks itself. */
+  #doubleClick(event: MouseEvent): void {
+    const target = event.target as Element | null
+    const registration = this.#findCell(target)
+    if (registration === null || registration[2].disabled === true) return
+    if (target !== registration[1] && target?.closest('a[href], button, input, select, textarea, [contenteditable]') != null) return
+    if (this.handleEvent({ type: 'begin-edit', cell: registration[2].cell } as Event)) event.preventDefault()
+  }
+
+  /**
+   * Starts an edit from typing: the key replaces the cell's text. The key goes through Tabular as the draft and the
+   * editor is seeded from it, never from the element's own input, so the character cannot be lost or doubled by when
+   * focus lands. A cell without a text editor, a select or a checkbox does not start by typing.
+   */
+  #typeIntoCell(draft: string, synchronous: boolean): boolean {
+    const current = this.getProjection().cursor.current
+    if (current === null || 'kind' in current) return false
+    const registration = this.#editors.get(cellKey(current))
+    if (registration === undefined || registration.options.disabled === true || registration.options.readOnly === true) return false
+    const element = registration.element
+    if (element.tagName === 'SELECT' || (element.tagName === 'INPUT' && (element as HTMLInputElement).type === 'checkbox')) return false
+    if (!this.handleEvent({ type: 'begin-edit', entry: 'replace', draft } as Event)) return false
+    // An input method composes in the focused element, so focus cannot wait for a microtask.
+    if (synchronous) element.focus({ preventScroll: true })
+    return true
   }
   /**
    * The grid's keyboard map. Keys act only while a cell, an editor or the root has focus, so the header keys
@@ -1106,6 +1289,10 @@ export class DOMTabularGrid<
         if (this.handleEvent({ type: 'cancel-edit', reason: 'escape' } as Event)) event.preventDefault()
       } else if (event.key === 'Enter') {
         if (this.#editors.get(cellKey(edit.cell))?.commit() === true) event.preventDefault()
+      } else if (event.key.length === 1 && !this.#insideEditor(edit.cell, event.target)) {
+        // A key that reached the cell before the editor took focus joins the draft; the editor gets focus with it.
+        const draft = `${edit.draft === null ? '' : String(edit.draft)}${event.key}`
+        if (this.handleEvent({ type: 'begin-edit', cell: edit.cell, draft } as Event)) event.preventDefault()
       }
       return
     }
@@ -1141,6 +1328,23 @@ export class DOMTabularGrid<
       else if (this.#focusCellWidget()) event.preventDefault()
       return
     }
+    if (!modified && !event.isComposing) {
+      // Typing replaces the cell's text, so Space stays the row toggle and the keys that edit nothing stay out.
+      if (key.length === 1 && key !== ' ') {
+        if (this.#typeIntoCell(key, false)) event.preventDefault()
+        return
+      }
+      if (key === 'Backspace' || key === 'Delete') {
+        if (this.#typeIntoCell('', false)) event.preventDefault()
+        return
+      }
+      // Safari and some input methods report the first key of a composition as `Process`; the editor must already
+      // hold focus for the composition to land in it, and the key itself is not prevented.
+      if (key === 'Process' || event.keyCode === 229) {
+        this.#typeIntoCell('', true)
+        return
+      }
+    }
     if (key === ' ') {
       if (modified || mode === 'none') return
       const current = projection.cursor.current
@@ -1167,6 +1371,12 @@ export class DOMTabularGrid<
     if ((key === 'PageUp' || key === 'PageDown') && !modified) {
       if (this.handleEvent({ type: 'move-cell', direction: key === 'PageUp' ? 'up' : 'down', count: this.#pageRows() } as Event)) event.preventDefault()
     }
+  }
+
+  /** Whether `target` is the editor of `cell` or inside it. */
+  #insideEditor(cell: TabularCellAddress, target: EventTarget | null): boolean {
+    const editor = this.#editors.get(cellKey(cell))?.element
+    return editor !== undefined && target !== null && (target === editor || editor.contains(target as Node))
   }
 
   /** Moves focus to the first focusable element inside the current cell, when the cell holds one. */
@@ -1224,6 +1434,9 @@ function sameCursorTarget(a: GridDOMProjection['cursor']['current'], b: GridDOMP
   if ('kind' in a || 'kind' in b) return 'kind' in a && 'kind' in b && a.rowID === b.rowID
   return a.rowID === b.rowID && a.columnID === b.columnID
 }
+
+const CANCEL_SETTLEMENT: DataGridEditSettlement = Object.freeze({ kind: 'cancel' })
+const KEEP_SETTLEMENT: DataGridEditSettlement = Object.freeze({ kind: 'keep' })
 
 const ARROW_DIRECTIONS: Readonly<Record<string, 'left' | 'right' | 'up' | 'down' | undefined>> = Object.freeze({
   ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',

@@ -11,6 +11,7 @@ import type {
   TabularSnapshot,
   TabularControlledValues,
   TabularCellStatuses,
+  TabularCommits,
   TabularColumnID,
   TabularRowID,
   TabularGroupID,
@@ -18,6 +19,7 @@ import type {
   TabularCellAddress,
   TabularResult,
   TabularViewResponse,
+  TabularWireValue,
   TabularProjectedRow,
   TabularRow,
   TabularQuery,
@@ -58,6 +60,7 @@ import {
   clearAttributes,
 } from './bindings/scope.js'
 import { createLoadAnnouncer, type TabularLoadAnnouncer } from './bindings/announcer.js'
+import type { TabularCommitCommand } from './source.js'
 import {
   columnDefinitions,
   currentView,
@@ -74,12 +77,13 @@ import {
   rowCountAttribute,
   sortTriggerAttributes,
   cellStateAttributes,
+  changedCommitRows,
   changedStatusRows,
   groupStateAttributes,
   NO_TABLE_SPAN,
   tableCellSpanAttributes,
 } from './projection.js'
-import { getTabularGroupStatuses, getTabularLoadStatus, getTabularRowOffset, projectTabularRows } from '@sectile/tabular/model'
+import { getTabularCellDisplayState, getTabularGroupStatuses, getTabularLoadStatus, getTabularRowOffset, projectTabularRows } from '@sectile/tabular/model'
 import {
   prepareSortTriggerBinding,
   prepareFilterControlBinding,
@@ -94,8 +98,12 @@ import {
 } from './bindings/selection.js'
 import type { BulkSelectionBindingOptions } from './tabular.contracts.js'
 import {
-  setEditorAttributes,
+  cellKey,
+  editorCommitOn,
+  readEditorDraft,
   readEditorValue,
+  setEditorAttributes,
+  writeEditorDraft,
 } from './bindings/editor.js'
 
 export type DataTableDOMCommand = SemanticDataTableCommand
@@ -183,9 +191,11 @@ export type DataTableEditorElement = TabularDOMEditorElement
 
 export type DataTableEditorValueParser = TabularDOMEditorValueParser
 
-export interface DataTableEditorOptions extends TabularDOMEditorOptions {
-  readonly commitOnChange?: boolean
-}
+/**
+ * A DataTable editor is a control that is always there, so it has no edit to begin: it commits what the person
+ * entered when `commitOn` and `blur` say, or puts the value it had when focus entered back.
+ */
+export interface DataTableEditorOptions extends TabularDOMEditorOptions {}
 
 export interface DataTableConnection {
   readonly controller: SemanticDataTableController
@@ -198,6 +208,9 @@ export interface DataTableConnection {
   failRequest(requestID: number, details: TabularRequestFailure): TabularResult<TabularSnapshot>
   abandonRequest(requestID: number): TabularResult<TabularSnapshot>
   attachRequestExecutor(listener: (command: Extract<DataTableDOMCommand, { readonly type: 'request-view' }>) => void): TabularResult<() => void>
+  attachCommitExecutor(listener: (command: TabularCommitCommand) => void): () => void
+  resolveValueCommit(requestID: number): TabularResult<TabularSnapshot>
+  failValueCommit(requestID: number, details: { readonly error: unknown; readonly cells?: readonly TabularCellAddress[] }): TabularResult<TabularSnapshot>
   handleEvent(event: DataTableEvent): boolean
   setTableAttributes(element?: HTMLTableElement): void
   setHeaderCellAttributes(element: HTMLTableCellElement, options: DataTableHeaderCellOptions): void
@@ -218,6 +231,10 @@ export interface DataTableConnection {
   bindBulkSelectionControl(element: HTMLElement, options: DataTableBulkSelectionControlOptions): () => void
   bindDisclosure(element: HTMLElement, options: DataTableDisclosureOptions): () => void
   bindEditor(element: DataTableEditorElement, options: DataTableEditorOptions): () => void
+  /** Commits what the control bound to `cell` holds, as Enter does. */
+  commitEditor(cell: TabularCellAddress): boolean
+  /** Gives the control bound to `cell` the value it held when focus entered it. */
+  cancelEditor(cell: TabularCellAddress): boolean
   bindColumnResizeHandle(element: HTMLElement, options: DataTableColumnResizeHandleOptions): () => void
   /** Makes a header movable with Alt and the arrow, Home and End keys and by dragging it. */
   bindColumnReorder(element: HTMLElement, options: DataTableColumnReorderOptions): () => void
@@ -435,6 +452,7 @@ class DOMDataTable implements DataTableConnection {
   readonly #detailRows = new Map<TabularRowID, { readonly element: HTMLTableRowElement; readonly options: DataTableDetailRowOptions }>()
   readonly #detailCells = new Map<TabularRowID, { readonly element: HTMLTableCellElement; readonly options: DataTableDetailCellOptions }>()
   #appliedCellStatuses: TabularCellStatuses
+  #appliedCommits: TabularCommits
   #appliedGroupStatuses: ReadonlyMap<TabularGroupID, TabularGroupStatus> | null
   #projectedRowsByID: ReadonlyMap<string, TableRowLookup> = NO_TABLE_ROWS
   readonly #projectedColumnIndexes = new Map<TabularColumnID, number>()
@@ -443,6 +461,7 @@ class DOMDataTable implements DataTableConnection {
   readonly #headerElementIDsByNodeID = new Map<string, string>()
   readonly #leafHeaderIDsByColumnID = new Map<TabularColumnID, string>()
   readonly #refreshers = new Set<() => void>()
+  readonly #editors = new Map<string, { readonly commit: () => boolean; readonly revert: () => void }>()
   #projectedRows: readonly TabularProjectedRow[] | null = null
   #projectedColumns: DataTableProjection['columns'] | null = null
   #projectedColumnSchemaRevision: number | null = null
@@ -477,6 +496,7 @@ class DOMDataTable implements DataTableConnection {
     this.#appliedColumnSizes = this.getColumnSizeState()
     this.#appliedSchemaRevision = this.getSnapshot().state.columnSchemaRevision
     this.#appliedCellStatuses = this.getSnapshot().state.cellStatuses
+    this.#appliedCommits = this.getSnapshot().state.commits
     this.#appliedGroupStatuses = getTabularGroupStatuses(this.getSnapshot())
     this.#projectionGeneration = this.#appliedProjection.generation
     this.setTableAttributes()
@@ -484,6 +504,7 @@ class DOMDataTable implements DataTableConnection {
     this.#unsubscribeCommands = this.controller.subscribeCommands((command) => {
       if (command.type === 'announce-load') this.#announcer?.announce(command)
       else if (command.type === 'announce-selection') this.#announcer?.announceSelection(command)
+      else if (command.type === 'announce-commit-failure') this.#announcer?.announceCommitFailure(command)
       else if (command.type === 'announce-column-move') {
         this.#announcer?.announceColumnMove({ columnID: command.columnID, label: this.#columns.moveLabel(command.columnID), position: command.index, count: command.count })
       }
@@ -530,6 +551,28 @@ class DOMDataTable implements DataTableConnection {
 
   public attachRequestExecutor(listener: (command: Extract<DataTableDOMCommand, { readonly type: 'request-view' }>) => void): TabularResult<() => void> {
     return this.controller.attachRequestExecutor(listener)
+  }
+
+  public attachCommitExecutor(listener: (command: TabularCommitCommand) => void): () => void {
+    return this.controller.subscribeCommands((command) => {
+      if (command.type === 'request-value-commit' || command.type === 'cancel-value-commits') listener(command)
+    })
+  }
+
+  public resolveValueCommit(requestID: number): TabularResult<TabularSnapshot> {
+    return this.#answerCommit({ type: 'resolve-value-commit', requestID })
+  }
+
+  public failValueCommit(requestID: number, details: { readonly error: unknown; readonly cells?: readonly TabularCellAddress[] }): TabularResult<TabularSnapshot> {
+    return this.#answerCommit({ type: 'fail-value-commit', requestID, error: details.error, ...(details.cells === undefined ? {} : { cells: details.cells }) })
+  }
+
+  #answerCommit(event: DataTableEvent): TabularResult<TabularSnapshot> {
+    if (!this.#scope.active) return domFailure('stale-revision', 'The connection is disconnected.')
+    const result = this.controller.dispatch(event)
+    if (!result.ok) return result
+    this.#updated()
+    return ok(result.value.snapshot)
   }
 
   public handleEvent(event: DataTableEvent): boolean {
@@ -762,30 +805,92 @@ class DOMDataTable implements DataTableConnection {
   public bindEditor(element: DataTableEditorElement, options: DataTableEditorOptions): () => void {
     setEditorAttributes(element, options, 'editor')
     let composing = false
+    // What the control held when focus entered it, which Escape and a canceling blur give back.
+    let entered: TabularWireValue = readEditorDraft(element)
+    let committed: TabularWireValue | undefined
+    let rejected = false
+    const update = (): void => {
+      const failed = getTabularCellDisplayState(this.getSnapshot(), options.cell) === 'save-failed'
+      if (failed || rejected) element.setAttribute('aria-invalid', 'true')
+      else element.removeAttribute('aria-invalid')
+    }
     const commit = (): boolean => {
       if (composing || !this.#scope.active || options.disabled === true || options.readOnly === true) return false
-      const value = readEditorValue(element, options.parseValue)
-      element.setAttribute('aria-invalid', String(!value.ok))
-      return value.ok && this.handleEvent({ type: 'request-value-commit', cell: options.cell, value: value.value })
+      const value = readEditorValue(element, options)
+      rejected = !value.ok
+      if (!value.ok) { update(); return false }
+      // The same value twice in a row, as Enter followed by a blur, is one commit.
+      if (committed === value.value) return false
+      const accepted = this.handleEvent({ type: 'commit-values', changes: [{ cell: options.cell, value: value.value }] })
+      if (accepted) committed = value.value
+      update()
+      return accepted
+    }
+    const revert = (): void => {
+      writeEditorDraft(element, entered)
+      rejected = false
+      committed = undefined
+      update()
+    }
+    const focus = (): void => {
+      entered = readEditorDraft(element)
+      committed = undefined
     }
     const keydown = (event: KeyboardEvent): void => {
-      if (event.isComposing || composing || event.key !== 'Enter' || (element.tagName === 'TEXTAREA' && event.shiftKey)) return
+      if (event.isComposing || composing) return
+      if (event.key === 'Escape') { revert(); return }
+      if (event.key !== 'Enter' || (element.tagName === 'TEXTAREA' && event.shiftKey)) return
       if (commit()) event.preventDefault()
     }
-    const input = (): void => element.setAttribute('aria-invalid', 'false')
-    const change = (): void => { if (options.commitOnChange !== false) commit() }
-    const blur = (): void => { if (options.commitOnBlur === true) commit() }
+    const input = (): void => { rejected = false; committed = undefined; update() }
+    const change = (): void => { if (editorCommitOn(element, options) === 'change') commit() }
+    const blur = (event: FocusEvent): void => {
+      const next = event.relatedTarget as Node | null
+      if (composing || (next !== null && (element.contains(next) || options.ownsFocus?.(next) === true))) return
+      // The window losing focus leaves the control focused; the person has not left it.
+      if (next === null && element.ownerDocument.activeElement === element) return
+      const policy = options.blur ?? 'commit'
+      if (policy === 'commit') {
+        if (!commit() && rejected) {
+          // An invalid entry is never committed on blur; the control goes back to what it held and the revert is announced.
+          revert()
+          this.#announcer?.announceEditReverted({ cell: options.cell })
+        }
+      } else if (policy === 'cancel') revert()
+    }
     const compositionStart = (): void => { composing = true }
     const compositionEnd = (): void => { composing = false }
     const disposers = [
       bindEvent(this.#scope, element, 'keydown', keydown),
       bindEvent(this.#scope, element, 'input', input),
       bindEvent(this.#scope, element, 'change', change),
+      bindEvent(this.#scope, element, 'focus', focus),
       bindEvent(this.#scope, element, 'blur', blur),
       bindEvent(this.#scope, element, 'compositionstart', compositionStart),
       bindEvent(this.#scope, element, 'compositionend', compositionEnd),
     ]
-    return this.#scope.retain(() => { for (const dispose of disposers) dispose() })
+    this.#refreshers.add(update)
+    update()
+    const registration = { commit, revert }
+    this.#editors.set(cellKey(options.cell), registration)
+    return this.#scope.retain(() => {
+      for (const dispose of disposers) dispose()
+      this.#refreshers.delete(update)
+      if (this.#editors.get(cellKey(options.cell)) === registration) this.#editors.delete(cellKey(options.cell))
+    })
+  }
+
+  /** Commits what the bound control of `cell` holds, as Enter does; false when its value is invalid or already committed. */
+  public commitEditor(cell: TabularCellAddress): boolean {
+    return this.#scope.active && this.#editors.get(cellKey(cell))?.commit() === true
+  }
+
+  /** Gives the bound control of `cell` the value it held when focus entered it. */
+  public cancelEditor(cell: TabularCellAddress): boolean {
+    const registration = this.#editors.get(cellKey(cell))
+    if (!this.#scope.active || registration === undefined) return false
+    registration.revert()
+    return true
   }
 
   public bindColumnResizeHandle(element: HTMLElement, options: DataTableColumnResizeHandleOptions): () => void {
@@ -831,12 +936,14 @@ class DOMDataTable implements DataTableConnection {
       }
     }
     const cellStatuses = snapshot.state.cellStatuses
-    if (cellStatuses !== this.#appliedCellStatuses && !(this.#cells.size > 0 && cellsChanged)) {
-      for (const rowID of changedStatusRows(this.#appliedCellStatuses, cellStatuses)) {
+    const commits = snapshot.state.commits
+    if ((cellStatuses !== this.#appliedCellStatuses || commits !== this.#appliedCommits) && !(this.#cells.size > 0 && cellsChanged)) {
+      for (const rowID of [...changedStatusRows(this.#appliedCellStatuses, cellStatuses), ...changedCommitRows(this.#appliedCommits, commits)]) {
         for (const { element, options } of this.#cellsByRow.get(rowID) ?? []) this.#setCellState(element, options, snapshot)
       }
     }
     this.#appliedCellStatuses = cellStatuses
+    this.#appliedCommits = commits
     const groupStatuses = getTabularGroupStatuses(snapshot)
     if (groupStatuses !== this.#appliedGroupStatuses && !force && previous.rows === projection.rows) {
       this.#ensureProjectedRows(projection)
@@ -1032,10 +1139,23 @@ function sameIDs(left: readonly string[], right: readonly string[]): boolean {
 
 /** The id the host gives the element that describes a failed cell, which the cell's `errorDescriptionID` names. */
 export { cellErrorElementID as getTabularCellErrorElementID } from './projection.js'
+/** The id of the element that explains why an edit cannot commit, which the editor's `aria-errormessage` names. */
+export { editorErrorElementID as getTabularEditorErrorElementID } from './projection.js'
 /** Whether a row's selection control is inert: its own `disabled`, a selection mode that holds no row, or a row the host excludes. */
 export { rowSelectionDisabled as isTabularRowSelectionDisabled } from './bindings/selection.js'
 
-export type { TabularDOMColumnMoveAnnouncement, TabularDOMLiveRegionOptions, TabularDOMLoadAnnouncement, TabularDOMSelectionAnnouncement } from './tabular.contracts.js'
+export type {
+  TabularDOMColumnMoveAnnouncement,
+  TabularDOMCommitFailureAnnouncement,
+  TabularDOMEditRevertAnnouncement,
+  TabularDOMEditorBlur,
+  TabularDOMEditorCommitOn,
+  TabularDOMEditorElement,
+  TabularDOMEditorErrorOptions,
+  TabularDOMLiveRegionOptions,
+  TabularDOMLoadAnnouncement,
+  TabularDOMSelectionAnnouncement,
+} from './tabular.contracts.js'
 
 export type {
   DataTableController,

@@ -1,4 +1,5 @@
 import type {
+  DataGridEditState,
   TabularCellAddress,
   TabularSnapshot,
   TabularProjectedRow,
@@ -19,6 +20,7 @@ import type {
   TabularDOMHeaderReference,
   TabularDOMLiveRegionOptions,
   TabularDOMRegistrationOptions,
+  TabularDOMEditorErrorOptions,
   TabularDOMEditorOptions,
   TabularDOMFilterControlOptions,
   TabularDOMSortTriggerOptions,
@@ -36,7 +38,11 @@ export interface GridDOMCursorState {
   readonly preferredColumnID: TabularColumnID | null
 }
 
-export type GridDOMEditState = { readonly kind: 'navigation' } | { readonly kind: 'editing'; readonly cell: TabularCellAddress }
+/**
+ * The edit session: where it is, what it began from, what the editor holds, why it cannot commit and what the
+ * source holds if that changed meanwhile. Tabular owns the transitions.
+ */
+export type GridDOMEditState = DataGridEditState
 
 export interface GridDOMState {
   readonly revision: number
@@ -160,11 +166,7 @@ export interface GridDOMDetailCellOptions extends TabularDOMRegistrationOptions 
 /** The control that opens and closes the detail of the leaf row `rowID`. */
 export interface GridDOMDetailDisclosureOptions { readonly rowID: TabularRowID; readonly disabled?: boolean }
 
-export interface GridDOMEditorOptions extends TabularDOMEditorOptions {
-  /**
-   * Cancel the edit with reason `focus-transfer` when focus leaves the editor
-   * for anything other than another cell, which already cancels it. Ignored
-   * with `commitOnBlur`.
-   */
-  readonly cancelOnBlur?: boolean
-}
+export interface GridDOMEditorOptions extends TabularDOMEditorOptions {}
+
+/** The element that says why the edit of `cell` cannot commit; the grid shows it while the edit has an error. */
+export type GridDOMEditorErrorOptions = TabularDOMEditorErrorOptions

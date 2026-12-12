@@ -17,12 +17,14 @@ import type {
   GridDOMFilterControlOptions,
   GridDOMSelectionControlOptions,
   GridDOMBulkSelectionControlOptions,
+  GridDOMEditorErrorOptions,
   GridDOMEditorOptions,
   GridDOMConnectionOptions,
   GridDOMDetailRowOptions,
   GridDOMDetailCellOptions,
   GridDOMDetailDisclosureOptions,
 } from './grid/data-grid.contracts.js'
+import type { TabularCommitCommand } from './source.js'
 import type {
   TabularDOMColumnSizeState,
   TabularDOMColumnResizeHandleOptions,
@@ -104,6 +106,8 @@ export type DataGridEditorValueParser = TabularDOMEditorValueParser
 
 export interface DataGridEditorOptions extends GridDOMEditorOptions {}
 
+export type DataGridEditorErrorOptions = GridDOMEditorErrorOptions
+
 export interface DataGridConnectionOptions extends Omit<GridDOMConnectionOptions<SemanticDataGridController, SemanticDataGridCommand>, 'onCommand' | 'onSnapshotChange'> {
   readonly controller: SemanticDataGridController
   readonly onCommand?: DataGridDOMCommandHandler
@@ -123,6 +127,12 @@ export interface DataGridConnection {
   failRequest(requestID: number, details: TabularRequestFailure): TabularResult<DataGridState>
   abandonRequest(requestID: number): TabularResult<DataGridState>
   attachRequestExecutor(listener: (command: Extract<SemanticDataGridCommand, { readonly type: 'request-view' }>) => void): TabularResult<() => void>
+  /** Hears value commit requests and their cancellation; the source executor attaches here to write edits. */
+  attachCommitExecutor(listener: (command: TabularCommitCommand) => void): () => void
+  /** Answers a commit request as saved. */
+  resolveValueCommit(requestID: number): TabularResult<DataGridState>
+  /** Answers a commit request as failed, for every cell or only for `cells`. */
+  failValueCommit(requestID: number, details: { readonly error: unknown; readonly cells?: readonly TabularCellAddress[] }): TabularResult<DataGridState>
   handleEvent(event: DataGridEvent): boolean
   setGridAttributes(element?: HTMLElement): void
   setColumnHeaderAttributes(element: HTMLElement, options: DataGridColumnHeaderOptions): void
@@ -143,6 +153,12 @@ export interface DataGridConnection {
   bindRowSelectionControl(element: HTMLElement, options: DataGridRowSelectionControlOptions): () => void
   bindBulkSelectionControl(element: HTMLElement, options: DataGridBulkSelectionControlOptions): () => void
   bindEditor(element: DataGridEditorElement, options: DataGridEditorOptions): () => void
+  /** Commits what the editor of `cell` holds, as Enter does; false while the cell is not being edited or its value is invalid. */
+  commitEditor(cell: TabularCellAddress): boolean
+  /** Ends the edit of `cell` without committing; the editor gets its text back. */
+  cancelEditor(cell: TabularCellAddress): boolean
+  /** Makes an element the place a failed edit is explained; it shows while the edit has an error and links the editor to itself. */
+  bindEditorError(element: HTMLElement, options: DataGridEditorErrorOptions): () => void
   bindColumnResizeHandle(element: HTMLElement, options: DataGridColumnResizeHandleOptions): () => void
   /** Makes a header movable with Alt and the arrow, Home and End keys and by dragging it. */
   bindColumnReorder(element: HTMLElement, options: DataGridColumnReorderOptions): () => void
@@ -186,6 +202,9 @@ function createDataGridConnection(options: DataGridConnectionOptions, ownsContro
     failRequest: (requestID: number, details: TabularRequestFailure) => base.failRequest(requestID, details),
     abandonRequest: (requestID: number) => base.abandonRequest(requestID),
     attachRequestExecutor: (listener: (command: Extract<SemanticDataGridCommand, { readonly type: 'request-view' }>) => void) => base.attachRequestExecutor(listener),
+    attachCommitExecutor: (listener: (command: TabularCommitCommand) => void) => base.attachCommitExecutor(listener),
+    resolveValueCommit: (requestID: number) => base.resolveValueCommit(requestID),
+    failValueCommit: (requestID: number, details: { readonly error: unknown; readonly cells?: readonly TabularCellAddress[] }) => base.failValueCommit(requestID, details),
     handleEvent: (event: DataGridEvent) => base.handleEvent(event),
     setGridAttributes: (element?: HTMLElement) => base.setGridAttributes(element),
     setColumnHeaderAttributes: (element: HTMLElement, value: DataGridColumnHeaderOptions) => base.setColumnHeaderAttributes(element, value),
@@ -203,6 +222,9 @@ function createDataGridConnection(options: DataGridConnectionOptions, ownsContro
     bindRowSelectionControl: (element: HTMLElement, value: DataGridRowSelectionControlOptions) => base.bindRowSelectionControl(element, value),
     bindBulkSelectionControl: (element: HTMLElement, value: DataGridBulkSelectionControlOptions) => base.bindBulkSelectionControl(element, value),
     bindEditor: (element: DataGridEditorElement, value: DataGridEditorOptions) => base.bindEditor(element, value),
+    bindEditorError: (element: HTMLElement, value: DataGridEditorErrorOptions) => base.bindEditorError(element, value),
+    commitEditor: (cell: TabularCellAddress) => base.commitEditor(cell),
+    cancelEditor: (cell: TabularCellAddress) => base.cancelEditor(cell),
     bindColumnResizeHandle: (element: HTMLElement, value: DataGridColumnResizeHandleOptions) => base.bindColumnResizeHandle(element, value),
     bindColumnReorder: (element: HTMLElement, value: DataGridColumnReorderOptions) => base.bindColumnReorder(element, value),
     requestRevealCell: (cell: TabularCellAddress, generation?: number) => base.requestRevealCell(cell, generation),

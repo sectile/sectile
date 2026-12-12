@@ -63,6 +63,10 @@ export interface TabularDOMLiveRegionOptions {
   readonly columnMoved?: (announcement: TabularDOMColumnMoveAnnouncement) => string | null
   /** The announcement for a range, page, all-matching or clear selection gesture, or null to stay silent. */
   readonly selectionChanged?: (announcement: TabularDOMSelectionAnnouncement) => string | null
+  /** The announcement for a commit that failed while the person was elsewhere, or null to stay silent. */
+  readonly commitFailed?: (announcement: TabularDOMCommitFailureAnnouncement) => string | null
+  /** The announcement for an edit reverted because its draft was invalid on blur, or null to stay silent. */
+  readonly editReverted?: (announcement: TabularDOMEditRevertAnnouncement) => string | null
   /** Milliseconds a message waits for a later one before it is written. Defaults to 500. */
   readonly throttleMs?: number
 }
@@ -114,15 +118,50 @@ export type TabularDOMEditorElement = HTMLInputElement | HTMLTextAreaElement | H
 
 export type TabularDOMEditorValueParser = (value: string) => TabularResult<TabularWireValue>
 
+/** What happens to an edit when focus leaves its editor for something outside the editor: commit it, cancel it or leave it open. */
+export type TabularDOMEditorBlur = 'commit' | 'cancel' | 'keep'
+
+/**
+ * When an editor commits on its own: `settle` on Enter, a blur that commits, or another cell taking focus; `change`
+ * also when the control reports a change, as a select or a checkbox does.
+ */
+export type TabularDOMEditorCommitOn = 'settle' | 'change'
+
+/** What Tabular reports when a commit failed and the person is not at the cell: the cell and how many cells failed with it. */
+export type TabularDOMCommitFailureAnnouncement = Extract<TabularCommand, { readonly type: 'announce-commit-failure' }>
+
+/** An edit the editor gave up because its draft was invalid, on a blur that would have committed. */
+export interface TabularDOMEditRevertAnnouncement {
+  readonly cell: TabularCellAddress
+}
+
 export interface TabularDOMEditorOptions {
   readonly cell: TabularCellAddress
+  /** Turns the text of the editor into the value to commit; a failure keeps the edit open and shows as its error. */
   readonly parseValue?: TabularDOMEditorValueParser
-  readonly commitOnBlur?: boolean
-  readonly commitOnChange?: boolean
+  /**
+   * Reads the value to commit from the element, in place of `parseValue`. The default reads `checked` for a
+   * checkbox and `parseValue` of the element's value for anything else.
+   */
+  readonly readValue?: (element: TabularDOMEditorElement) => TabularResult<TabularWireValue>
+  /**
+   * Whether focus inside `node` still counts as inside the editor, for a popup the editor opens in a portal.
+   * Focus moving to such a node is not a blur.
+   */
+  readonly ownsFocus?: (node: Node) => boolean
+  /** What leaving the editor does. Defaults to `commit`; an invalid draft is reverted instead and the revert is announced. */
+  readonly blur?: TabularDOMEditorBlur
+  /** Defaults to `settle` for a text control and `change` for a select and a checkbox. */
+  readonly commitOn?: TabularDOMEditorCommitOn
   readonly disabled?: boolean
   readonly readOnly?: boolean
   /** Optional override; omission preserves the authored native accessible name. */
   readonly label?: string
+}
+
+/** The element that says why an edit cannot commit; the connection shows it while the edit has an error and links the editor to it. */
+export interface TabularDOMEditorErrorOptions {
+  readonly cell: TabularCellAddress
 }
 
 export type TabularHeaderMetrics = TabularHeaderLayout

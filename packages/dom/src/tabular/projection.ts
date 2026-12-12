@@ -1,6 +1,7 @@
 import type {
   TabularCellAddress,
   TabularCellStatuses,
+  TabularCommits,
   TabularSnapshot,
   TabularView,
   TabularColumnCapability,
@@ -283,7 +284,31 @@ export function changedStatusRows(previous: TabularCellStatuses, next: TabularCe
   return changed
 }
 
+/**
+ * Rows whose commits differ between two states: a row whose entry map was replaced, and the rows named by a
+ * record that was added, answered or removed, because answering a request changes what its cells show without
+ * touching their entries. Cost: O(records and rows with a commit), and nothing when both are empty.
+ */
+export function changedCommitRows(previous: TabularCommits, next: TabularCommits): readonly TabularRowID[] {
+  if (previous === next || (previous.cellCount === 0 && next.cellCount === 0)) return NO_ROWS
+  const changed = new Set<TabularRowID>()
+  for (const [rowID, entries] of previous.rows) if (next.rows.get(rowID) !== entries) changed.add(rowID)
+  for (const rowID of next.rows.keys()) if (!previous.rows.has(rowID)) changed.add(rowID)
+  for (const [requestID, record] of next.records) {
+    if (previous.records.get(requestID) !== record) for (const { cell } of record.changes) changed.add(cell.rowID)
+  }
+  for (const [requestID, record] of previous.records) {
+    if (!next.records.has(requestID)) for (const { cell } of record.changes) changed.add(cell.rowID)
+  }
+  return [...changed]
+}
+
 const NO_ROWS: readonly TabularRowID[] = Object.freeze([])
+
+/** The element id of the message that says why an edit cannot commit, which the editor's `aria-errormessage` names. */
+export function editorErrorElementID(cell: TabularCellAddress, idPrefix = 'sectile-tabular'): string {
+  return `${idPrefix}-editor-error-${stableIDElementToken(cell.rowID)}-${stableIDElementToken(cell.columnID)}`
+}
 
 /** `aria-sort` belongs to the primary header only, as the APG sortable table does. */
 export function primarySortDirection(snapshot: TabularSnapshot, columnID: TabularColumnID): string | undefined {

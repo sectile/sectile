@@ -12,7 +12,7 @@ test('Vue DataTreeGrid exposes only the bound tree-grid component namespace', ()
   assert.deepEqual(Object.keys(components).sort(), [
     'Body', 'BulkSelectionControl', 'Cell', 'ColumnHeader', 'ColumnResizeHandle',
     'DetailCell', 'DetailDisclosure', 'DetailRow',
-    'Editor', 'FilterControl', 'GroupTrigger', 'Header', 'HeaderRow', 'Provider', 'Root', 'Row',
+    'Editor', 'EditorError', 'FilterControl', 'GroupTrigger', 'Header', 'HeaderRow', 'Provider', 'Root', 'Row',
     'RowDisclosure', 'RowSelectionControl', 'SortTrigger',
   ])
 })

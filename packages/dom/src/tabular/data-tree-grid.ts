@@ -23,9 +23,11 @@ import type {
   GridDOMDetailRowOptions,
   GridDOMDetailCellOptions,
   GridDOMDetailDisclosureOptions,
+  GridDOMEditorErrorOptions,
   GridDOMEditorOptions,
   GridDOMConnectionOptions,
 } from './grid/data-grid.contracts.js'
+import type { TabularCommitCommand } from './source.js'
 import type {
   TabularDOMColumnSizeState,
   TabularDOMColumnResizeHandleOptions,
@@ -98,6 +100,8 @@ export type DataTreeGridEditorValueParser = TabularDOMEditorValueParser
 
 export interface DataTreeGridEditorOptions extends GridDOMEditorOptions {}
 
+export type DataTreeGridEditorErrorOptions = GridDOMEditorErrorOptions
+
 export interface DataTreeGridConnectionOptions extends Omit<GridDOMConnectionOptions<SemanticDataTreeGridController, SemanticDataTreeGridCommand>, 'onCommand' | 'onSnapshotChange'> {
   readonly controller: SemanticDataTreeGridController
   readonly onCommand?: DataTreeGridDOMCommandHandler
@@ -117,6 +121,12 @@ export interface DataTreeGridConnection {
   failRequest(requestID: number, details: TabularRequestFailure): TabularResult<DataTreeGridState>
   abandonRequest(requestID: number): TabularResult<DataTreeGridState>
   attachRequestExecutor(listener: (command: Extract<SemanticDataTreeGridCommand, { readonly type: 'request-view' }>) => void): TabularResult<() => void>
+  /** Hears value commit requests and their cancellation; the source executor attaches here to write edits. */
+  attachCommitExecutor(listener: (command: TabularCommitCommand) => void): () => void
+  /** Answers a commit request as saved. */
+  resolveValueCommit(requestID: number): TabularResult<DataTreeGridState>
+  /** Answers a commit request as failed, for every cell or only for `cells`. */
+  failValueCommit(requestID: number, details: { readonly error: unknown; readonly cells?: readonly TabularCellAddress[] }): TabularResult<DataTreeGridState>
   handleEvent(event: DataTreeGridEvent): boolean
   setGridAttributes(element?: HTMLElement): void
   setColumnHeaderAttributes(element: HTMLElement, options: DataTreeGridColumnHeaderOptions): void
@@ -141,6 +151,12 @@ export interface DataTreeGridConnection {
   /** Makes an element the toggle that groups the rows by a column or ungroups them; it reflects `aria-pressed`. */
   bindGroupTrigger(element: HTMLElement, options: DataTreeGridGroupTriggerOptions): () => void
   bindEditor(element: DataTreeGridEditorElement, options: DataTreeGridEditorOptions): () => void
+  /** Commits what the editor of `cell` holds, as Enter does; false while the cell is not being edited or its value is invalid. */
+  commitEditor(cell: TabularCellAddress): boolean
+  /** Ends the edit of `cell` without committing; the editor gets its text back. */
+  cancelEditor(cell: TabularCellAddress): boolean
+  /** Makes an element the place a failed edit is explained; it shows while the edit has an error and links the editor to itself. */
+  bindEditorError(element: HTMLElement, options: DataTreeGridEditorErrorOptions): () => void
   bindColumnResizeHandle(element: HTMLElement, options: DataTreeGridColumnResizeHandleOptions): () => void
   /** Makes a header movable with Alt and the arrow, Home and End keys and by dragging it. */
   bindColumnReorder(element: HTMLElement, options: DataTreeGridColumnReorderOptions): () => void
@@ -185,6 +201,9 @@ function createDataTreeGridConnection(options: DataTreeGridConnectionOptions, ow
     failRequest: (requestID: number, details: TabularRequestFailure) => base.failRequest(requestID, details),
     abandonRequest: (requestID: number) => base.abandonRequest(requestID),
     attachRequestExecutor: (listener: (command: Extract<SemanticDataTreeGridCommand, { readonly type: 'request-view' }>) => void) => base.attachRequestExecutor(listener),
+    attachCommitExecutor: (listener: (command: TabularCommitCommand) => void) => base.attachCommitExecutor(listener),
+    resolveValueCommit: (requestID: number) => base.resolveValueCommit(requestID),
+    failValueCommit: (requestID: number, details: { readonly error: unknown; readonly cells?: readonly TabularCellAddress[] }) => base.failValueCommit(requestID, details),
     handleEvent: (event: DataTreeGridEvent) => base.handleEvent(event),
     setGridAttributes: (element?: HTMLElement) => base.setGridAttributes(element),
     setColumnHeaderAttributes: (element: HTMLElement, value: DataTreeGridColumnHeaderOptions) => base.setColumnHeaderAttributes(element, value),
@@ -205,6 +224,9 @@ function createDataTreeGridConnection(options: DataTreeGridConnectionOptions, ow
     bindRowDisclosure: (element: HTMLElement, value: DataTreeGridRowDisclosureOptions) => base.bindRowDisclosure(element, value),
     bindGroupTrigger: (element: HTMLElement, value: DataTreeGridGroupTriggerOptions) => base.bindGroupTrigger(element, value),
     bindEditor: (element: DataTreeGridEditorElement, value: DataTreeGridEditorOptions) => base.bindEditor(element, value),
+    bindEditorError: (element: HTMLElement, value: DataTreeGridEditorErrorOptions) => base.bindEditorError(element, value),
+    commitEditor: (cell: TabularCellAddress) => base.commitEditor(cell),
+    cancelEditor: (cell: TabularCellAddress) => base.cancelEditor(cell),
     bindColumnResizeHandle: (element: HTMLElement, value: DataTreeGridColumnResizeHandleOptions) => base.bindColumnResizeHandle(element, value),
     bindColumnReorder: (element: HTMLElement, value: DataTreeGridColumnReorderOptions) => base.bindColumnReorder(element, value),
     requestRevealCell: (cell: TabularCellAddress, generation?: number) => base.requestRevealCell(cell, generation),

@@ -1,5 +1,6 @@
 import { computed, inject, provide, shallowRef, type ComputedRef, type InjectionKey, type ShallowRef } from 'vue'
 import type { TabularAcceptedViewState, TabularAccessState, TabularColumnState, TabularQuery, TabularRequestState, TabularRow, TabularRowSelection } from '@sectile/tabular'
+import { overlayCommittedRows } from '@sectile/tabular/model'
 import { stateOf, type VueProfileController } from './tabular.controller.js'
 import { captureCollectionSlot } from '../internal/collection.js'
 import { useHostId } from '../host-provider.js'
@@ -98,7 +99,8 @@ function createProfileSlots<State, Event, Command>(controller: VueProfileControl
       accessState: state.accessState,
       expansion: state.expansion,
       detailExpansion: state.detailExpansion,
-      rows: state.acceptedViewState.kind === 'none' ? NO_ROWS : state.acceptedViewState.view.rows,
+      // An optimistic value shows while its commit is pending; a failure drops it and the accepted rows are back.
+      rows: state.acceptedViewState.kind === 'none' ? NO_ROWS : overlayCommittedRows(state.acceptedViewState.view.rows, state.commits),
       ...(profile.cursor === undefined ? {} : { cursor: profile.cursor }),
       ...(profile.edit === undefined ? {} : { editState: profile.edit }),
     }
