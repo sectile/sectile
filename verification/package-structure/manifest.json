@@ -5758,6 +5758,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/overflow-text/overflow-reveal.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/overlay/DialogLayout.vue": {
           "role": "components",
           "kind": "owner"
@@ -6170,6 +6174,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/tabular/UITabularColumnVisibility.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/tabular/UITabularCopyButton.vue": {
           "role": "components",
           "kind": "owner"
@@ -6183,6 +6191,10 @@
           "kind": "owner"
         },
         "src/components/tabular/UITabularExportMenu.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/UITabularExpandAll.vue": {
           "role": "components",
           "kind": "owner"
         },
@@ -6239,6 +6251,10 @@
           "kind": "owner"
         },
         "src/components/tabular/tabular.messages.ts": {
+          "role": "components",
+          "kind": "owner"
+        },
+        "src/components/tabular/tabular.connection.ts": {
           "role": "components",
           "kind": "owner"
         },

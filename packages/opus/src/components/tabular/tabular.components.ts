@@ -1,7 +1,7 @@
 import { createDataGridComponents } from '@sectile/vue/data-grid'
 import { createDataTableComponents } from '@sectile/vue/data-table'
 import { createDataTreeGridComponents } from '@sectile/vue/data-tree-grid'
-import { bindTabularOverflowReveal } from './tabular.overflow'
+import { bindTabularOverflowReveal } from './tabular.connection'
 import { defineComponent, getCurrentInstance, h, mergeProps, onBeforeUnmount, onMounted, onUpdated, provide, useId, type Component, type PropType, type VNode } from 'vue'
 import UIButton from '../button/UIButton.vue'
 import { hasCustomControlContent, usesAsChild } from '../shared/control.attributes'
