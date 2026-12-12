@@ -97,9 +97,9 @@ to its empty value through the same model update path as any other change.
 
 | Empty value | Components |
 | --- | --- |
-| `null` | Select, Combobox, CascadeSelect, NumberField, QuantityField, date and time fields, and popup pickers |
+| `null` | Select, Combobox, CascadeSelect, NumberField, QuantityField, TelField, date and time fields, and popup pickers |
 | `[]` | TreeSelect, FileInput |
-| `""` | Input |
+| `""` | Input, EmailField, UrlField, SearchField (clearable by default) |
 
 The clear button uses the control's default border and background. In a picker,
 the clear button sits next to the open button. A custom trigger without a default

@@ -42,7 +42,7 @@ surface.
 
 | Controls | Where the state applies |
 | --- | --- |
-| Input, Editable, PIN, Tags, Number, Quantity, SpinButton, GridEditor | Input value, inner actions, clear button |
+| Input, Password, Email, Url, Tel, Search, Editable, PIN, Tags, Number, Quantity, SpinButton, GridEditor | Input value, inner actions, clear button. A read-only password field keeps its show button, because showing a value does not edit it; a disabled one conceals the value and disables the button |
 | Checkbox, CheckboxGroup, CheckboxTree, RadioGroup, Switch, ToggleButton, ToggleGroup | Check and selection marks, value changes |
 | Select, Combobox, TreeSelect, Listbox, CascadeSelect, Transfer | Search input, selected value, list interaction |
 | Slider, MultiThumbSlider, Rating, ColorPicker | Thumbs, steps, color value, state surface |

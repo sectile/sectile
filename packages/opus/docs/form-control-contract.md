@@ -11,7 +11,7 @@
 | Required and errors | `required` asks for a value that suits the control. `UIFormField` shows the required mark with the label and shows validation errors as text. A composite control validates its actual value. |
 | Input state | `readonly` locks the value and keeps its existing submission. `disabled` stops interaction and removes the control from submission. Required checks apply to editable controls that users can reach. |
 | Clearing and reset | A control that offers `clearable` empties its current value with the clear button, and the empty value follows that control's model type. Resetting a form returns the control's own state to its default. State bound with `v-model` stays under application control. |
-| Browser input | Text inputs use HTML options such as `type`, `autocomplete`, and `inputmode` for their purpose. A PIN asks for one-time-code autofill with `otp`. |
+| Browser input | `UIInput` is a plain text input and takes no `type`. A password, email address, web address, telephone number, or search query has its own field, which sets the native type, the keyboard, and the `autocomplete` default for its purpose. Other HTML options such as `autocomplete` and `inputmode` stay attributes. A PIN asks for one-time-code autofill with `otp`. |
 
 Form association, exclusion of disabled controls from submission, and
 validation follow the [HTML form control standard](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html).
@@ -25,6 +25,8 @@ items. After clearing, keyboard focus returns to the control.
 | Controls | Contract |
 | --- | --- |
 | `UIInput`, `UINumberField`, `UIQuantityField`, `UISpinButton` | The native input receives the name, help text, and required condition. The display unit and the submitted number are handled separately. The submission attributes of `UIInput` are part of its public type. |
+| `UIPasswordField`, `UIEmailField`, `UIUrlField`, `UISearchField` | The native input receives the name, `form`, required condition, and the state of the surrounding `UIFormField`, like `UIInput`. The password field requires an explicit `autocomplete` (`current-password` or `new-password`), never blocks paste or autofill, and conceals itself when its form is submitted or reset and when the page is hidden. The reveal state and the `search` events are not form data. The email and URL fields write the localized validity message through `setCustomValidity`, so the form and the browser show the same text; the URL field accepts only the schemes in `schemes` (`http` and `https` by default). |
+| `UITelField` | The visible input receives `required` and the validity message. A hidden input submits the canonical value under `name`, and an invalid draft stays visible, submits nothing, and reports `invalid-format`. A form reset restores the default value and its formatted text. |
 | `UIEditable`, `UIGridEditor` | The default input of the inline editor receives attributes including `form` and `required`. A cell editor can take the label and error of `UIFormField`; inside a grid it follows the cell's edit and save flow. |
 | `UIPinInput`, `UITagsInput` | A PIN meets its required condition only when every digit is filled. Tags need at least one value committed with <kbd>Enter</kbd> or a similar key. A PIN submits one string, and tags submit a repeated name. |
 | `UICheckbox`, `UISwitch`, `UIRadioGroup` | The submission attributes are part of the public type. Inside `UIFormField` the control's own label can be omitted. An unchecked checkbox or switch submits nothing, like a native checkbox. |

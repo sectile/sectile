@@ -24,4 +24,20 @@
     opacity: 1;
     -webkit-text-fill-color: currentColor;
   }
+
+  /* The search field draws its own clear button, a real button; the browser's one is not reachable by keyboard. */
+  :where([data-clearable]) > input[type="search"]::-webkit-search-cancel-button {
+    appearance: none;
+    display: none;
+  }
+
+  /* A password field with its own show button hides the one Edge draws, so the field shows a single eye. */
+  input[data-revealable]::-ms-reveal {
+    display: none;
+  }
+
+  /* Email addresses, web addresses and phone numbers read left to right; in a right-to-left page they start at its start edge. */
+  :where(:dir(rtl)) > input[dir="ltr"].opus-input__control {
+    text-align: end;
+  }
 }
