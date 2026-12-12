@@ -355,6 +355,12 @@
       animation: opus-tabular-pulse 1.1s ease-in-out infinite alternate;
     }
 
+    /* A pinned cell is opaque so scrolled cells never show through it; it breathes in its text, not its opacity. */
+    :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+      :where([data-part="cell"])[data-pinned]:where([data-state="loading"], [data-state="saving"]) {
+      animation-name: opus-tabular-pulse-text;
+    }
+
     :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
       :where([data-part="root"][data-state="refetching"]) :where([data-part="body"]) {
       animation: opus-tabular-pulse 1.1s ease-in-out infinite alternate;
@@ -369,6 +375,11 @@
   @keyframes opus-tabular-pulse {
     from { opacity: 1; }
     to { opacity: 0.55; }
+  }
+
+  @keyframes opus-tabular-pulse-text {
+    from { color: inherit; }
+    to { color: color-mix(in srgb, currentColor 55%, transparent); }
   }
 
   /* Rows of an unloaded range of a window: a quiet bar as tall as the rows they stand for. */
@@ -1060,7 +1071,8 @@
   }
 
   :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span] {
-    --opus-tabular-row-span: 1;
+    /* The span is read from the attribute's digits below, so it needs no typed `attr()` and holds up to 64 rows. */
+    --opus-tabular-row-span: calc(var(--opus-tabular-span-tens, 0) * 10 + var(--opus-tabular-span-units, 1));
     position: relative;
     z-index: 1;
     align-self: flex-start;
@@ -1071,16 +1083,26 @@
     border-inline-start: 1px solid var(--opus-tabular-line);
   }
 
-  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span="2"] { --opus-tabular-row-span: 2; }
-  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span="3"] { --opus-tabular-row-span: 3; }
-  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span="4"] { --opus-tabular-row-span: 4; }
-  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span="5"] { --opus-tabular-row-span: 5; }
-  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span="6"] { --opus-tabular-row-span: 6; }
-
-  @supports (block-size: calc(attr(data-row-span type(<number>), 1) * 1px)) {
-    :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span] {
-      --opus-tabular-row-span: attr(data-row-span type(<number>), 1);
-    }
+  /*
+   * The span is the attribute's last digit plus ten times its first digit when it has two, which covers the
+   * 64 rows a cell can span (`maxCellSpan`) with sixteen rules and no browser feature beyond custom properties.
+   */
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-row-span] {
+    &[data-row-span$="0"] { --opus-tabular-span-units: 0; }
+    &[data-row-span$="2"] { --opus-tabular-span-units: 2; }
+    &[data-row-span$="3"] { --opus-tabular-span-units: 3; }
+    &[data-row-span$="4"] { --opus-tabular-span-units: 4; }
+    &[data-row-span$="5"] { --opus-tabular-span-units: 5; }
+    &[data-row-span$="6"] { --opus-tabular-span-units: 6; }
+    &[data-row-span$="7"] { --opus-tabular-span-units: 7; }
+    &[data-row-span$="8"] { --opus-tabular-span-units: 8; }
+    &[data-row-span$="9"] { --opus-tabular-span-units: 9; }
+    &[data-row-span^="1"]:not([data-row-span="1"]) { --opus-tabular-span-tens: 1; }
+    &[data-row-span^="2"]:not([data-row-span="2"]) { --opus-tabular-span-tens: 2; }
+    &[data-row-span^="3"]:not([data-row-span="3"]) { --opus-tabular-span-tens: 3; }
+    &[data-row-span^="4"]:not([data-row-span="4"]) { --opus-tabular-span-tens: 4; }
+    &[data-row-span^="5"]:not([data-row-span="5"]) { --opus-tabular-span-tens: 5; }
+    &[data-row-span^="6"]:not([data-row-span="6"]) { --opus-tabular-span-tens: 6; }
   }
 
   :where([data-scope="data-grid"], [data-scope="data-tree-grid"]):where([data-part="cell"])[data-column-span] {

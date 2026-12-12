@@ -89,16 +89,16 @@ function announceLoad(messages: TabularMessages, announcement: { readonly status
   }
 }
 
-let warnedAboutSpanHeights = false
+const warnedAboutSpanHeights = new WeakSet<Element>()
 
 /**
  * A merged cell of a grid is as tall as `--opus-tabular-cell-height` times the rows it spans, so it fits only
  * rows that are all one height. Wrapped content, a taller editor or a detail row makes rows differ, and the
- * merged cell then misses their edges; this says so once, in development and production alike, because the
+ * merged cell then misses their edges; this says so once per table, in development and production alike, because the
  * cause is in the author's content rather than in a state Tabular could repair.
  */
 function warnAboutSpanHeights(root: unknown) {
-  if (warnedAboutSpanHeights || !(root instanceof Element)) return
+  if (!(root instanceof Element) || warnedAboutSpanHeights.has(root)) return
   const owners = root.querySelectorAll('[data-row-span]')
   const limit = Math.min(owners.length, 50)
   for (let index = 0; index < limit; index += 1) {
@@ -109,7 +109,7 @@ function warnAboutSpanHeights(root: unknown) {
     const expected = first.getBoundingClientRect().height
     for (let covered = first.nextElementSibling, left = span - 1; covered && left > 0; covered = covered.nextElementSibling, left -= 1) {
       if (Math.abs(covered.getBoundingClientRect().height - expected) > 1) {
-        warnedAboutSpanHeights = true
+        warnedAboutSpanHeights.add(root)
         console.warn('[Opus] A merged cell spans rows of different heights, so it will not line up with them. Keep the rows it covers one height (no wrapping, no taller content), or use a table.')
         return
       }
