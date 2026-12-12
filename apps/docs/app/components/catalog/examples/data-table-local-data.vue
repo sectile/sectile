@@ -17,9 +17,10 @@ const transfer = ref<TabularTransferOutcome>()
 
 const outcome = computed(() => {
   const value = transfer.value
-  if (value === undefined) return '내보내기 메뉴와 복사 버튼의 결과가 여기에 나타납니다'
-  if (!value.ok) return value.kind === 'export' ? '내보내지 못했습니다' : '복사하지 못했습니다'
-  return value.kind === 'export' ? `${value.fileName} 파일로 ${value.rowCount}행을 내보냈습니다` : `${value.rowCount}행 ${value.columnCount}열을 복사했습니다`
+  if (value === undefined) return '내보내기 메뉴의 결과가 여기에 나타납니다'
+  // A table only exports; copying cells belongs to the grid.
+  if (value.kind !== 'export') return ''
+  return value.ok ? `${value.fileName} 파일로 ${value.rowCount}행을 내보냈습니다` : '내보내지 못했습니다'
 })
 </script>
 
