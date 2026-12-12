@@ -49,10 +49,20 @@ const gridHandlers = defineComponentHandlers('Grid', {
           v-if="state.highlighted && state.editMode === 'editing'" v-model="draft"
           :aria-label="`${days[cell.index]}요일 ${cell.slot.time} ${cell.item.className} 담당 강사`" placeholder="강사 이름"
         />
-        <span :style="{ visibility: state.highlighted && state.editMode === 'editing' ? 'hidden' : undefined }">
+        <span class="slot" :style="{ visibility: state.highlighted && state.editMode === 'editing' ? 'hidden' : undefined }">
           <strong>{{ cell.slot.time }}</strong> {{ cell.item.className }}, {{ instructors[cell.id] || '강사 미정' }}
         </span>
       </UIGridCell>
     </UIGridRow>
   </UIGrid>
 </template>
+
+<style scoped>
+.slot {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

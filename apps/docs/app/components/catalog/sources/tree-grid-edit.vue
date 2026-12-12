@@ -59,7 +59,7 @@ const startEditing = (id: string) => defineComponentHandlers('TabularEditTrigger
             <ChevronRight aria-hidden="true" />
           </UITreeGridDisclosure>
           <UITabularEditTrigger :aria-label="`${names.get(folder.id)} 이름 바꾸기`" v-bind="startEditing(`${folder.id}:name`)">
-            {{ names.get(folder.id) }}
+            <span class="drive-name">{{ names.get(folder.id) }}</span>
           </UITabularEditTrigger>
           <UITreeGridEditor :for="`${folder.id}:name`" :label="`${folder.name} 새 이름`" />
         </UITreeGridCell>
@@ -72,7 +72,7 @@ const startEditing = (id: string) => defineComponentHandlers('TabularEditTrigger
         >
           <UITreeGridCell :value="`${child.id}:name`" :column-index="1">
             <UITabularEditTrigger :aria-label="`${names.get(child.id)} 이름 바꾸기`" v-bind="startEditing(`${child.id}:name`)">
-              {{ names.get(child.id) }}
+              <span class="drive-name">{{ names.get(child.id) }}</span>
             </UITabularEditTrigger>
             <UITreeGridEditor :for="`${child.id}:name`" :label="`${child.name} 새 이름`" />
           </UITreeGridCell>
@@ -82,3 +82,13 @@ const startEditing = (id: string) => defineComponentHandlers('TabularEditTrigger
     </template>
   </UITreeGrid>
 </template>
+
+<style scoped>
+.drive-name {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

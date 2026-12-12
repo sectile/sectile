@@ -37,11 +37,34 @@ const unavailable = computed(() => slots.flatMap(slot => slot.classes.flatMap((i
         v-for="(item, index) in slot.classes" :key="index" :value="`${slot.id}:${index}`"
         :aria-label="item ? `${days[index]}요일 ${slot.time} ${item.className}, ${item.status}` : `${days[index]}요일 ${slot.time} 수업 없음`"
       >
-        <template v-if="item">
-          <strong>{{ slot.time }}</strong> {{ item.className }}
+        <span v-if="item" class="slot">
+          <strong>{{ slot.time }}</strong>
+          <span class="slot__name">{{ item.className }}</span>
           <UIBadge dot :tone="item.status === '예약 가능' ? 'success' : 'warning'">{{ item.status }}</UIBadge>
-        </template>
+        </span>
       </UIGridCell>
     </UIGridRow>
   </UIGrid>
 </template>
+
+<style scoped>
+.slot {
+  display: flex;
+  align-items: center;
+  gap: var(--opus-space-xs);
+  min-inline-size: 0;
+}
+
+.slot > :not(.slot__name) {
+  flex: none;
+  white-space: nowrap;
+}
+
+.slot__name {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

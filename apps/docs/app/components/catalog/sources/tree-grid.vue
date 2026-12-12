@@ -18,7 +18,7 @@ import { computed } from 'vue'
 
 const { rows } = defineProps<{ rows: readonly DriveRow[] }>()
 
-const headers = ['이름', '종류', '크기', '수정한 시각', '소유자']
+const headers = ['이름', '종류', '크기', '수정일', '소유자']
 const columns = ['name', 'kind', 'size', 'modified', 'owner'] as const
 const byId = computed(() => new Map(rows.map(row => [row.id, row])))
 
@@ -62,7 +62,7 @@ function shown(row: DriveRow, expanded: readonly string[]) {
     :get-cell-value="id => values.get(id) ?? ''" :set-cell-value="() => {}" v-slot="{ expandedValue }"
   >
     <UITreeGridHeader>
-      <UITreeGridHeaderCell v-for="(_, index) in headers" :key="index" :column-index="index + 1" :data-opus-tabular-align="columns[index] === 'size' ? 'end' : undefined" />
+      <UITreeGridHeaderCell v-for="(_, index) in headers" :key="index" :column-index="index + 1" class="drive-head" :data-opus-tabular-align="columns[index] === 'size' ? 'end' : undefined" />
     </UITreeGridHeader>
     <UITabularRows>
       <UITreeGridRow
@@ -73,7 +73,7 @@ function shown(row: DriveRow, expanded: readonly string[]) {
           <UITreeGridDisclosure v-if="hasChildren.has(row.id)" as="button" type="button" :for="row.id" :aria-label="`${row.name} 하위 항목`">
             <ChevronRight aria-hidden="true" />
           </UITreeGridDisclosure>
-          {{ row.name }}
+          <span class="drive-name">{{ row.name }}</span>
         </UITreeGridCell>
         <UITreeGridCell :value="`${row.id}:kind`" :column-index="2">{{ row.kind }}</UITreeGridCell>
         <UITreeGridCell :value="`${row.id}:size`" :column-index="3" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ formatSize(row.sizeBytes) }}</UITreeGridCell>
@@ -83,3 +83,20 @@ function shown(row: DriveRow, expanded: readonly string[]) {
     </UITabularRows>
   </UITreeGrid>
 </template>
+
+<style scoped>
+.drive-head {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drive-name {
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+</style>

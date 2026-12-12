@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createTableData, type TabularTransferOutcome } from '@sectile/opus'
+import { createTableData, TabularCopyButton, TabularExportMenu, TabularFilterPopover, type TabularTransferOutcome } from '@sectile/opus'
 import { computed } from 'vue'
 
 interface Track {
@@ -37,7 +37,8 @@ const data = computed(() => createTableData({
 
 <template>
   <UIDataGrid
-    :data label="곡 목록" :page-size="8" filters copyable exportable export-file-name="플레이리스트" lines="grid"
+    :data label="곡 목록" :page-size="8" lines="grid" export-file-name="플레이리스트"
+    :filter-popover="TabularFilterPopover" :copy-button="TabularCopyButton" :export-menu="TabularExportMenu"
     transfer-status="hidden" @transfer="outcome = $event"
   />
 </template>

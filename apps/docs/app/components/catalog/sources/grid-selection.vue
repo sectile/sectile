@@ -33,8 +33,18 @@ const rows = computed(() => slots.map(slot => days.map((_, index) => `${slot.id}
         v-for="(item, index) in slot.classes" :key="index" :value="`${slot.id}:${index}`"
         :aria-label="item ? `${days[index]}요일 ${slot.time} ${item.className}` : `${days[index]}요일 ${slot.time} 수업 없음`"
       >
-        <template v-if="item"><strong>{{ slot.time }}</strong> {{ item.className }}</template>
+        <span v-if="item" class="slot"><strong>{{ slot.time }}</strong> {{ item.className }}</span>
       </UIGridCell>
     </UIGridRow>
   </UIGrid>
 </template>
+
+<style scoped>
+.slot {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

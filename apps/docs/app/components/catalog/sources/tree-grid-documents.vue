@@ -58,7 +58,7 @@ function shown(row: DriveRow, open: readonly string[]) {
           </UITreeGridDisclosure>
           <span class="drive-name">
             <component :is="icons[row.kind] ?? File" class="drive-name__icon" aria-hidden="true" />
-            {{ row.name }}
+            <span class="drive-name__label">{{ row.name }}</span>
           </span>
         </UITreeGridCell>
         <UITreeGridCell :value="`${row.id}:modified`" :column-index="2" data-opus-tabular-numeric>{{ modified.format(new Date(row.modifiedAt)) }}</UITreeGridCell>
@@ -73,6 +73,13 @@ function shown(row: DriveRow, open: readonly string[]) {
   align-items: center;
   gap: var(--opus-space-xs);
   min-inline-size: 0;
+}
+
+.drive-name__label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .drive-name__icon {

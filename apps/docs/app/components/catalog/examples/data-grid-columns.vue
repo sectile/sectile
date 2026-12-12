@@ -12,8 +12,8 @@ const { resolve, initialView, query } = createInternalFlatView(createInternalPla
     artist: { size: 140, minSize: 80, maxSize: 240 },
     genre: { size: 110, initialPin: 'end' },
     bpm: { size: 96 },
-    durationSeconds: { size: 96 },
-    releasedOn: { size: 120 },
+    durationSeconds: { size: 96, initialVisible: false },
+    releasedOn: { size: 120, initialVisible: false },
     plays: { size: 120 },
   },
 })

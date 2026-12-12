@@ -11,9 +11,9 @@ const { resolve, initialView, query, defaultExpansion } = createInternalLodgingT
   overrides: {
     roomType: { size: 220, minSize: 140, initialPin: 'start', autoSize: true },
     nightlyRate: { size: 130, minSize: 100, autoSize: true },
-    capacity: { size: 110, minSize: 90 },
+    capacity: { size: 110, minSize: 90, initialVisible: false },
     availableRooms: { size: 120, minSize: 100 },
-    occupancy: { size: 110, minSize: 90 },
+    occupancy: { size: 110, minSize: 90, initialVisible: false },
     rating: { grow: 1, minSize: 90 },
   },
 })

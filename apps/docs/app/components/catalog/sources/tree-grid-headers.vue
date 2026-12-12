@@ -56,7 +56,7 @@ const parents = computed(() => new Set(rows.flatMap(row => row.parentId === null
           <UITreeGridDisclosure v-if="parents.has(row.id)" as="button" type="button" :for="row.id" :aria-label="`${row.name} 하위 항목`">
             <ChevronRight aria-hidden="true" />
           </UITreeGridDisclosure>
-          {{ row.name }}
+          <span class="drive-name">{{ row.name }}</span>
         </UITreeGridCell>
         <UITreeGridCell :value="`${row.id}:size`" :column-index="2" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ formatSize(row.sizeBytes) }}</UITreeGridCell>
         <UITreeGridCell :value="`${row.id}:shared`" :column-index="3">
@@ -66,3 +66,14 @@ const parents = computed(() => new Set(rows.flatMap(row => row.parentId === null
     </UITabularRows>
   </UITreeGrid>
 </template>
+
+<style scoped>
+.drive-name {
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+</style>
