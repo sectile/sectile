@@ -1,10 +1,17 @@
 import type {
+  TabularClientSourceOptions,
   TabularColumnSchema,
   TabularRequest,
   TabularRow,
   TabularViewResponse,
 } from '@sectile/tabular'
-import { createInitialTabularViewResponse, createTabularViewResponse, type TabularResponseInput } from '@sectile/tabular/source'
+import {
+  createClientTabularSource,
+  createInitialTabularViewResponse,
+  createTabularViewResponse,
+  resolveClientTabularRequest,
+  type TabularResponseInput,
+} from '@sectile/tabular/source'
 import type { DataSource } from '../headless/data-source.contracts'
 
 export type TabularSourceResult<Row extends TabularRow = TabularRow> = Omit<TabularResponseInput<Row>, 'columns' | 'headers'>
@@ -35,6 +42,43 @@ export function createUITabularSource<Row extends TabularRow>({ columns, headers
       : createTabularViewResponse(request, { columns, headers, ...result })
   }
 }
+
+/**
+ * A resolver over records already in memory. It sorts, filters, groups, aggregates and pages them, and it
+ * answers each request with the matching rows; hand it to `useDataTable`, `useDataGrid` or `useDataTreeGrid`
+ * as the `source`. Grouping and aggregation run in Tabular from the policies you pass, never in Opus.
+ */
+export function createClientTabularResolver<Record>(options: TabularClientSourceOptions<Record>) {
+  const source = createClientTabularSource(options)
+  const resolve = (request: TabularRequest): TabularViewResponse => {
+    const result = resolveClientTabularRequest(source, request)
+    if (!result.ok) throw new Error(`Tabular source: ${result.error.code}`)
+    return { ...result.value, viewRevision: request.requestID }
+  }
+  return Object.assign(resolve, {
+    /**
+     * The response to a new controller's first request, for its `initialView`. A controller validates its
+     * `defaultQuery` against the columns it already knows, so a table that starts grouped needs the schema
+     * from this view.
+     */
+    initialView: ({ access, query, expansion }: TabularClientInitialViewInput): TabularViewResponse => resolve({
+      protocolVersion: 1, requestID: 1, sourceGeneration: 0, queryRevision: 0, expansionRevision: 0, columnSchemaRevision: 0,
+      access, query: query ?? EMPTY_QUERY, expansion: expansion ?? [],
+    }),
+  })
+}
+
+export interface TabularClientInitialViewInput {
+  readonly access: TabularRequest['access']
+  /** The controller's `defaultQuery`; omit it for an unsorted, ungrouped start. */
+  readonly query?: TabularRequest['query']
+  /** The controller's `defaultExpansion`. */
+  readonly expansion?: TabularRequest['expansion']
+}
+
+const EMPTY_QUERY: TabularRequest['query'] = Object.freeze({
+  sort: Object.freeze([]), filters: Object.freeze([]), groups: Object.freeze([]), aggregates: Object.freeze([]), pivots: Object.freeze([]),
+})
 
 /** Only a callable `then` makes a source result a promise; a result object that merely carries a `then` key is data. */
 function isThenable<Value>(result: Value | PromiseLike<Value>): result is PromiseLike<Value> {

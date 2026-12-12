@@ -5,6 +5,7 @@ import { renderToString } from 'vue/server-renderer'
 import {
   DataGrid, DataTable, createTableData, createDataTableComponents, createDataGridComponents, createDataTreeGridComponents,
   createInitialTabularView, createTabularSource, useDataTable, useDataGrid, useDataTreeGrid,
+  TabularGroupPath, createClientTabularResolver, createTabularAggregations, createTabularGroupings,
 } from '@sectile/opus'
 
 const request = {
@@ -167,4 +168,44 @@ test('the styled body shows loading and empty rows and the root projects the sta
   assert.match(empty, /data-state="empty-no-data"/)
   assert.doesNotMatch(empty, /aria-busy/)
   assert.match(empty, /data-opus-tabular-status="empty-no-data"[^>]*><td[^>]*><div[^>]*>No data\./)
+})
+
+test('the client resolver groups and sums in Tabular and the group path lists the grouped columns', async () => {
+  const sales = [
+    { id: 'a', region: 'east', amount: 5 },
+    { id: 'b', region: 'east', amount: 7 },
+    { id: 'c', region: 'west', amount: 3 },
+  ]
+  const resolve = createClientTabularResolver({
+    records: sales,
+    columnSchema: { revision: 0, headers: [], columns: [{ id: 'region', capabilities: ['group'] }, { id: 'amount', capabilities: ['aggregate'] }] },
+    getRowID: (record) => record.id,
+    getValue: (record, columnID) => record[columnID],
+    policies: { grouping: createTabularGroupings(), aggregation: createTabularAggregations() },
+  })
+  // The first view of a new controller carries the schema its default query needs; it must come before later generations.
+  const first = resolve.initialView({
+    access: { kind: 'page', page: 1, itemsPerPage: 10, cursor: null },
+    query: { sort: [], filters: [], pivots: [], groups: [{ id: 'region', columnID: 'region', policy: 'equals' }], aggregates: [] },
+  })
+  assert.deepEqual(first.rows.map((row) => row.id), ['group/region=east', 'group/region=west'])
+  assert.deepEqual(first.columnSchema.columns.map((column) => column.id), ['region', 'amount'])
+  const response = resolve({
+    ...request,
+    query: {
+      sort: [], filters: [], pivots: [],
+      groups: [{ id: 'region', columnID: 'region', policy: 'equals' }],
+      aggregates: [{ id: 'sum', columnID: 'amount', policy: 'sum' }],
+    },
+    expansion: [],
+    access: { kind: 'page', page: 1, itemsPerPage: 10 },
+  })
+  assert.equal(response.viewRevision, request.requestID)
+  assert.deepEqual(response.rows.map((row) => [row.id, row.cells.amount]), [['group/region=east', 12], ['group/region=west', 3]])
+
+  const html = await renderToString(createSSRApp({
+    render: () => h(TabularGroupPath, { groups: [{ columnID: 'region' }], controller: { dispatch() {} }, labels: { region: 'Region' } }),
+  }))
+  assert.match(html, /<ol[^>]*class="opus-tabular-group-path"/)
+  assert.match(html, /Region/)
 })

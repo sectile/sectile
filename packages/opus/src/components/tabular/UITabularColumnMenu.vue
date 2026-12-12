@@ -15,7 +15,7 @@ interface ColumnMenuState {
   readonly pinnedEnd: readonly string[]
 }
 
-const { column, columnState, controller, label, unmountOnExit } = defineProps<{
+const { column, columnState, controller, groupable, grouped, label, unmountOnExit } = defineProps<{
   /** The column the menu acts on. */
   column: string
   /** The column state of the table, from the root's slot. */
@@ -24,6 +24,10 @@ const { column, columnState, controller, label, unmountOnExit } = defineProps<{
   controller: { dispatch(event: never): unknown }
   /** The column's name, used to label the button; defaults to its id. */
   label?: string
+  /** Offers "Group by this column"; set it for a column that declares the `group` capability, in a TreeGrid. */
+  groupable?: boolean
+  /** The column already groups the rows, so the item stops grouping instead. */
+  grouped?: boolean
   unmountOnExit?: boolean
 }>()
 
@@ -50,6 +54,7 @@ const items = computed(() => {
     ...region.value.pinned === 'start' ? [] : [{ id: 'pin-start', parentID: null, label: text.pinToStart, separatorBefore: true }],
     ...region.value.pinned === 'end' ? [] : [{ id: 'pin-end', parentID: null, label: text.pinToEnd, separatorBefore: region.value.pinned === 'start' }],
     ...region.value.pinned === 'center' ? [] : [{ id: 'unpin', parentID: null, label: text.unpin }],
+    ...groupable ? [{ id: 'group', parentID: null, label: grouped ? text.ungroupColumn : text.groupByColumn, separatorBefore: true }] : [],
     { id: 'hide', parentID: null, label: text.hideColumn, separatorBefore: true },
   ]
 })
@@ -73,6 +78,7 @@ function invoke(id: string) {
   const pin = pins[id]
   if (target !== undefined) dispatch({ type: 'move-column', columnID: column, target })
   else if (pin !== undefined) dispatch({ type: 'pin-column', columnID: column, region: pin })
+  else if (id === 'group') dispatch({ type: 'toggle-column-group', columnID: column })
   else if (id === 'hide') dispatch({ type: 'set-column-visibility', columnID: column, visible: false })
 }
 </script>

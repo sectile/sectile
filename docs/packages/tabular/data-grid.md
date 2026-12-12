@@ -41,6 +41,7 @@ Column order, visibility, and pinning are controller state. Pixel size and scrol
 | Headers | `Header`, `HeaderRow`, `ColumnHeader` | query and column metadata |
 | Cells | `Body`, `Row`, `Cell` | roving tabindex, active cell |
 | Editing | `Editor` | begin, commit, cancel, restore |
+| Details | `DetailDisclosure`, `DetailRow`, `DetailCell` | detail cursor, Enter or F2 into content, Escape back |
 | Row selection | `RowSelectionControl`, `BulkSelectionControl` | explicit/range/all-matching |
 | Column size | `ColumnResizeHandle` | host size state |
 

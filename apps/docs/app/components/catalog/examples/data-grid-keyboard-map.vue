@@ -29,7 +29,8 @@ const KeyboardSummary = defineComponent({
   setup() {
     const { snapshot, rowSelection } = useDataGridContext()
     return () => {
-      const address = snapshot.value.cursor.current
+      const current = snapshot.value.cursor.current
+      const address = current && 'columnID' in current ? current : null
       const row = tasks.find(task => task.id === address?.rowID)
       const value = rowSelection.value
       const selected = value.kind === 'explicit-rows' ? value.rowIDs.length : tasks.length - value.excludedRowIDs.length

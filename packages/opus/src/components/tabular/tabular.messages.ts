@@ -35,6 +35,16 @@ export interface TabularMessages {
   readonly pinToEnd: string
   readonly unpin: string
   readonly hideColumn: string
+  /** Column menu item that groups the rows by the column. */
+  readonly groupByColumn: string
+  /** Column menu item of a column that already groups the rows. */
+  readonly ungroupColumn: string
+  /** Name of the group path summary, which lists the columns that group the rows. */
+  readonly groupedBy: string
+  /** Button of the group path that stops grouping by one column, named by the column. */
+  readonly removeGroup: (column: string) => string
+  /** Button of the group path that stops grouping altogether. */
+  readonly clearGroups: string
 }
 
 const rowCount = (count: number) => `${count} ${count === 1 ? 'row' : 'rows'}`
@@ -63,6 +73,11 @@ export const tabularMessages: TabularMessages = {
   pinToEnd: 'Pin to end',
   unpin: 'Unpin',
   hideColumn: 'Hide column',
+  groupByColumn: 'Group by this column',
+  ungroupColumn: 'Stop grouping by this column',
+  groupedBy: 'Grouped by',
+  removeGroup: column => `Stop grouping by ${column}`,
+  clearGroups: 'Clear grouping',
 }
 
 export const tabularMessagesKo: TabularMessages = {
@@ -89,4 +104,9 @@ export const tabularMessagesKo: TabularMessages = {
   pinToEnd: '뒤에 고정',
   unpin: '고정 해제',
   hideColumn: '열 숨기기',
+  groupByColumn: '이 열로 묶기',
+  ungroupColumn: '이 열로 묶지 않기',
+  groupedBy: '묶음 기준',
+  removeGroup: column => `${column}(으)로 묶지 않기`,
+  clearGroups: '묶기 모두 해제',
 }

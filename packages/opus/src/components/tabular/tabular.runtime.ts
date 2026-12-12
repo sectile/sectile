@@ -15,11 +15,12 @@ export { default as UIGridEditor } from './UIGridEditor.vue'
 export { default as UITabularRows } from './UITabularRows.vue'
 export { default as UITabularFilterPopover } from './UITabularFilterPopover.vue'
 export { default as UITabularColumnMenu } from './UITabularColumnMenu.vue'
+export { default as UITabularGroupPath } from './UITabularGroupPath.vue'
 export { default as UITabularEditTrigger } from './UITabularEditTrigger.vue'
 export { default as UIDataTable } from './UIDataTable.vue'
 export { default as UIDataGrid } from './UIDataGrid.vue'
 export { createTableData, type TableCell, type TableColumn, type TableData, type TableRow } from './local-data'
-export { createInitialTabularView, createUITabularSource, type InitialTabularViewOptions, type TabularSourceOptions, type TabularSourceResult } from './source'
+export { createClientTabularResolver, createInitialTabularView, createUITabularSource, type InitialTabularViewOptions, type TabularClientInitialViewInput,type TabularSourceOptions, type TabularSourceResult } from './source'
 export {
   createUIDataTableComponents,
   createUIDataGridComponents,

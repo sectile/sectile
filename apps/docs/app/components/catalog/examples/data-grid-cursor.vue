@@ -23,7 +23,8 @@ const CursorSummary = defineComponent({
   setup() {
     const { snapshot } = useDataGridContext()
     return () => {
-      const address = snapshot.value.cursor.current
+      const current = snapshot.value.cursor.current
+      const address = current && 'columnID' in current ? current : null
       const row = tasks.find(task => task.id === address?.rowID)
       const column = address?.columnID === 'status' ? '상태' : '작업'
       return h('p', { 'aria-live': 'polite' }, row ? `${row.cells.task} 행의 ${column} 셀` : '현재 셀 없음')

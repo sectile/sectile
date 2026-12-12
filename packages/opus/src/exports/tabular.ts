@@ -7,6 +7,7 @@ export {
   UITabularRows as TabularRows,
   UITabularFilterPopover as TabularFilterPopover,
   UITabularColumnMenu as TabularColumnMenu,
+  UITabularGroupPath as TabularGroupPath,
   UITabularEditTrigger as TabularEditTrigger,
   UIDataTable as DataTable,
   UIDataGrid as DataGrid,
@@ -15,8 +16,10 @@ export {
   type TableColumn,
   type TableData,
   type TableRow,
+  createClientTabularResolver,
   createInitialTabularView,
   type InitialTabularViewOptions,
+  type TabularClientInitialViewInput,
   createUITabularSource as createTabularSource,
   type TabularSourceOptions,
   type TabularSourceResult,
@@ -40,9 +43,15 @@ export {
   UITreeGridDisclosure as TreeGridDisclosure,
   UITreeGridEditor as TreeGridEditor,
 } from '../components/tabular/tabular.runtime'
-export { createTabularComparators, createTabularPredicates } from '@sectile/tabular/policies'
+export { createTabularAggregations, createTabularComparators, createTabularGroupings, createTabularPredicates } from '@sectile/tabular/policies'
+export type { TabularClientSourceOptions } from '@sectile/tabular'
 export type {
+  TabularAggregationKey,
+  TabularAggregations,
+  TabularBuiltinAggregation,
   TabularBuiltinPredicate,
+  TabularGroupingKey,
+  TabularGroupings,
   TabularComparatorKey,
   TabularComparatorOptions,
   TabularComparators,

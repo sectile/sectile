@@ -507,7 +507,7 @@
   }
 
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"], [data-scope="tree-grid"])
-    :is(button[data-part="sort-trigger"], button[data-part="disclosure"], button[data-part="row-disclosure"]) {
+    :is(button[data-part="sort-trigger"], button[data-part="disclosure"], button[data-part="row-disclosure"], button[data-part="detail-disclosure"], button[data-part="group-trigger"]) {
     flex: none;
     min-block-size: var(--opus-tabular-action-size);
     min-inline-size: var(--opus-tabular-action-size);
@@ -529,19 +529,100 @@
 
   @media (hover: hover) {
     :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"], [data-scope="tree-grid"])
-      :is(button[data-part="sort-trigger"], button[data-part="disclosure"], button[data-part="row-disclosure"], button[data-part="column-resize-handle"]):where(:hover:not(:disabled, [aria-disabled="true"])) {
+      :is(button[data-part="sort-trigger"], button[data-part="disclosure"], button[data-part="row-disclosure"], button[data-part="detail-disclosure"], button[data-part="group-trigger"], button[data-part="column-resize-handle"]):where(:hover:not(:disabled, [aria-disabled="true"])) {
       background: var(--opus-color-surface-hover);
     }
   }
 
   :where([data-scope="tree-grid"][data-part="disclosure"][data-state="open"],
-    [data-scope="data-tree-grid"][data-part="row-disclosure"][aria-expanded="true"]) > :where(svg) {
+    [data-scope="data-tree-grid"][data-part="row-disclosure"][aria-expanded="true"],
+    [data-part="detail-disclosure"][aria-expanded="true"]) > :where(svg) {
     rotate: 90deg;
   }
 
   :where([data-scope="tree-grid"][data-part="disclosure"],
-    [data-scope="data-tree-grid"][data-part="row-disclosure"]) > :where(svg) {
+    [data-scope="data-tree-grid"][data-part="row-disclosure"],
+    [data-part="detail-disclosure"]) > :where(svg) {
     transition: rotate var(--opus-motion-fast) var(--opus-ease-out);
+  }
+
+  /* The group-by toggle reads as pressed while its column groups the rows. */
+  :where([data-part="group-trigger"][aria-pressed="true"]) {
+    background: var(--opus-color-accent-soft);
+    color: var(--opus-color-accent);
+  }
+
+  /*
+   * A detail row is one cell as wide as the table, under the row it belongs to. A table row takes the width
+   * through its colspan; a grid row is a flex line whose one cell takes all of it. Pins do not apply to it.
+   */
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="detail-row"] {
+    background: var(--opus-color-surface-readonly);
+  }
+
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="detail-row"] {
+    display: flex;
+  }
+
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="detail"] {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding: var(--opus-space-sm) var(--opus-tabular-cell-padding);
+    border-block-start: 1px solid var(--opus-tabular-line);
+    overflow-wrap: anywhere;
+  }
+
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="detail"] {
+    flex: 1 1 auto;
+    inline-size: 0;
+  }
+
+  /* The cursor stop of a grid detail, drawn as a cell's is. */
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="detail"][data-current] {
+    background: var(--opus-color-accent-soft);
+  }
+
+  :where([data-scope="data-grid"], [data-scope="data-tree-grid"])[data-part="detail"]:focus-visible {
+    position: relative;
+    outline: none;
+
+    &::after {
+      position: absolute;
+      inset: var(--opus-space-xs);
+      border: 1px solid var(--opus-color-focus);
+      border-radius: var(--opus-radius-sm);
+      pointer-events: none;
+      content: "";
+
+      @media (forced-colors: active) { border-color: Highlight; }
+    }
+  }
+
+  /* The group path of a grouped view: the columns that group the rows, outermost first. */
+  .opus-tabular-group-path {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--opus-space-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--opus-font-size-body-sm);
+  }
+
+  .opus-tabular-group-path__label {
+    color: var(--opus-color-text-muted);
+  }
+
+  .opus-tabular-group-path__item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--opus-space-xs);
+  }
+
+  .opus-tabular-group-path__item + .opus-tabular-group-path__item::before {
+    color: var(--opus-color-text-muted);
+    content: "›";
   }
 
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"]):is(

@@ -6,6 +6,8 @@ Tabular does not virtualize by default, and Vue does not add a Tabular-specific 
 pnpm add @sectile/vue @sectile/tabular @sectile/virtual vue
 ```
 
+Detail rows are laid out as ordinary variable-extent rows keyed `detail:${parentRowID}`, so a detail scrolls with its parent. A detail is not a separate full-width layer and cannot be pinned, and its extent is measured like any row.
+
 Use the narrow `@sectile/tabular/virtual` entry point to convert a DataTable, DataGrid, or DataTreeGrid projection into a Virtual state and strategy. Then pass that state and strategy to `@sectile/vue/virtual/core` or `@sectile/dom/virtual`.
 
 ```ts

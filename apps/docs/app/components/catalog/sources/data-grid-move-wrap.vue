@@ -24,7 +24,10 @@ const grid = useDataGrid({
   }),
 })
 
-const cursor = computed(() => grid.snapshot.value.cursor.current)
+const cursor = computed(() => {
+  const current = grid.snapshot.value.cursor.current
+  return current && 'columnID' in current ? current : null
+})
 
 const columnLabel = defineModel<string>('columnLabel')
 

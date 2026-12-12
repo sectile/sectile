@@ -26,6 +26,14 @@ Do not specify a header-row depth. Bind leaf headers with `column`, and only bin
 
 `Editor` does not persist data. It converts a native input commit into a typed command; the application owns validation, storage, and optimistic updates. Use DataGrid when a cell cursor and edit mode are central.
 
+## Show a detail row under a row
+
+`detailExpansion` lists the IDs of leaf rows whose detail is open. It follows the usual ownership: `controlled.detailExpansion`, `initialValues.detailExpansion` and `onDetailExpansionChange` (Vue: `detailExpansion`, `defaultDetailExpansion`, `onDetailExpansionChange`), with the events `set-detail-expansion` and `set-row-detail-expanded { rowID, open }`. Opening a detail changes the projection only: no request and no revision. Only leaf rows have details, and an ID whose row is not loaded is kept and shown when it loads.
+
+The projection places `{ kind: 'detail', parentRowID }` after its parent. A detail has no row ID of its own. The Vue `Body` renders it only when you pass a `detail` slot, inside a `DetailRow` and `DetailCell`; `DetailDisclosure` is the toggle. A table detail is one `<td colspan>`, a grid detail is one `gridcell` with `aria-colindex="1"` and `aria-colspan` for all visible columns. The disclosure carries `aria-expanded` and, while open, `aria-controls`; the detail row never carries `aria-expanded`. `aria-rowcount` includes the open details of loaded rows and `aria-rowindex` counts a detail as the row after its parent.
+
+In DataGrid and DataTreeGrid the arrow keys treat a detail as one row with one cell. Enter or F2 focuses its first focusable element, Escape returns to the detail cell, and Space does nothing. The same Enter, F2 and Escape rule moves focus into a widget inside an ordinary cell, which is how a row action menu works: place a menu button in a cell and pass the row ID from the `Body` slot to your callback. Tabular keeps no menu state.
+
 ## Column visibility, pinning, and size
 
 Order, visibility, and start/end pinning are portable semantic state. Pixel width belongs to the DOM or Vue host. This keeps Core platform-independent while each rendered surface can use real measurements.
@@ -68,6 +76,7 @@ Body owns normal row iteration. Use `<DataTable.Body manual>` and explicit `Data
 | Rows | `Body`, `Row`, `Cell` | element registration / projection rows |
 | Selection | `SelectionControl`, `BulkSelectionControl` | checkbox binding / selection event |
 | Groups | `Disclosure` | disclosure binding / expansion event |
+| Details | `DetailDisclosure`, `DetailRow`, `DetailCell` | detail bindings / `set-row-detail-expanded` event |
 | Editing | `Editor` | editor binding / commit command |
 | Column size | `ColumnResizeHandle` | resize binding / host size state |
 

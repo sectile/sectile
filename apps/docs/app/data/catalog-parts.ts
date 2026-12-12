@@ -155,7 +155,8 @@ const partRoles: Readonly<Record<string, string>> = {
   DateFieldValue: '열기 버튼을 직접 구성할 때 확정 날짜와 빈 값의 안내 문구를 표시합니다.',
   FieldClear: '지우기를 지원하는 필드의 현재 값을 비우고 포커스를 복구합니다.',
   TabularFilterPopover: '표의 열 머리글에서 필터 편집 패널을 엽니다.',
-  TabularColumnMenu: '표의 열 머리글에서 열 이동, 고정, 숨기기 메뉴를 엽니다.',
+  TabularColumnMenu: '표의 열 머리글에서 열 이동, 고정, 숨기기, 묶기 메뉴를 엽니다.',
+  TabularGroupPath: '현재 묶는 열을 바깥 단계부터 나열하고, 단계를 빼거나 모두 해제합니다.',
   createTooltipGroup: '여러 도움말에서 열기 지연과 활성 도움말을 공유합니다.',
   SharedPopover: '하나의 팝오버에서 활성 트리거에 맞춰 콘텐츠와 위치를 전환합니다.',
   SharedTooltip: '여러 트리거에서 하나의 도움말 표면을 공유합니다.',
@@ -225,7 +226,11 @@ const tabularParts: Readonly<Record<string, string>> = {
   BulkSelectionControl: '검색 범위나 그룹에 포함된 행의 선택을 한꺼번에 바꿉니다.',
   Disclosure: '표에서 그룹 행을 펼치고 접습니다.',
   RowDisclosure: '트리 그리드에서 그룹 행을 펼치고 접습니다.',
-  Editor: '셀 값을 편집하고 입력한 값을 확정합니다.',
+  DetailDisclosure: '행 아래의 상세 영역을 펼치고 접습니다. 열려 있을 때만 상세 영역을 가리킵니다.',
+  DetailRow: '행 아래에 표시하는 상세 행입니다. Body의 detail 슬롯을 쓰면 자동으로 그려집니다.',
+  DetailCell: '상세 행에서 모든 열에 걸친 셀입니다. 상세 내용은 이 셀 안에 둡니다.',
+  GroupTrigger: '열 머리글에서 이 열로 행을 묶거나 묶음을 풉니다.',
+  Editor:'셀 값을 편집하고 입력한 값을 확정합니다.',
 }
 
 const suffixes = Object.keys(roles).sort((a, b) => b.length - a.length)

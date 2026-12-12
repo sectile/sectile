@@ -278,6 +278,7 @@ export const publicComponents = {
   TabularColumnMenu: { kind: 'part', owner: 'DataTable', style: 'local', features: ['presence'] },
   TabularEditTrigger: { kind: 'part', owner: 'DataGrid', style: 'local' },
   TabularFilterPopover: { kind: 'part', owner: 'DataTable', style: 'local', features: ['presence'] },
+  TabularGroupPath: { kind: 'part', owner: 'DataTable', style: 'local' },
   TabularRows: { kind: 'part', owner: 'DataTable', style: 'local' },
   TagsInput: { kind: 'component', owner: 'TagsInput', style: 'local', features: ['form'] },
   TemporalProvider: { kind: 'provider', owner: 'TemporalProvider', style: 'none', features: ['host'] },
@@ -385,6 +386,7 @@ export const utilityNames = [
   'createChartFlowController',
   'createChartHierarchyController',
   'createChartRadarController',
+  'createClientTabularResolver',
   'createConfirmAction',
   'createDOMActionSource',
   'createDateFieldFormat',
@@ -392,7 +394,9 @@ export const utilityNames = [
   'createDenseTrackGridLayout',
   'createInitialTabularView',
   'createTableData',
+  'createTabularAggregations',
   'createTabularComparators',
+  'createTabularGroupings',
   'createTabularPredicates',
   'createTabularSource',
   'createTextMatcher',
@@ -417,9 +421,9 @@ export const utilityNames = [
 
 export const publicFactories = {
   createChartComponents: { kind: 'factory', owner: 'Chart', parts: ['Provider','Root'] },
-  createDataTableComponents: { kind: 'factory', owner: 'DataTable', parts: ['Provider','Root','Caption','Header','HeaderRow','ColumnHeader','SortTrigger','FilterControl','ColumnResizeHandle','Body','Row','SelectionControl','BulkSelectionControl','Disclosure','Cell','Editor'] },
-  createDataGridComponents: { kind: 'factory', owner: 'DataGrid', parts: ['Provider','Root','Header','HeaderRow','ColumnHeader','SortTrigger','FilterControl','ColumnResizeHandle','Body','Row','RowSelectionControl','BulkSelectionControl','Cell','Editor'] },
-  createDataTreeGridComponents: { kind: 'factory', owner: 'DataTreeGrid', parts: ['Provider','Root','Header','HeaderRow','ColumnHeader','SortTrigger','FilterControl','ColumnResizeHandle','Body','Row','RowDisclosure','RowSelectionControl','BulkSelectionControl','Cell','Editor'] },
+  createDataTableComponents: { kind: 'factory', owner: 'DataTable', parts: ['Provider','Root','Caption','Header','HeaderRow','ColumnHeader','SortTrigger','FilterControl','ColumnResizeHandle','Body','Row','SelectionControl','BulkSelectionControl','Disclosure','DetailDisclosure','DetailRow','DetailCell','Cell','Editor'] },
+  createDataGridComponents: { kind: 'factory', owner: 'DataGrid', parts: ['Provider','Root','Header','HeaderRow','ColumnHeader','SortTrigger','FilterControl','ColumnResizeHandle','Body','Row','RowSelectionControl','BulkSelectionControl','DetailDisclosure','DetailRow','DetailCell','Cell','Editor'] },
+  createDataTreeGridComponents: { kind: 'factory', owner: 'DataTreeGrid', parts: ['Provider','Root','Header','HeaderRow','ColumnHeader','SortTrigger','FilterControl','ColumnResizeHandle','Body','Row','RowDisclosure','GroupTrigger','RowSelectionControl','BulkSelectionControl','DetailDisclosure','DetailRow','DetailCell','Cell','Editor'] },
 } as const
 
 export const autoImportedUtilityNames = [
