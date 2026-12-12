@@ -43,7 +43,7 @@
       "types": "dist/virtual.d.ts"
     }
   ],
-  "fingerprint": "aef41832e24d43aa0856e9cc169091cff922374f50a52ab6ce72a48c3286d972",
+  "fingerprint": "c8552f8f7bb3ba94e3ba2555e8f1aa8549c57a9937b1e5a415a9a0804bdd0c80",
   "files": [
     {
       "path": "dist/index.d.ts",
@@ -71,7 +71,7 @@
     },
     {
       "path": "dist/interchange/text.d.ts",
-      "sha256": "9e7410f70234571350e459348c74aa23f9ccd1c2d56726051ea7acfcc509c970"
+      "sha256": "64cc8faea583d447b55974fdd8227c1063f02a7d2c99dc812ee84fa58b5c1f6c"
     },
     {
       "path": "dist/model/access.d.ts",
@@ -107,7 +107,7 @@
     },
     {
       "path": "dist/model/window.d.ts",
-      "sha256": "e30216237f86f440b6d892b7483632f42fbf1f878e98a6924a0d789a245e6ae6"
+      "sha256": "031ef4e893981dd94b570450b72ec4e5f2cdf98597522bca4ec3c5c18bd561d5"
     },
     {
       "path": "dist/policies.d.ts",
@@ -127,7 +127,7 @@
     },
     {
       "path": "dist/profiles/grid.d.ts",
-      "sha256": "8a52988e30a7179d6bce0c05caf674a74829d65d6052701be7fd4929605c18ac"
+      "sha256": "8d0bf761b45fcb44ce747eea951c574fd52ca869311e1f79fa1fb31a4f8fa676"
     },
     {
       "path": "dist/source/query.d.ts",
@@ -143,7 +143,7 @@
     },
     {
       "path": "dist/virtual.d.ts",
-      "sha256": "c9a32c0d1ae6cee538f026474831827bdce32296d2b0abb4de4d9e6c01f84ebb"
+      "sha256": "f4d88a6bc61fc56b3964c86be1a5dbad334d36176f2ebc947acd4881ed2246b1"
     }
   ]
 }
