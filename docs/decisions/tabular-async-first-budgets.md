@@ -302,3 +302,44 @@ Alternatives considered:
 - Splitting the temporal barrel so that one field imports only its own modules is the lasting fix and belongs to the Opus temporal owner, not to Tabular.
 
 Consumer impact: importers of `@sectile/opus/tabular` and the whole package pay it; no other package's closure, ceiling or baseline changed. The consumer bundle baseline (Opus entries), the consumer surface record, the install baseline, the public signatures, the package structure manifest (four new modules: `tabular.connection.ts`, `overflow-reveal.ts` and the two new components) and the algorithm reuse inventory were re-recorded for this unit; the algorithm reuse record also carries the line shifts of the Tabular files the parallel Tabular work had changed at that moment, so it needs one more `update:algorithm-reuse` after that work lands.
+
+## Opus tabular optional features (bundle regression)
+
+Strict rigor: this unit changes the consumer bundle of `@sectile/opus/tabular`. It supersedes the two rejected alternatives above (lazy loading with an unsupported measurement, and the `./tabular` fixture growing with every feature).
+
+Cause, measured on the shipped `dist` with esbuild and Vite (one entry, `external: vue`): `UIDataTable` and `UIDataGrid` imported the column menu, the filter popover, the export menu and the copy button statically, so every table carried the menu and popover stacks (190 KB) and the filter control, which reached the temporal barrel through the date field. Stubbing those five imports out of the shipped `local-data.js` and bundling `DataGrid` gave 434,551 B and 131 modules, so the features, not the tables, were the 596 KB.
+
+Decision: the features are chosen by the consumer's imports.
+
+- `DataTable` and `DataGrid` take the feature components as props, `columnMenu`, `filterPopover`, `exportMenu` and, on the grid, `copyButton`, each given `TabularColumnMenu`, `TabularFilterPopover`, `TabularExportMenu` or `TabularCopyButton` from the same `@sectile/opus/tabular` entry. They replace the booleans `columnMenu`, `filters`, `exportable` and `copyable` (a breaking change, no compatibility layer: the booleans could not tell a bundler which code to keep). A table without these props imports none of the feature code. The filter summary stays static (2.6 KB) and shows with `filterPopover`.
+- The date range of the filter control is its own component, `UITabularFilterDateRange`, loaded with `defineAsyncComponent` the first time a date column's filter opens. It is the only dynamic import, and it exists because the temporal stack (274 KB) is a different cost class than the popover. A consumer whose bundler splits keeps it out of the first chunk; one that does not splits nothing and pays what it paid. `style.manifest.ts` now follows a chunk's dynamic imports so style selection keeps the rules of a component that loads on demand.
+
+| `./tabular` fixture (named export `DataGrid`) | Before this unit | After | Delta |
+| --- | ---: | ---: | ---: |
+| esbuild raw, gzip, brotli, modules | 1,030,539 B, 296,111 B, 237,168 B, 393 | 440,637 B, 126,066 B, 105,761 B, 137 | -589,902 B, -170,045 B, -131,407 B, -256 |
+| Vite raw, gzip, brotli, modules | 1,022,386 B, 289,789 B, 232,047 B, 394 | 438,137 B, 123,809 B, 103,742 B, 135 | -584,249 B, -165,980 B, -128,305 B, -259 |
+| Before the workstream (esbuild raw, gzip, brotli) | 416,113 B, 117,664 B, 98,805 B | | the table is now +24,524 B raw |
+
+What a consumer pays for each feature on top of the table (esbuild raw, gzip; Vite within 1 %):
+
+| Added import | Raw | Gzip | Modules |
+| --- | ---: | ---: | ---: |
+| `TabularColumnMenu` | 627,367 B | 182,559 B | 220 |
+| `TabularExportMenu` | 627,760 B | 182,987 B | 223 |
+| `TabularCopyButton` | 440,242 B | 125,939 B | 137 |
+| `TabularFilterPopover`, esbuild (one output) | 987,390 B | 284,591 B | 392 |
+| `TabularFilterPopover`, Vite (entry plus the date chunk) | 696,498 B plus 274,308 B | 274,646 B total | 388 |
+| all four, Vite (entry plus the date chunk) | 759,880 B plus 268,397 B | 292,217 B total | 422 |
+
+A table with the filter popover and the column menu together shares the overlay stack, so the menu adds about 190 KB once. Every number is the full closure including `@sectile/dom`, `@sectile/vue`, Tabular and Core; the measurements ran against the tree with the parallel Tabular, DOM and Vue edits uncommitted, so the recorded baseline (`verification/consumer-bundles/baseline.json`, Opus entries) needs a record run after that work lands.
+
+Alternatives considered:
+
+- `defineAsyncComponent` for the menu, filter popover and export menu with the booleans kept would leave every consumer fixture and every non-splitting bundler at 1,030 KB, because the fixtures and an unsplit bundle inline a dynamic import; the repository's bundle and install footprint rule is measured on that output. Rejected for those three. It is used for the date range alone, where the saving (274 KB of a stack only date columns need) is large and the cost (a field that appears after one chunk load inside an open popover) is small. The date filter had no loading state before and gains none: the fields render when the chunk arrives.
+- Splitting the filter control into one component per kind, selected by the popover, would not shrink the closure of a consumer that uses the popover, since the popover must reach every kind. Only the date kind is split, because it alone pulls a stack the other kinds do not share.
+- Marking the temporal barrel's module-scope `with*` calls pure so that `UICalendar` or `UIDateField` alone leave the rest out is the lasting fix for the date editor and the date filter, and is not done here. Evidence for its size: `DateField` from `@sectile/opus/temporal` is 494,774 B and 256 modules, the headless date picker parts it is built from are 154,513 B and 64 modules, and the headless calendar parts are 57,926 B and 33 modules. The cause is the roughly one hundred module-scope calls in `temporal.runtime.ts` and `temporal.parts.ts` (`withTemporalEditing`, `withCalendarDefaults`, `withPolicyProps`, `withClearableModel` and the others), which each return a `defineComponent` result but carry no pure annotation, so a bundler must run all of them. Annotating them needs each wrapper checked for module effects; it belongs to the Opus temporal owner and is a separate work item.
+- Removing the Dialog, AlertDialog and Drawer title parts from the shared overlay stack (`OverlayPanelSections` compares child vnodes against them by identity, which pulls `@sectile/dom` drawer and modal code into every popover and menu: about 25 KB of the 190 KB) needs a different way to recognize headings and touches every overlay, so it is left as a follow-up measured here and not changed.
+
+Reuse exceptions (finding O9): the column menu builds its `set-sort` descriptors itself because DOM's `toggle-column-sort` cycles a column through its states, while the menu offers an explicit ascending or descending choice that replaces the other rules; no Tabular event states that, and adding one is a Tabular decision. The filter control owns a 250 ms trailing write (`useDebouncedWrite`) because DOM's `bindFilterControl` binds one native input and writes one string, while Opus writes ranges of number fields and date pickers and a draft that follows external changes; the constant matches DOM's default text delay. Both stay in Opus until a Tabular or DOM owner offers events or a binding for those shapes.
+
+Consumer impact: only importers of `@sectile/opus/tabular` and the whole package are affected; the whole-package namespace import grows by one component. The consumer install check (`scripts/consumer-install/run.mjs check`) passes against the existing install baseline, so no install baseline or absolute ceiling moves. The package structure manifest gained `UITabularFilterDateRange.vue`.
