@@ -18,7 +18,7 @@ const table = useDataTable({
   commitValue: async ({ changes }) => {
     for (const { cell, value } of changes) {
       await commit(cell.rowID, cell.columnID, value)
-      message.value = `예약을 ${value ? '받습니다' : '받지 않습니다'}로 저장했습니다.`
+      message.value = `${value ? '예약을 받는 도서' : '예약을 받지 않는 도서'}로 저장했습니다.`
     }
     table.reload()
   },

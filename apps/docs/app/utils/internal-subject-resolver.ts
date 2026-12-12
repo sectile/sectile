@@ -96,13 +96,18 @@ export function createInternalLodgingTree({ rooms = createInternalLodgingRooms()
   // Keyboard navigation walks every column of the schema, so the columns an example does not show start hidden.
   const columns: readonly InternalSubjectColumn[] = [...leading, ...internalLodgingColumns]
   const hidden = Object.fromEntries(columns.filter(column => !visible.includes(column.id) && !leading.includes(column)).map(column => [column.id, { initialVisible: false }]))
-  const resolve = createInternalResolver(rooms, columns, { ...hidden, ...overrides })
+  const build = () => createInternalResolver(rooms, columns, { ...hidden, ...overrides })
+  const initial = build()
+  // The resolver snapshots its rooms, so a preview that edits them calls `publish` to make the next read see the change.
+  let current = initial
+  const resolve = Object.assign((request: Parameters<typeof initial>[0]) => current(request), { initialView: initial.initialView })
+  const publish = () => { current = build() }
   // The first room's own groups, outermost first, open as many levels as asked.
   const first = rooms[0]! as unknown as Readonly<Record<string, string>>
   const path = query.groups.map(group => [group.columnID, first[group.columnID]!] as const)
   const levels = open === 'none' ? 0 : open === 'region' ? 1 : path.length
   const defaultExpansion = Array.from({ length: levels }, (_, depth) => internalGroupID(...path.slice(0, depth + 1)))
-  return { rooms, resolve, query, defaultExpansion, initialView: resolve.initialView({ access, query, expansion: defaultExpansion }) }
+  return { rooms, resolve, publish, query, defaultExpansion, initialView: resolve.initialView({ access, query, expansion: defaultExpansion }) }
 }
 
 /** The query of a flat table or grid that starts unsorted, unfiltered and ungrouped. */
@@ -127,6 +132,13 @@ export function createInternalFlatView<Item extends { readonly id: string }>(
   return { resolve, query, initialView: resolve.initialView({ access, query }) }
 }
 
+/** One value a service is asked to save. */
+export interface InternalCommit {
+  readonly rowID: string
+  readonly columnID: string
+  readonly value: unknown
+}
+
 export interface InternalEditableOptions extends InternalFlatViewOptions {
   readonly delayMs?: number
   /** A reason the service refuses a value with, or null to accept it. */
@@ -136,6 +148,7 @@ export interface InternalEditableOptions extends InternalFlatViewOptions {
 /**
  * A flat view over a copy of the records plus the `commit` a service would answer: the preview harness delays,
  * fails or empties the answer, and an accepted value is written into the copy so the next read shows it.
+ * The resolver snapshots its records, so an accepted value replaces the resolver behind the stable `resolve`.
  */
 export function createInternalEditableView<Item extends { readonly id: string }>(
   records: readonly Item[],
@@ -144,14 +157,25 @@ export function createInternalEditableView<Item extends { readonly id: string }>
 ) {
   const rows = records.map(record => ({ ...record })) as Record<string, unknown>[]
   const flat = createInternalFlatView(rows as unknown as readonly Item[], columns, view)
-  const harness = createInternalPreviewHarness<{ rowID: string; columnID: string; value: unknown }, void>(({ rowID, columnID, value }) => {
-    const reason = refuse?.(columnID, value) ?? null
-    if (reason !== null) throw new Error(reason)
-    const row = rows.find(candidate => candidate.id === rowID)
-    if (row) row[columnID] = value
+  let current = flat.resolve
+  const resolve = Object.assign((request: Parameters<typeof current>[0]) => current(request), { initialView: flat.resolve.initialView })
+  /** Makes the service's current values the ones the next read answers with; a change made behind the grid calls it too. */
+  const publish = () => { current = createInternalFlatView(rows as unknown as readonly Item[], columns, view).resolve }
+  // One request carries every change of a save, and the service takes all of them or none.
+  const harness = createInternalPreviewHarness<readonly InternalCommit[], void>(changes => {
+    for (const { columnID, value } of changes) {
+      const reason = refuse?.(columnID, value) ?? null
+      if (reason !== null) throw new Error(reason)
+    }
+    for (const { rowID, columnID, value } of changes) {
+      const row = rows.find(candidate => candidate.id === rowID)
+      if (row) row[columnID] = value
+    }
+    publish()
   }, { settings: { delayMs }, empty: () => undefined })
-  const commit = (rowID: string, columnID: string, value: unknown) => harness.read({ rowID, columnID, value })
-  return { ...flat, rows: rows as unknown as readonly Item[], harness, commit }
+  const commit = (rowID: string, columnID: string, value: unknown) => harness.read([{ rowID, columnID, value }])
+  const commitAll = (changes: readonly InternalCommit[]) => harness.read(changes)
+  return { ...flat, resolve, rows: rows as unknown as readonly Item[], harness, commit, commitAll, publish }
 }
 
 export function createInternalResolver<Item extends { readonly id: string }>(

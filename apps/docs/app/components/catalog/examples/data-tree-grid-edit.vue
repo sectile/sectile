@@ -7,7 +7,7 @@ import Example from '../sources/data-tree-grid-edit.vue'
 
 // The records are a copy the preview edits, as a service would, so a saved name shows in the next read.
 const rooms = createInternalLodgingRooms().map(room => ({ ...room }))
-const { resolve, initialView, query, defaultExpansion } = createInternalLodgingTree({
+const { resolve, publish, initialView, query, defaultExpansion } = createInternalLodgingTree({
   rooms,
   query: internalRegionQuery('min', 'region', 'property'),
   open: 'property',
@@ -21,7 +21,8 @@ const saved = ref('')
 const harness = createInternalPreviewHarness<{ roomID: string; name: string }, void>(({ roomID, name }) => {
   const room = rooms.find(candidate => candidate.id === roomID)
   if (room) (room as { roomType: string }).roomType = name
-}, { settings: { delayMs: 600 }, empty: () => undefined })
+  publish()
+},{ settings: { delayMs: 600 }, empty: () => undefined })
 const commit = (roomID: string, name: string) => harness.read({ roomID, name })
 </script>
 

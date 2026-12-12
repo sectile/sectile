@@ -79,7 +79,9 @@ async function run() {
     }
     const { read, invalid, accepted, rejected, issues: found } = result.value
     report.value = { read, invalid, accepted, rejected }
-    issues.value = found.map(issue => `${issue.rowIndex + 1}번째 도서: ${issue.message ?? issue.code}`)
+    // A record that did not parse carries the adapter's own code; the validator's issues carry our messages.
+    const reasons: Record<string, string> = { 'column-count': '열 수가 머리글과 다릅니다.' }
+    issues.value = found.map(issue => `${issue.rowIndex + 1}번째 도서: ${reasons[issue.code] ?? issue.message ?? issue.code}`)
     table.reload()
   } finally {
     running.value = false

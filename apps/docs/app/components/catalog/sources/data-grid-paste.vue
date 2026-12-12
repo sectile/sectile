@@ -3,11 +3,12 @@ import { createDataGridComponents, useDataGrid } from '@sectile/opus'
 
 type Options = NonNullable<Parameters<typeof useDataGrid>[0]>
 
+// `commit` saves every changed value in one request and resolves once the service has them.
 const { resolve, initialView, query, commit } = defineProps<{
   resolve: Options['source']
   initialView: Options['initialView']
   query: Options['defaultQuery']
-  commit: (rowID: string, columnID: string, value: unknown) => Promise<void>
+  commit: (changes: readonly { rowID: string; columnID: string; value: unknown }[]) => Promise<void>
 }>()
 
 const message = defineModel<string>('message', { default: '' })
@@ -22,7 +23,12 @@ const grid = useDataGrid({
   cellSelection: true,
   // A paste arrives as one request holding every cell it writes.
   commitValue: async ({ changes }) => {
-    for (const { cell, value } of changes) await commit(cell.rowID, cell.columnID, value)
+    try {
+      await commit(changes.map(({ cell, value }) => ({ rowID: cell.rowID, columnID: cell.columnID, value })))
+    } catch (error) {
+      message.value = '서버가 거절해 붙여 넣은 값을 하나도 저장하지 못했습니다.'
+      throw error
+    }
     grid.reload()
   },
 })

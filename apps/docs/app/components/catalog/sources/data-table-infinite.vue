@@ -119,7 +119,7 @@ const ReportResult = defineComponent(
         aria-hidden="true" class="event-end" v-bind="sentinelHandlers" />
     </div>
     <UIButton v-if="!finished" size="sm" variant="outline" :action="loadNext">
-      {{ isFailed(status) ? "다시 시도" : "다음 도서 불러오기" }}
+      다음 도서 불러오기
     </UIButton>
     <ReportResult :rows="rows" />
   </Table.Provider>

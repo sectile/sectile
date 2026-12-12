@@ -73,9 +73,8 @@ const requestAgain = useActionBinding({
     </Table.Root>
   </Table.Provider>
   <div class="table-actions">
-    <UIButton size="sm" :variant="isFailed(table.status.value) ? 'solid' : 'outline'" :action="requestAgain">
-      {{ isFailed(table.status.value) ? '다시 시도' : '다시 불러오기' }}
-    </UIButton>
+    <!-- A failed request already shows its own retry in the table's notice row; this button reloads at any time. -->
+    <UIButton size="sm" variant="outline" :action="requestAgain">다시 불러오기</UIButton>
   </div>
 </template>
 

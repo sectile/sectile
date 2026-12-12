@@ -45,7 +45,14 @@ const statuses = ['대출 가능', '대출 중', '예약 있음', '정리 중'].
               <Table.ColumnHeader column="status">
                 <span class="heading">
                   {{ labels.status }}
-                  <UITabularFilterPopover :label="`${labels.status} 필터`" :controller="table" column="status" kind="choice" :options="statuses" />
+                  <UITabularFilterPopover :label="`${labels.status} 필터`" :controller="table" column="status" predicate="equals" v-slot="{ value, setValue }">
+                    <UIRadioGroup
+                      :model-value="typeof value === 'string' ? value : 'all'"
+                      :options="[{ value: 'all', label: '모든 상태' }, ...statuses]"
+                      :aria-label="`${labels.status} 선택`"
+                      @update:model-value="status => setValue(status === 'all' ? null : status)"
+                    />
+                  </UITabularFilterPopover>
                 </span>
               </Table.ColumnHeader>
               <Table.ColumnHeader column="publishedYear" data-opus-tabular-align="end">

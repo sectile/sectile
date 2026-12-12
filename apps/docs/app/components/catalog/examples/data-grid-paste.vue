@@ -4,7 +4,7 @@ import { createInternalPlaylistTracks, internalPlaylistColumns } from '~/data/in
 import { createInternalEditableView } from '~/utils/internal-subject-resolver'
 import Example from '../sources/data-grid-paste.vue'
 
-const { resolve, initialView, query, harness, commit } = createInternalEditableView(createInternalPlaylistTracks(), internalPlaylistColumns, {
+const { resolve, initialView, query, harness, commitAll: commit } = createInternalEditableView(createInternalPlaylistTracks(), internalPlaylistColumns, {
   visible: ['title', 'bpm', 'durationSeconds'],
   delayMs: 600,
   refuse: (columnID, value) => columnID === 'bpm' && !(Number(value) >= 40 && Number(value) <= 220) ? '템포는 40에서 220 사이여야 합니다.' : null,
