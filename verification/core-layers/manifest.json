@@ -95,6 +95,7 @@
     "./tree-grid": { "source": "src/tree-grid.ts" },
     "./revision": { "source": "src/revision.ts" },
     "./text": { "source": "src/text.ts" },
+    "./text-match": { "source": "src/text-match.ts" },
     "./editable": { "source": "src/editable.ts" },
     "./timer": { "source": "src/timer.ts" },
     "./cascade-select": { "source": "src/cascade-select.ts" },

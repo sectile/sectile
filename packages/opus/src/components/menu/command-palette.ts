@@ -1,5 +1,5 @@
 import { computed, effectScope, getCurrentScope, onScopeDispose, shallowRef, toValue, watch, type Component, type ComputedRef, type EffectScope, type MaybeRefOrGetter } from 'vue'
-import { isSearchMatch } from '../../utils/search-text'
+import { createTextMatcher } from '@sectile/core/text-match'
 import type { DataSnapshot, DataSource, DataValue } from '../headless/data-source.contracts'
 import { useDataSource, type DataController } from '../headless/data-source.controller'
 
@@ -98,13 +98,14 @@ export function useCommandPalette<Item extends CommandPaletteItem>(options: Comm
     for (const { scope } of readers.value.values()) scope.stop()
   })
 
+  const matcher = computed(() => createTextMatcher(query.value))
   return computed(() => toValue(options.groups).map(group => {
     if (!group.source) {
       const items = group.items ?? []
       return {
         id: group.id, label: group.label, status: 'ready' as const,
         items: group.filter ? group.filter(query.value, items) : query.value
-          ? items.filter(item => isSearchMatch(`${item.label} ${item.description ?? ''}`, query.value)) : items,
+          ? items.filter(item => matcher.value.test(`${item.label} ${item.description ?? ''}`)) : items,
       }
     }
     const reader = readers.value.get(group.id)

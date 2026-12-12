@@ -371,6 +371,11 @@
       "import": "./dist/text.js",
       "default": "./dist/text.js"
     },
+    "./text-match": {
+      "types": "./dist/text-match.d.ts",
+      "import": "./dist/text-match.js",
+      "default": "./dist/text-match.js"
+    },
     "./editable": {
       "types": "./dist/editable.d.ts",
       "import": "./dist/editable.js",

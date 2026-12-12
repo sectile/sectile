@@ -534,6 +534,10 @@
           "role": "public",
           "kind": "owner"
         },
+        "src/text-match.ts": {
+          "role": "public",
+          "kind": "owner"
+        },
         "src/timer.ts": {
           "role": "public",
           "kind": "owner"
@@ -870,6 +874,10 @@
         },
         "src/internal/layout/plot.ts": {
           "role": "layout",
+          "kind": "owner"
+        },
+        "src/internal/layout/nice.ts": {
+          "role": "foundation",
           "kind": "owner"
         },
         "src/internal/model/model.contracts.ts": {

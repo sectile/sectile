@@ -239,6 +239,8 @@ export type CoreErrorCode =
   | 'invalid-tags-input-value'
   | 'invalid-text-composition'
   | 'invalid-text-event'
+  | 'invalid-text-match-options'
+  | 'invalid-text-match-query'
   | 'invalid-text-offset'
   | 'invalid-text-query-options'
   | 'invalid-text-range'

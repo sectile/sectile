@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { isSearchMatch } from '@sectile/opus'
+import { createTextMatcher } from '@sectile/opus'
 import { ref, shallowRef, watch } from 'vue'
 
 const allCities = ['서울', '세종', '부산', '수원', '광주']
@@ -10,7 +10,8 @@ const items = shallowRef<{ id: string; label: string }[]>([])
 watch(query, (value, _, onCleanup) => {
   loading.value = true
   const timer = setTimeout(() => {
-    items.value = allCities.filter(name => isSearchMatch(name, value)).map(name => ({ id: name, label: name }))
+    const matcher = createTextMatcher(value)
+    items.value = allCities.filter(name => matcher.test(name)).map(name => ({ id: name, label: name }))
     loading.value = false
   }, 350)
   onCleanup(() => clearTimeout(timer))

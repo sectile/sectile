@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "642310a7f4e29be9fd082f617ae091a298da32d5b6d5cd173ed812a79aad4bef",
+    "publicSignatureFingerprint": "d2541d055ae9b07faa7d4af458aabc9a53185298b336be5b0544bfb674fb1716",
     "subpaths": [
       ".",
       "./accordion",
@@ -71,6 +71,7 @@
       "./tabs",
       "./tags-input",
       "./text",
+      "./text-match",
       "./timer",
       "./toast",
       "./toggle-button",
@@ -316,6 +317,8 @@
       "invalid-tags-input-value",
       "invalid-text-composition",
       "invalid-text-event",
+      "invalid-text-match-options",
+      "invalid-text-match-query",
       "invalid-text-offset",
       "invalid-text-query-options",
       "invalid-text-range",
@@ -559,7 +562,7 @@
     }
   ],
   "acceptance": {
-    "classification": "minor",
-    "reason": "The carousel subpath adds resolveCarouselSwipe, resolveCarouselSwipeEnd and their CarouselSwipeInput and CarouselSwipe types. No existing declaration changes."
+    "classification": "contract-impact-reviewed",
+    "reason": "Add the focused ./text-match subpath and its two construction error codes; additive, reviewed in the tabular async-first Q9 decision."
   }
 }

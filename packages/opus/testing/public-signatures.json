@@ -187,7 +187,7 @@
       "types": "dist/exports/workspace.d.ts"
     }
   ],
-  "fingerprint": "11170cada16d6623333aefab6f41555af74cceec69a15a15bab313b71ca05f79",
+  "fingerprint": "115d2c946663ea259d9b98156874218f601a7378794911138e0c0db6af689906",
   "files": [
     {
       "path": "dist/component-handlers.d.ts",
@@ -1323,7 +1323,7 @@
     },
     {
       "path": "dist/exports/utils.d.ts",
-      "sha256": "ae28985f674216db8849405879ac24b3b3263fb7a6ef7627d80cb4f9840fc499"
+      "sha256": "e18211eded3fa6e515134c7c043d49f3415102831d4bca8ac43de0d9cab79100"
     },
     {
       "path": "dist/exports/virtual.d.ts",
@@ -1351,7 +1351,7 @@
     },
     {
       "path": "dist/public-registry.d.ts",
-      "sha256": "74b0ef7f92729462133b13bdb4fb8ceaaacf204008f16c8be83781a0af094564"
+      "sha256": "d169af94590e85f9c4c59e8bccd266161b97023a0a24239e155e6f50e4060fd7"
     },
     {
       "path": "dist/styles/style-check.d.ts",
@@ -1372,10 +1372,6 @@
     {
       "path": "dist/styles/theme.runtime.d.ts",
       "sha256": "338c3ddd720846eea85043b1e38439f32398af1484e97738b49580f1d2e8b48c"
-    },
-    {
-      "path": "dist/utils/search-text.d.ts",
-      "sha256": "bd4c2997fab137f94c05e6590386830c37b32085fe5d89d8f25b7e913116f407"
     },
     {
       "path": "dist/utils/svg-images.d.ts",

@@ -2,15 +2,15 @@
 
 > Generated from `verification/algorithm-reuse/manifest.json` and all 10 package source trees.
 
-Findings: 667; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
+Findings: 670; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 
 ## Classifications
 
 | Classification | Count |
 |---|---:|
-| bounded-small | 61 |
-| migration-required | 159 |
-| result-proportional | 194 |
+| bounded-small | 59 |
+| migration-required | 160 |
+| result-proportional | 198 |
 | reuse | 253 |
 
 ## Categories
@@ -21,7 +21,7 @@ Findings: 667; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | discarded-canonical-index | 84 |
 | measurement-authority | 64 |
 | private-algorithm-bypass | 10 |
-| raw-full-domain-scan | 416 |
+| raw-full-domain-scan | 419 |
 | repeated-immutable-view | 13 |
 | whole-domain-validation | 38 |
 
@@ -60,43 +60,44 @@ Findings: 667; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/canvas/ruler-labels.ts:22` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/canvas/ruler-labels.ts:26` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/canvas/ruler-labels.ts:35` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/cartesian-series.ts:54` | serialization-signature |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-data.ts:58` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-emphasis.ts:56` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:69` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:70` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:90` | serialization-signature |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:184` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:353` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:452` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1040` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1048` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1058` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1249` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1281` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1339` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1663` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-tooltip.ts:268` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-tooltip.ts:269` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:81` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:83` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:84` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:151` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:152` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:155` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:211` | serialization-signature |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:324` | linear-membership |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:324` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:330` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:331` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:406` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:408` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:486` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:487` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:488` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:489` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:627` | derived-index-construction |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:661` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/cartesian-series.ts:55` | serialization-signature |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-data.ts:77` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-emphasis.ts:98` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:73` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:74` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:99` | serialization-signature |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:195` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:365` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:506` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1108` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1116` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1126` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1344` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1383` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1443` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1471` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-renderer.ts:1801` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-tooltip.ts:279` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart-tooltip.ts:280` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:95` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:97` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:98` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:165` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:166` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:169` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:225` | serialization-signature |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:380` | linear-membership |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:380` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:386` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:387` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:534` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:536` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:619` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:620` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:621` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:622` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:778` | derived-index-construction |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/chart/chart.motion.ts:812` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/clear/clear-focus.ts:14` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/clear/clearable.composition.ts:99` | linear-membership |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/collection/collection-actions.ts:16` | raw-identity-lookup |
@@ -125,8 +126,8 @@ Findings: 667; migration owners: UI-AUDIT, WI-020, WI-027, WI-040.
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:211` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/overlay/overlay-layout.motion.ts:296` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-area.controller.ts:154` | geometry-measurement |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-spy.ts:45` | raw-identity-lookup |
-| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-spy.ts:77` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-spy.ts:51` | raw-identity-lookup |
+| UI-AUDIT | opus-audit-migration | `packages/opus/src/components/scroll/scroll-spy.ts:88` | raw-identity-lookup |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/select/combobox.composition.ts:52` | derived-index-construction |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/selection/selection-thumb.ts:40` | geometry-measurement |
 | UI-AUDIT | opus-audit-migration | `packages/opus/src/components/selection/selection-thumb.ts:41` | raw-identity-lookup |

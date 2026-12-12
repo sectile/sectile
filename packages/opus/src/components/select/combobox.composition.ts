@@ -5,7 +5,7 @@ import {
   type ComboboxItemSlotProps, type ComboboxResultsSlotProps, type ComboboxRootProps, type ComboboxRootSlotProps,
 } from '@sectile/vue/combobox'
 import { computed, defineComponent, h, type Component, type PropType, type SlotsType, type VNodeChild } from 'vue'
-import { isSearchMatch } from '../../utils/search-text'
+import { createSearchMatch } from '../../utils/search-text'
 import { useFieldClear } from '../clear/clearable'
 import { withClearableControl } from '../clear/clearable.composition'
 import { definedProps } from '../shared/control.attributes'
@@ -56,9 +56,10 @@ export const ComboboxComposition = defineComponent({
       clear?.reset?.()
       popup.reset()
     })
+    const searchMatch = createSearchMatch()
     const policies = computed(() => {
       if (props.matches === false) return props.policies
-      const matches = typeof props.matches === 'function' ? props.matches : isSearchMatch
+      const matches = typeof props.matches === 'function' ? props.matches : searchMatch
       return {
         ...props.policies,
         matches(label: string, query: string, id: string) {

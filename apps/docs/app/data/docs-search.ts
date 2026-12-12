@@ -1,4 +1,4 @@
-import { isSearchMatch } from '@sectile/opus'
+import { createTextMatcher } from '@sectile/opus'
 
 export type InternalSearchKind = 'guide' | 'component' | 'layout' | 'showcase' | 'api'
 
@@ -36,12 +36,13 @@ export function createInternalSearch(entries: readonly InternalSearchEntry[]) {
     const groups = new Map<InternalSearchKind, InternalSearchEntry[]>()
     if (!term) return groups
 
+    const matcher = createTextMatcher(term)
     const matches = index.flatMap(item => {
       if (item.keys.includes(term)) return [{ item, rank: 0 }]
       if (item.keys.some(key => key.startsWith(term))) return [{ item, rank: 1 }]
-      if (item.keys.some(key => isSearchMatch(key, term))) return [{ item, rank: 2 }]
+      if (item.keys.some(key => matcher.test(key))) return [{ item, rank: 2 }]
       if (item.names.some(name => terms.every(part => name.some(word => word.startsWith(part))))) return [{ item, rank: 3 }]
-      return isSearchMatch(item.text, term) ? [{ item, rank: 4 }] : []
+      return matcher.test(item.text) ? [{ item, rank: 4 }] : []
     })
     matches.sort((a, b) => a.rank - b.rank
       || Number(a.item.entry.kind === 'api') - Number(b.item.entry.kind === 'api')

@@ -2,7 +2,7 @@
 
 > Generated from `verification/core-layers/manifest.json` and Core source imports.
 
-Modules: 123; edges: 525; public subpaths: 72; cycles: 0; upward edges: 0.
+Modules: 124; edges: 528; public subpaths: 73; cycles: 0; upward edges: 0.
 
 ## Layers
 
@@ -12,7 +12,7 @@ Modules: 123; edges: 525; public subpaths: 72; cycles: 0; upward edges: 0.
 | editing | 2 |
 | foundation | 3 |
 | kernel | 6 |
-| public | 58 |
+| public | 59 |
 | reference | 24 |
 | runtime | 1 |
 | state | 5 |
@@ -22,10 +22,10 @@ Modules: 123; edges: 525; public subpaths: 72; cycles: 0; upward edges: 0.
 
 | Module | Transitive dependents | Public subpaths |
 |---|---:|---:|
-| `src/error-code.ts` | 120 | 71 |
-| `src/result.ts` | 118 | 71 |
-| `src/shared.ts` | 119 | 71 |
-| `src/internal/kernel/foundation.ts` | 115 | 68 |
+| `src/error-code.ts` | 121 | 72 |
+| `src/result.ts` | 119 | 72 |
+| `src/shared.ts` | 120 | 72 |
+| `src/internal/kernel/foundation.ts` | 116 | 69 |
 | `src/internal/kernel/machine.ts` | 81 | 48 |
 | `src/internal/kernel/indexed-sequence.ts` | 59 | 31 |
 | `src/structures/sequence.ts` | 58 | 31 |
@@ -106,6 +106,7 @@ Modules: 123; edges: 525; public subpaths: 72; cycles: 0; upward edges: 0.
 | `./tabs` | `src/tabs.ts` | public | `src/internal/composites/linear-choice.composite.ts`, `src/result.ts`, `src/shared.ts`, `src/structures/sequence.ts` |
 | `./tags-input` | `src/tags-input.ts` | public | `src/internal/kernel/foundation.ts`, `src/internal/kernel/machine.ts`, `src/result.ts`, `src/shared.ts` |
 | `./text` | `src/text.ts` | public | `src/internal/editing/text.editing.ts`, `src/internal/editing/text.editing.ts`, `src/internal/editing/text.editing.ts` |
+| `./text-match` | `src/text-match.ts` | public | `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
 | `./timer` | `src/timer.ts` | public | `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
 | `./toast` | `src/toast.ts` | public | `src/internal/kernel/foundation.ts`, `src/result.ts`, `src/shared.ts` |
 | `./toggle-button` | `src/toggle-button.ts` | public | `src/internal/state/checked.state.ts`, `src/result.ts`, `src/shared.ts` |

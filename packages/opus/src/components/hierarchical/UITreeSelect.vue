@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="ID extends string = string">
 import { defineComponentHandlers } from '../../component-handlers'
-import { isSearchMatch } from '../../utils/search-text'
+import { createTextMatcher } from '@sectile/core/text-match'
 import { Check } from '@lucide/vue'
 import { useFormFieldDefaults } from '@sectile/vue/form-boundary'
 import {
@@ -166,7 +166,8 @@ function onSearch(request: TreeSelectSearchRequest) {
   if (slots['default'] || props.asChild || props.matches !== undefined || props.results !== undefined
     || instance?.vnode.props?.['onSearch'] || instance?.vnode.props?.['onSearchOnce']) return
 
-  const matches = props.nodes.filter(({ id }) => isSearchMatch(labelFor(id), request.query)).map(({ id }) => id)
+  const matcher = createTextMatcher(request.query)
+  const matches = props.nodes.filter(({ id }) => matcher.test(labelFor(id))).map(({ id }) => id)
   tree.value?.resolveSearch(request, matches)
 }
 

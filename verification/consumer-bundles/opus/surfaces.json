@@ -349,6 +349,7 @@
         "createInitialTabularView",
         "createTableData",
         "createTabularSource",
+        "createTextMatcher",
         "createTimeFieldFormat",
         "createTooltipGroup",
         "createUniformExtentIndex",
@@ -356,7 +357,6 @@
         "defineFormHandlers",
         "defineStyleRecipe",
         "defineTheme",
-        "isSearchMatch",
         "koMessages",
         "startAsyncWork",
         "styleColorPairs",
@@ -1344,12 +1344,12 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
-        "isSearchMatch",
+        "createTextMatcher",
         "svgToDataUrl"
       ],
       "typeBearing": true,
       "optionalPeer": null,
-      "rootEquivalentExport": "isSearchMatch",
+      "rootEquivalentExport": "createTextMatcher",
       "fixtureModes": [
         "side-effect"
       ]

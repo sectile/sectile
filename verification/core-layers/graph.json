@@ -442,6 +442,10 @@
       "layer": "public"
     },
     {
+      "path": "src/text-match.ts",
+      "layer": "public"
+    },
+    {
       "path": "src/text.ts",
       "layer": "public"
     },
@@ -2876,6 +2880,21 @@
       "kind": "import"
     },
     {
+      "source": "src/text-match.ts",
+      "target": "src/internal/kernel/foundation.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/text-match.ts",
+      "target": "src/result.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/text-match.ts",
+      "target": "src/shared.ts",
+      "kind": "import"
+    },
+    {
       "source": "src/text.ts",
       "target": "src/internal/editing/text.editing.ts",
       "kind": "export"
@@ -3803,6 +3822,16 @@
       ]
     },
     {
+      "subpath": "./text-match",
+      "source": "src/text-match.ts",
+      "layer": "public",
+      "facadeTargets": [
+        "src/internal/kernel/foundation.ts",
+        "src/result.ts",
+        "src/shared.ts"
+      ]
+    },
+    {
       "subpath": "./timer",
       "source": "src/timer.ts",
       "layer": "public",
@@ -4112,7 +4141,7 @@
         "src/shared.ts",
         "src/structures/json.ts"
       ],
-      "transitiveDependentCount": 120,
+      "transitiveDependentCount": 121,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4172,6 +4201,7 @@
         "./tabs",
         "./tags-input",
         "./text",
+        "./text-match",
         "./timer",
         "./toast",
         "./toggle-button",
@@ -4558,13 +4588,14 @@
         "src/structures/sequence.ts",
         "src/structures/tree.ts",
         "src/tags-input.ts",
+        "src/text-match.ts",
         "src/timer.ts",
         "src/toast.ts",
         "src/toggle-group.ts",
         "src/transfer.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 115,
+      "transitiveDependentCount": 116,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4621,6 +4652,7 @@
         "./tabs",
         "./tags-input",
         "./text",
+        "./text-match",
         "./timer",
         "./toast",
         "./toggle-button",
@@ -5295,6 +5327,7 @@
         "src/switch.ts",
         "src/tabs.ts",
         "src/tags-input.ts",
+        "src/text-match.ts",
         "src/timer.ts",
         "src/toast.ts",
         "src/toggle-button.ts",
@@ -5303,7 +5336,7 @@
         "src/tree-grid.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 118,
+      "transitiveDependentCount": 119,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5363,6 +5396,7 @@
         "./tabs",
         "./tags-input",
         "./text",
+        "./text-match",
         "./timer",
         "./toast",
         "./toggle-button",
@@ -5503,6 +5537,7 @@
         "src/switch.ts",
         "src/tabs.ts",
         "src/tags-input.ts",
+        "src/text-match.ts",
         "src/timer.ts",
         "src/toast.ts",
         "src/toggle-button.ts",
@@ -5511,7 +5546,7 @@
         "src/tree-grid.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 119,
+      "transitiveDependentCount": 120,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5571,6 +5606,7 @@
         "./tabs",
         "./tags-input",
         "./text",
+        "./text-match",
         "./timer",
         "./toast",
         "./toggle-button",
@@ -5852,6 +5888,14 @@
       "publicSubpaths": [
         ".",
         "./tags-input"
+      ]
+    },
+    {
+      "module": "src/text-match.ts",
+      "directDependents": [],
+      "transitiveDependentCount": 0,
+      "publicSubpaths": [
+        "./text-match"
       ]
     },
     {
