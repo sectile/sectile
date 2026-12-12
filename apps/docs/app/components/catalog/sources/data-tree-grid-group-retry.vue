@@ -1,68 +1,63 @@
-<script lang="ts">
-export type ReadProjects = (departmentID: string, signal: AbortSignal) => Promise<readonly string[]>
-</script>
-
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue'
-import { createDataTreeGridComponents, createTabularSource, useDataTreeGrid } from '@sectile/opus'
+import { createDataTreeGridComponents, useDataTreeGrid } from '@sectile/opus'
 
-const departments = [
-  { id: 'product', name: '제품' },
-  { id: 'operations', name: '운영' },
-]
+type Options = NonNullable<Parameters<typeof useDataTreeGrid>[0]>
 
-const { readProjects } = defineProps<{ readProjects: ReadProjects }>()
+const { resolve, initialView, query } = defineProps<{
+  resolve: Options['source']
+  initialView: Options['initialView']
+  query: Options['defaultQuery']
+}>()
+
+const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
 
 const tree = useDataTreeGrid({
-  source: createTabularSource({
-    columns: [{ id: 'name' }, { id: 'summary' }],
-    source: {
-      async read(request, { signal }) {
-        const rows = []
-        for (const { id, name } of departments) {
-          const expanded = request.expansion.includes(id)
-          rows.push({ kind: 'group' as const, id, parentGroupID: null, depth: 0, expanded, cells: { name, summary: '' } })
-          if (!expanded) continue
-          for (const [index, project] of (await readProjects(id, signal)).entries()) {
-            rows.push({ kind: 'leaf' as const, id: `${id}-${index}`, parentGroupID: id, depth: 1, cells: { name: project, summary: '진행 중' } })
-          }
-        }
-        return { rows, matchingLeafCount: rows.filter(row => row.kind === 'leaf').length }
-      },
-    },
-  }),
+  source: resolve,
+  initialView,
+  defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
+  defaultQuery: query,
 })
-
 const Tree = createDataTreeGridComponents(tree)
+
+const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 </script>
 
 <template>
-  <Tree.Provider>
-    <Tree.Root aria-label="부서별 프로젝트">
-      <Tree.Header>
-        <Tree.HeaderRow>
-          <Tree.ColumnHeader column="name">부서와 프로젝트</Tree.ColumnHeader>
-          <Tree.ColumnHeader column="summary">요약</Tree.ColumnHeader>
-        </Tree.HeaderRow>
-      </Tree.Header>
-      <Tree.Body>
-        <template #default="{ row, groupStatus, retry }">
-          <Tree.Cell column="name" data-opus-tree-column>
-            <Tree.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells.name} 프로젝트`">
+  <div class="regions" role="region" aria-label="지역별 숙소 스크롤 영역" tabindex="0">
+    <Tree.Provider>
+      <Tree.Root aria-label="지역별 숙소">
+        <Tree.Header>
+          <Tree.HeaderRow>
+            <Tree.ColumnHeader column="roomType">지역과 객실</Tree.ColumnHeader>
+            <Tree.ColumnHeader column="nightlyRate" data-opus-tabular-align="end">1박 요금</Tree.ColumnHeader>
+            <Tree.ColumnHeader column="availableRooms" data-opus-tabular-align="end">잔여 객실</Tree.ColumnHeader>
+          </Tree.HeaderRow>
+        </Tree.Header>
+        <Tree.Body v-slot="{ row, groupStatus, retry }">
+          <Tree.Cell column="roomType" data-opus-tree-column>
+            <Tree.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells.region} 펼치기 또는 접기`">
               <ChevronRight aria-hidden="true" />
             </Tree.RowDisclosure>
-            {{ row.cells.name }}
-            <template v-if="groupStatus === 'loading'">불러오는 중…</template>
+            {{ row.kind === 'group' ? row.cells.region : `${row.cells.property} ${row.cells.roomType}` }}
+            <UIBadge v-if="groupStatus === 'loading'" tone="accent" role="status">불러오는 중</UIBadge>
             <template v-else-if="groupStatus === 'error'">
-              프로젝트를 불러오지 못했습니다.
-              <UIButton size="sm" variant="soft" @click="retry">다시 시도</UIButton>
+              <!-- The body's notice row already announces the failure, so the group only marks itself and offers its own retry. -->
+              <UIBadge tone="danger">불러오지 못함</UIBadge>
+              <UIButton size="sm" variant="outline" @click="retry()">이 그룹 다시 시도</UIButton>
             </template>
           </Tree.Cell>
-          <Tree.Cell column="summary">{{ row.cells.summary }}</Tree.Cell>
-        </template>
-        <!-- 그룹 행이 실패를 보여 주므로 본문 위의 기본 안내는 두지 않습니다. -->
-        <template #error />
-      </Tree.Body>
-    </Tree.Root>
-  </Tree.Provider>
+          <Tree.Cell column="nightlyRate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(Number(row.cells.nightlyRate)) }}원</Tree.Cell>
+          <Tree.Cell column="availableRooms" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.availableRooms }}실</Tree.Cell>
+        </Tree.Body>
+      </Tree.Root>
+    </Tree.Provider>
+  </div>
 </template>
+
+<style scoped>
+.regions {
+  max-block-size: 22rem;
+  overflow: auto;
+}
+</style>

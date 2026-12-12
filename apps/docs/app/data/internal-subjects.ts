@@ -5,11 +5,11 @@ import { internalLodgingColumns, internalLodgingPropertyCount } from './internal
 import { internalPlaylistColumns, internalPlaylistTrackCount } from './internal-subject-playlist.ts'
 import { internalStudioColumns } from './internal-subject-studio.ts'
 
-export { createInternalDriveTree, flattenInternalDriveTree } from './internal-subject-drive.ts'
-export { createInternalLibraryTitles } from './internal-subject-library.ts'
-export { createInternalLodgingRooms } from './internal-subject-lodging.ts'
-export { createInternalPlaylistTracks } from './internal-subject-playlist.ts'
-export { createInternalStudioSchedule } from './internal-subject-studio.ts'
+export { createInternalDriveTree, flattenInternalDriveTree, internalDriveColumns } from './internal-subject-drive.ts'
+export { createInternalLibraryTitles, internalLibraryColumns } from './internal-subject-library.ts'
+export { createInternalLodgingRooms, internalLodgingColumns } from './internal-subject-lodging.ts'
+export { createInternalPlaylistTracks, internalPlaylistColumns } from './internal-subject-playlist.ts'
+export { createInternalStudioSchedule, internalStudioColumns } from './internal-subject-studio.ts'
 
 /**
  * The realistic subject of each tabular component page. A page's examples draw their rows from its subject,

@@ -1,9 +1,7 @@
 <script lang="ts">
-export const groupCount = 500
-
-export const childCount = 30
-
-export const number = new Intl.NumberFormat('ko-KR')
+export type InventoryRow =
+  | { kind: 'group'; id: string; parentGroupID: null; depth: 0; expanded: boolean; cells: Record<string, string> }
+  | { kind: 'leaf'; id: string; parentGroupID: string; depth: 1; cells: Record<string, string> }
 </script>
 
 <script setup lang="ts">
@@ -11,25 +9,14 @@ import { ChevronRight } from '@lucide/vue'
 import { createDataTreeGridComponents, useDataTreeGrid, useTabularVirtual } from '@sectile/opus'
 import { useTemplateRef, watch } from 'vue'
 
-type Row =
-  | { kind: 'group'; id: string; parentGroupID: null; depth: 0; expanded: boolean; cells: Record<string, string> }
-  | { kind: 'leaf'; id: string; parentGroupID: string; depth: 1; cells: Record<string, string> }
+// `visibleRows` is every row a person can reach given the open groups: each property, then its rooms while it is open.
+const { visibleRows, roomCount, defaultExpansion = [] } = defineProps<{
+  visibleRows: (expansion: readonly string[]) => readonly InventoryRow[]
+  roomCount: number
+  defaultExpansion?: readonly string[]
+}>()
 
-// The rows a person sees: each group, followed by its children while it is expanded.
-function visibleRows(expansion: readonly string[]): Row[] {
-  const open = new Set(expansion)
-  const rows: Row[] = []
-  for (let group = 0; group < groupCount; group += 1) {
-    const id = `g${group}`
-    const expanded = open.has(id)
-    rows.push({ kind: 'group', id, parentGroupID: null, depth: 0, expanded, cells: { name: `부서 ${number.format(group + 1)}`, summary: `프로젝트 ${childCount}개` } })
-    if (!expanded) continue
-    for (let child = 0; child < childCount; child += 1) {
-      rows.push({ kind: 'leaf', id: `${id}-${child}`, parentGroupID: id, depth: 1, cells: { name: `프로젝트 ${group + 1}-${child + 1}`, summary: child % 2 ? '검토 중' : '진행 중' } })
-    }
-  }
-  return rows
-}
+const rowCount = defineModel<number>('rowCount', { default: 0 })
 
 const access = (start: number, size: number, total: number | null) => ({
   kind: 'window' as const,
@@ -45,13 +32,13 @@ const tree = useDataTreeGrid({
     const { start, count } = request.access.kind === 'window' ? request.access : { start: 0, count: 100 }
     return {
       ...request, rows: all.slice(start, start + count), viewRevision: request.requestID,
-      matchingLeafCount: { kind: 'known', value: groupCount * childCount },
+      matchingLeafCount: { kind: 'known', value: roomCount },
       visibleRowCount: { kind: 'known', value: all.length },
       columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }, { id: 'summary' }], headers: [] },
       removedRowIDs: [],
     }
   },
-  defaultExpansion: ['g0', 'g1', 'g250'],
+  defaultExpansion,
 })
 
 const Tree = createDataTreeGridComponents(tree)
@@ -59,8 +46,6 @@ const Tree = createDataTreeGridComponents(tree)
 const scrollport = useTemplateRef<HTMLElement>('scrollport')
 
 const virtual = useTabularVirtual({ controller: tree, scrollport, rowExtent: 40, overscan: 6, columns: false })
-
-const rowCount = defineModel<number>('rowCount', { default: 0 })
 
 watch(virtual.rowCount, count => { rowCount.value = count }, { immediate: true })
 
@@ -72,18 +57,18 @@ function jump(ratio: number) {
 
 <template>
   <div class="example-surface__bar">
-    <strong>부서별 프로젝트</strong>
+    <strong>숙소와 객실</strong>
     <span class="example-surface__actions">
       <UIButton size="sm" variant="outline" @click="jump(0.5)">가운데로 이동</UIButton>
       <UIButton size="sm" variant="outline" @click="jump(1)">끝으로 이동</UIButton>
     </span>
   </div>
-  <div ref="scrollport" class="virtual-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="부서별 프로젝트 스크롤">
+  <div ref="scrollport" class="virtual-scroll" data-opus-tabular-scroll role="region" tabindex="0" aria-label="숙소와 객실 스크롤">
     <Tree.Provider>
-      <Tree.Root aria-label="부서별 프로젝트" :on-command="virtual.onCommand">
+      <Tree.Root aria-label="숙소와 객실" :on-command="virtual.onCommand">
         <Tree.Header>
           <Tree.HeaderRow>
-            <Tree.ColumnHeader column="name">부서와 프로젝트</Tree.ColumnHeader>
+            <Tree.ColumnHeader column="name">숙소와 객실</Tree.ColumnHeader>
             <Tree.ColumnHeader column="summary">요약</Tree.ColumnHeader>
           </Tree.HeaderRow>
         </Tree.Header>

@@ -1,87 +1,60 @@
-<script lang="ts">
-type ExampleResult = { rows: readonly { id: string | number }[] }
-</script>
-
 <script setup lang="ts">
-import { defineComponent, watch } from 'vue'
 import { ChevronRight } from '@lucide/vue'
-import { createDataTreeGridComponents, createTabularSource, useDataTreeGrid } from '@sectile/opus'
+import { createDataTreeGridComponents, useDataTreeGrid } from '@sectile/opus'
 
-const departments = [
-  { id: 'product', name: '제품', projects: ['접근성 검토', '검색 개선', '온보딩'] },
-  { id: 'operations', name: '운영', projects: ['백업 점검', '문의 응답'] },
-] as const
+type Options = NonNullable<Parameters<typeof useDataTreeGrid>[0]>
 
-const source = createTabularSource({
-  columns: [{ id: 'name' }, { id: 'summary' }],
-  source: {
-    async read(request, { signal }) {
-      if (request.expansion.length) await new Promise<void>((resolve) => setTimeout(resolve, 450))
-      signal.throwIfAborted()
-      const rows = departments.flatMap((department) => {
-        const expanded = request.expansion.includes(department.id)
-        const group = {
-          kind: 'group' as const, id: department.id, parentGroupID: null, depth: 0, expanded,
-          cells: { name: department.name, summary: `프로젝트 ${department.projects.length}개` },
-        }
-        const children = department.projects.map((name, index) => ({
-          kind: 'leaf' as const, id: `${department.id}-${index}`,
-          parentGroupID: department.id, depth: 1,
-          cells: { name, summary: index % 2 ? '검토 중' : '진행 중' },
-        }))
-        return expanded ? [group, ...children] : [group]
-      })
-      return { rows, matchingLeafCount: 5 }
-    },
-  },
+const { resolve, initialView, query } = defineProps<{
+  resolve: Options['source']
+  initialView: Options['initialView']
+  query: Options['defaultQuery']
+}>()
+
+const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
+
+const tree = useDataTreeGrid({
+  source: resolve,
+  initialView,
+  defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
+  defaultQuery: query,
+  // A request that takes longer than this fails with a retryable timeout.
+  timeoutMs: 8000,
 })
-
-const tree = useDataTreeGrid({ source })
-
-const loading = defineModel<boolean>('loading', { default: false })
-
-const rowCount = defineModel<number>('rowCount', { default: 0 })
-
-watch(tree.status, status => { loading.value = status === 'loading-initial' || status === 'refetching' }, { immediate: true })
-
 const Tree = createDataTreeGridComponents(tree)
 
-const ReportResult = defineComponent(
-  (props: ExampleResult) => {
-    watch(
-      () => [props.rows] as const,
-      ([rows]) => { rowCount.value = rows.length },
-      { immediate: true },
-    )
-    return () => null
-  },
-  { props: ['rows'] },
-)
+const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 </script>
 
 <template>
-  <Tree.Provider v-slot="{ rows }">
-      <Tree.Root aria-label="부서별 프로젝트">
-          <Tree.Header>
-            <Tree.HeaderRow>
-              <Tree.ColumnHeader column="name">부서와 프로젝트</Tree.ColumnHeader>
-              <Tree.ColumnHeader column="summary">요약</Tree.ColumnHeader>
-            </Tree.HeaderRow>
-          </Tree.Header>
-          <Tree.Body manual v-slot="{ rows: visibleRows }">
-            <UITabularRows>
-              <Tree.Row v-for="row in visibleRows" :key="row.id" :row-i-d="row.id">
-                <Tree.Cell :row-i-d="row.id" column="name" data-opus-tree-column>
-                  <Tree.RowDisclosure v-if="row.kind === 'group'" :row-i-d="row.id" :aria-label="`${row.cells.name} 프로젝트`">
-                    <ChevronRight aria-hidden="true" />
-                  </Tree.RowDisclosure>
-                  {{ row.cells.name }}
-                </Tree.Cell>
-                <Tree.Cell :row-i-d="row.id" column="summary">{{ row.cells.summary }}</Tree.Cell>
-              </Tree.Row>
-            </UITabularRows>
-          </Tree.Body>
-        </Tree.Root>
-        <ReportResult :rows="rows" />
+  <div class="regions" role="region" aria-label="지역별 숙소 스크롤 영역" tabindex="0">
+    <Tree.Provider>
+      <Tree.Root aria-label="지역별 숙소">
+        <Tree.Header>
+          <Tree.HeaderRow>
+            <Tree.ColumnHeader column="roomType">지역과 객실</Tree.ColumnHeader>
+            <Tree.ColumnHeader column="nightlyRate" data-opus-tabular-align="end">1박 요금</Tree.ColumnHeader>
+            <Tree.ColumnHeader column="availableRooms" data-opus-tabular-align="end">잔여 객실</Tree.ColumnHeader>
+          </Tree.HeaderRow>
+        </Tree.Header>
+        <Tree.Body v-slot="{ row, groupStatus }">
+          <Tree.Cell column="roomType" data-opus-tree-column>
+            <Tree.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells.region} 펼치기 또는 접기`">
+              <ChevronRight aria-hidden="true" />
+            </Tree.RowDisclosure>
+            {{ row.kind === 'group' ? row.cells.region : `${row.cells.property} ${row.cells.roomType}` }}
+            <UIBadge v-if="groupStatus === 'loading'" tone="accent" role="status">불러오는 중</UIBadge>
+          </Tree.Cell>
+          <Tree.Cell column="nightlyRate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(Number(row.cells.nightlyRate)) }}원</Tree.Cell>
+          <Tree.Cell column="availableRooms" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ row.cells.availableRooms }}실</Tree.Cell>
+        </Tree.Body>
+      </Tree.Root>
     </Tree.Provider>
+  </div>
 </template>
+
+<style scoped>
+.regions {
+  max-block-size: 22rem;
+  overflow: auto;
+}
+</style>

@@ -1,18 +1,22 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
+import { createInternalLodgingTree, internalEmptyView, internalRegionQuery } from '~/utils/internal-subject-resolver'
 import Example from '../sources/data-tree-grid-async.vue'
 
-const loading = ref(false)
-const rowCount = ref(0)
+const { resolve, initialView, query } = createInternalLodgingTree({ query: internalRegionQuery('min'), open: 'none', visible: ['roomType', 'nightlyRate', 'availableRooms'] })
 
-
+// The harness answers like a server that takes its time: opening a region asks for its rooms and waits.
+const harness = createInternalPreviewHarness(resolve, { settings: { delayMs: 2000 }, empty: internalEmptyView })
 </script>
 
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
-    <Example v-model:loading="loading" v-model:row-count="rowCount" />
+    <template #header>
+      <InternalPreviewControls :harness />
+    </template>
+    <Example :resolve="harness.read" :initial-view :query />
     <template #footer>
-        <output>{{ loading ? '프로젝트를 불러오는 중' : `표시 중인 행 ${rowCount}개` }}</output>
-      </template>
+      <output aria-live="polite">{{ harness.counts.active > 0 ? '하위 행을 불러오는 중입니다' : `요청 ${harness.counts.started}번, 성공 ${harness.counts.succeeded}번` }}</output>
+    </template>
   </InternalExample>
 </template>

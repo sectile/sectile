@@ -1,92 +1,33 @@
 <script setup lang="ts">
-import { createDataTreeGridComponents, useDataTreeGrid } from '@sectile/opus'
-import { ChevronRight, CircleCheck, TriangleAlert } from '@lucide/vue'
+import { ref } from 'vue'
+import { createInternalLodgingTree, internalRegionQuery } from '~/utils/internal-subject-resolver'
+import Example from '../sources/data-tree-grid-summary.vue'
 
-const regions = [
-  { id: 'kr', name: '한국', cities: [{ name: '서울', alerts: 2 }, { name: '부산', alerts: 0 }] },
-  { id: 'jp', name: '일본', cities: [{ name: '도쿄', alerts: 1 }, { name: '오사카', alerts: 0 }] },
-  { id: 'de', name: '독일', cities: [{ name: '프랑크푸르트', alerts: 0 }] },
-]
-const tree = useDataTreeGrid({
-  source: request => {
-    const rows = regions.flatMap(region => {
-      const expanded = request.expansion.includes(region.id)
-      const group = {
-        kind: 'group' as const, id: region.id, parentGroupID: null, depth: 0, expanded,
-        cells: { name: region.name, alerts: region.cities.reduce((sum, city) => sum + city.alerts, 0) },
-      }
-      return [group, ...(expanded ? region.cities.map((city, index) => ({
-        kind: 'leaf' as const, id: `${region.id}-${index}`, parentGroupID: region.id, depth: 1, cells: city,
-      })) : [])]
-    })
-    return {
-      ...request, rows, viewRevision: request.requestID,
-      matchingLeafCount: { kind: 'known', value: 5 },
-      visibleRowCount: { kind: 'known', value: rows.length },
-      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'name' }, { id: 'alerts' }], headers: [] },
-      removedRowIDs: [],
-    }
-  },
+const { resolve, initialView, query } = createInternalLodgingTree({
+  query: internalRegionQuery('average'),
+  open: 'none',
+  visible: ['roomType', 'nightlyRate', 'availableRooms', 'occupancy', 'rating'],
 })
-const Tree = createDataTreeGridComponents(tree)
+
+const rate = ref<'min' | 'average' | 'max'>('average')
+const options = [
+  { value: 'min', label: '가장 낮은 요금' },
+  { value: 'average', label: '평균 요금' },
+  { value: 'max', label: '가장 높은 요금' },
+]
+const labels = { min: '가장 낮은', average: '평균', max: '가장 높은' }
 </script>
 
 <template>
-  <div class="example-surface">
-    <div class="example-surface__bar"><strong>지역별 운영 지점</strong></div>
-    <Tree.Provider>
-      <Tree.Root aria-label="지역별 경보">
-        <Tree.Header>
-          <Tree.HeaderRow>
-            <Tree.ColumnHeader column="name">지역과 지점</Tree.ColumnHeader>
-            <Tree.ColumnHeader column="alerts" data-opus-tabular-align="end">미처리 경보</Tree.ColumnHeader>
-          </Tree.HeaderRow>
-        </Tree.Header>
-        <Tree.Body manual v-slot="{ rows }">
-          <UITabularRows>
-            <Tree.Row v-for="row in rows" :key="row.id" :row-i-d="row.id">
-              <Tree.Cell :row-i-d="row.id" column="name" data-opus-tree-column>
-                <Tree.RowDisclosure v-if="row.kind === 'group'" :row-i-d="row.id" :aria-label="`${row.cells.name} 지점`">
-                  <ChevronRight aria-hidden="true" />
-                </Tree.RowDisclosure>
-                {{ row.cells.name }}
-              </Tree.Cell>
-              <Tree.Cell :row-i-d="row.id" column="alerts" data-opus-tabular-align="end" data-opus-tabular-numeric>
-                <UIBadge :tone="row.cells.alerts ? 'warning' : 'success'" :icon="row.cells.alerts ? TriangleAlert : CircleCheck">
-                  {{ row.cells.alerts ? `${row.cells.alerts}건` : "정상" }}
-                </UIBadge>
-              </Tree.Cell>
-            </Tree.Row>
-          </UITabularRows>
-        </Tree.Body>
-      </Tree.Root>
-    </Tree.Provider>
-  </div>
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <InternalExampleControl v-slot="{ labelId }" label="요금 요약">
+        <UISelect v-model="rate" :options size="sm" :aria-labelledby="labelId" />
+      </InternalExampleControl>
+    </template>
+    <Example :resolve :initial-view :query :rate />
+    <template #footer>
+      <output>지역 행의 1박 요금은 객실의 {{ labels[rate] }} 요금입니다</output>
+    </template>
+  </InternalExample>
 </template>
-
-<style scoped>
-.example-surface {
-  --example-surface-padding: var(--opus-space-sm);
-  --example-surface-radius: var(--opus-radius-lg);
-
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--example-surface-padding);
-  min-inline-size: 0;
-  padding: var(--example-surface-padding);
-  border: 1px solid var(--opus-color-divider);
-  border-radius: var(--example-surface-radius);
-  background: var(--opus-color-surface-readonly);
-}
-
-.example-surface__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--opus-space-sm) var(--opus-space-md);
-  min-block-size: var(--opus-control-height-small);
-  padding-inline: var(--opus-space-xs);
-  font-size: var(--opus-font-size-body-sm);
-}
-</style>

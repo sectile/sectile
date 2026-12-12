@@ -493,8 +493,6 @@ test('numbered Vue code preserves source lines and nested folds while trimming t
 // harness (`createInternalPreviewHarness`) removes entries; a new example never joins the list.
 const adHocTimerExamples = new Set([
   'examples/data-table-cell-status.vue',
-  'examples/data-tree-grid-group-retry.vue',
-  'examples/data-tree-grid-group-selection.vue',
   'sources/data-grid-detail-edit.vue',
   'sources/data-grid-edit.vue',
   'sources/data-grid-optimistic-edit.vue',
@@ -503,7 +501,6 @@ const adHocTimerExamples = new Set([
   'sources/data-table-infinite.vue',
   'sources/data-table-reload.vue',
   'sources/data-table-states.vue',
-  'sources/data-tree-grid-async.vue',
 ])
 
 test('tabular examples simulate latency with the preview harness, not with ad hoc timers', async () => {

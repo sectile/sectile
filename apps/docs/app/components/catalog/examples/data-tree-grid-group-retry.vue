@@ -1,26 +1,23 @@
 <script setup lang="ts">
+import { createInternalPreviewHarness } from '~/utils/internal-preview-harness'
+import { createInternalLodgingTree, internalEmptyView, internalRegionQuery } from '~/utils/internal-subject-resolver'
 import Example from '../sources/data-tree-grid-group-retry.vue'
 
-const projects = {
-  product: ['접근성 검토', '검색 개선', '온보딩'],
-  operations: ['백업 점검', '문의 응답'],
-} as const
+const { resolve, initialView, query } = createInternalLodgingTree({ query: internalRegionQuery('min'), open: 'none', visible: ['roomType', 'nightlyRate', 'availableRooms'] })
 
-// 운영 부서는 처음 펼칠 때만 실패합니다.
-let operationsFailed = false
-async function readProjects(departmentID: string, signal: AbortSignal): Promise<readonly string[]> {
-  await new Promise<void>(resolve => setTimeout(resolve, 600))
-  signal.throwIfAborted()
-  if (departmentID === 'operations' && !operationsFailed) {
-    operationsFailed = true
-    throw new Error('응답하지 않습니다.')
-  }
-  return projects[departmentID as keyof typeof projects] ?? []
-}
+// The next region a person opens fails once. The request fails as a whole, so the groups keep the rows of the last good answer.
+const harness = createInternalPreviewHarness(resolve, { settings: { delayMs: 600, failure: 'next' }, empty: internalEmptyView })
 </script>
 
 <template>
   <InternalExample v-bind="$attrs as { id: string; title: string }">
-    <Example :read-projects="readProjects" />
+    <template #header>
+      <UIButton size="sm" variant="outline" @click="harness.failNext()">다음 요청 실패시키기</UIButton>
+      <InternalPreviewControls :harness />
+    </template>
+    <Example :resolve="harness.read" :initial-view :query />
+    <template #footer>
+      <output aria-live="polite">요청 {{ harness.counts.started }}번, 성공 {{ harness.counts.succeeded }}번, 실패 {{ harness.counts.failed }}번</output>
+    </template>
   </InternalExample>
 </template>

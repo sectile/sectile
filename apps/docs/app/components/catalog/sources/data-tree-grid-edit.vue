@@ -1,80 +1,84 @@
 <script setup lang="ts">
-import { createDataTreeGridComponents, useDataTreeGrid } from '@sectile/opus'
 import { ChevronRight } from '@lucide/vue'
+import { createDataTreeGridComponents, useDataTreeGrid } from '@sectile/opus'
 
-let owner = '민지'
+type Options = NonNullable<Parameters<typeof useDataTreeGrid>[0]>
+
+// `commit` saves one new room name on the service. It resolves once the service has it and rejects when it refuses.
+const { resolve, initialView, query, commit, defaultExpansion = [] } = defineProps<{
+  resolve: Options['source']
+  initialView: Options['initialView']
+  query: Options['defaultQuery']
+  commit: (roomID: string, name: string) => Promise<void>
+  defaultExpansion?: readonly string[]
+}>()
 
 const saved = defineModel<string>('saved', { default: '' })
 
+const access = { kind: 'page', page: 1, itemsPerPage: 50, cursor: null } as const
+
 const tree = useDataTreeGrid({
-  defaultExpansion: ['platform'],
-  source: (request) => {
-    const expanded = request.expansion.includes('platform')
-    const group = {
-      kind: 'group', id: 'platform', parentGroupID: null, depth: 0, expanded,
-      cells: { service: '플랫폼', owner: '제품 팀' },
-    } as const
-    const child = { kind: 'leaf', id: 'site', parentGroupID: 'platform', depth: 1, cells: { service: '웹사이트', owner } } as const
-    const rows = expanded ? [group, child] : [group]
-    return {
-      ...request,
-      rows,
-      viewRevision: request.requestID,
-      matchingLeafCount: { kind: 'known', value: 1 },
-      visibleRowCount: { kind: 'known', value: rows.length },
-      columnSchema: {
-        revision: request.columnSchemaRevision,
-        columns: [{ id: 'service' }, { id: 'owner', capabilities: ['edit'] }],
-        headers: [],
-      },
-      removedRowIDs: [],
-    }
-  },
-  commitValue: ({ changes }) => {
+  source: resolve,
+  initialView,
+  defaultAccessState: { ...access, visibleRowCount: null, pagination: null },
+  defaultQuery: query,
+  defaultExpansion,
+  // A thrown error marks the cell `save-failed`; after a saved value the grid reads the source again.
+  commitValue: async ({ changes }) => {
     for (const { cell, value } of changes) {
-      if (cell.rowID !== 'site' || cell.columnID !== 'owner') continue
-      owner = String(value ?? '')
-      saved.value = owner
+      if (cell.columnID !== 'roomType') continue
+      await commit(cell.rowID, String(value ?? ''))
+      saved.value = String(value ?? '')
     }
     tree.reload()
   },
 })
 
-const DataTreeGrid = createDataTreeGridComponents(tree)
+const Tree = createDataTreeGridComponents(tree)
 
-function editOwner(rowID: string) {
-  tree.dispatch({ type: 'begin-edit', cell: { rowID, columnID: 'owner' } })
+function rename(rowID: string) {
+  tree.dispatch({ type: 'begin-edit', cell: { rowID, columnID: 'roomType' } })
 }
+
+const won = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
 </script>
 
 <template>
-  <div>
-    <DataTreeGrid.Provider>
-      <DataTreeGrid.Root aria-label="서비스 담당자">
-        <DataTreeGrid.Header>
-          <DataTreeGrid.HeaderRow>
-            <DataTreeGrid.ColumnHeader column="service">서비스</DataTreeGrid.ColumnHeader>
-            <DataTreeGrid.ColumnHeader column="owner">담당자</DataTreeGrid.ColumnHeader>
-          </DataTreeGrid.HeaderRow>
-        </DataTreeGrid.Header>
-        <DataTreeGrid.Body v-slot="{ row }">
-          <DataTreeGrid.Cell column="service" data-opus-tree-column>
-            <DataTreeGrid.RowDisclosure v-if="row.kind === 'group'" aria-label="플랫폼 그룹">
+  <div class="rename" role="region" aria-label="객실 이름 편집 스크롤 영역" tabindex="0">
+    <Tree.Provider v-slot="{ query: current }">
+      <Tree.Root aria-label="숙소별 객실">
+        <Tree.Header>
+          <Tree.HeaderRow>
+            <Tree.ColumnHeader column="property">지역과 숙소</Tree.ColumnHeader>
+            <Tree.ColumnHeader column="roomType">객실 이름</Tree.ColumnHeader>
+            <Tree.ColumnHeader column="nightlyRate" data-opus-tabular-align="end">1박 요금</Tree.ColumnHeader>
+          </Tree.HeaderRow>
+        </Tree.Header>
+        <Tree.Body v-slot="{ row }">
+          <Tree.Cell column="property" data-opus-tree-column>
+            <Tree.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells[current.groups[row.depth]!.columnID]} 펼치기 또는 접기`">
               <ChevronRight aria-hidden="true" />
-            </DataTreeGrid.RowDisclosure>
-            {{ row.cells.service }}
-          </DataTreeGrid.Cell>
-          <DataTreeGrid.Cell column="owner">
-            <UITabularTextEditor v-if="row.kind === 'leaf'" column="owner" required aria-label="새 담당자" />
-            <UITabularEditTrigger v-if="row.kind === 'leaf'"
-              :aria-label="`${row.cells.service} 담당자 편집, 현재 ${row.cells.owner}`"
-              @click="editOwner(row.id)">
-              {{ row.cells.owner }}
-            </UITabularEditTrigger>
-            <template v-if="row.kind === 'group'">{{ row.cells.owner }}</template>
-          </DataTreeGrid.Cell>
-        </DataTreeGrid.Body>
-      </DataTreeGrid.Root>
-    </DataTreeGrid.Provider>
+            </Tree.RowDisclosure>
+            {{ row.kind === 'group' ? row.cells[current.groups[row.depth]!.columnID] : row.cells.property }}
+          </Tree.Cell>
+          <Tree.Cell column="roomType">
+            <template v-if="row.kind === 'leaf'">
+              <UITabularTextEditor column="roomType" required aria-label="새 객실 이름" />
+              <UITabularEditTrigger :aria-label="`${row.cells.roomType} 이름 편집`" @click="rename(row.id)">
+                {{ row.cells.roomType }}
+              </UITabularEditTrigger>
+            </template>
+          </Tree.Cell>
+          <Tree.Cell column="nightlyRate" data-opus-tabular-align="end" data-opus-tabular-numeric>{{ won.format(Number(row.cells.nightlyRate)) }}원</Tree.Cell>
+        </Tree.Body>
+      </Tree.Root>
+    </Tree.Provider>
   </div>
 </template>
+
+<style scoped>
+.rename {
+  max-block-size: 22rem;
+  overflow: auto;
+}
+</style>

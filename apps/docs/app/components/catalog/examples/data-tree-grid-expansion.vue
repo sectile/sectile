@@ -1,66 +1,27 @@
 <script setup lang="ts">
-import { createDataTreeGridComponents, useDataTreeGrid, useDataTreeGridContext } from '@sectile/opus'
-import { ChevronRight } from '@lucide/vue'
-import { defineComponent, h } from 'vue'
+import { ref } from 'vue'
+import { internalLodgingTypes } from '~/data/internal-subject-lodging'
+import { createInternalLodgingTree, internalGroupID, internalRegionQuery } from '~/utils/internal-subject-resolver'
+import Example from '../sources/data-tree-grid-expansion.vue'
 
-const storefront = { kind: 'leaf', id: 'storefront', cells: { service: '쇼핑몰', team: '서비스 팀' } } as const
-const backend = { kind: 'leaf', id: 'orders', cells: { service: '주문 API', team: '서버 팀' } } as const
-
-const tree = useDataTreeGrid({
-  source: (request) => {
-    const rootOpen = request.expansion.includes('platform')
-    const apiOpen = request.expansion.includes('apis')
-    const platform = {
-      kind: 'group', id: 'platform', parentGroupID: null, depth: 0, expanded: rootOpen,
-      cells: { service: '플랫폼', team: '2개 서비스' },
-    } as const
-    const apis = {
-      kind: 'group', id: 'apis', parentGroupID: 'platform', depth: 1, expanded: apiOpen,
-      cells: { service: 'API 묶음', team: '1개 서비스' },
-    } as const
-    const rows = [platform, ...(rootOpen ? [apis, ...(apiOpen ? [backend] : []), storefront] : [])]
-    return {
-      ...request,
-      rows,
-      viewRevision: request.requestID,
-      matchingLeafCount: { kind: 'known', value: 2 },
-      visibleRowCount: { kind: 'known', value: rows.length },
-      columnSchema: { revision: request.columnSchemaRevision, columns: [{ id: 'service' }, { id: 'team' }], headers: [] },
-      removedRowIDs: [],
-    }
-  },
+const { resolve, initialView, query, defaultExpansion } = createInternalLodgingTree({
+  query: internalRegionQuery('min', 'propertyType', 'property'),
+  open: 'region',
+  visible: ['roomType', 'nightlyRate', 'availableRooms'],
 })
-const DataTreeGrid = createDataTreeGridComponents(tree)
-
-const ExpansionSummary = defineComponent({
-  setup() {
-    const { snapshot } = useDataTreeGridContext()
-    return () => h('p', { 'aria-live': 'polite' }, `펼친 그룹 ${snapshot.value.tabular.state.expansion.length}개`)
-  },
-})
+const expansion = ref<readonly string[]>(defaultExpansion)
+const allTypes = internalLodgingTypes.map(type => internalGroupID(['propertyType', type]))
 </script>
 
 <template>
-  <div>
-    <DataTreeGrid.Provider>
-      <DataTreeGrid.Root aria-label="플랫폼 서비스 목록">
-        <DataTreeGrid.Header>
-          <DataTreeGrid.HeaderRow>
-            <DataTreeGrid.ColumnHeader column="service">서비스</DataTreeGrid.ColumnHeader>
-            <DataTreeGrid.ColumnHeader column="team">요약</DataTreeGrid.ColumnHeader>
-          </DataTreeGrid.HeaderRow>
-        </DataTreeGrid.Header>
-        <DataTreeGrid.Body v-slot="{ row }">
-          <DataTreeGrid.Cell column="service" data-opus-tree-column>
-            <DataTreeGrid.RowDisclosure v-if="row.kind === 'group'" :aria-label="`${row.cells.service} 펼치기 또는 접기`">
-              <ChevronRight aria-hidden="true" />
-            </DataTreeGrid.RowDisclosure>
-            {{ row.cells.service }}
-          </DataTreeGrid.Cell>
-          <DataTreeGrid.Cell column="team">{{ row.cells.team }}</DataTreeGrid.Cell>
-        </DataTreeGrid.Body>
-      </DataTreeGrid.Root>
-      <ExpansionSummary />
-    </DataTreeGrid.Provider>
-  </div>
+  <InternalExample v-bind="$attrs as { id: string; title: string }">
+    <template #header>
+      <UIButton size="sm" variant="outline" @click="expansion = allTypes">유형 모두 펼치기</UIButton>
+      <UIButton size="sm" variant="outline" @click="expansion = []">모두 접기</UIButton>
+    </template>
+    <Example v-model:expansion="expansion" :resolve :initial-view :query />
+    <template #footer>
+      <output>펼친 그룹 {{ expansion.length }}개</output>
+    </template>
+  </InternalExample>
 </template>
