@@ -3207,7 +3207,7 @@
       "detector": "raw-identity-lookup",
       "category": "raw-full-domain-scan",
       "path": "packages/dom/src/tabular/projection.ts",
-      "line": 138,
+      "line": 143,
       "evidence": ".findIndex(",
       "rule": "dom-host-authority",
       "classification": "reuse",
