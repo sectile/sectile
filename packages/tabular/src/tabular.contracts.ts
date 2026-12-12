@@ -249,10 +249,47 @@ export type TabularRequestState =
   | { readonly kind: 'idle'; readonly pendingRequest: null }
   | { readonly kind: 'pending'; readonly pendingRequest: TabularRequest }
   | { readonly kind: 'ready'; readonly pendingRequest: null }
+  /** The host reported that the pending request failed; the accepted view, if any, is kept. */
+  | {
+      readonly kind: 'failed'
+      readonly pendingRequest: null
+      readonly failedRequest: TabularRequest
+      readonly error: unknown
+      readonly retryable: boolean
+    }
 
 export type TabularCount =
   | { readonly kind: 'known'; readonly value: number }
   | { readonly kind: 'unknown' }
+
+/** What a table is showing, derived from the request state, the accepted view and the enabled filters. */
+export type TabularLoadStatus =
+  | 'not-loaded'
+  | 'loading-initial'
+  | 'refetching'
+  | 'ready'
+  | 'stale'
+  | 'empty-no-data'
+  | 'empty-no-matches'
+  | 'error-initial'
+  | 'error-refetch'
+
+/** The host's account of a failed request. */
+export interface TabularRequestFailure {
+  readonly error: unknown
+  /** Whether asking again can succeed. Defaults to true. */
+  readonly retryable?: boolean
+}
+
+/**
+ * The settled status and counts last announced, kept so an unchanged view is not announced again.
+ * `loadedRowCount` only distinguishes announcements while the matching count is unknown.
+ */
+export interface TabularLoadAnnouncementKey {
+  readonly status: TabularLoadStatus
+  readonly matchingLeafCount: number | null
+  readonly loadedRowCount: number
+}
 
 export type TabularAccessRange =
   | { readonly kind: 'page'; readonly page: number; readonly itemsPerPage: number }
@@ -395,6 +432,25 @@ export interface TabularSource {
   resolve(request: TabularRequest): TabularResult<TabularViewResponse>
 }
 
+/** What a resolver can rely on from the host's abort signal; the DOM `AbortSignal` satisfies it. */
+export interface TabularAbortSignal {
+  readonly aborted: boolean
+  readonly reason?: unknown
+  throwIfAborted(): void
+  addEventListener(type: 'abort', listener: () => void, options?: { readonly once?: boolean }): void
+  removeEventListener(type: 'abort', listener: () => void): void
+}
+
+/**
+ * Answers one request, now or later. The signal aborts when the request is canceled, superseded
+ * or times out; a resolver that ignores it only wastes work, because stale answers are rejected.
+ * Hosts that own a real signal name it, as `TabularResolver<AbortSignal>`.
+ */
+export type TabularResolver<
+  Signal extends TabularAbortSignal = TabularAbortSignal,
+  Response extends TabularViewResponse = TabularViewResponse,
+> = (request: TabularRequest, context: { readonly signal: Signal }) => Response | Promise<Response>
+
 export type TabularAcceptedViewState<Row extends TabularRow = TabularRow> =
   | { readonly kind: 'none' }
   | { readonly kind: 'stale'; readonly view: TabularView<Row> }
@@ -416,6 +472,8 @@ export interface TabularState {
   readonly projectionGeneration: TabularProjectionGeneration
   readonly requestState: TabularRequestState
   readonly acceptedViewState: TabularAcceptedViewState
+  /** Cleared by a source replacement; compared when a request settles. */
+  readonly announcedLoad: TabularLoadAnnouncementKey | null
 }
 
 export interface TabularSnapshot {
@@ -476,6 +534,13 @@ export type TabularSelectionTarget =
 export type TabularCommand =
   | { readonly type: 'request-view'; readonly request: TabularRequest }
   | { readonly type: 'request-bulk-selection'; readonly target: TabularSelectionTarget }
+  /** A request settled in a status or count the previous settlement did not announce. */
+  | {
+      readonly type: 'announce-load'
+      readonly status: TabularLoadStatus
+      readonly matchingLeafCount: TabularCount
+      readonly loadedRowCount: number
+    }
 
 export interface TabularUpdate {
   readonly snapshot: TabularSnapshot

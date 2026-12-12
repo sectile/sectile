@@ -15,6 +15,7 @@ import type {
   TabularResult,
   TabularRow,
   TabularRowID,
+  TabularRequestFailure,
   TabularRowSelection,
   TabularSnapshot,
   TabularViewResponse,
@@ -126,6 +127,7 @@ export interface GridProfileController {
   synchronizeView(response: TabularViewResponse): TabularResult<GridProfileState>
   syncControlledValues(values: GridProfileControlledValues): TabularResult<GridProfileState>
   requestView(): TabularResult<GridProfileState>
+  failRequest(requestID: number, details: TabularRequestFailure): TabularResult<GridProfileState>
   abandonRequest(requestID: number): TabularResult<GridProfileState>
   subscribeCommands(listener: (command: GridProfileCommand) => void): () => void
   attachRequestExecutor(listener: (command: Extract<GridProfileCommand, { readonly type: 'request-view' }>) => void): TabularResult<() => void>
@@ -366,15 +368,25 @@ class GridProfileRuntime implements GridProfileController {
     return updated.ok ? ok(updated.value.snapshot) : updated
   }
 
+  public failRequest(requestID: number, details: TabularRequestFailure): TabularResult<GridProfileState> {
+    if (this.#disposed) return gridProfileDisposed('fail requests')
+    return this.#withRequestOutcome((base) => base.failRequest(requestID, details))
+  }
+
   public abandonRequest(requestID: number): TabularResult<GridProfileState> {
     if (this.#disposed) return gridProfileDisposed('abandon requests')
+    return this.#withRequestOutcome((base) => base.abandonRequest(requestID))
+  }
+
+  /** A request outcome changes only Tabular state, so the grid keeps its cursor and edit. */
+  #withRequestOutcome(apply: (base: DataTableController) => TabularResult<TabularSnapshot>): TabularResult<GridProfileState> {
     const revision = nextGridProfileRevision(this.#snapshot.revision)
     if (!revision.ok) return revision
-    const abandoned = this.#base.abandonRequest(requestID)
-    if (!abandoned.ok) return abandoned
+    const outcome = apply(this.#base)
+    if (!outcome.ok) return outcome
     this.#snapshot = freezeState(
       revision.value,
-      abandoned.value,
+      outcome.value,
       this.#snapshot.cursor.current,
       this.#snapshot.edit.kind === 'editing' ? this.#snapshot.edit.cell : null,
     )

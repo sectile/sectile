@@ -40,8 +40,10 @@ for (const path of await files('dist')) {
 // The remote view response builders (C8) bring the measured runtime footprint from about 175,870 to
 // 176,898 bytes. The built-in sort and filter policies (`./policies`, about 4.6 KB), the sort toggle
 // and its eviction rule, the filter events, capability enforcement and the read-once sort bring it to
-// 187,171 bytes (docs/decisions/tabular-async-first-budgets.md).
-const javascriptByteCeiling = 188_000
+// 187,171 bytes. The load status, the failed request state, `failRequest` on the table and grid
+// profiles and the settled-load announcement bring it to 190,192 bytes
+// (docs/decisions/tabular-async-first-budgets.md).
+const javascriptByteCeiling = 191_000
 assert.ok(javascriptBytes < javascriptByteCeiling, `JavaScript footprint ${javascriptBytes} exceeds the ${javascriptByteCeiling}-byte ceiling`)
 
 const evidence = {

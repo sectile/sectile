@@ -1351,6 +1351,7 @@ function transitionFailure<T>(result: TabularResult<T>): TabularResult<never> {
 }
 
 export type {
+  TabularAbortSignal,
   TabularAccessRange,
   TabularAccessorPolicy,
   TabularAggregationPolicy,
@@ -1366,6 +1367,7 @@ export type {
   TabularPredicatePolicy,
   TabularRequest,
   TabularResolvedRow,
+  TabularResolver,
   TabularSelectionTarget,
   TabularSource,
   TabularView,

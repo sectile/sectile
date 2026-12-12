@@ -17,8 +17,10 @@ import type {
   TabularControlledOwnership,
   TabularControlledValues,
   TabularEvent,
+  TabularFilter,
   TabularHeaderNode,
   TabularLimits,
+  TabularLoadStatus,
   TabularModel,
   TabularOptions,
   TabularQuery,
@@ -167,10 +169,40 @@ export function tryCreateTabularState(
     projectionGeneration: 0,
     requestState: Object.freeze({ kind: 'idle', pendingRequest: null }),
     acceptedViewState: Object.freeze({ kind: 'none' }),
+    announcedLoad: null,
   }))
 }
 
 const EMPTY_GROUP_SELECTION = Object.freeze({ membershipRevision: null, requestRevision: 0, pending: null, error: null })
+
+/** A search filter whose text is blank filters nothing, so it does not explain an empty view. */
+function isBlankSearch(filter: TabularFilter): boolean {
+  if (filter.scope !== 'global' || filter.predicate !== 'search') return false
+  const value = filter.value
+  const text = typeof value === 'string' ? value : typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as { readonly [key: string]: unknown })['text']
+    : undefined
+  return typeof text === 'string' && text.trim() === ''
+}
+
+/**
+ * What the table is showing. Derived from the request state, the accepted view and the enabled
+ * filters; nothing is stored. A view without rows is empty because of the filters, or has no data.
+ */
+export function getTabularLoadStatus(snapshot: Pick<TabularSnapshot, 'state'>): TabularLoadStatus {
+  const { requestState, acceptedViewState } = snapshot.state
+  const kept = acceptedViewState.kind !== 'none'
+  if (requestState.kind === 'pending') return kept ? 'refetching' : 'loading-initial'
+  if (requestState.kind === 'failed') return kept ? 'error-refetch' : 'error-initial'
+  if (!kept) return 'not-loaded'
+  if (acceptedViewState.kind === 'stale') return 'stale'
+  const view = acceptedViewState.view
+  const empty = view.matchingLeafCount.kind === 'known' ? view.matchingLeafCount.value === 0 : view.rows.length === 0
+  if (!empty) return 'ready'
+  return snapshot.state.query.filters.some((filter) => filter.enabled !== false && !isBlankSearch(filter))
+    ? 'empty-no-matches'
+    : 'empty-no-data'
+}
 
 export function applyTabularEvent(
   model: TabularModel,
@@ -583,10 +615,12 @@ export type {
   TabularHeaderNodeID,
   TabularHeaderLayout,
   TabularLimits,
+  TabularLoadStatus,
   TabularModel,
   TabularOptions,
   TabularPinRegion,
   TabularProjectionGeneration,
+  TabularRequestFailure,
   TabularRequestState,
   TabularResult,
   TabularRow,

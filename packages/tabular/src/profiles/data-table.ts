@@ -6,6 +6,7 @@ import { canonicalizeTabularExpansion } from '../model/expansion.js'
 import { reconcileGroupSelection, requestGroupSelection, updateGroupSelection, type GroupSelectionEvent } from '../model/group-selection.js'
 import { fail, nextRevision, ok } from '../foundation.js'
 import {
+  announceSettledLoad,
   issueDataTableRequest,
   prepareControlledDataTableState,
   projectDataTableState,
@@ -44,6 +45,7 @@ import type {
   TabularQueryChangeReason,
   TabularQueryEvent,
   TabularRequest,
+  TabularRequestFailure,
   TabularResult,
   TabularRow,
   TabularRowID,
@@ -120,6 +122,9 @@ export interface DataTableController {
   synchronizeView(response: TabularViewResponse): TabularResult<TabularSnapshot>
   syncControlledValues(values: TabularControlledValues): TabularResult<TabularSnapshot>
   requestView(): TabularResult<TabularSnapshot>
+  /** Report that the pending request failed; the accepted view stays. Retrying is `request-view`. */
+  failRequest(requestID: number, details: TabularRequestFailure): TabularResult<TabularSnapshot>
+  /** Cancel the pending request, keeping the accepted view. */
   abandonRequest(requestID: number): TabularResult<TabularSnapshot>
   subscribeCommands(listener: (command: DataTableCommand) => void): () => void
   attachRequestExecutor(listener: (command: Extract<DataTableCommand, { readonly type: 'request-view' }>) => void): TabularResult<() => void>
@@ -277,7 +282,7 @@ class DataTableRuntime implements DataTableController {
       ? nextRevision(this.#snapshot.state.projectionGeneration)
       : ok(this.#snapshot.state.projectionGeneration)
     if (!projectionGeneration.ok) return projectionGeneration
-    const state = Object.freeze({
+    const settled = announceSettledLoad(Object.freeze({
       ...this.#snapshot.state,
       columnState: columnState.value,
       accessState: accessState.value,
@@ -286,8 +291,25 @@ class DataTableRuntime implements DataTableController {
       requestState: Object.freeze({ kind: 'ready' as const, pendingRequest: null }),
       acceptedViewState: Object.freeze({ kind: 'current' as const, view: view.value }),
       projectionGeneration: projectionGeneration.value,
-    })
-    return this.#replaceState(state)
+    }), false)
+    return this.#settle(settled)
+  }
+
+  public failRequest(requestID: number, details: TabularRequestFailure): TabularResult<TabularSnapshot> {
+    if (this.#disposed) return dataTableDisposed('fail requests')
+    const state = this.#snapshot.state
+    const pending = state.requestState.pendingRequest
+    if (pending?.requestID !== requestID) return fail('transition-rejection', 'stale-request', 'Request ID does not identify the active request.')
+    return this.#settle(announceSettledLoad(Object.freeze({
+      ...state,
+      requestState: Object.freeze({
+        kind: 'failed' as const,
+        pendingRequest: null,
+        failedRequest: pending,
+        error: details.error,
+        retryable: details.retryable !== false,
+      }),
+    }), true))
   }
 
   public syncControlledValues(values: TabularControlledValues): TabularResult<TabularSnapshot> {
@@ -345,6 +367,12 @@ class DataTableRuntime implements DataTableController {
     this.#disposed = true
     this.#listeners.clear()
     this.#executor = null
+  }
+
+  #settle(settled: { readonly state: TabularState; readonly commands: readonly DataTableCommand[] }): TabularResult<TabularSnapshot> {
+    const replaced = this.#replaceState(settled.state)
+    if (replaced.ok && settled.commands.length > 0) this.#emit(settled.commands)
+    return replaced
   }
 
   #replaceState(state: TabularState): TabularResult<TabularSnapshot> {
@@ -512,6 +540,7 @@ function reduceDataTableEvent(
       expansion: Object.freeze([]),
       expansionRevision: 0,
       acceptedViewState: Object.freeze({ kind: 'none' }),
+      announcedLoad: null,
     }))
   }
   if (event.type === 'reset') {
@@ -622,6 +651,7 @@ export type {
   TabularControlledValues,
   TabularQuery,
   TabularRequest,
+  TabularRequestFailure,
   TabularRowSelection,
   TabularSnapshot,
   TabularViewResponse,

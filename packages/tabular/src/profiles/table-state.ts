@@ -3,13 +3,14 @@ import { canonicalizeTabularColumnState, projectTabularColumnPartitions, type Ta
 import { canonicalizeTabularExpansion } from '../model/expansion.js'
 import { fail, nextRevision, ok } from '../foundation.js'
 import { canonicalizeRowSelection, reconcileRowSelectionBinding, rowSelectionScopeError, sameRowSelection } from '../model/selection.js'
-import { canonicalizeTabularStateQuery } from '../model/model.js'
+import { canonicalizeTabularStateQuery, getTabularLoadStatus } from '../model/model.js'
 import { sameTabularQuery } from '../source/query.js'
 import type {
   TabularAccessState,
   TabularCommand,
   TabularColumnDefinition,
   TabularControlledValues,
+  TabularCount,
   TabularGroupID,
   TabularModel,
   TabularResult,
@@ -66,6 +67,37 @@ export function toggleColumnSort(
   else if (rule === null) next.splice(index, 1)
   else next[index] = rule
   return ok(Object.freeze(next))
+}
+
+/**
+ * Records what a settled request announces and returns the `announce-load` command it owes. A view
+ * whose status and count match the previous settlement owes nothing; a failure is always announced,
+ * because a retry that fails again is news.
+ */
+export function announceSettledLoad(
+  state: TabularState,
+  repeat: boolean,
+): { readonly state: TabularState; readonly commands: readonly TabularCommand[] } {
+  const view = state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view
+  let loadedRowCount = 0
+  if (view !== null) for (const row of view.rows) if (row.kind === 'leaf') loadedRowCount++
+  const status = getTabularLoadStatus({ state })
+  const matchingLeafCount: TabularCount = view?.matchingLeafCount ?? Object.freeze({ kind: 'unknown' as const })
+  const key = Object.freeze({
+    status,
+    matchingLeafCount: matchingLeafCount.kind === 'known' ? matchingLeafCount.value : null,
+    loadedRowCount,
+  })
+  const previous = state.announcedLoad
+  const unchanged = !repeat && previous !== null && previous.status === key.status
+    && previous.matchingLeafCount === key.matchingLeafCount
+    && (key.matchingLeafCount !== null || previous.loadedRowCount === key.loadedRowCount)
+  return Object.freeze({
+    state: Object.freeze({ ...state, announcedLoad: key }),
+    commands: unchanged ? Object.freeze([]) : Object.freeze([
+      Object.freeze({ type: 'announce-load' as const, status, matchingLeafCount, loadedRowCount }),
+    ]),
+  })
 }
 
 export function resetAccessForQuery(state: TabularAccessState): TabularAccessState {
