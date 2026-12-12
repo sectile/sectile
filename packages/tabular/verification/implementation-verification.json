@@ -73,16 +73,16 @@
     "generationChurn": {
       "generations": 10000,
       "retainedStages": 1,
-      "tailGrowthBytes": 11672,
+      "tailGrowthBytes": 8672,
       "ceilingBytes": 8388608
     }
   },
   "footprint": {
-    "javascriptBytes": 190260,
-    "declarationBytes": 60471,
-    "sourceMapBytes": 136936,
+    "javascriptBytes": 208627,
+    "declarationBytes": 72503,
+    "sourceMapBytes": 150239,
     "packedBytes": 87686,
-    "declarationFiles": 19,
+    "declarationFiles": 20,
     "publicSubpaths": 10
   },
   "consumerScenarios": [

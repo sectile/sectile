@@ -63,3 +63,23 @@ Alternatives considered:
 - Sharing one outcome path between the table and grid profiles instead of two copies is already applied.
 
 Consumer impact: the root closure grows by the status derivation and the failure path; subpath closures are unchanged. The ceiling keeps about 800 bytes of headroom. The consumer install baseline was re-recorded after this unit.
+
+## Access modes for server-side processing (A5–A9)
+
+| Package and category | Previous ceiling | Before | Measured | Delta | New ceiling |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tabular package JavaScript | 191,000 B | 190,192 B | 208,627 B | +18,435 B | 209,500 B |
+
+Contributors: the window block cache in `model/window.js` (6,467 B: the planner, the block merge with eviction, the gap projection and the row offset and total readers); the cursor map and page navigation in `model/access.js` (5,513 B); page info and access normalization, the wire helpers `toTabularWireRequest`, `parseTabularWireRequest` and `validateTabularQuery`, and unknown totals in `source/source.js`; the planning, total synchronization and block merge path in `profiles/data-table.js` and `profiles/table-state.js`; `matchRevision` in the selection modules; gap rows in `profiles/grid.js` and `virtual.js`.
+
+Alternatives considered:
+
+- Keeping window access as one replaced view, as before, adds nothing, but a viewport that grows or moves re-requests every row it already holds, and an infinite list keeps every row it ever loaded or drops them all; the block cache is the retained-row bound the record requires (A7).
+- Storing `{ start, rowIDs }` per block, as the record first proposed, was replaced by `{ start, count }` over the merged rows, which keeps one copy of the row IDs and needs no second index to keep consistent. Grouped windows stay on the existing replace path.
+- Leaving the wire helpers out of `./source` would save their code, but `parseTabularWireRequest` and `validateTabularQuery` reuse the normalization and capability checks the controller already runs; a server that wrote its own would diverge from the client. They are separate exports and cost a consumer nothing unless imported.
+- Leaving cursors to the host would drop the cursor map, but every cursor source would then implement its own eviction and its own refusal to guess a page, and Tabular could not report `hasPrevious` and `hasNext` from the response.
+- Computing gap entries in each host instead of `projectTabularRows` would duplicate the position arithmetic in DOM, Vue and Terminal, which the architecture rule forbids.
+
+Measured bounds (the window block benchmark in `benchmarks/tabular.mjs`: 1,000,000 source rows, block size 100, retained ceiling 2,000 rows, 5,000 accepted blocks): at most 2,000 retained rows and 2,002 projected entries, and 0.435 ms per accepted block including planning, merge, eviction and projection. One merge is O(retained rows) and allocates one merged rows array and one block array bounded by the ceiling, never an amount proportional to the source.
+
+Consumer impact: the profile closures (`./data-table`, `./data-grid`, `./data-tree-grid`, `./virtual` and the root) grow by the window and cursor paths because the profiles use them; `./source` grows by the wire helpers and page info handling. The ceiling keeps about 870 bytes of headroom. The consumer install baseline was re-recorded after this unit.

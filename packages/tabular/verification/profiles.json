@@ -62,91 +62,91 @@
       "id": "TAB-TBL-01",
       "title": "TAB-TBL-01: controller begins pending and one executor resolves the current native-table projection",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "cd18891bf640d1368c138f18ab9aec89aef6cce15cce4294c77c1f06e1ffb49b"
+      "sha256": "6f04b9576bc81dfd845c946975877a138fcdd2e454b4066c286297add7750d82"
     },
     {
       "id": "TAB-TBL-02",
       "title": "TAB-TBL-02: observer and sole executor channels remain distinct and disposable",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "cd18891bf640d1368c138f18ab9aec89aef6cce15cce4294c77c1f06e1ffb49b"
+      "sha256": "6f04b9576bc81dfd845c946975877a138fcdd2e454b4066c286297add7750d82"
     },
     {
       "id": "TAB-TBL-03",
       "title": "TAB-TBL-03: response envelopes, abandonment, and stale requests are failure-atomic",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "cd18891bf640d1368c138f18ab9aec89aef6cce15cce4294c77c1f06e1ffb49b"
+      "sha256": "6f04b9576bc81dfd845c946975877a138fcdd2e454b4066c286297add7750d82"
     },
     {
       "id": "TAB-TBL-04",
       "title": "TAB-TBL-04: DataTable value commit is application intent without cell cursor or edit authority",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "cd18891bf640d1368c138f18ab9aec89aef6cce15cce4294c77c1f06e1ffb49b"
+      "sha256": "6f04b9576bc81dfd845c946975877a138fcdd2e454b4066c286297add7750d82"
     },
     {
       "id": "TAB-TBL-05",
       "title": "TAB-TBL-05: controlled query proposes once and requests only after external synchronization",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "cd18891bf640d1368c138f18ab9aec89aef6cce15cce4294c77c1f06e1ffb49b"
+      "sha256": "6f04b9576bc81dfd845c946975877a138fcdd2e454b4066c286297add7750d82"
     },
     {
       "id": "TAB-TBL-06",
       "title": "TAB-TBL-06: DataTable events and controlled sync share slice canonicalization failures",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "cd18891bf640d1368c138f18ab9aec89aef6cce15cce4294c77c1f06e1ffb49b"
+      "sha256": "6f04b9576bc81dfd845c946975877a138fcdd2e454b4066c286297add7750d82"
     },
     {
       "id": "TAB-TBL-07",
       "title": "TAB-TBL-07: command delivery snapshots observers, completes channels, and rolls back failed attachment",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "cd18891bf640d1368c138f18ab9aec89aef6cce15cce4294c77c1f06e1ffb49b"
+      "sha256": "6f04b9576bc81dfd845c946975877a138fcdd2e454b4066c286297add7750d82"
     },
     {
       "id": "TAB-TBL-08",
       "title": "TAB-TBL-08: request-basis and projection counters stop at the safe-integer ceiling",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "cd18891bf640d1368c138f18ab9aec89aef6cce15cce4294c77c1f06e1ffb49b"
+      "sha256": "6f04b9576bc81dfd845c946975877a138fcdd2e454b4066c286297add7750d82"
     },
     {
       "id": "TAB-TBL-09",
       "title": "TAB-TBL-09: unchanged projection reads retain column partitions across domain sizes",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "cd18891bf640d1368c138f18ab9aec89aef6cce15cce4294c77c1f06e1ffb49b"
+      "sha256": "6f04b9576bc81dfd845c946975877a138fcdd2e454b4066c286297add7750d82"
     },
     {
       "id": "TAB-TBL-10",
       "title": "TAB-TBL-10: row range events use accepted leaf order and reject stale endpoints",
       "file": "tests/profiles/data-table.test.mjs",
-      "sha256": "cd18891bf640d1368c138f18ab9aec89aef6cce15cce4294c77c1f06e1ffb49b"
+      "sha256": "6f04b9576bc81dfd845c946975877a138fcdd2e454b4066c286297add7750d82"
     },
     {
       "id": "TAB-TGR-01",
       "title": "TAB-TGR-01: tree projection derives ordered parentage and navigates visible cells",
       "file": "tests/profiles/data-tree-grid.test.mjs",
-      "sha256": "4479519f418578a81b12cb7ab4da53de81d5bd67273d80a83c04f21031fc2c04"
+      "sha256": "8b33f6dbff056bc1971f7836f7599063bcae55d9e3451dbcf2fecb8aa35a903c"
     },
     {
       "id": "TAB-TGR-02",
       "title": "TAB-TGR-02: group cells are read-only while leaf edit commands keep exact payloads",
       "file": "tests/profiles/data-tree-grid.test.mjs",
-      "sha256": "4479519f418578a81b12cb7ab4da53de81d5bd67273d80a83c04f21031fc2c04"
+      "sha256": "8b33f6dbff056bc1971f7836f7599063bcae55d9e3451dbcf2fecb8aa35a903c"
     },
     {
       "id": "TAB-TGR-03",
       "title": "TAB-TGR-03: row expansion is source intent and malformed ancestry rejects atomically",
       "file": "tests/profiles/data-tree-grid.test.mjs",
-      "sha256": "4479519f418578a81b12cb7ab4da53de81d5bd67273d80a83c04f21031fc2c04"
+      "sha256": "8b33f6dbff056bc1971f7836f7599063bcae55d9e3451dbcf2fecb8aa35a903c"
     },
     {
       "id": "TAB-TGR-04",
       "title": "TAB-TGR-04: tree profile emits no renderer reveal commands",
       "file": "tests/profiles/data-tree-grid.test.mjs",
-      "sha256": "4479519f418578a81b12cb7ab4da53de81d5bd67273d80a83c04f21031fc2c04"
+      "sha256": "8b33f6dbff056bc1971f7836f7599063bcae55d9e3451dbcf2fecb8aa35a903c"
     },
     {
       "id": "TAB-TGR-05",
       "title": "TAB-TGR-05: controlled tree-grid owner synchronizes null cursor and navigation edit state",
       "file": "tests/profiles/data-tree-grid.test.mjs",
-      "sha256": "4479519f418578a81b12cb7ab4da53de81d5bd67273d80a83c04f21031fc2c04"
+      "sha256": "8b33f6dbff056bc1971f7836f7599063bcae55d9e3451dbcf2fecb8aa35a903c"
     }
   ],
   "expectedFailures": [

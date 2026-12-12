@@ -75,12 +75,18 @@
         "canonicalizeTabularStateQuery",
         "createTabularModel",
         "encodeTabularCellID",
+        "getTabularHeaderRowCount",
         "getTabularLoadStatus",
+        "getTabularPageNavigation",
+        "getTabularRowOffset",
+        "getTabularRowTotal",
         "projectTabularHeaders",
+        "projectTabularRows",
         "reconcileTabularState",
         "tryCreateTabularModel",
         "tryCreateTabularState",
-        "tryDecodeTabularCellID"
+        "tryDecodeTabularCellID",
+        "tryResolveTabularLimits"
       ],
       "typeBearing": true,
       "optionalPeer": null,
@@ -119,6 +125,7 @@
       "runtimeExports": [
         "applyTabularQueryEvent",
         "createTabularQuery",
+        "sameTabularMatch",
         "sameTabularQuery",
         "tryCreateTabularQuery"
       ],
@@ -137,8 +144,11 @@
         "createClientTabularSource",
         "createInitialTabularViewResponse",
         "createTabularViewResponse",
+        "parseTabularWireRequest",
         "resolveClientTabularRequest",
-        "synchronizeTabularView"
+        "synchronizeTabularView",
+        "toTabularWireRequest",
+        "validateTabularQuery"
       ],
       "typeBearing": true,
       "optionalPeer": null,

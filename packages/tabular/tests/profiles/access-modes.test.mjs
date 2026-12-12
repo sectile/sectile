@@ -185,6 +185,25 @@ test('a changed query discards retained blocks and loads the viewport again', ()
   }
 })
 
+test('a removed row that is retained drops the other blocks, whose positions shifted', () => {
+  const table = windowTable(0, 20)
+  try {
+    serveWindow(table, 100)
+    assert.deepEqual(table.getSnapshot().state.acceptedViewState.view.windowBlocks, [{ start: 0, count: 10 }, { start: 10, count: 10 }])
+    assert.equal(moveWindow(table, 20, 10).ok, true)
+    const request = pending(table)
+    assert.equal(request.access.start, 20)
+    const result = table.synchronizeView({
+      ...createTabularViewResponse(request, { columns, rows: makeRows(20, 10), visibleRowCount: 99 }),
+      removedRowIDs: ['r3'],
+    })
+    assert.equal(result.ok, true, JSON.stringify(result))
+    assert.deepEqual(table.getSnapshot().state.acceptedViewState.view.windowBlocks, [{ start: 20, count: 10 }])
+  } finally {
+    table.dispose()
+  }
+})
+
 test('sorting keeps an all-matching selection while filtering clears it', () => {
   const table = createDataTable({ columns })
   try {

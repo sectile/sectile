@@ -41,9 +41,11 @@ for (const path of await files('dist')) {
 // 176,898 bytes. The built-in sort and filter policies (`./policies`, about 4.6 KB), the sort toggle
 // and its eviction rule, the filter events, capability enforcement and the read-once sort bring it to
 // 187,171 bytes. The load status, the failed request state, `failRequest` on the table and grid
-// profiles and the settled-load announcement bring it to 190,192 bytes
+// profiles and the settled-load announcement bring it to 190,192 bytes. The access modes (unknown
+// totals, cursor pages, the appending window block cache with its gap projection and total
+// synchronization, `matchRevision` and the wire helpers) bring it to 208,627 bytes
 // (docs/decisions/tabular-async-first-budgets.md).
-const javascriptByteCeiling = 191_000
+const javascriptByteCeiling = 209_500
 assert.ok(javascriptBytes < javascriptByteCeiling, `JavaScript footprint ${javascriptBytes} exceeds the ${javascriptByteCeiling}-byte ceiling`)
 
 const evidence = {

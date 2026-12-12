@@ -10272,6 +10272,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./model:getTabularHeaderRowCount",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "getTabularHeaderRowCount",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./model:getTabularLoadStatus",
       "package": "tabular",
       "subpath": "./model",
@@ -10281,10 +10290,46 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./model:getTabularPageNavigation",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "getTabularPageNavigation",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:getTabularRowOffset",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "getTabularRowOffset",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:getTabularRowTotal",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "getTabularRowTotal",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./model:projectTabularHeaders",
       "package": "tabular",
       "subpath": "./model",
       "exportName": "projectTabularHeaders",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./model:projectTabularRows",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "projectTabularRows",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -10326,6 +10371,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./model:tryResolveTabularLimits",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "tryResolveTabularLimits",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./policies:createTabularComparators",
       "package": "tabular",
       "subpath": "./policies",
@@ -10357,6 +10411,15 @@
       "package": "tabular",
       "subpath": "./query",
       "exportName": "createTabularQuery",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./query:sameTabularMatch",
+      "package": "tabular",
+      "subpath": "./query",
+      "exportName": "sameTabularMatch",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -10407,6 +10470,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./source:parseTabularWireRequest",
+      "package": "tabular",
+      "subpath": "./source",
+      "exportName": "parseTabularWireRequest",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./source:resolveClientTabularRequest",
       "package": "tabular",
       "subpath": "./source",
@@ -10420,6 +10492,24 @@
       "package": "tabular",
       "subpath": "./source",
       "exportName": "synchronizeTabularView",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./source:toTabularWireRequest",
+      "package": "tabular",
+      "subpath": "./source",
+      "exportName": "toTabularWireRequest",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./source:validateTabularQuery",
+      "package": "tabular",
+      "subpath": "./source",
+      "exportName": "validateTabularQuery",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"

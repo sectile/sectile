@@ -1,5 +1,4 @@
 import { fail, ok } from '../foundation.js'
-import { visibleRowIndexOf } from '../source/source.view.js'
 import type {
   TabularAccessRange,
   TabularCount,
@@ -116,8 +115,8 @@ export function mergeTabularWindowBlock(
   const incomingBlock: TabularWindowBlock = Object.freeze({ start: access.start, count: incoming.rows.length })
   let retained: readonly TabularWindowBlock[] = current?.windowBlocks ?? []
   if (current !== null && removedRowIDs.length > 0) {
-    const indexes = visibleRowIndexOf(current).indexes
-    if (removedRowIDs.some((id) => indexes.has(id))) retained = []
+    const removed = new Set<TabularRowID>(removedRowIDs)
+    if (current.rows.some((row) => removed.has(row.id))) retained = []
   }
   const kept: { readonly block: TabularWindowBlock; readonly offset: number }[] = []
   let offset = 0
