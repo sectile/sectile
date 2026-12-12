@@ -488,3 +488,44 @@ test('numbered Vue code preserves source lines and nested folds while trimming t
     .replaceAll('&#x3C;', '<').replaceAll('&lt;', '<').replaceAll('&gt;', '>')
   assert.equal(text?.replaceAll('\r\n', '\n'), source.join('\n'))
 })
+
+// Tabular examples that still simulate latency with a `setTimeout` of their own. The rebuild onto the preview
+// harness (`createInternalPreviewHarness`) removes entries; a new example never joins the list.
+const adHocTimerExamples = new Set([
+  'examples/data-table-cell-status.vue',
+  'examples/data-tree-grid-group-retry.vue',
+  'examples/data-tree-grid-group-selection.vue',
+  'sources/data-grid-detail-edit.vue',
+  'sources/data-grid-edit.vue',
+  'sources/data-grid-optimistic-edit.vue',
+  'sources/data-grid-typed-editors.vue',
+  'sources/data-table-edit.vue',
+  'sources/data-table-infinite.vue',
+  'sources/data-table-reload.vue',
+  'sources/data-table-states.vue',
+  'sources/data-tree-grid-async.vue',
+])
+
+test('tabular examples simulate latency with the preview harness, not with ad hoc timers', async () => {
+  const catalog = new URL('../app/components/catalog/', import.meta.url)
+  const timed = new Set<string>()
+  for (const folder of ['examples', 'sources']) {
+    for (const file of await readdir(new URL(`${folder}/`, catalog))) {
+      if (!/^(?:data-table|data-grid|data-tree-grid|grid|tree-grid)-.*\.vue$/.test(file)) continue
+      const source = await readFile(new URL(`${folder}/${file}`, catalog), 'utf8')
+      if (/\bsetTimeout\s*\(/.test(source)) timed.add(`${folder}/${file}`)
+    }
+  }
+  assert.deepEqual([...timed].filter(file => !adHocTimerExamples.has(file)).sort(), [],
+    'Give the preview a createInternalPreviewHarness instead of a timer (see the opus-docs-examples rules).')
+  assert.deepEqual([...adHocTimerExamples].filter(file => !timed.has(file)).sort(), [],
+    'These examples no longer use a timer: remove them from adHocTimerExamples.')
+})
+
+test('the preview harness stays out of copyable sources', async () => {
+  const harness = /internal-preview-harness|InternalPreviewControls|createInternalPreviewHarness/
+  const sources = new URL('../app/components/catalog/sources/', import.meta.url)
+  for (const file of await readdir(sources)) {
+    assert.doesNotMatch(await readFile(new URL(file, sources), 'utf8'), harness, `sources/${file}`)
+  }
+})
