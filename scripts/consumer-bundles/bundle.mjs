@@ -70,6 +70,7 @@ function representativeNamedExport(packageName, subpath, surface) {
     ['core:./anchored-layout', 'solveAnchoredLayout'],
     ['core:./color', 'srgbToOklch'],
     ['core:./color-text', 'parseColorText'],
+    ['core:./tel-text', 'normalizeTelText'],
     ['core:./range', 'createExactRatio'],
     ['chart:./projection', 'cloneChartProjection'],
     ['dom:./identity', 'stableIDElementToken'],

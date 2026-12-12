@@ -28,6 +28,7 @@ const compositionSupportSubpaths = {
   'context-menu': { dom: 'context-menu', vue: 'context-menu' },
   'tree-select': { core: 'tree-select', dom: 'tree-select', vue: 'tree-select' },
   transfer: { core: 'transfer', dom: 'transfer', vue: 'transfer' },
+  'tel-field': { core: 'tel-text' },
   'time-picker': { temporal: 'time-picker', vue: 'temporal/time-picker' },
   'date-time-range-field': { temporal: 'date-time-range-field', dom: 'temporal/date-time-range-field', vue: 'temporal/date-time-range-field' },
 }

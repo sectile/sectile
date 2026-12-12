@@ -59,6 +59,9 @@
       "dom": ["packages/dom/tests/transfer.test.mjs"],
       "vue": ["packages/vue/tests/transfer.dom.test.mjs"]
     },
+    "tel-field": {
+      "core": ["packages/core/tests/editing/tel-text.test.mjs"]
+    },
     "checkbox-tree": {
       "hostInputs": { "dom": ["keyboard", "pointer", "focus"] },
       "dom": ["packages/dom/tests/tree-view.test.mjs"],

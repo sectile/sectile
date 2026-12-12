@@ -1093,6 +1093,21 @@
       ]
     },
     {
+      "subpath": "./tel-text",
+      "classification": "named-subpath",
+      "platform": "browser",
+      "runtimeExports": [
+        "normalizeTelText"
+      ],
+      "typeBearing": true,
+      "optionalPeer": null,
+      "rootEquivalentExport": null,
+      "fixtureModes": [
+        "side-effect",
+        "named"
+      ]
+    },
+    {
       "subpath": "./text",
       "classification": "named-subpath",
       "platform": "browser",

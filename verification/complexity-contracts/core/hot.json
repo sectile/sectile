@@ -2480,6 +2480,48 @@
       }
     },
     {
+      "id": "tel-text.normalize",
+      "inherits": "linear-v1",
+      "source": "packages/core/src/editing/tel-text.ts",
+      "benchmarkIDs": [
+        "core:tel-text:normalize"
+      ],
+      "specificationCeiling": "O(tTel)",
+      "contract": {
+        "variables": [
+          {
+            "name": "tTel",
+            "meaning": "input telephone-text code units",
+            "ceiling": "maxCodeUnits = 64"
+          }
+        ],
+        "time": {
+          "bound": "O(tTel)",
+          "kind": "worst-case",
+          "runtimeState": "external"
+        },
+        "space": {
+          "auxiliary": "O(1)",
+          "output": "O(1)",
+          "retained": "O(1)"
+        },
+        "resources": {
+          "allocations": "O(1)",
+          "cacheEntries": "0",
+          "listeners": "0",
+          "observers": "0",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "proof": "The code-unit ceiling rejects before any read. One forward pass reads each code unit once with no backtracking and appends at most maxDigits digits, so the work is bounded by the ceiling and the output by maxDigits plus one.",
+        "adversarialWitness": "A maximum-length run of separators, repeated plus signs or surrogate pairs performs one read per code unit, and an oversized input of any size fails in constant time.",
+        "fullScan": {
+          "allowed": true,
+          "rationale": "Reading the explicit bounded text input has a linear lower bound."
+        }
+      }
+    },
+    {
       "id": "text.query",
       "inherits": "linear-v1",
       "source": "packages/core/src/internal/editing/text.editing.ts",

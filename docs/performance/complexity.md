@@ -8,7 +8,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 
 | Package | Runtime export keys | Aliases | Internal hot operations |
 |---|---:|---:|---:|
-| core | 420 | 26 | 92 |
+| core | 421 | 26 | 93 |
 | chart | 97 | 0 | 16 |
 | dom | 559 | 175 | 63 |
 | form | 27 | 0 | 9 |
@@ -92,6 +92,7 @@ Every runtime ESM export inherits an explicit package public contract. Hot inter
 | core:sequence.materialize | external | `O(n + k)` worst-case | `O(n + dPatch)` | `O(n + k)` | `O(n + k)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:sequence.patch-limits | trusted | `O(1 + s)` expected | `O(1 + s)` | `O(1 + s)` | `O(1 + s)` | allowed | packages/core/tests/structures/sequence.reference-law.test.mjs |
 | core:sequence.patch-lookup | trusted | `O(dPatch)` expected | `O(dPatch)` | `O(1)` | `O(1)` | forbidden | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
+| core:tel-text.normalize | external | `O(tTel)` worst-case | `O(1)` | `O(1)` | `O(1)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |
 | core:text.query | external | `O(n + p*(q + p))` worst-case | `O(p + q)` | `O(p + q)` | `O(p + q)` | allowed | packages/core/tests/editing/text.reference-law.test.mjs |
 | core:text.query-canonical | trusted | `O(p*(q + p))` expected | `O(p + q)` | `O(p + q)` | `O(p + q)` | forbidden | packages/core/tests/editing/text.reference-law.test.mjs, packages/core/type-tests/text.test.ts |
 | core:text.replace | external | `O(nText + nInsert + nOut)` worst-case | `O(1)` | `O(nOut)` | `O(nOut)` | allowed | scripts/complexity-contracts.test.mjs, scripts/complexity-witnesses.test.mjs |

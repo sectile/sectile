@@ -904,6 +904,26 @@
       "pair": null
     },
     {
+      "id": "core:./tel-text:named",
+      "package": "core",
+      "subpath": "./tel-text",
+      "source": "@sectile/core/tel-text",
+      "exportName": "normalizeTelText",
+      "mode": "named",
+      "platform": "browser",
+      "pair": null
+    },
+    {
+      "id": "core:./tel-text:side-effect",
+      "package": "core",
+      "subpath": "./tel-text",
+      "source": "@sectile/core/tel-text",
+      "exportName": null,
+      "mode": "side-effect",
+      "platform": "browser",
+      "pair": null
+    },
+    {
       "id": "core:./text-match:side-effect",
       "package": "core",
       "subpath": "./text-match",
@@ -8416,6 +8436,66 @@
       "bundler": "vite",
       "mode": "side-effect",
       "source": "@sectile/core/tags-input",
+      "exportName": null,
+      "platform": "browser",
+      "raw": 0,
+      "gzip": 20,
+      "brotli": 1,
+      "modules": [],
+      "dependencies": []
+    },
+    {
+      "id": "core:./tel-text:named",
+      "bundler": "esbuild",
+      "mode": "named",
+      "source": "@sectile/core/tel-text",
+      "exportName": "normalizeTelText",
+      "platform": "browser",
+      "raw": 1513,
+      "gzip": 739,
+      "brotli": 625,
+      "modules": [
+        "@sectile/core/dist/editing/tel-text.js",
+        "@sectile/core/dist/result.js",
+        "fixture"
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "core:./tel-text:named",
+      "bundler": "vite",
+      "mode": "named",
+      "source": "@sectile/core/tel-text",
+      "exportName": "normalizeTelText",
+      "platform": "browser",
+      "raw": 1519,
+      "gzip": 741,
+      "brotli": 637,
+      "modules": [
+        "@sectile/core/dist/editing/tel-text.js",
+        "@sectile/core/dist/result.js",
+        "fixture"
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "core:./tel-text:side-effect",
+      "bundler": "esbuild",
+      "mode": "side-effect",
+      "source": "@sectile/core/tel-text",
+      "exportName": null,
+      "platform": "browser",
+      "raw": 0,
+      "gzip": 20,
+      "brotli": 1,
+      "modules": [],
+      "dependencies": []
+    },
+    {
+      "id": "core:./tel-text:side-effect",
+      "bundler": "vite",
+      "mode": "side-effect",
+      "source": "@sectile/core/tel-text",
       "exportName": null,
       "platform": "browser",
       "raw": 0,

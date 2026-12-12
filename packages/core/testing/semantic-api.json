@@ -10,7 +10,7 @@
     "errorRemoved": "breaking"
   },
   "baseline": {
-    "publicSignatureFingerprint": "c3dd6d208dce37021ab4e6cb32a2218d559783b1ff2cda20ff8560493a1f77b3",
+    "publicSignatureFingerprint": "6df671906b57064d7d7ba19d11b74a568cb02c025d29db8f81d9ab929dd9ae4d",
     "subpaths": [
       ".",
       "./accordion",
@@ -70,6 +70,7 @@
       "./switch",
       "./tabs",
       "./tags-input",
+      "./tel-text",
       "./text",
       "./text-match",
       "./timer",
@@ -562,7 +563,7 @@
     }
   ],
   "acceptance": {
-    "classification": "contract-impact-reviewed",
-    "reason": "Add the focused ./text-match subpath and its two construction error codes; additive, reviewed in the tabular async-first Q9 decision."
+    "classification": "minor",
+    "reason": "Add the tel-text support subpath: region-agnostic telephone text normalization for the text field family."
   }
 }

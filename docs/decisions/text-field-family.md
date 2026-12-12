@@ -470,6 +470,8 @@ Targets, gzip bytes, esbuild and Vite, as the delta over the named closure of `T
 | `opus:.:namespace` | at most +40 KB raw and +11 KB gzip | five SFCs and five Vue modules |
 | Install closure | no new dependency or peer; `scripts/consumer-install/run.mjs check` unchanged in dependency lists; packed size growth reported per package | verify skips this gate on affected runs, so run it after the Opus surface change |
 
+Core footprint ceiling (`packages/core/scripts/check-package-footprint.mjs`, `javascriptBytes`): the `main` snapshot measured 480364 bytes against a 481000 ceiling. `dist/editing/tel-text.js` adds 1868 bytes (minified; most of it the failure messages), giving 482232, so the ceiling moves from 481000 to 483000. Contributor: `normalizeTelText` alone. Alternatives: cutting the messages cannot recover the 1232 bytes above the headroom; placing the module outside Core would duplicate the pure scan that a server needs and breaks the `color-text` precedent. The ceiling was raised after the implementation and its test stabilised (U2).
+
 A phone-number library as a dependency is rejected by this table: the smallest option documented (`libphonenumber-js` `min`) is about 80 kB (P4), an order of magnitude above the `vue:./tel-field` target even if the unstated compression state is gzip. Evidence needed to reopen Q1: see Open item 4.
 
 ## Migration of `Input`

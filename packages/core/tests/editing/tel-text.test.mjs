@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { normalizeTelText } from '../../.verification-dist/editing/tel-text.js'
+
+const canonical = (text, options) => {
+  const result = normalizeTelText(text, options)
+  return result.ok ? result.value : `${result.error.code}`
+}
+
+test('typed telephone text normalizes to a canonical digit string', () => {
+  const table = [
+    ['010-1234-5678', '01012345678'],
+    ['010 1234 5678', '01012345678'],
+    ['010.1234.5678', '01012345678'],
+    ['+82 10-1234-5678', '+821012345678'],
+    ['+82-2-312-3456', '+8223123456'],
+    ['02-312-3456', '023123456'],
+    ['(02) 312-3456', '023123456'],
+    ['051/212/3456', '0512123456'],
+    ['  +82 10 1234 5678  ', '+821012345678'],
+    ['(+82) 10 1234 5678', '+821012345678'],
+    ['0101234 5678', '01012345678'],
+    ['010‐1234–5678―', '01012345678'],
+    ['０１０－１２３４－５６７８', '01012345678'],
+    ['＋８２ １０ １２３４ ５６７８', '+821012345678'],
+    ['010-1234-5678', '01012345678'],
+    // Trunk prefixes belong to a region-aware policy, so the default keeps the typed zero.
+    ['+44 (0)20 7946 0000', '+4402079460000'],
+    ['001', '001'],
+    ['+123', '+123'],
+    ['0'.repeat(15), '0'.repeat(15)],
+  ]
+  for (const [text, expected] of table) assert.equal(canonical(text), expected, JSON.stringify(text))
+})
+
+test('invalid telephone text reports the first violation in scan order', () => {
+  const table = [
+    ['', 'empty'],
+    ['abc', 'invalid-characters'],
+    ['010-1234-ext', 'invalid-characters'],
+    ['010 1234 5678 x12', 'invalid-characters'],
+    ['010+1234', 'invalid-characters'],
+    ['++8210', 'invalid-characters'],
+    ['+82+10', 'invalid-characters'],
+    ['82+', 'invalid-characters'],
+    ['010\n1234', 'invalid-characters'],
+    ['010\t1234', 'invalid-characters'],
+    ['　010', 'invalid-characters'],
+    ['010-١٢٣٤', 'invalid-characters'],
+    ['📞010', 'invalid-characters'],
+    ['010📞', 'invalid-characters'],
+    ['\ud83d010', 'invalid-characters'],
+    ['010-１２３４-ＡＢＣ', 'invalid-characters'],
+    ['+', 'too-short'],
+    ['12', 'too-short'],
+    ['- - -', 'too-short'],
+    ['1'.repeat(16), 'too-long'],
+    ['+' + '1'.repeat(16), 'too-long'],
+    ['1'.repeat(16) + 'x', 'too-long'],
+    ['x' + '1'.repeat(16), 'invalid-characters'],
+  ]
+  for (const [text, code] of table) assert.equal(canonical(text), code, JSON.stringify(text))
+})
+
+test('the digit bounds and the code-unit ceiling are configurable and validated', () => {
+  assert.equal(canonical('12', { minDigits: 2 }), '12')
+  assert.equal(canonical('123', { minDigits: 4 }), 'too-short')
+  assert.equal(canonical('1234567', { maxDigits: 6 }), 'too-long')
+  assert.equal(canonical('1-2-3-4', { maxCodeUnits: 6 }), 'too-long')
+  assert.equal(canonical('1-2-3-4', { maxCodeUnits: 7 }), '1234')
+  for (const options of [{ minDigits: 0 }, { minDigits: 1.5 }, { maxDigits: 2 }, { maxCodeUnits: 0 }, { maxCodeUnits: Number.NaN }, { maxDigits: Infinity }]) {
+    assert.equal(canonical('12345', options), 'invalid-options', JSON.stringify(options))
+  }
+  assert.equal(canonical(12345), 'invalid-characters')
+  assert.equal(canonical(null), 'invalid-characters')
+})
+
+test('input over the code-unit ceiling is rejected as a resource rejection without a scan', () => {
+  const sizes = [65, 1_000, 1_000_000]
+  for (const size of sizes) {
+    for (const text of ['0'.repeat(size), '-'.repeat(size), '+'.repeat(size), '📞'.repeat(size)]) {
+      const result = normalizeTelText(text)
+      assert.equal(result.ok, false)
+      assert.equal(result.error.code, 'too-long')
+      assert.equal(result.error.class, 'resource-rejection')
+      assert.deepEqual(result.error.details, { length: text.length, maxCodeUnits: 64 })
+    }
+  }
+  // The ceiling counts code units, so the longest accepted separators-only run is still read once.
+  assert.equal(canonical('-'.repeat(64)), 'too-short')
+  assert.equal(canonical('-'.repeat(61) + '123'), '123')
+})
+
+test('canonical values survive any mix of accepted separators and fullwidth digits', () => {
+  let seed = 0x2f6e2b1
+  const next = (bound) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed % bound
+  }
+  const separators = [' ', '-', '.', '(', ')', '/', ' ', '‐', '‒', '―', '－']
+  for (let round = 0; round < 500; round++) {
+    const length = 3 + next(13)
+    let digits = ''
+    for (let index = 0; index < length; index++) digits += next(10)
+    const leadingPlus = next(2) === 0
+    let typed = leadingPlus ? (next(2) === 0 ? '+' : '＋') : ''
+    for (const digit of digits) {
+      if (typed.length < 44 && next(3) === 0) typed += separators[next(separators.length)]
+      typed += next(4) === 0 ? String.fromCharCode(0xff10 + Number(digit)) : digit
+    }
+    assert.equal(canonical(typed), `${leadingPlus ? '+' : ''}${digits}`, JSON.stringify(typed))
+    // Normalizing a canonical value is idempotent.
+    assert.equal(canonical(canonical(typed)), canonical(typed))
+  }
+})

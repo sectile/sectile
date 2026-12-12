@@ -159,6 +159,10 @@
           "role": "editing",
           "kind": "owner"
         },
+        "src/editing/tel-text.ts": {
+          "role": "editing",
+          "kind": "owner"
+        },
         "src/error-code.ts": {
           "role": "foundation",
           "kind": "owner"

@@ -7,7 +7,7 @@ await assertEntries('src', {
 })
 await assertEntries('src/editing', {
   directories: [],
-  files: ['color-text.ts'],
+  files: ['color-text.ts', 'tel-text.ts'],
 })
 await assertEntries('src/internal', {
   directories: ['composites', 'editing', 'kernel', 'reference', 'runtime', 'state'],

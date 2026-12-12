@@ -3261,6 +3261,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "core:./tel-text:normalizeTelText",
+      "package": "core",
+      "subpath": "./tel-text",
+      "exportName": "normalizeTelText",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "core:./text:applyTextEvent",
       "package": "core",
       "subpath": "./text",
@@ -28090,6 +28099,69 @@
         "fullScan": {
           "allowed": false,
           "rationale": "Patch lookup may traverse bounded overlay depth, never domain cardinality."
+        }
+      }
+    },
+    {
+      "package": "core",
+      "surface": "hot",
+      "id": "tel-text.normalize",
+      "source": "packages/core/src/editing/tel-text.ts",
+      "benchmarkIDs": [
+        "core:tel-text:normalize"
+      ],
+      "specificationCeiling": "O(tTel)",
+      "reviewedWeakening": null,
+      "contract": {
+        "variables": [
+          {
+            "name": "tTel",
+            "meaning": "input telephone-text code units",
+            "ceiling": "maxCodeUnits = 64"
+          }
+        ],
+        "time": {
+          "bound": "O(tTel)",
+          "kind": "worst-case",
+          "runtimeState": "external"
+        },
+        "space": {
+          "auxiliary": "O(1)",
+          "output": "O(1)",
+          "retained": "O(1)"
+        },
+        "resources": {
+          "allocations": "O(1)",
+          "cacheEntries": "0",
+          "listeners": "0",
+          "observers": "0",
+          "timers": "0",
+          "subscriptions": "0"
+        },
+        "assumptions": [
+          "hash lookup is expected O(1)",
+          "external input is validated exactly once at its boundary"
+        ],
+        "ceilings": [
+          "operation item and output ceilings"
+        ],
+        "benchmarkIDs": [
+          "VAL-017:linear-work"
+        ],
+        "deterministicWork": [
+          "visited entries do not exceed the declared input/state cardinality",
+          "emitted and retained entries do not exceed the declared output cardinality"
+        ],
+        "resourceRationale": "Linear construction/projection may allocate one bounded entry per visited or emitted item.",
+        "proof": "The code-unit ceiling rejects before any read. One forward pass reads each code unit once with no backtracking and appends at most maxDigits digits, so the work is bounded by the ceiling and the output by maxDigits plus one.",
+        "adversarialWitness": "A maximum-length run of separators, repeated plus signs or surrogate pairs performs one read per code unit, and an oversized input of any size fails in constant time.",
+        "evidence": [
+          "scripts/complexity-contracts.test.mjs",
+          "scripts/complexity-witnesses.test.mjs"
+        ],
+        "fullScan": {
+          "allowed": true,
+          "rationale": "Reading the explicit bounded text input has a linear lower bound."
         }
       }
     },

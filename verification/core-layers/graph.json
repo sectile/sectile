@@ -66,6 +66,10 @@
       "layer": "editing"
     },
     {
+      "path": "src/editing/tel-text.ts",
+      "layer": "editing"
+    },
+    {
       "path": "src/error-code.ts",
       "layer": "foundation"
     },
@@ -842,6 +846,16 @@
     {
       "source": "src/editing/color-text.ts",
       "target": "src/structures/color.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/editing/tel-text.ts",
+      "target": "src/result.ts",
+      "kind": "import"
+    },
+    {
+      "source": "src/editing/tel-text.ts",
+      "target": "src/shared.ts",
       "kind": "import"
     },
     {
@@ -3812,6 +3826,15 @@
       ]
     },
     {
+      "subpath": "./tel-text",
+      "source": "src/editing/tel-text.ts",
+      "layer": "editing",
+      "facadeTargets": [
+        "src/result.ts",
+        "src/shared.ts"
+      ]
+    },
+    {
       "subpath": "./text",
       "source": "src/text.ts",
       "layer": "public",
@@ -4129,6 +4152,14 @@
       ]
     },
     {
+      "module": "src/editing/tel-text.ts",
+      "directDependents": [],
+      "transitiveDependentCount": 0,
+      "publicSubpaths": [
+        "./tel-text"
+      ]
+    },
+    {
       "module": "src/error-code.ts",
       "directDependents": [
         "src/adapter-runtime.ts",
@@ -4141,7 +4172,7 @@
         "src/shared.ts",
         "src/structures/json.ts"
       ],
-      "transitiveDependentCount": 121,
+      "transitiveDependentCount": 122,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -4200,6 +4231,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./tel-text",
         "./text",
         "./text-match",
         "./timer",
@@ -5281,6 +5313,7 @@
         "src/combobox.ts",
         "src/drawer.ts",
         "src/editable.ts",
+        "src/editing/tel-text.ts",
         "src/feed.ts",
         "src/interaction.ts",
         "src/internal/composites/combobox.composite.ts",
@@ -5336,7 +5369,7 @@
         "src/tree-grid.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 119,
+      "transitiveDependentCount": 120,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5395,6 +5428,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./tel-text",
         "./text",
         "./text-match",
         "./timer",
@@ -5459,6 +5493,7 @@
         "src/drawer.ts",
         "src/editable.ts",
         "src/editing/color-text.ts",
+        "src/editing/tel-text.ts",
         "src/feed.ts",
         "src/grid-control.ts",
         "src/identity.ts",
@@ -5546,7 +5581,7 @@
         "src/tree-grid.ts",
         "src/units.ts"
       ],
-      "transitiveDependentCount": 120,
+      "transitiveDependentCount": 121,
       "publicSubpaths": [
         ".",
         "./accordion",
@@ -5605,6 +5640,7 @@
         "./switch",
         "./tabs",
         "./tags-input",
+        "./tel-text",
         "./text",
         "./text-match",
         "./timer",
