@@ -25,9 +25,11 @@ import { reconcileGroupSelection, requestGroupSelection, updateGroupSelection, t
 import { fail, nextRevision, ok } from '../foundation.js'
 import {
   announceSettledLoad,
+  EMPTY_DETAIL_EXPANSION,
   issueDataTableRequest,
   prepareControlledDataTableState,
   projectDataTableState,
+  replaceDetailExpansion,
   resetAccessForQuery,
   retainDataTableModel,
   nextQueryRevisions,
@@ -104,6 +106,8 @@ export interface DataTableOptions extends TabularOptions {
   readonly onColumnStateChange?: (state: TabularColumnState) => void
   readonly onAccessStateChange?: (state: TabularAccessState) => void
   readonly onExpansionChange?: (expansion: readonly TabularGroupID[]) => void
+  /** Called when the set of leaf rows with an open detail changes. */
+  readonly onDetailExpansionChange?: (detailExpansion: readonly TabularRowID[]) => void
 }
 
 /** Query events a profile reduces beside `set-query`; `reset` stays the full profile reset. */
@@ -140,6 +144,15 @@ export type DataTableEvent =
   | { readonly type: 'pin-column'; readonly columnID: TabularColumnID; readonly region: TabularPinRegion }
   | { readonly type: 'set-access'; readonly accessState: TabularAccessState }
   | { readonly type: 'set-expansion'; readonly expansion: readonly TabularGroupID[] }
+  /** Replaces the leaf rows whose detail is open. It issues no request and advances no revision. */
+  | { readonly type: 'set-detail-expansion'; readonly detailExpansion: readonly TabularRowID[] }
+  /** Opens or closes the detail of one leaf row, or toggles it when `open` is omitted. A group row has none. */
+  | { readonly type: 'set-row-detail-expanded'; readonly rowID: TabularRowID; readonly open?: boolean }
+  /**
+   * Groups by the column, or ungroups it when it already groups: the descriptor uses the column's
+   * `groupPolicy` (default `equals`) and a new level goes last. The column needs the `group` capability.
+   */
+  | { readonly type: 'toggle-column-group'; readonly columnID: TabularColumnID }
   | { readonly type: 'request-value-commit'; readonly cell: TabularCellAddress; readonly value: TabularWireValue }
   /** The host reports a cell whose value loads or failed on its own; `error` is kept for `error` only. */
   | { readonly type: 'set-cell-status'; readonly cell: TabularCellAddress; readonly status: 'loading' | 'error'; readonly error?: unknown; readonly sourceGeneration?: number }
@@ -175,6 +188,10 @@ export interface DataTableProjection {
   /** How many rows can be selected and which can; the bulk controls read it. */
   readonly selection: TabularSelectionRules
   readonly expansion: readonly TabularGroupID[]
+  /** The leaf rows whose detail is open, loaded or not. */
+  readonly detailExpansion: readonly TabularRowID[]
+  /** How many of `rows` are details; `aria-rowcount` adds them to the total. */
+  readonly detailRowCount: number
 }
 
 export interface DataTableController {
@@ -359,6 +376,9 @@ class DataTableRuntime implements DataTableController {
       columnSchemaRevision: view.value.columnSchema.revision,
       rowSelection: reconcileAuthoritativeRowRemoval(this.#snapshot.state.rowSelection, removedRowIDs),
       cellStatuses: pruneTabularCellStatuses(this.#snapshot.state.cellStatuses, removedRowIDs),
+      detailExpansion: this.#model.controlled.detailExpansion
+        ? this.#snapshot.state.detailExpansion
+        : pruneDetailExpansion(this.#snapshot.state.detailExpansion, removedRowIDs),
       requestState: Object.freeze({ kind: 'ready' as const, pendingRequest: null }),
       acceptedViewState: Object.freeze({ kind: 'current' as const, view: view.value }),
       pageCursors: updatePageCursors(this.#snapshot.state.pageCursors, pending, view.value.pageInfo, this.#model.limits),
@@ -478,7 +498,7 @@ class DataTableRuntime implements DataTableController {
 
   #reconcileControlled(current: TabularState, proposed: TabularState): TabularResult<TabularState> {
     let reconciled = proposed
-    for (const key of ['query', 'rowSelection', 'columnState', 'accessState', 'expansion'] as const) {
+    for (const key of ['query', 'rowSelection', 'columnState', 'accessState', 'expansion', 'detailExpansion'] as const) {
       if (this.#model.controlled[key]) reconciled = Object.freeze({ ...reconciled, [key]: current[key] })
     }
     return ok(reconciled)
@@ -491,10 +511,11 @@ class DataTableRuntime implements DataTableController {
       columnState: this.#options.onColumnStateChange,
       accessState: this.#options.onAccessStateChange,
       expansion: this.#options.onExpansionChange,
+      detailExpansion: this.#options.onDetailExpansionChange,
     }
     let firstError: unknown
     let hasError = false
-    for (const key of ['query', 'rowSelection', 'columnState', 'accessState', 'expansion'] as const) {
+    for (const key of ['query', 'rowSelection', 'columnState', 'accessState', 'expansion', 'detailExpansion'] as const) {
       if (proposed[key] === previous[key]) continue
       try { callbacks[key]?.(proposed[key] as never) }
       catch (error) {
@@ -638,6 +659,17 @@ function reduceSelectionEvent(model: TabularModel, state: TabularState, event: S
   return applied.ok ? settle(applied.value, isLeafRow(view, anchor) ? anchor : null, announceRows(selected, ids.value.length)) : applied
 }
 
+/**
+ * Drops the open details of rows the source reports removed. Nothing is removed in the common case,
+ * which costs only the length check; otherwise one pass over the details, bounded by the ceiling.
+ */
+function pruneDetailExpansion(detailExpansion: readonly TabularRowID[], removedRowIDs: readonly TabularRowID[]): readonly TabularRowID[] {
+  if (detailExpansion.length === 0 || removedRowIDs.length === 0) return detailExpansion
+  const removed = new Set(removedRowIDs)
+  const kept = detailExpansion.filter((id) => !removed.has(id))
+  return kept.length === detailExpansion.length ? detailExpansion : Object.freeze(kept)
+}
+
 function isLeafRow(view: TabularView | null, rowID: TabularRowID | null): boolean {
   if (view === null || rowID === null) return false
   const index = visibleRowIndexOf(view).indexes.get(rowID)
@@ -705,6 +737,17 @@ function reduceDataTableEvent(
     const sort = toggleColumnSort(state.query.sort, column, { mode: event.mode, limit: model.sortRuleLimit })
     return sort.ok ? changeQuery(model, state, applyTabularQueryEvent(state.query, { type: 'set-sort', sort: sort.value }, model.limits)) : sort
   }
+  if (event.type === 'toggle-column-group') {
+    const column = activeColumnSchema(model, state).columns.find((candidate) => candidate.id === event.columnID)
+    if (column === undefined) {
+      return fail('transition-rejection', 'invalid-query-descriptor', 'Group column must exist in the Tabular model.', { columnID: event.columnID })
+    }
+    const grouped = state.query.groups.some((group) => group.columnID === event.columnID)
+    const groups = grouped
+      ? state.query.groups.filter((group) => group.columnID !== event.columnID)
+      : [...state.query.groups, { id: event.columnID, columnID: event.columnID, policy: column.groupPolicy ?? 'equals' }]
+    return changeQuery(model, state, applyTabularQueryEvent(state.query, { type: 'set-groups', groups }, model.limits))
+  }
   if (QUERY_EVENT_REASONS.has(event.type)) {
     return changeQuery(model, state, applyTabularQueryEvent(state.query, event as DataTableQueryEvent, model.limits))
   }
@@ -716,6 +759,22 @@ function reduceDataTableEvent(
       ? requestAfter(model, Object.freeze({ ...state, expansion: expansion.value, expansionRevision: expansionRevision.value }))
       : expansionRevision
   }
+  if (event.type === 'set-detail-expansion') {
+    const detailExpansion = canonicalizeTabularExpansion(event.detailExpansion, model.limits)
+    return detailExpansion.ok ? replaceDetailExpansion(state, detailExpansion.value) : detailExpansion
+  }
+  if (event.type === 'set-row-detail-expanded') {
+    const view = state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view
+    // A row that is not loaded may still hold a detail, which shows when it loads; a group row never does.
+    if (view !== null && view.rows[visibleRowIndexOf(view).indexes.get(event.rowID) ?? -1]?.kind === 'group') {
+      return fail('transition-rejection', 'invalid-data-table-event', 'Only a leaf row can have a detail.', { rowID: event.rowID })
+    }
+    const open = event.open ?? !state.detailExpansion.includes(event.rowID)
+    if (open === state.detailExpansion.includes(event.rowID)) return ok(Object.freeze({ state, commands: Object.freeze([]) }))
+    const next = open ? [...state.detailExpansion, event.rowID] : state.detailExpansion.filter((id) => id !== event.rowID)
+    const detailExpansion = canonicalizeTabularExpansion(next, model.limits)
+    return detailExpansion.ok ? replaceDetailExpansion(state, detailExpansion.value) : detailExpansion
+  }
   if (event.type === 'replace-source') {
     const sourceGeneration = nextRevision(state.sourceGeneration)
     if (!sourceGeneration.ok) return sourceGeneration
@@ -724,6 +783,7 @@ function reduceDataTableEvent(
       sourceGeneration: sourceGeneration.value,
       rowSelection: reconcileRowSelectionBinding(state.rowSelection, sourceGeneration.value, state.matchRevision, true),
       expansion: Object.freeze([]),
+      detailExpansion: EMPTY_DETAIL_EXPANSION,
       expansionRevision: 0,
       acceptedViewState: Object.freeze({ kind: 'none' }),
       pageCursors: EMPTY_PAGE_CURSORS,
@@ -772,6 +832,7 @@ const QUERY_EVENT_REASONS: ReadonlyMap<string, TabularQueryChangeReason> = new M
   ['remove-filter', 'filter'],
   ['clear-filters', 'filter'],
   ['set-groups', 'group'],
+  ['toggle-column-group', 'group'],
   ['set-aggregates', 'aggregate'],
   ['set-pivots', 'pivot'],
 ])

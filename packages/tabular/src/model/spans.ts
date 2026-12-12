@@ -34,8 +34,10 @@ const declarations = new WeakMap<readonly TabularColumnDefinition[], readonly Ta
 const projections = new WeakMap<TabularView, {
   readonly model: Pick<TabularModel, 'spanPolicies' | 'limits'>
   readonly partitions: TabularColumnPartitions
+  readonly detailExpansion: readonly TabularRowID[]
   readonly spans: TabularSpanProjection
 }>()
+const NO_DETAILS: readonly TabularRowID[] = Object.freeze([])
 
 function declaringColumns(columns: readonly TabularColumnDefinition[]): readonly TabularColumnDefinition[] {
   let declared = declarations.get(columns)
@@ -68,15 +70,17 @@ interface SpanColumn {
 export function projectTabularSpans(
   model: Pick<TabularModel, 'spanPolicies' | 'limits'>,
   view: TabularView | null,
-  partitions: TabularColumnPartitions,
+  details: { readonly partitions: TabularColumnPartitions; readonly detailExpansion?: readonly TabularRowID[] },
 ): TabularSpanProjection {
   if (view === null) return EMPTY_SPANS
   const declared = declaringColumns(view.columnSchema.columns)
   if (declared.length === 0) return EMPTY_SPANS
+  const { partitions } = details
+  const detailExpansion = details.detailExpansion ?? NO_DETAILS
   const retained = projections.get(view)
-  if (retained !== undefined && retained.model === model && retained.partitions === partitions) return retained.spans
-  const spans = computeSpans(model, view, partitions, declared)
-  projections.set(view, { model, partitions, spans })
+  if (retained !== undefined && retained.model === model && retained.partitions === partitions && retained.detailExpansion === detailExpansion) return retained.spans
+  const spans = computeSpans(model, view, details, declared)
+  projections.set(view, { model, partitions, detailExpansion, spans })
   return spans
 }
 
@@ -93,9 +97,10 @@ export function isTabularCellCovered(span: TabularCellSpan | null, cell: Tabular
 function computeSpans(
   model: Pick<TabularModel, 'spanPolicies' | 'limits'>,
   view: TabularView,
-  partitions: TabularColumnPartitions,
+  details: { readonly partitions: TabularColumnPartitions; readonly detailExpansion?: readonly TabularRowID[] },
   declared: readonly TabularColumnDefinition[],
 ): TabularSpanProjection {
+  const { partitions } = details
   const ordered = [...partitions.start, ...partitions.center, ...partitions.end]
   const startEdge = partitions.start.length - 1
   const centerEdge = startEdge + partitions.center.length
@@ -130,7 +135,7 @@ function computeSpans(
     return diagnosticCount === 0 ? EMPTY_SPANS : Object.freeze({ count: 0, cells: new Map(), diagnostics: Object.freeze(diagnostics), diagnosticCount })
   }
   columns.sort((left, right) => left.index - right.index)
-  const rows = projectTabularRows(view)
+  const rows = projectTabularRows(view, details.detailExpansion)
   const ceiling = model.limits.maxCellSpan
   const cells = new Map<TabularRowID, Map<TabularColumnID, TabularCellSpan>>()
   let count = 0

@@ -1,8 +1,10 @@
 import { createTextMatcher, type TextMatchSensitivity, type TextMatcher } from '@sectile/core/text-match'
 import type {
   TabularAccessorPolicy,
+  TabularAggregate,
   TabularComparisonPolicy,
   TabularFilter,
+  TabularGroupingPolicy,
   TabularWireValue,
 } from './tabular.contracts.js'
 
@@ -214,4 +216,78 @@ function bound(value: TabularWireValue | undefined, kind: string): number | null
   const at = ordinal(value)
   if (at === null) throw invalid(kind)
   return at
+}
+
+export type TabularGroupingKey = 'equals'
+export type TabularGroupings = Readonly<Record<TabularGroupingKey, TabularGroupingPolicy>>
+
+/**
+ * Built-in grouping policies. `equals` groups records that share a value, in order of first
+ * appearance. The group ID is the path from the root: the parent's ID, the column and the value, so
+ * the same value under two parents is two groups, which expansion and the client source require. A
+ * value that is not a string or number is keyed by its JSON text.
+ */
+export function createTabularGroupings(): TabularGroupings {
+  return Object.freeze({
+    equals: (value, descriptor, details) => Object.freeze({
+      groupID: `${details.parentGroupID ?? 'group'}/${encodeURIComponent(descriptor.columnID)}${keyOf(value)}`,
+      label: value,
+    }),
+  })
+}
+
+function keyOf(value: TabularWireValue): string {
+  if (value === null) return '~'
+  return `=${encodeURIComponent(typeof value === 'object' ? JSON.stringify(value) : String(value))}`
+}
+
+export type TabularAggregationKey = 'sum' | 'average' | 'min' | 'max' | 'count'
+
+export type TabularBuiltinAggregation = <RecordValue>(
+  records: readonly RecordValue[],
+  descriptor: TabularAggregate,
+  getValue: TabularAccessorPolicy<RecordValue>,
+) => TabularWireValue
+
+export type TabularAggregations = Readonly<Record<TabularAggregationKey, TabularBuiltinAggregation>>
+
+/**
+ * Built-in aggregation policies. `sum` and `average` read numbers and skip every other value; with no
+ * number they return null, so an empty column shows nothing instead of 0. `min` and `max` compare
+ * numbers and ISO dates and return the value as it was stored. `count` counts the records of the
+ * group, whatever the column holds. Each group is visited once per descriptor: O(records of the group).
+ */
+export function createTabularAggregations(): TabularAggregations {
+  const numbers = <RecordValue>(records: readonly RecordValue[], descriptor: TabularAggregate, getValue: TabularAccessorPolicy<RecordValue>): number[] => {
+    const found: number[] = []
+    for (const record of records) {
+      const value = getValue(record, descriptor.columnID)
+      if (typeof value === 'number' && Number.isFinite(value)) found.push(value)
+    }
+    return found
+  }
+  const extreme = (sign: 1 | -1): TabularBuiltinAggregation => (records, descriptor, getValue) => {
+    let best: TabularWireValue = null
+    let bestAt = 0
+    for (const record of records) {
+      const value = getValue(record, descriptor.columnID)
+      const at = ordinal(value)
+      if (at === null) continue
+      if (best === null || (at - bestAt) * sign > 0) { best = value; bestAt = at }
+    }
+    return best
+  }
+  return Object.freeze({
+    sum: (records, descriptor, getValue) => {
+      const found = numbers(records, descriptor, getValue)
+      return found.length === 0 ? null : found.reduce((total, value) => total + value, 0)
+    },
+    average: (records, descriptor, getValue) => {
+      const found = numbers(records, descriptor, getValue)
+      return found.length === 0 ? null : found.reduce((total, value) => total + value, 0) / found.length
+    },
+    min: extreme(-1),
+    max: extreme(1),
+    count: (records) => records.length,
+  })
 }

@@ -1,4 +1,5 @@
 import { fail, ok } from '../foundation.js'
+import { visibleRowIndexOf } from '../source/source.view.js'
 import type {
   TabularAccessRange,
   TabularCount,
@@ -179,7 +180,57 @@ export function mergeTabularWindowBlock(
  * the rows with one gap entry per unloaded range, so the projection is O(rows + blocks) whatever
  * the total. The open end of an unknown total is one gap whose count is null.
  */
-export function projectTabularRows(view: TabularView): readonly TabularProjectedRow[] {
+export function projectTabularRows(view: TabularView, detailExpansion: readonly TabularRowID[] = NO_DETAILS): readonly TabularProjectedRow[] {
+  return projectTabularDetails(view, detailExpansion).rows
+}
+
+/**
+ * The rows `projectTabularRows` returns and how many of them are details. A detail follows each
+ * expanded leaf row that is loaded; an ID that is unloaded, filtered out or not a leaf adds nothing.
+ * With no match the base projection is returned unchanged, so a view without open details pays only
+ * one index lookup per expanded ID. Otherwise it is one pass over the rows and the output holds the
+ * base rows and one entry per detail. The result is cached per view for the latest expansion array.
+ */
+export function projectTabularDetails(
+  view: TabularView,
+  detailExpansion: readonly TabularRowID[] = NO_DETAILS,
+): { readonly rows: readonly TabularProjectedRow[]; readonly count: number } {
+  const base = projectWindowRows(view)
+  if (detailExpansion.length === 0) return { rows: base, count: 0 }
+  const cached = withDetails.get(view)
+  if (cached !== undefined && cached.expansion === detailExpansion) return cached
+  const indexes = visibleRowIndexOf(view).indexes
+  let matched: Set<TabularRowID> | null = null
+  for (const id of detailExpansion) {
+    const index = indexes.get(id)
+    if (index !== undefined && view.rows[index]!.kind === 'leaf') (matched ??= new Set()).add(id)
+  }
+  let result: DetailProjection
+  if (matched === null) {
+    result = { expansion: detailExpansion, rows: base, count: 0 }
+  } else {
+    const output: TabularProjectedRow[] = []
+    for (const row of base) {
+      output.push(row)
+      if (row.kind === 'leaf' && matched.has(row.id)) output.push(Object.freeze({ kind: 'detail' as const, parentRowID: row.id }))
+    }
+    result = { expansion: detailExpansion, rows: Object.freeze(output), count: matched.size }
+  }
+  withDetails.set(view, result)
+  return result
+}
+
+const NO_DETAILS: readonly TabularRowID[] = Object.freeze([])
+
+interface DetailProjection {
+  readonly expansion: readonly TabularRowID[]
+  readonly rows: readonly TabularProjectedRow[]
+  readonly count: number
+}
+
+const withDetails = new WeakMap<TabularView, DetailProjection>()
+
+function projectWindowRows(view: TabularView): readonly TabularProjectedRow[] {
   const blocks = view.windowBlocks
   if (blocks === null) return view.rows
   let entries = projected.get(view)

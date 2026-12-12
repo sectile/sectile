@@ -3,6 +3,8 @@ import {
   createGridProfileController,
   type GridCursorInput,
   type GridCursorState,
+  type GridCursorTarget,
+  type GridDetailCursor,
   type GridEditState,
   type GridProfileCommand,
   type GridProfileControlledValues,
@@ -18,6 +20,8 @@ import type { TabularResult } from '../tabular.contracts.js'
 
 export type DataGridCursorState = GridCursorState
 export type DataGridCursorInput = GridCursorInput
+export type DataGridCursorTarget = GridCursorTarget
+export type DataGridDetailCursor = GridDetailCursor
 export type DataGridSpanSemantics = GridSpanSemantics
 export type DataGridEditState = GridEditState
 export type DataGridState = GridProfileState

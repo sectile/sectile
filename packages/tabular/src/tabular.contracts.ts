@@ -54,6 +54,8 @@ export interface TabularColumnDefinition {
   readonly sortRemovable?: boolean
   /** Comparator policy key written into the sort descriptor. Defaults to 'text'. */
   readonly sortComparator?: TabularPolicyKey
+  /** Grouping policy key written into the group descriptor by `toggle-column-group`. Defaults to 'equals'. */
+  readonly groupPolicy?: TabularPolicyKey
   /** Initial inline size in pixels. A column with no size and no `grow` takes the size of its content. */
   readonly size?: number
   /** Smallest inline size, which a resize and the flex distribution never go below. */
@@ -500,8 +502,17 @@ export interface TabularRowGap {
   readonly count: number | null
 }
 
-/** A projected row sequence entry: a row, or one gap for each unloaded range of a window. */
-export type TabularProjectedRow<Row extends TabularRow = TabularRow> = Row | TabularRowGap
+/**
+ * The detail of one expanded leaf row, projected right after it. A detail has no row ID: it is found
+ * through its parent and never through `rowByID`, and it carries no cells of its own.
+ */
+export interface TabularDetailRow {
+  readonly kind: 'detail'
+  readonly parentRowID: TabularRowID
+}
+
+/** A projected row sequence entry: a row, the detail of an expanded row, or one gap for each unloaded range of a window. */
+export type TabularProjectedRow<Row extends TabularRow = TabularRow> = Row | TabularRowGap | TabularDetailRow
 
 /** The cursors that reach pages of one source, query and page size. Cleared when any of them changes. */
 export interface TabularPageCursors {
@@ -606,7 +617,7 @@ export interface TabularGroupingValue {
 export type TabularGroupingPolicy = (
   value: TabularWireValue,
   descriptor: TabularGroup,
-  details: { readonly depth: number },
+  details: { readonly depth: number; readonly parentGroupID: TabularGroupID | null },
 ) => TabularGroupingValue
 
 export type TabularAggregationPolicy<RecordValue> = (
@@ -691,6 +702,11 @@ export interface TabularState {
   readonly columnState: TabularColumnState
   readonly accessState: TabularAccessState
   readonly expansion: readonly TabularGroupID[]
+  /**
+   * The leaf rows whose detail is open. It never reaches a request and never advances a revision: a
+   * detail is content under its row, not a different set of rows. IDs of rows that are not loaded stay.
+   */
+  readonly detailExpansion: readonly TabularRowID[]
   readonly queryRevision: number
   /** Advances only when a filter or group change alters which rows match; sorting leaves it. */
   readonly matchRevision: number
@@ -719,6 +735,7 @@ export interface TabularControlledValues {
   readonly columnState?: TabularColumnState
   readonly accessState?: TabularAccessState
   readonly expansion?: readonly TabularGroupID[]
+  readonly detailExpansion?: readonly TabularRowID[]
 }
 
 export interface TabularControlledOwnership {
@@ -727,6 +744,7 @@ export interface TabularControlledOwnership {
   readonly columnState?: boolean
   readonly accessState?: boolean
   readonly expansion?: boolean
+  readonly detailExpansion?: boolean
 }
 
 export interface TabularOptions {

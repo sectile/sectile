@@ -136,9 +136,13 @@ const gridPrivate = new WeakMap<DataGridVirtualAdapter, GridPrivate>()
 const DEFAULT_LIMITS: TabularVirtualLimits = Object.freeze({ maxPartitions: 9, maxProjectedCells: 1_000_000 })
 const SPARSE_PATCH_BUDGET = 32
 
-/** A gap is one layout row, keyed like the grid projection keys it. */
+/**
+ * A gap or a detail is one layout row, keyed like the grid projection keys it. A detail is measured
+ * as a variable-extent row through its key; the adapter lays it out as an ordinary row of the
+ * viewport, and a host that draws it as one full-width layer reads its extent from this key.
+ */
 function projectedRowKey(row: DataTableProjection['rows'][number]): TabularRowID {
-  return row.kind === 'gap' ? `gap:${row.start}` : row.id
+  return row.kind === 'gap' ? `gap:${row.start}` : row.kind === 'detail' ? `detail:${row.parentRowID}` : row.id
 }
 
 export function createDataTableVirtualAdapter(options: DataTableVirtualAdapterOptions): DataTableVirtualAdapter {

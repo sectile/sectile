@@ -15,7 +15,7 @@ export {
   TABULAR_PINNED_COLUMN_SIZE,
 } from './columns.js'
 export { getTabularPageNavigation, type TabularPageNavigation } from './access.js'
-export { getTabularRowOffset, getTabularRowTotal, projectTabularRows } from './window.js'
+export { getTabularRowOffset, getTabularRowTotal, projectTabularDetails, projectTabularRows } from './window.js'
 export { getTabularCellSpan, isTabularCellCovered, projectTabularSpans, TABULAR_SPAN_DIAGNOSTIC_LIMIT } from './spans.js'
 export { getTabularCellDisplayState, getTabularCellStatus, getTabularGroupStatuses } from './display-status.js'
 import { EMPTY_CELL_STATUSES } from './display-status.js'
@@ -84,7 +84,7 @@ const EMPTY_QUERY: TabularQuery = Object.freeze({
 })
 
 const CONTROLLED_KEYS = Object.freeze([
-  'query', 'rowSelection', 'columnState', 'accessState', 'expansion',
+  'query', 'rowSelection', 'columnState', 'accessState', 'expansion', 'detailExpansion',
 ] as const)
 
 export function createTabularModel(options: TabularOptions): TabularModel {
@@ -158,6 +158,7 @@ export function tryCreateTabularModel(options: TabularOptions): TabularResult<Ta
       columnState: initialState.value.columnState,
       accessState: initialState.value.accessState,
       expansion: initialState.value.expansion,
+      detailExpansion: initialState.value.detailExpansion,
     }),
   }))
 }
@@ -187,6 +188,7 @@ export function tryCreateTabularState(
       pagination: null,
     }),
     expansion: Object.freeze([]),
+    detailExpansion: Object.freeze([]),
   }
   const merged: TabularControlledValues = { ...defaults, ...suppliedValues }
   for (const key of CONTROLLED_KEYS) {
@@ -307,6 +309,10 @@ export function reconcileTabularState(
     ? canonicalizeTabularExpansion(values.expansion as readonly string[], model.limits)
     : ok(state.expansion)
   if (!expansion.ok) return expansion
+  const detailExpansion = model.controlled.detailExpansion
+    ? canonicalizeTabularExpansion(values.detailExpansion as readonly string[], model.limits)
+    : ok(state.detailExpansion)
+  if (!detailExpansion.ok) return detailExpansion
   return ok(Object.freeze({
     ...state,
     query: query.value,
@@ -314,6 +320,7 @@ export function reconcileTabularState(
     columnState: columnState.value,
     accessState: accessState.value,
     expansion: expansion.value,
+    detailExpansion: detailExpansion.value,
   }))
 }
 
@@ -450,6 +457,7 @@ function normalizeColumns(
       const sortFirstDirection = column.sortFirstDirection
       const sortRemovable = column.sortRemovable
       const sortComparator = column.sortComparator
+      const groupPolicy = column.groupPolicy
       const { size, minSize, maxSize, grow, autoSize, rowSpan, colSpan } = column
       const idError = validateID(id, 'columnID', limits)
       if (idError !== null) return { ok: false, error: idError }
@@ -488,6 +496,10 @@ function normalizeColumns(
       if (sortComparator !== undefined) {
         const comparatorError = validateID(sortComparator, 'sortComparator', limits)
         if (comparatorError !== null) return { ok: false, error: comparatorError }
+      }
+      if (groupPolicy !== undefined) {
+        const groupPolicyError = validateID(groupPolicy, 'groupPolicy', limits)
+        if (groupPolicyError !== null) return { ok: false, error: groupPolicyError }
       }
       for (const [name, value, floor] of [['size', size, 1], ['minSize', minSize, 0], ['maxSize', maxSize, 1], ['grow', grow, 0]] as const) {
         if (value !== undefined && !(typeof value === 'number' && Number.isFinite(value) && value >= floor)) {
@@ -532,6 +544,7 @@ function normalizeColumns(
         ...(sortFirstDirection === undefined ? {} : { sortFirstDirection }),
         ...(sortRemovable === undefined ? {} : { sortRemovable }),
         ...(sortComparator === undefined ? {} : { sortComparator }),
+        ...(groupPolicy === undefined ? {} : { groupPolicy }),
         ...(size === undefined ? {} : { size }),
         ...(minSize === undefined ? {} : { minSize }),
         ...(maxSize === undefined ? {} : { maxSize }),
@@ -655,6 +668,7 @@ function normalizeControlled(
     columnState: controlled?.columnState ?? false,
     accessState: controlled?.accessState ?? false,
     expansion: controlled?.expansion ?? false,
+    detailExpansion: controlled?.detailExpansion ?? false,
   }
   for (const key of CONTROLLED_KEYS) {
     if (typeof result[key] !== 'boolean') {
@@ -676,7 +690,9 @@ function validateSlices(
   const columnState = values.columnState
   const accessState = values.accessState
   const expansion = values.expansion
-  if (query === undefined || rowSelection === undefined || columnState === undefined || accessState === undefined || expansion === undefined) {
+  const detailExpansion = values.detailExpansion
+  if (query === undefined || rowSelection === undefined || columnState === undefined || accessState === undefined
+    || expansion === undefined || detailExpansion === undefined) {
     return fail('construction', 'invalid-controlled-shape', 'Every Tabular state slice must be present.')
   }
   const canonicalQuery = canonicalizeTabularStateQuery(model, query)
@@ -691,12 +707,15 @@ function validateSlices(
   if (!canonicalAccess.ok) return canonicalAccess
   const canonicalExpansion = canonicalizeTabularExpansion(expansion, model.limits)
   if (!canonicalExpansion.ok) return canonicalExpansion
+  const canonicalDetails = canonicalizeTabularExpansion(detailExpansion, model.limits)
+  if (!canonicalDetails.ok) return canonicalDetails
   return ok(Object.freeze({
     query: canonicalQuery.value,
     rowSelection: canonicalSelection.value,
     columnState: columnResult.value,
     accessState: canonicalAccess.value,
     expansion: canonicalExpansion.value,
+    detailExpansion: canonicalDetails.value,
   }))
 }
 
@@ -707,6 +726,7 @@ function controlledSubset(model: TabularModel, state: TabularState): TabularCont
     columnState?: TabularColumnState
     accessState?: TabularAccessState
     expansion?: readonly string[]
+    detailExpansion?: readonly string[]
   } = {}
   for (const key of CONTROLLED_KEYS) if (model.controlled[key]) result[key] = state[key] as never
   return result
@@ -767,6 +787,7 @@ export type {
   TabularLeafRow,
   TabularGroupRow,
   TabularRowGap,
+  TabularDetailRow,
   TabularRowID,
   TabularRowSelection,
   TabularRowSpanDefinition,

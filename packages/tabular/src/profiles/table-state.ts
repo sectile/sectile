@@ -6,7 +6,7 @@ import { canonicalizeRowSelection, checkSelectionMode, reconcileRowSelectionBind
 import { canonicalizeTabularStateQuery, getTabularLoadStatus, projectTabularSpans } from '../model/model.js'
 export { getTabularCellSpan, isTabularCellCovered } from '../model/model.js'
 import { sameTabularMatch, sameTabularQuery } from '../source/query.js'
-import { getTabularRowOffset, planTabularWindowRequest, projectTabularRows } from '../model/window.js'
+import { getTabularRowOffset, planTabularWindowRequest, projectTabularDetails } from '../model/window.js'
 import type {
   TabularAccessRange,
   TabularAccessState,
@@ -19,6 +19,7 @@ import type {
   TabularModel,
   TabularProjectedRow,
   TabularResult,
+  TabularRowID,
   TabularRowSelection,
   TabularSelectionRules,
   TabularSort,
@@ -120,7 +121,7 @@ export function prepareControlledDataTableState(
   current: TabularState,
   values: TabularControlledValues,
 ): TabularResult<{ readonly state: TabularState; readonly commands: readonly TabularCommand[] }> {
-  for (const key of ['query', 'rowSelection', 'columnState', 'accessState', 'expansion'] as const) {
+  for (const key of ['query', 'rowSelection', 'columnState', 'accessState', 'expansion', 'detailExpansion'] as const) {
     if ((values[key] !== undefined) !== model.controlled[key]) {
       return fail('transition-rejection', 'invalid-controlled-shape', 'Controlled values must preserve construction-time ownership.', { key })
     }
@@ -185,6 +186,14 @@ export function prepareControlledDataTableState(
     next = Object.freeze({ ...next, expansion: expansion.value, expansionRevision: expansionRevision.value })
     requestNeeded = true
   }
+  if (values.detailExpansion !== undefined && values.detailExpansion !== current.detailExpansion) {
+    const detailExpansion = canonicalizeTabularExpansion(values.detailExpansion, model.limits)
+    if (!detailExpansion.ok) return detailExpansion
+    // A detail is content under its row, so opening or closing one never asks the source for anything.
+    const replaced = replaceDetailExpansion(next, detailExpansion.value)
+    if (!replaced.ok) return replaced
+    next = replaced.value.state
+  }
   return requestNeeded ? issueDataTableRequest(model, next) : ok(Object.freeze({ state: next, commands: Object.freeze([]) }))
 }
 
@@ -199,6 +208,25 @@ export function nextQueryRevisions(
   return matchRevision.ok ? ok({ queryRevision: queryRevision.value, matchRevision: matchRevision.value }) : matchRevision
 }
 
+export const EMPTY_DETAIL_EXPANSION: readonly TabularRowID[] = Object.freeze([])
+
+/**
+ * Sets the open details. The projection's rows change with them, so its generation advances; no
+ * request is issued and no source revision moves, because a detail is not part of the data asked for.
+ */
+export function replaceDetailExpansion(
+  state: TabularState,
+  detailExpansion: readonly TabularRowID[],
+): TabularResult<{ readonly state: TabularState; readonly commands: readonly TabularCommand[] }> {
+  if (sameIDs(state.detailExpansion, detailExpansion)) return ok(Object.freeze({ state, commands: Object.freeze([]) }))
+  const projectionGeneration = nextRevision(state.projectionGeneration)
+  if (!projectionGeneration.ok) return projectionGeneration
+  return ok(Object.freeze({
+    state: Object.freeze({ ...state, detailExpansion, projectionGeneration: projectionGeneration.value }),
+    commands: Object.freeze([]),
+  }))
+}
+
 export interface DataTableStateProjection {
   readonly generation: number
   readonly rows: readonly TabularProjectedRow[]
@@ -211,20 +239,27 @@ export interface DataTableStateProjection {
   /** How many rows can be selected and which can, for the controls that offer a selection. */
   readonly selection: TabularSelectionRules
   readonly expansion: readonly TabularGroupID[]
+  /** The leaf rows whose detail is open, loaded or not. */
+  readonly detailExpansion: readonly TabularRowID[]
+  /** How many of `rows` are details: the term `aria-rowcount` adds for the loaded rows. */
+  readonly detailRowCount: number
 }
 
 export function projectDataTableState(model: Pick<TabularModel, 'spanPolicies' | 'limits' | 'selection'>, state: TabularState): DataTableStateProjection {
   const view = state.acceptedViewState.kind === 'none' ? null : state.acceptedViewState.view
   const columns = projectTabularColumnPartitions(state.columnState)
+  const details = view === null ? null : projectTabularDetails(view, state.detailExpansion)
   return Object.freeze({
     generation: state.projectionGeneration,
-    rows: view === null ? EMPTY_PROJECTED_ROWS : projectTabularRows(view),
+    rows: details === null ? EMPTY_PROJECTED_ROWS : details.rows,
     rowOffset: view === null ? 0 : getTabularRowOffset(view),
     columns,
-    spans: projectTabularSpans(model, view, columns),
+    spans: projectTabularSpans(model, view, { partitions: columns, detailExpansion: state.detailExpansion }),
     rowSelection: state.rowSelection,
     selection: model.selection,
     expansion: state.expansion,
+    detailExpansion: state.detailExpansion,
+    detailRowCount: details === null ? 0 : details.count,
   })
 }
 

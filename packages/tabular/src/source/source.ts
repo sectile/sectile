@@ -704,7 +704,7 @@ function prepareClientProjection<RecordValue>(
   const groupIDs = new Set<string>()
   let groups: readonly ClientGroupNode<RecordValue>[] = []
   if (grouped) {
-    const built = buildClientGroups(source, records, query, 0, groupIDs, new Set(records.map((item) => item.rowID)))
+    const built = buildClientGroups(source, records, query, { depth: 0, parentGroupID: null }, groupIDs, new Set(records.map((item) => item.rowID)))
     if (!built.ok) return built
     groups = built.value
   }
@@ -830,10 +830,11 @@ function buildClientGroups<RecordValue>(
   source: ClientSource<RecordValue>,
   records: readonly ClientRecordItem<RecordValue>[],
   query: TabularQuery,
-  depth: number,
+  level: { readonly depth: number; readonly parentGroupID: string | null },
   groupIDs: Set<string>,
   leafIDs: ReadonlySet<string>,
 ): TabularResult<readonly ClientGroupNode<RecordValue>[]> {
+  const { depth } = level
   const descriptor = query.groups[depth]
   if (descriptor === undefined) return ok(Object.freeze([]))
   const policy = getOwnPolicy(source.options.policies?.grouping, descriptor.policy)
@@ -844,7 +845,7 @@ function buildClientGroups<RecordValue>(
   for (const item of records) {
     let grouped
     try {
-      grouped = policy(source.options.getValue(item.record, descriptor.columnID), descriptor, { depth })
+      grouped = policy(source.options.getValue(item.record, descriptor.columnID), descriptor, level)
     } catch (error) {
       return policyFailure(descriptor.policy, error)
     }
@@ -869,7 +870,7 @@ function buildClientGroups<RecordValue>(
   const result: ClientGroupNode<RecordValue>[] = []
   for (const [id, group] of ordered) {
     const children = depth + 1 < query.groups.length
-      ? buildClientGroups(source, group.records, query, depth + 1, groupIDs, leafIDs)
+      ? buildClientGroups(source, group.records, query, { depth: depth + 1, parentGroupID: id }, groupIDs, leafIDs)
       : ok(Object.freeze([]) as readonly ClientGroupNode<RecordValue>[])
     if (!children.ok) return children
     result.push(Object.freeze({
