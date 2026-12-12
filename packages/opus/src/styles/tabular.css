@@ -189,6 +189,24 @@
     opacity: 0.75;
   }
 
+  /* A value on its way, or a group whose children are, reads as pending; a failed one reads as failed. */
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+    :where([data-part="cell"], [data-part="row"]):where([data-state="loading"]) {
+    color: var(--opus-color-text-muted);
+    cursor: progress;
+  }
+
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+    :where([data-part="cell"]):where([data-state="loading"]) {
+    opacity: 0.6;
+    transition: opacity var(--opus-motion-fast) var(--opus-ease-out);
+  }
+
+  :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
+    :where([data-part="cell"], [data-part="row"]):where([data-state="error"]) {
+    color: var(--opus-color-danger);
+  }
+
   :where([data-scope="grid"], [data-scope="tree-grid"], [data-scope="data-table"],
     [data-scope="data-grid"], [data-scope="data-tree-grid"]) {
     &:where([data-part="cell"], [data-part="column-header"], [data-part="headerCell"]) {
