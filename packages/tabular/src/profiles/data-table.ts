@@ -22,7 +22,7 @@ import {
   setTabularCellStatus,
 } from '../model/display-status.js'
 import { reconcileGroupSelection, requestGroupSelection, updateGroupSelection, type GroupSelectionEvent } from '../model/group-selection.js'
-import { fail, nextRevision, ok } from '../foundation.js'
+import { fail, nextRevision, ok, visibleRowIndexOf } from '../foundation.js'
 import {
   announceSettledLoad,
   EMPTY_DETAIL_EXPANSION,
@@ -35,7 +35,7 @@ import {
   nextQueryRevisions,
   toggleColumnSort,
 } from './table-state.js'
-import { removedRowIDsOf, retainRemovedRowIDs, visibleRowIndexOf } from '../source/source.view.js'
+import { removedRowIDsOf, retainRemovedRowIDs } from '../source/source.view.js'
 import {
   applyRowSelectionIDs,
   canonicalizeRowSelection,

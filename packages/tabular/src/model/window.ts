@@ -1,5 +1,4 @@
-import { fail, ok } from '../foundation.js'
-import { visibleRowIndexOf } from '../source/source.view.js'
+import { fail, ok, visibleRowIndexOf } from '../foundation.js'
 import type {
   TabularAccessRange,
   TabularCount,
@@ -221,7 +220,6 @@ export function projectTabularDetails(
 }
 
 const NO_DETAILS: readonly TabularRowID[] = Object.freeze([])
-
 interface DetailProjection {
   readonly expansion: readonly TabularRowID[]
   readonly rows: readonly TabularProjectedRow[]

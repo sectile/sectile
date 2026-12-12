@@ -7032,6 +7032,24 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./tabular:getDataTableDetailDisclosureAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getDataTableDetailDisclosureAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getDataTableDetailRowAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getDataTableDetailRowAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./tabular:getDataTableDisclosureAttributes",
       "package": "dom",
       "subpath": "./tabular",
@@ -7104,10 +7122,46 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "dom:./tabular:getTabularGridDetailCellAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getTabularGridDetailCellAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getTabularGridDetailDisclosureAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getTabularGridDetailDisclosureAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getTabularGridDetailRowAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getTabularGridDetailRowAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "dom:./tabular:getTabularGridEditorAttributes",
       "package": "dom",
       "subpath": "./tabular",
       "exportName": "getTabularGridEditorAttributes",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "dom:./tabular:getTabularGridGroupTriggerAttributes",
+      "package": "dom",
+      "subpath": "./tabular",
+      "exportName": "getTabularGridGroupTriggerAttributes",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"
@@ -10452,6 +10506,15 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./model:projectTabularDetails",
+      "package": "tabular",
+      "subpath": "./model",
+      "exportName": "projectTabularDetails",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./model:projectTabularHeaders",
       "package": "tabular",
       "subpath": "./model",
@@ -10542,10 +10605,28 @@
       "inherits": "public-callable-v1"
     },
     {
+      "key": "tabular:./policies:createTabularAggregations",
+      "package": "tabular",
+      "subpath": "./policies",
+      "exportName": "createTabularAggregations",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
       "key": "tabular:./policies:createTabularComparators",
       "package": "tabular",
       "subpath": "./policies",
       "exportName": "createTabularComparators",
+      "kind": "function",
+      "aliasOf": null,
+      "inherits": "public-callable-v1"
+    },
+    {
+      "key": "tabular:./policies:createTabularGroupings",
+      "package": "tabular",
+      "subpath": "./policies",
+      "exportName": "createTabularGroupings",
       "kind": "function",
       "aliasOf": null,
       "inherits": "public-callable-v1"

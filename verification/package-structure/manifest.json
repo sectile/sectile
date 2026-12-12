@@ -6117,6 +6117,10 @@
           "role": "components",
           "kind": "owner"
         },
+        "src/components/tabular/UITabularGroupPath.vue": {
+          "role": "components",
+          "kind": "owner"
+        },
         "src/components/tabular/UITabularRows.vue": {
           "role": "components",
           "kind": "owner"

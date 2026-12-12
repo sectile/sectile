@@ -1,9 +1,5 @@
-import { fail, nextRevision, ok } from '../foundation.js'
+import { fail, nextRevision, ok, retainVisibleRowIndex } from '../foundation.js'
 import type { TabularLimits, TabularRequest, TabularResolvedRow, TabularResult, TabularRowID, TabularView, TabularViewResponse } from '../tabular.contracts.js'
-
-export interface VisibleRowIndex {
-  readonly indexes: ReadonlyMap<TabularRowID, number>
-}
 
 export function nextClientViewRevision(
   currentSourceGeneration: number,
@@ -15,9 +11,7 @@ export function nextClientViewRevision(
     : ok(1)
 }
 
-const emptyVisibleRowIndex = Object.freeze({ indexes: new Map<TabularRowID, number>() })
 const removedRowsByView = new WeakMap<object, readonly TabularRowID[]>()
-const rowIndexesByView = new WeakMap<object, VisibleRowIndex>()
 const preparedViews = new WeakMap<object, {
   readonly request: TabularRequest
   readonly currentView: TabularView | null
@@ -30,7 +24,7 @@ export function retainRemovedRowIDs<View extends TabularView>(
   indexes?: ReadonlyMap<TabularRowID, number>,
 ): View {
   removedRowsByView.set(view, removedRowIDs)
-  if (indexes !== undefined) rowIndexesByView.set(view, Object.freeze({ indexes }))
+  if (indexes !== undefined) retainVisibleRowIndex(view, indexes)
   return view
 }
 
@@ -42,14 +36,6 @@ export function removedRowIDsOf(view: TabularView): readonly TabularRowID[] {
     (ids ??= [...base]).push(row.id)
   }
   return ids ?? base
-}
-
-export function visibleRowIndexOf(view: TabularView): VisibleRowIndex {
-  const retained = rowIndexesByView.get(view)
-  if (retained !== undefined) return retained
-  const indexes = new Map<TabularRowID, number>()
-  for (let index = 0; index < view.rows.length; index += 1) indexes.set(view.rows[index]!.id, index)
-  return indexes.size === 0 ? emptyVisibleRowIndex : Object.freeze({ indexes })
 }
 
 export function createContextParentIndexes(rows: readonly ({ readonly kind: 'leaf' } | {

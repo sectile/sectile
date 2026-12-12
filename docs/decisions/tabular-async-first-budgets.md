@@ -160,3 +160,23 @@ Alternatives considered:
 Measured bounds (Node 24, one flat page of N rows, mean of repeated runs): `set-visible-rows-selected` takes 0.48 ms at 1,000 rows and 2.9 ms at 10,000, a range `extend-row-selection` over the whole page 0.25 ms and 2.3 ms, and a single toggle 0.004 to 0.008 ms at either size. On the grid, a `last` move takes 0.008 ms and a 20-row page move 0.004 ms at 1,000 rows and 0.05 ms at 10,000, because the page scan is bounded by the count and starts at the aim. The gestures are O(rows covered) bounded by `maxRows` and `maxSelectionIDs`, the toggle and the anchor lookup are O(1) in the retained selection (`tests/selection/selection-modes.test.mjs` SEL-13), and the anchor retains one small record.
 
 Consumer impact: the root, the table and grid profile closures and `./virtual`'s importers grow; `./source` and `./policies` are unchanged. The ceiling keeps about 1,690 bytes of headroom. The DOM closure loses the anchor code and gains the keyboard map. The consumer install and bundle baselines were re-recorded after this unit.
+
+## Detail rows, grouping and aggregation (R1, R2)
+
+| Package and category | Previous ceiling | Before | Measured | Delta | New ceiling |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tabular package JavaScript | 246,000 B | 244,310 B | 255,753 B | +11,443 B | 256,500 B |
+
+Contributors: the detail state and its events in `profiles/data-table.js`, the detail projection with its cache and the expanded-detail count in `model/window.js` and `profiles/table-state.js`, the detail cursor target and `focus-detail` in `profiles/grid.js`, the detail keys in `virtual.js`, the group-by gesture (`toggle-column-group`, `groupPolicy`), the `parentGroupID` detail for grouping policies, the group-path aware client grouping in `source/source.js`, and the built-in `equals` grouping and the five aggregations in `policies.js` (6,033 B for the whole module). The row-to-index lookup moved to `foundation.js` so that the model slices and the source view share one copy without a source import.
+
+Alternatives considered:
+
+- Emitting a detail as a second ID space (a `${rowID}:detail` row in `rows`) would need no projection kind, but every consumer would then special-case IDs, filtering and selection would have to skip them, and `rowByID` would answer for a row the source never returned. The separate projection entry keeps source rows untouched.
+- Rendering details outside the projection (as MUI X does) would keep `aria-rowcount` and the virtual layout unchanged, but the ADR requires details to count as rows (R1), and keyboard movement across a detail would need a second cursor model in every host.
+- Splitting details into a `./details` subpath does not help: the table and grid reducers and the projection read the state on every transition, so the root and both profile closures keep the code. Only the grouping and aggregation policies are on demand, and they already live in `./policies`.
+- Computing aggregates in Opus from the loaded rows would save the policy code but computes totals over a page, not over the group, and violates "Opus never computes aggregates".
+- Pivot support was not added (R2), which avoids the schema and header rewriting that would multiply the column layout cost.
+
+Measured bounds (Node 24, 100,000 leaf rows with 5 columns, one flat page): with no detail open the projection costs nothing and `getProjection` takes 0.26 ms; opening one detail costs 0.43 ms to dispatch and 2.7 ms for the first projection, one pass over the rows; 1,000 open details cost 3.7 ms; 1,000 expanded IDs that match no loaded leaf cost 0.32 ms because the check is one index lookup per ID and the base projection is returned unchanged; a repeated read of the same expansion costs 0.007 ms from the cache. The projected array retains about 1.1 MB at 100,000 rows. The state is bounded by `maxSelectionIDs` (100,000; `selection-id-ceiling-exceeded` beyond it) and pruned on row removal, so retained state is O(open details). Client grouping and aggregation are O(records) per request, one visit per group and aggregate descriptor, as documented on the policies. Tests: `tests/profiles/detail-rows.test.mjs` (DET-01 to DET-17) and `tests/profiles/grouping-gesture.test.mjs` (GRP-01 to GRP-07).
+
+Consumer impact: the root and the table and grid profile closures grow, and `./virtual` importers grow by the detail keys; `./policies` and `./source` closures change only by the grouping and aggregation code. DOM and Vue gain the detail and group-trigger projections, and Opus gains `TabularGroupPath` and the column menu item (consumer install and bundle baselines were re-recorded). The ceiling keeps about 750 bytes of headroom.

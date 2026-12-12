@@ -49,8 +49,10 @@ for (const path of await files('dist')) {
 // move resolution and the header-group pin rule bring it to 222,549 bytes. The body cell span
 // projection, the span-aware grid cursor and the Virtual span regions bring it to 233,911 bytes. The
 // selection modes, the visible-rows target, the stored range anchor and the keyboard cursor moves
-// bring it to 244,310 bytes (docs/decisions/tabular-async-first-budgets.md).
-const javascriptByteCeiling = 246_000
+// bring it to 244,310 bytes. The detail rows (state, events, projection with the expanded count,
+// cursor target and virtual keys) and the group-by gesture with the built-in grouping and
+// aggregation policies bring it to 255,753 bytes (docs/decisions/tabular-async-first-budgets.md).
+const javascriptByteCeiling = 256_500
 assert.ok(javascriptBytes < javascriptByteCeiling, `JavaScript footprint ${javascriptBytes} exceeds the ${javascriptByteCeiling}-byte ceiling`)
 
 const evidence = {

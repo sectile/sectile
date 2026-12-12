@@ -93,6 +93,7 @@
         "isTabularCellCovered",
         "moveTabularColumn",
         "pinTabularColumn",
+        "projectTabularDetails",
         "projectTabularHeaders",
         "projectTabularRows",
         "projectTabularSpans",
@@ -124,7 +125,9 @@
       "classification": "named-subpath",
       "platform": "browser",
       "runtimeExports": [
+        "createTabularAggregations",
         "createTabularComparators",
+        "createTabularGroupings",
         "createTabularPredicates"
       ],
       "typeBearing": true,

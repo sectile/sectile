@@ -1,6 +1,27 @@
 import { validateStableID } from '@sectile/core/identity'
 import { failResult, okResult, type SectileError } from '@sectile/core/result'
-import type { TabularErrorCode, TabularLimits, TabularResult } from './tabular.contracts.js'
+import type { TabularErrorCode, TabularLimits, TabularResult, TabularRowID, TabularView } from './tabular.contracts.js'
+
+export interface VisibleRowIndex {
+  readonly indexes: ReadonlyMap<TabularRowID, number>
+}
+
+const emptyVisibleRowIndex: VisibleRowIndex = Object.freeze({ indexes: new Map<TabularRowID, number>() })
+const rowIndexesByView = new WeakMap<object, VisibleRowIndex>()
+
+/** Keeps the row-to-position index a source already built while preparing the view. */
+export function retainVisibleRowIndex(view: object, indexes: ReadonlyMap<TabularRowID, number>): void {
+  rowIndexesByView.set(view, Object.freeze({ indexes }))
+}
+
+/** Row ID to position among the accepted view's rows; built on first use and kept per view. */
+export function visibleRowIndexOf(view: TabularView): VisibleRowIndex {
+  const retained = rowIndexesByView.get(view)
+  if (retained !== undefined) return retained
+  const indexes = new Map<TabularRowID, number>()
+  for (let index = 0; index < view.rows.length; index += 1) indexes.set(view.rows[index]!.id, index)
+  return indexes.size === 0 ? emptyVisibleRowIndex : Object.freeze({ indexes })
+}
 
 export function ok<T>(value: T): TabularResult<T> {
   return okResult<T, TabularErrorCode>(value)

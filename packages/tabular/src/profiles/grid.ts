@@ -1,9 +1,9 @@
 import { type DataTableController, type DataTableEvent, type DataTableOptions, tryCreateDataTable } from './data-table.js'
 import { synchronizeTabularView } from '../source/source.js'
 import { scanGridAxis } from '@sectile/core/grid'
-import { fail, nextRevision, ok } from '../foundation.js'
+import { fail, nextRevision, ok, visibleRowIndexOf } from '../foundation.js'
 import { dataTableModelOf, getTabularCellSpan, isTabularCellCovered, prepareControlledDataTableState, projectDataTableState } from './table-state.js'
-import { createPreparedViewResponse, visibleRowIndexOf } from '../source/source.view.js'
+import { createPreparedViewResponse } from '../source/source.view.js'
 import type {
   TabularCellAddress,
   TabularColumnSchema,
