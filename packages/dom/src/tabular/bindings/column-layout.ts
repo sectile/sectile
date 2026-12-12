@@ -143,6 +143,7 @@ export class ColumnLayout {
     const style = this.#root.style
     for (const property of this.#written.keys()) style.removeProperty(property)
     this.#written.clear()
+    this.#root.removeAttribute('data-column-sizing')
     this.#entries.clear()
     this.#inputs = this.#partitions = this.#definitions = this.#columns = this.#viewport = null
   }
@@ -157,8 +158,14 @@ export class ColumnLayout {
     const { partitions, definitions } = inputs
     this.#partitions = partitions
     this.#definitions = definitions
-    const define = (ids: readonly TabularColumnID[]): readonly TabularColumnDefinition[] => ids.map((id) => definitions.get(id) ?? { id })
-    const columns = { start: define(partitions.start), center: define(partitions.center), end: define(partitions.end) }
+    const define = (ids: readonly TabularColumnID[], fill: boolean): readonly TabularColumnDefinition[] => ids.map((id) => {
+      const definition = definitions.get(id) ?? { id }
+      // A grid has no content to size a column by, so a column that declares neither a size nor a weight shares what is left.
+      return fill && definition.size === undefined && definition.grow === undefined
+        ? { ...definition, grow: 1, minSize: definition.minSize ?? TABULAR_PINNED_COLUMN_SIZE } : definition
+    })
+    const fill = this.#intrinsic === 'default'
+    const columns = { start: define(partitions.start, false), center: define(partitions.center, fill), end: define(partitions.end, false) }
     this.#columns = columns
     const generation = ++this.#generation
     const visit = (ids: readonly TabularColumnID[], region: 'start' | 'end' | null): void => {
@@ -188,11 +195,12 @@ export class ColumnLayout {
     const start = getTabularPinOffsets(resolveTabularColumnExtents(columns.start, sizes, 0).extents, 'start')
     const end = getTabularPinOffsets(resolveTabularColumnExtents(columns.end, sizes, 0).extents, 'end')
     const center = resolveTabularColumnExtents(columns.center, sizes, this.#available - start.total - end.total)
+    let sized = false
     const emit = (id: TabularColumnID, size: number | null, offset?: number): void => {
       const entry = this.#entry(id)
       const definite = size ?? (this.#intrinsic === 'default' ? TABULAR_PINNED_COLUMN_SIZE : null)
       entry.extent = definite ?? -1
-      if (definite !== null) next.set(`${SIZE_PROPERTY}${entry.slot}`, `${definite}px`)
+      if (definite !== null) { sized = true; next.set(`${SIZE_PROPERTY}${entry.slot}`, `${definite}px`) }
       if (offset !== undefined) next.set(`${OFFSET_PROPERTY}${entry.slot}`, `${offset}px`)
     }
     partitions.start.forEach((id, index) => emit(id, start.sizes[index]!, start.offsets[index]!))
@@ -205,6 +213,11 @@ export class ColumnLayout {
     for (const property of this.#written.keys()) if (!next.has(property)) style.removeProperty(property)
     this.#written.clear()
     for (const [property, value] of next) this.#written.set(property, value)
+    // A native table lays out by its column sizes only when some column has one; the style hook is this attribute.
+    if (sized !== this.#root.hasAttribute('data-column-sizing')) {
+      if (sized) this.#root.setAttribute('data-column-sizing', '')
+      else this.#root.removeAttribute('data-column-sizing')
+    }
     if (this.#tracking !== null) this.#scheduleEdges()
   }
 

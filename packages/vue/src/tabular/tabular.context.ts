@@ -61,7 +61,27 @@ export function provideProfile<State, Event, Command, Connection>(
   return context
 }
 
+interface ColumnPartitionsSource {
+  getProjection?(): { readonly columns: { readonly start: readonly string[]; readonly center: readonly string[]; readonly end: readonly string[] } }
+}
+
+/** The visible columns in display order, rebuilt only when the projection's column partitions are. */
+function createVisibleColumns(controller: object): () => readonly string[] {
+  let source: object | null = null
+  let ids: readonly string[] = Object.freeze([])
+  return () => {
+    const partitions = (controller as ColumnPartitionsSource).getProjection?.().columns
+    if (partitions === undefined) return ids
+    if (partitions !== source) {
+      source = partitions
+      ids = Object.freeze([...partitions.start, ...partitions.center, ...partitions.end])
+    }
+    return ids
+  }
+}
+
 function createProfileSlots<State, Event, Command>(controller: VueProfileController<State, Event, Command>): ProfileSlots {
+  const visibleColumns = createVisibleColumns(controller)
   const slot = captureCollectionSlot(() => {
     const snapshot = controller.snapshot.value
     const state = stateOf(snapshot)
@@ -74,6 +94,7 @@ function createProfileSlots<State, Event, Command>(controller: VueProfileControl
       query: state.query,
       rowSelection: state.rowSelection,
       columnState: state.columnState,
+      columns: visibleColumns(),
       accessState: state.accessState,
       expansion: state.expansion,
       rows: state.acceptedViewState.kind === 'none' ? NO_ROWS : state.acceptedViewState.view.rows,

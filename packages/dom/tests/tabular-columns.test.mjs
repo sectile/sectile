@@ -15,7 +15,7 @@ const records = [{ id: 'r1', a: 1, b: 2, c: 3, d: 4 }, { id: 'r2', a: 5, b: 6, c
 
 function response(controller, columns = schema) {
   const source = createClientTabularSource({
-    records,
+    records: records.map((record) => ({ ...Object.fromEntries(columns.map((column) => [column.id, 1])), id: record.id, ...record })),
     columnSchema: { revision: 0, columns, headers: [] },
     getRowID: (record) => record.id,
     getValue: (record, columnID) => record[columnID],
@@ -123,6 +123,34 @@ test('DOM DataGrid writes column sizes as root custom properties and points cell
   assert.equal(property(root, slot('c')), `${800 - 110 - 120 - 90}px`)
   connection.disconnect()
   assert.equal(root.getAttribute('style') ?? '', '', 'disconnect removes every property the layout wrote')
+})
+
+test('DOM DataGrid columns that declare neither a size nor a weight share the remaining width', () => {
+  const env = setup()
+  const open = ['x', 'y', 'z'].map((id) => ({ id, label: id.toUpperCase(), capabilities: [] }))
+  const { connection, root, cells } = mountGrid(env, { columns: open, width: 900 })
+  const sizeOf = (columnID) => property(root, /var\((--sectile-column-size-\d+)\)/.exec(cells.get(columnID).style.getPropertyValue('inline-size'))[1])
+  assert.deepEqual(['x', 'y', 'z'].map(sizeOf), ['300px', '300px', '300px'])
+  assert.equal(root.hasAttribute('data-column-sizing'), true)
+  connection.disconnect()
+  assert.equal(root.hasAttribute('data-column-sizing'), false)
+})
+
+test('DOM DataTable leaves a column without a size to its content', () => {
+  const env = setup()
+  const { window } = env
+  const table = window.document.createElement('table')
+  const viewport = window.document.createElement('div')
+  viewport.append(table)
+  window.document.body.append(viewport)
+  const open = ['x', 'y'].map((id) => ({ id, label: id, capabilities: [] }))
+  const connection = createDataTable({ columns: open, table, viewport })
+  assert.equal(connection.synchronizeView(response(connection.controller, open)).ok, true)
+  const cell = window.document.createElement('td')
+  assert.equal(connection.registerCell(cell, { cell: { rowID: 'r1', columnID: 'x' } }).ok, true)
+  assert.equal(table.hasAttribute('data-column-sizing'), false, 'no size, no fixed layout')
+  assert.equal(env.observers.size, 0)
+  connection.disconnect()
 })
 
 test('DOM column resize keys follow the ADR: arrows, Shift, Home, End and Escape', () => {
@@ -267,7 +295,7 @@ test('DOM pinned columns project attributes, offsets and scrolled edges from one
 
 test('DOM layout holds a scroll listener only while a column is pinned and an observer only while one grows', () => {
   const env = setup()
-  const plain = schema.map((column) => ({ ...column, grow: undefined }))
+  const plain = schema.map((column) => ({ ...column, grow: undefined, size: column.size ?? 100 }))
   const { connection } = mountGrid(env, { columns: plain })
   assert.equal(env.scrolls.size, 0)
   assert.equal(env.observers.size, 0)

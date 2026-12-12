@@ -332,7 +332,7 @@ test('a reorderable ColumnHeader moves with Alt and the arrow keys, keeps focus 
       }) })
       const DataTable = createDataTableComponents(controller)
       return () => h(DataTable.Provider, null, { default: () => h(DataTable.Root, { announceColumnMove: ({ label, position, count }) => `${label} ${position}/${count}` }, {
-        default: ({ columnState }) => h(DataTable.Header, null, () => h(DataTable.HeaderRow, null, () => columnState.order.filter((id) => !columnState.hidden.includes(id)).map((id) => h(DataTable.ColumnHeader, { key: id, column: id, reorderable: true, tabindex: 0 }, () => id)))),
+        default: ({ columns }) => h(DataTable.Header, null, () => h(DataTable.HeaderRow, null, () => columns.map((id) => h(DataTable.ColumnHeader, { key: id, column: id, reorderable: true, tabindex: 0 }, () => id)))),
       }) })
     },
   })
