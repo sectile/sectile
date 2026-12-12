@@ -40,8 +40,8 @@ const tree = useDataTreeGrid({
 })
 const DataTreeGrid = createDataTreeGridComponents(tree)
 const state = computed(() => tree.snapshot.value.tabular.state)
-watch([() => state.value.sourceGeneration, () => state.value.queryRevision], ([sourceGeneration, queryRevision]) => {
-  tree.dispatch({ type: 'sync-group-membership-revision', sourceGeneration, queryRevision, membershipRevision })
+watch([() => state.value.sourceGeneration, () => state.value.matchRevision], ([sourceGeneration, matchRevision]) => {
+  tree.dispatch({ type: 'sync-group-membership-revision', sourceGeneration, matchRevision, membershipRevision })
 }, { immediate: true })
 
 function selected(id: string, selection: TabularRowSelection) {
@@ -49,11 +49,11 @@ function selected(id: string, selection: TabularRowSelection) {
 }
 
 const aggregates = computed(() => {
-  const { sourceGeneration, queryRevision, rowSelectionRevision, rowSelection, groupSelection } = state.value
+  const { sourceGeneration, matchRevision, rowSelectionRevision, rowSelection, groupSelection } = state.value
   return new Map<string, TabularGroupSelectionAggregate | null>(Object.entries(membership).map(([groupID, ids]) => [
     groupID,
     groupSelection.membershipRevision === membershipRevision ? {
-      scope: { groupID, sourceGeneration, queryRevision, rowSelectionRevision, membershipRevision },
+      scope: { groupID, sourceGeneration, matchRevision, rowSelectionRevision, membershipRevision },
       totalLeafCount: ids.length,
       selectedLeafCount: ids.filter(id => selected(id, rowSelection)).length,
     } : null,

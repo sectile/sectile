@@ -8,7 +8,7 @@ const children = [
 ] as const
 
 const schema = { columns: [{ id: 'service' }, { id: 'team' }] }
-const access = { kind: 'page', page: 1, itemsPerPage: 25 } as const
+const access = { kind: 'page', page: 1, itemsPerPage: 25, cursor: null } as const
 const defaultExpansion = ['platform']
 
 function project(expansion: readonly string[]) {
