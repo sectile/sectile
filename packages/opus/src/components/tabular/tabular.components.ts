@@ -212,6 +212,22 @@ function headerColumnCount(row: Element): number | null {
 }
 
 /**
+ * Keeps the block size of the sticky header on a status row while it stands, so the row sticks right below a
+ * header of several rows or wrapped titles instead of under it. The offset follows the header's size until the
+ * returned function stops it.
+ */
+function followHeader(element: HTMLElement): () => void {
+  const header = element.closest('[data-part="root"]')?.querySelector('[data-part="header"]')
+  if (!header) return () => {}
+  const write = () => element.style.setProperty('--opus-tabular-notice-top', `${header.getBoundingClientRect().height}px`)
+  write()
+  if (typeof ResizeObserver === 'undefined') return () => {}
+  const observer = new ResizeObserver(write)
+  observer.observe(header)
+  return () => observer.disconnect()
+}
+
+/**
  * Loading, empty and failed bodies as one full-width row. A table row spans the header's columns, with a
  * colspan larger than any table has until the header is known (server rendering); a grid row is a single
  * cell.
@@ -248,10 +264,16 @@ function styleBody<Part extends Component>(Body: Part, table: boolean): Part {
       }
       const row = (kind: string, content: string | (VNode | null)[], indexed = true) => {
         const inner = h('div', { class: 'opus-tabular-status__content' }, content)
-        const ref = (element: unknown) => placeRow(element, indexed)
         // A body bound to a window renders only the rows near the scroll position, and its notice stands at the start
         // of an extent that can be millions of pixels tall; the mark lets the notice follow the scrollport.
         const windowed = attrs['virtual'] === undefined ? {} : { 'data-opus-tabular-virtual': '' }
+        let stopFollowing: (() => void) | undefined
+        const ref = (element: unknown) => {
+          stopFollowing?.()
+          stopFollowing = undefined
+          placeRow(element, indexed)
+          if ('data-opus-tabular-virtual' in windowed && element instanceof HTMLElement) stopFollowing = followHeader(element)
+        }
         return table
           ? h('tr', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ...windowed, ref }, h('td', { class: 'opus-tabular-status__cell', colspan: 1000 }, [inner]))
           : h('div', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ...windowed, role: 'row', ref }, h('div', { class: 'opus-tabular-status__cell', role: 'gridcell' }, [inner]))

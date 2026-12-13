@@ -96,6 +96,31 @@ for (const [kind, parts] of Object.entries(profiles)) {
     })
   }
 
+  test(`the failure notice of a windowed body of a ${kind} sticks below the whole header, however tall it is`, async t => {
+    const measure = window.Element.prototype.getBoundingClientRect
+    // The two header rows of a grouped header are taller than the one row the default offset stands for.
+    window.Element.prototype.getBoundingClientRect = function () {
+      return this.getAttribute('data-part') === 'header' ? { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 73, width: 100, height: 73 } : measure.call(this)
+    }
+    const container = document.createElement('div')
+    document.body.append(container)
+    const app = createApp({
+      setup() {
+        const Parts = parts()
+        return () => h(Parts.Provider, null, () => h(Parts.Root, { 'aria-label': 'People' }, () => [
+          h(Parts.Header, null, () => h(Parts.HeaderRow, null, () => h(Parts.ColumnHeader, { column: 'name' }, () => 'Name'))),
+          h(Parts.Body, { virtual: windowBinding }, { default: ({ row }) => h(Parts.Cell, { column: 'name' }, () => row.cells.name) }),
+        ]))
+      },
+    })
+    app.mount(container)
+    t.after(() => { app.unmount(); container.remove(); window.Element.prototype.getBoundingClientRect = measure })
+    await settle()
+    const notice = container.querySelector('[data-opus-tabular-status="error"]')
+    assert.ok(notice, 'the failed first request shows its notice')
+    assert.equal(notice.style.getPropertyValue('--opus-tabular-notice-top'), '73px')
+  })
+
   test(`pressing retry on the failure notice of a ${kind} keeps focus in the ${kind}`, async t => {
     const container = document.createElement('div')
     document.body.append(container)

@@ -29,12 +29,14 @@ const pick = (test) => {
 const merged = () => pick(selector => selector.includes('[data-row-span]'))
 const pinned = () => pick(selector => selector.includes('[data-pinned]') && !selector.includes('[data-row-span]') && !selector.includes('header'))
 const detail = () => pick(selector => selector.includes('[data-part="detail-row"]'))
+const notice = () => pick(selector => selector.includes('[data-opus-tabular-virtual]'))
 const header = () => pick(selector => selector.includes('[data-part="header"]'))
 
-test('a pinned cell paints over a merged cell, a detail row over both, and the header over everything', () => {
+test('a pinned cell paints over a merged cell, a detail row over both, the failure notice over a detail row, and the header over everything', () => {
   assert.ok(merged().value < pinned().value, 'pinned cells are above merged cells')
   assert.ok(pinned().value < detail().value, 'a detail row stays above a pinned merged cell it separates')
-  assert.ok(detail().value < header().value, 'the sticky header stays above a detail row')
+  assert.ok(detail().value < notice().value, 'a detail row that scrolls under the sticky failure notice does not cover its retry button')
+  assert.ok(notice().value < header().value, 'the sticky header stays above the failure notice')
 })
 
 test('the header layer does not depend on a pinned column', () => {

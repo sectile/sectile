@@ -137,14 +137,15 @@
   }
 
   /*
-   * Layers, lowest first: a merged cell (1), a pinned cell (2), a detail row (3), the sticky header (4).
-   * A cell that scrolls under a pin must not cover it, and nothing scrolls over the header, whether or
-   * not a column is pinned.
+   * Layers, lowest first: a merged cell (1), a pinned cell (2), a detail row (3), the failure notice of a
+   * windowed body (4), the sticky header (5). A cell that scrolls under a pin must not cover it, a row never
+   * covers the notice and its retry button, and nothing scrolls over the header, whether or not a column is
+   * pinned.
    */
   :where([data-opus-tabular-scroll]) [data-part="header"] {
     position: sticky;
     inset-block-start: 0;
-    z-index: 4;
+    z-index: 5;
     box-shadow: 0 1px var(--opus-tabular-line-strong);
   }
 
@@ -314,14 +315,15 @@
     :where([data-opus-tabular-status][data-opus-tabular-virtual]) {
     position: sticky;
     inset-block-start: 0;
-    z-index: 3;
+    z-index: 4;
     background: var(--opus-color-surface);
   }
 
+  /* The body writes the real block size of the header, which several header rows or a wrapped title make taller than one row. */
   :where([data-opus-tabular-scroll])
     :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
     :where([data-opus-tabular-status][data-opus-tabular-virtual]) {
-    inset-block-start: var(--opus-tabular-header-height);
+    inset-block-start: var(--opus-tabular-notice-top, var(--opus-tabular-header-height));
   }
 
   :where([data-scope="data-table"], [data-scope="data-grid"], [data-scope="data-tree-grid"])
