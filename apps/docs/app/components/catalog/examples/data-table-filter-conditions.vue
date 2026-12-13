@@ -10,8 +10,6 @@ import Example from '../sources/data-table-filter-conditions.vue'
 const { resolve, initialView, query } = createInternalFlatView(createInternalLibraryTitles(), internalLibraryColumns, {
   visible: ['title', 'category', 'publishedYear'],
   access: { kind: 'page', page: 1, itemsPerPage: 8, cursor: null },
-  // The title header carries two filter buttons, so the column keeps the width they need on a narrow screen.
-  overrides: { title: { size: 240 }, category: { size: 130 }, publishedYear: { size: 130 } },
   query: {
     sort: [], groups: [], aggregates: [], pivots: [],
     filters: [
