@@ -16,7 +16,7 @@ Object.assign(globalThis, {
   HTMLTableSectionElement: window.HTMLTableSectionElement, ResizeObserver: window.ResizeObserver,
 })
 const { createApp, h, nextTick, reactive, shallowRef } = await import('vue')
-const { DataTable, DataGrid, TabularColumnMenu, TabularExportMenu, TabularFilterPopover, TabularFilterSummary, createTableData, useDataTable } = await import('@sectile/opus')
+const { DataTable, DataGrid, TabularColumnMenu, TabularExportMenu, TabularFilterPopover, TabularFilterSummary, createDataTableComponents, createTableData, useDataTable } = await import('@sectile/opus')
 
 const settle = (ms = 30) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -582,6 +582,28 @@ test('a filter popover that is given another controller after it mounted gives i
   chipButtons(container)[0].click()
   await settle()
   assert.equal(document.activeElement?.getAttribute('aria-label'), 'Filter name')
+})
+
+test('the summary does not return focus to the filter button of a table nested in a row of its own table', async t => {
+  const make = () => {
+    const controller = useDataTable({ source: summaryResponse })
+    assert.equal(controller.synchronizeView(summaryResponse(controller.getSnapshot().state.requestState.pendingRequest)).ok, true)
+    return controller
+  }
+  const [outer, nested] = [make(), make()]
+  outer.dispatch({ type: 'set-filter', filter: { id: 'name', scope: 'column', columnID: 'name', predicate: 'contains', value: 'an' } })
+  const Outer = createDataTableComponents(outer)
+  const Nested = createDataTableComponents(nested)
+  const container = mount(t, () => h('div', [
+    h(TabularFilterSummary, { controller: outer, labels: { name: 'Name' } }),
+    // The outer table has no filter button for the column; the one it holds in a row belongs to the table nested there.
+    h(Outer.Provider, null, () => h(Outer.Root, { 'aria-label': 'Outer' }, () => h(Nested.Provider, null, () => h(Nested.Root, { 'aria-label': 'Nested' }, () => h('button', { 'data-opus-tabular-filter': 'name' }, 'nested'))))),
+  ]))
+  await settle()
+  chipButtons(container)[0].click()
+  await settle()
+  assert.equal(container.querySelector('.opus-tabular-filter-summary'), null)
+  assert.notEqual(document.activeElement?.getAttribute('data-opus-tabular-filter'), 'name', 'focus does not go into the nested table')
 })
 
 test('the range inputs of a filter popover are named after the column, not after the popover button', async t => {

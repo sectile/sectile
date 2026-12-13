@@ -106,7 +106,9 @@ export interface LocalDataProps<Cells extends WireCells<Cells>, ID extends Colum
   /**
    * The component that filters a column from its header, `TabularFilterPopover`. Giving it shows a filter button
    * on each filterable column and the list of active filters above the table. The table imports no filter code
-   * of its own, so a bundle without this prop carries none.
+   * of its own, so a bundle without this prop carries none. A component of your own receives `controller`,
+   * `column`, `label`, `columnLabel`, `kind` and `options`; mark the button it renders with
+   * `data-opus-tabular-filter="<column id>"` so that removing the last filter chip returns focus to that button.
    */
   filterPopover?: Component | undefined
   /** The component that shows a menu of column actions (sort, filter, move, pin, hide) on each header, `TabularColumnMenu`. */

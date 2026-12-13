@@ -33,12 +33,17 @@ export function registerFilterRoot(controller: TabularFilterController, root: El
 
 /**
  * The filter buttons of one controller's table in document order, so the summary returns focus to its own table
- * and no other: the buttons registered for it, and those marked `data-opus-tabular-filter` inside its root, which
- * a filter component of the application renders without registering.
+ * and no other: the buttons registered for it, and those marked `data-opus-tabular-filter` (the id of the column)
+ * inside its root, which a filter component of the application renders without registering. A button of a
+ * table nested in a row belongs to that table, whose root is the nearest one around it.
  */
 export function filterButtonsOf(controller: TabularFilterController): readonly HTMLElement[] {
   const found = new Set<Element>(filterButtons.get(controller))
-  for (const root of filterRoots.get(controller) ?? []) for (const button of root.querySelectorAll('[data-opus-tabular-filter]')) found.add(button)
+  for (const root of filterRoots.get(controller) ?? []) {
+    for (const button of root.querySelectorAll('[data-opus-tabular-filter]')) {
+      if (button.closest('[data-part="root"][data-scope^="data-"]') === root) found.add(button)
+    }
+  }
   return [...found].filter(element => element instanceof HTMLElement)
     .sort((left, right) => left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
 }
