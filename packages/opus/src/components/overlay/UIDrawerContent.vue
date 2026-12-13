@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { DrawerClose, DrawerContent, type DrawerPartProps } from '@sectile/vue/drawer'
+import { DrawerClose, DrawerContent, DrawerDescription, DrawerHandle, DrawerTitle, type DrawerPartProps } from '@sectile/vue/drawer'
 import DialogLayout from './DialogLayout.vue'
 import OverlayPanelClose from './OverlayPanelClose.vue'
 import { overlayPanelRecipe } from './overlay-panel.style'
 import { withOverlayContentSlot } from './overlay-content-slot'
 
 const Content = withOverlayContentSlot(DrawerContent)
+const headings = [DrawerTitle, DrawerDescription]
+const decorations = [DrawerHandle]
 
 const { as, asChild, showClose = true, closeLabel } = defineProps<DrawerPartProps & {
   showClose?: boolean
@@ -25,7 +27,7 @@ defineSlots<{
     surface: asChild ? undefined : 'dialog',
     close: !asChild && showClose ? 'visible' : undefined,
   }).root">
-    <DialogLayout v-if="!asChild" animate-size>
+    <DialogLayout v-if="!asChild" animate-size :headings="headings" :decorations="decorations">
       <slot />
       <template v-if="$slots['footer-leading']" #footer-leading><slot name="footer-leading" /></template>
       <template v-if="$slots['actions']" #actions><slot name="actions" /></template>

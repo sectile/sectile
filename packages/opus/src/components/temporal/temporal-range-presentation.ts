@@ -6,7 +6,7 @@ type CellPeriod = Pick<DateValue, 'year'> & Partial<DateValue>
 
 const rangeAnchorKey: InjectionKey<ComputedRef<DateValue | null | undefined>> = Symbol('UIRangeAnchor')
 
-const TemporalRangePresentation = defineComponent({
+const TemporalRangePresentation = /* @__PURE__ */ defineComponent({
   props: { anchor: Object as PropType<DateValue | null> },
   setup(props, { slots }) {
     provide(rangeAnchorKey, computed(() => props.anchor))

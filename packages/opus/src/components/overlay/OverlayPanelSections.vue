@@ -1,22 +1,27 @@
 <script lang="ts">
-import { AlertDialogDescription, AlertDialogTitle } from '@sectile/vue/alert-dialog'
-import { DialogDescription, DialogTitle } from '@sectile/vue/dialog'
-import { DrawerDescription, DrawerHandle, DrawerTitle } from '@sectile/vue/drawer'
-import { PopoverArrow, PopoverDescription, PopoverTitle } from '@sectile/vue/popover'
-import { Comment, Fragment, Text, createVNode, defineComponent, h, isVNode, shallowRef, type VNode } from 'vue'
+import { Comment, Fragment, Text, createVNode, defineComponent, h, isVNode, shallowRef, type PropType, type VNode } from 'vue'
 import UIScrollArea from '../scroll/UIScrollArea.vue'
 
-export const OverlayPanelToolbar = defineComponent({
+/**
+ * The parts of one overlay family that the panel sorts out of its slot: `headings` (its titles and descriptions)
+ * lead the panel and `decorations` (an arrow, a handle) sit outside its scroll area. A family names its own parts, so
+ * a panel imports only the family it lays out and a consumer of one overlay never pays for another's parts.
+ */
+export interface OverlayPanelParts {
+  readonly headings: readonly unknown[]
+  readonly decorations: readonly unknown[]
+}
+
+export const OverlayPanelToolbar = /* @__PURE__ */ defineComponent({
   setup(_, { slots }) { return () => slots['default']?.() },
 })
 
-const headings = new Set<unknown>([
-  AlertDialogTitle, AlertDialogDescription, DialogTitle, DialogDescription, DrawerTitle, DrawerDescription,
-  PopoverTitle, PopoverDescription, OverlayPanelToolbar,
-])
-
-export default defineComponent({
-  setup(_, { slots }) {
+export default /* @__PURE__ */ defineComponent({
+  props: {
+    headings: { type: Array as PropType<readonly unknown[]>, default: () => [] },
+    decorations: { type: Array as PropType<readonly unknown[]>, default: () => [] },
+  },
+  setup(props, { slots }) {
     const scroll = shallowRef<InstanceType<typeof UIScrollArea> | null>(null)
     return () => {
       const heading: VNode[] = []
@@ -34,8 +39,8 @@ export default defineComponent({
           return
         }
         const part = node.type
-        if (part === PopoverArrow || part === DrawerHandle) decorations.push(node)
-        else if (headings.has(part)) heading.push(node)
+        if (props.decorations.includes(part)) decorations.push(node)
+        else if (part === OverlayPanelToolbar || props.headings.includes(part)) heading.push(node)
         else content.push(node)
       }
       for (const node of slots['default']?.() ?? []) collect(node, body)

@@ -3,13 +3,21 @@ import { usesAsChild } from '../shared/control.attributes'
 import { useExitContent } from '../shared/exit-content'
 import { useOverlayLayoutMotion } from './overlay-layout.motion'
 import { roleAttributes } from '../../styles/style-roles'
-import OverlayPanelSections from './OverlayPanelSections.vue'
+import type { OverlayPanelParts } from './OverlayPanelSections.vue'
 import { useOverlayOwnerStyle } from './overlay-layer.style'
+
+/**
+ * How a panel lays out its content: the layout component, which the owning family imports, and the parts of that
+ * family it sorts. The motion never imports the layout, so an overlay without a panel does not carry it.
+ */
+export interface OverlayPanelLayout extends OverlayPanelParts {
+  readonly sections: Component
+}
 
 export function withAnimatedOverlayPart<Part extends Component>(
   part: Part,
-  { frame = true, animateSize = frame, trackAnchor = true, compress = false, panel = false, unmountKey, isOpen }: {
-    frame?: boolean; animateSize?: boolean; trackAnchor?: boolean; compress?: boolean; panel?: boolean; unmountKey?: InjectionKey<() => boolean>
+  { frame = true, animateSize = frame, trackAnchor = true, compress = false, panel, unmountKey, isOpen }: {
+    frame?: boolean; animateSize?: boolean; trackAnchor?: boolean; compress?: boolean; panel?: OverlayPanelLayout; unmountKey?: InjectionKey<() => boolean>
     isOpen?: (state: unknown, attrs: Record<string, unknown>) => boolean
   } = {},
 ): Part {
@@ -48,7 +56,7 @@ export function withAnimatedOverlayPart<Part extends Component>(
           default: (state: unknown) => h('div', {
             ...roleAttributes('overlay-surface', 'root'), ref: display,
             class: ['opus-overlay-part-frame', panel && 'opus-overlay-part-frame--panel'],
-          }, !bodyIsPresent(state) ? undefined : panel ? [h(OverlayPanelSections, null, {
+          }, !bodyIsPresent(state) ? undefined : panel ? [h(panel.sections, { headings: panel.headings, decorations: panel.decorations }, {
             default: () => slots['default']?.(state),
             ...(panelClose ? { close: panelClose } : {}),
             ...(slots['actions'] ? { footer: () => h('div', { class: 'opus-overlay-panel-sections__actions' }, slots['actions']?.(state)) } : {}),

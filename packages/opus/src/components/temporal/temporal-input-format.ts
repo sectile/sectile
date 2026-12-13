@@ -92,7 +92,7 @@ function createEditingFormats(base: TemporalFormatter, options: TemporalInputFor
   return { ...(date === undefined ? {} : { date }), time, dateTime }
 }
 
-export const TemporalInputFormatProvider = defineComponent({
+export const TemporalInputFormatProvider = /* @__PURE__ */ defineComponent({
   setup(_, { slots }) {
     const formats = inject(temporalInputFormatsKey, undefined)
     const formatter = useTemporalFormatter()
@@ -108,7 +108,7 @@ export const TemporalInputFormatProvider = defineComponent({
 
 type DateTimeRoot = typeof DateTimePickerRoot | typeof DateTimeRangePickerRoot
 
-const SplitDateFormatProvider = defineComponent({
+const SplitDateFormatProvider = /* @__PURE__ */ defineComponent({
   setup(_, { slots }) {
     const formatter = useTemporalEditingFormatter()
     return () => {

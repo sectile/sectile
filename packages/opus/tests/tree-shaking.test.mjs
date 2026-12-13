@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict'
+import { realpathSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import test from 'node:test'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+// esbuild reads a pure annotation at the call site only, so a composition made at module level without one stays in
+// the bundle with everything it names, and an import of a family's part keeps that family in the bundle.
+const requireFromVite = createRequire(pathToFileURL(realpathSync(fileURLToPath(new URL('../node_modules/vite/package.json', import.meta.url)))))
+const { build } = await import(pathToFileURL(requireFromVite.resolve('esbuild')).href)
+const resolveDir = fileURLToPath(new URL('..', import.meta.url))
+
+async function bundle(subpath, exportName) {
+  const result = await build({
+    stdin: { contents: `import { ${exportName} as value } from '@sectile/opus/${subpath}'; globalThis.__sink = value`, loader: 'js', resolveDir },
+    absWorkingDir: resolveDir, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', minify: true, metafile: true,
+    treeShaking: true, write: false, external: ['vue', 'node:*'], logLevel: 'silent',
+  })
+  const modules = Object.values(result.metafile.outputs).flatMap(({ inputs }) =>
+    Object.entries(inputs).filter(([, input]) => input.bytesInOutput > 0).map(([path]) => path))
+  return { raw: Buffer.byteLength(result.outputFiles[0].text), modules }
+}
+
+test('a format factory of the temporal barrel does not pull the picker compositions into an esbuild bundle', async () => {
+  const { raw, modules } = await bundle('temporal', 'createDateFieldFormat')
+  for (const composition of ['temporal.composition.js', 'temporal-range-presentation.js', 'temporal.parts.js']) {
+    assert.equal(modules.some(path => path.endsWith(`/components/temporal/${composition}`)), false, `${composition} stays out of the bundle`)
+  }
+  assert.ok(raw < 100_000, `the closure of one format factory is ${raw} bytes`)
+})
+
+test('a picker trigger pulls neither the pickers nor the calendar compositions', async () => {
+  const { modules } = await bundle('temporal', 'DateFieldTrigger')
+  assert.equal(modules.some(path => /\/components\/temporal\/(temporal\.composition|temporal-range-presentation|UICalendar\w*\.vue)\.js$/u.test(path)), false)
+})
+
+test('a select does not carry the panel layout or the parts of the dialog, alert dialog and drawer families', async () => {
+  const { modules } = await bundle('select', 'Combobox')
+  assert.deepEqual(modules.filter(path => /\/(dom|vue)\/dist\/(overlay\/)?(alert-dialog|dialog|drawer)\b|OverlayPanelSections/u.test(path)), [])
+})
+
+test('a dialog still carries its own parts to sort the title and description out of its content', async () => {
+  const { modules } = await bundle('overlay', 'AlertDialog')
+  assert.ok(modules.some(path => /OverlayPanelSections/u.test(path)))
+  assert.ok(modules.some(path => /vue\/dist\/overlay\/alert-dialog\.js$/u.test(path)))
+})

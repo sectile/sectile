@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { DialogClose, DialogContent, type DialogPartProps } from '@sectile/vue/dialog'
+import { DialogClose, DialogContent, DialogDescription, DialogTitle, type DialogPartProps } from '@sectile/vue/dialog'
 import DialogLayout from './DialogLayout.vue'
 import OverlayPanelClose from './OverlayPanelClose.vue'
 import { overlayPanelRecipe } from './overlay-panel.style'
@@ -16,6 +16,7 @@ const { as, asChild, showClose = true, closeLabel, closeDisabled, movable, moveL
   rememberPosition?: boolean
 }>()
 const savedPosition = { x: 0, y: 0 }
+const headings = [DialogTitle, DialogDescription]
 defineSlots<{
   default?(): unknown
   'footer-leading'?(): unknown
@@ -28,7 +29,7 @@ defineSlots<{
     surface: asChild ? undefined : 'dialog',
     close: !asChild && showClose ? 'visible' : undefined,
   }).root">
-    <DialogLayout v-if="!asChild" animate-size :movable="movable" :move-label="moveLabel"
+    <DialogLayout v-if="!asChild" animate-size :headings="headings" :movable="movable" :move-label="moveLabel"
       :saved-position="rememberPosition ? savedPosition : undefined">
       <slot />
       <template v-if="$slots['footer-leading']" #footer-leading><slot name="footer-leading" /></template>

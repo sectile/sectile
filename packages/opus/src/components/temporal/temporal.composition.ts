@@ -108,7 +108,7 @@ async function retainTimePane(element: Element, done: () => void) {
   done()
 }
 
-const CalendarTimeControl = defineComponent({
+const CalendarTimeControl = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: { picker: { type: [Object, Function] as PropType<Component>, required: true } },
   setup(props, { attrs }) {
@@ -117,7 +117,7 @@ const CalendarTimeControl = defineComponent({
   },
 })
 
-export const UIDatePickerCell = withCalendarDayLabel(DatePickerCell)
+export const UIDatePickerCell = /* @__PURE__ */ withCalendarDayLabel(DatePickerCell)
 
 export function withCalendarDefaults<Root extends Component, Extra = object>(root: Root, options: CalendarComposition): CalendarFormComponent<Root, Extra> {
   const { kind = 'day', anchor, content = DatePickerContent, inputs = [], alternateInputs, grid = DatePickerGrid, cell = UIDatePickerCell, monthCell, yearCell, timePicker, timeChoices, inlineTime } = options

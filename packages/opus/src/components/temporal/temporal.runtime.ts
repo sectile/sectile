@@ -77,79 +77,81 @@ export { default as UIDateRangePickerValue } from './UIDateRangePickerValue.vue'
 export { UIDatePickerCell } from './temporal.composition'
 
 const inheritedFormat = { formatFromParent: true } as const
-export const UIDatePickerInput = withTemporalEditing(DatePickerInput, 'date', inheritedFormat)
-const UIDateTimePickerDateTimeInput = withTemporalEditing(DateTimePickerDateTimeInput, 'date-time', inheritedFormat)
-const UIDateTimePickerDateInput = withTemporalEditing(DateTimePickerDateInput, 'date-time-date', inheritedFormat)
-const UIDateTimePickerTimeInput = withTemporalEditing(DateTimePickerTimeInput, 'date-time-time', inheritedFormat)
-const UIDateTimeRangePickerStartDateInput = withTemporalEditing(DateTimeRangePickerStartDateInput, 'date-time-date', inheritedFormat)
-const UIDateTimeRangePickerEndDateInput = withTemporalEditing(DateTimeRangePickerEndDateInput, 'date-time-date', inheritedFormat)
-const UIDateTimeRangePickerStartTimeInput = withTemporalEditing(DateTimeRangePickerStartTimeInput, 'date-time-time', inheritedFormat)
-const UIDateTimeRangePickerEndTimeInput = withTemporalEditing(DateTimeRangePickerEndTimeInput, 'date-time-time', inheritedFormat)
+// Every composition below is pure: it only wraps a part in a new component, so a bundler that cannot tell
+// (esbuild reads the annotation at the call site only) drops the ones a consumer does not import.
+export const UIDatePickerInput = /* @__PURE__ */ withTemporalEditing(DatePickerInput, 'date', inheritedFormat)
+const UIDateTimePickerDateTimeInput = /* @__PURE__ */ withTemporalEditing(DateTimePickerDateTimeInput, 'date-time', inheritedFormat)
+const UIDateTimePickerDateInput = /* @__PURE__ */ withTemporalEditing(DateTimePickerDateInput, 'date-time-date', inheritedFormat)
+const UIDateTimePickerTimeInput = /* @__PURE__ */ withTemporalEditing(DateTimePickerTimeInput, 'date-time-time', inheritedFormat)
+const UIDateTimeRangePickerStartDateInput = /* @__PURE__ */ withTemporalEditing(DateTimeRangePickerStartDateInput, 'date-time-date', inheritedFormat)
+const UIDateTimeRangePickerEndDateInput = /* @__PURE__ */ withTemporalEditing(DateTimeRangePickerEndDateInput, 'date-time-date', inheritedFormat)
+const UIDateTimeRangePickerStartTimeInput = /* @__PURE__ */ withTemporalEditing(DateTimeRangePickerStartTimeInput, 'date-time-time', inheritedFormat)
+const UIDateTimeRangePickerEndTimeInput = /* @__PURE__ */ withTemporalEditing(DateTimeRangePickerEndTimeInput, 'date-time-time', inheritedFormat)
 // TimePicker installs a reset owner of its own. The input connects the UI model's reset to that field.
-const UITimePickerInput = withTemporalEditing(TimePickerInput, 'time', { ...inheritedFormat, reconnectFormReset: true })
+const UITimePickerInput = /* @__PURE__ */ withTemporalEditing(TimePickerInput, 'time', { ...inheritedFormat, reconnectFormReset: true })
 const timeRangeEditing = { ...inheritedFormat, fitPrecision: 'millisecond' } as const
-export const UITimeRangeFieldStartInput = withTemporalEditing(TimeRangeFieldStartInput, 'time', timeRangeEditing)
-export const UITimeRangeFieldEndInput = withTemporalEditing(TimeRangeFieldEndInput, 'time', timeRangeEditing)
+export const UITimeRangeFieldStartInput = /* @__PURE__ */ withTemporalEditing(TimeRangeFieldStartInput, 'time', timeRangeEditing)
+export const UITimeRangeFieldEndInput = /* @__PURE__ */ withTemporalEditing(TimeRangeFieldEndInput, 'time', timeRangeEditing)
 
-const InlineRangeGrid = withRangeGridPresentation(RangeCalendarGrid)
-const InlineRangeCell = withCalendarDayLabel(withRangeCellPresentation(RangeCalendarCell))
-const InlineRangeMonthCell = withRangeCellPresentation(RangeCalendarMonthCell)
-export const UIDateRangePickerGrid: typeof DateRangePickerGrid = withRangeGridPresentation(DateRangePickerGrid)
-export const UIDateRangePickerCell: typeof DateRangePickerCell = withCalendarDayLabel(withRangeCellPresentation(DateRangePickerCell))
-export const UIDateRangePickerMonthCell: typeof DateRangePickerMonthCell = withRangeCellPresentation(DateRangePickerMonthCell)
-const UIDateTimeRangePickerGrid: typeof DateTimeRangePickerGrid = withRangeGridPresentation(DateTimeRangePickerGrid)
-const UIDateTimeRangePickerCell: typeof DateTimeRangePickerCell = withCalendarDayLabel(withRangeCellPresentation(DateTimeRangePickerCell))
-const UIDateTimeRangePickerMonthCell: typeof DateTimeRangePickerMonthCell = withRangeCellPresentation(DateTimeRangePickerMonthCell)
-const UIMonthRangePickerGrid: typeof MonthRangePickerGrid = withRangeGridPresentation(MonthRangePickerGrid)
-const UIMonthRangePickerCell: typeof MonthRangePickerCell = withRangeCellPresentation(MonthRangePickerCell)
-const UIYearRangePickerGrid: typeof YearRangePickerGrid = withRangeGridPresentation(YearRangePickerGrid)
-const UIYearRangePickerCell: typeof YearRangePickerCell = withRangeCellPresentation(YearRangePickerCell)
+const InlineRangeGrid = /* @__PURE__ */ withRangeGridPresentation(RangeCalendarGrid)
+const InlineRangeCell = /* @__PURE__ */ withCalendarDayLabel(/* @__PURE__ */ withRangeCellPresentation(RangeCalendarCell))
+const InlineRangeMonthCell = /* @__PURE__ */ withRangeCellPresentation(RangeCalendarMonthCell)
+export const UIDateRangePickerGrid: typeof DateRangePickerGrid = /* @__PURE__ */ withRangeGridPresentation(DateRangePickerGrid)
+export const UIDateRangePickerCell: typeof DateRangePickerCell = /* @__PURE__ */ withCalendarDayLabel(/* @__PURE__ */ withRangeCellPresentation(DateRangePickerCell))
+export const UIDateRangePickerMonthCell: typeof DateRangePickerMonthCell = /* @__PURE__ */ withRangeCellPresentation(DateRangePickerMonthCell)
+const UIDateTimeRangePickerGrid: typeof DateTimeRangePickerGrid = /* @__PURE__ */ withRangeGridPresentation(DateTimeRangePickerGrid)
+const UIDateTimeRangePickerCell: typeof DateTimeRangePickerCell = /* @__PURE__ */ withCalendarDayLabel(/* @__PURE__ */ withRangeCellPresentation(DateTimeRangePickerCell))
+const UIDateTimeRangePickerMonthCell: typeof DateTimeRangePickerMonthCell = /* @__PURE__ */ withRangeCellPresentation(DateTimeRangePickerMonthCell)
+const UIMonthRangePickerGrid: typeof MonthRangePickerGrid = /* @__PURE__ */ withRangeGridPresentation(MonthRangePickerGrid)
+const UIMonthRangePickerCell: typeof MonthRangePickerCell = /* @__PURE__ */ withRangeCellPresentation(MonthRangePickerCell)
+const UIYearRangePickerGrid: typeof YearRangePickerGrid = /* @__PURE__ */ withRangeGridPresentation(YearRangePickerGrid)
+const UIYearRangePickerCell: typeof YearRangePickerCell = /* @__PURE__ */ withRangeCellPresentation(YearRangePickerCell)
 
-export const UIDateRangeFieldStartInput = withTemporalEditing(DateRangePickerStartInput, 'date', inheritedFormat)
-export const UIDateRangeFieldEndInput = withTemporalEditing(DateRangePickerEndInput, 'date', inheritedFormat)
+export const UIDateRangeFieldStartInput = /* @__PURE__ */ withTemporalEditing(DateRangePickerStartInput, 'date', inheritedFormat)
+export const UIDateRangeFieldEndInput = /* @__PURE__ */ withTemporalEditing(DateRangePickerEndInput, 'date', inheritedFormat)
 const UIDateTimeRangePickerStartDateTimeInput: typeof DateTimeRangePickerStartDateTimeInput =
-  withTemporalInputAppearance(DateTimeRangePickerStartDateTimeInput)
+  /* @__PURE__ */ withTemporalInputAppearance(DateTimeRangePickerStartDateTimeInput)
 const UIDateTimeRangePickerEndDateTimeInput: typeof DateTimeRangePickerEndDateTimeInput =
-  withTemporalInputAppearance(DateTimeRangePickerEndDateTimeInput)
-const UIMonthPickerInput = withTemporalInputAppearance(MonthPickerInput, 'YYYY-MM')
-const UIMonthRangePickerStartInput = withTemporalInputAppearance(MonthRangePickerStartInput, 'YYYY-MM')
-const UIMonthRangePickerEndInput = withTemporalInputAppearance(MonthRangePickerEndInput, 'YYYY-MM')
-const UIYearPickerInput = withTemporalInputAppearance(YearPickerInput, 'YYYY')
-const UIYearRangePickerStartInput = withTemporalInputAppearance(YearRangePickerStartInput, 'YYYY')
-const UIYearRangePickerEndInput = withTemporalInputAppearance(YearRangePickerEndInput, 'YYYY')
+  /* @__PURE__ */ withTemporalInputAppearance(DateTimeRangePickerEndDateTimeInput)
+const UIMonthPickerInput = /* @__PURE__ */ withTemporalInputAppearance(MonthPickerInput, 'YYYY-MM')
+const UIMonthRangePickerStartInput = /* @__PURE__ */ withTemporalInputAppearance(MonthRangePickerStartInput, 'YYYY-MM')
+const UIMonthRangePickerEndInput = /* @__PURE__ */ withTemporalInputAppearance(MonthRangePickerEndInput, 'YYYY-MM')
+const UIYearPickerInput = /* @__PURE__ */ withTemporalInputAppearance(YearPickerInput, 'YYYY')
+const UIYearRangePickerStartInput = /* @__PURE__ */ withTemporalInputAppearance(YearRangePickerStartInput, 'YYYY')
+const UIYearRangePickerEndInput = /* @__PURE__ */ withTemporalInputAppearance(YearRangePickerEndInput, 'YYYY')
 
-export const UIDatePickerAnchor: typeof DatePickerAnchor = withTemporalPickerAnchor(DatePickerAnchor)
+export const UIDatePickerAnchor: typeof DatePickerAnchor = /* @__PURE__ */ withTemporalPickerAnchor(DatePickerAnchor)
 type DateFieldOptions = CalendarPickerOptions & { granularity?: DateFieldGranularity }
 type DateRangeFieldOptions = CalendarPickerOptions & {
   granularity?: DateFieldGranularity; inputLayout?: 'summary'; startLabel?: string; endLabel?: string
 }
-const DayField: CalendarFormComponent<typeof DatePickerRoot, DateFieldOptions> = withCalendarDefaults(withTemporalEditingFormat(DatePickerRoot), {
+const DayField: CalendarFormComponent<typeof DatePickerRoot, DateFieldOptions> = /* @__PURE__ */ withCalendarDefaults(/* @__PURE__ */ withTemporalEditingFormat(DatePickerRoot), {
   anchor: UIDatePickerAnchor, inputs: [UIDatePickerInput],
 })
-export const UIDateRangePickerAnchor: typeof DateRangePickerAnchor = withTemporalPickerAnchor(DateRangePickerAnchor)
-export const UIDateRangePickerContent: typeof DateRangePickerContent = withAnimatedOverlayPart(withRangeContentPresentation(DateRangePickerContent))
-const DayRangeField: CalendarFormComponent<typeof DateRangePickerRoot, DateRangeFieldOptions> = withCalendarDefaults(withTemporalEditingFormat(DateRangePickerRoot), {
-  anchor: UIDateRangePickerAnchor, content: withRangeContentPresentation(DateRangePickerContent), inputs: [UIDateRangeFieldStartInput, UIDateRangeFieldEndInput],
+export const UIDateRangePickerAnchor: typeof DateRangePickerAnchor = /* @__PURE__ */ withTemporalPickerAnchor(DateRangePickerAnchor)
+export const UIDateRangePickerContent: typeof DateRangePickerContent = /* @__PURE__ */ withAnimatedOverlayPart(/* @__PURE__ */ withRangeContentPresentation(DateRangePickerContent))
+const DayRangeField: CalendarFormComponent<typeof DateRangePickerRoot, DateRangeFieldOptions> = /* @__PURE__ */ withCalendarDefaults(/* @__PURE__ */ withTemporalEditingFormat(DateRangePickerRoot), {
+  anchor: UIDateRangePickerAnchor, content: /* @__PURE__ */ withRangeContentPresentation(DateRangePickerContent), inputs: [UIDateRangeFieldStartInput, UIDateRangeFieldEndInput],
   grid: UIDateRangePickerGrid, cell: UIDateRangePickerCell, monthCell: UIDateRangePickerMonthCell,
 })
-const UIDateTimePickerAnchor: typeof DateTimePickerAnchor = withTemporalPickerAnchor(DateTimePickerAnchor)
-const DateTimePicker: typeof DateTimePickerRoot = withTemporalEditingFormat(withPickerInputPrecision(DateTimePickerRoot))
+const UIDateTimePickerAnchor: typeof DateTimePickerAnchor = /* @__PURE__ */ withTemporalPickerAnchor(DateTimePickerAnchor)
+const DateTimePicker: typeof DateTimePickerRoot = /* @__PURE__ */ withTemporalEditingFormat(/* @__PURE__ */ withPickerInputPrecision(DateTimePickerRoot))
 type DateTimePickerOptions<Layout extends string> = CalendarPickerOptions & { timeChoices?: TimeChoiceMode; inputLayout?: Layout }
 type SingleDateTimePickerOptions = DateTimePickerOptions<'split' | 'combined'>
 type RangeDateTimePickerOptions = DateTimePickerOptions<'summary' | 'split'> & {
   summaryLayout?: 'inline' | 'stacked'; startLabel?: string; endLabel?: string
 }
-const UIDateTimePickerTimeChoices: typeof DateTimePickerTimeChoices = withStyledTimeChoices(DateTimePickerTimeChoices)
-const UIDateTimeRangePickerTimeChoices: typeof DateTimeRangePickerTimeChoices = withStyledTimeChoices(DateTimeRangePickerTimeChoices)
-export const UIDateTimeField: ClearablePolicyComponent<CalendarFormComponent<typeof DateTimePicker, SingleDateTimePickerOptions>, typeof dateTimePickerPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults<typeof DateTimePicker, SingleDateTimePickerOptions>(DateTimePicker, {
+const UIDateTimePickerTimeChoices: typeof DateTimePickerTimeChoices = /* @__PURE__ */ withStyledTimeChoices(DateTimePickerTimeChoices)
+const UIDateTimeRangePickerTimeChoices: typeof DateTimeRangePickerTimeChoices = /* @__PURE__ */ withStyledTimeChoices(DateTimeRangePickerTimeChoices)
+export const UIDateTimeField: ClearablePolicyComponent<CalendarFormComponent<typeof DateTimePicker, SingleDateTimePickerOptions>, typeof dateTimePickerPolicyProps> = /* @__PURE__ */ withClearableModel(/* @__PURE__ */ withPolicyProps(/* @__PURE__ */ withCalendarDefaults<typeof DateTimePicker, SingleDateTimePickerOptions>(DateTimePicker, {
   kind: 'date-time', anchor: UIDateTimePickerAnchor, inputs: [UIDateTimePickerDateInput, UIDateTimePickerTimeInput],
   alternateInputs: [UIDateTimePickerDateTimeInput],
   timeChoices: UIDateTimePickerTimeChoices,
 }), dateTimePickerPolicyProps), null)
-const DateTimeRangePicker: typeof DateTimeRangePickerRoot = withTemporalEditingFormat(withPickerInputPrecision(DateTimeRangePickerRoot))
+const DateTimeRangePicker: typeof DateTimeRangePickerRoot = /* @__PURE__ */ withTemporalEditingFormat(/* @__PURE__ */ withPickerInputPrecision(DateTimeRangePickerRoot))
 
-const UIDateTimeRangePickerAnchor: typeof DateTimeRangePickerAnchor = withTemporalPickerAnchor(DateTimeRangePickerAnchor)
-const UIDateTimeRangePickerContent: typeof DateTimeRangePickerContent = withRangeContentPresentation(DateTimeRangePickerContent)
+const UIDateTimeRangePickerAnchor: typeof DateTimeRangePickerAnchor = /* @__PURE__ */ withTemporalPickerAnchor(DateTimeRangePickerAnchor)
+const UIDateTimeRangePickerContent: typeof DateTimeRangePickerContent = /* @__PURE__ */ withRangeContentPresentation(DateTimeRangePickerContent)
 
 function renderTimeItems(state: TimePickerColumnSlotProps) {
   return state.choices.map(choice => h(TimePickerItem, { key: choice.id, value: choice.id }, () => choice.label))
@@ -179,10 +181,10 @@ function withStyledTimeChoices<Part extends Component>(part: Part): Part {
   }) as unknown as Part
 }
 
-const TimeFieldTrigger = withTimePickerTrigger(TimePickerTrigger)
-const TimeRangeFieldTrigger = withTimePickerTrigger(PopoverTrigger, true)
+const TimeFieldTrigger = /* @__PURE__ */ withTimePickerTrigger(TimePickerTrigger)
+const TimeRangeFieldTrigger = /* @__PURE__ */ withTimePickerTrigger(PopoverTrigger, true)
 
-const TimePickerDefaultParts = defineComponent({
+const TimePickerDefaultParts = /* @__PURE__ */ defineComponent({
   props: {
     id: String as PropType<string | undefined>, label: String as PropType<string | undefined>,
     picker: Boolean, portal: Boolean, readonly: Boolean, open: Boolean, unmountOnExit: Boolean,
@@ -207,7 +209,7 @@ const TimePickerDefaultParts = defineComponent({
     }
   },
 })
-const InlineTimeField = defineComponent({
+const InlineTimeField = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     name: String, form: String,
@@ -240,7 +242,7 @@ type TimePickerWithInline = new () => Omit<TimePickerInstance, '$props' | '$slot
     & CalendarPickerOptions & { id?: string; inline?: boolean }
 }
 
-const TimePickerComposition = defineComponent({
+const TimePickerComposition = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: { id: String, inline: Boolean, picker: Boolean, portal: Boolean, unmountOnExit: Boolean, size: controlSizeProp, format: Object as PropType<TimeFieldFormat> },
   setup(props, { attrs, expose }) {
@@ -297,10 +299,10 @@ const TimePickerComposition = defineComponent({
 }) as unknown as TimePickerWithInline
 
 const timePickerExpose = ['element', 'focus', 'select', 'requestClose', 'selectChoice']
-export const UITimeField: ClearablePolicyComponent<TimePickerWithInline, typeof timePolicyProps> = withClearableModel(withPolicyProps(TimePickerComposition, timePolicyProps, timePickerExpose), null, { expose: timePickerExpose })
+export const UITimeField: ClearablePolicyComponent<TimePickerWithInline, typeof timePolicyProps> = /* @__PURE__ */ withClearableModel(/* @__PURE__ */ withPolicyProps(TimePickerComposition, timePolicyProps, timePickerExpose), null, { expose: timePickerExpose })
 
 const emptyTimeChoices: TimePickerState = { value: null, columns: [] }
-const TimeRangeEndpointChoices = defineComponent({
+const TimeRangeEndpointChoices = /* @__PURE__ */ defineComponent({
   props: {
     label: { type: String, required: true },
     value: Object as PropType<TimeValue | null>,
@@ -328,7 +330,7 @@ const TimeRangeEndpointChoices = defineComponent({
   },
 })
 
-const TimeRangePickerChoices = defineComponent({
+const TimeRangePickerChoices = /* @__PURE__ */ defineComponent({
   props: {
     startText: { type: String, required: true }, endText: { type: String, required: true },
     startLabel: { type: String, required: true }, endLabel: { type: String, required: true },
@@ -384,14 +386,14 @@ const TimeRangePickerChoices = defineComponent({
   },
 })
 
-const TimeRangeEditor = withTemporalEditingFormat(TimeRangeFieldRoot)
-const TimeRangePickerContent = withAnimatedOverlayPart(PopoverContent)
+const TimeRangeEditor = /* @__PURE__ */ withTemporalEditingFormat(TimeRangeFieldRoot)
+const TimeRangePickerContent = /* @__PURE__ */ withAnimatedOverlayPart(PopoverContent)
 type TimeRangePickerOptions = CalendarPickerOptions & {
   open?: boolean; defaultOpen?: boolean; 'onUpdate:open'?: (value: boolean) => void; closeOnEscape?: boolean
 } & OverlayListeners
 type TimeRangeWithPicker = CalendarFormComponent<typeof TimeRangeFieldRoot, TimeRangePickerOptions>
 
-const TimeRangeFieldComposition = defineComponent({
+const TimeRangeFieldComposition = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   __sectileFormLabelMode: 'labelledby',
   props: {
@@ -467,36 +469,36 @@ const TimeRangeFieldComposition = defineComponent({
 }) as unknown as TimeRangeWithPicker
 
 export const UITimeRangeField: ClearablePolicyComponent<TimeRangeWithPicker, typeof timePolicyProps> =
-  withClearableModel(withPolicyProps(TimeRangeFieldComposition, timePolicyProps), null, { message: 'range' })
+  /* @__PURE__ */ withClearableModel(/* @__PURE__ */ withPolicyProps(TimeRangeFieldComposition, timePolicyProps), null, { message: 'range' })
 
-export const UICalendar: WithPolicyProps<ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>, typeof calendarPolicyProps> = withControlModel(withPolicyProps(withCalendarDefaults<typeof CalendarRoot, CalendarTimeModels>(CalendarRoot, {
+export const UICalendar: WithPolicyProps<ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>, typeof calendarPolicyProps> = /* @__PURE__ */ withControlModel(/* @__PURE__ */ withPolicyProps(/* @__PURE__ */ withCalendarDefaults<typeof CalendarRoot, CalendarTimeModels>(CalendarRoot, {
   content: CalendarContent, inputs: [CalendarInput], timePicker: UITimeField, inlineTime: 'single',
 }) as ComposedCalendarComponent<typeof CalendarRoot, CalendarTimeModels>, calendarPolicyProps), null)
 
-export const UIDateTimeRangeField: ClearablePolicyComponent<CalendarFormComponent<typeof DateTimeRangePicker, RangeDateTimePickerOptions>, typeof dateTimeRangePickerPolicyProps> = withClearableModel(withPolicyProps(withCalendarDefaults<typeof DateTimeRangePicker, RangeDateTimePickerOptions>(DateTimeRangePicker, {
+export const UIDateTimeRangeField: ClearablePolicyComponent<CalendarFormComponent<typeof DateTimeRangePicker, RangeDateTimePickerOptions>, typeof dateTimeRangePickerPolicyProps> = /* @__PURE__ */ withClearableModel(/* @__PURE__ */ withPolicyProps(/* @__PURE__ */ withCalendarDefaults<typeof DateTimeRangePicker, RangeDateTimePickerOptions>(DateTimeRangePicker, {
   kind: 'date-time-range', anchor: UIDateTimeRangePickerAnchor, content: UIDateTimeRangePickerContent,
   inputs: [UIDateTimeRangePickerStartDateTimeInput, UIDateTimeRangePickerEndDateTimeInput],
   alternateInputs: [UIDateTimeRangePickerStartDateInput, UIDateTimeRangePickerStartTimeInput, UIDateTimeRangePickerEndDateInput, UIDateTimeRangePickerEndTimeInput],
   grid: UIDateTimeRangePickerGrid, cell: UIDateTimeRangePickerCell, monthCell: UIDateTimeRangePickerMonthCell,
   timeChoices: UIDateTimeRangePickerTimeChoices,
 }), dateTimeRangePickerPolicyProps), null, { message: 'range' })
-const UIMonthPickerAnchor: typeof MonthPickerAnchor = withTemporalPickerAnchor(MonthPickerAnchor)
-const MonthField = withCalendarDefaults(MonthPickerRoot, {
+const UIMonthPickerAnchor: typeof MonthPickerAnchor = /* @__PURE__ */ withTemporalPickerAnchor(MonthPickerAnchor)
+const MonthField = /* @__PURE__ */ withCalendarDefaults(MonthPickerRoot, {
   kind: 'month', anchor: UIMonthPickerAnchor, inputs: [UIMonthPickerInput],
 })
-const UIMonthRangePickerAnchor: typeof MonthRangePickerAnchor = withTemporalPickerAnchor(MonthRangePickerAnchor)
-const UIMonthRangePickerContent: typeof MonthRangePickerContent = withRangeContentPresentation(MonthRangePickerContent)
-const MonthRangeField = withCalendarDefaults(MonthRangePickerRoot, {
+const UIMonthRangePickerAnchor: typeof MonthRangePickerAnchor = /* @__PURE__ */ withTemporalPickerAnchor(MonthRangePickerAnchor)
+const UIMonthRangePickerContent: typeof MonthRangePickerContent = /* @__PURE__ */ withRangeContentPresentation(MonthRangePickerContent)
+const MonthRangeField = /* @__PURE__ */ withCalendarDefaults(MonthRangePickerRoot, {
   kind: 'month', anchor: UIMonthRangePickerAnchor, content: UIMonthRangePickerContent, inputs: [UIMonthRangePickerStartInput, UIMonthRangePickerEndInput],
   grid: UIMonthRangePickerGrid, monthCell: UIMonthRangePickerCell,
 })
-const UIYearPickerAnchor: typeof YearPickerAnchor = withTemporalPickerAnchor(YearPickerAnchor)
-const YearField = withCalendarDefaults(YearPickerRoot, {
+const UIYearPickerAnchor: typeof YearPickerAnchor = /* @__PURE__ */ withTemporalPickerAnchor(YearPickerAnchor)
+const YearField = /* @__PURE__ */ withCalendarDefaults(YearPickerRoot, {
   kind: 'year', anchor: UIYearPickerAnchor, inputs: [UIYearPickerInput],
 })
-const UIYearRangePickerAnchor: typeof YearRangePickerAnchor = withTemporalPickerAnchor(YearRangePickerAnchor)
-const UIYearRangePickerContent: typeof YearRangePickerContent = withRangeContentPresentation(YearRangePickerContent)
-const YearRangeField = withCalendarDefaults(YearRangePickerRoot, {
+const UIYearRangePickerAnchor: typeof YearRangePickerAnchor = /* @__PURE__ */ withTemporalPickerAnchor(YearRangePickerAnchor)
+const UIYearRangePickerContent: typeof YearRangePickerContent = /* @__PURE__ */ withRangeContentPresentation(YearRangePickerContent)
+const YearRangeField = /* @__PURE__ */ withCalendarDefaults(YearRangePickerRoot, {
   kind: 'year', anchor: UIYearRangePickerAnchor, content: UIYearRangePickerContent, inputs: [UIYearRangePickerStartInput, UIYearRangePickerEndInput],
   grid: UIYearRangePickerGrid, yearCell: UIYearRangePickerCell,
 })
@@ -513,11 +515,11 @@ function withDateGranularity<Day extends Component>(day: Day, month: Component, 
   }) as unknown as Day
 }
 
-export const UIDateField: ClearablePolicyComponent<typeof DayField, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(
-  withDateGranularity(DayField, MonthField, YearField), calendarPolicyProps,
+export const UIDateField: ClearablePolicyComponent<typeof DayField, typeof calendarPolicyProps> = /* @__PURE__ */ withClearableModel(/* @__PURE__ */ withPolicyProps(
+  /* @__PURE__ */ withDateGranularity(DayField, MonthField, YearField), calendarPolicyProps,
 ), null)
-export const UIDateRangeField: ClearablePolicyComponent<typeof DayRangeField, typeof calendarPolicyProps> = withClearableModel(withPolicyProps(
-  withDateGranularity(DayRangeField, MonthRangeField, YearRangeField), calendarPolicyProps,
+export const UIDateRangeField: ClearablePolicyComponent<typeof DayRangeField, typeof calendarPolicyProps> = /* @__PURE__ */ withClearableModel(/* @__PURE__ */ withPolicyProps(
+  /* @__PURE__ */ withDateGranularity(DayRangeField, MonthRangeField, YearRangeField), calendarPolicyProps,
 ), null, { message: 'range' })
 
 export type { DateValue } from '@sectile/vue/temporal/calendar'
@@ -533,7 +535,7 @@ export { UITemporalProvider, type TemporalProviderProps } from './temporal-provi
 
 // Sectile's range calendar shares the date range picker's positioning options.
 // Keep inline content in flow by default, including after hydration.
-const InlineRangeCalendar = defineComponent({
+const InlineRangeCalendar = /* @__PURE__ */ defineComponent({
   name: 'UIRangeCalendar',
   inheritAttrs: false,
   __sectileFormLabelMode: 'labelledby',
@@ -541,8 +543,8 @@ const InlineRangeCalendar = defineComponent({
     return () => h(RangeCalendarRoot, { position: false, ...attrs }, slots)
   },
 }) as typeof RangeCalendarRoot
-const InlineRangeCalendarContent: typeof RangeCalendarContent = withRangeContentPresentation(RangeCalendarContent)
-export const UIRangeCalendar: WithPolicyProps<ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>, typeof calendarPolicyProps> = withControlModel(withPolicyProps(withCalendarDefaults<typeof RangeCalendarRoot, RangeCalendarTimeModels>(InlineRangeCalendar, {
+const InlineRangeCalendarContent: typeof RangeCalendarContent = /* @__PURE__ */ withRangeContentPresentation(RangeCalendarContent)
+export const UIRangeCalendar: WithPolicyProps<ComposedCalendarComponent<typeof RangeCalendarRoot, RangeCalendarTimeModels>, typeof calendarPolicyProps> = /* @__PURE__ */ withControlModel(/* @__PURE__ */ withPolicyProps(/* @__PURE__ */ withCalendarDefaults<typeof RangeCalendarRoot, RangeCalendarTimeModels>(InlineRangeCalendar, {
   content: InlineRangeCalendarContent, inputs: [RangeCalendarStartInput, RangeCalendarEndInput],
   grid: InlineRangeGrid, cell: InlineRangeCell, monthCell: InlineRangeMonthCell,
   timePicker: UITimeField, inlineTime: 'range',
@@ -555,15 +557,15 @@ export {
   DatePickerMonthViewTrigger as UIDatePickerMonthViewTrigger,
   DatePickerYearViewTrigger as UIDatePickerYearViewTrigger,
 } from '@sectile/vue/temporal/date-picker'
-export const UIDatePickerContent: typeof DatePickerContent = withAnimatedOverlayPart(DatePickerContent, { unmountKey: datePickerUnmountOnExit })
+export const UIDatePickerContent: typeof DatePickerContent = /* @__PURE__ */ withAnimatedOverlayPart(DatePickerContent, { unmountKey: datePickerUnmountOnExit })
 export {
   DateRangePickerPortal as UIDateRangePickerPortal,
   DateRangePickerWeekViewTrigger as UIDateRangePickerWeekViewTrigger,
   DateRangePickerMonthViewTrigger as UIDateRangePickerMonthViewTrigger,
   DateRangePickerYearViewTrigger as UIDateRangePickerYearViewTrigger,
 } from '@sectile/vue/temporal/date-range-picker'
-const TimePopup = withAnimatedOverlayPart(TimePickerContent)
-const UITimePickerContent = defineComponent({
+const TimePopup = /* @__PURE__ */ withAnimatedOverlayPart(TimePickerContent)
+const UITimePickerContent = /* @__PURE__ */ defineComponent({
   name: 'UITimePickerContent',
   inheritAttrs: false,
   setup(_, { attrs, slots }) {
@@ -578,7 +580,7 @@ const UITimePickerContent = defineComponent({
 
 type TimePickerColumnInstance = InstanceType<typeof TimePickerColumn>
 
-const UITimePickerColumn = defineComponent({
+const UITimePickerColumn = /* @__PURE__ */ defineComponent({
   name: 'UITimePickerColumn',
   inheritAttrs: false,
   props: {

@@ -12,7 +12,7 @@ export interface TemporalProviderProps {
   referenceInstant?: number
 }
 
-export const UITemporalProvider = defineComponent({
+export const UITemporalProvider = /* @__PURE__ */ defineComponent({
   name: 'UITemporalProvider',
   inheritAttrs: false,
   props: {

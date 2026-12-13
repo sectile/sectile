@@ -5,11 +5,15 @@ import OverlayMoveControls from './OverlayMoveControls.vue'
 import OverlayPanelSections from './OverlayPanelSections.vue'
 import type { OverlayMovePoint } from './overlay-drag-position'
 
-const { animateSize = false, movable = false, moveLabel, savedPosition } = defineProps<{
+const { animateSize = false, movable = false, moveLabel, savedPosition, headings, decorations = [] } = defineProps<{
   animateSize?: boolean
   movable?: boolean
   moveLabel?: string | undefined
   savedPosition?: OverlayMovePoint | undefined
+  /** The title and description parts of the dialog family that owns the layout, which lead the panel. */
+  headings: readonly unknown[]
+  /** The parts, such as a drawer handle, that sit outside the scroll area. */
+  decorations?: readonly unknown[]
 }>()
 defineSlots<{
   default?(): unknown
@@ -27,7 +31,7 @@ const motion = useOverlayLayoutMotion(() => surface.value?.parentElement, () => 
     <OverlayMoveControls v-if="movable" class="opus-dialog__move" :layout="surface?.parentElement" :label="moveLabel"
       :saved-position="savedPosition" :take-offset="motion.takeOffset" />
     <slot name="close" />
-    <OverlayPanelSections>
+    <OverlayPanelSections :headings="headings" :decorations="decorations">
       <slot />
       <template v-if="$slots['footer-leading'] || $slots['actions']" #footer>
         <div class="opus-dialog__footer">

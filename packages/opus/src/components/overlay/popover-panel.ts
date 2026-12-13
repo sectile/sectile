@@ -1,9 +1,12 @@
-import { PopoverClose, PopoverContent } from '@sectile/vue/popover'
+import { PopoverArrow, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle } from '@sectile/vue/popover'
 import { defineComponent, h, mergeProps } from 'vue'
 import OverlayPanelClose from './OverlayPanelClose.vue'
+import OverlayPanelSections from './OverlayPanelSections.vue'
 import { withAnimatedOverlayPart } from './overlay-part.motion'
 
-const Surface = withAnimatedOverlayPart(PopoverContent, { panel: true })
+const Surface = /* @__PURE__ */ withAnimatedOverlayPart(PopoverContent, {
+  panel: { sections: OverlayPanelSections, headings: [PopoverTitle, PopoverDescription], decorations: [PopoverArrow] },
+})
 
 export type PopoverPanelOptions = { closeButton?: boolean; closeLabel?: string; panelWidth?: string }
 
