@@ -115,7 +115,7 @@ goal; only the sample data changes.
 
 - No native input types in examples or their copyable code: no `type="number"`,
   `date`, `time`, `datetime-local`, `range`, `color`, `checkbox`, `radio` or `file`
-  on a bare `<input>`, and no `native` on a date or time field. `UIInput` takes
+  on a bare `<input>`, and no `native` on a date or time field. `UITextField` takes
   no `type`: use `UIPasswordField`, `UIEmailField`, `UIUrlField`, `UITelField` and
   `UISearchField` for those kinds of text.
   Numbers use `UINumberField`, `UISpinButton` or `UISlider`, dates and times use
@@ -227,8 +227,14 @@ model and renders the auto-registered `<UICheckbox>`.
 </template>
 ```
 
+A text-like field (`UITextField`, `UIPasswordField`, `UIEmailField`, `UIUrlField`,
+`UITelField`, `UISearchField`) fills the width it is given, so its frame sets
+`preview-inline-size="26rem"` instead of letting the input stretch across the
+page. Controls with their own default width (numbers, dates, selects) need no
+such setting.
+
 When a label must sit apart from its input, use `InternalExampleControl` as in
-the [Input example](../../../apps/docs/app/components/examples/InputExample.vue).
+the [TextField example](../../../apps/docs/app/components/examples/TextFieldExample.vue).
 When there is no preview setting to change, as in the
 [form submission example](../../../apps/docs/app/components/examples/ButtonFormExample.vue),
 use only the body and the result footer.

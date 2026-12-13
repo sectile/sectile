@@ -50,7 +50,7 @@ const pairedDimension: Record<Dimension, Dimension> = { width: 'x', x: 'width', 
 const fields = dimensions.map(item => ({
   ...item,
   controlId: `${layoutId}-${item.id}`,
-  handlers: defineComponentHandlers('Input', {
+  handlers: defineComponentHandlers('TextField', {
     'update:modelValue'(value) {
       editDimension(item.id, String(value))
     },
@@ -146,12 +146,12 @@ function editDimension(field: Dimension, text: string) {
       <strong v-if="selected" class="workspace-inspector-heading">{{ selected.name }} 속성</strong>
     </template>
     <template #property="{ item }">
-      <UIInput :id="item.controlId" :model-value="drafts[item.id]" inputmode="decimal" size="sm"
+      <UITextField :id="item.controlId" :model-value="drafts[item.id]" inputmode="decimal" size="sm"
         :aria-invalid="errors[item.id] ? 'true' : undefined"
         :aria-describedby="errors[item.id] ? `${item.controlId}-error` : undefined"
         v-bind="item.handlers">
         <template #trailing>{{ canvas.unit }}</template>
-      </UIInput>
+      </UITextField>
       <p v-if="errors[item.id]" :id="`${item.controlId}-error`" role="status" class="workspace-error">{{ errors[item.id] }}</p>
     </template>
 

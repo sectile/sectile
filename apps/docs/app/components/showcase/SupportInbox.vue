@@ -95,9 +95,9 @@ const closeThreadHandlers = defineComponentHandlers('Button', { click: closeThre
     <div class="inbox-layout" :data-detail-open="detailOpen || undefined">
       <aside class="inbox-list" aria-label="문의 목록">
         <div class="inbox-filters">
-          <UIInput :id="searchId" v-model="query" label="문의 검색" placeholder="제목, 고객 이름, 문의 번호" clearable>
+          <UITextField :id="searchId" v-model="query" label="문의 검색" placeholder="제목, 고객 이름, 문의 번호" clearable>
             <template #leading><Search aria-hidden="true" /></template>
-          </UIInput>
+          </UITextField>
           <UISelect v-model="filter" :options="filters" label="문의 상태" />
         </div>
         <ul v-if="visibleThreads.length" class="inbox-threads">
@@ -138,7 +138,7 @@ const closeThreadHandlers = defineComponentHandlers('Button', { click: closeThre
         </UIScrollArea>
         <div v-if="!active.closed" class="inbox-composer">
           <label :for="replyId">답변</label>
-          <UIInput :id="replyId" :key="active.id" :model-value="drafts[active.id] ?? ''" multiline :rows="2" maxlength="500"
+          <UITextField :id="replyId" :key="active.id" :model-value="drafts[active.id] ?? ''" multiline :rows="2" maxlength="500"
             @update:model-value="drafts[active.id] = $event" />
           <UIButton size="sm" :disabled="!drafts[active.id]?.trim()" @click="addReply(active)">답변 등록</UIButton>
         </div>

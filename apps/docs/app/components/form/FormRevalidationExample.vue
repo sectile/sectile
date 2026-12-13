@@ -16,7 +16,7 @@ function validate(values: Record<string, unknown>) {
 <template>
   <UIForm :validate="validate" :validate-on="['blur']" :revalidate-on="['input']">
     <UIFormField label="제목" name="title">
-      <UIInput v-model="title" />
+      <UITextField v-model="title" />
     </UIFormField>
     <UIFormSubmit style="justify-self: end">저장</UIFormSubmit>
   </UIForm>

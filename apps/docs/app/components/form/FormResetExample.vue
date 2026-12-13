@@ -15,7 +15,7 @@ const form = defineComponentHandlers('Form', {
 <template>
   <UIForm v-bind="form">
     <UIFormField name="title" label="문서 제목">
-      <UIInput v-model="title" />
+      <UITextField v-model="title" />
     </UIFormField>
     <UIFormReset size="sm" style="justify-self: end">초기값으로 되돌리기</UIFormReset>
   </UIForm>

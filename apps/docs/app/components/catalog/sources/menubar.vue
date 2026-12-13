@@ -26,7 +26,7 @@ const menuHandlers = defineComponentHandlers('Menubar', {
 <template>
   <div class="draft-editor">
     <UIMenubar :items="commands" :disabled-items="draft.trim() ? [] : ['save']" label="초안 편집 메뉴" v-bind="menuHandlers" />
-    <UIInput v-model="draft" label="초안 제목" placeholder="초안 제목을 입력하세요" />
+    <UITextField v-model="draft" label="초안 제목" placeholder="초안 제목을 입력하세요" />
   </div>
 </template>
 

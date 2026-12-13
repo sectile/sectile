@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { defineComponentHandlers, defineFormHandlers, type InputExpose } from '@sectile/opus'
+import { defineComponentHandlers, defineFormHandlers, type TextFieldExpose } from '@sectile/opus'
 import { ref, useId, useTemplateRef } from 'vue'
 
-const name = useTemplateRef<InputExpose>('name')
+const name = useTemplateRef<TextFieldExpose>('name')
 
 const open = ref(false)
 
@@ -38,7 +38,7 @@ const { bindings: form } = defineFormHandlers({
         <UIDialogTitle>정산 계정 이름 변경</UIDialogTitle>
         <UIDialogDescription>팀원이 정산 계정 목록에서 보는 이름입니다.</UIDialogDescription>
         <UIForm v-bind="form" :id="formId">
-          <UIInput ref="name" v-model="draftName" name="displayName" label="정산 계정 표시 이름" />
+          <UITextField ref="name" v-model="draftName" name="displayName" label="정산 계정 표시 이름" />
         </UIForm>
         <template #actions>
           <UIButton :form="formId" type="submit" :disabled="!draftName.trim() || draftName.trim() === savedName">저장</UIButton>

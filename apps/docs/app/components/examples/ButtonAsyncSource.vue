@@ -28,7 +28,7 @@ const saveHandlers = defineComponentHandlers('Button', {
 
 <template>
   <div class="draft-editor">
-    <UIInput v-model="draft" label="초안 제목" :readonly="pending" />
+    <UITextField v-model="draft" label="초안 제목" :readonly="pending" />
     <UIButton :loading="pending" :disabled="!draft.trim()" v-bind="saveHandlers">
       {{ failed ? "다시 저장" : "초안 저장" }}
     </UIButton>

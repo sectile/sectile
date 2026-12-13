@@ -25,7 +25,7 @@ const ReportResult = defineComponent(
 <template>
   <UIForm>
       <UIFormField label="공개 이름" name="name">
-          <UIInput v-model="text" />
+          <UITextField v-model="text" />
         </UIFormField>
         <UIFormSelector :select="(state) => state.dirty" v-slot="{ selected }"><ReportResult :selected="selected" /></UIFormSelector>
     </UIForm>

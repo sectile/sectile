@@ -53,7 +53,7 @@ onMounted(() => {
           </span>
         </div>
         <div class="design-controls__sample">
-          <UIInput
+          <UITextField
             v-model="controls[size].text"
             class="design-controls__input"
             :size="size"

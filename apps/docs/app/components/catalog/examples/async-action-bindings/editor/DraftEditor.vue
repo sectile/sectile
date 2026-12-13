@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Input, useShortcuts, type ActionBinding } from '@sectile/opus'
+import { TextField, useShortcuts, type ActionBinding } from '@sectile/opus'
 import { useTemplateRef } from 'vue'
 
 const { draft, save } = defineProps<{
@@ -15,7 +15,7 @@ useShortcuts({ 'Mod+Code:KeyS': { allowInEditable: true, handler: () => save.inv
   <div ref="editor" class="draft-editor">
     <label class="draft-editor__field">
       <span>공지 제목</span>
-      <Input v-model="draft.title" aria-keyshortcuts="Control+S Meta+S" />
+      <TextField v-model="draft.title" aria-keyshortcuts="Control+S Meta+S" />
     </label>
     <span class="draft-editor__hint">편집 중 <kbd>Ctrl+S</kbd> 또는 <kbd>⌘+S</kbd>로 저장</span>
   </div>

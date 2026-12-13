@@ -18,8 +18,8 @@ const { schema, bindings: form } = defineFormHandlers({
 <template>
   <UIForm v-bind="form" :schema>
     <UIFormFieldGroup v-model="author" name="author" label="작성자" required v-slot="{ field }">
-      <label>이름 <UIInput v-bind="field('firstName')" autocomplete="given-name" /></label>
-      <label>성 <UIInput v-bind="field('lastName')" autocomplete="family-name" /></label>
+      <label>이름 <UITextField v-bind="field('firstName')" autocomplete="given-name" /></label>
+      <label>성 <UITextField v-bind="field('lastName')" autocomplete="family-name" /></label>
     </UIFormFieldGroup>
     <UIButton style="justify-self: end" type="submit" size="sm">제출</UIButton>
   </UIForm>

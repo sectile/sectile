@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, type InputExpose } from '@sectile/opus'
+import { defineComponentHandlers, type TextFieldExpose } from '@sectile/opus'
 import { ref, useTemplateRef } from 'vue'
 
 const open = ref(false)
@@ -10,7 +10,7 @@ const saved = defineModel<string>('saved', { default: '주문 OR-1142의 부분 
 
 const draft = ref(saved.value)
 
-const memo = useTemplateRef<InputExpose>('memo')
+const memo = useTemplateRef<TextFieldExpose>('memo')
 
 let discarding = false
 
@@ -56,7 +56,7 @@ const saveHandlers = defineComponentHandlers('Button', {
       <UIDialogContent>
         <UIDialogTitle>정산 인수인계 메모 편집</UIDialogTitle>
         <UIDialogDescription>다음 담당자가 이어서 확인할 내용을 남깁니다.</UIDialogDescription>
-        <UIInput ref="memo" v-model="draft" multiline :rows="4" label="인수인계 메모" />
+        <UITextField ref="memo" v-model="draft" multiline :rows="4" label="인수인계 메모" />
         <template #footer-leading>
           <UIBadge v-if="draft !== saved" tone="warning">미저장</UIBadge>
         </template>

@@ -5,8 +5,8 @@ const subdomain = ref('')
 </script>
 
 <template>
-  <UIInput v-model="subdomain" label="워크스페이스 주소의 팀 이름" inputmode="url" placeholder="my-team">
+  <UITextField v-model="subdomain" label="워크스페이스 주소의 팀 이름" inputmode="url" placeholder="my-team">
     <template #leading>https://</template>
     <template #trailing>.example.com</template>
-  </UIInput>
+  </UITextField>
 </template>

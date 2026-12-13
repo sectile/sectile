@@ -6,7 +6,7 @@ const query = ref('다음 분기에 팀 전체에서 확인해야 하는 디자�
 </script>
 
 <template>
-  <UIInput
+  <UITextField
     v-model="query"
     :icon="Search"
     label="긴 검색어"

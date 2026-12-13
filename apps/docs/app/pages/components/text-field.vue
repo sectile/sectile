@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import InputLongValueExample from '~/components/examples/InputLongValueExample.vue'
-import InputLongValueExampleSource from '~/components/examples/InputLongValueExample.vue?example-code&raw'
-import InputExample from '~/components/examples/InputExample.vue'
-import InputLeadingExample from '~/components/examples/InputLeadingExample.vue'
-import inputLeadingSource from '~/components/examples/InputLeadingExample.vue?example-code&raw'
-import InputStatesExample from '~/components/examples/InputStatesExample.vue'
-import inputStatesExampleSource from '~/components/examples/InputStatesExample.vue?example-code&raw'
+import TextFieldLongValueExample from '~/components/examples/TextFieldLongValueExample.vue'
+import TextFieldLongValueExampleSource from '~/components/examples/TextFieldLongValueExample.vue?example-code&raw'
+import TextFieldExample from '~/components/examples/TextFieldExample.vue'
+import TextFieldLeadingExample from '~/components/examples/TextFieldLeadingExample.vue'
+import textFieldLeadingSource from '~/components/examples/TextFieldLeadingExample.vue?example-code&raw'
+import TextFieldStatesExample from '~/components/examples/TextFieldStatesExample.vue'
+import textFieldStatesExampleSource from '~/components/examples/TextFieldStatesExample.vue?example-code&raw'
 
 definePageMeta({
-  title: 'Input',
+  title: 'TextField',
   description: '텍스트를 입력하고 읽기 전용이나 오류 상태를 표시합니다.',
 })
 </script>
@@ -16,36 +16,36 @@ definePageMeta({
 <template>
   <div>
     <InternalExampleSection id="usage" title="기본 사용법">
-      <InputExample />
+      <TextFieldExample />
     </InternalExampleSection>
     <InternalExampleSection id="settings-and-behavior" title="설정과 동작">
-      <InputExample multiline />
+      <TextFieldExample multiline />
       <InternalExample
-        id="input-leading"
+        id="text-field-leading"
         title="입력 앞뒤에 고정 텍스트 붙이기"
         description="leading과 trailing에 고정 텍스트를 두고, v-model에는 입력값만 담습니다."
-        :source="inputLeadingSource"
+        :source="textFieldLeadingSource"
         preview-inline-size="26rem"
       >
-        <InputLeadingExample />
+        <TextFieldLeadingExample />
       </InternalExample>
       <InternalExample
-        id="input-states"
+        id="text-field-states"
         title="오류 상태"
         description="검증 결과에 따라 aria-invalid를 설정해 오류 상태를 표시합니다."
-        :source="inputStatesExampleSource"
+        :source="textFieldStatesExampleSource"
         preview-inline-size="26rem"
       >
-        <InputStatesExample />
+        <TextFieldStatesExample />
       </InternalExample>
-      <InternalExample id="input-long" title="긴 입력에서 아이콘과 지우기 버튼 배치"
-        description="입력값이 가로로 스크롤되어도 아이콘과 지우기 버튼은 제자리에 남습니다." :source="InputLongValueExampleSource">
-        <InputLongValueExample />
+      <InternalExample id="text-field-long" title="긴 입력에서 아이콘과 지우기 버튼 배치"
+        description="입력값이 가로로 스크롤되어도 아이콘과 지우기 버튼은 제자리에 남습니다." :source="TextFieldLongValueExampleSource">
+        <TextFieldLongValueExample />
       </InternalExample>
     </InternalExampleSection>
     <InternalExampleSection id="composition-and-extension" title="조합과 확장">
       <p>
-        Input에는 입력 유형을 고르는 속성이 없습니다. 비밀번호, 이메일, 웹 주소, 전화번호, 검색어는 보이는 방식과 검증이 달라서 목적마다 전용 필드를 씁니다.
+        TextField에는 입력 유형을 고르는 속성이 없습니다. 비밀번호, 이메일, 웹 주소, 전화번호, 검색어는 보이는 방식과 검증이 달라서 목적마다 전용 필드를 씁니다.
         비밀번호는 <UIAnchor to="/components/password-field">PasswordField</UIAnchor>,
         이메일은 <UIAnchor to="/components/email-field">EmailField</UIAnchor>,
         웹 주소는 <UIAnchor to="/components/url-field">UrlField</UIAnchor>,

@@ -32,7 +32,7 @@ export const standaloneExampleTitles: Readonly<Record<string, Readonly<Record<st
   },
   'disclosure': {'usage':'기본 사용법','settings-and-behavior':'설정과 동작','composition-and-extension':'조합과 확장','disclosure-example':'펼치기와 접기','disclosure-disabled':'비활성 트리거','DisclosureTrigger':'트리거 모양과 아이콘 지정하기','DisclosureContent':'본문의 렌더링 시점 설정하기'},
   'form': {'form-submit':'타입이 지정된 값 제출하기','usage':'기본 사용법','settings-and-behavior':'설정과 동작','examples':'실전 예제','composition-and-extension':'조합과 확장','FormField':'라벨과 도움말을 입력에 연결하기','form-layout':'가로 폼 레이아웃','required-field':'필수 필드','FormFieldGroup':'여러 입력을 객체 값으로 묶기','field-group-models':'개별 입력의 v-model','field-group-select':'복합 입력을 폼에 연결하기','form-actions':'제출과 초기화 버튼 배치하기','FormSubmit':'제출 중 로딩을 표시하고 재제출 막기','FormReset':'폼 값을 초기 상태로 되돌리기','form-revalidate':'검증 시점','composite-fields':'복합 입력을 검증하고 제출하기','form-schema':'스키마 검증','dynamic-fields':'동적 필드','FormSummary':'폼 전체 오류 표시하기','form-server-error':'제출 실패를 알리고 다시 시도하기','FormControl':'사용자 정의 입력을 폼에 연결하기','form-composition-diagnostics':'연결되지 않은 필드 찾기','FormFieldSelector':'개별 필드 상태 구독하기','FormSelector':'폼 전체 상태 구독하기'},
-  'input': {'input-example':'텍스트 입력','input-multiline':'여러 줄 입력','usage':'기본 사용법','settings-and-behavior':'설정과 동작','input-leading':'입력 앞뒤에 고정 텍스트 붙이기','input-states':'오류 상태','input-long':'긴 입력에서 아이콘과 지우기 버튼 배치'},
+  'text-field': {'text-field-example':'텍스트 입력','text-field-multiline':'여러 줄 입력','usage':'기본 사용법','settings-and-behavior':'설정과 동작','text-field-leading':'입력 앞뒤에 고정 텍스트 붙이기','text-field-states':'오류 상태','text-field-long':'긴 입력에서 아이콘과 지우기 버튼 배치'},
   'progress': {'progress-example':'진행값으로 막대 채우기','usage':'기본 사용법','settings-and-behavior':'설정과 동작','composition-and-extension':'조합과 확장','progress-indeterminate':'진행률을 알 수 없는 상태','progress-max':'전체 항목 수 지정하기','progress-value':'진행값을 텍스트로 표시하기'},
   'radio-group': {'radio-example':'한 항목 선택','usage':'기본 사용법','settings-and-behavior':'설정과 동작','radio-disabled':'비활성 옵션','radio-description':'옵션 설명','radio-icons':'라디오 옵션 아이콘','radio-form':'선택값 제출'},
   ruler: { 'ruler-scale': '한 축의 범위와 눈금 간격 바꾸기' },
@@ -72,7 +72,7 @@ const angle = 'angle-scale-example'
 const path = 'path-scale-example'
 const axes = 'coordinate-axes-example'
 const disclosure = 'disclosure-example'
-const input = 'usage'
+const textField = 'usage'
 const iconButtonShapes = 'icon-button-shapes'
 const iconButtonLoading = 'icon-button-loading'
 const toggleButton = 'ToggleButton'
@@ -325,22 +325,22 @@ export const standaloneApi: Readonly<Record<string, ApiNotes>> = {
     useFormControl: { group: '컴포저블', description: '복합 위젯의 제어 요소, 포커스 대상, 제출 요소를 FormField에 등록합니다. 결과의 controlProps와 flags를 해당 요소에 연결합니다.' },
     '#default': note('필드, 오류 요약, 제출과 초기화 버튼을 한 폼으로 조합합니다.', 'form-actions'),
   },
-  input: {
-    label: note('입력창의 접근성 이름을 지정합니다. FormField로 감싸면 필드 라벨을 연결할 수 있습니다.', input),
-    variant: note('`outline`은 테두리를 표시하고 `soft`는 배경으로 입력 영역을 구분합니다.', 'input-example', 'outline'),
-    size: note('글자 크기와 입력 영역의 최소 높이를 조절합니다.', 'input-example', 'md'),
-    'v-model': note('입력 중 텍스트와 바깥 모델을 연결합니다.', input),
+  'text-field': {
+    label: note('입력창의 접근성 이름을 지정합니다. FormField로 감싸면 필드 라벨을 연결할 수 있습니다.', textField),
+    variant: note('`outline`은 테두리를 표시하고 `soft`는 배경으로 입력 영역을 구분합니다.', 'text-field-example', 'outline'),
+    size: note('글자 크기와 입력 영역의 최소 높이를 조절합니다.', 'text-field-example', 'md'),
+    'v-model': note('입력 중 텍스트와 바깥 모델을 연결합니다.', textField),
     '폼 제출': guideTopic(note('FormField의 name으로 제출값에서 입력을 읽습니다.', 'form#form-submit')),
-    placeholder: note('빈 입력창에 입력할 내용이나 형식의 예를 표시합니다.', 'input-leading'),
-    icon: note('입력 앞에 아이콘을 표시합니다. 사용자 정의 내용은 leading 슬롯에 넣습니다.', 'input-long'),
-    multiline: note('여러 줄 입력으로 표시합니다.', 'input-multiline', 'false'),
-    rows: note('여러 줄 입력의 초기 표시 줄 수입니다.', 'input-multiline'),
-    clearable: note('편집할 수 있는 값이 있을 때 지우기 버튼을 표시합니다.', 'input-long', 'false'),
-    readonly: note('값을 읽거나 복사할 수 있고 입력은 잠깁니다.', 'input-example', 'false'),
-    disabled: note('입력과 키보드 포커스를 비활성화합니다.', 'input-example', 'false'),
-    '#leading': note('입력 앞에 아이콘 또는 접두사를 배치합니다.', 'input-leading'),
-    '#trailing': note('입력 뒤에 접미사나 보조 콘텐츠를 배치합니다.', 'input-leading'),
-    element: guideTopic(note('`InputExpose`의 `element`로 실제 `input` 또는 `textarea` 요소를 읽습니다. 다이얼로그의 `initial-focus`처럼 입력 요소가 필요한 곳에 전달합니다.', 'dialog#dialog-initial-focus')),
+    placeholder: note('빈 입력창에 입력할 내용이나 형식의 예를 표시합니다.', 'text-field-leading'),
+    icon: note('입력 앞에 아이콘을 표시합니다. 사용자 정의 내용은 leading 슬롯에 넣습니다.', 'text-field-long'),
+    multiline: note('여러 줄 입력으로 표시합니다.', 'text-field-multiline', 'false'),
+    rows: note('여러 줄 입력의 초기 표시 줄 수입니다.', 'text-field-multiline'),
+    clearable: note('편집할 수 있는 값이 있을 때 지우기 버튼을 표시합니다.', 'text-field-long', 'false'),
+    readonly: note('값을 읽거나 복사할 수 있고 입력은 잠깁니다.', 'text-field-example', 'false'),
+    disabled: note('입력과 키보드 포커스를 비활성화합니다.', 'text-field-example', 'false'),
+    '#leading': note('입력 앞에 아이콘 또는 접두사를 배치합니다.', 'text-field-leading'),
+    '#trailing': note('입력 뒤에 접미사나 보조 콘텐츠를 배치합니다.', 'text-field-leading'),
+    element: guideTopic(note('`TextFieldExpose`의 `element`로 실제 `input` 또는 `textarea` 요소를 읽습니다. 다이얼로그의 `initial-focus`처럼 입력 요소가 필요한 곳에 전달합니다.', 'dialog#dialog-initial-focus')),
   },
   progress: {
     value: note('현재 진행량을 숫자로 전달합니다. `null`이면 완료 비율이 정해지지 않은 상태를 표시합니다.', 'progress-indeterminate'),

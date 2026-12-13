@@ -18,5 +18,5 @@ const text = defineModel<string>({ default: '디자인 시스템' })
 </script>
 
 <template>
-  <UIInput v-model="text" label="프로젝트 이름" placeholder="이름을 입력하세요" v-bind="options" />
+  <UITextField v-model="text" label="프로젝트 이름" placeholder="이름을 입력하세요" v-bind="options" />
 </template>

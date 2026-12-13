@@ -7,7 +7,7 @@ const name = ref('')
 <template>
   <UIForm>
     <UIFormField name="name" label="표시 이름" description="다른 사용자에게 표시되는 이름입니다.">
-      <UIInput v-model="name" />
+      <UITextField v-model="name" />
     </UIFormField>
   </UIForm>
 </template>

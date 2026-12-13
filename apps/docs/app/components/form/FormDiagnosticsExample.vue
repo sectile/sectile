@@ -11,7 +11,7 @@ const diagnostics = shallowRef<readonly FormCompositionDiagnostic[]>([])
     <UISwitch v-model="connected" label="제목 입력 연결" />
     <UIForm @diagnostics-change="diagnostics = $event">
       <UIFormField name="title" label="제목">
-        <UIInput v-if="connected" default-value="출시 일정" />
+        <UITextField v-if="connected" default-value="출시 일정" />
       </UIFormField>
       <UIFormSubmit>제출</UIFormSubmit>
     </UIForm>

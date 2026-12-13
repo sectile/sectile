@@ -30,7 +30,7 @@ onScopeDispose(() => clearTimeout(timer))
 
 <template>
   <div class="draft-editor">
-    <UIInput v-model="draft" label="초안 제목" :readonly="pending" />
+    <UITextField v-model="draft" label="초안 제목" :readonly="pending" />
     <UIButton :loading="pending" :disabled="!draft.trim()" v-bind="saveHandlers">저장</UIButton>
   </div>
 </template>

@@ -92,7 +92,7 @@ const options = computed(() => ({
   <InternalExample :id="topic.id" :title="topic.title" :description="topic.description" :source>
     <template #header>
       <InternalExampleControl v-if="props.topic === 'label'" v-slot="{ labelId }" label="라벨">
-        <UIInput v-model="label" size="sm" placeholder="문서 저장" :aria-labelledby="labelId" />
+        <UITextField v-model="label" size="sm" placeholder="문서 저장" :aria-labelledby="labelId" />
       </InternalExampleControl>
       <InternalExampleControl v-if="props.topic === 'appearance'" v-slot="{ labelId }" label="variant">
         <UISelect v-model="variant" :options="variantOptions" size="sm" :aria-labelledby="labelId" />

@@ -20,7 +20,7 @@ const { schema, bindings: form } = defineFormHandlers({
 <template>
   <UIForm v-bind="form" :schema>
     <UIFormField name="name" label="이름" required>
-      <UIInput />
+      <UITextField />
     </UIFormField>
     <div class="example-actions example-actions--column-gap-md">
       <UIFormReset size="sm">초기화</UIFormReset>

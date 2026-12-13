@@ -24,19 +24,19 @@ const selected = ref<string | null>('active')
         <div class="design-states__samples">
           <div class="opus-field design-states__field">
             <label for="design-state-focus">기본과 포커스 (<kbd>Tab</kbd>)</label>
-            <UIInput id="design-state-focus" v-model="normal" size="sm" />
+            <UITextField id="design-state-focus" v-model="normal" size="sm" />
           </div>
           <div class="opus-field design-states__field">
             <label for="design-state-readonly">읽기 전용</label>
-            <UIInput id="design-state-readonly" v-model="readonlyText" size="sm" readonly />
+            <UITextField id="design-state-readonly" v-model="readonlyText" size="sm" readonly />
           </div>
           <div class="opus-field design-states__field">
             <label for="design-state-disabled">비활성</label>
-            <UIInput id="design-state-disabled" v-model="disabledText" size="sm" disabled />
+            <UITextField id="design-state-disabled" v-model="disabledText" size="sm" disabled />
           </div>
           <div class="opus-field design-states__field">
             <label for="design-state-invalid">오류</label>
-            <UIInput
+            <UITextField
               id="design-state-invalid"
               v-model="requiredText"
               size="sm"

@@ -4,6 +4,6 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [vue(), SectileOpus({
-    css: { components: ['Button', 'Form', 'FormField', 'Input', 'Popover', 'Select'] },
+    css: { components: ['Button', 'Form', 'FormField', 'Popover', 'Select', 'TextField'] },
   })],
 })

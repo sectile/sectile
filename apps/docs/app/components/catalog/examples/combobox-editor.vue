@@ -26,7 +26,7 @@ const editorValue = computed({
     empty-label="일치하는 환경이 없습니다"
   >
     <template #editor="{ size }">
-      <UIInput v-model="editorValue" :size="size" variant="soft" placeholder="이름으로 검색" />
+      <UITextField v-model="editorValue" :size="size" variant="soft" placeholder="이름으로 검색" />
     </template>
   </UICombobox>
 </template>

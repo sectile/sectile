@@ -21,7 +21,7 @@ const details = [
       {{ item.label }} <span aria-hidden="true">(필수)</span>
     </template>
     <template #value-name="{ id }">
-      <UIInput :id="id" v-model="name" required size="sm" />
+      <UITextField :id="id" v-model="name" required size="sm" />
     </template>
     <template #value-channel="{ id }">
       <UISelect :id="id" v-model="channel" :options="channels" :clearable="false" size="sm" />

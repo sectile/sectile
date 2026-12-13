@@ -8,7 +8,7 @@ const items: readonly NavigationMenuEntry[] = [
     label: '컴포넌트',
     children: [
       { id: 'button', label: 'Button', to: '/components/button' },
-      { id: 'input', label: 'Input', to: '/components/input' },
+      { id: 'text-field', label: 'TextField', to: '/components/text-field' },
     ],
   },
   { id: 'api', label: 'API 레퍼런스', to: '/api' },

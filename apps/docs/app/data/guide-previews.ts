@@ -18,7 +18,7 @@ const guidePreviewGroups: readonly { slugs: readonly string[]; load: PreviewLoad
     load: () => import('../components/guide-index/GuideActionPreviews.vue'),
   },
   {
-    slugs: ['input', 'password-field', 'email-field', 'url-field', 'tel-field', 'search-field',
+    slugs: ['text-field', 'password-field', 'email-field', 'url-field', 'tel-field', 'search-field',
       'editable', 'pin-input', 'tags-input', 'number-field', 'spin-button', 'quantity-field',
       'slider', 'multi-thumb-slider', 'file-input', 'file-upload', 'form'],
     load: () => import('../components/guide-index/GuideInputPreviews.vue'),

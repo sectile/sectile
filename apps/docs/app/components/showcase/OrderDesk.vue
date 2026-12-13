@@ -180,9 +180,9 @@ const resetSearchHandlers = defineComponentHandlers('Button', {
             <output aria-live="polite">{{ table.rows.length }}건</output>
           </div>
           <div class="order-filters">
-            <UIInput :id="searchId" v-model="query" class="order-query" label="주문 검색" placeholder="주문 번호, 주문처 또는 품목" clearable>
+            <UITextField :id="searchId" v-model="query" class="order-query" label="주문 검색" placeholder="주문 번호, 주문처 또는 품목" clearable>
               <template #leading><Search aria-hidden="true" /></template>
-            </UIInput>
+            </UITextField>
             <div class="order-mobile-filter">
               <UISelect v-model="filter" :options="views" label="배송 상태 필터" />
             </div>

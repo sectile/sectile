@@ -19,6 +19,7 @@ The approved direction is one dedicated field per purpose, in the text-input fam
 - Q1: `TelField` v1 is region-agnostic with a pluggable `format` and `parse` policy. No country metadata is bundled into the default field. A separate optional subpath for country metadata was deferred until its size is measured; the South Korean one now exists as `@sectile/core/tel-format` (see T5 and T6), measured at 1201 bytes gzip with its `tel-text` dependency. No other region ships: each needs its own measured subpath and a source better than a secondary one (Open item 4).
 - Q2: `Input` loses its `type` prop entirely.
 - Q3: `EmailField` does not support `multiple` unless the survey finds concrete demand. It did not (see F23 and the peer survey).
+- Q4 (naming, decided after U4): the plain text control is renamed from `Input` to `TextField`, because every dedicated field ends with `Field` (`PasswordField`, `EmailField`, `UrlField`, `TelField`, `SearchField`, `NumberField`) and the headless parts it composes are already `TextField` in `@sectile/dom` and `@sectile/vue`. The Opus export `Input` becomes `TextField` (`UIInput` becomes `UITextField`, `UIInput.vue` becomes `UITextField.vue`, `InputExpose` becomes `TextFieldExpose`), the docs page slug `input` becomes `text-field`, and no alias or deprecation shim is kept (compatibility is not a constraint). `InputFieldExpose` and `ClearableInputFieldExpose` describe the dedicated fields and keep their names; `UIFileInput`, `UIPinInput`, `UITagsInput` and the temporal inputs are different controls and are unchanged. Sections below that record measurements or decisions taken before this rename keep the name `Input` for that component.
 
 The seven plan defaults D1 to D7 stay revisable only with evidence. [Changes to the plan defaults](#changes-to-the-plan-defaults) lists the two that this record changes and the evidence for each.
 
@@ -126,7 +127,7 @@ Summary: password reveal is the only purpose most peers model as its own compone
 
 **X1. Fields compose `TextField`; none reimplements text editing.** Each new field renders the existing text connection (`@sectile/vue/text` over `connectText` and `createTextController`), so selection, composition, controlled-value synchronization and form participation (`useNativeInputFormControl`) stay in one place. The only exception is `TelField`, whose displayed text and submitted value differ (see T2).
 
-**X2. `type` is fixed per field and never a prop.** `PasswordField` renders `password` (or `text` while revealed), `EmailField` `email`, `UrlField` `url`, `TelField` `tel`, `SearchField` `search`. `Input` declares no `type` prop and renders the `TextField` default `type="text"`. Native browser keyboard selection follows `type` (F9), so no field sets `inputmode`. A consumer can still pass `inputmode` and `enterkeyhint` as attributes. `SearchField` sets `enterkeyhint="search"`, because the Standard lets the default derive from `type` but does not require it.
+**X2. `type` is fixed per field and never a prop.** `PasswordField` renders `password` (or `text` while revealed), `EmailField` `email`, `UrlField` `url`, `TelField` `tel`, `SearchField` `search`. `TextField` declares no `type` prop and renders the `TextField` default `type="text"`. Native browser keyboard selection follows `type` (F9), so no field sets `inputmode`. A consumer can still pass `inputmode` and `enterkeyhint` as attributes. `SearchField` sets `enterkeyhint="search"`, because the Standard lets the default derive from `type` but does not require it.
 
 **X3. Validity is read from the platform and localized once.** A single DOM connection, `connectTextValidity`, reads `ValidityState` of the field's element, maps it to a Sectile issue code, asks the caller for a message, and writes it with `setCustomValidity`, so Form's existing native-issue collection (`dom/src/form/validation.ts` reads `validationMessage`) and the browser's own bubble both show the localized text. It also adds the one rule the platform lacks: a URL scheme allow-list. See V1.
 
@@ -381,7 +382,7 @@ All exported from `@sectile/opus/text-input` as `PasswordField`, `EmailField`, `
 | `UITelField` | `policies`, `autocomplete`, `clearable`, `clearLabel` | `update:modelValue` (`string \| null`), `issue-change` | `leading`, `trailing` |
 | `UISearchField` | `debounce`, `loading`, `clearable` (default true), `clearLabel` | `update:modelValue`, `search` | `leading` (default search icon), `trailing` |
 
-`UIInput` keeps `modelValue`, `defaultValue`, `multiline`, `rows`, `clearable`, slots and attribute pass-through (`autocomplete`, `inputmode`, `enterkeyhint`, `maxlength`).
+`UITextField` keeps `modelValue`, `defaultValue`, `multiline`, `rows`, `clearable`, slots and attribute pass-through (`autocomplete`, `inputmode`, `enterkeyhint`, `maxlength`).
 
 ## Value models, validation and messages
 
@@ -427,7 +428,7 @@ WCAG 2.2 criteria addressed by the contracts: 1.3.5 (autocomplete tokens), 3.3.7
 
 `packages/opus/docs/form-control-contract.md` gains a row per field. In summary:
 
-- Password, Email, Url and Search: `name` on the native input, `form`, `required`, `disabled` and `readonly` as for `Input`; reset restores `defaultValue`; the reveal state resets to concealed.
+- Password, Email, Url and Search: `name` on the native input, `form`, `required`, `disabled` and `readonly` as for `TextField`; reset restores `defaultValue`; the reveal state resets to concealed.
 - Tel: `name` on a hidden input holding the canonical value; `required` and custom validity on the visible input; reset restores the default canonical value and its formatted text.
 - The reveal state and the `search` events are not form data.
 - Native `novalidate` and `formnovalidate` keep their meaning; custom validity is still set so Form's own collection finds the localized message.
@@ -440,7 +441,7 @@ WCAG 2.2 criteria addressed by the contracts: 1.3.5 (autocomplete tokens), 3.3.7
 
 ## Right to left
 
-Direction follows the page. The toggle and clear button use logical placement, as the existing `Input` slots do (`padding-inline`, `[data-size]`). Email, URL and phone text are left-to-right data; Opus sets `dir="ltr"` on those three native inputs and keeps their alignment at the logical start of the field. The exact alignment CSS is verified in an RTL browser pass (Open item 10); the docs already have RTL examples to extend.
+Direction follows the page. The toggle and clear button use logical placement, as the existing `TextField` slots do (`padding-inline`, `[data-size]`). Email, URL and phone text are left-to-right data; Opus sets `dir="ltr"` on those three native inputs and keeps their alignment at the logical start of the field. The exact alignment CSS is verified in an RTL browser pass (Open item 10); the docs already have RTL examples to extend.
 
 ## IME
 
@@ -559,14 +560,14 @@ Contributors: the validity module grew by the cache and `configure` (all of Emai
 
 Per-keystroke validity cost, counted by `packages/dom/tests/text-validity.test.mjs` with a counting message function: four keystrokes inside one standing issue asked the message function 4 times before the cache and 1 time after, and the frozen details object is the same instance across them.
 
-## Migration of `Input`
+## Migration of `Input` (now `TextField`)
 
 | Change | Migration |
 | --- | --- |
-| `UIInput` loses `type`; `InputType` is no longer exported from `@sectile/opus/text-input`; `resolveInputType` and the development warning are deleted | Replace `type="search"` with `UISearchField`, `type="email"` with `UIEmailField`, `type="url"` with `UIUrlField`, `type="tel"` with `UITelField` (add a `policies` for a region), `type="password"` with `UIPasswordField` and an explicit `autocomplete`; drop `type="text"` |
-| `InputExpose` stays | none |
-| `autocomplete`, `inputmode`, `enterkeyhint`, `maxlength` remain attributes on `Input` | none |
-| `UIInput`'s scoped rule that hides the WebKit cancel button moves to `UISearchField` | none for consumers |
+| `Input` is renamed `TextField` and `UIInput` `UITextField` (Q4); `InputExpose` becomes `TextFieldExpose`; the docs page `/components/input` becomes `/components/text-field` | Rename the import, the tag and the type; no alias is kept |
+| `UITextField` loses `type`; `InputType` is no longer exported from `@sectile/opus/text-input`; `resolveInputType` and the development warning are deleted | Replace `type="search"` with `UISearchField`, `type="email"` with `UIEmailField`, `type="url"` with `UIUrlField`, `type="tel"` with `UITelField` (add a `policies` for a region), `type="password"` with `UIPasswordField` and an explicit `autocomplete`; drop `type="text"` |
+| `autocomplete`, `inputmode`, `enterkeyhint`, `maxlength` remain attributes on `TextField` | none |
+| `UITextField`'s scoped rule that hides the WebKit cancel button moves to `UISearchField` | none for consumers |
 | `input[type="search"] { appearance: none }` in `native-controls.css` stays, because `SearchField` renders `type="search"` | none |
 
 Replacement sites, for the Opus unit and the docs unit:
@@ -574,9 +575,9 @@ Replacement sites, for the Opus unit and the docs unit:
 - `UITabularFilterControl.vue:108` becomes `UISearchField` (Tabular keeps its own debounce and flush, so no `debounce` prop is set there). Done: the control passes `@search` to the flush (Enter and a clear of a settled query), keeps the blur flush and the 250 ms draft write.
 - `FileListTextPreview.vue:71-82` becomes `UISearchField` (`@search` replaces the `@keydown.enter` handler).
 - `apps/docs`: `catalog/sources/data-table-states.vue:63`, `catalog/sources/virtual-list-filter.vue:27` (search) and `form/FormLayoutExampleDemo.vue:114` (email).
-- Prose: `packages/opus/docs/form-control-contract.md:14`, `apps/docs/app/pages/components/input.vue` (description and a pointer to the dedicated fields).
+- Prose: `packages/opus/docs/form-control-contract.md:14`, `apps/docs/app/pages/components/text-field.vue` (formerly `input.vue`; description and a pointer to the dedicated fields).
 - Registers: `docs/engineering/breaking-changes.md` and its verification inventory, `verification/component-public-api.json`, the Opus `exports/text-input.ts` and `src/library-exports.ts` (the `./text-input` subpath already exists).
-- `UICommandPalette.vue` stays an `Input` (a combobox, not a search field).
+- `UICommandPalette.vue` stays a `TextField` (a combobox, not a search field).
 - The headless pages in `docs/packages/**` keep `<TextField type="...">` because Vue `TextField` is unchanged; they may add a pointer to the Vue fields when those ship.
 
 ## Documentation and examples plan
@@ -609,7 +610,7 @@ Refinements made while implementing; each keeps the decisions above.
 
 Refinements made while implementing the Opus components and their pages; each keeps the decisions above.
 
-- `UITextFieldFrame` is an internal component, not a public export. It holds the markup `Input` had (leading icon or slot, trailing slot, clear button, `data-clearable` and `data-can-clear`), so `Input` and the five fields share one frame and one set of recipes. `Input` keeps its public markup contract. The helpers in `text-field.composition.ts` (`useFieldText` for the element, `focus`, the clear button and the snapshot sync, and `useIssueMessages` for the localized validation messages) are shared the same way.
+- `UITextFieldFrame` is an internal component, not a public export. It holds the markup `Input` had (leading icon or slot, trailing slot, clear button, `data-clearable` and `data-can-clear`), so `TextField` and the five fields share one frame and one set of recipes. `TextField` keeps its public markup contract. The helpers in `text-field.composition.ts` (`useFieldText` for the element, `focus`, the clear button and the snapshot sync, and `useIssueMessages` for the localized validation messages) are shared the same way.
 - Form tells an authored `id`, `name`, `form`, `required`, `disabled` or `readonly` from an inherited default by vnode key presence (U2). The Opus wrappers therefore pass those keys through `definedProps(...)` and never give them a default.
 - `EmailField`, `UrlField` and `TelField` did not expose `clear()` after U2, although the Opus clear button needs the Vue field to empty itself and commit. The Vue fields gained `clear(): boolean` (commit `026a1fea4`; Tel commits on the next tick so the displayed text and the canonical value agree), and the Opus fields forward it as `ClearableInputFieldExpose`.
 - A U2 gap found while checking the URL example in a browser: changing `schemes` reconnected the validity connection, which read the new issue silently, so `@issue-change` kept the old issue (the platform validity was right, the reported issue was stale). `useValidatedTextField` first reported the new issue after a reconnect. A later review found that every option change that recreates a connection has this class of defect (a TelField reconnect lost its kept invalid draft; a changed `debounce` lost a pending search; a changed `disabled` or `concealOn` could cut an IME session). Every connection with options that change now takes them through `configure(configuration)`: a key that is present replaces the option, the connection keeps its state and reports an issue that changed, and the Vue components no longer reconnect on an option change (`TextValidityConnection`, `TelFieldConnection`, `SearchFieldConnection`, `PasswordFieldConnection`). Components compare list options by content (`schemes`) or leave the comparison to the connection (`concealOn`), so an inline array that is new on every render costs one short comparison. The mount reading stays silent, as before. `packages/vue/tests/text-fields.dom.test.mjs` covers each of them.
@@ -622,9 +623,9 @@ Refinements made while implementing the Opus components and their pages; each ke
 - Right to left: email, url and tel inputs carry `dir="ltr"`; one global rule, `:where(:dir(rtl)) > input[dir="ltr"].opus-input__control { text-align: end }`, aligns their text with the start edge of the field.
 - The messages interface gained `showPassword`, `searching`, `issueMissing`, `issueEmail`, `issueUrl`, `issueScheme`, `issueTel`, `issueTooShort`, `issueTooLong` and `issuePattern`, in English and Korean. `issueUrl` takes one scheme (`https` when allowed, otherwise the first allowed one) to build the example address, where this document's first draft named the whole list; `issueScheme` lists all allowed schemes.
 - `FileListTextPreview` uses `SearchField`. Enter there means "next match" and Shift+Enter "previous match", so its `keydown.enter` handler stays and the `search` event is not used; the search icon and clear button come from the field.
-- `Input` has no `type` prop, `InputType`, `resolveInputType` or development warning. The type fixture `type-tests/input-type.vue` is replaced by `type-tests/text-fields.vue`. A `type` attribute that a caller still writes passes through to the input as a plain attribute (an SSR render of `Input` with `type="search"` shows `type="search"`), which is why the Tabular filter below keeps working.
-- Tabular follow-up (done after U4): `UITabularFilterControl.vue` rendered `UIInput type="search"`, which worked through the attribute fall-through above but got none of `SearchField`'s clear button, `search` reasons or messages. It now renders `UISearchField` (Tabular owns the debounce and flush, so no `debounce` prop is set there). The docs examples `data-table-search.vue` and `data-grid-search.vue` use `UISearchField`; `data-table-states.vue` uses it with `debounce` 250 and applies the filter on `@search`, instead of watching the text. `grep 'type="search"'` over `packages/opus/src` and `apps/docs/app` now finds only the native-control CSS selector.
-- Documentation: five catalog pages (`password-field`, `email-field`, `url-field`, `tel-field`, `search-field`), each with a copyable source under `catalog/sources/`, a framed preview, and the guide entries, navigation, previews and state notes in `app/data/`. The `Input` page points each purpose to its field. Their examples are listed in the plan above; the sign-in and new-password examples submit synchronously (the field conceals itself on submit), and the debounced search uses the preview harness for latency, failure and empty answers.
+- `TextField` has no `type` prop, `InputType`, `resolveInputType` or development warning. The type fixture `type-tests/input-type.vue` is replaced by `type-tests/text-fields.vue`. A `type` attribute that a caller still writes passes through to the input as a plain attribute (an SSR render of `Input` with `type="search"` shows `type="search"`), which is why the Tabular filter below keeps working.
+- Tabular follow-up (done after U4): `UITabularFilterControl.vue` rendered `UIInput type="search"` (now `UITextField`), which worked through the attribute fall-through above but got none of `SearchField`'s clear button, `search` reasons or messages. It now renders `UISearchField` (Tabular owns the debounce and flush, so no `debounce` prop is set there). The docs examples `data-table-search.vue` and `data-grid-search.vue` use `UISearchField`; `data-table-states.vue` uses it with `debounce` 250 and applies the filter on `@search`, instead of watching the text. `grep 'type="search"'` over `packages/opus/src` and `apps/docs/app` now finds only the native-control CSS selector.
+- Documentation: five catalog pages (`password-field`, `email-field`, `url-field`, `tel-field`, `search-field`), each with a copyable source under `catalog/sources/`, a framed preview, and the guide entries, navigation, previews and state notes in `app/data/`. The `TextField` page points each purpose to its field. Their examples are listed in the plan above; the sign-in and new-password examples submit synchronously (the field conceals itself on submit), and the debounced search uses the preview harness for latency, failure and empty answers.
 
 ## Tests and checks per layer
 
@@ -636,7 +637,7 @@ Refinements made while implementing the Opus components and their pages; each ke
 | DOM `search-field` | Enter ignored while composing; debounce timer count zero after `disconnect`; reasons and the unchanged-query rules; Escape yields when empty |
 | DOM `tel-field` | Commit on Enter, change and blur; controlled sync; invalid draft kept with null value; IME deferral; `prepareSubmission` |
 | Vue | SSR output (types, attributes, toggle, hidden input); hydration fixture for each field; form participation and reset (extend `tests/form.control-contract.test.mjs`); attribute projection (`autocomplete`, `enterkeyhint`, `spellcheck`); `v-model` and event shapes; type fixtures for the public declarations |
-| Opus | Package subpath test, style check (`check:styles`), messages parity in Korean and English, `Input` has no `type` prop (a package assertion on its props; a type fixture would conflict with the plain `type` attribute that falls through, see U3), docs build and `pnpm test:examples`, consumer bundle and install gates after the Opus surface change |
+| Opus | Package subpath test, style check (`check:styles`), messages parity in Korean and English, `TextField` has no `type` prop (a package assertion on its props; a type fixture would conflict with the plain `type` attribute that falls through, see U3), docs build and `pnpm test:examples`, consumer bundle and install gates after the Opus surface change |
 | Browser (Chromium, Firefox, WebKit) | Caret and selection kept across the type swap; sanitized-type behavior for `email`, `url`, `tel`; native `ValidityState` of email and url against the mapped issues, including the URL scheme rule; `customError` precedence of `validationMessage`; Safari Enter after composition; the Tabular filter after migration |
 
 Human-only checks (cannot be automated here): IME composition on email, url and tel with Korean and Japanese input; a screen reader on the reveal toggle and on the role change (NVDA, JAWS, VoiceOver on macOS and iOS, TalkBack); real password managers on sign-in and on new-password forms, including a revealed field at submit (the managers' own heuristics are not documented to a testable standard, F20); iOS and Android keyboards and return-key labels for every type and for `enterkeyhint="search"`; Edge's native reveal next to the Sectile toggle; Korean Enter after composition in Safari; RTL appearance.

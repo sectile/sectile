@@ -55,7 +55,7 @@ const { bindings: form } = defineFormHandlers({
         <UIDialogTitle>지급 예정 알림 편집</UIDialogTitle>
         <UIDialogDescription>정산팀에 매월 지급 전에 표시할 안내 문구입니다.</UIDialogDescription>
         <UIForm v-bind="form" :id="formId">
-          <UIInput v-model="draft" name="message" label="안내 문구" :readonly="saving" multiline :rows="3" maxlength="120" />
+          <UITextField v-model="draft" name="message" label="안내 문구" :readonly="saving" multiline :rows="3" maxlength="120" />
         </UIForm>
         <template #actions>
           <UIButton type="submit" :form="formId" label="알림 문구 저장" :disabled="!saving && !canSave"

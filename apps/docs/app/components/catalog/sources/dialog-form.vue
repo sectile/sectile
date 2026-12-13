@@ -46,7 +46,7 @@ const { bindings: form } = defineFormHandlers({
             <UIDialogDescription>11월 정산을 마감하기 전에 확인할 일을 추가합니다.</UIDialogDescription>
             <UIForm v-bind="form" ref="taskForm" :id="formId" :validate="validate">
               <UIFormField label="작업 이름" name="title">
-                <UIInput placeholder="예: 부분 환불 금액 대조" />
+                <UITextField placeholder="예: 부분 환불 금액 대조" />
               </UIFormField>
             </UIForm>
             <template #actions>

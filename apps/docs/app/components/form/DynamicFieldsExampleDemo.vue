@@ -29,7 +29,7 @@ const { bindings: form } = defineFormHandlers({
   <UIForm v-bind="form">
     <div v-for="(item, index) in items" :key="item.id" class="dynamic-fields__row">
       <UIFormField :label="`항목 ${index + 1}`" :name="['items', index]" required>
-        <UIInput v-model="item.value" />
+        <UITextField v-model="item.value" />
       </UIFormField>
       <UIButton
         type="button"

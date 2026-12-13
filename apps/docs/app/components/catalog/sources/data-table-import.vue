@@ -99,7 +99,7 @@ async function run() {
 
 <template>
   <div class="import">
-    <UIInput v-model="text" multiline :rows="6" label="가져올 CSV" :spellcheck="false" />
+    <UITextField v-model="text" multiline :rows="6" label="가져올 CSV" :spellcheck="false" />
     <div class="import__bar">
       <UIButton size="sm" variant="outline" :disabled="running" @click="run">{{ running ? '가져오는 중' : '도서 가져오기' }}</UIButton>
       <UIButton size="sm" variant="ghost" :disabled="running" @click="text = sampleCSV">예시로 되돌리기</UIButton>

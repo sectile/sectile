@@ -25,7 +25,7 @@ const { bindings: handlers } = defineFormHandlers({
 <template>
   <UIForm v-bind="handlers">
     <UIFormField label="문서 제목" name="title" required>
-      <UIInput v-model="text" />
+      <UITextField v-model="text" />
     </UIFormField>
     <UIFormSummary />
     <UIFormSubmit style="justify-self: end">저장</UIFormSubmit>

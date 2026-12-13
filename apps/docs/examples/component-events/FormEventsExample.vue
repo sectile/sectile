@@ -38,7 +38,7 @@ const { schema, bindings: formHandlers } = defineFormHandlers({
 <template>
   <UIForm v-bind="formHandlers" :schema>
     <UIFormField label="수량" name="quantity">
-      <UIInput inputmode="numeric" placeholder="1–99" />
+      <UITextField inputmode="numeric" placeholder="1–99" />
     </UIFormField>
     <div class="form-events__actions">
       <UIFormSubmit size="sm">제출</UIFormSubmit>

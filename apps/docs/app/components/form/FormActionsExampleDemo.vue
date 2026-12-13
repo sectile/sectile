@@ -21,7 +21,7 @@ const { bindings: form } = defineFormHandlers({
 <template>
   <UIForm v-bind="form">
     <UIFormField label="표시 이름">
-      <UIInput v-model="name" />
+      <UITextField v-model="name" />
     </UIFormField>
     <div class="example-actions example-actions--column-gap-md">
       <UIFormReset size="sm">초기화</UIFormReset>

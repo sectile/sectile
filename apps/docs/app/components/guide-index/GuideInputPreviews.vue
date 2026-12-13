@@ -14,19 +14,19 @@ const fittedPreviews = new Set(['pin-input', 'number-field', 'spin-button', 'qua
 <template>
   <GuidePreviewExamples :fit="fittedPreviews.has(slug)"
     :class="{ 'guide-spin-preview': slug === 'spin-button', 'guide-attachments-preview': slug === 'file-input' }">
-    <template v-if="slug === 'input'">
+    <template v-if="slug === 'text-field'">
       <div class="guide-preview-example">
         <span class="guide-preview-label">프로젝트 이름</span>
-        <UIInput size="sm" label="프로젝트 이름" model-value="디자인 시스템" clearable />
+        <UITextField size="sm" label="프로젝트 이름" model-value="디자인 시스템" clearable />
       </div>
       <div class="guide-preview-example">
         <span class="guide-preview-label">팀 이메일</span>
-        <UIInput size="sm" label="팀 이메일" model-value="design@" aria-invalid="true" />
+        <UITextField size="sm" label="팀 이메일" model-value="design@" aria-invalid="true" />
         <small class="guide-input-error">이메일 주소를 확인하세요.</small>
       </div>
       <div class="guide-preview-example">
         <div class="guide-preview-row"><span class="guide-preview-label">프로젝트 코드</span><small>읽기 전용</small></div>
-        <UIInput size="sm" label="프로젝트 코드" model-value="DS-024" readonly />
+        <UITextField size="sm" label="프로젝트 코드" model-value="DS-024" readonly />
       </div>
     </template>
     <template v-else-if="slug === 'password-field'">
@@ -187,8 +187,8 @@ const fittedPreviews = new Set(['pin-input', 'number-field', 'spin-button', 'qua
       </div>
     </template>
     <UIForm v-else-if="slug === 'form'">
-      <UIFormField name="title" label="문서 제목" required><UIInput size="sm" model-value="12월 정산" /></UIFormField>
-      <UIFormField name="reviewer" label="검토 담당자"><UIInput size="sm" model-value="김민지" /></UIFormField>
+      <UIFormField name="title" label="문서 제목" required><UITextField size="sm" model-value="12월 정산" /></UIFormField>
+      <UIFormField name="reviewer" label="검토 담당자"><UITextField size="sm" model-value="김민지" /></UIFormField>
       <div class="guide-preview-row guide-form__actions">
         <UIFormReset size="sm">초기화</UIFormReset>
         <UIFormSubmit size="sm">검토 요청</UIFormSubmit>

@@ -9,7 +9,7 @@ const items: readonly NavigationMenuEntry[] = [
   { id: 'design', label: '디자인 시스템', href: '/' },
   { id: 'components', label: '컴포넌트', icon: Layers, children: [
     { id: 'button', label: '버튼', href: '/components/button', icon: MousePointer2, description: '작업 실행과 아이콘 버튼' },
-    { id: 'input', label: '텍스트 입력', href: '/components/input', description: '한 줄 입력과 상태 표시' },
+    { id: 'text-field', label: '텍스트 입력', href: '/components/text-field', description: '한 줄 입력과 상태 표시' },
     { id: 'select', label: '선택 목록', href: '/components/select', description: '정해진 값 중 하나 선택' },
   ] },
   { id: 'data', label: '데이터 표현', children: [

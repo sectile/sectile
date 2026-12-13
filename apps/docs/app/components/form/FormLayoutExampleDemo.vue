@@ -95,10 +95,10 @@ const { bindings: textForm } = defineFormHandlers({
     >
       <template v-if="group === 'text'">
         <UIFormField name="displayName" label="표시 이름" description="다른 사용자에게 공개할 이름을 입력하세요." required>
-          <UIInput :size="fieldSize" autocomplete="nickname" />
+          <UITextField :size="fieldSize" autocomplete="nickname" />
         </UIFormField>
         <UIFormField name="notes" label="다음 검토에 참고할 프로젝트 메모">
-          <UIInput :size="fieldSize" multiline :rows="3" placeholder="검토할 내용을 적어 주세요." />
+          <UITextField :size="fieldSize" multiline :rows="3" placeholder="검토할 내용을 적어 주세요." />
         </UIFormField>
         <UIFormField name="title" label="문서 제목">
           <UIEditable :size="fieldSize" default-value="정산 보고서" />

@@ -27,7 +27,7 @@ const { bindings: form } = defineFormHandlers({
   <div class="profile-editor">
     <UIForm v-bind="form" :id="formId">
       <UIFormField label="표시 이름">
-        <UIInput v-model="name" />
+        <UITextField v-model="name" />
       </UIFormField>
     </UIForm>
     <div class="profile-actions">

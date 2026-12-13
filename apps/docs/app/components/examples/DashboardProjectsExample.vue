@@ -67,7 +67,7 @@ const addProjectHandlers = defineComponentHandlers('Button', {
       <strong class="project-heading">{{ viewTitle }}</strong>
     </template>
     <template #actions><UIButton :icon="Plus" label="프로젝트 추가" size="sm" v-bind="addProjectHandlers" /></template>
-    <template #filters><UIInput v-model="query" :icon="Search" label="프로젝트 검색" placeholder="프로젝트 검색" size="sm" clearable /></template>
+    <template #filters><UITextField v-model="query" :icon="Search" label="프로젝트 검색" placeholder="프로젝트 검색" size="sm" clearable /></template>
     <template #view>
       <UIToggleButton v-model="reverseOrder" :icon="ArrowDownUp" label="정렬 순서 뒤집기" size="sm" variant="ghost" />
       <UIToggleButton :icon="Grid2X2" label="그리드 보기" size="sm" variant="ghost"

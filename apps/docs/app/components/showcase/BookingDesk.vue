@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponentHandlers, defineFormHandlers, type DateValue, type InputExpose } from '@sectile/opus'
+import { defineComponentHandlers, defineFormHandlers, type DateValue, type TextFieldExpose } from '@sectile/opus'
 import { Plus } from '@lucide/vue'
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 
@@ -35,7 +35,7 @@ const formId = useId()
 const titleId = useId()
 const roomId = useId()
 const timeId = useId()
-const titleInput = useTemplateRef<InputExpose>('titleInput')
+const titleInput = useTemplateRef<TextFieldExpose>('titleInput')
 
 const dateKey = computed(() => {
   if (!day.value) return ''
@@ -93,7 +93,7 @@ const { bindings: form } = defineFormHandlers({
           <UIForm v-bind="form" :id="formId" class="booking-form">
             <div class="booking-field">
               <label :for="titleId">촬영명</label>
-              <UIInput :id="titleId" ref="titleInput" v-model="title" maxlength="45" />
+              <UITextField :id="titleId" ref="titleInput" v-model="title" maxlength="45" />
             </div>
             <div class="booking-field">
               <label :for="roomId">촬영실</label>

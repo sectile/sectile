@@ -29,7 +29,7 @@ function* elements(nodes: TemplateNodes): Generator<TemplateElement> {
 
 const previewControlTags = new Set([
   'button', 'input', 'select', 'textarea',
-  'UIButton', 'UIIconButton', 'UIInput', 'UISelect', 'UICheckbox', 'UISwitch', 'UIToggleButton',
+  'UIButton', 'UIIconButton', 'UITextField', 'UISelect', 'UICheckbox', 'UISwitch', 'UIToggleButton',
 ])
 const chartControlParts = new Set(['UIChartViewControls', 'UIChartZoomControl', 'UIChartPanControl', 'UIChartResetView'])
 
@@ -159,7 +159,7 @@ function componentOwnershipProblems(source: string, filename: string): string[] 
 }
 
 test('ownership checks detect a locally rebuilt widget and private imports', () => {
-  const manual = `<template><UIInput :role="'combobox'" :aria-activedescendant="current" /></template>`
+  const manual = `<template><UITextField :role="'combobox'" :aria-activedescendant="current" /></template>`
   assert.equal(componentOwnershipProblems(manual, 'Manual.vue').length, 1)
   assert.equal(componentOwnershipProblems('<template><div role="listbox" /></template>', 'Manual.vue').length, 1)
   // Interpolated so the repository import scan does not read the fixtures as imports.

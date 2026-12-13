@@ -12,7 +12,7 @@ const emit = defineEmits<{
 const textId = useId()
 const paletteId = useId()
 
-const textHandlers = defineComponentHandlers('Input', {
+const textHandlers = defineComponentHandlers('TextField', {
   'update:modelValue'(value) {
     if (selected && typeof value === 'string') emit('text', selected, value)
   },
@@ -28,7 +28,7 @@ const paletteHandlers = defineComponentHandlers('Select', {
 <template>
   <div class="studio-properties" @focusout="emit('commit')">
     <UIWorkspaceInspectorSection v-if="selected" :title="posterElementLabels[selected]">
-      <UIInput :key="selected" :id="textId" :model-value="content[selected]" :label="posterElementLabels[selected]" :maxlength="selected === 'title' ? 24 : 58"
+      <UITextField :key="selected" :id="textId" :model-value="content[selected]" :label="posterElementLabels[selected]" :maxlength="selected === 'title' ? 24 : 58"
         :multiline="selected === 'subtitle'" :rows="2" v-bind="textHandlers" />
     </UIWorkspaceInspectorSection>
     <UIWorkspaceInspectorSection title="시안 외양">

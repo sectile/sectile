@@ -24,7 +24,7 @@ const sortOptions = [{ value: 'updated', label: '최근 수정순' }, { value: '
         <UIButton :icon="Check" size="sm">변경 저장</UIButton>
       </template>
       <template v-else>
-        <UIInput class="internal-overview-artwork__search" size="sm" :icon="Search" label="문서 검색" placeholder="문서 검색" />
+        <UITextField class="internal-overview-artwork__search" size="sm" :icon="Search" label="문서 검색" placeholder="문서 검색" />
         <UISelect label="문서 정렬" :options="sortOptions" model-value="updated" size="sm" />
         <UICheckbox :model-value="true" size="sm" label="내 문서만" />
       </template>
