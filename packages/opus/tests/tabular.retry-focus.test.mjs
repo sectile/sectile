@@ -133,11 +133,15 @@ function scriptedSource() {
 }
 
 /** Mounts a windowed body whose header and observers the test can watch; `headerKey` replaces the header element. */
-async function mountWatched(t, { use, create, source, header = true, nested = false }) {
+async function mountWatched(t, { use, create, source, header = true, nested = false, stable = false }) {
   const observers = []
   const NativeObserver = globalThis.ResizeObserver
+  const heights = new WeakMap()
+  const measure = window.Element.prototype.getBoundingClientRect
+  // A header is 40 tall unless the test says otherwise.
+  window.Element.prototype.getBoundingClientRect = function () { return { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 100, height: heights.get(this) ?? 40 } }
   globalThis.ResizeObserver = class {
-    constructor() { this.live = true; this.target = null; observers.push(this) }
+    constructor(callback) { this.live = true; this.target = null; this.callback = callback; observers.push(this) }
     observe(target) { this.target = target }
     unobserve() {}
     disconnect() { this.live = false }
@@ -150,20 +154,24 @@ async function mountWatched(t, { use, create, source, header = true, nested = fa
     setup() {
       controller = use({ source, defaultAccessState: access })
       const Parts = create(controller)
+      // Slots made once and marked stable leave the body alone when only the header is replaced.
+      const bodySlots = { default: ({ row }) => h(Parts.Cell, { column: 'name' }, () => row.cells.name), $stable: true }
       const Inner = nested ? create(use({ source: createTabularSource({ columns: [{ id: 'name' }], source: { read() { return new Promise(() => {}) } } }), defaultAccessState: access })) : null
       return () => h(Parts.Provider, null, () => h(Parts.Root, { 'aria-label': 'People' }, () => [
         // A table nested in a row of this one has a header of its own.
         Inner === null ? null : h(Inner.Provider, null, () => h(Inner.Root, { 'aria-label': 'Nested' }, () => h(Inner.Header, null, () => h(Inner.HeaderRow, null, () => h(Inner.ColumnHeader, { column: 'name' }, () => 'Nested name'))))),
         header ? h(Parts.Header, { key: headerKey.value }, () => h(Parts.HeaderRow, null, () => h(Parts.ColumnHeader, { column: 'name' }, () => 'Name'))) : null,
-        h(Parts.Body, { virtual: windowBinding }, { default: ({ row }) => h(Parts.Cell, { column: 'name' }, () => row.cells.name) }),
+        h(Parts.Body, { virtual: windowBinding }, stable ? bodySlots : { default: ({ row }) => h(Parts.Cell, { column: 'name' }, () => row.cells.name) }),
       ]))
     },
   })
   app.mount(container)
   let mounted = true
-  t.after(() => { if (mounted) app.unmount(); container.remove(); globalThis.ResizeObserver = NativeObserver })
+  t.after(() => { if (mounted) app.unmount(); container.remove(); globalThis.ResizeObserver = NativeObserver; window.Element.prototype.getBoundingClientRect = measure })
   return {
-    container, observers, headerKey,
+    container, observers, headerKey, heights,
+    // What the browser does when a header leaves the page or changes size: it tells the observer that watches it.
+    notify() { for (const observer of observers.filter(observer => observer.live)) observer.callback() },
     controller: () => controller,
     live: () => observers.filter(observer => observer.live).length,
     notice: () => container.querySelector('[data-opus-tabular-status]'),
@@ -197,6 +205,7 @@ for (const [kind, use, create] of [['table', useDataTable, createDataTableCompon
     await settle()
     assert.equal(watched.notice(), null, 'the rows arrived')
     assert.equal(watched.live(), 0, `every observer is let go with the row (${watched.observers.length} created)`)
+    assert.equal(watched.observers.length, 1, 'one observer was made for the whole life of the row')
     watched.unmount()
     assert.equal(watched.live(), 0)
   })
@@ -214,6 +223,47 @@ for (const [kind, use, create] of [['table', useDataTable, createDataTableCompon
     const following = watched.observers.filter(observer => observer.live)
     assert.equal(following.length, 1, 'one observer')
     assert.equal(following[0].target.isConnected, true, 'it observes the header that stands, not the one that was replaced')
+  })
+
+  test(`the notice of a windowed ${kind} follows a replaced header although only the header renders again, and keeps no offset once it goes`, async t => {
+    const script = scriptedSource()
+    const watched = await mountWatched(t, { use, create, source: script.source, stable: true })
+    await settle()
+    script.refuse(0)
+    await settle()
+    const notice = watched.notice()
+    assert.equal(notice.getAttribute('data-opus-tabular-status'), 'error')
+    assert.equal(notice.style.getPropertyValue('--opus-tabular-notice-top'), '40px')
+    const old = watched.container.querySelector('[data-part="header"]')
+    watched.headerKey.value += 1
+    await settle()
+    const replaced = watched.container.querySelector('[data-part="header"]')
+    assert.ok(replaced !== old, 'the header element was replaced')
+    watched.heights.set(replaced, 90)
+    // The browser reports the old header leaving the page to the observer that watched it.
+    watched.notify()
+    await settle()
+    const following = watched.observers.filter(observer => observer.live)
+    assert.equal(following.length, 1, 'one observer')
+    assert.ok(following[0].target === replaced, 'it watches the header that stands')
+    assert.equal(notice.style.getPropertyValue('--opus-tabular-notice-top'), '90px')
+    watched.controller().requestView()
+    await settle()
+    script.answer(1, [{ kind: 'leaf', id: 'ada', cells: { name: 'Ada' } }])
+    await settle()
+    assert.equal(watched.live(), 0)
+    assert.equal(notice.style.getPropertyValue('--opus-tabular-notice-top'), '', 'a notice that is let go falls back to the one-row offset of the stylesheet')
+  })
+
+  test(`a windowed ${kind} that goes while its status row waits for the header starts no observer`, async t => {
+    const script = scriptedSource()
+    const watched = await mountWatched(t, { use, create, source: script.source })
+    const before = watched.observers.length
+    watched.unmount()
+    await settle()
+    assert.equal(watched.live(), 0)
+    assert.ok(watched.observers.length <= before + 1)
+    assert.equal(watched.observers.length, watched.observers.filter(observer => !observer.live).length, 'every observer made was let go')
   })
 
   test(`the status row of a windowed ${kind} follows its header after one render, once the table is in the page`, async t => {

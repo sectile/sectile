@@ -233,15 +233,19 @@ function headerOf(element: Element): Element | null {
 /**
  * Keeps the block size of the sticky header on a status row while it stands, so the row sticks right below a
  * header of several rows or wrapped titles instead of under it. The offset follows the header's size until the
- * returned function stops it.
+ * returned function stops it, which also gives the row back to the one-row offset of the stylesheet. A header
+ * that leaves the page tells the observer that watches it, and then `lost` finds the header that stands. A header
+ * that first appears while a row stands, with no render of the body after it, has nothing to observe, so the
+ * stylesheet's one-row offset applies until the body renders again.
  */
-function followHeader(element: HTMLElement, header: Element): () => void {
+function followHeader(element: HTMLElement, header: Element, lost: () => void): () => void {
   const write = () => element.style.setProperty('--opus-tabular-notice-top', `${header.getBoundingClientRect().height}px`)
   write()
-  if (typeof ResizeObserver === 'undefined') return () => {}
-  const observer = new ResizeObserver(write)
+  const stop = () => element.style.removeProperty('--opus-tabular-notice-top')
+  if (typeof ResizeObserver === 'undefined') return stop
+  const observer = new ResizeObserver(() => { if (header.isConnected) write(); else lost() })
   observer.observe(header)
-  return () => observer.disconnect()
+  return () => { observer.disconnect(); stop() }
 }
 
 /**
@@ -286,23 +290,30 @@ function styleBody<Part extends Component>(Body: Part, table: boolean): Part {
       // keeps one observer: a render that keeps the row and its header keeps the observer, and a row that goes, a
       // header that is replaced or the body's unmount lets it go.
       let statusIndexed = true
-      let followed: { readonly element: HTMLElement; readonly header: Element; readonly stop: () => void } | null = null
+      let unmounted = false
+      let followed: { element: HTMLElement, header: Element, stop: () => void } | null = null
       const release = () => { followed?.stop(); followed = null }
       const follow = (element: HTMLElement) => {
+        // A follow that stands on a header still in the page needs no lookup.
+        if (followed?.element === element && followed.header.isConnected) return
         const header = headerOf(element)
         if (followed?.element === element && followed.header === header) return
         release()
-        if (header !== null) followed = { element, header, stop: followHeader(element, header) }
+        if (header !== null) followed = { element, header, stop: followHeader(element, header, () => { if (!unmounted && element.isConnected && attrs['virtual'] !== undefined) follow(element) }) }
       }
       const statusRef = (element: unknown) => {
         placeRow(element, statusIndexed)
         if (attrs['virtual'] === undefined || !(element instanceof HTMLElement)) return release()
         follow(element)
         // The ref runs while the table is patched: the first time before it is in the page, and when the header is
-        // replaced before the new one stands. The header is looked up again once the patch is done.
-        queueMicrotask(() => { if (!unmounted && element.isConnected) follow(element) })
+        // replaced in the same patch, before the new one stands. The header is looked up again once the patch is
+        // done. A header replaced on its own is found through its observer.
+        queueMicrotask(() => {
+          if (unmounted || !element.isConnected) return
+          if (attrs['virtual'] === undefined) release()
+          else follow(element)
+        })
       }
-      let unmounted = false
       onBeforeUnmount(() => { unmounted = true; release() })
       const row = (kind: string, content: string | (VNode | null)[], indexed = true) => {
         statusIndexed = indexed
@@ -310,10 +321,9 @@ function styleBody<Part extends Component>(Body: Part, table: boolean): Part {
         // A body bound to a window renders only the rows near the scroll position, and its notice stands at the start
         // of an extent that can be millions of pixels tall; the mark lets the notice follow the scrollport.
         const windowed = attrs['virtual'] === undefined ? {} : { 'data-opus-tabular-virtual': '' }
-        const ref = statusRef
         return table
-          ? h('tr', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ...windowed, ref }, h('td', { class: 'opus-tabular-status__cell', colspan: 1000 }, [inner]))
-          : h('div', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ...windowed, role: 'row', ref }, h('div', { class: 'opus-tabular-status__cell', role: 'gridcell' }, [inner]))
+          ? h('tr', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ...windowed, ref: statusRef }, h('td', { class: 'opus-tabular-status__cell', colspan: 1000 }, [inner]))
+          : h('div', { class: 'opus-tabular-status', 'data-opus-tabular-status': kind, ...windowed, role: 'row', ref: statusRef }, h('div', { class: 'opus-tabular-status__cell', role: 'gridcell' }, [inner]))
       }
       const emptyText = (status: string) => status === 'empty-no-matches' ? messages.value.noMatches
         : status === 'not-loaded' ? messages.value.notLoaded : messages.value.noData
